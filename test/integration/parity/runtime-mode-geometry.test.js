@@ -89,7 +89,7 @@ const runRuntime = async (fmLines) => {
   const section = document.querySelector('section.gantt');
   const result = {
     fetchCalls,
-    sketch: section.classList.contains('sketch'),
+    sketch: section.classList.contains('sketch') || section.classList.contains('sketch-headings'),
     ticks: document.querySelectorAll('text.gantt-tick').length,
   };
   closeQuietly(window);
@@ -154,7 +154,7 @@ const runRuntimeFetched = async (fmLines) => {
 
   const result = {
     fetchCalls,
-    sketch: section.classList.contains('sketch'),
+    sketch: section.classList.contains('sketch') || section.classList.contains('sketch-headings'),
     ticks: document.querySelectorAll('text.gantt-tick').length,
     bodies: section.querySelectorAll('.chart-body').length,
     svgs: section.querySelectorAll('svg').length,
@@ -227,9 +227,9 @@ describe('runtime mode-geometry parity — `drawing:` reaches the transforms on 
       + 'in a different face than the one being painted (HARD RULE #1)');
   });
 
-  test('`drawing: sketch-headings` carries the hand too — it is `sketch` plus a body opt-out', async () => {
+  test('`drawing: sketch-headings` carries the hand too — one class every sketch rule names', async () => {
     const r = await runRuntime(['drawing: sketch-headings']);
-    assert.ok(r.sketch, 'sketch-headings still stamps `sketch`');
+    assert.ok(r.sketch, 'sketch-headings reached the section');
     assert.equal(r.ticks, engineTicks(true));
   });
 
