@@ -466,7 +466,7 @@ section.matrix-grid:where([data-family="tall"], [data-family="strip"]) .matrix-g
  * the LEFT, and reported a 2px rounding artifact where the real number was
  * -25.2px). Under `fixed`, at WIDE — what ships:
  *
- *                            default face    mode:sketch
+ *                            default face    drawing:sketch
  *   "Distinguished" cell        +75.9px        +62.5px
  *   "Understand" stub           +99.8px        +84.5px
  *   worst cell on any shipped   +69.9px        +62.5px
