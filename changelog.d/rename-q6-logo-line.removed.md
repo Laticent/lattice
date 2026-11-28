@@ -3,9 +3,11 @@
   watermark, medium, every slide) until `lint:deck --fix` moves the words. The lint is an error, `key-renamed`: alone,
   the line is renamed in place; beside a `logo:` line, its words join the file, a word already there keeps its axis,
   and the old line goes.
-- Every word on the `logo:` line that is not a placement, color, plate, size or scope word is the file, so a path, a
-  URL, `lattice` or a `data:` URI reads the same with words around it. A second file token is usually a misspelled
-  word, and the new `unknown-logo` warning says so and offers the nearest word. It replaces `unknown-logo-finish`.
+- The words sit at the two ends of the line and the file is everything between, kept as written, so a path, a URL,
+  `lattice`, a `data:` URI or a name with a word inside it (`Acme Brand Mark.svg`) reads whole. A file whose name
+  starts or ends with a logo word (`Brand Mark.svg`) loses that part, and quoting does not help, so rename it; the new
+  `unknown-logo` warning flags a capitalized one, and a short last part that looks like a misspelled word. It
+  replaces `unknown-logo-finish`.
 - The retired `logo-style:`, `logo-on:`, `logo-x:`, `logo-y:` and `logo-scale:` keys now fold into the `logo:` line.
 - The Studio's Chrome → Logo controls write their words on the `logo:` line, after the file, and the Logo field edits
   the file without dropping them. An exported bundle that drops a local logo file keeps the words.

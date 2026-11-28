@@ -31,17 +31,20 @@ export const logoWordsValue = (words: LogoWords): string => axisLineValue(AXES, 
 
 const ALL_WORDS = new Set(AXES.flatMap((a) => a.names));
 
-/** A `logo:` value split as the kernel's `splitLogoValue` does: every token that is not an axis word is the file. */
+/** A `logo:` value split as the kernel's `splitLogoValue` does: words at the two ends, the file between, as written. */
 export const splitLogoLine = (value: string): { file: string; words: string } => {
-	const words: string[] = [];
-	const file: string[] = [];
-	for (const token of value.trim().split(/\s+/).filter(Boolean)) {
-		if (ALL_WORDS.has(token.toLowerCase())) words.push(token.toLowerCase());
-		else file.push(token);
-	}
-	let name = file.join(' ');
-	if (name.length > 1 && (name[0] === '"' || name[0] === "'") && name.endsWith(name[0])) name = name.slice(1, -1);
-	return { file: name, words: words.join(' ') };
+	const s = value.trim();
+	const spans: { text: string; start: number; end: number }[] = [];
+	for (const m of s.matchAll(/\S+/g)) spans.push({ text: m[0], start: m.index ?? 0, end: (m.index ?? 0) + m[0].length });
+	const isWord = (t: string) => ALL_WORDS.has(t.toLowerCase());
+	let lo = 0;
+	while (lo < spans.length && isWord(spans[lo].text)) lo++;
+	let hi = spans.length;
+	while (hi > lo && isWord(spans[hi - 1].text)) hi--;
+	const words = [...spans.slice(0, lo), ...spans.slice(hi)].map((t) => t.text.toLowerCase());
+	let file = hi > lo ? s.slice(spans[lo].start, spans[hi - 1].end) : '';
+	if (file.length > 1 && (file[0] === '"' || file[0] === "'") && file.endsWith(file[0])) file = file.slice(1, -1);
+	return { file, words: words.join(' ') };
 };
 
 /** The file and the words → the `logo:` value, `''` when there is neither (the caller then drops the key). */

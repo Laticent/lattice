@@ -23,7 +23,7 @@ describe('logo words (the `logo:` line)', () => {
 
 	it('splits the file from the words the way the kernel does, and writes the file first', async () => {
 		const kernel = await import('../../../../lib/core/resolve-logo.js');
-		for (const v of ['lattice bottom-center lg', 'top-left ./my brand.svg SM', '"lattice" title', 'sample:logo-acme-mark.svg', 'bottom-center', '']) {
+		for (const v of ['lattice bottom-center lg', 'top-left ./my brand.svg SM', '"lattice" title', 'sample:logo-acme-mark.svg', 'bottom-center', '', 'Acme Brand Mark.svg lg', 'top-left ./a  b.svg']) {
 			const k = kernel.splitLogoValue(v);
 			expect(splitLogoLine(v)).toEqual({ file: k.file, words: k.words.join(' ') });
 		}

@@ -22,9 +22,24 @@ describe('logo: the file, then one word per axis', () => {
     assert.match(typo[0].message, /part of the file name/);
     assert.equal(found(deck('logo: lattice accent ink'), 'unknown-logo').length, 1, 'two color words');
   });
+  test('a word INSIDE a file name stays in the file, and stamps no class (checker, #3637)', () => {
+    const { splitLogoValue, LOGO_REGISTER } = require('../../../lib/core/resolve-logo.js');
+    for (const v of ['Acme Brand Mark.svg', '"Acme Brand Mark.svg"', './my brand logo.svg']) assert.equal(splitLogoValue(v).file, v.replace(/"/g, ''), v);
+    assert.deepEqual(LOGO_REGISTER.classesFromFrontMatter('logo: Acme Brand Mark.svg lg'), ['logo-lg']);
+    assert.equal(found(deck('logo: Acme Brand Mark.svg lg'), 'unknown-logo').length, 0, 'a spaced file name is not a typo');
+    assert.equal(splitLogoValue('./a  b.svg sm').file, './a  b.svg', 'the file keeps its own spacing');
+  });
+  test('a capitalized word at an end warns: it is most likely part of the file name', () => {
+    const f = found(deck('logo: Brand Mark.svg'), 'unknown-logo');
+    assert.equal(f.length, 1);
+    assert.match(f[0].message, /reads as the `logo:` word 'brand'/);
+    assert.equal(f[0].autofixable, undefined, 'no machine fix: only the author knows the file name');
+  });
   test('the engine reads the file without the words', () => {
     const { splitLogoValue, LOGO_REGISTER } = require('../../../lib/core/resolve-logo.js');
-    assert.deepEqual(splitLogoValue('top-left ./my brand.svg SM'), { file: './my brand.svg', words: ['top-left', 'sm'], others: ['./my', 'brand.svg'] });
+    const split = splitLogoValue('top-left ./my brand.svg SM');
+    assert.equal(split.file, './my brand.svg');
+    assert.deepEqual(split.words, ['top-left', 'sm']);
     assert.equal(splitLogoValue('"lattice" title').file, 'lattice');
     assert.deepEqual(LOGO_REGISTER.classesFromFrontMatter('logo: lattice bottom-center lg'), ['logo-bottom-center', 'logo-lg']);
   });

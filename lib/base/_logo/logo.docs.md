@@ -36,7 +36,9 @@ logo: sample:logo-acme-mark.svg bottom-center accent-ink lg   # the file (a path
 The logo shows on every slide whenever `logo:` is set. A slide hides it with `<!-- @meta{class=no-logo} -->`.
 
 After the file, `logo:` takes up to one word per axis, in any order, on either side of the file (the register is
-`lib/core/resolve-logo.js`; the editor completes each word). Every word that is not an axis word is the file:
+`lib/core/resolve-logo.js`; the editor completes each word). The words sit at the two ends of the line and the file
+is everything between, so `Acme Brand Mark.svg` reads whole. A file whose name starts or ends with an axis word
+(`Brand Mark.svg`) loses that part, and quoting does not help, so rename the file:
 
 | Axis | Words (default first) | Behavior |
 |---|---|---|
