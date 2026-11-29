@@ -1014,7 +1014,8 @@ function renderFleet(d, page) {
     .join(' · ');
   const actions = d.actions || [];
 
-  header(page, `🛰️ Fleet — ${d.as_of}`, actions.length ? 'reply: go A1 A2 … | hold' : null, 'as_of');
+  // Actions are plain instructions the owner picks by their words; no ids to decode.
+  header(page, `🛰️ Fleet — ${d.as_of}`, actions.length ? 'pick the actions to run, in words' : null, 'as_of');
   page.blank();
   page.section('BOTTOM LINE');
   page.field('board', counts, 'items');
@@ -1032,10 +1033,15 @@ function renderFleet(d, page) {
   page.field('pattern', d.insight, 'insight');
   if (d.foresight) page.section('FORESIGHT — next');
   page.field('next', d.foresight, 'foresight');
-  if (actions.length) page.section('ACTIONS — nothing runs until go');
-  actions.forEach((a, i) => {
-    page.field(`A${i + 1}`, a, `actions[${i}]`);
-  });
+  if (actions.length) page.section('ACTIONS — nothing runs until you pick');
+  for (const [i, a] of actions.entries()) page.push(wrap(`- ${a}`, '  ', '    '), `actions[${i}]`, MAX_FIELD_LINES + 1, 'action');
+  const seen = new Set();
+  for (const [i, a] of actions.entries()) {
+    // The owner picks an action by its words, so two actions must never read alike.
+    if (seen.has(a.toLowerCase())) page.errors.push(`actions[${i}]: "${a}" is listed twice`);
+    seen.add(a.toLowerCase());
+    if (/^\s*(go\s+)?A\d+\b/i.test(a)) page.errors.push(`actions[${i}]: write the action in plain words, not as an id`);
+  }
 
   // Stable sort, loudest first, so a 🔴 never sits below a 🟢.
   const sorted = live

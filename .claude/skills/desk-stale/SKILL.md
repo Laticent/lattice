@@ -31,11 +31,11 @@ while it waits, §Relay and §The handoff issue. Tag this session
      once `npm run baton -- take <branch>` finds the baton released and claims it (#31,
      `workflow.md` §Relay). A stale PR's session usually never released, and no clock frees
      a branch, so most hand-overs need the owner's "take over `<branch>`" typed in the new
-     session. Starting it is the owner's call (a numbered action below).
+     session. Starting it is the owner's call (a board action below).
    - **Close:** a merged PR or `main` already does it, or the owner abandoned it. Name
      the PR or commit that superseded it. The owner closes it, never you.
 3. **Report** to the command center: one fleet item per PR with its sort and the
-   evidence, hand-overs and closes as numbered actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
+   evidence, hand-overs and closes as board actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
 
 ## Lane
 

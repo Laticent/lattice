@@ -41,7 +41,7 @@ whose surface was never reached.
    dispatches the warm harness once (`platform-suites.yml` with `harness=<PR>`) and then
    drives it with `/harness` comments on its PR, which reruns in minutes instead of a full
    suite dispatch: tell it to (`send_message`). A suite dispatch is a workflow dispatch, outside the desk's verbs, so propose it to
-   the owner as a numbered action with its expected minutes.
+   the owner as a board action with its expected minutes.
 4. **Bring the owner one short real-device list** when only the owner can check: each item
    one line, what to do on the device, and what a pass looks like. Record the owner's answer
    in the follow-up (through a session you start) and tell the backlog desk, which retires it.

@@ -34,7 +34,7 @@ yours; do not invent another). Tag this session `desk:backlog` and `ui:pinned`.
    branch `claude/issue-<n>-<slug>`); that move is the documented claim, not a desk
    label change.
 4. **Report** to the command center: dispatched issues as fleet items, the batched
-   proposals as numbered actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
+   proposals as board actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
 
 ## Lane
 

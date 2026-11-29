@@ -3017,8 +3017,8 @@ The owner runs many sessions at once. The 🚦 📋 🎯 ❓ cards each describe
 session. The fleet board puts all of them on one screen, so the owner can see
 who needs them, what is at risk, and what to do next. A **command center**
 session builds it whenever the owner asks for a board ("board", "fleet",
-`/fleet`). `/fleet table`, `/fleet loud`, `/fleet <name or #PR>` and
-`/fleet go A1 A3` pick the view or act; the skill lists them. It never runs on a schedule unless the owner asks for one.
+`/fleet`). `/fleet table`, `/fleet loud` and `/fleet <name or #PR>` pick the
+view, and an action typed in its own words carries it out; the skill lists them. It never runs on a schedule unless the owner asks for one.
 
 **It reads state; it stores none.** Sessions already leave their state where
 the board can read it, so the board adds no log, issue or file:
@@ -3040,7 +3040,7 @@ the owners again and never from the last board.
 | PR open, merged or closed; CI; a merge conflict | GitHub |
 | The session's own claims: 🚦 level, what it needs, what is next | its latest card, posted as a comment on its PR |
 | Why a 🔴 or 🟠 session is stuck | its transcript (`list_events`) |
-| The owner's decision (`go A2`) | the owner's message in the command center |
+| The owner's decision ("start the stale desk") | the owner's message or question-tool answer in the command center |
 
 When two disagree, the narrower owner wins. GitHub wins on PR facts: a session
 that says "waiting on merge" for a merged PR is stale, and the board shows ✅.
@@ -3077,7 +3077,7 @@ also `line:<slug>` when its line has two or more sessions. `npm run fleet:tags -
 live session with no role tag, a lane the registry lacks, a tag that does not parse,
 two live command centers, two desks in one lane, or a line that breaks the plan gate
 (§🗺️ Plan gate). `/fleet` runs it on every board,
-and each finding becomes a numbered action ("tag session X `line:Y`") or, when it
+and each finding becomes a board action ("Tag session X `line:Y`") or, when it
 breaks a rule, a 🟠 row. Before 2026-11-29 a session joined its PR by head branch
 alone, and a desk's meter rode on its messages, so the board could not draw a meter
 without a message waking the command center.
@@ -3102,9 +3102,13 @@ them), FORESIGHT (merge order, what unblocks what) and ACTIONS. An optional
 `usage.cost_usd`), so spend is visible on every board. Oversight is
 the 🔴 and 🟠 cards themselves.
 
-**Actions wait for `go`.** Each action is numbered (`A1`, `A2`, …). The command
-center sends no message, starts no session and interrupts nothing until the
-owner replies `go A1 A3`. A fix session for a flaky test is an action like any
+**Actions wait for the owner's pick.** Each action is one plain instruction a
+person understands on sight ("Start the stale desk: sort 30 idle PRs"), never an
+id (owner, 2026-11-29, in the command center: `go A1 A2` means nothing to a
+person). The owner picks them in one multi-select question whose options are the
+actions' own words, or types them ("start the merge and stale desks"). The command
+center sends no message, starts no session and interrupts nothing until then. A
+fix session for a flaky test is an action like any
 other (HARD RULE #33 still decides that the fix is owed). The board inherits
 CLAUDE.md's SECOND FILTER: it proposes, the owner decides.
 
@@ -3251,7 +3255,7 @@ What no machine checks, stated plainly:
 
 **What every desk may do on its own (owner's decision, 2026-11-20): act inside
 its lane, and only these verbs.** This list is exhaustive; every other action
-goes to the owner as a numbered action on the next board.
+goes to the owner as an action on the next board.
 - read anything: sessions, transcripts, PRs, runs, issues;
 - `send_message` a session about its lane's kind of problem;
 - `create_session` from `main` to fix one, within budget;
@@ -3268,7 +3272,7 @@ the merge desk meets goes to the flake desk.
 Two desks have one more rule each. The backlog desk starts sessions only on
 issues carrying `go:dispatch`, a label only the owner applies (`status:ready` is
 not enough: any session filing a handoff issue sets it). Until the owner creates
-that label, the desk proposes dispatches as numbered actions instead. Ranking and
+that label, the desk proposes dispatches as board actions instead. Ranking and
 every label change go to the owner. The security desk never dismisses an alert or marks a
 false positive: a finding stays open until the owner decides. The optimization desk
 proposes every CI, hook and budget-number change rather than making it.
@@ -3432,7 +3436,7 @@ it concerns, opening with the desk's name, so the owner sees it in either place.
 sidebar. No session archives itself or another on its own: `archive_session` is
 for after a human has said the session is done, and an archived desk cannot be
 messaged. The command center proposes archiving finished worker sessions as a
-numbered action; the owner's `go` is that acknowledgment. The one exception is
+board action; the owner's pick is that acknowledgment. The one exception is
 **Auto-archive** below: the owner's standing order is the acknowledgment for every
 session that passes its checks, and only for those.
 
@@ -3469,14 +3473,14 @@ all four hold, and names the failing check for every session that stays:
    session (both tagged `ui:pinned`), a session that is working now, and a session a
    scheduled task wakes (`list_triggers`, `persistent_session_id`) stay.
 
-The owner's `go` on the board's numbered action archives exactly the sessions that
+The owner's pick of the board's archive action archives exactly the sessions that
 passed. The audit is read-only and can run as one subagent; it never archives.
 
 **Auto-archive (the owner's standing rule, 2026-11-27).** The owner asked, in the command
 center, for an "auto archive feature managed by you to ensure sessions that have completed
 all work and nothing pending are archived. we should strive to minimize token usage", then
 said "make auto archive a standing rule". So the command center archives finished sessions
-on its own, without a board or a `go`, and idle sessions stop holding machines without
+on its own, without a board or a pick, and idle sessions stop holding machines without
 anyone paying to wake them. Its recurring check-in (`.claude/skills/fleet/SKILL.md`)
 archives a session only when all of these hold, read fresh in the same run, with
 `get_session` called immediately before `archive_session`:
@@ -3598,7 +3602,7 @@ check it has: it reads the commit on `main`, and an unexpected or missing commit
 still its call to raise.
 
 **When a desk runs.** Only when asked: the owner, or the command center on the
-owner's `go`, sends it a message, it does one pass, reports, and ends its turn.
+owner's pick, sends it a message, it does one pass, reports, and ends its turn.
 Never on a timer and never in a polling loop (CLAUDE.md, waiting on a slow job).
 An idle desk costs nothing.
 

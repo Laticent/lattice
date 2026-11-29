@@ -10,10 +10,12 @@ scope: on demand, all live sessions
 hindsight: 4 sessions archived; no PR closed unmerged
 insight: "2 of 6 review-ready PRs are flaky-test fixes from #3305's runs"
 foresight: "merge #3353 first: it unblocks #3347's rebase and card"
+# Each action is a plain instruction the owner understands on sight; the owner
+# picks them in one multi-select question, or types them in their own words.
 actions:
-  - "answer the playback question in #3333's session"
-  - "after #3353 merges, tell WP-tokens to rebase #3347"
-  - check whether the Coda lint hang is a known flaky shape
+  - "Answer the playback question in #3333's session"
+  - "Tell WP-tokens to rebase #3347 once #3353 merges"
+  - Ask the flake desk whether the Coda lint hang is a known flaky test
 items:
   - level: done
     title: rename-toast test

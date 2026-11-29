@@ -686,3 +686,16 @@ test('plan card: refuses 3 sessions at once, a budget below the slices, an unkno
   twice.slices[1].id = 'S1';
   assert.match(renderCard(twice).errors.join('\n'), /"S1" is used twice/);
 });
+
+test('fleet board: actions are plain words the owner picks, never ids', () => {
+  const { lines } = renderCard(load('fleet'));
+  assert.equal(lines[1], 'pick the actions to run, in words');
+  assert.ok(lines.includes('  - Answer the playback question in'), lines.join('\n'));
+  assert.doesNotMatch(lines.join('\n'), /\bA\d\b|go A/);
+  const ids = load('fleet');
+  ids.actions = ['go A1 start the stale desk'];
+  assert.match(renderCard(ids).errors.join('\n'), /plain words, not as an id/);
+  const twice = load('fleet');
+  twice.actions = ['Start the stale desk', 'start the stale desk'];
+  assert.match(renderCard(twice).errors.join('\n'), /listed twice/);
+});
