@@ -138,8 +138,10 @@ const { EMOJI_SLICES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'f
 // Lattice Icons too: the sheet declares its three faces the same way (lib/fonts/icon-faces.js), and an icon draws as
 // one of its glyphs by default (engineering/decisions/2026-11-01-icon-font.md).
 const { ICON_FACES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fonts', 'icon-faces.js'));
+// Lattice Symbols, the fallback for arrows, math and dingbats: 5 slices in two families, declared the same way (lib/fonts/symbol-faces.js).
+const { SYMBOL_SLICES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fonts', 'symbol-faces.js'));
 const distFontsDir = join(repoRoot, 'dist', 'fonts');
-for (const { file } of [...TEXT_FACES, ...EMOJI_SLICES, ...ICON_FACES]) {
+for (const { file } of [...TEXT_FACES, ...SYMBOL_SLICES, ...EMOJI_SLICES, ...ICON_FACES]) {
   assets.push([`themes/fonts/${file}.woff2`, join(distFontsDir, `${file}.woff2`)]);
 }
 // On-demand highlight.js grammars — one file per language, plus the manifest of aliases

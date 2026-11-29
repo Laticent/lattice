@@ -224,6 +224,7 @@
     "check:render:bless": "node tools/check-viz-render.js --bless",
     "fonts:check": "node tools/check-fonts.js",
     "icons:font": "node tools/build-icon-font.js",
+    "fonts:symbols": "node tools/build-symbol-font.js",
     "fonts:measure": "node tools/measure-glyph-advances.js",
     "fonts:measure:advances": "node tools/measure-text-advances.js",
     "build:galleries": "node tools/build-galleries.js",
