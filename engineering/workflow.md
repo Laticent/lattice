@@ -3246,6 +3246,14 @@ the cards do not.
 *(discipline. The test is whether the owner can act on every 🔴 card from the
 board alone, without opening the session first.)*
 
+**Fleet simulator.** `node tools/fleet-sim.mjs` replays the fleet offline
+(10 to 100 PRs, desks, night and auto mode, an ejection, a moved head, a relay, a warm spare) against
+the real merge gate, merge-question builder, eligibility check, card renderer and tag check, and counts
+messages, wakes, idle wakes, owner questions and owner keystrokes per scenario.
+`test/unit/tools/fleet-sim.test.js` fails when the gate refuses or allows a merge the owner did not
+mean, or a number moves from `test/fixtures/fleet-sim-baseline.json`; `--bless` rewrites it, and the
+PR says why. `--sweep` shows which numbers depend on its assumed timings.
+
 ### Desks — sessions that own one kind of problem
 
 A **desk** is a long-lived session that owns one kind of problem and works it
