@@ -33,7 +33,10 @@ while it waits, §Relay and §The handoff issue. Tag this session
      a branch, so most hand-overs need the owner's "take over `<branch>`" typed in the new
      session. Starting it is the owner's call (a board action below).
    - **Close:** a merged PR or `main` already does it, or the owner abandoned it. Name
-     the PR or commit that superseded it. The owner closes it, never you.
+     the PR or commit that superseded it. The owner closes it, never you. This should be
+     rare: a superseding PR's session closes what it supersedes, and a spike closes
+     itself (`workflow.md` §One feature, one branch). When you find one that slipped,
+     tell the session that should have closed it.
 3. **Report** to the command center: one fleet item per PR with its sort and the
    evidence, hand-overs and closes as board actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
 

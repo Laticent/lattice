@@ -458,6 +458,19 @@ rule *"land a large migration as one squash, not N separately-merged commits"*
 moved upstream to PR *creation*. See
 `engineering/decisions/2026-06-17-stacked-pr-fragmentation.md`.
 
+**A PR ends merged, or closed by the session that owns it** (owner, 2026-11-29, in
+the command center, after the stale desk closed six PRs in one day: three
+throwaways and three dated snapshots newer work had overtaken). So nothing waits
+weeks for the 🧹 stale desk:
+- **A throwaway, spike or simulation PR** is closed by its own session when that
+  work ends, with one comment saying what it was for and where the result went.
+- **A PR a newer one supersedes** is closed by the newer PR's session. Its body
+  says `Supersedes #N`, and once it merges, it closes #N with a comment linking
+  itself.
+
+That covers only a session's own PRs and the PRs its own PR supersedes. Closing
+any other PR stays the owner's call.
+
 ### Batch a session's slices into one PR — the merge cost is per PR, not per commit
 
 The section above settles how a *feature* is shaped. This one settles how a
@@ -2127,7 +2140,9 @@ cards** — they are the closing beat of every merge, not an optional extra:
    pick up everything this one leaves pending. Whenever anything is left.
 
 Post both again at the *other* moment a session goes idle: when you park at the
-merge gate with a green, review-ready PR waiting on my authorization. Those are
+merge gate with a green, review-ready PR waiting on my authorization. Before the
+standup after a merge, close what the merge ended: a PR the body said it
+`Supersedes`, and your own throwaway PRs (§One feature, one branch). Those are
 the two points where I come back to a stopped session and need to know, without
 reading the transcript, what happened and what to say next.
 
