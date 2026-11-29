@@ -24,13 +24,14 @@ const RUN_SHA = 'a'.repeat(40);
 const NEWER = 'b'.repeat(40);
 
 /** Run the gate with `results` for each tier, on `event`, with the PR's head reading `head` (null: the read fails). */
-function gate({ results = {}, event = 'pull_request', head = RUN_SHA }) {
-  const r = { changes: 'success', lint: 'success', unit: 'success', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', ...results };
+function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'false' }) {
+  const r = { changes: 'success', lint: 'success', unit: 'success', 'unit-node24': 'skipped', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', ...results };
   const values = {
     'github.event_name': event,
     'github.repository': 'Laticent/lattice',
     'github.event.pull_request.number': '1',
     'github.event.pull_request.head.sha': RUN_SHA,
+    'needs.changes.outputs.deps': deps,
   };
   for (const [k, v] of Object.entries(r)) values[`needs.${k}.result`] = v;
   const script = step.run.replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_m, expr) => {
@@ -122,7 +123,7 @@ test('a whole run cancelled by a newer push passes and posts no beacon', () => {
   // #3314: a push cancelled 033d389's run before `changes` started, and the gate went red on a SHA
   // that was no longer the head, a false failure webhook. The tier-cancelled half of this path ran
   // live on #3314 as run 44462579450 (gate passed, beacon skipped).
-  const all = Object.fromEntries(['changes', 'lint', 'unit', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'cancelled']));
+  const all = Object.fromEntries(['changes', 'lint', 'unit', 'unit-node24', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'cancelled']));
   const r = gate({ results: all, head: NEWER });
   assert.equal(r.code, 0);
   assert.equal(r.superseded, true);
@@ -170,4 +171,41 @@ test('the venue ratchet is its own required leg, and the queue fails it on a ski
   }
   assert.equal(gate({ results: { 'integration-venue': 'skipped' } }).code, 0, 'on a pull request it is skipped by design');
   assert.equal(gate({ results: { 'integration-venue': 'failure' } }).code, 1);
+});
+
+test('node 24 runs in the queue only when a dependency or CI path changed, and the gate holds it to that', () => {
+  // #3656 slice 6, the owner's option 2. A skip passes only when `changes` reported no dependency path.
+  const job = ci.jobs['unit-node24'];
+  assert.deepEqual([job.needs].flat(), ['changes']);
+  assert.match(job.if, /github\.event_name == 'merge_group' && needs\.changes\.outputs\.deps == 'true'/);
+  assert.ok(ci.jobs.ci.needs.includes('unit-node24'));
+  assert.equal(ci.jobs.unit.needs, undefined, 'unit must never wait on changes');
+  const skippedWithDeps = gate({ event: 'merge_group', deps: 'true', results: { 'unit-node24': 'skipped' } });
+  assert.equal(skippedWithDeps.code, 1, 'a dependency path changed and node 24 skipped: the gate must fail');
+  assert.match(skippedWithDeps.text, /unit-node24 was skipped although the group changes a dependency/);
+  assert.equal(gate({ event: 'merge_group', deps: 'false', results: { 'unit-node24': 'skipped' } }).code, 0, 'no dependency path: the skip passes');
+  assert.equal(gate({ event: 'merge_group', deps: 'true', results: { 'unit-node24': 'success' } }).code, 0);
+  assert.equal(gate({ event: 'merge_group', deps: 'true', results: { 'unit-node24': 'failure' } }).code, 1);
+  assert.equal(gate({ event: 'merge_group', deps: 'true', results: { 'unit-node24': 'cancelled' } }).code, 1);
+});
+
+test('the mq step classifies dependency and CI paths for the node 24 leg', () => {
+  const step = ci.jobs.changes.steps.find((s) => s.id === 'mq');
+  const m = step.run.match(/grep -qE '([^']+)' <<<"\$files"; then\n\s+echo "deps=true"/);
+  assert.ok(m, 'the deps classifier is missing from the mq step');
+  const re = new RegExp(m[1]);
+  for (const f of ['package.json', 'package-lock.json', 'docs/package-lock.json', 'packages/lattice/package.json', '.nvmrc', '.github/workflows/ci.yml', '.github/actions/apt-cached/action.yml']) {
+    assert.ok(re.test(f), `${f} must trigger node 24`);
+  }
+  for (const f of ['lib/engine/index.js', 'test/unit/core/x.test.js', 'docs/src/pages/index.astro', 'mypackage.json.md']) {
+    assert.ok(!re.test(f), `${f} must not trigger node 24`);
+  }
+});
+
+test('a nightly runs the full unit suite on node 24 on main, where the deps desk reads it', () => {
+  const nightly = YAML.parse(fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'unit-node24-nightly.yml'), 'utf8'));
+  assert.ok(nightly.on.schedule?.length, 'it must run on a schedule');
+  const job = nightly.jobs.unit;
+  assert.equal(job.steps.find((s) => s.uses?.startsWith('actions/setup-node')).with['node-version'], 24);
+  assert.equal(job.steps.at(-1).run, 'npm run test:unit:shard', 'the full suite: no SHARD set');
 });

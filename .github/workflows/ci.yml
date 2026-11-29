@@ -186,6 +186,10 @@ jobs:
       # minutes and guards one surface, so the queue runs it only when the group touches
       # that surface, read from the group's own diff (the `mq` step).
       player: ${{ steps.filter.outputs.player == 'true' || steps.mq.outputs.player == 'true' }}
+      # Did the merge group change a dependency or CI path (any package.json or package-lock.json,
+      # .nvmrc, .github/**)? Only `unit-node24` reads it, and it runs in the queue only, so a pull
+      # request leaves it unset. Read from the group's own diff by the `mq` step.
+      deps: ${{ steps.mq.outputs.deps == 'true' }}
     steps:
       # One commit on every event. The merge group's diff needs its base commit too, and the `mq`
       # step fetches that one commit shallow: `fetch-depth: 0` pulled the whole history and took a
@@ -203,10 +207,17 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE"
           # Fail loudly if the base is still missing: a diff error inside the `if` below would read as "no player files".
           git cat-file -e "$BASE^{commit}"
-          if git diff --name-only "$BASE" "$HEAD" | grep -qE '^(lib/export/|test/integration/export/player-no-js\.test\.js$|\.github/workflows/ci\.yml$|\.github/actions/)'; then
+          files="$(git diff --name-only "$BASE" "$HEAD")"
+          if grep -qE '^(lib/export/|test/integration/export/player-no-js\.test\.js$|\.github/workflows/ci\.yml$|\.github/actions/)' <<<"$files"; then
             echo "player=true" >> "$GITHUB_OUTPUT"
           else
             echo "player=false" >> "$GITHUB_OUTPUT"
+          fi
+          # The node 24 leg's trigger (`unit-node24`): a dependency or CI change.
+          if grep -qE '(^|/)package(-lock)?\.json$|^\.nvmrc$|^\.github/' <<<"$files"; then
+            echo "deps=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deps=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: dorny/paths-filter@v3
         id: filter
@@ -365,29 +376,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Node 24 runs in the merge queue only (2026-10-29). On pull requests it caught nothing node 22 did not:
-        # 0 unique failures in 999 PR runs (2026-10-18..28, 167 PR branches), for ~5.7 min a run, ~35 min a PR,
-        # and the npm ci wedges noted at the top of this file are all on this leg. The queue still runs both, so
-        # nothing reaches main untested on 24; a 24-only break now ejects one queue group instead of redding a PR.
-        node-version: ${{ fromJSON(github.event_name == 'merge_group' && '[22, 24]' || '[22]') }}
+        # Node 24 left this matrix on 2026-11-29 for its own job, `unit-node24` below (#3656, slice 6).
         shard: [1, 2]
-        exclude:
-          - node-version: 24
-            shard: 2
-    name: unit (node ${{ matrix.node-version }}${{ matrix.node-version == 22 && format(', shard {0}/2', matrix.shard) || '' }})
+    name: unit (node 22, shard ${{ matrix.shard }}/2)
     env:
       PUPPETEER_SKIP_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 22
           cache: npm
       # zsh for test/unit/cli/completion.test.js, which drives a real interactive zsh through a pty: the runner image has
       # none, so the test used to skip here and zsh completion was never tested in CI (owner call D3 A, 2026-11-12, #3151).
-      # Only the node 22 legs run the full suite; the node 24 smoke subset has no completion test.
       - name: Install zsh (the completion tests drive a real zsh)
-        if: matrix.node-version == 22
         uses: ./.github/actions/apt-cached
         with:
           packages: zsh
@@ -449,10 +451,9 @@ jobs:
       # `npm run build` above already ran (build.js runs them unconditionally under
       # --check; there is no flag to skip).
       #
-      # SHARD 1 ONLY. Both node 22 shards build the same tree from the same commit, so
-      # the check gives the same answer on each; running it twice cost ~197 job-minutes
-      # a day (C6, engineering/decisions/2026-11-21-ci-load-plan.md). The node 24 queue
-      # leg is matrix shard 1 too, so it still runs there.
+      # SHARD 1 ONLY. Every shard builds the same tree from the same commit, so the check
+      # gives the same answer on each; running it twice cost ~197 job-minutes a day (C6,
+      # engineering/decisions/2026-11-21-ci-load-plan.md). `unit-node24` runs it too.
       - name: Generated artifacts match their generators (post-build, end-to-end)
         if: matrix.shard == 1
         run: npm run build:check:all
@@ -461,15 +462,47 @@ jobs:
       # rather than committed. The staleness it guarded against is gone at the
       # root: every job and the docs deploy build the bundle from current source.
       - name: Unit tests (full suite, one shard)
-        if: matrix.node-version == 22
         env:
           SHARD: ${{ matrix.shard }}/2
         run: npm run test:unit:shard
+
+  # ── Unit on node 24 — in the queue, only when dependencies or CI change ──
+  # The engines claim is `>=22`. Node 24 caught nothing node 22 did not: 0 unique failures in 100
+  # queue runs (2026-11-27..29) and 0 in 999 PR runs before it left pull requests (2026-10-29), for
+  # 8.3 runner-minutes a queue run. The owner's option 2 (2026-11-29, #3656): run it in the queue
+  # only when a group changes a dependency or CI path (`changes.outputs.deps`: any package.json or
+  # package-lock.json, .nvmrc, .github/**), plus a nightly on `main` (unit-node24-nightly.yml), which
+  # runs the FULL suite and catches a 24-only break in code that changed no dependency, the next
+  # morning. The owner accepted that window.
+  #
+  # ITS OWN JOB, not a leg of `unit`: the trigger needs `changes`, and `unit` must never wait on it
+  # (its note above). The gate requires it: in the queue a skip passes only when `changes` reported
+  # no dependency path. The steps are the old node 24 leg's: the engine + export smoke subset (core/
+  # engine/parsing/transformers cover the render kernels; export/ leans on Node stream/buffer/zip/
+  # child-process APIs, the most version-sensitive area outside them) and build:check:all.
+  unit-node24:
+    needs: changes
+    if: github.event_name == 'merge_group' && needs.changes.outputs.deps == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    name: unit (node 24)
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Single-threaded npm against node 24's exit deadlock: the `unit` job's install step has the long form.
+      - name: npm ci (npm itself single-threaded, against the node 24 exit deadlock)
+        run: node --single-threaded "$(dirname "$(readlink -f "$(command -v npm)")")/npm-cli.js" ci
+        timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
+      - name: Build the generated bundles
+        run: npm run build
+      - name: Generated artifacts match their generators (post-build, end-to-end)
+        run: npm run build:check:all
       - name: Unit tests (engine + export smoke subset)
-        if: matrix.node-version != 22
-        # core/engine/parsing/transformers cover the render kernels;
-        # export/ is added because PPTX/PDF export leans on Node stream/buffer/
-        # zip/child-process APIs — the most Node-version-sensitive non-engine area.
         run: node --test 'test/unit/core/*.test.js' 'test/unit/engine/*.test.js' 'test/unit/parsing/*.test.js' 'test/unit/transformers/*.test.js' 'test/unit/export/*.test.js'
 
   # ── Integration — code changes only ────────────────────────────────────
@@ -1276,6 +1309,21 @@ jobs:
         # A 409 means the run is already finishing or canceling, which is the outcome wanted.
         run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names unit"
 
+  queue-cancel-unit-node24:
+    needs: unit-node24
+    if: failure() && github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: queue cancel (unit-node24 failed)
+    permissions:
+      actions: write # cancel this run; nothing else in this job runs
+    steps:
+      - name: Cancel the rest of this merge-group run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
+        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names unit-node24"
+
   queue-cancel-integration:
     needs: integration
     if: failure() && github.event_name == 'merge_group'
@@ -1364,7 +1412,7 @@ jobs:
   ci:
     # Without the draft clause the gate would run on a draft push, read changes=skipped and go red.
     if: always() && (github.event_name == 'merge_group' || !github.event.pull_request.draft)
-    needs: [changes, lint, unit, integration, integration-venue, docs-build, docs-test, player-webkit]
+    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1375,7 +1423,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # read the PR's head, to tell a superseded run from a timeout
         run: |
-          echo "changes=${{ needs.changes.result }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }}"
+          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }}"
           # A tier result is acceptable when it's: success; skipped (a conditional
           # tier that didn't apply — e.g. docs-only skips integration); or
           # cancelled. NOTE THE SPELLING: 'cancelled' is GitHub's own enum value
@@ -1442,7 +1490,7 @@ jobs:
             echo "::error::the path filter (changes) did not succeed (${changes}), so a skipped tier proves nothing"
             exit 1
           fi
-          tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" \
+          tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" "unit-node24=${{ needs.unit-node24.result }}" \
                  "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" \
                  "docs-build=${{ needs.docs-build.result }}" \
                  "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}")
@@ -1467,6 +1515,11 @@ jobs:
                 exit 1
               fi
             done
+            # The node 24 leg may skip only when the group changed no dependency or CI path.
+            if [ "${{ needs.unit-node24.result }}" = "skipped" ] && [ "${{ needs.changes.outputs.deps }}" != "false" ]; then
+              echo "::error::unit-node24 was skipped although the group changes a dependency or CI path (deps=${{ needs.changes.outputs.deps }})"
+              exit 1
+            fi
           fi
           for tier in "${tiers[@]}"; do
             case "${tier#*=}" in

@@ -545,10 +545,11 @@ once a c8 release takes a fixed test-exclude, and bump the exact pins by hand un
 - **`lint`** — ALWAYS runs, single Node, browser-free
   (`PUPPETEER_SKIP_DOWNLOAD=1`). `npm run lint` + `npm run lint:deck:all`.
 - **`unit`** — ALWAYS runs, on every PR, because unit tests read prose and
-  config too (the US-English audit walks every `.md`). Node 22 on a pull request;
-  Node 22 and 24 in the merge queue (`fail-fast: false`; the node 24 leg left the PR on
-  2026-10-29, `decisions/2026-10-29-ci-job-tiers.md`), browser-free. `npm run build`, then
-  `npm run build:check:all`, then the full suite on 22 (an engine subset on 24). The committed-artifact
+  config too (the US-English audit walks every `.md`). Node 22, browser-free. `npm run build`,
+  then `npm run build:check:all`, then the full suite. **Node 24 is its own job,
+  `unit-node24`** (since 2026-11-29, #3656): in the merge queue only, and only when the group
+  changes a dependency or CI path; it runs `build:check:all` and an engine + export subset. The
+  full suite runs on 24 nightly on `main` (`unit-node24-nightly.yml`). The committed-artifact
   freshness gate (`build:check`) lives in `lint`. **Node 22 runs as two legs** since 2026-11-10,
   `unit (node 22, shard K/2)`: as one job it took 14.4 min at the median and 16.9 at most against its
   20-minute cap, and a slow runner was cancelled at 20 with every test passing. Each leg runs

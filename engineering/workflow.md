@@ -1979,10 +1979,13 @@ it passes, that exact tree becomes `main`.
   your last push, so they can be a few merges old. `ci` still gates correctness.
   (`studio-smoke` did run in the queue, unread, until 2026-10-29: the queue forces
   the `docs` tier on, and its `if` did not check the event.)
-- **`unit (node 24)` runs only in the queue.** A pull request runs `unit (node 22)`
-  alone. In 999 PR runs the node 24 leg caught nothing node 22 did not, so a
-  Node-24-only break now shows as a queue ejection, not a red PR. The per-job
-  evidence is `decisions/2026-10-29-ci-job-tiers.md`.
+- **`unit (node 24)` runs only in the queue, and only when a group changes a dependency or
+  CI path** (any `package.json` or `package-lock.json`, `.nvmrc`, `.github/**`; since
+  2026-11-29, the owner's option 2 on #3656). A pull request runs `unit (node 22)` alone. In 999
+  PR runs and 100 queue runs the node 24 leg caught nothing node 22 did not. A node-24-only break
+  in code that changes no dependency can land on `main`; `unit-node24-nightly.yml` runs the full
+  suite on 24 each night and its red run goes to the deps/nightly desk. The per-job evidence is
+  `decisions/2026-10-29-ci-job-tiers.md`.
 - **`integration` (the render slice) runs only in the queue** since 2026-11-21 (the
   owner's D2, `decisions/2026-11-21-ci-load-plan.md`). It was 40% of PR job-minutes, and
   the queue already ran it in full. **So before the merge ask, a PR that touches the
