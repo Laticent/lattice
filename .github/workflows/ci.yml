@@ -1182,6 +1182,115 @@ jobs:
           LATTICE_PLAYWRIGHT: ${{ github.workspace }}/docs/node_modules/playwright
         run: node --test test/integration/export/player-no-js.test.js
 
+  # ── Queue cancel — stop a failed merge group's remaining jobs ───────────
+  # In the queue a group that fails is ejected whatever else passes, so every minute a job runs
+  # after the first failure is spent for nothing: 881 of the 1,915 runner-minutes in the 18 failed
+  # queue runs of 2026-11-27..29 came after the first job had failed (#3656). `fail-fast` reaches
+  # only one matrix (26 of those 881 minutes), so these jobs cancel the whole run instead.
+  #
+  # ONE SMALL JOB PER REQUIRED TIER, because of two limits of Actions: `permissions:` is per job,
+  # never per step, and a job's `needs` waits for EVERY job it names. So a single watcher job could
+  # only learn of a failure by polling, holding a runner for the whole run. Each job here waits for
+  # its one tier, runs only when that tier FAILED and only on merge_group, and holds `actions: write`
+  # in its own block (the workflow-level block stays read-only). It runs one API call and no repo
+  # code, so no test, install script or build ever holds the write token; on a pull request it is
+  # skipped and no token is minted. A matrix tier (unit, integration) cancels once all its legs are
+  # done, the price of the per-tier `needs`.
+  #
+  # The `ci` gate still runs after the cancel (`if: always()`), and names the FAILED tier before any
+  # tier the cancel cut off (`ci(gate)`, test/unit/tools/ci-gate-cancelled-tier.test.js). The jobs
+  # are outside the gate's `needs`: a cancel that errors changes no verdict. A new required tier
+  # gets its own job here; test/unit/tools/ci-queue-cancel.test.js fails until it does.
+  queue-cancel-lint:
+    needs: lint
+    if: failure() && github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: queue cancel (lint failed)
+    permissions:
+      actions: write # cancel this run; nothing else in this job runs
+    steps:
+      - name: Cancel the rest of this merge-group run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
+        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names lint"
+
+  queue-cancel-unit:
+    needs: unit
+    if: failure() && github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: queue cancel (unit failed)
+    permissions:
+      actions: write # cancel this run; nothing else in this job runs
+    steps:
+      - name: Cancel the rest of this merge-group run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
+        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names unit"
+
+  queue-cancel-integration:
+    needs: integration
+    if: failure() && github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: queue cancel (integration failed)
+    permissions:
+      actions: write # cancel this run; nothing else in this job runs
+    steps:
+      - name: Cancel the rest of this merge-group run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
+        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names integration"
+
+  queue-cancel-docs-build:
+    needs: docs-build
+    if: failure() && github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: queue cancel (docs-build failed)
+    permissions:
+      actions: write # cancel this run; nothing else in this job runs
+    steps:
+      - name: Cancel the rest of this merge-group run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
+        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names docs-build"
+
+  queue-cancel-docs-test:
+    needs: docs-test
+    if: failure() && github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: queue cancel (docs-test failed)
+    permissions:
+      actions: write # cancel this run; nothing else in this job runs
+    steps:
+      - name: Cancel the rest of this merge-group run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
+        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names docs-test"
+
+  queue-cancel-player-webkit:
+    needs: player-webkit
+    if: failure() && github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: queue cancel (player-webkit failed)
+    permissions:
+      actions: write # cancel this run; nothing else in this job runs
+    steps:
+      - name: Cancel the rest of this merge-group run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
+        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names player-webkit"
+
   # ── Single required check ──────────────────────────────────────────────
   # Set THIS as the only required status check in branch protection. It
   # passes when lint succeeds and the test tiers either passed or were
