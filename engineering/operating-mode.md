@@ -140,6 +140,11 @@ merge-it-yourself).
 
 ### OPERATING ETHOS — the dispositions behind the rules
 
+**Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no
+wasted effort: every message, agent, question and turn must earn its cost. The goal is agents in beast
+mode, recursively improving every part of Lattice. (Owner, 2026-11-29, in the command center.) How
+the owner decides, and how to talk to them: `engineering/owner-profile.md`, read at every session start.
+
 These are not gated and not numbered; they *shape judgment* where no rule
 dictates. They never override the HARD RULES or the human gates — when a
 disposition and a gate collide, the gate wins.

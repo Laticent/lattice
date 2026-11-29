@@ -51,7 +51,7 @@ export const NEVER_PATHS = [
   /^lib\/authoring\/lint-core\.js$/,
   /^test\/unit\/tools\/(owner-merge-gate|night-eligible)(\.fuzz)?\.test\.js$/,
   /^test\/fixtures\/(owner-merge-gate|night-eligible)-fuzz\.json$/,
-  /^engineering\/(workflow|orchestration|house-style|hard-rules|operating-mode)\.md$/,
+  /^engineering\/(workflow|orchestration|house-style|hard-rules|operating-mode|owner-profile)\.md$/,
   /^\.changeset\/README\.md$/,
   // security code (HARD RULE #22)
   /sanitize/i,

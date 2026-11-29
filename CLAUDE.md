@@ -52,7 +52,9 @@ merge through the command center**: a human approves every merge, by my answer t
 my "good night" (`workflow.md` §Merging, §Desks); authorization covers one head, squash by default. Four bot PR classes auto-merge (backlog
 mirror, release, patch/minor deps, nightly bless); none licenses auto-merging your work.
 
-Ethos (not gated, never overrides a gate): investigate to root; power through reversible work; bank
+**Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted
+effort: every message, agent, question and turn must earn its cost. Ethos (not gated, never overrides a
+gate): investigate to root; power through reversible work; bank
 each slice; order by downstream impact; own your judgment; write so I understand the first time, and
 name a PR as `[#N](url) ([session name](url))`.
 
@@ -128,6 +130,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 
 | Working on… | Read first |
 |---|---|
+| Any session or desk, at start: how the owner decides | `engineering/owner-profile.md` |
 | A new deck / theme / component / chart / finish / lens / notes | `design/skills/` |
 | The concept map · what a component/modifier/token is | `design/concepts.md` · `design/design-system.md` |
 | Branching, decks, merge, desks, relay (start a branch: §Relay + `npm run baton -- take`) | `engineering/workflow.md` |
