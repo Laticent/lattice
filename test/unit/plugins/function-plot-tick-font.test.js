@@ -1,5 +1,5 @@
 /**
- * function-plot's axis numbers name the deck's label font themselves.
+ * function-plot's axis numbers name the chart voice themselves (--chart-text-face, typography.md § Type sets).
  *
  * d3's axis writes `font-family="sans-serif"` on each axis group. That presentation attribute beats
  * the family the tick text would inherit from `.function-plot`, so the numbers took the machine's
@@ -16,12 +16,12 @@ const postcss = require('postcss');
 
 const CSS = path.join(__dirname, '..', '..', '..', 'lib', 'plugins', 'function-plot', 'function-plot.styles.css');
 
-test('a rule on the tick text itself sets the label font, so d3\'s sans-serif attribute never wins', () => {
+test('a rule on the tick text itself sets the chart voice, so d3\'s sans-serif attribute never wins', () => {
   const root = postcss.parse(fs.readFileSync(CSS, 'utf8'));
   const families = [];
   root.walkRules((rule) => {
     if (!rule.selectors.some((s) => /\.tick\s+text\s*$/.test(s))) return;
     rule.walkDecls('font-family', (d) => families.push(d.value));
   });
-  assert.deepEqual(families, ['var(--font-label)']);
+  assert.deepEqual(families, ['var(--chart-text-face)']);
 });

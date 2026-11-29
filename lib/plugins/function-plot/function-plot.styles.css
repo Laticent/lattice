@@ -18,7 +18,7 @@ section .functionplot svg.function-plot {
   height: auto;
 }
 section .functionplot .function-plot {
-  font-family: var(--font-mono);
+  font-family: var(--chart-text-face);
   color: var(--text-body);
   background: transparent;
 }
@@ -37,10 +37,11 @@ section .functionplot .function-plot .tick text {
    * family the labels would inherit from `.function-plot`. So the numbers took the machine's own
    * default sans (Inter in the cloud sandbox), which another machine resolves differently, and Chrome
    * wrote them into the PDF as a raster image: every function-plot golden drifted by about 0.2% a
-   * page off the CI runner even once the plot's size matched. Naming the deck's label font here
-   * sets them as embedded text, the same on every machine (and re-pointed by the `sketch` finish,
-   * as every chart value is). */
-  font-family: var(--font-label);
+   * page off the CI runner even once the plot's size matched. A rule on the tick text itself names
+   * the chart voice: ticks take `--chart-text-face` with tabular lining figures, as every native
+   * chart's `.cart-tick` does (engineering/typography.md § Type sets). */
+  font-family: var(--chart-text-face);
+  font-variant-numeric: tabular-nums lining-nums;
   /* `--fp-scale`: the hydrate drew the plot 1/k size and the viewBox scales it by k, so the
    * label is set at 1/k in drawing units and shows at `--fs-meta` (function-plot.hydrate.js). */
   font-size: calc(var(--fs-meta) / var(--fp-scale, 1));
@@ -49,7 +50,7 @@ section .functionplot .function-plot .axis-label,
 section .functionplot .function-plot .x.axis-label,
 section .functionplot .function-plot .y.axis-label {
   fill: var(--text-heading) !important;
-  font-family: var(--font-body);
+  font-family: var(--chart-text-face);
   font-size: calc(var(--fs-meta) / var(--fp-scale, 1));
   font-weight: 600;
 }
