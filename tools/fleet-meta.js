@@ -319,8 +319,9 @@ function checkFleet(rows, desks = loadDesks(), areas = loadAreas()) {
 /**
  * Whether the command center may archive a finished session without asking it anything. PURE.
  * `session` is get_session's record; `facts` is what the caller read elsewhere: `prsDone` (every
- * PR the session owns is merged or closed, read on GitHub) and `liveChildren` (its live child
- * sessions). It FAILS CLOSED: a missing or unexpected field is a reason to keep the session, so
+ * PR the session owns is merged or closed, or handed on to a new holder, read on GitHub),
+ * `liveChildren` (its live child sessions) and `batonsHeld` (open PRs whose baton `npm run baton --
+ * status <branch>` still names this session as holder; 0 once it released, or its PRs closed). It FAILS CLOSED: a missing or unexpected field is a reason to keep the session, so
  * only a session clean on every signal is archived. Returns { archive, keep: [reasons] }.
  */
 function archiveVerdict(session, facts = {}) {
@@ -341,6 +342,8 @@ function archiveVerdict(session, facts = {}) {
   if (summary?.needs_action) keep.push('its summary has a needs_action');
   if (facts.prsDone !== true) keep.push('a PR of its own is not merged or closed (or was not read)');
   if (facts.liveChildren !== 0) keep.push('it has a live child session (or the count was not read)');
+  // A rotated worker's PR is still open under a new holder; its own baton must be released (§Relay rule 7).
+  if (facts.batonsHeld !== 0) keep.push('it still holds a baton on an open PR (or that was not read): it runs npm run baton -- release');
   return { archive: keep.length === 0, keep };
 }
 

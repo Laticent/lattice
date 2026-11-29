@@ -234,11 +234,14 @@ to remember.
    message (a reply, as §Desks "A worker messages the command center only at a gate" allows, not a new
    gate) with its read of the brief's open items and caveats. The command center compares that with the brief and with what it knows,
    and catches anything that got dropped.
-4. **A rotated worker archives itself** once fully rotated: the fresh session has read the brief back,
-   and the old one has no unpushed work, no owner question waiting on it, and its PR has a new owner. It
-   sends `done` with its git output and, only if that output is clean, calls `archive_session` on its own
-   id (§Desks, "Pinned desks, self-archiving workers"); the command center re-checks it as "Auto-archive"
-   says. A rotated desk or command center never archives itself: it drops its role tag (`desk:<lane>` or
+4. **A rotated worker releases, then archives itself** once fully rotated: the fresh session has read
+   the brief back, and the old one has no unpushed work, no owner question waiting on it, and its PR has a
+   new owner. **Its baton is released before `done`**: step 1 released it, and a push since then re-took
+   it, so it runs `npm run baton -- release` again after its last push. It sends `done` with the output of
+   `npm run done-check`, which reads `clean` only when nothing is local and it holds no baton on an open
+   PR, and archives itself only as "Pinned desks, self-archiving workers" (§Desks) allows. The command
+   center checks the baton is released before it archives a rotated worker (`batonsHeld: 0` in
+   `archiveVerdict`, "Auto-archive" check 3). A rotated desk or command center never archives itself: it drops its role tag (`desk:<lane>` or
    `command-center`) and `ui:pinned`, and the command center or the owner archives it. An archived session stays
    readable (`list_events`) for lookups.
 
@@ -3652,7 +3655,10 @@ same run, with `get_session` called immediately before `archive_session`:
 2. It is idle, and its `post_turn_summary.status_category` is `completed` with no
    `needs_action`. A session with no PR must also say in its summary that its task is finished;
    silence is not finished.
-3. Every PR it owns is merged or closed on GitHub, and no 🚦 card of its waits on the owner.
+3. Every PR it owns is merged or closed on GitHub, or (a rotated worker) handed to a new holder, and
+   no 🚦 card of its waits on the owner. **It holds no baton**: for each of its open PRs,
+   `npm run baton -- status <branch>` does not name it as the holder of an unreleased baton
+   (`batonsHeld: 0`). A rotated worker that forgot to release stays until it does (§Relay rule 7).
 4. Nothing is local: `external_metadata.unpushed_work` is present and `false`, and
    `current_branches` is present. `true` or a missing field keeps the session and puts it on
    the owner's list (a line in the command center's next report, the morning report when the
