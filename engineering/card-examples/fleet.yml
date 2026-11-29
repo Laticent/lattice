@@ -56,6 +56,22 @@ items:
     # fills each PR's title and stage under prs: (below) from GitHub.
     tags: [desk:release, ui:pinned, "item:B1:pr-3390", "item:B2:pr-3402", "item:B3:pr-3409", "item:B4:pr-3455", "item:B5:pr-3458", "item:B6:pr-3441:dropped", "item:segno-rename:not-started:blocking"]
     previous: { date: 2026-11-22, percent: 60, ids: [B1, B2, B3, B4, B5, B6] }
+  # Copied from list_sessions: tags, and post_turn_summary.status_detail (task_summary only
+  # when there is no detail). pr:<N> joins the PR; needs:owner makes it 🔴, blocked:<slug>
+  # 🟠, and card:<level>@<sha7> is the 🚦 level, stale (🟠) when `head`, the PR head the
+  # board already read, moved. The board builds every link itself.
+  - level: review
+    title: Theme picker
+    session: session_015KSkL5Wq3RtYbNc8DkPz7m
+    tags: [line:theme-picker, area:studio, pr:3361, card:very-high@a1b2c3d]
+    head: 9f8e7d6
+    status_detail: pushed a fix for the picker focus ring
+  # A PR whose session the board cannot link (another account, or none recorded).
+  - level: review
+    title: Tufte charts
+    pr: 3360
+    session_note: "Kirk's session, not visible here"
+    state: card posted; waiting on merge order
 prs:
   "3390": { title: changelog fold, stage: merged, merged: 2026-11-20 }
   "3402": { title: dist-kits branch, stage: merged, merged: 2026-11-22 }
