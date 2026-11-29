@@ -74,12 +74,31 @@ const AUTO_ON = /^auto on$/i;
  * whole-message hold of everything, ends auto mode. Only starting it needs the exact word.
  */
 const AUTO_OFF = /\bauto[- ]?off\b|^(?:hold|stop|pause)$|^(?:hold|stop|pause)\b.*\b(?:all|everything|anything|merg\w*|auto)\b/i;
-const FLEET = '<command-name>/fleet</command-name>';
-/** The exact first line of a merge digest (`/desk-merge` step 4, `/fleet` step 6). */
+const FLEET = '<command-name>/fleet</command-name>';/** The exact first line of a merge digest (`/desk-merge` step 4, `/fleet` step 6). */
 export const DIGEST_MARKER = '🚦 Merge digest';
 
 const numbers = (list) => new Set((list || '').match(/\d+/g)?.map(Number) || []);
-const normalize = (text) => text.trim().replace(/[.!]+$/, '').replace(/\s+/g, ' ');
+/**
+ * Text as the owner meant it: compatibility forms folded (fullwidth `ｍ` is `m`), invisible
+ * format marks (zero-width, bidi) removed, and smart quotes made plain. Every parse below reads
+ * text through this, so an invisible mark can neither split a PR number (`#33⁠59` is #3359, never
+ * #33) nor hide a holding word (seen in the seeded fuzz, 2026-11-29).
+ */
+export const clean = (text) =>
+  String(text ?? '')
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .replace(/[\u2018\u2019\u201b\u2032\u02bc]/g, "'")
+    .replace(/[\u201c\u201d\u201f\u2033]/g, '"');
+/** Latin lookalikes from Cyrillic and Greek, for the checks that must fail closed. */
+const LOOKALIKES = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y', і: 'i', ј: 'j', ѕ: 's', ԁ: 'd', һ: 'h', ӏ: 'l', т: 't', п: 'n', к: 'k', м: 'm', в: 'b', н: 'h', ο: 'o', α: 'a', ε: 'e', ρ: 'p', ν: 'v', τ: 't', ι: 'i', κ: 'k', χ: 'x', υ: 'u' };
+/**
+ * `clean`, with lookalike letters read as the Latin they imitate. Only the checks that stop or
+ * hold use it ("auto off", "hold all", a holding word): a lookalike there still stops. Starting
+ * a grant reads `clean` text only, so a lookalike never starts one.
+ */
+export const skeleton = (text) => clean(text).replace(/[\u0370-\u03ff\u0400-\u04ff]/g, (c) => LOOKALIKES[c.toLowerCase()] ?? c);
+const normalize = (text) => clean(text).replace(/\s+/g, ' ').replace(/[.!\s]+$/, '').trim();
 
 function textOf(row) {
   const c = row?.message?.content;
@@ -234,8 +253,8 @@ export function explainAnswer(result) {
     }
     const holdIn = (l) => {
       const d = String(options.find((o) => o?.label === l)?.description || '');
-      const m = HOLDING.exec(l) || HOLDING.exec(d);
-      return m ? `"${m[0]}" in ${HOLDING.test(l) ? 'the label' : 'the description'} of "${l}"` : '';
+      const m = HOLDING.exec(skeleton(l)) || HOLDING.exec(skeleton(d));
+      return m ? `"${m[0]}" in ${HOLDING.test(skeleton(l)) ? 'the label' : 'the description'} of "${l}"` : '';
     };
     const answer = String(result.answers?.[q.question] ?? result.answers?.[question] ?? '');
     const chosen = chosenLabels(answer, labels);
@@ -246,9 +265,9 @@ export function explainAnswer(result) {
         why.push(`the holding word ${held}`);
         continue;
       }
-      if (MERGE_ALL.test(label)) {
-        for (const o of labels) if (MERGE_ONE.test(o) && !holdIn(o)) prs.add(Number(MERGE_ONE.exec(o)[1]));
-      } else if (MERGE_ONE.test(label)) prs.add(Number(MERGE_ONE.exec(label)[1]));
+      if (MERGE_ALL.test(clean(label))) {
+        for (const o of labels) if (MERGE_ONE.test(clean(o)) && !holdIn(o)) prs.add(Number(MERGE_ONE.exec(clean(o))[1]));
+      } else if (MERGE_ONE.test(clean(label))) prs.add(Number(MERGE_ONE.exec(clean(label))[1]));
       else why.push(`the option "${label}" does not start "merge #N" or "merge all"`);
     }
   }
@@ -285,7 +304,7 @@ export function autoMode(rows, pr) {
       a = i;
       break;
     }
-    if (AUTO_OFF.test(said)) return { armed: false, reason: '' };
+    if (AUTO_OFF.test(skeleton(said))) return { armed: false, reason: '' };
   }
   if (a < 0) return { armed: false, reason: '' };
   if (!typedCommand(rows.slice(0, a), FLEET)) {
@@ -295,9 +314,9 @@ export function autoMode(rows, pr) {
   // A message typed mid-turn is queued, not a turn: it still ends auto mode, or holds a PR (fail
   // closed). A message from another session is queued too, marked `fromAnotherSession`; skip it.
   const queued = since.filter((r) => isQueuedOwner(r) && !r.attachment?.fromAnotherSession && !r.fromAnotherSession).map((r) => normalize(promptOf(r.attachment?.prompt)));
-  if (queued.some((t) => AUTO_OFF.test(t))) return { armed: false, reason: '' };
+  if (queued.some((t) => AUTO_OFF.test(skeleton(t)))) return { armed: false, reason: '' };
   const named = new RegExp(`#?\\b${pr}\\b`);
-  if (since.some((r) => isTyped(r) && named.test(textOf(r))) || queued.some((t) => named.test(t))) {
+  if (since.some((r) => isTyped(r) && named.test(clean(textOf(r)))) || queued.some((t) => named.test(t))) {
     return { armed: false, reason: `auto mode: the owner wrote about #${pr} after "auto on", so it waits for the owner's word` };
   }
   // An answer that names the PR anywhere (the question, an option, free text) and does not
@@ -307,13 +326,13 @@ export function autoMode(rows, pr) {
     if (!isOwnerAnswer(r, asks) || answerApproves(r.toolUseResult).has(pr)) return false;
     const res = r.toolUseResult;
     const asked = (res.questions || []).some(
-      (q) => named.test(String(q?.question || '')) || (q?.options || []).some((o) => named.test(String(o?.label || '')) || named.test(String(o?.description || ''))),
+      (q) => named.test(clean(q?.question)) || (q?.options || []).some((o) => named.test(clean(o?.label)) || named.test(clean(o?.description))),
     );
-    return asked || Object.values(res.answers || {}).some((v) => named.test(String(v)));
+    return asked || Object.values(res.answers || {}).some((v) => named.test(clean(v)));
   });
   if (passedOver) return { armed: false, reason: `auto mode: the owner was asked about #${pr} after "auto on" and did not choose to merge it` };
   // The owner's other answers can end it too: free text that says "auto off" or holds everything.
-  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => AUTO_OFF.test(normalize(String(v)))))) {
+  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => AUTO_OFF.test(skeleton(normalize(String(v))))))) {
     return { armed: false, reason: '' };
   }
   return { armed: true, reason: '' };
@@ -392,7 +411,7 @@ function decideWord(rows, pr, night, now) {
       if (!hasDigest(text)) continue;
       // The owner named this PR after the digest ("hold #N"): "all" no longer speaks for it.
       const named = rows.slice(i + 1, h).some(
-        (r) => r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human' && new RegExp(`#?\\b${pr}\\b`).test(textOf(r)),
+        (r) => r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human' && new RegExp(`#?\\b${pr}\\b`).test(clean(textOf(r))),
       );
       if (named) return { allow: false, reason: `the owner wrote about #${pr} after the digest, so "all" does not cover it; ask again` };
       return digestLists(text, pr)

@@ -93,10 +93,21 @@ export function isBreakingRecord(file, text) {
   return front[1].split(/\r?\n/).some((line) => /:\s*["']?major["']?\s*(#.*)?$/i.test(line.trim()));
 }
 
+/**
+ * A path written plainly, as git writes one: ASCII letters, digits and `._/+@-` only, no `.` or
+ * `..` segment, no empty segment, no leading `/`. Anything else could name a refused file another
+ * way (`engineering//workflow.md`, `lib/x/../components/a.css`, a lookalike letter), so it is
+ * refused (seeded fuzz, 2026-11-29).
+ */
+const PLAIN = /^(?!\/)(?!.*\/\/)(?!(?:.*\/)?\.{1,2}(?:\/|$))[A-Za-z0-9._+@/-]+$/;
+/** The never-merge list, case-blind: `HERO.CSS` is still CSS. */
+const NEVER_ANY_CASE = NEVER_PATHS.map((re) => new RegExp(re.source, 'i'));
+
 /** Pure: the reason a path may not merge tonight, or '' if it may. */
 export function pathReason(file) {
+  if (typeof file !== 'string' || !PLAIN.test(file)) return `${JSON.stringify(file)} is not written as one plain repository path`;
   if (!ALLOWED_ROOTS.some((re) => re.test(file))) return `${file} is outside the roots a night merge may touch`;
-  if (NEVER_PATHS.some((re) => re.test(file))) return `${file} is control-plane, security, export or visual, which waits for the owner`;
+  if (NEVER_ANY_CASE.some((re) => re.test(file))) return `${file} is control-plane, security, export or visual, which waits for the owner`;
   return '';
 }
 
