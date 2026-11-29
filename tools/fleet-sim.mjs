@@ -31,12 +31,12 @@
  *
  * Usage: node tools/fleet-sim.mjs [--json] [--check] [--bless] [--sweep]
  *   (none)  print the table and the findings
- *   --check compare with test/fixtures/fleet-sim-baseline.json: exit 1 when a number or a
- *           known finding's count moved either way, or a defect appeared
+ *   --check compare with test/fixtures/fleet-sim-baseline.json: exit 1 when a pace-stable count
+ *           moved either way, a pace-sensitive one left its swept range, or a defect appeared
  *           (test/unit/tools/fleet-sim.test.js runs the same check)
  *   --sweep rerun every scenario with all timings at 0.5x and 1.5x and print what moves: the
  *           numbers are a model, and this shows which ones depend on its assumed timings
- *   --bless rewrite the baseline from this run; the diff is the record, so explain it in the PR
+ *   --bless rewrite the baseline from runs at every pace; the diff is the record, so explain it
  * Contract: engineering/workflow.md §🛰️ Fleet board, "Fleet simulator".
  */
 import { createHash } from 'node:crypto';
@@ -141,10 +141,12 @@ class Fleet {
   type(s, text) {
     const slash = /<command-name>(\/[\w-]+)<\/command-name>/.exec(text);
     this.m.ownerKeystrokes += [...(slash ? slash[1] : text)].length + 1;
-    const row = this.busy(s) ? ownerQueued(text, this.iso()) : human(text, this.iso());
-    s.rows.push(row);
-    if (s === this.cc && /^auto on$/i.test(text)) s.state.auto = true;
-    if (s === this.cc && /^auto off$/i.test(text)) s.state.auto = false;
+    const queued = this.busy(s);
+    s.rows.push(queued ? ownerQueued(text, this.iso()) : human(text, this.iso()));
+    // The command center sees the owner's "auto on" either way; the gate arms auto mode only on
+    // one typed as its own turn (§Merging, "Auto mode"), so a queued one is tracked apart.
+    if (s === this.cc && /^auto on$/i.test(text)) Object.assign(s.state, { auto: true, autoQueued: queued });
+    if (s === this.cc && /^auto off$/i.test(text)) Object.assign(s.state, { auto: false, autoQueued: false });
   }
   /** A send_message: counted, then delivered on the clock. */
   send(from, to, text, data = {}, when = this.now) {
@@ -510,11 +512,13 @@ function review(f, s) {
   const left = [];
   for (const p of ready) {
     if (st.auto && !st.night && f.eligible(p, s).eligible) {
-      // The owner's "auto on" covers it, unless the owner held it: the gate must agree.
-      if (f.mergeCall(s, p, !f.owner?.held?.has(p.number))) {
+      // The owner's "auto on" covers it, unless the owner held it: the gate must agree. A queued
+      // "auto on" arms nothing by the rule, so the gate's refusal there is a cost, not a defect.
+      if (f.mergeCall(s, p, st.autoQueued ? undefined : !f.owner?.held?.has(p.number))) {
         acted = true;
         continue;
       }
+      if (st.autoQueued) f.finding('known', 'queued-auto-on', `#${p.number}: the owner's "auto on" arrived while the command center was mid-turn, so it armed nothing and the owner is asked instead`);
     }
     left.push(p);
   }
@@ -808,9 +812,12 @@ export function simulate(names = Object.keys(SCENARIOS), options = {}) {
 }
 
 /**
- * Compare a run with the baseline. It is a ratchet both ways: a number that rose fails, and a
- * number that fell fails too until it is blessed, so a later regression back to the old number
- * cannot pass silently. The same holds for each known finding's count.
+ * Compare a run with the baseline. A baseline value is either a number, for a count that does
+ * not move when every timing is halved or raised by half (`--sweep`), or `{ min, max }`, the
+ * range the sweep measured for a count that depends on the model's assumed timings. A number is
+ * a ratchet both ways: a rise fails, and a fall fails until it is blessed, so a later regression
+ * back to the old number cannot pass. A range fails only when the count leaves it, so a change
+ * that merely shifts timing passes. Known findings' counts follow the same two rules.
  */
 export function compare(results, baseline) {
   const rose = [];
@@ -823,18 +830,40 @@ export function compare(results, baseline) {
     }
     const pairs = [...METRICS.map((k) => [k, r.metrics[k], b[k]])];
     const kinds = new Set([...Object.keys(r.known || {}), ...Object.keys(b.known || {})]);
-    for (const k of [...kinds].sort()) pairs.push([`known ${k}`, r.known?.[k] || 0, b.known?.[k] || 0]);
+    for (const k of [...kinds].sort()) pairs.push([`known ${k}`, r.known?.[k] || 0, b.known?.[k] ?? 0]);
     for (const [k, now, then] of pairs) {
-      if (now > then) rose.push(`${r.name}: ${k} ${then} -> ${now}`);
-      else if (now < then) fell.push(`${r.name}: ${k} ${then} -> ${now}`);
+      const [lo, hi] = typeof then === 'object' && then !== null ? [then.min, then.max] : [then, then];
+      const shown = lo === hi ? String(lo) : `${lo}..${hi}`;
+      if (now > hi) rose.push(`${r.name}: ${k} ${shown} -> ${now}`);
+      else if (now < lo) fell.push(`${r.name}: ${k} ${shown} -> ${now}`);
     }
   }
   const defects = results.flatMap((r) => r.findings.filter((x) => x.severity === 'defect').map((x) => `${r.name}: ${x.kind}: ${x.detail}`));
   return { rose, fell, defects };
 }
 
+/** The paces `--sweep` and `--bless` run every scenario at: every timing times 0.5, 1 and 1.5. */
+export const PACES = [0.5, 1, 1.5];
+
+/**
+ * The baseline from runs at each pace: a number where every pace agrees, else { min, max }.
+ * Pure, so the test can check the rule. `runs[i]` is simulate()'s output at PACES[i].
+ */
+export function baselineOf(runs) {
+  const pin = (values) => (new Set(values).size === 1 ? values[0] : { min: Math.min(...values), max: Math.max(...values) });
+  const scenarios = {};
+  for (const [i, r] of runs[0].entries()) {
+    const at = runs.map((run) => run[i]);
+    const entry = Object.fromEntries(METRICS.map((k) => [k, pin(at.map((x) => x.metrics[k]))]));
+    const kinds = [...new Set(at.flatMap((x) => Object.keys(x.known)))].sort();
+    entry.known = Object.fromEntries(kinds.map((k) => [k, pin(at.map((x) => x.known[k] || 0))]));
+    scenarios[r.name] = entry;
+  }
+  return scenarios;
+}
+
 /** Run every scenario at each pace; returns { scenario: { metric: [value at each pace] } }. */
-export function sweep(paces = [0.5, 1, 1.5]) {
+export function sweep(paces = PACES) {
   const runs = paces.map((pace) => simulate(Object.keys(SCENARIOS), { pace }));
   const out = {};
   for (const [i, r] of runs[0].entries()) {
@@ -864,7 +893,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const results = simulate();
   if (args.includes('--sweep')) {
-    const paces = [0.5, 1, 1.5];
+    const paces = PACES;
     const res = sweep(paces);
     console.log(`pace ${paces.join(' / ')} (every turn, check-in, queue and owner-reply length times this)`);
     for (const [name, m] of Object.entries(res)) {
@@ -886,8 +915,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.error(`\nfleet-sim: refusing to bless with ${defects.length} defect(s):\n${defects.join('\n')}`);
       process.exit(1);
     }
-    const scenarios = Object.fromEntries(results.map((r) => [r.name, { ...r.metrics, known: r.known }]));
-    fs.writeFileSync(BASELINE, `${JSON.stringify({ _about: 'The fleet simulator\'s efficiency baseline (tools/fleet-sim.mjs). A number that rises fails test/unit/tools/fleet-sim.test.js; rewrite it with node tools/fleet-sim.mjs --bless and explain the diff in the PR.', scenarios }, null, 2)}\n`);
+    const runs = PACES.map((pace) => simulate(Object.keys(SCENARIOS), { pace }));
+    for (const run of runs) {
+      const bad = compare(run, { scenarios: {} }).defects;
+      if (bad.length) {
+        console.error(`\nfleet-sim: refusing to bless; a pace finds a defect:\n${bad.join('\n')}`);
+        process.exit(1);
+      }
+    }
+    const scenarios = baselineOf(runs);
+    const about = 'The fleet simulator\'s efficiency baseline (tools/fleet-sim.mjs). A number is a count every pace in --sweep agrees on: it fails test/unit/tools/fleet-sim.test.js if it moves either way. { min, max } is a count that depends on the model\'s assumed timings: it fails only outside that range. Rewrite with node tools/fleet-sim.mjs --bless and explain the diff in the PR.';
+    fs.writeFileSync(BASELINE, `${JSON.stringify({ _about: about, scenarios }, null, 2)}\n`);
     console.log(`\nfleet-sim: wrote ${path.relative(ROOT, BASELINE)}`);
   }
   if (args.includes('--check')) {

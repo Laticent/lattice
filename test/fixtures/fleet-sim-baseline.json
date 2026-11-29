@@ -1,51 +1,116 @@
 {
-  "_about": "The fleet simulator's efficiency baseline (tools/fleet-sim.mjs). A number that rises fails test/unit/tools/fleet-sim.test.js; rewrite it with node tools/fleet-sim.mjs --bless and explain the diff in the PR.",
+  "_about": "The fleet simulator's efficiency baseline (tools/fleet-sim.mjs). A number is a count every pace in --sweep agrees on: it fails test/unit/tools/fleet-sim.test.js if it moves either way. { min, max } is a count that depends on the model's assumed timings: it fails only outside that range. Rewrite with node tools/fleet-sim.mjs --bless and explain the diff in the PR.",
   "scenarios": {
     "10 PRs": {
       "messages": 30,
-      "wakes": 25,
-      "idleWakes": 1,
+      "wakes": {
+        "min": 16,
+        "max": 25
+      },
+      "idleWakes": {
+        "min": 1,
+        "max": 2
+      },
       "ownerQuestions": 10,
       "ownerKeystrokes": 27,
       "known": {
-        "idle-wake": 1
+        "idle-wake": {
+          "min": 1,
+          "max": 2
+        }
       }
     },
     "30 PRs": {
       "messages": 90,
-      "wakes": 41,
-      "idleWakes": 1,
-      "ownerQuestions": 17,
-      "ownerKeystrokes": 41,
+      "wakes": {
+        "min": 36,
+        "max": 50
+      },
+      "idleWakes": {
+        "min": 1,
+        "max": 2
+      },
+      "ownerQuestions": {
+        "min": 13,
+        "max": 23
+      },
+      "ownerKeystrokes": {
+        "min": 34,
+        "max": 53
+      },
       "known": {
-        "idle-wake": 1
+        "idle-wake": {
+          "min": 1,
+          "max": 2
+        }
       }
     },
     "100 PRs": {
       "messages": 300,
-      "wakes": 105,
-      "idleWakes": 0,
-      "ownerQuestions": 19,
-      "ownerKeystrokes": 62,
-      "known": {}
+      "wakes": {
+        "min": 105,
+        "max": 132
+      },
+      "idleWakes": {
+        "min": 0,
+        "max": 1
+      },
+      "ownerQuestions": {
+        "min": 14,
+        "max": 31
+      },
+      "ownerKeystrokes": {
+        "min": 60,
+        "max": 79
+      },
+      "known": {
+        "idle-wake": {
+          "min": 0,
+          "max": 1
+        }
+      }
     },
     "30 PRs, auto on": {
       "messages": 90,
-      "wakes": 44,
+      "wakes": {
+        "min": 39,
+        "max": 57
+      },
       "idleWakes": 1,
-      "ownerQuestions": 5,
-      "ownerKeystrokes": 25,
+      "ownerQuestions": {
+        "min": 5,
+        "max": 6
+      },
+      "ownerKeystrokes": {
+        "min": 25,
+        "max": 27
+      },
       "known": {
         "idle-wake": 1
       }
     },
     "desks plus workers": {
       "messages": 18,
-      "wakes": 12,
-      "idleWakes": 0,
+      "wakes": {
+        "min": 12,
+        "max": 18
+      },
+      "idleWakes": {
+        "min": 0,
+        "max": 2
+      },
       "ownerQuestions": 1,
       "ownerKeystrokes": 17,
-      "known": {}
+      "known": {
+        "idle-wake": {
+          "min": 0,
+          "max": 2
+        },
+        "tag-check": {
+          "min": 0,
+          "max": 1
+        }
+      }
     },
     "merge-queue ejection": {
       "messages": 8,
@@ -70,22 +135,50 @@
     },
     "night mode": {
       "messages": 18,
-      "wakes": 23,
-      "idleWakes": 12,
+      "wakes": {
+        "min": 20,
+        "max": 31
+      },
+      "idleWakes": {
+        "min": 10,
+        "max": 19
+      },
       "ownerQuestions": 1,
       "ownerKeystrokes": 40,
       "known": {
-        "idle-wake": 12
+        "idle-wake": {
+          "min": 10,
+          "max": 19
+        }
       }
     },
     "auto on and off": {
       "messages": 15,
-      "wakes": 14,
-      "idleWakes": 2,
-      "ownerQuestions": 2,
-      "ownerKeystrokes": 55,
+      "wakes": {
+        "min": 13,
+        "max": 16
+      },
+      "idleWakes": {
+        "min": 1,
+        "max": 2
+      },
+      "ownerQuestions": {
+        "min": 2,
+        "max": 3
+      },
+      "ownerKeystrokes": {
+        "min": 55,
+        "max": 57
+      },
       "known": {
-        "idle-wake": 2
+        "idle-wake": {
+          "min": 1,
+          "max": 2
+        },
+        "queued-auto-on": {
+          "min": 0,
+          "max": 2
+        }
       }
     },
     "voided answer": {
@@ -100,13 +193,16 @@
     },
     "relayed owner word": {
       "messages": 10,
-      "wakes": 8,
+      "wakes": {
+        "min": 7,
+        "max": 8
+      },
       "idleWakes": 1,
       "ownerQuestions": 4,
       "ownerKeystrokes": 31,
       "known": {
-        "owner-answers-twice": 1,
-        "idle-wake": 1
+        "idle-wake": 1,
+        "owner-answers-twice": 1
       }
     },
     "two sessions on one test": {

@@ -66,6 +66,25 @@ describe('fleet-sim', () => {
     assert.deepEqual(sim.compare([r], { scenarios: { [r.name]: base } }), { rose: [], fell: [], defects: [] });
   });
 
+  test('no scenario finds a defect at any pace of the sweep', () => {
+    for (const pace of sim.PACES) assert.deepEqual(sim.compare(sim.simulate(undefined, { pace }), { scenarios: {} }).defects, [], `pace ${pace}`);
+  });
+
+  test('a count every pace agrees on is pinned; one that moves gets the swept range, and fails only outside it', () => {
+    const runs = sim.PACES.map((pace) => sim.simulate(['night mode'], { pace }));
+    const b = sim.baselineOf(runs)['night mode'];
+    assert.equal(typeof b.messages, 'number', 'messages do not move with the pace');
+    assert.deepEqual(Object.keys(b.idleWakes), ['min', 'max']);
+    const [r] = runs[1];
+    const inside = { ...r, metrics: { ...r.metrics, idleWakes: b.idleWakes.min } };
+    const above = { ...r, metrics: { ...r.metrics, idleWakes: b.idleWakes.max + 1 } };
+    const below = { ...r, metrics: { ...r.metrics, idleWakes: b.idleWakes.min - 1 } };
+    const base = { scenarios: { 'night mode': b } };
+    assert.deepEqual(sim.compare([inside], base).rose, []);
+    assert.match(sim.compare([above], base).rose.join(), /idleWakes \d+\.\.\d+ -> \d+/);
+    assert.match(sim.compare([below], base).fell.join(), /idleWakes/);
+  });
+
   test('the sweep reruns every scenario at three paces, and messages do not depend on the pace', () => {
     const out = sim.sweep();
     assert.deepEqual(Object.keys(out).sort(), Object.keys(sim.SCENARIOS).sort());
