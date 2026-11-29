@@ -46,7 +46,7 @@ export const NEVER_PATHS = [
   /^tools\/flaky-test-baseline\.json$/,
   /^lib\/authoring\/lint-core\.js$/,
   /^test\/unit\/tools\/(owner-merge-gate|night-eligible)\.test\.js$/,
-  /^engineering\/(workflow|orchestration|house-style)\.md$/,
+  /^engineering\/(workflow|orchestration|house-style|owner-profile)\.md$/,
   /^\.changeset\/README\.md$/,
   // security code (HARD RULE #22)
   /sanitize/i,

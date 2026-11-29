@@ -14,8 +14,8 @@ argument-hint: "[status | report]"
 # 🌙 Night desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, "Read your
-lane first", and "Night mode"), §🚦 Pre-merge card and §The raise loop; then `owner.md` in
-this folder. Tag this session `desk:night` and `ui:pinned`.
+lane first", and "Night mode"), §🚦 Pre-merge card and §The raise loop; then
+`engineering/owner-profile.md`. Tag this session `desk:night` and `ui:pinned`.
 
 **The authority, exactly.** The merge gate (`.claude/hooks/owner-merge-gate.mjs`) allows a
 night merge only when all of these hold:
@@ -72,8 +72,8 @@ raise.
    "#N queued by the night desk at <sha>; do not push to it until it lands." Watch for a queue
    ejection and route it back. If a golden-bless or integration-nightly run on `main` goes
    red, stop merging until it is green.
-5. **Decide like the owner, inside the lane.** `owner.md` decides only your own reversible
-   choices, such as which PR to ask about first. It never answers a ❓ item, judges a
+5. **Decide like the owner, inside the lane.** `engineering/owner-profile.md` decides only your
+   own reversible choices, such as which PR to ask about first. It never answers a ❓ item, judges a
    finding, takes a decision the owner reserved, or speaks for the owner on GitHub.
 6. **The morning report**, when the owner is back or nothing is left: one card to the command
    center and on each PR it concerns. It is the night pass's end-of-pass report, the only message
