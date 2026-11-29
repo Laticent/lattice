@@ -28,7 +28,8 @@ yours; do not invent another). Tag this session `desk:backlog` and `ui:pinned`.
    the owner as one batched round (CLAUDE.md's SECOND FILTER: labels are shared state).
 3. **Dispatch.** For an issue carrying `go:dispatch` (only the owner applies it;
    `status:ready` alone is not enough) and no session holds: start a session from `main` (`create_session`, tags `desk:backlog`,
-   `origin:desk-backlog`, `issue:<N>`) with the issue as its brief. Check first that no
+   `origin:desk-backlog`, `issue:<N>`) with the issue as its brief, and confirm with `list_events` that
+   the brief arrived (send it with `send_message` if not; `workflow.md` §Desks, "Command-center conduct" rule 4). Check first that no
    open PR or live session already covers it, to avoid duplicate work. The new session
    claims the issue itself the way §Card lifecycle says (assignee, `status:in-progress`,
    branch `claude/issue-<n>-<slug>`); that move is the documented claim, not a desk

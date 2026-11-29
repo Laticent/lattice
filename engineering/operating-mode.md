@@ -19,8 +19,8 @@ choice:
 |---|---|
 | a branch's meaty work is complete, verified, pushed (a design/decision doc counts — the doc *is* the deliverable) | **open the PR** via the template (rule 6) — **one PR for the session's line of work, one commit per item**, not a PR per slice (`workflow.md` §Batch a session's slices) |
 | a PR is open | **subscribe + drive CI green**; rebase **only on a real conflict** (rule 4). **A check red, or green you doubt? Read `engineering/gotchas/ci.md` first** (stale-head events, a canceled "green" beacon, route-budget bytes, `studio-smoke`, a stale `dist/` or missing workspace link) |
-| the PR is green and the card would be below VERY HIGH | **run the raise loop before asking** — `npm run evidence`, drive every surface it lists (Playwright Chromium/WebKit/Gecko, the macOS/Windows/iOS-Simulator suites by dispatch), have a `checker` agent grade the card, do its `raise it` line, regrade; up to 3 rounds (2 for docs-only or test-only). Never ask me to run a check a runner can reach; a visual taste call goes with the artifact attached (`workflow.md` §The raise loop) |
-| the PR is green and `npm run queue:precheck` exits 0 (being *behind* `main` is fine) | **ask to merge, with a fenced 🚦 pre-merge card (build it with `npm run card`) — posted on the PR *and* in the ask** — the *one* user gate in this flow. No card, no ask. Several green at once → **one batched round**, one card each. **This row is an INDEX, not the spec: open `workflow.md` §Pre-merge card and build the card from the template there** — the four-level scale, the lowest-axis floor rule, the axis attribution, the `raise it` line, the checker's `graded by`, the `raised` rounds, `left behind` and the `pick` line are all in that section and all load-bearing (HARD RULE #28) |
+| the PR is green and the card would be below VERY HIGH | **run the raise loop before asking** — `npm run evidence`, drive every surface it lists (Playwright Chromium/WebKit/Gecko, the macOS/Windows/iOS-Simulator suites by dispatch), have a `checker` agent grade the card, do its `raise it` line, regrade with the same checker; up to 2 rounds. Never ask me to run a check a runner can reach; a visual taste call goes with the artifact attached (`workflow.md` §The raise loop) |
+| the PR is green and `npm run queue:precheck` exits 0 (being *behind* `main` is fine) | **post the fenced 🚦 pre-merge card (build it with `npm run card`) on the PR, and send the command center `card ready #N <sha>`** — never an ask in your own chat. The command center merges what the owner's `auto on` covers and asks about the rest in its *one* merge question (`workflow.md` §Merging). No card, no ask. **This row is an INDEX, not the spec: open `workflow.md` §Pre-merge card and build the card from the template there** — the four-level scale, the lowest-axis floor rule, the axis attribution, the `raise it` line, the checker's `graded by`, the `raised` rounds, `left behind` and the `pick` line are all in that section and all load-bearing (HARD RULE #28) |
 | merge confirmed + local `main` synced | **post the standup + the continuation brief** — two fenced cards, always fenced, **as one comment on the PR *and* in chat, same wording** (`workflow.md` §Post-merge standup + §Where the cards go) |
 | a session stops with a decision, question or veto-able call still open, **or I ask for "open items / questions / decisions"** | **post the ❓ decision card** (build it with `npm run card`) — fenced, plain words, each item with options (+/−/→), a recommendation and a default-if-silent; **on the PR as well as in chat** (`workflow.md` §❓ Decision card — build it from the template there, not from this row). Never answer "open items?" with a free-form list |
 | a blocker you didn't cause | **send the command center a 🧱 line** (`workflow.md` §Desks) |
@@ -115,11 +115,12 @@ seen the options first.)*
 7. **Open the PR when review-ready, then drive it green — then ASK to merge.**
    Use `.github/pull_request_template.md`. Open ready; iterate as a draft, then mark ready.
    Once open, subscribe and drive CI green / address review — never ask
-   "should I watch?". When green + review-ready, **stop and ask me for merge
-   authorization** — a human approves every merge, and prior authorization does
-   **not** carry forward; it covers the head it was given on, and a new head beyond a
-   clean rebase needs a fresh ask. While a `desk:merge` session is live, post your card
-   on the PR; its digest is the ask. On my go-ahead, **squash-merge** by default.
+   "should I watch?". When green + review-ready, **post your card on the PR and send the
+   command center `card ready #N <sha>`**; the command center is the one place I am asked
+   (its one merge question), and the one place my `auto on` lets eligible non-visual VERY
+   HIGH PRs merge themselves. A human approves every merge, by answer or by `auto on`, and
+   prior authorization does **not** carry forward; it covers the head it was given on, and
+   a new head beyond a clean rebase needs a fresh ask. **Squash-merge** by default.
    Full procedure: `workflow.md` §Merging.
    *Scope: work you or I authored.* Four machine-generated PR classes
    auto-merge themselves through the queue — the backlog mirror
@@ -138,6 +139,11 @@ reinforces this: keep working to a merge-ready state (it does **not** mean
 merge-it-yourself).
 
 ### OPERATING ETHOS — the dispositions behind the rules
+
+**Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no
+wasted effort: every message, agent, question and turn must earn its cost. The goal is agents in beast
+mode, recursively improving every part of Lattice. (Owner, 2026-11-29, in the command center.) How
+the owner decides, and how to talk to them: `engineering/owner-profile.md`, read at every session start.
 
 These are not gated and not numbered; they *shape judgment* where no rule
 dictates. They never override the HARD RULES or the human gates — when a
