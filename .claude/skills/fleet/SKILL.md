@@ -139,7 +139,8 @@ summary.
    typed `auto on` here (after a typed `/fleet`) and has not stopped it, arm the queue with
    `enable_pr_auto_merge` (squash) for each PR `node tools/night-eligible.mjs <N> --session
    <this session>` finds eligible; the merge gate runs the same check. Re-run it with `--json` right
-   after: if its `head` moved, `disable_pr_auto_merge` at once and ask again. Put every other ready PR in
+   after: if its `head` moved, `disable_pr_auto_merge` at once and ask again. When the owner stops
+   auto mode or holds a PR, `disable_pr_auto_merge` every armed, unmerged PR it covers, the same turn. Put every other ready PR in
    ONE multi-select `AskUserQuestion` built by `node tools/merge-question.mjs '<json>'`, never by
    hand: it starts `Which PRs should merge?`, labels each `merge #N …`, and refuses a question the
    gate would misread. Attach the dark and light renders for a visual or export PR. Ask nothing

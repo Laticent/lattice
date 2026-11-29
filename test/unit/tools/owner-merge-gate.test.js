@@ -373,12 +373,43 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     assert.equal(decide([...on, human('auto off'), human('auto on')], 3359, yes).allow, true, 'on again');
   });
 
+  test('ending it fails closed on every way the owner says stop (card checker, round 1)', () => {
+    for (const said of [
+      "don't merge anything else today",
+      'no more merges',
+      'halt',
+      'freeze everything',
+      'turn auto mode off',
+      'disable auto',
+      'auto: off',
+      'auto mode off',
+      'autooff',
+      'wait',
+      'please hold all',
+      'ok stop',
+      'do not merge',
+    ]) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
+      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
+    }
+  });
+
+  test('a stop that names a PR holds only that PR; ordinary words end nothing', () => {
+    assert.equal(decide([...on, human('hold #3612')], 3359, yes).allow, true, 'another PR still merges');
+    assert.equal(decide([...on, human('hold #3612')], 3612, yes).allow, false, 'the named PR waits');
+    for (const said of ['looks good', 'go A2', 'what is on the board?', 'yes', 'thanks']) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, true, said);
+    }
+  });
+
   test('ending it fails closed: a near-miss "auto off", or a hold of everything, ends it too (checker F4)', () => {
     for (const said of ['auto off now', 'auto-off', 'auto off?', 'hold all', 'stop', 'Hold everything.', 'pause merging', 'stop, do not merge anything']) {
       assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
       assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
     }
-    assert.equal(decide([...on, human('stop the night desk first, then report')], 3359, yes).allow, true, 'a sentence that starts with stop is ordinary');
+    // Fail closed (card checker, round 1): a message that opens with a stop word and names no PR
+    // ends auto mode even when the owner meant something narrower; "auto on" restarts it.
+    assert.equal(decide([...on, human('stop the night desk first, then report')], 3359, yes).allow, false, 'a message that opens with stop ends it');
     const blocks = { type: 'attachment', attachment: { type: 'queued_command', prompt: [{ type: 'text', text: 'auto off' }], origin: { kind: 'human' } } };
     assert.equal(decide([...on, blocks], 3359, yes).allow, false, 'a queued message as content blocks');
   });

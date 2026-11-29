@@ -1682,9 +1682,12 @@ The contract, and its limits — be precise about what it does and doesn't cover
   mode"). Visual and export PRs never qualify; they come to the owner in the merge question, with
   their renders.
   - **It lasts until the owner says stop.** There is no clock, and the owner's other turns do not
-    end it. Stopping fails closed: `auto off` anywhere in the owner's words (typed, queued
-    mid-turn, or in an answer), or a whole message that holds everything (`hold all`, `stop`,
-    `pause merging`), ends it. Starting it needs the exact words.
+    end it. Stopping fails closed: any way of saying stop in the owner's words (typed, queued
+    mid-turn, or in an answer) ends it: `auto off` in any spelling (`auto mode off`, `auto: off`),
+    turning or disabling it (`turn auto off`, `disable auto`), a stop word before "merge" (`don't
+    merge anything`, `no more merges`, `stop merging`), or a message that opens with a stop word
+    and names no PR (`hold all`, `halt`, `wait`, `freeze everything`). A false stop costs one
+    `auto on`; a missed one merges what the owner held. Starting it needs the exact words.
   - **The owner can hold one PR without stopping it.** Writing about #N after `auto on` ("hold
     #N", "why is #N red?"), typed or queued, holds #N; so does an answer that names #N and does not
     approve it. Typing `auto on` again clears every hold. The owner's own `merge #N` still merges
@@ -1693,6 +1696,10 @@ The contract, and its limits — be precise about what it does and doesn't cover
     on`.** It reads only the transcript, not tags. After a rotation (§Desks, "Command-center
     conduct"), the owner types `/fleet`, then `auto on`, in the new session. A message from another
     session (a `card ready` line queued mid-turn included) never starts, ends or holds it.
+  - **A stop or a hold also disarms what is already armed.** The gate fires only on a merge call,
+    so a PR armed before the owner's stop would still land from GitHub's queue. When the owner
+    stops auto mode, the command center calls `disable_pr_auto_merge` on every PR it armed that
+    has not merged yet; when the owner holds #N, on #N. Then it reports the disarmed PRs in one line.
   - **A new push turns GitHub's auto-merge off** (`.github/workflows/disarm-on-push.yml`), so an
     armed PR that gains a commit is checked again, never merged on the old check.
   - **What no machine checks:** whether `/fleet` in that session really claimed the

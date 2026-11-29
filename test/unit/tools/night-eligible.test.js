@@ -113,6 +113,13 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lib/engine/x.css',
     'test/fixtures/golden.png',
     'test/unit/tools/owner-merge-gate.test.js',
+    // the files that guard the gate itself (card checker, round 1)
+    'test/unit/tools/owner-merge-gate.fuzz.test.js',
+    'test/unit/tools/night-eligible.fuzz.test.js',
+    'test/fixtures/owner-merge-gate-fuzz.json',
+    'test/fixtures/night-eligible-fuzz.json',
+    'tools/merge-question.mjs',
+    'engineering/hard-rules.md',
   ]) {
     assert.ok(pathReason(file), file);
   }

@@ -24,12 +24,15 @@ const MAX_QUESTIONS = 4;
 const MAX_WORDS = 3;
 const MAX_WORD = 20;
 
+/** Words that say nothing once a holding word next to them is gone ("do" from "do not wait"). */
+const FILLER = /^(?:merge|do|does|did|to|the|a|an|and|or|of|is|be)$/i;
+
 /** A few words from a PR title, with every holding word and stray mark taken out. */
 export function summary(title) {
   return String(title || '')
     .replace(/[^\p{L}\p{N}\s.-]/gu, ' ')
     .split(/\s+/)
-    .filter((w) => w && !HOLDING.test(w) && !/^\d+$/.test(w))
+    .filter((w) => w && !HOLDING.test(w) && !FILLER.test(w) && !/^\d+$/.test(w))
     .slice(0, MAX_WORDS)
     .map((w) => w.slice(0, MAX_WORD))
     .join(' ');

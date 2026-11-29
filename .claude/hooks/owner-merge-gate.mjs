@@ -41,8 +41,8 @@
  * center with a typed `/fleet`, the owner's typed turn that is exactly "auto on" lets that
  * session's merge calls (never a subagent's) through on a PR that tools/night-eligible.mjs,
  * run the same way, finds eligible. It lasts until the owner types exactly "auto off" (as a
- * turn, queued mid-turn, or in an answer); ending it fails closed, so "auto-off now", "hold
- * all" or "stop" end it too. There is no clock, and ordinary owner turns do not end it. Two
+ * turn, queued mid-turn, or in an answer); ending it fails closed, so "auto mode off", "hold
+ * all", "halt", "don't merge anything" or "no more merges" end it too (`endsAuto`). There is no clock, and ordinary owner turns do not end it. Two
  * things hold one PR back while it lasts: the owner writing about that PR after "auto on"
  * ("hold #N", "why is #N red?"), typed or queued, and an answer to a question that names that
  * PR anywhere and does not approve it. The owner's own word ("merge #N") still decides first.
@@ -70,10 +70,31 @@ const DESK_NIGHT = '<command-name>/desk-night</command-name>';
 /** The owner's words that start and end auto mode, each as the whole message. */
 const AUTO_ON = /^auto on$/i;
 /**
- * Ending it fails closed: "auto off" anywhere in the owner's words (even "auto-off now"), or a
- * whole-message hold of everything, ends auto mode. Only starting it needs the exact word.
+ * Ending it fails closed (card checker, round 1: "don't merge anything else", "halt", "auto mode
+ * off" once left it armed). Any of these in the owner's words ends auto mode:
+ *  - "auto off" in any spelling: "auto-off", "autooff", "auto: off", "auto mode off";
+ *  - turning or switching it off, disabling or cancelling it: "turn auto mode off", "disable auto";
+ *  - a stop word before "merge": "don't merge anything", "no more merges", "stop merging";
+ *  - a message that starts with a stop word ("hold all", "halt", "freeze everything", "wait",
+ *    "please hold all") and names no PR; one that names a PR ("hold #N") holds only that PR.
+ * Ending it by mistake costs one "auto on"; missing a stop merges what the owner held.
  */
-const AUTO_OFF = /\bauto[- ]?off\b|^(?:hold|stop|pause)$|^(?:hold|stop|pause)\b.*\b(?:all|everything|anything|merg\w*|auto)\b/i;
+const AUTO_OFF = new RegExp(
+  [
+    String.raw`\bauto\W*(?:mode\W*)?off\b`,
+    String.raw`\b(?:turn|switch|shut|swap)\w*\b.*\bauto`,
+    String.raw`\b(?:disabl|deactivat|cancel|kill|end)\w*\b.*\bauto`,
+    String.raw`\bauto\w*\b.*\b(?:disabl|deactivat|cancel|kill)\w*`,
+    String.raw`\b(?:don'?t|do\s+not|dont|no\s+more|no|stop|quit|cease|halt|pause|freeze|hold(?:\s+off)?|never|nothing|wait)\b(?:\W+\w+){0,3}?\W+merg`,
+  ].join('|'),
+  'i',
+);
+const STOP_LEAD = /^(?:please\W+|ok\W+|okay\W+)?(?:hold|stop|pause|halt|freeze|wait|enough|cancel|abort|quit|cease)\b/i;
+/** Does this owner text end auto mode? `text` is already normalized. */
+export const endsAuto = (text) => {
+  const t = skeleton(text);
+  return AUTO_OFF.test(t) || (STOP_LEAD.test(t) && !/#\s*\d+/.test(t));
+};
 const FLEET = '<command-name>/fleet</command-name>';/** The exact first line of a merge digest (`/desk-merge` step 4, `/fleet` step 6). */
 export const DIGEST_MARKER = '🚦 Merge digest';
 
@@ -304,7 +325,7 @@ export function autoMode(rows, pr) {
       a = i;
       break;
     }
-    if (AUTO_OFF.test(skeleton(said))) return { armed: false, reason: '' };
+    if (endsAuto(said)) return { armed: false, reason: '' };
   }
   if (a < 0) return { armed: false, reason: '' };
   if (!typedCommand(rows.slice(0, a), FLEET)) {
@@ -314,7 +335,7 @@ export function autoMode(rows, pr) {
   // A message typed mid-turn is queued, not a turn: it still ends auto mode, or holds a PR (fail
   // closed). A message from another session is queued too, marked `fromAnotherSession`; skip it.
   const queued = since.filter((r) => isQueuedOwner(r) && !r.attachment?.fromAnotherSession && !r.fromAnotherSession).map((r) => normalize(promptOf(r.attachment?.prompt)));
-  if (queued.some((t) => AUTO_OFF.test(skeleton(t)))) return { armed: false, reason: '' };
+  if (queued.some((t) => endsAuto(t))) return { armed: false, reason: '' };
   const named = new RegExp(`#?\\b${pr}\\b`);
   if (since.some((r) => isTyped(r) && named.test(clean(textOf(r)))) || queued.some((t) => named.test(t))) {
     return { armed: false, reason: `auto mode: the owner wrote about #${pr} after "auto on", so it waits for the owner's word` };
@@ -332,7 +353,7 @@ export function autoMode(rows, pr) {
   });
   if (passedOver) return { armed: false, reason: `auto mode: the owner was asked about #${pr} after "auto on" and did not choose to merge it` };
   // The owner's other answers can end it too: free text that says "auto off" or holds everything.
-  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => AUTO_OFF.test(skeleton(normalize(String(v))))))) {
+  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => endsAuto(normalize(String(v)))))) {
     return { armed: false, reason: '' };
   }
   return { armed: true, reason: '' };

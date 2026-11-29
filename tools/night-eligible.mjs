@@ -42,15 +42,16 @@ export const ALLOWED_ROOTS = [/^lib\//, /^tools\//, /^test\//, /^engineering\//,
 /** ...and never these, even under an allowed root: control plane, gates, export, visual. */
 export const NEVER_PATHS = [
   // the merge gate, the card, the checker and the gates the next night depends on
-  /^tools\/night-eligible\.mjs$/,
+  /^tools\/(night-eligible|merge-question)\.mjs$/,
   /^tools\/card\.js$/,
   /^tools\/check-ownership\.js$/,
   /^tools\/(affected-tests|lint-deck)\.js$/,
   /^tools\/check-commit-msg\.sh$/,
   /^tools\/flaky-test-baseline\.json$/,
   /^lib\/authoring\/lint-core\.js$/,
-  /^test\/unit\/tools\/(owner-merge-gate|night-eligible)\.test\.js$/,
-  /^engineering\/(workflow|orchestration|house-style)\.md$/,
+  /^test\/unit\/tools\/(owner-merge-gate|night-eligible)(\.fuzz)?\.test\.js$/,
+  /^test\/fixtures\/(owner-merge-gate|night-eligible)-fuzz\.json$/,
+  /^engineering\/(workflow|orchestration|house-style|hard-rules)\.md$/,
   /^\.changeset\/README\.md$/,
   // security code (HARD RULE #22)
   /sanitize/i,
