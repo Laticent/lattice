@@ -62,6 +62,10 @@ wasted energy.")
   sessions, each on its own subset, one commit per item. (2026-11-29, command center, after the
   renames went to overlapping sessions)
 
+- **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
+  manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
+  keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")
+
 ## When unsure
 
 Leave it for the owner, with the question written so they can answer it in one word.
