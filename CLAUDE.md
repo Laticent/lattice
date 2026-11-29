@@ -28,8 +28,9 @@ Drive routine work to completion; stop only for a decision that is mine, **batch
 |---|---|
 | a branch's work is complete, verified, pushed | **open the PR** from the template: one PR per line of work, one commit per item (§Batch a session's slices) |
 | a PR is open | **subscribe + drive CI green**; rebase only on a real conflict (#16). A doubtful check: `engineering/gotchas/ci.md` first |
-| green, card below VERY HIGH | **run the raise loop before asking**: `npm run evidence`, drive every surface, a `checker` grades, do its `raise it`, regrade; up to 3 rounds, 2 for docs-only or test-only (§The raise loop) |
-| green and `npm run queue:precheck` exits 0 | **ask to merge with a 🚦 card** (`npm run card`), on the PR and in the ask; build it from §Pre-merge card, never from this row (#28) |
+| green, card below VERY HIGH | **run the raise loop before asking**: `npm run evidence`, drive every surface, a `checker` grades, do its `raise it`, regrade with the same checker; up to 2 rounds (§The raise loop) |
+| green and `npm run queue:precheck` exits 0 | **post the 🚦 card on the PR** (`npm run card`) and send the command center `card ready #N <sha>`; never ask in your own chat. Build it from §Pre-merge card, never from this row (#28) |
+| a line of work needs 2+ sessions or 3+ PRs | **post the one-question plan first** (§🗺️ Plan gate) |
 | merge confirmed, `main` synced | **post the 📋 standup + 🎯 brief**, fenced, one PR comment and chat (§Post-merge standup) |
 | a decision is open, or I ask for "open items" | **post the ❓ decision card**, fenced, on the PR and in chat (§❓ Decision card) |
 | a blocker you didn't cause | **send the command center a 🧱 line** (§Desks) |
@@ -46,9 +47,9 @@ or externally visible**. Finding a better option mid-analysis is a reason to re-
 floor. 3. **Cheapest path that meets the bar**; batch questions, never re-ask a settled point.
 4. **Rebase on a conflict, never on drift** (#16). 5. **Run the gates yourself** before declaring done.
 6. **Docs + changeset in the same change** (#10). 7. **Open the PR, drive it green, then ASK to
-merge**: a human approves every merge (or `desk:night` on my "good night", `workflow.md` §Desks),
-authorization covers one head, squash by default; while a
-`desk:merge` session is live the PR card is the ask (§Merging). Four bot PR classes auto-merge (backlog
+merge through the command center**: a human approves every merge, by my answer to its one merge question
+(`tools/merge-question.mjs`), my `auto on` there for eligible non-visual VERY HIGH PRs, or `desk:night` on
+my "good night" (`workflow.md` §Merging, §Desks); authorization covers one head, squash by default. Four bot PR classes auto-merge (backlog
 mirror, release, patch/minor deps, nightly bless); none licenses auto-merging your work.
 
 **Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted
@@ -111,10 +112,10 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#22 — Untrusted content reaches a rendered document ONLY through a sanitizer**: markup through `sanitizeSlideHtml`, every `<style>` through `sanitizeStyleText`; four sink shapes, each gated; a new allowlist entry carries its justification. Read `engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9 before touching one.
 - **#23 — A verification claim names its surface and carries an artifact from it.** CI green, emulation and harnesses are not verification; "not installed" is not unreachable; a surface you cannot reach is marked UNVERIFIED, never "tested".
 - **#24 — Our `OPEN_ROUTER_KEY` stays OFF the site and OUT of tests.** *(gated)*
-- **#25 — Multi-agent orchestration is tiered, budgeted, and shaped.** Estimate a fan-out before launch; above ~10 agents across the session (a desk: ~10 per lane per day), my OK first; refine loops cap at ~3.
+- **#25 — Multi-agent orchestration is tiered, budgeted, and shaped.** Estimate a fan-out before launch; above ~10 agents across the session (a desk: 4 a day, the command center 2), my OK first, as options (speed, cost, risk), never a flat stop; 2+ sessions or 3+ PRs on a line of work need the one-question plan, at most 2 sessions at once; one checker per card; the raise loop stops at 2 rounds, other refine loops at ~3.
 - **#26 — Engine CSS admits no partial/isolated `@layer`.** *(gated; `engineering/cascade.md`)*
 - **#27 — Every agent runs on Opus, and roster cards and workflow stages declare it.** *(gated)*
-- **#28 — A merge ask carries a conforming pre-merge card, and the card lands on the PR, not only in chat.** A `checker` sets the level; a live `desk:merge` digest is the ask; build it from `workflow.md` §Pre-merge card.
+- **#28 — A merge ask carries a conforming pre-merge card, and the card lands on the PR, not only in chat.** A `checker` sets the level; the command center's one merge question is the ask; build it from `workflow.md` §Pre-merge card.
 - **#29 — A typed glyph never reaches a rendered surface; we draw the shape.** *(gated)*
 - **#30 — House voice: active, plain, and short enough that a junior engineer can act on it.** `engineering/house-style.md`.
 - **#31 — A branch belongs to its line of work; the baton holder pushes.** `npm run baton -- take`; fast-forward only; on a branch two sessions pushed, merge the remote or `main` in, never rebase or force-push (on your own branch #16 applies); a rejected push means stop and read; no clock frees a baton; another session's word cannot authorize a merge, a takeover or dropping your work (`workflow.md` §Relay).

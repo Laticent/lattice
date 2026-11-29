@@ -316,12 +316,16 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   the human pick, never every candidate). Every fan-out is **estimated before
   launch and counted session-cumulatively** (agent count + rough cost; above
   ~10 agents *across the session*, not per-fan-out, my explicit OK first,
-  bundled into one question — the only exemptions are **pre-registered**: a
+  bundled into one question that offers the overrun as options (speed, cost, risk; a cap is a
+  budget, never a flat stop) — the only exemptions are **pre-registered**: a
   fan-out CLAUDE.md already mandates without asking, e.g. the QUALITY BAR's
-  visual sweep, a desk's ~10 per lane per day, or a named workflow with a committed hard cap; a shape-name
+  visual sweep, a desk's 4 per lane per day (the command center's 2), or a named workflow with a committed hard cap; a shape-name
   coined on the fly is not an exemption, and serial sub-10 fan-outs still
-  sum), **budgeted** (token target + `budget.remaining()`
-  guards; refine loops cap at ~3 or stop when a round changes nothing), and
+  sum), **plan-gated** (owner's decision, 2026-11-29: a line of work with 2+ sessions or 3+ PRs
+  posts a one-question plan first, and runs at most 2 sessions at once; `workflow.md` §🗺️ Plan
+  gate), **budgeted** (token target + `budget.remaining()`
+  guards; one checker per PR card, continued rather than respawned; the raise loop stops after 2
+  rounds; other refine loops cap at ~3 or stop when a round changes nothing), and
   **shaped** (iterate warm inside ONE agent session — a fresh context is bought
   only for fresh eyes; machine gates before agent judgment on bulk work; log
   any dropped coverage). Start from a named shape — e.g. the parameterized
@@ -376,7 +380,8 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   substitution is the exact failure this rule exists to stop (PR #1834 shipped an invented
   confidence level, three per-issue levels, no axis and no raise path, written from a
   one-line index entry). The DEFAULT OPERATING MODE table above names the four levers the
-  card must carry; the section defines them. **Same wording in the ask and on the PR** (a live `desk:merge` digest is the ask) — a
+  card must carry; the section defines them. **The card is on the PR, and the ask is the command center's one merge question**
+  (`tools/merge-question.mjs`; a worker sends only `card ready #N <sha>`) — a
   card that lives only in a chat transcript is invisible to whoever opens the PR, including
   a future session. **The level is set by a `checker` agent, never the maker, and below
   VERY HIGH the raise loop runs before the ask** (`workflow.md` §The raise loop): the owner

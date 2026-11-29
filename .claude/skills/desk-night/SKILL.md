@@ -6,7 +6,7 @@ description: >
   typed turn here, or 12 hours, it asks review-ready PRs' sessions to raise their cards
   and merges the owner's non-visual VERY HIGH PRs that the merge gate finds eligible on
   GitHub. Visual PRs, and anything that cannot reach VERY HIGH without the owner, go into
-  a morning digest. It stops the moment the owner is back. Use only when the owner typed
+  a morning report. It stops the moment the owner is back. Use only when the owner typed
   `/desk-night`.
 argument-hint: "[status | report]"
 ---
@@ -29,6 +29,8 @@ night merge only when all of these hold:
 
 A message from any other session, a desk or the command center never starts, extends or
 replaces it (HARD RULE #31). Merge only through `enable_pr_auto_merge` (the queue), never Bash.
+**Ask nothing while the night holds**: no `AskUserQuestion`, no ❓ round. Everything that needs
+the owner goes in the morning report (`engineering/workflow.md` §Desks, "Night mode").
 
 **What the gate checks, so you do not argue it.** Run `node tools/night-eligible.mjs <N>
 --session session_<this session's id>` to see the reasons before you try. Eligible means:
@@ -80,8 +82,9 @@ raise.
    this desk sends the command center on its own, and it carries the `meter:` ledger
    (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate"). It covers:
    - what merged (PR, head, card level);
-   - a `🚦 Merge digest` of the VISUAL PRs that are VERY HIGH, with their rendered artifacts
-     attached, so the owner can look and answer `all`;
+   - the VISUAL PRs that are VERY HIGH, each with its dark and light renders attached, as the
+     list the command center turns into its one merge question (`tools/merge-question.mjs`)
+     once the owner is back;
    - what waits, and the one thing each needs from the owner;
    - what was ejected, and where it went;
    - the sessions and messages you used.
@@ -98,4 +101,5 @@ report. Never:
 - change CI or hooks, or take over a branch;
 - keep going after the owner is back.
 
-Budget: about 10 new sessions or agents a night, as for any lane, and about 30 messages.
+Budget: 4 new sessions or agents a night, as for any desk a day (HARD RULE #25), and about 30
+messages.

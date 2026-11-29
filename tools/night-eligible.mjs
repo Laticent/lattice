@@ -22,6 +22,10 @@
  *     bump); no security, release or dependency label; not a release; no bot.
  * Anything unreadable, missing or over a size limit is a no.
  *
+ * Auto mode uses the same answer by day (the owner's decision, 2026-11-29): after the owner
+ * types "auto on" in the command center, the gate runs this tool before each of that
+ * session's merges, with `--session` naming the command center.
+ *
  * Usage: node tools/night-eligible.mjs <pr> --session <session_…> [--json]
  *   exit 0 eligible · 1 not eligible (the reasons print) · 2 bad input · 3 GitHub could
  *   not be read (the gate treats every non-zero exit as "no", so it fails closed).
@@ -38,15 +42,16 @@ export const ALLOWED_ROOTS = [/^lib\//, /^tools\//, /^test\//, /^engineering\//,
 /** ...and never these, even under an allowed root: control plane, gates, export, visual. */
 export const NEVER_PATHS = [
   // the merge gate, the card, the checker and the gates the next night depends on
-  /^tools\/night-eligible\.mjs$/,
+  /^tools\/(night-eligible|merge-question)\.mjs$/,
   /^tools\/card\.js$/,
   /^tools\/check-ownership\.js$/,
   /^tools\/(affected-tests|lint-deck)\.js$/,
   /^tools\/check-commit-msg\.sh$/,
   /^tools\/flaky-test-baseline\.json$/,
   /^lib\/authoring\/lint-core\.js$/,
-  /^test\/unit\/tools\/(owner-merge-gate|night-eligible)\.test\.js$/,
-  /^engineering\/(workflow|orchestration|house-style|owner-profile)\.md$/,
+  /^test\/unit\/tools\/(owner-merge-gate|night-eligible)(\.fuzz)?\.test\.js$/,
+  /^test\/fixtures\/(owner-merge-gate|night-eligible)-fuzz\.json$/,
+  /^engineering\/(workflow|orchestration|house-style|hard-rules|operating-mode|owner-profile)\.md$/,
   /^\.changeset\/README\.md$/,
   // security code (HARD RULE #22)
   /sanitize/i,
@@ -89,10 +94,21 @@ export function isBreakingRecord(file, text) {
   return front[1].split(/\r?\n/).some((line) => /:\s*["']?major["']?\s*(#.*)?$/i.test(line.trim()));
 }
 
+/**
+ * A path written plainly, as git writes one: ASCII letters, digits and `._/+@-` only, no `.` or
+ * `..` segment, no empty segment, no leading `/`. Anything else could name a refused file another
+ * way (`engineering//workflow.md`, `lib/x/../components/a.css`, a lookalike letter), so it is
+ * refused (seeded fuzz, 2026-11-29).
+ */
+const PLAIN = /^(?!\/)(?!.*\/\/)(?!(?:.*\/)?\.{1,2}(?:\/|$))[A-Za-z0-9._+@/-]+$/;
+/** The never-merge list, case-blind: `HERO.CSS` is still CSS. */
+const NEVER_ANY_CASE = NEVER_PATHS.map((re) => new RegExp(re.source, 'i'));
+
 /** Pure: the reason a path may not merge tonight, or '' if it may. */
 export function pathReason(file) {
+  if (typeof file !== 'string' || !PLAIN.test(file)) return `${JSON.stringify(file)} is not written as one plain repository path`;
   if (!ALLOWED_ROOTS.some((re) => re.test(file))) return `${file} is outside the roots a night merge may touch`;
-  if (NEVER_PATHS.some((re) => re.test(file))) return `${file} is control-plane, security, export or visual, which waits for the owner`;
+  if (NEVER_ANY_CASE.some((re) => re.test(file))) return `${file} is control-plane, security, export or visual, which waits for the owner`;
   return '';
 }
 

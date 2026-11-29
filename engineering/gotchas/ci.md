@@ -1021,3 +1021,16 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   merge). An armed PR with a green `ci` and no such branch has not started yet. Its merge shows up as a squash commit on `main` naming `(#N)`.
 - **Do not:** disable and re-arm auto-merge over a `null`, merge directly to "make sure" (that skips the queue's
   re-test), or ask the owner to re-confirm a merge they already typed.
+
+## A session started with `create_session` sits idle and never gets its brief
+
+- **Symptom:** `create_session` returns a session id and its status reads running, but the new
+  session never starts the work. `list_events` on it shows no user turn.
+- **Cause:** the new session started as a warm spare: its log reads "Claude Code process started
+  (warm spare)", and the `prompt` passed to `create_session` is dropped. Seen three times on
+  2026-11-29, for both workers of one line of work and once more after.
+- **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
+  `create_session`. No user turn means the brief never arrived.
+- **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
+  worker started only once it has one (`engineering/workflow.md` §Desks, "Command-center conduct"
+  rule 4).

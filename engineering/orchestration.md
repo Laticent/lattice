@@ -137,6 +137,18 @@ not the intent.
    decision. If a shape has no hard cap, it is not exempt — estimate it and
    apply the gate.
 
+   **Tighter caps for lines of work and desks** (owner's decision, 2026-11-29, "plan-gated,
+   tighter caps"). A line of work that needs 2+ sessions or 3+ PRs posts a one-question plan
+   first (`workflow.md` §🗺️ Plan gate) and runs at most 2 sessions at once. A desk starts at
+   most 4 new sessions or agents a day, the command center 2. A PR card gets one checker,
+   continued with `SendMessage` for a regrade rather than respawned, and the raise loop stops
+   after 2 rounds (`workflow.md` §The raise loop).
+
+   **A cap is a budget, not a wall** (owner, 2026-11-29). When the work needs more than a cap,
+   put the overrun to the owner as options, each with its speed, cost and risk (for example:
+   one more agent now; finish inside the cap and log the gap; split the work into a second
+   line), never a flat stop and never a silent overrun.
+
    **Checkpoint before a big fan-out** (the owner's direction, 2026-11-23). Before
    launching more than about 5 agents at once, or any workflow, write a checkpoint
    first: push what passes the hooks and update the handoff in place
@@ -151,8 +163,8 @@ not the intent.
    product: critique, verification, judging. A fresh agent per iteration
    re-reads the grounding pack every round — that was the single biggest
    cost in the 53-agent retro.
-4. **Kill diminishing returns structurally.** Refine loops default to ~3
-   rounds, or loop-until-dry (stop when a round produces no material
+4. **Kill diminishing returns structurally.** The raise loop stops at 2 rounds; other refine
+   loops default to ~3 rounds, or loop-until-dry (stop when a round produces no material
    change) — never a fixed high count for its own sake. The retro's rounds
    4–5 corrected nothing.
 5. **Tier effort — the one lever left.** Mechanical stages (formatting,

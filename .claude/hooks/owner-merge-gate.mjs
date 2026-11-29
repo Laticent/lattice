@@ -37,6 +37,20 @@
  * same class as a forged transcript, which no hook can stop). The authority ends with the owner's next typed turn in that session,
  * or after NIGHT_HOURS. engineering/workflow.md §Desks, "Night mode".
  *
+ * Auto mode (the owner's decision, 2026-11-29): in a session the owner opened as the command
+ * center with a typed `/fleet`, the owner's typed turn that is exactly "auto on" lets that
+ * session's merge calls (never a subagent's) through on a PR that tools/night-eligible.mjs,
+ * run the same way, finds eligible. It lasts until the owner types exactly "auto off" (as a
+ * turn, queued mid-turn, or in an answer); ending it fails closed, so any other mention of
+ * "auto", "hold all", "halt", "don't merge anything" or "ask me first" end it too (`endsAuto`);
+ * only a pure hold of named PRs ("hold #N") spares it. There is no clock, and ordinary owner turns do not end it. Two
+ * things hold one PR back while it lasts: the owner writing about that PR after "auto on"
+ * ("hold #N", "why is #N red?"), typed or queued, and an answer to a question that names that
+ * PR anywhere and does not approve it. The owner's own word ("merge #N") still decides first.
+ * A new push to an armed PR turns GitHub's auto-merge off (.github/workflows/disarm-on-push.yml),
+ * so an armed head that grows a visual commit is checked again, not merged.
+ * engineering/workflow.md §Merging, "Auto mode".
+ *
  * It blocks, unlike the repo's two warn-only hooks, because it fires only on a merge
  * and a warning does not stop one. The owner can always merge from GitHub itself.
  */
@@ -54,11 +68,76 @@ const NIGHT_FORM = /^(?:good ?night|afk)$/i;
 /** How long a "good night" lasts if the owner never comes back to the session. */
 export const NIGHT_HOURS = 12;
 const DESK_NIGHT = '<command-name>/desk-night</command-name>';
-/** The exact first line of a merge digest (`/desk-merge` step 4, `/fleet` step 6). */
+/** The owner's words that start and end auto mode, each as the whole message. */
+const AUTO_ON = /^auto on$/i;
+/**
+ * Ending it fails closed (card checker, rounds 1 and 2). The exact word "auto off" always ends
+ * it; past that, a stop list catches the common ways to say stop, and no list is complete:
+ *  - any mention of "auto" that is not exactly "auto on": "auto mode is off now", "no more auto";
+ *  - turning it off, asking first, merging by hand: "turn it off", "ask me first", "manual mode",
+ *    "I'll merge myself", "leave the rest for me", "nothing else goes in", "off", "no";
+ *  - a stop word before "merge": "don't merge anything", "no more merges", "stop merging";
+ *  - any message that opens with a stop word ("hold all", "halt", "wait", "pls stop",
+ *    "hold everything except #N").
+ *  - "only #N", "none", "not yet", "enough for today", "review before merging".
+ * Only a pure hold of PRs named with "#" ("hold #N", "skip #N and #M") spares it: that holds
+ * those PRs. "hold 10" or a mistyped "#36,47" is no pure hold, so it ends auto mode.
+ * Ending it by mistake costs one "auto on"; missing a stop merges what the owner held.
+ */
+const AUTO_OFF = new RegExp(
+  [
+    String.raw`\bauto`,
+    String.raw`\b(?:turn|switch|shut)\w*\W+(?:it|that|this|everything|all)\W+off\b`,
+    String.raw`\bask(?:ing)?\W+me\b`,
+    String.raw`\bmanual\w*`,
+    String.raw`\bmyself\b`,
+    String.raw`\bhands\W+off\b`,
+    String.raw`\bleave\W+(?:the\W+)?rest\b`,
+    String.raw`\bnothing\W+(?:else|more)\b`,
+    String.raw`^(?:off|no|nope|nah|nay|negative)$`,
+    String.raw`\bonly\b|\bnone\b|\benough\b|\bdone\W+for\b|\bnot\W+(?:yet|now)\b`,
+    String.raw`\breview\w*\b.*\b(?:before|everything|all|first)\b`,
+    String.raw`\b(?:don'?t|do\s+not|dont|no\s+more|no|stop|quit|cease|halt|pause|freeze|hold(?:\s+off)?|never|nothing|wait)\b(?:\W+\w+){0,3}?\W+merg`,
+  ].join('|'),
+  'i',
+);
+const STOP_LEAD = /^(?:(?:please|pls|plz|ok|okay|hey|now|so)\W+)*(?:hold|stop|pause|halt|freeze|wait|enough|cancel|abort|quit|cease|kill|end|disable|skip|not|only|just|none|later)\b/i;
+/** A message that only holds named PRs: "hold #3612", "skip #3612 and #3650", "not #3612 yet". */
+const PURE_HOLD = /^(?:(?:please|pls|ok|okay)\W+)?(?:hold|skip|not|wait\W+on)\W+#\d+(?:,\d{3})*(?:\W*(?:,|and|&)\W*#\d+(?:,\d{3})*)*(?:\W+(?:yet|for\W+now))?\W*$/i;
+/** Does this owner text end auto mode? `text` is already normalized. */
+export const endsAuto = (text) => {
+  const t = skeleton(text).trim();
+  if (AUTO_ON.test(t)) return false;
+  if (PURE_HOLD.test(t)) return false;
+  return AUTO_OFF.test(t) || STOP_LEAD.test(t);
+};
+/** Text for finding a PR number, with a thousands comma taken out ("#3,647" is #3647). */
+const numbersOf = (text) => clean(text).replace(/(\d),(?=\d{3}\b)/g, '$1');
+const FLEET = '<command-name>/fleet</command-name>';/** The exact first line of a merge digest (`/desk-merge` step 4, `/fleet` step 6). */
 export const DIGEST_MARKER = '🚦 Merge digest';
 
 const numbers = (list) => new Set((list || '').match(/\d+/g)?.map(Number) || []);
-const normalize = (text) => text.trim().replace(/[.!]+$/, '').replace(/\s+/g, ' ');
+/**
+ * Text as the owner meant it: compatibility forms folded (fullwidth `ｍ` is `m`), invisible
+ * format marks (zero-width, bidi) removed, and smart quotes made plain. Every parse below reads
+ * text through this, so an invisible mark can neither split a PR number (`#33⁠59` is #3359, never
+ * #33) nor hide a holding word (seen in the seeded fuzz, 2026-11-29).
+ */
+export const clean = (text) =>
+  String(text ?? '')
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .replace(/[\u2018\u2019\u201b\u2032\u02bc]/g, "'")
+    .replace(/[\u201c\u201d\u201f\u2033]/g, '"');
+/** Latin lookalikes from Cyrillic and Greek, for the checks that must fail closed. */
+const LOOKALIKES = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y', і: 'i', ј: 'j', ѕ: 's', ԁ: 'd', һ: 'h', ӏ: 'l', т: 't', п: 'n', к: 'k', м: 'm', в: 'b', н: 'h', ο: 'o', α: 'a', ε: 'e', ρ: 'p', ν: 'v', τ: 't', ι: 'i', κ: 'k', χ: 'x', υ: 'u' };
+/**
+ * `clean`, with lookalike letters read as the Latin they imitate. Only the checks that stop or
+ * hold use it ("auto off", "hold all", a holding word): a lookalike there still stops. Starting
+ * a grant reads `clean` text only, so a lookalike never starts one.
+ */
+export const skeleton = (text) => clean(text).replace(/[\u0370-\u03ff\u0400-\u04ff]/g, (c) => LOOKALIKES[c.toLowerCase()] ?? c);
+const normalize = (text) => clean(text).replace(/\s+/g, ' ').replace(/[.!\s]+$/, '').trim();
 
 function textOf(row) {
   const c = row?.message?.content;
@@ -72,6 +151,26 @@ function textOf(row) {
 
 const isToolResult = (row) =>
   Array.isArray(row?.message?.content) && row.message.content.some((x) => x?.type === 'tool_result');
+
+/** A turn the owner typed: a `user` row the harness stamped `human`, not a tool result. */
+const isTyped = (row) => row?.type === 'user' && !isToolResult(row) && row.origin?.kind === 'human';
+const isBrief = (text) => /^\[from desk:/i.test(text.trimStart());
+
+/** True when the owner typed the slash command `tag` (`<command-name>/x</command-name>`) in `rows`. */
+function typedCommand(rows, tag) {
+  return rows.some((r) => {
+    if (!isTyped(r)) return false;
+    const t = textOf(r).trimStart();
+    return t.startsWith(tag) || (t.startsWith('<command-message>') && t.includes(tag) && !isBrief(t));
+  });
+}
+
+/** A queued message's text: a string, or content blocks like a turn's. */
+const promptOf = (p) => (typeof p === 'string' ? p : textOf({ message: { content: p } }));
+
+/** A message the owner typed while a turn was running: the harness queues it as an attachment. */
+const isQueuedOwner = (r) =>
+  r?.type === 'attachment' && r.attachment?.type === 'queued_command' && !['peer', 'task-notification', 'channel'].includes(r.attachment?.origin?.kind);
 
 /**
  * True when `text` holds a merge digest that lists `pr` as one of its rows. The marker is a
@@ -124,11 +223,25 @@ export function isOwnerAnswer(row, asks) {
   );
 }
 
-/** A word that holds a PR back, or carves one out: a question or label with one approves nothing. */
-const HOLDING = /\b(hold|held|don'?t|do not|not|no|never|skip|wait|leave|keep|park|defer|later|stop|close|block|but|except|exclude|excluding|other than|besides|without)\b|n't\b/i;
+/** A word that holds a PR back, or carves one out: a chosen label or its description with one approves nothing. */
+export const HOLDING = /\b(hold|held|don'?t|do not|not|no|never|skip|wait|leave|keep|park|defer|later|stop|close|block|but|except|exclude|excluding|other than|besides|without)\b|n't\b/i;
 /** The only labels that approve: "merge #N …" (or "squash #N …"), and "merge all …". */
 const MERGE_ONE = /^\s*(?:squash[- ]?)?merge\s+#(\d+)\b/i;
 const MERGE_ALL = /^\s*(?:squash[- ]?)?merge\s+all\b/i;
+/**
+ * The fixed start of a merge question (owner's decision, 2026-11-29). The gate reads only this
+ * prefix and the chosen options, never the prose after it: "Which PRs should merge? CI is green
+ * with no conflicts" voided an answer when the gate read the prose for holding words. A
+ * question that does not start with it ("Which PRs should NOT merge?") approves nothing.
+ * tools/merge-question.mjs builds every merge question from it.
+ */
+export const MERGE_QUESTION = 'Which PRs should merge?';
+const isMergeQuestion = (q) => {
+  const t = normalize(String(q || '')).toLowerCase();
+  const p = MERGE_QUESTION.toLowerCase();
+  // The prefix is a whole sentence: the end, a space, or the builder's "(i of n)" follows it.
+  return t.startsWith(p) && (t.length === p.length || /^\s/.test(t.slice(p.length)));
+};
 
 /**
  * The options an answer chose, matched whole. The answer must be exactly one label, or
@@ -150,43 +263,147 @@ function chosenLabels(answer, labels) {
 }
 
 /**
- * The PRs one question-tool answer approves (owner's decision, 2026-11-27). Only a question
- * that asks what to merge, with no holding word, counts. A chosen option approves only when it
- * reads "merge #N …" (that PR) or "merge all …" (every "merge #N" option of the question), and
- * carries no holding word; any other wording, free text, or a partial match approves nothing.
+ * What one question-tool answer approves, and why each part approves nothing (owner's
+ * decisions, 2026-11-27 and 2026-11-29). Only a question that starts with MERGE_QUESTION
+ * counts. A chosen option approves only when it reads "merge #N …" (that PR) or "merge all …"
+ * (every plain "merge #N" option of the question), and neither it nor its description carries a
+ * holding word. Returns { prs, why }: `why` names the word or shape behind every refusal, so the
+ * asker can fix the question instead of asking the owner again.
  */
-export function answerApproves(result) {
+export function explainAnswer(result) {
   const prs = new Set();
+  const why = [];
+  const texts = (result?.questions || []).map((q) => normalize(String(q?.question || '')).toLowerCase());
   for (const q of result?.questions || []) {
     const question = String(q?.question || '');
-    if (!/\bmerg(e|es|ed|ing)\b/i.test(question) || HOLDING.test(question)) continue;
-    const labels = (q.options || []).map((o) => String(o?.label || '')).filter(Boolean);
-    const plain = (l) => !HOLDING.test(l) && !HOLDING.test(String((q.options || []).find((o) => o?.label === l)?.description || ''));
-    for (const label of chosenLabels(String(result.answers?.[question] ?? ''), labels)) {
-      if (!plain(label)) continue;
-      if (MERGE_ALL.test(label)) {
-        for (const o of labels) if (MERGE_ONE.test(o) && plain(o)) prs.add(Number(MERGE_ONE.exec(o)[1]));
-      } else if (MERGE_ONE.test(label)) prs.add(Number(MERGE_ONE.exec(label)[1]));
+    if (texts.filter((t) => t === normalize(question).toLowerCase()).length > 1) {
+      why.push(`two questions read "${question}", so one answer cannot be told from the other`);
+      continue;
+    }
+    if (!isMergeQuestion(question)) {
+      why.push(`the question does not start with "${MERGE_QUESTION}"`);
+      continue;
+    }
+    const options = q.options || [];
+    const labels = options.map((o) => String(o?.label || '')).filter(Boolean);
+    if (new Set(labels).size !== labels.length) {
+      why.push(`two options of "${question}" share a label`);
+      continue;
+    }
+    const holdIn = (l) => {
+      const d = String(options.find((o) => o?.label === l)?.description || '');
+      const m = HOLDING.exec(skeleton(l)) || HOLDING.exec(skeleton(d));
+      return m ? `"${m[0]}" in ${HOLDING.test(skeleton(l)) ? 'the label' : 'the description'} of "${l}"` : '';
+    };
+    const answer = String(result.answers?.[q.question] ?? result.answers?.[question] ?? '');
+    const chosen = chosenLabels(answer, labels);
+    if (!chosen.length) why.push(`the answer "${answer}" is not one option or several joined by ", "`);
+    for (const label of chosen) {
+      const held = holdIn(label);
+      if (held) {
+        why.push(`the holding word ${held}`);
+        continue;
+      }
+      if (MERGE_ALL.test(clean(label))) {
+        for (const o of labels) if (MERGE_ONE.test(clean(o)) && !holdIn(o)) prs.add(Number(MERGE_ONE.exec(clean(o))[1]));
+      } else if (MERGE_ONE.test(clean(label))) prs.add(Number(MERGE_ONE.exec(clean(label))[1]));
+      else why.push(`the option "${label}" does not start "merge #N" or "merge all"`);
     }
   }
-  return prs;
+  return { prs, why };
+}
+
+/** The PRs one question-tool answer approves: explainAnswer's `prs`. */
+export function answerApproves(result) {
+  return explainAnswer(result).prs;
+}
+
+const unchecked = () => ({ eligible: false, reasons: ['the eligibility check was not run'] });
+
+/** The eligibility check's answer as one reason; anything but a clean yes is a no (fail closed). */
+function eligibility(check, pr) {
+  const n = check(pr);
+  if (n?.eligible === true) return { eligible: true, why: '' };
+  return { eligible: false, why: Array.isArray(n?.reasons) && n.reasons.length ? n.reasons.join('; ') : 'the eligibility check gave no answer' };
+}
+
+/**
+ * Auto mode's state for one PR (owner's decision, 2026-11-29). Returns { armed, reason }:
+ * armed only when the owner's latest exact "auto on" or "auto off", typed as a turn, is "auto
+ * on", nothing since ended it, the session is one the owner opened with a typed `/fleet`, and
+ * nothing since holds this PR back. `reason` says why not, or is '' when auto was never on.
+ */
+export function autoMode(rows, pr) {
+  if (!Number.isInteger(pr) || pr < 1) return { armed: false, reason: 'the merge call names no PR number' };
+  let a = -1;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (!isTyped(rows[i])) continue;
+    const said = normalize(textOf(rows[i]));
+    if (AUTO_ON.test(said)) {
+      a = i;
+      break;
+    }
+    if (endsAuto(said)) return { armed: false, reason: '' };
+  }
+  if (a < 0) return { armed: false, reason: '' };
+  if (!typedCommand(rows.slice(0, a), FLEET)) {
+    return { armed: false, reason: 'auto mode works only in the command center: a session the owner opened with a typed /fleet' };
+  }
+  const since = rows.slice(a + 1);
+  // A message typed mid-turn is queued, not a turn: it still ends auto mode, or holds a PR (fail
+  // closed). A message from another session is queued too, marked `fromAnotherSession`; skip it.
+  const queued = since.filter((r) => isQueuedOwner(r) && !r.attachment?.fromAnotherSession && !r.fromAnotherSession).map((r) => normalize(promptOf(r.attachment?.prompt)));
+  if (queued.some((t) => endsAuto(t))) return { armed: false, reason: '' };
+  const named = new RegExp(`#?\\b${pr}\\b`);
+  if (since.some((r) => isTyped(r) && named.test(numbersOf(textOf(r)))) || queued.some((t) => named.test(numbersOf(t)))) {
+    return { armed: false, reason: `auto mode: the owner wrote about #${pr} after "auto on", so it waits for the owner's word` };
+  }
+  // An answer that names the PR anywhere (the question, an option, free text) and does not
+  // approve it is the owner saying no to it.
+  const asks = askIds(rows);
+  const passedOver = since.some((r) => {
+    if (!isOwnerAnswer(r, asks) || answerApproves(r.toolUseResult).has(pr)) return false;
+    const res = r.toolUseResult;
+    const asked = (res.questions || []).some(
+      (q) => named.test(numbersOf(q?.question)) || (q?.options || []).some((o) => named.test(numbersOf(o?.label)) || named.test(numbersOf(o?.description))),
+    );
+    return asked || Object.values(res.answers || {}).some((v) => named.test(numbersOf(v)));
+  });
+  if (passedOver) return { armed: false, reason: `auto mode: the owner was asked about #${pr} after "auto on" and did not choose to merge it` };
+  // The owner's other answers can end it too: free text that says "auto off" or holds everything.
+  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => endsAuto(normalize(String(v)))))) {
+    return { armed: false, reason: '' };
+  }
+  return { armed: true, reason: '' };
 }
 
 /**
  * Decide one call. Returns { allow, reason }. Pure, so the test drives it directly.
- * `night(pr)` answers whether night mode may merge the PR: { eligible, reasons }.
+ * `check(pr)` runs tools/night-eligible.mjs for night and auto mode: { eligible, reasons }.
+ * The owner's word decides first; auto mode can only add an allow, never undo a deny's reason.
  */
-export function decide(rows, pr, night = () => ({ eligible: false, reasons: ['night mode was not checked'] }), now = Date.now()) {
+export function decide(rows, pr, check = unchecked, now = Date.now()) {
+  const word = decideWord(rows, pr, check, now);
+  if (word.allow || !Number.isInteger(pr) || pr < 1) return word;
+  const auto = autoMode(rows, pr);
+  if (!auto.armed) return auto.reason ? { allow: false, reason: `${word.reason}; ${auto.reason}` } : word;
+  const e = eligibility(check, pr);
+  if (e.eligible) return { allow: true, reason: `auto mode: the owner typed "auto on" in the command center, and #${pr} passed tools/night-eligible.mjs` };
+  return { allow: false, reason: `${word.reason}; auto mode: #${pr} is not eligible: ${e.why}` };
+}
+
+/** The owner's word alone, and night mode: everything but auto mode. */
+function decideWord(rows, pr, night, now) {
   if (!Number.isInteger(pr) || pr < 1) return { allow: false, reason: 'the merge call names no PR number' };
   const asks = askIds(rows);
   let h = -1;
   for (let i = rows.length - 1; i >= 0; i--) {
     const r = rows[i];
     if (isOwnerAnswer(r, asks)) {
-      const prs = answerApproves(r.toolUseResult);
-      return prs.has(pr)
-        ? { allow: true, reason: `the owner chose #${pr} in a question about merging` }
-        : { allow: false, reason: `the owner's latest answer does not approve merging #${pr}` };
+      const { prs, why } = explainAnswer(r.toolUseResult);
+      if (prs.has(pr)) return { allow: true, reason: `the owner chose #${pr} in a question about merging` };
+      const shape = why.length ? ` (${why.join('; ')}; build the question with tools/merge-question.mjs, and fix it rather than ask the owner again)` : '';
+      return { allow: false, reason: `the owner's latest answer does not approve merging #${pr}${shape}` };
     }
     if (r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human') {
       h = i;
@@ -199,17 +416,12 @@ export function decide(rows, pr, night = () => ({ eligible: false, reasons: ['ni
     return { allow: false, reason: "the latest 'human' turn is a desk brief, not the owner's word" };
   }
   if (NIGHT_FORM.test(said)) {
-    const opened = rows.slice(0, h).some((r) => {
-      if (r?.type !== 'user' || isToolResult(r) || r.origin?.kind !== 'human') return false;
-      const t = textOf(r).trimStart();
-      return t.startsWith(DESK_NIGHT) || (t.startsWith('<command-message>') && t.includes(DESK_NIGHT) && !/^\[from desk:/i.test(t));
-    });
-    if (!opened) return { allow: false, reason: 'night mode works only in a session the owner opened with a typed /desk-night' };
+    if (!typedCommand(rows.slice(0, h), DESK_NIGHT)) return { allow: false, reason: 'night mode works only in a session the owner opened with a typed /desk-night' };
     // The owner may be back without a new 'user' row: a message typed mid-turn is queued as an
     // attachment, and an answer to a question is a tool result. Either ends the night (fail closed).
     const back = rows.slice(h + 1).some(
       (r) =>
-        (r?.type === 'attachment' && r.attachment?.type === 'queued_command' && !['peer', 'task-notification', 'channel'].includes(r.attachment?.origin?.kind)) ||
+        isQueuedOwner(r) ||
         (r?.type === 'user' && isToolResult(r) && r.toolUseResult?.answers),
     );
     if (back) return { allow: false, reason: 'night mode: the owner has written since "good night" (a queued message or an answer), so the night is over' };
@@ -217,10 +429,9 @@ export function decide(rows, pr, night = () => ({ eligible: false, reasons: ['ni
     if (!Number.isFinite(at) || now - at > NIGHT_HOURS * 3600_000) {
       return { allow: false, reason: `night mode: the owner's "${said}" is more than ${NIGHT_HOURS} hours old, or has no time` };
     }
-    const n = night(pr);
-    if (n?.eligible === true) return { allow: true, reason: `night mode: the owner said "${said}", and #${pr} passed tools/night-eligible.mjs` };
-    const why = Array.isArray(n?.reasons) && n.reasons.length ? n.reasons.join('; ') : 'the eligibility check gave no answer';
-    return { allow: false, reason: `night mode: #${pr} is not eligible: ${why}` };
+    const e = eligibility(night, pr);
+    if (e.eligible) return { allow: true, reason: `night mode: the owner said "${said}", and #${pr} passed tools/night-eligible.mjs` };
+    return { allow: false, reason: `night mode: #${pr} is not eligible: ${e.why}` };
   }
   const merge = MERGE_FORM.exec(said);
   if (merge) {
@@ -239,7 +450,7 @@ export function decide(rows, pr, night = () => ({ eligible: false, reasons: ['ni
       if (!hasDigest(text)) continue;
       // The owner named this PR after the digest ("hold #N"): "all" no longer speaks for it.
       const named = rows.slice(i + 1, h).some(
-        (r) => r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human' && new RegExp(`#?\\b${pr}\\b`).test(textOf(r)),
+        (r) => r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human' && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))),
       );
       if (named) return { allow: false, reason: `the owner wrote about #${pr} after the digest, so "all" does not cover it; ask again` };
       return digestLists(text, pr)
