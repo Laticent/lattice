@@ -164,8 +164,12 @@ summary.
    after: if its `head` moved, `disable_pr_auto_merge` at once and ask again. When the owner stops
    auto mode or holds a PR, `disable_pr_auto_merge` every armed, unmerged PR it covers, the same turn. Put every other ready PR in
    ONE multi-select `AskUserQuestion` built by `node tools/merge-question.mjs '<json>'`, never by
-   hand: it starts `Which PRs should merge?`, labels each `merge #N …`, and refuses a question the
-   gate would misread. Attach the dark and light renders for a visual or export PR. Ask nothing
+   hand (pass each PR's `head`): it starts `Which PRs should merge?`, labels each `merge #N …`,
+   ends with `None yet` (merge nothing), and refuses a question the gate would misread. **One
+   question per PR per head**: the builder leaves out a PR it already asked about at the same head
+   and card level, and exits 1 when none is left. If the owner answers with anything but a pick
+   ("can it be raised?"), do it, report the outcome in one line, and never re-ask: the PR waits for
+   a typed `merge #N`, or the next check-in's question once its head or level changes. Attach the dark and light renders for a visual or export PR. Ask nothing
    while night mode is on (`workflow.md` §Desks, "Night mode"). If the gate still refuses an
    answer, its reason names the word or shape: fix the question, never ask the owner twice. The
    typed `🚦 Merge digest` answered `all` or `all but #N` is the fallback; post it once per new

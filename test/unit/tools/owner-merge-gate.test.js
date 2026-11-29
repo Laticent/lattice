@@ -513,6 +513,16 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     assert.equal(decide(rows, 3360, yes).allow, true, 'chosen: the answer itself approves it');
     assert.equal(decide([...rows, human('thanks')], 3360, yes).allow, true, 'chosen, then an ordinary turn: auto still covers it');
     assert.equal(decide(rows, 3361, yes).allow, true, 'a PR the question did not offer');
+    // "None yet" is the question's own pick, not free text: it holds the PRs it was asked about and
+    // leaves auto mode on for the rest, though the stop list matches "none" and "not yet".
+    const none = { ...answered('None yet') };
+    none.toolUseResult.questions[0].options.push({ label: 'None yet', description: 'Leave them open for now.' });
+    assert.match(decide([...on, asked, none], 3359, yes).reason, /did not choose to merge it/);
+    assert.equal(decide([...on, asked, none], 3361, yes).allow, true, '"None yet" does not end auto mode');
+    assert.equal(decide([...on, asked, answered('none yet, auto off')], 3361, yes).allow, false, 'free text with a stop still ends it');
+    const mixed = answered(`${L[1]}, None yet`);
+    mixed.toolUseResult.questions[0].options.push({ label: 'None yet' });
+    assert.equal(decide([...on, asked, mixed], 3361, yes).allow, true, '"None yet" picked with a merge does not end auto mode (checker F2)');
   });
 
   test('an answer that names the PR in the question or in free text, and does not approve it, holds it (checker F2, F3)', () => {
@@ -611,21 +621,36 @@ describe('owner-merge-gate: the fixed merge question, and tools/merge-question.m
     assert.deepEqual(pick(q.options[0].label), [3628]);
     assert.deepEqual(pick(q.options[1].label), [3630]);
     assert.deepEqual(pick(q.options[2].label), [3628, 3630], 'merge all');
+    assert.equal(q.options[3].label, 'None yet');
+    assert.deepEqual(pick('None yet'), [], '"None yet" merges nothing');
+    assert.deepEqual(pick(`${q.options[0].label}, None yet`), [], 'a pick with "None yet" in it merges nothing (fail closed)');
+  });
+
+  test('one ready PR: two options, and "None yet" merges nothing (#3657 P2)', async () => {
+    const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const { questions, error } = mergeQuestion([{ number: 3661, title: 'offline fleet simulator', level: 'MEDIUM' }]);
+    assert.equal(error, undefined);
+    const [q] = questions;
+    assert.deepEqual(q.options.map((o) => o.label), ['merge #3661 offline fleet simulator, MEDIUM', 'None yet']);
+    const pick = (answer) => [...answerApproves({ questions, answers: { [q.question]: answer } })];
+    assert.deepEqual(pick('None yet'), []);
+    assert.deepEqual(pick(q.options[0].label), [3661]);
   });
 
   test('mergeQuestion splits more than three PRs across questions, each with the prefix, and refuses bad input', async () => {
     const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
     const many = (n) => Array.from({ length: n }, (_, i) => ({ number: 100 + i, title: `pr ${i}`, level: 'VERY HIGH' }));
-    for (let n = 1; n <= 16; n++) {
+    for (let n = 1; n <= 12; n++) {
       const { questions, error } = mergeQuestion(many(n));
       assert.equal(error, undefined, `${n} PRs`);
-      assert.ok(questions.length <= 4 && questions.every((q) => q.options.length <= 4), `${n} PRs fit the tool's limits`);
+      assert.ok(questions.length <= 4 && questions.every((q) => q.options.length >= 2 && q.options.length <= 4), `${n} PRs fit the tool's limits`);
+      assert.ok(questions.every((q) => q.options.at(-1).label === 'None yet'), `${n}: every question ends with "None yet"`);
       assert.equal(new Set(questions.map((q) => q.question)).size, questions.length, `${n}: unique question text`);
       const asked = questions.flatMap((q) => q.options.map((o) => o.label)).filter((l) => /^merge #/.test(l));
       assert.equal(asked.length, n, `${n}: every PR asked once`);
     }
     assert.deepEqual(mergeQuestion(many(7)).questions.map((q) => q.question), ['Which PRs should merge? (1 of 3)', 'Which PRs should merge? (2 of 3)', 'Which PRs should merge? (3 of 3)']);
-    assert.ok(mergeQuestion(many(17)).error, 'more than one call can ask');
+    assert.ok(mergeQuestion(many(13)).error, 'more than one call can ask');
     assert.ok(mergeQuestion([{ number: 5, level: 'x' }]).error, 'an unknown card level');
     const long = mergeQuestion([{ number: 5, title: 'a'.repeat(300), level: 'HIGH' }]).questions[0].options[0].label;
     assert.ok(long.length <= 40, long);
@@ -660,9 +685,50 @@ describe('owner-merge-gate: the fixed merge question, and tools/merge-question.m
 
   test('the CLI prints the questions, and exits 2 on bad input', () => {
     const cli = path.join(REPO, 'tools', 'merge-question.mjs');
-    const ok = spawnSync(process.execPath, [cli, JSON.stringify([{ number: 3628, title: 'vault fix', level: 'VERY HIGH' }])], { encoding: 'utf8' });
+    const ok = spawnSync(process.execPath, [cli, '--dry-run', JSON.stringify([{ number: 3628, head: '04e58ca', title: 'vault fix', level: 'VERY HIGH' }])], { encoding: 'utf8' });
     assert.equal(ok.status, 0, ok.stderr);
     assert.equal(JSON.parse(ok.stdout)[0].options[0].label, 'merge #3628 vault fix, VERY HIGH');
-    assert.equal(spawnSync(process.execPath, [cli, 'nope'], { encoding: 'utf8' }).status, 2);
+    assert.equal(spawnSync(process.execPath, [cli, '--dry-run', 'nope'], { encoding: 'utf8' }).status, 2);
+    assert.equal(spawnSync(process.execPath, [cli, '--dry-run', JSON.stringify([{ number: 3628 }])], { encoding: 'utf8' }).status, 2, 'no head sha');
+  });
+
+  // The owner (2026-11-29, 22:27Z): "why are you asking me again? this is a workflow jank!"
+  test('one question per PR per head: the ledger leaves out a PR already asked, until its head or level moves', async () => {
+    const { cli } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const files = {};
+    const io = () => {
+      const o = { out: [], err: [] };
+      return {
+        o,
+        deps: {
+          readFile: (f) => {
+            if (!(f in files)) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+            return files[f];
+          },
+          writeFile: (f, t) => (files[f] = t),
+          out: (l) => o.out.push(l),
+          err: (l) => o.err.push(l),
+          now: () => '2026-11-29T22:25:07Z',
+        },
+      };
+    };
+    const ask = (prs, extra = []) => {
+      const { o, deps } = io();
+      return { code: cli(['--ledger', 'L.json', ...extra, JSON.stringify(prs)], deps), ...o };
+    };
+    const pr = { number: 3661, head: '04e58cab6e0a', title: 'fleet sim', level: 'MEDIUM' };
+    assert.equal(ask([pr]).code, 0, 'first ask builds');
+    const again = ask([pr]);
+    assert.equal(again.code, 1, 'the same PR at the same head and level is never asked twice');
+    assert.match(again.err.join('\n'), /#3661 was already asked at 04e58ca[\s\S]*nothing new to ask/);
+    const mixed = ask([pr, { number: 3662, head: 'aaaaaaa', title: 'other', level: 'HIGH' }]);
+    assert.equal(mixed.code, 0);
+    assert.deepEqual(JSON.parse(mixed.out[0])[0].options.map((x) => x.label), ['merge #3662 other, HIGH', 'None yet'], 'only the new PR is asked');
+    assert.equal(ask([{ ...pr, head: 'bbbbbbb' }]).code, 0, 'a new head asks again');
+    assert.equal(ask([{ ...pr, level: 'VERY HIGH' }]).code, 0, 'a new card level asks again');
+    assert.equal(ask([{ ...pr, number: 9, head: 'ccccccc' }], ['--dry-run']).code, 0);
+    assert.equal(ask([{ ...pr, number: 9, head: 'ccccccc' }]).code, 0, '--dry-run records nothing');
+    files['L.json'] = '{ broken';
+    assert.equal(ask([pr]).code, 2, 'an unreadable ledger is an error, never a fresh start');
   });
 });

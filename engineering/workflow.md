@@ -1709,8 +1709,11 @@ The contract, and its limits — be precise about what it does and doesn't cover
   or the owner's **answer to the merge question** (a real `AskUserQuestion` call, which the
   transcript records as `user_temporary`; owner's decisions, 2026-11-27 and 2026-11-29). **No
   session writes it by hand: `node tools/merge-question.mjs '<json>'` builds it** from
-  `[{number, title, level}]` and refuses to build one the gate would misread (it runs the gate's
-  own parser on every option first). The question starts with exactly `Which PRs should merge?`;
+  `[{number, head, title, level}]` and refuses to build one the gate would misread (it runs the gate's
+  own parser on every option first). One call asks about at most 12 PRs (three per question, four
+questions); ask about the oldest first. Every question ends with the neutral option **`None yet`**
+  ("Leave it open for now."), so one ready PR still makes the two options `AskUserQuestion` needs;
+  the gate reads `None yet`, alone or picked with anything else, as "merge nothing". The question starts with exactly `Which PRs should merge?`;
   the gate reads only that prefix and the chosen options, never the prose after it (on
   2026-11-29 "CI is green with no conflicts" in the question voided the owner's answer). A
   chosen option, matched whole, that reads `merge #N …` approves #N, and `merge all …` approves
@@ -1719,6 +1722,15 @@ The contract, and its limits — be precise about what it does and doesn't cover
   holding or excepting word in a chosen label or its description (hold, not, keep, but, except
   …), and free text typed as "Other". A refusal names the word or shape that caused it: fix the
   question with the helper, never ask the owner the same thing twice.
+- **One merge question per PR per head** (owner, 2026-11-29, after #3661 was asked twice at one
+  head: "why are you asking me again? this is a workflow jank!"). A PR at a given head and card
+  level is asked once. If the owner answers with something other than a pick ("can it be
+  raised?"), the command center does that, and reports the outcome, success or failure, in one
+  line; it never asks the same question again. The PR then waits for the owner's typed `merge #N`,
+  or for the next check-in's one batched question, and only if its head or card level changed.
+  `tools/merge-question.mjs` keeps a ledger in the command center's sandbox
+  (`.scratch/merge-asked.json`), leaves out every PR it already asked about at the same head and
+  level, and exits 1 when nothing new is left to ask.
 - **"all" does not cover a PR the owner wrote about after the digest** ("hold #3442"):
   that PR is asked again. A digest's rows end at the first line that is not a row.
 
@@ -1748,7 +1760,9 @@ The contract, and its limits — be precise about what it does and doesn't cover
   - **The owner can hold one PR without stopping it.** A message that only holds PRs named with `#` ("hold
     #N", "skip #N and #M") holds them and leaves auto mode on; any other writing about #N after
     `auto on` ("why is #N red?"), typed or queued, holds #N too; so does an answer that names #N and does not
-    approve it. Typing `auto on` again clears every hold. The owner's own `merge #N` still merges
+    approve it. Picking the merge question's `None yet`, alone or with other options, holds the PRs that question named and
+    leaves auto mode on, though the stop list matches "none" and "not yet": it is the question's
+    own option, not free text. Typing `auto on` again clears every hold. The owner's own `merge #N` still merges
     an ineligible PR, as before.
   - **The gate knows the command center as a session where the owner typed `/fleet` before `auto
     on`.** It reads only the transcript, not tags. After a rotation (§Desks, "Command-center

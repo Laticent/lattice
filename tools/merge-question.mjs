@@ -9,14 +9,29 @@
  * choice and the all-chosen multi-select join. If any of them would approve anything other than
  * exactly its PRs, it refuses to build, so a voided answer cannot reach the owner.
  *
- * Usage: node tools/merge-question.mjs '<json>'   (or the JSON on stdin)
- *   input:  [{ "number": 3628, "title": "vault fix", "level": "VERY HIGH" }, …]
- *   output: the `questions` array for one AskUserQuestion call, as JSON.
- *   exit 0 built · 1 refused (the reason prints) · 2 bad input.
+ * Every question ends with the neutral option "None yet" (MERGE_NONE), which the gate reads as
+ * "merge nothing": AskUserQuestion needs at least two options, so one ready PR used to build a
+ * one-option question (#3657's P2 follow-up).
+ *
+ * One question per PR per head (owner, 2026-11-29: "why are you asking me again? this is a workflow
+ * jank!"). The CLI keeps a ledger of every PR, head and card level it built a question for, and
+ * leaves out a PR it already asked about at the same head and level; it asks again only when the
+ * head or the level changed. With nothing new to ask it exits 1. A raise outcome is reported in one
+ * line, never asked again: the PR waits for the owner's typed `merge #N`.
+ *
+ * Usage: node tools/merge-question.mjs [--ledger <file>] [--dry-run] '<json>'   (or the JSON on stdin)
+ *   input:  [{ "number": 3628, "head": "04e58ca", "title": "vault fix", "level": "VERY HIGH" }, …]
+ *   output: the `questions` array for one AskUserQuestion call, as JSON; a line on stderr for each
+ *           PR left out because it was already asked.
+ *   --ledger defaults to .scratch/merge-asked.json (the command center's own sandbox); --dry-run
+ *   builds without recording.
+ *   exit 0 built · 1 refused, or nothing new to ask (the reason prints) · 2 bad input.
  * Contract: engineering/workflow.md §Merging.
  */
 import fs from 'node:fs';
-import { answerApproves, HOLDING, MERGE_QUESTION } from '../.claude/hooks/owner-merge-gate.mjs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { answerApproves, HOLDING, MERGE_NONE, MERGE_QUESTION } from '../.claude/hooks/owner-merge-gate.mjs';
 
 /** AskUserQuestion takes at most 4 options per question and 4 questions per call. */
 const MAX_OPTIONS = 4;
@@ -47,17 +62,22 @@ function labelFor(pr) {
   return `merge #${pr.number}${words ? ` ${words}` : ''}${level ? `, ${level}` : ''}`;
 }
 
-/** The answers the owner can give one question: each option alone, and every option at once. */
+/**
+ * The answers the owner can give one question: each option alone, every merge option at once, and
+ * every option at once ("None yet" with the rest).
+ */
 function answersOf(q) {
   const labels = q.options.map((o) => o.label);
-  return [...labels.map((l) => [l, [l]]), ...(labels.length > 1 ? [[labels.join(', '), labels]] : [])];
+  const merges = labels.filter((l) => l !== MERGE_NONE);
+  return [...labels.map((l) => [l, [l]]), ...(merges.length > 1 ? [[merges.join(', '), merges]] : []), ...(labels.length > merges.length && labels.length > 1 ? [[labels.join(', '), labels]] : [])];
 }
 
 /** Check one question with the gate's parser; returns the first problem, or ''. Exported for its test. */
 export function verify(q, prsByLabel) {
   for (const [answer, chosen] of answersOf(q)) {
     const got = [...answerApproves({ questions: [q], answers: { [q.question]: answer } })].sort();
-    const want = [...new Set(chosen.flatMap((l) => prsByLabel.get(l)))].sort();
+    // "None yet" anywhere in a pick merges nothing; otherwise the union of the chosen PRs.
+    const want = chosen.includes(MERGE_NONE) ? [] : [...new Set(chosen.flatMap((l) => prsByLabel.get(l)))].sort();
     if (got.join() !== want.join()) return `the gate would read "${answer}" as approving [${got.join(', ')}], not [${want.join(', ')}]`;
   }
   return '';
@@ -65,8 +85,9 @@ export function verify(q, prsByLabel) {
 
 /**
  * Build the questions for one AskUserQuestion call. Returns { questions } or { error }.
- * More than three PRs split into several questions; each one with two or three PRs ends with
- * `merge all`, which the gate reads as every `merge #N` option of that question.
+ * Each question holds at most three PRs and ends with "None yet"; one with two PRs also has
+ * `merge all 2`, which the gate reads as every `merge #N` option of that question (with three,
+ * multi-select picks them all). More than three PRs split into several questions.
  */
 export function mergeQuestion(prs) {
   if (!Array.isArray(prs) || !prs.length) return { error: 'no PRs to ask about' };
@@ -75,9 +96,8 @@ export function mergeQuestion(prs) {
   if (new Set(prs.map((p) => p.number)).size !== prs.length) return { error: 'a PR is listed twice' };
   const odd = prs.find((p) => p.level != null && p.level !== '' && !LEVELS.test(String(p.level).trim()));
   if (odd) return { error: `#${odd.number} has the card level "${odd.level}"; use VERY HIGH, HIGH, MEDIUM or LOW` };
-  // As few questions as fit: three PRs and "merge all" each, or four PRs each when that is the only way.
-  let n = Math.ceil(prs.length / (MAX_OPTIONS - 1));
-  if (n > MAX_QUESTIONS) n = Math.ceil(prs.length / MAX_OPTIONS);
+  // As few questions as fit: three PRs and "None yet" each.
+  const n = Math.ceil(prs.length / (MAX_OPTIONS - 1));
   if (n > MAX_QUESTIONS) return { error: `${prs.length} PRs are more than one call can ask; ask about the oldest first, the rest after` };
   const chunks = Array.from({ length: n }, (_, i) => prs.slice(Math.round((i * prs.length) / n), Math.round(((i + 1) * prs.length) / n)));
   const questions = [];
@@ -88,11 +108,14 @@ export function mergeQuestion(prs) {
       prsByLabel.set(label, [pr.number]);
       return { label, description: `#${pr.number}${levelOf(pr.level) ? ` · card ${levelOf(pr.level)}` : ''}` };
     });
-    if (chunk.length > 1 && chunk.length < MAX_OPTIONS) {
+    if (chunk.length > 1 && chunk.length < MAX_OPTIONS - 1) {
       const label = `merge all ${chunk.length}`;
       prsByLabel.set(label, chunk.map((p) => p.number));
       options.push({ label, description: chunk.map((p) => `#${p.number}`).join(' ') });
     }
+    // Neutral, and free of every holding word in its label, so no label carries one by accident.
+    options.push({ label: MERGE_NONE, description: chunk.length > 1 ? 'Leave them open for now.' : `Leave #${chunk[0].number} open for now.` });
+    prsByLabel.set(MERGE_NONE, []);
     const q = {
       question: chunks.length > 1 ? `${MERGE_QUESTION} (${i + 1} of ${chunks.length})` : MERGE_QUESTION,
       header: 'Merge',
@@ -106,18 +129,85 @@ export function mergeQuestion(prs) {
   return { questions };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const HEAD = /^[0-9a-f]{7,40}$/;
+const keyOf = (pr) => `#${pr.number}@${String(pr.head).slice(0, 7)}`;
+
+/**
+ * Split PRs into the ones to ask about and the ones already asked at this head and card level.
+ * PURE: `ledger` is the parsed ledger object ({ "#N@sha7": { level, at } }).
+ * @returns {{ask: object[], skipped: {pr: object, at: string}[]}}
+ */
+export function filterAsked(prs, ledger = {}) {
+  const ask = [];
+  const skipped = [];
+  for (const pr of prs) {
+    const seen = ledger[keyOf(pr)];
+    if (seen && seen.level === levelOf(pr.level)) skipped.push({ pr, at: seen.at });
+    else ask.push(pr);
+  }
+  return { ask, skipped };
+}
+
+/** The ledger with these PRs recorded as asked at `at`. PURE. */
+export function recordAsked(prs, ledger = {}, at = new Date().toISOString()) {
+  const next = { ...ledger };
+  for (const pr of prs) next[keyOf(pr)] = { level: levelOf(pr.level), at };
+  return next;
+}
+
+/** The CLI, with its outside world injected for the test. Returns the exit code. */
+export function cli(argv, { stdin = () => fs.readFileSync(0, 'utf8'), readFile = (f) => fs.readFileSync(f, 'utf8'), writeFile = (f, t) => {
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, t);
+}, out = console.log, err = console.error, now = () => new Date().toISOString() } = {}) {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+  let ledgerFile = path.join(root, '.scratch', 'merge-asked.json');
+  let dry = false;
+  const rest = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--ledger') ledgerFile = argv[++i];
+    else if (argv[i] === '--dry-run') dry = true;
+    else rest.push(argv[i]);
+  }
   let prs;
   try {
-    prs = JSON.parse(process.argv[2] ?? fs.readFileSync(0, 'utf8'));
-  } catch (err) {
-    console.error(`merge-question: the input is not JSON (${err.message})`);
-    process.exit(2);
+    prs = JSON.parse(rest[0] ?? stdin());
+  } catch (e) {
+    err(`merge-question: the input is not JSON (${e.message})`);
+    return 2;
   }
-  const out = mergeQuestion(prs);
-  if (out.error) {
-    console.error(`merge-question: ${out.error}`);
-    process.exit(out.error.startsWith('refused') ? 1 : 2);
+  if (!ledgerFile) {
+    err('merge-question: --ledger needs a file');
+    return 2;
   }
-  console.log(JSON.stringify(out.questions, null, 2));
+  const headless = Array.isArray(prs) ? prs.find((p) => !HEAD.test(String(p?.head || ''))) : null;
+  if (headless) {
+    err(`merge-question: #${headless.number} has no head sha ("head": "<sha>"): one question per PR per head needs it`);
+    return 2;
+  }
+  let ledger = {};
+  try {
+    ledger = JSON.parse(readFile(ledgerFile));
+  } catch (e) {
+    if (e.code !== 'ENOENT') {
+      err(`merge-question: cannot read the ledger ${ledgerFile} (${e.message}); fix or delete it`);
+      return 2;
+    }
+  }
+  const { ask, skipped } = Array.isArray(prs) ? filterAsked(prs, ledger) : { ask: prs, skipped: [] };
+  for (const { pr, at } of skipped) err(`merge-question: #${pr.number} was already asked at ${String(pr.head).slice(0, 7)} (${at}); it waits for the owner's typed merge #${pr.number}`);
+  if (Array.isArray(prs) && prs.length && !ask.length) {
+    err('merge-question: nothing new to ask: every PR was asked at this head and card level');
+    return 1;
+  }
+  const built = mergeQuestion(ask);
+  if (built.error) {
+    err(`merge-question: ${built.error}`);
+    return built.error.startsWith('refused') ? 1 : 2;
+  }
+  if (!dry) writeFile(ledgerFile, `${JSON.stringify(recordAsked(ask, ledger, now()), null, 2)}\n`);
+  out(JSON.stringify(built.questions, null, 2));
+  return 0;
 }
+
+if (import.meta.url === `file://${process.argv[1]}`) process.exit(cli(process.argv.slice(2)));

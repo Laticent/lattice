@@ -236,6 +236,13 @@ const MERGE_ALL = /^\s*(?:squash[- ]?)?merge\s+all\b/i;
  * tools/merge-question.mjs builds every merge question from it.
  */
 export const MERGE_QUESTION = 'Which PRs should merge?';
+/**
+ * The neutral option every merge question ends with (tools/merge-question.mjs, 2026-11-29):
+ * AskUserQuestion needs at least two options, so a one-PR question needs a second, and the owner
+ * needs a way to say "not now" that is not free text. Chosen, alone or with anything else, it
+ * approves nothing in that question: a pick that says both "merge" and "none" fails closed.
+ */
+export const MERGE_NONE = 'None yet';
 const isMergeQuestion = (q) => {
   const t = normalize(String(q || '')).toLowerCase();
   const p = MERGE_QUESTION.toLowerCase();
@@ -298,6 +305,10 @@ export function explainAnswer(result) {
     const answer = String(result.answers?.[q.question] ?? result.answers?.[question] ?? '');
     const chosen = chosenLabels(answer, labels);
     if (!chosen.length) why.push(`the answer "${answer}" is not one option or several joined by ", "`);
+    if (chosen.includes(MERGE_NONE)) {
+      why.push(`"${MERGE_NONE}" was chosen in "${question}": it merges nothing`);
+      continue;
+    }
     for (const label of chosen) {
       const held = holdIn(label);
       if (held) {
@@ -371,7 +382,13 @@ export function autoMode(rows, pr) {
   });
   if (passedOver) return { armed: false, reason: `auto mode: the owner was asked about #${pr} after "auto on" and did not choose to merge it` };
   // The owner's other answers can end it too: free text that says "auto off" or holds everything.
-  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => endsAuto(normalize(String(v)))))) {
+  // The merge question's own "None yet" pick is not free text: it holds the PRs it was asked about
+  // (passedOver, above), and leaves auto mode on for the rest.
+  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => {
+      // Drop the "None yet" label from a multi-select pick; what is left is read as before.
+      const rest = String(v).split(', ').filter((part) => part.trim() !== MERGE_NONE).join(', ');
+      return rest !== '' && endsAuto(normalize(rest));
+    }))) {
     return { armed: false, reason: '' };
   }
   return { armed: true, reason: '' };
@@ -402,7 +419,9 @@ function decideWord(rows, pr, night, now) {
     if (isOwnerAnswer(r, asks)) {
       const { prs, why } = explainAnswer(r.toolUseResult);
       if (prs.has(pr)) return { allow: true, reason: `the owner chose #${pr} in a question about merging` };
-      const shape = why.length ? ` (${why.join('; ')}; build the question with tools/merge-question.mjs, and fix it rather than ask the owner again)` : '';
+      // A deliberate "None yet" is the owner's "not now": never invite a re-ask of it (checker F7).
+      const declined = why.some((w) => w.includes(`"${MERGE_NONE}" was chosen`));
+      const shape = why.length ? ` (${why.join('; ')}${declined ? '; the owner said not now: wait for a typed merge #N, never ask again at this head' : '; build the question with tools/merge-question.mjs, and fix it rather than ask the owner again'})` : '';
       return { allow: false, reason: `the owner's latest answer does not approve merging #${pr}${shape}` };
     }
     if (r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human') {
