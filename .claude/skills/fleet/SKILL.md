@@ -176,7 +176,8 @@ summary.
 
 **Conduct, every turn** (`workflow.md` §Desks, "Command-center conduct"). Say nothing to the
 owner about a notification that needs nothing from them. At a checkpoint where this session's
-`context_usage.used_tokens` is above about 300,000, rotate whatever the usage percentage: brief,
+`context_usage.used_tokens` passes the break-even in `workflow.md` §Relay, "Session rotation", rotate
+whatever the usage percentage: brief,
 a new session tagged `command-center` and `ui:pinned`, both scheduled tasks moved to it, and one
 line to the owner, `new cc live`.
 

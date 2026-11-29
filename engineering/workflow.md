@@ -198,12 +198,26 @@ fresh session on the same branch starts near 50,000. The cost is fresh eyes in b
 reader catches what the old one stopped seeing, and can drop what was never written down. The fixed brief
 below is what keeps the second from happening.
 
-**When.** At a natural checkpoint only, never mid-task: the PR merged, a card posted and parked at the
-owner's gate, or a desk between passes. A session whose context is above about **300,000 tokens** is
-retired there; the command center rotates there whatever the usage percentage (§Desks,
-"Command-center conduct"). The command center and every long-lived desk also rotate **once a day**. The command
-center triggers it from each session's reported `external_metadata.context_usage.used_tokens`
-(`get_session`), so neither the owner nor the session has to remember.
+**When: at break-even.** The generic rule: rotate only at a natural checkpoint, never mid-task (the PR
+merged, a card posted and parked at the owner's gate, a desk between passes), and only when
+*calls left × (current context − a fresh session's context) × the cache-read price* is more than the
+cost of a restart. The default is one session per PR, so most sessions never rotate.
+
+The prices, kept here and nowhere else (Opus 5.5, per million tokens): input $4, cache read $0.20,
+cache write about $5–8. At about 316,000 tokens against a fresh session's 50,000, each call costs about
+$0.05 more than it would fresh, and a restart (the brief, the read-back, a re-written cache) costs about
+$1. So **rotate when 20 or more calls are left**; with fewer, finish where you are.
+
+**Never wake a large idle session just to ask it something.** After about an hour idle its cache is
+gone, so one wake re-writes the whole context: about $1.6–2.5 at 316,000 tokens. Ask the command center,
+read the PR, or wait for the session's next turn.
+
+The evidence (2026-11-29, from `get_session` and the usage report): the command center at 316,000
+tokens had cost $10.08, mostly cache re-reads; the one before it reached 558,000 tokens and cost $304,
+about $223 of that re-reading its own context. The command center and every long-lived desk also check
+the rule **once a day**. The command center reads each session's
+`external_metadata.context_usage.used_tokens` (`get_session`), so neither the owner nor the session has
+to remember.
 
 **Steps.**
 1. **The old session pushes, writes its brief and releases the baton** in the PR's living comment
@@ -3467,9 +3481,9 @@ the whole fleet, so each of its turns is the most expensive turn in the fleet. T
    `.claude/hooks/owner-merge-gate.mjs` has read it that way since #3550 (§Merging). Because `all` reads
    only the newest digest, each new digest lists every PR still waiting, not only the new one. It never
    reposts a digest to keep `all` working; a repost costs a full turn and buys nothing.
-3. **Rotate past ~300,000 tokens, whatever the usage percentage.** At a checkpoint where its own
-   `external_metadata.context_usage.used_tokens` (`get_session`, no id) is above about 300,000, it
-   rotates even when the weekly usage is low: it writes its brief (§Relay, "Session rotation"), starts a
+3. **Rotate at break-even, whatever the usage percentage.** At a checkpoint where its own
+   `external_metadata.context_usage.used_tokens` (`get_session`, no id) passes the break-even in §Relay,
+   "Session rotation" (the prices live there), it rotates even when the weekly usage is low: it writes its brief (§Relay, "Session rotation"), starts a
    new session tagged `command-center` and `ui:pinned` (and untags itself in the same step, §"Finding
    each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
    the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
