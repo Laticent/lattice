@@ -1,0 +1,96 @@
+{
+  "_about": "The fleet simulator's efficiency baseline (tools/fleet-sim.mjs). A number that rises fails test/unit/tools/fleet-sim.test.js; rewrite it with node tools/fleet-sim.mjs --bless and explain the diff in the PR.",
+  "scenarios": {
+    "10 PRs": {
+      "messages": 30,
+      "wakes": 25,
+      "idleWakes": 1,
+      "ownerQuestions": 10,
+      "ownerKeystrokes": 27
+    },
+    "30 PRs": {
+      "messages": 90,
+      "wakes": 43,
+      "idleWakes": 1,
+      "ownerQuestions": 15,
+      "ownerKeystrokes": 38
+    },
+    "100 PRs": {
+      "messages": 300,
+      "wakes": 113,
+      "idleWakes": 1,
+      "ownerQuestions": 18,
+      "ownerKeystrokes": 65
+    },
+    "30 PRs, auto on": {
+      "messages": 90,
+      "wakes": 45,
+      "idleWakes": 1,
+      "ownerQuestions": 5,
+      "ownerKeystrokes": 25
+    },
+    "desks plus workers": {
+      "messages": 18,
+      "wakes": 12,
+      "idleWakes": 0,
+      "ownerQuestions": 1,
+      "ownerKeystrokes": 17
+    },
+    "merge-queue ejection": {
+      "messages": 8,
+      "wakes": 10,
+      "idleWakes": 1,
+      "ownerQuestions": 0,
+      "ownerKeystrokes": 15
+    },
+    "head moves after its card": {
+      "messages": 7,
+      "wakes": 6,
+      "idleWakes": 1,
+      "ownerQuestions": 2,
+      "ownerKeystrokes": 11
+    },
+    "night mode": {
+      "messages": 18,
+      "wakes": 23,
+      "idleWakes": 12,
+      "ownerQuestions": 1,
+      "ownerKeystrokes": 40
+    },
+    "auto on and off": {
+      "messages": 15,
+      "wakes": 14,
+      "idleWakes": 2,
+      "ownerQuestions": 2,
+      "ownerKeystrokes": 55
+    },
+    "voided answer": {
+      "messages": 9,
+      "wakes": 7,
+      "idleWakes": 1,
+      "ownerQuestions": 2,
+      "ownerKeystrokes": 11
+    },
+    "relayed owner word": {
+      "messages": 10,
+      "wakes": 8,
+      "idleWakes": 1,
+      "ownerQuestions": 4,
+      "ownerKeystrokes": 31
+    },
+    "two sessions on one test": {
+      "messages": 11,
+      "wakes": 8,
+      "idleWakes": 1,
+      "ownerQuestions": 2,
+      "ownerKeystrokes": 11
+    },
+    "first prompt never arrives": {
+      "messages": 7,
+      "wakes": 7,
+      "idleWakes": 1,
+      "ownerQuestions": 2,
+      "ownerKeystrokes": 11
+    }
+  }
+}
