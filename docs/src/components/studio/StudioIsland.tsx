@@ -1,10 +1,25 @@
-import './studio-boot';
-import { type ComponentProps, StrictMode, useMemo } from 'react';
+import { type ComponentProps, lazy, StrictMode, Suspense, useMemo } from 'react';
 import { noteError } from '@/lib/crash-sentinel';
 import { startDeviceGate } from '@/lib/device-gate';
 import { ErrorBoundary } from '../ErrorBoundary.tsx';
 import { withUnpackedNames } from './lint-vocab-names';
-import StudioShell from './StudioShell.tsx';
+import type StudioShellType from './StudioShell.tsx';
+
+const StudioShell = lazy(async () => {
+	if (window.__studioConcurrentExperiment) {
+		performance.mark('studio-experiment-shell-request');
+		const shell = import('./StudioShell.tsx');
+		void import('./studio-boot').catch(() => {});
+		performance.mark('studio-experiment-editor-request');
+		const editor = document.documentElement.hasAttribute('data-ssr-src') ? import('./Editor') : import('./ComposeView');
+		void editor.catch(() => {});
+		return shell;
+	}
+	await window.__studioPreviewExperimentReady;
+	await import('./studio-boot');
+	performance.mark('studio-experiment-shell-request');
+	return import('./StudioShell.tsx');
+});
 
 // Astro mounts this wrapper — not StudioShell directly — so StrictMode is an
 // ANCESTOR of the shell. That matters: StrictMode only double-invokes the
@@ -20,7 +35,7 @@ import StudioShell from './StudioShell.tsx';
 // decides the tier.
 if (typeof document !== 'undefined') startDeviceGate();
 
-export default function StudioIsland(props: ComponentProps<typeof StudioShell>) {
+export default function StudioIsland(props: ComponentProps<typeof StudioShellType>) {
 	// The page ships the lint vocab's value lists packed into one string (HTML budget —
 	// lint-vocab-names.ts); every consumer below reads arrays. Memoized so the shell sees
 	// ONE vocab object for the island's life, as it did when the prop arrived as-is.
@@ -37,7 +52,7 @@ export default function StudioIsland(props: ComponentProps<typeof StudioShell>) 
 			    the whole shell had just come down — and this is the fault most likely
 			    to precede the user reloading. */}
 			<ErrorBoundary label="Lattice Studio" onError={(err) => noteError(err, 'studio boundary')}>
-				<StudioShell {...props} lintVocab={lintVocab} />
+				<Suspense fallback={null}><StudioShell {...props} lintVocab={lintVocab} /></Suspense>
 			</ErrorBoundary>
 		</StrictMode>
 	);

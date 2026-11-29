@@ -44,7 +44,15 @@ try {
 		link.setAttribute('href', runtimeUrl);
 		document.head.appendChild(link);
 	}
-	if (themeBase) void createThemeFetcher(themeBase).fetch('lattice').catch(() => {});
+	if (themeBase) {
+		const themes = createThemeFetcher(themeBase);
+		const root = document.documentElement;
+		if (window.__studioPrecomposedPreviewExperiment && root.dataset.palette === 'cuoio' && root.dataset.mode !== 'dark') {
+			void themes.preparePreviewCss(window.__studioPrimaryPreviewCssExperiment);
+		} else {
+			void themes.fetch('lattice').catch(() => {});
+		}
+	}
 } catch {
 	// Malformed boot data: the shell loads the engine at mount, as before.
 }

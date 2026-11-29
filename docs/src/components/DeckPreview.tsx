@@ -424,6 +424,21 @@ export function DeckPreview({
 	const makeEngineRef = React.useRef(() => createSingleSlideRenderer({ ...options, scaleImages: true, ...(specimen ? { specimen: true } : {}), ...(chromeless ? { chromeless: true } : {}), ...(liveLayout ? { liveLayout: true } : {}) }));
 	if (engineRef.current === null) engineRef.current = makeEngineRef.current();
 	const stageRef = React.useRef<HTMLElement>(null);
+	const earlyHandoff = React.useRef<Promise<void>>(undefined);
+	const adoptPropsRef = React.useRef({ sample, slideIndex, paletteOverride, modeOverride });
+	adoptPropsRef.current = { sample, slideIndex, paletteOverride, modeOverride };
+	const attachStage = React.useCallback((host: HTMLElement | null) => {
+		stageRef.current = host;
+		if (host?.getAttribute('aria-label') !== 'Live deck preview') return;
+		window.__studioExperimentLiveHostAttached = true;
+		performance.mark('studio-experiment-live-host');
+		const early = window.__claimStudioPreviewExperiment?.(host, adoptPropsRef.current);
+		if (!early) return;
+		engineRef.current?.dispose();
+		engineRef.current = early.renderer;
+		stageRef.current = early.host;
+		earlyHandoff.current = early.moved;
+	}, []);
 	const activeRef = React.useRef(active);
 	activeRef.current = active;
 	// One parked render is owed after a slide change (`followWhenParked`); the render guard spends it.
@@ -543,7 +558,9 @@ export function DeckPreview({
 			if (loader) setPainted(true); // fade + freeze the skeleton (loader hosts only)
 			if (!firstRenderFiredRef.current) {
 				firstRenderFiredRef.current = true;
-				onFirstRenderRef.current?.();
+				const notify = () => onFirstRenderRef.current?.();
+				if (earlyHandoff.current) void earlyHandoff.current.then(notify);
+				else notify();
 			}
 			return true;
 		};
@@ -559,10 +576,8 @@ export function DeckPreview({
 	// has evaluated: the renderer builds the frame's document from the bake's parts and keeps the state a
 	// full write would have left, so the first real render patches it. Read through a ref so the props it
 	// is matched against are the ones current when it lands, and never a dependency that re-arms it.
-	const adoptPropsRef = React.useRef({ sample, slideIndex, paletteOverride, modeOverride });
-	adoptPropsRef.current = { sample, slideIndex, paletteOverride, modeOverride };
 	React.useEffect(() => {
-		if (!bake) return;
+		if (!bake || stageRef.current?.hasAttribute('data-studio-early-preview')) return;
 		let live = true;
 		bake.then(
 			(b) => {
@@ -597,7 +612,9 @@ export function DeckPreview({
 			setPainted(true);
 			if (!firstRenderFiredRef.current) {
 				firstRenderFiredRef.current = true;
-				onFirstRenderRef.current?.();
+				const notify = () => onFirstRenderRef.current?.();
+				if (earlyHandoff.current) void earlyHandoff.current.then(notify);
+				else notify();
 			}
 		}, 14000);
 		return () => clearTimeout(t);
@@ -1233,7 +1250,7 @@ export function DeckPreview({
 	// unchanged anchoring).
 	return (
 		<>
-		<figure ref={stageRef} className={cn((loader || failed || chartDetail || splitPage) && 'relative', 'm-0', className)} style={frame ? slideFrameStyle(frame) : undefined} data-slide-frame={frame ? '' : undefined} role={role} {...aria}>
+		<figure ref={attachStage} className={cn((loader || failed || chartDetail || splitPage) && 'relative', 'm-0', className)} style={frame ? slideFrameStyle(frame) : undefined} data-slide-frame={frame ? '' : undefined} role={role} {...aria}>
 			{loader && !failed && (
 				<span className={cn('nacre-loader', painted && 'is-done')} aria-hidden="true">
 					<span className="nacre-loader__core" />

@@ -622,8 +622,23 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					try {
 						var bconn = navigator.connection || {};
 						var bslow = bconn.saveData === true || /^(slow-2g|2g|3g)$/.test(bconn.effectiveType || '');
-						if (!bslow && !location.search && !location.hash && palette === STUDIO_BAKE.palette && localStorage.getItem('lattice-studio-active') === null && localStorage.getItem('lattice-studio-deck-index') === null && localStorage.getItem('lattice-studio-src-' + STUDIO_BAKE.deck) === null) {
+						var bakeActiveRaw = localStorage.getItem('lattice-studio-active');
+						var bakeIndexRaw = localStorage.getItem('lattice-studio-deck-index');
+						var bakeActive = JSON.parse(bakeActiveRaw || 'null');
+						var bakeIndex = JSON.parse(bakeIndexRaw || 'null');
+						var bakeNewcomer = bakeActiveRaw === null && bakeIndexRaw === null;
+						var bakeReturning = window.__studioConcurrentExperiment === true && bakeActive
+							&& bakeActive.deckId === STUDIO_BAKE.deck && bakeActive.slideIndex === 0
+							&& (bakeIndexRaw === null || (Array.isArray(bakeIndex) && bakeIndex.some(function (item) { return item && item.builtin && item.id === STUDIO_BAKE.deck; })));
+						if (!bslow && !location.search && !location.hash && palette === STUDIO_BAKE.palette && (bakeNewcomer || bakeReturning) && localStorage.getItem('lattice-studio-src-' + STUDIO_BAKE.deck) === null) {
+							performance.mark('studio-experiment-bake-request');
 							window.__studioBake = fetch(STUDIO_BAKE.base + mode + '.json', { credentials: 'same-origin', priority: 'high' }).then(function (res) { return res.ok ? res.json() : null; }).catch(function () { return null; });
+							if (window.__studioConcurrentExperiment === true && typeof Element.prototype.moveBefore === 'function') {
+								window.__studioPreviewExperimentReady = new Promise(function (resolve) {
+									var timeout = setTimeout(resolve, 15000);
+									window.__releaseStudioPreviewExperiment = function () { clearTimeout(timeout); resolve(); };
+								});
+							}
 						}
 					} catch (e8) {}
 					// RATIO SEED — the fallback box (a visitor with no persisted rect: a newcomer, or
@@ -1099,6 +1114,10 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<script type="application/json" data-studio-boot set:html={JSON.stringify({ engineUrl: options.engineUrl, themeBase: options.themeBase, runtimeUrl: options.runtimeUrl })}></script>
 		<!-- client:only — the Studio is a browser app surface (no SSR/SEO need),
 		     so it never server-renders; this also sidesteps Browser-API-on-server. -->
+		<script type="application/json" data-studio-preview-experiment set:html={JSON.stringify({ options, sample: deckSource(DECKS[0]) })}></script>
+		<script>
+			import '../components/studio/preview-first-experiment';
+		</script>
 		<StudioIsland client:only="react" options={options} componentNames={componentNames} catalogUrl={url('studio/component-catalog.json')} lintVocab={lintVocab} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} />
 		{/* Live viz diagnostics — renders nothing until the Workspace → Diagnostics
 		    switch (or ?viz) turns it on; then reads dropped-to-black chart paint from

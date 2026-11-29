@@ -1,5 +1,5 @@
 import stem from 'wink-porter2-stemmer';
-import { americanize, withinDistance } from './intent-search';
+import { americanize, withinDistance } from './search-words';
 
 // settings-search.ts — RECALL for a filter that has to stay PRECISE.
 //
@@ -154,7 +154,7 @@ function wordsOf(normalized: string): string[] {
  * Five, not six, and the difference is real: `odour` is five characters and folds to `odor`,
  * so a six-character floor would drop a spelling the fold exists for. Five is the shortest
  * length at which no rule reaches a different word — every collision found is four
- * characters (`four`, `hour`, `tour`, `pour`, `sour`). `americanize` itself is intent-search's and stays
+ * characters (`four`, `hour`, `tour`, `pour`, `sour`). `americanize` itself is shared and stays
  * exactly as it is — the picker's bake-off is tuned against it.
  */
 function fold(word: string): string {
@@ -258,7 +258,7 @@ function haystackFor(text: string): Haystack {
  * both reach "Number every slide", "capiton" reaches Caption, "algnment" reaches Headline
  * alignment.
  *
- * `withinDistance` itself is intent-search's, unchanged: widening it there would silently
+ * `withinDistance` itself is shared and unchanged: widening it there would silently
  * re-tune every weight `tools/intent-bakeoff/fit-search.ts` was measured against.
  */
 function nearMiss(term: string, word: string): boolean {
