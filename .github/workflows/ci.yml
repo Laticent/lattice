@@ -546,6 +546,9 @@ jobs:
     # their mean. If they drift, re-bless the weights.
     # Shard 4 carries the venue conformance ratchet as well as its tests: about 21 min since 2026-11-02, and one leg was
     # cancelled at 25 (run 40559988348). Raised to 30 for that leg only (owner call, D3 on #3034); the others stay at 25.
+    # The ratchet left shard 4 for its own leg on 2026-11-29 (`integration-venue`), so the 30 no longer has its reason.
+    # It stays, as the owner's number, until a week of five-leg runs re-derives it; a higher cap costs nothing on a
+    # green run.
     timeout-minutes: ${{ matrix.shard == 4 && 30 || 25 }}
     strategy:
       fail-fast: false
@@ -620,15 +623,8 @@ jobs:
       # 2026-10-16) lived here and ran on pull_request only. It left with the tier on 2026-11-21: in a
       # queue-only job it could never run. The nightly still runs all components; locally,
       # `node tools/conformance-render.js --changed=origin/main` gives the same report.
-      # VENUE CONFORMANCE RATCHET, in the queue (per PR too until 2026-11-21; owner brief 2026-10-22, #2862 follow-up P1).
-      # Renders every component at laptop / huddle / conference / hall on all four canvas families and
-      # fails on any failing row that tools/check-venue-conformance.js `KNOWN` does not name, and on a
-      # `KNOWN` entry that no longer fails, so the list can only shrink. Measured 4m41s (4 jobs) to 5m56s (2 jobs)
-      # on a 4-vCPU sandbox for the whole catalog. Shard 4 was the shortest leg when this was added (about 230s of tests against 340-540s); with the ratchet it now runs about 21 min (2026-11-04 audit).
-      # Blocking, with no `continue-on-error`. `--strict` also fails when no Chromium is found.
-      - name: Venue conformance ratchet
-        if: matrix.shard == 4
-        run: npm run --silent check:venue-conformance -- --strict
+      # The venue conformance ratchet ran here, on shard 4, until 2026-11-29; it is now its own leg,
+      # `integration-venue` below.
       - name: Upload Marp renders on failure
         # The marp-kit render gate exists because every defect it guards was
         # VISIBLE ON THE FIRST PAGE OF A PDF. A red run that leaves nothing to look
@@ -643,6 +639,55 @@ jobs:
           path: .scratch/marp-render/
           if-no-files-found: ignore
           retention-days: 7
+
+  # ── Integration, fifth leg — the venue conformance ratchet ─────────────
+  # Renders every component at laptop / huddle / conference / hall on all four canvas families and
+  # fails on any failing row that tools/check-venue-conformance.js `KNOWN` does not name, and on a
+  # `KNOWN` entry that no longer fails, so the list can only shrink (owner brief 2026-10-22, #2862
+  # follow-up P1). Blocking, with no `continue-on-error`; `--strict` also fails when no Chromium is found.
+  #
+  # ITS OWN LEG since 2026-11-29 (#3656). It rode on integration shard 4, where it added a median 339s
+  # that the shard weights could not count: `--bless` weighs test FILES, and the ratchet is a step. So
+  # shard 4 set the queue's wall time (test step 739 / 592 / 568 / 604s per leg, plus 339s on leg 4).
+  # As a fifth leg the slowest leg drops from ~943s to ~739s of test time, about 3 to 4 minutes off
+  # every queue run, for one more runner's setup (~3 runner-minutes a run).
+  #
+  # The SAME setup as the integration legs (apt list, Puppeteer cache, `npm ci`, the named Chrome
+  # install, the build): the ratchet measures rendered text against canvases, so fonts and the browser
+  # must match what it ran on before. The `ci` gate requires it, and in the queue a skipped or
+  # cancelled venue leg fails the run, as for the other legs. Cap: 339s median plus ~3 min of setup,
+  # times the 1.75x slow-runner factor at the top of this file, is ~15 min; 20 is ~1.3x that.
+  integration-venue:
+    needs: changes
+    if: github.event_name == 'merge_group' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    name: integration (node 22, venue ratchet)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cache Puppeteer browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # The integration legs' list, so this leg restores the entry apt-cache-warm.yml keeps warm on main.
+      - name: Install poppler-utils (pdfinfo) + color emoji font
+        uses: ./.github/actions/apt-cached
+        with:
+          packages: poppler-utils imagemagick fonts-noto-color-emoji
+      - run: npm ci
+        timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
+      # puppeteer's postinstall swallows a failed download and exits 0; this step fails by name instead.
+      - uses: ./.github/actions/puppeteer-chrome
+        timeout-minutes: 5 # a stalled download fails here, not at the job cap
+      - name: Build the generated bundles
+        run: npm run build
+      - name: Venue conformance ratchet
+        run: npm run --silent check:venue-conformance -- --strict
 
   # ── (Engine visual parity REMOVED — marp retired, P4 Step 3) ────────────────
   # The `engine-parity` job pixel-diffed every gallery slide through the owned
@@ -1246,6 +1291,21 @@ jobs:
         # A 409 means the run is already finishing or canceling, which is the outcome wanted.
         run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names integration"
 
+  queue-cancel-integration-venue:
+    needs: integration-venue
+    if: failure() && github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: queue cancel (integration-venue failed)
+    permissions:
+      actions: write # cancel this run; nothing else in this job runs
+    steps:
+      - name: Cancel the rest of this merge-group run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
+        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names integration-venue"
+
   queue-cancel-docs-build:
     needs: docs-build
     if: failure() && github.event_name == 'merge_group'
@@ -1304,7 +1364,7 @@ jobs:
   ci:
     # Without the draft clause the gate would run on a draft push, read changes=skipped and go red.
     if: always() && (github.event_name == 'merge_group' || !github.event.pull_request.draft)
-    needs: [changes, lint, unit, integration, docs-build, docs-test, player-webkit]
+    needs: [changes, lint, unit, integration, integration-venue, docs-build, docs-test, player-webkit]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1315,7 +1375,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }} # read the PR's head, to tell a superseded run from a timeout
         run: |
-          echo "changes=${{ needs.changes.result }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} integration=${{ needs.integration.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }}"
+          echo "changes=${{ needs.changes.result }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }}"
           # A tier result is acceptable when it's: success; skipped (a conditional
           # tier that didn't apply — e.g. docs-only skips integration); or
           # cancelled. NOTE THE SPELLING: 'cancelled' is GitHub's own enum value
@@ -1383,7 +1443,8 @@ jobs:
             exit 1
           fi
           tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" \
-                 "integration=${{ needs.integration.result }}" "docs-build=${{ needs.docs-build.result }}" \
+                 "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" \
+                 "docs-build=${{ needs.docs-build.result }}" \
                  "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}")
           # FAILURES FIRST, then cancellations. Once a failing job cancels the rest of a run, a tier cut
           # off by that cancel reads `cancelled` while the tier that caused it reads `failure`. Checked in one fixed order, the gate would blame whichever
@@ -1399,9 +1460,13 @@ jobs:
           # The render tier runs in the merge queue only (D2, 2026-11-21), so the queue is the one
           # place it can run at all. There, `code` is forced true and nothing may skip it: a skipped
           # integration in merge_group would mean the tier silently dropped out, so it fails here.
-          if [ "${{ github.event_name }}" = "merge_group" ] && [ "${{ needs.integration.result }}" = "skipped" ]; then
-            echo "::error::integration was skipped in the merge queue, the only place the render tier runs"
-            exit 1
+          if [ "${{ github.event_name }}" = "merge_group" ]; then
+            for leg in "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}"; do
+              if [ "${leg#*=}" = "skipped" ]; then
+                echo "::error::${leg%%=*} was skipped in the merge queue, the only place the render tier runs"
+                exit 1
+              fi
+            done
           fi
           for tier in "${tiers[@]}"; do
             case "${tier#*=}" in
@@ -1485,10 +1550,10 @@ jobs:
             // The tiers the Verify gate above actually decided. Everything else on
             // this SHA — CodeQL, the advisory jobs, other workflows — is OUTSIDE the
             // claim, which is the whole point of the snapshot below.
-            const COVERED = new Set(['changes', 'ci', 'lint', 'unit', 'integration', 'docs-build', 'docs-test']);
+            const COVERED = new Set(['changes', 'ci', 'lint', 'unit', 'integration', 'integration-venue', 'docs-build', 'docs-test']);
             // `integration` runs as four legs named `integration (node 22, shard K/4)`.
             const isCovered = (n) => COVERED.has(n)
-              || /^(unit|integration) \(node \d+(, shard \d+\/\d+)?\)$/.test(n);
+              || /^(unit|integration) \(node \d+(, shard \d+\/\d+|, venue ratchet)?\)$/.test(n);
 
             let failed = [];
             let pending = [];

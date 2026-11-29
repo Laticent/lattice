@@ -1986,8 +1986,8 @@ it passes, that exact tree becomes `main`.
 - **`integration` (the render slice) runs only in the queue** since 2026-11-21 (the
   owner's D2, `decisions/2026-11-21-ci-load-plan.md`). It was 40% of PR job-minutes, and
   the queue already ran it in full. **So before the merge ask, a PR that touches the
-  `code` paths runs the slice locally**, with the venue conformance ratchet that rode on
-  its shard 4: `npm run evidence` lists both as "the PR render slice", and §The raise
+  `code` paths runs the slice locally**, with the venue conformance ratchet, the tier's fifth
+  leg (`integration-venue`): `npm run evidence` lists both as "the PR render slice", and §The raise
   loop runs every `local` row. Skip it and a render break
   first shows as a queue ejection, which re-tests every entry behind it. In the queue
   the `ci` gate fails a run whose `integration` was skipped, so the tier cannot drop

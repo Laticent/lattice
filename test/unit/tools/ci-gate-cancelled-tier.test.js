@@ -25,7 +25,7 @@ const NEWER = 'b'.repeat(40);
 
 /** Run the gate with `results` for each tier, on `event`, with the PR's head reading `head` (null: the read fails). */
 function gate({ results = {}, event = 'pull_request', head = RUN_SHA }) {
-  const r = { changes: 'success', lint: 'success', unit: 'success', integration: 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', ...results };
+  const r = { changes: 'success', lint: 'success', unit: 'success', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', ...results };
   const values = {
     'github.event_name': event,
     'github.repository': 'Laticent/lattice',
@@ -122,7 +122,7 @@ test('a whole run cancelled by a newer push passes and posts no beacon', () => {
   // #3314: a push cancelled 033d389's run before `changes` started, and the gate went red on a SHA
   // that was no longer the head, a false failure webhook. The tier-cancelled half of this path ran
   // live on #3314 as run 44462579450 (gate passed, beacon skipped).
-  const all = Object.fromEntries(['changes', 'lint', 'unit', 'integration', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'cancelled']));
+  const all = Object.fromEntries(['changes', 'lint', 'unit', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'cancelled']));
   const r = gate({ results: all, head: NEWER });
   assert.equal(r.code, 0);
   assert.equal(r.superseded, true);
@@ -156,4 +156,18 @@ test('every failed tier is named, not only the first', () => {
   assert.equal(r.code, 1);
   assert.match(r.text, /tier lint did not pass/);
   assert.match(r.text, /tier docs-test did not pass/);
+});
+
+test('the venue ratchet is its own required leg, and the queue fails it on a skip, cancel or failure', () => {
+  // It rode on integration shard 4 until #3656 slice 3; as a fifth leg it must gate exactly as the other legs do.
+  assert.ok(ci.jobs.ci.needs.includes('integration-venue'));
+  assert.match(ci.jobs['integration-venue'].steps.at(-1).run, /check:venue-conformance -- --strict/);
+  assert.ok(!ci.jobs.integration.steps.some((s) => /check:venue-conformance/.test(s.run || '')), 'the ratchet must not also run on a shard');
+  for (const result of ['skipped', 'cancelled', 'failure']) {
+    const r = gate({ event: 'merge_group', results: { 'integration-venue': result } });
+    assert.equal(r.code, 1, result);
+    assert.match(r.text, /integration-venue/, result);
+  }
+  assert.equal(gate({ results: { 'integration-venue': 'skipped' } }).code, 0, 'on a pull request it is skipped by design');
+  assert.equal(gate({ results: { 'integration-venue': 'failure' } }).code, 1);
 });
