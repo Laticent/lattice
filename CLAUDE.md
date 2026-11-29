@@ -51,7 +51,9 @@ authorization covers one head, squash by default; while a
 `desk:merge` session is live the PR card is the ask (§Merging). Four bot PR classes auto-merge (backlog
 mirror, release, patch/minor deps, nightly bless); none licenses auto-merging your work.
 
-Ethos (not gated, never overrides a gate): investigate to root; power through reversible work; bank
+**Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted
+effort: every message, agent, question and turn must earn its cost. Ethos (not gated, never overrides a
+gate): investigate to root; power through reversible work; bank
 each slice; order by downstream impact; own your judgment; write so I understand the first time, and
 name a PR as `[#N](url) ([session name](url))`.
 
