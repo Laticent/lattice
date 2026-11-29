@@ -441,14 +441,24 @@ jobs:
         with:
           pattern: misfit-*
           path: misfits
+      # MAIN ONLY. The entries a misfit family holds live on main, shared by every run; a pull request that changes this
+      # file must not delete them before the change is approved (it did once, on #3659's own run). On a pull request the
+      # step only names what main's run would delete.
       - name: Delete every entry of each family
-        if: steps.found.outputs.count != '0'
+        if: steps.found.outputs.count != '0' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mapfile -t bases < <(cat misfits/*/base.txt | sort -u)
           node tools/cache-repair.mjs "${bases[@]}"
+      - name: Name what main's run would delete (pull request, no delete)
+        if: steps.found.outputs.count != '0' && github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          for base in $(cat misfits/*/base.txt | sort -u); do
+            echo "::notice::main's run would delete every cache entry under $base- (a pull request deletes nothing)"
+          done
       - name: Start a fresh run, which saves a set that fits
         if: steps.found.outputs.count != '0' && github.event_name != 'pull_request'
         env:

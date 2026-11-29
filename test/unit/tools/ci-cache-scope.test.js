@@ -61,3 +61,17 @@ test('every job that can hit a misfit records it for the repair job instead of f
     assert.match(up.with.name, /^misfit-\$\{\{ github\.job \}\}-\$\{\{ strategy\.job-index \}\}$/, `${job}: one artifact name per leg`);
   }
 });
+
+test('a pull request never deletes main\'s entries: the real repair runs off pull requests only', () => {
+  // #3659's own pull-request run deleted three real misfit families on main before the change was approved.
+  const repairSteps = warm.jobs.repair.steps;
+  const real = repairSteps.find((s) => s.name === 'Delete every entry of each family');
+  assert.match(real.if, /github\.event_name != 'pull_request'/);
+  const dispatch = repairSteps.find((s) => /gh workflow run/.test(s.run || ''));
+  assert.match(dispatch.if, /github\.event_name != 'pull_request'/);
+  // On a pull request the only deletes are the self-test's, on its own throwaway family.
+  for (const s of repairSteps.filter((x) => /cache-repair\.mjs/.test(x.run || '') && x !== real)) {
+    assert.match(s.if, /github\.event_name == 'pull_request'/, s.name);
+    assert.match(JSON.stringify(s.env || {}), /apt-repairtest-\$\{\{ github\.run_id \}\}/, `${s.name}: only the throwaway family`);
+  }
+});
