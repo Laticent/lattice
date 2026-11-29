@@ -6,91 +6,129 @@
       "wakes": 25,
       "idleWakes": 1,
       "ownerQuestions": 10,
-      "ownerKeystrokes": 27
+      "ownerKeystrokes": 27,
+      "known": {
+        "idle-wake": 1
+      }
     },
     "30 PRs": {
       "messages": 90,
       "wakes": 41,
       "idleWakes": 1,
       "ownerQuestions": 17,
-      "ownerKeystrokes": 41
+      "ownerKeystrokes": 41,
+      "known": {
+        "idle-wake": 1
+      }
     },
     "100 PRs": {
       "messages": 300,
       "wakes": 105,
       "idleWakes": 0,
       "ownerQuestions": 19,
-      "ownerKeystrokes": 62
+      "ownerKeystrokes": 62,
+      "known": {}
     },
     "30 PRs, auto on": {
       "messages": 90,
       "wakes": 44,
       "idleWakes": 1,
       "ownerQuestions": 5,
-      "ownerKeystrokes": 25
+      "ownerKeystrokes": 25,
+      "known": {
+        "idle-wake": 1
+      }
     },
     "desks plus workers": {
       "messages": 18,
       "wakes": 12,
       "idleWakes": 0,
       "ownerQuestions": 1,
-      "ownerKeystrokes": 17
+      "ownerKeystrokes": 17,
+      "known": {}
     },
     "merge-queue ejection": {
       "messages": 8,
       "wakes": 10,
       "idleWakes": 1,
       "ownerQuestions": 0,
-      "ownerKeystrokes": 15
+      "ownerKeystrokes": 15,
+      "known": {
+        "idle-wake": 1
+      }
     },
     "head moves after its card": {
       "messages": 7,
       "wakes": 6,
       "idleWakes": 1,
       "ownerQuestions": 3,
-      "ownerKeystrokes": 13
+      "ownerKeystrokes": 13,
+      "known": {
+        "gate-ignores-head": 1,
+        "idle-wake": 1
+      }
     },
     "night mode": {
       "messages": 18,
       "wakes": 23,
       "idleWakes": 12,
       "ownerQuestions": 1,
-      "ownerKeystrokes": 40
+      "ownerKeystrokes": 40,
+      "known": {
+        "idle-wake": 12
+      }
     },
     "auto on and off": {
       "messages": 15,
       "wakes": 14,
       "idleWakes": 2,
       "ownerQuestions": 2,
-      "ownerKeystrokes": 55
+      "ownerKeystrokes": 55,
+      "known": {
+        "idle-wake": 2
+      }
     },
     "voided answer": {
       "messages": 9,
       "wakes": 7,
       "idleWakes": 1,
       "ownerQuestions": 2,
-      "ownerKeystrokes": 11
+      "ownerKeystrokes": 11,
+      "known": {
+        "idle-wake": 1
+      }
     },
     "relayed owner word": {
       "messages": 10,
       "wakes": 8,
       "idleWakes": 1,
       "ownerQuestions": 4,
-      "ownerKeystrokes": 31
+      "ownerKeystrokes": 31,
+      "known": {
+        "owner-answers-twice": 1,
+        "idle-wake": 1
+      }
     },
     "two sessions on one test": {
       "messages": 11,
       "wakes": 8,
       "idleWakes": 1,
       "ownerQuestions": 2,
-      "ownerKeystrokes": 11
+      "ownerKeystrokes": 11,
+      "known": {
+        "duplicate-blocker": 1,
+        "idle-wake": 1
+      }
     },
     "first prompt never arrives": {
       "messages": 7,
       "wakes": 7,
       "idleWakes": 1,
       "ownerQuestions": 2,
-      "ownerKeystrokes": 11
+      "ownerKeystrokes": 11,
+      "known": {
+        "idle-wake": 1
+      }
     }
   }
 }

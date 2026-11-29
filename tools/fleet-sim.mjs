@@ -29,12 +29,15 @@
  * one the owner never gave; must stay zero) and `known` (a documented limit the scenario
  * measured, with its cost; each kind has a followups.d/ file, `fleet-sim` in its evidence line).
  *
- * Usage: node tools/fleet-sim.mjs [--json] [--check] [--bless]
+ * Usage: node tools/fleet-sim.mjs [--json] [--check] [--bless] [--sweep]
  *   (none)  print the table and the findings
- *   --check compare with test/fixtures/fleet-sim-baseline.json: exit 1 when a number rose
- *           or a defect appeared (test/unit/tools/fleet-sim.test.js runs the same check)
+ *   --check compare with test/fixtures/fleet-sim-baseline.json: exit 1 when a number or a
+ *           known finding's count moved either way, or a defect appeared
+ *           (test/unit/tools/fleet-sim.test.js runs the same check)
+ *   --sweep rerun every scenario with all timings at 0.5x and 1.5x and print what moves: the
+ *           numbers are a model, and this shows which ones depend on its assumed timings
  *   --bless rewrite the baseline from this run; the diff is the record, so explain it in the PR
- * Contract: engineering/workflow.md §🛰️ Fleet board, "Simulate before you change a fleet rule".
+ * Contract: engineering/workflow.md §🛰️ Fleet board, "Fleet simulator".
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -80,9 +83,11 @@ const command = (name) => `<command-message>${name}</command-message>\n<command-
 
 /** One simulated fleet: sessions, PRs, a clock and the counters. */
 class Fleet {
-  constructor(name, { auto = false, gate = decide } = {}) {
+  constructor(name, { auto = false, gate = decide, pace = 1 } = {}) {
     this.name = name;
     this.gate = gate;
+    /** Every turn, check-in, queue and owner-reply length times this (the sensitivity sweep). */
+    this.pace = pace;
     this.now = T0;
     this.events = [];
     this.seq = 0;
@@ -96,7 +101,7 @@ class Fleet {
     this.cc.state = { auto: false, night: false, asked: new Map(), told: new Set(), morning: [] };
     this.type(this.cc, command('fleet'));
     if (auto) this.type(this.cc, 'auto on');
-    this.at(T0 + CHECKIN * MIN, () => this.checkin());
+    this.at(T0 + CHECKIN * this.pace * MIN, () => this.checkin());
   }
 
   iso(t = this.now) {
@@ -172,7 +177,7 @@ class Fleet {
   /** Run one turn: handle each message; a woken turn that does nothing is an idle wake. */
   turn(s, msgs, woke) {
     const start = this.now;
-    s.busyUntil = start + TURN[s.role] * MIN;
+    s.busyUntil = start + TURN[s.role] * this.pace * MIN;
     let acted = false;
     for (const msg of msgs) acted = ROLES[s.role](this, s, msg) || acted;
     if (woke && !acted) {
@@ -199,7 +204,7 @@ class Fleet {
   checkin() {
     this.deliver(this.cc, { text: 'scheduled check-in', kind: 'checkin' }, { scheduled: true });
     const live = [...this.sessions.values()].some((s) => s.role === 'worker' && !s.archived);
-    if (live) this.at(this.now + CHECKIN * MIN, () => this.checkin());
+    if (live) this.at(this.now + CHECKIN * this.pace * MIN, () => this.checkin());
   }
 
   // ── the owner's questions ───────────────────────────────────────────────────
@@ -211,7 +216,7 @@ class Fleet {
     this.m.ownerQuestions += 1;
     const id = `toolu_${++this.asks}`;
     s.rows.push({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'AskUserQuestion', input: { questions } }] }, timestamp: this.iso() });
-    this.now += OWNER_REPLY * MIN;
+    this.now += OWNER_REPLY * this.pace * MIN;
     s.busyUntil = Math.max(s.busyUntil, this.now + MIN);
     const answers = {};
     for (const q of questions) {
@@ -331,7 +336,7 @@ class Fleet {
     }
     if (!verdict.allow) return false;
     p.armed = { sha: p.headSha, by: s.id };
-    this.at(this.now + QUEUE * MIN, () => this.land(p));
+    this.at(this.now + QUEUE * this.pace * MIN, () => this.land(p));
     return true;
   }
   land(p) {
@@ -380,7 +385,9 @@ class Fleet {
     for (const p of this.prs.values()) {
       if (p.state !== 'merged' && !this.owner?.held?.has(p.number)) this.finding('defect', 'left-open', `#${p.number} never merged (head ${p.headSha.slice(0, 7)})`);
     }
-    return { name: this.name, metrics: { ...this.m }, findings: this.findings };
+    const known = {};
+    for (const x of this.findings) if (x.severity === 'known') known[x.kind] = (known[x.kind] || 0) + 1;
+    return { name: this.name, metrics: { ...this.m }, known, findings: this.findings };
   }
 }
 
@@ -800,7 +807,11 @@ export function simulate(names = Object.keys(SCENARIOS), options = {}) {
   return names.map((name) => SCENARIOS[name](options).run().result());
 }
 
-/** Compare a run with the baseline: what rose, what fell, and the defects. */
+/**
+ * Compare a run with the baseline. It is a ratchet both ways: a number that rose fails, and a
+ * number that fell fails too until it is blessed, so a later regression back to the old number
+ * cannot pass silently. The same holds for each known finding's count.
+ */
 export function compare(results, baseline) {
   const rose = [];
   const fell = [];
@@ -810,13 +821,26 @@ export function compare(results, baseline) {
       rose.push(`${r.name}: not in the baseline`);
       continue;
     }
-    for (const k of METRICS) {
-      if (r.metrics[k] > b[k]) rose.push(`${r.name}: ${k} ${b[k]} -> ${r.metrics[k]}`);
-      else if (r.metrics[k] < b[k]) fell.push(`${r.name}: ${k} ${b[k]} -> ${r.metrics[k]}`);
+    const pairs = [...METRICS.map((k) => [k, r.metrics[k], b[k]])];
+    const kinds = new Set([...Object.keys(r.known || {}), ...Object.keys(b.known || {})]);
+    for (const k of [...kinds].sort()) pairs.push([`known ${k}`, r.known?.[k] || 0, b.known?.[k] || 0]);
+    for (const [k, now, then] of pairs) {
+      if (now > then) rose.push(`${r.name}: ${k} ${then} -> ${now}`);
+      else if (now < then) fell.push(`${r.name}: ${k} ${then} -> ${now}`);
     }
   }
   const defects = results.flatMap((r) => r.findings.filter((x) => x.severity === 'defect').map((x) => `${r.name}: ${x.kind}: ${x.detail}`));
   return { rose, fell, defects };
+}
+
+/** Run every scenario at each pace; returns { scenario: { metric: [value at each pace] } }. */
+export function sweep(paces = [0.5, 1, 1.5]) {
+  const runs = paces.map((pace) => simulate(Object.keys(SCENARIOS), { pace }));
+  const out = {};
+  for (const [i, r] of runs[0].entries()) {
+    out[r.name] = Object.fromEntries(METRICS.map((k) => [k, runs.map((run) => run[i].metrics[k])]));
+  }
+  return out;
 }
 
 function table(results) {
@@ -839,6 +863,16 @@ function summary(results) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const results = simulate();
+  if (args.includes('--sweep')) {
+    const paces = [0.5, 1, 1.5];
+    const res = sweep(paces);
+    console.log(`pace ${paces.join(' / ')} (every turn, check-in, queue and owner-reply length times this)`);
+    for (const [name, m] of Object.entries(res)) {
+      const moved = METRICS.filter((k) => new Set(m[k]).size > 1).map((k) => `${k} ${m[k].join('/')}`);
+      console.log(`${name.padEnd(28)} ${moved.length ? moved.join('  ') : 'stable'}`);
+    }
+    process.exit(0);
+  }
   if (args.includes('--json')) {
     console.log(JSON.stringify(results, null, 2));
     process.exit(0);
@@ -852,14 +886,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.error(`\nfleet-sim: refusing to bless with ${defects.length} defect(s):\n${defects.join('\n')}`);
       process.exit(1);
     }
-    const scenarios = Object.fromEntries(results.map((r) => [r.name, r.metrics]));
+    const scenarios = Object.fromEntries(results.map((r) => [r.name, { ...r.metrics, known: r.known }]));
     fs.writeFileSync(BASELINE, `${JSON.stringify({ _about: 'The fleet simulator\'s efficiency baseline (tools/fleet-sim.mjs). A number that rises fails test/unit/tools/fleet-sim.test.js; rewrite it with node tools/fleet-sim.mjs --bless and explain the diff in the PR.', scenarios }, null, 2)}\n`);
     console.log(`\nfleet-sim: wrote ${path.relative(ROOT, BASELINE)}`);
   }
   if (args.includes('--check')) {
     const { rose, fell, defects } = compare(results, JSON.parse(fs.readFileSync(BASELINE, 'utf8')));
-    for (const x of fell) console.log(`fell (bless to lock it in): ${x}`);
+    for (const x of fell) console.error(`FAIL (fell; bless to lock it in): ${x}`);
     for (const x of [...rose, ...defects]) console.error(`FAIL: ${x}`);
-    process.exit(rose.length || defects.length ? 1 : 0);
+    process.exit(rose.length || fell.length || defects.length ? 1 : 0);
   }
 }
