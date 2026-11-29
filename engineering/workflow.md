@@ -2207,8 +2207,9 @@ refuses the card (exit 1) and says how to set it. It never guesses a name
 2. **BOTTOM LINE first.** The ask, your pick and the state come before the detail.
    The reader should be able to stop after that block and still act.
 3. **CAPS sections.** Each field is a label on its own line, indented 2, with its
-   value below it, indented 4. Items get an ID (`P1`, `D1`, `W1`) so a reply can
-   name one; their fields indent one more step.
+   value below it, indented 4. A 🎯 brief's priorities get an ID (`P1`) so a later
+   session can name one; a ❓ card's items are named by their own words. An item's
+   fields indent one more step.
 4. **38 columns or fewer, wrapped by the tool.** A word wider than a line, such as
    a branch name or a path, breaks at the last `/` or `-` that fits. Each field's
    value takes at most 2 wrapped lines (the lines under an option take 3), so the
@@ -2216,7 +2217,7 @@ refuses the card (exit 1) and says how to set it. It never guesses a name
    and the tool refuses the card until you split it.
 5. **CAPS carry the emphasis, because a fence cannot show bold.** The tool puts
    the word that drives the decision in CAPS: the confidence level, the pick, the
-   first word of a standup `state` (`MERGED`), and `ANSWER D1` on a decision card.
+   and the first word of a standup `state` (`MERGED`).
    Any CAPS you add yourself follows the same rule: one word or short phrase per
    field, never a whole sentence, or nothing stands out.
 6. **Fenced, always** (§Both cards are always fenced).
@@ -2829,28 +2830,29 @@ Four kinds of item, in this order, each under its own heading:
 
 ### The shape of one item
 
-The card follows the shared layout above: an ID and a title, then fields in a
-fixed order, each a label line with its value below, so the owner's eye lands on
-the same place in every item.
+The card follows the shared layout above. **No item ids and no option letters**
+(owner, 2026-11-29, in the command center: codes like `go A1 A2` mean nothing to a
+person, so cards use words people understand on sight): each item is a plain question, and each option is a plain label.
 
-A NEED YOU item (`D1`, `D2`, …) has these lines:
+A NEED YOU item has, in order:
 
-- **title**: the question, as a sentence a non-specialist can answer. No priority
-  codes, file paths or internal names; those go on `ref`.
+- **the question**, as a sentence a non-specialist can answer. No priority codes,
+  file paths or internal names; those go on `ref`.
 - **why**: one line on what is at stake.
-- **A, B, C**: two or three options. Each has `gains` (what it buys), `costs` (what
-  it costs) and `then` (what you do next). Use a measured number where you can get
-  one in under a minute ("30s slower nightly", not "a bit slower"), and write
-  `about` when it is an estimate.
-- **pick**: which option, and the one reason. An item without a pick pushes the
-  analysis back to the owner, which is the failure this card fixes.
+- **two or three options**, one bullet each: the label, what it buys (`gains`) and
+  what it costs (`costs`), and optionally what you do next (`next`). Use a measured
+  number where you can get one in under a minute ("30s slower nightly", not "a bit
+  slower"), and write `about` when it is an estimate.
+- **recommend**, the label of the option you pick, and **because**, the one reason.
+  An item without a recommendation pushes the analysis back to the owner, which is
+  the failure this card fixes. The card marks that option `(recommended)`.
 - **default**: what happens if the owner says nothing, and how to undo it.
-- **ref**: the issue, PR or file, for whoever wants to dig.
+- **ref**, optional: the issue, PR or file, for whoever wants to dig.
 
-The other kinds are shorter. CAN WAIT (`W1`, …) has `default` and `reply`. TO VETO
-(`V1`, …) is the title alone. QUESTIONS (`Q1`, …) has `changes`, the thing the
-answer decides. A fourth option on a NEED YOU item means the question is too big,
-so split it into two items.
+The other kinds are shorter. CAN WAIT is the question and what you did, with the
+word that changes it (`change`). TO VETO is one line. QUESTIONS is the question and
+what `yes` and `no` each change. A fourth option on a NEED YOU item means the
+question is too big, so split it into two items.
 
 ### Writing it so anyone can act on it
 
@@ -2858,68 +2860,36 @@ The audience is a junior engineer or a product owner reading on a phone. The tes
 *could they answer from the card alone?* Define a term of art on first use, or use
 the plain word (HARD RULE #30, `engineering/house-style.md`). Use active voice with
 a named actor ("I added a size check", not "a size check was added") and US English
-(#21).
+(#21). Keep it short: a few lines per item, never a page per decision.
 
-**Replying.** Items are numbered by kind: `D1`, `W1`, `V1`, `Q1`. The owner answers
-with the ID and a letter or word, for example `D1 A`, `W1 keep`, `V1 undo`,
-`Q1 yes`. A CAN WAIT item accepts `keep` (use the default) or the change word on
-its line. `all recommended` accepts every pick and every default.
+**Replying.** The owner answers in their own words ("use the generator", "keep
+it", "undo the reword") or through the question tool, whose options are the
+items' own labels. "all recommended" accepts every recommendation and every
+default.
 
-Template:
+Build it with `npm run card` from `engineering/card-examples/decision.yml`. It
+prints, for one decision:
 
 ```
 ❓ Decisions — <PR or topic>
-reply: "D1 A, W1 keep, Q1 yes"
+answer in your own words
 
 BOTTOM LINE
   waiting
-    <N decisions, M defaults,
-    K to veto, Q questions>
+    1 decision
   ask
-    <ANSWER D1 first; the rest
-    can wait>
-  merge
-    #N, see the 🚦 card (only
-    when a merge ask is open)
+    answer the first decision; the
+    rest can wait
 
 NEED YOU — blocked until answered
-  D1 · <the question, in plain
-       words?>
-    why
-      <what is at stake>
-    A — <option>
-      gains: <what it buys>
-      costs: <what it costs,
-        with a number>
-      then: <what I do next>
-    B — <option>
-      gains: …
-      costs: …
-      then: …
-    pick
-      <A | B>: <one reason>
-    default
-      <what happens if you say
-      nothing, and how to undo>
-    ref
-      <#N | path>
-
-CAN WAIT — default picked
-  W1 · <the choice?>
-    default
-      <what I did>
-    reply
-      keep, or <word> to change
-
-TO VETO — tell me to undo any
-  V1 · <what I decided, and why
-       it was mine to decide>
-
-QUESTIONS — only you know
-  Q1 · <the fact I need?>
-    changes
-      yes: <what happens>
-      no: <what happens>
+  <the question, in plain words?>
+    why: <what is at stake>
+    - <option> (recommended): <gains>;
+      but <costs>
+    - <option>: <gains>; but <costs>
+    because: <one reason>
+    if you say nothing: <the default,
+      and how to undo it>
 ```
 
 A CAN WAIT or TO VETO item is a real choice with something the owner can change

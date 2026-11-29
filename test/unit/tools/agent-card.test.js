@@ -96,18 +96,30 @@ test('an unknown card type and an extra field are both rejected', () => {
   assert.equal(renderCard(card).ok, false);
 });
 
-test('a decision pick must name one of the options, and an empty card is refused', () => {
+test('a decision recommends one of its options by label, and an empty card is refused', () => {
   const card = load('decision');
-  card.decisions[0].pick = 'C';
+  card.decisions[0].recommend = 'A';
   const r = renderCard(card);
   assert.equal(r.ok, false);
-  assert.match(r.errors.join('\n'), /not one of the options/);
+  assert.match(r.errors.join('\n'), /"A" is not an option label/);
+  const twin = load('decision');
+  twin.decisions[0].options[1].label = twin.decisions[0].options[0].label;
+  assert.match(renderCard(twin).errors.join('\n'), /two options share a label/);
   assert.equal(renderCard({ card: 'decision', subject: 'x' }).ok, false);
+  // The old letter pick is refused, so a stale YAML cannot slip a letter back in.
+  const old = load('decision');
+  old.decisions[0].pick = 'A';
+  assert.equal(renderCard(old).ok, false);
 });
 
-test('the decision reply hint is built from the items, so it cannot disagree with them', () => {
+test('the decision card has no item ids or option letters: plain questions, the pick named in words', () => {
   const { lines } = renderCard(load('decision'));
-  assert.equal(lines[1], 'reply: "D1 A, W1 keep, Q1 yes"');
+  assert.equal(lines[1], 'answer in your own words');
+  const text = lines.join('\n');
+  assert.doesNotMatch(text, /\b[DWVQ]\d\b|reply: "|^ {4}[ABC] — /m);
+  assert.match(text, /- a YAML source plus a generator\n {6}\(recommended\)/);
+  // A cap, so the card cannot grow back toward the longer lettered shape it replaced.
+  assert.ok(lines.length <= 52, `${lines.length} lines`);
 });
 
 test('the continuation card prints the agent count and keeps the standing orders inline', () => {

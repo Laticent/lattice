@@ -240,7 +240,7 @@ const SCHEMAS = {
         type: 'array',
         items: {
           type: 'object',
-          required: ['question', 'why', 'options', 'pick', 'pick_why', 'default'],
+          required: ['question', 'why', 'options', 'recommend', 'because', 'default'],
           additionalProperties: false,
           properties: {
             question: str,
@@ -251,13 +251,14 @@ const SCHEMAS = {
               maxItems: 3,
               items: {
                 type: 'object',
-                required: ['label', 'gains', 'costs', 'next'],
+                required: ['label', 'gains', 'costs'],
                 additionalProperties: false,
                 properties: { label: str, gains: str, costs: str, next: str },
               },
             },
-            pick: { enum: ['A', 'B', 'C'] },
-            pick_why: str,
+            // The recommended option, by its label: no letters for the owner to decode.
+            recommend: str,
+            because: str,
             default: str,
             ref: str,
           },
@@ -701,16 +702,6 @@ function renderContinuation(d, page) {
   );
 }
 
-function replyHint(d) {
-  const parts = [];
-  const dec = (d.decisions || [])[0];
-  if (dec) parts.push(`D1 ${dec.pick}`);
-  if ((d.defaults || []).length) parts.push('W1 keep');
-  if ((d.questions || []).length) parts.push('Q1 yes');
-  if (!parts.length) parts.push('V1 undo');
-  return `reply: "${parts.join(', ')}"`;
-}
-
 function plural(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
 }
@@ -724,7 +715,9 @@ function renderDecision(d, page) {
     page.errors.push('decision card has no items: post nothing instead of an empty card');
     return;
   }
-  header(page, `❓ Decisions — ${d.subject}`, replyHint(d), 'subject');
+  // No item ids and no option letters: the owner answers each item in plain words, or
+  // picks its labels in the question tool (workflow.md §❓ Decision card).
+  header(page, `❓ Decisions — ${d.subject}`, 'answer in your own words', 'subject');
   page.blank();
   page.section('BOTTOM LINE');
   const counts = [
@@ -736,55 +729,49 @@ function renderDecision(d, page) {
   page.field('waiting', counts.join(', '), 'waiting');
   page.field(
     'ask',
-    decisions.length ? 'ANSWER D1 first; the rest can wait' : 'nothing is blocked; answer when you can',
+    decisions.length ? 'answer the first decision; the rest can wait' : 'nothing is blocked; answer when you can',
     'ask',
   );
   if (d.merge) page.field('merge', `${d.merge}, see the 🚦 card`, 'merge');
+  const line = (text, where, label, first = '    ', rest = '      ', max = MAX_NESTED_LINES) =>
+    page.push(wrap(text, first, rest), where, max, label);
 
   if (decisions.length) page.section('NEED YOU — blocked until answered');
   decisions.forEach((dec, i) => {
     const where = `decisions[${i}]`;
-    page.push(wrap(`D${i + 1} · ${dec.question}`, '  ', '       '), where, MAX_FIELD_LINES + 1, 'question');
-    page.field('why', dec.why, `${where}.why`, { indent: 4 });
-    dec.options.forEach((opt, j) => {
-      const letter = 'ABC'[j];
-      page.push(wrap(`${letter} — ${opt.label}`, '    ', '      '), `${where}.options[${j}]`, 2, 'label');
-      for (const [key, label] of [['gains', 'gains'], ['costs', 'costs'], ['next', 'then']]) {
-        page.push(
-          wrap(`${label}: ${opt[key]}`, '      ', '        '),
-          `${where}.options[${j}].${key}`,
-          MAX_NESTED_LINES,
-          key,
-        );
-      }
-    });
-    if (!'ABC'.slice(0, dec.options.length).includes(dec.pick)) {
-      page.errors.push(`${where}.pick: "${dec.pick}" is not one of the options`);
+    line(dec.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    line(`why: ${dec.why}`, `${where}.why`, 'why');
+    const labels = dec.options.map((o) => o.label);
+    if (new Set(labels).size !== labels.length) page.errors.push(`${where}.options: two options share a label`);
+    if (!labels.includes(dec.recommend)) {
+      page.errors.push(`${where}.recommend: "${dec.recommend}" is not an option label (${labels.join(' | ')})`);
     }
-    page.field('pick', `${dec.pick}: ${dec.pick_why}`, `${where}.pick`, { indent: 4 });
-    page.field('default', dec.default, `${where}.default`, { indent: 4 });
-    page.field('ref', dec.ref, `${where}.ref`, { indent: 4 });
+    dec.options.forEach((opt, j) => {
+      const mark = opt.label === dec.recommend ? ' (recommended)' : '';
+      const then = opt.next ? `; then ${opt.next}` : '';
+      line(`- ${opt.label}${mark}: ${opt.gains}; but ${opt.costs}${then}`, `${where}.options[${j}]`, 'option', '    ', '      ', MAX_NESTED_LINES + 1);
+    });
+    line(`because: ${dec.because}`, `${where}.because`, 'because');
+    line(`if you say nothing: ${dec.default}`, `${where}.default`, 'default');
+    if (dec.ref) line(`ref: ${dec.ref}`, `${where}.ref`, 'ref', '    ', '      ', MAX_FIELD_LINES);
   });
 
   if (defaults.length) page.section('CAN WAIT — default picked');
   defaults.forEach((w, i) => {
     const where = `defaults[${i}]`;
-    page.push(wrap(`W${i + 1} · ${w.question}`, '  ', '       '), where, MAX_FIELD_LINES + 1, 'question');
-    page.field('default', w.default, `${where}.default`, { indent: 4 });
-    page.field('reply', `keep, or "${w.change || 'change'}" to change it`, `${where}.reply`, { indent: 4 });
+    line(w.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    line(`I did: ${w.default}${w.change ? `; say "${w.change}" to change it` : ''}`, `${where}.default`, 'default');
   });
 
-  if (vetoes.length) page.section('TO VETO — tell me to undo any');
-  vetoes.forEach((v, i) => {
-    page.push(wrap(`V${i + 1} · ${v}`, '  ', '       '), `vetoes[${i}]`, MAX_FIELD_LINES + 1, 'veto');
-  });
+  if (vetoes.length) page.section('TO VETO — say which to undo');
+  for (const [i, v] of vetoes.entries()) line(`- ${v}`, `vetoes[${i}]`, 'veto', '  ', '    ', MAX_FIELD_LINES + 1);
 
   if (questions.length) page.section('QUESTIONS — only you know');
   questions.forEach((q, i) => {
     const where = `questions[${i}]`;
-    page.push(wrap(`Q${i + 1} · ${q.question}`, '  ', '       '), where, MAX_FIELD_LINES + 1, 'question');
-    page.field('changes', `yes: ${q.yes}`, `${where}.yes`, { indent: 4 });
-    page.lines.push(...wrap(`no: ${q.no}`, '      ', '      '));
+    line(q.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    line(`yes: ${q.yes}`, `${where}.yes`, 'yes');
+    line(`no: ${q.no}`, `${where}.no`, 'no');
   });
 }
 
