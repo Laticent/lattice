@@ -39,9 +39,8 @@ wasted energy.")
 ## How to talk to the owner
 
 - **Plain-language choices, never codes.** Each option says what happens, in words. A short handle
-  such as the fleet board's `A1` may sit beside the words as the thing to type, never in their place.
-  (2026-11-29,
-  command center: "go A1 A2 literally don't mean a thing to me as a human.")
+  such as the fleet board's `A1` may sit beside the words as the thing to type, never in their
+  place. (2026-11-29, command center: "go A1 A2 literally don't mean a thing to me as a human.")
 - **Terse reports.** The outcome and any decision, nothing else: never restate what the owner chose
   or how it was checked. A 🚦 card still carries the evidence HARD RULES #23 and #28 require.
   (2026-11-29, command center: "why are you doing this busy work crap?")

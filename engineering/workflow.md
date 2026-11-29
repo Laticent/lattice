@@ -3475,7 +3475,7 @@ once, by one session, to whoever acts on it.
 - **The owner reads the command center.** No other session narrates for it or echoes what it said.
 - **The command center sends a content item straight to the worker who builds it.** A desk hears
   about plans and sequencing, plus what its own lane owns (a blocker to the 🧪 flake desk, a nightly
-  red to the 📦 deps desk).
+  red that is not a test to the 📦 deps desk).
 - **Reports to the owner are terse:** the outcome and any decision, never what the owner chose or how
   it was checked (`engineering/owner-profile.md`). A 🚦 card's evidence is not optional (#23, #28).
 
