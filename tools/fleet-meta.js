@@ -216,6 +216,15 @@ function ledgerFromTags(tags, prs = {}) {
   return { items: out, errors };
 }
 
+/**
+ * Whether a session is a desk itself rather than one of its workers. PURE. A worker carries
+ * `origin:desk-<lane>`, but one the command center started carries `origin:command-center`
+ * instead, so a `desk:<lane>` session that also has a `line:<slug>` is a worker unless its title
+ * names a desk (`… Desk`). Found on real records, 2026-11-29: "🔁 Workflow · Rules & Docs" read
+ * as a desk, and the 🖼️ Goldens Desk carries a line tag.
+ */
+const isDeskSession = (t, title = '') => Boolean(t.desk && !t.deskWorker && (!t.line || / Desk$/.test(title)));
+
 // ── Session names (workflow.md §🛰️ Fleet board, "Names") ──────────────────────────
 
 const TITLE_MAX = 32; // columns: longer titles truncate in the phone sidebar
@@ -238,7 +247,7 @@ function titleProblems(title, tags, desks = loadDesks()) {
   const d = t.desk && desks.find((k) => k.lane === t.desk);
   if (t.commandCenter) {
     if (!/^🛰️ Command Center · \d{4}-\d{2}-\d{2}$/.test(title)) problems.push('a command center is titled "🛰️ Command Center · YYYY-MM-DD"');
-  } else if (d && !t.deskWorker) {
+  } else if (d && isDeskSession(t, title)) {
     if (title !== deskName(d)) problems.push(`a desk is titled "${deskName(d)}"`);
   } else if (d) {
     if (!title.startsWith(`${d.emoji} ${d.title} · `)) problems.push(`a ${d.title} desk worker is titled "${d.emoji} ${d.title} · <Task>"`);
@@ -279,7 +288,7 @@ function checkFleet(rows, desks = loadDesks(), areas = loadAreas()) {
       else if (!areas.includes(t.area)) findings.push(`${s.id} area:${t.area} is not in the registry's areas`);
       for (const p of titleProblems(s.title, s.tags || [], desks)) findings.push(`${s.id} ${p}`);
       if (t.commandCenter) holders.cc.push(s.id);
-      if (t.desk && !t.deskWorker) holders.desk.set(t.desk, [...(holders.desk.get(t.desk) || []), s.id]);
+      if (isDeskSession(t, s.title)) holders.desk.set(t.desk, [...(holders.desk.get(t.desk) || []), s.id]);
     }
     if (t.line) {
       const l = lines.get(t.line) || { sessions: 0, working: [], prs: new Set(), planned: false };
@@ -322,7 +331,7 @@ function archiveVerdict(session, facts = {}) {
   const summary = session?.post_turn_summary ?? meta?.post_turn_summary;
   if (!tags) keep.push('no tags to read');
   if (t.commandCenter) keep.push('it is the command center');
-  if (t.desk && !t.deskWorker) keep.push('it is a desk');
+  if (isDeskSession(t, session?.title)) keep.push('it is a desk');
   if (tags?.includes('ui:pinned')) keep.push('it is pinned');
   if (t.needsOwner) keep.push('it waits on the owner (needs:owner)');
   if (!/IDLE/.test(session?.session_status || '')) keep.push('it is not idle');
@@ -348,7 +357,7 @@ function sessionRows(text) {
   return rows;
 }
 
-module.exports = { archiveVerdict, REGISTRY_PATH, PROJECT_PATH, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
+module.exports = { archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
 
 // `npm run fleet:tags -- <file>`: check a saved list_sessions page. Exit 0 with no findings, 1 with some, 2 on bad input.
 if (require.main === module) {

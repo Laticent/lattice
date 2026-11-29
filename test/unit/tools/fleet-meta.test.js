@@ -89,7 +89,7 @@ test('a fleet item names its desk by lane, and the card refuses a lane the regis
 
 // ── The tag scheme ──────────────────────────────────────────────────────────────
 
-const { parseTags, ledgerFromTags, checkFleet, sessionRows, titleProblems, loadAreas, loadProject, archiveVerdict } = require('../../../tools/fleet-meta');
+const { parseTags, ledgerFromTags, checkFleet, sessionRows, titleProblems, loadAreas, loadProject, archiveVerdict, isDeskSession } = require('../../../tools/fleet-meta');
 
 test('parseTags reads the role, PR, plan and ledger tags, and names each one that does not parse', () => {
   const t = parseTags(['desk:segno', 'origin:desk-segno', 'line:segno-p4', 'pr:3650', 'plan:pr-3601', 'item:docs:working', 'item:P4:pr-3650:blocking', 'ui:pinned']);
@@ -278,4 +278,18 @@ test('archiveVerdict archives a session clean on every signal, and keeps it on a
   assert.match(keeps({}, { prsDone: true }).keep.join(''), /live child session \(or the count was not read\)/);
   assert.equal(keeps({}, { prsDone: true, liveChildren: 1 }).archive, false);
   assert.equal(archiveVerdict(undefined).archive, false, 'no record at all never archives');
+});
+
+// Real records (test/fixtures/sessions-real.json), so the field names the verdict reads are the
+// ones the API returns. They found a bug the hand-built records missed: a worker the command
+// center started (no origin:desk-<lane>) read as a desk and was never archived.
+test('archiveVerdict on real get_session records: the finished worker archives, the queued one stays', () => {
+  const real = JSON.parse(read('test', 'fixtures', 'sessions-real.json'));
+  assert.deepEqual(archiveVerdict(real.rules_docs, { prsDone: true, liveChildren: 0 }), { archive: true, keep: [] });
+  const queued = archiveVerdict(real.merge_flow, { prsDone: false, liveChildren: 0 });
+  assert.equal(queued.archive, false);
+  assert.match(queued.keep.join(' | '), /unpushed_work is true.*review_ready.*not merged/);
+  assert.equal(isDeskSession(parseTags(real.goldens_desk.tags), real.goldens_desk.title), true, 'a desk with a line tag is still a desk');
+  assert.equal(isDeskSession(parseTags(real.rules_docs.tags), real.rules_docs.title), false, 'a worker the command center started is not a desk');
+  assert.deepEqual(checkFleet([{ ...real.goldens_desk }, { ...real.rules_docs, tags: [...real.rules_docs.tags] }]).filter((f) => /live desk:/.test(f)), [], 'one desk, one worker: no "two desks" finding');
 });
