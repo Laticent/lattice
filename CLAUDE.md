@@ -129,6 +129,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 
 | Working on… | Read first |
 |---|---|
+| Any session or desk, at start: how the owner decides | `engineering/owner-profile.md` |
 | A new deck / theme / component / chart / finish / lens / notes | `design/skills/` |
 | The concept map · what a component/modifier/token is | `design/concepts.md` · `design/design-system.md` |
 | Branching, decks, merge, desks, relay (start a branch: §Relay + `npm run baton -- take`) | `engineering/workflow.md` |

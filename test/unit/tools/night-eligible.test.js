@@ -94,7 +94,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lefthook.yml',
     '.claude/hooks/owner-merge-gate.mjs',
     '.claude/settings.json',
-    '.claude/skills/desk-night/owner.md',
+    'engineering/owner-profile.md',
     '.claude/agents/checker.md',
     'CLAUDE.md',
     'lattice.js',

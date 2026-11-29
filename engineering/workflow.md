@@ -3140,7 +3140,7 @@ It skips Dependabot and the two generated branches that re-arm themselves after 
 (`chore/golden-bless`, `chore/backlog-sync`). It disarms a clean rebase too, which is stricter
 than the approval rule above: re-arm after one.
 The desk never regrades or posts a card; the PR's own session raises it. It reads
-`.claude/skills/desk-night/owner.md` only for its own reversible choices.
+`engineering/owner-profile.md` only for its own reversible choices.
 
 What no machine checks, stated plainly:
 - whether the owner is back in ANOTHER session (the desk watches the command center; the gate
