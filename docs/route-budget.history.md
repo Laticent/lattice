@@ -12,7 +12,7 @@ Drives the plan-allowance path of the gate on a real runner. This branch is clos
 
 | Route | Metric | Soft before | Soft after | Change | Ceiling after |
 |---|---|---|---|---|---|
-| studio | eagerJsGz | 571778 | 571778 | +0 | 649876 |
+| studio | eagerJsGz | 571778 | 571778 | +0 | 649877 |
 
 Ceiling raised 648876 -> 649876 (+1000) from plan laticent/lattice#issuecomment-7258629426, of 5000.
 
