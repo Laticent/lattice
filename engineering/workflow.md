@@ -3208,12 +3208,23 @@ other (HARD RULE #33 still decides that the fix is owed). The board inherits
 CLAUDE.md's SECOND FILTER: it proposes, the owner decides.
 
 **Build it with `npm run card`**, like every other card. Copy
-`engineering/card-examples/fleet.yml`. Each item names its `level`, `title`,
-`state`, and optionally `pr`, `session`, a `build` run URL, `needs` (required at
+`engineering/card-examples/fleet.yml`. Each item names its `level` and `title`,
+and optionally `pr`, `session`, a `build` run URL, `needs` (required at
 `needs-you`), `why` and `children` (the child sessions of a line of work, one
-line each). The board is the one card that is **not a single fence**: each card
-is fenced, and its link row (`Pull Request | Session | Build`) sits under the
-fence, because a link inside a fence cannot be clicked. Paste the output
+line each). **The board copies the rest from what it already read, with no call per
+session** (owner, 2026-11-29, in the command center): the session's `tags`, its
+automatic `post_turn_summary.status_detail` as `status_detail` (its `task_summary`
+only when there is no detail), and the PR head it read as `head`. The renderer turns
+them into the line: `pr:<N>` joins the PR, `needs:owner` makes it 🔴, `blocked:<slug>`
+🟠, and `card:<level>@<sha7>` shows as its 🚦 level, stale and 🟠 once `head` moved.
+A tag only makes a line louder. Its `state` is the status detail; a `state` the board
+writes itself shows first, with the detail under it as `now`. The board is the one card
+that is **not a single fence**: each card is fenced, and its link row sits under the
+fence, because a link inside a fence cannot be clicked. The renderer builds every
+reference itself, `[#N](PR) ([session title](session))`, plus `[Build](run)`, so no line
+can miss a link; for a PR whose session it cannot link (another account, or none
+recorded) it prints the PR link and the item's `session_note` ("Kirk's session, not
+visible here"), or "session not visible here". Paste the output
 verbatim. The board lives in the command center's chat; it is not posted on a
 PR, because it is about many PRs and each PR's own cards are already the record.
 

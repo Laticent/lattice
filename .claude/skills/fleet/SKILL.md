@@ -3,7 +3,7 @@ name: fleet
 description: >
   Build the 🛰️ fleet board: one screen showing every live Claude session, loudest first
   (🔴 needs you · 🟠 at risk · 🟢 moving · 🔵 review-ready · ✅ done), with
-  Pull Request | Session | Build links and plain-language actions that wait for the
+  PR and session links and plain-language actions that wait for the
   owner's pick. Use when the owner asks for a board, the fleet, a command-center view, a
   morning or weekly stand-up of sessions, or "where is each session at". NOT for one
   session's own status: that is its 📋 standup or 🎯 brief.
@@ -124,10 +124,13 @@ summary.
    (`workflow.md` §Desks, "Completion meter"). A desk sends no ledger: never ask one
    for it.
 3. **Grade** each line of work with the five levels. Nest child sessions under their
-   parent. A row's current step is its `task_summary` and `post_turn_summary`, already
-   in `list_sessions`, and its tags grade it before any other read: `needs:owner` is 🔴,
-   `blocked:<slug>` 🟠, and `card:<level>@<sha7>` 🔵 when the sha is the PR's head
-   (stale, and 🟠, when the head moved). Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
+   parent. Copy onto each item what `list_sessions` and the PRs already gave, with no
+   call per session: `tags`, `post_turn_summary.status_detail` as `status_detail` (its
+   `task_summary` only when there is no detail), the PR head as `head`, and a
+   `session_note` for a PR whose session is not visible here. The renderer grades from
+   the tags (`needs:owner` 🔴, `blocked:<slug>` 🟠, `card:<level>@<sha7>` the 🚦 level,
+   stale and 🟠 once the head moved) and builds every PR and session link itself
+   (`workflow.md` §🛰️ Fleet board). Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
    and 🟠 rows, to fill `needs` and `why`. A ✅ or idle session goes into the board's
    actions as an archive candidate only when it passes all four checks in
    `engineering/workflow.md` §Desks, "When a session can be archived". Name the
