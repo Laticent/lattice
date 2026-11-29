@@ -34,4 +34,7 @@ test('an edit inside a SANCTIONED_* list is fenced wherever it lives; an edit be
   assert.deepEqual(fenceHits([edit('lib/a.js', { added: [4] })], read).map((h) => h.why), ['a SANCTIONED_* list']);
   assert.deepEqual(fenceHits([edit('lib/a.js', { added: [6] })], read), []);
   assert.deepEqual(fenceHits([edit('lib/a.js', { added: [], removed: [3] })], read).map((h) => h.why), ['a SANCTIONED_* list']);
+  // The name inside a string is not a declaration: this very test file must not fence itself.
+  const quoted = "const t = 'const SANCTIONED_X = [1];';\n";
+  assert.deepEqual(sanctionedRanges(quoted), []);
 });

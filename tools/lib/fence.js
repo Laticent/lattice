@@ -30,7 +30,9 @@ const FENCE = [
 ];
 
 /** A `SANCTIONED_*` allowlist anywhere: an edit inside its declaration is fenced, wherever it lives. */
-const SANCTIONED_DECL = /\bSANCTIONED_[A-Z0-9_]+\s*=/g;
+// A declaration starts its line (`const SANCTIONED_X = …`, `export const …`, `SANCTIONED_X = …`), so the
+// name inside a string or a comment (a test fixture, a note) is not one.
+const SANCTIONED_DECL = /^[ \t]*(?:export[ \t]+)?(?:(?:const|let|var)[ \t]+)?SANCTIONED_[A-Z0-9_]+[ \t]*=/gm;
 
 /** Line ranges [first, last] (1-based) of every `SANCTIONED_* = …` declaration in a source text. */
 function sanctionedRanges(text) {
