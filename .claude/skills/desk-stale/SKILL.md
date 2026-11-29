@@ -9,7 +9,7 @@ description: >
 argument-hint: "[sweep | <#PR>]"
 ---
 
-# 🧹 Stale-PR desk
+# 🧹 Stale Desk
 
 Read first, by section: `engineering/workflow.md` §Desks, §Keeping an open PR mergeable
 while it waits, §Relay and §The handoff issue. Tag this session
@@ -31,11 +31,14 @@ while it waits, §Relay and §The handoff issue. Tag this session
      once `npm run baton -- take <branch>` finds the baton released and claims it (#31,
      `workflow.md` §Relay). A stale PR's session usually never released, and no clock frees
      a branch, so most hand-overs need the owner's "take over `<branch>`" typed in the new
-     session. Starting it is the owner's call (a numbered action below).
+     session. Starting it is the owner's call (a board action below).
    - **Close:** a merged PR or `main` already does it, or the owner abandoned it. Name
-     the PR or commit that superseded it. The owner closes it, never you.
+     the PR or commit that superseded it. The owner closes it, never you. This should be
+     rare: a superseding PR's session closes what it supersedes, and a spike closes
+     itself (`workflow.md` §One feature, one branch). When you find one that slipped,
+     tell the session that should have closed it.
 3. **Report** to the command center: one fleet item per PR with its sort and the
-   evidence, hand-overs and closes as numbered actions, and `budget: N/10 today`, with its `meter:` ledger, which also rides on every other gate message to the command center (a `card ready` line, a 🧱 line, a ❓ card) and is never sent as a message of its own (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate").
+   evidence, hand-overs and closes as board actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
 
 ## Lane
 

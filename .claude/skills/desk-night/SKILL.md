@@ -11,7 +11,7 @@ description: >
 argument-hint: "[status | report]"
 ---
 
-# 🌙 Night desk
+# 🌙 Night Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, "Read your
 lane first", and "Night mode"), §🚦 Pre-merge card and §The raise loop; then
@@ -79,7 +79,7 @@ raise.
    finding, takes a decision the owner reserved, or speaks for the owner on GitHub.
 6. **The morning report**, when the owner is back or nothing is left: one card to the command
    center and on each PR it concerns. It is the night pass's end-of-pass report, the only message
-   this desk sends the command center on its own, and it carries the `meter:` ledger
+   this desk sends the command center on its own; its ledger stays in its `item:` tags
    (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate"). It covers:
    - what merged (PR, head, card level);
    - the VISUAL PRs that are VERY HIGH, each with its dark and light renders attached, as the

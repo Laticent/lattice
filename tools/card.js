@@ -2,7 +2,7 @@
 /**
  * Agent card generator — validate a card's YAML and print the finished card.
  * The author-facing way to build the 🚦 pre-merge, 📋 standup, 🎯 continuation
- * and ❓ decision cards, the 🛰️ fleet board and a desk's 📶 completion meter:
+ * and ❓ decision cards, the 🛰️ fleet board, a desk's 📶 completion meter and the 🗺️ plan:
  * you write the facts, this wraps them to 38 columns,
  * puts the layout and the CAPS in place, and fences the result. Contract:
  * engineering/workflow.md §One layout for all four cards.
@@ -37,6 +37,7 @@
 const fs = require('node:fs');
 const YAML = require('yaml');
 const { renderCard, renderFleetTable } = require('./agent-card');
+const { loadDesks, loadProject } = require('./fleet-meta');
 
 function usage(message) {
   if (message) console.error(`card: ${message}`);
@@ -150,7 +151,11 @@ if (card && card.card === 'pre-merge' && !noGrowth && !check) {
   }
 }
 
-const result = table ? renderFleetTable(card) : renderCard(card);
+// The desk registry names every `desk:` item on a fleet board (engineering/fleet/desks.json).
+// The project's own values (engineering/fleet/project.json): where PR links point, and the
+// budget metrics a 🗺️ plan may name. The renderer holds none of them.
+const opts = { desks: loadDesks(), ...loadProject() };
+const result = table ? renderFleetTable(card, opts) : renderCard(card, opts);
 if (!result.ok) {
   console.error('card: not valid, fix these and run again:');
   for (const e of result.errors) console.error(`  - ${e}`);

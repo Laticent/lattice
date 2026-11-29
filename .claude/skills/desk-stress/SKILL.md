@@ -11,7 +11,7 @@ description: >
 argument-hint: "[authoring | editors | library | present | live | chat | export | limits | followups]"
 ---
 
-# 📈 Stress desk
+# 📈 Stress Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first") and §Performance (HARD RULE #19), the flaky-tests note
@@ -77,7 +77,7 @@ drive the Studio).
    gotcha entry, and a finding not routed this pass as a `followups.d/` file. The docs desk
    decides which limits users see.
 6. **Report** to the command center: the area climbed, the limits and any that dropped, where
-   each finding went, any proposed paid sample with its cost, and `budget: N/10 today`, with its `meter:` ledger, which also rides on every other gate message to the command center (a `card ready` line, a 🧱 line, a ❓ card) and is never sent as a message of its own (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate").
+   each finding went, any proposed paid sample with its cost, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
 
 ## Lane
 

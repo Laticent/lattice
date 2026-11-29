@@ -5,7 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const YAML = require('yaml');
-const { renderCard, renderFleetTable, computeMeter, displayWidth, WIDTH } = require('../../../tools/agent-card');
+const agentCard = require('../../../tools/agent-card');
+const { loadDesks, loadProject } = require('../../../tools/fleet-meta');
+const { computeMeter, displayWidth, WIDTH } = agentCard;
+// npm run card passes the desk registry in (tools/card.js); so do these tests.
+const OPTS = { desks: loadDesks(), ...loadProject() };
+const renderCard = (c) => agentCard.renderCard(c, OPTS);
+const renderFleetTable = (c) => agentCard.renderFleetTable(c, OPTS);
 const renderFleet = renderCard;
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -17,7 +23,7 @@ delete process.env.LATTICE_SESSION;
 const load = (name) => YAML.parse(fs.readFileSync(path.join(EXAMPLES, `${name}.yml`), 'utf8'));
 
 test('every shipped example renders, and no line is wider than the phone', () => {
-  for (const name of ['pre-merge', 'standup', 'continuation', 'decision', 'fleet', 'meter']) {
+  for (const name of ['pre-merge', 'standup', 'continuation', 'decision', 'fleet', 'meter', 'plan']) {
     const r = renderCard(load(name));
     assert.equal(r.ok, true, `${name}: ${r.errors.join('; ')}`);
     for (const line of r.lines) {
@@ -90,18 +96,30 @@ test('an unknown card type and an extra field are both rejected', () => {
   assert.equal(renderCard(card).ok, false);
 });
 
-test('a decision pick must name one of the options, and an empty card is refused', () => {
+test('a decision recommends one of its options by label, and an empty card is refused', () => {
   const card = load('decision');
-  card.decisions[0].pick = 'C';
+  card.decisions[0].recommend = 'A';
   const r = renderCard(card);
   assert.equal(r.ok, false);
-  assert.match(r.errors.join('\n'), /not one of the options/);
+  assert.match(r.errors.join('\n'), /"A" is not an option label/);
+  const twin = load('decision');
+  twin.decisions[0].options[1].label = twin.decisions[0].options[0].label;
+  assert.match(renderCard(twin).errors.join('\n'), /two options share a label/);
   assert.equal(renderCard({ card: 'decision', subject: 'x' }).ok, false);
+  // The old letter pick is refused, so a stale YAML cannot slip a letter back in.
+  const old = load('decision');
+  old.decisions[0].pick = 'A';
+  assert.equal(renderCard(old).ok, false);
 });
 
-test('the decision reply hint is built from the items, so it cannot disagree with them', () => {
+test('the decision card has no item ids or option letters: plain questions, the pick named in words', () => {
   const { lines } = renderCard(load('decision'));
-  assert.equal(lines[1], 'reply: "D1 A, W1 keep, Q1 yes"');
+  assert.equal(lines[1], 'answer in your own words');
+  const text = lines.join('\n');
+  assert.doesNotMatch(text, /\b[DWVQ]\d\b|reply: "|^ {4}[ABC] — /m);
+  assert.match(text, /- a YAML source plus a generator\n {6}\(recommended\)/);
+  // A cap, so the card cannot grow back toward the longer lettered shape it replaced.
+  assert.ok(lines.length <= 52, `${lines.length} lines`);
 });
 
 test('the continuation card prints the agent count and keeps the standing orders inline', () => {
@@ -301,7 +319,7 @@ test('fleet table: a row per session, loudest first, children under their parent
   const rows = r.lines.filter((l) => /^\| (🔴|🟠|🟢|🔵|✅) \|/u.test(l));
   assert.deepEqual(
     rows.map((l) => l.split(' | ')[1].replace(/\]\(.*$/, '').replace(/\[/g, '')),
-    ['CSP stage 2', 'Universal Coda audit', 'Studio presets', '· P0 plumbing', '· WP-cover', '🚢 Release desk', 'rename-toast test'],
+    ['CSP stage 2', 'Universal Coda audit', 'Studio presets', '· P0 plumbing', '· WP-cover', '🚢 Release Desk', 'rename-toast test'],
   );
   assert.match(rows[0], /\[#3307\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \| \[run\]\(https:\/\/github\.com\//);
   assert.match(rows[0], /\*\*needs:\*\* merge decision \|$/);
@@ -474,9 +492,9 @@ test('meter: an empty ledger has no percent and no estimate, and still renders',
   assert.equal(r.bar, '░░░░░░░░░░ no items');
   assert.deepEqual(r.summary, ['0 items']);
   assert.equal(r.estimate, 'no estimate: the ledger is empty');
-  const card = renderCard({ card: 'meter', title: '📚 Docs desk', meter: ledger([]) });
+  const card = renderCard({ card: 'meter', title: '📚 Docs Desk', meter: ledger([]) });
   assert.equal(card.ok, true, card.errors.join('; '));
-  assert.equal(card.lines[0], '📚 Docs desk  ░░░░░░░░░░ no items');
+  assert.equal(card.lines[0], '📚 Docs Desk  ░░░░░░░░░░ no items');
 });
 
 test('meter: "+N new" counts ids the previous report did not have, and a drop says why', () => {
@@ -555,12 +573,27 @@ test('fleet board: a desk with a meter shows it in its card and in the table row
   const r = renderCard(card);
   assert.equal(r.ok, true, r.errors.join('; '));
   assert.match(r.text, /METER\n {2}▓▓▓▓▓▓▓▓░░ 81%\n {2}7 items: 3 merged · 1 dropped ·\n/);
-  assert.match(r.text, /blocking: B7 Segno rename/);
+  assert.match(r.text, /blocking: segno-rename\n/);
   const t = renderFleetTable(card);
   assert.match(t.text, /\| `▓▓▓▓▓▓▓▓░░ 81%` 7 items: 3 merged · 1 dropped · 1 queued · 1 green · 1 not started · dry run queued/);
-  // A bad ledger on a fleet item names the item.
-  card.items[4].meter.items[0].stage = 'working';
-  assert.match(renderCard(card).errors.join('\n'), /items\[4\]\.meter\.items\[0\]: #3390 exists/);
+});
+
+test('fleet board: a desk\'s item: tags are its ledger, and a stage is never guessed', () => {
+  const card = load('fleet');
+  const desk = card.items[4];
+  // A tagged PR the board did not read on GitHub is refused, not guessed.
+  delete card.prs['3390'];
+  assert.match(renderCard(card).errors.join('\n'), /items\[4\]\.tags: item "B1": #3390 has no entry under prs/);
+  const noDay = load('fleet');
+  delete noDay.today;
+  assert.match(renderCard(noDay).errors.join('\n'), /needs the card's today/);
+  const both = load('fleet');
+  both.items[4].meter = { today: '2026-11-23', items: [] };
+  assert.match(renderCard(both).errors.join('\n'), /both a meter and item: tags/);
+  const bad = load('fleet');
+  bad.items[4].tags.push('item:B9:merged');
+  assert.match(renderCard(bad).errors.join('\n'), /"item:B9:merged" is not item:<id>:pr-<N>/);
+  assert.equal(desk.desk, 'release');
 });
 
 test('meter: a ledger using every stage renders on both cards, every line within the width', () => {
@@ -615,4 +648,57 @@ test('meter: a blocking title wider than a line wraps, and the next part still f
     for (const line of r.lines) assert.ok(displayWidth(line) <= WIDTH, `len ${len}: "${line}" is ${displayWidth(line)} columns`);
     assert.match(r.lines.join('\n'), /B item B/);
   }
+});
+
+test('plan card: the shape and the budget on the BOTTOM LINE, slices in order', () => {
+  const r = renderCard(load('plan'));
+  assert.equal(r.ok, true, r.errors.join('; '));
+  assert.equal(r.lines[0], '🗺️ Plan — fleet-metadata');
+  assert.equal(r.lines[1], 'reply: approve | change');
+  assert.ok(r.lines.includes('    5 slices · 2 sessions · 2 PRs ·'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    2 at once'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    2 sessions · 4 agents ·'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    studio +4096 B'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    session A · PR 1 · after S1'));
+});
+
+test('plan card: refuses 3 sessions at once, a budget below the slices, an unknown route and a slice out of order', () => {
+  const plan = () => load('plan');
+  const three = plan();
+  three.slices.push({ id: 'S6', title: 'a third worker', session: 'C', pr: 3 });
+  three.budget.sessions = 3;
+  assert.match(renderCard(three).errors.join('\n'), /3 sessions run at once in one wave; at most 2/);
+  // Waiting on S1 puts C in the second wave beside A only, so it passes.
+  three.slices[5].after = ['S1'];
+  three.slices[2].after = ['S2'];
+  assert.equal(renderCard(three).ok, true, renderCard(three).errors.join('; '));
+  const tight = plan();
+  tight.budget.sessions = 1;
+  assert.match(renderCard(tight).errors.join('\n'), /use 2 sessions \(A, B\) but the budget is 1/);
+  const route = plan();
+  route.budget.allowances = { 'route-bytes': { nope: 10 } };
+  assert.match(renderCard(route).errors.join('\n'), /"nope" is not one of its keys/);
+  assert.match(agentCard.renderCard(plan(), { desks: OPTS.desks }).errors.join('\n'), /no project config was passed in/);
+  const metric = plan();
+  metric.budget.allowances = { 'cpu-ms': { studio: 10 } };
+  assert.match(renderCard(metric).errors.join('\n'), /"cpu-ms" is not a metric in engineering\/fleet\/project\.json/);
+  const order = plan();
+  order.slices[1].after = ['S9'];
+  assert.match(renderCard(order).errors.join('\n'), /"S9" is not an earlier slice/);
+  const twice = plan();
+  twice.slices[1].id = 'S1';
+  assert.match(renderCard(twice).errors.join('\n'), /"S1" is used twice/);
+});
+
+test('fleet board: actions are plain words the owner picks, never ids', () => {
+  const { lines } = renderCard(load('fleet'));
+  assert.equal(lines[1], 'pick the actions to run, in words');
+  assert.ok(lines.includes('  - Answer the playback question in'), lines.join('\n'));
+  assert.doesNotMatch(lines.join('\n'), /\bA\d\b|go A/);
+  const ids = load('fleet');
+  ids.actions = ['go A1 start the stale desk'];
+  assert.match(renderCard(ids).errors.join('\n'), /plain words, not as an id/);
+  const twice = load('fleet');
+  twice.actions = ['Start the stale desk', 'start the stale desk'];
+  assert.match(renderCard(twice).errors.join('\n'), /listed twice/);
 });

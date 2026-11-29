@@ -9,7 +9,7 @@ description: >
 argument-hint: "[audit | renames | site | followups]"
 ---
 
-# 📚 Docs desk
+# 📚 Docs Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first"), `engineering/house-style.md` (HARD RULES #21 and #30), and
@@ -42,7 +42,7 @@ costs more than a missing one, because an agent reads it and acts on it.
    that keeps drifting the same way is a sign a generated doc or a gate is missing: propose
    one to the optimize desk.
 6. **Report** to the command center: the surface audited, the top items, and
-   `budget: N/10 today`, with its `meter:` ledger, which also rides on every other gate message to the command center (a `card ready` line, a 🧱 line, a ❓ card) and is never sent as a message of its own (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate").
+   `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
 
 ## Lane
 

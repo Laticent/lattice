@@ -1,0 +1,54 @@
+{
+  "_about": "Regression corpus for test/unit/tools/card-fuzz.test.js: inputs the fuzzer found, or edges worth pinning. Each case is a card, the registry desks it adds (if any), and whether it must render. A finding is a valid card rejected, a broken card accepted, or output that drifts from the registry (engineering/fleet/desks.json).",
+  "cases": [
+    {
+      "name": "a desk title that repeats the desk's emoji without its variation selector is refused (fuzz finding, 2026-11-29)",
+      "card": { "card": "fleet", "as_of": "Sun 29 Nov", "items": [{ "level": "moving", "state": "s", "desk": "security", "title": "🛡 Security" }] },
+      "ok": false,
+      "error": "drop the leading 🛡️"
+    },
+    {
+      "name": "the same title with the variation selector is refused too",
+      "card": { "card": "fleet", "as_of": "Sun 29 Nov", "items": [{ "level": "moving", "state": "s", "desk": "security", "title": "🛡️ Security" }] },
+      "ok": false,
+      "error": "drop the leading 🛡️"
+    },
+    {
+      "name": "a desk lane prints the registry's emoji and title",
+      "card": { "card": "fleet", "as_of": "Sun 29 Nov", "items": [{ "level": "moving", "state": "s", "desk": "jank" }] },
+      "ok": true,
+      "line": "🟢 〰️ Jank Desk"
+    },
+    {
+      "name": "an unknown lane is refused",
+      "card": { "card": "fleet", "as_of": "Sun 29 Nov", "items": [{ "level": "moving", "state": "s", "desk": "flakey" }] },
+      "ok": false,
+      "error": "\"flakey\" is not a lane"
+    },
+    {
+      "name": "a board action written as an id is refused",
+      "card": { "card": "fleet", "as_of": "Sun 29 Nov", "items": [{ "level": "moving", "state": "s", "title": "t" }], "actions": ["A1"] },
+      "ok": false,
+      "error": "plain words, not as an id"
+    },
+    {
+      "name": "a decision that recommends by letter is refused",
+      "card": { "card": "decision", "subject": "s", "decisions": [{ "question": "q?", "why": "w", "options": [{ "label": "one", "gains": "g", "costs": "c" }, { "label": "two", "gains": "g", "costs": "c" }], "recommend": "A", "because": "b", "default": "d" }] },
+      "ok": false,
+      "error": "\"A\" is not an option label"
+    },
+    {
+      "name": "a plan with three sessions in one wave is refused",
+      "card": { "card": "plan", "line": "x", "what": "w", "slices": [{ "id": "S1", "title": "t", "session": "A", "pr": 1 }, { "id": "S2", "title": "t", "session": "B", "pr": 1 }, { "id": "S3", "title": "t", "session": "C", "pr": 2 }], "budget": { "sessions": 3, "agents": 0 } },
+      "ok": false,
+      "error": "3 sessions run at once"
+    }
+  ],
+  "registries": [
+    {
+      "name": "two desks whose emojis differ only by the variation selector are one emoji (fuzz finding, 2026-11-29)",
+      "desks": [{ "lane": "a", "emoji": "🛡️", "title": "A", "kind": "line", "skill": null }, { "lane": "b", "emoji": "🛡", "title": "B", "kind": "line", "skill": null }],
+      "error": "emoji \"🛡\" is already used by a"
+    }
+  ]
+}

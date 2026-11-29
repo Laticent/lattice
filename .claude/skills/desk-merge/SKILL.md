@@ -8,7 +8,7 @@ description: >
 argument-hint: "[round | order | ejected]"
 ---
 
-# 🚦 Merge desk
+# 🚦 Merge Desk
 
 Read first, by section: `engineering/workflow.md` §Desks, §Merging, §Merge queue — the
 facts, and §🚦 Pre-merge card. Tag this session `desk:merge` and `ui:pinned`.
@@ -45,8 +45,8 @@ facts, and §🚦 Pre-merge card. Tag this session `desk:merge` and `ui:pinned`.
    its PR and sends the command center `card ready #N <sha>`; it never asks in its own chat
    (`engineering/workflow.md` §Merging). Send the command center one message: the PRs in
    merge order, each `#N — head <sha> — one line — check state — card level`, with the line
-   `🚦 Merge digest` on its own above them (the gate's fallback keys on it), and your `meter:`
-   ledger after a blank line (never as a message of its own, §Desks "Completion meter"). The
+   `🚦 Merge digest` on its own above them (the gate's fallback keys on it), and nothing more: your
+   ledger stays in your `item:` tags (§Desks "Completion meter"). The
    command center merges what auto mode covers and asks the owner about the rest in ONE
    question built by `tools/merge-question.mjs`, in your order. Send nothing else to the owner.
 5. **Who merges.** The command center, on the owner's answer there or under auto mode: for

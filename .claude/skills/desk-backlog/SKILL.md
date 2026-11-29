@@ -9,7 +9,7 @@ description: >
 argument-hint: "[followups | rank | dispatch | <#issue>]"
 ---
 
-# 📋 Backlog desk
+# 📋 Backlog Desk
 
 Read first, by section: `engineering/workflow.md` §Desks and §Work queue — the kanban
 board, `followups.d/README.md`, and the `queue-triage` skill (its ranking method is
@@ -35,7 +35,7 @@ yours; do not invent another). Tag this session `desk:backlog` and `ui:pinned`.
    branch `claude/issue-<n>-<slug>`); that move is the documented claim, not a desk
    label change.
 4. **Report** to the command center: dispatched issues as fleet items, the batched
-   proposals as numbered actions, and `budget: N/10 today`, with its `meter:` ledger, which also rides on every other gate message to the command center (a `card ready` line, a 🧱 line, a ❓ card) and is never sent as a message of its own (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate").
+   proposals as board actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
 
 ## Lane
 
