@@ -46,7 +46,7 @@ items:
     state: re-running a lint test that hung
     why: "a hang that passes on re-run may be flaky (HARD RULE #33)"
   - level: moving
-    title: 🚢 Release desk
+    desk: release
     session: session_015KSkL7Rr3sYdWnq8KzPx2c
     state: dry run queued; Segno rename not started
     meter:

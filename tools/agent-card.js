@@ -300,11 +300,13 @@ const SCHEMAS = {
         minItems: 1,
         items: {
           type: 'object',
-          required: ['level', 'title', 'state'],
+          required: ['level', 'state'],
           additionalProperties: false,
           properties: {
             level: { enum: FLEET_LEVEL_NAMES },
             title: str,
+            // A desk's item names its lane; the title comes from the registry (engineering/fleet/desks.json).
+            desk: { type: 'string', pattern: '^[a-z][a-z0-9-]*$' },
             pr: { type: 'integer', minimum: 1 },
             session: { type: 'string', pattern: '^session_[A-Za-z0-9]+$' },
             build: { type: 'string', pattern: '^https://\\S+$' },
@@ -1045,12 +1047,14 @@ const linkText = (text) => String(text).replace(/[\\|[\]]/g, '\\$&');
  * same validation as the cards, so the two views cannot disagree. Markdown,
  * not fenced, so every link can be clicked.
  */
-function renderFleetTable(card) {
-  const cards = renderCard(card);
+function renderFleetTable(card, opts = {}) {
+  const cards = renderCard(card, opts);
   if (!cards.ok) return cards;
   if (card.card !== 'fleet') {
     return { ok: false, errors: ['--table works only on a fleet card'], lines: [], text: '' };
   }
+  // renderCard already checked every desk lane, so this cannot add an error.
+  card = withDeskTitles(card, opts.desks, []);
   const order = card.items
     .map((x, i) => ({ x, i }))
     .sort((a, b) => fleetLoudest(a.x) - fleetLoudest(b.x) || a.i - b.i);
@@ -1078,6 +1082,35 @@ function renderFleetTable(card) {
   return { ok: true, errors: [], lines, text: lines.join('\n') };
 }
 
+/**
+ * A fleet item that names a `desk` takes its name from the registry: `🚢 Release desk`,
+ * then ` · <title>` when it has one. So a desk reads the same on every board, and a
+ * lane the registry lacks is refused. Every item still needs a title or a desk. PURE:
+ * returns a copy.
+ */
+function withDeskTitles(card, desks, errors) {
+  const items = card.items.map((x, i) => {
+    const at = `items[${i}]`;
+    if (!x.desk) {
+      if (!x.title) errors.push(`${at}: needs a title, or a desk lane`);
+      return x;
+    }
+    if (!desks) {
+      errors.push(`${at}.desk: no desk registry was passed in (npm run card reads engineering/fleet/desks.json)`);
+      return x;
+    }
+    const d = desks.find((k) => k.lane === x.desk);
+    if (!d) {
+      errors.push(`${at}.desk: "${x.desk}" is not a lane in engineering/fleet/desks.json (${desks.map((k) => k.lane).join(', ')})`);
+      return x;
+    }
+    const name = `${d.emoji} ${d.title} desk`;
+    if (x.title?.startsWith(d.emoji)) errors.push(`${at}.title: drop the leading ${d.emoji}; the desk lane adds it`);
+    return { ...x, title: x.title ? `${name} · ${x.title}` : name };
+  });
+  return { ...card, items };
+}
+
 const RENDERERS = {
   'pre-merge': renderPreMerge,
   standup: renderStandup,
@@ -1090,10 +1123,13 @@ const RENDERERS = {
 /**
  * Validate and render one card.
  * @param {object} card the parsed YAML
+ * @param {{desks?: object[]}} [opts] `desks`: the desk registry (tools/fleet-meta.js
+ *   `loadDesks()`), needed only by a fleet item that names a `desk`. Passed in so this
+ *   module stays fs-free.
  * @returns {{ok: boolean, errors: string[], lines: string[], text: string}}
  *   `text` is the fenced card, ready to post; it is empty when `ok` is false.
  */
-function renderCard(card) {
+function renderCard(card, opts = {}) {
   if (!card || typeof card !== 'object' || Array.isArray(card)) {
     return { ok: false, errors: ['the card must be a YAML mapping'], lines: [], text: '' };
   }
@@ -1101,6 +1137,7 @@ function renderCard(card) {
   for (const s of collectStrings(card)) {
     if (PLACEHOLDER.test(s)) errors.push(`unfilled template text: "${s.slice(0, 40)}"`);
   }
+  if (!errors.length && card.card === 'fleet') card = withDeskTitles(card, opts.desks, errors);
   if (errors.length) return { ok: false, errors, lines: [], text: '' };
   const page = new Page();
   RENDERERS[card.card](card, page);

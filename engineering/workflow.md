@@ -3056,7 +3056,20 @@ without waiting on the command center. It is a session, not a subagent, because
 only a session can start sessions (`create_session`), message them
 (`send_message`) and outlive one turn, and a desk can still spawn its own
 subagents. Each desk is a skill, so any fresh session becomes that desk by
-running it:
+running it.
+
+**One registry names every desk: `engineering/fleet/desks.json`.** Each entry
+holds the desk's lane, emoji, title, kind and skill; its session tag is
+`desk:<lane>` and its workers' is `origin:desk-<lane>`, both read from the lane.
+A **standing** desk owns one kind of problem and runs `/desk-<lane>` (the table
+below). A **line** desk owns one line of work and has no skill: today 🧩 Meta,
+🗄️ Storage, 📐 Fit, 🔤 Segno, 🎨 Presets and 🔁 Workflow. `npm run card` names a
+fleet item from it (`desk: <lane>` prints `🚢 Release desk`), and
+`test/unit/tools/fleet-meta.test.js` fails when a skill's emoji, heading or tag,
+this table or `/fleet desk <lane>` drifts from it, or when two desks share an
+emoji. A new desk, standing or line, gets its registry entry first. Before
+2026-11-29 the emojis lived only in titles and skills, and two skill headings
+disagreed with this table.
 
 | Desk | Skill | Owns |
 |---|---|---|

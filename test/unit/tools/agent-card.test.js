@@ -5,7 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const YAML = require('yaml');
-const { renderCard, renderFleetTable, computeMeter, displayWidth, WIDTH } = require('../../../tools/agent-card');
+const agentCard = require('../../../tools/agent-card');
+const { loadDesks } = require('../../../tools/fleet-meta');
+const { computeMeter, displayWidth, WIDTH } = agentCard;
+// npm run card passes the desk registry in (tools/card.js); so do these tests.
+const OPTS = { desks: loadDesks() };
+const renderCard = (c) => agentCard.renderCard(c, OPTS);
+const renderFleetTable = (c) => agentCard.renderFleetTable(c, OPTS);
 const renderFleet = renderCard;
 
 const ROOT = path.join(__dirname, '..', '..', '..');

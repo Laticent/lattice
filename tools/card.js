@@ -37,6 +37,7 @@
 const fs = require('node:fs');
 const YAML = require('yaml');
 const { renderCard, renderFleetTable } = require('./agent-card');
+const { loadDesks } = require('./fleet-meta');
 
 function usage(message) {
   if (message) console.error(`card: ${message}`);
@@ -150,7 +151,9 @@ if (card && card.card === 'pre-merge' && !noGrowth && !check) {
   }
 }
 
-const result = table ? renderFleetTable(card) : renderCard(card);
+// The desk registry names every `desk:` item on a fleet board (engineering/fleet/desks.json).
+const opts = { desks: loadDesks() };
+const result = table ? renderFleetTable(card, opts) : renderCard(card, opts);
 if (!result.ok) {
   console.error('card: not valid, fix these and run again:');
   for (const e of result.errors) console.error(`  - ${e}`);
