@@ -262,11 +262,13 @@ below says what it **deletes**.
    - the 465 decks are kept as an **invariants-only corpus** in the main sweep (clip stamp, page
      count, contrast; no pixels), because one-slide cells never exercise `fit`, `split`, agenda,
      progress-track, continuations or author images;
-   - **two weeks of shadow running**, with every change the bless catches either a matrix failure
-     or classed as noise.
+   - **a git tag on the last commit that carries the bless**, so a revert is one step.
 
-   Then PDFs come out of git (the kernel note's S2 publish and S3 stop-tracking), and the bless and
-   its PRs are deleted.
+   Then the new check ships in the bless's place: PDFs come out of git (the kernel note's S2 publish
+   and S3 stop-tracking), and the bless and its PRs are deleted. Until then, minor improvements to
+   the bless are fine. (Revised 2026-11-29 on the owner's word, through the command center, event
+   d44bb111: the two-week shadow run is dropped; "we build, we tag old stuff just in case we need to
+   revert and we ship the new".)
 
 **Owner asks, in total:** N1, PR A's card, PR B's one sign-off, C3, C4. That is five, down from
 nine.
