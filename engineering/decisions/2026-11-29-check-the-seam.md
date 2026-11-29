@@ -188,6 +188,35 @@ below says what it **deletes**.
      only by rendering.
    - The owner approves the gate mode and the `build:check` step once, on PR A's card. This deletes
      the old T4.
+   - **As built (2026-11-29):** `tools/check-seam.js` (`npm run check:seam`), 0.3 s over 96 sheets.
+     It reads `color`, and SVG `fill` on a text subject: a `text` element, or any class lib/ JS puts
+     on SVG text (a literal `<text class>`, a label helper's `className`, a `text.x` selector). It
+     counts **rows**, one per ink token per declaration: 935 today. 26 resolve to a contract pair on a
+     ground no other rule repaints. 671 are ground-unknown: 635 inherited, 33 on a ground that
+     changes by variant or state, 3 translucent. 238 violations are frozen in `seam.baseline.json`
+     with a count per key: 159 unpromised inks, 25 graphic inks used as text, 40 derived, 11 local and
+     3 out-of-contract pairs. A copied violation is new, and fixing one copy of two is stale.
+     `--cells` lists the ground-unknown rows for the matrix; session C has no reader yet.
+   - **Gate mode, for the owner (🚦 on PR A's card):** blocking in the unit tier
+     (`test/unit/palette/seam.test.js`) as a ratchet, with no `build:check` step. Four families that
+     other gates already enforce (categorical inks on both canvases, code text and the syntax colors,
+     the containment tier) joined `contract.js`, since all 33 themes clear them in both modes.
+   - **Failing arms, as built.** These fail on their pre-fix CSS:
+     - #1207's mark used as eyebrow text: `--panel-mark` set to `--cat-N-mark`, in the shape at
+       `a0d9c7719`, because the squash erased the pre-fix commit;
+     - #1640's redline insertion (`91913c5ff^`, verbatim);
+     - `--on-accent-secondary` (`48b378dae^`).
+
+     #1640's word-cloud words are now read as SVG text and are violations (derived inks). These are
+     rendered cells, named and never passed:
+     - #1207's secondary lede (its ground sits on the parent);
+     - #1640's redline deletion (`opacity: 0.85`);
+     - mustard's `--accent` (`glossary.styles.css:25`, an inherited canvas).
+   - **What the census found beyond §2** (PR B gives each a disposition): the bare SVG legend text
+     that `chart-family/shared/legend-svg.js` emits is filled with `--cat-N-mark` in
+     `callout.styles.css` (the legend's shape, with a caller), and split-panel's `steps` numeral is
+     inked in `--border`, a rung the contract never promises as text (it is decorative, so it may be
+     declared rather than changed).
 3. **T3 fence:** `contract.js`, the seam baseline, the profile data and the setting
    classifications join the 16 Nov fence (§7 of that note).
 

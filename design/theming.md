@@ -722,6 +722,16 @@ Two checks worth running:
   with its bar. `test/unit/palette/theme-contract.test.js` scores every pair on
   **every** shipped theme, in **both** modes, as a ratchet: the misses that
   ship today are frozen in `theme-contract.baseline.json`, and any new one fails.
+  It also carries the families other gates enforce in depth: the categorical
+  inks on both canvases, code text and the syntax colors on the code panel, and
+  the containment tier.
+- **The seam gate** (`npm run check:seam`, `tools/check-seam.js`) checks the
+  other side: every text ink a component writes must be a pair the contract
+  promises *as text*. A pair promised only as a graphic (a `--cat-N-mark` at
+  3:1) fails when it inks text. A rule whose ground the CSS cannot show is a
+  rendered cell, never a pass. `test/unit/palette/seam.test.js` runs it as a
+  ratchet over `seam.baseline.json`. So a component that needs a new pair
+  extends the contract, and every theme then owes it.
 - `test/unit/palette/theme-surface-aa.test.js` drives `tools/contrast-audit.js`
   (the same surface pairs, each theme's default side) across all themes.
 - Your palette's categorical tokens are also gated in depth by
