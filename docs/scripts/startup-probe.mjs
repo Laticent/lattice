@@ -182,7 +182,8 @@ export function installStartupProbe(cfg) {
 		/* no longtask entries in this engine: the summary reports null */
 	}
 
-	const state = { cfg, marks: {}, why: '', longTasks, done: false, timedOut: false };
+	// `swAtStart`: a service worker controlled this document from its first byte (it served the navigation).
+	const state = { cfg, marks: {}, why: '', longTasks, done: false, timedOut: false, swAtStart: !!navigator.serviceWorker?.controller };
 	window.__latticeStartup = state;
 	if (cfg.autostart === false) return;
 

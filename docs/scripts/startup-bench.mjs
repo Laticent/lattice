@@ -16,7 +16,7 @@
 //   reload      cold, wait for the network to go quiet, then reload in the same tab: the HTTP-cache warm visit. Both loads are
 //               recorded, so one iteration yields a cold sample AND a reload sample
 //   sw          the same pair with the service worker allowed: the reload is served by the worker when it has taken control
-//               (each record says whether it had: `swControlled`)
+//               (each record says whether the worker controlled the document from its start: `swControlled`)
 // DECKS (DECKS=): `welcome` (a first visit: no saved state, the newcomer bake may be adopted) and `saved40` (a returning
 // author: a 40-slide Cuoio light deck saved at slide 10, seeded into localStorage before the first load).
 //
@@ -147,7 +147,7 @@ async function measureLoad(page, net, nav) {
 	const s = await page.evaluate(() => {
 		const st = window.__latticeStartup;
 		const bake = document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-lattice-bake') ?? null;
-		return { marks: st.marks, why: st.why, timedOut: st.timedOut, longTasks: st.longTasks, bake, swControlled: !!navigator.serviceWorker?.controller };
+		return { marks: st.marks, why: st.why, timedOut: st.timedOut, longTasks: st.longTasks, bake, swControlled: st.swAtStart };
 	});
 	const end = s.marks.workspace ?? s.marks.clear ?? null;
 	const before = end ?? GIVE_UP;
