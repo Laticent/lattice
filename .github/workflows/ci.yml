@@ -186,7 +186,7 @@ permissions:
 # over 300 PR and 100 queue runs (2026-11-27..29): a queue run 107.8 runner-min and 19.9 min wall at
 # the median (25.6 p90); a PR run 48.4 runner-min and 12.0 min wall; superseded PR runs 19% of PR
 # runner-minutes; 881 of the 1,915 runner-min in failed queue runs came after the first job failed.
-# CHANGED in #3659: the gate names failures first; a failed queue job cancels the rest; the venue
+# CHANGED in #3659: the gate names failures first; a failed queue leg cancels its matrix siblings; the venue
 # ratchet is a fifth integration leg; node 24 runs only on dependency changes (plus a nightly); four
 # unit legs on PRs; a PR builds on a signal, not on every push. PREDICTED: queue wall -3 to -4 min;
 # unit wall on a PR ~9.7 -> ~5.5 min. AFTER: the desk measures 10 queue runs after merge, and the
@@ -418,8 +418,14 @@ jobs:
     # `strategy.job-total`, as integration does, so the split always matches the matrix. The weights plan
     # four legs at max/mean 1.00 (test/unit/shard-weights.json); re-bless only if the slowest real leg runs
     # more than 15% over the mean.
+    # FAIL-FAST IN THE QUEUE ONLY (owner, 2026-11-29, #3656: "Drop them and compare"). In the queue a group
+    # that fails is ejected whatever else passes, so the other legs' remaining minutes buy nothing; on a pull
+    # request every leg runs on, so one run names every failing file. The owner chose this built-in, one
+    # matrix at a time, over cross-job cancel jobs: on the 100-run sample it saves about 26 runner-minutes
+    # per 100 queue runs, against about 881 for a cross-job cancel. The `ci` gate names the failed leg
+    # before the legs fail-fast cancelled.
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
         # Node 24 left this matrix on 2026-11-29 for its own job, `unit-node24` below (#3656, slice 6).
         shard: ${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1, 2, 3, 4]') }}
@@ -598,8 +604,9 @@ jobs:
   # legs: `success` only when every leg succeeded, `failure` when any failed, and
   # `cancelled` when one was cut off and none failed — the same three values the
   # single job produced, so the Verify gate below needed no change.
-  # `fail-fast: false` so a red leg does not cancel the other three: one run then
-  # names every failing file, instead of one fix-and-rerun round per leg.
+  # `fail-fast` is off on a pull request, so a red leg does not cancel the others and one run names every
+  # failing file. In the merge queue it is ON (owner, 2026-11-29, #3656): a failing group is ejected anyway,
+  # so the other legs' minutes buy nothing (the `unit` job's note has the numbers).
   # MERGE QUEUE ONLY since 2026-11-21 (the owner's D2 on PR #3388,
   # engineering/decisions/2026-11-21-ci-load-plan.md §2 C2 and §6). The queue already ran this
   # tier in full on every entry, so the PR run repeated it: 311 jobs and about 4,043 job-minutes
@@ -629,7 +636,7 @@ jobs:
     # green run.
     timeout-minutes: ${{ matrix.shard == 4 && 30 || 25 }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
         shard: [1, 2, 3, 4]
     name: integration (node 22, shard ${{ matrix.shard }}/4)
@@ -1323,145 +1330,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/ci:run" || echo "::warning::could not remove ci:run; remove it by hand, or adding it again raises no event and builds nothing"
 
-  # ── Queue cancel — stop a failed merge group's remaining jobs ───────────
-  # In the queue a group that fails is ejected whatever else passes, so every minute a job runs
-  # after the first failure is spent for nothing: 881 of the 1,915 runner-minutes in the 18 failed
-  # queue runs of 2026-11-27..29 came after the first job had failed (#3656). `fail-fast` reaches
-  # only one matrix (26 of those 881 minutes), so these jobs cancel the whole run instead.
-  #
-  # ONE SMALL JOB PER REQUIRED TIER, because of two limits of Actions: `permissions:` is per job,
-  # never per step, and a job's `needs` waits for EVERY job it names. So a single watcher job could
-  # only learn of a failure by polling, holding a runner for the whole run. Each job here waits for
-  # its one tier, runs only when that tier FAILED and only on merge_group, and holds `actions: write`
-  # in its own block (the workflow-level block stays read-only). It runs one API call and no repo
-  # code, so no test, install script or build ever holds the write token; on a pull request it is
-  # skipped and no token is minted. A matrix tier (unit, integration) cancels once all its legs are
-  # done, the price of the per-tier `needs`.
-  #
-  # The `ci` gate still runs after the cancel (`if: always()`), and names the FAILED tier before any
-  # tier the cancel cut off (`ci(gate)`, test/unit/tools/ci-gate-cancelled-tier.test.js). The jobs
-  # are outside the gate's `needs`: a cancel that errors changes no verdict. A new required tier
-  # gets its own job here; test/unit/tools/ci-queue-cancel.test.js fails until it does.
-  queue-cancel-lint:
-    needs: lint
-    if: failure() && github.event_name == 'merge_group'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    name: queue cancel (lint failed)
-    permissions:
-      actions: write # cancel this run; nothing else in this job runs
-    steps:
-      - name: Cancel the rest of this merge-group run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
-        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names lint"
-
-  queue-cancel-unit:
-    needs: unit
-    if: failure() && github.event_name == 'merge_group'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    name: queue cancel (unit failed)
-    permissions:
-      actions: write # cancel this run; nothing else in this job runs
-    steps:
-      - name: Cancel the rest of this merge-group run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
-        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names unit"
-
-  queue-cancel-unit-node24:
-    needs: unit-node24
-    if: failure() && github.event_name == 'merge_group'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    name: queue cancel (unit-node24 failed)
-    permissions:
-      actions: write # cancel this run; nothing else in this job runs
-    steps:
-      - name: Cancel the rest of this merge-group run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
-        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names unit-node24"
-
-  queue-cancel-integration:
-    needs: integration
-    if: failure() && github.event_name == 'merge_group'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    name: queue cancel (integration failed)
-    permissions:
-      actions: write # cancel this run; nothing else in this job runs
-    steps:
-      - name: Cancel the rest of this merge-group run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
-        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names integration"
-
-  queue-cancel-integration-venue:
-    needs: integration-venue
-    if: failure() && github.event_name == 'merge_group'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    name: queue cancel (integration-venue failed)
-    permissions:
-      actions: write # cancel this run; nothing else in this job runs
-    steps:
-      - name: Cancel the rest of this merge-group run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
-        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names integration-venue"
-
-  queue-cancel-docs-build:
-    needs: docs-build
-    if: failure() && github.event_name == 'merge_group'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    name: queue cancel (docs-build failed)
-    permissions:
-      actions: write # cancel this run; nothing else in this job runs
-    steps:
-      - name: Cancel the rest of this merge-group run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
-        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names docs-build"
-
-  queue-cancel-docs-test:
-    needs: docs-test
-    if: failure() && github.event_name == 'merge_group'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    name: queue cancel (docs-test failed)
-    permissions:
-      actions: write # cancel this run; nothing else in this job runs
-    steps:
-      - name: Cancel the rest of this merge-group run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
-        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names docs-test"
-
-  queue-cancel-player-webkit:
-    needs: player-webkit
-    if: failure() && github.event_name == 'merge_group'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    name: queue cancel (player-webkit failed)
-    permissions:
-      actions: write # cancel this run; nothing else in this job runs
-    steps:
-      - name: Cancel the rest of this merge-group run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        # A 409 means the run is already finishing or canceling, which is the outcome wanted.
-        run: gh api -X POST "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel" || echo "::warning::the cancel call failed; the run goes on, and the ci gate still names player-webkit"
-
   # ── Single required check ──────────────────────────────────────────────
   # Set THIS as the only required status check in branch protection. It
   # passes when lint succeeds and the test tiers either passed or were
@@ -1580,8 +1448,8 @@ jobs:
                  "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" \
                  "docs-build=${{ needs.docs-build.result }}" \
                  "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}")
-          # FAILURES FIRST, then cancellations. Once a failing job cancels the rest of a run, a tier cut
-          # off by that cancel reads `cancelled` while the tier that caused it reads `failure`. Checked in one fixed order, the gate would blame whichever
+          # FAILURES FIRST, then cancellations. When a failing leg cancels its siblings (fail-fast, on in the
+          # merge queue), a tier cut off by that cancel can read `cancelled` beside the one that failed. Checked in one fixed order, the gate would blame whichever
           # came first ("unit was cancelled") and hide the real failure. Every failed tier is named.
           failed=0
           for tier in "${tiers[@]}"; do

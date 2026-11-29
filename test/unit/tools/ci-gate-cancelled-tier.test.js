@@ -298,3 +298,16 @@ test('the carried verdict is the newest COMPLETED ci run from GitHub Actions, re
   assert.equal(none.code, 1);
   assert.match(none.text, /newest: none/);
 });
+
+test('a failing leg cancels its siblings in the merge queue only, and no job holds actions: write', () => {
+  // Owner, 2026-11-29 (#3656, "Drop them and compare"): GitHub's built-in fail-fast per matrix, no cancel jobs.
+  for (const job of ['unit', 'integration']) {
+    assert.equal(ci.jobs[job].strategy['fail-fast'], "${{ github.event_name == 'merge_group' }}", job);
+  }
+  assert.equal(ci.permissions.actions, undefined);
+  for (const [name, job] of Object.entries(ci.jobs)) assert.notEqual(job.permissions?.actions, 'write', name);
+  // fail-fast leaves cancelled legs beside the failed one; the gate still names the failure.
+  const r = gate({ event: 'merge_group', results: { unit: 'failure', integration: 'cancelled' } });
+  assert.equal(r.code, 1);
+  assert.match(r.text, /tier unit did not pass \(failure\)/);
+});
