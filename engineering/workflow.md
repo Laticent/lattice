@@ -3671,6 +3671,10 @@ once, by one session, to whoever acts on it.
 - **The command center sends a content item straight to the worker who builds it.** A desk hears
   about plans and sequencing, plus what its own lane owns (a blocker to the 🧪 flake desk, a nightly
   red that is not a test to the 📦 deps desk).
+- **After a workflow PR lands, the command center refreshes the fleet.** Sessions read the rules
+  only at startup, so it sends each live session that has work left one line: pull `main` and
+  re-read the named changed sections (for example `refresh: pull main; re-read workflow.md §Desks
+  "Auto-archive"`). A session with no work left gets nothing.
 - **Reports to the owner are terse:** the outcome and any decision, never what the owner chose or how
   it was checked (`engineering/owner-profile.md`). A 🚦 card's evidence is not optional (#23, #28).
 
