@@ -1682,14 +1682,16 @@ The contract, and its limits — be precise about what it does and doesn't cover
   mode"). Visual and export PRs never qualify; they come to the owner in the merge question, with
   their renders.
   - **It lasts until the owner says stop.** There is no clock, and the owner's other turns do not
-    end it. Stopping fails closed: any way of saying stop in the owner's words (typed, queued
-    mid-turn, or in an answer) ends it: `auto off` in any spelling (`auto mode off`, `auto: off`),
-    turning or disabling it (`turn auto off`, `disable auto`), a stop word before "merge" (`don't
-    merge anything`, `no more merges`, `stop merging`), or a message that opens with a stop word
-    and names no PR (`hold all`, `halt`, `wait`, `freeze everything`). A false stop costs one
-    `auto on`; a missed one merges what the owner held. Starting it needs the exact words.
-  - **The owner can hold one PR without stopping it.** Writing about #N after `auto on` ("hold
-    #N", "why is #N red?"), typed or queued, holds #N; so does an answer that names #N and does not
+    end it. **`auto off` is the stop the gate guarantees**, typed, queued mid-turn, or in an
+    answer. Past it the gate fails closed on a stop list, best effort, since no list is complete:
+    any other mention of "auto", turning it off or asking first (`turn it off`, `ask me first`,
+    `manual mode`, `no`), a stop word before "merge" (`don't merge anything`, `no more merges`),
+    and any message that opens with a stop word (`hold all`, `halt`, `wait`, `hold everything
+    except #N`). A false stop costs one `auto on`; a missed one merges what the owner held.
+    Starting it needs the exact words.
+  - **The owner can hold one PR without stopping it.** A message that only holds named PRs ("hold
+    #N", "skip #N and #M") holds them and leaves auto mode on; any other writing about #N after
+    `auto on` ("why is #N red?"), typed or queued, holds #N too; so does an answer that names #N and does not
     approve it. Typing `auto on` again clears every hold. The owner's own `merge #N` still merges
     an ineligible PR, as before.
   - **The gate knows the command center as a session where the owner typed `/fleet` before `auto

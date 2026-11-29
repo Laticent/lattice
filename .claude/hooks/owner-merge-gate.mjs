@@ -41,8 +41,9 @@
  * center with a typed `/fleet`, the owner's typed turn that is exactly "auto on" lets that
  * session's merge calls (never a subagent's) through on a PR that tools/night-eligible.mjs,
  * run the same way, finds eligible. It lasts until the owner types exactly "auto off" (as a
- * turn, queued mid-turn, or in an answer); ending it fails closed, so "auto mode off", "hold
- * all", "halt", "don't merge anything" or "no more merges" end it too (`endsAuto`). There is no clock, and ordinary owner turns do not end it. Two
+ * turn, queued mid-turn, or in an answer); ending it fails closed, so any other mention of
+ * "auto", "hold all", "halt", "don't merge anything" or "ask me first" end it too (`endsAuto`);
+ * only a pure hold of named PRs ("hold #N") spares it. There is no clock, and ordinary owner turns do not end it. Two
  * things hold one PR back while it lasts: the owner writing about that PR after "auto on"
  * ("hold #N", "why is #N red?"), typed or queued, and an answer to a question that names that
  * PR anywhere and does not approve it. The owner's own word ("merge #N") still decides first.
@@ -70,31 +71,44 @@ const DESK_NIGHT = '<command-name>/desk-night</command-name>';
 /** The owner's words that start and end auto mode, each as the whole message. */
 const AUTO_ON = /^auto on$/i;
 /**
- * Ending it fails closed (card checker, round 1: "don't merge anything else", "halt", "auto mode
- * off" once left it armed). Any of these in the owner's words ends auto mode:
- *  - "auto off" in any spelling: "auto-off", "autooff", "auto: off", "auto mode off";
- *  - turning or switching it off, disabling or cancelling it: "turn auto mode off", "disable auto";
+ * Ending it fails closed (card checker, rounds 1 and 2). The exact word "auto off" always ends
+ * it; past that, a stop list catches the common ways to say stop, and no list is complete:
+ *  - any mention of "auto" that is not exactly "auto on": "auto mode is off now", "no more auto";
+ *  - turning it off, asking first, merging by hand: "turn it off", "ask me first", "manual mode",
+ *    "I'll merge myself", "leave the rest for me", "nothing else goes in", "off", "no";
  *  - a stop word before "merge": "don't merge anything", "no more merges", "stop merging";
- *  - a message that starts with a stop word ("hold all", "halt", "freeze everything", "wait",
- *    "please hold all") and names no PR; one that names a PR ("hold #N") holds only that PR.
+ *  - any message that opens with a stop word ("hold all", "halt", "wait", "pls stop",
+ *    "hold everything except #N").
+ * Only a pure hold of named PRs ("hold #N", "skip #N and #M") spares it: that holds those PRs.
  * Ending it by mistake costs one "auto on"; missing a stop merges what the owner held.
  */
 const AUTO_OFF = new RegExp(
   [
-    String.raw`\bauto\W*(?:mode\W*)?off\b`,
-    String.raw`\b(?:turn|switch|shut|swap)\w*\b.*\bauto`,
-    String.raw`\b(?:disabl|deactivat|cancel|kill|end)\w*\b.*\bauto`,
-    String.raw`\bauto\w*\b.*\b(?:disabl|deactivat|cancel|kill)\w*`,
+    String.raw`\bauto`,
+    String.raw`\b(?:turn|switch|shut)\w*\W+(?:it|that|this|everything|all)\W+off\b`,
+    String.raw`\bask(?:ing)?\W+me\b`,
+    String.raw`\bmanual\w*`,
+    String.raw`\bmyself\b`,
+    String.raw`\bhands\W+off\b`,
+    String.raw`\bleave\W+(?:the\W+)?rest\b`,
+    String.raw`\bnothing\W+(?:else|more)\b`,
+    String.raw`^(?:off|no|nope|nah|nay|negative)$`,
     String.raw`\b(?:don'?t|do\s+not|dont|no\s+more|no|stop|quit|cease|halt|pause|freeze|hold(?:\s+off)?|never|nothing|wait)\b(?:\W+\w+){0,3}?\W+merg`,
   ].join('|'),
   'i',
 );
-const STOP_LEAD = /^(?:please\W+|ok\W+|okay\W+)?(?:hold|stop|pause|halt|freeze|wait|enough|cancel|abort|quit|cease)\b/i;
+const STOP_LEAD = /^(?:(?:please|pls|plz|ok|okay|hey|now|so)\W+)*(?:hold|stop|pause|halt|freeze|wait|enough|cancel|abort|quit|cease|kill|end|disable)\b/i;
+/** A message that only holds named PRs: "hold #3612", "skip #3612 and #3650", "not #3612 yet". */
+const PURE_HOLD = /^(?:(?:please|pls|ok|okay)\W+)?(?:hold|skip|not|wait\W+on)\W+#?\d[\d,]*(?:\W*(?:,|and|&)\W*#?\d[\d,]*)*(?:\W+(?:yet|for\W+now))?\W*$/i;
 /** Does this owner text end auto mode? `text` is already normalized. */
 export const endsAuto = (text) => {
-  const t = skeleton(text);
-  return AUTO_OFF.test(t) || (STOP_LEAD.test(t) && !/#\s*\d+/.test(t));
+  const t = skeleton(text).trim();
+  if (AUTO_ON.test(t)) return false;
+  if (PURE_HOLD.test(t)) return false;
+  return AUTO_OFF.test(t) || STOP_LEAD.test(t);
 };
+/** Text for finding a PR number, with a thousands comma taken out ("#3,647" is #3647). */
+const numbersOf = (text) => clean(text).replace(/(\d),(?=\d{3}\b)/g, '$1');
 const FLEET = '<command-name>/fleet</command-name>';/** The exact first line of a merge digest (`/desk-merge` step 4, `/fleet` step 6). */
 export const DIGEST_MARKER = '🚦 Merge digest';
 
@@ -337,7 +351,7 @@ export function autoMode(rows, pr) {
   const queued = since.filter((r) => isQueuedOwner(r) && !r.attachment?.fromAnotherSession && !r.fromAnotherSession).map((r) => normalize(promptOf(r.attachment?.prompt)));
   if (queued.some((t) => endsAuto(t))) return { armed: false, reason: '' };
   const named = new RegExp(`#?\\b${pr}\\b`);
-  if (since.some((r) => isTyped(r) && named.test(clean(textOf(r)))) || queued.some((t) => named.test(t))) {
+  if (since.some((r) => isTyped(r) && named.test(numbersOf(textOf(r)))) || queued.some((t) => named.test(numbersOf(t)))) {
     return { armed: false, reason: `auto mode: the owner wrote about #${pr} after "auto on", so it waits for the owner's word` };
   }
   // An answer that names the PR anywhere (the question, an option, free text) and does not
@@ -347,9 +361,9 @@ export function autoMode(rows, pr) {
     if (!isOwnerAnswer(r, asks) || answerApproves(r.toolUseResult).has(pr)) return false;
     const res = r.toolUseResult;
     const asked = (res.questions || []).some(
-      (q) => named.test(clean(q?.question)) || (q?.options || []).some((o) => named.test(clean(o?.label)) || named.test(clean(o?.description))),
+      (q) => named.test(numbersOf(q?.question)) || (q?.options || []).some((o) => named.test(numbersOf(o?.label)) || named.test(numbersOf(o?.description))),
     );
-    return asked || Object.values(res.answers || {}).some((v) => named.test(clean(v)));
+    return asked || Object.values(res.answers || {}).some((v) => named.test(numbersOf(v)));
   });
   if (passedOver) return { armed: false, reason: `auto mode: the owner was asked about #${pr} after "auto on" and did not choose to merge it` };
   // The owner's other answers can end it too: free text that says "auto off" or holds everything.
@@ -432,7 +446,7 @@ function decideWord(rows, pr, night, now) {
       if (!hasDigest(text)) continue;
       // The owner named this PR after the digest ("hold #N"): "all" no longer speaks for it.
       const named = rows.slice(i + 1, h).some(
-        (r) => r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human' && new RegExp(`#?\\b${pr}\\b`).test(clean(textOf(r))),
+        (r) => r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human' && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))),
       );
       if (named) return { allow: false, reason: `the owner wrote about #${pr} after the digest, so "all" does not cover it; ask again` };
       return digestLists(text, pr)

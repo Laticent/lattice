@@ -120,6 +120,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'test/fixtures/night-eligible-fuzz.json',
     'tools/merge-question.mjs',
     'engineering/hard-rules.md',
+    'engineering/operating-mode.md',
   ]) {
     assert.ok(pathReason(file), file);
   }

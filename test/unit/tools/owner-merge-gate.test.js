@@ -394,6 +394,45 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     }
   });
 
+  test('a stop that spares one PR still ends auto mode for the rest, and so do other stops (card checker, round 2)', () => {
+    for (const said of [
+      'hold everything except #3650',
+      'hold all but #3650',
+      'stop everything but #3650',
+      'hold #3650 and everything else',
+      'merge only #3650, nothing else',
+      'turn it off',
+      'off',
+      'auto stop',
+      'put auto on hold',
+      'auto mode is off now',
+      'no more auto',
+      'pls stop',
+      'ask me first',
+      'ask me before merging',
+      'back to asking me',
+      'manual mode',
+      "I'll merge myself from now on",
+      'hands off',
+      'nothing else goes in',
+      'leave the rest for me',
+      'no',
+      'nope',
+    ]) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
+      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
+    }
+  });
+
+  test('only a pure hold of named PRs spares auto mode; a comma in the number still holds it', () => {
+    for (const said of ['hold #3612', 'skip #3612 and #3650', 'not #3612 yet', 'please hold #3612, #3650']) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, true, `another PR still merges: ${said}`);
+      assert.equal(decide([...on, human(said)], 3612, yes).allow, false, `the named PR waits: ${said}`);
+    }
+    assert.equal(decide([...on, human('hold #3,612')], 3612, yes).allow, false, 'a thousands comma');
+    assert.equal(decide([...on, queued('hold #3,612', 'human')], 3612, yes).allow, false, 'queued, with a thousands comma');
+  });
+
   test('a stop that names a PR holds only that PR; ordinary words end nothing', () => {
     assert.equal(decide([...on, human('hold #3612')], 3359, yes).allow, true, 'another PR still merges');
     assert.equal(decide([...on, human('hold #3612')], 3612, yes).allow, false, 'the named PR waits');
