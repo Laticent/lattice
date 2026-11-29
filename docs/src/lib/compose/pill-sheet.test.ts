@@ -50,6 +50,17 @@ describe('collectPillRules', () => {
 		const hostile = { get cssRules(): CSSRuleList { throw new DOMException('no', 'SecurityError'); } } as unknown as CSSStyleSheet;
 		expect(collectPillRules([hostile])).toEqual([]);
 	});
+
+	it('leaves layers and unmatched conditional groups unserialized', () => {
+		const pill = sheetFrom('.lat-pill{color:var(--pill-bg)}').cssRules;
+		const unrelated = sheetFrom('.ordinary{color:blue}').cssRules;
+		const ignoredLayer = { cssRules: pill, get cssText(): string { throw new Error('serialized a layer'); } };
+		const unmatchedGroup = { conditionText: '(display: grid)', cssRules: unrelated, get cssText(): string { throw new Error('serialized an unmatched group'); } };
+		const matchedGroup = { conditionText: '(display: grid)', cssRules: pill, cssText: '@supports (display: grid) {.lat-pill{color:var(--pill-bg)}}' };
+		const sheet = { cssRules: [ignoredLayer, unmatchedGroup, matchedGroup] } as unknown as CSSStyleSheet;
+
+		expect(collectPillRules([sheet])).toEqual([`@supports (display: grid) {${pill[0].cssText}}`]);
+	});
 });
 
 describe('tokenNames', () => {

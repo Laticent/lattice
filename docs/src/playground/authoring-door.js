@@ -15,6 +15,8 @@
 import { adoptLintBoundarySetter } from '../lib/lint-boundary-state.js';
 import { lintCoreUrl, loadLintCore } from './lint-core-source.js';
 
+export { loadInlineEditors } from './lint-core-source.js';
+
 /** @typedef {typeof import('./authoring-core.generated.js')} Authoring */
 
 /** @type {Authoring | null} */

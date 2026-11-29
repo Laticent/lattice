@@ -281,7 +281,7 @@ function useCodeRecordKernel(): CodeRecordKernel | null {
 		// with the reason, rather than the button vanishing with only a console line to say why.
 		const unwritable: Writer = { editRecord: () => null, fieldProblem: () => 'the code options could not load their writer; reload the page' };
 		Promise.all([
-			import('@/playground/authoring-door.js').then((door) => door.loadAuthoring()),
+			import('@/playground/authoring-door.js').then((door) => door.loadInlineEditors()),
 			import('@/playground/code-record-source.js')
 				.then((src) => src.loadCodeRecordWriter())
 				.catch((e) => {
@@ -290,7 +290,7 @@ function useCodeRecordKernel(): CodeRecordKernel | null {
 				}),
 		])
 			.then(([m, w]) => {
-				const reader = (m as unknown as { inlineEditors: { code: Reader } }).inlineEditors.code;
+				const reader = (m as { code: Reader }).code;
 				const writer = w as Writer;
 				if (live) setKernel({ ...reader, edit: writer.editRecord, problem: writer.fieldProblem });
 			})

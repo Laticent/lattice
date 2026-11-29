@@ -34,6 +34,7 @@
  *                         that writes `@callout` loads, so no chart kernel carries them
  *   esm/code-record.js    the code record's writer (lib/plugins/code/shared/record-edit.js), which only
  *                         the Studio's code-block options panel loads, so the lint core does not carry it
+ *   esm/inline-editors.js the Compose editor's inline kernels, shared with lint through the split build
  *   esm/chunk-*.js        modules more than one entry needs, shared by esbuild's code splitting
  *   esm/chunks.json       each entry's full static chunk list, so the host can preload it at once
  * The host loads the kernels a deck names before the synchronous render (docs/src/lib/
@@ -420,6 +421,7 @@ const ESM_OPTIONS = {
   entryPoints: {
     engine: ENTRY,
     lint: 'lattice-lint',
+    'inline-editors': path.join(AUTHORING_DIR, 'inline-editors.js'),
     'code-record': path.join(ROOT, 'lib', 'plugins', 'code', 'shared', 'record-edit.js'),
     'callout-place': 'lattice-callout-place',
     ...Object.fromEntries(Object.keys(CHART_KERNELS).map((l) => [`chart-${l}`, `lattice-chart:${l}`])),

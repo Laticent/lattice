@@ -81,3 +81,32 @@ A warm profile with cached preview font requests completing within 0–3 ms stil
 A smaller first-slide preview runtime should load every required capability before reveal. The current frame still has a 311 KiB gzipped runtime that executes during startup even on the simple saved slide. Separately, Compose needs less synchronous mount/layout work. Use the same correct-visible, editable, and first-input milestones to price each change. Preserve the canonical theme and runtime fallback, correct slide selection, and stable in-flow geometry. The draft does not adopt the historical page-owned preview architecture or change the umbrella issue's acceptance contract.
 
 Before a merge, resolve the route checks, split reviewable changes from the experimental handoff, and measure production-default behavior against current main. Exercise richer layout and plugin cases, offline/PWA and service-worker variants, rapid input and failure paths, Gecko, WebKit and a physical iOS device. Collect a sufficient sample for both cold and reload latency tails and require independent review. This report's results describe local Chromium and include a CSS fault injection, rather than a comprehensive browser and lifecycle acceptance matrix.
+
+## Compose checkpoint
+
+The draft branch now also saves three changes that remove work from Compose. The comparisons in this section use the prior local candidate as their baseline. The original main baseline and the earlier startup cleanup comparison remain above.
+
+- **Inline-editor bundle.** Compose and code-block options load an inline-editor entry shared with the staged Engine build. The pill crowding rule is shared with lint. The Engine plus Compose inline-editor dependency graph shrank from 503.5 to 338.0 KiB gzip. Phone cold transfer fell by 87–169 KiB, and both phone cold readiness samples were slower. Reload results went in different directions across the two pairs. Separately, limiting Compose CSS serialization to groups that contain relevant rules reduced observed CSS serialization calls from 1,578 to 717. The final inline styles and preview pixels matched the baseline.
+- **Layout batching and directive scans.** Reset natural toolbar widths together, read them together, then apply the existing rounding and width caps. Compose also skips directive processing on prose with no HTML comment opener. The 40-slide fixture required 40 comment scans instead of 80. All 419 example decks produced identical ProseMirror documents before and after the parser change.
+- **Independent first-paint prototype.** A Chromium experiment served a 7.4 KiB gzip scoped stylesheet captured from the exact saved deck, ahead of preview startup. On the phone profile, the median gap between an editable Compose and the styled pill fell from 2.26 to 0.87 s cold and from 1.88 to 0.75 s on reload over two pairs. Starting the inline-editor import early still left a gap when its result reached Compose through an effect. Using the loaded module during mount put the styled pill on the first observed editable frame in four desktop samples and one phone pair. A separate browser check changed the pill's label with preview engine requests blocked. Final pill styles and preview pixels matched. This is fixture evidence. The production path still needs theme-, mode-, and deck-correct style data with a verified fallback.
+
+### Final paired layout and parser comparison
+
+Both production builds used the same concurrent startup and prepared theme flags, without the independent-style fixture. The 40-slide results are medians of two pairs per profile. Layout counts cover navigation and the first second after readiness. The comparison retained the saved slide, stable title and preview geometry, and working first edit, Next, and editor switching.
+
+| Profile and navigation | Layout passes | Compose editable | Workspace ready |
+| --- | ---: | ---: | ---: |
+| Phone cold | 113.5 → 34 | 6.46 → 6.88 s | 9.51 → 9.72 s |
+| Phone reload | 110.5 → 30.5 | 3.84 → 4.29 s | 6.71 → 7.07 s |
+| Desktop cold | 110.5 → 31 | 2.57 → 2.00 s | 4.19 → 3.22 s |
+| Desktop reload | 107 → 30 | 1.30 → 1.04 s | 2.52 → 2.14 s |
+
+One additional 100-slide desktop pair went from 232 to 31 cold layout passes. The phone cold candidate still recorded a 500 ms task in the first second after readiness. The compressed static shell and Compose JavaScript closure is about 756 KiB across 159 modules. The separately staged Engine, iframe runtime, CSS, and fonts add work. The 1-second target and the 500 ms goal remain open.
+
+The checkpoint production build passed CSP and all five absolute route ceilings and per-PR allowances against rebuilt main. 800 focused tests and 11 Chromium browser tests passed, including desktop and phone-width toolbar stillness, layout menu behavior, and saved slide and caret restoration. Physical iOS, Gecko, WebKit, offline and service-worker coverage, and tail latency remain unverified for this checkpoint. [Follow-up navigation samples](2026-11-29-studio-startup-3644-checkpoint-samples.csv)
+
+### Continuation plan
+
+1. **Start with a small shared boot layer.** Restore the saved deck, slide, editor mode, and theme once. Give Preview, Compose, and Markdown Source independent entries that start together and share common dependencies. Price both transfer and module evaluation. Avoid initializing unrelated Studio features on the startup path. Keep the current in-flow preview host and measure any proposed handoff separately.
+2. **Give each surface only the resources it needs.** Produce Compose inline styles and kernels from the same deck and theme inputs as Preview, so each surface can finish its first paint independently. A build prototype moved 62 KiB gzip of graph-chart code behind a separate preview entry. Measure its startup effect and verify graph navigation and first insertion before adopting the split. Preview should wait for any capabilities needed for the correct slide.
+3. **Use the same readiness and input checks at each step.** Compare cold and reload on the same saved and rich decks. Require the correct unobstructed slide, final fonts, stable geometry, responsive first input, and no readiness interruption. Exercise both editor modes and measure switching. Record regressions and failures along with improvements. Treat the 1-second target and 500 ms goal as open until the supported browser and device matrix supports them.
