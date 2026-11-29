@@ -3668,6 +3668,9 @@ once, by one session, to whoever acts on it.
   most**, with no recap. A desk's question gets one `send_message` back to that desk.
 - **"No reply needed" means none:** no message back and no chat summary.
 - **The owner reads the command center.** No other session narrates for it or echoes what it said.
+- **A misdirected message** (owner, 2026-11-29, in the command center). If the owner's message is
+  clearly about another session's work, don't act on it: say so in one line and forward it
+  verbatim, with its event id, to the command center. If unsure, ask the owner one line in place.
 - **The command center sends a content item straight to the worker who builds it.** A desk hears
   about plans and sequencing, plus what its own lane owns (a blocker to the 🧪 flake desk, a nightly
   red that is not a test to the 📦 deps desk).

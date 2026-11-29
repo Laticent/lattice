@@ -46,6 +46,9 @@ wasted energy.")
   (2026-11-29, command center: "why are you doing this busy work crap?")
 - **Each fact once, from one session.** No echoes between sessions; route a message straight to
   whoever acts on it. (2026-11-29, command center)
+- **A message meant for another session.** If the owner's message is clearly about another
+  session's work, don't act on it: say so in one line and forward it verbatim, with its event id,
+  to the command center. If unsure, ask the owner one line in place. (2026-11-29, command center)
 - **Title-case desk names, short scannable titles, no clutter.** (2026-11-29, command center)
 
 ## How the owner chose, when asked
