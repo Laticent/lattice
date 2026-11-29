@@ -20,7 +20,7 @@
 
 const Ajv = require('ajv');
 const { growthLines, KINDS } = require('./pr-growth');
-const { bareGlyph, deskName, ledgerFromTags } = require('./fleet-meta');
+const { bareGlyph, deskName, ledgerFromTags, parseTags } = require('./fleet-meta');
 
 const WIDTH = 38;
 const MAX_FIELD_LINES = 2;
@@ -44,6 +44,21 @@ const fleetRank = (level) => FLEET_LEVEL_NAMES.indexOf(level);
  * A line of work is as loud as its loudest session, child sessions included,
  * so a 🔴 child is never hidden under a ✅ or 🟢 parent.
  */
+/**
+ * What the board copies from list_sessions and the PRs it already read, per session
+ * (workflow.md §🛰️ Fleet board): no extra call. `status_detail` is the session's
+ * automatic `post_turn_summary.status_detail`, `task_summary` its fallback; `tags` its
+ * session tags (`pr:<N>` joins it to its PR; `card:`, `needs:owner`, `blocked:` grade
+ * it); `head` the PR head the board read; `session_note` stands in for a session link
+ * the board cannot make ("Kirk's session, not visible here").
+ */
+const FLEET_SESSION_FIELDS = {
+  status_detail: str,
+  task_summary: str,
+  tags: { type: 'array', items: { type: 'string' } },
+  head: { type: 'string', pattern: '^[0-9a-f]{7,40}$' },
+  session_note: str,
+};
 const fleetLoudest = (x) => Math.min(fleetRank(x.level), ...(x.children || []).map((k) => fleetRank(k.level)));
 
 /**
@@ -320,11 +335,12 @@ const SCHEMAS = {
         minItems: 1,
         items: {
           type: 'object',
-          required: ['level', 'state'],
+          required: ['level'],
           additionalProperties: false,
           properties: {
             level: { enum: FLEET_LEVEL_NAMES },
             title: str,
+            ...FLEET_SESSION_FIELDS,
             // A desk's item names its lane; the title comes from the registry (engineering/fleet/desks.json).
             desk: { type: 'string', pattern: '^[a-z][a-z0-9-]*$' },
             pr: { type: 'integer', minimum: 1 },
@@ -335,17 +351,17 @@ const SCHEMAS = {
             why: str,
             meter: METER_SCHEMA,
             // The session's tags, as list_sessions gives them; its item: tags become the meter.
-            tags: { type: 'array', items: { type: 'string' } },
             previous: METER_SCHEMA.properties.previous,
             children: {
               type: 'array',
               items: {
                 type: 'object',
-                required: ['level', 'title', 'state'],
+                required: ['level', 'title'],
                 additionalProperties: false,
                 properties: {
                   level: { enum: FLEET_LEVEL_NAMES },
                   title: str,
+                  ...FLEET_SESSION_FIELDS,
                   pr: { type: 'integer', minimum: 1 },
                   session: { type: 'string', pattern: '^session_[A-Za-z0-9]+$' },
                   build: { type: 'string', pattern: '^https://\\S+$' },
@@ -994,14 +1010,24 @@ function renderMeter(d, page) {
   }
 }
 
+/**
+ * A session's PR reference, built here so a board line is never missing a link:
+ * `[#N](pr) ([title](session))`; with no visible session, the PR link and the item's
+ * `session_note` (or a plain default); with no PR, the session link alone.
+ */
+function fleetRef(x, repo) {
+  const session = x.session ? `[${linkText(x.title)}](https://claude.ai/code/${x.session})` : null;
+  if (!x.pr) return session || '';
+  return `[#${x.pr}](${repo}/pull/${x.pr}) (${session || x.session_note || 'session not visible here'})`;
+}
+
 /** The clickable link row printed under a fleet card, outside its fence. `repo` comes from the project config. */
 function fleetLinks(x, repo) {
-  const links = [];
-  if (x.pr) links.push(`[Pull Request](${repo}/pull/${x.pr})`);
-  if (x.session) links.push(`[Session](https://claude.ai/code/${x.session})`);
-  if (x.build) links.push(`[Build](${x.build})`);
-  return links.join(' | ');
+  return [fleetRef(x, repo), x.build ? `[Build](${x.build})` : ''].filter(Boolean).join(' | ');
 }
+
+/** A session's 🚦 level from its `card:` tag, and whether the PR head moved since. */
+const fleetCard = (x) => (x.card ? `${x.card.level.replace('-', ' ').toUpperCase()} @${x.card.sha}${x.card.stale ? ` · stale, head now ${x.head.slice(0, 7)}` : ''}` : null);
 
 const fleetName = (x) => `${fleetIcon(x.level)} ${x.title}${x.pr ? ` — #${x.pr}` : ''}`;
 
@@ -1067,7 +1093,9 @@ function renderFleet(d, page, opts = {}) {
     header(page, `${FLEET_LEVELS[fleetLoudest(x)].icon}${fleetName(x).slice(fleetIcon(x.level).length)}`, null, `${where}.title`);
     page.blank();
     page.section('BOTTOM LINE');
-    page.field('state', x.state, `${where}.state`);
+    page.field('state', x.state || x.now, `${where}.state`);
+    if (x.state) page.field('now', x.now, `${where}.now`);
+    page.field('🚦 card', fleetCard(x), `${where}.card`);
     page.field('needs you', x.needs, `${where}.needs`);
     page.field('why', x.why, `${where}.why`);
     if (x.meter) {
@@ -1086,13 +1114,14 @@ function renderFleet(d, page, opts = {}) {
       const name = `  ${fleetName(k)}`;
       if (displayWidth(name) > WIDTH) page.errors.push(`${at}.title: line is wider than ${WIDTH} columns`);
       page.lines.push(name);
-      page.push(wrap(k.state, '    ', '    '), `${at}.state`, MAX_FIELD_LINES, 'state');
+      page.push(wrap(k.state || k.now, '    ', '    '), `${at}.state`, MAX_FIELD_LINES, 'state');
+      if (k.card) page.push(wrap(`🚦 ${fleetCard(k)}`, '    ', '    '), `${at}.card`, MAX_FIELD_LINES, 'card');
       if (k.needs) page.push(wrap(`needs you: ${k.needs}`, '    ', '    '), `${at}.needs`, MAX_FIELD_LINES, 'needs');
       if (k.level === 'needs-you' && !k.needs) {
         page.errors.push(`${at}: a needs-you session must say what it needs in "needs"`);
       }
     });
-    const links = [fleetLinks(x, opts.repo), ...kids.filter((k) => fleetLinks(k, opts.repo)).map((k) => `${k.title}: ${fleetLinks(k, opts.repo)}`)]
+    const links = [fleetLinks(x, opts.repo), ...kids.map((k) => fleetLinks(k, opts.repo))]
       .filter(Boolean)
       .join('  \n');
     page.blocks.push({ lines: page.lines, links });
@@ -1121,7 +1150,7 @@ function renderFleetTable(card, opts = {}) {
     return { ok: false, errors: ['--table works only on a fleet card'], lines: [], text: '' };
   }
   // renderCard already checked every desk lane and tag ledger, so this cannot add an error.
-  card = withTagMeters(withDeskTitles(card, opts.desks, []), []);
+  card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, []), []), []);
   const order = card.items
     .map((x, i) => ({ x, i }))
     .sort((a, b) => fleetLoudest(a.x) - fleetLoudest(b.x) || a.i - b.i);
@@ -1137,9 +1166,10 @@ function renderFleetTable(card, opts = {}) {
     const name = cell(x.title);
     const m = meters.get(x);
     const meter = m ? `\`${m.bar}\` ${cell(m.summary.join(' · '))} · ` : '';
-    const named = x.session ? `[${linkText(x.title)}](https://claude.ai/code/${x.session})` : name;
+    const named = x.session ? `[${linkText(x.title)}](https://claude.ai/code/${x.session})` : x.pr ? `${name} (${cell(x.session_note || 'session not visible here')})` : name;
+    const state = [x.state || x.now, x.state && x.now, fleetCard(x) && `🚦 ${fleetCard(x)}`].filter(Boolean).map(cell).join(' · ');
     lines.push(
-      `| ${fleetIcon(x.level)} | ${child ? '· ' : ''}${named} | ${x.pr ? `[#${x.pr}](${opts.repo}/pull/${x.pr})` : ''} | ${x.build ? `[run](${x.build})` : ''} | ${meter}${cell(x.state)}${x.needs ? ` — **needs:** ${cell(x.needs)}` : ''} |`,
+      `| ${fleetIcon(x.level)} | ${child ? '· ' : ''}${named} | ${x.pr ? `[#${x.pr}](${opts.repo}/pull/${x.pr})` : ''} | ${x.build ? `[run](${x.build})` : ''} | ${meter}${state}${x.needs ? ` — **needs:** ${cell(x.needs)}` : ''} |`,
     );
   };
   for (const { x } of order) {
@@ -1175,6 +1205,48 @@ function withDeskTitles(card, desks, errors) {
     // With or without the variation selector: 🛡 and 🛡️ are one glyph to the reader.
     if (x.title && bareGlyph(x.title).startsWith(bareGlyph(d.emoji))) errors.push(`${at}.title: drop the leading ${d.emoji}; the desk lane adds it`);
     return { ...x, title: x.title ? `${name} · ${x.title}` : name };
+  });
+  return { ...card, items };
+}
+
+/**
+ * Grade each session from what list_sessions already gave (workflow.md §🛰️ Fleet
+ * board, "Tags"), children included: `pr:<N>` supplies the PR when the item has none;
+ * `needs:owner` raises it to 🔴, `blocked:<slug>` to 🟠; `card:<level>@<sha7>` is its
+ * 🚦 level, stale (and 🟠) when `head` moved. `now` is `status_detail`, else
+ * `task_summary`. A tag only ever makes a session louder. Bad tags are `npm run
+ * fleet:tags`' to report, not the board's. PURE: returns a copy.
+ */
+function withSessionTags(card, errors) {
+  const grade = (x, at) => {
+    const t = parseTags(x.tags || []);
+    const y = { ...x, now: x.status_detail || x.task_summary };
+    const louder = (level) => {
+      if (fleetRank(level) < fleetRank(y.level)) y.level = level;
+    };
+    if (!y.pr && t.prs.length) y.pr = t.prs[0];
+    if (t.card) {
+      y.card = { level: t.card.level, sha: t.card.sha, stale: Boolean(y.head) && !y.head.startsWith(t.card.sha) };
+      if (y.card.stale) {
+        louder('at-risk');
+        y.why ??= `the 🚦 card graded ${t.card.sha}; the PR head moved`;
+      }
+    }
+    if (t.blocked) {
+      louder('at-risk');
+      y.why ??= `blocked: ${t.blocked}`;
+    }
+    if (t.needsOwner) {
+      louder('needs-you');
+      y.needs ??= 'the owner (needs:owner is set)';
+    }
+    if (!y.state && !y.now) errors.push(`${at}: needs a state, or the session's status_detail or task_summary`);
+    return y;
+  };
+  const items = card.items.map((x, i) => {
+    const y = grade(x, `items[${i}]`);
+    if (y.children) y.children = y.children.map((k, j) => grade(k, `items[${i}].children[${j}]`));
+    return y;
   });
   return { ...card, items };
 }
@@ -1321,7 +1393,7 @@ function renderCard(card, opts = {}) {
     if (PLACEHOLDER.test(s)) errors.push(`unfilled template text: "${s.slice(0, 40)}"`);
   }
   if (!errors.length && card.card === 'fleet') {
-    card = withTagMeters(withDeskTitles(card, opts.desks, errors), errors);
+    card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, errors), errors), errors);
     const linked = card.items.some((x) => x.pr || (x.children || []).some((k) => k.pr));
     if (linked && !opts.repo) errors.push('a PR link needs the project repo (npm run card reads engineering/fleet/project.json)');
   }

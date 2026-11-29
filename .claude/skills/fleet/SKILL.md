@@ -3,7 +3,7 @@ name: fleet
 description: >
   Build the 🛰️ fleet board: one screen showing every live Claude session, loudest first
   (🔴 needs you · 🟠 at risk · 🟢 moving · 🔵 review-ready · ✅ done), with
-  Pull Request | Session | Build links and plain-language actions that wait for the
+  PR and session links and plain-language actions that wait for the
   owner's pick. Use when the owner asks for a board, the fleet, a command-center view, a
   morning or weekly stand-up of sessions, or "where is each session at". NOT for one
   session's own status: that is its 📋 standup or 🎯 brief.
@@ -58,9 +58,10 @@ checks in `engineering/workflow.md` §Desks, "Auto-archive". It asks only throug
 question, and never while night mode is on.
 It decides from metadata it reads for free (`get_session`: `unpushed_work`, `current_branches`,
 `post_turn_summary`, the tags; the PRs on GitHub) with `archiveVerdict` in `tools/fleet-meta.js`,
-which fails closed. A worker sends `done` and its git output as its last post-merge step; the
-check-in never wakes a session to ask. A session it cannot clear goes on the owner's list
-instead.
+which fails closed. A worker sends `done` and its git output as its last post-merge step, then
+archives itself if that output is clean; that message, not the check-in, is when the command center re-reads `get_session`
+on it and archives it if it is still live and clean. The check-in is only the backstop, and never
+wakes a session to ask. A session it cannot clear goes on the owner's list instead.
 
 **Links, always.** Outside the board too, every PR this session names to the owner
 (a relay, a digest, an answer, a question) is `[#N](https://github.com/Laticent/lattice/pull/N)`
@@ -123,10 +124,14 @@ summary.
    (`workflow.md` §Desks, "Completion meter"). A desk sends no ledger: never ask one
    for it.
 3. **Grade** each line of work with the five levels. Nest child sessions under their
-   parent. A row's current step is its `task_summary` and `post_turn_summary`, already
-   in `list_sessions`, and its tags grade it before any other read: `needs:owner` is 🔴,
-   `blocked:<slug>` 🟠, and `card:<level>@<sha7>` 🔵 when the sha is the PR's head
-   (stale, and 🟠, when the head moved). Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
+   parent. Copy onto each item what `list_sessions` and the PRs already gave, with no
+   call per session: `tags`, `post_turn_summary.status_detail` as `status_detail` where
+   the row carries it (`list_sessions` shows `post_turn_summary` only on some rows), else
+   `task_summary`; never a `get_session` per row for it; the PR head as `head`, and a
+   `session_note` for a PR whose session is not visible here. The renderer grades from
+   the tags (`needs:owner` 🔴, `blocked:<slug>` 🟠, `card:<level>@<sha7>` the 🚦 level,
+   stale and 🟠 once the head moved) and builds every PR and session link itself
+   (`workflow.md` §🛰️ Fleet board). Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
    and 🟠 rows, to fill `needs` and `why`. A ✅ or idle session goes into the board's
    actions as an archive candidate only when it passes all four checks in
    `engineering/workflow.md` §Desks, "When a session can be archived". Name the

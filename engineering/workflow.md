@@ -231,8 +231,12 @@ to remember.
    message (a reply, as §Desks "A worker messages the command center only at a gate" allows, not a new
    gate) with its read of the brief's open items and caveats. The command center compares that with the brief and with what it knows,
    and catches anything that got dropped.
-4. **The old session is archived** only when it passes the auto-archive checks (§Desks, "Auto-archive"):
-   no unpushed work, no owner question waiting on it, and its PR has a new owner. An archived session stays
+4. **A rotated worker archives itself** once fully rotated: the fresh session has read the brief back,
+   and the old one has no unpushed work, no owner question waiting on it, and its PR has a new owner. It
+   sends `done` with its git output and, only if that output is clean, calls `archive_session` on its own
+   id (§Desks, "Pinned desks, self-archiving workers"); the command center re-checks it as "Auto-archive"
+   says. A rotated desk or command center never archives itself: it drops its role tag (`desk:<lane>` or
+   `command-center`) and `ui:pinned`, and the command center or the owner archives it. An archived session stays
    readable (`list_events`) for lookups.
 
 **The brief has six fixed sections**, in this order. The 🎯 card carries the first; the living comment's
@@ -673,7 +677,9 @@ fastest inner loop — no preview tool needed.
 PDFs: it re-renders every golden that drifted on `main`, renders the
 first PDF of a deck or gallery merged without one, and opens one PR that
 merges itself; a golden that breaks the page-shape invariant is held and
-turns the night red (`decisions/2026-11-16-blessing-invariants-attribution.md`). A pull request shows its visual change through
+named in the digest and as a yellow run annotation every night, and the night stays green; a golden the check cannot vouch for
+is held and turns the night red (`decisions/2026-11-16-blessing-invariants-attribution.md`;
+the owner's decision of 2026-11-29). A pull request shows its visual change through
 golden-diff's rendered before/after, and links the PDF of any new deck.
 The pre-commit hook that used to render and stage PDFs is gone; for a
 local look, `node tools/build-staged-pdfs.js <deck.md>` renders without
@@ -2045,7 +2051,8 @@ makes them feel automatic is not a shortcut past the queue, it is that they also
 switch **auto-merge** on, so the queue merges the PR the moment `ci` is green.
 Same gate, no human. `golden-bless.yml` blesses per golden: a golden that adds,
 removes or resizes a page its source's slide count does not explain is held out of the PR and
-turns the night red (`decisions/2026-11-16-blessing-invariants-attribution.md`).
+named in the digest and as a yellow run annotation, without turning the night red; a golden the check cannot vouch for is held and
+does turn it red (`decisions/2026-11-16-blessing-invariants-attribution.md`).
 
 ### The one thing that makes it possible: `AUTOMATION_PAT`
 
@@ -3177,7 +3184,7 @@ call that ends it (owner's decision, 2026-11-29, in the command center).
 | `needs:owner` | a session while a ❓ card or a merge question of its own is open | the board shows it 🔴 without reading the transcript |
 | `blocked:<slug>` | a session stuck on a 🧱 blocker it did not cause | the board shows it 🟠 and groups sessions on one blocker |
 | `plan:pr-<N>`, `plan:issue-<N>` | every session on a planned line | where its approved 🗺️ plan card is (§🗺️ Plan gate) |
-| `claim:…`, `ui:pinned` | as today | §Desks rule 5, "Pinned, never self-archived" |
+| `claim:…`, `ui:pinned` | as today | §Desks rule 5, "Pinned desks, self-archiving workers" |
 
 **Names are short and say whose a session is** (owner's decision, 2026-11-29, in
 the command center: title case, a title that ties back to its desk beyond the icon,
@@ -3235,12 +3242,24 @@ other (HARD RULE #33 still decides that the fix is owed). The board inherits
 CLAUDE.md's SECOND FILTER: it proposes, the owner decides.
 
 **Build it with `npm run card`**, like every other card. Copy
-`engineering/card-examples/fleet.yml`. Each item names its `level`, `title`,
-`state`, and optionally `pr`, `session`, a `build` run URL, `needs` (required at
+`engineering/card-examples/fleet.yml`. Each item names its `level` and `title`,
+and optionally `pr`, `session`, a `build` run URL, `needs` (required at
 `needs-you`), `why` and `children` (the child sessions of a line of work, one
-line each). The board is the one card that is **not a single fence**: each card
-is fenced, and its link row (`Pull Request | Session | Build`) sits under the
-fence, because a link inside a fence cannot be clicked. Paste the output
+line each). **The board copies the rest from what it already read, with no call per
+session** (owner, 2026-11-29, in the command center): the session's `tags`, its
+automatic `post_turn_summary.status_detail` as `status_detail` where the row carries it
+(`list_sessions` shows `post_turn_summary` only on some rows; read 2026-11-29), else its
+`task_summary`, and the PR head it read as `head`. The renderer turns
+them into the line: `pr:<N>` joins the PR, `needs:owner` makes it 🔴, `blocked:<slug>`
+🟠, and `card:<level>@<sha7>` shows as its 🚦 level, stale and 🟠 once `head` moved.
+A tag only makes a line louder. Its `state` is the status detail; a `state` the board
+writes itself shows first, with the detail under it as `now`. The board is the one card
+that is **not a single fence**: each card is fenced, and its link row sits under the
+fence, because a link inside a fence cannot be clicked. The renderer builds every
+reference itself, `[#N](PR) ([session title](session))`, plus `[Build](run)`, so no line
+can miss a link; for a PR whose session it cannot link (another account, or none
+recorded) it prints the PR link and the item's `session_note` ("Kirk's session, not
+visible here"), or "session not visible here". Paste the output
 verbatim. The board lives in the command center's chat; it is not posted on a
 PR, because it is about many PRs and each PR's own cards are already the record.
 
@@ -3517,7 +3536,8 @@ this. something durable and sustainable"):
 | **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (§Pre-merge card) |
 | **Blocker** | the one `🧱 blocker` line (below) |
 | **Owner question** | the ❓ decision card, same wording as on the PR (§❓ Decision card) |
-| **Done** | `done` plus the git output (auto-archive check 4, below), as the last post-merge step, in one message while the cache is warm; and again when the command center asks |
+| **Done** | `done` plus the git output (auto-archive check 4, below), as the last post-merge step or once fully rotated, in one message while the cache is warm; then, only if that output is clean, it calls `archive_session` on its own id ("Pinned desks, self-archiving workers", below) |
+| **Misdirected** | the owner's message, verbatim, with its event id, when it is clearly about another session's work ("Routing and replies", below); one line in its own chat says so |
 
 Nothing else goes to the command center. **No FYIs.** **No "merged" confirmations**, whoever made the
 merge: the command center reads merges from GitHub. **No meters**: a desk's ledger lives in its
@@ -3561,14 +3581,22 @@ a flake desk.
 **Where a desk's ❓ card goes.** To the command center, and as a comment on the PR
 it concerns, opening with the desk's name, so the owner sees it in either place.
 
-**Pinned, never self-archived.** The command center and every desk add the tag
+**Pinned desks, self-archiving workers.** The command center and every desk add the tag
 `ui:pinned` to their own session when they start, which pins it in the owner's
-sidebar. No session archives itself or another on its own: `archive_session` is
+sidebar. No session archives itself or another without an order: `archive_session` is
 for after a human has said the session is done, and an archived desk cannot be
-messaged. The command center proposes archiving finished worker sessions as a
-board action; the owner's pick is that acknowledgment. The one exception is
-**Auto-archive** below: the owner's standing order is the acknowledgment for every
-session that passes its checks, and only for those.
+messaged. Two standing orders are that acknowledgment. **A worker archives itself
+when it is done** (owner, 2026-11-29, in the command center): its PR merged and its
+post-merge steps finished, or it fully rotated (§Relay, "Session rotation"). It sends
+the command center its one `done` message with the git output (auto-archive check 4,
+below), then calls `archive_session` on its own id (`get_session` with no id gives it),
+**only if that output is clean**: a stash, a local commit no remote has, a changed file or
+an extra worktree means it sends `done` and stays, and the command center puts it on the
+owner's list. A desk, the command center and a pinned session never archive themselves.
+The second standing order is **Auto-archive** below, for every session that passes its
+checks, and only for those.
+**Self-archive is UNVERIFIED** until a session's own call is seen to archive it
+(`engineering/gotchas/ci.md`, "A done session calls `archive_session` on itself").
 
 **When a session can be archived.** Archiving frees the session's machine: its
 transcript survives and the session can be unarchived, but any file it never pushed
@@ -3612,7 +3640,11 @@ center, for an "auto archive feature managed by you to ensure sessions that have
 all work and nothing pending are archived. we should strive to minimize token usage", then
 said "make auto archive a standing rule". So the command center archives finished sessions
 on its own, without a board or a pick, and idle sessions stop holding machines without
-anyone paying to wake them. Its recurring check-in (`.claude/skills/fleet/SKILL.md`)
+anyone paying to wake them. **It acts on the `done` message, not on a timer:** that message
+wakes it, it re-reads `get_session` on the sender (`unpushed_work`, `current_branches`, the
+merged PR, no `needs:owner`), and if the session is still live and clean it archives it;
+if not clean, the session goes on the owner's list. Its recurring check-in is only the
+backstop for a session that never sent `done`. That check-in (`.claude/skills/fleet/SKILL.md`)
 archives a session **from metadata it can read for free, and never wakes one to ask**
 (owner, 2026-11-29, in the command center: "sessions that merged and have no work left
 should auto archive right? why didn't that happen? that's janky"). Until then the rule needed
@@ -3634,8 +3666,9 @@ same run, with `get_session` called immediately before `archive_session`:
 4. Nothing is local: `external_metadata.unpushed_work` is present and `false`, and
    `current_branches` is present. `true` or a missing field keeps the session and puts it on
    the owner's list (a line in the command center's next report, the morning report when the
-   owner is away); the check-in never wakes it to ask. **A worker sends the proof itself**: its
-   post-merge steps end with one message to the command center, `done` plus the output of
+   owner is away); the check-in never wakes it to ask. **A worker sends the proof itself**, then
+   archives itself ("Pinned desks, self-archiving workers", above): its post-merge steps end with one
+   message to the command center, `done` plus the output of
    `git status -sb`, `git stash list`, `git worktree list`, `git log --oneline --branches --not
    --remotes` and `git log --oneline HEAD --not --remotes`, while its cache is warm. When that
    reply is on record and not clean, the session stays even if the flag reads `false`: on
@@ -3657,7 +3690,8 @@ true`: an archive acts only on a read taken just before it.
 owner asked: "when we hit 90% usage we should archive completed sessions. this way we never
 have to find out and wake them up when we come back." When the usage watch sends its
 `usage 90` line, it adds one request: every session whose work is all finished replies to the
-command center with `done` and its check 4 git output. Each session is taking a turn at
+command center with `done` and its check 4 git output. A worker that replies also archives
+itself, as the Done row says; the sweep catches the sessions that never sent `done`. Each session is taking a turn at
 that moment anyway, so its cache is warm and the reply costs little. The command center then
 archives every replier that passes all six checks above, with the same fresh `get_session`
 right before each `archive_session`, and lists them for the owner. A session that does not
@@ -3685,9 +3719,17 @@ once, by one session, to whoever acts on it.
   most**, with no recap. A desk's question gets one `send_message` back to that desk.
 - **"No reply needed" means none:** no message back and no chat summary.
 - **The owner reads the command center.** No other session narrates for it or echoes what it said.
+- **A misdirected message** (owner, 2026-11-29, in the command center). If the owner's message is
+  clearly about another session's work, don't act on it: say so in one line and forward it
+  verbatim, with its event id, to the command center. If unsure, ask the owner one line in place.
 - **The command center sends a content item straight to the worker who builds it.** A desk hears
   about plans and sequencing, plus what its own lane owns (a blocker to the 🧪 flake desk, a nightly
   red that is not a test to the 📦 deps desk).
+- **After a workflow PR lands, the command center refreshes the fleet.** A workflow PR is one that
+  changes `CLAUDE.md`, `engineering/workflow.md`, `engineering/owner-profile.md` or a skill under
+  `.claude/skills/`. Sessions read the rules only at startup, so it sends each live session that has work left one line: pull `main` and
+  re-read the named changed sections (for example `refresh: pull main; re-read workflow.md §Desks
+  "Auto-archive"`). A session with no work left gets nothing.
 - **Reports to the owner are terse:** the outcome and any decision, never what the owner chose or how
   it was checked (`engineering/owner-profile.md`). A 🚦 card's evidence is not optional (#23, #28).
 

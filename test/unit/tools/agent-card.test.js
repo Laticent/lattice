@@ -278,8 +278,8 @@ test('fleet board: loudest card first, done folds into hindsight, links sit outs
   const heads = r.text.split('\n').filter((l) => /^(🔴|🟠|🟢|🔵|✅) /u.test(l));
   assert.deepEqual(
     heads.map((h) => [...h][0]),
-    ['🔴', '🟠', '🟢', '🟢'],
-    'cards are sorted loudest first; Studio presets wears its 🟢 child; the done item gets no card',
+    ['🔴', '🟠', '🟠', '🟢', '🟢', '🔵'],
+    'cards are sorted loudest first; a stale 🚦 card makes Theme picker 🟠; Studio presets wears its 🟢 child; the done item gets no card',
   );
   assert.match(r.text, /done\n {4}rename-toast test #3306 merged/);
   // Every link is on a line outside any fence, so it can be clicked.
@@ -288,7 +288,12 @@ test('fleet board: loudest card first, done folds into hindsight, links sit outs
     if (line === '```') fenced = !fenced;
     else if (line.includes('](https://')) assert.equal(fenced, false, `link inside a fence: ${line}`);
   }
-  assert.match(r.text, /\[Pull Request\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \| \[Session\]\(https:\/\/claude\.ai\/code\/session_/);
+  assert.match(
+    r.text,
+    /\n\[#3307\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \(\[CSP stage 2\]\(https:\/\/claude\.ai\/code\/session_015KSkL5XSfvFwY6zLo8KTxh\)\) \| \[Build\]\(https:\/\/github\.com\//,
+  );
+  // A child's link is its own reference: the title sits inside the session link, not before it.
+  assert.match(r.text, /\n\[#3348\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3348\) \(\[P0 plumbing\]\(https:\/\/claude\.ai\/code\/session_/);
 });
 
 test('fleet board: a needs-you card must say what it needs; a bad level or link is refused', () => {
@@ -319,7 +324,17 @@ test('fleet table: a row per session, loudest first, children under their parent
   const rows = r.lines.filter((l) => /^\| (🔴|🟠|🟢|🔵|✅) \|/u.test(l));
   assert.deepEqual(
     rows.map((l) => l.split(' | ')[1].replace(/\]\(.*$/, '').replace(/\[/g, '')),
-    ['CSP stage 2', 'Universal Coda audit', 'Studio presets', '· P0 plumbing', '· WP-cover', '🚢 Release Desk', 'rename-toast test'],
+    [
+      'CSP stage 2',
+      'Universal Coda audit',
+      'Theme picker',
+      'Studio presets',
+      '· P0 plumbing',
+      '· WP-cover',
+      '🚢 Release Desk',
+      "Tufte charts (Kirk's session, not visible here)",
+      'rename-toast test (session not visible here)',
+    ],
   );
   assert.match(rows[0], /\[#3307\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \| \[run\]\(https:\/\/github\.com\//);
   assert.match(rows[0], /\*\*needs:\*\* merge decision \|$/);
@@ -701,4 +716,68 @@ test('fleet board: actions are plain words the owner picks, never ids', () => {
   const twice = load('fleet');
   twice.actions = ['Start the stale desk', 'start the stale desk'];
   assert.match(renderCard(twice).errors.join('\n'), /listed twice/);
+});
+
+test('fleet board: session tags grade a line, and a tag only ever makes it louder', () => {
+  const one = (x) => ({ card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'Line', session: 'session_01abc', ...x }] });
+  // The line's own card header, after the overview card.
+  const head = (r) => [...r.text.split('\n').find((l) => /^\S+ Line( —|$)/u.test(l))][0];
+  const owner = renderCard(one({ state: 's', tags: ['pr:3657', 'needs:owner'] }));
+  assert.equal(owner.ok, true, owner.errors.join('; '));
+  assert.equal(head(owner), '🔴', 'needs:owner is 🔴');
+  assert.match(owner.text, /needs you\n {4}the owner \(needs:owner is set\)/);
+  assert.match(owner.text, /\n\[#3657\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3657\) \(\[Line\]\(https:\/\/claude\.ai\/code\/session_01abc\)\)/, 'pr:<N> joins the PR');
+  const blocked = renderCard(one({ state: 's', tags: ['blocked:chrome-158'] }));
+  assert.equal(head(blocked), '🟠');
+  assert.match(blocked.text, /why\n {4}blocked: chrome-158/);
+  const fresh = renderCard(one({ level: 'review', state: 's', tags: ['pr:1', 'card:very-high@abc1234'], head: 'abc1234def' }));
+  assert.equal(head(fresh), '🔵', 'a card on the current head changes nothing');
+  assert.match(fresh.text, /🚦 card\n {4}VERY HIGH @abc1234\n/);
+  const stale = renderCard(one({ level: 'review', state: 's', tags: ['pr:1', 'card:high@abc1234'], head: 'fff0000' }));
+  assert.equal(head(stale), '🟠', 'a card on a moved head is stale');
+  assert.match(stale.text, /HIGH @abc1234 · stale, head now\s+fff0000/);
+  const quiet = renderCard(one({ level: 'needs-you', needs: 'x', state: 's', tags: ['blocked:y'] }));
+  assert.equal(head(quiet), '🔴', 'blocked never quiets a 🔴');
+});
+
+test('fleet board: status_detail is the state, task_summary only without it; one of the three is required', () => {
+  const one = (x) => ({ card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'Line', ...x }] });
+  assert.match(renderCard(one({ status_detail: 'detail', task_summary: 'summary' })).text, /state\n {4}detail\n/);
+  assert.match(renderCard(one({ task_summary: 'summary' })).text, /state\n {4}summary\n/);
+  const both = renderCard(one({ state: 'mine', status_detail: 'detail' }));
+  assert.match(both.text, /state\n {4}mine\n {2}now\n {4}detail\n/);
+  assert.match(renderCard(one({})).errors.join('\n'), /items\[0\]: needs a state, or the session's status_detail or task_summary/);
+  const kid = { card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'P', state: 's', children: [{ level: 'moving', title: 'K', tags: ['needs:owner'], task_summary: 'k' }] }] };
+  const r = renderCard(kid);
+  assert.equal(r.ok, true, r.errors.join('; '));
+  assert.match(r.text, /\n🔴 P\n[\s\S]*\n {2}🔴 K\n/u, 'a child is graded from its own tags, and its line wears it');
+  assert.match(renderCard({ ...kid, items: [{ ...kid.items[0], children: [{ level: 'moving', title: 'K' }] }] }).errors.join('\n'), /items\[0\]\.children\[0\]: needs a state/);
+});
+
+test('fleet board: a PR whose session cannot be linked still gets its link and a plain note', () => {
+  const card = (x) => ({ card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'Line', state: 's', pr: 9, ...x }] });
+  assert.match(renderCard(card({})).text, /\n\[#9\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/9\) \(session not visible here\)$/);
+  assert.match(renderCard(card({ session_note: "Kirk's session, not visible here" })).text, /pull\/9\) \(Kirk's session, not visible here\)$/);
+  assert.match(renderFleetTable(card({ session_note: 'n' })).text, /\| Line \(n\) \| \[#9\]/);
+});
+
+test('fleet board: real session records grade and link through the field names the API returns', () => {
+  // test/fixtures/sessions-real.json holds real records from 2026-11-29; the item is built as the
+  // /fleet skill's grade step says, so a drift in the API's field names fails here, not on a board.
+  const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'sessions-real.json'), 'utf8'));
+  const item = (row) => ({
+    level: 'moving',
+    title: row.title,
+    session: row.id,
+    tags: row.tags,
+    ...(row.post_turn_summary?.status_detail ? { status_detail: row.post_turn_summary.status_detail } : {}),
+    ...(row.task_summary ? { task_summary: row.task_summary } : {}),
+  });
+  const card = { card: 'fleet', as_of: 'now', items: [item(real.merge_flow), { ...item(real.goldens_desk), state: 'idle' }] };
+  card.items[0].tags = [...card.items[0].tags, 'needs:owner'];
+  const r = renderCard(card);
+  assert.equal(r.ok, true, r.errors.join('; '));
+  assert.match(r.text, /🔴 🔁 Workflow · Merge Flow — #3647\n/u, 'pr:3647 joins the PR; needs:owner is 🔴');
+  assert.match(r.text, /state\n {4}#3647 in merge queue, render tests\n {4}running;/, 'status_detail is the state');
+  assert.match(r.text, /\n\[#3647\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3647\) \(\[🔁 Workflow · Merge Flow\]\(https:\/\/claude\.ai\/code\/session_01DPMMjHSC8toKmTLKmqZabU\)\)/u);
 });
