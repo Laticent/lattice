@@ -209,3 +209,13 @@ test('a nightly runs the full unit suite on node 24 on main, where the deps desk
   assert.equal(job.steps.find((s) => s.uses?.startsWith('actions/setup-node')).with['node-version'], 24);
   assert.equal(job.steps.at(-1).run, 'npm run test:unit:shard', 'the full suite: no SHARD set');
 });
+
+test('unit runs four legs on a pull request and two in the queue, split by the matrix size', () => {
+  // #3656 slice 7. A literal leg count in SHARD could leave a file in no leg, or in two, once the matrix changes.
+  const unit = ci.jobs.unit;
+  assert.equal(unit.strategy.matrix.shard, "${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1, 2, 3, 4]') }}");
+  const tests = unit.steps.find((s) => s.name === 'Unit tests (full suite, one shard)');
+  assert.equal(tests.env.SHARD, '${{ matrix.shard }}/${{ strategy.job-total }}');
+  assert.equal(unit.steps.find((s) => /build:check:all/.test(s.run || '')).if, 'matrix.shard == 1', 'build:check:all stays on shard 1');
+  assert.match(unit.name, /strategy\.job-total/);
+});

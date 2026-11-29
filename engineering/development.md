@@ -551,9 +551,9 @@ once a c8 release takes a fixed test-exclude, and bump the exact pins by hand un
   changes a dependency or CI path; it runs `build:check:all` and an engine + export subset. The
   full suite runs on 24 nightly on `main` (`unit-node24-nightly.yml`). The committed-artifact
   freshness gate (`build:check`) lives in `lint`. **Node 22 runs as two legs** since 2026-11-10,
-  `unit (node 22, shard K/2)`: as one job it took 14.4 min at the median and 16.9 at most against its
+  `unit (node 22, shard K/N)` (four legs on a pull request, two in the merge queue since 2026-11-29, #3656): as one job it took 14.4 min at the median and 16.9 at most against its
   20-minute cap, and a slow runner was cancelled at 20 with every test passing. Each leg runs
-  `npm run test:unit:shard` with `SHARD=K/2`, which `tools/shard-tests.js` deals from
+  `npm run test:unit:shard` with `SHARD=K/N`, which `tools/shard-tests.js` deals from
   `test/unit/shard-weights.json` exactly as the integration legs below; unset, it runs every file,
   the same set as `npm test` (a test in `test/unit/tools/shard-tests.test.js` holds the two globs to one
   file list, so no test can sit where CI skips it). Re-bless the weights the same way. Each leg pays

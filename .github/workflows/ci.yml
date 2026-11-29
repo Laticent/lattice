@@ -372,13 +372,21 @@ jobs:
     # with every test passing (run 42873245269): a slow runner, setup 5 min, the suite 17% past its normal maximum.
     # Raising the cap again would only move the cliff (flaky shape F4), so node 22 now runs the full suite in two legs,
     # dealt by recorded seconds per file (`tools/shard-tests.js`, `test/unit/shard-weights.json`): about 3.3 min of
-    # setup each plus half the tests. The node 24 merge-queue leg runs its smoke subset once, as before.
+    # setup each plus half the tests.
+    # FOUR LEGS ON A PULL REQUEST, TWO IN THE QUEUE (owner call, 2026-11-29, #3656 slice 7). Unit is the
+    # longest tier on most PR runs (shard 1/2 9.7 min median, 14.0 p90 over 220 PR runs, 2026-11-27..29) and
+    # the one a prose or tools PR waits on. Four legs halve the test time a leg carries for about 3.3 more
+    # runner-minutes of setup per extra leg: predicted ~9.7 -> ~5.5 min of wall for ~+1,000 runner-min a day.
+    # The queue is set by integration's legs, not by unit, so it keeps two. `SHARD` reads
+    # `strategy.job-total`, as integration does, so the split always matches the matrix. The weights plan
+    # four legs at max/mean 1.00 (test/unit/shard-weights.json); re-bless only if the slowest real leg runs
+    # more than 15% over the mean.
     strategy:
       fail-fast: false
       matrix:
         # Node 24 left this matrix on 2026-11-29 for its own job, `unit-node24` below (#3656, slice 6).
-        shard: [1, 2]
-    name: unit (node 22, shard ${{ matrix.shard }}/2)
+        shard: ${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1, 2, 3, 4]') }}
+    name: unit (node 22, shard ${{ matrix.shard }}/${{ strategy.job-total }})
     env:
       PUPPETEER_SKIP_DOWNLOAD: '1'
     steps:
@@ -463,7 +471,7 @@ jobs:
       # root: every job and the docs deploy build the bundle from current source.
       - name: Unit tests (full suite, one shard)
         env:
-          SHARD: ${{ matrix.shard }}/2
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: npm run test:unit:shard
 
   # ── Unit on node 24 — in the queue, only when dependencies or CI change ──
