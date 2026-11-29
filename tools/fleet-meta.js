@@ -114,13 +114,16 @@ const PR_TAG = /^pr:([1-9]\d*)$/;
 const DESK_TAG = new RegExp(`^desk:(${SLUG})$`);
 const LINE_TAG = new RegExp(`^line:(${SLUG})$`);
 const AREA_TAG = new RegExp(`^area:(${SLUG})$`);
+// Pointers the board reads instead of PR comments and transcripts; the session sets and clears them.
+const CARD_TAG = /^card:(low|medium|high|very-high)@([0-9a-f]{7})$/;
+const BLOCKED_TAG = new RegExp(`^blocked:(${SLUG})$`);
 
 /**
  * Read one session's tags. PURE. Returns what the board needs, and `errors` for a
  * tag in one of these families that does not parse (other tags are left alone).
  */
 function parseTags(tags = []) {
-  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, area: null, prs: [], plan: null, items: [], errors: [] };
+  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, area: null, prs: [], plan: null, card: null, needsOwner: false, blocked: null, items: [], errors: [] };
   const desks = [];
   const lines = [];
   for (const tag of tags) {
@@ -133,6 +136,18 @@ function parseTags(tags = []) {
       const m = tag.match(LINE_TAG);
       if (m) lines.push(m[1]);
       else out.errors.push(`"${tag}" is not line:<slug>`);
+    } else if (tag.startsWith('card:')) {
+      const m = tag.match(CARD_TAG);
+      if (!m) out.errors.push(`"${tag}" is not card:<low|medium|high|very-high>@<sha7>`);
+      else if (out.card) out.errors.push(`two card tags: ${out.card.tag} and ${tag}`);
+      else out.card = { tag, level: m[1], sha: m[2] };
+    } else if (tag.startsWith('needs:')) {
+      if (tag === 'needs:owner') out.needsOwner = true;
+      else out.errors.push(`"${tag}" is not needs:owner`);
+    } else if (tag.startsWith('blocked:')) {
+      const m = tag.match(BLOCKED_TAG);
+      if (!m) out.errors.push(`"${tag}" is not blocked:<slug>`);
+      else out.blocked = m[1];
     } else if (tag.startsWith('area:')) {
       const m = tag.match(AREA_TAG);
       if (!m) out.errors.push(`"${tag}" is not area:<slug>`);

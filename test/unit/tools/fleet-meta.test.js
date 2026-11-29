@@ -227,3 +227,16 @@ test('the project config gives the repo and each budget metric its keys, with no
     assert.doesNotMatch(read(...f.split('/')), /Laticent|github\.com\/[A-Za-z]/, `${f} names the project`);
   }
 });
+
+// The owner's decision (2026-11-29, in the command center): the 🚦 level, an open owner question
+// and a blocker are tags, so the board grades a session without reading its PR or transcript.
+test('parseTags reads the card, needs and blocked pointers, and refuses a malformed one', () => {
+  const t = parseTags(['line:x', 'card:very-high@97d1854', 'needs:owner', 'blocked:sandbox-chrome']);
+  assert.deepEqual(t.card, { tag: 'card:very-high@97d1854', level: 'very-high', sha: '97d1854' });
+  assert.equal(t.needsOwner, true);
+  assert.equal(t.blocked, 'sandbox-chrome');
+  assert.deepEqual(t.errors, []);
+  const bad = parseTags(['card:VERY HIGH@97d1854', 'card:high@97d18', 'needs:review', 'blocked:', 'card:low@1234567', 'card:high@abcdef0']);
+  assert.equal(bad.errors.length, 5, bad.errors.join('\n'));
+  assert.equal(parseTags(['line:x']).needsOwner, false);
+});

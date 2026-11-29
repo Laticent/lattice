@@ -123,7 +123,9 @@ summary.
    for it.
 3. **Grade** each line of work with the five levels. Nest child sessions under their
    parent. A row's current step is its `task_summary` and `post_turn_summary`, already
-   in `list_sessions`. Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
+   in `list_sessions`, and its tags grade it before any other read: `needs:owner` is 🔴,
+   `blocked:<slug>` 🟠, and `card:<level>@<sha7>` 🔵 when the sha is the PR's head
+   (stale, and 🟠, when the head moved). Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
    and 🟠 rows, to fill `needs` and `why`. A ✅ or idle session goes into the board's
    actions as an archive candidate only when it passes all four checks in
    `engineering/workflow.md` §Desks, "When a session can be archived". Name the

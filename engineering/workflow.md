@@ -3075,7 +3075,9 @@ center: manage sessions and desks with tags, and keep desk meters as metadata). 
 returns every session's tags in the call the board already makes, so a fact kept in
 a tag costs no message, no transcript read and no wake. Each session sets its own
 (`set_session_tags`); a desk or a coordinator also sets them on the sessions it
-starts.
+starts. The `card:`, `needs:` and `blocked:` tags point at the record and never
+replace it: the cards stay on the PR, and a session clears each tag in the same
+call that ends it (owner's decision, 2026-11-29, in the command center).
 
 | Tag | Who carries it | Means |
 |---|---|---|
@@ -3086,6 +3088,9 @@ starts.
 | `pr:<N>` | a session, from the moment it opens PR N | the board's join; one tag per PR it owns |
 | `area:<slug>` | every session | what it works on, from the registry's fixed `areas` list (`fleet`, `merge-gate`, `engine`, `studio`, `ci`, …); set once, changed only when the work moves |
 | `item:<id>:pr-<N>`, `item:<id>:<stage>` | a desk, on its own session | its ledger (§Desks, "Completion meter") |
+| `card:<level>@<sha7>` | a session whose 🚦 card is posted | the card's level and the head it graded (`card:very-high@97d1854`); the board reads review-ready from it, and stale when the PR's head moved |
+| `needs:owner` | a session while a ❓ card or a merge question of its own is open | the board shows it 🔴 without reading the transcript |
+| `blocked:<slug>` | a session stuck on a 🧱 blocker it did not cause | the board shows it 🟠 and groups sessions on one blocker |
 | `plan:pr-<N>`, `plan:issue-<N>` | every session on a planned line | where its approved 🗺️ plan card is (§🗺️ Plan gate) |
 | `claim:…`, `ui:pinned` | as today | §Desks rule 5, "Pinned, never self-archived" |
 
