@@ -50,6 +50,11 @@ S-shaped, with asymptotes at 0 and 1.
 | `--fluid`, plain `--html` | the plot, drawn by the export page's own copy of the host; the library is inlined into the page, so a copy opened elsewhere draws too |
 | Export to Marp | a code block showing the config (no Marp tool runs Lattice's plugins) |
 
+**It draws once the page's fonts have loaded.** The plot takes its size from its box, and the box
+moves by a pixel or more when the slide's text swaps from the fallback font to the deck's own. So the
+plugin host draws no plot while a font is still loading, on every surface above that draws one: the
+same deck gives the same plot on every machine.
+
 **On a small slide the plot scales with its labels.** The axis numbers take the slide's `--fs-meta`,
 which reads larger on a phone or tablet. When they are larger for the plot's width than on a 16:9
 slide, the hydrate draws the plot that much smaller, lets its viewBox scale it back to the box and
