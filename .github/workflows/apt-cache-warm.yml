@@ -20,11 +20,15 @@ name: apt cache warm
 # (7 to 42 s a job; the repository is public, so standard runners are not billed). GitHub can start scheduled runs
 # late under load, which a half-hour cadence absorbs better than an hourly one.
 #
-# A REPAIR THAT WILL REPEAT FAILS THE RUN (followups.d 3139-p4). actions/cache never saves over an exact hit, so an
-# entry that restores as `cache: hit` and still has to repair from the mirror repairs on every run, in every job that
-# restores it, until GitHub moves the runner image. The step after each install turns that into a red run naming the key
-# to delete. One run is enough evidence: the next can only repeat it. A repair after a fallback or a miss is the normal
-# way a new image gets an entry, so it passes, and the next run here shows the saved entry as a clean hit.
+# A REPAIR THAT WILL REPEAT IS REPAIRED HERE (followups.d 3139-p4; self-repair since 2026-11-29, #3656 slice A12).
+# actions/cache never saves over an exact hit, so an entry that restores as `cache: hit` and still has to repair from
+# the mirror repairs on every run, in every job that restores it, until GitHub moves the runner image. Until A12 the
+# step after each install turned that into a red run naming the key family to delete, and the run stayed red until a
+# person deleted it (three red runs on 2026-11-29). Now the job records the family and the `repair` job deletes EVERY
+# entry under it (deleting only the hit lets the restore key fall back to the entry that seeded it), then starts a
+# fresh run, which misses, downloads a set that fits and saves it. It goes red only when a delete or that save fails.
+# A repair after a fallback or a miss is the normal way a new image gets an entry, so it passes, and the next run here
+# shows the saved entry as a clean hit.
 #
 # THE MATRICES BELOW ARE CHECKED, NOT TRUSTED. `checkAptCacheWarmer` in tools/check-ownership.js (via build:check)
 # reads every other workflow's `apt-cached` and `playwright-browsers` calls and fails when one has no row here, or a
@@ -77,14 +81,23 @@ jobs:
         uses: ./.github/actions/apt-cached
         with:
           packages: ${{ matrix.packages }}
-      - name: Fail on a repair that will repeat
+      # An exact hit that still repaired will repeat on every run: hand its key family to the `repair` job, which alone
+      # holds `actions: write` (the header says why the whole family goes).
+      - name: Record a repair that will repeat, for the repair job
         if: steps.apt.outputs.cache == 'hit' && steps.apt.outputs.repaired == 'true'
         env:
           KEY: ${{ steps.apt.outputs.key }}
           BASE: ${{ steps.apt.outputs.base }}
         run: |
-          echo "::error::The cache entry $KEY restored as an exact hit and still had to repair from Ubuntu's mirror. An exact hit is never saved again, so every job that restores it reads the mirror until the runner image moves. Delete EVERY entry whose key starts with $BASE- (Actions > Caches, or gh cache list --key \"$BASE-\" then gh cache delete each): deleting only this one lets the restore key fall back to the older entry that seeded it, and the next save repeats the misfit. Then re-run this workflow; with nothing to restore it downloads a fresh set that fits."
-          exit 1
+          echo "::warning::The cache entry $KEY restored as an exact hit and still had to repair from Ubuntu's mirror; the repair job deletes every entry under $BASE- and starts a fresh run."
+          mkdir -p "$RUNNER_TEMP/misfit" && printf '%s\n' "$BASE" > "$RUNNER_TEMP/misfit/base.txt"
+      - name: Upload the misfit family
+        if: steps.apt.outputs.cache == 'hit' && steps.apt.outputs.repaired == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: misfit-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/misfit/base.txt
+          retention-days: 1
       # Save now and look the key up, instead of trusting the action's post step: a save that fails there is only a log
       # line, and the next run would fall back and repair again with nothing red. Only a run that did not hit gets here.
       # The post step then archives the set again and is refused the taken key ("Failed to save: Unable to reserve
@@ -162,14 +175,23 @@ jobs:
         uses: ./.github/actions/apt-cached
         with:
           packages: ${{ matrix.packages }}
-      - name: Fail on a repair that will repeat
+      # An exact hit that still repaired will repeat on every run: hand its key family to the `repair` job, which alone
+      # holds `actions: write` (the header says why the whole family goes).
+      - name: Record a repair that will repeat, for the repair job
         if: steps.apt.outputs.cache == 'hit' && steps.apt.outputs.repaired == 'true'
         env:
           KEY: ${{ steps.apt.outputs.key }}
           BASE: ${{ steps.apt.outputs.base }}
         run: |
-          echo "::error::The cache entry $KEY restored as an exact hit and still had to repair from Ubuntu's mirror. An exact hit is never saved again, so every job that restores it reads the mirror until the runner image moves. Delete EVERY entry whose key starts with $BASE- (Actions > Caches, or gh cache list --key \"$BASE-\" then gh cache delete each): deleting only this one lets the restore key fall back to the older entry that seeded it, and the next save repeats the misfit. Then re-run this workflow; with nothing to restore it downloads a fresh set that fits."
-          exit 1
+          echo "::warning::The cache entry $KEY restored as an exact hit and still had to repair from Ubuntu's mirror; the repair job deletes every entry under $BASE- and starts a fresh run."
+          mkdir -p "$RUNNER_TEMP/misfit" && printf '%s\n' "$BASE" > "$RUNNER_TEMP/misfit/base.txt"
+      - name: Upload the misfit family
+        if: steps.apt.outputs.cache == 'hit' && steps.apt.outputs.repaired == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: misfit-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/misfit/base.txt
+          retention-days: 1
       # Save now and look the key up, instead of trusting the action's post step: a save that fails there is only a log
       # line, and the next run would fall back and repair again with nothing red. Only a run that did not hit gets here.
       # The post step then archives the set again and is refused the taken key ("Failed to save: Unable to reserve
@@ -261,14 +283,23 @@ jobs:
         with:
           browsers: ${{ matrix.browsers }}
           working-directory: .warm-playwright
-      - name: Fail on a repair that will repeat
+      # An exact hit that still repaired will repeat on every run: hand its key family to the `repair` job, which alone
+      # holds `actions: write` (the header says why the whole family goes).
+      - name: Record a repair that will repeat, for the repair job
         if: steps.apt.outputs.cache == 'hit' && steps.apt.outputs.repaired == 'true'
         env:
           KEY: ${{ steps.apt.outputs.key }}
           BASE: ${{ steps.apt.outputs.base }}
         run: |
-          echo "::error::The cache entry $KEY restored as an exact hit and still had to repair from Ubuntu's mirror. An exact hit is never saved again, so every job that restores it reads the mirror until the runner image moves. Delete EVERY entry whose key starts with $BASE- (Actions > Caches, or gh cache list --key \"$BASE-\" then gh cache delete each): deleting only this one lets the restore key fall back to the older entry that seeded it, and the next save repeats the misfit. Then re-run this workflow; with nothing to restore it downloads a fresh set that fits."
-          exit 1
+          echo "::warning::The cache entry $KEY restored as an exact hit and still had to repair from Ubuntu's mirror; the repair job deletes every entry under $BASE- and starts a fresh run."
+          mkdir -p "$RUNNER_TEMP/misfit" && printf '%s\n' "$BASE" > "$RUNNER_TEMP/misfit/base.txt"
+      - name: Upload the misfit family
+        if: steps.apt.outputs.cache == 'hit' && steps.apt.outputs.repaired == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: misfit-${{ github.job }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/misfit/base.txt
+          retention-days: 1
       # Save now and look the key up, instead of trusting the action's post step: a save that fails there is only a log
       # line, and the next run would fall back and repair again with nothing red. Only a run that did not hit gets here.
       # The post step then archives the set again and is refused the taken key ("Failed to save: Unable to reserve
@@ -371,13 +402,121 @@ jobs:
           path: test/fixtures/marp-cli/node_modules
           key: marp-cli-pin-${{ runner.os }}-${{ hashFiles('test/fixtures/marp-cli/package-lock.json') }}
 
+  # ── Repair: delete a misfit key family, then start a fresh run (#3656 slice A12) ──
+  # The one job here that holds `actions: write`, in its own block. It runs no install and no repo code but
+  # tools/cache-repair.mjs, which deletes only keys that start with exactly `<base>-` for an `apt-` or `playwright-`
+  # base (CodeQL, node and every other family are out of its reach). Then it dispatches this workflow, whose run misses,
+  # downloads a set that fits, saves it and checks it landed ("Fail if the entry did not land"). Red only when a delete
+  # fails or that fresh save fails. On a pull request that changes this file it also runs a self-test on throwaway keys,
+  # so the delete path is proven before it is ever needed.
+  repair:
+    name: repair misfit cache families
+    needs: [apt, apt-container, browsers]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write # delete cache entries and dispatch a fresh run; nothing else in this job writes
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/cache-repair.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Find the misfit families this run recorded
+        id: found
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name | startswith("misfit-"))] | length')
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "$n misfit famil$([ "$n" = 1 ] && echo y || echo ies) recorded"
+      - name: Download them
+        if: steps.found.outputs.count != '0'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: misfit-*
+          path: misfits
+      - name: Delete every entry of each family
+        if: steps.found.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mapfile -t bases < <(cat misfits/*/base.txt | sort -u)
+          node tools/cache-repair.mjs "${bases[@]}"
+      - name: Start a fresh run, which saves a set that fits
+        if: steps.found.outputs.count != '0' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run apt-cache-warm.yml --repo "$GITHUB_REPOSITORY" --ref main
+      # SELF-TEST, pull requests only: two entries under a throwaway family, plus one that only looks like it, then the
+      # repair. Both family entries must go, the look-alike must stay, a fresh save under the family must land, and the
+      # test cleans up after itself. Each entry is a few bytes, saved in this PR's own scope.
+      - name: "Self-test: save two throwaway entries and a look-alike"
+        if: github.event_name == 'pull_request'
+        run: mkdir -p "$RUNNER_TEMP/selftest" && date > "$RUNNER_TEMP/selftest/stamp"
+      - name: "Self-test: entry a"
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/selftest
+          key: apt-repairtest-${{ github.run_id }}-a
+      - name: "Self-test: entry b"
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/selftest
+          key: apt-repairtest-${{ github.run_id }}-b
+      - name: "Self-test: the look-alike"
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/selftest
+          key: apt-repairtest-${{ github.run_id }}x-c
+      - name: "Self-test: repair the family, check what is left, save fresh, clean up"
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: apt-repairtest-${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          keys() { gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$1&per_page=100" --jq '.actions_caches[].key' | sort; }
+          echo "before: $(keys "$BASE" | tr '\n' ' ')"
+          node tools/cache-repair.mjs "$BASE"
+          left=$(keys "$BASE" | tr '\n' ' ')
+          echo "after:  $left"
+          [ "$left" = "${BASE}x-c " ] || { echo "::error::self-test: expected only ${BASE}x-c to survive, found: $left"; exit 1; }
+          echo "self-test: both family entries deleted, the look-alike kept"
+      - name: "Self-test: save fresh under the family"
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/selftest
+          key: apt-repairtest-${{ github.run_id }}-a
+      - name: "Self-test: the fresh entry landed; clean up"
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: apt-repairtest-${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          fresh=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$BASE-a&per_page=100" --jq '[.actions_caches[] | select(.key == env.BASE + "-a")] | length')
+          node tools/cache-repair.mjs "$BASE" "${BASE}x"
+          [ "$fresh" = 1 ] || { echo "::error::self-test: the fresh save under $BASE- did not land"; exit 1; }
+          echo "self-test: fresh save landed; throwaway entries removed"
+
   # What every cache in the repo weighs, against GitHub's default 10 GB per repository (a repository can set its own
   # limit). Past the limit GitHub evicts the least recently used entries, which could be the ones this workflow keeps.
   # GitHub's usage figure can lag a save by a while, so this reads as of about the previous run. Report-only: a
   # warning past 8 GB, never a failure.
   usage:
     name: cache usage
-    needs: [apt, apt-container, browsers, ci-pins]
+    needs: [apt, apt-container, browsers, ci-pins, repair]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

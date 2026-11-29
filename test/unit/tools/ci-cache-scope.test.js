@@ -40,3 +40,24 @@ test('the warmer saves each on main under the same key and path, and nowhere els
     assert.equal(restore.with.key, ours.with.key);
   }
 });
+
+test('in the warmer, only the repair job holds actions: write, and it runs only tools/cache-repair.mjs', () => {
+  assert.equal(warm.permissions.actions, undefined, 'never at workflow level');
+  for (const [name, j] of Object.entries(warm.jobs)) {
+    assert.equal(j.permissions?.actions === 'write', name === 'repair', `${name}: actions: write belongs to repair only`);
+  }
+  const runs = warm.jobs.repair.steps.map((s) => s.run || '').join('\n');
+  assert.match(runs, /node tools\/cache-repair\.mjs/);
+  assert.doesNotMatch(runs, /npm (ci|install)|apt-get/, 'the write token never sits beside an install');
+  assert.deepEqual(warm.jobs.repair.needs, ['apt', 'apt-container', 'browsers']);
+});
+
+test('every job that can hit a misfit records it for the repair job instead of failing', () => {
+  for (const job of ['apt', 'apt-container', 'browsers']) {
+    const s = warm.jobs[job].steps;
+    assert.ok(!s.some((x) => /Fail on a repair/.test(x.name || '')), `${job}: no fail-and-wait step`);
+    const up = s.find((x) => /^actions\/upload-artifact@/.test(x.uses || '') && /misfit/.test(x.with?.name || ''));
+    assert.ok(up, `${job}: uploads its misfit family`);
+    assert.match(up.with.name, /^misfit-\$\{\{ github\.job \}\}-\$\{\{ strategy\.job-index \}\}$/, `${job}: one artifact name per leg`);
+  }
+});
