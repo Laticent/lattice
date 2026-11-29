@@ -64,7 +64,7 @@ per-palette CSS rules are needed.
 
 See `engineering/decisions/2026-05-12-diagram-tokens.md` for the architectural
 rationale (why no `themeCSS` init parameter, why role-named tokens, why
-contrast is asserted in `test/unit/contrast.test.js`).
+contrast is asserted in the theme contract, `lib/theme/contract.js`).
 
 ## The variable contract
 
@@ -539,9 +539,10 @@ Colors that ignore the tier split:
   yellow, note is pale yellow — pinned values, not theme-cycle members.
 
 Every text-bearing token must clear WCAG AA (4.5:1) against the surface
-it appears on, in both light and dark mode. `test/unit/contrast.test.js`
-asserts this on every shipped palette; new palettes inherit the assertion
-automatically. Decorative tokens (borders, hairlines, muted chrome,
+it appears on, in both light and dark mode. The promised pairs live in
+one list, the theme contract (`lib/theme/contract.js`), and
+`test/unit/palette/theme-contract.test.js` scores all of it on every shipped
+palette; new palettes inherit the assertion automatically. Decorative tokens (borders, hairlines, muted chrome,
 spectrum gradient) are WCAG-exempt.
 
 ## The per-diagram Mermaid theming surface
@@ -715,19 +716,17 @@ Two checks worth running:
 
 **Contrast** is gated in layers — know which one covers your new palette:
 
-- `test/unit/palette/contrast.test.js` asserts the categorical
-  (`--cat-N-fill`/`--cat-on-fill`, `--cat-N-mark`/`--cat-on-mark`) and
-  `--text-heading` pairs for **indaco + cuoio** as representative curated
-  palettes, in both light and dark.
-- Your new palette's **own** categorical tokens are gated across **all** shipped
-  themes by `checkCatContrast` (`tools/check-ownership.js`, via
-  `npm run build:check`) — the authoritative per-theme categorical check. Many
-  themes override `--cat-on-mark` / `--cat-N-mark`, so those are **not** covered
-  by the indaco run; this gate is.
-- The all-theme **slide-surface** pairs (heading/body/status ink/accent-soft on
-  the canvas and card) are asserted by
-  `test/unit/palette/theme-surface-aa.test.js`, which drives
-  `tools/contrast-audit.js` across all 32 themes.
+- **The theme contract** (`lib/theme/contract.js`) is the one list of pairs a
+  palette owes: the slide-surface pairs (heading, body, status ink, accent-soft
+  on the canvas and card), the categorical slots, and the card-tag pairs, each
+  with its bar. `test/unit/palette/theme-contract.test.js` scores every pair on
+  **every** shipped theme, in **both** modes, as a ratchet: the misses that
+  ship today are frozen in `theme-contract.baseline.json`, and any new one fails.
+- `test/unit/palette/theme-surface-aa.test.js` drives `tools/contrast-audit.js`
+  (the same surface pairs, each theme's default side) across all themes.
+- Your palette's categorical tokens are also gated in depth by
+  `checkCatContrast` (`tools/check-ownership.js`, via `npm run build:check`):
+  both modes, fail-closed, with a coverage backstop.
 
 If a pair fails, lift the text (darker on light, lighter on dark) or lift the
 surface; don't lower the bar.
