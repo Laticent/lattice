@@ -33,6 +33,14 @@ section .functionplot .function-plot .tick line {
 }
 section .functionplot .function-plot .tick text {
   fill: var(--text-muted) !important;
+  /* d3's axis writes `font-family="sans-serif"` on each axis group, and that attribute beats the
+   * family the labels would inherit from `.function-plot`. So the numbers took the machine's own
+   * default sans (Inter in the cloud sandbox), which another machine resolves differently, and Chrome
+   * wrote them into the PDF as a raster image: every function-plot golden drifted by about 0.2% a
+   * page off the CI runner even once the plot's size matched. Naming the deck's label font here
+   * sets them as embedded text, the same on every machine (and re-pointed by the `sketch` finish,
+   * as every chart value is). */
+  font-family: var(--font-label);
   /* `--fp-scale`: the hydrate drew the plot 1/k size and the viewBox scales it by k, so the
    * label is set at 1/k in drawing units and shows at `--fs-meta` (function-plot.hydrate.js). */
   font-size: calc(var(--fs-meta) / var(--fp-scale, 1));

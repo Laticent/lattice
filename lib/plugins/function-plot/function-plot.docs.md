@@ -58,7 +58,7 @@ seconds, the host draws anyway and stops waiting on fonts for that page, so a fo
 arrives costs a slightly misplaced plot, never a missing one. The CLI loads fonts in well under
 that (about 130ms measured), so an export never reaches it.
 
-**On a small slide the plot scales with its labels.** The axis numbers take the slide's `--fs-meta`,
+**On a small slide the plot scales with its labels.** The axis numbers take the deck's label font (`--font-label`) at the slide's `--fs-meta`,
 which reads larger on a phone or tablet. When they are larger for the plot's width than on a 16:9
 slide, the hydrate draws the plot that much smaller, lets its viewBox scale it back to the box and
 asks for fewer ticks, so the numbers stay whole and apart. A config with its own `width` or `height`

@@ -43,6 +43,7 @@
     "--cat-4-mark",
     "--cat-7-mark",
     "--font-body",
+    "--font-label",
     "--font-mono",
     "--fp-scale",
     "--fs-meta",
