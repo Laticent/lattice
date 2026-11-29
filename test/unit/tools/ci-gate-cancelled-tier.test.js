@@ -41,8 +41,12 @@ function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'fa
   });
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-gate-'));
   // The stub answers only the call the gate makes: the PR's head SHA.
-  // `verdict` answers the check-runs read (the newest completed `ci` conclusion on the head); null: that read fails.
-  const checks = verdict === null ? 'exit 1' : `echo ${verdict}`;
+  // `verdict` answers the check-runs read: an array of check runs, served as JSON through the step's own `--jq`
+  // filter (run by the real jq), or a bare conclusion string as shorthand for one completed github-actions run.
+  // null: that read fails.
+  const runs = verdict === null ? null : Array.isArray(verdict) ? verdict : verdict === 'none' ? [] : [{ status: 'completed', conclusion: verdict, started_at: '2026-11-29T20:00:00Z', app: { slug: 'github-actions' } }];
+  if (runs) fs.writeFileSync(path.join(bin, 'check-runs.json'), JSON.stringify({ check_runs: runs }));
+  const checks = runs === null ? 'exit 1' : `while [ "$1" != "--jq" ]; do shift; done; jq -r "$2" "${path.join(bin, 'check-runs.json')}"`;
   const pr = head === null ? 'exit 1' : `echo ${head}`;
   fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\ncase "$*" in\n  *check-runs*) ${checks} ;;\n  *) ${pr} ;;\nesac\n`, { mode: 0o755 });
   // The gate writes step outputs here; the beacon reads `superseded` to stay silent on a stale run.
@@ -79,7 +83,7 @@ test('a tier cancelled on the PR\'s current head fails: a timeout or a hand canc
 test('a tier cancelled because a newer push superseded the run still passes', () => {
   const r = gate({ results: { integration: 'cancelled', unit: 'cancelled' }, head: NEWER });
   assert.equal(r.code, 0);
-  assert.match(r.text, /cancelled by a newer push/);
+  assert.match(r.text, /cancelled after the PR's head moved on/);
   assert.equal(r.superseded, true, 'the gate must tell the beacon this run was superseded');
 });
 
@@ -95,9 +99,9 @@ test('the CI-green beacon stays silent on a superseded run', () => {
   assert.match(beacon.if, /steps\.gate\.outputs\.superseded != 'true'/);
 });
 
-test('a ready_for_review run does not cancel an in-flight run on the same head', () => {
-  // The gate fails a tier canceled on the current head, so re-readying with no push would paint ci red.
-  assert.match(String(ci.concurrency['cancel-in-progress']), /github\.event\.action != 'ready_for_review'/);
+test('a ready_for_review or labeled run does not cancel an in-flight run on the same head', () => {
+  // The gate fails a tier canceled on the current head, so a second signal on that head would paint ci red.
+  assert.equal(ci.concurrency['cancel-in-progress'], `\${{ !contains(fromJSON('["ready_for_review", "labeled"]'), github.event.action) }}`);
 });
 
 test('when the PR cannot be read, a cancelled tier fails closed', () => {
@@ -277,4 +281,20 @@ test('night-eligible refuses a head pushed after a green run with no new signal'
     redOnMain: [], comments: [],
   };
   assert.match(reasons(facts).join(' | '), /`ci` on head abcdef1 is failure/);
+});
+
+test('the carried verdict is the newest COMPLETED ci run from GitHub Actions, read by the real jq filter', () => {
+  const run = (conclusion, started, extra = {}) => ({ status: 'completed', conclusion, started_at: started, app: { slug: 'github-actions' }, ...extra });
+  const carried = (verdict) => gate({ action: 'labeled', results: UNSIGNALLED, verdict });
+  // a later failure outranks an earlier success
+  assert.equal(carried([run('success', '2026-11-29T10:00:00Z'), run('failure', '2026-11-29T11:00:00Z')]).code, 1);
+  // an in-progress run (this one, or a build still going) does not count
+  assert.equal(carried([run('success', '2026-11-29T10:00:00Z'), run(null, '2026-11-29T12:00:00Z', { status: 'in_progress' })]).code, 0);
+  // another app's success does not count
+  assert.equal(carried([run('failure', '2026-11-29T10:00:00Z'), run('success', '2026-11-29T12:00:00Z', { app: { slug: 'someone-else' } })]).code, 1);
+  // newest by started_at, whatever the list order
+  assert.equal(carried([run('success', '2026-11-29T12:00:00Z'), run('failure', '2026-11-29T10:00:00Z')]).code, 0);
+  const none = carried([]);
+  assert.equal(none.code, 1);
+  assert.match(none.text, /newest: none/);
 });

@@ -51,7 +51,10 @@ on:
 # signalled build on the same ref, as a push did before.
 concurrency:
   group: ci-${{ github.ref }}${{ (github.event_name == 'pull_request' && !(!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless'))))) && format('-unsignalled-{0}', github.run_id) || '' }}
-  cancel-in-progress: ${{ github.event.action != 'ready_for_review' }}
+  # A `ci:run` label queues behind an in-flight build too, like `ready_for_review` (checker, #3659): a label
+  # can land on the SAME head as a running build (`gh pr create --label ci:run`, a label right after
+  # `pr:ready`), and cancelling that build would paint `ci` red on a head the newer run is about to test.
+  cancel-in-progress: ${{ !contains(fromJSON('["ready_for_review", "labeled"]'), github.event.action) }}
 
 # Least privilege for every job's GITHUB_TOKEN (CodeQL actions/missing-workflow-permissions,
 # #1958). Without this block each job got the repo default. `pull-requests: read` is for
@@ -1307,7 +1310,7 @@ jobs:
       - name: Remove ci:run
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/ci:run" || echo "::warning::could not remove ci:run; remove it by hand, or the next push will not need a new label"
+        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/ci:run" || echo "::warning::could not remove ci:run; remove it by hand, or adding it again raises no event and builds nothing"
 
   # ── Queue cancel — stop a failed merge group's remaining jobs ───────────
   # In the queue a group that fails is ejected whatever else passes, so every minute a job runs
@@ -1530,7 +1533,7 @@ jobs:
           # here as it does for a tier below. A `changes` cancelled on the CURRENT head (#2524's
           # 19-minute queue) still fails.
           if [ "$changes" = "cancelled" ] && [ "${{ github.event_name }}" = "pull_request" ] && superseded; then
-            echo "the whole run was cancelled by a newer push (the PR's head is now ${head}); that run carries the verdict"
+            echo "the whole run was cancelled after the PR's head moved on (now ${head}); this SHA no longer decides a merge"
             echo "superseded=true" >> "$GITHUB_OUTPUT"
             echo "CI gate passed."
             exit 0
@@ -1601,7 +1604,10 @@ jobs:
                   exit 1
                 fi
                 if superseded; then
-                  echo "tier ${tier%%=*} was cancelled by a newer push (the PR's head is now ${head}); that run carries the verdict"
+                  # Since pushes stopped cancelling builds (#3656 slice 8), the cancel may be a timeout on an old
+                  # head rather than a supersession. Either way this SHA is no longer the head, so its verdict
+                  # decides no merge: the head's own run does. Say that, not a cause this step cannot know.
+                  echo "tier ${tier%%=*} was cancelled after the PR's head moved on (now ${head}); this SHA no longer decides a merge"
                   echo "superseded=true" >> "$GITHUB_OUTPUT"
                 else
                   echo "::error::tier ${tier%%=*} was cancelled on the PR's current head (a timeout or a hand cancel, not a newer push), so its remaining tests never ran"

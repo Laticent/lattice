@@ -222,3 +222,13 @@ test('the label exists in the taxonomy', () => {
   const labels = JSON.parse(fs.readFileSync(path.join(ROOT, '.github', 'labels.json'), 'utf8'));
   assert.ok(labels.some((l) => l.name === 'ci:run'));
 });
+
+test('a second signal on the same head queues behind the build in flight instead of cancelling it', () => {
+  // Checker on #3659: `gh pr create --label ci:run` raises `opened` then `labeled` on one head; cancelling the
+  // first build would leave a red `ci` (a tier canceled on the current head) and a failure webhook.
+  const cancels = (e) => truthy(evaluate(inner(ci.concurrency['cancel-in-progress']), event(e)));
+  assert.ok(!cancels({ action: 'labeled', label: 'ci:run' }));
+  assert.ok(!cancels({ action: 'ready_for_review' }));
+  assert.ok(cancels({ action: 'synchronize', headRef: 'dependabot/x' }), 'a bot push supersedes the older bot build');
+  assert.ok(cancels({ action: 'opened' }));
+});
