@@ -2782,6 +2782,18 @@ for a PR of docs and shell (#3313, 14 files), about 250 ms for one that changes 
 loading the TypeScript parser costs about 200 ms. Your own git config cannot move the numbers. It replaced a CI size budget (owner's D3, 2026-11-19): the owner reads the numbers at
 the merge gate instead of a gate enforcing a number.
 
+### Fence — a record or measuring tool needs the owner's line
+
+`npm run card` also reads the FENCE from git (`tools/lib/fence.js`), even with `--no-growth`. The
+fence lists the files a PR may not edit without the owner's explicit line: oracle records, the route
+budget, exception files, the measuring tools (`tools/check-*.js`, `tools/regression-gate.mjs`,
+`tools/lib/golden-*`), any edit inside a `SANCTIONED_*` list, the theme contract and its two
+baselines, and the fence itself (`engineering/decisions/2026-11-16-blessing-invariants-attribution.md`
+§7, `engineering/decisions/2026-11-29-check-the-seam.md` §6, T3). When the branch touches one, the
+card prints a FENCE section naming each path and is refused until the YAML carries `fence_ask:`, one
+line saying what the owner approves (e.g. "approve 165 frozen seam misses as the starting baseline").
+The owner answers it with the merge question. No CI check names these paths yet.
+
 Template:
 
 ```
