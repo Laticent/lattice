@@ -110,6 +110,15 @@ bless run, after the integration nightly's results are in (§8).
   Nothing in the repo starts a session today (`grep` of `.github/` finds no agent action), so this
   is new. It lives on the owner's account, not in CI, and costs one session on red nights.
 
+  **Amended 2026-11-29 (the owner's decision, #3655).** A page-shape hold no longer turns the night
+  red. It is a decision, not a fault: the golden stays drifted on `main`, the digest names it, and
+  the run carries one yellow warning annotation per hold. A golden the check cannot vouch for (a
+  render error, or written but not reported) still turns the night red. Why: one held golden turned 8
+  nights red in a row (2026-11-20 to 11-27), and a red golden-bless run blocks the night desk and
+  daytime auto-merge. So when step 4 builds this session, it reads holds from the run's
+  `verdict.json` (`held`, each with its `kind`), not from a red run. Until then, a shape hold reaches
+  a person only through the digest and the run's warning.
+
 ## 7. The fence: records cannot be edited to stop measuring
 
 A PR that changes any of the following needs the owner's explicit line on its card:
