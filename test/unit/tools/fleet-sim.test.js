@@ -63,7 +63,7 @@ describe('fleet-sim', () => {
     assert.match(sim.compare([r], lower).rose.join(), /messages/);
     assert.match(sim.compare([r], higher).fell.join(), /wakes/);
     assert.match(sim.compare([r], fewerKnown).rose.join(), /known duplicate-blocker 0 -> 1/);
-    assert.deepEqual(sim.compare([r], { scenarios: { [r.name]: base } }), { rose: [], fell: [], defects: [] });
+    assert.deepEqual(sim.compare([r], { scenarios: { [r.name]: base } }), { rose: [], fell: [], drift: [], defects: [] });
   });
 
   test('no scenario finds a defect at any pace of the sweep', () => {
@@ -74,13 +74,16 @@ describe('fleet-sim', () => {
     const runs = sim.PACES.map((pace) => sim.simulate(['night mode'], { pace }));
     const b = sim.baselineOf(runs)['night mode'];
     assert.equal(typeof b.messages, 'number', 'messages do not move with the pace');
-    assert.deepEqual(Object.keys(b.idleWakes), ['min', 'max']);
+    assert.deepEqual(Object.keys(b.idleWakes), ['min', 'max', 'at']);
     const [r] = runs[1];
     const inside = { ...r, metrics: { ...r.metrics, idleWakes: b.idleWakes.min } };
     const above = { ...r, metrics: { ...r.metrics, idleWakes: b.idleWakes.max + 1 } };
     const below = { ...r, metrics: { ...r.metrics, idleWakes: b.idleWakes.min - 1 } };
     const base = { scenarios: { 'night mode': b } };
     assert.deepEqual(sim.compare([inside], base).rose, []);
+    // A move inside the range is not a failure, but it is never silent: it prints as drift.
+    if (b.idleWakes.min !== b.idleWakes.at) assert.match(sim.compare([inside], base).drift.join(), /idleWakes \d+ -> \d+ \(inside/);
+    assert.deepEqual(sim.compare([r], base).drift, [], 'the 1x run is the range\'s own value');
     assert.match(sim.compare([above], base).rose.join(), /idleWakes \d+\.\.\d+ -> \d+/);
     assert.match(sim.compare([below], base).fell.join(), /idleWakes/);
   });

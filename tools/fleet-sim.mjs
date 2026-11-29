@@ -32,7 +32,8 @@
  * Usage: node tools/fleet-sim.mjs [--json] [--check] [--bless] [--sweep]
  *   (none)  print the table and the findings
  *   --check compare with test/fixtures/fleet-sim-baseline.json: exit 1 when a pace-stable count
- *           moved either way, a pace-sensitive one left its swept range, or a defect appeared
+ *           moved either way, a pace-sensitive one left its swept range, or a defect appeared;
+ *           a pace-sensitive count that moved inside its range prints as informational drift
  *           (test/unit/tools/fleet-sim.test.js runs the same check)
  *   --sweep rerun every scenario with all timings at 0.5x and 1.5x and print what moves: the
  *           numbers are a model, and this shows which ones depend on its assumed timings
@@ -817,11 +818,14 @@ export function simulate(names = Object.keys(SCENARIOS), options = {}) {
  * range the sweep measured for a count that depends on the model's assumed timings. A number is
  * a ratchet both ways: a rise fails, and a fall fails until it is blessed, so a later regression
  * back to the old number cannot pass. A range fails only when the count leaves it, so a change
- * that merely shifts timing passes. Known findings' counts follow the same two rules.
+ * that merely shifts timing passes; a move inside it, from the range's 1x value `at`, is reported
+ * as `drift` (informational, the owner's call on 2026-11-29: gate the pace-stable counts, keep
+ * the timing-dependent ones informational). Known findings' counts follow the same rules.
  */
 export function compare(results, baseline) {
   const rose = [];
   const fell = [];
+  const drift = [];
   for (const r of results) {
     const b = baseline.scenarios?.[r.name];
     if (!b) {
@@ -836,10 +840,11 @@ export function compare(results, baseline) {
       const shown = lo === hi ? String(lo) : `${lo}..${hi}`;
       if (now > hi) rose.push(`${r.name}: ${k} ${shown} -> ${now}`);
       else if (now < lo) fell.push(`${r.name}: ${k} ${shown} -> ${now}`);
+      else if (lo !== hi && Number.isInteger(then.at) && now !== then.at) drift.push(`${r.name}: ${k} ${then.at} -> ${now} (inside ${shown})`);
     }
   }
   const defects = results.flatMap((r) => r.findings.filter((x) => x.severity === 'defect').map((x) => `${r.name}: ${x.kind}: ${x.detail}`));
-  return { rose, fell, defects };
+  return { rose, fell, drift, defects };
 }
 
 /** The paces `--sweep` and `--bless` run every scenario at: every timing times 0.5, 1 and 1.5. */
@@ -850,7 +855,8 @@ export const PACES = [0.5, 1, 1.5];
  * Pure, so the test can check the rule. `runs[i]` is simulate()'s output at PACES[i].
  */
 export function baselineOf(runs) {
-  const pin = (values) => (new Set(values).size === 1 ? values[0] : { min: Math.min(...values), max: Math.max(...values) });
+  const one = PACES.indexOf(1);
+  const pin = (values) => (new Set(values).size === 1 ? values[0] : { min: Math.min(...values), max: Math.max(...values), at: values[one] });
   const scenarios = {};
   for (const [i, r] of runs[0].entries()) {
     const at = runs.map((run) => run[i]);
@@ -924,12 +930,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       }
     }
     const scenarios = baselineOf(runs);
-    const about = 'The fleet simulator\'s efficiency baseline (tools/fleet-sim.mjs). A number is a count every pace in --sweep agrees on: it fails test/unit/tools/fleet-sim.test.js if it moves either way. { min, max } is a count that depends on the model\'s assumed timings: it fails only outside that range. Rewrite with node tools/fleet-sim.mjs --bless and explain the diff in the PR.';
+    const about = 'The fleet simulator\'s efficiency baseline (tools/fleet-sim.mjs). A number is a count every pace in --sweep agrees on: it fails test/unit/tools/fleet-sim.test.js if it moves either way. { min, max, at } is a count that depends on the model\'s assumed timings: it fails only outside min..max, and a move from its 1x value `at` prints as informational drift. Rewrite with node tools/fleet-sim.mjs --bless and explain the diff in the PR.';
     fs.writeFileSync(BASELINE, `${JSON.stringify({ _about: about, scenarios }, null, 2)}\n`);
     console.log(`\nfleet-sim: wrote ${path.relative(ROOT, BASELINE)}`);
   }
   if (args.includes('--check')) {
-    const { rose, fell, defects } = compare(results, JSON.parse(fs.readFileSync(BASELINE, 'utf8')));
+    const { rose, fell, drift, defects } = compare(results, JSON.parse(fs.readFileSync(BASELINE, 'utf8')));
+    for (const x of drift) console.log(`drift (informational; timing-dependent): ${x}`);
     for (const x of fell) console.error(`FAIL (fell; bless to lock it in): ${x}`);
     for (const x of [...rose, ...defects]) console.error(`FAIL: ${x}`);
     process.exit(rose.length || fell.length || defects.length ? 1 : 0);
