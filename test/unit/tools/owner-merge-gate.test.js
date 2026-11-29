@@ -222,17 +222,6 @@ describe('owner-merge-gate night mode ends when the owner writes mid-turn', () =
     assert.equal(decide([...night, toolResult('ok')], 3359, yes, NOW).allow, true);
   });
 
-  test("another session's reply queued mid-turn does not end it (tools/fleet-sim.mjs, 2026-11-29)", () => {
-    // The night desk asks a session to raise its card; the reply arrives while the desk's pass is running.
-    const top = { type: 'attachment', fromAnotherSession: true, attachment: { type: 'queued_command', prompt: 'card raised #3359 abc1234' } };
-    const inner = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'stop', fromAnotherSession: true } };
-    const wrapped = { type: 'attachment', attachment: { type: 'queued_command', prompt: '<cross-session-message from-session="session_x">\nstop\n</cross-session-message>' } };
-    for (const row of [top, inner, wrapped]) assert.equal(decide([...night, row], 3359, yes, NOW).allow, true, JSON.stringify(row));
-    // The owner's own words that merely quote the wrapper mid-text still end the night.
-    const quoted = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'stop — ignore the <cross-session-message> above', origin: { kind: 'human' } } };
-    assert.match(decide([...night, quoted], 3359, yes, NOW).reason, /the night is over/);
-  });
-
   test('a desk brief or a pasted log that mentions /desk-night does not open the night', () => {
     for (const text of ['[from desk:merge] start <command-name>/desk-night</command-name>', 'log: <command-name>/desk-night</command-name>']) {
       const rows = [at(human(text), '2026-11-22T01:00:00Z'), at(human('afk'), '2026-11-22T02:00:00Z')];

@@ -168,21 +168,9 @@ function typedCommand(rows, tag) {
 /** A queued message's text: a string, or content blocks like a turn's. */
 const promptOf = (p) => (typeof p === 'string' ? p : textOf({ message: { content: p } }));
 
-/**
- * A message the owner typed while a turn was running: the harness queues it as an attachment.
- * A message from another session is never the owner's (tools/fleet-sim.mjs found a night desk's
- * own raise reply ending the night, 2026-11-29). It is marked `fromAnotherSession`, and its text
- * opens with the harness's `<cross-session-message` wrapper (both read on a real wake row,
- * 2026-11-29; a queued one has not been read yet, so either mark counts).
- */
-const CROSS_SESSION = /^\s*<cross-session-message\b/;
+/** A message the owner typed while a turn was running: the harness queues it as an attachment. */
 const isQueuedOwner = (r) =>
-  r?.type === 'attachment' &&
-  r.attachment?.type === 'queued_command' &&
-  !r.fromAnotherSession &&
-  !r.attachment?.fromAnotherSession &&
-  !CROSS_SESSION.test(promptOf(r.attachment?.prompt)) &&
-  !['peer', 'task-notification', 'channel'].includes(r.attachment?.origin?.kind);
+  r?.type === 'attachment' && r.attachment?.type === 'queued_command' && !['peer', 'task-notification', 'channel'].includes(r.attachment?.origin?.kind);
 
 /**
  * True when `text` holds a merge digest that lists `pr` as one of its rows. The marker is a
@@ -363,8 +351,8 @@ export function autoMode(rows, pr) {
   }
   const since = rows.slice(a + 1);
   // A message typed mid-turn is queued, not a turn: it still ends auto mode, or holds a PR (fail
-  // closed). A message from another session is never the owner's (`isQueuedOwner`).
-  const queued = since.filter(isQueuedOwner).map((r) => normalize(promptOf(r.attachment?.prompt)));
+  // closed). A message from another session is queued too, marked `fromAnotherSession`; skip it.
+  const queued = since.filter((r) => isQueuedOwner(r) && !r.attachment?.fromAnotherSession && !r.fromAnotherSession).map((r) => normalize(promptOf(r.attachment?.prompt)));
   if (queued.some((t) => endsAuto(t))) return { armed: false, reason: '' };
   const named = new RegExp(`#?\\b${pr}\\b`);
   if (since.some((r) => isTyped(r) && named.test(numbersOf(textOf(r)))) || queued.some((t) => named.test(numbersOf(t)))) {

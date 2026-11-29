@@ -66,9 +66,15 @@ const NON_VISUAL = ['tools/fleet-sim-target.mjs', 'test/unit/tools/fleet-sim-tar
 const VISUAL = ['lib/components/statement/hero/hero.css', '.changeset/hero.md'];
 
 const human = (text, at) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text }, timestamp: at });
-/** What a send_message looks like in the receiving transcript (read from a real session, 2026-11-29). */
-const crossWake = (text, at) => ({ type: 'user', isMeta: true, promptSource: 'system', fromAnotherSession: true, message: { content: text }, timestamp: at });
-const crossQueued = (text, at) => ({ type: 'attachment', fromAnotherSession: true, attachment: { type: 'queued_command', prompt: text }, timestamp: at });
+/**
+ * What a send_message looks like in the receiving transcript, as read in a real session on
+ * 2026-11-29: an idle session wakes on a `user` row marked `fromAnotherSession` with no `origin`;
+ * a busy one gets a queued notice (`origin.kind: task-notification`) that points at
+ * ReadNotifications and never carries the message text.
+ */
+const crossWake = (text, at) => ({ type: 'user', isMeta: true, promptSource: 'system', fromAnotherSession: true, message: { content: `<cross-session-message from-session="sim">\n${text}\n</cross-session-message>` }, timestamp: at });
+const NOTICE = '<task-notification>\n<task-type>queued-remote-notifications</task-type>\n<status>pending</status>\n<summary>1 unread notification (message from another Claude session: 1)</summary>\n</task-notification>';
+const crossQueued = (_text, at) => ({ type: 'attachment', attachment: { type: 'queued_command', commandMode: 'task-notification', origin: { kind: 'task-notification', producer: 'session-task' }, prompt: NOTICE }, timestamp: at });
 const ownerQueued = (text, at) => ({ type: 'attachment', attachment: { type: 'queued_command', prompt: text, origin: { kind: 'human' } }, timestamp: at });
 const command = (name) => `<command-message>${name}</command-message>\n<command-name>/${name}</command-name>`;
 
