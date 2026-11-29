@@ -305,6 +305,36 @@ function checkFleet(rows, desks = loadDesks(), areas = loadAreas()) {
   return findings;
 }
 
+// ── Auto-archive from free metadata (workflow.md §Desks, "Auto-archive") ───────────
+
+/**
+ * Whether the command center may archive a finished session without asking it anything. PURE.
+ * `session` is get_session's record; `facts` is what the caller read elsewhere: `prsDone` (every
+ * PR the session owns is merged or closed, read on GitHub) and `liveChildren` (its live child
+ * sessions). It FAILS CLOSED: a missing or unexpected field is a reason to keep the session, so
+ * only a session clean on every signal is archived. Returns { archive, keep: [reasons] }.
+ */
+function archiveVerdict(session, facts = {}) {
+  const keep = [];
+  const meta = session?.external_metadata;
+  const tags = Array.isArray(session?.tags) ? session.tags : null;
+  const t = parseTags(tags || []);
+  const summary = session?.post_turn_summary ?? meta?.post_turn_summary;
+  if (!tags) keep.push('no tags to read');
+  if (t.commandCenter) keep.push('it is the command center');
+  if (t.desk && !t.deskWorker) keep.push('it is a desk');
+  if (tags?.includes('ui:pinned')) keep.push('it is pinned');
+  if (t.needsOwner) keep.push('it waits on the owner (needs:owner)');
+  if (!/IDLE/.test(session?.session_status || '')) keep.push('it is not idle');
+  if (meta?.unpushed_work !== false) keep.push(`unpushed_work is ${meta && 'unpushed_work' in meta ? meta.unpushed_work : 'missing'}`);
+  if (!meta?.current_branches || typeof meta.current_branches !== 'object') keep.push('current_branches is missing');
+  if (summary?.status_category !== 'completed') keep.push(`its status is ${summary?.status_category ?? 'missing'}, not completed`);
+  if (summary?.needs_action) keep.push('its summary has a needs_action');
+  if (facts.prsDone !== true) keep.push('a PR of its own is not merged or closed (or was not read)');
+  if (facts.liveChildren !== 0) keep.push('it has a live child session (or the count was not read)');
+  return { archive: keep.length === 0, keep };
+}
+
 /** list_sessions output as saved to a file: bare JSON, `{ data }`, `{ ccr: { data } }`, or wrapped in a note. */
 function sessionRows(text) {
   const start = text.indexOf('{');
@@ -318,7 +348,7 @@ function sessionRows(text) {
   return rows;
 }
 
-module.exports = { REGISTRY_PATH, PROJECT_PATH, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
+module.exports = { archiveVerdict, REGISTRY_PATH, PROJECT_PATH, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
 
 // `npm run fleet:tags -- <file>`: check a saved list_sessions page. Exit 0 with no findings, 1 with some, 2 on bad input.
 if (require.main === module) {

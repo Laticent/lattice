@@ -3424,7 +3424,7 @@ this. something durable and sustainable"):
 | **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (§Pre-merge card) |
 | **Blocker** | the one `🧱 blocker` line (below) |
 | **Owner question** | the ❓ decision card, same wording as on the PR (§❓ Decision card) |
-| **Done, when asked** | `done` plus the git output the command center asked for (auto-archive check 4(b), below); a reply, sent only after the command center asks |
+| **Done** | `done` plus the git output (auto-archive check 4, below), as the last post-merge step, in one message while the cache is warm; and again when the command center asks |
 
 Nothing else goes to the command center. **No FYIs.** **No "merged" confirmations**, whoever made the
 merge: the command center reads merges from GitHub. **No meters**: a desk's ledger lives in its
@@ -3490,9 +3490,10 @@ all four hold, and names the failing check for every session that stays:
    issue, or a comment on a PR a desk tracks. A continuation brief in a transcript is
    not durable. If an item is missing, ask the session to log it (one small PR) and
    archive after that merges.
-3. **Nothing unpushed.** The session reports a clean tree and no local commits ahead
-   of its remote (`git status -sb`), answered in its own reply, not inferred from an
-   old status line. No answer, or changes, means it stays.
+3. **Nothing unpushed.** `get_session` reads `unpushed_work: false` with `current_branches`
+   present, and any `done` reply the session sent with its git output is clean (the
+   Auto-archive check 4 below, `archiveVerdict`). A missing field, `true`, or a reply
+   showing changes means it stays; nobody wakes a session to ask.
    **When the machine is likely gone** (the session has been idle for weeks; a merged or
    deleted branch alone does not count, since a session whose PR merged an hour ago still
    answers for itself), a clean GitHub check passes check 3 instead, if all three hold:
@@ -3519,37 +3520,34 @@ all work and nothing pending are archived. we should strive to minimize token us
 said "make auto archive a standing rule". So the command center archives finished sessions
 on its own, without a board or a pick, and idle sessions stop holding machines without
 anyone paying to wake them. Its recurring check-in (`.claude/skills/fleet/SKILL.md`)
-archives a session only when all of these hold, read fresh in the same run, with
-`get_session` called immediately before `archive_session`:
+archives a session **from metadata it can read for free, and never wakes one to ask**
+(owner, 2026-11-29, in the command center: "sessions that merged and have no work left
+should auto archive right? why didn't that happen? that's janky"). Until then the rule needed
+the session's own git output, asked while its cache was warm; a finished session sends that
+only when asked, and a check-in two hours later may not ask an idle one, so merged sessions
+sat unarchived (one for over 70 minutes). `archiveVerdict` in `tools/fleet-meta.js` holds
+checks 1 to 4 and fails closed: a missing or unexpected field keeps the session, and a test
+proves it. The check-in archives a session only when all of these hold, read fresh in the
+same run, with `get_session` called immediately before `archive_session`:
 
-1. It is not the command center, not a desk (`desk:*`), not `ui:pinned`, and no scheduled
-   task names it in `persistent_session_id`. No live desk names it as the owner of an open
-   item either (the flake desk routes a flake's next red run to the session that fixed it).
-2. It is idle, and its `updated_at` is at least 60 minutes old, or it has answered check
-   4(b) since it last worked.
-3. Every PR it owns is merged or closed, no 🚦 card of its waits on the owner, and its
-   summary holds no `needs_action` and no question for the owner. A session with no PR must
-   also say in its summary (`post_turn_summary`) that its task is finished; silence is not
-   finished.
-4. Nothing is local, shown two ways. **(a)** `external_metadata.unpushed_work` is present
-   and `false`; `true` or missing means the session stays and goes on the owner's list (a
-   line in the command center's next report, the morning report when the owner is away).
-   **(b)** The session's own reply to `git status -sb`, `git stash list`, `git worktree
-   list`, `git log --oneline --branches --not --remotes` and `git log --oneline HEAD --not
-   --remotes` shows a clean tree, no stash, no extra worktree and no local commits (the last
-   command catches a commit made on a detached HEAD, which `--branches` skips). The flag
-   alone is not enough: on 2026-11-27 this command center wrote an untracked file into its
-   own checkout and `get_session` still read `"unpushed_work": false`, so the flag missed an
-   untracked file (at least while that turn was still running; nobody has yet checked
-   whether it catches up at the turn's end). To keep (b) cheap, the command center asks for
-   it while the session's cache is still warm, right after the session says it is done (its
-   📋 standup on the PR, which the command center reads after its own `#N merged at <sha>`
-   message or a check-in, or its "nothing left" in its summary or on its PR), never by waking one that has sat idle past an hour. A
-   session idle past an hour with no such reply on record stays, and goes on the owner's
-   list. A merge made outside the command center may first be seen at the next check-in, two
-   hours apart, so its session can miss that window; it fails safe and goes on the owner's list. A session can also say it discarded its work while it still holds some: the
-   2026-11-27 Compose session still held a local branch and a stash, and its flag read
-   `true`.
+1. It is not the command center, not a desk (`desk:*` without `origin:desk-*`), not
+   `ui:pinned`, has no `needs:owner` tag, and no scheduled task names it in
+   `persistent_session_id`. No live desk names it as the owner of an open item either (the
+   flake desk routes a flake's next red run to the session that fixed it).
+2. It is idle, and its `post_turn_summary.status_category` is `completed` with no
+   `needs_action`. A session with no PR must also say in its summary that its task is finished;
+   silence is not finished.
+3. Every PR it owns is merged or closed on GitHub, and no 🚦 card of its waits on the owner.
+4. Nothing is local: `external_metadata.unpushed_work` is present and `false`, and
+   `current_branches` is present. `true` or a missing field keeps the session and puts it on
+   the owner's list (a line in the command center's next report, the morning report when the
+   owner is away); the check-in never wakes it to ask. **A worker sends the proof itself**: its
+   post-merge steps end with one message to the command center, `done` plus the output of
+   `git status -sb`, `git stash list`, `git worktree list`, `git log --oneline --branches --not
+   --remotes` and `git log --oneline HEAD --not --remotes`, while its cache is warm. When that
+   reply is on record and not clean, the session stays even if the flag reads `false`: on
+   2026-11-27 the flag missed an untracked file in a running session's checkout, and the
+   Compose session still held a local branch and a stash after saying it had discarded them.
 5. Its leftovers are durable (check 2 above): every follow-up its summary names is found on
    `main` (`followups.d/`), in an open issue, or in a comment on one of its PRs. The command
    center reads the summary and checks those places; if a named item cannot be found, or the
@@ -3566,7 +3564,7 @@ true`: an archive acts only on a read taken just before it.
 owner asked: "when we hit 90% usage we should archive completed sessions. this way we never
 have to find out and wake them up when we come back." When the usage watch sends its
 `usage 90` line, it adds one request: every session whose work is all finished replies to the
-command center with `done` and its check 4(b) git output. Each session is taking a turn at
+command center with `done` and its check 4 git output. Each session is taking a turn at
 that moment anyway, so its cache is warm and the reply costs little. The command center then
 archives every replier that passes all six checks above, with the same fresh `get_session`
 right before each `archive_session`, and lists them for the owner. A session that does not

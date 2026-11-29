@@ -55,11 +55,11 @@ command center). If it is missing, or bound to an archived command center, creat
 reads notifications, tells a session when its PR lands, nudges an idle session that has work left,
 and archives every session that passes the auto-archive checks in `engineering/workflow.md`
 §Desks, "Auto-archive". It never merges and never asks the owner anything while they are away.
-When a session reports it is done, the command center asks it at once, while its cache is warm,
-for `git status -sb`, `git stash list`, `git worktree list`,
-`git log --oneline --branches --not --remotes` and `git log --oneline HEAD --not --remotes`. It
-never wakes a session idle past an hour to ask. A session it cannot clear goes on the owner's
-list instead.
+It decides from metadata it reads for free (`get_session`: `unpushed_work`, `current_branches`,
+`post_turn_summary`, the tags; the PRs on GitHub) with `archiveVerdict` in `tools/fleet-meta.js`,
+which fails closed. A worker sends `done` and its git output as its last post-merge step; the
+check-in never wakes a session to ask. A session it cannot clear goes on the owner's list
+instead.
 
 **Links, always.** Outside the board too, every PR this session names to the owner
 (a relay, a digest, an answer, a question) is `[#N](https://github.com/Laticent/lattice/pull/N)`

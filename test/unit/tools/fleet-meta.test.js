@@ -89,7 +89,7 @@ test('a fleet item names its desk by lane, and the card refuses a lane the regis
 
 // ── The tag scheme ──────────────────────────────────────────────────────────────
 
-const { parseTags, ledgerFromTags, checkFleet, sessionRows, titleProblems, loadAreas, loadProject } = require('../../../tools/fleet-meta');
+const { parseTags, ledgerFromTags, checkFleet, sessionRows, titleProblems, loadAreas, loadProject, archiveVerdict } = require('../../../tools/fleet-meta');
 
 test('parseTags reads the role, PR, plan and ledger tags, and names each one that does not parse', () => {
   const t = parseTags(['desk:segno', 'origin:desk-segno', 'line:segno-p4', 'pr:3650', 'plan:pr-3601', 'item:docs:working', 'item:P4:pr-3650:blocking', 'ui:pinned']);
@@ -239,4 +239,43 @@ test('parseTags reads the card, needs and blocked pointers, and refuses a malfor
   const bad = parseTags(['card:VERY HIGH@97d1854', 'card:high@97d18', 'needs:review', 'blocked:', 'card:low@1234567', 'card:high@abcdef0']);
   assert.equal(bad.errors.length, 5, bad.errors.join('\n'));
   assert.equal(parseTags(['line:x']).needsOwner, false);
+});
+
+// The owner (2026-11-29, in the command center): a merged session with no work left archives
+// itself from free metadata, and nothing missing or dirty ever archives (it fails closed).
+test('archiveVerdict archives a session clean on every signal, and keeps it on any missing or dirty one', () => {
+  const clean = {
+    tags: ['line:x', 'area:fleet', 'pr:3650'],
+    session_status: 'SESSION_STATUS_IDLE',
+    post_turn_summary: { status_category: 'completed', needs_action: '' },
+    external_metadata: { unpushed_work: false, current_branches: { '': 'chore/x' } },
+  };
+  const facts = { prsDone: true, liveChildren: 0 };
+  assert.deepEqual(archiveVerdict(clean, facts), { archive: true, keep: [] });
+  const keeps = (change, f = facts) => archiveVerdict({ ...clean, ...change }, f);
+  const meta = (m) => ({ external_metadata: { ...clean.external_metadata, ...m } });
+  const cases = [
+    [meta({ unpushed_work: true }), /unpushed_work is true/],
+    [{ external_metadata: { current_branches: {} } }, /unpushed_work is missing/],
+    [{ external_metadata: undefined }, /unpushed_work is missing/],
+    [meta({ current_branches: undefined }), /current_branches is missing/],
+    [{ session_status: 'SESSION_STATUS_RUNNING' }, /not idle/],
+    [{ post_turn_summary: { status_category: 'review_ready' } }, /review_ready, not completed/],
+    [{ post_turn_summary: undefined }, /missing, not completed/],
+    [{ post_turn_summary: { status_category: 'completed', needs_action: 'answer the card' } }, /needs_action/],
+    [{ tags: [...clean.tags, 'needs:owner'] }, /needs:owner/],
+    [{ tags: ['desk:merge', 'area:fleet'] }, /it is a desk/],
+    [{ tags: ['command-center', 'area:fleet'] }, /command center/],
+    [{ tags: [...clean.tags, 'ui:pinned'] }, /pinned/],
+    [{ tags: undefined }, /no tags/],
+  ];
+  for (const [change, why] of cases) {
+    const v = keeps(change);
+    assert.equal(v.archive, false, JSON.stringify(change));
+    assert.match(v.keep.join(' | '), why);
+  }
+  assert.match(keeps({}, { liveChildren: 0 }).keep.join(''), /not merged or closed \(or was not read\)/);
+  assert.match(keeps({}, { prsDone: true }).keep.join(''), /live child session \(or the count was not read\)/);
+  assert.equal(keeps({}, { prsDone: true, liveChildren: 1 }).archive, false);
+  assert.equal(archiveVerdict(undefined).archive, false, 'no record at all never archives');
 });
