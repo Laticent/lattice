@@ -256,7 +256,7 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     toolUseResult: { questions: [{ question, options: labels.map((label) => ({ label })), multiSelect: true }], answers: { [question]: answer } },
     ...over,
   });
-  const Q = 'Which PRs should merge now?';
+  const Q = 'Which PRs should merge?';
   const L = ['merge #3442 vault, VERY HIGH', 'merge #3359 night desk, VERY HIGH', 'merge #3563 CLAUDE.md rule #6 edit', 'merge all of the above'];
   const run = (answer, pr, over, q = Q, labels = L) => decide([asked(q, labels), answered(q, labels, answer, over)], pr);
 
@@ -294,6 +294,7 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, 'Which PRs should NOT merge tonight?').allow, false, 'F4');
     assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, "Which PRs shouldn't merge?").allow, false, 'F4');
     assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, 'Which PRs should I close?').allow, false, 'not about merging');
+    assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, 'Which PRs should merge now?').allow, false, 'not the fixed prefix');
     assert.equal(run('merge #3442 vault, VERY HIGH', 3442, { permissionDecision: { source: 'config' } }).allow, false, 'not the owner in person');
     const orphan = answered(Q, L, 'merge #3359 night desk, VERY HIGH');
     assert.equal(decide([orphan], 3359).allow, false, 'no AskUserQuestion call behind it');
@@ -476,5 +477,115 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     const sub = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8' });
     assert.match(sub.stdout, /a subagent's merge call never counts/);
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('owner-merge-gate: the fixed merge question, and tools/merge-question.mjs (2026-11-29)', () => {
+  const ASK = 'toolu_q7';
+  const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id: ASK, name: 'AskUserQuestion', input: {} }] } };
+  const answered = (questions, answers) => ({
+    type: 'user',
+    permissionDecision: { source: 'user_temporary' },
+    message: { content: [{ type: 'tool_result', tool_use_id: ASK, content: 'ok' }] },
+    toolUseResult: { questions, answers },
+  });
+  const one = (question, labels, answer, desc = {}) =>
+    decide([asked, answered([{ question, multiSelect: true, options: labels.map((label) => ({ label, ...(desc[label] ? { description: desc[label] } : {}) })) }], { [question]: answer })], 3628);
+
+  test('the live failure: prose after the fixed prefix no longer voids the answer (event in the command center, 2026-11-29)', () => {
+    const question = 'Which PRs should merge? Only one is ready: #3628 vault fix. CI is green with no conflicts, and the card reads VERY HIGH.';
+    const label = 'merge #3628 vault fix, VERY HIGH';
+    assert.equal(one(question, [label], label).allow, true);
+  });
+
+  test('a question that does not start with the prefix approves nothing, and the denial says why', () => {
+    const label = 'merge #3628 vault fix, VERY HIGH';
+    for (const q of ['Which PRs should NOT merge?', "Which PRs shouldn't merge?", 'Merge which PRs?', 'Should #3628 merge?']) {
+      const d = one(q, [label], label);
+      assert.equal(d.allow, false, q);
+      assert.match(d.reason, /does not start with "Which PRs should merge\?"/, q);
+    }
+  });
+
+  test('a holding word in a chosen label or its description still approves nothing, and the denial names the word', () => {
+    const d = one('Which PRs should merge?', ['merge #3628 but not docs'], 'merge #3628 but not docs');
+    assert.equal(d.allow, false);
+    assert.match(d.reason, /holding word "but" in the label/);
+    const e = one('Which PRs should merge?', ['merge #3628'], 'merge #3628', { 'merge #3628': 'wait for the nightly' });
+    assert.match(e.reason, /holding word "wait" in the description/);
+    const f = one('Which PRs should merge?', ['merge #3628'], 'yes please');
+    assert.match(f.reason, /is not one option or several joined/);
+  });
+
+  test('mergeQuestion builds labels the gate approves, one PR per option, and "merge all" for the question', async () => {
+    const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const prs = [
+      { number: 3628, title: "Don't drop the vault fix — no conflicts", level: 'VERY HIGH' },
+      { number: 3630, title: 'night desk: hold the line, except docs', level: 'high' },
+    ];
+    const { questions, error } = mergeQuestion(prs);
+    assert.equal(error, undefined);
+    assert.equal(questions.length, 1);
+    const [q] = questions;
+    assert.equal(q.question, 'Which PRs should merge?');
+    assert.equal(q.multiSelect, true);
+    for (const o of q.options) assert.equal(/\b(no|not|hold|except|don'?t)\b/i.test(o.label + (o.description || '')), false, o.label);
+    const pick = (answer) => [...answerApproves({ questions, answers: { [q.question]: answer } })].sort();
+    assert.deepEqual(pick(q.options[0].label), [3628]);
+    assert.deepEqual(pick(q.options[1].label), [3630]);
+    assert.deepEqual(pick(q.options[2].label), [3628, 3630], 'merge all');
+  });
+
+  test('mergeQuestion splits more than three PRs across questions, each with the prefix, and refuses bad input', async () => {
+    const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const many = (n) => Array.from({ length: n }, (_, i) => ({ number: 100 + i, title: `pr ${i}`, level: 'VERY HIGH' }));
+    for (let n = 1; n <= 16; n++) {
+      const { questions, error } = mergeQuestion(many(n));
+      assert.equal(error, undefined, `${n} PRs`);
+      assert.ok(questions.length <= 4 && questions.every((q) => q.options.length <= 4), `${n} PRs fit the tool's limits`);
+      assert.equal(new Set(questions.map((q) => q.question)).size, questions.length, `${n}: unique question text`);
+      const asked = questions.flatMap((q) => q.options.map((o) => o.label)).filter((l) => /^merge #/.test(l));
+      assert.equal(asked.length, n, `${n}: every PR asked once`);
+    }
+    assert.deepEqual(mergeQuestion(many(7)).questions.map((q) => q.question), ['Which PRs should merge? (1 of 3)', 'Which PRs should merge? (2 of 3)', 'Which PRs should merge? (3 of 3)']);
+    assert.ok(mergeQuestion(many(17)).error, 'more than one call can ask');
+    assert.ok(mergeQuestion([{ number: 5, level: 'x' }]).error, 'an unknown card level');
+    const long = mergeQuestion([{ number: 5, title: 'a'.repeat(300), level: 'HIGH' }]).questions[0].options[0].label;
+    assert.ok(long.length <= 40, long);
+    assert.ok(mergeQuestion([]).error);
+    assert.ok(mergeQuestion([{ number: 'x' }]).error);
+    assert.ok(mergeQuestion([{ number: 5 }, { number: 5 }]).error);
+  });
+
+  test("the builder's own check refuses a question the gate would misread (checker F4)", async () => {
+    const { verify } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const q = (label) => ({ question: 'Which PRs should merge?', options: [{ label }] });
+    assert.equal(verify(q('merge #5'), new Map([['merge #5', [5]]])), '');
+    assert.match(verify(q('merge #5, but later'), new Map([['merge #5, but later', [5]]])), /would read/);
+    assert.match(verify(q('#5 vault'), new Map([['#5 vault', [5]]])), /would read/);
+  });
+
+  test('duplicate question text, duplicate labels, or a prefix run into other words approve nothing (checker F1, F2, F5)', () => {
+    const two = {
+      questions: [
+        { question: 'Which PRs should merge?', options: [{ label: 'merge #1' }, { label: 'merge all' }] },
+        { question: 'Which PRs should merge?', options: [{ label: 'merge #3' }, { label: 'merge all' }] },
+      ],
+      answers: { 'Which PRs should merge?': 'merge all' },
+    };
+    assert.deepEqual([...answerApproves(two)], []);
+    const dup = { questions: [{ question: 'Which PRs should merge?', options: [{ label: 'merge #5' }, { label: 'merge #5', description: 'hold' }, { label: 'merge all' }] }], answers: { 'Which PRs should merge?': 'merge all' } };
+    assert.deepEqual([...answerApproves(dup)], []);
+    for (const question of ['which prs should merge?NOT', 'Which PRs should merge?d already']) {
+      assert.deepEqual([...answerApproves({ questions: [{ question, options: [{ label: 'merge #1' }] }], answers: { [question]: 'merge #1' } })], [], question);
+    }
+  });
+
+  test('the CLI prints the questions, and exits 2 on bad input', () => {
+    const cli = path.join(REPO, 'tools', 'merge-question.mjs');
+    const ok = spawnSync(process.execPath, [cli, JSON.stringify([{ number: 3628, title: 'vault fix', level: 'VERY HIGH' }])], { encoding: 'utf8' });
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(JSON.parse(ok.stdout)[0].options[0].label, 'merge #3628 vault fix, VERY HIGH');
+    assert.equal(spawnSync(process.execPath, [cli, 'nope'], { encoding: 'utf8' }).status, 2);
   });
 });

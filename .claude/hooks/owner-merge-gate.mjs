@@ -165,11 +165,25 @@ export function isOwnerAnswer(row, asks) {
   );
 }
 
-/** A word that holds a PR back, or carves one out: a question or label with one approves nothing. */
-const HOLDING = /\b(hold|held|don'?t|do not|not|no|never|skip|wait|leave|keep|park|defer|later|stop|close|block|but|except|exclude|excluding|other than|besides|without)\b|n't\b/i;
+/** A word that holds a PR back, or carves one out: a chosen label or its description with one approves nothing. */
+export const HOLDING = /\b(hold|held|don'?t|do not|not|no|never|skip|wait|leave|keep|park|defer|later|stop|close|block|but|except|exclude|excluding|other than|besides|without)\b|n't\b/i;
 /** The only labels that approve: "merge #N …" (or "squash #N …"), and "merge all …". */
 const MERGE_ONE = /^\s*(?:squash[- ]?)?merge\s+#(\d+)\b/i;
 const MERGE_ALL = /^\s*(?:squash[- ]?)?merge\s+all\b/i;
+/**
+ * The fixed start of a merge question (owner's decision, 2026-11-29). The gate reads only this
+ * prefix and the chosen options, never the prose after it: "Which PRs should merge? CI is green
+ * with no conflicts" voided an answer when the gate read the prose for holding words. A
+ * question that does not start with it ("Which PRs should NOT merge?") approves nothing.
+ * tools/merge-question.mjs builds every merge question from it.
+ */
+export const MERGE_QUESTION = 'Which PRs should merge?';
+const isMergeQuestion = (q) => {
+  const t = normalize(String(q || '')).toLowerCase();
+  const p = MERGE_QUESTION.toLowerCase();
+  // The prefix is a whole sentence: the end, a space, or the builder's "(i of n)" follows it.
+  return t.startsWith(p) && (t.length === p.length || /^\s/.test(t.slice(p.length)));
+};
 
 /**
  * The options an answer chose, matched whole. The answer must be exactly one label, or
@@ -191,26 +205,59 @@ function chosenLabels(answer, labels) {
 }
 
 /**
- * The PRs one question-tool answer approves (owner's decision, 2026-11-27). Only a question
- * that asks what to merge, with no holding word, counts. A chosen option approves only when it
- * reads "merge #N …" (that PR) or "merge all …" (every "merge #N" option of the question), and
- * carries no holding word; any other wording, free text, or a partial match approves nothing.
+ * What one question-tool answer approves, and why each part approves nothing (owner's
+ * decisions, 2026-11-27 and 2026-11-29). Only a question that starts with MERGE_QUESTION
+ * counts. A chosen option approves only when it reads "merge #N …" (that PR) or "merge all …"
+ * (every plain "merge #N" option of the question), and neither it nor its description carries a
+ * holding word. Returns { prs, why }: `why` names the word or shape behind every refusal, so the
+ * asker can fix the question instead of asking the owner again.
  */
-export function answerApproves(result) {
+export function explainAnswer(result) {
   const prs = new Set();
+  const why = [];
+  const texts = (result?.questions || []).map((q) => normalize(String(q?.question || '')).toLowerCase());
   for (const q of result?.questions || []) {
     const question = String(q?.question || '');
-    if (!/\bmerg(e|es|ed|ing)\b/i.test(question) || HOLDING.test(question)) continue;
-    const labels = (q.options || []).map((o) => String(o?.label || '')).filter(Boolean);
-    const plain = (l) => !HOLDING.test(l) && !HOLDING.test(String((q.options || []).find((o) => o?.label === l)?.description || ''));
-    for (const label of chosenLabels(String(result.answers?.[question] ?? ''), labels)) {
-      if (!plain(label)) continue;
+    if (texts.filter((t) => t === normalize(question).toLowerCase()).length > 1) {
+      why.push(`two questions read "${question}", so one answer cannot be told from the other`);
+      continue;
+    }
+    if (!isMergeQuestion(question)) {
+      why.push(`the question does not start with "${MERGE_QUESTION}"`);
+      continue;
+    }
+    const options = q.options || [];
+    const labels = options.map((o) => String(o?.label || '')).filter(Boolean);
+    if (new Set(labels).size !== labels.length) {
+      why.push(`two options of "${question}" share a label`);
+      continue;
+    }
+    const holdIn = (l) => {
+      const d = String(options.find((o) => o?.label === l)?.description || '');
+      const m = HOLDING.exec(l) || HOLDING.exec(d);
+      return m ? `"${m[0]}" in ${HOLDING.test(l) ? 'the label' : 'the description'} of "${l}"` : '';
+    };
+    const answer = String(result.answers?.[q.question] ?? result.answers?.[question] ?? '');
+    const chosen = chosenLabels(answer, labels);
+    if (!chosen.length) why.push(`the answer "${answer}" is not one option or several joined by ", "`);
+    for (const label of chosen) {
+      const held = holdIn(label);
+      if (held) {
+        why.push(`the holding word ${held}`);
+        continue;
+      }
       if (MERGE_ALL.test(label)) {
-        for (const o of labels) if (MERGE_ONE.test(o) && plain(o)) prs.add(Number(MERGE_ONE.exec(o)[1]));
+        for (const o of labels) if (MERGE_ONE.test(o) && !holdIn(o)) prs.add(Number(MERGE_ONE.exec(o)[1]));
       } else if (MERGE_ONE.test(label)) prs.add(Number(MERGE_ONE.exec(label)[1]));
+      else why.push(`the option "${label}" does not start "merge #N" or "merge all"`);
     }
   }
-  return prs;
+  return { prs, why };
+}
+
+/** The PRs one question-tool answer approves: explainAnswer's `prs`. */
+export function answerApproves(result) {
+  return explainAnswer(result).prs;
 }
 
 const unchecked = () => ({ eligible: false, reasons: ['the eligibility check was not run'] });
@@ -295,10 +342,10 @@ function decideWord(rows, pr, night, now) {
   for (let i = rows.length - 1; i >= 0; i--) {
     const r = rows[i];
     if (isOwnerAnswer(r, asks)) {
-      const prs = answerApproves(r.toolUseResult);
-      return prs.has(pr)
-        ? { allow: true, reason: `the owner chose #${pr} in a question about merging` }
-        : { allow: false, reason: `the owner's latest answer does not approve merging #${pr}` };
+      const { prs, why } = explainAnswer(r.toolUseResult);
+      if (prs.has(pr)) return { allow: true, reason: `the owner chose #${pr} in a question about merging` };
+      const shape = why.length ? ` (${why.join('; ')}; build the question with tools/merge-question.mjs, and fix it rather than ask the owner again)` : '';
+      return { allow: false, reason: `the owner's latest answer does not approve merging #${pr}${shape}` };
     }
     if (r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human') {
       h = i;
