@@ -9,7 +9,7 @@ description: >
 argument-hint: "[sweep | <#PR>]"
 ---
 
-# 🧹 Stale desk
+# 🧹 Stale Desk
 
 Read first, by section: `engineering/workflow.md` §Desks, §Keeping an open PR mergeable
 while it waits, §Relay and §The handoff issue. Tag this session

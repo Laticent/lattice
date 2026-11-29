@@ -9,7 +9,7 @@ description: >
 argument-hint: "[audit | renames | site | followups]"
 ---
 
-# 📚 Docs desk
+# 📚 Docs Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first"), `engineering/house-style.md` (HARD RULES #21 and #30), and

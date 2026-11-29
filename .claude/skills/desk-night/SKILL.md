@@ -11,7 +11,7 @@ description: >
 argument-hint: "[status | report]"
 ---
 
-# 🌙 Night desk
+# 🌙 Night Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, "Read your
 lane first", and "Night mode"), §🚦 Pre-merge card and §The raise loop; then `owner.md` in

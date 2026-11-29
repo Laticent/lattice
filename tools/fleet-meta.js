@@ -14,6 +14,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const REGISTRY_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'desks.json');
+const PROJECT_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'project.json');
 const LANE = /^[a-z][a-z0-9-]*$/;
 const KINDS = ['standing', 'line'];
 
@@ -47,8 +48,37 @@ function validateRegistry(json) {
     const extra = Object.keys(d || {}).filter((k) => !['lane', 'emoji', 'title', 'kind', 'skill'].includes(k));
     if (extra.length) problems.push(`${at}: unknown field(s) ${extra.join(', ')}`);
   });
+  const areas = json?.areas;
+  if (areas !== undefined && (!Array.isArray(areas) || !areas.every((a) => LANE.test(a)) || new Set(areas).size !== areas.length)) {
+    problems.push('desks.json: "areas" must be a list of distinct kebab-case slugs');
+  }
+  for (const d of desks) if (typeof d?.title === 'string' && !TITLE_CASE.test(d.title)) problems.push(`${d.lane}: title "${d.title}" must be title case`);
   if (problems.length) throw new Error(`engineering/fleet/desks.json is invalid:\n  ${problems.join('\n  ')}`);
   return desks.map((d) => ({ ...d, tag: `desk:${d.lane}`, origin: `origin:desk-${d.lane}` }));
+}
+
+// Every word starts upper-case; `+` and `&` may stand between words.
+const TITLE_CASE = /^(?:[A-Z][\w'-]*|[+&])(?: (?:[A-Z][\w'-]*|[+&]))*$/;
+
+/** The registry's fixed list of `area:<slug>` values. */
+const loadAreas = () => JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8')).areas || [];
+
+/**
+ * The project's own values (engineering/fleet/project.json): `repo` for PR links, and each
+ * budget metric a plan may name, with its unit and its allowed keys read from the file the
+ * config points at. The code holds no project constant.
+ */
+function loadProject(file = PROJECT_PATH) {
+  const json = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!/^https:\/\/\S+[^/]$/.test(json.repo || '')) throw new Error(`${file}: "repo" must be an https URL with no trailing slash`);
+  const allowances = {};
+  for (const [metric, spec] of Object.entries(json.allowances || {})) {
+    const source = JSON.parse(fs.readFileSync(path.join(path.dirname(file), '..', '..', spec.keys.file), 'utf8'));
+    const keys = Object.keys(spec.keys.path.split('.').reduce((o, k) => o?.[k], source) || {});
+    if (!keys.length) throw new Error(`${file}: allowances.${metric} finds no keys at ${spec.keys.file} ${spec.keys.path}`);
+    allowances[metric] = { unit: spec.unit, keys };
+  }
+  return { repo: json.repo, allowances };
 }
 
 let cached;
@@ -61,8 +91,8 @@ function loadDesks() {
 /** The desk for a lane, or undefined. */
 const deskByLane = (lane) => loadDesks().find((d) => d.lane === lane);
 
-/** How a desk is named on every card and board: `🚢 Release desk`. */
-const deskName = (d) => `${d.emoji} ${d.title} desk`;
+/** How a desk is named on every card, board and session title: `🚢 Release Desk`, in title case. */
+const deskName = (d) => `${d.emoji} ${d.title} Desk`;
 
 
 // ── The tag scheme (engineering/workflow.md §🛰️ Fleet board, "Tags") ──────────────
@@ -83,13 +113,14 @@ const PLAN_TAG = /^plan:(pr|issue)-([1-9]\d*)$/;
 const PR_TAG = /^pr:([1-9]\d*)$/;
 const DESK_TAG = new RegExp(`^desk:(${SLUG})$`);
 const LINE_TAG = new RegExp(`^line:(${SLUG})$`);
+const AREA_TAG = new RegExp(`^area:(${SLUG})$`);
 
 /**
  * Read one session's tags. PURE. Returns what the board needs, and `errors` for a
  * tag in one of these families that does not parse (other tags are left alone).
  */
 function parseTags(tags = []) {
-  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, prs: [], plan: null, items: [], errors: [] };
+  const out = { commandCenter: false, desk: null, deskWorker: false, line: null, area: null, prs: [], plan: null, items: [], errors: [] };
   const desks = [];
   const lines = [];
   for (const tag of tags) {
@@ -102,6 +133,11 @@ function parseTags(tags = []) {
       const m = tag.match(LINE_TAG);
       if (m) lines.push(m[1]);
       else out.errors.push(`"${tag}" is not line:<slug>`);
+    } else if (tag.startsWith('area:')) {
+      const m = tag.match(AREA_TAG);
+      if (!m) out.errors.push(`"${tag}" is not area:<slug>`);
+      else if (out.area) out.errors.push(`two area tags: area:${out.area} and ${tag}`);
+      else out.area = m[1];
     } else if (tag.startsWith('pr:')) {
       const m = tag.match(PR_TAG);
       if (m) out.prs.push(Number(m[1]));
@@ -165,6 +201,36 @@ function ledgerFromTags(tags, prs = {}) {
   return { items: out, errors };
 }
 
+// ── Session names (workflow.md §🛰️ Fleet board, "Names") ──────────────────────────
+
+const TITLE_MAX = 32; // columns: longer titles truncate in the phone sidebar
+
+/** Display columns, emoji counted as two and a variation selector or joiner as none. */
+const columns = (text) => [...text].reduce((n, ch) => n + (/[\uFE0E\uFE0F\u200D]/.test(ch) ? 0 : /\p{Extended_Pictographic}/u.test(ch) ? 2 : 1), 0);
+
+/**
+ * What is wrong with a live session's title, given its tags. PURE. A desk is
+ * `<emoji> <Title> Desk`; its worker `<emoji> <Title> · <Task>`, so the lane word ties it to
+ * its desk as well as the icon; a session on a line of work with no desk `<emoji> <Task>`; the
+ * command center `🛰️ Command Center · YYYY-MM-DD`. At most 32 columns, no PR number.
+ */
+function titleProblems(title, tags, desks = loadDesks()) {
+  const t = parseTags(tags);
+  const problems = [];
+  if (typeof title !== 'string' || !title.trim()) return ['has no title'];
+  if (columns(title) > TITLE_MAX) problems.push(`title is ${columns(title)} columns; keep it to ${TITLE_MAX}`);
+  if (/#\d+/.test(title)) problems.push('title carries a PR number; that is the pr:<N> tag');
+  const d = t.desk && desks.find((k) => k.lane === t.desk);
+  if (t.commandCenter) {
+    if (!/^🛰️ Command Center · \d{4}-\d{2}-\d{2}$/.test(title)) problems.push('a command center is titled "🛰️ Command Center · YYYY-MM-DD"');
+  } else if (d && !t.deskWorker) {
+    if (title !== deskName(d)) problems.push(`a desk is titled "${deskName(d)}"`);
+  } else if (d) {
+    if (!title.startsWith(`${d.emoji} ${d.title} · `)) problems.push(`a ${d.title} desk worker is titled "${d.emoji} ${d.title} · <Task>"`);
+  } else if (!/^\p{Extended_Pictographic}/u.test(title)) problems.push('a title opens with its emoji');
+  return problems;
+}
+
 // ── `npm run fleet:tags`: the tag check the board runs on list_sessions ────────────
 
 const MAX_PARALLEL = 2; // owner, 2026-11-29: at most 2 parallel sessions per line of work
@@ -180,7 +246,7 @@ const working = (s) => /WORKING/.test(s.status_bucket || '') || /RUNNING/.test(s
  * `line:<slug> <what is wrong>`. Archived sessions count toward a line's size and
  * PRs, never toward its parallel sessions, the one-holder rules or the tag findings.
  */
-function checkFleet(rows, desks = loadDesks()) {
+function checkFleet(rows, desks = loadDesks(), areas = loadAreas()) {
   const findings = [];
   const lanes = new Set(desks.map((d) => d.lane));
   const holders = { cc: [], desk: new Map() };
@@ -194,6 +260,9 @@ function checkFleet(rows, desks = loadDesks()) {
       for (const e of t.errors) findings.push(`${s.id} ${e}`);
       if (t.desk && !lanes.has(t.desk)) findings.push(`${s.id} desk:${t.desk} is not a lane in engineering/fleet/desks.json`);
       if (!t.hasRole) findings.push(`${s.id} has no role tag (command-center, desk:<lane> or line:<slug>)`);
+      if (!t.area) findings.push(`${s.id} has no area tag (area:<slug>, from the registry's areas)`);
+      else if (!areas.includes(t.area)) findings.push(`${s.id} area:${t.area} is not in the registry's areas`);
+      for (const p of titleProblems(s.title, s.tags || [], desks)) findings.push(`${s.id} ${p}`);
       if (t.commandCenter) holders.cc.push(s.id);
       if (t.desk && !t.deskWorker) holders.desk.set(t.desk, [...(holders.desk.get(t.desk) || []), s.id]);
     }
@@ -234,7 +303,7 @@ function sessionRows(text) {
   return rows;
 }
 
-module.exports = { REGISTRY_PATH, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
+module.exports = { REGISTRY_PATH, PROJECT_PATH, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
 
 // `npm run fleet:tags -- <file>`: check a saved list_sessions page. Exit 0 with no findings, 1 with some, 2 on bad input.
 if (require.main === module) {

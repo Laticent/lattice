@@ -9,7 +9,7 @@ description: >
 argument-hint: "[engine | ci | spend | quality]"
 ---
 
-# ⚡ Optimization desk
+# ⚡ Optimization Desk
 
 Read first, by section: `engineering/workflow.md` §Desks and §Performance (HARD RULE #19),
 `engineering/quality-assessment.md` §Running it and §Reading the results, and

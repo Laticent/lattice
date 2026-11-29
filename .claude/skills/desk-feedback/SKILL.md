@@ -10,7 +10,7 @@ description: >
 argument-hint: "[new | repro | summary | followups]"
 ---
 
-# 💬 Feedback desk
+# 💬 Feedback Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first"), `.github/ISSUE_TEMPLATE/studio-feedback.yml`, and the `lattice-studio`

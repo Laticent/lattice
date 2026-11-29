@@ -17,7 +17,7 @@
       "name": "a desk lane prints the registry's emoji and title",
       "card": { "card": "fleet", "as_of": "Sun 29 Nov", "items": [{ "level": "moving", "state": "s", "desk": "jank" }] },
       "ok": true,
-      "line": "🟢 〰️ Jank desk"
+      "line": "🟢 〰️ Jank Desk"
     },
     {
       "name": "an unknown lane is refused",

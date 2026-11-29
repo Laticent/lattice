@@ -9,7 +9,7 @@ description: >
 argument-hint: "[followups | rank | dispatch | <#issue>]"
 ---
 
-# 📋 Backlog desk
+# 📋 Backlog Desk
 
 Read first, by section: `engineering/workflow.md` §Desks and §Work queue — the kanban
 board, `followups.d/README.md`, and the `queue-triage` skill (its ranking method is

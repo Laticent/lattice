@@ -20,7 +20,7 @@
 
 const Ajv = require('ajv');
 const { growthLines, KINDS } = require('./pr-growth');
-const { bareGlyph, ledgerFromTags } = require('./fleet-meta');
+const { bareGlyph, deskName, ledgerFromTags } = require('./fleet-meta');
 
 const WIDTH = 38;
 const MAX_FIELD_LINES = 2;
@@ -45,7 +45,6 @@ const fleetRank = (level) => FLEET_LEVEL_NAMES.indexOf(level);
  * so a 🔴 child is never hidden under a ✅ or 🟢 parent.
  */
 const fleetLoudest = (x) => Math.min(fleetRank(x.level), ...(x.children || []).map((k) => fleetRank(k.level)));
-const REPO_URL = 'https://github.com/Laticent/lattice';
 
 /**
  * Completion-meter stages (workflow.md §Desks, "Completion meter"). Weights are
@@ -393,10 +392,19 @@ const SCHEMAS = {
         properties: {
           sessions: { type: 'integer', minimum: 1 },
           agents: { type: 'integer', minimum: 0 },
-          bytes: {
+          // A named budget metric with an allowance per key: { "<metric>": { "<key>": N } }. The
+          // metrics and their keys come from the project config (engineering/fleet/project.json).
+          allowances: {
             type: 'object',
             additionalProperties: false,
-            patternProperties: { '^[a-z][a-z0-9-]*$': { type: 'integer', minimum: 1 } },
+            patternProperties: {
+              '^[a-z][a-z0-9-]*$': {
+                type: 'object',
+                minProperties: 1,
+                additionalProperties: false,
+                patternProperties: { '^[a-z][a-z0-9-]*$': { type: 'integer', minimum: 1 } },
+              },
+            },
           },
         },
       },
@@ -986,10 +994,10 @@ function renderMeter(d, page) {
   }
 }
 
-/** The clickable link row printed under a fleet card, outside its fence. */
-function fleetLinks(x) {
+/** The clickable link row printed under a fleet card, outside its fence. `repo` comes from the project config. */
+function fleetLinks(x, repo) {
   const links = [];
-  if (x.pr) links.push(`[Pull Request](${REPO_URL}/pull/${x.pr})`);
+  if (x.pr) links.push(`[Pull Request](${repo}/pull/${x.pr})`);
   if (x.session) links.push(`[Session](https://claude.ai/code/${x.session})`);
   if (x.build) links.push(`[Build](${x.build})`);
   return links.join(' | ');
@@ -1002,7 +1010,7 @@ const fleetName = (x) => `${fleetIcon(x.level)} ${x.title}${x.pr ? ` — #${x.pr
  * loudest first, each followed by its link row. `done` items fold into the
  * overview. Returns the blocks; the caller joins them.
  */
-function renderFleet(d, page) {
+function renderFleet(d, page, opts = {}) {
   // A done parent with a live child stays live: the child still needs a card.
   const DONE = fleetRank('done');
   const live = d.items.filter((x) => fleetLoudest(x) !== DONE);
@@ -1084,7 +1092,7 @@ function renderFleet(d, page) {
         page.errors.push(`${at}: a needs-you session must say what it needs in "needs"`);
       }
     });
-    const links = [fleetLinks(x), ...kids.filter((k) => fleetLinks(k)).map((k) => `${k.title}: ${fleetLinks(k)}`)]
+    const links = [fleetLinks(x, opts.repo), ...kids.filter((k) => fleetLinks(k, opts.repo)).map((k) => `${k.title}: ${fleetLinks(k, opts.repo)}`)]
       .filter(Boolean)
       .join('  \n');
     page.blocks.push({ lines: page.lines, links });
@@ -1131,7 +1139,7 @@ function renderFleetTable(card, opts = {}) {
     const meter = m ? `\`${m.bar}\` ${cell(m.summary.join(' · '))} · ` : '';
     const named = x.session ? `[${linkText(x.title)}](https://claude.ai/code/${x.session})` : name;
     lines.push(
-      `| ${fleetIcon(x.level)} | ${child ? '· ' : ''}${named} | ${x.pr ? `[#${x.pr}](${REPO_URL}/pull/${x.pr})` : ''} | ${x.build ? `[run](${x.build})` : ''} | ${meter}${cell(x.state)}${x.needs ? ` — **needs:** ${cell(x.needs)}` : ''} |`,
+      `| ${fleetIcon(x.level)} | ${child ? '· ' : ''}${named} | ${x.pr ? `[#${x.pr}](${opts.repo}/pull/${x.pr})` : ''} | ${x.build ? `[run](${x.build})` : ''} | ${meter}${cell(x.state)}${x.needs ? ` — **needs:** ${cell(x.needs)}` : ''} |`,
     );
   };
   for (const { x } of order) {
@@ -1163,7 +1171,7 @@ function withDeskTitles(card, desks, errors) {
       errors.push(`${at}.desk: "${x.desk}" is not a lane in engineering/fleet/desks.json (${desks.map((k) => k.lane).join(', ')})`);
       return x;
     }
-    const name = `${d.emoji} ${d.title} desk`;
+    const name = deskName(d);
     // With or without the variation selector: 🛡 and 🛡️ are one glyph to the reader.
     if (x.title && bareGlyph(x.title).startsWith(bareGlyph(d.emoji))) errors.push(`${at}.title: drop the leading ${d.emoji}; the desk lane adds it`);
     return { ...x, title: x.title ? `${name} · ${x.title}` : name };
@@ -1242,10 +1250,22 @@ function renderPlan(d, page, opts = {}) {
   if (sessions.length > d.budget.sessions) {
     errors.push(`budget.sessions: the slices use ${sessions.length} sessions (${sessions.join(', ')}) but the budget is ${d.budget.sessions}`);
   }
-  const bytes = Object.entries(d.budget.bytes || {});
-  if (bytes.length && !opts.routes) errors.push('budget.bytes: no route list was passed in (npm run card reads docs/route-budget.json)');
-  for (const [route] of bytes) {
-    if (opts.routes && !opts.routes.includes(route)) errors.push(`budget.bytes: "${route}" is not a route in docs/route-budget.json (${opts.routes.join(', ')})`);
+  // Each allowance names a metric the project config knows, and keys that metric allows.
+  const spends = [];
+  for (const [metric, keys] of Object.entries(d.budget.allowances || {})) {
+    const known = opts.allowances?.[metric];
+    if (!opts.allowances) {
+      errors.push('budget.allowances: no project config was passed in (npm run card reads engineering/fleet/project.json)');
+      break;
+    }
+    if (!known) {
+      errors.push(`budget.allowances: "${metric}" is not a metric in engineering/fleet/project.json (${Object.keys(opts.allowances).join(', ')})`);
+      continue;
+    }
+    for (const [key, n] of Object.entries(keys)) {
+      if (!known.keys.includes(key)) errors.push(`budget.allowances.${metric}: "${key}" is not one of its keys (${known.keys.join(', ')})`);
+      spends.push(`${key} +${n} ${known.unit}`);
+    }
   }
 
   header(page, `🗺️ Plan — ${d.line}`, 'reply: approve | change', 'line');
@@ -1257,7 +1277,7 @@ function renderPlan(d, page, opts = {}) {
   const shape = [plural(d.slices.length, 'slice', 'slices'), plural(sessions.length, 'session', 'sessions'), plural(prs.length, 'PR', 'PRs'), `${parallel} at once`];
   page.lines.push('  shape');
   page.push(wrapParts(shape, '    ', '    '), 'slices', MAX_FIELD_LINES, 'shape');
-  const spend = [plural(d.budget.sessions, 'session', 'sessions'), plural(d.budget.agents, 'agent', 'agents'), ...bytes.map(([r, n]) => `${r} +${n} B`)];
+  const spend = [plural(d.budget.sessions, 'session', 'sessions'), plural(d.budget.agents, 'agent', 'agents'), ...spends];
   page.lines.push('  budget');
   page.push(wrapParts(spend, '    ', '    '), 'budget', MAX_FIELD_LINES, 'budget');
   page.section('SLICES — in order');
@@ -1284,10 +1304,11 @@ const RENDERERS = {
 /**
  * Validate and render one card.
  * @param {object} card the parsed YAML
- * @param {{desks?: object[], routes?: string[]}} [opts] `desks`: the desk registry
- *   (tools/fleet-meta.js `loadDesks()`), needed only by a fleet item that names a
- *   `desk`; `routes`: the route names in docs/route-budget.json, needed only by a 🗺️
- *   plan with a byte allowance. Passed in so this module stays fs-free.
+ * @param {{desks?: object[], repo?: string, allowances?: object}} [opts] the project's
+ *   values, from tools/fleet-meta.js (`loadDesks()`, `loadProject()`): `desks`, the desk
+ *   registry, for a fleet item that names a `desk`; `repo`, where a PR link points;
+ *   `allowances`, the budget metrics a 🗺️ plan may name, each `{ unit, keys }`. Passed in
+ *   so this module stays fs-free and holds no project constant.
  * @returns {{ok: boolean, errors: string[], lines: string[], text: string}}
  *   `text` is the fenced card, ready to post; it is empty when `ok` is false.
  */
@@ -1299,7 +1320,11 @@ function renderCard(card, opts = {}) {
   for (const s of collectStrings(card)) {
     if (PLACEHOLDER.test(s)) errors.push(`unfilled template text: "${s.slice(0, 40)}"`);
   }
-  if (!errors.length && card.card === 'fleet') card = withTagMeters(withDeskTitles(card, opts.desks, errors), errors);
+  if (!errors.length && card.card === 'fleet') {
+    card = withTagMeters(withDeskTitles(card, opts.desks, errors), errors);
+    const linked = card.items.some((x) => x.pr || (x.children || []).some((k) => k.pr));
+    if (linked && !opts.repo) errors.push('a PR link needs the project repo (npm run card reads engineering/fleet/project.json)');
+  }
   if (errors.length) return { ok: false, errors, lines: [], text: '' };
   const page = new Page();
   RENDERERS[card.card](card, page, opts);

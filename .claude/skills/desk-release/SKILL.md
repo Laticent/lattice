@@ -9,7 +9,7 @@ description: >
 argument-hint: "[readiness | notes | dry-run | followups]"
 ---
 
-# 🚢 Release desk
+# 🚢 Release Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first"), `RELEASE.md` (its sections What a release is, The distribution contract, Versioning

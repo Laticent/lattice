@@ -122,9 +122,10 @@ summary.
    (`workflow.md` §Desks, "Completion meter"). A desk sends no ledger: never ask one
    for it.
 3. **Grade** each line of work with the five levels. Nest child sessions under their
-   parent. Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
+   parent. A row's current step is its `task_summary` and `post_turn_summary`, already
+   in `list_sessions`. Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
    and 🟠 rows, to fill `needs` and `why`. A ✅ or idle session goes into the board's
-   board actions as an archive candidate only when it passes all four checks in
+   actions as an archive candidate only when it passes all four checks in
    `engineering/workflow.md` §Desks, "When a session can be archived". Name the
    failing check for any that stays.
 4. **Write** the YAML in the scratchpad from `engineering/card-examples/fleet.yml`, run

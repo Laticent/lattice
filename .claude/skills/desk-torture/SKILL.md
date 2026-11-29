@@ -10,7 +10,7 @@ description: >
 argument-hint: "[compose | typing | palette | present | deckswitch2 | readaloud | mixed | followups]"
 ---
 
-# 🔥 Torture desk
+# 🔥 Torture Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first"), `tools/perf-torture/README.md` (Run it, `--listeners`, `--snapshot`,

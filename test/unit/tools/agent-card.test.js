@@ -6,10 +6,10 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const YAML = require('yaml');
 const agentCard = require('../../../tools/agent-card');
-const { loadDesks } = require('../../../tools/fleet-meta');
+const { loadDesks, loadProject } = require('../../../tools/fleet-meta');
 const { computeMeter, displayWidth, WIDTH } = agentCard;
 // npm run card passes the desk registry in (tools/card.js); so do these tests.
-const OPTS = { desks: loadDesks(), routes: Object.keys(require('../../../docs/route-budget.json').routes) };
+const OPTS = { desks: loadDesks(), ...loadProject() };
 const renderCard = (c) => agentCard.renderCard(c, OPTS);
 const renderFleetTable = (c) => agentCard.renderFleetTable(c, OPTS);
 const renderFleet = renderCard;
@@ -319,7 +319,7 @@ test('fleet table: a row per session, loudest first, children under their parent
   const rows = r.lines.filter((l) => /^\| (🔴|🟠|🟢|🔵|✅) \|/u.test(l));
   assert.deepEqual(
     rows.map((l) => l.split(' | ')[1].replace(/\]\(.*$/, '').replace(/\[/g, '')),
-    ['CSP stage 2', 'Universal Coda audit', 'Studio presets', '· P0 plumbing', '· WP-cover', '🚢 Release desk', 'rename-toast test'],
+    ['CSP stage 2', 'Universal Coda audit', 'Studio presets', '· P0 plumbing', '· WP-cover', '🚢 Release Desk', 'rename-toast test'],
   );
   assert.match(rows[0], /\[#3307\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \| \[run\]\(https:\/\/github\.com\//);
   assert.match(rows[0], /\*\*needs:\*\* merge decision \|$/);
@@ -492,9 +492,9 @@ test('meter: an empty ledger has no percent and no estimate, and still renders',
   assert.equal(r.bar, '░░░░░░░░░░ no items');
   assert.deepEqual(r.summary, ['0 items']);
   assert.equal(r.estimate, 'no estimate: the ledger is empty');
-  const card = renderCard({ card: 'meter', title: '📚 Docs desk', meter: ledger([]) });
+  const card = renderCard({ card: 'meter', title: '📚 Docs Desk', meter: ledger([]) });
   assert.equal(card.ok, true, card.errors.join('; '));
-  assert.equal(card.lines[0], '📚 Docs desk  ░░░░░░░░░░ no items');
+  assert.equal(card.lines[0], '📚 Docs Desk  ░░░░░░░░░░ no items');
 });
 
 test('meter: "+N new" counts ids the previous report did not have, and a drop says why', () => {
@@ -676,9 +676,12 @@ test('plan card: refuses 3 sessions at once, a budget below the slices, an unkno
   tight.budget.sessions = 1;
   assert.match(renderCard(tight).errors.join('\n'), /use 2 sessions \(A, B\) but the budget is 1/);
   const route = plan();
-  route.budget.bytes = { nope: 10 };
-  assert.match(renderCard(route).errors.join('\n'), /"nope" is not a route in docs\/route-budget\.json/);
-  assert.match(agentCard.renderCard(plan(), { desks: OPTS.desks }).errors.join('\n'), /no route list was passed in/);
+  route.budget.allowances = { 'route-bytes': { nope: 10 } };
+  assert.match(renderCard(route).errors.join('\n'), /"nope" is not one of its keys/);
+  assert.match(agentCard.renderCard(plan(), { desks: OPTS.desks }).errors.join('\n'), /no project config was passed in/);
+  const metric = plan();
+  metric.budget.allowances = { 'cpu-ms': { studio: 10 } };
+  assert.match(renderCard(metric).errors.join('\n'), /"cpu-ms" is not a metric in engineering\/fleet\/project\.json/);
   const order = plan();
   order.slices[1].after = ['S9'];
   assert.match(renderCard(order).errors.join('\n'), /"S9" is not an earlier slice/);

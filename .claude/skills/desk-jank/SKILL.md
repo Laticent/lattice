@@ -9,7 +9,7 @@ description: >
 argument-hint: "[census | <component> | followups]"
 ---
 
-# 〰️ Jank desk
+# 〰️ Jank Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and
 "Read your lane first"), then `engineering/jank.md` §What "jank" means here, §Running it,

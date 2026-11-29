@@ -9,7 +9,7 @@ description: >
 argument-hint: "[sweep | codeql | deps | <alert or #PR>]"
 ---
 
-# 🛡️ Security desk
+# 🛡️ Security Desk
 
 Read first, by section: `engineering/workflow.md` §Desks; for sanitizers,
 `engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9 and

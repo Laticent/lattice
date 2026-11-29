@@ -9,12 +9,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const YAML = require('yaml');
 const { renderCard, renderFleetTable, displayWidth, WIDTH } = require('../../../tools/agent-card');
-const { loadDesks, validateRegistry, parseTags, checkFleet, ledgerFromTags } = require('../../../tools/fleet-meta');
+const { loadDesks, loadProject, validateRegistry, parseTags, checkFleet, ledgerFromTags } = require('../../../tools/fleet-meta');
 const { mulberry32 } = require('../../helpers/regex-differential');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const desks = loadDesks();
-const OPTS = { desks, routes: Object.keys(require('../../../docs/route-budget.json').routes) };
+const OPTS = { desks, ...loadProject() };
 const CORPUS = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'card-fuzz-corpus.json'), 'utf8'));
 const KINDS = ['pre-merge', 'standup', 'continuation', 'decision', 'fleet', 'meter', 'plan'];
 const load = (name) => YAML.parse(fs.readFileSync(path.join(ROOT, 'engineering', 'card-examples', `${name}.yml`), 'utf8'));
@@ -97,9 +97,9 @@ test('a desk item never drifts from the registry: every lane prints its registry
   for (const d of desks) {
     const r = renderCard(board({ desk: d.lane }), OPTS);
     assert.equal(r.ok, true, `${d.lane}: ${r.errors.join('; ')}`);
-    assert.ok(r.lines.includes(`🟢 ${d.emoji} ${d.title} desk`), `${d.lane}: ${r.lines[0]}`);
+    assert.ok(r.lines.includes(`🟢 ${d.emoji} ${d.title} Desk`), `${d.lane}: ${r.lines[0]}`);
     const t = renderFleetTable(board({ desk: d.lane }), OPTS);
-    assert.ok(t.text.includes(`${d.emoji} ${d.title} desk`), `${d.lane}: the table drifts`);
+    assert.ok(t.text.includes(`${d.emoji} ${d.title} Desk`), `${d.lane}: the table drifts`);
   }
   const lanes = new Set(desks.map((d) => d.lane));
   for (let i = 0; i < 200; i++) {

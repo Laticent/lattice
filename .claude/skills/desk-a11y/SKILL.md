@@ -11,7 +11,7 @@ description: >
 argument-hint: "[decks | themes | studio | site | followups]"
 ---
 
-# ♿ Accessibility desk
+# ♿ Accessibility Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first"), the `lattice-accessibility-review` skill, `engineering/textures.md` (the

@@ -11,7 +11,7 @@ description: >
 argument-hint: "[authoring | editors | library | present | live | chat | export | limits | followups]"
 ---
 
-# 📈 Stress desk
+# 📈 Stress Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first") and §Performance (HARD RULE #19), the flaky-tests note

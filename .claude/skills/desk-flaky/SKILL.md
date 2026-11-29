@@ -9,7 +9,7 @@ description: >
 argument-hint: "[census | assign <test> | status]"
 ---
 
-# 🧪 Flake desk
+# 🧪 Flake Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (your powers and budget), then
 `engineering/decisions/2026-11-06-flaky-tests.md` §What a flaky test is and §HARD RULES

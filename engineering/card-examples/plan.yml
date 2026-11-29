@@ -3,7 +3,8 @@
 # Slices run in order; `after` names what a slice waits on. Slices in one wave run at
 # once, and the card refuses more than 2 sessions in one wave. A session runs its own
 # slices one after another.
-# budget.bytes is the eager-JS allowance per route (docs/route-budget.json) that the
+# budget.allowances names a budget metric from engineering/fleet/project.json and an
+# allowance per key. Lattice's metric is route-bytes: eager-JS bytes per route that the
 # line's PRs may spend above the ceilings, in docs/route-budget.d/ (README there).
 card: plan
 line: fleet-metadata
@@ -17,6 +18,6 @@ slices:
 budget:
   sessions: 2
   agents: 4
-  bytes: { studio: 4096 }
+  allowances: { route-bytes: { studio: 4096 } }
 risks:
   - "the two PRs edit one doc; the second to land merges main in"

@@ -8,7 +8,7 @@ description: >
 argument-hint: "[round | order | ejected]"
 ---
 
-# 🚦 Merge desk
+# 🚦 Merge Desk
 
 Read first, by section: `engineering/workflow.md` §Desks, §Merging, §Merge queue — the
 facts, and §🚦 Pre-merge card. Tag this session `desk:merge` and `ui:pinned`.

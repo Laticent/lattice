@@ -1,10 +1,11 @@
 {
-  "_about": "The one desk registry (engineering/workflow.md §Desks). Every desk's lane, emoji, title, kind and skill live here; its session tag is desk:<lane> and its workers' is origin:desk-<lane>, both derived from the lane. tools/fleet-meta.js reads it for `npm run card` and `npm run fleet:tags`; test/unit/tools/fleet-meta.test.js keeps it in sync with .claude/skills/desk-*, the §Desks table and /fleet. A `standing` desk owns one kind of problem and runs a skill; a `line` desk owns one line of work and has no skill. Add a desk here first, then its skill and its table row.",
+  "_about": "The one desk registry (engineering/workflow.md §Desks). Every desk's lane, emoji, title, kind and skill live here; its session tag is desk:<lane> and its workers' is origin:desk-<lane>, both derived from the lane. tools/fleet-meta.js reads it for `npm run card` and `npm run fleet:tags`; test/unit/tools/fleet-meta.test.js keeps it in sync with .claude/skills/desk-*, the §Desks table and /fleet. A `standing` desk owns one kind of problem and runs a skill; a `line` desk owns one line of work and has no skill. Add a desk here first, then its skill and its table row. Names: a desk is `<emoji> <Title> Desk`, its worker `<emoji> <Title> · <Task>`, a session on a line of work with no desk `<emoji> <Task>`, the command center `🛰️ Command Center · <date>`, each at most 32 columns with no PR number in it. `areas` is the fixed list an `area:<slug>` tag picks from.",
+  "areas": ["fleet", "merge-gate", "ci", "engine", "studio", "export", "docs-site", "docs", "themes", "components", "charts", "authoring", "release", "security", "deps", "tests"],
   "desks": [
     { "lane": "flaky", "emoji": "🧪", "title": "Flake", "kind": "standing", "skill": "desk-flaky" },
     { "lane": "merge", "emoji": "🚦", "title": "Merge", "kind": "standing", "skill": "desk-merge" },
     { "lane": "stale", "emoji": "🧹", "title": "Stale", "kind": "standing", "skill": "desk-stale" },
-    { "lane": "deps-nightly", "emoji": "📦", "title": "Deps + nightly", "kind": "standing", "skill": "desk-deps-nightly" },
+    { "lane": "deps-nightly", "emoji": "📦", "title": "Deps + Nightly", "kind": "standing", "skill": "desk-deps-nightly" },
     { "lane": "backlog", "emoji": "📋", "title": "Backlog", "kind": "standing", "skill": "desk-backlog" },
     { "lane": "security", "emoji": "🛡️", "title": "Security", "kind": "standing", "skill": "desk-security" },
     { "lane": "optimize", "emoji": "⚡", "title": "Optimization", "kind": "standing", "skill": "desk-optimize" },

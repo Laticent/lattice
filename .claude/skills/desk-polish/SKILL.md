@@ -10,7 +10,7 @@ description: >
 argument-hint: "[gallery | themes | examples | site | followups]"
 ---
 
-# ✨ Polish desk
+# ✨ Polish Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first"), CLAUDE.md's QUALITY BAR section, `engineering/visual-review.md` §The loop,

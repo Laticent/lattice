@@ -78,9 +78,9 @@ test('a fleet item names its desk by lane, and the card refuses a lane the regis
   const board = (item) => ({ card: 'fleet', as_of: 'Sun 29 Nov 13:00 UTC', items: [{ level: 'moving', state: 'working', ...item }] });
   const r = renderCard(board({ desk: 'release' }), { desks });
   assert.equal(r.ok, true, r.errors.join('; '));
-  assert.ok(r.lines.some((l) => l.includes('🟢 🚢 Release desk')), r.lines.join('\n'));
+  assert.ok(r.lines.some((l) => l.includes('🟢 🚢 Release Desk')), r.lines.join('\n'));
   const titled = renderCard(board({ desk: 'segno', title: 'P4 inline pass' }), { desks });
-  assert.ok(titled.lines.some((l) => l.includes('🔤 Segno desk · P4 inline pass')), titled.lines.join('\n'));
+  assert.ok(titled.lines.some((l) => l.includes('🔤 Segno Desk · P4 inline pass')), titled.lines.join('\n'));
   assert.match(renderCard(board({ desk: 'nope' }), { desks }).errors.join(''), /"nope" is not a lane/);
   assert.match(renderCard(board({ desk: 'release', title: '🚢 Release' }), { desks }).errors.join(''), /drop the leading 🚢/);
   assert.match(renderCard(board({}), { desks }).errors.join(''), /needs a title, or a desk lane/);
@@ -89,7 +89,7 @@ test('a fleet item names its desk by lane, and the card refuses a lane the regis
 
 // ── The tag scheme ──────────────────────────────────────────────────────────────
 
-const { parseTags, ledgerFromTags, checkFleet, sessionRows } = require('../../../tools/fleet-meta');
+const { parseTags, ledgerFromTags, checkFleet, sessionRows, titleProblems, loadAreas, loadProject } = require('../../../tools/fleet-meta');
 
 test('parseTags reads the role, PR, plan and ledger tags, and names each one that does not parse', () => {
   const t = parseTags(['desk:segno', 'origin:desk-segno', 'line:segno-p4', 'pr:3650', 'plan:pr-3601', 'item:docs:working', 'item:P4:pr-3650:blocking', 'ui:pinned']);
@@ -121,7 +121,23 @@ test('ledgerFromTags takes a PR item\'s title and stage from GitHub, and refuses
   assert.match(ledgerFromTags(tags, { 1: prs[1] }).errors.join(''), /#2 has no entry under prs/);
 });
 
-const row = (id, tags, status = 'SESSION_STATUS_RUNNING') => ({ id, tags, session_status: status, status_bucket: status.includes('RUNNING') ? 'SESSION_STATUS_BUCKET_WORKING' : 'SESSION_STATUS_BUCKET_COMPLETED' });
+// A list_sessions row with a title and an area that follow the naming rules, so a test sees only
+// the findings it is about.
+function conformingTitle(tags) {
+  const t = parseTags(tags);
+  const d = desks.find((k) => k.lane === t.desk);
+  if (t.commandCenter) return '🛰️ Command Center · 2026-11-29';
+  if (d && !t.deskWorker) return deskName(d);
+  if (d) return `${d.emoji} ${d.title} · Fix One Test`;
+  return '🧩 One Task';
+}
+const row = (id, tags, status = 'SESSION_STATUS_RUNNING', title = conformingTitle(tags)) => ({
+  id,
+  title,
+  tags: tags.some((x) => x.startsWith('area:')) ? tags : [...tags, 'area:fleet'],
+  session_status: status,
+  status_bucket: status.includes('RUNNING') ? 'SESSION_STATUS_BUCKET_WORKING' : 'SESSION_STATUS_BUCKET_COMPLETED',
+});
 
 test('checkFleet finds untagged sessions, unknown lanes, a second command center or desk, and a line over 2 at once', () => {
   assert.deepEqual(checkFleet([row('s1', ['command-center']), row('s2', ['desk:flaky']), row('s3', ['line:x'])]), []);
@@ -166,4 +182,48 @@ test('checkFleet holds a line of 2+ sessions or 3+ PRs to an approved plan, arch
   assert.match(checkFleet(prs).join(''), /line:y has 1 session\(s\) and 3 PR\(s\)/);
   const planned = [row('a', ['line:x', 'plan:pr-9']), row('b', ['line:x'])];
   assert.deepEqual(checkFleet(planned), [], 'one plan tag on the line covers it');
+});
+
+// The owner's naming rules (2026-11-29, in the command center): title case, the lane word on a
+// worker, brief enough not to truncate on a phone, and no PR number.
+test('titleProblems holds each kind of session to its name, and every other title is refused', () => {
+  const merge = desks.find((d) => d.lane === 'merge');
+  assert.deepEqual(titleProblems('🚦 Merge Desk', ['desk:merge']), []);
+  assert.deepEqual(titleProblems('🚦 Merge · Grade The PRs', ['desk:merge', 'origin:desk-merge']), []);
+  assert.deepEqual(titleProblems('🛰️ Command Center · 2026-11-29', ['command-center']), []);
+  assert.deepEqual(titleProblems('🧩 Meta Reader Cut', ['line:meta-cut']), []);
+  assert.match(titleProblems('🚦 Merge desk', ['desk:merge']).join(''), /a desk is titled "🚦 Merge Desk"/);
+  assert.match(titleProblems('🚦 Grade The PRs', ['desk:merge', 'origin:desk-merge']).join(''), /titled "🚦 Merge · <Task>"/);
+  assert.match(titleProblems('Command center', ['command-center']).join(''), /Command Center · YYYY-MM-DD/);
+  assert.match(titleProblems('Meta reader cut', ['line:meta-cut']).join(''), /opens with its emoji/);
+  assert.match(titleProblems('🧩 Fix #3650 now', ['line:x']).join(''), /carries a PR number/);
+  assert.match(titleProblems(`🧩 ${'x'.repeat(30)}`, ['line:x']).join(''), /33 columns; keep it to 32/);
+  assert.deepEqual(titleProblems(`🧩 ${'x'.repeat(29)}`, ['line:x']), [], '32 columns fits');
+  assert.match(titleProblems('', ['line:x']).join(''), /has no title/);
+  assert.equal(merge.title, 'Merge');
+});
+
+test('every desk title is title case, and the registry refuses one that is not', () => {
+  for (const d of desks) assert.match(d.title, /^[A-Z]/, d.lane);
+  const one = { lane: 'a', emoji: '🅰️', title: 'Deps + nightly', kind: 'line', skill: null };
+  assert.throws(() => validateRegistry({ desks: [one] }), /must be title case/);
+  assert.doesNotThrow(() => validateRegistry({ desks: [{ ...one, title: 'Deps + Nightly' }] }));
+});
+
+test('checkFleet asks every live session for an area from the registry list', () => {
+  const areas = loadAreas();
+  assert.ok(areas.includes('fleet') && areas.includes('merge-gate'));
+  assert.deepEqual(checkFleet([row('s1', ['line:x', 'area:fleet'])]), []);
+  assert.deepEqual(checkFleet([{ ...row('s1', ['line:x']), tags: ['line:x'] }]), ["s1 has no area tag (area:<slug>, from the registry's areas)"]);
+  assert.deepEqual(checkFleet([row('s1', ['line:x', 'area:moon'])]), ['s1 area:moon is not in the registry\'s areas']);
+  assert.match(checkFleet([row('s1', ['line:x', 'area:fleet', 'area:ci'])]).join(''), /two area tags/);
+});
+
+test('the project config gives the repo and each budget metric its keys, with no project constant in the code', () => {
+  const p = loadProject();
+  assert.match(p.repo, /^https:\/\/github\.com\/[^/]+\/[^/]+$/);
+  assert.deepEqual(p.allowances['route-bytes'].keys, Object.keys(require('../../../docs/route-budget.json').routes));
+  for (const f of ['tools/agent-card.js', 'tools/fleet-meta.js']) {
+    assert.doesNotMatch(read(...f.split('/')), /Laticent|github\.com\/[A-Za-z]/, `${f} names the project`);
+  }
 });

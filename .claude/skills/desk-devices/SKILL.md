@@ -10,7 +10,7 @@ description: >
 argument-hint: "[unverified | suites | harness | followups]"
 ---
 
-# 📱 Devices desk
+# 📱 Devices Desk
 
 Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
 your lane first") and §The raise loop, `engineering/development.md` §Platform suites (macOS and Windows) and its
