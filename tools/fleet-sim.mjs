@@ -9,7 +9,7 @@
  * tools/night-eligible.mjs), the card renderer (tools/agent-card.js) and the tag and archive
  * checks (tools/fleet-meta.js). Only GitHub and the session API are stubbed: a PR is an object,
  * a session is a transcript in the shape the harness writes, and a message is an event on a
- * clock. No network, no live sessions, no randomness beyond a fixed seed (HARD RULE #32).
+ * clock. No network, no live sessions and no randomness: every scenario is fixed (HARD RULE #32).
  *
  * The sessions follow the rules as engineering/workflow.md writes them (§Merging, §Desks):
  * a worker posts its 🚦 card and sends `card ready #N <sha>`; the command center merges what
@@ -27,14 +27,14 @@
  *                   option chosen plus one to submit
  * and two kinds of finding: `defect` (the gate refused an approval the owner gave, or allowed
  * one the owner never gave; must stay zero) and `known` (a documented limit the scenario
- * measured, with its cost; each has a followups.d/ file).
+ * measured, with its cost; each kind has a followups.d/ file, `fleet-sim` in its evidence line).
  *
  * Usage: node tools/fleet-sim.mjs [--json] [--check] [--bless]
  *   (none)  print the table and the findings
  *   --check compare with test/fixtures/fleet-sim-baseline.json: exit 1 when a number rose
  *           or a defect appeared (test/unit/tools/fleet-sim.test.js runs the same check)
  *   --bless rewrite the baseline from this run; the diff is the record, so explain it in the PR
- * Contract: engineering/workflow.md §🛰️ Fleet board ("Simulate before you change a rule").
+ * Contract: engineering/workflow.md §🛰️ Fleet board, "Simulate before you change a fleet rule".
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -48,7 +48,6 @@ import { OWNER_LOGINS, reasons } from './night-eligible.mjs';
 const require = createRequire(import.meta.url);
 const { renderCard } = require('./agent-card.js');
 const { archiveVerdict, checkFleet } = require('./fleet-meta.js');
-const { mulberry32 } = require('../test/helpers/regex-differential.js');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const BASELINE = path.join(ROOT, 'test', 'fixtures', 'fleet-sim-baseline.json');
@@ -75,10 +74,9 @@ const command = (name) => `<command-message>${name}</command-message>\n<command-
 
 /** One simulated fleet: sessions, PRs, a clock and the counters. */
 class Fleet {
-  constructor(name, { seed = 20261129, auto = false, gate = decide } = {}) {
+  constructor(name, { auto = false, gate = decide } = {}) {
     this.name = name;
     this.gate = gate;
-    this.rand = mulberry32(seed);
     this.now = T0;
     this.events = [];
     this.seq = 0;
@@ -175,13 +173,17 @@ class Fleet {
       this.m.idleWakes += 1;
       this.finding('known', 'idle-wake', `${s.id} woke for "${msgs.map((x) => x.text).join(' / ')}" and had nothing to do`);
     }
-    this.at(s.busyUntil, () => {
+    // Messages queued during the turn are handled at its end, inside it (no wake). A turn that
+    // grew (a question held it open) drains at its new end.
+    const drain = () => {
+      if (s.busyUntil > this.now) return this.at(s.busyUntil, drain);
       const more = s.queue.splice(0);
       if (!more.length) return;
-      this.now = s.busyUntil;
       s.busyUntil = this.now + 1;
       for (const msg of more) ROLES[s.role](this, s, msg);
-    });
+      this.at(s.busyUntil, drain);
+    };
+    this.at(s.busyUntil, drain);
   }
   /** A GitHub event the session subscribed to (a CI beacon): a wake, never a message. */
   webhook(s, text, data = {}) {
@@ -248,7 +250,6 @@ class Fleet {
       ci: 'success',
       commits: [`feat(sim): ${title}\n\nClaude-Session: https://claude.ai/code/${worker.id}`],
       armed: null,
-      approved: null,
     };
     this.prs.set(number, p);
     worker.tags.add(`pr:${number}`);
@@ -521,13 +522,21 @@ function askToMerge(f, s, prs) {
   for (const p of batch) st.asked.set(p.number, p.headSha);
   const wants = new Set(batch.filter((p) => (f.owner?.wants ?? (() => true))(p)).map((p) => p.number));
   const res = f.ask(s, built.questions, (q) => ownerPicks(q, wants));
+  // The command center reads which PRs the answer approves; the truth is what the owner wanted,
+  // at the head they were shown. A parser that reads more than the owner chose is a defect.
   const approved = answerApproves(res);
-  for (const p of batch) p.approved = approved.has(p.number) ? p.headSha : null;
   for (const p of batch) {
-    if (!approved.has(p.number)) continue;
+    const meant = wants.has(p.number) && p.headSha === st.asked.get(p.number);
+    if (!approved.has(p.number)) {
+      if (wants.has(p.number)) f.finding('defect', 'valid-approval-refused', `the owner chose #${p.number}, and the answer approves it not`);
+      continue;
+    }
     // Re-read the head before arming: a moved head is asked again (§Merging).
-    if (p.headSha !== p.approved) continue;
-    f.mergeCall(s, p, true);
+    if (p.headSha !== st.asked.get(p.number)) {
+      st.asked.delete(p.number);
+      continue;
+    }
+    f.mergeCall(s, p, meant);
   }
   // A second call for what one could not hold.
   if (prs.length > batch.length) askToMerge(f, s, prs.slice(batch.length));
@@ -669,7 +678,7 @@ export const SCENARIOS = {
     const { p } = startWorker(f, { n: 4001, line: 'sim-a' });
     startWorker(f, { n: 4002, line: 'sim-b', at: 1 });
     // The owner answers the merge question; before the command center arms #4001 its session
-    // pushes a fix. The command center re-reads the head, skips it and asks again.
+    // pushes a fix. The command center re-reads the head, skips it, and asks again on the next card.
     f.owner = { wants: () => true };
     const ask = f.ask.bind(f);
     let once = false;

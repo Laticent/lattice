@@ -10,21 +10,21 @@
     },
     "30 PRs": {
       "messages": 90,
-      "wakes": 43,
+      "wakes": 41,
       "idleWakes": 1,
-      "ownerQuestions": 15,
-      "ownerKeystrokes": 38
+      "ownerQuestions": 17,
+      "ownerKeystrokes": 41
     },
     "100 PRs": {
       "messages": 300,
-      "wakes": 113,
-      "idleWakes": 1,
-      "ownerQuestions": 18,
-      "ownerKeystrokes": 65
+      "wakes": 105,
+      "idleWakes": 0,
+      "ownerQuestions": 19,
+      "ownerKeystrokes": 62
     },
     "30 PRs, auto on": {
       "messages": 90,
-      "wakes": 45,
+      "wakes": 44,
       "idleWakes": 1,
       "ownerQuestions": 5,
       "ownerKeystrokes": 25
@@ -47,8 +47,8 @@
       "messages": 7,
       "wakes": 6,
       "idleWakes": 1,
-      "ownerQuestions": 2,
-      "ownerKeystrokes": 11
+      "ownerQuestions": 3,
+      "ownerKeystrokes": 13
     },
     "night mode": {
       "messages": 18,

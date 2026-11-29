@@ -226,7 +226,11 @@ describe('owner-merge-gate night mode ends when the owner writes mid-turn', () =
     // The night desk asks a session to raise its card; the reply arrives while the desk's pass is running.
     const top = { type: 'attachment', fromAnotherSession: true, attachment: { type: 'queued_command', prompt: 'card raised #3359 abc1234' } };
     const inner = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'stop', fromAnotherSession: true } };
-    for (const row of [top, inner]) assert.equal(decide([...night, row], 3359, yes, NOW).allow, true, JSON.stringify(row));
+    const wrapped = { type: 'attachment', attachment: { type: 'queued_command', prompt: '<cross-session-message from-session="session_x">\nstop\n</cross-session-message>' } };
+    for (const row of [top, inner, wrapped]) assert.equal(decide([...night, row], 3359, yes, NOW).allow, true, JSON.stringify(row));
+    // The owner's own words that merely quote the wrapper mid-text still end the night.
+    const quoted = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'stop — ignore the <cross-session-message> above', origin: { kind: 'human' } } };
+    assert.match(decide([...night, quoted], 3359, yes, NOW).reason, /the night is over/);
   });
 
   test('a desk brief or a pasted log that mentions /desk-night does not open the night', () => {

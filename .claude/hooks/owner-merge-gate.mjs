@@ -170,15 +170,18 @@ const promptOf = (p) => (typeof p === 'string' ? p : textOf({ message: { content
 
 /**
  * A message the owner typed while a turn was running: the harness queues it as an attachment.
- * A message from another session is queued the same way, marked `fromAnotherSession`; it is
- * never the owner's (tools/fleet-sim.mjs found a night desk's own raise reply ending the night,
- * 2026-11-29).
+ * A message from another session is never the owner's (tools/fleet-sim.mjs found a night desk's
+ * own raise reply ending the night, 2026-11-29). It is marked `fromAnotherSession`, and its text
+ * opens with the harness's `<cross-session-message` wrapper (both read on a real wake row,
+ * 2026-11-29; a queued one has not been read yet, so either mark counts).
  */
+const CROSS_SESSION = /^\s*<cross-session-message\b/;
 const isQueuedOwner = (r) =>
   r?.type === 'attachment' &&
   r.attachment?.type === 'queued_command' &&
   !r.fromAnotherSession &&
   !r.attachment?.fromAnotherSession &&
+  !CROSS_SESSION.test(promptOf(r.attachment?.prompt)) &&
   !['peer', 'task-notification', 'channel'].includes(r.attachment?.origin?.kind);
 
 /**
