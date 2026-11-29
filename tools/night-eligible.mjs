@@ -103,7 +103,11 @@ const MAX_FILES = 300;
  * head's first check, so a later head's ejection can refuse it; a push clears that too.
  */
 export const EJECT_MARGIN_MS = 5 * 60 * 1000;
-export const queueRef = (pr) => new RegExp(`^gh-readonly-queue/main/pr-${pr}-[0-9a-f]{40}$`);
+/** True when `branch` is a merge-queue ref of PR `pr`. No pattern is built from input: a fixed prefix, then a 40-hex base. */
+export function isQueueRefOf(pr, branch) {
+  const prefix = `gh-readonly-queue/main/pr-${Number(pr)}-`;
+  return Number.isInteger(Number(pr)) && typeof branch === 'string' && branch.startsWith(prefix) && /^[0-9a-f]{40}$/.test(branch.slice(prefix.length));
+}
 
 /** The first `ci` check on the head, less the margin, as an ISO string; '' when the head has none. */
 export function ejectBound(ciChecks) {
@@ -121,9 +125,8 @@ export function ejectedReason(pr, headSha, ciChecks, queueRuns) {
   const short = String(headSha || '').slice(0, 7);
   const bound = ejectBound(ciChecks);
   if (!bound) return `#${pr}'s head ${short} has no \`ci\` check, so whether the merge queue already ejected it cannot be told`;
-  const ref = queueRef(pr);
   const newest = (queueRuns || [])
-    .filter((r) => ref.test(r.headBranch || '') && String(r.createdAt) >= bound)
+    .filter((r) => isQueueRefOf(pr, r.headBranch) && String(r.createdAt) >= bound)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
   if (!newest || newest.conclusion !== 'failure') return '';
   return `the merge queue already ejected #${pr} at head ${short} (run ${newest.id}, ${newest.createdAt}); push a change before it is queued again`;
