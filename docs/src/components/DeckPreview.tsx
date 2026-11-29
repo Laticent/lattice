@@ -885,7 +885,7 @@ export function DeckPreview({
 		// guaranteed 404. It is swallowed (prefetchTheme catches) and the render is
 		// unaffected — but every such host logged a console error per render, and the
 		// docs Craft track puts nineteen of them across one reading path.
-		if (!extraTheme) engineRef.current?.prefetchTheme?.(paletteOverride, modeOverride);
+		if (!extraTheme) engineRef.current?.prefetchTheme?.(paletteOverride, modeOverride, focused);
 		// NOTE (intentional, do NOT "fix" by hoisting whenReady out of the timed span):
 		// the scheduler's wall-clock heavy backstop times this whole thunk, so `whenReady()`
 		// is inside the measured span here — unlike the old inline loop, which timed only

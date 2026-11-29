@@ -3,7 +3,7 @@
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { __resetThemeFetcherCache, createThemeFetcher } from './theme-fetch';
-import { materializeThemeFontUrls, PREPARED_THEME_FILE, prepareThemeFontUrls, rewriteThemeFontUrls } from './theme-font-urls.mjs';
+import { composePreviewSheet, materializeThemeFontUrls, PREPARED_THEME_FILE, prepareThemeFontUrls, rewriteThemeFontUrls, stripKatexFaces } from './theme-font-urls.mjs';
 
 // Regression guard for the multi-level theme @import closure. The engine's
 // resolveThemeImports only inlines an import whose target is already REGISTERED,
@@ -392,7 +392,7 @@ describe('build-prepared theme font paths', () => {
 	it('refuses CSS that already holds the reserved prefix, or has no font URL to prepare', () => {
 		expect(() => prepareThemeFontUrls(prepareThemeFontUrls(css))).toThrow(/reserved/);
 		expect(() => prepareThemeFontUrls('.x{color:red}')).toThrow(/no font URLs/);
-		expect(() => materializeThemeFontUrls(css, base)).toThrow(/missing prepared/);
+		expect(() => materializeThemeFontUrls(css, base)).toThrow(/unprepared/);
 	});
 
 	it.each([
@@ -411,5 +411,25 @@ describe('build-prepared theme font paths', () => {
 		vi.stubGlobal('fetch', fetchTheme);
 		await createThemeFetcher(base).fetch('cuoio');
 		expect(fetchTheme.mock.calls.map(([url]) => url)).toEqual([base + 'cuoio.css']);
+	});
+});
+
+// The staged preview sheet (sync-playground-assets.mjs `composePreviewSheet`) must be the sheet the runtime
+// would compose from what it registers: the materialized base with KaTeX's faces stripped, and the palette
+// with its font URLs rewritten (theme-fetch.ts `ensure`). Real dist/ bytes, the engine's own ThemeStore.
+describe('the build-composed default preview sheet', () => {
+	it('equals the runtime composition of the default deck, byte for byte', async () => {
+		const { readFileSync } = await import('node:fs');
+		const { createRequire } = await import('node:module');
+		const { ThemeStore } = createRequire(import.meta.url)('../../../lib/engine/themes.js');
+		const root = new URL('../../../dist/', import.meta.url);
+		const latticeMin = readFileSync(new URL('lattice-min.css', root), 'utf8');
+		const cuoioMin = readFileSync(new URL('themes/cuoio-min.css', root), 'utf8');
+		const base = '/playground/v/0123456789ab/themes/';
+		const staged = materializeThemeFontUrls(composePreviewSheet(ThemeStore, prepareThemeFontUrls(latticeMin), cuoioMin), base);
+		const runtime = new ThemeStore();
+		runtime.add('lattice', stripKatexFaces(rewriteThemeFontUrls(latticeMin, base)));
+		runtime.add('cuoio', rewriteThemeFontUrls(cuoioMin, base));
+		expect(staged).toBe(runtime.cssFor('cuoio', undefined));
 	});
 });
