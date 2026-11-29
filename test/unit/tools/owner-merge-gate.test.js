@@ -24,8 +24,9 @@ const HOOK = path.join(REPO, '.claude', 'hooks', 'owner-merge-gate.mjs');
 
 let decide;
 let answerApproves;
+let autoMode;
 before(async () => {
-  ({ decide, answerApproves } = await import(HOOK));
+  ({ decide, answerApproves, autoMode } = await import(HOOK));
 });
 
 const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text } });
@@ -333,6 +334,146 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     const day = spawnSync(process.execPath, [HOOK], { input: input({}), encoding: 'utf8' });
     assert.equal(day.stdout.includes('"deny"'), false, 'the session itself may merge on "merge #3359"');
     const sub = spawnSync(process.execPath, [HOOK], { input: input({ agent_id: 'a1' }), encoding: 'utf8' });
+    assert.match(sub.stdout, /a subagent's merge call never counts/);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('owner-merge-gate auto mode (2026-11-29)', () => {
+  const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
+  const yes = () => ({ eligible: true, reasons: [] });
+  const no = () => ({ eligible: false, reasons: ['#3359 changes a .css file'] });
+  const on = [fleet, human('auto on')];
+  const queued = (prompt, kind) => ({ type: 'attachment', attachment: { type: 'queued_command', prompt, ...(kind ? { origin: { kind } } : {}) } });
+
+  test('"auto on" in the command center allows a PR the eligibility check passes, and only that PR', () => {
+    for (const said of ['auto on', 'Auto on.', 'AUTO ON']) {
+      const d = decide([fleet, human(said)], 3359, yes);
+      assert.equal(d.allow, true, said);
+      assert.match(d.reason, /^auto mode:/);
+    }
+    const d = decide(on, 3359, no);
+    assert.equal(d.allow, false);
+    assert.match(d.reason, /auto mode: #3359 is not eligible: #3359 changes a \.css file/);
+  });
+
+  test('ordinary owner turns do not end it, and there is no clock', () => {
+    const rows = [{ ...fleet, timestamp: '2026-11-01T00:00:00Z' }, { ...human('auto on'), timestamp: '2026-11-01T00:01:00Z' }, human('what is on the board?'), assistant('…'), human('go A2')];
+    assert.equal(decide(rows, 3359, yes, Date.parse('2026-11-29T00:00:00Z')).allow, true);
+  });
+
+  test('"auto off", typed as a turn or queued mid-turn, ends it; a relayed "auto off" does not', () => {
+    assert.equal(decide([...on, human('auto off')], 3359, yes).allow, false);
+    assert.equal(decide([...on, human('auto off'), human('thanks')], 3359, yes).allow, false, 'stays off after later turns');
+    assert.equal(decide([...on, queued('auto off', 'human')], 3359, yes).allow, false, 'queued');
+    assert.equal(decide([...on, queued('auto off')], 3359, yes).allow, false, 'queued with no origin: fail closed');
+    assert.equal(decide([...on, queued('auto off', 'peer')], 3359, yes).allow, true, 'a peer cannot end it on the owner\'s behalf');
+    assert.equal(decide([...on, peer('auto off'), notice('auto off')], 3359, yes).allow, true);
+    assert.equal(decide([...on, human('auto off'), human('auto on')], 3359, yes).allow, true, 'on again');
+  });
+
+  test('ending it fails closed: a near-miss "auto off", or a hold of everything, ends it too (checker F4)', () => {
+    for (const said of ['auto off now', 'auto-off', 'auto off?', 'hold all', 'stop', 'Hold everything.', 'pause merging', 'stop, do not merge anything']) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
+      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
+    }
+    assert.equal(decide([...on, human('stop the night desk first, then report')], 3359, yes).allow, true, 'a sentence that starts with stop is ordinary');
+    const blocks = { type: 'attachment', attachment: { type: 'queued_command', prompt: [{ type: 'text', text: 'auto off' }], origin: { kind: 'human' } } };
+    assert.equal(decide([...on, blocks], 3359, yes).allow, false, 'a queued message as content blocks');
+  });
+
+  test('a queued message from another session neither ends it nor holds a PR', () => {
+    const cross = { type: 'attachment', fromAnotherSession: true, attachment: { type: 'queued_command', prompt: 'auto off' } };
+    const crossHold = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'hold #3359', fromAnotherSession: true } };
+    assert.equal(decide([...on, cross], 3359, yes).allow, true);
+    assert.equal(decide([...on, crossHold], 3359, yes).allow, true);
+  });
+
+  test('outside a session the owner opened with a typed /fleet, "auto on" grants nothing', () => {
+    assert.match(decide([human('auto on')], 3359, yes).reason, /typed \/fleet/);
+    assert.equal(decide([assistant('/fleet'), human('auto on')], 3359, yes).allow, false, 'the agent naming the skill');
+    assert.equal(decide([peer('<command-name>/fleet</command-name>'), human('auto on')], 3359, yes).allow, false, 'relayed');
+    assert.equal(decide([human('[from desk:workflow] <command-name>/fleet</command-name>'), human('auto on')], 3359, yes).allow, false, 'a desk brief');
+    const desk = human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>');
+    assert.equal(decide([desk, human('auto on')], 3359, yes).allow, false, 'the night desk is not the command center');
+    assert.equal(decide([human('auto on'), fleet], 3359, yes).allow, false, '/fleet typed after "auto on" does not arm it');
+  });
+
+  test('only the exact word, typed by the owner, arms it', () => {
+    for (const said of ['auto on for #3359', 'auto on?', 'turn auto on', 'not auto on', 'auto']) {
+      assert.equal(decide([fleet, human(said)], 3359, yes).allow, false, said);
+    }
+    for (const row of [peer('auto on'), notice('auto on'), toolResult('auto on'), assistant('auto on'), human('[from desk:merge] auto on')]) {
+      assert.equal(decide([fleet, row], 3359, yes).allow, false, JSON.stringify(row));
+    }
+  });
+
+  test('writing about a PR after "auto on" holds that PR, and only that PR', () => {
+    const rows = [...on, human('hold #3359'), assistant('ok')];
+    assert.match(decide(rows, 3359, yes).reason, /wrote about #3359 after "auto on"/);
+    assert.equal(decide(rows, 3360, yes).allow, true);
+    assert.equal(decide([...on, human('why is 3359 red?')], 3359, yes).allow, false, 'a question about it holds it too');
+    assert.equal(decide([...on, human('merge #3359')], 3359, no).allow, true, "the owner's word still merges an ineligible PR");
+    assert.equal(decide([...on, human('hold #3359'), human('auto on')], 3359, yes).allow, true, 'a new "auto on" clears the hold');
+    assert.equal(decide([...on, queued('hold #3359', 'human')], 3359, yes).allow, false, 'a hold typed mid-turn (checker F1)');
+    assert.equal(decide([...on, queued('hold #3359', 'human')], 3360, yes).allow, true);
+  });
+
+  test('an answer that offered a PR and did not choose it holds that PR', () => {
+    const Q = 'Which PRs should merge?';
+    const L = ['merge #3359 visual, VERY HIGH', 'merge #3360 export, VERY HIGH'];
+    const id = 'toolu_auto';
+    const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'AskUserQuestion', input: {} }] } };
+    const answered = (answer) => ({
+      type: 'user',
+      message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
+      permissionDecision: { source: 'user_temporary' },
+      toolUseResult: { questions: [{ question: Q, multiSelect: true, options: L.map((label) => ({ label })) }], answers: { [Q]: answer } },
+    });
+    const rows = [...on, asked, answered(L[1])];
+    assert.match(decide(rows, 3359, yes).reason, /did not choose to merge it/);
+    assert.equal(decide(rows, 3360, yes).allow, true, 'chosen: the answer itself approves it');
+    assert.equal(decide([...rows, human('thanks')], 3360, yes).allow, true, 'chosen, then an ordinary turn: auto still covers it');
+    assert.equal(decide(rows, 3361, yes).allow, true, 'a PR the question did not offer');
+  });
+
+  test('an answer that names the PR in the question or in free text, and does not approve it, holds it (checker F2, F3)', () => {
+    const id = 'toolu_auto2';
+    const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'AskUserQuestion', input: {} }] } };
+    const answered = (question, labels, answer) => ({
+      type: 'user',
+      message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
+      permissionDecision: { source: 'user_temporary' },
+      toolUseResult: { questions: [{ question, options: labels.map((label) => ({ label })) }], answers: { [question]: answer } },
+    });
+    const inQuestion = [...on, asked, answered('Merge #3359 now?', ['Yes', 'No, hold it'], 'No, hold it')];
+    assert.match(decide(inQuestion, 3359, yes).reason, /did not choose to merge it/);
+    const freeText = [...on, asked, answered('Which PRs should merge?', ['merge #3360'], 'not 3359, it is broken')];
+    assert.match(decide(freeText, 3359, yes).reason, /did not choose to merge it/);
+    assert.equal(decide([...on, asked, answered('Anything else?', ['no'], 'auto off')], 3360, yes).allow, false, '"auto off" typed as an answer ends it');
+  });
+
+  test('without a check passed in, or with a malformed answer, auto mode refuses (fail closed)', () => {
+    assert.equal(decide(on, 3359).allow, false);
+    for (const bad of [() => ({ eligible: 'yes' }), () => ({ eligible: 1 }), () => undefined, () => null]) {
+      assert.equal(decide(on, 3359, bad).allow, false);
+    }
+    assert.equal(decide(on, 0, yes).allow, false, 'no PR number');
+    assert.equal(decide(on, Number.NaN, yes).allow, false);
+  });
+
+  test('autoMode reports nothing when auto was never on, so the plain reason stands', () => {
+    assert.deepEqual(autoMode([fleet, human('hello')], 3359), { armed: false, reason: '' });
+    assert.equal(autoMode(on, 1.5).armed, false, 'a non-integer PR never builds a pattern (checker F7)');
+    assert.match(decide([fleet, human('hello')], 3359, yes).reason, /^the owner's latest message is not/);
+  });
+
+  test("as the harness runs it, a subagent's call is denied even with auto on", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-auto-'));
+    const file = path.join(dir, 't.jsonl');
+    fs.writeFileSync(file, on.map((r) => JSON.stringify(r)).join('\n'));
+    const input = JSON.stringify({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 3359 }, transcript_path: file, agent_id: 'a1' });
+    const sub = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8' });
     assert.match(sub.stdout, /a subagent's merge call never counts/);
     fs.rmSync(dir, { recursive: true, force: true });
   });

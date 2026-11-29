@@ -37,6 +37,19 @@
  * same class as a forged transcript, which no hook can stop). The authority ends with the owner's next typed turn in that session,
  * or after NIGHT_HOURS. engineering/workflow.md §Desks, "Night mode".
  *
+ * Auto mode (the owner's decision, 2026-11-29): in a session the owner opened as the command
+ * center with a typed `/fleet`, the owner's typed turn that is exactly "auto on" lets that
+ * session's merge calls (never a subagent's) through on a PR that tools/night-eligible.mjs,
+ * run the same way, finds eligible. It lasts until the owner types exactly "auto off" (as a
+ * turn, queued mid-turn, or in an answer); ending it fails closed, so "auto-off now", "hold
+ * all" or "stop" end it too. There is no clock, and ordinary owner turns do not end it. Two
+ * things hold one PR back while it lasts: the owner writing about that PR after "auto on"
+ * ("hold #N", "why is #N red?"), typed or queued, and an answer to a question that names that
+ * PR anywhere and does not approve it. The owner's own word ("merge #N") still decides first.
+ * A new push to an armed PR turns GitHub's auto-merge off (.github/workflows/disarm-on-push.yml),
+ * so an armed head that grows a visual commit is checked again, not merged.
+ * engineering/workflow.md §Merging, "Auto mode".
+ *
  * It blocks, unlike the repo's two warn-only hooks, because it fires only on a merge
  * and a warning does not stop one. The owner can always merge from GitHub itself.
  */
@@ -54,6 +67,14 @@ const NIGHT_FORM = /^(?:good ?night|afk)$/i;
 /** How long a "good night" lasts if the owner never comes back to the session. */
 export const NIGHT_HOURS = 12;
 const DESK_NIGHT = '<command-name>/desk-night</command-name>';
+/** The owner's words that start and end auto mode, each as the whole message. */
+const AUTO_ON = /^auto on$/i;
+/**
+ * Ending it fails closed: "auto off" anywhere in the owner's words (even "auto-off now"), or a
+ * whole-message hold of everything, ends auto mode. Only starting it needs the exact word.
+ */
+const AUTO_OFF = /\bauto[- ]?off\b|^(?:hold|stop|pause)$|^(?:hold|stop|pause)\b.*\b(?:all|everything|anything|merg\w*|auto)\b/i;
+const FLEET = '<command-name>/fleet</command-name>';
 /** The exact first line of a merge digest (`/desk-merge` step 4, `/fleet` step 6). */
 export const DIGEST_MARKER = '🚦 Merge digest';
 
@@ -72,6 +93,26 @@ function textOf(row) {
 
 const isToolResult = (row) =>
   Array.isArray(row?.message?.content) && row.message.content.some((x) => x?.type === 'tool_result');
+
+/** A turn the owner typed: a `user` row the harness stamped `human`, not a tool result. */
+const isTyped = (row) => row?.type === 'user' && !isToolResult(row) && row.origin?.kind === 'human';
+const isBrief = (text) => /^\[from desk:/i.test(text.trimStart());
+
+/** True when the owner typed the slash command `tag` (`<command-name>/x</command-name>`) in `rows`. */
+function typedCommand(rows, tag) {
+  return rows.some((r) => {
+    if (!isTyped(r)) return false;
+    const t = textOf(r).trimStart();
+    return t.startsWith(tag) || (t.startsWith('<command-message>') && t.includes(tag) && !isBrief(t));
+  });
+}
+
+/** A queued message's text: a string, or content blocks like a turn's. */
+const promptOf = (p) => (typeof p === 'string' ? p : textOf({ message: { content: p } }));
+
+/** A message the owner typed while a turn was running: the harness queues it as an attachment. */
+const isQueuedOwner = (r) =>
+  r?.type === 'attachment' && r.attachment?.type === 'queued_command' && !['peer', 'task-notification', 'channel'].includes(r.attachment?.origin?.kind);
 
 /**
  * True when `text` holds a merge digest that lists `pr` as one of its rows. The marker is a
@@ -172,11 +213,82 @@ export function answerApproves(result) {
   return prs;
 }
 
+const unchecked = () => ({ eligible: false, reasons: ['the eligibility check was not run'] });
+
+/** The eligibility check's answer as one reason; anything but a clean yes is a no (fail closed). */
+function eligibility(check, pr) {
+  const n = check(pr);
+  if (n?.eligible === true) return { eligible: true, why: '' };
+  return { eligible: false, why: Array.isArray(n?.reasons) && n.reasons.length ? n.reasons.join('; ') : 'the eligibility check gave no answer' };
+}
+
+/**
+ * Auto mode's state for one PR (owner's decision, 2026-11-29). Returns { armed, reason }:
+ * armed only when the owner's latest exact "auto on" or "auto off", typed as a turn, is "auto
+ * on", nothing since ended it, the session is one the owner opened with a typed `/fleet`, and
+ * nothing since holds this PR back. `reason` says why not, or is '' when auto was never on.
+ */
+export function autoMode(rows, pr) {
+  if (!Number.isInteger(pr) || pr < 1) return { armed: false, reason: 'the merge call names no PR number' };
+  let a = -1;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (!isTyped(rows[i])) continue;
+    const said = normalize(textOf(rows[i]));
+    if (AUTO_ON.test(said)) {
+      a = i;
+      break;
+    }
+    if (AUTO_OFF.test(said)) return { armed: false, reason: '' };
+  }
+  if (a < 0) return { armed: false, reason: '' };
+  if (!typedCommand(rows.slice(0, a), FLEET)) {
+    return { armed: false, reason: 'auto mode works only in the command center: a session the owner opened with a typed /fleet' };
+  }
+  const since = rows.slice(a + 1);
+  // A message typed mid-turn is queued, not a turn: it still ends auto mode, or holds a PR (fail
+  // closed). A message from another session is queued too, marked `fromAnotherSession`; skip it.
+  const queued = since.filter((r) => isQueuedOwner(r) && !r.attachment?.fromAnotherSession && !r.fromAnotherSession).map((r) => normalize(promptOf(r.attachment?.prompt)));
+  if (queued.some((t) => AUTO_OFF.test(t))) return { armed: false, reason: '' };
+  const named = new RegExp(`#?\\b${pr}\\b`);
+  if (since.some((r) => isTyped(r) && named.test(textOf(r))) || queued.some((t) => named.test(t))) {
+    return { armed: false, reason: `auto mode: the owner wrote about #${pr} after "auto on", so it waits for the owner's word` };
+  }
+  // An answer that names the PR anywhere (the question, an option, free text) and does not
+  // approve it is the owner saying no to it.
+  const asks = askIds(rows);
+  const passedOver = since.some((r) => {
+    if (!isOwnerAnswer(r, asks) || answerApproves(r.toolUseResult).has(pr)) return false;
+    const res = r.toolUseResult;
+    const asked = (res.questions || []).some(
+      (q) => named.test(String(q?.question || '')) || (q?.options || []).some((o) => named.test(String(o?.label || '')) || named.test(String(o?.description || ''))),
+    );
+    return asked || Object.values(res.answers || {}).some((v) => named.test(String(v)));
+  });
+  if (passedOver) return { armed: false, reason: `auto mode: the owner was asked about #${pr} after "auto on" and did not choose to merge it` };
+  // The owner's other answers can end it too: free text that says "auto off" or holds everything.
+  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => AUTO_OFF.test(normalize(String(v)))))) {
+    return { armed: false, reason: '' };
+  }
+  return { armed: true, reason: '' };
+}
+
 /**
  * Decide one call. Returns { allow, reason }. Pure, so the test drives it directly.
- * `night(pr)` answers whether night mode may merge the PR: { eligible, reasons }.
+ * `check(pr)` runs tools/night-eligible.mjs for night and auto mode: { eligible, reasons }.
+ * The owner's word decides first; auto mode can only add an allow, never undo a deny's reason.
  */
-export function decide(rows, pr, night = () => ({ eligible: false, reasons: ['night mode was not checked'] }), now = Date.now()) {
+export function decide(rows, pr, check = unchecked, now = Date.now()) {
+  const word = decideWord(rows, pr, check, now);
+  if (word.allow || !Number.isInteger(pr) || pr < 1) return word;
+  const auto = autoMode(rows, pr);
+  if (!auto.armed) return auto.reason ? { allow: false, reason: `${word.reason}; ${auto.reason}` } : word;
+  const e = eligibility(check, pr);
+  if (e.eligible) return { allow: true, reason: `auto mode: the owner typed "auto on" in the command center, and #${pr} passed tools/night-eligible.mjs` };
+  return { allow: false, reason: `${word.reason}; auto mode: #${pr} is not eligible: ${e.why}` };
+}
+
+/** The owner's word alone, and night mode: everything but auto mode. */
+function decideWord(rows, pr, night, now) {
   if (!Number.isInteger(pr) || pr < 1) return { allow: false, reason: 'the merge call names no PR number' };
   const asks = askIds(rows);
   let h = -1;
@@ -199,17 +311,12 @@ export function decide(rows, pr, night = () => ({ eligible: false, reasons: ['ni
     return { allow: false, reason: "the latest 'human' turn is a desk brief, not the owner's word" };
   }
   if (NIGHT_FORM.test(said)) {
-    const opened = rows.slice(0, h).some((r) => {
-      if (r?.type !== 'user' || isToolResult(r) || r.origin?.kind !== 'human') return false;
-      const t = textOf(r).trimStart();
-      return t.startsWith(DESK_NIGHT) || (t.startsWith('<command-message>') && t.includes(DESK_NIGHT) && !/^\[from desk:/i.test(t));
-    });
-    if (!opened) return { allow: false, reason: 'night mode works only in a session the owner opened with a typed /desk-night' };
+    if (!typedCommand(rows.slice(0, h), DESK_NIGHT)) return { allow: false, reason: 'night mode works only in a session the owner opened with a typed /desk-night' };
     // The owner may be back without a new 'user' row: a message typed mid-turn is queued as an
     // attachment, and an answer to a question is a tool result. Either ends the night (fail closed).
     const back = rows.slice(h + 1).some(
       (r) =>
-        (r?.type === 'attachment' && r.attachment?.type === 'queued_command' && !['peer', 'task-notification', 'channel'].includes(r.attachment?.origin?.kind)) ||
+        isQueuedOwner(r) ||
         (r?.type === 'user' && isToolResult(r) && r.toolUseResult?.answers),
     );
     if (back) return { allow: false, reason: 'night mode: the owner has written since "good night" (a queued message or an answer), so the night is over' };
@@ -217,10 +324,9 @@ export function decide(rows, pr, night = () => ({ eligible: false, reasons: ['ni
     if (!Number.isFinite(at) || now - at > NIGHT_HOURS * 3600_000) {
       return { allow: false, reason: `night mode: the owner's "${said}" is more than ${NIGHT_HOURS} hours old, or has no time` };
     }
-    const n = night(pr);
-    if (n?.eligible === true) return { allow: true, reason: `night mode: the owner said "${said}", and #${pr} passed tools/night-eligible.mjs` };
-    const why = Array.isArray(n?.reasons) && n.reasons.length ? n.reasons.join('; ') : 'the eligibility check gave no answer';
-    return { allow: false, reason: `night mode: #${pr} is not eligible: ${why}` };
+    const e = eligibility(night, pr);
+    if (e.eligible) return { allow: true, reason: `night mode: the owner said "${said}", and #${pr} passed tools/night-eligible.mjs` };
+    return { allow: false, reason: `night mode: #${pr} is not eligible: ${e.why}` };
   }
   const merge = MERGE_FORM.exec(said);
   if (merge) {

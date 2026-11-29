@@ -22,6 +22,10 @@
  *     bump); no security, release or dependency label; not a release; no bot.
  * Anything unreadable, missing or over a size limit is a no.
  *
+ * Auto mode uses the same answer by day (the owner's decision, 2026-11-29): after the owner
+ * types "auto on" in the command center, the gate runs this tool before each of that
+ * session's merges, with `--session` naming the command center.
+ *
  * Usage: node tools/night-eligible.mjs <pr> --session <session_…> [--json]
  *   exit 0 eligible · 1 not eligible (the reasons print) · 2 bad input · 3 GitHub could
  *   not be read (the gate treats every non-zero exit as "no", so it fails closed).
