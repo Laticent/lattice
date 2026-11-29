@@ -58,9 +58,10 @@ checks in `engineering/workflow.md` §Desks, "Auto-archive". It asks only throug
 question, and never while night mode is on.
 It decides from metadata it reads for free (`get_session`: `unpushed_work`, `current_branches`,
 `post_turn_summary`, the tags; the PRs on GitHub) with `archiveVerdict` in `tools/fleet-meta.js`,
-which fails closed. A worker sends `done` and its git output as its last post-merge step; the
-check-in never wakes a session to ask. A session it cannot clear goes on the owner's list
-instead.
+which fails closed. A worker sends `done` and its git output as its last post-merge step, then
+archives itself; that message, not the check-in, is when the command center re-reads `get_session`
+on it and archives it if it is still live and clean. The check-in is only the backstop, and never
+wakes a session to ask. A session it cannot clear goes on the owner's list instead.
 
 **Links, always.** Outside the board too, every PR this session names to the owner
 (a relay, a digest, an answer, a question) is `[#N](https://github.com/Laticent/lattice/pull/N)`

@@ -58,6 +58,9 @@ wasted energy.")
 - Wants desks to read known work first and write back what they learn. (2026-11-21)
 - Will say "not yet" to starting things; build the capability, wait for the word to run it.
   (2026-11-21)
+- **A done session archives itself.** It sends the command center one `done` message with its git
+  output, then calls `archive_session` on its own id; the command center re-checks it on that
+  message, with no timer. (2026-11-29, command center)
 - **Plan and divide before spawning.** Split a line of work into subsets first, then start the
   sessions, each on its own subset, one commit per item. (2026-11-29, command center, after the
   renames went to overlapping sessions)

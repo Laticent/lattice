@@ -1034,3 +1034,15 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
   worker started only once it has one (`engineering/workflow.md` §Desks, "Command-center conduct"
   rule 4).
+
+## A done session calls `archive_session` on itself
+
+- **Symptom:** none seen yet. This entry holds the outcome of the first self-archive.
+- **Status:** UNVERIFIED. No session has yet been seen to archive itself with `archive_session`
+  on its own id. The tool's description says it is for a session a human has acknowledged is done,
+  so a permission check may refuse the call, or the call may archive the session mid-turn.
+- **How to tell:** after the session's `done` message, the command center reads `get_session` on
+  it. Archived means the self-archive worked. Live means it did not; the command center archives it
+  if it is clean (`engineering/workflow.md` §Desks, "Auto-archive").
+- **First live test:** the session that ships this rule, after its PR merges. Its outcome replaces
+  this entry's Status line (`followups.d/`, origin of that PR).

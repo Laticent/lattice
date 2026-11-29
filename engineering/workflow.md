@@ -231,8 +231,10 @@ to remember.
    message (a reply, as §Desks "A worker messages the command center only at a gate" allows, not a new
    gate) with its read of the brief's open items and caveats. The command center compares that with the brief and with what it knows,
    and catches anything that got dropped.
-4. **The old session is archived** only when it passes the auto-archive checks (§Desks, "Auto-archive"):
-   no unpushed work, no owner question waiting on it, and its PR has a new owner. An archived session stays
+4. **The old session archives itself** once fully rotated: the fresh session has read the brief back,
+   and the old one has no unpushed work, no owner question waiting on it, and its PR has a new owner. It
+   sends `done` with its git output, then calls `archive_session` on its own id (§Desks, "Pinned desks,
+   self-archiving workers"); the command center re-checks it as "Auto-archive" says. An archived session stays
    readable (`list_events`) for lookups.
 
 **The brief has six fixed sections**, in this order. The 🎯 card carries the first; the living comment's
@@ -3148,7 +3150,7 @@ call that ends it (owner's decision, 2026-11-29, in the command center).
 | `needs:owner` | a session while a ❓ card or a merge question of its own is open | the board shows it 🔴 without reading the transcript |
 | `blocked:<slug>` | a session stuck on a 🧱 blocker it did not cause | the board shows it 🟠 and groups sessions on one blocker |
 | `plan:pr-<N>`, `plan:issue-<N>` | every session on a planned line | where its approved 🗺️ plan card is (§🗺️ Plan gate) |
-| `claim:…`, `ui:pinned` | as today | §Desks rule 5, "Pinned, never self-archived" |
+| `claim:…`, `ui:pinned` | as today | §Desks rule 5, "Pinned desks, self-archiving workers" |
 
 **Names are short and say whose a session is** (owner's decision, 2026-11-29, in
 the command center: title case, a title that ties back to its desk beyond the icon,
@@ -3488,7 +3490,7 @@ this. something durable and sustainable"):
 | **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (§Pre-merge card) |
 | **Blocker** | the one `🧱 blocker` line (below) |
 | **Owner question** | the ❓ decision card, same wording as on the PR (§❓ Decision card) |
-| **Done** | `done` plus the git output (auto-archive check 4, below), as the last post-merge step, in one message while the cache is warm; and again when the command center asks |
+| **Done** | `done` plus the git output (auto-archive check 4, below), as the last post-merge step or once fully rotated, in one message while the cache is warm; then it calls `archive_session` on its own id ("Pinned desks, self-archiving workers", below) |
 
 Nothing else goes to the command center. **No FYIs.** **No "merged" confirmations**, whoever made the
 merge: the command center reads merges from GitHub. **No meters**: a desk's ledger lives in its
@@ -3532,14 +3534,19 @@ a flake desk.
 **Where a desk's ❓ card goes.** To the command center, and as a comment on the PR
 it concerns, opening with the desk's name, so the owner sees it in either place.
 
-**Pinned, never self-archived.** The command center and every desk add the tag
+**Pinned desks, self-archiving workers.** The command center and every desk add the tag
 `ui:pinned` to their own session when they start, which pins it in the owner's
-sidebar. No session archives itself or another on its own: `archive_session` is
+sidebar. No session archives itself or another without an order: `archive_session` is
 for after a human has said the session is done, and an archived desk cannot be
-messaged. The command center proposes archiving finished worker sessions as a
-board action; the owner's pick is that acknowledgment. The one exception is
-**Auto-archive** below: the owner's standing order is the acknowledgment for every
-session that passes its checks, and only for those.
+messaged. Two standing orders are that acknowledgment. **A worker archives itself
+when it is done** (owner, 2026-11-29, in the command center): its PR merged and its
+post-merge steps finished, or it fully rotated (§Relay, "Session rotation"). It sends
+the command center its one `done` message with the git output (auto-archive check 4,
+below), then calls `archive_session` on its own id (`get_session` with no id gives it).
+A desk, the command center and a pinned session never archive themselves. The second is
+**Auto-archive** below, for every session that passes its checks, and only for those.
+**Self-archive is UNVERIFIED** until a session's own call is seen to archive it
+(`engineering/gotchas/ci.md`, "A done session calls `archive_session` on itself").
 
 **When a session can be archived.** Archiving frees the session's machine: its
 transcript survives and the session can be unarchived, but any file it never pushed
@@ -3583,7 +3590,11 @@ center, for an "auto archive feature managed by you to ensure sessions that have
 all work and nothing pending are archived. we should strive to minimize token usage", then
 said "make auto archive a standing rule". So the command center archives finished sessions
 on its own, without a board or a pick, and idle sessions stop holding machines without
-anyone paying to wake them. Its recurring check-in (`.claude/skills/fleet/SKILL.md`)
+anyone paying to wake them. **It acts on the `done` message, not on a timer:** that message
+wakes it, it re-reads `get_session` on the sender (`unpushed_work`, `current_branches`, the
+merged PR, no `needs:owner`), and if the session is still live and clean it archives it;
+if not clean, the session goes on the owner's list. Its recurring check-in is only the
+backstop for a session that never sent `done`. That check-in (`.claude/skills/fleet/SKILL.md`)
 archives a session **from metadata it can read for free, and never wakes one to ask**
 (owner, 2026-11-29, in the command center: "sessions that merged and have no work left
 should auto archive right? why didn't that happen? that's janky"). Until then the rule needed
@@ -3605,8 +3616,9 @@ same run, with `get_session` called immediately before `archive_session`:
 4. Nothing is local: `external_metadata.unpushed_work` is present and `false`, and
    `current_branches` is present. `true` or a missing field keeps the session and puts it on
    the owner's list (a line in the command center's next report, the morning report when the
-   owner is away); the check-in never wakes it to ask. **A worker sends the proof itself**: its
-   post-merge steps end with one message to the command center, `done` plus the output of
+   owner is away); the check-in never wakes it to ask. **A worker sends the proof itself**, then
+   archives itself ("Pinned desks, self-archiving workers", above): its post-merge steps end with one
+   message to the command center, `done` plus the output of
    `git status -sb`, `git stash list`, `git worktree list`, `git log --oneline --branches --not
    --remotes` and `git log --oneline HEAD --not --remotes`, while its cache is warm. When that
    reply is on record and not clean, the session stays even if the flag reads `false`: on
