@@ -206,7 +206,8 @@ cost of a restart. The default is one session per PR, so most sessions never rot
 The prices, kept here and nowhere else (Opus 5.5, per million tokens): input $4, cache read $0.20,
 cache write about $5–8. At about 316,000 tokens against a fresh session's 50,000, each call costs about
 $0.05 more than it would fresh, and a restart (the brief, the read-back, a re-written cache) costs about
-$1. So **rotate when 20 or more calls are left**; with fewer, finish where you are.
+$1. So **rotate when calls left ≥ $1 ÷ ((context − 50,000) × $0.20 per million)**: about 19 calls at
+316,000 tokens, 50 at 150,000, 10 at 558,000. With fewer, finish where you are.
 
 **Never wake a large idle session just to ask it something.** After about an hour idle its cache is
 gone, so one wake re-writes the whole context: about $1.6–2.5 at 316,000 tokens. Ask the command center,
@@ -3472,10 +3473,11 @@ once, by one session, to whoever acts on it.
   most**, with no recap. A desk's question gets one `send_message` back to that desk.
 - **"No reply needed" means none:** no message back and no chat summary.
 - **The owner reads the command center.** No other session narrates for it or echoes what it said.
-- **The command center sends a content item straight to the worker who builds it.** A desk hears only
-  about plans and sequencing.
+- **The command center sends a content item straight to the worker who builds it.** A desk hears
+  about plans and sequencing, plus what its own lane owns (a blocker to the 🧪 flake desk, a nightly
+  red to the 📦 deps desk).
 - **Reports to the owner are terse:** the outcome and any decision, never what the owner chose or how
-  it was checked (`engineering/owner-profile.md`).
+  it was checked (`engineering/owner-profile.md`). A 🚦 card's evidence is not optional (#23, #28).
 
 **Command-center conduct** (owner, 2026-11-28, typed in the command center: "this burns my fucking
 tokens… we need a proper fix for this. something durable and sustainable"). The command center carries
@@ -3492,8 +3494,9 @@ the whole fleet, so each of its turns is the most expensive turn in the fleet. T
    only the newest digest, each new digest lists every PR still waiting, not only the new one. It never
    reposts a digest to keep `all` working; a repost costs a full turn and buys nothing.
 3. **Rotate at break-even, whatever the usage percentage.** At a checkpoint where its own
-   `external_metadata.context_usage.used_tokens` (`get_session`, no id) passes the break-even in §Relay,
-   "Session rotation" (the prices live there), it rotates even when the weekly usage is low: it writes its brief (§Relay, "Session rotation"), starts a
+   `external_metadata.context_usage.used_tokens` (`get_session`, no id) and its calls left pass the
+   break-even in §Relay, "Session rotation" (the prices live there), it rotates even when the weekly
+   usage is low: it writes its brief (§Relay, "Session rotation"), starts a
    new session tagged `command-center` and `ui:pinned` (and untags itself in the same step, §"Finding
    each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
    the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
