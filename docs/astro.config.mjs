@@ -207,7 +207,7 @@ export default defineConfig({
 				{ find: '@laticent/ltt', replacement: path.resolve(import.meta.dirname, 'src/lib/ltt/index.ts') },
 				...(process.env.LATTICE_REACT_PROFILE === '1' ? [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] : []),
 			],
-			dedupe: ['@breezystack/lamejs', 'markdown-it'],
+			dedupe: ['@breezystack/lamejs'],
 		},
 		// Module (ESM) workers, not the default IIFE: the PDF export worker
 		// (src/components/studio/export/pdf-export-worker.js) bundles jspdf, whose internal
@@ -224,23 +224,6 @@ export default defineConfig({
 			drawFrameCors(),
 			tailwindcss(),
 			chunkGraphPlugin(),
-			{
-				name: 'lattice:shared-search-dependencies',
-				applyToEnvironment: environment => environment.name === 'client',
-				outputOptions(options) {
-					return {
-						...options,
-						codeSplitting: {
-							groups: [{
-								name: 'shared-search-dependencies',
-								test: id => id.endsWith('/src/lib/search-words.ts') ||
-									id.includes('/node_modules/wink-porter2-stemmer/') ||
-									id.includes('/node_modules/fuse.js/'),
-							}],
-						},
-					};
-				},
-			},
 			viteCjsLibDev(path.resolve(import.meta.dirname, '..')),
 			// Dev only: serves the engine staged under public/ to the site's runtime `import()`,
 			// which the dev server otherwise refuses with a 500. See the plugin's header.

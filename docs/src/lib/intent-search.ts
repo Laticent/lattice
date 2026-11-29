@@ -33,7 +33,6 @@
 // never a single confident answer. `confidenceFor` exists to keep that honest.
 import stem from 'wink-porter2-stemmer';
 import type { CatalogItem } from './component-search';
-import { americanize, withinDistance } from './search-words';
 
 /** How much each manifest field counts toward a match. Measured by ablation:
  *  `description` is load-bearing (removing it costs ~15 points of top-1 accuracy),
@@ -95,6 +94,18 @@ const SYNONYM_BOOST = 0.85;
 const REPAIR_BOOST = 0.6;
 const K1 = 1.2;
 const B = 0.75;
+
+/** Fold the common British forms onto the American ones, so the house dialect
+ *  (HARD RULE #21) is also the SEARCH dialect: an author who types the -ise/-our
+ *  spelling of a word finds what the -ize/-or spelling indexes.
+ *
+ *  The British strings that remain in this feature are DATA, not prose: the
+ *  SYNONYMS keys an author might type, and the adversarial test fixtures. They are
+ *  inputs we must keep accepting, so a US-English pass must not touch them — a
+ *  sweep that rewrote `organisation` here made the key unreachable AND scored the
+ *  stemmed term twice, at 1.85x every other query word. */
+export const americanize = (w: string) =>
+	w.replace(/isation$/, 'ization').replace(/ising$/, 'izing').replace(/ise$/, 'ize').replace(/our$/, 'or');
 
 /** Text → the content words a match can turn on, un-stemmed.
  *  Exported as `contentWords` so fit-search.ts shares one tokenizer with this
@@ -163,6 +174,28 @@ export function buildIntentIndex(items: CatalogItem[]): IntentIndex {
 	for (const d of docs) for (const t of d.tf.keys()) df.set(t, (df.get(t) ?? 0) + 1);
 	const avgLen = docs.length ? docs.reduce((s, d) => s + d.len, 0) / docs.length : 0;
 	return { docs, df, vocab: [...df.keys()], avgLen };
+}
+
+/** Levenshtein distance ≤ max, with a row-minimum early exit so a long vocabulary
+ *  scan stays cheap. Returns false as soon as no completion can come in under max.
+ *
+ *  Exported for `settings-search.ts`, which repairs a typo against the words of ONE
+ *  settings row rather than against a global vocabulary — a different policy over the
+ *  same distance, and there is no reason for two copies of Levenshtein in the bundle. */
+export function withinDistance(a: string, b: string, max: number): boolean {
+	if (Math.abs(a.length - b.length) > max) return false;
+	let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+	for (let i = 1; i <= a.length; i++) {
+		const cur = [i];
+		let best = i;
+		for (let j = 1; j <= b.length; j++) {
+			cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+			best = Math.min(best, cur[j]);
+		}
+		if (best > max) return false;
+		prev = cur;
+	}
+	return prev[b.length] <= max;
 }
 
 /** The nearest vocabulary term to a stem that matched nothing — a typo repair.

@@ -46,19 +46,6 @@ function Inert({ children, className = 'contents' }: { children: React.ReactNode
 	);
 }
 
-export const SLIDE_PICKER_DIALOG = 'flex h-[min(84vh,760px)] sm:max-w-[1120px] flex-col gap-0 overflow-hidden p-0';
-export const slidePickerTitle = (pane?: string) => pane ? `${pane}: what it holds` : 'New slide';
-
-export function SlidePickerShell({ open, onOpenChange, pane, children }: { open: boolean; onOpenChange: (v: boolean) => void; pane?: string; children?: React.ReactNode }) {
-	const phone = useBreakpoint() === 'mobile';
-	return (
-		<PanelSheet open={open} onOpenChange={onOpenChange} width="lg" persistent phone={phone} dialogClassName={SLIDE_PICKER_DIALOG}>
-			<PanelHeader icon={<LayoutGrid />} title={slidePickerTitle(pane)} />
-			<PanelBody>{children ?? <Loading what="slide gallery" />}</PanelBody>
-		</PanelSheet>
-	);
-}
-
 // ── Share ────────────────────────────────────────────────────────────────────
 
 export function ShareShell({ open, onOpenChange, deckTitle, children }: { open: boolean; onOpenChange: (v: boolean) => void; deckTitle: string; children?: React.ReactNode }) {

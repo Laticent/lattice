@@ -48,14 +48,11 @@ function collectFrom(rules: CSSRuleList, out: string[]): void {
 			continue;
 		}
 		const inner = (rule as CSSGroupingRule).cssRules;
-		// Check the shape first. Reading cssText on a grouping rule serializes its entire subtree,
-		// including theme layers this collector does not enter. Older CSSOMs expose media without conditionText.
-		if (!inner || (!('conditionText' in rule) && !('media' in rule))) continue;
+		const text = rule.cssText;
+		if (!inner || !/^@(media|supports|container)\b/.test(text)) continue;
 		const nested: string[] = [];
 		collectFrom(inner, nested);
-		if (!nested.length) continue;
-		const text = rule.cssText;
-		if (/^@(media|supports|container)\b/.test(text)) out.push(`${text.slice(0, text.indexOf('{'))}{${nested.join('\n')}}`);
+		if (nested.length) out.push(`${text.slice(0, text.indexOf('{'))}{${nested.join('\n')}}`);
 	}
 }
 

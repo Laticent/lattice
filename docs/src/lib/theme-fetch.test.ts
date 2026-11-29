@@ -1,31 +1,8 @@
 // @vitest-environment node
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { __resetThemeFetcherCache, createThemeFetcher } from './theme-fetch';
-import { PREPARED_PREVIEW_FILE, PREPARED_THEME_FILE, prepareThemeFontUrls, rewriteThemeFontUrls } from './theme-font-urls.mjs';
-
-it('loads a primary preview sheet without requesting the raw theme or palette', async () => {
-	__resetThemeFetcherCache();
-	const base = '/playground/v/0123456789ab/themes/';
-	const template = prepareThemeFontUrls('@font-face{font-family:test;src:url(fonts/test.woff2)}');
-	const fetch = vi.fn(async () => new Response(template));
-	vi.stubGlobal('document', { baseURI: 'https://example.test/studio/' });
-	vi.stubGlobal('fetch', fetch);
-	try {
-		const first = await createThemeFetcher(base).preparePreviewCss(true);
-		const second = await createThemeFetcher(base).preparePreviewCss(true);
-		expect(second).toEqual(first);
-		expect(first).toMatchObject({
-			primary: true,
-			css: expect.stringContaining(base + 'fonts/test.woff2'),
-			absoluteCss: expect.stringContaining('https://example.test' + base + 'fonts/test.woff2'),
-		});
-		expect(fetch.mock.calls).toEqual([[base + PREPARED_PREVIEW_FILE]]);
-	} finally {
-		vi.unstubAllGlobals();
-	}
-});
 
 // Regression guard for the multi-level theme @import closure. The engine's
 // resolveThemeImports only inlines an import whose target is already REGISTERED,
@@ -386,32 +363,5 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		styles.ensureFor.mockRejectedValue(new Error('style module card (503)'));
 		expect(await f.growBase('<section></section>')).toBe(true);
 		expect(registered.get('lattice')).toBe(FULL);
-	});
-});
-
-describe('prepared theme font paths', () => {
-	const css = '/* url(fonts/example.woff2) */'
-		+ '@font-face{src:url(fonts/body.woff2)}@font-face{src:url("fonts/KaTeX_Main.woff2")}'
-		+ '.x{background:url(../img/test.webp);content:"url(fonts/leave.woff2)"}';
-	const base = '/lattice/playground/v/test/themes/';
-
-	beforeEach(() => {
-		__resetThemeFetcherCache();
-		vi.stubGlobal('window', { __studioPrecomputedThemeExperiment: true });
-	});
-
-	afterEach(() => vi.unstubAllGlobals());
-
-	it.each([true, false])('matches the standard stylesheet with prepared response available=%s', async (available) => {
-		const fetchTheme = vi.fn(async (url: string) => {
-			if (url === base + PREPARED_THEME_FILE) return available ? new Response(prepareThemeFontUrls(css)) : new Response('', { status: 404 });
-			return new Response(css);
-		});
-		vi.stubGlobal('fetch', fetchTheme);
-
-		expect(await createThemeFetcher(base).fetch('lattice')).toBe(rewriteThemeFontUrls(css, base));
-		expect(fetchTheme.mock.calls.map(([url]) => url)).toEqual(
-			available ? [base + PREPARED_THEME_FILE] : [base + PREPARED_THEME_FILE, base + 'lattice.css'],
-		);
 	});
 });

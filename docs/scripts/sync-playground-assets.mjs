@@ -51,7 +51,6 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkPreparedPreviewUrls, PREPARED_PREVIEW_FILE, PREPARED_THEME_FILE, prepareThemeFontUrls, stripKatexFaces } from '../src/lib/theme-font-urls.mjs';
 import { collectGalleryAssets, loadExampleDecks, loadGalleries } from '../src/playground/galleries.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -419,17 +418,6 @@ for (const [rel, src] of assets) {
   }
   seen.set(key, [rel, src]);
 }
-
-// The experimental prepared sheet is versioned alongside the original bytes.
-const preparedBase = prepareThemeFontUrls(readFileSync(latticeCss, 'utf8'));
-generated.push(['themes/' + PREPARED_THEME_FILE, preparedBase]);
-const { ThemeStore } = createRequire(import.meta.url)('../../lib/engine/themes.js');
-const previewThemes = new ThemeStore();
-previewThemes.add('lattice', stripKatexFaces(preparedBase));
-previewThemes.add('cuoio', readFileSync(join(distThemesDir, 'cuoio-min.css'), 'utf8'));
-const preparedPreview = previewThemes.cssFor('cuoio', undefined);
-checkPreparedPreviewUrls(preparedPreview);
-generated.push(['themes/' + PREPARED_PREVIEW_FILE, preparedPreview]);
 
 // Content hash over (relPath + bytes) for every asset, in a stable order, so
 // the directory name changes iff any asset's content (or set) changes.

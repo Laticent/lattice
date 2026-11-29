@@ -22,23 +22,17 @@
 
 // `window.LatticePlayground` is declared once, canonically, in playground-global.d.ts.
 
-import { themeChain } from '../../../lib/theme/chain.mjs';
-import { THEME_EDGES } from '../../../lib/theme/edges.generated.mjs';
-import type { StyleLoader } from './style-loader';
 // THE theme graph, declared in the manifests and baked into the catalog — not
 // re-derived by regexing `@import` out of the fetched CSS. That scan lived here as
 // `themeImportNames` and was the third such resolver in the repo; the three had
 // already drifted (the emulator's missed a minified `@import"onyx"` that this one
 // handled). See engineering/decisions/2026-08-16-manifest-is-the-theme-contract.md.
-import { materializeThemeFontUrls, PREPARED_PREVIEW_FILE, PREPARED_THEME_FILE, rewriteThemeFontUrls, stripKatexFaces } from './theme-font-urls.mjs';
+import cssTokensLib from '../../../lib/core/css-tokens.js';
+import { themeChain } from '../../../lib/theme/chain.mjs';
+import { THEME_EDGES } from '../../../lib/theme/edges.generated.mjs';
+import type { StyleLoader } from './style-loader';
 
-declare global {
-	interface Window {
-		__studioPrecomputedThemeExperiment?: boolean;
-		__studioPrecomposedPreviewExperiment?: boolean;
-		__studioPrimaryPreviewCssExperiment?: boolean;
-	}
-}
+const { rewriteCssUrls } = cssTokensLib;
 
 // Module-level shared cache keyed by themeBase — so EVERY preview host that renders against
 // the same theme root shares ONE fetch + ONE decoded/rewritten ~560KB CSS string, instead of
@@ -51,9 +45,7 @@ declare global {
 // the on-demand modules a style loader gathered (style-loader.ts), which is correct only for the
 // documents that loader scanned. A consumer with no loader (an export, a chat figure) demands 'full',
 // and 'full' is never replaced by a subset again, so a subset can never be what a stranger renders with.
-type PreviewCss = { css: string; absoluteCss: string };
-type PreparedPreviewCss = PreviewCss & ({ primary: true } | { primary?: false; baseCss: string; paletteCss: string });
-type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; latticeReady: Promise<void> | null; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; katexWanted: boolean; katexActive: boolean; katexReady: Promise<void> | null; previewCss?: Promise<PreviewCss | undefined>; preparedPreview?: Promise<PreparedPreviewCss | undefined> };
+type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; latticeReady: Promise<void> | null; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; katexWanted: boolean; katexActive: boolean; katexReady: Promise<void> | null };
 const sharedState = new Map<string, FetcherState>();
 function stateFor(themeBase: string): FetcherState {
 	let s = sharedState.get(themeBase);
@@ -77,32 +69,48 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	/** Fetch `<themeBase><name>.css` once; cache the Promise per name. */
 	function fetchTheme(name: string): Promise<string> {
 		if (!fetched[name]) {
-			const read = (filename: string) => fetch(themeBase + filename)
+			fetched[name] = fetch(themeBase + name + '.css')
 				.then((r) => {
 					if (!r.ok) throw Object.assign(new Error('theme ' + name + ' (' + r.status + ')'), { status: r.status });
-					return r.text();
-				});
-			const timed = (css: string, prepared: boolean) => {
-				const measured = name === 'lattice' && typeof window !== 'undefined' && window.__studioConcurrentExperiment;
-				if (measured) performance.mark('studio-experiment-theme-rewrite-start');
-				try {
-					return prepared ? materializeThemeFontUrls(css, themeBase) : rewriteThemeFontUrls(css, themeBase);
-				} finally {
-					if (measured) performance.mark('studio-experiment-theme-rewrite-end');
-				}
-			};
-			const readOriginal = () => read(name + '.css').then(css => timed(css, false));
-			const prepared = name === 'lattice' && typeof window !== 'undefined' && window.__studioPrecomputedThemeExperiment;
-			fetched[name] = (prepared
-				? read(PREPARED_THEME_FILE).then(css => timed(css, true)).catch(readOriginal)
-				: readOriginal())
-				// Evict transient failures. Missing optional palette assets still use the negative cache.
+					return r.text().then(rewriteRelativeFontUrls);
+				})
+				// The cache is now SHARED across hosts (module-level), so a rejected promise would
+				// poison EVERY host on a TRANSIENT failure — drop the entry so the next host retries.
+				// But a 404 is a DESIGNED negative result (many palettes ship no `-dark` companion;
+				// `ensure(dark)` fetches it with a swallowing `.catch`), so keep it negatively cached —
+				// else we'd re-fetch the 404 on every render (red-team finding on Fix A).
 				.catch((e) => {
 					if (e?.status !== 404) delete fetched[name];
 					throw e;
 				});
 		}
 		return fetched[name];
+	}
+
+	/**
+	 * lattice.css's `@font-face` block ships a package-relative
+	 * `url(fonts/<file>.woff2)` (correct for the npm package, where dist/fonts/
+	 * sits next to dist/lattice.css — see lib/fonts/text-faces.js). This CSS text
+	 * is never linked as a real stylesheet resource: every consumer hands it to
+	 * PG.addThemes, which embeds it as an inline <style> wherever the engine
+	 * renders — a srcdoc iframe with no base URL of its own for single-slide
+	 * hosts, the multi-slide filmstrip elsewhere. A relative url() there resolves
+	 * against whatever document happens to embed it, not against themeBase where
+	 * the matching themes/fonts/ dir is actually staged (#876) — so absolutize it
+	 * here, once, before the CSS text goes anywhere. `sync-playground-assets.mjs`
+	 * stages the SAME faces under `<themeBase>fonts/`, so this always resolves.
+	 *
+	 * lattice.css ALSO bakes in KaTeX's own `@font-face` block unconditionally
+	 * (same relative-url() footgun — engineering/decisions/2026-07-10-landing-
+	 * perf-katex-defer.md §4 covers KaTeX shipping unconditionally more broadly).
+	 * Its fonts are already staged separately under `<pgBase>katex/fonts/` for
+	 * the standalone katex.min.css `<link>` case — route `KaTeX_*` refs there
+	 * instead of duplicating the files under themes/fonts/ too.
+	 */
+	function rewriteRelativeFontUrls(css: string): string {
+		const katexBase = themeBase.replace(/themes\/$/, 'katex/fonts/');
+		// Each real `url(…)` read by the CSS tokenizer (Segno P5): one in a comment or a string is not rewritten.
+		return rewriteCssUrls(css, (raw) => (raw.startsWith('fonts/KaTeX_') ? katexBase + raw.slice('fonts/'.length) : raw.startsWith('fonts/') ? themeBase + raw : undefined));
 	}
 
 	// lattice.css bakes in KaTeX's OWN 20 `@font-face` rules unconditionally, and the
@@ -119,30 +127,9 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	// and trip the export sign-off gate; this seam is docs-only.
 	// The 20 rules are contiguous and each is a self-delimited `@font-face{…}` block, so
 	// the match cannot run past its own rule.
+	const KATEX_FACE_RE = /@font-face\{[^}]*KaTeX_[^}]*\}/g;
 	function latticeCssFor(css: string): string {
-		return state.katexWanted ? css : stripKatexFaces(css);
-	}
-
-	async function preparePreviewCss(primary = false): Promise<PreparedPreviewCss | undefined> {
-		// The artifact is authored by the build for this versioned, same-origin theme tree.
-		if (!/^\/playground\/v\/[a-f0-9]{12}\/themes\/$/.test(themeBase)) return undefined;
-		const preview = state.previewCss ??= fetch(themeBase + PREPARED_PREVIEW_FILE)
-			.then(response => {
-				if (!response.ok) throw new Error('Prepared preview stylesheet unavailable');
-				return response.text();
-			})
-			.then(template => ({
-				css: materializeThemeFontUrls(template, themeBase),
-				absoluteCss: materializeThemeFontUrls(template, new URL(themeBase, document.baseURI).href),
-			}))
-			.catch(() => undefined);
-		if (primary) {
-			const stylesheet = await preview;
-			return stylesheet && { ...stylesheet, primary: true };
-		}
-		return state.preparedPreview ??= Promise.all([preview, fetchTheme('lattice'), fetchTheme('cuoio')])
-			.then(([stylesheet, base, paletteCss]) => stylesheet && { ...stylesheet, baseCss: stripKatexFaces(base), paletteCss })
-			.catch(() => undefined);
+		return state.katexWanted ? css : css.replace(KATEX_FACE_RE, '');
 	}
 
 	/**
@@ -238,7 +225,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 			// fetching must win, and a base the engine dropped is registered again.
 			if (state.baseMode === 'full' && PG.hasTheme('lattice')) return;
 			if (state.baseMode === 'subset' && PG.hasTheme('lattice')) return;
-			setBase(PG, latticeCssFor(rewriteThemeFontUrls(styles.css(), themeBase)), 'subset');
+			setBase(PG, latticeCssFor(rewriteRelativeFontUrls(styles.css())), 'subset');
 		});
 	}
 
@@ -279,7 +266,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		if (state.baseMode === 'full') return true;
 		// Re-register what is loaded NOW, so the sheet this render gets back includes every module a
 		// concurrent render fetched, registered or not yet.
-		setBase(PG, latticeCssFor(rewriteThemeFontUrls(styles.css(), themeBase)), 'subset');
+		setBase(PG, latticeCssFor(rewriteRelativeFontUrls(styles.css())), 'subset');
 		return true;
 	}
 
@@ -364,7 +351,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		return Promise.all(jobs).then(() => undefined);
 	}
 
-	return { fetch: fetchTheme, ensure, ensureBase, preparePreviewCss, prefetchFloor: styles ? () => styles.ready() : undefined, growBase, backstop, baseVersion, baseSignature, ensureKatexFaces, katexFacesActive, has };
+	return { fetch: fetchTheme, ensure, ensureBase, prefetchFloor: styles ? () => styles.ready() : undefined, growBase, backstop, baseVersion, baseSignature, ensureKatexFaces, katexFacesActive, has };
 }
 
 export type ThemeFetcher = ReturnType<typeof createThemeFetcher>;

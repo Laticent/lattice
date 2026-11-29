@@ -2017,7 +2017,7 @@ export function normalizeGeneration(generation: string): string {
 let catalogFillFailedAt = Number.NEGATIVE_INFINITY;
 const CATALOG_FILL_RETRY_MS = 30_000;
 
-export function useArchitectStatus(pulse = 0, enabled = true): ArchitectStatus {
+export function useArchitectStatus(pulse = 0): ArchitectStatus {
 	// The first frame paints the STORED selection (read synchronously), so nothing reflows when the
 	// model module arrives: only its readiness changes, in place.
 	const [state, setState] = React.useState<ArchitectStatus>(seedStatus);
@@ -2028,7 +2028,6 @@ export function useArchitectStatus(pulse = 0, enabled = true): ArchitectStatus {
 	// of the live status (incl. the authoritative account spend) on demand.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: pulse is the explicit refetch trigger
 	React.useEffect(() => {
-		if (!enabled) return;
 		let canceled = false;
 		// The one catalog fill this hook has scheduled for when the backoff ends (see `catalogFillFailedAt`).
 		let fillTimer: ReturnType<typeof setTimeout> | undefined;
@@ -2155,7 +2154,7 @@ export function useArchitectStatus(pulse = 0, enabled = true): ArchitectStatus {
 			clearTimeout(fillTimer);
 			window.removeEventListener('db-model-changed', onChange);
 		};
-	}, [pulse, enabled]);
+	}, [pulse]);
 	return state;
 }
 
@@ -2274,17 +2273,16 @@ export function resumePendingAuth(): Promise<AuthResume> {
 }
 
 async function resumeOnce(): Promise<AuthResume> {
-	const params = new URLSearchParams(location.search);
-	const code = params.get('code');
-	const error = params.get('error');
-	if (!code && !error) return { status: 'none' };
 	const m = await architectModel();
 	if (!m) return { status: 'none' };
+	const params = new URLSearchParams(location.search);
+	const code = params.get('code');
 	if (!m.hasPendingOpenRouterAuth()) return { status: 'none' };
 	// The author started a sign-in and came back with no code: OpenRouter sends `?error=`
 	// when they cancel or it refuses. That used to look exactly like "nothing to resume",
 	// so Connect appeared to do nothing at all.
 	if (!code) {
+		const error = params.get('error');
 		if (!error) return { status: 'none' };
 		m.clearPendingOpenRouterAuth?.();
 		return { status: 'failed', note: `OpenRouter did not connect (${error.slice(0, 80)}).`, retry: 'connect' };

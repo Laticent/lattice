@@ -26,22 +26,12 @@ export function lintCoreUrl() {
 }
 
 /** The lint core's module namespace. Rejects with a ChunkLoadError when it will not load. */
-export function loadLintCore() {
-	return loadEntry(lintCoreBase(), 'lint.js', lintCoreUrl());
-}
-
-/** The inline editors share the engine's ESM chunks and do not need the lint parser or its admission switch. */
-export async function loadInlineEditors() {
+export async function loadLintCore() {
 	const base = lintCoreBase();
-	const mod = await loadEntry(base, 'inline-editors.js', sameOriginAsset(base, 'esm/inline-editors.js')?.href ?? null);
-	return mod.default;
-}
-
-/** @param {string} base @param {string} entry @param {string | null} url */
-async function loadEntry(base, entry, url) {
+	const url = lintCoreUrl();
 	try {
-		if (!url) throw new Error(`the module is not an asset of this page: ${base}esm/${entry}`);
-		void preloadEntry(base, entry);
+		if (!url) throw new Error(`the lint core is not an asset of this page: ${base}esm/lint.js`);
+		void preloadEntry(base, 'lint.js');
 		return await import(/* @vite-ignore */ url);
 	} catch (cause) {
 		const err = new Error(chunkLoadMessage(), { cause });

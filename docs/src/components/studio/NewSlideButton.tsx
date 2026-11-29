@@ -31,7 +31,7 @@ const QUIET = 'border border-[var(--accent)] bg-card text-[var(--accent)] hover:
 // so it reads as a message and not as the door (the owner's calls from their iPhone, 2026-10-28).
 const NOTE = 'border border-border bg-[color-mix(in_srgb,var(--bg-alt)_96%,transparent)] text-[var(--text-heading)] backdrop-blur';
 
-export function NewSlideButton({ variant, onChoose, onSplit, confirmation = null, className }: { variant: 'fab' | 'header'; onChoose: (side: NewSlideSide) => void; onSplit?: () => void; confirmation?: string | null; className?: string }) {
+export function NewSlideButton({ variant, onChoose, confirmation = null, className }: { variant: 'fab' | 'header'; onChoose: (side: NewSlideSide) => void; confirmation?: string | null; className?: string }) {
 	const [split, setSplit] = React.useState(false);
 	const groupRef = React.useRef<HTMLFieldSetElement>(null);
 	const fab = variant === 'fab';
@@ -153,7 +153,6 @@ export function NewSlideButton({ variant, onChoose, onSplit, confirmation = null
 				// Space), or a mouse.
 				openedBy.current = Date.now() - lastTouch.current < 800 ? 'touch' : e.detail === 0 ? 'keyboard' : 'mouse';
 				setSplit(true);
-				onSplit?.();
 			}}
 			className={cn(base, FILL, 'max-w-[min(22rem,calc(100vw-2rem))]', className)}
 		>

@@ -5,11 +5,6 @@ export async function loadLintCore() {
 	return import('./authoring-core.generated.js');
 }
 
-/** The same kernels as the browser's separate inline-editor entry. */
-export async function loadInlineEditors() {
-	return (await loadLintCore()).inlineEditors;
-}
-
 /** No worker under vitest: the Studio's lint client finds no address and lints on the calling thread. */
 export function lintCoreUrl() {
 	return null;
