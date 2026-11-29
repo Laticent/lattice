@@ -20,6 +20,7 @@
 
 const Ajv = require('ajv');
 const { growthLines, KINDS } = require('./pr-growth');
+const { ledgerFromTags } = require('./fleet-meta');
 
 const WIDTH = 38;
 const MAX_FIELD_LINES = 2;
@@ -290,6 +291,25 @@ const SCHEMAS = {
     properties: {
       card: { const: 'fleet' },
       as_of: str,
+      // The day the board was built, for the meters drawn from desks' item: tags.
+      today: day,
+      // What the board read on GitHub for each PR a desk's item: tags name.
+      prs: {
+        type: 'object',
+        additionalProperties: false,
+        patternProperties: {
+          '^[1-9][0-9]*$': {
+            type: 'object',
+            required: ['title', 'stage'],
+            additionalProperties: false,
+            properties: {
+              title: str,
+              stage: { enum: METER_STAGES.filter((s) => s.pr).map((s) => s.name) },
+              merged: day,
+            },
+          },
+        },
+      },
       scope: str,
       spend: str,
       hindsight: str,
@@ -314,6 +334,9 @@ const SCHEMAS = {
             needs: str,
             why: str,
             meter: METER_SCHEMA,
+            // The session's tags, as list_sessions gives them; its item: tags become the meter.
+            tags: { type: 'array', items: { type: 'string' } },
+            previous: METER_SCHEMA.properties.previous,
             children: {
               type: 'array',
               items: {
@@ -859,7 +882,8 @@ function computeMeter(m, where = 'meter') {
     }
   }
 
-  const blocking = items.filter((x) => x.blocking).map((x) => `${x.id} ${x.title}`);
+  // An item titled by its id alone (a tag ledger's item with no PR) prints once.
+  const blocking = items.filter((x) => x.blocking).map((x) => (x.title === x.id ? x.id : `${x.id} ${x.title}`));
   return {
     errors,
     percent,
@@ -925,7 +949,7 @@ function renderMeter(d, page) {
   for (const x of d.meter.items) {
     const stage = x.stage === 'closed' && x.dropped ? `dropped: ${x.dropped}` : meterStage(x.stage).label;
     page.push(
-      wrapParts([x.id, `${stage}${x.pr ? ` #${x.pr}` : ''}`, x.title], '  ', '    '),
+      wrapParts([x.id, `${stage}${x.pr ? ` #${x.pr}` : ''}`, ...(x.title === x.id ? [] : [x.title])], '  ', '    '),
       `meter.items[${x.id}]`,
       MAX_NESTED_LINES,
       'item',
@@ -1053,8 +1077,8 @@ function renderFleetTable(card, opts = {}) {
   if (card.card !== 'fleet') {
     return { ok: false, errors: ['--table works only on a fleet card'], lines: [], text: '' };
   }
-  // renderCard already checked every desk lane, so this cannot add an error.
-  card = withDeskTitles(card, opts.desks, []);
+  // renderCard already checked every desk lane and tag ledger, so this cannot add an error.
+  card = withTagMeters(withDeskTitles(card, opts.desks, []), []);
   const order = card.items
     .map((x, i) => ({ x, i }))
     .sort((a, b) => fleetLoudest(a.x) - fleetLoudest(b.x) || a.i - b.i);
@@ -1111,6 +1135,34 @@ function withDeskTitles(card, desks, errors) {
   return { ...card, items };
 }
 
+/**
+ * A desk keeps its ledger as `item:` tags on its session (workflow.md §Desks,
+ * "Completion meter"). A fleet item that carries those tags gets its meter from them,
+ * each PR item's title and stage from the card's `prs:` (what the board read on
+ * GitHub), and `today` from the card. PURE: returns a copy.
+ */
+function withTagMeters(card, errors) {
+  const items = card.items.map((x, i) => {
+    const at = `items[${i}]`;
+    const hasItems = (x.tags || []).some((t) => t.startsWith('item:'));
+    if (x.previous && !hasItems) errors.push(`${at}.previous: belongs to a meter drawn from item: tags`);
+    if (!hasItems) return x;
+    if (x.meter) {
+      errors.push(`${at}: has both a meter and item: tags; the tags are the ledger, drop the meter`);
+      return x;
+    }
+    if (!card.today) {
+      errors.push(`${at}.tags: a meter drawn from item: tags needs the card's today (YYYY-MM-DD)`);
+      return x;
+    }
+    const r = ledgerFromTags(x.tags, card.prs || {});
+    for (const e of r.errors) errors.push(`${at}.tags: ${e}`);
+    const meter = { today: card.today, items: r.items, ...(x.previous ? { previous: x.previous } : {}) };
+    return { ...x, meter };
+  });
+  return { ...card, items };
+}
+
 const RENDERERS = {
   'pre-merge': renderPreMerge,
   standup: renderStandup,
@@ -1137,7 +1189,7 @@ function renderCard(card, opts = {}) {
   for (const s of collectStrings(card)) {
     if (PLACEHOLDER.test(s)) errors.push(`unfilled template text: "${s.slice(0, 40)}"`);
   }
-  if (!errors.length && card.card === 'fleet') card = withDeskTitles(card, opts.desks, errors);
+  if (!errors.length && card.card === 'fleet') card = withTagMeters(withDeskTitles(card, opts.desks, errors), errors);
   if (errors.length) return { ok: false, errors, lines: [], text: '' };
   const page = new Page();
   RENDERERS[card.card](card, page);

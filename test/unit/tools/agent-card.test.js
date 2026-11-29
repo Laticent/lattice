@@ -561,12 +561,27 @@ test('fleet board: a desk with a meter shows it in its card and in the table row
   const r = renderCard(card);
   assert.equal(r.ok, true, r.errors.join('; '));
   assert.match(r.text, /METER\n {2}▓▓▓▓▓▓▓▓░░ 81%\n {2}7 items: 3 merged · 1 dropped ·\n/);
-  assert.match(r.text, /blocking: B7 Segno rename/);
+  assert.match(r.text, /blocking: segno-rename\n/);
   const t = renderFleetTable(card);
   assert.match(t.text, /\| `▓▓▓▓▓▓▓▓░░ 81%` 7 items: 3 merged · 1 dropped · 1 queued · 1 green · 1 not started · dry run queued/);
-  // A bad ledger on a fleet item names the item.
-  card.items[4].meter.items[0].stage = 'working';
-  assert.match(renderCard(card).errors.join('\n'), /items\[4\]\.meter\.items\[0\]: #3390 exists/);
+});
+
+test('fleet board: a desk\'s item: tags are its ledger, and a stage is never guessed', () => {
+  const card = load('fleet');
+  const desk = card.items[4];
+  // A tagged PR the board did not read on GitHub is refused, not guessed.
+  delete card.prs['3390'];
+  assert.match(renderCard(card).errors.join('\n'), /items\[4\]\.tags: item "B1": #3390 has no entry under prs/);
+  const noDay = load('fleet');
+  delete noDay.today;
+  assert.match(renderCard(noDay).errors.join('\n'), /needs the card's today/);
+  const both = load('fleet');
+  both.items[4].meter = { today: '2026-11-23', items: [] };
+  assert.match(renderCard(both).errors.join('\n'), /both a meter and item: tags/);
+  const bad = load('fleet');
+  bad.items[4].tags.push('item:B9:merged');
+  assert.match(renderCard(bad).errors.join('\n'), /"item:B9:merged" is not item:<id>:pr-<N>/);
+  assert.equal(desk.desk, 'release');
 });
 
 test('meter: a ledger using every stage renders on both cards, every line within the width', () => {

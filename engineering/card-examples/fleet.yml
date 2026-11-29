@@ -4,7 +4,8 @@
 # A desk's item may carry its `meter:` ledger (see meter.yml); the board fills each
 # PR item's stage from GitHub before rendering.
 card: fleet
-as_of: Fri 20 Nov 19:40 UTC
+as_of: Mon 23 Nov 19:40 UTC
+today: 2026-11-23
 scope: on demand, all live sessions
 hindsight: 4 sessions archived; no PR closed unmerged
 insight: "2 of 6 review-ready PRs are flaky-test fixes from #3305's runs"
@@ -49,14 +50,14 @@ items:
     desk: release
     session: session_015KSkL7Rr3sYdWnq8KzPx2c
     state: dry run queued; Segno rename not started
-    meter:
-      today: 2026-11-23
-      previous: { date: 2026-11-22, percent: 60, ids: [B1, B2, B3, B4, B5, B6] }
-      items:
-        - { id: B1, title: changelog fold, pr: 3390, stage: merged, merged: 2026-11-20 }
-        - { id: B2, title: dist-kits branch, pr: 3402, stage: merged, merged: 2026-11-22 }
-        - { id: B3, title: npm provenance, pr: 3409, stage: merged, merged: 2026-11-23 }
-        - { id: B4, title: dry run green, pr: 3455, stage: queued }
-        - { id: B5, title: README install path, pr: 3458, stage: green }
-        - { id: B6, title: npm name check, pr: 3441, stage: closed, dropped: name already ours }
-        - { id: B7, title: Segno rename, stage: not-started, blocking: true }
+    # The desk's ledger is its item: tags, copied from list_sessions; the board
+    # fills each PR's title and stage under prs: (below) from GitHub.
+    tags: [desk:release, ui:pinned, "item:B1:pr-3390", "item:B2:pr-3402", "item:B3:pr-3409", "item:B4:pr-3455", "item:B5:pr-3458", "item:B6:pr-3441:dropped", "item:segno-rename:not-started:blocking"]
+    previous: { date: 2026-11-22, percent: 60, ids: [B1, B2, B3, B4, B5, B6] }
+prs:
+  "3390": { title: changelog fold, stage: merged, merged: 2026-11-20 }
+  "3402": { title: dist-kits branch, stage: merged, merged: 2026-11-22 }
+  "3409": { title: npm provenance, stage: merged, merged: 2026-11-23 }
+  "3455": { title: dry run green, stage: queued }
+  "3458": { title: README install path, stage: green }
+  "3441": { title: npm name check, stage: closed }

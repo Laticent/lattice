@@ -93,8 +93,13 @@ summary.
    `perPage: 30`, `fields: [number, updated_at]`). Skip archived sessions and sessions
    done before the last board, unless they belong in HINDSIGHT. If the last board's
    YAML is still in the scratchpad, start from it and change only the rows that moved.
-2. **Join** each session to its PR by head branch, or by a PR comment that names the
-   session ID. The last board already joins its rows; fetch `head` only for PRs that
+   Save the `list_sessions` page to the scratchpad and run `npm run fleet:tags -- <file>`:
+   each finding (no role tag, an unknown lane, a bad tag, two command centers, two
+   desks in one lane, a line over 2 sessions at once) becomes a numbered action, or a
+   🟠 row when it breaks a rule (`workflow.md` §🛰️ Fleet board, "Tags").
+2. **Join** each session to its PR by its `pr:<N>` tag. A session without one joins
+   by head branch, or by a PR comment that names the session ID, and the board adds an
+   action asking it to tag itself. The last board already joins its rows; fetch `head` only for PRs that
    are new since then, because every `head` repeats the repository's description,
    about 400 characters per PR. New PRs are the newest created, so one
    `list_pull_requests` call with `sort: created`, `direction: desc`,
@@ -107,11 +112,14 @@ summary.
    board without a PR and say so in its `state`, rather than fetching `head` for
    every PR again. Read the newest comments (`pull_request_read` `get_comments`) only for
    PRs whose session is review-ready or blocked: they hold the 🚦 level and the CI run link.
-   Group sessions tagged `desk:<lane>` under their desk as one line of work.
-   Copy each desk's latest `meter:` ledger onto its item, and set the `stage` of
-   every ledger item that has a PR from that PR's state (open, green with a 🚦
-   card, queued, merged with its date, closed); the card then draws the meter
-   (`workflow.md` §Desks, "Completion meter").
+   Group sessions tagged `desk:<lane>` under their desk as one line of work, and
+   give the desk's item `desk: <lane>` so the registry
+   (`engineering/fleet/desks.json`) names it. Copy the desk session's tags onto its
+   item as `tags:`, and add one `prs:` entry per PR its `item:` tags name, with the
+   PR's title and its stage from GitHub (open, green with a 🚦 card, queued, merged
+   with its date, closed); set the card's `today`. The card then draws the meter
+   (`workflow.md` §Desks, "Completion meter"). A desk sends no ledger: never ask one
+   for it.
 3. **Grade** each line of work with the five levels. Nest child sessions under their
    parent. Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
    and 🟠 rows, to fill `needs` and `why`. A ✅ or idle session goes into the board's
