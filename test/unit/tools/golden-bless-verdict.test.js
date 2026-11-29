@@ -408,7 +408,7 @@ describe('failedLines — what turns the night red', () => {
     await load();
     const rows = [row(P, { pageShapeChanged: true })];
     const md = m.digestMarkdown(m.partition(rows, [P]), rows, {});
-    assert.match(md, new RegExp(`\`${P.replace(/[.]/g, '\\.')}\``));
+    assert.ok(md.includes(`\`${P}\``), 'the digest names the held golden');
     assert.match(md, /page-shape hold leaves the night green/);
   });
 });
