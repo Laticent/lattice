@@ -1,183 +1,445 @@
-// How long the Studio (or any route) takes to show its FIRST SLIDE on the phone profile, and what it
-// costs on the way: requests, bytes, main-thread busy time before the slide.
+// How long the Studio takes to show the CORRECT slide, unobstructed, and to become usable, on the desktop and the throttled
+// phone profile, cold and warm (#3644 E0). Also what it costs on the way: long-task time and bytes on the wire.
 //
-// The profile is the one in engineering/decisions/2026-10-22-studio-startup-regression.md § How it was
-// measured: Chromium, 390 px, touch, 4x CPU slowdown, 80 ms latency, 6 Mbit/s, a cold profile each run.
-// "First slide" is the first moment the preview frame holds a `.lattice` document. "Visible" is when the reader can see it: the
-// frame also holds its reveal (opacity 1, or never hidden). They differ by the preview's font gate (lib/core/preview-font-gate.mjs),
-// which held the Studio's slide back about 1.5 s on this profile until 2026-11-07, so compare builds on "visible".
+// The profiles are the ones in engineering/decisions/2026-10-22-studio-startup-regression.md § How it was measured. Desktop:
+// 1440x900, no throttling. Phone: 390x844, touch, 4x CPU slowdown, 80 ms latency, 6 Mbit/s each way. Every iteration starts in
+// a fresh browser context.
 //
-// Prefer HTTP/2 (`npm run preview:h2`, then URL=https://localhost:4430/studio/): `preview:e2e` is HTTP/1.1 and overstates request count.
-// Usage (from docs/, against a built dist being served, e.g. `npm run preview:e2e`):
-//   RUNS=5 node scripts/startup-bench.mjs                 # Studio on :4321
-//   URL=http://localhost:4321/playground/ FRAME='iframe' node scripts/startup-bench.mjs
-//   PROFILE=desktop RUNS=5 node scripts/startup-bench.mjs
-//   JSON=1 ... prints one JSON line (median + every run) for a baseline file.
+// WHAT IT TIMES. docs/scripts/startup-probe.mjs is injected before navigation and stamps each milestone in the page's own clock
+// (ms since navigation start): host, iframe, dom (any slide), correct (the expected slide, from the newest render), gate (the
+// font gate open), fonts (faces loaded), clear (visible and uncovered for two frames), workspace (editor and controls usable).
+// Then one input: `Next slide`, timed from the pointer event to the NEXT slide being clear. Read the probe's header for the exact
+// predicates. `dom` is the old "first slide"; compare builds on `clear` and `workspace`.
+//
+// CASES (CACHE=):
+//   cold        one load in a fresh context, service worker blocked
+//   reload      cold, wait for the network to go quiet, then reload in the same tab: the HTTP-cache warm visit. Both loads are
+//               recorded, so one iteration yields a cold sample AND a reload sample
+//   sw          the same pair with the service worker allowed: the reload is served by the worker when it has taken control
+//               (each record says whether it had: `swControlled`)
+// DECKS (DECKS=): `welcome` (a first visit: no saved state, the newcomer bake may be adopted) and `saved40` (a returning
+// author: a 40-slide Cuoio light deck saved at slide 10, seeded into localStorage before the first load).
+//
+// TIMEOUTS ARE OUTCOMES. A load that does not reach `workspace` by GIVE_UP is kept, with the last thing the probe was waiting
+// for, and counts as slower than every completed load in the percentiles. A percentile whose distribution-free 95% interval
+// needs more runs than were made is printed as "n/s" (not supported): p95 needs at least 59 runs, p90 at least 29.
+//
+// Prefer HTTP/2 (`npm run preview:h2`, then URL=https://localhost:4430/studio/): `preview:e2e` is HTTP/1.1 and overstates
+// request count.
+// Usage (from docs/, against a built dist being served):
+//   URL=https://localhost:4430/studio/ npm run perf:startup                         # 5 iterations, phone, welcome, cold
+//   PROFILES=desktop,phone DECKS=welcome,saved40 CACHE=reload RUNS=30 OUT=base.jsonl npm run perf:startup
+//   ARMS=base=https://localhost:4430/studio/,head=https://localhost:4431/studio/ CACHE=reload RUNS=15 npm run perf:startup
+//                       # two builds served side by side (serve-h2.mjs on two ports), alternated in rotated order each round
+//   SUMMARY=base.jsonl,head.jsonl npm run perf:startup                              # re-summarize saved records, no browser
+//   JSON=1 ... prints the summary as one JSON line.
+// Older form, for a route without the Studio's preview host: URL=.../playground/ FRAME='iframe' npm run perf:startup
+// (first slide = the frame holds a `.lattice` document; visible = its inline opacity is 1).
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium, firefox, webkit } from '@playwright/test';
+import { installStartupProbe } from './startup-probe.mjs';
 
-const RUNS = Number(process.env.RUNS || 5);
-const URL = process.env.URL || 'http://localhost:4321/studio/';
-const FRAME = process.env.FRAME || '[aria-label="Live deck preview"] iframe.live';
-const PROFILE = process.env.PROFILE || 'phone';
+const env = process.env;
+const RUNS = Number(env.RUNS || 5);
+const GIVE_UP = Number(env.GIVE_UP || 60_000);
 // ENGINE=chromium|webkit|firefox. CPU and network throttling are Chromium DevTools features, so the other two run
 // unthrottled: compare a build against another build on the same engine, never across engines.
-const ENGINE = process.env.ENGINE || 'chromium';
-// WARM=1: after the cold load, reload in the same context with the service worker allowed, and report that load.
-const WARM = process.env.WARM === '1';
-const GIVE_UP = Number(process.env.GIVE_UP || 60_000);
+const ENGINE = env.ENGINE || 'chromium';
+const list = (v, d) => (v || d).split(',').map((s) => s.trim()).filter(Boolean);
+const PROFILE_NAMES = list(env.PROFILES || env.PROFILE, 'phone');
+const DECK_NAMES = list(env.DECKS, 'welcome');
+const CACHE = env.CACHE || (env.WARM === '1' ? 'reload' : 'cold');
+const INPUT = env.INPUT !== '0';
+const ARMS = env.ARMS
+	? list(env.ARMS).map((a) => {
+			const i = a.indexOf('=');
+			return { label: a.slice(0, i), url: a.slice(i + 1) };
+		})
+	: [{ label: env.LABEL || 'build', url: env.URL || 'http://localhost:4321/studio/' }];
 
 const PROFILES = {
 	phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, cpu: 4, latency: 80, down: (6 * 1024 * 1024) / 8 },
 	desktop: { viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false, cpu: 1, latency: 0, down: -1 },
 };
-const P = PROFILES[PROFILE];
+
+// WHAT "USABLE" MEANS PER PROFILE. Desktop: the active editor (Compose's ProseMirror or the Source editor's CodeMirror, the
+// shell's own focus selector) takes input, and Next slide, Present and Share are hit-testable. Phone: the editor mounts only
+// once its pane is chosen, so the bottom bar's Preview and Compose buttons stand in for it.
+const WORKSPACE = {
+	desktop: { editor: '#studio-pane-editor .cs-host .ProseMirror[contenteditable="true"], #studio-pane-editor .cm-content', controls: ['Next slide', 'Present', 'Share'] },
+	phone: { editor: null, controls: ['Preview', 'Compose — rich editor'] },
+};
+
+// THE SAVED DECK: 40 slides in five real layouts, every heading numbered so the probe can tell slide 10 from slide 1.
+const SAVED_TEMPLATES = [
+	(n) => `<!-- @meta{layout=stats} -->\n\n\`Quarter ${n}\`\n\n## Section ${n}: Results at a glance\n\n1. 42%\n   - gross margin\n2. 3.1x\n   - pipeline cover\n3. 18\n   - new logos`,
+	(n) => `<!-- @meta{layout=cards-grid} -->\n\n## Section ${n}: Four priorities for the year\n\n- Retain\n  - Keep the top accounts renewing on time.\n- Expand\n  - Grow seats inside the installed base.\n- Enter\n  - Open two adjacent markets.\n- Simplify\n  - Cut the plan count in half.`,
+	(n) => `<!-- @meta{layout=split-compare} -->\n\n\`Decision\`\n\n## Section ${n}: Build the platform or buy it.\n\nBoth ship in a year. Only one keeps the roadmap ours.\n\n- Buy\n  - Live in one quarter\n  - Their roadmap, not ours\n- Build\n  - Live in three quarters\n  - We own every change\n\n> Build: the platform is the product.`,
+	(n) => `<!-- @meta{layout=list-steps} -->\n\n## Section ${n}: The rollout, in three steps.\n\n1. Pilot\n   - Two teams adopt the new flow for one month.\n2. Measure\n   - Compare cycle time and defects with the baseline.\n3. Scale\n   - Roll out to every team next quarter.`,
+	(n) => `## Section ${n}: What we learned\n\n- Customers buy outcomes, not features.\n- A pricing change needs a full quarter to read.\n- Support load tracks onboarding quality.`,
+];
+export function savedDeck() {
+	const slides = Array.from({ length: 40 }, (_, i) => SAVED_TEMPLATES[i % SAVED_TEMPLATES.length](i + 1));
+	return `---\ntheme: cuoio\ncolor-mode: light\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+}
+const savedHeading = (n) => /## (.+)/.exec(SAVED_TEMPLATES[(n - 1) % SAVED_TEMPLATES.length](n))[1];
+const DECKS = {
+	welcome: { seed: null, slideIndex: 0, title: 'Markdown for the boardroom', next: 'The whole idea' },
+	saved40: { seed: savedDeck(), slideIndex: 9, title: savedHeading(10), next: savedHeading(11) },
+};
+
+// Seeds a returning author's state, once per context: the guard keeps a reload from resetting the slide the Studio saved.
+function seedScript(md) {
+	return `(() => { try {
+		if (window.top !== window || localStorage.getItem('bench-seeded')) return;
+		localStorage.setItem('bench-seeded', '1');
+		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'bench40', title: 'Section 1: Results at a glance', builtin: false }]));
+		localStorage.setItem('lattice-studio-welcome-migrated', '1');
+		localStorage.setItem('lattice-studio-src-bench40', JSON.stringify(${JSON.stringify(md)}));
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'bench40', slideIndex: 9 }));
+	} catch {} })();`;
+}
 
 // serve-h2.mjs writes its certificate's SPKI hash beside the port. Trusting it (rather than ignoring the certificate error) keeps
 // Chromium's HTTP cache on, as production has it: under a certificate error nothing is cached, and a prefetch is fetched again by
 // the page that uses it (serve-h2.mjs, THE CERTIFICATE MUST BE TRUSTED).
-const H2_PORT = /^https:\/\/localhost:(\d+)\//.exec(URL)?.[1];
-const SPKI = process.env.H2_SPKI || (H2_PORT ? (() => { try { return fs.readFileSync(path.join(os.tmpdir(), `lattice-h2-spki-${H2_PORT}`), 'utf8').trim(); } catch { return ''; } })() : '');
-if (H2_PORT && ENGINE === 'chromium' && !SPKI) console.warn('startup-bench: no SPKI for this server; falling back to ignoring the certificate, which turns the HTTP cache off and overstates the load');
-
-const median = (xs) => {
-	const s = [...xs].sort((a, b) => a - b);
-	const m = s.length >> 1;
-	return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+const spkiFor = (url) => {
+	const port = /^https:\/\/localhost:(\d+)\//.exec(url)?.[1];
+	if (!port) return '';
+	try {
+		return fs.readFileSync(path.join(os.tmpdir(), `lattice-h2-spki-${port}`), 'utf8').trim();
+	} catch {
+		return '';
+	}
 };
 
-async function run(browser) {
-	const ctx = await browser.newContext({ viewport: P.viewport, hasTouch: P.hasTouch, isMobile: ENGINE === 'firefox' ? undefined : P.isMobile, serviceWorkers: WARM ? 'allow' : 'block', ignoreHTTPSErrors: /^https:\/\/localhost/.test(URL) && !(ENGINE === 'chromium' && SPKI) });
+// ── Statistics ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Timeouts are +Infinity, so they sort last and a percentile that lands on one reads "timeout".
+const sorted = (xs) => [...xs].sort((a, b) => a - b);
+const qIndex = (n, q) => Math.min(n - 1, Math.max(0, Math.ceil(q * n) - 1));
+// Distribution-free 95% interval for the q-quantile from order statistics (normal approximation to the binomial). Null when
+// the sample cannot bound it: the upper rank would fall past the last observation.
+function quantileCI(xs, q) {
+	const n = xs.length;
+	const s = sorted(xs);
+	const half = 1.96 * Math.sqrt(n * q * (1 - q));
+	const lo = Math.floor(n * q - half);
+	const hi = Math.ceil(n * q + half);
+	if (lo < 1 || hi > n) return null;
+	return [s[lo - 1], s[hi - 1]];
+}
+// The q-quantile is "supported" when a sample of n can bound it from above at 95%: 1 - q^n >= 0.95 (p95: n >= 59).
+const supported = (n, q) => 1 - q ** n >= 0.95;
+export function stat(xs, q) {
+	const n = xs.length;
+	if (!n) return { v: null, ci: null, ok: false };
+	return { v: sorted(xs)[qIndex(n, q)], ci: quantileCI(xs, q), ok: supported(n, q) };
+}
+
+// ── One load ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+async function measureLoad(page, net, nav) {
+	net.reset();
+	await nav();
+	await page.waitForFunction(() => window.__latticeStartup?.done, null, { polling: 250, timeout: GIVE_UP + 15_000 });
+	const s = await page.evaluate(() => {
+		const st = window.__latticeStartup;
+		const bake = document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-lattice-bake') ?? null;
+		return { marks: st.marks, why: st.why, timedOut: st.timedOut, longTasks: st.longTasks, bake, swControlled: !!navigator.serviceWorker?.controller };
+	});
+	const end = s.marks.workspace ?? s.marks.clear ?? null;
+	const before = end ?? GIVE_UP;
+	return {
+		outcome: s.timedOut ? 'timeout' : 'ok',
+		waitingOn: s.timedOut ? s.why : null,
+		marks: s.marks,
+		longTaskMsBefore: s.longTasks.filter(([t]) => t < before).reduce((a, [t, d]) => a + Math.min(d, before - t), 0),
+		longestTaskAfterMs: end == null ? null : Math.max(0, ...s.longTasks.filter(([t]) => t >= end && t < end + 1000).map(([, d]) => d)),
+		wireKiB: Math.round(net.bytesBefore(before) / 1024),
+		requests: net.requestsBefore(before),
+		bake: s.bake,
+		swControlled: s.swControlled,
+	};
+}
+
+// Bytes on the wire per request, timed in CDP's monotonic clock and placed against the page's navigation start (the main
+// document's requestWillBeSent), so "bytes before workspace" uses the same zero as the probe. A worker's own fetches (the
+// service worker's precache) happen in another target and are not counted.
+function netRecorder(cdp) {
+	let navTs = null;
+	let done = [];
+	let started = [];
+	let inflight = 0;
+	let lastActivity = Date.now();
+	cdp.on('Network.requestWillBeSent', (e) => {
+		if (e.type === 'Document' && navTs == null) navTs = e.timestamp;
+		started.push(e.timestamp);
+		inflight++;
+		lastActivity = Date.now();
+	});
+	const finish = (e, bytes) => {
+		done.push([e.timestamp, bytes]);
+		inflight = Math.max(0, inflight - 1);
+		lastActivity = Date.now();
+	};
+	cdp.on('Network.loadingFinished', (e) => finish(e, e.encodedDataLength || 0));
+	cdp.on('Network.loadingFailed', (e) => finish(e, 0));
+	const rel = (ts) => (navTs == null ? Infinity : (ts - navTs) * 1000);
+	return {
+		reset() {
+			navTs = null;
+			done = [];
+			started = [];
+			inflight = 0;
+		},
+		bytesBefore: (ms) => done.filter(([t]) => rel(t) <= ms).reduce((a, [, b]) => a + b, 0),
+		requestsBefore: (ms) => started.filter((t) => rel(t) <= ms).length,
+		quietFor: () => (inflight > 0 ? 0 : Date.now() - lastActivity),
+	};
+}
+
+// The network has been idle for `ms` (warm-ups and prefetches landed in the cache), or `max` passed.
+async function waitQuiet(page, net, ms = 1500, max = 20_000) {
+	const t0 = Date.now();
+	while (Date.now() - t0 < max && net.quietFor() < ms) await page.waitForTimeout(100);
+}
+
+// The first input: press Next slide and time the pointer event to the next slide being clear (the probe's predicate, with the
+// next slide's heading and index). The input's own delay comes from the Event Timing entry.
+async function measureInput(page, deck) {
+	const btn = page.locator('[aria-label="Next slide"]:visible').first();
+	if (!(await btn.count())) return { outcome: 'no-control' };
+	const cfg = { title: deck.next, slideIndex: deck.slideIndex + 1 };
+	const watch = page.evaluate(
+		(c) =>
+			new Promise((resolve) => {
+				let first = null;
+				let downAt = null;
+				addEventListener('pointerdown', (e) => (downAt ??= e.timeStamp), { capture: true, once: true });
+				const t0 = performance.now();
+				const tick = () => {
+					const now = performance.now();
+					const r = window.__latticePreviewReady(c);
+					if (r.clear) {
+						if (first && first[1] === r.rect) return resolve({ downAt, clearAt: first[0] });
+						first = [now, r.rect];
+					} else first = null;
+					if (now - t0 > 20_000) return resolve({ downAt, clearAt: null, why: r.why });
+					requestAnimationFrame(tick);
+				};
+				requestAnimationFrame(tick);
+			}),
+		cfg,
+	);
+	await btn.click();
+	const r = await watch;
+	// The click is the page's first input, and `first-input` is buffered whatever its duration (plain `event` entries are
+	// kept only past 104 ms).
+	const ev = await page.evaluate(() => {
+		const e = performance.getEntriesByType('first-input')[0] || null;
+		return e && { delay: Math.round(e.processingStart - e.startTime), name: e.name };
+	});
+	if (r.clearAt == null || r.downAt == null) return { outcome: 'timeout', waitingOn: r.why ?? 'no pointerdown' };
+	return { outcome: 'ok', inputToClearMs: Math.round(r.clearAt - r.downAt), inputDelayMs: ev?.delay ?? null };
+}
+
+async function iteration(browser, arm, profileName, deckName) {
+	const P = PROFILES[profileName];
+	const deck = DECKS[deckName];
+	const sw = CACHE === 'sw';
+	const spki = ENGINE === 'chromium' && spkiFor(arm.url);
+	const ctx = await browser.newContext({
+		viewport: P.viewport,
+		hasTouch: P.hasTouch,
+		isMobile: ENGINE === 'firefox' ? undefined : P.isMobile,
+		serviceWorkers: sw ? 'allow' : 'block',
+		ignoreHTTPSErrors: /^https:\/\/localhost/.test(arm.url) && !spki,
+	});
+	if (deck.seed) await ctx.addInitScript({ content: seedScript(deck.seed) });
+	const cfg = { title: deck.title, slideIndex: deck.slideIndex, giveUpMs: GIVE_UP, afterMs: 1000, ...WORKSPACE[profileName] };
+	await ctx.addInitScript({ content: `(${installStartupProbe.toString()})(${JSON.stringify(cfg)});` });
 	const page = await ctx.newPage();
 	const cdp = ENGINE === 'chromium' ? await ctx.newCDPSession(page) : null;
+	const net = cdp ? netRecorder(cdp) : { reset() {}, bytesBefore: () => null, requestsBefore: () => null, quietFor: () => 1e9 };
 	if (cdp) {
 		await cdp.send('Network.enable');
 		await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: P.latency, downloadThroughput: P.down, uploadThroughput: P.down });
 		if (P.cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: P.cpu });
 	}
-	let requests = 0;
-	page.on('request', () => requests++);
-	// Main-thread busy time: the page's TaskDuration metric (script + layout + style) at the moment of the slide.
-	await cdp?.send('Performance.enable');
-	if (WARM) {
-		// Prime the service worker and the HTTP cache with one full load, then measure the next one.
-		await page.goto(URL, { waitUntil: 'load' });
-		await page.waitForTimeout(6000);
-	}
-	requests = 0;
-	const t0 = Date.now();
-	await page.goto(URL, { waitUntil: 'commit' });
-	const deadline = t0 + GIVE_UP;
-	let first = null;
-	let busyAtSlide = null;
-	while (Date.now() < deadline) {
-		const ready = await page
-			.evaluate((sel) => {
-				const f = document.querySelector(sel);
-				const d = f?.contentDocument;
-				return !!d?.querySelector('.lattice');
-			}, FRAME)
-			.catch(() => false);
-		if (ready) {
-			first = Date.now() - t0;
-			const m = cdp ? await cdp.send('Performance.getMetrics') : null;
-			busyAtSlide = m?.metrics.find((x) => x.name === 'TaskDuration')?.value ?? null;
-			break;
+	const base = { arm: arm.label, profile: profileName, deck: deckName, engine: ENGINE };
+	const out = [];
+	try {
+		const first = await measureLoad(page, net, () => page.goto(arm.url, { waitUntil: 'commit' }));
+		out.push({ ...base, visit: sw ? 'sw-cold' : 'cold', ...first });
+		if (CACHE !== 'cold' && first.outcome === 'ok') {
+			await waitQuiet(page, net);
+			if (sw) await page.evaluate(() => Promise.race([navigator.serviceWorker?.ready, new Promise((r) => setTimeout(r, 15_000))])).catch(() => {});
+			const again = await measureLoad(page, net, () => page.reload({ waitUntil: 'commit' }));
+			out.push({ ...base, visit: sw ? 'sw-reload' : 'reload', ...again });
 		}
-		await new Promise((r) => setTimeout(r, 25));
+		const last = out.at(-1);
+		if (INPUT && last.outcome === 'ok') last.input = await measureInput(page, deck);
+	} catch (e) {
+		out.push({ ...base, visit: out.length ? 'reload' : 'cold', outcome: 'error', waitingOn: String(e.message || e).slice(0, 200) });
 	}
-	let visible = null;
-	while (first != null && Date.now() < deadline) {
-		const shown = await page
-			.evaluate((sel) => {
-				const f = document.querySelector(sel);
-				return !!f && (f.style.opacity === '' || f.style.opacity === '1');
-			}, FRAME)
-			.catch(() => false);
-		if (shown) {
-			visible = Date.now() - t0;
-			break;
-		}
-		await new Promise((r) => setTimeout(r, 25));
-	}
-	// EDITABLE: the deck editor can take a keystroke (contenteditable, laid out). A phone opens on the preview and mounts no
-	// editor until its pane is chosen, so there it stays null.
-	let editable = null;
-	while (first != null && P.viewport.width > 699 && Date.now() < deadline) {
-		const ok = await page
-			.evaluate(() => {
-				const el = document.querySelector('[aria-label="Deck source"]');
-				const ce = el?.matches('[contenteditable="true"]') ? el : el?.querySelector('[contenteditable="true"]');
-				return !!ce && ce.getClientRects().length > 0;
-			})
-			.catch(() => false);
-		if (ok) {
-			editable = Date.now() - t0;
-			break;
-		}
-		await new Promise((r) => setTimeout(r, 25));
-	}
-	// AFTER=1: the 3 s after the slide, where deferred work lands: main-thread busy time and long tasks (>50 ms).
-	// AFTER_MS widens the window: the idle warm-ups (studio-warm.ts) start only after 3 s without input, so a window that
-	// covers them, the background font fetches (#3076) included, needs about 15 s on the phone profile.
-	let afterBusy = null;
-	let longTasks = null;
-	if (first != null && process.env.AFTER === '1' && cdp) {
-		await page.evaluate(() => {
-			window.__lt = [];
-			new PerformanceObserver((l) => window.__lt.push(...l.getEntries().map((e) => Math.round(e.duration)))).observe({ type: 'longtask' });
-		});
-		const td = (m) => m.metrics.find((x) => x.name === 'TaskDuration')?.value ?? 0;
-		const m0 = await cdp.send('Performance.getMetrics');
-		await page.waitForTimeout(Number(process.env.AFTER_MS || 3000));
-		afterBusy = td(await cdp.send('Performance.getMetrics')) - td(m0);
-		longTasks = await page.evaluate(() => window.__lt);
-	}
-	// The Studio newcomer bake's outcome on the preview host (single-slide-render.ts `adoptBake`): `adopted`,
-	// `refused:<why>`, or null when the visit fetched none. A run that compares builds should say which it measured.
-	const bake = await page.evaluate((sel) => document.querySelector(sel)?.parentElement?.getAttribute('data-lattice-bake') ?? null, FRAME).catch(() => null);
-	const out = { firstSlide: first, visible, editable, requestsAtSlide: requests, busyAtSlide, afterBusy, longTasks, bake };
 	await ctx.close();
 	return out;
 }
 
-const browser = await { chromium, firefox, webkit }[ENGINE].launch(ENGINE === 'chromium' ? { executablePath: process.env.CHROME_PATH || undefined, args: SPKI ? [`--ignore-certificate-errors-spki-list=${SPKI}`] : [] } : {});
-const runs = [];
-for (let i = 0; i < RUNS; i++) runs.push(await run(browser));
-await browser.close();
-
-const ok = runs.filter((r) => r.firstSlide != null);
-const summary = {
-	url: URL,
-	profile: PROFILE,
-	engine: ENGINE,
-	warm: WARM,
-	runs: runs.length,
-	gaveUp: runs.length - ok.length,
-	firstSlideMinMs: ok.length ? Math.min(...ok.map((r) => r.firstSlide)) : null,
-	firstSlideMaxMs: ok.length ? Math.max(...ok.map((r) => r.firstSlide)) : null,
-	firstSlideMedianMs: ok.length ? Math.round(median(ok.map((r) => r.firstSlide))) : null,
-	visibleMedianMs: ok.some((r) => r.visible != null) ? Math.round(median(ok.filter((r) => r.visible != null).map((r) => r.visible))) : null,
-	editableMedianMs: ok.some((r) => r.editable != null) ? Math.round(median(ok.filter((r) => r.editable != null).map((r) => r.editable))) : null,
-	requestsMedian: ok.length ? median(ok.map((r) => r.requestsAtSlide)) : null,
-	afterBusyMedianS: ok.some((r) => r.afterBusy != null) ? Number(median(ok.map((r) => r.afterBusy ?? 0)).toFixed(2)) : null,
-	longTasksMedianCount: ok.some((r) => r.longTasks) ? median(ok.map((r) => (r.longTasks ?? []).length)) : null,
-	longTaskMaxMs: ok.some((r) => r.longTasks) ? Math.max(0, ...ok.flatMap((r) => r.longTasks ?? [])) : null,
-	busyMedianS: ok.length ? Number(median(ok.map((r) => r.busyAtSlide ?? 0)).toFixed(2)) : null,
-	bakes: [...new Set(runs.map((r) => r.bake))],
-	all: runs,
-};
-if (process.env.JSON) console.log(JSON.stringify(summary));
-else {
-	console.log(`${PROFILE} ${URL}`);
-	console.log(`first slide  median ${summary.firstSlideMedianMs} ms  min ${summary.firstSlideMinMs}  max ${summary.firstSlideMaxMs}  (${runs.map((r) => r.firstSlide).join(', ')})`);
-	console.log(`visible      median ${summary.visibleMedianMs} ms  (${runs.map((r) => r.visible).join(', ')})`);
-	if (summary.editableMedianMs != null) console.log(`editable     median ${summary.editableMedianMs} ms  (${runs.map((r) => r.editable).join(', ')})`);
-	if (summary.afterBusyMedianS != null) console.log(`3 s after    ${summary.afterBusyMedianS} s busy, ${summary.longTasksMedianCount} long tasks (median), longest ${summary.longTaskMaxMs} ms`);
-	console.log(`requests     median ${summary.requestsMedian} (by the slide)`);
-	console.log(`main thread  median ${summary.busyMedianS} s busy by the slide (TaskDuration, throttled clock)`);
-	if (summary.bakes.some((b) => b != null)) console.log(`newcomer bake ${runs.map((r) => r.bake ?? 'none').join(', ')}`);
-	if (summary.gaveUp) console.log(`gave up on ${summary.gaveUp} run(s)`);
+// ── Summary ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const MILESTONES = ['host', 'iframe', 'dom', 'correct', 'gate', 'fonts', 'clear', 'workspace'];
+export function summarize(records) {
+	const groups = new Map();
+	for (const r of records) {
+		const k = [r.arm, r.profile, r.deck, r.visit].join(' · ');
+		if (!groups.has(k)) groups.set(k, []);
+		groups.get(k).push(r);
+	}
+	const rows = [];
+	for (const [key, rs] of groups) {
+		const n = rs.length;
+		const ok = rs.filter((r) => r.outcome === 'ok');
+		// Every attempt counts; a timeout or an error is slower than any completed load.
+		// A timed-out load still counts the milestones it reached; the ones it never reached are slower than any that did.
+		const ms = (m) => rs.map((r) => r.marks?.[m] ?? Infinity);
+		const row = { key, n, completed: ok.length };
+		for (const m of MILESTONES) row[m] = { p50: stat(ms(m), 0.5), p90: stat(ms(m), 0.9), p95: stat(ms(m), 0.95) };
+		const okVals = (f) => ok.map(f).filter((v) => v != null);
+		const med = (xs) => (xs.length ? sorted(xs)[qIndex(xs.length, 0.5)] : null);
+		row.longTaskMsBefore = med(okVals((r) => r.longTaskMsBefore));
+		row.longestTaskAfterMs = med(okVals((r) => r.longestTaskAfterMs));
+		row.wireKiB = med(okVals((r) => r.wireKiB));
+		row.requests = med(okVals((r) => r.requests));
+		const inputs = rs.filter((r) => r.input).map((r) => r.input);
+		row.input = inputs.length ? { n: inputs.length, completed: inputs.filter((i) => i.outcome === 'ok').length, p50: stat(inputs.map((i) => (i.outcome === 'ok' ? i.inputToClearMs : Infinity)), 0.5), delayP50: med(inputs.filter((i) => i.inputDelayMs != null).map((i) => i.inputDelayMs)) } : null;
+		row.swControlled = rs.filter((r) => r.swControlled).length;
+		row.bakes = [...new Set(rs.map((r) => r.bake))];
+		row.waitingOn = [...new Set(rs.filter((r) => r.outcome !== 'ok').map((r) => r.waitingOn))];
+		rows.push(row);
+	}
+	return rows;
 }
+
+// A value the sample cannot support (see quantileCI / supported) prints with a dagger; the header says so.
+const fmt = (s) => (s.v == null ? '—' : !Number.isFinite(s.v) ? 'timeout' : `${(s.v / 1000).toFixed(2)}${s.ok ? '' : '†'}`);
+const fmtCI = (s) => (s.ci && s.ok ? ` (${s.ci.map((v) => (Number.isFinite(v) ? (v / 1000).toFixed(2) : '∞')).join('–')})` : '');
+function printRows(rows) {
+	for (const r of rows) {
+		console.log(`\n${r.key}   ${r.completed}/${r.n} completed${r.swControlled ? `, ${r.swControlled} served by the worker` : ''}`);
+		console.log('  milestone      p50 s (95% CI)        p90     p95     († = too few runs to bound it)');
+		for (const m of MILESTONES) console.log(`  ${m.padEnd(12)} ${(fmt(r[m].p50) + fmtCI(r[m].p50)).padEnd(22)} ${fmt(r[m].p90).padEnd(7)} ${fmt(r[m].p95)}`);
+		console.log(`  long tasks before ready ${r.longTaskMsBefore} ms · longest in the 1 s after ${r.longestTaskAfterMs} ms · wire ${r.wireKiB} KiB in ${r.requests} requests (medians)`);
+		if (r.input) console.log(`  first input (Next slide → next slide clear) p50 ${fmt(r.input.p50)} s, input delay ${r.input.delayP50} ms (${r.input.completed}/${r.input.n})`);
+		if (r.waitingOn.length) console.log(`  not done: ${r.waitingOn.join(' | ')}`);
+		if (r.bakes.some((b) => b != null)) console.log(`  newcomer bake: ${r.bakes.join(', ')}`);
+	}
+}
+
+// What a reader needs to reproduce the run: the build, the browser, the machine.
+async function manifest(browser) {
+	const git = (args) => {
+		try {
+			return execFileSync('git', args, { encoding: 'utf8' }).trim();
+		} catch {
+			return null;
+		}
+	};
+	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP };
+}
+
+async function main() {
+	if (env.SUMMARY) {
+		const records = list(env.SUMMARY).flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind !== 'manifest'));
+		const rows = summarize(records);
+		if (env.JSON) console.log(JSON.stringify(rows));
+		else printRows(rows);
+		return;
+	}
+	if (env.FRAME) return legacy();
+	const spki = ENGINE === 'chromium' ? [...new Set(ARMS.map((a) => spkiFor(a.url)).filter(Boolean))] : [];
+	for (const a of ARMS) if (/^https:\/\/localhost/.test(a.url) && ENGINE === 'chromium' && !spkiFor(a.url)) console.warn(`startup-bench: no SPKI for ${a.url}; ignoring the certificate instead, which turns the HTTP cache off and overstates the load`);
+	const browser = await { chromium, firefox, webkit }[ENGINE].launch(ENGINE === 'chromium' ? { executablePath: env.CHROME_PATH || undefined, args: spki.length ? [`--ignore-certificate-errors-spki-list=${spki.join(',')}`] : [] } : {});
+	const out = env.OUT ? fs.createWriteStream(env.OUT, { flags: 'a' }) : null;
+	out?.write(`${JSON.stringify(await manifest(browser))}\n`);
+	const records = [];
+	// Round-robin: each round runs every (profile, deck) cell once per arm, the arm order rotated each round, so machine drift
+	// over the run lands on every cell and both arms alike.
+	for (let round = 0; round < RUNS; round++) {
+		for (const profile of PROFILE_NAMES)
+			for (const deck of DECK_NAMES) {
+				const arms = ARMS.map((_, i) => ARMS[(i + round) % ARMS.length]);
+				for (const arm of arms) {
+					const rs = await iteration(browser, arm, profile, deck);
+					for (const r of rs) {
+						r.round = round;
+						records.push(r);
+						out?.write(`${JSON.stringify(r)}\n`);
+					}
+					if (!env.JSON) process.stderr.write(`round ${round + 1}/${RUNS} ${arm.label} ${profile} ${deck}: ${rs.map((r) => `${r.visit} ${r.outcome === 'ok' ? r.marks.workspace : r.outcome}`).join(', ')}\n`);
+				}
+			}
+	}
+	await browser.close();
+	out?.end();
+	const rows = summarize(records);
+	if (env.JSON) console.log(JSON.stringify(rows));
+	else printRows(rows);
+}
+
+// ── The older form: any route, a frame selector, first slide and inline-opacity visibility ────────────────────────────────
+async function legacy() {
+	const URL = ARMS[0].url;
+	const FRAME = env.FRAME;
+	const P = PROFILES[PROFILE_NAMES[0]];
+	const WARM = CACHE !== 'cold';
+	const SPKI = spkiFor(URL);
+	const median = (xs) => {
+		const s = sorted(xs);
+		const m = s.length >> 1;
+		return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+	};
+	const browser = await { chromium, firefox, webkit }[ENGINE].launch(ENGINE === 'chromium' ? { executablePath: env.CHROME_PATH || undefined, args: SPKI ? [`--ignore-certificate-errors-spki-list=${SPKI}`] : [] } : {});
+	const poll = async (page, deadline, fn, arg) => {
+		while (Date.now() < deadline) {
+			if (await page.evaluate(fn, arg).catch(() => false)) return true;
+			await new Promise((r) => setTimeout(r, 25));
+		}
+		return false;
+	};
+	const runs = [];
+	for (let i = 0; i < RUNS; i++) {
+		const ctx = await browser.newContext({ viewport: P.viewport, hasTouch: P.hasTouch, isMobile: ENGINE === 'firefox' ? undefined : P.isMobile, serviceWorkers: WARM ? 'allow' : 'block', ignoreHTTPSErrors: /^https:\/\/localhost/.test(URL) && !(ENGINE === 'chromium' && SPKI) });
+		const page = await ctx.newPage();
+		const cdp = ENGINE === 'chromium' ? await ctx.newCDPSession(page) : null;
+		if (cdp) {
+			await cdp.send('Network.enable');
+			await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: P.latency, downloadThroughput: P.down, uploadThroughput: P.down });
+			if (P.cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: P.cpu });
+		}
+		if (WARM) {
+			await page.goto(URL, { waitUntil: 'load' });
+			await page.waitForTimeout(6000);
+		}
+		const t0 = Date.now();
+		await page.goto(URL, { waitUntil: 'commit' });
+		const deadline = t0 + GIVE_UP;
+		const first = (await poll(page, deadline, (sel) => !!document.querySelector(sel)?.contentDocument?.querySelector('.lattice'), FRAME)) ? Date.now() - t0 : null;
+		const visible = first != null && (await poll(page, deadline, (sel) => { const f = document.querySelector(sel); return !!f && (f.style.opacity === '' || f.style.opacity === '1'); }, FRAME)) ? Date.now() - t0 : null;
+		runs.push({ firstSlide: first, visible });
+		await ctx.close();
+	}
+	await browser.close();
+	const ok = runs.filter((r) => r.firstSlide != null);
+	const summary = { url: URL, profile: PROFILE_NAMES[0], engine: ENGINE, warm: WARM, runs: runs.length, gaveUp: runs.length - ok.length, firstSlideMedianMs: ok.length ? Math.round(median(ok.map((r) => r.firstSlide))) : null, visibleMedianMs: ok.some((r) => r.visible != null) ? Math.round(median(ok.filter((r) => r.visible != null).map((r) => r.visible))) : null, all: runs };
+	if (env.JSON) console.log(JSON.stringify(summary));
+	else {
+		console.log(`${summary.profile} ${URL}`);
+		console.log(`first slide  median ${summary.firstSlideMedianMs} ms  (${runs.map((r) => r.firstSlide).join(', ')})`);
+		console.log(`visible      median ${summary.visibleMedianMs} ms  (${runs.map((r) => r.visible).join(', ')})`);
+		if (summary.gaveUp) console.log(`gave up on ${summary.gaveUp} run(s)`);
+	}
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await main();
