@@ -2911,7 +2911,19 @@ owner (the command center relaying a desk's card included):
   and why;
 - never asks with a bare code. "D1 A or B", "W1 keep or rename" or "night D1" with no
   context break this rule, even in a summary list of what is still open. A list of
-  open items names each in plain words ("which theme colors the 1.0 spec promises").
+  open items names each in plain words ("which theme colors the 1.0 spec promises");
+- **writes the question so the dialog alone is enough.** The owner may see only the
+  question dialog, often on a phone, with the chat behind it hidden. So the question and
+  each option's description name the PR or session in words (what it is, not only `#N`),
+  say what was found, and never point elsewhere: no "see above", "the card", "as
+  discussed" or "the raise failed" without saying why;
+- **is the command center.** Only the command center calls `AskUserQuestion`. A desk or a
+  worker puts its question in a ❓ card (on its PR, and as its one gate message to the
+  command center, §Desks "A worker messages the command center only at a gate"), and the
+  command center asks it, batched with the rest. A question in a desk's or worker's own
+  chat waits unseen: the owner reads the command center. The exceptions are a session the
+  owner is talking to directly (they typed in it this turn) and the 🗺️ plan gate's one
+  question in such a session.
 
 When the owner answers a choice with "I don't understand", ask it again from the
 start, with a new example, rather than rewording it.

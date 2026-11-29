@@ -13,6 +13,11 @@ argument-hint: "[deps | nightly | <#PR or run URL>]"
 Read first, by section: `engineering/workflow.md` §Desks and §Dependency updates — where
 the line is drawn, then `engineering/gotchas/ci.md`. Tag this session `desk:deps-nightly` and `ui:pinned`.
 
+**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
 **Read your lane first** (`engineering/workflow.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
 
 ## Dependencies

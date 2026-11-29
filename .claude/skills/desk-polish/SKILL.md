@@ -18,6 +18,11 @@ your lane first"), CLAUDE.md's QUALITY BAR section, `engineering/visual-review.m
 `engineering/decisions/2026-06-06-layout-audit/`. Tag this session `desk:polish` and
 `ui:pinned`.
 
+**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
 **The question this desk owns:** does it look like it belongs in a boardroom? "It renders"
 is the floor. A claim here names its surface and carries an artifact from it (HARD RULE
 #23): a rasterized PDF page, a `tools/screenshot.js` capture at the width it is about.
