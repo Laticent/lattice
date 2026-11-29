@@ -150,7 +150,12 @@ describe('seam gate: how a rule is read', () => {
     assert.ok(seam.fillIsText(':is(section, figure) .risk-key-number', new Set(['risk-key-number'])));
     const emitted = seam.svgTextClasses();
     for (const c of ['wc-word', 'risk-key-number', 'risk-axis', 'state-index-t', 'cart-series', 'funnel-conv', 'legend-text--bare']) assert.ok(emitted.has(c), c);
+    assert.ok(!seam.fillIsText('rect.branchLabelBkg.label0'), 'a fill on a shape element is a graphic, whatever the class says');
     assert.ok(seam.colorIsGraphic('section .lat-icon'));
+    assert.ok(seam.colorIsGraphic('section .fc-key-swatch'));
+    assert.ok(!seam.colorIsGraphic('section .icon-label'), 'a class that only starts with icon is text');
+    assert.ok(!seam.colorIsGraphic('section :where(:is(.chart-status, .fc-key-swatch))'), 'one swatch in an :is() list leaves the text classes');
+    assert.deepEqual(classify('section :where(:is(.chart-status, .fc-key-swatch)) { color: white; }').map((r) => r.cls), ['literal-ink']);
     assert.ok(seam.colorIsGraphic('section.logo-wall li > .logo-mark-svg'));
     assert.ok(!seam.colorIsGraphic('.legend-label > .legend-text[data-c="c1"]'));
   });

@@ -191,10 +191,10 @@ below says what it **deletes**.
    - **As built (2026-11-29):** `tools/check-seam.js` (`npm run check:seam`), 0.3 s over 96 sheets.
      It reads `color`, and SVG `fill` on a text subject: a `text` element, or any class lib/ JS puts
      on SVG text (a literal `<text class>`, a label helper's `className`, a `text.x` selector). It
-     counts **rows**, one per ink token per declaration: 935 today. 26 resolve to a contract pair on a
-     ground no other rule repaints. 671 are ground-unknown: 635 inherited, 33 on a ground that
-     changes by variant or state, 3 translucent. 238 violations are frozen in `seam.baseline.json`
-     with a count per key: 159 unpromised inks, 25 graphic inks used as text, 40 derived, 11 local and
+     counts **rows**, one per ink token per declaration: 931 today. 26 resolve to a contract pair on a
+     ground no other rule repaints. 673 are ground-unknown: 637 inherited, 33 on a ground that
+     changes by variant or state, 3 translucent. 232 violations are frozen in `seam.baseline.json`
+     with a count per key: 152 unpromised inks, 25 graphic inks used as text, 41 derived, 11 local and
      3 out-of-contract pairs. A copied violation is new, and fixing one copy of two is stale.
      `--cells` lists the ground-unknown rows for the matrix; session C has no reader yet.
    - **Gate mode, for the owner (🚦 on PR A's card):** blocking in the unit tier

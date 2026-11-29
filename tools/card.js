@@ -159,12 +159,17 @@ if (card && Object.hasOwn(card, 'fence')) {
   console.error('  - fence: is read from git by npm run card; remove it from the YAML');
   process.exit(1);
 }
-if (card && card.card === 'pre-merge' && !check) {
+// --check computes it too, so a dry run refuses what the real one would; only there may a git failure skip it.
+if (card && card.card === 'pre-merge') {
   try {
     card.fence = require('./lib/fence').fence({ base: growthBase });
   } catch (err) {
-    console.error(`card: could not read the fence from git against ${growthBase} (${err.message.split('\n')[0]}); pass --base <ref>`);
-    process.exit(1);
+    const why = `could not read the fence from git against ${growthBase} (${err.message.split('\n')[0]})`;
+    if (!check) {
+      console.error(`card: ${why}; pass --base <ref>`);
+      process.exit(1);
+    }
+    console.error(`card: --check: ${why}; the fence was not checked`);
   }
 }
 

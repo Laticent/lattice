@@ -13,9 +13,9 @@
  * ── What it reads ─────────────────────────────────────────────────────────────
  * Each rule's TEXT INK: `color`, and SVG `fill` on a text subject (a `text` / `tspan` / `textPath`
  * element, a class lib/ JS puts on SVG text (`svgTextClasses`), or a class named for a label, text,
- * title, value, caption, tick or name); `color` on an SVG
- * graphic (an `svg`, or a class naming an icon, spark, swatch or `-svg`) is currentColor for shapes, a
- * graphic, and is not read. Its GROUND is the
+ * title, value, caption, tick or name), never on a shape element (`rect`, `path`, …). `color` on an SVG
+ * graphic (an `svg`, or a class ending in icon, spark, swatch or svg, on every :is() alternative of the
+ * subject) is currentColor for shapes, a graphic, and is not read. Its GROUND is the
  * same rule's `background` / `background-color`. Inks and grounds are reduced to a theme token through
  *   - the sheet's own custom properties (`--tier-ink: var(--accent)`; every definition must reduce, and
  *     a local token's `var()` fallback counts too, since it paints wherever the token is unset),
@@ -71,8 +71,14 @@ const BASE_DIR = 'lib/base';
 const KEYWORD_INK = /^(?:inherit|initial|unset|revert|revert-layer|currentcolor|transparent|none)$/i;
 const TEXT_ELEMENT = /(?:^|[\s>+~(,])(?:text|tspan|textPath)(?=$|[.#:[\s>+~),])/;
 const TEXT_CLASS = /\.[\w-]*(?:label|text|title|value|caption|tick|name)[\w-]*/i;
-/** `color` on an SVG graphic (an icon, a spark, a logo) feeds currentColor to shapes: graphic use, not text. */
-const GRAPHIC_SUBJECT = /(?:^|[\s>+~(,])svg(?=$|[.#:[\s>+~),])|\.[\w-]*(?:-svg|icon|spark|swatch)[\w-]*/i;
+/**
+ * `color` on an SVG graphic (an icon, a spark, a logo) feeds currentColor to shapes: graphic use, not text.
+ * A graphic class ENDS in icon, spark, swatch or svg (`.lat-icon`, `.fc-key-swatch`, `.logo-mark-svg`);
+ * `.icon-label` is text.
+ */
+const GRAPHIC_CLASS = /^(?:[\w-]+-)?(?:icon|spark|swatch|svg)$/i;
+/** SVG shape elements: a `fill` on one is a graphic, whatever its class is called. */
+const SHAPE_ELEMENT = /^(?:rect|circle|ellipse|line|polyline|polygon|path|use|image|g)$/i;
 const MAX_DEPTH = 8;
 /** Where a class is put on an SVG text node in JS: `<text class="…">`, a helper's `className: '…'`, a `text.x` selector. */
 const EMIT_PATTERNS = [
@@ -217,9 +223,33 @@ const subjects = (selector) => splitList(selector).map((sel) => compounds(sel).p
  * node (`textClasses`), or a class named for a label, text, title, value, caption, tick or name.
  */
 function fillIsText(selector, textClasses = new Set()) {
-  return subjects(selector).some((subject) =>
-    TEXT_ELEMENT.test(` ${subject}`) || TEXT_CLASS.test(subject)
-    || [...subject.matchAll(/\.([\w-]+)/g)].some((m) => textClasses.has(m[1])));
+  return subjects(selector).flatMap(alternatives).some((subject) => {
+    const tag = /^[a-z][\w-]*/i.exec(subject)?.[0];
+    if (tag && SHAPE_ELEMENT.test(tag)) return false;
+    return TEXT_ELEMENT.test(` ${subject}`) || TEXT_CLASS.test(subject)
+      || [...subject.matchAll(/\.([\w-]+)/g)].some((m) => textClasses.has(m[1]));
+  });
+}
+
+/**
+ * A subject compound expanded over its top-level :is()/:where() lists, one compound per alternative:
+ * `:where(:is(.a, .b))` → [':where(.a)', ':where(.b)'] in effect, as `.a` and `.b`, each with the rest
+ * of the compound. An element matching the subject matches one alternative, so a property on the rule
+ * reaches every alternative's elements.
+ */
+function alternatives(subject) {
+  const m = /:(?:is|where|matches)\(/i.exec(subject);
+  if (!m) return [subject];
+  let depth = 0;
+  let end = -1;
+  for (let i = m.index + m[0].length - 1; i < subject.length; i++) {
+    if (subject[i] === '(') depth++;
+    else if (subject[i] === ')' && --depth === 0) { end = i; break; }
+  }
+  if (end < 0) return [subject];
+  const inner = subject.slice(m.index + m[0].length, end);
+  const rest = subject.slice(0, m.index) + subject.slice(end + 1);
+  return splitList(inner).flatMap((alt) => alternatives(`${rest}${alt}`));
 }
 
 /** The simple selectors of a compound that an element must carry: its tag and classes. */
@@ -229,9 +259,16 @@ function simples(compound) {
   return new Set([...(tag ? [tag.toLowerCase()] : []), ...[...bare.matchAll(/\.([\w-]+)/g)].map((m) => `.${m[1]}`)]);
 }
 
-/** Is this rule's `color` a graphic's currentColor? Every selector's subject names an SVG graphic. */
+/**
+ * Is this rule's `color` a graphic's currentColor? Only when EVERY alternative of every selector's subject
+ * names an SVG graphic (an `svg` element or a graphic class): one swatch in an :is() list of text classes
+ * leaves the text classes' ink to read.
+ */
 function colorIsGraphic(selector) {
-  return subjects(selector).every((subject) => GRAPHIC_SUBJECT.test(` ${subject}`));
+  return subjects(selector).flatMap(alternatives).every((subject) => {
+    const tag = /^[a-z][\w-]*/i.exec(subject)?.[0];
+    return (tag && /^svg$/i.test(tag)) || [...subject.matchAll(/\.([\w-]+)/g)].some((m) => GRAPHIC_CLASS.test(m[1]));
+  });
 }
 
 /** Inside @keyframes the declarations are frames, not rules. */
@@ -419,7 +456,7 @@ const BASELINE = path.join(ROOT, 'test/unit/palette/seam.baseline.json');
 
 module.exports = {
   census, classifySheet, contractIndex, baseAliases, listSheets, ratchet, tally, rowKey, fillIsText, colorIsGraphic, soleVar,
-  svgTextClasses, subjects, splitList,
+  svgTextClasses, subjects, splitList, alternatives,
   VIOLATIONS, BASELINE,
 };
 
