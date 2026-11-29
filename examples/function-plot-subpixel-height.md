@@ -2,7 +2,7 @@
 marp: true
 theme: indaco
 pagination: true
-header: "Lattice · function-plot, drawn after the fonts load"
+header: "Lattice · charts in one voice, drawn after the fonts load"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -106,6 +106,33 @@ $$ \varphi(x) = \dfrac{1}{\sqrt{2\pi}}\, e^{-x^{2}/2} $$
   "grid": true
 }
 ```
+
+---
+
+<!-- @meta{layout=scatter, class=bubble, footer="The size values beside each bubble take the chart text face, like every axis number."} -->
+
+`[Annual cost, Teams adopting, Seats]`
+
+## The cheapest tools reach the most teams.
+
+- Atlas `{$420k, 18%, size=1200}`
+- Borealis `{$310k, 24%, size=640}`
+- Cardinal `{$180k, 52%, size=900}`
+- Dovetail `{$95k, 61%, size=310}`
+- Everline `{$240k, 31%, size=180}`
+- Fathom `{$60k, 74%, size=450}`
+
+---
+
+<!-- @meta{layout=funnel, footer="Stage names, values and conversion rates all speak in the chart's own voice."} -->
+
+## Most trials stall before the first invite.
+
+- Trials started `4,800`
+- Workspace created `3,120`
+- First teammate invited `1,250`
+- Weekly active `860`
+- Paid `310`
 
 ---
 
