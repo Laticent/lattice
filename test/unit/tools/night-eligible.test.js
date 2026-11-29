@@ -103,6 +103,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'themes/indaco/indaco.css',
     'examples/fix.md',
     'engineering/workflow.md',
+    'engineering/workflow/merging.md',
     'tools/night-eligible.mjs',
     'tools/card.js',
     'tools/flaky-test-baseline.json',
