@@ -3464,8 +3464,18 @@ the owner's own word in that session, and it untags the old holder in the same s
 Born 2026-11-23, when a `/fleet table` typed in a worker session made it a second
 command center. Before starting, a desk checks
 for a live session already tagged with its lane and, if there is one, stops and
-tells the owner, so there is at most one desk per lane. A session answers a desk's
-question with one `send_message` back to that desk.
+tells the owner, so there is at most one desk per lane.
+
+**Routing and replies** (owner, 2026-11-29, in the command center). The generic rule: each fact is said
+once, by one session, to whoever acts on it.
+- A session woken by another session's message acts, then replies in its own chat in **one line at
+  most**, with no recap. A desk's question gets one `send_message` back to that desk.
+- **"No reply needed" means none:** no message back and no chat summary.
+- **The owner reads the command center.** No other session narrates for it or echoes what it said.
+- **The command center sends a content item straight to the worker who builds it.** A desk hears only
+  about plans and sequencing.
+- **Reports to the owner are terse:** the outcome and any decision, never what the owner chose or how
+  it was checked (`engineering/owner-profile.md`).
 
 **Command-center conduct** (owner, 2026-11-28, typed in the command center: "this burns my fucking
 tokens… we need a proper fix for this. something durable and sustainable"). The command center carries

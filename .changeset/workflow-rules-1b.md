@@ -9,5 +9,7 @@ The workflow docs now open with the owner's prime directive: lean, mean, effecti
 - Sessions rotate at break-even, not past a flat 300,000 tokens: only at a checkpoint, and only with 20 or more calls left
   at about 316,000 tokens. A large idle session is never woken just to ask it something. The prices live in one place,
   `engineering/workflow.md` §Relay, "Session rotation".
+- Message routing: a session woken by another replies in one line at most, "no reply needed" means none, the command
+  center sends a content item straight to its builder, and reports to the owner are terse.
 
 No package changes, so this changeset bumps nothing.
