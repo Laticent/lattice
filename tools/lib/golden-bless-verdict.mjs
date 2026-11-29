@@ -2,7 +2,8 @@
 //
 // `partition` decides, per golden, what the nightly bless re-records and what it holds
 // (engineering/decisions/2026-11-16-blessing-invariants-attribution.md, rollout step 1). The bless
-// PR merges itself; a held golden stays drifted on `main` and turns the night red.
+// PR merges itself; a held golden stays drifted on `main` and is named in the digest. A page-shape
+// hold no longer turns the night red (`failedLines`); a golden the check cannot vouch for still does.
 //
 // `verdict` still scores the 2026-10-07 four-rule hybrid (no page count changed, no page moved past a
 // threshold, at most a handful changed, every changed golden shown on a merged PR) for the record and
@@ -231,7 +232,10 @@ export function slidesExplainPages({ oldPages, newPages, oldSlides, newSlides } 
  * @param {string[]} written                    golden PDFs the bless changed or created on disk
  * @param {{created?: string[], explained?: string[], blessHeld?: boolean}} [opts]  first renders; page changes
  *   the slides explain (`slidesExplainPages`); the owner's `bless_held` dispatch
- * @returns {{bless: string[], held: {golden: string, why: string}[]}}
+ * Each hold carries a `kind`: `shape` (the invariant, a decision for a person, named in the digest)
+ * or `untrusted` (the check cannot vouch for it, a fault that turns the night red; see `failedLines`).
+ *
+ * @returns {{bless: string[], held: {golden: string, why: string, kind: 'shape' | 'untrusted'}[]}}
  */
 export function partition(rows, written, { created = [], explained = [], blessHeld = false } = {}) {
   const explainedSet = new Set(explained);
@@ -243,23 +247,61 @@ export function partition(rows, written, { created = [], explained = [], blessHe
     const r = byGolden.get(golden);
     if (!r) {
       if (createdSet.has(golden)) bless.push(golden);
-      else held.push({ golden, why: 'written, but the check did not report it' });
+      else held.push({ golden, why: 'written, but the check did not report it', kind: 'untrusted' });
       continue;
     }
     if (createdSet.has(golden) && r.status === 'NO_GOLDEN') { bless.push(golden); continue; }
-    if (!['DRIFT', 'ok', 'NEW'].includes(r.status)) { held.push({ golden, why: `the check reported ${r.status}` }); continue; }
+    if (!['DRIFT', 'ok', 'NEW'].includes(r.status)) { held.push({ golden, why: `the check reported ${r.status}`, kind: 'untrusted' }); continue; }
     // A page-count change is EXPLAINED when the golden's source gained or lost exactly as many
     // slides as the PDF gained or lost pages (`slidesExplainPages`, computed by the caller): an
     // author added or removed a slide. The last bless before this design (#2987) changed 28 page
     // counts, every one a gallery edit. Unexplained, the engine moved it, and it is held unless the
     // owner's dispatch says otherwise (`blessHeld`).
     if (r.pageShapeChanged && !explainedSet.has(golden) && !blessHeld) {
-      held.push({ golden, why: 'a page was added, removed or resized, and its source did not gain or lose as many slides' });
+      held.push({ golden, why: 'a page was added, removed or resized, and its source did not gain or lose as many slides', kind: 'shape' });
       continue;
     }
     bless.push(golden);
   }
   return { bless, held };
+}
+
+/**
+ * WHAT TURNS THE NIGHT RED — the lines golden-bless.mjs writes to failed.txt, which golden-bless.yml
+ * reads last and fails on (the owner's decision, 2026-11-29; the bless design is
+ * engineering/decisions/2026-11-16-blessing-invariants-attribution.md).
+ *
+ * A FAULT turns the night red: a render or showcase problem, or a golden the check cannot vouch for
+ * (`kind: 'untrusted'`). A page-shape hold (`kind: 'shape'`) does not. It is a decision, not a fault:
+ * the golden stays drifted on `main`, the digest names it every night, and a `bless_held` dispatch or
+ * a fix clears it. Before this, one held golden (`examples/spectrum-canvas-ownership.pdf`) turned 8
+ * nights in a row red (2026-11-20 to 11-27) while the rest of each bless landed green.
+ *
+ * @param {string[]} problems  render and showcase problems
+ * @param {{golden: string, why: string, kind?: string}[]} held  `partition`'s holds
+ * @returns {string[]}
+ */
+export function failedLines(problems, held) {
+  // A hold with no kind is treated as untrusted: an unknown hold must never go quietly green.
+  const faults = held.filter((h) => h.kind !== 'shape').map((h) => `held: ${h.golden} (${h.why})`);
+  return [...problems, ...faults];
+}
+
+/**
+ * ONE YELLOW ANNOTATION PER PAGE-SHAPE HOLD — the GitHub Actions `::warning` lines golden-bless.mjs
+ * prints, so a hold is visible on the run page even on a night with no bless PR to comment on (the
+ * owner's choice, 2026-11-29: green, plus a warning). Values are escaped as the workflow-command
+ * format requires (`%`, CR, LF in the message; also `:` and `,` in properties).
+ *
+ * @param {{golden: string, why: string, kind?: string}[]} held  `partition`'s holds
+ * @returns {string[]}
+ */
+export function heldWarnings(held) {
+  const msg = (v) => String(v).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  const prop = (v) => msg(v).replace(/:/g, '%3A').replace(/,/g, '%2C');
+  return held
+    .filter((h) => h.kind === 'shape')
+    .map((h) => `::warning file=${prop(h.golden)},title=${prop('Golden held: page shape')}::${msg(`${h.golden}: ${h.why}. Left drifted on main; fix it or bless it with a bless_held dispatch.`)}`);
 }
 
 /**
@@ -297,7 +339,7 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
   }
   if (fresh.length) lines.push('', `**Rendered for the first time** (${fresh.length}): ${fresh.map((g) => `\`${g}\``).join(', ')}.`);
   if (part.held.length) {
-    lines.push('', '**Held** (left drifted on `main`, and the night is red until each is fixed, or blessed by a `bless_held` dispatch of golden-bless.yml):', '');
+    lines.push('', '**Held** (left drifted on `main` until each is fixed, or blessed by a `bless_held` dispatch of golden-bless.yml; a page-shape hold leaves the night green, a golden the check could not vouch for turns it red):', '');
     for (const h of part.held) lines.push(`- \`${h.golden}\`: ${h.why}`);
   }
   if (problems.length) lines.push('', `**Problems** (the night turns red; the rest still lands): ${problems.join('; ')}`);
