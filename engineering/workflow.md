@@ -1704,7 +1704,11 @@ The contract, and its limits — be precise about what it does and doesn't cover
   transcript records as `user_temporary`; owner's decisions, 2026-11-27 and 2026-11-29). **No
   session writes it by hand: `node tools/merge-question.mjs '<json>'` builds it** from
   `[{number, title, level}]` and refuses to build one the gate would misread (it runs the gate's
-  own parser on every option first). The question starts with exactly `Which PRs should merge?`;
+  own parser on every option first). **It also refuses a PR whose current head the merge queue
+  already ejected** (owner, 2026-11-29, #3656), and `tools/night-eligible.mjs` denies the same head
+  in auto and night mode: push a change (a merge of `main` is enough) before asking again. The
+  match is the PR number in the queue ref plus time, since a queue commit does not name the PR
+  head (`ejectedReason` has the reasoning). The question starts with exactly `Which PRs should merge?`;
   the gate reads only that prefix and the chosen options, never the prose after it (on
   2026-11-29 "CI is green with no conflicts" in the question voided the owner's answer). A
   chosen option, matched whole, that reads `merge #N …` approves #N, and `merge all …` approves

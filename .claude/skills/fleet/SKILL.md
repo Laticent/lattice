@@ -158,7 +158,8 @@ summary.
    auto mode or holds a PR, `disable_pr_auto_merge` every armed, unmerged PR it covers, the same turn. Put every other ready PR in
    ONE multi-select `AskUserQuestion` built by `node tools/merge-question.mjs '<json>'`, never by
    hand: it starts `Which PRs should merge?`, labels each `merge #N …`, and refuses a question the
-   gate would misread. Attach the dark and light renders for a visual or export PR. Ask nothing
+   gate would misread, or one that offers a head the merge queue already ejected (exit 1: that PR
+   needs a push first; exit 3: GitHub could not be read, so ask nothing yet). Attach the dark and light renders for a visual or export PR. Ask nothing
    while night mode is on (`workflow.md` §Desks, "Night mode"). If the gate still refuses an
    answer, its reason names the word or shape: fix the question, never ask the owner twice. The
    typed `🚦 Merge digest` answered `all` or `all but #N` is the fallback; post it once per new

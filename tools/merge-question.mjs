@@ -9,14 +9,21 @@
  * choice and the all-chosen multi-select join. If any of them would approve anything other than
  * exactly its PRs, it refuses to build, so a voided answer cannot reach the owner.
  *
+ *
+ * It also refuses a PR whose CURRENT head the merge queue already ejected (owner, 2026-11-29, #3656): a
+ * head that failed in the queue fails again, and each failure re-tests every entry behind it. The match is
+ * `ejectedReason` in tools/night-eligible.mjs, which says what it matches on and why; this reads GitHub with
+ * GITHUB_TOKEN, and a read that fails refuses (exit 3).
+ *
  * Usage: node tools/merge-question.mjs '<json>'   (or the JSON on stdin)
  *   input:  [{ "number": 3628, "title": "vault fix", "level": "VERY HIGH" }, …]
  *   output: the `questions` array for one AskUserQuestion call, as JSON.
- *   exit 0 built · 1 refused (the reason prints) · 2 bad input.
+ *   exit 0 built · 1 refused (the reason prints) · 2 bad input · 3 GitHub could not be read.
  * Contract: engineering/workflow.md §Merging.
  */
 import fs from 'node:fs';
 import { answerApproves, HOLDING, MERGE_QUESTION } from '../.claude/hooks/owner-merge-gate.mjs';
+import { ejectedReason, gh, queueFacts, reexecBehindProxy } from './night-eligible.mjs';
 
 /** AskUserQuestion takes at most 4 options per question and 4 questions per call. */
 const MAX_OPTIONS = 4;
@@ -106,7 +113,23 @@ export function mergeQuestion(prs) {
   return { questions };
 }
 
+/**
+ * The reasons any of `prs` may not be offered: one per PR whose current head the merge queue already ejected.
+ * `api(path, token)` reads the GitHub REST API (injected by the test). Throws when GitHub cannot be read.
+ */
+export async function ejected(prs, token, api = gh) {
+  const out = [];
+  for (const pr of prs) {
+    const p = await api(`pulls/${pr.number}`, token);
+    const { ciChecks, queueRuns } = await queueFacts(p.head.sha, token, api);
+    const why = ejectedReason(pr.number, p.head.sha, ciChecks, queueRuns);
+    if (why) out.push(why);
+  }
+  return out;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
+  reexecBehindProxy();
   let prs;
   try {
     prs = JSON.parse(process.argv[2] ?? fs.readFileSync(0, 'utf8'));
@@ -118,6 +141,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (out.error) {
     console.error(`merge-question: ${out.error}`);
     process.exit(out.error.startsWith('refused') ? 1 : 2);
+  }
+  let why;
+  try {
+    if (!process.env.GITHUB_TOKEN) throw new Error('GITHUB_TOKEN is not set');
+    why = await ejected(prs, process.env.GITHUB_TOKEN);
+  } catch (err) {
+    console.error(`merge-question: refused, GitHub could not be read to check for ejected heads (${err.message})`);
+    process.exit(3);
+  }
+  if (why.length) {
+    for (const w of why) console.error(`merge-question: refused to build: ${w}`);
+    process.exit(1);
   }
   console.log(JSON.stringify(out.questions, null, 2));
 }
