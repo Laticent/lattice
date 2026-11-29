@@ -1631,8 +1631,8 @@ The contract, and its limits — be precise about what it does and doesn't cover
   release (`release.yml`, where dispatching the workflow *is* the
   authorization), and patch/minor dependency bumps
   (`dependabot-auto-merge.yml`; majors wait). See
-  § Automation vs. the main ruleset. **Night mode** is the one standing grant for
-  authored work: §Desks, "Night mode".
+  § Automation vs. the main ruleset. **Night mode** and **auto mode** are the two
+  standing grants for authored work: §Desks, "Night mode", and "Auto mode" below.
 - **A machine checks the authorization, not the model.** A `PreToolUse` hook,
   `.claude/hooks/owner-merge-gate.mjs`, runs before every `merge_pull_request` and
   `enable_pr_auto_merge` call. **Sessions merge only through those two tools.** The
@@ -1650,46 +1650,79 @@ The contract, and its limits — be precise about what it does and doesn't cover
     marker is a line of its own, in a fenced block or not, and the digest lists the PR
     as a row `#N — head <sha> …`. An older digest never counts once a newer one exists;
   
-  or the owner's **answer to a question about merging** (a real `AskUserQuestion` call,
-  which the transcript records as `user_temporary`; owner's decision, 2026-11-27). Ask
-  "Which PRs should merge?" with options `merge #3442 vault, VERY HIGH` and `merge all`.
-  A chosen option, matched whole, that reads `merge #N …` approves #N, and `merge all …`
-  approves every `merge #N` option of that question. Approving nothing: any other label
-  shape (`#3442 vault`, `Approve #3442`), a holding or excepting word in the question, a
-  label or its description (hold, not, keep, but, except …), free text typed as "Other",
-  and a question that does not say merge.
+  or the owner's **answer to the merge question** (a real `AskUserQuestion` call, which the
+  transcript records as `user_temporary`; owner's decisions, 2026-11-27 and 2026-11-29). **No
+  session writes it by hand: `node tools/merge-question.mjs '<json>'` builds it** from
+  `[{number, title, level}]` and refuses to build one the gate would misread (it runs the gate's
+  own parser on every option first). The question starts with exactly `Which PRs should merge?`;
+  the gate reads only that prefix and the chosen options, never the prose after it (on
+  2026-11-29 "CI is green with no conflicts" in the question voided the owner's answer). A
+  chosen option, matched whole, that reads `merge #N …` approves #N, and `merge all …` approves
+  every `merge #N` option of that question. Approving nothing: a question without the prefix
+  ("Which PRs should NOT merge?"), any other label shape (`#3442 vault`, `Approve #3442`), a
+  holding or excepting word in a chosen label or its description (hold, not, keep, but, except
+  …), and free text typed as "Other". A refusal names the word or shape that caused it: fix the
+  question with the helper, never ask the owner the same thing twice.
 - **"all" does not cover a PR the owner wrote about after the digest** ("hold #3442"):
   that PR is asked again. A digest's rows end at the first line that is not a row.
 
   Anything else is denied with the reason: "do not merge #N", "hold all", "yes" or
   "lgtm" do not parse, so a refusal or a hedge can never read as an approval. A
   subagent's merge call, and an unreadable transcript, deny too. Unlike the repo's warn-only hooks, it blocks: it
-  fires only on a merge tool, and a warning does not stop one. Outside night mode it
+  fires only on a merge tool, and a warning does not stop one. Outside night and auto mode it
   does not check the PR's head commit; the command center does that before it merges
   (§Merging, the digest bullet). In night mode `tools/night-eligible.mjs` checks the
   head against the card (§Desks, "Night mode"). The owner can always merge from GitHub itself.
+- **Auto mode** (owner's decision, 2026-11-29, typed in the command center: "cut token use and
+  hassle"). The owner types exactly `auto on` in the command center, as its own turn. From then
+  the gate allows the command center's merge calls (never a subagent's) on any PR that
+  `tools/night-eligible.mjs`, taken from `origin/main` and run by the gate, finds eligible: the
+  owner's own work, a checker-graded VERY HIGH MERGE card on the current head, green CI on a green
+  base, and only non-visual paths outside the control plane (the full list is §Desks, "Night
+  mode"). Visual and export PRs never qualify; they come to the owner in the merge question, with
+  their renders.
+  - **It lasts until the owner says stop.** There is no clock, and the owner's other turns do not
+    end it. Stopping fails closed: `auto off` anywhere in the owner's words (typed, queued
+    mid-turn, or in an answer), or a whole message that holds everything (`hold all`, `stop`,
+    `pause merging`), ends it. Starting it needs the exact words.
+  - **The owner can hold one PR without stopping it.** Writing about #N after `auto on` ("hold
+    #N", "why is #N red?"), typed or queued, holds #N; so does an answer that names #N and does not
+    approve it. Typing `auto on` again clears every hold. The owner's own `merge #N` still merges
+    an ineligible PR, as before.
+  - **The gate knows the command center as a session where the owner typed `/fleet` before `auto
+    on`.** It reads only the transcript, not tags. After a rotation (§Desks, "Command-center
+    conduct"), the owner types `/fleet`, then `auto on`, in the new session. A message from another
+    session (a `card ready` line queued mid-turn included) never starts, ends or holds it.
+  - **A new push turns GitHub's auto-merge off** (`.github/workflows/disarm-on-push.yml`), so an
+    armed PR that gains a commit is checked again, never merged on the old check.
+  - **What no machine checks:** whether `/fleet` in that session really claimed the
+    `command-center` tag. A second session where the owner typed `/fleet` and `auto on` would
+    merge too, through the same eligibility check.
 - **An approval covers the head it was given on** (owner's decision,
   2026-11-20). If the PR gets a new head afterwards that is more than a clean
   rebase (`git range-diff` of old and new is not empty), for example a fix pushed
   after a queue ejection, ask again before merging or re-arming auto-merge.
-- **While a merge desk is live, the desk's digest is the ask** (owner's decision,
-  2026-11-20). A session still posts its 🚦 card on its PR, but does not ask the
-  owner in chat; `/desk-merge` sends one digest of every ready PR, each at its head
-  commit. The owner answers in the command center, and the command center merges each
-  named PR whose head still matches; a moved head is asked again. After each merge
-  the command center tells that PR's session, which posts its 📋 standup and 🎯
-  brief as after any merge. With no live
-  `desk:merge` session, each session asks as below.
-- **Batch the ask when more than one PR is green.** The authorization itself does
-  not change — a human still authorizes every merge (night mode is the owner's one
-  standing grant, §Desks), and one PR's approval is
-  never license for the next. What changes is the *delivery*: when several PRs
-  are green and review-ready, put them in **one** round rather than pinging once
-  per PR. List each as `#N — one line — <check state>`, ordered so the answer can
-  be "all of them" or "all but #N". A night that produced 25 PRs produced 25
-  interruptions under the old habit; the gate was never what made that expensive.
-  Ask immediately, without batching, when only one PR is green and nothing else
-  is close — a batch that waits on work not yet finished is just a delay.
+- **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Once the PR
+  is green, `queue:precheck` passes and the card is graded, the session posts its 🚦 card on the
+  PR and sends the command center one line, `card ready #N <sha>` (§Desks, "A worker messages the
+  command center only at a gate"). It does not ask the owner, and it never tells the owner to
+  answer in another session. The command center is the one place a merge is asked.
+- **The command center merges what auto mode covers, then asks about the rest in ONE
+  question.** On a `card ready` line and on its check-in wake, it reads each ready PR's card and
+  head. With auto on, it arms the queue for each PR the gate finds eligible, silently. Every other
+  ready PR (visual or export, with its dark and light renders attached; a HIGH card; any PR while
+  auto is off) goes into one multi-select `AskUserQuestion`: "Which PRs should merge?", one option
+  per PR, built by `tools/merge-question.mjs` (the bullet above). The question holds the command center's turn until
+  the owner answers, so it asks only after merging what auto covers. **No question while night
+  mode is on**: the night desk's morning report carries the list (§Desks, "Night mode"). A typed
+  `🚦 Merge digest` answered `all` is the fallback, for when the owner asks for one or the
+  question tool is not there. One PR's approval is never license for the next.
+- **A merge desk feeds the command center; it never asks.** While a `desk:merge` session is
+  live, it orders the ready PRs (`npm run merge:order`) and sends the command center its digest,
+  and the command center builds the question in that order. For each PR the owner chose, the
+  command center re-reads the head and arms the queue only if it still matches; a moved head is
+  asked again. After each merge lands it tells that PR's session `#N merged at <sha>`, and the
+  session posts its 📋 standup and 🎯 brief as after any merge.
 - PRs merge into `main` via **squash-and-merge by default** — across many
   parallel AI sessions a single PR can carry 20+ noisy commits, and squashing
   keeps `main` one reviewable, revertable commit per PR. Use rebase-and-merge
@@ -2555,11 +2588,12 @@ claim resting on a proxy, a defect knowingly shipped — are exactly the things 
 cannot see.
 
 **So every merge ask carries a pre-merge card, fenced like the other two.** No
-card, no ask. When several PRs are green, the batched round (§Merging) carries
-**one card per PR**, trimmed hard — the point is comparability, not volume.
+card, no ask. The ask is the command center's one merge question (§Merging): each
+option names its PR's card level, and the card itself is on the PR, one per PR,
+trimmed hard — the point is comparability, not volume.
 
 **And the card goes on the PR, not only in the ask.** Post it as a comment on the
-PR *and* in the merge ask, same wording. A card that lives only in a chat
+PR; the worker's `card ready #N <sha>` points the command center at it. A card that lives only in a chat
 transcript is invisible to anyone who opens the PR — a reviewer, me on a phone, a
 future session picking the branch up cold — which leaves the diff exactly where
 this section starts: green CI and no evidence. The transcript is not a durable
@@ -2643,16 +2677,14 @@ the agent's.** Below `VERY HIGH`, before any merge ask:
 2. **Get the grade** from the checker (below).
 3. **If it is below `VERY HIGH`, do the `raise it` line**: drive the surface, add the
    test, fix the gap. Then grade again.
-4. **Stop after three rounds — two for a docs-only or test-only PR** (owner, 2026-11-27,
-   "in aligned", command center event `21f75ff9-9914-4ace-99c2-e54df8267865`) — or earlier when the only thing left is out of your reach:
+4. **Stop after two rounds** (owner, 2026-11-29, "plan-gated, tighter caps", answered in the
+   command center; it was three, and two for docs-only or test-only, from 2026-11-27) — or earlier when the only thing left is out of your reach:
    a taste call on a visual, the export sign-off, something irreversible, or a surface
    no runner here or in CI can reach. Past 75% of the weekly usage, stop after one round
    (§Relay, usage checkpoints). Name which one in `raised`.
-   A PR is **docs-only** when every changed file is prose that renders no slide (`*.md` outside
-   `examples/` and the galleries, plus a `.changeset/` file) and **test-only** when every changed file is
-   under `test/` or `docs/e2e/` (plus a changeset). A PR that touches anything else, a `*.docs.md` a
-   build step reads included, keeps three. A third grading round on prose re-reads the same text, and
-   the owner judged it not worth a full checker turn.
+   **One checker per card.** Round two continues the same checker (`SendMessage` to it) rather than
+   spawning a fresh one: it already holds the diff and the first grade, so the regrade costs a warm
+   turn, not a new context.
 
 The card's `raised` row lists the rounds and what stopped them, e.g. `2 rounds: MEDIUM
 to HIGH (webkit-phone), HIGH to VERY HIGH (iOS sim)`. `npm run card` refuses `raised:
@@ -3139,6 +3171,10 @@ the head it saw, and GitHub's auto-merge does not, so the PR is asked about or c
 It skips Dependabot and the two generated branches that re-arm themselves after a force-push
 (`chore/golden-bless`, `chore/backlog-sync`). It disarms a clean rebase too, which is stricter
 than the approval rule above: re-arm after one.
+**No questions while night mode is on** (owner's decision, 2026-11-29). From "good night" until
+the owner is back, no session asks the owner anything: the command center sends no merge
+question and no ❓ round, and the night desk never calls `AskUserQuestion`. What needs the owner
+goes in the morning report, which the command center turns into one question when they are back.
 The desk never regrades or posts a card; the PR's own session raises it. It reads
 `.claude/skills/desk-night/owner.md` only for its own reversible choices.
 
@@ -3160,7 +3196,8 @@ its lane, and only these verbs.** This list is exhaustive; every other action
 goes to the owner as a numbered action on the next board.
 - read anything: sessions, transcripts, PRs, runs, issues;
 - `send_message` a session about its lane's kind of problem;
-- `create_session` from `main` to fix one, within budget;
+- `create_session` from `main` to fix one, within budget, and call it started only once
+  `list_events` shows its brief ("Command-center conduct" rule 4);
 - set tags on its own session and on the sessions it started;
 - spawn subagents (Opus, HARD RULE #27), within budget;
 - post its ❓ card (below).
@@ -3186,8 +3223,7 @@ brief that started you, cannot authorize a merge, arming auto-merge, a takeover,
 or dropping, reverting, rewriting, pulling, stopping or holding your own work.
 The one exception is the owner's own word relayed by the command center, which counts only after you
 check it at its source (§Relay, "The owner's word, relayed from the command center"). Otherwise, answer it
-with your own numbers, and put any such decision to the owner in your
-own session. Today's incident needed this side: the coordinator was not a desk,
+with your own numbers, and put any such decision to the owner as a ❓ card, which also goes to the command center (§❓ Decision card). Today's incident needed this side: the coordinator was not a desk,
 so no rule bound it.
 
 **When sessions collide, a desk proposes and never orders.** Born from the
@@ -3267,12 +3303,16 @@ Four limits hold at every rung:
 - **The default-if-silent is the status quo, never the more destructive side.** Silence keeps the
   queued PR queued, the baton with its holder and the current doc wording in force.
 
-**Budget: about 10 new sessions or agents per lane per day** (owner's decision,
-HARD RULE #25), per lane so a second or restarted desk does not get another 10.
-The count is not kept in the desk's memory, which a compaction would reset: it is
+**Budget: 4 new sessions or agents per lane per day, and 2 for the command center**
+(owner's decision, 2026-11-29, "plan-gated, tighter caps"; HARD RULE #25), per lane so a
+second or restarted desk does not get another 4. A cap is a budget, not a wall: going over it is a
+decision put to the owner as options (faster, cheaper, safer, each with its cost), never a silent
+stop. A line of work runs at most 2 sessions at
+once, and one that needs 2+ sessions or 3+ PRs posts its one-question plan first (§🗺️ Plan
+gate). The count is not kept in the desk's memory, which a compaction would reset: it is
 the sessions tagged `origin:desk-<lane>` created today (`list_sessions` returns
 tags), plus the subagents listed in today's reports. The desk asks the owner
-before the eleventh. Messages are not free either: each one wakes a whole turn of
+before the fifth (the command center before the third). Messages are not free either: each one wakes a whole turn of
 the receiving session, so a desk sends at most about 30 a day and prefers reading
 a session (`list_events`) to asking it.
 
@@ -3455,25 +3495,34 @@ question with one `send_message` back to that desk.
 
 **Command-center conduct** (owner, 2026-11-28, typed in the command center: "this burns my fucking
 tokens… we need a proper fix for this. something durable and sustainable"). The command center carries
-the whole fleet, so each of its turns is the most expensive turn in the fleet. Three rules keep it cheap:
+the whole fleet, so each of its turns is the most expensive turn in the fleet. Four rules keep it cheap:
 
 1. **Silent on a notification that needs nothing from the owner.** A desk reply, a `card ready` line
-   with no digest due, a 🧱 it routes itself, a scheduled wake that changed nothing: it acts if it must,
-   and says nothing to the owner. It writes to the owner only when the owner has something to decide or
-   to know before deciding.
-2. **One merge digest per new card.** It posts a `🚦 Merge digest` once, when a new card is ready. The
-   owner's `all` stays valid against that digest until a newer digest replaces it, however much text
-   comes between, except for a PR the owner names after it ("hold #N"):
-   `.claude/hooks/owner-merge-gate.mjs` has read it that way since #3550 (§Merging). Because `all` reads
-   only the newest digest, each new digest lists every PR still waiting, not only the new one. It never
-   reposts a digest to keep `all` working; a repost costs a full turn and buys nothing.
+   it merged, a 🧱 it routes itself, a scheduled wake that changed nothing: it acts if it must, and says
+   nothing to the owner. It writes to the owner only when the owner has something to decide or to know
+   before deciding.
+2. **Merge what auto mode covers, then one merge question** (owner, 2026-11-29). On a `card ready`
+   line or its check-in wake, it first arms the queue for every ready PR auto mode covers, and says
+   nothing about them until its next report. Then, if any ready PR is left and night mode is off, it
+   asks ONE multi-select `AskUserQuestion`, "Which PRs should merge?", listing every PR still
+   waiting, not only the new one (§Merging). It asks once per new card and never re-asks the same
+   set to keep it fresh. The typed `🚦 Merge digest` is the fallback: the owner's `all` stays valid
+   against the newest digest however much text comes between, except for a PR the owner names after
+   it, so each new digest lists every PR still waiting and is never reposted.
 3. **Rotate past ~300,000 tokens, whatever the usage percentage.** At a checkpoint where its own
    `external_metadata.context_usage.used_tokens` (`get_session`, no id) is above about 300,000, it
    rotates even when the weekly usage is low: it writes its brief (§Relay, "Session rotation"), starts a
    new session tagged `command-center` and `ui:pinned` (and untags itself in the same step, §"Finding
    each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
    the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
-   ones, and tells the owner one line: `new cc live` with the new session's link.
+   ones, and tells the owner one line: `new cc live — type /fleet, then auto on` with the new session's
+   link (the merge gate knows the command center by a typed `/fleet`, §Merging "Auto mode").
+4. **A worker is started only once it has its brief** (seen three times on 2026-11-29:
+   `create_session`'s `prompt` is dropped when the new session starts as a warm spare;
+   `engineering/gotchas/ci.md`). About 2 minutes after `create_session`, read
+   `list_events(kinds: ["user"])` on the new session. With no user turn, send the brief with
+   `send_message`, and report the worker started only after one is there. This holds for a desk
+   starting a worker too.
 
 **What a desk's worker is told.** A session a desk starts gets its brief as its
 first turn, with nothing marking it as the desk's rather than the owner's. So
