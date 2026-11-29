@@ -352,11 +352,17 @@ describe('plan allowance', () => {
 			git('add', '-A');
 			git('commit', '-qm', 'pr');
 			const r = explanationFiles(base, { repo });
-			// A rename is a change to the old file and an addition of the new one.
+			// A rename is a change to the old file and an addition of the new one. Git may pair the
+			// deleted old.md with the added new.md as a rename too (its similarity heuristic differs
+			// between versions: git 2.56 on CI pairs them), so the test holds what the gate relies on
+			// either way: old.md is changed, both new names are added.
 			expect(r.added.map((f) => f.name).sort()).toEqual(['new.md', 'renamed.md']);
 			expect(r.earlier.map((f) => f.name).sort()).toEqual(['old.md', 'plain.md']);
-			expect(r.changed.map((f) => `${f.status.replace(/\d+$/, '')} ${f.name}`).sort()).toEqual(['D old.md', 'R plain.md']);
-			expect(evaluatePlanAllowance([raise(5_000)], r.added, r.earlier, r.changed).problems.join('')).toMatch(/deletes an earlier plan allowance file/);
+			const changed = Object.fromEntries(r.changed.map((f) => [f.name, f.status.replace(/\d+$/, '')]));
+			expect(Object.keys(changed).sort()).toEqual(['old.md', 'plain.md']);
+			expect(['D', 'R']).toContain(changed['old.md']);
+			expect(changed['plain.md']).toBe('R');
+			expect(evaluatePlanAllowance([raise(5_000)], r.added, r.earlier, r.changed).problems.join('')).toMatch(/(deletes|renames) an earlier plan allowance file/);
 			// --plan reads the working tree, before the author commits.
 			write('draft.md', file('draft.md', 1).text);
 			expect(explanationFiles(base, { repo, worktree: true }).added.map((f) => f.name).sort()).toEqual(['draft.md', 'new.md', 'renamed.md']);
