@@ -6,6 +6,20 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-11-29 — raise the home eagerJsGz ceiling by 142 B (333,312 → 333,454), by hand, for PR 3645, at the owner's direction
+
+Owner OK 2026-11-29, in the command center's session (event ac5cfbb5-e843-4eae-af55-03114ff84f01): "Raise home limit 0.2 KB", choosing a raise of exactly what PR 3645 needs, with no slack, over trimming home first.
+
+Written by hand, as the entries below are; the soft target stays (home 291,531).
+
+Why: PR 3645 (Studio startup, #3644) resolves lattice.css's font URLs at build time and renders a default deck's first slide from one precomposed sheet. The owner allowed its growth as declared (`docs/route-budget.d/3645-studio-preview-sheet.md`, home +343 B against 231c668), but home already sat 2 B under its ceiling, so the per-PR allowance alone could not land it.
+
+Measured together: `main` (0acb9ab9) with PR 3645 303d4e5d merged in (local, unpushed merge e2a1e3d5) builds to home 333,454 B, exactly the new ceiling. Every other route stays under its ceiling.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| home | eagerJsGz | 291531 | 291531 | +0 | 333454 |
+
 ### 2026-11-28 — raise the home eagerJsGz ceiling by 512 B (332,800 → 333,312) and the studio eagerJsGz ceiling by 1,024 B (647,852 → 648,876), by hand, for PR 3618, PR 3615, PR 3616, PR 3617 and PR 3588, at the owner's direction
 
 Owner OK 2026-11-28, 13:38 UTC, in the command center's session: "A", choosing A′ (one follow-up raise for both routes) over trims (B′) and a raise per merge (C′). It follows the owner's D6 (13:15 UTC, home +1 KB to 332,288), which PR 3629 (home to 332,800 for PR 3618) had already overtaken.
