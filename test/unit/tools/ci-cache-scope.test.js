@@ -69,9 +69,14 @@ test('a pull request never deletes main\'s entries: the real repair runs off pul
   assert.match(real.if, /github\.event_name != 'pull_request'/);
   const dispatch = repairSteps.find((s) => /gh workflow run/.test(s.run || ''));
   assert.match(dispatch.if, /github\.event_name != 'pull_request'/);
-  // On a pull request the only deletes are the self-test's, on its own throwaway family.
+  // Every other step that runs the script is main-only, a dry run, or the self-test on its own throwaway family.
   for (const s of repairSteps.filter((x) => /cache-repair\.mjs/.test(x.run || '') && x !== real)) {
+    if (/github\.event_name != 'pull_request'/.test(s.if || '')) continue;
     assert.match(s.if, /github\.event_name == 'pull_request'/, s.name);
-    assert.match(JSON.stringify(s.env || {}), /apt-repairtest-\$\{\{ github\.run_id \}\}/, `${s.name}: only the throwaway family`);
+    const dry = /--dry-run/.test(s.run);
+    const throwaway = /apt-repairtest-\$\{\{ github\.run_id \}\}/.test(JSON.stringify(s.env || {}));
+    assert.ok(dry || throwaway, `${s.name}: on a pull request, only a dry run or the throwaway family`);
   }
+  const prune = repairSteps.find((s) => /--prune-codeql(?! --dry-run)/.test(s.run || '') && !/--dry-run/.test(s.run || ''));
+  assert.match(prune.if, /github\.event_name != 'pull_request'/, 'the real CodeQL prune runs on main only');
 });

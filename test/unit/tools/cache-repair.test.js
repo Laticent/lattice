@@ -10,8 +10,10 @@ const { spawnSync } = require('node:child_process');
 const TOOL = path.join(__dirname, '..', '..', '..', 'tools', 'cache-repair.mjs');
 let repair;
 let familyOf;
+let trapPrune;
+let pruneCodeql;
 before(async () => {
-  ({ repair, familyOf } = await import(TOOL));
+  ({ repair, familyOf, trapPrune, pruneCodeql } = await import(TOOL));
 });
 
 const BASE = 'playwright-ubuntu24-X64-1.65.1-chromium-';
@@ -91,4 +93,63 @@ test('the CLI exits non-zero when a delete fails, and 2 on bad input', () => {
   assert.match(ok.stdout, /deleted 1, failed 0/);
   assert.equal(run([], listed).status, 2);
   assert.equal(run(['codeql-trap-1'], listed).status, 2);
+});
+
+// ── CodeQL's TRAP cache: keep the newest per (language, CLI version) on main (#3656 slice A11) ───────────
+const sha = (c) => c.repeat(40);
+const trap = (id, lang, created, { version = '2.20.1', ref = 'refs/heads/main', commit = sha(String(id % 10)) } = {}) =>
+  ({ id, key: `codeql-trap-1-${version}-${lang}-${commit}`, ref, created_at: created });
+
+test('trapPrune keeps the newest entry of each language and CLI version on main, and drops the rest', () => {
+  const entries = [
+    trap(1, 'javascript', '2026-11-29T10:00:00Z'), trap(2, 'javascript', '2026-11-29T12:00:00Z'), trap(3, 'javascript', '2026-11-29T11:00:00Z'),
+    trap(4, 'javascript-typescript', '2026-11-29T09:00:00Z'), trap(5, 'javascript-typescript', '2026-11-29T08:00:00Z'),
+    trap(6, 'javascript', '2026-11-28T10:00:00Z', { version: '2.19.4' }),
+  ];
+  const { keep, drop } = trapPrune(entries);
+  assert.deepEqual(keep.map((e) => e.id).sort(), [2, 4, 6], 'newest javascript, newest javascript-typescript, and the older CLI version kept');
+  assert.deepEqual(drop.map((e) => e.id).sort(), [1, 3, 5]);
+});
+
+test('a key that does not parse is kept, never deleted on a guess; other refs and families are not touched', () => {
+  const odd = [
+    { id: 10, key: 'codeql-trap-1-2.20.1-javascript-notahash', ref: 'refs/heads/main', created_at: '2026-11-29T01:00:00Z' },
+    { id: 11, key: 'codeql-trap-1-javascript', ref: 'refs/heads/main', created_at: '2026-11-29T01:00:00Z' },
+    { id: 12, key: `codeql-trap-1-v2-javascript-${sha('a')}`, ref: 'refs/heads/main', created_at: '2026-11-29T01:00:00Z' },
+  ];
+  const offMain = trap(13, 'javascript', '2026-11-27T00:00:00Z', { ref: 'refs/pull/9/merge' });
+  const other = { id: 14, key: 'node-cache-Linux-x64-npm-abc', ref: 'refs/heads/main', created_at: '2026-11-01T00:00:00Z' };
+  const { keep, drop, unparsed } = trapPrune([...odd, offMain, other, trap(15, 'javascript', '2026-11-29T12:00:00Z')]);
+  assert.deepEqual(drop, []);
+  assert.deepEqual(unparsed.map((e) => e.id).sort(), [10, 11, 12]);
+  assert.ok(keep.some((e) => e.id === 13), 'an entry off main stays');
+  assert.ok(!keep.concat(drop).some((e) => e.id === 14), 'another family is not even considered');
+});
+
+test('pruneCodeql deletes only the planned entries, does nothing on a dry run, and reports a failed delete', async () => {
+  const listed = [trap(1, 'javascript', '2026-11-29T10:00:00Z'), trap(2, 'javascript', '2026-11-29T12:00:00Z'), trap(3, 'javascript', '2026-11-29T11:00:00Z')];
+  const mk = (failIds = []) => {
+    const calls = [];
+    const api = async (method, p) => {
+      calls.push(`${method} ${p}`);
+      if (method === 'GET') {
+        assert.match(decodeURIComponent(p), /key=codeql-trap-1-&ref=refs\/heads\/main/);
+        return { actions_caches: listed };
+      }
+      if (failIds.includes(Number(p.split('/').pop()))) throw new Error('500');
+      return {};
+    };
+    return { api, calls };
+  };
+  const dry = mk();
+  const r0 = await pruneCodeql(dry.api, { dryRun: true });
+  assert.deepEqual(r0.deleted, []);
+  assert.ok(!dry.calls.some((c) => c.startsWith('DELETE')), 'a dry run deletes nothing');
+  const real = mk();
+  const r1 = await pruneCodeql(real.api);
+  assert.deepEqual(r1.deleted.sort(), [listed[0].key, listed[2].key].sort());
+  assert.deepEqual(real.calls.filter((c) => c.startsWith('DELETE')).sort(), ['DELETE actions/caches/1', 'DELETE actions/caches/3']);
+  const bad = mk([3]);
+  const r2 = await pruneCodeql(bad.api);
+  assert.deepEqual(r2.failed, [listed[2].key]);
 });

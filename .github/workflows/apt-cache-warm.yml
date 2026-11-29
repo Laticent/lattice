@@ -405,7 +405,8 @@ jobs:
   # ── Repair: delete a misfit key family, then start a fresh run (#3656 slice A12) ──
   # The one job here that holds `actions: write`, in its own block. It runs no install and no repo code but
   # tools/cache-repair.mjs, which deletes only keys that start with exactly `<base>-` for an `apt-` or `playwright-`
-  # base (CodeQL, node and every other family are out of its reach). Then it dispatches this workflow, whose run misses,
+  # base, plus, in its own mode, the older entries of CodeQL's TRAP cache on main (node and every other family are out
+  # of its reach). Then it dispatches this workflow, whose run misses,
   # downloads a set that fits, saves it and checks it landed ("Fail if the entry did not land"). Red only when a delete
   # fails or that fresh save fails. On a pull request that changes this file it also runs a self-test on throwaway keys,
   # so the delete path is proven before it is ever needed.
@@ -464,6 +465,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run apt-cache-warm.yml --repo "$GITHUB_REPOSITORY" --ref main
+      # CODEQL'S TRAP CACHE, capped (#3656 slice A11, the owner's "caps CodeQL's cache"; option 1, no settings change).
+      # CodeQL's default setup saves one entry per push to main and never prunes (11 entries, 3.97 GB of the 10 GB limit);
+      # it restores the newest under `codeql-trap-1-<cli version>-<language>-`. This keeps the newest per language and
+      # CLI version on main and deletes the rest; a key that does not parse is kept (tools/cache-repair.mjs, TRAP_KEY).
+      - name: Prune CodeQL's TRAP cache on main (newest per language and CLI version)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/cache-repair.mjs --prune-codeql
+      - name: "Pull request: what main's CodeQL prune would delete (dry run, deletes nothing)"
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/cache-repair.mjs --prune-codeql --dry-run
       # SELF-TEST, pull requests only: two entries under a throwaway family, plus one that only looks like it, then the
       # repair. Both family entries must go, the look-alike must stay, a fresh save under the family must land, and the
       # test cleans up after itself. Each entry is a few bytes, saved in this PR's own scope.

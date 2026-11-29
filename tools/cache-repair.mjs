@@ -13,12 +13,78 @@
  * one more character), and a key is deleted only when it starts with exactly `<base>-`. CodeQL, node and every other
  * family are out of reach by construction.
  *
- * Usage: node tools/cache-repair.mjs <base>...    (GH_TOKEN or GITHUB_TOKEN, GITHUB_REPOSITORY)
+ * CODEQL'S TRAP CACHE (`--prune-codeql`, #3656 slice A11, the owner's "caps CodeQL's cache"). CodeQL's default setup
+ * saves a TRAP cache entry on every push to main and never prunes it: 11 entries, 3.97 GB of the 10 GB limit. It restores
+ * by the prefix `codeql-trap-1-<cli version>-<language>-`, which picks the newest entry under that prefix, so every older
+ * one is dead weight. This mode keeps the newest entry per (language, CLI version) on main and deletes the rest. A key
+ * must parse as `codeql-trap-1-<version>-<language>-<40-hex commit>` (TRAP_KEY); one that does not is kept, never
+ * deleted on a guess. Entries on any other ref are left alone. `--dry-run` names what it would delete.
+ *
+ * Usage: node tools/cache-repair.mjs <base>...                 (GH_TOKEN or GITHUB_TOKEN, GITHUB_REPOSITORY)
+ *        node tools/cache-repair.mjs --prune-codeql [--dry-run]
  *   exit 0 every listed entry deleted (or none found) · 1 a delete failed · 2 bad input · 3 the list could not be read
  */
 import { pathToFileURL } from 'node:url';
 
 export const OWNED_BASE = /^(apt|playwright)-[A-Za-z0-9._-]+$/;
+
+export const TRAP_KEY = /^codeql-trap-1-(\d+(?:\.\d+)+)-([a-z][a-z0-9+#-]*?)-([0-9a-f]{40})$/;
+
+/**
+ * Split main's CodeQL TRAP entries into the newest of each (language, CLI version), which stay, and the older ones,
+ * which go. A key that does not parse, and any entry off main, stays. Pure.
+ */
+export function trapPrune(entries) {
+  const keep = [];
+  const drop = [];
+  const unparsed = [];
+  const groups = new Map();
+  for (const e of entries) {
+    if (typeof e.key !== 'string' || !e.key.startsWith('codeql-trap-1-')) continue;
+    if (e.ref !== 'refs/heads/main') { keep.push(e); continue; }
+    const m = TRAP_KEY.exec(e.key);
+    if (!m) { unparsed.push(e); continue; }
+    const g = `${m[2]}\t${m[1]}`;
+    groups.set(g, [...(groups.get(g) || []), e]);
+  }
+  for (const list of groups.values()) {
+    list.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || b.id - a.id);
+    keep.push(list[0]);
+    drop.push(...list.slice(1));
+  }
+  return { keep: [...keep, ...unparsed], drop, unparsed };
+}
+
+/** Prune main's CodeQL TRAP cache (see the header). Returns { deleted, failed, plan }. */
+export async function pruneCodeql(api, { dryRun = false, log = () => {} } = {}) {
+  const entries = [];
+  try {
+    for (let page = 1; page <= 10; page++) {
+      const body = await api('GET', `actions/caches?key=codeql-trap-1-&ref=${encodeURIComponent('refs/heads/main')}&per_page=100&page=${page}`);
+      entries.push(...(body.actions_caches || []));
+      if ((body.actions_caches || []).length < 100) break;
+      if (page === 10) throw new Error('more than 1000 CodeQL TRAP entries');
+    }
+  } catch (err) {
+    throw Object.assign(new Error(`could not list codeql-trap-1-: ${err.message}`), { code: 3 });
+  }
+  const plan = trapPrune(entries);
+  for (const e of plan.keep) log(`  keep   ${e.key} (${e.ref}, ${e.created_at})${plan.unparsed.includes(e) ? ' [does not parse: kept]' : ''}`);
+  const deleted = [];
+  const failed = [];
+  for (const e of plan.drop) {
+    if (dryRun) { log(`  would delete ${e.key} (${e.created_at})`); continue; }
+    try {
+      await api('DELETE', `actions/caches/${e.id}`);
+      deleted.push(e.key);
+      log(`  deleted ${e.key} (${e.created_at})`);
+    } catch (err) {
+      failed.push(e.key);
+      log(`  FAILED to delete ${e.key}: ${err.message}`);
+    }
+  }
+  return { deleted, failed, plan };
+}
 
 /** The keys of `entries` that belong to `base`'s family: exactly `<base>-…`. Pure. */
 export function familyOf(base, entries) {
@@ -75,15 +141,21 @@ function restApi(repo, token) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const bases = [...new Set(process.argv.slice(2).map((b) => b.trim()).filter(Boolean))];
+  const args = process.argv.slice(2);
+  const prune = args.includes('--prune-codeql');
+  const dryRun = args.includes('--dry-run');
+  const bases = [...new Set(args.filter((a) => !a.startsWith('--')).map((b) => b.trim()).filter(Boolean))];
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   const repo = process.env.GITHUB_REPOSITORY;
-  if (!bases.length || !token || !repo) {
-    console.error('usage: GH_TOKEN=… GITHUB_REPOSITORY=owner/repo node tools/cache-repair.mjs <base>...');
+  if ((prune ? bases.length : !bases.length) || !token || !repo || (dryRun && !prune)) {
+    console.error('usage: GH_TOKEN=… GITHUB_REPOSITORY=owner/repo node tools/cache-repair.mjs <base>... | --prune-codeql [--dry-run]');
     process.exit(2);
   }
   try {
-    const { deleted, failed } = await repair(bases, restApi(repo, token), (l) => console.log(l));
+    const log = (l) => console.log(l);
+    const { deleted, failed } = prune
+      ? await pruneCodeql(restApi(repo, token), { dryRun, log })
+      : await repair(bases, restApi(repo, token), log);
     console.log(`deleted ${deleted.length}, failed ${failed.length}`);
     if (failed.length) {
       console.error(`::error::could not delete ${failed.length} cache entr${failed.length === 1 ? 'y' : 'ies'}: ${failed.join(', ')}`);
