@@ -353,3 +353,62 @@ describe('partition — per golden, never all-or-nothing', () => {
     assert.ok(md.includes(m.VERDICT_MARKER));
   });
 });
+
+// The owner's decision of 2026-11-29: a page-shape hold is a decision the digest
+// names every night, not a fault, so it no longer turns the night red. One held golden turned 8 nights
+// red in a row (2026-11-20 to 11-27). Everything the check cannot vouch for still does.
+describe('failedLines — what turns the night red', () => {
+  test('each hold carries its kind', async () => {
+    await load();
+    const rows = [row(P, { pageShapeChanged: true }), row('examples/broken.pdf', { status: 'RENDER_ERROR' })];
+    const part = m.partition(rows, [P, 'examples/broken.pdf', 'examples/unreported.pdf']);
+    assert.deepEqual(part.held.map((h) => h.kind), ['shape', 'untrusted', 'untrusted']);
+  });
+
+  test('a page-shape hold alone leaves the night green (the 2026-11-27 night)', async () => {
+    await load();
+    const S = 'examples/spectrum-canvas-ownership.pdf';
+    const part = m.partition([row(S, { pageShapeChanged: true })], [S]);
+    assert.equal(part.held.length, 1);
+    assert.deepEqual(m.failedLines([], part.held), []);
+  });
+
+  test('a golden the check cannot vouch for, and every render problem, still turn it red', async () => {
+    await load();
+    const rows = [row(P, { pageShapeChanged: true }), row('examples/broken.pdf', { status: 'RENDER_ERROR' })];
+    const part = m.partition(rows, [P, 'examples/broken.pdf', 'examples/unreported.pdf']);
+    const lines = m.failedLines(['rendering x for the first time failed: boom'], part.held);
+    assert.deepEqual(lines, [
+      'rendering x for the first time failed: boom',
+      'held: examples/broken.pdf (the check reported RENDER_ERROR)',
+      'held: examples/unreported.pdf (written, but the check did not report it)',
+    ]);
+    assert.equal(lines.some((l) => l.includes(P)), false);
+  });
+
+  test('a hold with no kind is treated as a fault, never quietly green', async () => {
+    await load();
+    assert.deepEqual(m.failedLines([], [{ golden: P, why: 'unknown' }]), [`held: ${P} (unknown)`]);
+  });
+
+  test('a page-shape hold gets one yellow annotation; a fault gets none (it is red instead)', async () => {
+    await load();
+    const rows = [row(P, { pageShapeChanged: true }), row('examples/broken.pdf', { status: 'RENDER_ERROR' })];
+    const w = m.heldWarnings(m.partition(rows, [P, 'examples/broken.pdf']).held);
+    assert.equal(w.length, 1);
+    assert.ok(w[0].startsWith(`::warning file=${P},title=Golden held%3A page shape::${P}: a page was added`));
+    // Workflow-command escaping: a newline or a percent sign must not end or corrupt the command.
+    const [e] = m.heldWarnings([{ golden: 'a,b:c.pdf', why: '50%\nx', kind: 'shape' }]);
+    assert.ok(e.startsWith('::warning file=a%2Cb%3Ac.pdf,'));
+    assert.match(e, /50%25%0Ax/);
+    assert.equal(e.includes('\n'), false);
+  });
+
+  test('the digest still names a page-shape hold, and says the night stays green', async () => {
+    await load();
+    const rows = [row(P, { pageShapeChanged: true })];
+    const md = m.digestMarkdown(m.partition(rows, [P]), rows, {});
+    assert.match(md, new RegExp(`\`${P.replace(/[.]/g, '\\.')}\``));
+    assert.match(md, /page-shape hold leaves the night green/);
+  });
+});

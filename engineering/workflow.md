@@ -660,7 +660,9 @@ fastest inner loop — no preview tool needed.
 PDFs: it re-renders every golden that drifted on `main`, renders the
 first PDF of a deck or gallery merged without one, and opens one PR that
 merges itself; a golden that breaks the page-shape invariant is held and
-turns the night red (`decisions/2026-11-16-blessing-invariants-attribution.md`). A pull request shows its visual change through
+named in the digest and as a yellow run annotation every night, and the night stays green; a golden the check cannot vouch for
+is held and turns the night red (`decisions/2026-11-16-blessing-invariants-attribution.md`;
+the owner's decision of 2026-11-29). A pull request shows its visual change through
 golden-diff's rendered before/after, and links the PDF of any new deck.
 The pre-commit hook that used to render and stage PDFs is gone; for a
 local look, `node tools/build-staged-pdfs.js <deck.md>` renders without
@@ -2003,7 +2005,8 @@ makes them feel automatic is not a shortcut past the queue, it is that they also
 switch **auto-merge** on, so the queue merges the PR the moment `ci` is green.
 Same gate, no human. `golden-bless.yml` blesses per golden: a golden that adds,
 removes or resizes a page its source's slide count does not explain is held out of the PR and
-turns the night red (`decisions/2026-11-16-blessing-invariants-attribution.md`).
+named in the digest and as a yellow run annotation, without turning the night red; a golden the check cannot vouch for is held and
+does turn it red (`decisions/2026-11-16-blessing-invariants-attribution.md`).
 
 ### The one thing that makes it possible: `AUTOMATION_PAT`
 
