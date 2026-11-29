@@ -202,14 +202,14 @@ summary.
    event uuid from `list_events` on this session (`kinds: ["user"]`). Relay only what
    the owner typed, word for word; never a merge, which stays with step 6. Post the
    digest as its own turn, so the receiving session's check 6 finds it just before the owner's word.
+   The receiving session checks a takeover with `npm run baton -- take --relay` (it reads the
+   event itself); a 🧱 line back means the check failed, so ask the owner to type it again here.
 
 **Conduct, every turn** (`workflow.md` §Desks, "Command-center conduct"). Say nothing to the
 owner about a notification that needs nothing from them. About 2 minutes after `create_session`,
 confirm with `list_events(kinds: ["user"])` that the worker has its brief (a warm-spare start drops
 it); if not, `send_message` it, and only then call it started. At a checkpoint where this session's
 `context_usage.used_tokens` and calls left pass the break-even in `workflow.md` §Relay, "Session
-   The receiving session checks a takeover with `npm run baton -- take --relay` (it reads the
-   event itself); a 🧱 line back means the check failed, so ask the owner to type it again here.
 rotation", rotate whatever the usage percentage: brief, a new session tagged `command-center` and
 `ui:pinned`, both scheduled tasks moved to it, and one line to the owner, `new cc live — type
 /fleet, then auto on`.

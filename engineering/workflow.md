@@ -3555,7 +3555,7 @@ this. something durable and sustainable"):
 | **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (§Pre-merge card) |
 | **Blocker** | the one `🧱 blocker` line (below) |
 | **Owner question** | the ❓ decision card, same wording as on the PR (§❓ Decision card) |
-| **Done** | `done` plus the git output (auto-archive check 4, below), as the last post-merge step or once fully rotated, in one message while the cache is warm; then, only if that output is clean, it calls `archive_session` on its own id ("Pinned desks, self-archiving workers", below) |
+| **Done** | `done` plus the output of `npm run done-check` (auto-archive check 4, below), as the last post-merge step or once fully rotated (baton released first), in one message while the cache is warm; then it archives itself only as "Pinned desks, self-archiving workers" (below) allows |
 | **Misdirected** | the owner's message, verbatim, with its event id, when it is clearly about another session's work ("Routing and replies", below); one line in its own chat says so |
 
 Nothing else goes to the command center. **No FYIs.** **No "merged" confirmations**, whoever made the
@@ -3607,15 +3607,19 @@ for after a human has said the session is done, and an archived desk cannot be
 messaged. Two standing orders are that acknowledgment. **A worker archives itself
 when it is done** (owner, 2026-11-29, in the command center): its PR merged and its
 post-merge steps finished, or it fully rotated (§Relay, "Session rotation"). It sends
-the command center its one `done` message with the git output (auto-archive check 4,
-below), then calls `archive_session` on its own id (`get_session` with no id gives it),
-**only if that output is clean**: a stash, a local commit no remote has, a changed file or
-an extra worktree means it sends `done` and stays, and the command center puts it on the
-owner's list. A desk, the command center and a pinned session never archive themselves.
-The second standing order is **Auto-archive** below, for every session that passes its
-checks, and only for those.
-**Self-archive is UNVERIFIED** until a session's own call is seen to archive it
-(`engineering/gotchas/ci.md`, "A done session calls `archive_session` on itself").
+the command center its one `done` message with the output of `npm run done-check`
+(auto-archive check 4, below), then calls `archive_session` on its own id (`get_session`
+with no id gives it) **only if both read clean**: `done-check` prints `clean`, and its own
+`get_session` reads `unpushed_work: false`, the field `archiveVerdict` reads. A stash, a
+local commit no remote has, a changed file, an extra worktree or a baton it still holds means
+it fixes that or sends `done` and stays. If `done-check` is clean but the flag is still
+`true` or missing, it sends `done` and ends its turn without archiving: the harness reports
+the flag only when it changes, after a turn, so it lags (#3657's worker, below). The command
+center archives it once the flag catches up, or puts it on the owner's list. A desk, the
+command center and a pinned session never archive themselves. The second standing order is
+**Auto-archive** below, for every session that passes its checks, and only for those.
+**Self-archive works**: #3657's worker (`session_01DPMMjDyJ3d7gRVWj3kBJf4`) archived itself on
+2026-11-29 (`engineering/gotchas/ci.md`, "A done session calls `archive_session` on itself").
 
 **When a session can be archived.** Archiving frees the session's machine: its
 transcript survives and the session can be unarchived, but any file it never pushed
@@ -3631,7 +3635,7 @@ all four hold, and names the failing check for every session that stays:
    not durable. If an item is missing, ask the session to log it (one small PR) and
    archive after that merges.
 3. **Nothing unpushed.** `get_session` reads `unpushed_work: false` with `current_branches`
-   present, and any `done` reply the session sent with its git output is clean (the
+   present, and any `done` reply the session sent with its `done-check` output is clean (the
    Auto-archive check 4 below, `archiveVerdict`). A missing field, `true`, or a reply
    showing changes means it stays; nobody wakes a session to ask.
    **When the machine is likely gone** (the session has been idle for weeks; a merged or
@@ -3690,9 +3694,12 @@ same run, with `get_session` called immediately before `archive_session`:
    the owner's list (a line in the command center's next report, the morning report when the
    owner is away); the check-in never wakes it to ask. **A worker sends the proof itself**, then
    archives itself ("Pinned desks, self-archiving workers", above): its post-merge steps end with one
-   message to the command center, `done` plus the output of
-   `git status -sb`, `git stash list`, `git worktree list`, `git log --oneline --branches --not
-   --remotes` and `git log --oneline HEAD --not --remotes`, while its cache is warm. When that
+   message to the command center, `done` plus the output of `npm run done-check`, while its cache is
+   warm. `done-check` reads what the harness reads for `unpushed_work` (uncommitted changes, an
+   unfinished merge or rebase, unpushed commits, a stash, local branches with commits no remote has),
+   after a `git fetch --prune`, plus extra worktrees and a held baton. The prune matters: GitHub
+   deletes a merged branch, but the checkout keeps `origin/<branch>` until a prune, so
+   `git log --branches --not --remotes` reads clean while those commits exist nowhere else. When that
    reply is on record and not clean, the session stays even if the flag reads `false`: on
    2026-11-27 the flag missed an untracked file in a running session's checkout, and the
    Compose session still held a local branch and a stash after saying it had discarded them.
@@ -3712,7 +3719,7 @@ true`: an archive acts only on a read taken just before it.
 owner asked: "when we hit 90% usage we should archive completed sessions. this way we never
 have to find out and wake them up when we come back." When the usage watch sends its
 `usage 90` line, it adds one request: every session whose work is all finished replies to the
-command center with `done` and its check 4 git output. A worker that replies also archives
+command center with `done` and its check 4 `done-check` output. A worker that replies also archives
 itself, as the Done row says; the sweep catches the sessions that never sent `done`. Each session is taking a turn at
 that moment anyway, so its cache is warm and the reply costs little. The command center then
 archives every replier that passes all six checks above, with the same fresh `get_session`

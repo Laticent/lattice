@@ -176,6 +176,7 @@
     "release:status": "changeset status --verbose",
     "backlog": "node tools/backlog.js",
     "card": "node tools/card.js",
+    "done-check": "node tools/done-check.js",
     "fleet:tags": "node tools/fleet-meta.js",
     "relay": "node tools/relay.js",
     "merge:order": "node tools/merge-order.mjs",
