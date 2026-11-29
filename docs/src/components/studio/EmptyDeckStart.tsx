@@ -9,7 +9,7 @@
 import type * as React from 'react';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { PreviewPool } from './preview-pool';
-import { type PickerItem, Tile } from './SlidePicker';
+import { type PickerItem, Tile } from './SlidePickerTile';
 
 /** The starting slides, in this order: a deck opens on its title slide, so `title` leads. No Blank tile: typing makes
  *  that slide. */

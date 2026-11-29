@@ -146,14 +146,14 @@ import { takeNewcomerBake } from './newcomer-bake';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_TONE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { PresetPicker } from './PresetPicker';
 import { mayHavePaneSlides } from './pane-probe';
-import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlideSettingsShell, WorkspaceShell } from './panel-shells';
+import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlidePickerShell, SlideSettingsShell, WorkspaceShell } from './panel-shells';
 import type { Fix } from './photo-verdict';
 import { deleteStudioPlugin, listStudioPlugins, type StudioPluginRecord } from './plugin-library';
 import { PreviewPool } from './preview-pool';
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from './preview-rect';
 import { type ProgressTrackAxis, parseProgressTrack, progressTrackLabel, progressTrackOptions, progressTrackValue } from './progress-track';
 import { ReshapePicker } from './ReshapePicker';
-import { type ComponentEntry, SlidePicker } from './SlidePicker';
+import type { ComponentEntry } from './SlidePicker';
 import { SlideRail } from './SlideRail';
 import { DRAWER_LABEL, StudioDrawer } from './StudioDrawer';
 import { listStudioScenes, type StudioScene } from './scene-library';
@@ -178,7 +178,7 @@ import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, DIAGRAMS_USED_KEY, FABRICATE_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, DIAGRAMS_USED_KEY, FABRICATE_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckMetaFor, deckSourceFor, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
@@ -2035,7 +2035,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		};
 		void firstSlideShown.then(warmEditors).catch(() => {});
 	}, []);
-	// The six panels, once the first slide is on screen and the user has paused (`first-slide.ts`), then
+	// The Studio panels, once the first slide is on screen and the user has paused (`first-slide.ts`), then
 	// `lazy-panel.tsx` › warmPanels' idle scheduling. Scheduled from here, as #2402 shipped it, so their
 	// offline guarantee depends on no extra download. It used to start at mount, which put the warm-up in
 	// the seconds around the first slide (Studio performance audit, PR #2868).
@@ -2051,7 +2051,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, []);
 	// Then Compose, Present, the reading view and (if used before) Fabricate. That queue lives in
 	// its own chunk (`studio-warm.ts`) so none of it rides the startup bundle. If that chunk fails
-	// to load, those surfaces are not warmed this session; the six panels above still are.
+	// to load, those surfaces are not warmed this session; the panel queue above still is.
 	React.useEffect(() => {
 		let cancel: (() => void) | undefined;
 		let dead = false;
@@ -4172,8 +4172,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, []);
 
 	// ── Architect (AI) ───────────────────────────────────────────────────────
-	const ai = useArchitectStatus();
 	const [hasSelection, setHasSelection] = React.useState(false);
+	const ai = useArchitectStatus(0, coachOpen || chatOpen || hasSelection);
 	const [refineBusy, setRefineBusy] = React.useState(false);
 	// Deck-wide deterministic findings (the real lint-core list the editor underlines)
 	// — surfaced in the Coach panel so each can be fixed with AI. A proposed fix is a
@@ -6201,6 +6201,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// engineering/decisions/2026-11-09-studio-react-mount-profile.md §3 row 3, §4 lever 1.
 	const insertMounted = useLatch(insertOpen);
 	const paneMounted = useLatch(!!paneReq);
+	const changeInsertOpen = (open: boolean) => {
+		setInsertOpen(open);
+		if (!open) setInsertTarget(null);
+	};
+	const changePaneOpen = (open: boolean) => {
+		if (!open) setPaneReq(null);
+	};
 	const feedbackMounted = useLatch(feedbackOpen);
 	const historyMounted = useLatch(historyOpen);
 	const drawerMounted = useLatch(moreOpen);
@@ -7746,7 +7753,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    It shares the strip door's accessible name, so e2e opens the gallery through `openAddSlide` in
 				    docs/e2e/studio-fixture.ts, never by open-coded name. Drawn only when the preview is collapsed,
 				    the editor pane has the whole width, so the wider label costs this no-wrap row nothing. */}
-				{newSlideShown && split.collapsed === 'b' && <NewSlideButton variant="header" onChoose={opAddSlide} confirmation={addedNote} />}
+				{newSlideShown && split.collapsed === 'b' && <NewSlideButton variant="header" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} />}
 				{/* ALWAYS RENDERED, inert when the slide's component offers no looks. It used to be
 				    gated on `reshapeVariants.length > 0`, which made this toolbar's control set a
 				    function of the ACTIVE SLIDE — the row's shape changed as you arrowed through the
@@ -7869,7 +7876,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    phone never carries two live doors. It steps aside while an editor holds focus, which on
 			    a phone is when the keyboard is up: CodeMirror marks itself `.cm-focused`, ProseMirror
 			    `.ProseMirror-focused`. */}
-			{newSlideShown && mobile && effPane === 'edit' && <NewSlideButton variant="fab" onChoose={opAddSlide} confirmation={addedNote} className="absolute right-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 group-has-[.cm-focused,.ProseMirror-focused]/editpane:hidden" />}
+			{newSlideShown && mobile && effPane === 'edit' && <NewSlideButton variant="fab" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} className="absolute right-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 group-has-[.cm-focused,.ProseMirror-focused]/editpane:hidden" />}
 		</section>
 	);
 
@@ -8174,7 +8181,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* The one add door, floating over the preview's bottom-right corner just above the strip stack, like Gmail's
 			    Compose: the owner's call, so it stands out at every width (2026-10-27-slide-structure-strip.md §5). The strip
 			    row is display:none in the iPhone-landscape cinema morph, and the door goes with it. */}
-			{newSlideShown && !landscapePhone && (!mobile || effPane === 'preview') && <NewSlideButton variant="fab" onChoose={opAddSlide} confirmation={addedNote} className="absolute right-4 bottom-[calc(100%+16px)] z-20" />}
+			{newSlideShown && !landscapePhone && (!mobile || effPane === 'preview') && <NewSlideButton variant="fab" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} className="absolute right-4 bottom-[calc(100%+16px)] z-20" />}
 			</div>
 			{!previewChromeless && (
 			<div className="flex items-center gap-3 border-t border-border px-4 py-1.5 font-mono text-[11px] text-muted-foreground">
@@ -9511,7 +9518,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					/>
 				</React.Suspense>
 			)}
-			{insertMounted && <SlidePicker open={insertOpen} onOpenChange={(o) => { setInsertOpen(o); if (!o) setInsertTarget(null); }} placement={deckBlank ? 'as slide 1' : insertTarget ? `${insertTarget.side} ${insertTarget.name}` : undefined} items={insertComponents} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} recent={recentComponents} onInsert={onInsertComponent} />}
+			{insertMounted && (
+				<PanelLoader panel={slidePickerPanel} sheet open={insertOpen} shell={body => <SlidePickerShell open={insertOpen} onOpenChange={changeInsertOpen}>{body}</SlidePickerShell>}>
+					{SlidePicker => <SlidePicker open={insertOpen} onOpenChange={changeInsertOpen} placement={deckBlank ? 'as slide 1' : insertTarget ? `${insertTarget.side} ${insertTarget.name}` : undefined} items={insertComponents} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} recent={recentComponents} onInsert={onInsertComponent} />}
+				</PanelLoader>
+			)}
 			{layoutMounted && (
 				<React.Suspense fallback={null}>
 					<LayoutMenuHost
@@ -9527,7 +9538,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					/>
 				</React.Suspense>
 			)}
-			{paneMounted && <SlidePicker open={!!paneReq} onOpenChange={(v) => !v && setPaneReq(null)} items={paneItems} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} onInsert={onPanePick} pane={paneReq ? { where: paneReq.where, current: paneReq.current, fit: paneReq.fit } : undefined} />}
+			{paneMounted && (
+				<PanelLoader panel={slidePickerPanel} sheet open={!!paneReq} shell={body => <SlidePickerShell open={!!paneReq} onOpenChange={changePaneOpen} pane={paneReq?.where}>{body}</SlidePickerShell>}>
+					{SlidePicker => <SlidePicker open={!!paneReq} onOpenChange={changePaneOpen} items={paneItems} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} onInsert={onPanePick} pane={paneReq ? { where: paneReq.where, current: paneReq.current, fit: paneReq.fit } : undefined} />}
+				</PanelLoader>
+			)}
 			{/* Hidden file input for "Import deck…". NO `accept`, on every device: iOS grays out
 			    whatever an `accept` list does not name and has no type for `.lattice`, and the
 			    device sniff that dropped the list only on iOS failed on a real iPhone (2026-11-20).
