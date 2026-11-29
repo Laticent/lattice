@@ -125,8 +125,9 @@ summary.
    for it.
 3. **Grade** each line of work with the five levels. Nest child sessions under their
    parent. Copy onto each item what `list_sessions` and the PRs already gave, with no
-   call per session: `tags`, `post_turn_summary.status_detail` as `status_detail` (its
-   `task_summary` only when there is no detail), the PR head as `head`, and a
+   call per session: `tags`, `post_turn_summary.status_detail` as `status_detail` where
+   the row carries it (`list_sessions` shows `post_turn_summary` only on some rows), else
+   `task_summary`; never a `get_session` per row for it; the PR head as `head`, and a
    `session_note` for a PR whose session is not visible here. The renderer grades from
    the tags (`needs:owner` 🔴, `blocked:<slug>` 🟠, `card:<level>@<sha7>` the 🚦 level,
    stale and 🟠 once the head moved) and builds every PR and session link itself

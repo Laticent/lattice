@@ -235,8 +235,8 @@ to remember.
    and the old one has no unpushed work, no owner question waiting on it, and its PR has a new owner. It
    sends `done` with its git output and, only if that output is clean, calls `archive_session` on its own
    id (§Desks, "Pinned desks, self-archiving workers"); the command center re-checks it as "Auto-archive"
-   says. A rotated desk or command center never archives itself: it untags itself, and the command center
-   or the owner archives it. An archived session stays
+   says. A rotated desk or command center never archives itself: it drops its role tag (`desk:<lane>` or
+   `command-center`) and `ui:pinned`, and the command center or the owner archives it. An archived session stays
    readable (`list_events`) for lookups.
 
 **The brief has six fixed sections**, in this order. The 🎯 card carries the first; the living comment's
@@ -3215,8 +3215,9 @@ and optionally `pr`, `session`, a `build` run URL, `needs` (required at
 `needs-you`), `why` and `children` (the child sessions of a line of work, one
 line each). **The board copies the rest from what it already read, with no call per
 session** (owner, 2026-11-29, in the command center): the session's `tags`, its
-automatic `post_turn_summary.status_detail` as `status_detail` (its `task_summary`
-only when there is no detail), and the PR head it read as `head`. The renderer turns
+automatic `post_turn_summary.status_detail` as `status_detail` where the row carries it
+(`list_sessions` shows `post_turn_summary` only on some rows; read 2026-11-29), else its
+`task_summary`, and the PR head it read as `head`. The renderer turns
 them into the line: `pr:<N>` joins the PR, `needs:owner` makes it 🔴, `blocked:<slug>`
 🟠, and `card:<level>@<sha7>` shows as its 🚦 level, stale and 🟠 once `head` moved.
 A tag only makes a line louder. Its `state` is the status detail; a `state` the board

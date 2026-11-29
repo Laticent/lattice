@@ -762,3 +762,24 @@ test('fleet board: a PR whose session cannot be linked still gets its link and a
   assert.match(renderCard(card({ session_note: "Kirk's session, not visible here" }), opts).text, /pull\/9\) \(Kirk's session, not visible here\)$/);
   assert.match(renderFleetTable(card({ session_note: 'n' }), opts).text, /\| Line \(n\) \| \[#9\]/);
 });
+
+test('fleet board: real session records grade and link through the field names the API returns', () => {
+  // test/fixtures/sessions-real.json holds real records from 2026-11-29; the item is built as the
+  // /fleet skill's grade step says, so a drift in the API's field names fails here, not on a board.
+  const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'sessions-real.json'), 'utf8'));
+  const item = (row) => ({
+    level: 'moving',
+    title: row.title,
+    session: row.id,
+    tags: row.tags,
+    ...(row.post_turn_summary?.status_detail ? { status_detail: row.post_turn_summary.status_detail } : {}),
+    ...(row.task_summary ? { task_summary: row.task_summary } : {}),
+  });
+  const card = { card: 'fleet', as_of: 'now', items: [item(real.merge_flow), { ...item(real.goldens_desk), state: 'idle' }] };
+  card.items[0].tags = [...card.items[0].tags, 'needs:owner'];
+  const r = renderCard(card, { repo: 'https://github.com/Laticent/lattice' });
+  assert.equal(r.ok, true, r.errors.join('; '));
+  assert.match(r.text, /🔴 🔁 Workflow · Merge Flow — #3647\n/u, 'pr:3647 joins the PR; needs:owner is 🔴');
+  assert.match(r.text, /state\n {4}#3647 in merge queue, render tests\n {4}running;/, 'status_detail is the state');
+  assert.match(r.text, /\n\[#3647\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3647\) \(\[🔁 Workflow · Merge Flow\]\(https:\/\/claude\.ai\/code\/session_01DPMMjHSC8toKmTLKmqZabU\)\)/u);
+});
