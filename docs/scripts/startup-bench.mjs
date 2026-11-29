@@ -351,7 +351,9 @@ async function manifest(browser) {
 
 async function main() {
 	if (env.SUMMARY) {
-		const records = list(env.SUMMARY).flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind !== 'manifest'));
+		// SKIP_ROUNDS=0,1: leave out rounds a known disturbance overlapped (a build on the same machine), named in the write-up.
+		const skip = new Set(list(env.SKIP_ROUNDS, '').map(Number));
+		const records = list(env.SUMMARY).flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind !== 'manifest' && !skip.has(r.round)));
 		const rows = summarize(records);
 		if (env.JSON) console.log(JSON.stringify(rows));
 		else printRows(rows);
@@ -373,7 +375,8 @@ async function main() {
 				for (const arm of arms) {
 					const rs = await iteration(browser, arm, profile, deck);
 					for (const r of rs) {
-						r.round = round;
+						r.round = round + Number(env.ROUND0 || 0); // ROUND0: number appended rounds after an earlier file's
+						r.at = new Date().toISOString();
 						records.push(r);
 						out?.write(`${JSON.stringify(r)}\n`);
 					}
