@@ -720,24 +720,23 @@ test('fleet board: actions are plain words the owner picks, never ids', () => {
 
 test('fleet board: session tags grade a line, and a tag only ever makes it louder', () => {
   const one = (x) => ({ card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'Line', session: 'session_01abc', ...x }] });
-  const opts = { repo: 'https://github.com/Laticent/lattice' };
   // The line's own card header, after the overview card.
   const head = (r) => [...r.text.split('\n').find((l) => /^\S+ Line( —|$)/u.test(l))][0];
-  const owner = renderCard(one({ state: 's', tags: ['pr:3657', 'needs:owner'] }), opts);
+  const owner = renderCard(one({ state: 's', tags: ['pr:3657', 'needs:owner'] }));
   assert.equal(owner.ok, true, owner.errors.join('; '));
   assert.equal(head(owner), '🔴', 'needs:owner is 🔴');
   assert.match(owner.text, /needs you\n {4}the owner \(needs:owner is set\)/);
   assert.match(owner.text, /\n\[#3657\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3657\) \(\[Line\]\(https:\/\/claude\.ai\/code\/session_01abc\)\)/, 'pr:<N> joins the PR');
-  const blocked = renderCard(one({ state: 's', tags: ['blocked:chrome-158'] }), opts);
+  const blocked = renderCard(one({ state: 's', tags: ['blocked:chrome-158'] }));
   assert.equal(head(blocked), '🟠');
   assert.match(blocked.text, /why\n {4}blocked: chrome-158/);
-  const fresh = renderCard(one({ level: 'review', state: 's', tags: ['pr:1', 'card:very-high@abc1234'], head: 'abc1234def' }), opts);
+  const fresh = renderCard(one({ level: 'review', state: 's', tags: ['pr:1', 'card:very-high@abc1234'], head: 'abc1234def' }));
   assert.equal(head(fresh), '🔵', 'a card on the current head changes nothing');
   assert.match(fresh.text, /🚦 card\n {4}VERY HIGH @abc1234\n/);
-  const stale = renderCard(one({ level: 'review', state: 's', tags: ['pr:1', 'card:high@abc1234'], head: 'fff0000' }), opts);
+  const stale = renderCard(one({ level: 'review', state: 's', tags: ['pr:1', 'card:high@abc1234'], head: 'fff0000' }));
   assert.equal(head(stale), '🟠', 'a card on a moved head is stale');
   assert.match(stale.text, /HIGH @abc1234 · stale, head now\s+fff0000/);
-  const quiet = renderCard(one({ level: 'needs-you', needs: 'x', state: 's', tags: ['blocked:y'] }), opts);
+  const quiet = renderCard(one({ level: 'needs-you', needs: 'x', state: 's', tags: ['blocked:y'] }));
   assert.equal(head(quiet), '🔴', 'blocked never quiets a 🔴');
 });
 
@@ -756,11 +755,10 @@ test('fleet board: status_detail is the state, task_summary only without it; one
 });
 
 test('fleet board: a PR whose session cannot be linked still gets its link and a plain note', () => {
-  const opts = { repo: 'https://github.com/Laticent/lattice' };
   const card = (x) => ({ card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'Line', state: 's', pr: 9, ...x }] });
-  assert.match(renderCard(card({}), opts).text, /\n\[#9\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/9\) \(session not visible here\)$/);
-  assert.match(renderCard(card({ session_note: "Kirk's session, not visible here" }), opts).text, /pull\/9\) \(Kirk's session, not visible here\)$/);
-  assert.match(renderFleetTable(card({ session_note: 'n' }), opts).text, /\| Line \(n\) \| \[#9\]/);
+  assert.match(renderCard(card({})).text, /\n\[#9\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/9\) \(session not visible here\)$/);
+  assert.match(renderCard(card({ session_note: "Kirk's session, not visible here" })).text, /pull\/9\) \(Kirk's session, not visible here\)$/);
+  assert.match(renderFleetTable(card({ session_note: 'n' })).text, /\| Line \(n\) \| \[#9\]/);
 });
 
 test('fleet board: real session records grade and link through the field names the API returns', () => {
@@ -777,7 +775,7 @@ test('fleet board: real session records grade and link through the field names t
   });
   const card = { card: 'fleet', as_of: 'now', items: [item(real.merge_flow), { ...item(real.goldens_desk), state: 'idle' }] };
   card.items[0].tags = [...card.items[0].tags, 'needs:owner'];
-  const r = renderCard(card, { repo: 'https://github.com/Laticent/lattice' });
+  const r = renderCard(card);
   assert.equal(r.ok, true, r.errors.join('; '));
   assert.match(r.text, /🔴 🔁 Workflow · Merge Flow — #3647\n/u, 'pr:3647 joins the PR; needs:owner is 🔴');
   assert.match(r.text, /state\n {4}#3647 in merge queue, render tests\n {4}running;/, 'status_detail is the state');
