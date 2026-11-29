@@ -20,7 +20,7 @@
 
 const Ajv = require('ajv');
 const { growthLines, KINDS } = require('./pr-growth');
-const { ledgerFromTags } = require('./fleet-meta');
+const { bareGlyph, ledgerFromTags } = require('./fleet-meta');
 
 const WIDTH = 38;
 const MAX_FIELD_LINES = 2;
@@ -1164,7 +1164,8 @@ function withDeskTitles(card, desks, errors) {
       return x;
     }
     const name = `${d.emoji} ${d.title} desk`;
-    if (x.title?.startsWith(d.emoji)) errors.push(`${at}.title: drop the leading ${d.emoji}; the desk lane adds it`);
+    // With or without the variation selector: 🛡 and 🛡️ are one glyph to the reader.
+    if (x.title && bareGlyph(x.title).startsWith(bareGlyph(d.emoji))) errors.push(`${at}.title: drop the leading ${d.emoji}; the desk lane adds it`);
     return { ...x, title: x.title ? `${name} · ${x.title}` : name };
   });
   return { ...card, items };

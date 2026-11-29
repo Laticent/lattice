@@ -17,6 +17,9 @@ const REGISTRY_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'desks.
 const LANE = /^[a-z][a-z0-9-]*$/;
 const KINDS = ['standing', 'line'];
 
+/** An emoji without its variation selectors (U+FE0E, U+FE0F): how two spellings of one glyph compare. */
+const bareGlyph = (text) => text.replace(/[\uFE0E\uFE0F]/g, '');
+
 /**
  * Check a parsed registry and return its desks with `tag` and `origin` filled in.
  * PURE. Throws with every problem listed, so a bad registry never renders a card.
@@ -35,9 +38,10 @@ function validateRegistry(json) {
     if (d?.kind === 'standing' && d.skill !== `desk-${d.lane}`) problems.push(`${at}: a standing desk runs the skill desk-${d.lane}`);
     if (d?.kind === 'line' && d.skill !== null) problems.push(`${at}: a line desk has no skill (null)`);
     for (const key of Object.keys(seen)) {
-      const v = d?.[key];
+      // Two emojis that differ only by the variation selector (🛡️ and 🛡) look the same, so they are one.
+      const v = key === 'emoji' && typeof d?.emoji === 'string' ? bareGlyph(d.emoji) : d?.[key];
       if (v === null || v === undefined) continue;
-      if (seen[key].has(v)) problems.push(`${at}: ${key} "${v}" is already used by ${seen[key].get(v)}`);
+      if (seen[key].has(v)) problems.push(`${at}: ${key} "${d[key]}" is already used by ${seen[key].get(v)}`);
       else seen[key].set(v, d.lane);
     }
     const extra = Object.keys(d || {}).filter((k) => !['lane', 'emoji', 'title', 'kind', 'skill'].includes(k));
@@ -230,7 +234,7 @@ function sessionRows(text) {
   return rows;
 }
 
-module.exports = { REGISTRY_PATH, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
+module.exports = { REGISTRY_PATH, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
 
 // `npm run fleet:tags -- <file>`: check a saved list_sessions page. Exit 0 with no findings, 1 with some, 2 on bad input.
 if (require.main === module) {
