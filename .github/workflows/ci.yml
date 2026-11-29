@@ -181,6 +181,17 @@ permissions:
 # 1.24x run also had a slow `npm ci` and build on that leg's runner. The slowest whole job in
 # the five runs took 9:34, so the 25m cap is 2.6x that, inside the ~3x norm above. The owner
 # kept the weights and the cap (2026-10-12).
+#
+# CI TIME AND COST, 2026-11-29 (#3656, engineering/decisions/2026-11-29-ci-time-and-cost.md). BEFORE,
+# over 300 PR and 100 queue runs (2026-11-27..29): a queue run 107.8 runner-min and 19.9 min wall at
+# the median (25.6 p90); a PR run 48.4 runner-min and 12.0 min wall; superseded PR runs 19% of PR
+# runner-minutes; 881 of the 1,915 runner-min in failed queue runs came after the first job failed.
+# CHANGED in #3659: the gate names failures first; a failed queue job cancels the rest; the venue
+# ratchet is a fifth integration leg; node 24 runs only on dependency changes (plus a nightly); four
+# unit legs on PRs; a PR builds on a signal, not on every push. PREDICTED: queue wall -3 to -4 min;
+# unit wall on a PR ~9.7 -> ~5.5 min. AFTER: the desk measures 10 queue runs after merge, and the
+# decision note holds the numbers. Revert criterion: queue wall p50 not lower, or any gate
+# mis-attribution.
 
 jobs:
   # ── Change classifier ──────────────────────────────────────────────────
