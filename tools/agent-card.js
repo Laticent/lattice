@@ -143,6 +143,21 @@ const SCHEMAS = {
         additionalProperties: false,
         properties: { if_wrong: str, revert: str, left_behind: str },
       },
+      // Filled by `npm run card` from git (tools/lib/fence.js), never typed by hand: the records and
+      // measuring tools this branch edits. When it lists any, `fence_ask` must say what the owner approves.
+      fence: {
+        type: 'object',
+        required: ['base', 'paths'],
+        additionalProperties: false,
+        properties: {
+          base: { type: 'string' },
+          paths: {
+            type: 'array',
+            items: { type: 'object', required: ['path', 'why'], additionalProperties: false, properties: { path: str, why: str } },
+          },
+        },
+      },
+      fence_ask: str,
       // Filled by `npm run card` from git (tools/pr-growth.js), never typed by hand.
       growth: {
         type: 'object',
@@ -617,6 +632,13 @@ function renderPreMerge(d, page) {
   if (d.confidence.level !== 'very high' && /^\s*(none|nothing|no\b|n\/a|0 rounds?|zero|not (attempted|tried|run)|did not run|skipped)/i.test(d.raised)) {
     page.errors.push('raised: the card is below VERY HIGH, so the raise loop must run before the ask; list the rounds and what stopped them');
   }
+  // The fence (engineering/decisions/2026-11-16-blessing-invariants-attribution.md §7): an edited record or
+  // measuring tool is the owner's call, so the card refuses to ask for a merge without naming it.
+  if (d.fence?.paths.length && !d.fence_ask) {
+    page.errors.push(`fence_ask: this branch edits ${d.fence.paths.length} fenced path(s) (${d.fence.paths.map((h) => h.path).join(', ')}); say in one line what the owner approves`);
+  }
+  if (d.fence_ask && d.fence && !d.fence.paths.length) page.errors.push('fence_ask: this branch edits nothing fenced; remove it');
+
   page.section('CHANGE');
   page.field('what', d.change.what, 'change.what');
   page.field('why', d.change.why, 'change.why');
@@ -630,6 +652,11 @@ function renderPreMerge(d, page) {
   page.field('if wrong', d.risk.if_wrong, 'risk.if_wrong');
   page.field('revert', d.risk.revert, 'risk.revert');
   page.field('left behind', d.risk.left_behind, 'risk.left_behind');
+  if (d.fence?.paths.length) {
+    page.section("FENCE — the owner's line");
+    for (const h of d.fence.paths) page.field(h.why, h.path, 'fence');
+    page.field('ask', d.fence_ask, 'fence_ask');
+  }
   if (d.growth) {
     // The base as given: `main` and `origin/main` can differ by a stale local branch.
     page.section(`GROWTH — vs ${d.growth.base}, from git`);

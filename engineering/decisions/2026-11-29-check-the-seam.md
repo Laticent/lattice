@@ -219,6 +219,13 @@ below says what it **deletes**.
      declared rather than changed).
 3. **T3 fence:** `contract.js`, the seam baseline, the profile data and the setting
    classifications join the 16 Nov fence (§7 of that note).
+   - **As built (2026-11-29):** the 16 Nov fence had never been built, so there was nothing to
+     join. `tools/lib/fence.js` is now the one list: that note's paths, any edit inside a
+     `SANCTIONED_*` list, `contract.js`, both contract baselines, and the fence itself. `npm run card`
+     reads it from git and refuses a pre-merge card that edits a fenced path without a `fence_ask`
+     line for the owner (`engineering/workflow.md` §Fence). The profile data and the setting
+     classifications join the list in C1, when those files exist. The CI check that §7 asks for is
+     the owner's call (it adds a CI step), and is put to them on PR A's card.
 
 **Session T, PR B: the fixes, one batched export sign-off**
 - The out-of-contract pairs: table split-cards, journey, mermaid-error, code copy, `qr-ink`.
