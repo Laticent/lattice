@@ -2961,6 +2961,86 @@ the session can answer every NEED YOU item without a follow-up question. Born fr
 a chart-fit session where the strip-size decision was item five of a status list
 and had to be asked for twice.)*
 
+## 🗺️ Plan gate — plan, divide and sequence before fanning out
+
+**A line of work that will have two or more sessions, or three or more PRs, starts
+with a plan the owner approves in one question** (owner's decision 2, 2026-11-29,
+in the command center: plan, divide and sequence before fanning out, and budget
+ahead so ceiling raises stop being a hassle). The session that will coordinate the line (a desk, the
+command center, or the line's first session) writes the plan **before it starts the
+second session or opens the third PR**. A line that stays one session and at most two
+PRs needs no plan.
+
+**What the plan says.** Build it with `npm run card`, from
+`engineering/card-examples/plan.yml`:
+
+- **Slices**, in order: each has an `id`, a `title`, the `session` that does it (a
+  letter: A, B), the `pr` it lands in (1, 2, …) and what it waits on (`after`).
+- **At most 2 sessions at once.** Slices in one wave (nothing between them in
+  `after`) run in parallel; the card refuses a plan with three sessions in one wave.
+  A session's own slices always run one after another.
+- **The budget**: `sessions` (the card refuses fewer than the slices use), `agents`
+  (subagents across the whole line, checkers included), and `bytes`, the eager-JS
+  allowance per route in `docs/route-budget.json` the line may add above the
+  ceilings (below). A line that adds no startup JavaScript leaves `bytes` out.
+- **Risks**, optional: what could make the plan wrong.
+
+The card prints the shape on its BOTTOM LINE (`4 slices · 2 sessions · 2 PRs · 2 at
+once`) and the budget under it, so the owner reads the whole cost before saying yes.
+
+**How it is asked and recorded.**
+
+1. Post the card as a comment on the line's first PR (open it as a draft, §Relay
+   rule 6) or, before any PR exists, on the line's issue.
+2. Ask the owner exactly one question with `AskUserQuestion`: "Approve the 🗺️ plan
+   for `<line>`?", options **approve** and **change**, with the card in the question.
+   A plan never goes to the owner as a series of questions; a choice inside it is an
+   option of that one question, or the plan's own pick. A coordinator the owner is
+   not talking to (a desk's worker, a line's first session) sends the same question
+   to the command center as its ❓ item instead, the one gate message it may send
+   for this (§Desks, "A worker messages the command center only at a gate").
+3. On **approve**, reply under the card: `🗺️ approved by the owner, <session link>
+   event <uuid>`, and tag every session on the line `line:<slug>` and
+   `plan:pr-<N>` (or `plan:issue-<N>`), where N holds the card. On **change**, edit
+   the plan and ask once more; a second change goes on a ❓ card.
+4. Every brief for a session on the line names the plan, its slices for that session,
+   and its share of the budget.
+
+**The plan is a budget, not a forecast.** Going over any number in it (a third
+session at once, more sessions or agents, more bytes) needs a new approved plan
+first, asked the same way. Coming in under it needs nothing.
+
+**What checks it.** The card refuses a plan over the numbers above. On every board,
+`/fleet` runs `npm run fleet:tags` (§🛰️ Fleet board, "Tags"), which flags a
+`line:<slug>` with two or more sessions, or three or more `pr:<N>` tags, and no
+`plan:` tag, and a line with more than 2 sessions working at once. Each finding is a
+🟠 row on the board. Nothing can stop a session from starting a second one, so the
+board is the check, as it is for the desk budget (§Desks).
+
+**The byte allowance** (owner's decision 3, 2026-11-29, in the command center: the
+size budget is an allowance set at plan time).
+The plan's `bytes` is the allowance. A feature PR on the plan that would take a route
+past its ceiling spends part of it in its own `docs/route-budget.d/<slug>.md`:
+
+```
+plan: https://github.com/Laticent/lattice/pull/3650#issuecomment-123
+allowance: studio +12000 of 20000
+studio: +12000
+The plan's second slice ships the Studio's tag reader eagerly.
+```
+
+then runs `npm run route-budget:rebaseline -- --plan --reason "<why>"` in `docs/`,
+which raises that route's ceiling by exactly the bytes spent and writes the history
+row, and commits all three files **in the feature PR**: no separate raise PR, and no
+ask. The gate (`docs/scripts/check-route-budget.mjs`) holds the raise to the spend,
+and the spend to the total, counting the plan's earlier spends still in
+`docs/route-budget.d/`. When the allowance runs out, the gate fails and the PR asks
+the owner for a bigger allowance, through a new plan. The rules and their limits:
+`engineering/decisions/2026-09-29-route-budget-soft-hard.md` §9.
+
+Born 2026-11-29. Before it, a line's sequence and budget were whatever its coordinator
+chose to write down, and every ceiling raise was a reset PR of its own with the owner's OK.
+
 ## 🛰️ Fleet board — every session at a glance, on demand
 
 The owner runs many sessions at once. The 🚦 📋 🎯 ❓ cards each describe ONE
@@ -3017,6 +3097,7 @@ starts.
 | `origin:<who>` | a session someone started, as today | `origin:desk-<lane>`, `origin:command-center` or `origin:pr-<N>` (started because of that PR) |
 | `pr:<N>` | a session, from the moment it opens PR N | the board's join; one tag per PR it owns |
 | `item:<id>:pr-<N>`, `item:<id>:<stage>` | a desk, on its own session | its ledger (§Desks, "Completion meter") |
+| `plan:pr-<N>`, `plan:issue-<N>` | every session on a planned line | where its approved 🗺️ plan card is (§🗺️ Plan gate) |
 | `claim:…`, `ui:pinned` | as today | §Desks rule 5, "Pinned, never self-archived" |
 
 **Every session carries a role tag**: `command-center`, `desk:<lane>` or
@@ -3024,7 +3105,8 @@ starts.
 also `line:<slug>` when its line has two or more sessions. `npm run fleet:tags --
 <file>` reads a saved `list_sessions` page and prints one finding per problem: a
 live session with no role tag, a lane the registry lacks, a tag that does not parse,
-two live command centers, or two desks in one lane. `/fleet` runs it on every board,
+two live command centers, two desks in one lane, or a line that breaks the plan gate
+(§🗺️ Plan gate). `/fleet` runs it on every board,
 and each finding becomes a numbered action ("tag session X `line:Y`") or, when it
 breaks a rule, a 🟠 row. Before 2026-11-29 a session joined its PR by head branch
 alone, and a desk's meter rode on its messages, so the board could not draw a meter

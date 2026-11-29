@@ -164,6 +164,8 @@ function ledgerFromTags(tags, prs = {}) {
 // ── `npm run fleet:tags`: the tag check the board runs on list_sessions ────────────
 
 const MAX_PARALLEL = 2; // owner, 2026-11-29: at most 2 parallel sessions per line of work
+const PLAN_AT_SESSIONS = 2; // a line with 2+ sessions …
+const PLAN_AT_PRS = 3; // … or 3+ PRs needs an approved 🗺️ plan first (workflow.md §🗺️ Plan gate)
 
 const archived = (s) => /ARCHIVED/.test(s.session_status || '') || s.status === 'archived';
 const working = (s) => /WORKING/.test(s.status_bucket || '') || /RUNNING/.test(s.session_status || '');
@@ -207,6 +209,9 @@ function checkFleet(rows, desks = loadDesks()) {
   for (const [slug, l] of lines) {
     if (l.working.length > MAX_PARALLEL) {
       findings.push(`line:${slug} has ${l.working.length} sessions working at once (${l.working.join(', ')}); at most ${MAX_PARALLEL}`);
+    }
+    if (!l.planned && (l.sessions >= PLAN_AT_SESSIONS || l.prs.size >= PLAN_AT_PRS)) {
+      findings.push(`line:${slug} has ${l.sessions} session(s) and ${l.prs.size} PR(s) but no plan:pr-<N> or plan:issue-<N> tag; it needs an approved 🗺️ plan`);
     }
   }
   return findings;

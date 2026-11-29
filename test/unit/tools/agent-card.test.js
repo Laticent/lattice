@@ -9,7 +9,7 @@ const agentCard = require('../../../tools/agent-card');
 const { loadDesks } = require('../../../tools/fleet-meta');
 const { computeMeter, displayWidth, WIDTH } = agentCard;
 // npm run card passes the desk registry in (tools/card.js); so do these tests.
-const OPTS = { desks: loadDesks() };
+const OPTS = { desks: loadDesks(), routes: Object.keys(require('../../../docs/route-budget.json').routes) };
 const renderCard = (c) => agentCard.renderCard(c, OPTS);
 const renderFleetTable = (c) => agentCard.renderFleetTable(c, OPTS);
 const renderFleet = renderCard;
@@ -23,7 +23,7 @@ delete process.env.LATTICE_SESSION;
 const load = (name) => YAML.parse(fs.readFileSync(path.join(EXAMPLES, `${name}.yml`), 'utf8'));
 
 test('every shipped example renders, and no line is wider than the phone', () => {
-  for (const name of ['pre-merge', 'standup', 'continuation', 'decision', 'fleet', 'meter']) {
+  for (const name of ['pre-merge', 'standup', 'continuation', 'decision', 'fleet', 'meter', 'plan']) {
     const r = renderCard(load(name));
     assert.equal(r.ok, true, `${name}: ${r.errors.join('; ')}`);
     for (const line of r.lines) {
@@ -636,4 +636,41 @@ test('meter: a blocking title wider than a line wraps, and the next part still f
     for (const line of r.lines) assert.ok(displayWidth(line) <= WIDTH, `len ${len}: "${line}" is ${displayWidth(line)} columns`);
     assert.match(r.lines.join('\n'), /B item B/);
   }
+});
+
+test('plan card: the shape and the budget on the BOTTOM LINE, slices in order', () => {
+  const r = renderCard(load('plan'));
+  assert.equal(r.ok, true, r.errors.join('; '));
+  assert.equal(r.lines[0], '🗺️ Plan — fleet-metadata');
+  assert.equal(r.lines[1], 'reply: approve | change');
+  assert.ok(r.lines.includes('    5 slices · 2 sessions · 2 PRs ·'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    2 at once'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    2 sessions · 4 agents ·'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    studio +4096 B'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    session A · PR 1 · after S1'));
+});
+
+test('plan card: refuses 3 sessions at once, a budget below the slices, an unknown route and a slice out of order', () => {
+  const plan = () => load('plan');
+  const three = plan();
+  three.slices.push({ id: 'S6', title: 'a third worker', session: 'C', pr: 3 });
+  three.budget.sessions = 3;
+  assert.match(renderCard(three).errors.join('\n'), /3 sessions run at once in one wave; at most 2/);
+  // Waiting on S1 puts C in the second wave beside A only, so it passes.
+  three.slices[5].after = ['S1'];
+  three.slices[2].after = ['S2'];
+  assert.equal(renderCard(three).ok, true, renderCard(three).errors.join('; '));
+  const tight = plan();
+  tight.budget.sessions = 1;
+  assert.match(renderCard(tight).errors.join('\n'), /use 2 sessions \(A, B\) but the budget is 1/);
+  const route = plan();
+  route.budget.bytes = { nope: 10 };
+  assert.match(renderCard(route).errors.join('\n'), /"nope" is not a route in docs\/route-budget\.json/);
+  assert.match(agentCard.renderCard(plan(), { desks: OPTS.desks }).errors.join('\n'), /no route list was passed in/);
+  const order = plan();
+  order.slices[1].after = ['S9'];
+  assert.match(renderCard(order).errors.join('\n'), /"S9" is not an earlier slice/);
+  const twice = plan();
+  twice.slices[1].id = 'S1';
+  assert.match(renderCard(twice).errors.join('\n'), /"S1" is used twice/);
 });

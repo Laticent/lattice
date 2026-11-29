@@ -2,7 +2,7 @@
 /**
  * Agent card generator — validate a card's YAML and print the finished card.
  * The author-facing way to build the 🚦 pre-merge, 📋 standup, 🎯 continuation
- * and ❓ decision cards, the 🛰️ fleet board and a desk's 📶 completion meter:
+ * and ❓ decision cards, the 🛰️ fleet board, a desk's 📶 completion meter and the 🗺️ plan:
  * you write the facts, this wraps them to 38 columns,
  * puts the layout and the CAPS in place, and fences the result. Contract:
  * engineering/workflow.md §One layout for all four cards.
@@ -152,7 +152,8 @@ if (card && card.card === 'pre-merge' && !noGrowth && !check) {
 }
 
 // The desk registry names every `desk:` item on a fleet board (engineering/fleet/desks.json).
-const opts = { desks: loadDesks() };
+// A 🗺️ plan's byte allowance names routes in the route ledger (docs/route-budget.json).
+const opts = { desks: loadDesks(), routes: Object.keys(JSON.parse(fs.readFileSync(require('node:path').join(__dirname, '..', 'docs', 'route-budget.json'), 'utf8')).routes) };
 const result = table ? renderFleetTable(card, opts) : renderCard(card, opts);
 if (!result.ok) {
   console.error('card: not valid, fix these and run again:');

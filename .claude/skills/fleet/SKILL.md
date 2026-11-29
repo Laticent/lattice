@@ -95,7 +95,8 @@ summary.
    YAML is still in the scratchpad, start from it and change only the rows that moved.
    Save the `list_sessions` page to the scratchpad and run `npm run fleet:tags -- <file>`:
    each finding (no role tag, an unknown lane, a bad tag, two command centers, two
-   desks in one lane, a line over 2 sessions at once) becomes a numbered action, or a
+   desks in one lane, a line over 2 sessions at once, a line of 2+ sessions or 3+
+   PRs with no `plan:` tag) becomes a numbered action, or a
    🟠 row when it breaks a rule (`workflow.md` §🛰️ Fleet board, "Tags").
 2. **Join** each session to its PR by its `pr:<N>` tag. A session without one joins
    by head branch, or by a PR comment that names the session ID, and the board adds an

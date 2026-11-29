@@ -145,6 +145,7 @@ test('checkFleet finds untagged sessions, unknown lanes, a second command center
     '2 live sessions hold command-center: s1, s2; the owner picks one',
     '2 live desk:flaky desks: s3, s4; at most one desk per lane',
     'line:x has 3 sessions working at once (s8, s9, s10); at most 2',
+    'line:x has 4 session(s) and 0 PR(s) but no plan:pr-<N> or plan:issue-<N> tag; it needs an approved 🗺️ plan',
   ]);
 });
 
@@ -154,4 +155,15 @@ test('sessionRows reads a saved list_sessions page, bare or wrapped in the untru
   assert.deepEqual(sessionRows(`<other-session nonce="n" untrusted="true">\nnote (JSON):\n    ${JSON.stringify({ ccr: { data: rows } })}\n</other-session nonce="n">`), rows);
   assert.deepEqual(sessionRows(JSON.stringify(rows)), rows);
   assert.throws(() => sessionRows('no json here'), /no JSON found/);
+});
+
+test('checkFleet holds a line of 2+ sessions or 3+ PRs to an approved plan, archived sessions included', () => {
+  const one = [row('a', ['line:solo', 'pr:1']), row('b', ['desk:flaky', 'pr:2'])];
+  assert.deepEqual(checkFleet(one), [], 'one session and two PRs need no plan');
+  const two = [row('a', ['line:x']), row('b', ['line:x'], 'SESSION_STATUS_ARCHIVED')];
+  assert.deepEqual(checkFleet(two), ['line:x has 2 session(s) and 0 PR(s) but no plan:pr-<N> or plan:issue-<N> tag; it needs an approved 🗺️ plan']);
+  const prs = [row('a', ['line:y', 'pr:1', 'pr:2', 'pr:3'])];
+  assert.match(checkFleet(prs).join(''), /line:y has 1 session\(s\) and 3 PR\(s\)/);
+  const planned = [row('a', ['line:x', 'plan:pr-9']), row('b', ['line:x'])];
+  assert.deepEqual(checkFleet(planned), [], 'one plan tag on the line covers it');
 });

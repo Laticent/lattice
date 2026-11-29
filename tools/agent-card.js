@@ -3,8 +3,8 @@
  * Agent cards — one validated source, one rendered layout.
  *
  * An agent that reports to the owner (the 🚦 pre-merge, 📋 standup, 🎯
- * continuation and ❓ decision cards, the 🛰️ fleet board, and a desk's 📶
- * completion meter) writes a small YAML file instead of hand-wrapping text.
+ * continuation and ❓ decision cards, the 🛰️ fleet board, a desk's 📶
+ * completion meter and the 🗺️ plan) writes a small YAML file instead of hand-wrapping text.
  * `validateCard` checks it against a JSON Schema plus the
  * consistency rules in `engineering/workflow.md` §One layout for all four cards,
  * and `renderCard` prints the card: 38 columns, label line above value line,
@@ -358,6 +358,48 @@ const SCHEMAS = {
         },
       },
       actions: { type: 'array', items: str },
+    },
+  },
+  plan: {
+    type: 'object',
+    required: ['card', 'line', 'what', 'slices', 'budget'],
+    additionalProperties: false,
+    properties: {
+      card: { const: 'plan' },
+      line: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' },
+      ask: str,
+      what: str,
+      slices: {
+        type: 'array',
+        minItems: 1,
+        items: {
+          type: 'object',
+          required: ['id', 'title', 'session', 'pr'],
+          additionalProperties: false,
+          properties: {
+            id: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,11}$' },
+            title: str,
+            session: { type: 'string', pattern: '^[A-Z]$' },
+            pr: { type: 'integer', minimum: 1 },
+            after: { type: 'array', items: { type: 'string' } },
+          },
+        },
+      },
+      budget: {
+        type: 'object',
+        required: ['sessions', 'agents'],
+        additionalProperties: false,
+        properties: {
+          sessions: { type: 'integer', minimum: 1 },
+          agents: { type: 'integer', minimum: 0 },
+          bytes: {
+            type: 'object',
+            additionalProperties: false,
+            patternProperties: { '^[a-z][a-z0-9-]*$': { type: 'integer', minimum: 1 } },
+          },
+        },
+      },
+      risks: { type: 'array', items: str },
     },
   },
   meter: {
@@ -1163,6 +1205,78 @@ function withTagMeters(card, errors) {
   return { ...card, items };
 }
 
+
+// ── 🗺️ The plan card (workflow.md §🗺️ Plan gate) ─────────────────────────────────
+
+// The owner's numbers, 2026-11-29: at most 2 sessions at once on a line of work.
+const PLAN_MAX_PARALLEL = 2;
+
+/**
+ * The wave of each slice: 1 for a slice that waits on nothing, else one more than the
+ * latest slice it waits on. Slices in one wave can run at once. PURE.
+ */
+function planWaves(slices, errors) {
+  const wave = new Map();
+  slices.forEach((s, i) => {
+    const at = `slices[${i}]`;
+    if (wave.has(s.id)) errors.push(`${at}.id: "${s.id}" is used twice`);
+    let w = 1;
+    for (const dep of s.after || []) {
+      if (!wave.has(dep)) errors.push(`${at}.after: "${dep}" is not an earlier slice; list slices in order`);
+      else w = Math.max(w, wave.get(dep) + 1);
+    }
+    wave.set(s.id, w);
+  });
+  return wave;
+}
+
+function renderPlan(d, page, opts = {}) {
+  const errors = page.errors;
+  const wave = planWaves(d.slices, errors);
+  const sessions = [...new Set(d.slices.map((s) => s.session))];
+  const prs = [...new Set(d.slices.map((s) => s.pr))];
+  // A session runs its own slices one after another, so what runs at once is the
+  // distinct sessions within one wave.
+  let parallel = 0;
+  for (const w of new Set(wave.values())) {
+    const n = new Set(d.slices.filter((s) => wave.get(s.id) === w).map((s) => s.session)).size;
+    parallel = Math.max(parallel, n);
+  }
+  if (parallel > PLAN_MAX_PARALLEL) {
+    errors.push(`slices: ${parallel} sessions run at once in one wave; at most ${PLAN_MAX_PARALLEL} (§🗺️ Plan gate). Add an "after" or merge two sessions`);
+  }
+  if (sessions.length > d.budget.sessions) {
+    errors.push(`budget.sessions: the slices use ${sessions.length} sessions (${sessions.join(', ')}) but the budget is ${d.budget.sessions}`);
+  }
+  const bytes = Object.entries(d.budget.bytes || {});
+  if (bytes.length && !opts.routes) errors.push('budget.bytes: no route list was passed in (npm run card reads docs/route-budget.json)');
+  for (const [route] of bytes) {
+    if (opts.routes && !opts.routes.includes(route)) errors.push(`budget.bytes: "${route}" is not a route in docs/route-budget.json (${opts.routes.join(', ')})`);
+  }
+
+  header(page, `🗺️ Plan — ${d.line}`, 'reply: approve | change', 'line');
+  page.blank();
+  page.section('BOTTOM LINE');
+  page.field('ask', d.ask || 'approve this plan?', 'ask');
+  page.field('what', d.what, 'what');
+  // Broken only between parts, so `2 at once` never splits.
+  const shape = [plural(d.slices.length, 'slice', 'slices'), plural(sessions.length, 'session', 'sessions'), plural(prs.length, 'PR', 'PRs'), `${parallel} at once`];
+  page.lines.push('  shape');
+  page.push(wrapParts(shape, '    ', '    '), 'slices', MAX_FIELD_LINES, 'shape');
+  const spend = [plural(d.budget.sessions, 'session', 'sessions'), plural(d.budget.agents, 'agent', 'agents'), ...bytes.map(([r, n]) => `${r} +${n} B`)];
+  page.lines.push('  budget');
+  page.push(wrapParts(spend, '    ', '    '), 'budget', MAX_FIELD_LINES, 'budget');
+  page.section('SLICES — in order');
+  d.slices.forEach((s, i) => {
+    const where = `slices[${i}]`;
+    page.push(wrap(`${s.id} · ${s.title}`, '  ', '    '), `${where}.title`, MAX_FIELD_LINES, 'title');
+    const deps = s.after?.length ? ` · after ${s.after.join(', ')}` : '';
+    page.push(wrap(`session ${s.session} · PR ${s.pr}${deps}`, '    ', '    '), where, MAX_FIELD_LINES, 'slice');
+  });
+  if (d.risks?.length) page.section('RISKS');
+  for (const [i, r] of (d.risks || []).entries()) page.push(wrap(`- ${r}`, '  ', '    '), `risks[${i}]`, MAX_FIELD_LINES, 'risk');
+}
+
 const RENDERERS = {
   'pre-merge': renderPreMerge,
   standup: renderStandup,
@@ -1170,14 +1284,16 @@ const RENDERERS = {
   decision: renderDecision,
   fleet: renderFleet,
   meter: renderMeter,
+  plan: renderPlan,
 };
 
 /**
  * Validate and render one card.
  * @param {object} card the parsed YAML
- * @param {{desks?: object[]}} [opts] `desks`: the desk registry (tools/fleet-meta.js
- *   `loadDesks()`), needed only by a fleet item that names a `desk`. Passed in so this
- *   module stays fs-free.
+ * @param {{desks?: object[], routes?: string[]}} [opts] `desks`: the desk registry
+ *   (tools/fleet-meta.js `loadDesks()`), needed only by a fleet item that names a
+ *   `desk`; `routes`: the route names in docs/route-budget.json, needed only by a 🗺️
+ *   plan with a byte allowance. Passed in so this module stays fs-free.
  * @returns {{ok: boolean, errors: string[], lines: string[], text: string}}
  *   `text` is the fenced card, ready to post; it is empty when `ok` is false.
  */
@@ -1192,7 +1308,7 @@ function renderCard(card, opts = {}) {
   if (!errors.length && card.card === 'fleet') card = withTagMeters(withDeskTitles(card, opts.desks, errors), errors);
   if (errors.length) return { ok: false, errors, lines: [], text: '' };
   const page = new Page();
-  RENDERERS[card.card](card, page);
+  RENDERERS[card.card](card, page, opts);
   if (page.errors.length) return { ok: false, errors: page.errors, lines: [], text: '' };
   const fence = (lines) => `\`\`\`\n${lines.join('\n')}\n\`\`\``;
   // A fleet board is several fenced cards, each with its links OUTSIDE the
