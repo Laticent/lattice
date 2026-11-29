@@ -1,8 +1,9 @@
 // @vitest-environment node
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { __resetThemeFetcherCache, createThemeFetcher } from './theme-fetch';
+import { materializeThemeFontUrls, PREPARED_THEME_FILE, prepareThemeFontUrls, rewriteThemeFontUrls } from './theme-font-urls.mjs';
 
 // Regression guard for the multi-level theme @import closure. The engine's
 // resolveThemeImports only inlines an import whose target is already REGISTERED,
@@ -363,5 +364,52 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		styles.ensureFor.mockRejectedValue(new Error('style module card (503)'));
 		expect(await f.growBase('<section></section>')).toBe(true);
 		expect(registered.get('lattice')).toBe(FULL);
+	});
+});
+
+// The build tokenizes lattice.css once (sync-playground-assets.mjs) and the page swaps in its
+// themeBase (#3644). The prepared path must hand back EXACTLY the bytes the runtime rewrite does,
+// and a missing or broken prepared copy must fall back to the original, never to a wrong sheet.
+describe('build-prepared theme font paths', () => {
+	const css =
+		'/* url(fonts/example.woff2) */' +
+		'@font-face{src:url(fonts/body.woff2)}@font-face{src:url("fonts/KaTeX_Main.woff2")}' +
+		".x{background:url(../img/test.webp);content:\"url(fonts/leave.woff2)\"}@font-face{src:url('fonts/head.woff2') format('woff2')}";
+	const base = '/lattice/playground/v/test/themes/';
+
+	beforeEach(() => __resetThemeFetcherCache());
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('materializes to the runtime rewrite, byte for byte, leaving comments and strings alone', () => {
+		const out = materializeThemeFontUrls(prepareThemeFontUrls(css), base);
+		expect(out).toBe(rewriteThemeFontUrls(css, base));
+		expect(out).toContain(`url(${base}fonts/body.woff2)`);
+		expect(out).toContain('/lattice/playground/v/test/katex/fonts/KaTeX_Main.woff2');
+		expect(out).toContain('/* url(fonts/example.woff2) */');
+		expect(out).toContain('url(fonts/leave.woff2)');
+	});
+
+	it('refuses CSS that already holds the reserved prefix, or has no font URL to prepare', () => {
+		expect(() => prepareThemeFontUrls(prepareThemeFontUrls(css))).toThrow(/reserved/);
+		expect(() => prepareThemeFontUrls('.x{color:red}')).toThrow(/no font URLs/);
+		expect(() => materializeThemeFontUrls(css, base)).toThrow(/missing prepared/);
+	});
+
+	it.each([
+		['served', () => new Response(prepareThemeFontUrls(css)), [PREPARED_THEME_FILE]],
+		['missing (404)', () => new Response('', { status: 404 }), [PREPARED_THEME_FILE, 'lattice.css']],
+		['unprepared bytes', () => new Response(css), [PREPARED_THEME_FILE, 'lattice.css']],
+	])('fetch("lattice") with the prepared copy %s equals the runtime rewrite', async (_label, prepared, requested) => {
+		const fetchTheme = vi.fn(async (url: string) => (url === base + PREPARED_THEME_FILE ? prepared() : new Response(css)));
+		vi.stubGlobal('fetch', fetchTheme);
+		expect(await createThemeFetcher(base).fetch('lattice')).toBe(rewriteThemeFontUrls(css, base));
+		expect(fetchTheme.mock.calls.map(([url]) => url)).toEqual(requested.map((f) => base + f));
+	});
+
+	it('fetches a palette directly, never through a prepared copy', async () => {
+		const fetchTheme = vi.fn(async (_url: string) => new Response('.p{color:var(--x)}'));
+		vi.stubGlobal('fetch', fetchTheme);
+		await createThemeFetcher(base).fetch('cuoio');
+		expect(fetchTheme.mock.calls.map(([url]) => url)).toEqual([base + 'cuoio.css']);
 	});
 });

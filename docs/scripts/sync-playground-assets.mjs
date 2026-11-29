@@ -51,6 +51,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { PREPARED_THEME_FILE, prepareThemeFontUrls } from '../src/lib/theme-font-urls.mjs';
 import { collectGalleryAssets, loadExampleDecks, loadGalleries } from '../src/playground/galleries.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -331,6 +332,9 @@ const floorCss = [...floorIds]
   .map((i) => `/*@lat-module ${i}*/\n${readFileSync(join(stylesMinDir, styleIndex.modules[i].file), 'utf8')}`)
   .join('');
 generated.push(['styles/floor.css', floorCss]);
+// lattice.css with its font URLs tokenized once, here, so the page swaps in its themeBase with a string
+// replace instead of tokenizing ~560 KB on every visit (theme-font-urls.mjs; #3644 findings).
+generated.push(['themes/' + PREPARED_THEME_FILE, prepareThemeFontUrls(readFileSync(latticeCss, 'utf8'))]);
 // The preview frames' agents (fit, font gate, link guard, the Stage's transport) as one same-origin
 // file beside the runtime. A frame inherits its page's script policy, which allows no inline script,
 // so the builders name this file instead of writing the agents inline (lib/core/frame-agents.mjs).
