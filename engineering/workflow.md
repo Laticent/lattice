@@ -231,10 +231,12 @@ to remember.
    message (a reply, as §Desks "A worker messages the command center only at a gate" allows, not a new
    gate) with its read of the brief's open items and caveats. The command center compares that with the brief and with what it knows,
    and catches anything that got dropped.
-4. **The old session archives itself** once fully rotated: the fresh session has read the brief back,
+4. **A rotated worker archives itself** once fully rotated: the fresh session has read the brief back,
    and the old one has no unpushed work, no owner question waiting on it, and its PR has a new owner. It
-   sends `done` with its git output, then calls `archive_session` on its own id (§Desks, "Pinned desks,
-   self-archiving workers"); the command center re-checks it as "Auto-archive" says. An archived session stays
+   sends `done` with its git output and, only if that output is clean, calls `archive_session` on its own
+   id (§Desks, "Pinned desks, self-archiving workers"); the command center re-checks it as "Auto-archive"
+   says. A rotated desk or command center never archives itself: it untags itself, and the command center
+   or the owner archives it. An archived session stays
    readable (`list_events`) for lookups.
 
 **The brief has six fixed sections**, in this order. The 🎯 card carries the first; the living comment's
@@ -3501,7 +3503,8 @@ this. something durable and sustainable"):
 | **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (§Pre-merge card) |
 | **Blocker** | the one `🧱 blocker` line (below) |
 | **Owner question** | the ❓ decision card, same wording as on the PR (§❓ Decision card) |
-| **Done** | `done` plus the git output (auto-archive check 4, below), as the last post-merge step or once fully rotated, in one message while the cache is warm; then it calls `archive_session` on its own id ("Pinned desks, self-archiving workers", below) |
+| **Done** | `done` plus the git output (auto-archive check 4, below), as the last post-merge step or once fully rotated, in one message while the cache is warm; then, only if that output is clean, it calls `archive_session` on its own id ("Pinned desks, self-archiving workers", below) |
+| **Misdirected** | the owner's message, verbatim, with its event id, when it is clearly about another session's work ("Routing and replies", below); one line in its own chat says so |
 
 Nothing else goes to the command center. **No FYIs.** **No "merged" confirmations**, whoever made the
 merge: the command center reads merges from GitHub. **No meters**: a desk's ledger lives in its
@@ -3553,9 +3556,12 @@ messaged. Two standing orders are that acknowledgment. **A worker archives itsel
 when it is done** (owner, 2026-11-29, in the command center): its PR merged and its
 post-merge steps finished, or it fully rotated (§Relay, "Session rotation"). It sends
 the command center its one `done` message with the git output (auto-archive check 4,
-below), then calls `archive_session` on its own id (`get_session` with no id gives it).
-A desk, the command center and a pinned session never archive themselves. The second is
-**Auto-archive** below, for every session that passes its checks, and only for those.
+below), then calls `archive_session` on its own id (`get_session` with no id gives it),
+**only if that output is clean**: a stash, a local commit no remote has, a changed file or
+an extra worktree means it sends `done` and stays, and the command center puts it on the
+owner's list. A desk, the command center and a pinned session never archive themselves.
+The second standing order is **Auto-archive** below, for every session that passes its
+checks, and only for those.
 **Self-archive is UNVERIFIED** until a session's own call is seen to archive it
 (`engineering/gotchas/ci.md`, "A done session calls `archive_session` on itself").
 
@@ -3651,7 +3657,8 @@ true`: an archive acts only on a read taken just before it.
 owner asked: "when we hit 90% usage we should archive completed sessions. this way we never
 have to find out and wake them up when we come back." When the usage watch sends its
 `usage 90` line, it adds one request: every session whose work is all finished replies to the
-command center with `done` and its check 4 git output. Each session is taking a turn at
+command center with `done` and its check 4 git output. A worker that replies also archives
+itself, as the Done row says; the sweep catches the sessions that never sent `done`. Each session is taking a turn at
 that moment anyway, so its cache is warm and the reply costs little. The command center then
 archives every replier that passes all six checks above, with the same fresh `get_session`
 right before each `archive_session`, and lists them for the owner. A session that does not
@@ -3685,8 +3692,9 @@ once, by one session, to whoever acts on it.
 - **The command center sends a content item straight to the worker who builds it.** A desk hears
   about plans and sequencing, plus what its own lane owns (a blocker to the 🧪 flake desk, a nightly
   red that is not a test to the 📦 deps desk).
-- **After a workflow PR lands, the command center refreshes the fleet.** Sessions read the rules
-  only at startup, so it sends each live session that has work left one line: pull `main` and
+- **After a workflow PR lands, the command center refreshes the fleet.** A workflow PR is one that
+  changes `CLAUDE.md`, `engineering/workflow.md`, `engineering/owner-profile.md` or a skill under
+  `.claude/skills/`. Sessions read the rules only at startup, so it sends each live session that has work left one line: pull `main` and
   re-read the named changed sections (for example `refresh: pull main; re-read workflow.md §Desks
   "Auto-archive"`). A session with no work left gets nothing.
 - **Reports to the owner are terse:** the outcome and any decision, never what the owner chose or how

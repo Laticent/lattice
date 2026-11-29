@@ -1044,5 +1044,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **How to tell:** after the session's `done` message, the command center reads `get_session` on
   it. Archived means the self-archive worked. Live means it did not; the command center archives it
   if it is clean (`engineering/workflow.md` §Desks, "Auto-archive").
-- **First live test:** the session that ships this rule, after its PR merges. Its outcome replaces
-  this entry's Status line (`followups.d/`, origin of that PR).
+- **First live test:** the session that ships this rule (#3657), after its PR merges. The command
+  center records the outcome, since a session that archived itself cannot: it replaces this entry's
+  Status line (`followups.d/3657-p1-self-archive-outcome.md`). If the call failed, the Status line
+  says why, and the workflow text says the command center archives a done session per
+  "Auto-archive" instead.
