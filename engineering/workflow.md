@@ -106,7 +106,7 @@ cost the most (one session per branch, forever).
    already have fetched. The PR squash-merges, so the branch never needs a history rewrite, and
    `rebase-and-merge` (§Batch) is off for relay branches.
 6. **Checkpoint** (a push plus an edit of the living comment, `npm run card -- --living <PR> card.yml`) at
-   each of: the first push of a line of work (open the PR as a **draft**, so pushes cost almost no CI); every
+   each of: the first push of a line of work (open the PR as a **draft**: a push runs no CI, §Iterating on an open PR); every
    commit that passes the fast gates; before anything long or costly (the integration tier, a spawned agent,
    a platform dispatch, a large refactor step); **before anything that waits on a person** (an
    `AskUserQuestion`, the merge gate), because the session can stop during a long wait, **and again right after the
@@ -1420,6 +1420,28 @@ are ESCAPED into visible text, and a rule whose selector LEADS with
 
 ## Iterating on an open PR — park it as a draft, then mark it ready
 
+**A push does not run CI; a signal does** (since 2026-11-29, the owner's decision on #3656: "we should
+only build when a task in the plan is completed"). `ci.yml` builds a PR on `opened` or `reopened` when
+not a draft, on `ready_for_review`, and once per `ci:run` label; the run removes the label as it
+starts, so each label buys one build. So:
+
+- **Push at checkpoints freely.** A push builds nothing, ready or draft.
+- **Add `ci:run` once per completed plan item**, after the push that completes it:
+  `gh api -X POST repos/Laticent/lattice/issues/<PR>/labels -f 'labels[]=ci:run'`. A label set by
+  `GITHUB_TOKEN` triggers nothing, so a workflow cannot do this for you.
+- **Mark the PR ready when the first batch is done** (`npm run pr:ready`, below): that is a signal too.
+- **A push to a ready PR turns its `ci` check red** with "head not built: add the ci:run label". That
+  is deliberate: GitHub counts a skipped required check as passing, so an unbuilt head must carry a
+  failed `ci`, never a skipped one. The merge queue, branch protection, auto mode and night mode
+  (`tools/night-eligible.mjs` needs a `ci` success on the current head) all refuse it.
+- **Any other label carries the head's newest `ci` verdict**, so labeling a green PR keeps it green.
+- **The bots still build on push**: a push to `dependabot/`, `release/`, `chore/backlog-sync` or
+  `chore/golden-bless` is a signal, so the four auto-merging bot classes run as before.
+- **A push never cancels a build in flight.** An unsignalled run has a concurrency group of its own; a
+  newer signal on the same ref still cancels an older build.
+
+The rest of this section predates the signal and still holds for drafts.
+
 `ci.yml`, `platform-suites.yml` and `docs-preview.yml` skip every job while a PR is a draft. (`platform-suites.yml`
 has had no `pull_request` trigger since 2026-11-27, so today it never runs on a PR; its draft guard stays for the undo.) (A
 few cheap workflows still run on a draft push: `pr-closing-keywords.yml`, and the path-filtered
@@ -1486,8 +1508,8 @@ and a p90 21 minutes for a runner in merge-queue runs, so PR runs compete with t
   ready while its run is still going costs a second full run once the first ends: wait for the
   first.
 - **Never park a PR that is in the merge queue.** Converting it to a draft removes it from the queue.
-- **Forgetting to park costs what it cost before**: every push runs CI. Nothing reaches `main`
-  unchecked either way.
+- **Forgetting to park costs nothing since 2026-11-29**: a push to a ready PR runs no tier, and its
+  `ci` reads "head not built" until the next signal. Nothing reaches `main` unchecked either way.
 - **Dependabot is unaffected.** It never opens drafts, so its PRs run CI on open, and
   `dependabot-auto-merge.yml` still sees a `ci` result.
 - **CodeQL's default setup is not gated.** GitHub runs it on every PR push, and no workflow here

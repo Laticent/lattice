@@ -3,11 +3,26 @@ name: CI
 on:
   pull_request:
     branches: [main]
-    # ready_for_review is the "validate now" trigger: an agent parks a PR in draft while it
-    # iterates (`gh pr ready --undo`), pushes freely, then `gh pr ready` runs CI once on the
-    # head. Draft pushes still start a run, but every job skips (see `if:` on changes/lint/
-    # unit/ci), and a draft cannot enter the merge queue, so the vacuous `ci` is harmless.
-    types: [opened, synchronize, reopened, ready_for_review]
+    # BUILD ON A SIGNAL, NOT ON EVERY PUSH (owner, 2026-11-29, #3656 slice 8: "we should only build
+    # when a task in the plan is completed"). A PR builds on `opened`/`reopened` when not a draft and
+    # on `ready_for_review`, then once per `ci:run` label: the `ci-run-label` job removes the label as
+    # the run starts, so each label buys one run. A plain push (`synchronize`) builds nothing; drafts
+    # never build; `merge_group` is unchanged. The signal is one expression, on `changes`, `lint` and
+    # `unit` alike (test/unit/tools/ci-build-signal.test.js holds the three copies to one string).
+    #
+    # THE TRAP this shape avoids: GitHub counts a SKIPPED required check as PASSING. A push still
+    # starts a run (`synchronize` stays in `types`), every tier skips, and the `ci` gate FAILS with
+    # "head not built". Dropping `synchronize` instead would leave no check on the new head, which also
+    # blocks a merge, but it stalls the three auto-merging bots that update a PR by pushing: Dependabot
+    # rebases, and the backlog mirror (`chore/backlog-sync`) and the nightly bless (`chore/golden-bless`)
+    # force-push their one branch. A push to those branches, and to `release/*`, counts as a signal.
+    #
+    # WHY A LABEL: it keeps the event `pull_request`, so paths-filter, the gate and the supersession
+    # check keep working. `workflow_dispatch` loses the PR base and reports under another event;
+    # `issue_comment` runs the default branch's ci.yml and attaches no check to the PR head; a label set
+    # by GITHUB_TOKEN triggers nothing. Any other label also starts a run: the gate then carries the
+    # head's newest `ci` verdict forward, so labeling a built PR never turns it red.
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   # The merge queue runs CI on the PR tentatively rebased onto current main
   # (plus any PRs ahead of it). THIS aggregate `ci` check is the required gate
   # the queue waits on, so it must fire on merge_group. See
@@ -29,8 +44,13 @@ on:
 # cancelled on the current head (exception 3 below): a red check and a failure webhook for
 # nothing. A ready run therefore queues behind the in-flight run instead of cancelling it. A
 # push after it still cancels as before.
+#
+# AN UNSIGNALLED RUN HAS A GROUP OF ITS OWN (#3656 slice 8). A plain push, a draft push or an unrelated
+# label starts a run that builds nothing, so it must never cancel a signalled build in flight, and
+# nothing needs to cancel it: it gets `-unsignalled-<run id>`. A newer signal still cancels an older
+# signalled build on the same ref, as a push did before.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ (github.event_name == 'pull_request' && !(!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless'))))) && format('-unsignalled-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event.action != 'ready_for_review' }}
 
 # Least privilege for every job's GITHUB_TOKEN (CodeQL actions/missing-workflow-permissions,
@@ -173,7 +193,8 @@ jobs:
   # test/. An engine change (lib/, themes/, dist/, …) sets BOTH, because the
   # docs build also reads the engine (loadAll + staged dist/ + themes/).
   changes:
-    if: github.event_name == 'merge_group' || !github.event.pull_request.draft
+    # Runs only on a build signal (the `pull_request` trigger's note); otherwise every tier skips and the gate fails.
+    if: github.event_name == 'merge_group' || (!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -279,7 +300,8 @@ jobs:
   # PUPPETEER_SKIP_DOWNLOAD keeps `npm ci` from pulling ~150 MB of Chromium
   # that nothing here uses.
   lint:
-    if: github.event_name == 'merge_group' || !github.event.pull_request.draft
+    # Runs only on a build signal (the `pull_request` trigger's note); otherwise every tier skips and the gate fails.
+    if: github.event_name == 'merge_group' || (!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -364,7 +386,8 @@ jobs:
   # merge queue since 2026-10-29), and a prose-only PR waits ~7.5 min for `ci`
   # instead of ~1 min.
   unit:
-    if: github.event_name == 'merge_group' || !github.event.pull_request.draft
+    # Runs only on a build signal (the `pull_request` trigger's note); otherwise every tier skips and the gate fails.
+    if: github.event_name == 'merge_group' || (!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 20 # raised from 15 on 2026-11-03 (owner call, D2 on #2984): node 22 runs took 14m01s-14m25s on main and one PR run was canceled at 15m03s
     # SHARDED TWO WAYS (owner call, 2026-11-10). Over the 60 runs of 2026-11-10 the one node 22 job took 14.4 min at
@@ -1268,6 +1291,24 @@ jobs:
           LATTICE_PLAYWRIGHT: ${{ github.workspace }}/docs/node_modules/playwright
         run: node --test test/integration/export/player-no-js.test.js
 
+  # ── ci:run — one label, one build ──────────────────────────────────────
+  # Removes the `ci:run` label once a signalled run starts, so the next build needs a new label. A job of
+  # its own because `permissions:` is per job: `pull-requests: write` sits here, in a job that runs one
+  # API call and no repo code. Outside the gate's `needs`: a removal that fails changes no verdict.
+  ci-run-label:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.result == 'success' && contains(github.event.pull_request.labels.*.name, 'ci:run')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: consume the ci:run label
+    permissions:
+      pull-requests: write # remove the label; nothing else in this job runs
+    steps:
+      - name: Remove ci:run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/ci:run" || echo "::warning::could not remove ci:run; remove it by hand, or the next push will not need a new label"
+
   # ── Queue cancel — stop a failed merge group's remaining jobs ───────────
   # In the queue a group that fails is ejected whatever else passes, so every minute a job runs
   # after the first failure is spent for nothing: 881 of the 1,915 runner-minutes in the 18 failed
@@ -1494,6 +1535,29 @@ jobs:
             echo "CI gate passed."
             exit 0
           fi
+          # AN UNSIGNALLED HEAD FAILS (#3656 slice 8). On a ready PR `changes` skips exactly when the run
+          # carries no build signal (its `if:` is the signal), so every tier skipped and this run tested
+          # nothing. GitHub counts a skipped required check as passing, so the gate must not skip: it fails.
+          # The one exception is an unrelated label on a head that is already built: the head's newest
+          # completed `ci` verdict stands, so labeling a green PR never turns it red. A force-push back to
+          # an old head is a `synchronize`, which fails here first, so the newest verdict is never stale.
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "$changes" = "skipped" ]; then
+            sha="${{ github.event.pull_request.head.sha }}"
+            if [ "${{ github.event.action }}" = "labeled" ]; then
+              verdict=$(gh api "repos/${{ github.repository }}/commits/${sha}/check-runs?check_name=ci&filter=all&per_page=100" \
+                --jq '[.check_runs[] | select(.status == "completed" and .app.slug == "github-actions")] | sort_by(.started_at) | last | .conclusion // "none"' 2>/dev/null) || verdict="unreadable"
+              if [ "$verdict" = "success" ]; then
+                echo "an unrelated label on a head that is already built: its newest ci verdict (success) stands"
+                echo "carried=true" >> "$GITHUB_OUTPUT"
+                echo "CI gate passed."
+                exit 0
+              fi
+              echo "::error::head not built: no passing ci verdict on ${sha} (newest: ${verdict}). Add the ci:run label to build it."
+              exit 1
+            fi
+            echo "::error::head not built: a push does not run CI (#3656). Add the ci:run label to build this head, once per completed plan item."
+            exit 1
+          fi
           if [ "$changes" != "success" ]; then
             echo "::error::the path filter (changes) did not succeed (${changes}), so a skipped tier proves nothing"
             exit 1
@@ -1545,6 +1609,12 @@ jobs:
                 fi ;;
             esac
           done
+          # A push no longer cancels a build in flight, so a build can finish on a head that is no longer the
+          # PR's. Its verdict stands for that SHA, but a "green" beacon for it would be a false green.
+          if [ "${{ github.event_name }}" = "pull_request" ] && superseded; then
+            echo "this run built ${{ github.event.pull_request.head.sha }}; the PR's head is now ${head}"
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+          fi
           echo "CI gate passed."
       - name: CI-green beacon
         # Wake a subscribed Claude session the instant CI passes, so it reacts in
@@ -1588,7 +1658,7 @@ jobs:
         # draft parking the superseding run posted its own beacon over it; a draft run posts none,
         # so the stale one would stand. Observed on #3314: "green" for 8aa411c with lint, unit,
         # integration, docs-build and docs-test all cancelled.
-        if: success() && github.event_name == 'pull_request' && steps.gate.outputs.superseded != 'true'
+        if: success() && github.event_name == 'pull_request' && steps.gate.outputs.superseded != 'true' && steps.gate.outputs.carried != 'true'
         continue-on-error: true
         uses: actions/github-script@v7
         env:

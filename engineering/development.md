@@ -533,8 +533,16 @@ once a c8 release takes a fixed test-exclude, and bump the exact pins by hand un
 
 ## CI
 
-`.github/workflows/ci.yml` is path-gated and browser-lean. A top-level
-`concurrency` group cancels superseded runs on the same ref.
+`.github/workflows/ci.yml` is path-gated and browser-lean. **A pull request builds on a signal, not on
+every push** (since 2026-11-29, #3656): on `opened` or `reopened` when not a draft, on
+`ready_for_review`, and once per `ci:run` label, which the run removes as it starts. Push at
+checkpoints freely: a push to a ready PR runs nothing, and its `ci` check **fails** with "head not
+built" (GitHub counts a skipped required check as passing, so it must fail, not skip). Add `ci:run`
+once per completed plan item, and mark the PR ready when the first batch is done
+(`engineering/workflow.md` §Iterating on an open PR). Pushes to the bot branches (`dependabot/`,
+`release/`, `chore/backlog-sync`, `chore/golden-bless`) still build. The `concurrency` group lets a newer
+signal cancel an older build on the same ref; an unsignalled run has a group of its own and cancels
+nothing.
 
 - **`changes`** — classifies the diff (`dorny/paths-filter`). `code` is
   true when any changed file is under the filter's path list (`lib/`,

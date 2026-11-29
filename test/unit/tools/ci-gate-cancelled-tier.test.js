@@ -24,7 +24,7 @@ const RUN_SHA = 'a'.repeat(40);
 const NEWER = 'b'.repeat(40);
 
 /** Run the gate with `results` for each tier, on `event`, with the PR's head reading `head` (null: the read fails). */
-function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'false' }) {
+function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'false', action = 'opened', verdict = null }) {
   const r = { changes: 'success', lint: 'success', unit: 'success', 'unit-node24': 'skipped', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', ...results };
   const values = {
     'github.event_name': event,
@@ -32,6 +32,7 @@ function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'fa
     'github.event.pull_request.number': '1',
     'github.event.pull_request.head.sha': RUN_SHA,
     'needs.changes.outputs.deps': deps,
+    'github.event.action': action,
   };
   for (const [k, v] of Object.entries(r)) values[`needs.${k}.result`] = v;
   const script = step.run.replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_m, expr) => {
@@ -40,7 +41,10 @@ function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'fa
   });
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-gate-'));
   // The stub answers only the call the gate makes: the PR's head SHA.
-  fs.writeFileSync(path.join(bin, 'gh'), head === null ? '#!/bin/sh\nexit 1\n' : `#!/bin/sh\necho ${head}\n`, { mode: 0o755 });
+  // `verdict` answers the check-runs read (the newest completed `ci` conclusion on the head); null: that read fails.
+  const checks = verdict === null ? 'exit 1' : `echo ${verdict}`;
+  const pr = head === null ? 'exit 1' : `echo ${head}`;
+  fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\ncase "$*" in\n  *check-runs*) ${checks} ;;\n  *) ${pr} ;;\nesac\n`, { mode: 0o755 });
   // The gate writes step outputs here; the beacon reads `superseded` to stay silent on a stale run.
   // GitHub runs a `run:` step as `bash --noprofile --norc -eo pipefail {0}`; the spawn below matches.
   const outputs = path.join(bin, 'github-output');
@@ -48,7 +52,7 @@ function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'fa
   const out = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_OUTPUT: outputs } });
   const written = fs.readFileSync(outputs, 'utf8');
   fs.rmSync(bin, { recursive: true, force: true });
-  return { code: out.status, text: out.stdout + out.stderr, superseded: /^superseded=true$/m.test(written) };
+  return { code: out.status, text: out.stdout + out.stderr, superseded: /^superseded=true$/m.test(written), carried: /^carried=true$/m.test(written) };
 }
 
 test('a full green run passes', () => {
@@ -218,4 +222,59 @@ test('unit runs four legs on a pull request and two in the queue, split by the m
   assert.equal(tests.env.SHARD, '${{ matrix.shard }}/${{ strategy.job-total }}');
   assert.equal(unit.steps.find((s) => /build:check:all/.test(s.run || '')).if, 'matrix.shard == 1', 'build:check:all stays on shard 1');
   assert.match(unit.name, /strategy\.job-total/);
+});
+
+// ── Build on a signal (#3656 slice 8) ─────────────────────────────────────
+// On a ready PR, `changes` skips exactly when a run carries no build signal, and every tier skips with
+// it. GitHub counts a skipped required check as passing, so the gate itself must fail.
+
+const UNSIGNALLED = Object.fromEntries(['changes', 'lint', 'unit', 'unit-node24', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'skipped']));
+
+test('a push with no build signal fails the gate: the head was not built', () => {
+  const r = gate({ action: 'synchronize', results: UNSIGNALLED });
+  assert.equal(r.code, 1);
+  assert.match(r.text, /head not built: a push does not run CI/);
+  assert.match(r.text, /ci:run/);
+});
+
+test('an unrelated label carries the head\'s newest ci verdict: success stands, anything else fails', () => {
+  const ok = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'success' });
+  assert.equal(ok.code, 0);
+  assert.equal(ok.carried, true, 'a carried pass must keep the beacon quiet');
+  for (const verdict of ['failure', 'skipped', 'cancelled', 'none']) {
+    const r = gate({ action: 'labeled', results: UNSIGNALLED, verdict });
+    assert.equal(r.code, 1, verdict);
+    assert.match(r.text, /head not built: no passing ci verdict/, verdict);
+  }
+  const unreadable = gate({ action: 'labeled', results: UNSIGNALLED, verdict: null });
+  assert.equal(unreadable.code, 1, 'a check-runs read that fails is a no');
+  assert.match(unreadable.text, /newest: unreadable/);
+});
+
+test('the beacon stays silent on a carried pass', () => {
+  const beacon = ci.jobs.ci.steps.find((s) => s.name === 'CI-green beacon');
+  assert.match(beacon.if, /steps\.gate\.outputs\.carried != 'true'/);
+});
+
+test('a build that finishes on a head the PR has moved past passes for its SHA but posts no beacon', () => {
+  const r = gate({ head: NEWER });
+  assert.equal(r.code, 0);
+  assert.equal(r.superseded, true);
+});
+
+test('night-eligible refuses a head pushed after a green run with no new signal', async () => {
+  // The failing arm the brief asks for: if the unsignalled head is built anyway (the gate passes), this goes red.
+  const { reasons } = await import(path.join(ROOT, 'tools', 'night-eligible.mjs'));
+  const r = gate({ action: 'synchronize', results: UNSIGNALLED });
+  const conclusion = r.code === 0 ? 'success' : 'failure';
+  // check-runs are read per head SHA: the earlier green run sits on the previous head and is not in this list.
+  const facts = {
+    pr: 42, session: 'session_night01', state: 'open', draft: false, mergeableState: 'blocked', author: 'saden1',
+    headRepo: 'Laticent/lattice', headRef: 'claude/fix', headSha: 'abcdef1234567890', title: 'fix(tools): a fix', labels: [],
+    changedFiles: 1, files: [{ filename: 'tools/merge-order.mjs' }], breakingFragments: [],
+    commitMessages: ['fix(tools): a fix\n\nClaude-Session: https://claude.ai/code/session_worker02'],
+    checks: [{ name: 'ci', app: 'github-actions', status: 'completed', conclusion, startedAt: '2026-11-29T21:00:00Z' }],
+    redOnMain: [], comments: [],
+  };
+  assert.match(reasons(facts).join(' | '), /`ci` on head abcdef1 is failure/);
 });
