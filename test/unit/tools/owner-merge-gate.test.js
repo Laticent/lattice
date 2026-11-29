@@ -424,6 +424,13 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     }
   });
 
+  test('a skip or not lead that is no pure hold ends it, and so do "only #N" and "not yet" (card checker, final head)', () => {
+    for (const said of ['skip #3650 and the rest', 'merge only #3650', 'just #3650', '#3650 only', 'not yet', 'later', 'none of the rest', "that's enough for today", 'review before merging', 'hold 10', 'hold #36,47']) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
+      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
+    }
+  });
+
   test('only a pure hold of named PRs spares auto mode; a comma in the number still holds it', () => {
     for (const said of ['hold #3612', 'skip #3612 and #3650', 'not #3612 yet', 'please hold #3612, #3650']) {
       assert.equal(decide([...on, human(said)], 3359, yes).allow, true, `another PR still merges: ${said}`);

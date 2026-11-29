@@ -1689,7 +1689,7 @@ The contract, and its limits — be precise about what it does and doesn't cover
     and any message that opens with a stop word (`hold all`, `halt`, `wait`, `hold everything
     except #N`). A false stop costs one `auto on`; a missed one merges what the owner held.
     Starting it needs the exact words.
-  - **The owner can hold one PR without stopping it.** A message that only holds named PRs ("hold
+  - **The owner can hold one PR without stopping it.** A message that only holds PRs named with `#` ("hold
     #N", "skip #N and #M") holds them and leaves auto mode on; any other writing about #N after
     `auto on` ("why is #N red?"), typed or queued, holds #N too; so does an answer that names #N and does not
     approve it. Typing `auto on` again clears every hold. The owner's own `merge #N` still merges

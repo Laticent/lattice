@@ -79,7 +79,9 @@ const AUTO_ON = /^auto on$/i;
  *  - a stop word before "merge": "don't merge anything", "no more merges", "stop merging";
  *  - any message that opens with a stop word ("hold all", "halt", "wait", "pls stop",
  *    "hold everything except #N").
- * Only a pure hold of named PRs ("hold #N", "skip #N and #M") spares it: that holds those PRs.
+ *  - "only #N", "none", "not yet", "enough for today", "review before merging".
+ * Only a pure hold of PRs named with "#" ("hold #N", "skip #N and #M") spares it: that holds
+ * those PRs. "hold 10" or a mistyped "#36,47" is no pure hold, so it ends auto mode.
  * Ending it by mistake costs one "auto on"; missing a stop merges what the owner held.
  */
 const AUTO_OFF = new RegExp(
@@ -93,13 +95,15 @@ const AUTO_OFF = new RegExp(
     String.raw`\bleave\W+(?:the\W+)?rest\b`,
     String.raw`\bnothing\W+(?:else|more)\b`,
     String.raw`^(?:off|no|nope|nah|nay|negative)$`,
+    String.raw`\bonly\b|\bnone\b|\benough\b|\bdone\W+for\b|\bnot\W+(?:yet|now)\b`,
+    String.raw`\breview\w*\b.*\b(?:before|everything|all|first)\b`,
     String.raw`\b(?:don'?t|do\s+not|dont|no\s+more|no|stop|quit|cease|halt|pause|freeze|hold(?:\s+off)?|never|nothing|wait)\b(?:\W+\w+){0,3}?\W+merg`,
   ].join('|'),
   'i',
 );
-const STOP_LEAD = /^(?:(?:please|pls|plz|ok|okay|hey|now|so)\W+)*(?:hold|stop|pause|halt|freeze|wait|enough|cancel|abort|quit|cease|kill|end|disable)\b/i;
+const STOP_LEAD = /^(?:(?:please|pls|plz|ok|okay|hey|now|so)\W+)*(?:hold|stop|pause|halt|freeze|wait|enough|cancel|abort|quit|cease|kill|end|disable|skip|not|only|just|none|later)\b/i;
 /** A message that only holds named PRs: "hold #3612", "skip #3612 and #3650", "not #3612 yet". */
-const PURE_HOLD = /^(?:(?:please|pls|ok|okay)\W+)?(?:hold|skip|not|wait\W+on)\W+#?\d[\d,]*(?:\W*(?:,|and|&)\W*#?\d[\d,]*)*(?:\W+(?:yet|for\W+now))?\W*$/i;
+const PURE_HOLD = /^(?:(?:please|pls|ok|okay)\W+)?(?:hold|skip|not|wait\W+on)\W+#\d+(?:,\d{3})*(?:\W*(?:,|and|&)\W*#\d+(?:,\d{3})*)*(?:\W+(?:yet|for\W+now))?\W*$/i;
 /** Does this owner text end auto mode? `text` is already normalized. */
 export const endsAuto = (text) => {
   const t = skeleton(text).trim();
