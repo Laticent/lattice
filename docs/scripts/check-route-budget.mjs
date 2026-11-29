@@ -328,7 +328,8 @@ export function evaluateRoute(route, actual, budget, slackPct = STALE_SLACK_PCT)
 			problems.push(
 				`${route} ${metric}: ${kb(got)} EXCEEDS its ceiling ${kb(hard)} (soft ${kb(soft)}, +${kb(got - hard)} past the ceiling).\n` +
 					`    Give the bytes back. Raising a ceiling is the owner's decision, made rarely and in its own PR\n` +
-					`    (\`npm run route-budget:rebaseline -- --raise --ceiling --reason "..."\` after the owner's OK).`,
+					`    (\`npm run route-budget:rebaseline -- --raise --ceiling --reason "..."\` after the owner's OK),\n` +
+					`    or inside this PR from an approved plan's allowance (\`-- --plan\`, docs/route-budget.d/README.md).`,
 			);
 		} else if (got > soft) {
 			warnings.push(`${route} ${metric}: ${kb(got)} is ${kb(got - soft)} over its soft target ${kb(soft)}; ${kb(hard - got)} left before the ceiling ${kb(hard)}.`);
@@ -389,9 +390,180 @@ export function parseDeclarations(text) {
 		const line = raw.trim();
 		const m = line.match(/^[-*]?\s*`?([a-z][a-z0-9-]*):\s*\+(\d+)`?\s*$/);
 		if (m) out[m[1]] = (out[m[1]] || 0) + Number(m[2]);
-		else if (line) prose = true;
+		// A plan allowance's `allowance:` and `plan:` lines are numbers and a link, not a reason.
+		else if (line && !isAllowanceShaped(line)) prose = true;
 	}
 	return prose ? out : {};
+}
+
+// A PLAN ALLOWANCE (the owner's decision 3, 2026-11-29: a size budget is set at plan time). An
+// approved 🗺️ plan (engineering/workflow.md §🗺️ Plan gate) carries a byte allowance per route.
+// A feature PR on that plan spends part of it by adding, to its own explanation file, the plan
+// link and one line per route: `allowance: studio +12000 of 20000`. That PR raises the route's
+// eager-JS CEILING by exactly the bytes it spends, inside the same PR
+// (`route-budget:rebaseline -- --plan`), with no separate reset PR and no ask. Spends already
+// on the base under the same plan count against the total, so the allowance runs out across the
+// plan's PRs, not per PR. The rules and their limits: the 2026-09-29 decision doc, §9.
+//
+// Only a line shaped like one is read as one (`allowance: <route> +…`, `plan: https://…`), so
+// a reason sentence that happens to start with "plan:" stays prose.
+const ALLOWANCE_SHAPED = /^[-*]?\s*`?(?:allowance:\s*[a-z][a-z0-9-]*\s+\+|plan:\s*https?:)/;
+const ALLOWANCE_LINE = /^[-*]?\s*`?allowance:\s*([a-z][a-z0-9-]*)\s+\+(\d+)\s+of\s+(\d+)`?\s*$/;
+// The plan card is a comment on a pull request or an issue. The key is the comment alone
+// (`<owner>/<repo>#issuecomment-<id>`, lower-cased): GitHub serves one comment under both `pull/N`
+// and `issues/N`, and its id is unique, so no other spelling of the link can start a new total.
+const PLAN_LINE = /^[-*]?\s*`?plan:\s*https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/(pull|issues)\/(\d+)#issuecomment-(\d+)`?\s*$/;
+const isAllowanceShaped = (line) => ALLOWANCE_SHAPED.test(line);
+
+/**
+ * A plan allowance in one explanation file: the plan's key and the bytes this file spends per
+ * route, out of the plan's total. PURE. `problems` lists a malformed allowance-shaped line, an
+ * allowance with no plan link, a plan link with no allowance, a repeated line, and a spend
+ * larger than its total.
+ */
+export function parseAllowance(text) {
+	const out = { plan: null, routes: {}, problems: [] };
+	for (const raw of text.split('\n')) {
+		const line = raw.trim();
+		if (!isAllowanceShaped(line)) continue;
+		const a = line.match(ALLOWANCE_LINE);
+		const p = line.match(PLAN_LINE);
+		if (a) {
+			const [, route, spent, total] = a;
+			if (out.routes[route]) out.problems.push(`two allowance lines for ${route}`);
+			else out.routes[route] = { spent: Number(spent), total: Number(total) };
+			if (Number(spent) > Number(total)) out.problems.push(`allowance: ${route} spends ${spent} of ${total}, more than the plan allows`);
+		} else if (p) {
+			const key = `${p[1]}/${p[2]}#issuecomment-${p[5]}`.toLowerCase();
+			if (out.plan) out.problems.push('two plan lines');
+			else out.plan = key;
+		} else {
+			out.problems.push(
+				`"${line}" is not \`allowance: <route> +<bytes> of <total>\` or \`plan: https://github.com/<owner>/<repo>/pull/<N>#issuecomment-<id>\``,
+			);
+		}
+	}
+	if (Object.keys(out.routes).length && !out.plan) out.problems.push('an allowance needs a `plan:` line linking the approved 🗺️ plan card');
+	if (out.plan && !Object.keys(out.routes).length) out.problems.push('a plan line needs at least one `allowance:` line');
+	return out;
+}
+
+/**
+ * The explanation files a reset folds into the history: those that declare a route it raises.
+ * A plan allowance file is never folded: it is the record of what its plan has spent, and the
+ * plan's later PRs count it (evaluatePlanAllowance). PURE.
+ */
+export const foldable = (fragments, raisedRoutes) =>
+	fragments.filter((f) => !hasAllowance(f.text) && Object.keys(parseDeclarations(f.text)).some((r) => raisedRoutes.has(r)));
+
+/** True when a file carries any plan allowance, valid or not. PURE. */
+export const hasAllowance = (text) => text.split('\n').some((l) => isAllowanceShaped(l.trim()));
+
+/**
+ * Hold this PR's ceiling raises to its plan allowance. PURE.
+ * - `raises`: what the PR's ledger raises over the base, `{ route, metric, key, was, now }`.
+ * - `added`: `{ name, text }` for each explanation file this PR adds.
+ * - `earlier`: the same for each file already on the base (spends already made).
+ * - `changed`: `{ status, name, text }` for each base file this PR deletes, edits or renames
+ *   (`git diff --name-status -M`; `text` is the base's copy).
+ * Returns { problems, covered, notes }: `covered` holds the raises the allowance pays for, so
+ * the caller does not also flag them as needing a reset PR of their own.
+ */
+export function evaluatePlanAllowance(raises, added, earlier = [], changed = []) {
+	const problems = [];
+	const notes = [];
+	const covered = [];
+	// An earlier plan file is the record of what the plan already spent. Removing or editing it
+	// would refill the plan for every PR after this one, so only a reset that raises the route's
+	// soft target (which closes the plan's accounting on purpose, with the owner's OK) may.
+	const softRaised = new Set(raises.filter((r) => r.metric === 'eagerJsGz' && r.key === 'soft').map((r) => r.route));
+	for (const c of changed) {
+		if (!hasAllowance(c.text)) continue;
+		const a = parseAllowance(c.text);
+		const routes = Object.keys(a.routes);
+		if (routes.length && routes.every((r) => softRaised.has(r))) {
+			// Allowed, and said aloud: removing the record closes the plan's accounting for these routes.
+			for (const r of routes) notes.push(`${r}: this reset closes plan ${a.plan} (${c.name}: ${a.routes[r].spent} of ${a.routes[r].total} spent)`);
+			continue;
+		}
+		problems.push(
+			`docs/route-budget.d/${c.name}: this PR ${c.status === 'D' ? 'deletes' : c.status.startsWith('R') ? 'renames' : 'edits'} an earlier plan allowance file. ` +
+				'It records what the plan already spent; only a reset that raises the route\'s soft target may remove it.',
+		);
+	}
+	const mine = {}; // route → { spent, total, plan }
+	for (const f of added) {
+		const a = parseAllowance(f.text);
+		for (const p of a.problems) problems.push(`docs/route-budget.d/${f.name}: ${p}`);
+		if (a.problems.length) continue;
+		for (const [route, { spent, total }] of Object.entries(a.routes)) {
+			const m = mine[route];
+			if (m && (m.plan !== a.plan || m.total !== total)) {
+				problems.push(`${route}: this PR's files name two allowances (${m.plan} of ${m.total}, ${a.plan} of ${total}); one plan per route per PR`);
+				continue;
+			}
+			mine[route] = { plan: a.plan, total, spent: (m?.spent || 0) + spent };
+		}
+	}
+	for (const [route, m] of Object.entries(mine)) {
+		let before = 0;
+		for (const f of earlier) {
+			const a = parseAllowance(f.text);
+			if (a.plan !== m.plan || !a.routes[route]) continue;
+			if (a.routes[route].total !== m.total) {
+				problems.push(`${route}: ${f.name} gives plan ${m.plan} a total of ${a.routes[route].total}, this PR says ${m.total}; the plan has one total`);
+			}
+			before += a.routes[route].spent;
+		}
+		if (before + m.spent > m.total) {
+			problems.push(
+				`${route}: the plan allowance ran out. ${m.plan} allows +${m.total}; earlier PRs spent ${before}, and this PR asks for ${m.spent}.\n` +
+					`    Give bytes back, or ask the owner to raise the plan's allowance (engineering/workflow.md §🗺️ Plan gate).`,
+			);
+			continue;
+		}
+		// A spend is what the ceiling rose by, exactly: a spend with no raise would use up the plan for nothing.
+		const raise = raises.find((r) => r.route === route && r.metric === 'eagerJsGz' && r.key === 'hard');
+		const by = raise ? raise.now - raise.was : 0;
+		if (by !== m.spent) {
+			problems.push(
+				`${route} eagerJsGz: this PR spends +${m.spent} of its plan allowance, but the ceiling rises ${by} bytes` +
+					`${raise ? ` (${raise.was} -> ${raise.now})` : ''}. The two must match: run \`route-budget:rebaseline -- --plan\`, or spend only what the ceiling needs.`,
+			);
+			continue;
+		}
+		covered.push(raise);
+		notes.push(`${route}: plan allowance ${m.plan}: this PR spends +${m.spent}; ${m.total - before - m.spent} of +${m.total} left after it`);
+	}
+	return { problems, covered, notes };
+}
+
+/**
+ * The ceiling a plan allowance moves: to the BASE's ceiling plus exactly the bytes this PR spends,
+ * and only when the route is over the base's ceiling now. Counting from the base, not from this
+ * branch's ledger, makes a second run after an edited spend land on the same number. PURE.
+ * `baseRoutes` is the base's ledger routes; without it, the current ledger stands in. Returns
+ * { changes, refused } like `rebaseline`.
+ */
+export function planRaise(ledgerRoutes, measured, spends, baseRoutes = ledgerRoutes) {
+	const changes = [];
+	const refused = [];
+	for (const [route, spent] of Object.entries(spends)) {
+		const now = ledgerRoutes[route]?.eagerJsGz;
+		const base = baseRoutes[route]?.eagerJsGz ?? now;
+		const budget = now && base ? { soft: now.soft, hard: base.hard, current: now.hard } : null;
+		const got = measured[route]?.eagerJsGz;
+		if (!budget || typeof got !== 'number') {
+			refused.push({ route, metric: 'eagerJsGz', why: 'the route has no eager-JS budget or measurement' });
+			continue;
+		}
+		const change = { route, metric: 'eagerJsGz', from: budget.soft, to: budget.soft, hardFrom: budget.current, hardTo: budget.hard + spent };
+		const was = `ceiling ${budget.hard}`;
+		if (got <= budget.hard) refused.push({ route, metric: 'eagerJsGz', why: `${was}: the route is still under it (${got}); nothing to raise, so spend nothing` });
+		else if (got > budget.hard + spent) refused.push({ route, metric: 'eagerJsGz', why: `${was}: the route is ${got - budget.hard} bytes over it, more than the +${spent} this PR's allowance spends` });
+		else changes.push(change);
+	}
+	return { changes, refused };
 }
 
 /** Declarations from the explanation files this PR ADDS, relative to `baseSha`. */
@@ -408,6 +580,37 @@ function addedDeclarations(baseSha) {
 		}
 	}
 	return totals;
+}
+
+/**
+ * The explanation files this PR ADDS, the ones already on `baseSha` (read from the base), and
+ * the base files it deletes, edits or renames (`changed`, with the base's text). Each
+ * `{ name, text }`. `worktree`: count files added in the working tree too, committed or not, for
+ * `--plan`, which runs before the author commits. Throws when git cannot read `baseSha` (a base
+ * CI could not fetch); the caller decides what that means.
+ */
+export function explanationFiles(baseSha, { worktree = false, repo = REPO } = {}) {
+	const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+	const DIR = 'docs/route-budget.d/';
+	const isFile = (f) => /^docs\/route-budget\.d\/[^/]+\.md$/.test(f) && !f.endsWith('/README.md');
+	const read = (f) => ({ name: path.basename(f), text: fs.readFileSync(path.join(repo, f), 'utf8') });
+	const fromBase = (f) => ({ name: path.basename(f), text: git('show', `${baseSha}:${f}`) });
+	const head = worktree ? [baseSha] : [baseSha, 'HEAD'];
+	// -M and --no-renames are spelled out so a checkout's diff.renames setting cannot change what counts.
+	const status = git('diff', '--name-status', '-M', ...head, '--', DIR)
+		.split('\n')
+		.filter(Boolean)
+		.map((l) => l.split('\t'));
+	const names = status.filter(([st]) => st === 'A').map(([, f]) => f);
+	if (worktree) names.push(...git('ls-files', '--others', '--exclude-standard', '--', DIR).split('\n'));
+	const added = [...new Set(names)].filter(isFile).map(read);
+	// A rename carries its new name too: the new file is counted as added, the old one as changed.
+	for (const [st, , to] of status) if (st.startsWith('R') && isFile(to)) added.push(read(to));
+	const changed = status
+		.filter(([st, f]) => (st === 'D' || st === 'M' || st.startsWith('R')) && isFile(f))
+		.map(([st, f]) => ({ status: st, ...fromBase(f) }));
+	const earlier = git('ls-tree', '-r', '--name-only', baseSha, '--', DIR).split('\n').filter(isFile).map(fromBase);
+	return { added, earlier, changed };
 }
 
 /** Explanation files waiting to be folded into the history by the next reset. */
@@ -470,7 +673,7 @@ export function newestHistory(history) {
 	return out;
 }
 
-function writeReset(ledger, changes, reason) {
+function writeReset(ledger, changes, reason, planLines = []) {
 	for (const c of changes) ledger.routes[c.route][c.metric] = { soft: c.to, hard: c.hardTo };
 	fs.writeFileSync(LEDGER_PATH, JSON.stringify(ledger, null, 2) + '\n');
 
@@ -487,7 +690,7 @@ function writeReset(ledger, changes, reason) {
 	// only lowers a stale target leaves them for the raise they explain.
 	const raised = changes.filter((c) => c.metric === 'eagerJsGz' && c.to > c.from);
 	const raisedRoutes = new Set(raised.map((c) => c.route));
-	const fragments = pendingFragments().filter((f) => Object.keys(parseDeclarations(f.text)).some((r) => raisedRoutes.has(r)));
+	const fragments = foldable(pendingFragments(), raisedRoutes);
 	const declared = {};
 	for (const f of fragments) for (const [r, n] of Object.entries(parseDeclarations(f.text))) declared[r] = (declared[r] || 0) + n;
 	const accounting = raised.length
@@ -501,6 +704,7 @@ function writeReset(ledger, changes, reason) {
 		`| Route | Metric | Soft before | Soft after | Change | Ceiling after |\n|---|---|---|---|---|---|\n` +
 		rows.join('\n') +
 		'\n\n' +
+		(planLines.length ? `${planLines.join('\n')}\n\n` : '') +
 		accounting +
 		folded;
 	const history = fs.readFileSync(HISTORY_PATH, 'utf8');
@@ -521,7 +725,7 @@ function behindMain() {
 	}
 }
 
-/** The numbers this PR's ledger raises over the base's. */
+/** The numbers this PR's ledger raises over the base's: `{ route, metric, key, was, now }`. */
 function ledgerRaises(baseSha, ledger) {
 	let base;
 	try {
@@ -536,7 +740,7 @@ function ledgerRaises(baseSha, ledger) {
 				// A metric the base ledger lacks is a raise from 0: adopting one needs the OK too.
 				const was = base.routes?.[route] ? (base.routes[route][metric]?.[key] ?? 0) : undefined;
 				const now = b[metric]?.[key];
-				if (typeof was === 'number' && typeof now === 'number' && now > was) out.push(`${route} ${metric} ${key} ${was} -> ${now}`);
+				if (typeof was === 'number' && typeof now === 'number' && now > was) out.push({ route, metric, key, was, now });
 			}
 		}
 	}
@@ -577,6 +781,15 @@ function main() {
 			process.stderr.write('route-budget:rebaseline needs --reason "<what grew or shrank, and why>".\n');
 			process.exit(1);
 		}
+		// `--plan` counts this PR's files against origin/main, and a stale copy would count a merged
+		// PR's file as this one's. Refresh it before the behind-main check, so that check sees it too.
+		if (args.includes('--plan')) {
+			try {
+				execFileSync('git', ['fetch', '-q', 'origin', 'main'], { cwd: REPO, stdio: 'ignore' });
+			} catch {
+				process.stderr.write('route-budget:rebaseline --plan: could not fetch origin/main; counting against the local copy.\n');
+			}
+		}
 		if (behindMain()) {
 			process.stderr.write('route-budget:rebaseline: this branch is behind origin/main, so its numbers are stale. Rebase first.\n');
 			process.exit(1);
@@ -597,16 +810,68 @@ function main() {
 			process.stderr.write(`route-budget:rebaseline: --route must name routes in route-budget.json: ${Object.keys(ledger.routes).join(', ')}.\n`);
 			process.exit(1);
 		}
-		const { changes, refused } = rebaseline(onlyRoutes(ledger.routes, routes), measured, { raise: args.includes('--raise'), ceiling: args.includes('--ceiling'), metrics });
-		for (const c of refused) process.stdout.write(`  NOT changed: ${c.route} ${c.metric} ${c.from} -> ${c.to}: ${c.why}.\n`);
+		// `--plan` spends this PR's plan allowance: it raises the eager-JS ceiling of each route
+		// the PR's own explanation file allows, by exactly the bytes it spends, and nothing else.
+		let plan = null;
+		if (args.includes('--plan')) {
+			if (args.includes('--raise') || args.includes('--ceiling') || m !== -1 || r !== -1) {
+				process.stderr.write('route-budget:rebaseline --plan moves only the ceilings its allowance names; drop --raise, --ceiling, --metric and --route.\n');
+				process.exit(1);
+			}
+			const spends = {};
+			const plans = {};
+			const { added } = explanationFiles('origin/main', { worktree: true });
+			process.stdout.write(`  counting this PR's plan files: ${added.filter((f) => hasAllowance(f.text)).map((f) => f.name).join(', ') || 'none'}\n`);
+			let baseRoutes = ledger.routes;
+			try {
+				baseRoutes = JSON.parse(execFileSync('git', ['show', 'origin/main:docs/route-budget.json'], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).routes;
+			} catch {
+				// No base ledger to read: the branch's own stands in.
+			}
+			for (const f of added) {
+				const a = parseAllowance(f.text);
+				if (a.problems.length) {
+					process.stderr.write(`route-budget:rebaseline --plan: docs/route-budget.d/${f.name}: ${a.problems.join('; ')}.\n`);
+					process.exit(1);
+				}
+				for (const [route, { spent, total }] of Object.entries(a.routes)) {
+					spends[route] = (spends[route] || 0) + spent;
+					plans[route] = `${a.plan}, of ${total}`;
+				}
+			}
+			if (!Object.keys(spends).length) {
+				process.stderr.write('route-budget:rebaseline --plan: this branch adds no docs/route-budget.d/ file with an `allowance:` line (README there).\n');
+				process.exit(1);
+			}
+			plan = planRaise(ledger.routes, measured, spends, baseRoutes);
+			plan.lines = plan.changes.map((c) => `Ceiling raised ${c.hardFrom} -> ${c.hardTo} (+${c.hardTo - c.hardFrom}) from plan ${plans[c.route]}.`);
+			if (plan.refused.length) {
+				// Every spend must raise its ceiling; a spend that raises nothing would use up the plan.
+				for (const c of plan.refused) process.stderr.write(`  NOT changed: ${c.route} ${c.metric}: ${c.why}.\n`);
+				process.stderr.write('route-budget:rebaseline --plan: fix the allowance lines above; nothing was written.\n');
+				process.exit(1);
+			}
+		}
+		const { changes, refused } = plan ?? rebaseline(onlyRoutes(ledger.routes, routes), measured, { raise: args.includes('--raise'), ceiling: args.includes('--ceiling'), metrics });
+		for (const c of refused) process.stdout.write(`  NOT changed: ${c.route} ${c.metric}${c.from === undefined ? '' : ` ${c.from} -> ${c.to}`}: ${c.why}.\n`);
+		// A `--plan` re-run whose ceiling is already where the spend puts it changes nothing, so it writes nothing.
+		if (plan) changes.splice(0, changes.length, ...changes.filter((c) => c.hardTo !== c.hardFrom || c.to !== c.from));
+		if (plan && !changes.length) {
+			process.stdout.write('route-budget:rebaseline --plan: already applied; the ceiling is where the spend puts it. Nothing written.\n');
+			return;
+		}
 		if (!changes.length) {
 			const waiting = pendingFragments().length;
 			process.stdout.write(`route-budget:rebaseline — nothing to reset${waiting ? `; ${waiting} explanation file(s) wait for the next reset` : ''}.\n`);
 			return;
 		}
-		writeReset(ledger, changes, reason);
+		writeReset(ledger, changes, reason, plan?.lines);
 		for (const c of changes) process.stdout.write(`  ${c.route} ${c.metric}: soft ${c.from} -> ${c.to}, ceiling ${c.hardTo}\n`);
-		process.stdout.write('Wrote docs/route-budget.json and docs/route-budget.history.md. Commit both, in a PR of their own.\n');
+		process.stdout.write(
+			plan
+				? 'Wrote docs/route-budget.json and docs/route-budget.history.md. Commit both in this feature PR, beside its route-budget.d/ file.\n'
+				: 'Wrote docs/route-budget.json and docs/route-budget.history.md. Commit both, in a PR of their own.\n',
+		);
 		return;
 	}
 
@@ -644,10 +909,25 @@ function main() {
 	}
 	// A PR that RAISES a number needs the owner's OK. Nothing here can prove the OK was given,
 	// so say it where the owner looks before approving: the log and the summary page.
+	// The one exception is a ceiling raise a plan allowance pays for (§9 of the decision doc):
+	// the owner approved those bytes when they approved the plan.
 	const baseSha = process.env.ROUTE_BUDGET_BASE_SHA;
 	if (baseSha) {
-		for (const r of ledgerRaises(baseSha, ledger)) {
-			warnings.push(`${r} — this PR RAISES the budget; it needs the owner's OK and belongs in a reset PR of its own.`);
+		const raises = ledgerRaises(baseSha, ledger);
+		let files = { added: [], earlier: [], changed: [] };
+		try {
+			files = explanationFiles(baseSha);
+		} catch {
+			// CI writes the base sha before it fetches it; a base it could not fetch is reported, not a crash.
+			warnings.push(`plan allowance: NOT checked (git cannot read the base ${baseSha}).`);
+		}
+		const plan = evaluatePlanAllowance(raises, files.added, files.earlier, files.changed);
+		problems.push(...plan.problems);
+		for (const n of plan.notes) warnings.push(n);
+		for (const r of raises) {
+			const text = `${r.route} ${r.metric} ${r.key} ${r.was} -> ${r.now}`;
+			if (plan.covered.includes(r)) warnings.push(`${text} — this PR raises the ceiling inside its plan allowance (shown above).`);
+			else warnings.push(`${text} — this PR RAISES the budget; it needs the owner's OK and belongs in a reset PR of its own.`);
 		}
 	}
 	lines.push('', `  ${allowance}`);

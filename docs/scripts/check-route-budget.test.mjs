@@ -9,6 +9,7 @@
 // has to respect. Between soft and hard it only WARNS, which is what keeps routine PRs
 // off the one ledger line every Studio PR used to edit.
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -21,7 +22,10 @@ import {
 	CEILING_PCT,
 	ceilingFor,
 	evaluateAllowance,
+	evaluatePlanAllowance,
 	evaluateRoute,
+	explanationFiles,
+	foldable,
 	freeBytes,
 	grewFiles,
 	LAZY_BUDGET_ROUTE,
@@ -30,7 +34,9 @@ import {
 	newestHistory,
 	onlyRoutes,
 	PR_ALLOWANCE_BYTES,
+	parseAllowance,
 	parseDeclarations,
+	planRaise,
 	rebaseline,
 	withFixedHashes,
 } from './check-route-budget.mjs';
@@ -193,6 +199,171 @@ describe('rebaseline', () => {
 		const { changes } = rebaseline(onlyRoutes(routes, ['home']), measured, { slackPct: SLACK_PCT, raise: true, ceiling: true, metrics: ['htmlRaw'] });
 		expect(changes).toEqual([{ route: 'home', metric: 'htmlRaw', from: 100_000, to: 111_000, hardFrom: 110_000, hardTo: ceilingFor(111_000) }]);
 		expect(onlyRoutes(routes, null), 'no --route means every route').toBe(routes);
+	});
+});
+
+// A plan allowance (§9 of the decision doc): the approved 🗺️ plan's bytes per route, spent by
+// the feature PR's own explanation file, let that PR raise its own ceiling. Each case has its
+// failing arm next to the passing one (HARD RULE #34).
+describe('plan allowance', () => {
+	const PLAN = 'https://github.com/Laticent/lattice/pull/3650#issuecomment-1';
+	const KEY = 'laticent/lattice#issuecomment-1';
+	const file = (name, spent, total = 20_000, plan = PLAN) => ({
+		name,
+		text: `plan: ${plan}\nallowance: studio +${spent} of ${total}\nstudio: +${spent}\nThe plan's second slice ships the tag reader eagerly.`,
+	});
+	const raise = (by, key = 'hard', metric = 'eagerJsGz') => ({ route: 'studio', metric, key, was: 700_000, now: 700_000 + by });
+
+	it('reads the plan comment and the spend per route, and refuses what does not parse', () => {
+		expect(parseAllowance(file('a.md', 12_000).text)).toEqual({ plan: KEY, routes: { studio: { spent: 12_000, total: 20_000 } }, problems: [] });
+		const problems = (text) => parseAllowance(text).problems.join(' | ');
+		expect(problems('allowance: studio +5 of 10\nwhy')).toMatch(/needs a `plan:` line/);
+		expect(problems(`plan: ${PLAN}\nallowance: studio +11 of 10\nwhy`)).toMatch(/spends 11 of 10/);
+		expect(problems(`plan: ${PLAN}\nallowance: studio +5\nwhy`)).toMatch(/is not `allowance:/);
+		expect(problems(`plan: ${PLAN}\nwhy`)).toMatch(/needs at least one `allowance:` line/);
+		expect(problems(`plan: ${PLAN}\nallowance: studio +5 of 10\nallowance: studio +5 of 10\nwhy`)).toMatch(/two allowance lines for studio/);
+		expect(problems(`plan: ${PLAN}\nplan: ${PLAN}\nallowance: studio +5 of 10\nwhy`)).toMatch(/two plan lines/);
+		expect(parseAllowance('studio: +5\nwhy').problems, 'a plain explanation file is not an allowance').toEqual([]);
+	});
+
+	// The checker's finding 3: a second spelling of one link must not start a second total.
+	it('keys a plan on its comment, so another spelling of the link cannot start a new total', () => {
+		for (const variant of [`${PLAN}/`, PLAN.replace('github.com', 'www.github.com'), PLAN.replace('#', '?x=1#'), 'https://github.com/Laticent/lattice/pull/3650']) {
+			expect(parseAllowance(`plan: ${variant}\nallowance: studio +5 of 10\nwhy`).problems.join(''), variant).toMatch(/is not `allowance:|needs a `plan:` line/);
+		}
+		expect(parseAllowance(`plan: ${PLAN.replace('Laticent', 'laticent')}\nallowance: studio +5 of 10\nwhy`).plan).toBe(KEY);
+		// The regrade's finding: GitHub serves one comment under pull/N and issues/N, and a comment id
+		// is unique, so both spellings (and a wrong PR number) are one plan with one total.
+		for (const same of [PLAN.replace('/pull/', '/issues/'), PLAN.replace('/3650#', '/9999#')]) {
+			expect(parseAllowance(`plan: ${same}\nallowance: studio +5 of 10\nwhy`).plan, same).toBe(KEY);
+			const r = evaluatePlanAllowance([raise(20_000)], [file('d.md', 20_000, 20_000, same)], [file('a.md', 12_000)]);
+			expect(r.problems.join(''), same).toMatch(/allowance ran out/);
+		}
+	});
+
+	// The checker's finding 4: a reason sentence that starts with "plan:" is still a reason.
+	it('reads only allowance-shaped lines, so a reason that starts "plan:" stays prose', () => {
+		const text = 'studio: +3000\nallowance: the 2KB free bytes were not enough here.\nplan: none, this is a fix.';
+		expect(parseAllowance(text).problems).toEqual([]);
+		expect(parseDeclarations(text)).toEqual({ studio: 3000 });
+		expect(parseDeclarations(`plan: ${PLAN}\nallowance: studio +5 of 10\nstudio: +5`), 'allowance lines are not a reason').toEqual({});
+		expect(parseDeclarations(file('a.md', 5).text)).toEqual({ studio: 5 });
+	});
+
+	it('pays for a ceiling raise that matches the spend exactly, and fails one byte either way', () => {
+		const ok = evaluatePlanAllowance([raise(12_000)], [file('a.md', 12_000)]);
+		expect(ok.problems).toEqual([]);
+		expect(ok.covered).toHaveLength(1);
+		expect(ok.notes.join('')).toMatch(/spends \+12000; 8000 of \+20000 left after it/);
+		for (const by of [12_001, 11_999]) {
+			const r = evaluatePlanAllowance([raise(by)], [file('a.md', 12_000)]);
+			expect(r.problems.join(''), `+${by}`).toMatch(/spends \+12000 of its plan allowance, but the ceiling rises/);
+			expect(r.covered).toEqual([]);
+		}
+	});
+
+	// The checker's finding 6: a spend that raises nothing would use up the plan for nothing.
+	it('fails a spend with no ceiling raise', () => {
+		expect(evaluatePlanAllowance([], [file('a.md', 12_000)]).problems.join('')).toMatch(/the ceiling rises 0 bytes/);
+	});
+
+	it('runs out across the plan\'s PRs: earlier spends on the base count against the total', () => {
+		const earlier = [file('3601-first-slice.md', 15_000)];
+		expect(evaluatePlanAllowance([raise(5_000)], [file('b.md', 5_000)], earlier).problems).toEqual([]);
+		const out = evaluatePlanAllowance([raise(5_001)], [file('b.md', 5_001)], earlier);
+		expect(out.problems.join('')).toMatch(/allowance ran out\. .* earlier PRs spent 15000, and this PR asks for 5001/);
+		// Another plan's spend is not this plan's.
+		const other = [file('x.md', 19_000, 20_000, 'https://github.com/Laticent/lattice/issues/1#issuecomment-2')];
+		expect(evaluatePlanAllowance([raise(5_001)], [file('b.md', 5_001)], other).problems).toEqual([]);
+		// One plan has one total, and one PR spends from one plan per route.
+		expect(evaluatePlanAllowance([raise(10)], [file('b.md', 10, 30_000)], earlier).problems.join('')).toMatch(/the plan has one total/);
+		const two = [file('b.md', 10), file('c.md', 10, 20_000, 'https://github.com/Laticent/lattice/issues/1#issuecomment-2')];
+		expect(evaluatePlanAllowance([raise(20)], two).problems.join('')).toMatch(/name two allowances/);
+	});
+
+	// The checker's finding 1: deleting or editing an earlier plan file would refill the plan.
+	it('fails a PR that deletes, edits or renames an earlier plan file, unless it is a reset raising that route\'s soft target', () => {
+		const earlierFile = file('3601-first-slice.md', 15_000);
+		for (const status of ['D', 'M', 'R100']) {
+			const r = evaluatePlanAllowance([], [], [earlierFile], [{ status, ...earlierFile }]);
+			expect(r.problems.join(''), status).toMatch(/an earlier plan allowance file/);
+		}
+		const reset = evaluatePlanAllowance([raise(100, 'soft')], [], [earlierFile], [{ status: 'D', ...earlierFile }]);
+		expect(reset.problems).toEqual([]);
+		// Allowed, and said aloud on the summary page.
+		expect(reset.notes.join('')).toMatch(/this reset closes plan laticent\/lattice#issuecomment-1 \(3601-first-slice\.md: 15000 of 20000 spent\)/);
+		// A plain explanation file is not a plan's record; editing it is not this rule's business.
+		const plain = { status: 'D', name: 'p.md', text: 'studio: +5\nwhy' };
+		expect(evaluatePlanAllowance([], [], [plain], [plain]).problems).toEqual([]);
+	});
+
+	it('pays for the eager-JS ceiling only: a soft raise or another metric still needs a reset PR', () => {
+		const r = evaluatePlanAllowance([raise(12_000), raise(100, 'soft'), raise(100, 'hard', 'htmlRaw')], [file('a.md', 12_000)]);
+		expect(r.problems).toEqual([]);
+		expect(r.covered.map((x) => `${x.metric}.${x.key}`)).toEqual(['eagerJsGz.hard']);
+		// No allowance in the PR: nothing is covered, and nothing new fails, as before.
+		expect(evaluatePlanAllowance([raise(100)], [{ name: 'a.md', text: 'studio: +100\nwhy' }])).toEqual({ problems: [], covered: [], notes: [] });
+	});
+
+	it('--plan raises the ceiling by exactly the spend, only when the route is over it, never past it', () => {
+		const routes = { studio: { html: 's', eagerJsGz: { soft: 660_000, hard: 700_000 } } };
+		expect(planRaise(routes, { studio: { eagerJsGz: 705_000 } }, { studio: 12_000 })).toEqual({
+			changes: [{ route: 'studio', metric: 'eagerJsGz', from: 660_000, to: 660_000, hardFrom: 700_000, hardTo: 712_000 }],
+			refused: [],
+		});
+		expect(planRaise(routes, { studio: { eagerJsGz: 712_001 } }, { studio: 12_000 }).refused[0].why).toMatch(/ceiling 700000: the route is 12001 bytes over it, more than the \+12000/);
+		expect(planRaise(routes, { studio: { eagerJsGz: 699_000 } }, { studio: 12_000 }).refused[0].why).toMatch(/still under it/);
+		expect(planRaise(routes, { studio: { eagerJsGz: 705_000 } }, { home: 10 }).refused[0].why).toMatch(/no eager-JS budget or measurement/);
+		expect(routes.studio.eagerJsGz.hard, 'planRaise stays pure').toBe(700_000);
+		// Counted from the base's ceiling: a second run, after this branch already raised it, lands
+		// on the same number instead of stacking (the regrade's finding 4).
+		const raised = { studio: { html: 's', eagerJsGz: { soft: 660_000, hard: 712_000 } } };
+		expect(planRaise(raised, { studio: { eagerJsGz: 705_000 } }, { studio: 12_000 }, routes).changes[0]).toMatchObject({ hardFrom: 712_000, hardTo: 712_000 });
+		expect(planRaise(raised, { studio: { eagerJsGz: 705_000 } }, { studio: 10_000 }, routes).changes[0]).toMatchObject({ hardTo: 710_000 });
+	});
+
+	it('a reset never folds a plan allowance file, only the plain files that declare a route it raises', () => {
+		const plain = { name: 'p.md', text: 'studio: +5\nwhy' };
+		const home = { name: 'h.md', text: 'home: +5\nwhy' };
+		expect(foldable([file('a.md', 12_000), plain, home], new Set(['studio']))).toEqual([plain]);
+	});
+
+	// The git wiring, on a throwaway repository (the checker's findings 1, 2 and 7).
+	it('reads added, earlier and changed files from git, and throws on a base git cannot read', () => {
+		const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'route-budget-git-'));
+		const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+		const write = (name, text) => {
+			fs.mkdirSync(path.join(repo, 'docs/route-budget.d'), { recursive: true });
+			fs.writeFileSync(path.join(repo, 'docs/route-budget.d', name), text);
+		};
+		try {
+			git('init', '-q');
+			git('config', 'user.email', 'test@example.invalid');
+			git('config', 'user.name', 'test');
+			write('README.md', 'the README is never a fragment');
+			write('old.md', file('old.md', 15_000).text);
+			write('plain.md', 'studio: +5\nwhy');
+			git('add', '-A');
+			git('commit', '-qm', 'base');
+			const base = git('rev-parse', 'HEAD').trim();
+			write('new.md', file('new.md', 5_000).text);
+			fs.rmSync(path.join(repo, 'docs/route-budget.d/old.md'));
+			git('mv', 'docs/route-budget.d/plain.md', 'docs/route-budget.d/renamed.md');
+			git('add', '-A');
+			git('commit', '-qm', 'pr');
+			const r = explanationFiles(base, { repo });
+			// A rename is a change to the old file and an addition of the new one.
+			expect(r.added.map((f) => f.name).sort()).toEqual(['new.md', 'renamed.md']);
+			expect(r.earlier.map((f) => f.name).sort()).toEqual(['old.md', 'plain.md']);
+			expect(r.changed.map((f) => `${f.status.replace(/\d+$/, '')} ${f.name}`).sort()).toEqual(['D old.md', 'R plain.md']);
+			expect(evaluatePlanAllowance([raise(5_000)], r.added, r.earlier, r.changed).problems.join('')).toMatch(/deletes an earlier plan allowance file/);
+			// --plan reads the working tree, before the author commits.
+			write('draft.md', file('draft.md', 1).text);
+			expect(explanationFiles(base, { repo, worktree: true }).added.map((f) => f.name).sort()).toEqual(['draft.md', 'new.md', 'renamed.md']);
+			expect(() => explanationFiles('0123456789abcdef0123456789abcdef01234567', { repo })).toThrow();
+		} finally {
+			fs.rmSync(repo, { recursive: true, force: true });
+		}
 	});
 });
 
