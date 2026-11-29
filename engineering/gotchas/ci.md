@@ -1066,6 +1066,11 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   compressed to save 7 to 15s a job (the install part of `npm ci` is 9 to 20s; the `prepare` build is
   the rest), and a route-base cache could only hit on re-runs of one PR; both went to the owner as
   go/no-go questions rather than shipping. A cache meant for every PR needs a writer on `main`.
+  **Only `main` saves what pull requests and the queue read:** ci.yml restores its studio-smoke
+  Chromium and pinned marp-cli with `actions/cache/restore` and saves neither; `apt-cache-warm.yml`
+  (`ci-pins`) keeps both on `main` under the same key (#3656 slice A11, held by
+  `test/unit/tools/ci-cache-scope.test.js`). Before that, 7 Playwright entries (2 GB) and 8 marp-cli
+  entries sat in scopes no run could restore.
 - **Triggered by:** any new `actions/cache` (or `setup-node` `cache:`) step in a PR or queue job.
 - **Removable when:** GitHub raises the per-repo limit or shares PR-scoped caches.
 - **Commits:** #3659.

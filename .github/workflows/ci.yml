@@ -660,8 +660,12 @@ jobs:
         # cancelled"), a test failure that was never about the code (#3045). The tests now run an exact pin with a
         # lockfile, `test/fixtures/marp-cli/`, through test/helpers/marp-cli.js, and nothing in a test reaches the
         # network. The key is the lockfile, so a pin bump installs fresh and nothing else does.
+        #
+        # RESTORE ONLY (#3656 slice A11). A queue run saved this under its own gh-readonly-queue ref, which no later run
+        # can read: 8 such entries sat in the cache. `apt-cache-warm.yml` (`ci-pins`) keeps the entry on main, where
+        # every PR and queue run reads it; on a miss this job installs and saves nothing.
         id: marp-cli-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: test/fixtures/marp-cli/node_modules
           key: marp-cli-pin-${{ runner.os }}-${{ hashFiles('test/fixtures/marp-cli/package-lock.json') }}
@@ -1218,8 +1222,12 @@ jobs:
       # its 20-minute limit with no test failed (run 41954689913). The ubuntu-24.04 image already carries Chrome's system
       # libraries, so only the browser download is needed, and the cache makes that a restore. A library the image ever
       # drops fails at browser launch, loudly, not as a slow step.
+      #
+      # RESTORE ONLY (#3656 slice A11). Saved here it landed under refs/pull/<N>/merge, which no other PR can read: 7
+      # entries, 2 GB of the 10 GB limit. `apt-cache-warm.yml` (`ci-pins`) keeps it on main; a miss here installs the
+      # browser and saves nothing.
       - name: Cache the Playwright browser
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('docs/package-lock.json') }}

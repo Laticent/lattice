@@ -1,0 +1,42 @@
+/**
+ * Only `main` saves what pull requests and the merge queue read (#3656 slices A11 and A12).
+ *
+ * A cache saved on a pull request lands under refs/pull/<N>/merge, which no other PR reads; one saved in a merge-queue run
+ * lands under its gh-readonly-queue ref, which nothing reads. So ci.yml restores its studio-smoke Chromium and its pinned
+ * marp-cli and never saves them, and apt-cache-warm.yml keeps both on main under the very same key and path. The warmer's
+ * repair is the one job there with `actions: write`.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const YAML = require('yaml');
+
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+const read = (f) => YAML.parse(fs.readFileSync(path.join(ROOT, '.github', 'workflows', f), 'utf8'));
+const ci = read('ci.yml');
+const warm = read('apt-cache-warm.yml');
+const FAMILIES = ['playwright-chromium-', 'marp-cli-pin-'];
+const steps = (wf) => Object.entries(wf.jobs).flatMap(([job, j]) => (j.steps || []).map((s) => ({ job, ...s })));
+const cacheSteps = (wf, family) => steps(wf).filter((s) => /^actions\/cache(\/(save|restore))?@/.test(s.uses || '') && String(s.with?.key || '').startsWith(family));
+
+test('ci.yml restores these entries and never saves them', () => {
+  for (const family of FAMILIES) {
+    const found = cacheSteps(ci, family);
+    assert.ok(found.length, `ci.yml has no ${family} step`);
+    for (const s of found) assert.match(s.uses, /^actions\/cache\/restore@/, `${s.job}: ${family} must be restore-only (actions/cache saves at the end of the job)`);
+  }
+});
+
+test('the warmer saves each on main under the same key and path, and nowhere else', () => {
+  for (const family of FAMILIES) {
+    const ours = cacheSteps(ci, family)[0];
+    const saves = cacheSteps(warm, family).filter((s) => /^actions\/cache\/save@/.test(s.uses));
+    assert.equal(saves.length, 1, `apt-cache-warm.yml must save ${family} once`);
+    assert.equal(saves[0].with.key, ours.with.key, `${family}: the warmer's key must be ci.yml's, or it warms an entry ci.yml never reads`);
+    assert.equal(saves[0].with.path, ours.with.path, `${family}: same path`);
+    assert.match(saves[0].if, /github\.event_name != 'pull_request'/, `${family}: a pull request run must not save into its own scope`);
+    const restore = cacheSteps(warm, family).find((s) => /^actions\/cache\/restore@/.test(s.uses));
+    assert.equal(restore.with.key, ours.with.key);
+  }
+});

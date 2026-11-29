@@ -309,13 +309,75 @@ jobs:
           echo "::error::Nothing is stored under $KEY after this job saved it and waited a minute. The next run here would fall back and repair again, so jobs keep reading the mirror; the save step's log says why it failed."
           exit 1
 
+  # ── ci.yml's own pins, kept on main (#3656 slice A11) ────────────────────
+  # ci.yml restores these two entries and never saves them: a pull request saves under refs/pull/<N>/merge, which no other
+  # PR reads, and a merge-queue run under its own gh-readonly-queue ref, which nothing reads. Before A11 that left 7
+  # Playwright entries (2 GB) and 8 marp-cli entries in scopes no run could restore. Saved here, on main, every PR and queue
+  # run restores them. Each key is the same expression ci.yml uses (test/unit/tools/ci-cache-scope.test.js holds the two
+  # in step). A pull request that changes this file runs the job but saves nothing, for the same reason.
+  ci-pins:
+    name: ci.yml pins (studio-smoke Chromium, marp-cli)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs/package-lock.json
+            test/fixtures/marp-cli
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore the studio-smoke Chromium
+        id: pw
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('docs/package-lock.json') }}
+      # The browser studio-smoke installs: `npx playwright install chromium` at the Playwright docs/ locks. Only that
+      # package, not a full `npm ci` of docs/, as the `browsers` job does.
+      - name: Install Chromium at the Playwright version docs/ locks
+        if: steps.pw.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./docs/package-lock.json').packages['node_modules/playwright-core'].version")
+          echo "Playwright $version"
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          printf '{"private":true}\n' > package.json
+          npm install --no-audit --no-fund --loglevel=error "playwright@$version"
+          npx playwright install chromium
+      - name: Save the studio-smoke Chromium on main
+        if: steps.pw.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('docs/package-lock.json') }}
+      - name: Restore the pinned marp-cli
+        id: marp
+        uses: actions/cache/restore@v4
+        with:
+          path: test/fixtures/marp-cli/node_modules
+          key: marp-cli-pin-${{ runner.os }}-${{ hashFiles('test/fixtures/marp-cli/package-lock.json') }}
+      # The same install ci.yml's integration legs run on a miss.
+      - name: Install the pinned marp-cli
+        if: steps.marp.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: npm ci --prefix test/fixtures/marp-cli --ignore-scripts --no-audit --no-fund
+      - name: Save the pinned marp-cli on main
+        if: steps.marp.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: test/fixtures/marp-cli/node_modules
+          key: marp-cli-pin-${{ runner.os }}-${{ hashFiles('test/fixtures/marp-cli/package-lock.json') }}
+
   # What every cache in the repo weighs, against GitHub's default 10 GB per repository (a repository can set its own
   # limit). Past the limit GitHub evicts the least recently used entries, which could be the ones this workflow keeps.
   # GitHub's usage figure can lag a save by a while, so this reads as of about the previous run. Report-only: a
   # warning past 8 GB, never a failure.
   usage:
     name: cache usage
-    needs: [apt, apt-container, browsers]
+    needs: [apt, apt-container, browsers, ci-pins]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
