@@ -139,3 +139,21 @@ test('in the merge queue a skipped integration fails: the queue is the only plac
   assert.equal(gate({ event: 'merge_group', results: { 'docs-build': 'skipped' } }).code, 0, 'other tiers may still skip');
   assert.equal(gate({ results: { integration: 'skipped' } }).code, 0, 'on a pull request it is skipped by design');
 });
+
+test('a failed tier is named before a cancelled one, whatever the tier order', () => {
+  // Once a failing job cancels the rest of a merge-group run, unit reads `cancelled` while integration
+  // reads `failure`. The gate must blame the failure, not the tier it happens to check first.
+  for (const event of ['merge_group', 'pull_request']) {
+    const r = gate({ event, results: { unit: 'cancelled', integration: 'failure' } });
+    assert.equal(r.code, 1, event);
+    assert.match(r.text, /tier integration did not pass \(failure\)/, event);
+    assert.doesNotMatch(r.text, /tier unit was cancelled/, `${event}: a cancellation must not be named while a tier failed`);
+  }
+});
+
+test('every failed tier is named, not only the first', () => {
+  const r = gate({ event: 'merge_group', results: { lint: 'failure', 'docs-test': 'failure', unit: 'cancelled' } });
+  assert.equal(r.code, 1);
+  assert.match(r.text, /tier lint did not pass/);
+  assert.match(r.text, /tier docs-test did not pass/);
+});

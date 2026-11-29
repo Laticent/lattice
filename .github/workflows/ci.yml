@@ -1273,6 +1273,20 @@ jobs:
             echo "::error::the path filter (changes) did not succeed (${changes}), so a skipped tier proves nothing"
             exit 1
           fi
+          tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" \
+                 "integration=${{ needs.integration.result }}" "docs-build=${{ needs.docs-build.result }}" \
+                 "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}")
+          # FAILURES FIRST, then cancellations. Once a failing job cancels the rest of a run, a tier cut
+          # off by that cancel reads `cancelled` while the tier that caused it reads `failure`. Checked in one fixed order, the gate would blame whichever
+          # came first ("unit was cancelled") and hide the real failure. Every failed tier is named.
+          failed=0
+          for tier in "${tiers[@]}"; do
+            case "${tier#*=}" in
+              success|skipped|cancelled) ;;
+              *) echo "::error::tier ${tier%%=*} did not pass (${tier#*=})"; failed=1 ;;
+            esac
+          done
+          [ "$failed" = 0 ] || exit 1
           # The render tier runs in the merge queue only (D2, 2026-11-21), so the queue is the one
           # place it can run at all. There, `code` is forced true and nothing may skip it: a skipped
           # integration in merge_group would mean the tier silently dropped out, so it fails here.
@@ -1280,11 +1294,8 @@ jobs:
             echo "::error::integration was skipped in the merge queue, the only place the render tier runs"
             exit 1
           fi
-          for tier in "lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" \
-                      "integration=${{ needs.integration.result }}" "docs-build=${{ needs.docs-build.result }}" \
-                      "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}"; do
+          for tier in "${tiers[@]}"; do
             case "${tier#*=}" in
-              success|skipped) ;;
               cancelled)
                 if [ "${{ github.event_name }}" = "merge_group" ]; then
                   echo "::error::tier ${tier%%=*} was cancelled in the merge queue (a timeout or a hand cancel; nothing supersedes a queue run)"
@@ -1297,7 +1308,6 @@ jobs:
                   echo "::error::tier ${tier%%=*} was cancelled on the PR's current head (a timeout or a hand cancel, not a newer push), so its remaining tests never ran"
                   exit 1
                 fi ;;
-              *) echo "::error::tier ${tier%%=*} did not pass (${tier#*=})"; exit 1 ;;
             esac
           done
           echo "CI gate passed."
