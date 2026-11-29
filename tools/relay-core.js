@@ -291,18 +291,19 @@ function readHead(branch, { fetch }) {
   }
   // --first-parent: the line's own history. A merged-in rescue ref (or any side branch) must not make its
   // commits' session the holder.
-  const log = git('log', '--first-parent', '-200', '--format=%H%x1f%B%x1e', `origin/main..origin/${branch}`);
+  const log = git('log', '--first-parent', '-200', '--format=%H%x1f%ct%x1f%B%x1e', `origin/main..origin/${branch}`);
   if (log.status !== 0) throw new RelayError(`git log origin/main..origin/${branch} failed (shallow clone?)`);
   const commits = log.stdout
     .split('\x1e')
     .map((r) => r.replace(/^\n/, ''))
     .filter((r) => r.includes('\x1f'))
     .map((r) => {
-      const [sha, message] = r.split('\x1f');
-      return { sha, message };
+      const [sha, ct, ...rest] = r.split('\x1f');
+      return { sha, committedAt: Number(ct) * 1000, message: rest.join('\x1f') };
     });
   if (!commits.length) return { exists: true, head: null };
-  return { exists: true, head: { sha: commits[0].sha, ...holderOf(commits) } };
+  // committedAt: when the tip was committed, so a relayed owner's word older than the tip frees nothing.
+  return { exists: true, head: { sha: commits[0].sha, committedAt: commits[0].committedAt, ...holderOf(commits) } };
 }
 
 /**

@@ -186,10 +186,10 @@ summary.
    session, and every affected session hears who owns it and which `claim:` tag to
    watch; anything needing the owner goes on your next ❓ card. Merge duplicates: one
    cause, one owner.
-8. **Owner words for other sessions: `release #N` and decision answers.** A session
-   whose holder stopped without releasing goes on a `🔓 Release digest` (PR, branch,
-   holder session, why it cannot release). The owner's `release #N` or `release all`
-   typed after it, and an owner's answer to a ❓ card a session sent here: relay each
+8. **Owner words for other sessions: `take over <branch>`, `release #N` and decision answers.**
+   A session whose holder stopped without releasing goes on a `🔓 Release digest` (PR, branch,
+   holder session, why it cannot release). The owner's `take over <branch>`, `release #N` or
+   `release all` typed after it, and an owner's answer to a ❓ card a session sent here: relay each
    with one `send_message` per session, as
    `[owner, via command center <this session id> event <event uuid>] <verbatim words>`
    (`workflow.md` §Relay, "The owner's word, relayed from the command center"). Get the
@@ -202,6 +202,8 @@ owner about a notification that needs nothing from them. About 2 minutes after `
 confirm with `list_events(kinds: ["user"])` that the worker has its brief (a warm-spare start drops
 it); if not, `send_message` it, and only then call it started. At a checkpoint where this session's
 `context_usage.used_tokens` and calls left pass the break-even in `workflow.md` §Relay, "Session
+   The receiving session checks a takeover with `npm run baton -- take --relay` (it reads the
+   event itself); a 🧱 line back means the check failed, so ask the owner to type it again here.
 rotation", rotate whatever the usage percentage: brief, a new session tagged `command-center` and
 `ui:pinned`, both scheduled tasks moved to it, and one line to the owner, `new cc live — type
 /fleet, then auto on`.
