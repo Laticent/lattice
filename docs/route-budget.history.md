@@ -6,6 +6,22 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-11-29 — raise the home eagerJsGz ceiling for the PR 3645 preview
+
+The owner requested a budget increase for the phone preview. The production build at `19aed50` measured 338,434 gzip bytes on home. A 332 KiB ceiling leaves 1,534 bytes of headroom. The soft target stays at 291,531 bytes, and per-PR growth is still accounted for separately.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| home | eagerJsGz | 291531 | 291531 | +0 | 339968 |
+
+### 2026-11-29 — measured on the built tree at 19aed50
+
+The Studio experiment defers startup dependencies and measures 262,798 gzip bytes in the preview build for PR 3645.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | eagerJsGz | 571778 | 262798 | -308980 | 289078 |
+
 ### 2026-11-28 — raise the home eagerJsGz ceiling by 512 B (332,800 → 333,312) and the studio eagerJsGz ceiling by 1,024 B (647,852 → 648,876), by hand, for PR 3618, PR 3615, PR 3616, PR 3617 and PR 3588, at the owner's direction
 
 Owner OK 2026-11-28, 13:38 UTC, in the command center's session: "A", choosing A′ (one follow-up raise for both routes) over trims (B′) and a raise per merge (C′). It follows the owner's D6 (13:15 UTC, home +1 KB to 332,288), which PR 3629 (home to 332,800 for PR 3618) had already overtaken.
