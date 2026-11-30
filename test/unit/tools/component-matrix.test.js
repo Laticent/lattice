@@ -100,14 +100,16 @@ test('max-room puts every adds-room register at its worst, and the movers run on
 });
 
 test('the plan prunes each profile to the components its probe reached', () => {
-  const reach = { inputs: cr.matrixInputsDigest(), reach: Object.fromEntries(['wide', 'square', 'tall', 'strip'].map((f) => [f, { 'max-room': ['list'], 'reference+theme=a11y-base': [], 'reference+align=middle': ['cards-grid'] }])) };
+  const reach = { inputs: cr.matrixInputsDigest(), reach: Object.fromEntries(['wide', 'square', 'tall', 'strip'].map((f) => [f, { 'max-room': ['list'], 'reference+theme=a11y-base': [], 'reference+align=middle': ['cards-grid'], 'max-room+align=middle': ['kpi'] }])) };
   const plan = cr.planMatrix(reach, { only: ['list', 'cards-grid', 'kpi'] });
   const at = (p) => plan.buckets.find((b) => b.profile === p && b.family === 'wide');
   assert.equal(at('reference').components, null, 'the reference runs every cell');
   assert.deepEqual(at('max-room').components, ['list']);
   assert.equal(at('reference-a11y'), undefined, 'a profile that reaches nothing has no deck');
   assert.deepEqual(at('reference+align=middle').components, ['cards-grid']);
-  assert.deepEqual(at('max-room+align=middle').components, ['cards-grid', 'list'], 'a mover on max-room: its reach joined with max-room\'s');
+  assert.deepEqual(at('max-room+align=middle').components, ['kpi'], 'a mover on max-room: its reach measured against max-room');
+  const blind = cr.planMatrix({ ...reach, reach: Object.fromEntries(Object.entries(reach.reach).map(([f, r]) => [f, { ...r, 'max-room+align=middle': undefined }])) }, { only: ['list', 'cards-grid', 'kpi'] });
+  assert.equal(blind.buckets.find((b) => b.profile === 'max-room+align=middle' && b.family === 'wide').components, null, 'no max-room reach recorded: the profile runs unpruned');
   assert.ok(plan.totals.pruned < plan.totals.unpruned);
 });
 

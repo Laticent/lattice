@@ -875,10 +875,9 @@ async function probeSettings(opts = {}) {
   const families = opts.sizes || Object.keys(ms.SIZE_FAMILIES);
   const all = ms.classifyAll().rows.filter((r) => !keys || keys.includes(r.key));
   // The probes: every non-default value alone at the wide family (the classification); and, at
-  // every family, max-room, the second reference theme and each mover (the reach). A mover on
-  // max-room is NOT rendered: a component max-room leaves untouched renders as the reference does,
-  // so there the mover does what it does on the reference. Its reach on max-room is therefore its
-  // reach on the reference joined with max-room's own (`planMatrix`).
+  // every family, max-room, the second reference theme and each mover (the reach). Each mover is
+  // also rendered ON max-room and compared with max-room (owner, 2026-11-30, event 0f006eff): its
+  // max-room profile then runs only the components it changes there (`planMatrix`).
   const room = ms.maxRoom();
   const jobsList = [];
   for (const fam of families) {
@@ -895,6 +894,11 @@ async function probeSettings(opts = {}) {
         jobsList.push({ fam, base: 'reference', fm: { [r.key]: r.value }, tag: `${r.key}=${r.value}`, row: r });
       }
     }
+  }
+  for (const p of ms.profiles()) {
+    if (p.base !== 'max-room' || !p.mover) continue;
+    const row = all.find((r) => r.key === p.mover.key && r.value === p.mover.value);
+    if (row) for (const fam of families) jobsList.push({ fam, base: 'max-room', fm: p.fm, tag: p.id, row });
   }
   log(`${jobsList.length} renders of ${cells.length} cells`);
   const t0 = now();
@@ -1391,11 +1395,7 @@ function planMatrix(reachRecord, { only = null } = {}) {
       if (p.id === 'reference-a11y') comps = known('reference+theme=a11y-base');
       else if (p.id === 'max-room') comps = known('max-room');
       else if (p.base === 'reference' && p.mover) comps = known(p.id);
-      else if (p.mover) {
-        const mine = known(`reference+${p.mover.key}=${p.mover.value}`);
-        const room = known('max-room');
-        comps = mine && room ? [...new Set([...mine, ...room])].sort() : null;
-      }
+      else if (p.mover) comps = known(p.id); // its reach measured against max-room itself
       if (p.id !== 'reference' && comps == null) unpruned.push(`${p.id}@${fam}`);
       if (comps && only) comps = comps.filter((k) => only.includes(k));
       const n = count(comps);
