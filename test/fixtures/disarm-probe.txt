@@ -1,0 +1,1 @@
+Throwaway probe for #3632 (disarm-on-push contents: write). Never merge; the PR is closed and this file deleted with its branch.
