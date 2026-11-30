@@ -103,10 +103,18 @@ prune() {
 # dpkg -i, waiting out another process that holds dpkg's lock instead of reading that as a set that does not fit:
 # a lock is not a misfit, and a repair here would make apt-cache-warm.yml's alarm fire on a healthy entry. Three tries,
 # 10 s then 20 s apart; a lock still held after that fails the step, because the repair would hit the same lock.
+# --auto-deconfigure: dpkg installs the folder's files in name order, so a set that upgrades a pair of packages can meet
+# the new half's Breaks against the old half still installed. libasound2-data 1.2.11-1ubuntu0.5 has `Breaks:
+# libasound2t64 (<< 1.2.11-1ubuntu0.5)`, sorts before it, and dpkg refused the whole set ("deconfiguration is not
+# permitted") though the new libasound2t64 came later in the same call: every fresh entry of the three Playwright sets
+# misfit from 2026-11-28 and apt-cache-warm.yml went red. The flag lets dpkg set the old half aside until its upgrade
+# in this call lands. A set that lacks the upgrade still leaves that package unconfigured, so dpkg exits non-zero and
+# the repair below runs. The flag also lets dpkg remove an image package that a cached one Conflicts with, leaving its
+# dependents unconfigured: dpkg still exits non-zero, and the repair's --no-remove then fails the step loudly.
 dpkg_install() {
   local n log=${RUNNER_TEMP:-/tmp}/apt-cached-dpkg.log
   for n in 1 2 3; do
-    if $SUDO dpkg -i "$@" 2>&1 | tee "$log"; then return 0; fi
+    if $SUDO dpkg -i --auto-deconfigure "$@" 2>&1 | tee "$log"; then return 0; fi
     grep -qE '(is|was) locked by another process' "$log" || return 1
     if [ "$n" = 3 ]; then
       echo "::error::dpkg's lock was still held by another process after three tries; not repairing, because the repair needs the same lock."

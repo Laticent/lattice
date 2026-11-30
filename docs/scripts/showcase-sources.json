@@ -62,22 +62,22 @@
 	"divider.light": {
 		"src": "lib/components/anchor/divider/divider.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "e9892ca4bfcd5738bedc6290018ed13d16832cb1d2a0b448c565e73e40dd00f3"
+		"srcSha256": "3933cb334e91a3bf20856388c51ef61267a9c5c8eb1791bed6702c71c15f1fd2"
 	},
 	"divider.dark": {
 		"src": "lib/components/anchor/divider/divider.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "a6f41f5ef0ef8d345fd7c1e4de08c6a62513fa808fa834a20bbdbeac4b67bac4"
+		"srcSha256": "6e9ef1c0ee843a972b15bdd48ce3d17fd5c15db0d5ae1938c45ba4bd94788e2e"
 	},
 	"funnel.light": {
 		"src": "lib/plugins/chart-family/kinds/funnel/funnel.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "86fba483529714e81e4c8ce73c92a4c955aa962ed6c0ca0515e1c595dbfefa48"
+		"srcSha256": "2078f759af1c1eff857375bca93769ccbe6de6ceee102962d0a487a0126fbb51"
 	},
 	"funnel.dark": {
 		"src": "lib/plugins/chart-family/kinds/funnel/funnel.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "34c205e92828dc774dcce3368fa9358299d50901bd162a5004ea4e8d446e4731"
+		"srcSha256": "b9f1da26181791d8cca2b3a9146d81b61b5012c908fb8a1ce60166f7c45f49d4"
 	},
 	"image.light": {
 		"src": "lib/components/imagery/image/image.gallery.light.pdf",

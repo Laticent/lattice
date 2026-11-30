@@ -365,7 +365,7 @@ function growthLines(g) {
   ];
 }
 
-module.exports = { classify, commentLines, parseDiff, cUnquote, growth, growthLines, KINDS };
+module.exports = { classify, commentLines, parseDiff, cUnquote, growth, growthLines, KINDS, DIFF_ARGS };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

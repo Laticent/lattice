@@ -1,10 +1,61 @@
 # Route budget history
 
-Every change to a soft target or a ceiling in `docs/route-budget.json`, newest first. A test holds that file to the newest row here for each route and metric, and CI flags any raise on the job summary. `npm run route-budget:rebaseline -- --reason "…"` writes the entry and the numbers in one step, in a PR of its own. It lowers stale soft targets on its own. **Raising a soft target (`--raise`) or a ceiling (`--ceiling`) needs the owner's OK first.**
+Every change to a soft target or a ceiling in `docs/route-budget.json`, newest first. A test holds that file to the newest row here for each route and metric, and CI flags any raise on the job summary. `npm run route-budget:rebaseline -- --reason "…"` writes the entry and the numbers in one step, in a PR of its own, except a ceiling raise an approved plan allowance pays for (`-- --plan`), which ships in the feature PR (the decision doc, §9). It lowers stale soft targets on its own. **Raising a soft target (`--raise`) or a ceiling (`--ceiling`) needs the owner's OK first.**
 
-A PR may add up to 2KB of eager JS per route over `main` while the route stays at or under its soft target. Every byte above soft is declared in the PR's own file under `docs/route-budget.d/`; each reset folds those files into its entry here, with how much of the raise they declared. The rules are in `engineering/decisions/2026-09-29-route-budget-soft-hard.md`.
+A PR may add up to 2KB of eager JS per route over `main` while the route stays at or under its soft target. Every byte above soft is declared in the PR's own file under `docs/route-budget.d/`; each reset folds those files into its entry here, with how much of the raise they declared. A plan allowance file is never folded: it stays as the record of what its plan has spent. The rules are in `engineering/decisions/2026-09-29-route-budget-soft-hard.md`.
 
 <!-- resets: newest first, below this line -->
+
+### 2026-11-30 — raise the home eagerJsGz ceiling by 512 B (333,312 → 333,824), by hand, for PR 3636, at the owner's direction
+
+Owner OK 2026-11-30, 12:12 UTC, in the command center's session (event 30727977-f9a7-4ac1-b55c-12d5c7078e5f): "Raise home cap 512 B (Recommended)", chosen over trimming PR 3636's code (a measured trim saved 31 of the 36 B, still 5 B over; the rest meant squeezing other code to about 0 B of room) and holding PR 3636 for the planned rebalance.
+
+Written by hand, as the entries below are: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 291,531.
+
+Why: PR 3636 hands an editor its caret back when a sheet closes (`ui/focus-return.ts` `caretWithin` and `returnFocus`, used by `PersistentSurface` and `SheetContent`). Both sit on every route's shared overlay chunk, so home's eager JS grows 219 B (`_astro/overlay-back` 5,481 → 5,700 B). Measured by `measure-route-base.sh`: `main` (78ecfc82) 333,129 B, 183 B under the old ceiling; `main` with PR 3636 at 48afaf86 merged in (a local branch, never pushed) 333,348 B, 36 B over it and 476 B under the new one.
+
+PR 3667 (home +142 B for PR 3645, open) edits the same line. Whichever merges second takes the other's number and adds its own raise on top, so with both landed home's ceiling is 333,966 B.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| home | eagerJsGz | 291531 | 291531 | +0 | 333824 |
+
+### 2026-11-30 — raise the studio lintCoreGz ceiling by 2,048 B (175,046 → 177,094), by hand, for PR 3670, at the owner's direction
+
+Owner OK 2026-11-30, 00:34 UTC, relayed by the command center (event 4a452284-79a1-48d7-b1b6-486dbcfe08d6): "Raise limit 2 KB (Recommended)", option A on PR 3670's ❓ card, chosen over splitting the lint rule into a later PR (B) and freeing 1.6 KB elsewhere in the lint core first (C).
+
+Written by hand, as the entries below are: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 152,151.
+
+Why: PR 3670 adds the `uncovered-glyph` lint rule (a character no bundled font draws) to `lib/authoring/lint-core.js`, which the Studio's lint bundle carries; it loads after first paint, so startup is unchanged. Measured with the route gate's own closure rule (`esm/lint.js` plus its static imports beyond the engine, gzip level 6) after `node tools/build-playground.js`: `main` (f1b36480) 174,893 B, 153 B under the old ceiling; PR 3670 with its coverage table packed to 0.6 KB (6cc21503) 176,502 B (+1,609), 592 B under the new ceiling.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 152151 | 152151 | +0 | 177094 |
+
+### 2026-11-28 — raise the home eagerJsGz ceiling by 512 B (332,800 → 333,312) and the studio eagerJsGz ceiling by 1,024 B (647,852 → 648,876), by hand, for PR 3618, PR 3615, PR 3616, PR 3617 and PR 3588, at the owner's direction
+
+Owner OK 2026-11-28, 13:38 UTC, in the command center's session: "A", choosing A′ (one follow-up raise for both routes) over trims (B′) and a raise per merge (C′). It follows the owner's D6 (13:15 UTC, home +1 KB to 332,288), which PR 3629 (home to 332,800 for PR 3618) had already overtaken.
+
+Written by hand, as the entries below are; both soft targets stay (home 291,531, studio 571,778).
+
+Why: PR 3629 sized home for PR 3618 alone, and PR 3610 sized studio for the storage and flake PRs alone. PR 3618 also adds studio eager JS that PR 3610 never counted. Built together, the five PRs pass both old ceilings, so whichever merged last would fail its size gate.
+
+Measured together by `measure-route-base.sh`: `main` (4d8da9b6) with PR 3618 d53f35d9, PR 3615 c42eec44, PR 3616 1eaa6ad1, PR 3617 47d02303 and PR 3588 38515516 merged in (local branch at eb9bfb47) builds to home 332,934 B (378 B under the new ceiling) and studio 648,664 B (212 B under). An earlier build on `main` 97f4dadb with older heads measured home 332,934 B and studio 648,425 B.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| home | eagerJsGz | 291531 | 291531 | +0 | 333312 |
+| studio | eagerJsGz | 571778 | 571778 | +0 | 648876 |
+
+### 2026-11-28 — raise the home eagerJsGz ceiling by 1,536 B (331,264 → 332,800), by hand, for PR 3618, at the owner's direction
+
+Owner OK 2026-11-28, in PR #3618's session: "D1 A", the option to raise home eagerJsGz by about 1.5 KB in its own PR. Written by hand, as the entries below are: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it, about 33 KB higher. Soft stays 291,531.
+
+Why: PR #3618 (home page next round) adds two live demos, the slide-jobs picker and the venue demo. Their bodies (Radix tabs, two previews, the lint verdicts) load with `import()` only when they near the viewport, so they are not eager. Measured with `docs/scripts/measure-route-base.sh` on main 0f72aeca and on #3618 at 57c5a831, home eagerJsGz goes 330,991 -> 332,289 B (+1,298). Three eager changes make it up: the shell module that waits for the viewport (`LiveDemos.tsx`, 1,144 B gz, new), Radix tabs moving out of `HeroPreview` into a shared chunk now that the lazy picker uses them too (`tabs` new at 1,810 B, `HeroPreview` 2,259 -> 677 B, net about +228), and `DeckPreview` shrinking 74 B (4,814 -> 4,740). Main sat 273 B under the old ceiling, so any new island crossed it. Giving the bytes back was put to the owner: swapping the hero's Radix tabs for `PillTabs` (an unmeasured saving that changes the hero) or dropping the picker (still over). The owner chose the raise. It leaves about 0.5 KB after PR #3618; unmerged PRs that also touch home (the brand-section PR #3621 among them) draw on the same room.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| home | eagerJsGz | 291531 | 291531 | +0 | 332800 |
 
 ### 2026-11-28 — raise the studio eagerJsGz ceiling by 3,072 B (644,780 → 647,852), by hand, for PR 3588, storage slice 3, PR 3615 and PR 3617, at the owner's direction
 

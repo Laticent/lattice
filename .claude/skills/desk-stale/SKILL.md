@@ -9,13 +9,18 @@ description: >
 argument-hint: "[sweep | <#PR>]"
 ---
 
-# 🧹 Stale-PR desk
+# 🧹 Stale Desk
 
-Read first, by section: `engineering/workflow.md` §Desks, §Keeping an open PR mergeable
+Read first, by section: `engineering/workflow/fleet.md` §Desks, `engineering/workflow/open-pr.md` §Keeping an open PR mergeable
 while it waits, §Relay and §The handoff issue. Tag this session
 `desk:stale` and `ui:pinned`.
 
-**Read your lane first** (`engineering/workflow.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
+**Read your lane first** (`engineering/workflow/fleet.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
 
 ## The pass
 
@@ -29,13 +34,16 @@ while it waits, §Relay and §The handoff issue. Tag this session
      (no merged PR does the same thing). Point a new session at the PR's living handoff
      comment, or draft a 🎯 brief if it has none. The new session continues the same branch
      once `npm run baton -- take <branch>` finds the baton released and claims it (#31,
-     `workflow.md` §Relay). A stale PR's session usually never released, and no clock frees
+     `workflow/relay.md` §Relay). A stale PR's session usually never released, and no clock frees
      a branch, so most hand-overs need the owner's "take over `<branch>`" typed in the new
-     session. Starting it is the owner's call (a numbered action below).
+     session. Starting it is the owner's call (a board action below).
    - **Close:** a merged PR or `main` already does it, or the owner abandoned it. Name
-     the PR or commit that superseded it. The owner closes it, never you.
+     the PR or commit that superseded it. The owner closes it, never you. This should be
+     rare: a superseding PR's session closes what it supersedes, and a spike closes
+     itself (`workflow/branches.md` §One feature, one branch). When you find one that slipped,
+     tell the session that should have closed it.
 3. **Report** to the command center: one fleet item per PR with its sort and the
-   evidence, hand-overs and closes as numbered actions, and `budget: N/10 today`, with its `meter:` ledger, which also rides on every other gate message to the command center (a `card ready` line, a 🧱 line, a ❓ card) and is never sent as a message of its own (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate").
+   evidence, hand-overs and closes as board actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

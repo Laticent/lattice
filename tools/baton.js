@@ -17,6 +17,11 @@
  * Usage:
  *   npm run baton -- status  [branch] [--pr N]          who holds it, and rescues waiting
  *   npm run baton -- take    [branch] [--pr N] [--override]   check it is free, then push a claim commit
+ *   npm run baton -- take    [branch] --relay '<relay line>' --event <file> --sessions <file> [--digest <file>]
+ *                                                       the owner's "take over" or "release #N", relayed from
+ *                                                       the command center: checked at its source (the files
+ *                                                       hold this session's own get_event, list_sessions and,
+ *                                                       for "release all", list_events output), then --override
  *   npm run baton -- release [branch] [--pr N] [--gate] write `baton: released` in the living comment;
  *                                                       --gate also marks it parked at the merge gate;
  *                                                       --pause marks a stop for usage (90%)
@@ -34,16 +39,23 @@
  *      (release: not released, because you do not hold it or the PR has no living comment)
  *   3  could not check (remote, fetch, git log or GitHub failed)
  *  64  bad arguments, or no session id for take/release/rescue
- * take: 0 also means the claim commit landed; 3 the claim push failed for another reason.
+ * take: 0 also means the claim commit landed; 3 the claim push failed for another reason; 1 also means
+ *   (--relay) the relayed word failed a check, so it freed nothing.
  * rescue: 0 pushed (or nothing to rescue), 3 the push or a git read failed.
  */
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
 const relay = require('./relay-core');
+const word = require('./relay-word');
 
 const VERBS = new Set(['status', 'take', 'release', 'rescue']);
 
 function parseArgs(argv) {
-  const o = { verb: null, branch: null, pr: null, fetch: true, override: false, gate: false, pause: false };
+  const o = { verb: null, branch: null, pr: null, fetch: true, override: false, gate: false, pause: false, relay: null, event: null, sessions: null, digest: null };
+  const value = (flag, v) => {
+    if (typeof v !== 'string' || !v || v.startsWith('--')) throw new relay.RelayError(`${flag} needs a value`, 64);
+    return v;
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--pr') {
@@ -53,6 +65,7 @@ function parseArgs(argv) {
     else if (a === '--override') o.override = true;
     else if (a === '--gate') o.gate = true;
     else if (a === '--pause') o.pause = true;
+    else if (a === '--relay' || a === '--event' || a === '--sessions' || a === '--digest') o[a.slice(2)] = value(a, argv[++i]);
     else if (a.startsWith('-')) throw new relay.RelayError(`unknown option ${a}`, 64);
     else if (!o.verb) o.verb = a;
     else if (!o.branch) o.branch = a;
@@ -62,6 +75,13 @@ function parseArgs(argv) {
   if (o.override && o.verb !== 'take') throw new relay.RelayError('--override goes with take only', 64);
   if (o.gate && o.verb !== 'release') throw new relay.RelayError('--gate goes with release only', 64);
   if (o.pause && o.verb !== 'release') throw new relay.RelayError('--pause goes with release only', 64);
+  const relayed = o.relay || o.event || o.sessions || o.digest;
+  if (relayed && o.verb !== 'take') throw new relay.RelayError('--relay goes with take only', 64);
+  if (relayed && (!o.relay || !o.event || !o.sessions)) throw new relay.RelayError('--relay needs --event and --sessions: the raw output of your own get_event and list_sessions calls', 64);
+  // --pr names a PR by number, and relay-core never checks its head is this branch: the owner's word
+  // about #N could free another branch (checker F1). The relay path finds the PR from the branch itself.
+  if (relayed && o.pr) throw new relay.RelayError('give --relay without --pr: the PR is read from the branch, so the owner\'s word about #N frees only #N\'s own branch', 64);
+  if (o.relay && o.override) throw new relay.RelayError('give --relay or --override, not both: --relay checks the owner\'s word and then overrides', 64);
   return o;
 }
 
@@ -144,7 +164,7 @@ function claim(branch, me, head, { gitRun, env, out }) {
     'chore(relay): take the baton',
     '',
     `Claims ${branch} at ${head.sha.slice(0, 7)} for this session (npm run baton -- take).`,
-    'It changes no file; the push is the claim (engineering/workflow.md §Relay rule 4).',
+    'It changes no file; the push is the claim (engineering/workflow/relay.md §Relay rule 4).',
     '',
     ...(actor.status === 'ok' ? [`Relay-Actor: ${actor.name}`] : []),
     `Claude-Session: https://claude.ai/code/${me}`,
@@ -193,7 +213,34 @@ function currentBranch() {
  * The whole command, with every outside dependency injected so tests need no network or clock.
  * @returns {number} exit code
  */
-function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, api = relay.ghApi, now = Date.now(), branchNow = currentBranch, out = console.log, err = console.error } = {}) {
+/**
+ * Check a relayed owner's word against the files this session wrote from its own tool calls.
+ * @returns {{ok: boolean, problems?: string[], words?: string, eventId?: string}}
+ */
+function checkRelayed(o, { branch, pr, head, parsed, readFile }) {
+  const load = (flag, file) => {
+    let text;
+    try {
+      text = readFile(file);
+    } catch (e) {
+      throw new relay.RelayError(`${flag} ${file}: ${e.code || e.message}`, 64);
+    }
+    return word.extractJson(text);
+  };
+  return word.checkRelay({
+    line: o.relay,
+    event: load('--event', o.event),
+    sessions: load('--sessions', o.sessions),
+    digest: o.digest ? load('--digest', o.digest) : null,
+    branch,
+    pr,
+    // No commits beyond main: nothing older to protect. A tip with no readable time fails closed (NaN).
+    tipAt: head ? (Number.isFinite(head.committedAt) ? head.committedAt : Number.NaN) : null,
+    sinceAt: parsed?.since ? Date.parse(parsed.since) : null,
+  });
+}
+
+function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, api = relay.ghApi, now = Date.now(), branchNow = currentBranch, out = console.log, err = console.error, readFile = (f) => fs.readFileSync(f, 'utf8') } = {}) {
   try {
     const o = parseArgs(argv);
     const branch = (o.branch || branchNow() || '').replace(/^(refs\/heads\/|refs\/remotes\/|remotes\/)?(origin\/)?/, '');
@@ -203,8 +250,25 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
     const at = now;
     if (o.verb === 'rescue') return rescue(branch, me, { gitRun, fetch: o.fetch, out, api, now: at });
 
-    const { exists, head, pr, open, ready, comment, parsed, verdict: v } = relay.readBaton({ branch, pr: o.pr, me, override: o.override, fetch: o.fetch, api, git });
+    const baton = relay.readBaton({ branch, pr: o.pr, me, override: o.override, fetch: o.fetch, api, git });
+    const { exists, head, pr, open, ready, comment, parsed } = baton;
+    let v = baton.verdict;
     const where = `${branch}${pr ? ` (PR #${pr})` : ''}`;
+    let relayedWord = null;
+    if (o.relay) {
+      // Fail closed: any miss leaves the verdict as read, and says why.
+      const r = checkRelayed(o, { branch, pr, head, parsed, readFile });
+      if (!r.ok) {
+        out(`baton for ${where}: the relayed word is NOT the owner's, so it frees nothing:`);
+        for (const p of r.problems) out(`  - ${p}`);
+        out('  Ask the owner in the command center to type it again, or in this session (§Relay, "The owner\'s word, relayed").');
+        return 1;
+      }
+      relayedWord = r;
+      const living = relay.trustedLiving(parsed, comment, head);
+      v = relay.applyGate(relay.batonVerdict({ head, living, me, override: true }), { gate: living?.gate, head, me, override: true });
+      out(`relay: checked at its source: the owner typed "${r.words}" in the command center (event ${r.eventId}).`);
+    }
     if (o.verb === 'status' || o.verb === 'take') {
       out(`baton for ${where}: ${v.state.toUpperCase()} — ${v.reason}`);
       if (comment) out(`  living comment last edited ${relay.ago(at - comment.updatedAt)} ago`);
@@ -245,7 +309,8 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
           if (r.status !== 0) throw new relay.RelayError(`no local ref origin/${branch}: cannot claim; run without --no-fetch`);
           tip = { sha: r.stdout.trim() };
         }
-        if (o.override) out('  Override used: only valid because a person typed "take over" in this session. Say so in the living comment.');
+        if (relayedWord) out(`  Override from the owner's relayed word (event ${relayedWord.eventId}). Name that event in the living comment.`);
+        else if (o.override) out('  Override used: only valid because a person typed "take over" in this session. Say so in the living comment.');
         return claim(branch, me, tip, { gitRun, env, out });
       }
       return v.state === 'held' ? 1 : 0;

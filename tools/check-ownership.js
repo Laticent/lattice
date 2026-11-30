@@ -1877,8 +1877,8 @@ const SANCTIONED_MONO_FONTS = [
   {
     file: 'lib/plugins/function-plot/function-plot.styles.css',
     selector: 'functionplot',
-    count: 2,
-    why: 'function-plot axis/tick notation, and its error surface.',
+    count: 1,
+    why: 'function-plot error surface: it quotes the author\'s config, which must read as typed. Its axis text takes --chart-text-face, the chart voice.',
   },
   {
     file: 'lib/plugins/math/math.styles.css',
@@ -10303,7 +10303,7 @@ function checkPlatformSuites(errors, registryPath = path.join(ROOT, '.github', '
 }
 
 // ── HARD RULE #24: OpenRouter budget — our paid key stays off the site AND out of tests ──
-// Two separate invariants (engineering/workflow.md §OpenRouter budget):
+// Two separate invariants (engineering/workflow/openrouter.md §OpenRouter budget):
 //   1. NO EXPOSURE — our server-side OPEN_ROUTER_KEY must never reach the deployed site.
 //      docs/ is a STATIC bundle shipped to the browser; the Playground uses the USER's own
 //      OpenRouter key via OAuth (bring-your-own-key), so docs/ has zero reason to name our
@@ -10329,8 +10329,8 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // onset by concurrency and packed-request cuts; on demand, opt-in, prints its spend and refuses a
 // plan above --max-usd (owner-approved small run, 2026-11-11).
 // tools/agent-pack-eval.mjs: does the agent pack make a model write a good deck? Opt-in
-// (OPENROUTER_ALLOW_SPEND=1), prints its cost, run nightly by agent-pack-eval-nightly.yml
-// (engineering/decisions/2026-11-17-agent-pack.md §4.5).
+// (OPENROUTER_ALLOW_SPEND=1), stops hard at --max-usd (USD 1 unless set), prints OpenRouter's cost,
+// run nightly by agent-pack-eval-nightly.yml (engineering/decisions/2026-11-17-agent-pack.md §4.5, §4.10).
 const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs'];
 // tools/stop-billing-probe.mjs: measures how OpenRouter bills a stopped chat request, the assumption behind the chat
 // ledger's settleOpenRound (#3533). About USD 0.04 a run, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's
@@ -10341,7 +10341,7 @@ const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/g
 // never pull_request/push/merge_group, which fire constantly). This is the CI home for live E2E.
 const SANCTIONED_OPENROUTER_WORKFLOWS = [
   '.github/workflows/studio-e2e-nightly.yml', // nightly Studio live-AI E2E — ~1c/night, fails loud without the secret (#696, #1931)
-  '.github/workflows/agent-pack-eval-nightly.yml', // nightly agent-pack eval — six completions, ~USD 0.20–0.40/night, fails loud without the secret (2026-11-17-agent-pack.md §4.5)
+  '.github/workflows/agent-pack-eval-nightly.yml', // nightly agent-pack eval — ten two-turn decks on Haiku 5.5 or DeepSeek (alternating), ~USD 0.02–0.06/night at the cheapest provider (priced 2026-11-27), hard cap --max-usd 0.25 priced at the dearest; fails loud without the secret (2026-11-17-agent-pack.md §4.5, §4.10)
 ];
 
 // docs/ CODE files, incl. `.astro` — whose build-time frontmatter runs at build and inlines
@@ -14098,7 +14098,7 @@ function checkCommittedPdfs(errors) {
  */
 const KNOWN_CONTRACT_DROPS = [
   // (a) mandated by checkCatInkFallback — 4.5:1 → 3:1, same slot.
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
   // (b) → --accent, unaudited. Text tier.
   '--code-inline-fg → --accent',
   // '--ink → --accent' was here until #1715. It was not merely a floor drop: `--ink` was
@@ -14880,7 +14880,7 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
   { token: 'footerleft-inset', why: 'footer-left cell: per-deck placement knob, defaults inline.' },
   { token: 'footerleft-w', why: 'footer-left cell: per-deck width knob, defaults inline.' },
   { token: 'pagination-inset', why: 'pagination-right cell: per-deck placement knob, defaults inline.' },
-  { token: 'progress-inset', why: 'progress-center cell: per-deck placement knob, defaults inline — read by every `progress-rail:` placement, so a hand-placed rail still wins.' },
+  { token: 'progress-inset', why: 'progress-center cell: per-deck placement knob, defaults inline — read by every `progress-track:` placement, so a hand-placed rail still wins.' },
   { token: 'horizon-count', why: 'roadmap horizons: a per-deck column count, defaults inline.' },
   { token: 'qr-ink', why: 'connect/_qr-card: the QR module color, set per deck so a card can match a brand.' },
   { token: 'qr-paper', why: 'connect/_qr-card: the QR quiet-zone color, set per deck alongside --qr-ink.' },
@@ -15088,7 +15088,7 @@ function checkChangesets(errors) {
 
 /**
  * Pending work with no issue lives in `followups.d/`, one file per item, not only in a
- * continuation brief on a PR comment (engineering/workflow.md §The continuation brief).
+ * continuation brief on a PR comment (engineering/workflow/post-merge.md §The continuation brief).
  * The format is defined once, in tools/followups.js; this gate only surfaces it. It checks
  * the SHAPE of each item. It cannot see a brief in chat, so it cannot catch an item that
  * was never written down.
@@ -15807,7 +15807,7 @@ function checkDanglingTokenReads(errors, dirs = {}) {
       'the surface looks themed and never is (--chart-2 did this across 15 files and 36 palette x mode rows, #1688); ' +
       'without one the undefined property invalidates the WHOLE declaration at computed-value time, so the element ' +
       'drops to its initial value rather than to the previous rule. Point the read at a token that exists — the ' +
-      'palette trio is --pass/--warn/--fail (and --pass-fill/--warn-fill/--fail-fill under white text), the neutrals ' +
+      'status is --pass/--warn/--fail/--info/--mute (ink) and --X-mark under --X-on-mark (a filled pill), the neutrals ' +
       'are --text-heading/--text-body/--text-muted, and Tailwind BRIDGE names (--card, --muted-foreground) are ' +
       'spelled --color-* in styles/tailwind.css so they work in a CLASS but not in a raw var(). If the read is ' +
       'deliberate, add it to SANCTIONED_DANGLING_TOKEN_READS with what the fallback lands on and why that is the ' +

@@ -1,0 +1,30 @@
+{
+  "_about": "The one desk registry (engineering/workflow/fleet.md §Desks). Every desk's lane, emoji, title, kind and skill live here; its session tag is desk:<lane> and its workers' is origin:desk-<lane>, both derived from the lane. tools/fleet-meta.js reads it for `npm run card` and `npm run fleet:tags`; test/unit/tools/fleet-meta.test.js keeps it in sync with .claude/skills/desk-*, the §Desks table and /fleet. A `standing` desk owns one kind of problem and runs a skill; a `line` desk owns one line of work and has no skill. Add a desk here first, then its skill and its table row. Names: a desk is `<emoji> <Title> Desk`, its worker `<emoji> <Title> · <Task>`, a session on a line of work with no desk `<emoji> <Task>`, the command center `🛰️ Command Center · <date>`, each at most 32 columns with no PR number in it. `areas` is the fixed list an `area:<slug>` tag picks from.",
+  "areas": ["fleet", "merge-gate", "ci", "engine", "studio", "export", "docs-site", "docs", "themes", "components", "charts", "authoring", "release", "security", "deps", "tests", "goldens", "workflow-docs"],
+  "desks": [
+    { "lane": "flaky", "emoji": "🧪", "title": "Flake", "kind": "standing", "skill": "desk-flaky" },
+    { "lane": "merge", "emoji": "🚦", "title": "Merge", "kind": "standing", "skill": "desk-merge" },
+    { "lane": "stale", "emoji": "🧹", "title": "Stale", "kind": "standing", "skill": "desk-stale" },
+    { "lane": "deps-nightly", "emoji": "📦", "title": "Deps + Nightly", "kind": "standing", "skill": "desk-deps-nightly" },
+    { "lane": "backlog", "emoji": "📋", "title": "Backlog", "kind": "standing", "skill": "desk-backlog" },
+    { "lane": "security", "emoji": "🛡️", "title": "Security", "kind": "standing", "skill": "desk-security" },
+    { "lane": "optimize", "emoji": "⚡", "title": "Optimization", "kind": "standing", "skill": "desk-optimize" },
+    { "lane": "jank", "emoji": "〰️", "title": "Jank", "kind": "standing", "skill": "desk-jank" },
+    { "lane": "polish", "emoji": "✨", "title": "Polish", "kind": "standing", "skill": "desk-polish" },
+    { "lane": "a11y", "emoji": "♿", "title": "Accessibility", "kind": "standing", "skill": "desk-a11y" },
+    { "lane": "docs", "emoji": "📚", "title": "Docs", "kind": "standing", "skill": "desk-docs" },
+    { "lane": "devices", "emoji": "📱", "title": "Devices", "kind": "standing", "skill": "desk-devices" },
+    { "lane": "release", "emoji": "🚢", "title": "Release", "kind": "standing", "skill": "desk-release" },
+    { "lane": "feedback", "emoji": "💬", "title": "Feedback", "kind": "standing", "skill": "desk-feedback" },
+    { "lane": "stress", "emoji": "📈", "title": "Stress", "kind": "standing", "skill": "desk-stress" },
+    { "lane": "torture", "emoji": "🔥", "title": "Torture", "kind": "standing", "skill": "desk-torture" },
+    { "lane": "night", "emoji": "🌙", "title": "Night", "kind": "standing", "skill": "desk-night" },
+    { "lane": "meta", "emoji": "🧩", "title": "Meta", "kind": "line", "skill": null },
+    { "lane": "storage", "emoji": "🗄️", "title": "Storage", "kind": "line", "skill": null },
+    { "lane": "fit", "emoji": "📐", "title": "Fit", "kind": "line", "skill": null },
+    { "lane": "segno", "emoji": "🔤", "title": "Segno", "kind": "line", "skill": null },
+    { "lane": "presets", "emoji": "🎨", "title": "Presets", "kind": "line", "skill": null },
+    { "lane": "workflow", "emoji": "🔁", "title": "Workflow", "kind": "line", "skill": null },
+    { "lane": "goldens", "emoji": "🖼️", "title": "Goldens", "kind": "line", "skill": null }
+  ]
+}

@@ -55,7 +55,8 @@ And per PR, against `main` (§5):
   growth, not days. The owner chose this on 2026-09-29 over a hard limit at soft + 3%, which
   at ~9KB/day would have asked for a raise every two days (§3).
 - **Every number moves only through `npm run route-budget:rebaseline`**, which writes the
-  ledger and a dated entry in `docs/route-budget.history.md` together, in a PR of its own. It
+  ledger and a dated entry in `docs/route-budget.history.md` together, in a PR of its own
+  (except a ceiling raise a plan allowance pays for, which ships in the feature PR: §9). It
   lowers stale soft targets on its own. Raising soft needs `--raise`, and moving a ceiling
   needs `--ceiling`; each needs the owner's OK first. It refuses to run on a branch behind
   `origin/main`, whose numbers would be stale.
@@ -233,3 +234,84 @@ The Rollup pattern also matches an ordinary 8-character file name (`lib.polyfill
 is kept and base and PR go through the same code, so no comparison changes, only a tiny shift in
 absolute numbers. Zeros gzip a little smaller than random characters, so a PR that adds many new
 hash references is undercounted by a few gzip bytes per hash; it never hides a change in the length of the shipped bytes.
+
+## 9. A plan allowance lets the feature PR raise its own ceiling (2026-11-29)
+
+**The owner's decision 3, typed in the command center on 2026-11-29:** a size budget is an
+allowance set at plan time. The approved 🗺️ plan (`engineering/workflow/fleet.md` §🗺️ Plan gate)
+carries a byte allowance per route; the raise ships inside the feature PR, declared in
+`docs/route-budget.d/`; there is no separate raise PR and no ask unless the allowance runs out.
+Before it, a route past its ceiling needed a reset PR of its own (§2) and the owner's OK, so a
+feature that knowingly grew the Studio cost two PRs and an extra ask.
+
+**What a PR adds.** Its own explanation file gains two kinds of line beside the usual
+`studio: +N` and reason:
+
+```
+plan: https://github.com/Laticent/lattice/pull/3650#issuecomment-123
+allowance: studio +12000 of 20000
+```
+
+`plan:` links the comment holding the approved 🗺️ plan card; `allowance: <route> +<spent> of
+<total>` says how much of the plan's total for that route this PR spends. `npm run
+route-budget:rebaseline -- --plan --reason "…"` then raises that route's eager-JS **ceiling** by
+exactly the bytes spent, writes the ledger and a history row in the same PR, and names the plan
+and the spend in that row. It fetches `origin/main` first, prints the plan files it counted, and
+counts from `main`'s ceiling, so a second run after an edited spend lands on the same number
+instead of stacking, and a run that would change nothing writes nothing. It refuses, and writes nothing, when a route is under `main`'s ceiling or
+further over it than the spend.
+
+**What the gate checks** (`parseAllowance`, `evaluatePlanAllowance`, `planRaise`, all pure, and
+`explanationFiles`, the git read; on pull requests where the base is known):
+
+- **The raise equals the spend.** A PR's eager-JS ceiling rises by exactly the bytes its added files
+  spend for that route. More fails, and so do less and nothing: a spend that raises nothing would
+  use up the plan for no bytes.
+- **The spend stays inside the plan.** Spends in files already on the base under the same plan
+  count against the total, so the allowance runs out across the plan's PRs, not per PR. Past the
+  total, the build fails and names the earlier spend: that is the one time the PR asks.
+- **The record cannot be rewritten.** A PR that deletes, edits or renames an earlier plan file
+  fails, unless it is a reset that raises that route's soft target; the summary then says which
+  plan that reset closes, and how much of it was spent. No reset folds a plan file, so the record
+  survives resets too.
+- **One plan, one spelling, one total.** The `plan:` line must be exactly a comment link
+  (`https://github.com/<owner>/<repo>/<pull|issues>/<N>#issuecomment-<id>`), and the plan is keyed
+  on the comment alone (`<owner>/<repo>#issuecomment-<id>`, lower-cased): GitHub serves one comment
+  under `pull/N` and `issues/N`, and its id is unique, so no other spelling starts a second total. Two files that give
+  one plan different totals fail, and so does one PR spending from two plans on one route.
+- **Only allowance-shaped lines are read.** `allowance: <route> +…` and `plan: https://…` are
+  parsed; any other line stays prose, so a reason that starts with "plan:" is still a reason. An
+  allowance with no plan link, a spend over its total, or a repeated line fails.
+- **A base git cannot read is reported, not a crash.** The summary says "plan allowance: NOT
+  checked", as the per-PR allowance does for a base that failed to build (§5).
+- **The summary page still shows every raise.** A covered raise reads "inside its plan
+  allowance", with the spend and what is left, where the owner looks before approving.
+
+**What it does not change.** It moves only the eager-JS ceiling (`hard`), the number that blocks
+a merge. A soft target, and every other metric, still move only through a reset PR with the owner's
+OK, and the summary page still says so. The 2KB free bytes and the per-route declaration (§5) are
+unchanged: the PR still declares every byte above soft.
+
+**Limits, stated plainly.**
+
+- **The gate cannot see the plan.** It trusts that the `plan:` link is an approved card and that
+  the total matches it, as it trusts a declaration's reason. The first PR on a plan states the
+  total. The link is on the summary page and in the PR, so the owner and the card's checker can
+  open it. A forged link is a visible lie, not a silent one.
+- **A reset that raises the soft target may delete a plan's files**, which closes that plan's
+  accounting. That reset is the owner's decision anyway (§2).
+- **The merge queue skips the check**, as it skips the per-PR allowance (§6). Two PRs on one plan
+  that each fit can together pass the total; the next PR on the plan then sees both spends and
+  fails.
+
+**How it was checked.** An independent checker drove the real `main()` on a scratch clone and found
+eight problems in the first cut, all fixed before it landed, and a regrade found a ninth (a `pull/`
+and an `issues/` link to one comment counted as two plans), also fixed: deleting an earlier plan file refilled
+the plan (reproduced end to end, +32,000 against a 20,000 plan), a base CI could not fetch crashed
+the gate, another spelling of the plan link started a new total, a reason starting "allowance:"
+failed the build, the history row did not name the plan, a spend that raised nothing still counted,
+four branches had no failing test, and three docs still said "a PR of its own". Tests: the `plan
+allowance` block in `docs/scripts/check-route-budget.test.mjs`, which pins every pure rule with a
+failing arm (each one was mutated and turned a test red), plus a git test on a throwaway
+repository. The two `main()` paths, `--plan` writing nothing after a refusal and the gate reporting
+a base it cannot read, have no unit test: they were run end to end on a real `docs/dist` instead.

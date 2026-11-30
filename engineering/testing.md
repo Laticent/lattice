@@ -25,7 +25,7 @@ not say what a pass proves.
 | **Unit** | Does the logic work, with everything around it controlled? | `node --test` (`npm test`, `test:<scope>`); vitest with jsdom in `docs/` (`cd docs && npm test`) |
 | **Integration** | Do the parts work together with real, local resources? | `npm run test:integration`: the renderers, PDF page counts, marp-cli |
 | **System** | Does the assembled product behave as it will for real users? | Playwright e2e on the built site across Chromium, WebKit and Gecko; the platform suites on real macOS, Windows and iOS Simulator; the nightlies |
-| **Experience** | Can a person reach the outcome they wanted? | screenshots at 1440, 820 and 390 px; visual review; the owner's export sign-off (CLAUDE.md QUALITY BAR); the raise loop (`workflow.md` §The raise loop) |
+| **Experience** | Can a person reach the outcome they wanted? | screenshots at 1440, 820 and 390 px; visual review; the owner's export sign-off (CLAUDE.md QUALITY BAR); the raise loop (`workflow/pre-merge-card.md` §The raise loop) |
 | **Safety** | Can the product cause harm, whatever its parts each do? | the sanitizer gates (#22), the `os-sandbox-measure` suite, the OpenRouter guard (#24), CodeQL |
 
 - **Fidelity** is how close a test's conditions are to the real thing. Every tier below production
@@ -111,7 +111,7 @@ produce the slides we expect, with the page count we expect.
 **What it is.** A person looks. Screenshots of every changed page at 1440, 820 and 390 px
 (`tools/screenshot.js`); visual review of rendered slides (`engineering/visual-review.md`);
 the owner's sign-off on any change to export bytes (CLAUDE.md QUALITY BAR); the raise loop before a
-merge ask (`engineering/workflow.md` §The raise loop, with `npm run evidence` listing the surfaces
+merge ask (`engineering/workflow/pre-merge-card.md` §The raise loop, with `npm run evidence` listing the surfaces
 to drive).
 
 **What it proves.** That a reader can use the slide or page: it reads, it fits, it looks right in both
@@ -553,3 +553,18 @@ at a quota of 1 KB; the same override made after one write admitted 500 KB.
 
 **Do instead.** Send the override before the page loads, as for a person whose storage is already
 full, and use a quota of 1 byte, not 0. The Studio boots cleanly under it.
+
+## A CodeMirror parse that runs out of time finishes in a second slice
+
+**Trap.** CodeMirror parses a transaction with a 20 ms budget (`Work.Apply` in `@codemirror/language`). When the
+budget runs out, `takeTree` keeps the tree it has, cut at the nested parse still running, and the next
+`ensureSyntaxTree` (or the idle-time worker) starts a new parse from the fragments. So a count of parser calls per
+edit is 1 on a fast machine and 2 on a stalled one.
+
+**Example.** `deck-language.test.ts` "a keystroke, counted" expected 1 deck update and got 2: 2 red in 30 on clean
+`main` under 6 CPU burners on 4 cores, and it ejected #3593 from the queue. The keystroke's first slice takes 0.6 ms
+at p50; a stall of 20 ms or more (preemption, a GC pause) splits it.
+
+**Do instead.** Make the second call cost nothing when the text is the one the fragments already read, and count
+that work, not the calls. To hit the split on every run, replace `Date.now` with a clock that jumps 1 s per read
+around `state.update`, and restore it before `ensureSyntaxTree` (#3593's ejection, #3627).
