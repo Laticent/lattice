@@ -181,7 +181,7 @@ must say what it needs.
 | Level | Icon | When |
 |---|---|---|
 | `needs-you` | 🔴 | blocked on the owner: a question, a `needs_action`, or a 🚦 merge ask at HIGH or VERY HIGH |
-| `at-risk` | 🟠 | red or flaky CI, "working" with no update for over 3h, or two sessions on the same PR, issue or files (files: compare the open PRs' file lists, `pull_request_read` `get_files`) |
+| `at-risk` | 🟠 | red or flaky CI, "working" with no update for over 3h, or two sessions on the same PR, issue or files (files: two live PRs share more than 5 counted files, the `atRisk` list of `npm run conflicts -- --json`, one call per moved PR, never `get_files` per PR) |
 | `moving` | 🟢 | working and recently active |
 | `review` | 🔵 | green and waiting in the owner's merge queue |
 | `done` | ✅ | merged or finished since the last board; folded into HINDSIGHT, no card |
