@@ -340,6 +340,76 @@ describe('the crash window', () => {
 	});
 });
 
+describe("a later scan (scan: 'later', #3644)", () => {
+	const enc = (t: string) => new TextEncoder().encode(t);
+	/** A vault with three files written, then one torn and one dropped, as storage eviction leaves them. */
+	async function damagedStore() {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const v = await openMemoryVault({ blobs, index });
+		await v.write('torn.md', 'abcdef');
+		await v.write('gone.md', 'xyz');
+		await v.write('fine.md', 'ok');
+		blobs.raw.set(await sha256(enc('abcdef')), enc('abc'));
+		blobs.raw.delete(await sha256(enc('xyz')));
+		return { blobs, index };
+	}
+	/** Count the blobs a vault reads, so a test can see the open read none. */
+	function counting(blobs: BlobStore) {
+		const seen: string[] = [];
+		return { seen, store: { ...blobs, get: (sha: string) => (seen.push(sha), blobs.get(sha)) } as BlobStore };
+	}
+
+	it('opens without reading a single blob, and reports nothing until the host scans', async () => {
+		const { blobs, index } = await damagedStore();
+		const { seen, store } = counting(blobs);
+		const v = await openMemoryVault({ blobs: store, index, scan: 'later' });
+		expect(seen).toEqual([]);
+		expect(v.recovery).toEqual({ verified: 0, damaged: [], orphans: 0 });
+		const report = await v.recover();
+		expect(report).toEqual({ verified: 1, damaged: ['gone.md', 'torn.md'], orphans: 0 });
+		expect(v.recovery).toEqual(report);
+		// The default still scans before the open resolves.
+		const now = counting(blobs);
+		const eager = await openMemoryVault({ blobs: now.store, index: memoryIndex() });
+		expect(eager.recovery.verified).toBe(0);
+	});
+
+	it('a read before the scan refuses a torn or missing file and marks it, and serves an intact one', async () => {
+		const { blobs, index } = await damagedStore();
+		const v = await openMemoryVault({ blobs, index, scan: 'later' });
+		await expect(v.read('torn.md')).rejects.toMatchObject({ code: 'damaged' });
+		await expect(v.read('gone.md')).rejects.toMatchObject({ code: 'damaged' });
+		expect(await text(await v.read('fine.md'))).toBe('ok');
+		// Each read marked its file, as the scan would: `list` and a second read agree.
+		const listed = await v.list('', { recursive: true });
+		expect(listed.filter((e) => e.damaged).map((e) => e.path)).toEqual(['gone.md', 'torn.md']);
+		await expect(v.read('torn.md')).rejects.toMatchObject({ code: 'damaged' });
+		expect((await v.recover()).damaged).toEqual(['gone.md', 'torn.md']);
+	});
+
+	it('a file another tab rewrote after this one opened reads as intact, not damaged', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const first = await openMemoryVault({ blobs, index });
+		await first.write('a.md', 'one');
+		const later = await openMemoryVault({ blobs, index, scan: 'later' });
+		await first.write('a.md', 'two');
+		expect(await text(await later.read('a.md'))).toBe('two');
+		expect((await later.list('')).find((e) => e.path === 'a.md')?.damaged).toBeUndefined();
+	});
+
+	it('a move carries the check with the file; a write replaces it', async () => {
+		const { blobs, index } = await damagedStore();
+		const v = await openMemoryVault({ blobs, index, scan: 'later' });
+		await v.move('torn.md', 'moved.md');
+		await expect(v.read('moved.md')).rejects.toMatchObject({ code: 'damaged' });
+		const w = await openMemoryVault({ blobs, index, scan: 'later' });
+		await w.write('gone.md', 'xyz');
+		expect(await text(await w.read('gone.md'))).toBe('xyz');
+	});
+});
+
 describe('locks', () => {
 	it('the scan waits for a write that holds its blob uncommitted, so it never deletes that blob', async () => {
 		const blobs = memoryBlobs();

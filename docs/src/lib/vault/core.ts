@@ -12,6 +12,12 @@
  * last journaled sha256. A blob that is missing or different (storage evicted or corrupted it) marks the
  * path damaged: a read fails with `damaged` rather than returning wrong bytes, and the next write clears it.
  *
+ * A LATER SCAN (`scan: 'later'`). Hashing every photo imported since the last scan took about 1.3 s on a phone
+ * before the Studio could read its first slide (#3644). So a host may open the vault at once and call `recover()`
+ * when it is idle. Until that scan finishes, a read of a path the scan has not yet checked hashes that one blob
+ * first: a read never returns bytes that no scan has checked, and a mismatch marks the path damaged exactly as
+ * the scan would. `list` shows only marks from earlier scans until then.
+ *
  * THE LOCK RULE. Writers hold the `lattice-vault` lock SHARED from their blob `put` to their commit. The
  * scan and the blob sweep hold it EXCLUSIVE, so neither can see a blob between its put and its commit and
  * mistake it for an orphan. Two writers storing the same new blob take a per-blob exclusive lock.
@@ -39,6 +45,9 @@ export interface OpenOptions {
 	readonly randomId?: () => string;
 	/** Extra cleanup on close (a worker, a database). */
 	readonly onClose?: () => void;
+	/** When the startup scan runs: before `openVault` resolves (`'now'`, the default), or when the host calls
+	 *  `recover()` (`'later'`). Until a later scan finishes, each read checks its own blob first. */
+	readonly scan?: 'now' | 'later';
 }
 
 function toEntry(r: Rec): Entry {
@@ -113,15 +122,24 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			await blobs.put(sha, bytes);
 		});
 
+	/** The last journaled sha256 of every path journaled after `since` (a path moved away journals null). */
+	const journaledSince = async (since: number) => {
+		const records = await index.journal(since);
+		const lastSha = new Map<string, string | null>();
+		for (const r of records) {
+			lastSha.set(r.path, r.sha256);
+			if (r.op === 'move' && r.from) lastSha.set(r.from, null);
+		}
+		return { records, lastSha };
+	};
+
+	/** Paths no scan has checked yet. Filled only under `scan: 'later'`, and emptied when a scan finishes. */
+	let unchecked = new Set<string>();
+
 	const recover = (): Promise<RecoveryReport> =>
 		locks.request(VAULT_LOCK, 'exclusive', async () => {
 			const since = (await index.getMeta<number>('verifiedSeq')) ?? 0;
-			const records = await index.journal(since);
-			const lastSha = new Map<string, string | null>();
-			for (const r of records) {
-				lastSha.set(r.path, r.sha256);
-				if (r.op === 'move' && r.from) lastSha.set(r.from, null);
-			}
+			const { records, lastSha } = await journaledSince(since);
 			let verified = 0;
 			const damaged: string[] = [];
 			const marks: Rec[] = [];
@@ -157,8 +175,37 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			}
 			const last = records.length ? records[records.length - 1].seq : since;
 			if (last !== since) await index.setMeta('verifiedSeq', last);
-			return { verified, damaged, orphans };
+			// Every path journaled before the open is now checked: the scan read the journal from the same `verifiedSeq`.
+			unchecked = new Set();
+			const report = { verified, damaged, orphans };
+			vault.recovery = report;
+			return report;
 		});
+
+	/**
+	 * Under a later scan, check one path's blob before a read returns it: the bytes must hash to the record's sha256.
+	 * The record's sha256 is its last journaled one, because a commit writes both in one step; comparing with the
+	 * journal as it stood at open would call a file another tab rewrote since then damaged. A mismatch marks the path
+	 * damaged (under the exclusive lock, and only if the record still names the blob that failed, so a write that
+	 * landed in between is never marked) and throws.
+	 */
+	const checkBeforeRead = async (p: string, rec: Rec, blob: Blob | null): Promise<void> => {
+		if (!unchecked.has(p)) return;
+		const actual = blob ? await sha256(new Uint8Array(await blob.arrayBuffer())) : null;
+		if (actual === rec.sha256) {
+			unchecked.delete(p);
+			return;
+		}
+		await locks.request(VAULT_LOCK, 'exclusive', async () => {
+			const cur = await index.get(p);
+			if (isLive(cur) && !cur.damaged && cur.sha256 === rec.sha256) await index.mark([{ ...cur, damaged: true }]);
+		});
+		throw new VaultError('damaged', `vault: the bytes of ${p} are missing or do not match its record`);
+	};
+	/** A committed change replaces what an earlier journal line said, so the read check no longer applies to it. */
+	const checked = (...paths: string[]) => {
+		for (const p of paths) unchecked.delete(p);
+	};
 
 	const vault: VaultHandle & { recovery: RecoveryReport } = {
 		recovery: { verified: 0, damaged: [], orphans: 0 },
@@ -178,6 +225,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			if (!isLive(rec)) throw new VaultError('not-found', `vault: no file at ${p}`);
 			if (rec.damaged) throw new VaultError('damaged', `vault: the bytes of ${p} are missing or do not match its record`);
 			const blob = await blobs.get(rec.sha256);
+			await checkBeforeRead(p, rec, blob);
 			if (!blob) throw new VaultError('damaged', `vault: the bytes of ${p} are missing`);
 			return blob;
 		},
@@ -207,6 +255,8 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 				}
 			});
 			if (!out.changed) return toEntry(out.rec);
+			// The bytes were hashed on the way in and the blob checked by `store`.
+			checked(p);
 			if (isLive(out.old) && out.old.sha256 !== sha) release([out.old.sha256]);
 			const entry = toEntry(out.rec);
 			publish([{ op: 'write', path: p, entry, origin: 'local' }]);
@@ -232,6 +282,9 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 					};
 				}),
 			);
+			// The moved file keeps its blob, so a pending check moves with it.
+			if (unchecked.has(a)) unchecked.add(b);
+			checked(a);
 			const entry = toEntry(out);
 			publish([{ op: 'move', path: b, from: a, entry, origin: 'local' }]);
 			return entry;
@@ -246,6 +299,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 					return { puts: [tomb], journal: [{ path: p, id: cur.id, op: 'remove', baseRevision: cur.revision, sha256: null }], result: cur };
 				}),
 			);
+			checked(p);
 			release([old.sha256]);
 			publish([{ op: 'remove', path: p, origin: 'local' }]);
 		},
@@ -278,7 +332,13 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			opts.onClose?.();
 		},
 	};
-	vault.recovery = await recover();
+	if (opts.scan === 'later') {
+		// Read the journal only (no blob): which paths a read must check until the host's scan runs.
+		const since = (await index.getMeta<number>('verifiedSeq')) ?? 0;
+		for (const [path, sha] of (await journaledSince(since)).lastSha) if (sha !== null) unchecked.add(path);
+	} else {
+		await recover();
+	}
 	return vault;
 }
 
