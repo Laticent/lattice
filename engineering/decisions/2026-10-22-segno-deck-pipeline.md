@@ -1142,8 +1142,22 @@ lib/core/css-tokens.js as CommonJS copies of css/parser.generated.ts and css/tok
 stripped and its module lines rewritten, nothing else. test/unit/core/segno-languages-copies.test.js holds each copy
 fresh and its code byte for byte the source's, and `segno-lib:check` (in build:check) fails on a stale one. Measured
 minified and gzipped: the lib/core pair is 5,097 B (5,098 B before the move); the package entry is 5,070 B; one bundle
-that loads both is 7,621 B against 5,354 B for the copy alone, so a page that carries both pays about 2.3 KB. No page
-does yet; P2 (Calco, the Mermaid stand-in) measures it where it happens.
+that loads both is 7,621 B against 5,354 B for the copy alone, so a page that carries both pays about 2.3 KB. P2
+pays none of it: the runtime and the Studio already carry the lib/core copy, so each hands it in rather than either
+reader importing the package (next paragraph).
+
+**P2: Calco and the Mermaid stand-in take the reader from their host (2026-11-30).** Neither may import lib/core, and
+importing the package would put a second copy in every export runtime and in the Studio. So the host hands in the copy it
+already carries. The runtime passes `lib/core/css-tokens.js` to every draw stand-in as `createShim(host, doc, css)`.
+Calco ships into the page as `fn.toString()` source, so its host installs the reader as a page global, `CSS_READER` in
+lib/core/office-export-policy.js, beside `PICTURE_WRITER`, and names it (`readSlide`'s `css`, `isContinuousTone`'s
+second argument). The Studio installs the copy it loads; the CLI evaluates lib/export/css-reader-page.generated.js,
+which build-segno-grammar writes from the two copies, through the debugging protocol, so a page's CSP does not apply.
+A slide that needs a CSS read with no reader named throws. Measured: `npm run identity:check -- --strict` 510 decks, 0
+differ; the editable PowerPoint export of the 123-slide layout gallery is byte-identical in light and dark but for
+`docProps/core.xml`'s timestamp. One reading did change: a mask whose SVG holds double quotes (a computed value writes them
+`\"`) now lifts as a path where it stayed a picture; test/integration/export/calco-pseudo.test.js holds it, and the
+engine's own masks hold none.
 
 **One parser, not two (coordinator, 2026-11-17).** Minified and gzipped, the `top` parser alone was 2,585 B, a separate
 `sheet` parser 2,840 B, and one parser with both entries 3,073 B. The Studio already loads the `top` parser through
@@ -1244,7 +1258,7 @@ readers that ship.
 | core/image-painting.js `isBlockedHatch` | whether a picture's computed `background-image` holds a `url(` (eager on home, studio, playground) | 2 | no | yes |
 | transformers/logo-marks.js `measureMark` | a mark's `--logo-mask:url('…')` style value | 1 | no | yes |
 | transformers/prose-projection.mjs: the declaration reader's comment strip | comments in a declaration whose strings and addresses are already slots | 5 | no | yes (captions) |
-| plugins/mermaid/mermaid.draw-shim.mjs | a face rule's `src` `url()` | 0 (loaded by name) | no | yes |
+| plugins/mermaid/mermaid.draw-shim.mjs (**moved, P2**: the runtime hands it the reader) | a face rule's `src` `url()` | 0 (loaded by name) | no | yes |
 
 **The slide camera moves with (S) and (C), once its cold path is no slower than main's, measured (2026-11-22).** P5a moved
 its readers onto `cssRules`, and the maker-checker found the font chain slower on every slide. A per-sheet cache made the
@@ -1267,7 +1281,7 @@ replace removes whole blocks and the next string's rules are the last string's w
 when cold is no slower than main on both sheets above.
 | docs/src: card-ink-sampler.ts, photo-verdict.ts | a spotlight panel's computed `background-image` address | 1 each | no | no |
 | docs/src: theme-fetch.ts, snapshot-cache.js (×2), single-slide-render.ts `absolutizeUrls` (eager on home) | rewrite each `url(fonts/…)` (or each relative `url()`) of a sheet the Studio stages | 1–2 each | no | no (the Studio's sheet text) |
-| docs/src: calco/reader.ts (×4), calco/picture.ts | computed `background-image`, `mask` and paint values, for the PowerPoint export | 4, 1 | no | yes (PPTX) |
+| docs/src: calco/reader.ts (×4), calco/picture.ts (**moved, P2**: the host installs the reader, `CSS_READER`) | computed `background-image`, `mask` and paint values, for the PowerPoint export | 4, 1 | no | yes (PPTX) |
 
 ### Parsers already in the tree, which are not hand-written scans
 
