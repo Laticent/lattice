@@ -41,7 +41,8 @@
  *   --plan       profile A, pruned by that record: cells per profile × family (`--capacity-count`).
  *   --profiles   run the plan: per cell, the engine's clip stamp, text out of frame, the type floor,
  *                and a clip lint did not announce (`silent-clip`). `--repeat=3` checks every cell is
- *                stable; `--profile=a,b`, `--families=wide,tall`, `--with-capacity`.
+ *                stable; `--profile=a,b`, `--families=wide,tall`, `--with-capacity`;
+ *                `--cells-from=<deck.md>` or `--cells=galleries` run those slides as cells instead.
  *   --capacity   the content-length axis alone: each count-budgeted cell at lint's limit and one past.
  *   --seam       check-seam's ground-unknown rows, scored on the rendered cells in every palette.
  *
@@ -550,6 +551,38 @@ function matrixCells(only = null) {
     }
   }
   return { cells, missing };
+}
+
+/**
+ * Any deck's slides as cells (`--cells-from=<deck.md>`; `--cells=galleries` for every component's
+ * generated gallery): each slide that names a class is a cell, its first class token the component.
+ * This is how a recorded escape is replayed as a cell on its pre-fix commit (#2059's ledger slide,
+ * #3131's roadmap gallery at portrait), and the seed of the deck corpus C4 keeps (§6 C4).
+ * @param {string} file
+ */
+function deckCells(file) {
+  const { splitSample } = require('./lib/modifier-probe');
+  // The authoring cores' own splitter (a `---` inside a code fence is not a slide break).
+  const { splitTopLevel } = require('../lib/authoring/slide-split');
+  const src = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const chunks = splitTopLevel(src);
+  const slides = /^---\n/.test(src) ? chunks.slice(2) : chunks;
+  const name = path.basename(file, '.md');
+  const cells = [];
+  slides.forEach((s, n) => {
+    if (!classEntries(s).length) return;
+    // splitSample reads a sample's first slide, cutting at a `---` line; this chunk is already one
+    // slide, so a `---` inside it (a Mermaid block's own front matter) is guarded through the call.
+    const sp = splitSample(s.replace(/^---([ \t]*)$/gm, '\uE000$1'), '\u0000');
+    if (!sp.tokens.length) return;
+    cells.push({ id: `${name} p${n + 1}`, component: sp.tokens[0], variant: sp.tokens.slice(1).join(' ') || null, cls: sp.tokens.join(' '), body: sp.body.replace(/^\uE000/gm, '---') });
+  });
+  return cells;
+}
+
+/** Every component gallery's slides as cells, the generated title, closing and anti-pattern slides left out. */
+function galleryCells(only = null) {
+  return galleryFiles(only).flatMap((g) => deckCells(g.file).filter((c) => c.component === g.name || !GENERATED_CLASSES.has(c.component)));
 }
 
 /** Front matter for a profile at a size: the reference theme unless the profile names one. */
@@ -1320,8 +1353,15 @@ async function runProfiles(opts = {}) {
   const ms = require('./lib/matrix-settings');
   const puppeteer = require('puppeteer');
   const plan = planMatrix(readReach(), { only });
+  // Cells from a deck or the galleries: the plan's pruning is for the catalog's cells, so these run
+  // unpruned, on the profiles named (the reference by default) at each family named.
+  if (opts.cells) {
+    const fams = opts.families || Object.keys(ms.SIZE_FAMILIES);
+    const named = ms.profiles().filter((p) => (opts.profiles || ['reference']).includes(p.id));
+    plan.buckets = named.flatMap((p) => fams.map((f) => ({ profile: p.id, family: f, fm: p.fm, components: null, cells: opts.cells.length })));
+  }
   const buckets = opts.settings === false ? [] : plan.buckets.filter((b) => (!opts.profiles || opts.profiles.includes(b.profile)) && (!opts.families || opts.families.includes(b.family)));
-  const { cells } = matrixCells(only);
+  const cells = opts.cells || matrixCells(only).cells;
   const jobsList = buckets.map((b) => ({ ...b, cells: b.components ? cells.filter((c) => b.components.includes(c.component)) : cells, size: ms.SIZE_FAMILIES[b.family] }));
   if (opts.capacity) {
     const t = now();
@@ -1375,7 +1415,7 @@ function formatRun(r) {
   return lines.join('\n');
 }
 
-module.exports = { seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+module.exports = { deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
 
 /**
  * The matrix CLI (C1–C2). `--settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]` renders
@@ -1404,8 +1444,10 @@ async function matrixMain(mode, { only, arg, list }) {
     return;
   }
   if (mode === '--profiles' || mode === '--capacity') {
+    const from = arg('cells-from');
+    const cellsOpt = from ? deckCells(path.resolve(from)) : arg('cells') === 'galleries' ? galleryCells(only) : null;
     const r = await runProfiles({
-      only, profiles: list('profile'), families: list('families'), capacity: mode === '--capacity' || process.argv.includes('--with-capacity'),
+      only, cells: cellsOpt, profiles: list('profile'), families: list('families'), capacity: mode === '--capacity' || process.argv.includes('--with-capacity'),
       settings: mode !== '--capacity', repeat: Number(arg('repeat')) || 1, jobs: Number(arg('jobs')) || 3, log,
     });
     process.stdout.write(`${formatRun(r)}\n`);
