@@ -3735,9 +3735,11 @@ same run, with `get_session` called immediately before `archive_session`:
    message to the command center, `done` plus the output of `npm run done-check`, while its cache is
    warm. `done-check` reads what the harness reads for `unpushed_work` (uncommitted changes, an
    unfinished merge or rebase, unpushed commits, a stash, local branches with commits no remote has),
-   after a `git fetch --prune`, plus extra worktrees and a held baton. The prune matters: GitHub
+   after `git remote prune origin`, plus extra worktrees and a held baton. The prune matters: GitHub
    deletes a merged branch, but the checkout keeps `origin/<branch>` until a prune, so
-   `git log --branches --not --remotes` reads clean while those commits exist nowhere else. When that
+   `git log --branches --not --remotes` reads clean while those commits exist nowhere else. A stale
+   local `main` in a shallow clone reads as unpushed the other way; `done-check` names it and the fix
+   (`git branch -f main origin/main`). When that
    reply is on record and not clean, the session stays even if the flag reads `false`: on
    2026-11-27 the flag missed an untracked file in a running session's checkout, and the
    Compose session still held a local branch and a stash after saying it had discarded them.

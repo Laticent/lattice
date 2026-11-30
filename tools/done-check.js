@@ -14,8 +14,8 @@
  * get_session still showed `unpushed_work: true`. The harness reports the flag only when its value
  * changes, after the session's turn, so a session that archives itself mid-turn leaves the last value
  * it reported. And `git log --branches --not --remotes` trusts the local `origin/*` refs: a branch
- * GitHub deleted after the merge still hides its commits until a `fetch --prune`. So this fetches with
- * --prune first, and the worker archives itself only when this reads clean AND its own get_session
+ * GitHub deleted after the merge still hides its commits until a prune. So this runs
+ * `git remote prune origin` first, and the worker archives itself only when this reads clean AND its own get_session
  * reads `unpushed_work: false` (archiveVerdict's rule); otherwise it sends `done` and ends its turn,
  * and the command center archives it once the flag catches up.
  *
@@ -47,7 +47,10 @@ function check({ git = realGit, fetch = true, exists = fs.existsSync, baton = nu
     // Trailing whitespace only: `git status --porcelain` starts a line with a space (" M" is unstaged).
     return r.stdout.replace(/\s+$/, '');
   };
-  if (fetch) read(['fetch', '--prune', '--quiet', 'origin']);
+  // Drop `origin/*` refs for branches the remote deleted (one ls-remote, no objects). A full
+  // `git fetch --prune` of this repo outlived its 120 s limit in a live run (2026-11-30), so the check
+  // could never read clean.
+  if (fetch) read(['remote', 'prune', 'origin']);
   const gitDir = read(['rev-parse', '--absolute-git-dir']);
   if (gitDir) for (const f of UNFINISHED) if (exists(path.join(gitDir, f))) items.push(`unfinished operation: ${f} (finish or abort it)`);
   const status = read(['status', '--porcelain']);
@@ -58,6 +61,12 @@ function check({ git = realGit, fetch = true, exists = fs.existsSync, baton = nu
   if (head) items.push(`commits on HEAD that no remote has:\n${indent(head)}`);
   const branches = read(['log', '--oneline', '--branches', '--not', '--remotes']);
   if (branches && branches !== head) items.push(`local branches reach commits that no remote has:\n${indent(branches)}`);
+  // A shallow clone cannot prove an old commit is on the remote: a stale local `main` past the
+  // shallow boundary reads as unpushed, to this check and to the harness's flag (this session's
+  // sandbox, 2026-11-30: `main` "ahead 50" of a 56-commit origin/main).
+  if ((head || branches) && read(['rev-parse', '--is-shallow-repository']) === 'true') {
+    items.push('this clone is shallow: a stale local branch can read as unpushed. If it only trails its remote (git branch -vv), move it there: git branch -f main origin/main');
+  }
   const worktrees = read(['worktree', 'list']);
   if (worktrees && worktrees.split('\n').length > 1) items.push(`extra worktrees:\n${indent(worktrees)}`);
   if (baton) {

@@ -1046,8 +1046,11 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   after a turn (read from the CLI on 2026-11-29; a running session's record had no `unpushed_work`
   at all mid-turn), so a session that archives itself mid-turn freezes the last value it reported.
   And `git log --branches --not --remotes` trusts the local `origin/*` refs: a branch GitHub deleted
-  after the merge still hides its commits there until a `git fetch --prune`.
-- **Fix:** the worker runs `npm run done-check` (fetches with `--prune`, then reads the same signals
+  after the merge still hides its commits there until a prune. And a session's clone is shallow: a
+  stale local `main` past the shallow boundary cannot be proven to be on the remote, so it reads as
+  unpushed (this PR's own session, 2026-11-30: `main` "ahead 50" of a 56-commit `origin/main`, and
+  `unpushed_work: true` with nothing unpushed). `git branch -f main origin/main` clears it.
+- **Fix:** the worker runs `npm run done-check` (runs `git remote prune origin`, then reads the same signals
   as the harness, plus worktrees and a held baton) and archives itself only when that reads `clean`
   and its own `get_session` reads `unpushed_work: false`; otherwise it sends `done` and ends its turn,
   and the command center archives it once the flag catches up (`engineering/workflow.md` §Desks,

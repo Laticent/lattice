@@ -4,7 +4,7 @@
  *
  * The case that matters is #3657's: a branch GitHub deleted after the merge keeps its local
  * `origin/<branch>` ref until a prune, so `git log --branches --not --remotes` reads clean while the
- * branch's commits exist nowhere else. The check fetches with --prune and sees them.
+ * branch's commits exist nowhere else. The check prunes stale remote refs (git remote prune origin) and sees them.
  */
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -71,8 +71,8 @@ describe('done-check (real git, throwaway origin)', () => {
     // GitHub deletes the head branch after the squash-merge; this checkout keeps origin/feat/merged.
     spawnSync('git', ['-C', path.join(root, 'origin.git'), 'branch', '-q', '-D', 'feat/merged']);
     assert.equal(git('log', '--oneline', '--branches', '--not', '--remotes').trim(), '', 'the old five-command check reads clean');
-    assert.equal(items({ fetch: false }), '', 'and so does this check without its fetch');
-    assert.match(items(), /local branches reach commits that no remote has:\n {4}\w+ feature work/, 'the pruned fetch finds them');
+    assert.equal(items({ fetch: false }), '', 'and so does this check without its prune');
+    assert.match(items(), /local branches reach commits that no remote has:\n {4}\w+ feature work/, 'the prune finds them');
     git('branch', '-q', '-D', 'feat/merged');
     assert.equal(items(), '');
   });
@@ -102,6 +102,16 @@ describe('done-check (real git, throwaway origin)', () => {
     assert.match(lines.join('\n'), /no session id/);
     const ok = [];
     assert.equal(run(['--no-fetch'], { git: gitIn(work), env: { LATTICE_SESSION: 'session_X1' }, out: (l) => ok.push(l) }), 0, 'on main, with an id: no baton to hold');
+  });
+
+  test('a shallow clone with "unpushed" commits says so and how to fix a stale main (2026-11-30)', () => {
+    const fake = (args) => {
+      if (args[0] === 'rev-parse' && args[1] === '--is-shallow-repository') return { status: 0, stdout: 'true\n' };
+      if (args[0] === 'log' && args.includes('--branches')) return { status: 0, stdout: '77bcad9 an old main commit\n' };
+      return gitIn(work)(args);
+    };
+    assert.match(items({ git: fake, fetch: false }), /this clone is shallow[\s\S]*git branch -f main origin\/main/);
+    assert.doesNotMatch(items({ fetch: false }), /shallow/, 'a full clone with nothing unpushed says nothing');
   });
 
   test('a git failure is "could not check" (exit 3), never clean', () => {
