@@ -13,13 +13,13 @@ argument-hint: "[authoring | editors | library | present | live | chat | export 
 
 # 📈 Stress Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
 your lane first") and §Performance (HARD RULE #19), the flaky-tests note
 `engineering/decisions/2026-11-06-flaky-tests.md` (HARD RULE #32: a test asserts work done,
 never milliseconds), and CLAUDE.md HARD RULE #24 before going near a model feature. Tag this
 session `desk:stress` and `ui:pinned`.
 
-**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
 card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
 the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
@@ -82,7 +82,7 @@ drive the Studio).
    gotcha entry, and a finding not routed this pass as a `followups.d/` file. The docs desk
    decides which limits users see.
 6. **Report** to the command center: the area climbed, the limits and any that dropped, where
-   each finding went, any proposed paid sample with its cost, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
+   each finding went, any proposed paid sample with its cost, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

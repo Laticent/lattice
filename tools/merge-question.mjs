@@ -26,7 +26,7 @@
  *   --ledger defaults to .scratch/merge-asked.json (the command center's own sandbox); --dry-run
  *   builds without recording.
  *   exit 0 built · 1 refused, or nothing new to ask (the reason prints) · 2 bad input.
- * Contract: engineering/workflow.md §Merging.
+ * Contract: engineering/workflow/merging.md §Merging.
  */
 import fs from 'node:fs';
 import path from 'node:path';

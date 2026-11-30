@@ -33,7 +33,7 @@ CI measures the growth on pull requests. To check it locally, see the header of
 ## A plan allowance: raising the ceiling inside the feature PR
 
 When the owner approved a 🗺️ plan with a byte allowance for a route
-(`engineering/workflow.md` §🗺️ Plan gate), a PR on that plan that takes the route past its
+(`engineering/workflow/fleet.md` §🗺️ Plan gate), a PR on that plan that takes the route past its
 **ceiling** raises the ceiling itself. Add two lines to the same file:
 
 ```

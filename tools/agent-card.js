@@ -6,12 +6,12 @@
  * continuation and ❓ decision cards, the 🛰️ fleet board, a desk's 📶
  * completion meter and the 🗺️ plan) writes a small YAML file instead of hand-wrapping text.
  * `validateCard` checks it against a JSON Schema plus the
- * consistency rules in `engineering/workflow.md` §One layout for all four cards,
+ * consistency rules in `engineering/workflow/post-merge.md` §One layout for all four cards,
  * and `renderCard` prints the card: 38 columns, label line above value line,
  * CAPS on the critical value, fenced. The layout is correct by construction, so
  * nothing downstream has to lint it. The fleet board is the one exception to
  * "one fence": it prints several fenced cards, each with a link row under it,
- * because a link inside a fence cannot be clicked (workflow.md §🛰️ Fleet board).
+ * because a link inside a fence cannot be clicked (workflow/fleet.md §🛰️ Fleet board).
  *
  * Lives in `tools/`, not `lib/`: `ajv` is a devDependency and `lib/` ships to every
  * consumer (HARD RULE-backed ownership gate). Pure and fs-free: the CLI
@@ -29,7 +29,7 @@ const MAX_NESTED_LINES = 3;
 // One non-empty line: a block scalar or a blank value would print mangled.
 const str = { type: 'string', pattern: '^[^\\r\\n]*\\S[^\\r\\n]*$' };
 
-// The fleet board's loudness scale, loudest first (workflow.md §🛰️ Fleet board).
+// The fleet board's loudness scale, loudest first (workflow/fleet.md §🛰️ Fleet board).
 const FLEET_LEVELS = [
   { name: 'needs-you', icon: '🔴' },
   { name: 'at-risk', icon: '🟠' },
@@ -46,7 +46,7 @@ const fleetRank = (level) => FLEET_LEVEL_NAMES.indexOf(level);
  */
 /**
  * What the board copies from list_sessions and the PRs it already read, per session
- * (workflow.md §🛰️ Fleet board): no extra call. `status_detail` is the session's
+ * (workflow/fleet.md §🛰️ Fleet board): no extra call. `status_detail` is the session's
  * automatic `post_turn_summary.status_detail`, `task_summary` its fallback; `tags` its
  * session tags (`pr:<N>` joins it to its PR; `card:`, `needs:owner`, `blocked:` grade
  * it); `head` the PR head the board read; `session_note` stands in for a session link
@@ -62,7 +62,7 @@ const FLEET_SESSION_FIELDS = {
 const fleetLoudest = (x) => Math.min(fleetRank(x.level), ...(x.children || []).map((k) => fleetRank(k.level)));
 
 /**
- * Completion-meter stages (workflow.md §Desks, "Completion meter"). Weights are
+ * Completion-meter stages (workflow/fleet.md §Desks, "Completion meter"). Weights are
  * in hundredths so the sum stays an integer and the percent never drifts with
  * float error. The first two belong to an item with no PR; the rest are read
  * from the item's PR on GitHub. A closed PR counts 1 only when it is marked
@@ -635,7 +635,7 @@ function renderPreMerge(d, page) {
     'confidence',
   );
   page.field('graded by', d.confidence.graded_by, 'confidence.graded_by');
-  // The maker does not grade its own card (workflow.md §Pre-merge card, "Who grades").
+  // The maker does not grade its own card (workflow/pre-merge-card.md §Pre-merge card, "Who grades").
   if (/^\s*(self|maker|me|myself|the maker|this session|nobody|none)\s*([,.;:(]|$)/i.test(d.confidence.graded_by)) {
     page.errors.push('confidence.graded_by: the maker cannot grade its own card; name the checker that did');
   }
@@ -644,7 +644,7 @@ function renderPreMerge(d, page) {
     page.errors.push('raise_it: says nothing is left to raise but proof.not_run is not empty');
   }
   page.field('raised', d.raised, 'raised');
-  // Below VERY HIGH the raise loop must have run before the ask (workflow.md §The raise loop).
+  // Below VERY HIGH the raise loop must have run before the ask (workflow/pre-merge-card.md §The raise loop).
   if (d.confidence.level !== 'very high' && /^\s*(none|nothing|no\b|n\/a|0 rounds?|zero|not (attempted|tried|run)|did not run|skipped)/i.test(d.raised)) {
     page.errors.push('raised: the card is below VERY HIGH, so the raise loop must run before the ask; list the rounds and what stopped them');
   }
@@ -767,7 +767,7 @@ function renderDecision(d, page) {
     return;
   }
   // No item ids and no option letters: the owner answers each item in plain words, or
-  // picks its labels in the question tool (workflow.md §❓ Decision card).
+  // picks its labels in the question tool (workflow/decision-card.md §❓ Decision card).
   header(page, `❓ Decisions — ${d.subject}`, 'answer in your own words', 'subject');
   page.blank();
   page.section('BOTTOM LINE');
@@ -870,7 +870,7 @@ function meterBar(percent) {
  * The completion meter for one desk's ledger: a pure function of the ledger and
  * its `today`, so the same item states always give the same number. Returns the
  * problems found (`errors`) and everything the card prints. Contract:
- * engineering/workflow.md §Desks, "Completion meter".
+ * engineering/workflow/fleet.md §Desks, "Completion meter".
  */
 function computeMeter(m, where = 'meter') {
   const errors = [];
@@ -1237,7 +1237,7 @@ function withDeskTitles(card, desks, errors) {
 }
 
 /**
- * Grade each session from what list_sessions already gave (workflow.md §🛰️ Fleet
+ * Grade each session from what list_sessions already gave (workflow/fleet.md §🛰️ Fleet
  * board, "Tags"), children included: `pr:<N>` supplies the PR when the item has none;
  * `needs:owner` raises it to 🔴, `blocked:<slug>` to 🟠; `card:<level>@<sha7>` is its
  * 🚦 level, stale (and 🟠) when `head` moved. `now` is `status_detail`, else
@@ -1279,7 +1279,7 @@ function withSessionTags(card, errors) {
 }
 
 /**
- * A desk keeps its ledger as `item:` tags on its session (workflow.md §Desks,
+ * A desk keeps its ledger as `item:` tags on its session (workflow/fleet.md §Desks,
  * "Completion meter"). A fleet item that carries those tags gets its meter from them,
  * each PR item's title and stage from the card's `prs:` (what the board read on
  * GitHub), and `today` from the card. PURE: returns a copy.
@@ -1307,7 +1307,7 @@ function withTagMeters(card, errors) {
 }
 
 
-// ── 🗺️ The plan card (workflow.md §🗺️ Plan gate) ─────────────────────────────────
+// ── 🗺️ The plan card (workflow/fleet.md §🗺️ Plan gate) ─────────────────────────────────
 
 // The owner's numbers, 2026-11-29: at most 2 sessions at once on a line of work.
 const PLAN_MAX_PARALLEL = 2;

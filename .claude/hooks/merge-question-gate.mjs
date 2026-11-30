@@ -17,7 +17,7 @@
  * Any miss blocks the call with the reason, so the asker fixes the question before the owner sees it.
  * Questions that are not merge questions pass untouched: a merge question may share a call with
  * other questions, and the gate reads only the merge question's answer.
- * Contract: engineering/workflow.md §Merging.
+ * Contract: engineering/workflow/merging.md §Merging.
  */
 import fs from 'node:fs';
 
@@ -95,7 +95,7 @@ async function main() {
   const problems = questionProblems(questions, { gate, verify });
   if (!problems.length) return;
   deny(
-    `merge-question-gate: the owner would get a merge question the merge gate misreads, so it is not asked: ${problems.join('; ')}. Build it with node tools/merge-question.mjs, and add context to descriptions only in words free of holding words (engineering/workflow.md §Merging).`,
+    `merge-question-gate: the owner would get a merge question the merge gate misreads, so it is not asked: ${problems.join('; ')}. Build it with node tools/merge-question.mjs, and add context to descriptions only in words free of holding words (engineering/workflow/merging.md §Merging).`,
   );
 }
 

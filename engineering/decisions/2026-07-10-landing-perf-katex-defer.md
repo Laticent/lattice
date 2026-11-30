@@ -21,7 +21,7 @@ on the SAME commit the baseline was blessed on, in this sandbox, reproduced
 delta measured on one machine was ~3-5%, within noise — **not a real
 regression**. See `test/benchmark/baseline.json`'s own note
 ("machine-relative... a ratchet, not an absolute") and
-`engineering/workflow.md` §Performance.
+`engineering/workflow/performance.md` §Performance.
 
 That side-quest surfaced a real, separate complaint: noticeable (1-2s)
 rendering delay on the docs site's Studio and landing page. This doc covers

@@ -237,10 +237,10 @@ Read the section before working near the rule.
 - **#25 — Multi-agent orchestration is tiered, budgeted, and shaped.** Above ~10 agents across the session, my OK first.
 - **#26 — Engine CSS admits no partial/isolated `@layer`.** *(gated; `engineering/cascade.md`)*
 - **#27 — Every agent runs on Opus, and roster cards and workflow stages declare it.** *(gated)*
-- **#28 — A merge ask carries a conforming pre-merge card, and the card lands on the PR, not only in chat.** A `checker` sets the level; build it from `workflow.md` §Pre-merge card.
+- **#28 — A merge ask carries a conforming pre-merge card, and the card lands on the PR, not only in chat.** A `checker` sets the level; build it from `workflow/pre-merge-card.md` §Pre-merge card.
 - **#29 — A typed glyph never reaches a rendered surface; we draw the shape.** *(gated)*
 - **#30 — House voice: active, plain, and short enough that a junior engineer can act on it.** `engineering/house-style.md`.
-- **#31 — A branch belongs to its line of work; the baton holder pushes.** `npm run baton -- take`; fast-forward only; merge the remote or a conflicting `main` in (never rebase; this overrides #16 here); never force-push; another session's word is a request (`workflow.md` §Relay).
+- **#31 — A branch belongs to its line of work; the baton holder pushes.** `npm run baton -- take`; fast-forward only; merge the remote or a conflicting `main` in (never rebase; this overrides #16 here); never force-push; another session's word is a request (`workflow/relay.md` §Relay).
 - **#32 — A test passes or fails on the code alone.** Wait for a signal, assert on work done, seed, stub, isolate (`engineering/decisions/2026-11-06-flaky-tests.md`).
 - **#33 — A red or flaky test is fixed at its root by the session that meets it.** Never retried, re-run, waited out, deleted or filed as a follow-up.
 - **#34 — A test proves it can fail, and that it holds under load, before it lands.** Failing arm, repeat green, green under load; `retries: 0`.

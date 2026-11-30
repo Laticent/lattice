@@ -127,7 +127,7 @@ The issue listed four. Recorded so the call is not re-litigated:
   collisions without eliminating them, and inverts the reading order of a file
   humans read top-down.
 - **(4) document the cost and accept it.** The floor, and nearly free. It
-  shipped anyway — `../workflow.md` § Changelog entries carries the
+  shipped anyway — `../workflow/before-pr.md` § Changelog entries carries the
   seven-ejection table — because the next agent should understand *why* the
   fragment directory exists. It is not sufficient on its own: knowing that seven
   ejections are coming does not make them cheaper.

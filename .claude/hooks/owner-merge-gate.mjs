@@ -26,7 +26,7 @@
  * many ways to parse deterministically (a variable, a line continuation, a script),
  * and a version that tried both missed real merges and blocked ordinary commands. So
  * sessions merge only through these two tools, and a Bash merge is a breach of rule 7
- * that no machine catches. engineering/workflow.md §Merging.
+ * that no machine catches. engineering/workflow/merging.md §Merging.
  *
  * Night mode (the owner's decision, 2026-11-21): when the owner's latest typed turn is
  * exactly "good night" or "afk", in a session the owner opened with a typed `/desk-night`,
@@ -35,7 +35,7 @@
  * as it is on `origin/main`, not the working tree, so editing the file does not loosen it
  * (a session that repoints its local `origin/main` ref, or edits this hook, still can: the
  * same class as a forged transcript, which no hook can stop). The authority ends with the owner's next typed turn in that session,
- * or after NIGHT_HOURS. engineering/workflow.md §Desks, "Night mode".
+ * or after NIGHT_HOURS. engineering/workflow/fleet.md §Desks, "Night mode".
  *
  * Auto mode (the owner's decision, 2026-11-29): in a session the owner opened as the command
  * center with a typed `/fleet`, the owner's typed turn that is exactly "auto on" lets that
@@ -49,7 +49,7 @@
  * PR anywhere and does not approve it. The owner's own word ("merge #N") still decides first.
  * A new push to an armed PR turns GitHub's auto-merge off (.github/workflows/disarm-on-push.yml),
  * so an armed head that grows a visual commit is checked again, not merged.
- * engineering/workflow.md §Merging, "Auto mode".
+ * engineering/workflow/merging.md §Merging, "Auto mode".
  *
  * It blocks, unlike the repo's two warn-only hooks, because it fires only on a merge
  * and a warning does not stop one. The owner can always merge from GitHub itself.
@@ -540,7 +540,7 @@ function deny(reason) {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: 'deny',
-        permissionDecisionReason: `owner-merge-gate: ${reason} (engineering/workflow.md §Merging).`,
+        permissionDecisionReason: `owner-merge-gate: ${reason} (engineering/workflow/merging.md §Merging).`,
       },
     }),
   );

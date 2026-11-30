@@ -127,7 +127,7 @@ not the intent.
    canonical layout audit is 22 agents, 11 makers + 11 checkers); a
    **named workflow that ships in `.claude/workflows/` with a hard agent cap
    declared in its `meta`** (today: `design-competition`); or the **cap carried
-   in a continuation brief** (`workflow.md` §Post-merge standup — today 8
+   in a continuation brief** (`workflow/post-merge.md` §Post-merge standup — today 8
    agents), which exists because this gate assumes a human is reachable and that
    card is written for the case where he is not. A cap you can read
    off a committed file is the exemption; a name you coin in a `log()` line is
@@ -139,10 +139,10 @@ not the intent.
 
    **Tighter caps for lines of work and desks** (owner's decision, 2026-11-29, "plan-gated,
    tighter caps"). A line of work that needs 2+ sessions or 3+ PRs posts a one-question plan
-   first (`workflow.md` §🗺️ Plan gate) and runs at most 2 sessions at once. A desk starts at
+   first (`workflow/fleet.md` §🗺️ Plan gate) and runs at most 2 sessions at once. A desk starts at
    most 4 new sessions or agents a day, the command center 2. A PR card gets one checker,
    continued with `SendMessage` for a regrade rather than respawned, and the raise loop stops
-   after 2 rounds (`workflow.md` §The raise loop).
+   after 2 rounds (`workflow/pre-merge-card.md` §The raise loop).
 
    **A cap is a budget, not a wall** (owner, 2026-11-29). When the work needs more than a cap,
    put the overrun to the owner as options, each with its speed, cost and risk (for example:
@@ -152,7 +152,7 @@ not the intent.
    **Checkpoint before a big fan-out** (the owner's direction, 2026-11-23). Before
    launching more than about 5 agents at once, or any workflow, write a checkpoint
    first: push what passes the hooks and update the handoff in place
-   (`workflow.md` §Relay, checkpoint rules). A large fan-out can carry the account's
+   (`workflow/relay.md` §Relay, checkpoint rules). A large fan-out can carry the account's
    weekly usage past 90% between two ticks of the 2-hourly usage watch, and the
    session that launched it may then stop before it saves anything.
 2. **Hard budget every workflow run.** Launch with a token target; guard

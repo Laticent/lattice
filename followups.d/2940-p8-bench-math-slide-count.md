@@ -4,7 +4,7 @@ priority: P8
 recorded: 2026-10-28
 area: engine
 severity: low
-swimlane: engineering/workflow.md §Performance
+swimlane: engineering/workflow/performance.md §Performance
 deferred: off-path — the drift is on main (be19565) and no Filo change touches the math deck
 source: https://github.com/Laticent/lattice/pull/2940
 ---

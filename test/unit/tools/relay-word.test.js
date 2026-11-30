@@ -1,6 +1,6 @@
 /**
  * Unit: the owner's word relayed from the command center, checked at its source
- * (tools/relay-word.js, `npm run baton -- take --relay`; HARD RULE #31, engineering/workflow.md §Relay).
+ * (tools/relay-word.js, `npm run baton -- take --relay`; HARD RULE #31, engineering/workflow/relay.md §Relay).
  *
  * The dangerous direction is a takeover the owner never typed, so most cases are forgeries that must
  * fail closed. The record shapes are copied from real claude-code-remote output read on 2026-11-29

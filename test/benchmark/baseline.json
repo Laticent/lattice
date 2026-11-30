@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "note": "Committed perf baseline for the owned render engine. Refresh with `npm run bench:bless`; compare with `npm run bench:check`. TWO SIGNALS: a moved `slides` count fails on any machine; TIMING gates only when the checking machine matches `blessedOn` AND reads the calibration probe within band — there it compares `ms`, the tightest signal. Anywhere else the timing is REPORTED as `index` (dataset ms ÷ probe ms, which divides clock speed out) and does not gate. See engineering/workflow.md §Performance.",
+  "note": "Committed perf baseline for the owned render engine. Refresh with `npm run bench:bless`; compare with `npm run bench:check`. TWO SIGNALS: a moved `slides` count fails on any machine; TIMING gates only when the checking machine matches `blessedOn` AND reads the calibration probe within band — there it compares `ms`, the tightest signal. Anywhere else the timing is REPORTED as `index` (dataset ms ÷ probe ms, which divides clock speed out) and does not gate. See engineering/workflow/performance.md §Performance.",
   "tolerancePct": 12,
   "calibration": {
     "probe": "calibration (markdown-it)",

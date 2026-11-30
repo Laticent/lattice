@@ -1,7 +1,7 @@
 // The desk registry (engineering/fleet/desks.json) is the one place a desk's lane,
 // emoji, title and skill are defined. These tests keep every other place that names a
-// desk in step with it: the desk skills, the §Desks table in engineering/workflow.md,
-// /fleet's argument list and the fleet card. Contract: engineering/workflow.md §Desks.
+// desk in step with it: the desk skills, the §Desks table in engineering/workflow/fleet.md,
+// /fleet's argument list and the fleet card. Contract: engineering/workflow/fleet.md §Desks.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -53,8 +53,8 @@ test('each desk skill wears its registry emoji and title, and tags its session w
   }
 });
 
-test('the §Desks table in workflow.md lists every standing desk with its registry emoji, title and skill', () => {
-  const doc = read('engineering', 'workflow.md');
+test('the §Desks table in workflow/fleet.md lists every standing desk with its registry emoji, title and skill', () => {
+  const doc = read('engineering', 'workflow', 'fleet.md');
   const rows = [...doc.matchAll(/^\| (\S+) ([^|]+?) \| `\/(desk-[a-z0-9-]+)` \|/gmu)].map((m) => ({ emoji: m[1], title: m[2], skill: m[3] }));
   assert.deepEqual(
     rows.map((r) => r.skill).sort(),

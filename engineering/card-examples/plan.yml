@@ -1,5 +1,5 @@
 # 🗺️ Plan: the one question before a line of work fans out. Render: npm run card -- engineering/card-examples/plan.yml
-# Needed before a line has 2+ sessions or 3+ PRs (engineering/workflow.md §🗺️ Plan gate).
+# Needed before a line has 2+ sessions or 3+ PRs (engineering/workflow/fleet.md §🗺️ Plan gate).
 # Slices run in order; `after` names what a slice waits on. Slices in one wave run at
 # once, and the card refuses more than 2 sessions in one wave. A session runs its own
 # slices one after another.

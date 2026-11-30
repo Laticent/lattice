@@ -6,8 +6,8 @@
  * `origin:desk-<lane>`, so neither is stored: both come from the lane. The card
  * renderer (`npm run card`), /fleet and the desk skills read this registry, and
  * test/unit/tools/fleet-meta.test.js keeps it in sync with .claude/skills/desk-*,
- * the §Desks table in engineering/workflow.md and the /fleet argument list.
- * Contract: engineering/workflow.md §Desks.
+ * the §Desks table in engineering/workflow/fleet.md and the /fleet argument list.
+ * Contract: engineering/workflow/fleet.md §Desks.
  */
 
 const fs = require('node:fs');
@@ -95,7 +95,7 @@ const deskByLane = (lane) => loadDesks().find((d) => d.lane === lane);
 const deskName = (d) => `${d.emoji} ${d.title} Desk`;
 
 
-// ── The tag scheme (engineering/workflow.md §🛰️ Fleet board, "Tags") ──────────────
+// ── The tag scheme (engineering/workflow/fleet.md §🛰️ Fleet board, "Tags") ──────────────
 //
 // Every session carries one role tag: `command-center`, `desk:<lane>` (a desk, or a
 // session a desk started, which also carries `origin:desk-<lane>`), or `line:<slug>`
@@ -225,7 +225,7 @@ function ledgerFromTags(tags, prs = {}) {
  */
 const isDeskSession = (t, title = '') => Boolean(t.desk && !t.deskWorker && (!t.line || / Desk$/.test(title)));
 
-// ── Session names (workflow.md §🛰️ Fleet board, "Names") ──────────────────────────
+// ── Session names (workflow/fleet.md §🛰️ Fleet board, "Names") ──────────────────────────
 
 const TITLE_MAX = 32; // columns: longer titles truncate in the phone sidebar
 
@@ -259,7 +259,7 @@ function titleProblems(title, tags, desks = loadDesks()) {
 
 const MAX_PARALLEL = 2; // owner, 2026-11-29: at most 2 parallel sessions per line of work
 const PLAN_AT_SESSIONS = 2; // a line with 2+ sessions …
-const PLAN_AT_PRS = 3; // … or 3+ PRs needs an approved 🗺️ plan first (workflow.md §🗺️ Plan gate)
+const PLAN_AT_PRS = 3; // … or 3+ PRs needs an approved 🗺️ plan first (workflow/fleet.md §🗺️ Plan gate)
 
 const archived = (s) => /ARCHIVED/.test(s.session_status || '') || s.status === 'archived';
 const working = (s) => /WORKING/.test(s.status_bucket || '') || /RUNNING/.test(s.session_status || '');
@@ -314,7 +314,7 @@ function checkFleet(rows, desks = loadDesks(), areas = loadAreas()) {
   return findings;
 }
 
-// ── Auto-archive from free metadata (workflow.md §Desks, "Auto-archive") ───────────
+// ── Auto-archive from free metadata (workflow/fleet.md §Desks, "Auto-archive") ───────────
 
 /**
  * Whether the command center may archive a finished session without asking it anything. PURE.
