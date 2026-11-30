@@ -122,6 +122,7 @@ allows 95. The `wall-of-text` message names whichever budget tripped.
 | `legacy-directive-comment` / `meta-opener-bare` | error | an old settings comment (`<!-- _class: x -->`, `<!-- footer: Q3 -->`, `<!-- _pane: bar -->`, `<!-- stress-slide -->`) or a bare `<!-- {…} -->` record; the engine no longer reads either | `--fix` (or `lattice migrate meta deck.md`) rewrites the whole deck as `<!-- @meta{…} -->` records. |
 | `web-image` | warning | a picture loaded from another site | Save it beside the deck; link by relative path. |
 | `typed-shape-glyph` | warning | a typed `✓` `→` `●` doing a drawing's job | `[x]` for a check, a word ("to", "then") for an arrow, a `-` list for a bullet (HARD RULE #29). |
+| `uncovered-glyph` | warning | a character no font Lattice ships draws (CJK included), so the PDF changes per machine | A covered character (arrows, math, currency, ① and dingbats are), an icon, or an image; for CJK, leave room and make the final PDF on one machine. |
 | `code-line-clipped` | info | a code line wider than its pane; the tail is cut | Wrap the line, or give the code its own slide. |
 | `label-title` | suggestion | heading is a label ("Overview") | Rewrite as the slide's claim. |
 | `long-heading` | suggestion | heading over the profile's word cap | One assertion; move qualifiers to the body. |
@@ -135,7 +136,7 @@ allows 95. The `wall-of-text` message names whichever budget tripped.
 
 For a rule not listed here, the `fix:` line is the instruction. Grep
 `lib/authoring/lint-core.js` or `lib/authoring/review-core.js` for
-`rule: '<id>'` to read the check itself.
+the rule's id in quotes (`'<id>'`) to read the check itself.
 
 ---
 

@@ -11,7 +11,7 @@ summary: >
 # Raise before ask: the agent drives confidence up, a checker grades it, follow-ups justify themselves
 
 **Adopted** 2026-10-28, owner ruling on all four options below.
-**Changes:** `engineering/workflow.md` §Pre-merge card, `followups.d/README.md`, CLAUDE.md
+**Changes:** `engineering/workflow/pre-merge-card.md` §Pre-merge card, `followups.d/README.md`, CLAUDE.md
 (DEFAULT OPERATING MODE table, HARD RULES #18 and #28), `tools/agent-card.js`,
 `tools/followups.js`, new `tools/evidence-plan.js` (`npm run evidence`).
 

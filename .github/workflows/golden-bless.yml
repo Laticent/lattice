@@ -148,7 +148,7 @@ jobs:
           fi
 
           if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::error::golden-bless: the AUTOMATION_PAT secret is not set. A PR opened with the built-in GITHUB_TOKEN never starts CI. See engineering/workflow.md § Automation vs. the main ruleset."
+            echo "::error::golden-bless: the AUTOMATION_PAT secret is not set. A PR opened with the built-in GITHUB_TOKEN never starts CI. See engineering/workflow/automation.md § Automation vs. the main ruleset."
             exit 1
           fi
 

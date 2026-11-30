@@ -20,7 +20,7 @@ disagreement") · **Status:** D (flake ownership) and E (all 10 census fixes) ar
 
 The census found 11 disagreements. Five of them would make a session act wrongly today. The worst
 is red-test ownership. CLAUDE.md #33 says the session that meets a red test fixes it, while
-workflow.md §Desks gives a red test on `main` to the flake desk. Following each doc, a session and the
+workflow/fleet.md §Desks gives a red test on `main` to the flake desk. Following each doc, a session and the
 desk both start fixes, or each assumes the other has it. The owner's direction settles it: **a
 session fixes what its own change broke; the 🧪 flake desk owns every other red test.** The exact
 wording for every place that says it is below (item D). The other ten rows each come with a
@@ -59,23 +59,23 @@ whoever owns a red test still never retries, skips or waits it out.
 merge" already says the first half. Add one clause after "for tests, #18's off-path exit is
 closed" in #33 only.
 
-**workflow.md §Desks, table row** (🧪 Flake):
+**workflow/fleet.md §Desks, table row** (🧪 Flake):
 
 > Proposed: `every red or flaky test a session did not cause, or that nobody has reported before: one owner each, fixed at the root (HARD RULES #33, #34); fleet-wide blockers the command center routes (…)`
 
-**workflow.md §Desks, "Blockers go to the command center":** replace "it keeps #33's ownership of a
+**workflow/fleet.md §Desks, "Blockers go to the command center":** replace "it keeps #33's ownership of a
 red test until the command center names another owner" with "it keeps working; a red test it did
 not cause belongs to the flake desk once a `desk:flaky` session acknowledges it, and stays its own
 until then (#33)". Replace the first bullet's "**Only this session hits it:** guidance back" with
 "**Only this session hits it, and it is not a test:** guidance back". A red test always goes to the
 flake desk, however many sessions hit it.
 
-**workflow.md §Desks, "No red test is ever left without an owner":** replace "the desk that met the
+**workflow/fleet.md §Desks, "No red test is ever left without an owner":** replace "the desk that met the
 test fixes it itself under HARD RULE #33" with "the desk that met the test starts a fix session from
 `main` (counted in its budget) or asks the command center to start a flake desk". A desk cannot
 commit (its verb list), so "fixes it itself" was a rule no desk could follow (census row 4).
 
-**workflow.md §Desks rule 5, "Claim before you fix":** replace "the asker keeps HARD RULE #33's
+**workflow/fleet.md §Desks rule 5, "Claim before you fix":** replace "the asker keeps HARD RULE #33's
 ownership and fixes it" with "the asker sends the 🧱 line again and, with no flake desk live, fixes
 it (#33)".
 
@@ -90,19 +90,19 @@ Ranked by cost. "Wins" names the doc whose text should be followed meanwhile and
 
 | # | Disagreement | Where | What goes wrong | Fix |
 |---|---|---|---|---|
-| 1 | Who fixes a red test | CLAUDE.md:656, :668 vs workflow.md §Desks table, rule 5, "Blockers" | session and desk both fix, or neither | item D |
+| 1 | Who fixes a red test | CLAUDE.md:656, :668 vs workflow/fleet.md §Desks table, rule 5, "Blockers" | session and desk both fix, or neither | item D |
 | 2 | Rebase vs merging `main` in | CLAUDE.md #16 (:362–375) vs #31 (:634) "never rebase; this overrides #16 here"; `desk-merge` SKILL.md:32–34 says "rebase #B on main" | "here" is undefined; a session force-pushes a branch another session fetched | #31 wins on a branch with more than one session's commits; define "relay branch" in #31, and the merge desk says "rebase or merge `main` in, per #16/#31" |
-| 3 | Who owns a red nightly, golden-bless or platform-suite run | workflow.md §Desks table and "Blockers" exceptions (deps desk) vs `desk-deps-nightly` SKILL.md:37 and `desk-devices` SKILL.md:43 (flake desk) vs CLAUDE.md #33 (:659, the first session after it) | three owners, or none | a red **test** in any run goes to the flake desk; deps keeps non-test nightly and bless reds. Fix workflow.md's two exceptions and the ladder's rung 2 to match |
+| 3 | Who owns a red nightly, golden-bless or platform-suite run | workflow/fleet.md §Desks table and "Blockers" exceptions (deps desk) vs `desk-deps-nightly` SKILL.md:37 and `desk-devices` SKILL.md:43 (flake desk) vs CLAUDE.md #33 (:659, the first session after it) | three owners, or none | a red **test** in any run goes to the flake desk; deps keeps non-test nightly and bless reds. Fix workflow.md's two exceptions and the ladder's rung 2 to match |
 | 4 | "The desk fixes it itself" but desks cannot commit | workflow.md "No red test…" vs §Desks verb list ("committing is not on the verb list", "This list is exhaustive") | a desk pushes, or does nothing | item D: the desk starts a fix session |
 | 5 | A non-test red on `main` | workflow.md "Blockers" (flake desk, "tests and environment alike") vs `desk-deps-nightly` SKILL.md:36 ("a red `ci.yml` on `main` that is not a test is yours") | two desks start sessions on one gate | add it to the deps exceptions in "Blockers" |
-| 6 | Agent budget unit | CLAUDE.md #25 "~10 agents *across the session*", exemptions only pre-registered vs workflow.md §Desks "about 10 new sessions or agents **per lane per day**" | a desk that lives for days passes #25's session total without asking | a number the owner set: name desks in #25 as a pre-registered exemption at 10 per lane per day |
+| 6 | Agent budget unit | CLAUDE.md #25 "~10 agents *across the session*", exemptions only pre-registered vs workflow/fleet.md §Desks "about 10 new sessions or agents **per lane per day**" | a desk that lives for days passes #25's session total without asking | a number the owner set: name desks in #25 as a pre-registered exemption at 10 per lane per day |
 | 7 | Leftover items vs #18/#33 | CLAUDE.md idle row "write **every** item that has no issue to `followups.d/`" vs #18 "small or moderate work is never a follow-up" and #33 (no follow-up for a test) | small items or red tests written as follow-ups, or a fake `deferred: large` | idle row: "every item that has no issue and qualifies under #18; a red test never does (#33)" |
 | 8 | Where the merge card goes | CLAUDE.md row and #28 "on the PR *and* in the ask" vs rule 7 and `desk-merge` step 4 (while `desk:merge` is live, the PR card is the ask) | a session also asks in chat, outside the digest the merge gate parses | add "(while `desk:merge` is live, the PR card is the ask)" to the row and #28 |
-| 9 | Raise-loop round cap | CLAUDE.md row "up to 3 rounds", #25 "~3" vs workflow.md §The raise loop (2 for docs-only/test-only since this PR; 1 past 75% usage) | a third paid checker round on prose | **this PR opened the gap**: the row should read "up to 3 rounds (2 docs/test-only, 1 past 75% usage)" |
+| 9 | Raise-loop round cap | CLAUDE.md row "up to 3 rounds", #25 "~3" vs workflow/pre-merge-card.md §The raise loop (2 for docs-only/test-only since this PR; 1 past 75% usage) | a third paid checker round on prose | **this PR opened the gap**: the row should read "up to 3 rounds (2 docs/test-only, 1 past 75% usage)" |
 | 10 | Flake desk scope | workflow.md table "every red or flaky test" vs `desk-flaky` §Lane "not yours: a bug only one session hits" | unclear whether a one-session red test is the desk's | item D |
 | 11 | #18's gate tag contradicts itself | CLAUDE.md:418 "gated by `checkFollowups`" vs :425 "*(discipline — no automated gate*" | a reader trusts the wrong tag | "partly gated" |
 
-**Disagreements that actually happened**, which the escalation ladder (workflow.md §Desks, "When two
+**Disagreements that actually happened**, which the escalation ladder (workflow/fleet.md §Desks, "When two
 parties disagree") was checked against:
 
 1. **Session vs session, settled by order (2026-11-20).** Four PRs fixed one out-of-memory test. A
@@ -124,11 +124,11 @@ parties disagree") was checked against:
 
 ## F. The ladder's pointer in CLAUDE.md
 
-The ladder lives in workflow.md §Desks (committed on this PR, carrying out the owner's direction).
+The ladder lives in workflow/fleet.md §Desks (committed on this PR, carrying out the owner's direction).
 CLAUDE.md gets one row in the DEFAULT OPERATING MODE table so a session finds it before it argues:
 
 ```
-| two sessions, a desk and a session, a maker and its checker, or two docs disagree | **climb the escalation ladder**: evidence once in the living comment, then the owning desk (or the command center) by written rules, then me on a ❓ card; no rung overrides a baton or lowers a checker's level (`workflow.md` §Desks, "When two parties disagree") |
+| two sessions, a desk and a session, a maker and its checker, or two docs disagree | **climb the escalation ladder**: evidence once in the living comment, then the owning desk (or the command center) by written rules, then me on a ❓ card; no rung overrides a baton or lowers a checker's level (`workflow/fleet.md` §Desks, "When two parties disagree") |
 ```
 
 That row is 84 o200k tokens. CLAUDE.md has 56 tokens left under `ROUTER_TOKEN_CEILING` (16,444 of
@@ -159,7 +159,7 @@ OPERATING MODE row. The merge text ("a session never asks in chat for a merge") 
 and ask me"). Both also rest on relays that today's §Relay does not let carry a direction. Shipping them
 first would open the kind of gap this note closes. They land together with (g) and the CLAUDE.md lines
 below, as one change:
-- **(i) workflow.md §Merging**: a new bullet, "The command center merges": on the owner's click in the 🚦
+- **(i) workflow/merging.md §Merging**: a new bullet, "The command center merges": on the owner's click in the 🚦
   digest, it checks each PR's head against the digest and squash-merges or enqueues, one GitHub call per
   PR. It never relays the merge to the PR's session, which would reload 250k tokens or more for one call.
   It is still one owner decision per head. With no live merge desk, the command center builds the digest
@@ -250,7 +250,7 @@ lands with the index (item D1) or with a trade.
 on "good night" or "afk" typed in the night desk's own session, after a typed `/desk-night`, and says a
 command-center message "never starts, extends or replaces it". That contradicts (g). Measured from #3550's
 diff: it changes `.claude/hooks/owner-merge-gate.mjs` (+93 lines), `test/unit/tools/owner-merge-gate.test.js`
-(+86/−13), `tools/night-eligible.mjs` (new, 268), workflow.md §Merging and CLAUDE.md rule 7. Those are the
+(+86/−13), `tools/night-eligible.mjs` (new, 268), workflow/merging.md §Merging and CLAUDE.md rule 7. Those are the
 files D6 and (i) would touch.
 - **Option: also start night mode from the command center.** "good night" or "afk" typed in the command
   center, verified with one `get_event`, ends on the owner's next typed command-center turn.

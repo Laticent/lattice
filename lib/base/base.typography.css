@@ -57,8 +57,8 @@
 /* ledger — Newsreader + Inter. Reports, government, academic. Newsreader sets tabular figures
  * by default, so the chart's data labels take the heading face. */
 section.typography-ledger {
-  --font-display: 'Newsreader', Georgia, serif, 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji';
-  --font-body:    'Inter', system-ui, sans-serif, 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-display: 'Newsreader', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-body:    'Inter', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
   --chart-figure-face: var(--font-display);
 }
 
@@ -68,22 +68,22 @@ section.typography-ledger {
  * real italic for the eyebrow. Its figures are tabular only through `tnum`, which the PPTX and ODP
  * exports do not apply, so the chart's data labels stay in Inter. */
 section.typography-poster {
-  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif, 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji';
-  --font-body:    'Inter', system-ui, sans-serif, 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-display: 'Barlow Condensed', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', 'Arial Narrow', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-body:    'Inter', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 }
 
 /* festival — Fraunces + Inter. Culture, nonprofit, donor decks. Fraunces has no tabular
  * figures, so the chart's data labels stay in the body face. */
 section.typography-festival {
-  --font-display: 'Fraunces', Georgia, serif, 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji';
-  --font-body:    'Inter', system-ui, sans-serif, 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-display: 'Fraunces', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-body:    'Inter', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 }
 
 /* classic, per slide — `_class: typography-classic` returns one slide of a set deck to the default
  * faces (the deck-wide default stamps nothing, so this rule only ever undoes a set). The stacks
  * repeat base.tokens.css's on purpose: `:root`'s values are what the set re-pointed away from. */
 section.typography-classic {
-  --font-display: 'Playfair Display', Georgia, serif, 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji';
-  --font-body:    'Outfit', system-ui, sans-serif, 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-display: 'Playfair Display', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-body:    'Outfit', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
   --chart-figure-face: var(--font-body);
 }

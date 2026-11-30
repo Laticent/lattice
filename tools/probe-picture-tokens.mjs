@@ -25,7 +25,7 @@
  *       No key, no spend: list the live vision models the table has never seen (exit 1 if any) and the ones it lists that are gone.
  *   node tools/probe-picture-tokens.mjs --from rows.json [--date YYYY-MM-DD] [--allow-lost]
  *       No spend: rebuild the data file from a saved probe (the rows file of an earlier run).
- * The key is read only from the environment and never printed. (HARD RULE #24, workflow.md §OpenRouter budget.)
+ * The key is read only from the environment and never printed. (HARD RULE #24, workflow/openrouter.md §OpenRouter budget.)
  */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';

@@ -28,7 +28,7 @@
  * measure it (no merge base in a shallow clone, a missing branch; listed under
  * "unmeasured" and left out) · 2 bad input · 3 no PR could be measured, or a pair
  * check failed. Every input PR appears in exactly one list.
- * Contract: .claude/skills/desk-merge/SKILL.md step 3; engineering/workflow.md §Desks.
+ * Contract: .claude/skills/desk-merge/SKILL.md step 3; engineering/workflow/fleet.md §Desks.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';

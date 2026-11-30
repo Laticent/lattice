@@ -4,7 +4,7 @@ priority: P1
 recorded: 2026-11-13
 area: engine
 severity: low
-swimlane: engineering/workflow.md §Performance
+swimlane: engineering/workflow/performance.md §Performance
 deferred: off-path — the drifted rows are the gallery's auto-split counts, which this PR does not touch; a clean main worktree at 8b889f61 drifts the same way
 ---
 

@@ -1,0 +1,151 @@
+name: Studio startup bench (manual)
+
+# ON DEMAND ONLY: the Studio startup baseline and A/B for issue #3644. No PR, push or schedule trigger, so it costs nothing
+# until someone presses "Run workflow" (owner call, 2026-11-29: a run-on-demand workflow, raw results as artifacts, never in git).
+#
+# It builds one or two refs as production sites, serves each over HTTP/2 with a trusted certificate (docs/scripts/serve-h2.mjs),
+# and runs docs/scripts/startup-bench.mjs from THIS workflow's commit, so both arms are measured by the same harness. With
+# `compare_ref` set, the two builds are served side by side and alternated each round, which cancels the runner's drift.
+# Records (one JSON line per load) and the printed summary upload as the `studio-startup-<run id>` artifact, and the summary
+# lands on the job page. Method and how to read the numbers: engineering/decisions/2026-11-29-studio-startup-baseline.md.
+#
+# Absolute numbers from a GitHub runner do not compare with another machine's: compare arms within one run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The build to measure (branch, tag or SHA)
+        default: main
+        required: true
+      compare_ref:
+        description: Optional second build, served beside the first and alternated with it (empty for one arm)
+        default: ''
+        required: false
+      cache:
+        description: 'cold, reload (cold then an HTTP-cache reload) or sw (the same pair with the service worker)'
+        default: reload
+        required: true
+      profiles:
+        description: Comma-separated, from desktop and phone
+        default: desktop,phone
+        required: true
+      decks:
+        description: Comma-separated, from welcome and saved40
+        default: welcome,saved40
+        required: true
+      runs:
+        description: Iterations per profile and deck (p95 needs 59 or more)
+        default: '30'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-startup-bench
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    # Pinned for the same reason as ci.yml's player-webkit job (Playwright's supported images).
+    runs-on: ubuntu-24.04
+    # 30 rounds of both profiles and decks take about 2.5 h on 4 CPUs; a two-arm run doubles it.
+    timeout-minutes: 340
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      OUT: ${{ github.workspace }}/.bench-out
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            docs/package-lock.json
+      # Same Chrome source and weekly cache key as perf-nightly.yml: the bench measures in Chrome.
+      - name: Chrome cache week
+        id: chrome-week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - name: Cache setup-chrome download
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/setup-chrome
+          key: setup-chrome-${{ runner.os }}-stable-${{ steps.chrome-week.outputs.week }}
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+        with:
+          chrome-version: stable
+      # The harness's own dependencies (@playwright/test, from docs/).
+      - name: Install harness deps
+        run: npm ci
+        working-directory: docs
+        timeout-minutes: 10
+
+      # Each arm in its own worktree, built the way the site ships: root bundles first (the docs build loads root dist/),
+      # then the docs site.
+      - name: Build arms
+        env:
+          REF_A: ${{ inputs.ref }}
+          REF_B: ${{ inputs.compare_ref }}
+        run: |
+          set -euo pipefail
+          build() {
+            local dir="$1" ref="$2"
+            git worktree add --detach "$dir" "$(git rev-parse --verify "origin/$ref" 2>/dev/null || git rev-parse --verify "$ref")"
+            (cd "$dir" && npm ci && npm run build && cd docs && npm ci && npm run build)
+          }
+          build ../arm-a "$REF_A"
+          if [ -n "$REF_B" ]; then build ../arm-b "$REF_B"; fi
+
+      - name: Serve and measure
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+          REF_A: ${{ inputs.ref }}
+          REF_B: ${{ inputs.compare_ref }}
+          CACHE: ${{ inputs.cache }}
+          PROFILES: ${{ inputs.profiles }}
+          DECKS: ${{ inputs.decks }}
+          RUNS: ${{ inputs.runs }}
+        working-directory: docs
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          node scripts/serve-h2.mjs ../../arm-a/docs/dist 4430 > "$OUT/serve-a.log" 2>&1 &
+          ARMS="a-$(git -C ../../arm-a rev-parse --short HEAD)=https://localhost:4430/studio/"
+          if [ -n "$REF_B" ]; then
+            node scripts/serve-h2.mjs ../../arm-b/docs/dist 4431 > "$OUT/serve-b.log" 2>&1 &
+            ARMS="$ARMS,b-$(git -C ../../arm-b rev-parse --short HEAD)=https://localhost:4431/studio/"
+          fi
+          # The server writes its certificate's SPKI hash once it listens; the bench trusts it (serve-h2.mjs).
+          for p in 4430 ${REF_B:+4431}; do timeout 60 bash -c "until [ -s /tmp/lattice-h2-spki-$p ]; do sleep 1; done"; done
+          ARMS="$ARMS" OUT="$OUT/records.jsonl" node scripts/startup-bench.mjs 2> "$OUT/progress.log" | tee "$OUT/summary.txt"
+
+      - name: Job summary
+        if: always()
+        env:
+          REF_A: ${{ inputs.ref }}
+          REF_B: ${{ inputs.compare_ref }}
+          CACHE: ${{ inputs.cache }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          {
+            echo '### Studio startup bench'
+            echo "ref \`$REF_A\`${REF_B:+ vs \`$REF_B\`} · cache $CACHE · $RUNS runs"
+            echo '```'
+            cat "$OUT/summary.txt" 2>/dev/null || echo 'no summary: see the progress log in the artifact'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-startup-${{ github.run_id }}
+          path: ${{ github.workspace }}/.bench-out/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 90

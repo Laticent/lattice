@@ -3,10 +3,10 @@
 One topic of the gotchas. Find a symptom in the generated index, `dist/engineering/gotchas.md`;
 this file is the detail. Entry shape and the rule for adding one are in the [guide](../gotchas.md).
 
-## A page number / progress rail / proof-panel color looks wrong in the preview, right in the export
+## A page number / progress track / proof-panel color looks wrong in the preview, right in the export
 
 - **Symptom:** The Studio or Playground preview shows a slide numbered `1 of 1`
-  when the deck has twelve, or a progress rail with the wrong dot lit, or every
+  when the deck has twelve, or a progress track with the wrong dot lit, or every
   `split-panel proof` slide in one hue where the export gives each level its own.
   Export the same deck and it is correct.
 - **Cause:** The preview renders **one slide, not the deck** — re-parsing the whole
@@ -230,7 +230,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   the result to Cadenza's `buildTrack`, and a `diagram` slide comes back at
   ~4 seconds. The shipped caption for that same slide runs ~40 seconds, and
   the deck really does hold on it for that long. Any model calibrated against
-  the short figure — a pause budget, a dwell estimate, a progress rail — is
+  the short figure — a pause budget, a dwell estimate, a progress track — is
   wrong by most of an order of magnitude.
 - **Cause:** the projection is one stage of a multi-stage pipeline, not the
   narration. Both producers run the shared `narrateChart`
@@ -1112,7 +1112,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   **It applies only when EVERY arm is one compound that starts with `section` (not `section\.a`, not
   `section|a`) and none mentions `:root`.** An arm with a combinator inside it (`:where(section .wrap) .d`)
   filters on a descendant of a section, not on the slide, so it keeps scoping as a descendant and keeps
-  working. A mixed list (`:where(section.a, .b) .y`) is ambiguous and stays dead (the fixture's mixed rule:
+  working. A mixed list (`:where(section.a, .b) .y`) is ambiguous and stays dead (the fixture's mixed heading-rule:
   preview 0px, export 5px); `:where(:root)` and `:where(section:root)` stay dead on purpose, because a
   `color-scheme` moved onto the slide stops it inheriting a forced dark mode (see the `:where(:root)`
   bullet below). All are pinned in `css-scope.test.js`, where the guard exempts the companion arm only
