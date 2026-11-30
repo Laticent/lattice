@@ -72,12 +72,12 @@
 	"funnel.light": {
 		"src": "lib/plugins/chart-family/kinds/funnel/funnel.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "86fba483529714e81e4c8ce73c92a4c955aa962ed6c0ca0515e1c595dbfefa48"
+		"srcSha256": "2078f759af1c1eff857375bca93769ccbe6de6ceee102962d0a487a0126fbb51"
 	},
 	"funnel.dark": {
 		"src": "lib/plugins/chart-family/kinds/funnel/funnel.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "34c205e92828dc774dcce3368fa9358299d50901bd162a5004ea4e8d446e4731"
+		"srcSha256": "b9f1da26181791d8cca2b3a9146d81b61b5012c908fb8a1ce60166f7c45f49d4"
 	},
 	"image.light": {
 		"src": "lib/components/imagery/image/image.gallery.light.pdf",
