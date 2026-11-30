@@ -1,0 +1,4 @@
+---
+---
+
+The command center answers ten shortcut words the same way every time, printed by code rather than improvised: `/fleet`, `/meter` (weekly usage, reset, burn per hour, projected at reset), `/progress` (PRs merged out of planned per line of work), `/queue` (merge-ready PRs by card level, open decisions, then the merge question), `/confidence`, `/merge` (ends as the question `tools/merge-question.mjs` builds; never merges on the word alone), `/raise`, and three that show a plan and act only on "go": `/checkpoint`, `/rotate` and `/archive`. An unknown word answers "not a shortcut" and lists them. `tools/cc-query.mjs` reads PR state, 🚦 cards and living comments from GitHub; `tools/cc-query-core.mjs` holds every template and verdict, each word pinned by a golden-output test. The living-comment reader now also returns `checkpoint` and `next`. Contract: `engineering/workflow/communication.md` §Shortcut words.

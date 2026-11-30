@@ -1,0 +1,7 @@
+🛰️ Command Center · 2026-11-30  context 264k  break-even 24 calls (left ~10)  never rotated (the command center)
+🔁 Workflow Desk  context 400k  break-even 15 calls (left ~10)  never rotated (a desk)
+🔁 Workflow · Conflicts  context 600k  break-even 10 calls (left ~30)  rotate
+✏️ Renames · Q5  context 120k  break-even 72 calls (left ~10)  not at a checkpoint
+✏️ Renames · Q4  context 90k  break-even 125 calls (left ~10)  not at a checkpoint
+1 rotation(s) = 1 new session(s); today 2 of 4 started, 3 after.
+Say "go" to ask them; on each "rotate ready" the command center starts the fresh session.
