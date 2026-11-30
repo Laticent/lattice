@@ -24,7 +24,7 @@
  *   ("open"|"merged"|"closed"), draft, head, created_at, merged_at, ci ("success"|…),
  *   mergeable_state, card: { level, pick, graded_by, raise_it, body } | null, living: { body } | null,
  *   pushed_at }
- * @property {{ utilization: number|null, resets_at: string|null, samples: {at:string, utilization:number}[] }} [usage]
+ * @property {{ utilization: number|null, resets_at: string|null, read_at?: string, samples: {at:string, utilization:number}[] }} [usage]
  * @property {Record<string, { prsDone?: boolean, liveChildren?: number, batonsHeld?: number, logged?: boolean, callsLeft?: number }>} [facts]
  *   what the command center read per session (fleet.md "When a session can be archived")
  * @property {Record<string, { planned: number }>} [plans] planned PR counts by line slug
@@ -131,6 +131,24 @@ export function notReady(pr, card) {
   if (!card.current) return `its card does not name head ${short(pr.head)}`;
   if (card.pick !== 'MERGE') return 'its card does not pick MERGE';
   if (!card.level) return 'its card has no level';
+  return waiting(pr);
+}
+
+/** In the merge queue: the newest merge-queue event on the timeline is an add. */
+export function inMergeQueue(events) {
+  const q = (events || []).filter((e) => e?.event === 'added_to_merge_queue' || e?.event === 'removed_from_merge_queue');
+  return q.length > 0 && q[q.length - 1].event === 'added_to_merge_queue';
+}
+
+/**
+ * Why a PR that is otherwise ready must not be asked about again, or '': it is in the merge queue,
+ * auto-merge is armed on it, or the owner was already asked at this head and card level (the
+ * tools/merge-question.mjs ledger). Asking again would be the double ask the owner calls jank.
+ */
+export function waiting(pr) {
+  if (pr.queued) return 'it is in the merge queue';
+  if (pr.armed) return 'auto-merge is armed on it';
+  if (pr.asked) return 'the owner was asked at this head; it waits for their word';
   return '';
 }
 
@@ -184,6 +202,20 @@ export function burnPerHour(samples, now, windowH = 6, since = null) {
   const hours = (Date.parse(last.at) - Date.parse(first.at)) / 3600e3;
   if (hours <= 0) return null;
   return { perHour: ((last.utilization - first.utilization) * 100) / hours, hours };
+}
+
+/**
+ * The day of usage readings to keep (`.scratch/cc-usage.json`): the kept ones under a day old, plus
+ * this one, stamped with when it was measured (`usage.read_at`, its event's created_at), never when
+ * /meter ran, since the merge gate trusts a reading for turbo only while it is fresh. A reading with
+ * no such time, or one in the future, is shown but not kept. PURE.
+ */
+export function keptSamples(kept, usage, nowIso) {
+  const now = Date.parse(nowIso);
+  const t = Date.parse(usage?.read_at);
+  const at = Number.isFinite(t) && t <= now ? new Date(t).toISOString() : null;
+  const old = (Array.isArray(kept) ? kept : []).filter((s) => s && now - Date.parse(s.at) < 24 * 3600e3 && s.at !== at);
+  return [...old, ...(at ? [{ at, utilization: usage.utilization }] : [])].sort((a, b) => a.at.localeCompare(b.at));
 }
 
 const pct = (x) => `${Math.round(x)}%`;
@@ -258,6 +290,12 @@ export function queue(snap) {
   for (const [name, test] of groups) {
     const g = rows.filter((r) => test(r.card.level));
     for (const r of g) out.push(`  ${name.padEnd(9)} #${r.n} ${clip(r.pr.title)}`);
+  }
+  // Ready but not asked again: queued, armed, or asked at this head.
+  const held = cardsOf(snap).filter((r) => r.pr.state === 'open' && waiting(r.pr) && !notReady({ ...r.pr, queued: false, armed: false, asked: false }, r.card));
+  if (held.length) {
+    out.push(`Not asked again (${held.length}):`);
+    for (const r of held) out.push(`  #${r.n} ${clip(r.pr.title, 36)}: ${r.pr.queued ? 'in the merge queue' : r.pr.armed ? 'auto-merge armed' : 'asked, waits for your word'}`);
   }
   const decisions = (snap.sessions || [])
     .filter(isLive)

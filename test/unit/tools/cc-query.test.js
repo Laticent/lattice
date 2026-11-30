@@ -111,6 +111,42 @@ describe('the merge path ends at tools/merge-question.mjs', () => {
   });
 });
 
+describe('a PR already in the merge queue, armed, or asked at this head is never asked again (command center finding)', () => {
+  const runArg = (call) => JSON.parse(/^RUN node tools\/merge-question\.mjs '(.*)'$/.exec(call)[1]);
+  test('/queue moves it to "Not asked again" and leaves it out of the merge question', () => {
+    for (const [flag, label] of [
+      ['queued', 'in the merge queue'],
+      ['armed', 'auto-merge armed'],
+      ['asked', 'asked, waits for your word'],
+    ]) {
+      const s = snap();
+      s.prs['3700'][flag] = true;
+      const r = core.answer('queue', s);
+      assert.deepEqual(runArg(r.calls[0]).map((p) => p.number), [3690], flag);
+      assert.match(r.text, new RegExp(`^Not asked again \\(1\\):\n  #3700 .*: ${label}$`, 'm'), flag);
+      assert.doesNotMatch(r.text.split('Not asked again')[0], /#3700/, flag);
+    }
+  });
+  test('/merge names why it does not ask, and asks nothing when every PR waits', () => {
+    const s = snap();
+    s.prs['3690'].queued = true;
+    s.prs['3700'].armed = true;
+    const r = core.answer('merge very high', s);
+    assert.equal(r.calls.length, 0);
+    assert.match(r.text, /#3690 {2}not asked: it is in the merge queue/);
+    assert.match(r.text, /Nothing to ask\./);
+  });
+  test('inMergeQueue reads the newest merge-queue event', () => {
+    const add = { event: 'added_to_merge_queue' };
+    const rm = { event: 'removed_from_merge_queue' };
+    assert.equal(core.inMergeQueue([{ event: 'labeled' }, add]), true);
+    assert.equal(core.inMergeQueue([add, rm]), false, 'ejected');
+    assert.equal(core.inMergeQueue([add, rm, add, { event: 'commented' }]), true, 'queued again');
+    assert.equal(core.inMergeQueue([]), false);
+    assert.equal(core.inMergeQueue(undefined), false);
+  });
+});
+
 describe('fitting the phone and the question', () => {
   test('a long title is cut at a word, with an ellipsis', () => {
     assert.equal(core.clip('short'), 'short');
@@ -179,6 +215,16 @@ describe('/meter', () => {
     assert.match(text, /^weekly usage {2}unknown \(the last reading is from before the reset\)$/m);
     assert.equal(text.match(/unknown/g).length, 4);
     assert.doesNotMatch(text, /92%|projected/);
+  });
+  test('a kept reading carries the time it was measured, never the time /meter ran (checker finding)', () => {
+    const now = '2026-11-30T16:00:00Z';
+    const old = [{ at: '2026-11-29T15:00:00.000Z', utilization: 0.1 }, { at: '2026-11-30T09:00:00.000Z', utilization: 0.3 }];
+    assert.deepEqual(core.keptSamples(old, { utilization: 0.35, read_at: '2026-11-30T13:00:00Z' }, now), [
+      { at: '2026-11-30T09:00:00.000Z', utilization: 0.3 },
+      { at: '2026-11-30T13:00:00.000Z', utilization: 0.35 },
+    ]);
+    assert.deepEqual(core.keptSamples(old, { utilization: 0.35 }, now), [old[1]], 'no read_at: shown, not kept');
+    assert.deepEqual(core.keptSamples(old, { utilization: 0.35, read_at: '2026-11-30T17:00:00Z' }, now), [old[1]], 'a future time is not kept');
   });
   test('burn counts only readings since the last reset', () => {
     const now = '2026-11-30T16:00:00Z';

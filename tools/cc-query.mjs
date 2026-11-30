@@ -26,8 +26,9 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { answer, notReady, readCard, render } from './cc-query-core.mjs';
+import { answer, inMergeQueue, keptSamples, notReady, readCard, render } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
+import { filterAsked } from './merge-question.mjs';
 
 const require = createRequire(import.meta.url);
 const { MARKER } = require('./relay-core.js');
@@ -35,9 +36,10 @@ const { MARKER } = require('./relay-core.js');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
 const USAGE = path.join(ROOT, '.scratch', 'cc-usage.json');
+/** tools/merge-question.mjs's record of what the owner was already asked, at which head and level. */
+const ASKED = path.join(ROOT, '.scratch', 'merge-asked.json');
 const CACHE_VERSION = 1;
 const CONCURRENCY = 6;
-const DAY_MS = 24 * 3600e3;
 
 function parseArgs(argv) {
   const o = { words: [], snapshot: null, github: true, cache: true, repo: 'Laticent/lattice' };
@@ -115,14 +117,18 @@ async function fillPrs(snap, o, reader) {
   await pool([...moved.map((p) => ({ n: p.number, key: `${p.sha}|${p.updated_at}` })), ...gone.map((n) => ({ n, key: 'closed' }))], CONCURRENCY, async ({ n, key }) => {
     prs[n] = { key, facts: await prFacts(reader, o.repo, n) };
   });
-  // A PR that is about to go into a merge question gets its mergeable state read again.
+  // A PR that is about to go into a merge question is read again: its mergeable state can change
+  // when main moves, and joining the merge queue does not change its update time.
   const candidates = authored.filter((p) => {
     const f = prs[p.number]?.facts;
-    return f && !moved.includes(p) && !notReady(f, readCard(f.card?.body, f.head));
+    return f && !notReady({ ...f, queued: false, armed: false, asked: false }, readCard(f.card?.body, f.head));
   });
   await pool(candidates, CONCURRENCY, async (p) => {
-    const now = await reader.get(`repos/${o.repo}/pulls/${p.number}`);
-    prs[p.number].facts.mergeable_state = now.mergeable_state;
+    const [now, events] = await Promise.all([reader.get(`repos/${o.repo}/pulls/${p.number}`), reader.pages(`repos/${o.repo}/issues/${p.number}/timeline`)]);
+    const f = prs[p.number].facts;
+    f.mergeable_state = now.mergeable_state;
+    f.armed = Boolean(now.auto_merge);
+    f.queued = inMergeQueue(events);
   });
   // Keep open PRs and the closed ones a live session still names; drop the rest.
   for (const k of Object.keys(prs)) if (!openSet.has(Number(k)) && !tagged.has(Number(k))) delete prs[k];
@@ -130,15 +136,20 @@ async function fillPrs(snap, o, reader) {
   snap.prs = Object.fromEntries(Object.entries(prs).map(([n, v]) => [n, v.facts]));
 }
 
+/** Mark each open PR the owner was already asked about at this head and card level. */
+function withAsked(snap, o) {
+  const ledger = o.cache ? readJson(ASKED, {}) : {};
+  for (const [n, f] of Object.entries(snap.prs || {})) {
+    const level = readCard(f.card?.body, f.head)?.level;
+    if (f.state === 'open' && level && filterAsked([{ number: Number(n), head: f.head, level }], ledger).skipped.length) f.asked = true;
+  }
+}
+
 /** Keep a day of usage readings, so the burn can be worked out from two of them. */
 function withSamples(snap, o) {
   const u = snap.usage;
   if (!u || !Number.isFinite(u.utilization)) return;
-  const kept = o.cache ? readJson(USAGE, []) : [];
-  const now = Date.parse(snap.now);
-  const samples = [...kept.filter((s) => now - Date.parse(s.at) < DAY_MS && s.at !== snap.now), { at: snap.now, utilization: u.utilization }].sort((a, b) =>
-    a.at.localeCompare(b.at),
-  );
+  const samples = keptSamples(o.cache ? readJson(USAGE, []) : [], u, snap.now);
   if (o.cache) writeJson(USAGE, samples);
   u.samples = [...(u.samples || []), ...samples].filter((s, i, all) => all.findIndex((x) => x.at === s.at) === i);
 }
@@ -156,6 +167,7 @@ async function main() {
     process.exit(2);
   }
   if (o.github) await fillPrs(snap, o, createReader());
+  withAsked(snap, o);
   withSamples(snap, o);
   console.log(render(answer(o.words.join(' '), snap)));
 }

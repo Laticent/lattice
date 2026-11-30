@@ -10,7 +10,7 @@ description: >
 
 The contract is `engineering/workflow/communication.md` §Shortcut words. Never improvise an answer.
 
-1. **Snapshot.** Read this session's own newest `rate_limit_event` (`list_events` on your own session id, `kinds: ["rate_limit_event"]`, `limit: 100`) and put `unifiedWindows.seven_day.utilization` and `resetsAt` (as ISO) in `usage`. If there is none, leave `usage` out: the answer then says unknown, never a guess. Write it, with `"now"` set to the current ISO time, to
+1. **Snapshot.** Read this session's own newest `rate_limit_event` (`list_events` on your own session id, `kinds: ["rate_limit_event"]`, `limit: 100`) and put `unifiedWindows.seven_day.utilization`, `resetsAt` (as ISO) and the event's own `created_at` (as `read_at`: when usage was measured) in `usage`. If there is none, leave `usage` out: the answer then says unknown, never a guess. Write it, with `"now"` set to the current ISO time, to
    `.scratch/cc-snapshot.json` (shape: the `Snapshot` type in `tools/cc-query-core.mjs`).
 2. **Answer.** Run `node tools/cc-query.mjs --snapshot .scratch/cc-snapshot.json meter "$ARGUMENTS"`
    (quoted: a bare `#N` would start a shell comment)
