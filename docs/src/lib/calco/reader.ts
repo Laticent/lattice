@@ -103,6 +103,18 @@ export interface ReadOptions {
 	logo?: boolean;
 	/** With `shapes`: draw an inline chip (a code span, a mark) as a highlight on its words, not a shape. Default true. */
 	highlight?: boolean;
+	/**
+	 * The name of the page global that holds the CSS reader (`CalcoCssReader`), which the reader uses for every computed
+	 * value it reads an address from (a background, a mask, a paint). Calco imports nothing, so the host installs it
+	 * (Lattice: `CSS_READER`, lib/core/office-export-policy.js). A slide that needs a CSS read with no reader named, or
+	 * named and missing, is an error, never a quiet fallback.
+	 */
+	css?: string;
+}
+
+/** The CSS reader a host installs for Calco (@laticent/segno-languages/css): each `url(…)` in a CSS text, decoded. */
+export interface CalcoCssReader {
+	cssUrls: (css: string) => Array<{ from: number; to: number; value: string }>;
 }
 
 /**
@@ -111,6 +123,19 @@ export interface ReadOptions {
 export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResult {
 	const doc = section.ownerDocument;
 	const win = doc.defaultView as Window & typeof globalThis;
+	// The host's CSS reader (ReadOptions.css), looked up where this function runs: the page in the CLI, the Studio's own
+	// window in the Studio. Resolved on first use, so a slide that reads no address needs none.
+	let cssReader: CalcoCssReader | undefined;
+	const cssUrls = (v: string) => {
+		if (!cssReader) {
+			const name = options?.css;
+			if (!name) throw new Error('readSlide: no CSS reader named (ReadOptions.css)');
+			const found = (globalThis as unknown as Record<string, CalcoCssReader | undefined>)[name];
+			if (typeof found?.cssUrls !== 'function') throw new Error(`readSlide: the page has no ${name} to read CSS with`);
+			cssReader = found;
+		}
+		return cssReader.cssUrls(v);
+	};
 	// Loops, not `Math.min(...xs)`: a spread of more than about 120,000 values overflows the call stack.
 	const minOf = (xs: number[]) => xs.reduce((m, v) => (v < m ? v : m), Number.POSITIVE_INFINITY);
 	const maxOf = (xs: number[]) => xs.reduce((m, v) => (v > m ? v : m), Number.NEGATIVE_INFINITY);
@@ -280,8 +305,9 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 			const cs = win.getComputedStyle(p);
 			const image = cs.backgroundImage && cs.backgroundImage !== 'none' ? cs.backgroundImage : '';
 			// `approx`: a finish's grid or glow on the slide itself is not matched, the slide's solid color stands in for it.
-			const stands = approx && p === section && !/url\(/i.test(image);
-			if (image && !stands && (!overGradient || /url\(/i.test(image))) return undefined;
+			const photo = !!image && cssUrls(image).length > 0;
+			const stands = approx && p === section && !photo;
+			if (image && !stands && (!overGradient || photo)) return undefined;
 			const bg = parseColor(cs.backgroundColor);
 			// `strict` (the ODP's near color): a gradient with no solid color of its own under it IS what shows behind
 			// the text, so the color further up says nothing about it (a dark gradient panel on a light slide).
@@ -2039,8 +2065,11 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 			const mask = ps.maskImage && ps.maskImage !== 'none' ? ps.maskImage : ps.webkitMaskImage;
 			const color = paintOf(ps.backgroundColor, op);
 			if (!mask || !color || (ps.backgroundImage && ps.backgroundImage !== 'none')) return null;
-			// data:image/svg+xml, with any parameters (`;utf8`, `;charset=...`, `;base64`).
-			const m = mask.match(/^url\(\s*["']?data:image\/svg\+xml((?:;[^;,]+)*),([\s\S]*?)["']?\s*\)$/);
+			// One url(), the whole value, holding data:image/svg+xml with any parameters (`;utf8`, `;charset=...`,
+			// `;base64`). The address is read decoded, as the browser reads it (a computed value escapes its quotes).
+			const urls = cssUrls(mask);
+			const whole = urls.length === 1 && urls[0].from === 0 && urls[0].to === mask.length ? urls[0].value : '';
+			const m = whole.match(/^data:image\/svg\+xml((?:;[^;,]+)*),([\s\S]*)$/);
 			if (!m) return null;
 			let svg: string;
 			try {
@@ -2226,7 +2255,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 				// (LibreOffice drew a 16% wash as solid black).
 				const paint = (v: string): { color: string; alpha: number } | 'none' | null => {
 					if (!v || v === 'none') return 'none';
-					if (/url\(/.test(v)) return null;
+					if (cssUrls(v).length) return null;
 					return paintOf(v, 1) || 'none';
 				};
 				const fillP = paint(cs.fill), strokeP = paint(cs.stroke);

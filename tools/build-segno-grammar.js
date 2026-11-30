@@ -75,6 +75,7 @@ const CSS_PARSER = path.join(CSS_DIR, 'parser.generated.ts');
 const CSS_TOKENS_SOURCE = path.join(CSS_DIR, 'tokens.ts');
 const CSS_GENERATED = path.join(ROOT, 'lib', 'core', 'css-ref.generated.js');
 const CSS_TOKENS = path.join(ROOT, 'lib', 'core', 'css-tokens.js');
+const CSS_READER_PAGE = path.join(ROOT, 'lib', 'export', 'css-reader-page.generated.js');
 const HTML_GENERATED = path.join(ROOT, 'lib', 'core', 'html-ref.generated.js');
 const FM_KEYS = path.join(ROOT, 'lib', 'core', 'front-matter-keys.mjs');
 const FM_FENCE = path.join(ROOT, 'lib', 'core', 'front-matter-fence.mjs');
@@ -197,6 +198,30 @@ async function generatedCss() {
   return cjsCopy(await generatedCssParser(), CSS_BANNER);
 }
 
+/**
+ * The script a CLI host injects into a deck's page so Calco's in-page readers have the CSS reader: the two copies, each
+ * run as the CommonJS module it is, the tokenizer's exports set as the page global `CSS_READER`
+ * (lib/core/office-export-policy.js). Built from the copies' own text, so it is the same code again.
+ */
+async function generatedCssReaderPage() {
+  const { CSS_READER } = require('../lib/core/office-export-policy.js');
+  const mod = (text) => `(function (module, exports, require) {\n${text}\n})`;
+  const script =
+    '(() => {\n' +
+    `  const parser = { exports: {} };\n  ${mod(await generatedCss())}(parser, parser.exports, null);\n` +
+    "  const tokens = { exports: {} };\n" +
+    `  ${mod(await generatedCssTokens())}(tokens, tokens.exports, (p) => { if (p === './css-ref.generated.js') return parser.exports; throw new Error('css reader page: no module ' + p); });\n` +
+    `  globalThis[${JSON.stringify(CSS_READER)}] = tokens.exports;\n` +
+    '})();\n';
+  return (
+    '// biome-ignore-all lint/suspicious/noTemplateCurlyInString: generated; the string is the reader\'s own code, template literals included\n' +
+    '// Written by tools/build-segno-grammar.js from lib/core/css-tokens.js and lib/core/css-ref.generated.js. DO NOT EDIT —\n' +
+    '// run `npm run segno-lib:build`. The script a CLI host injects into a deck\'s page so Calco\'s in-page readers read\n' +
+    '// computed CSS with the one CSS reader (lib/core/office-export-policy.js `CSS_READER`).\n' +
+    `module.exports = { CSS_READER_PAGE: ${JSON.stringify(script)} };\n`
+  );
+}
+
 /** lib/core's copy of the CSS tokenizer. */
 async function generatedCssTokens() {
   return cjsCopy(fs.readFileSync(CSS_TOKENS_SOURCE, 'utf8'), CSS_TOKENS_BANNER, { './parser.generated.js': './css-ref.generated.js' });
@@ -251,7 +276,7 @@ async function generatedFrontMatterFence() {
 /** Does the committed file at `file` (the notation's by default) match `source`? */
 const isFresh = (source, file = GENERATED) => fs.existsSync(file) && fs.readFileSync(file, 'utf8') === source;
 
-module.exports = { generatedNotation, generatedPlain, generatedRow, generatedListText, generatedCssParser, generatedCss, generatedCssTokens, generatedHtml, generatedFrontMatter, generatedFrontMatterFence, isFresh, cjsCopy, GENERATED, PLAIN_GENERATED, ROW_GENERATED, LIST_GENERATED, CSS_PARSER, CSS_TOKENS_SOURCE, CSS_GENERATED, CSS_TOKENS, HTML_GENERATED, FM_KEYS, FM_FENCE };
+module.exports = { generatedNotation, generatedPlain, generatedRow, generatedListText, generatedCssParser, generatedCss, generatedCssTokens, generatedCssReaderPage, generatedHtml, generatedFrontMatter, generatedFrontMatterFence, isFresh, cjsCopy, GENERATED, PLAIN_GENERATED, ROW_GENERATED, LIST_GENERATED, CSS_PARSER, CSS_TOKENS_SOURCE, CSS_GENERATED, CSS_TOKENS, CSS_READER_PAGE, HTML_GENERATED, FM_KEYS, FM_FENCE };
 
 if (require.main === module) {
   const argv = process.argv.slice(2);
@@ -265,6 +290,7 @@ if (require.main === module) {
     [CSS_PARSER, generatedCssParser, 'docs/src/lib/segno-markdown/css/grammar.ts'],
     [CSS_GENERATED, generatedCss, 'docs/src/lib/segno-markdown/css/grammar.ts'],
     [CSS_TOKENS, generatedCssTokens, 'docs/src/lib/segno-markdown/css/tokens.ts'],
+    [CSS_READER_PAGE, generatedCssReaderPage, 'lib/core/css-tokens.js and its parser'],
     [HTML_GENERATED, generatedHtml, 'lib/core/html-ref-grammar.js'],
     [FM_KEYS, generatedFrontMatter, 'lib/core/front-matter-grammar.js'],
     [FM_FENCE, generatedFrontMatterFence, "lib/core/front-matter-grammar.js's frontMatterFenceSpec"],

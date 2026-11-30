@@ -40,6 +40,7 @@ import { captureStyleProperties } from '../../../../../lib/core/capture-style-pr
 import cardTagEqualizeCore from '../../../../../lib/core/card-tag-equalize.js';
 import contentPolicy from '../../../../../lib/core/content-policy.js';
 import { cornerSurvivesExport } from '../../../../../lib/core/corner-export-capability.mjs';
+import cssTokensLib from '../../../../../lib/core/css-tokens.js';
 import dataBlockCore from '../../../../../lib/core/data-block.js';
 import fontPolicyCore from '../../../../../lib/core/font-policy.js';
 import frontMatterKeyCore from '../../../../../lib/core/front-matter-key.js';
@@ -1800,6 +1801,15 @@ export function officePicturePolicy(images) {
 	return officePolicyCore.cropRules(images || {}, { writer: true });
 }
 
+/**
+ * Install the one CSS reader (lib/core/css-tokens.js, which the Studio already loads) under the name Calco's in-page
+ * readers look it up by (lib/core/office-export-policy.js `CSS_READER`), and return that name.
+ */
+export function installCssReader() {
+	globalThis[officePolicyCore.CSS_READER] = cssTokensLib;
+	return officePolicyCore.CSS_READER;
+}
+
 export async function canvasToPictureBlob(canvas, section, images) {
 	const setting = images || {};
 	const { resolveImagePolicy } = imagePolicyCore;
@@ -1811,7 +1821,7 @@ export async function canvasToPictureBlob(canvas, section, images) {
 	const encode = async (format) => new Blob([await sharedPictureEncoder().encode(canvas, format)], { type: `image/${format.type}` });
 	const jpegOf = (quality) => encode({ type: 'jpeg', quality });
 	// The rule is the shared kernel's (`choosePicture`), so the command line chooses the same way.
-	const tone = !!section && resolveImagePolicy(setting).mode !== 'original' && isContinuousTone(section);
+	const tone = !!section && resolveImagePolicy(setting).mode !== 'original' && isContinuousTone(section, installCssReader());
 	return choosePicture({ png: () => encode({ type: 'png' }), jpeg: jpegOf, size: (blob) => blob.size }, { tone }, setting);
 }
 
@@ -2751,7 +2761,7 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 					}
 				},
 			};
-			const captured = await calco.captureOfficeSlides(host, sections.length, { backdrop: 'whole', pictures: officePicturePolicy(images), palette: officePolicyCore.OFFICE_PALETTE, onWarn: (m) => console.warn(`[deck-export] ${m}`) });
+			const captured = await calco.captureOfficeSlides(host, sections.length, { backdrop: 'whole', pictures: officePicturePolicy(images), palette: officePolicyCore.OFFICE_PALETTE, css: installCssReader(), onWarn: (m) => console.warn(`[deck-export] ${m}`) });
 			slides = captured.slides.map((sl, i) => ({ ...sl, notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null }));
 			backgrounds = captured.backgrounds;
 			theme = captured.theme;
