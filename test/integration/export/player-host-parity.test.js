@@ -84,8 +84,11 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // other's bytes), measured on the merged tree. Both hosts produce it.
 // Merged again 2026-11-21 with the four notes (main): 108,804 + 2,184 (#3304) = 110,988 bytes, measured on the merged
 // tree. Both hosts produce it.
-const GOLDEN_SHA = '10914d4686da74cd59741872d7ba70705bc723d66a989faac9cc1ce72b1ffbbb';
-const GOLDEN_BYTES = 110988;
+// Re-blessed 2026-11-30 (#3670, the symbols fallback): the player chrome's and Read article's font stacks name
+// 'Lattice Symbols', 'Lattice Symbols Mono' and 'Noto Color Emoji' before the system fonts (110,988 -> +675 = 111,663
+// bytes; CSS text only). Measured on #3670 merged with main 9615a0e3. Both hosts produce it.
+const GOLDEN_SHA = '96c791d504cc3b300aabadf33479c7f72bbd3263d6c6070dcb91287298040046';
+const GOLDEN_BYTES = 111663;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 

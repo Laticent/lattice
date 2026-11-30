@@ -685,13 +685,47 @@ describe('owner-merge-gate: the fixed merge question, and tools/merge-question.m
     }
   });
 
+  // The CLI reads GitHub to refuse an ejected head; a test-only preload answers those reads (HARD RULE #32).
+  const cliPath = path.join(REPO, 'tools', 'merge-question.mjs');
+  const stub = path.join(REPO, 'test', 'fixtures', 'github-fetch-stub.mjs');
+  const HEAD = 'a'.repeat(40);
+  const queueRef = (pr, base = 'b'.repeat(40)) => `gh-readonly-queue/main/pr-${pr}-${base}`;
+  const github = ({ firstCi = '2026-11-29T10:00:00Z', queueRuns = [] } = {}) => ({
+    'pulls/3628': { head: { sha: HEAD } },
+    [`commits/${HEAD}/check-runs`]: { total_count: 1, check_runs: [{ name: 'ci', app: { slug: 'github-actions' }, status: 'completed', conclusion: 'success', started_at: firstCi }] },
+    'actions/workflows/ci.yml/runs': { total_count: queueRuns.length, workflow_runs: queueRuns },
+  });
+  // --dry-run: the CLI's ledger (#3668) records nothing, so every run starts clean.
+  const ask = (routes, input = [{ number: 3628, head: HEAD, title: 'vault fix', level: 'VERY HIGH' }]) =>
+    spawnSync(process.execPath, ['--import', stub, cliPath, '--dry-run', typeof input === 'string' ? input : JSON.stringify(input)], {
+      encoding: 'utf8', env: { ...process.env, GITHUB_TOKEN: 'test', GITHUB_STUB: JSON.stringify(routes) },
+    });
+
   test('the CLI prints the questions, and exits 2 on bad input', () => {
-    const cli = path.join(REPO, 'tools', 'merge-question.mjs');
-    const ok = spawnSync(process.execPath, [cli, '--dry-run', JSON.stringify([{ number: 3628, head: '04e58ca', title: 'vault fix', level: 'VERY HIGH' }])], { encoding: 'utf8' });
+    const ok = ask(github());
     assert.equal(ok.status, 0, ok.stderr);
     assert.equal(JSON.parse(ok.stdout)[0].options[0].label, 'merge #3628 vault fix, VERY HIGH');
-    assert.equal(spawnSync(process.execPath, [cli, '--dry-run', 'nope'], { encoding: 'utf8' }).status, 2);
-    assert.equal(spawnSync(process.execPath, [cli, '--dry-run', JSON.stringify([{ number: 3628 }])], { encoding: 'utf8' }).status, 2, 'no head sha');
+    assert.equal(ask(github(), 'nope').status, 2);
+    assert.equal(ask(github(), [{ number: 3628 }]).status, 2, 'no head sha');
+  });
+
+  test('the CLI refuses a PR whose current head the merge queue already ejected (#3656)', () => {
+    const failed = (createdAt, pr = 3628) => ({ id: 77, head_branch: queueRef(pr), conclusion: 'failure', created_at: createdAt });
+    const same = ask(github({ queueRuns: [failed('2026-11-29T11:00:00Z')] }));
+    assert.equal(same.status, 1, 'a failed queue run built from this head must refuse');
+    assert.match(same.stderr, /merge queue already ejected #3628 at head aaaaaaa \(run 77/);
+    assert.equal(same.stdout, '', 'no question is printed');
+    // A run from before this head first had a ci check was built from an older head: a new head may be asked.
+    assert.equal(ask(github({ queueRuns: [failed('2026-11-29T09:00:00Z')] })).status, 0);
+    // Another PR's ejection is not this one's.
+    assert.equal(ask(github({ queueRuns: [failed('2026-11-29T11:00:00Z', 36280)] })).status, 0);
+  });
+
+  test('the CLI refuses when GitHub cannot be read or no token is set: exit 3', () => {
+    assert.equal(ask({ ...github(), 'pulls/3628': null }).status, 3);
+    const noToken = spawnSync(process.execPath, ['--import', stub, cliPath, '--dry-run', JSON.stringify([{ number: 3628, head: HEAD }])], { encoding: 'utf8', env: { ...process.env, GITHUB_TOKEN: '', GITHUB_STUB: JSON.stringify(github()) } });
+    assert.equal(noToken.status, 3);
+    assert.match(noToken.stderr, /GITHUB_TOKEN is not set/);
   });
 
   // The owner (2026-11-29, 22:27Z): "why are you asking me again? this is a workflow jank!"

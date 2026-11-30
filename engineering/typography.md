@@ -795,6 +795,87 @@ prints every role's measured face, size and contrast and every content/chrome co
 set in both modes and fails on a zero-axis content/chrome pair, an inverted ink ladder or an AA
 miss.
 
+## The symbols fallback (Lattice Symbols)
+
+**Every font stack ends its bundled part with our own fallbacks, before any system font:** the deck's
+face, then `'Lattice Symbols'` and `'Lattice Symbols Mono'` (the mono stack names them the other way
+round), then `'Noto Color Emoji'`, then the system generics
+(`lib/base/base.tokens.css`, `lib/base/base.typography.css`, the player's article view through
+`lib/core/resolve-typography.js`). The owner's call, 2026-11-29: bundle a small fallback for symbols,
+arrows and math; CJK stays on the system font and the lint warns about it.
+
+**Why.** Our text faces are Latin subsets. When a deck types a character its face lacks, Chrome takes it
+from the next font in the stack, and before this change that was a system font: `system-ui`, `monospace`,
+whatever the build machine had installed. The same deck then exported a different PDF on each host.
+`examples/speech-symbols` drew 24 glyphs from a system Inter, 2 from Liberation Mono and 2 from DejaVu
+Sans Mono, and drifted 2.10% from its CI golden. Chrome's own report showed it: CDP
+`CSS.getPlatformFontsForNode` over every node in `section *`.
+
+**Chosen for the type design, not for coverage.** The owner's rule (2026-11-29): a glyph that does not
+fit the design system is broken. So the fallback starts from faces the design already ships, cut fuller:
+
+- **Inter first.** It is the design's body face for `ledger`, `poster` and `festival`: a neutral
+  grotesque whose arrows, operators, currency and keyboard signs were drawn for UI text. Beside Outfit
+  it reads as the same voice, and beside the display serifs it reads as the body face it already is. It
+  carries the design's own `size-adjust` (87%), which holds Outfit's x-height (rule 5 above), so a sign
+  sits at the height of the words around it.
+- **Noto Sans Math, then Noto Sans Symbols 2 and Symbols**, only for what Inter lacks (∈ ∀ ⊆, ◎,
+  most dingbats). They were drawn as Noto Sans's companions, in the same grotesque idiom.
+- **JetBrains Mono for code.** `Lattice Symbols Mono` is the design's code face cut fuller (arrows, math,
+  box drawing, block elements), so a fallback glyph in a code block keeps the 600-unit cell and columns
+  stay aligned.
+
+Five woff2 slices, each with the `unicode-range` it draws (`lib/fonts/symbol-faces.js`), about 150 KB
+together:
+
+| Slice | Family | Source | Blocks |
+|---|---|---|---|
+| `lattice-symbols-inter` | Lattice Symbols | Inter | µ, Greek, punctuation (‰), scripts, currency, letterlike, number forms, arrows, math, technical, ①, geometric, symbols, dingbats |
+| `lattice-symbols-math` | Lattice Symbols | Noto Sans Math | what Inter lacks of Greek, letterlike, arrows, math, geometric; misc math A, supplemental arrows |
+| `lattice-symbols-symbols` | Lattice Symbols | Noto Sans Symbols 2 | what Inter lacks of technical, misc symbols, dingbats, symbols and arrows |
+| `lattice-symbols-enclosed` | Lattice Symbols | Noto Sans Symbols | what Inter lacks of enclosed alphanumerics and technical (⌃) |
+| `lattice-symbols-mono` | Lattice Symbols Mono | JetBrains Mono | Greek, punctuation, scripts, currency, arrows, math, technical, box drawing, block elements, geometric, dingbats |
+
+The blocks are the ones the shipped decks use (measured over `examples/`, `exemplars/`, `design/`,
+`themes/` and the galleries), taken whole so a neighbor is covered too. A slice leaves out what every
+text face already draws, and every character that is emoji by default (`Emoji_Presentation`), so ⚡ and
+✅ stay color emoji. A character followed by U+FE0F also draws as emoji: Chrome prefers the color face
+for it.
+
+**Why the emoji face moved up too.** With `monospace` ahead of it, Chrome drew ⚡ in code from DejaVu
+Sans Mono instead of Noto Color Emoji. No system font now precedes a bundled one, in any stack. The cost
+to watch: Noto Color Emoji also holds symbols that are TEXT by default (⚙ ♀ ☺ ✝ ♻ ☯), which a system
+text face used to draw. Lattice Symbols comes first and its Noto Sans Symbols slice carries those blocks,
+so they stay monochrome text. What is left to the emoji face is pictographs (🖥 🗂), which drew as emoji
+before too.
+
+**Glyphs the stylesheet draws.** The shipped sheet draws ✓ ✗ ◆ before a status chip under an a11y theme
+or a print slide (`content:`). The CLI counts a sheet's `content:` symbols only when the deck's slides
+carry every class of the rule's selector (`sheetGlyphText`), so the chip gets its slice and other decks
+pay nothing. The Mermaid measuring page loads every slice, so a label is measured in the face it is
+painted in, and a standalone SVG carries the slices its own text draws.
+
+**Where it loads.** `dist/lattice.css` declares the five slices, so a browser fetches only what a page
+draws. Every export inlines only the slices `symbolSlicesFor(text)` names, so a deck without a symbol
+carries none of it: the CLI (`symbolFaceCss`, `lib/fonts/face-css.js`), the Studio and web export
+(`docs/src/playground/font-embed.js`), the player's cut (`lib/export/player-fonts.js`, which treats it as a
+text face), and the slide camera, which inlines any `unicode-range` face a slide shows. It is a text face
+for `font-embedding:`: `system` drops it from a `.html` with the others, and `full` keeps every slice.
+
+**The vector PDF.** The PDF writer embeds one face per word (`lib/core/pdf-compose/compose.mjs`), so a
+word holding a character its face lacks goes to the slide's photo, as it did before. The photo is drawn
+from Lattice Symbols now, so its pixels match on every host.
+
+**The lint.** `uncovered-glyph` (`lib/authoring/lint-core.js`) warns on a character no bundled face draws,
+with three messages: a symbol (use a covered one, an icon or an image), a letter outside the Western
+European set (keep the spelling; make the PDF on one machine), and CJK. It skips comments, math, tag
+attributes and link targets. It reads `lib/fonts/glyph-coverage.generated.js`, every code point a bundled
+face covers. `fonts:check` fails when that table no longer matches the woff2 on disk.
+
+**Refresh or extend.** Change the blocks in `tools/build-symbol-font.js` and run `npm run fonts:symbols`
+(it fetches the pinned sources once into `~/.cache/lattice-symbol-font`). After adding or changing any
+other face, run `npm run fonts:symbols -- --coverage`.
+
 ## 8 — Measure (line length)
 
 Size is how tall a letter is. **Measure is how many characters fit on a

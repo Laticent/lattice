@@ -227,6 +227,7 @@ distinct, stable ID.
 | `bracket-list-closed-early` | warning | — | An extra `]` that closes a bracketed list early, so it shows as plain text. |
 | `mixed-spelling` | warning | ✓ | A word spelled two ways in one deck's inline notation; the autofix rewrites it to the spelling the deck uses most. |
 | `typed-shape-glyph` | warning | — | A typed glyph (`✓`, `→`, `●`) doing the job of a drawn shape (HARD RULE #29); the fix names the modifier or mark that draws it. |
+| `uncovered-glyph` | warning | — | A character no font Lattice ships draws (CJK included), so each computer draws it with its own fonts and the PDF changes from machine to machine. |
 
 ### 3.4 Front matter: unknown or retired values
 
