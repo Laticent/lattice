@@ -148,20 +148,26 @@ test('a grouped map draws every group heading at the heading role on a phone pag
   }
 });
 
-test('a long key never shrinks a map under 70% of the width its page cell holds (portrait)', () => {
-  // A five-continent grouped key and a 15-state key used to leave the basemap 57% and 45% of the cell's width.
+test('a long key gives the map more room only while the key still prints at 11pt or more (portrait)', () => {
+  // A five-continent grouped key left the basemap 57% of the cell's width; it now takes the largest share at which the key
+  // still fits at 11pt. A floor held by going over capacity printed keys under 11pt, so a 15-state key with long names,
+  // too long for even half the width at 11pt, keeps the arrangement it had (34%), at its own size.
   const page = (body) => `---\ntheme: indaco\nsize: portrait\n---\n\n${body}`;
   const cases = {
-    world: [page('<!-- @meta{layout=map, class=highlight grouped} -->\n\n## Six pilots.\n\n- Germany `Pilot`\n- France `Pilot`\n- Japan `Pilot`\n- Kenya `Scale-up`\n- Brazil `Scale-up`\n- Australia `Watch`\n'), 937],
+    world: [page('<!-- @meta{layout=map, class=highlight grouped} -->\n\n## Six pilots.\n\n- Germany `Pilot`\n- France `Pilot`\n- Japan `Pilot`\n- Kenya `Scale-up`\n- Brazil `Scale-up`\n- Australia `Watch`\n'), 937, 0.6],
     us: [page('<!-- @meta{layout=map, class=us} -->\n\n## Fifteen states.\n\n' + ['California', 'Texas', 'New York', 'Florida', 'Pennsylvania', 'Illinois', 'Ohio', 'Georgia',
-      'North Carolina', 'Michigan', 'Arizona', 'Tennessee', 'Colorado', 'Oregon', 'Maine'].map((n, i) => `- ${n} \`${500 - i * 30}\``).join('\n') + '\n'), 1027],
+      'North Carolina', 'Michigan', 'Arizona', 'Tennessee', 'Colorado', 'Oregon', 'Maine'].map((n, i) => `- ${n} \`${500 - i * 30}\``).join('\n') + '\n'), 1027, 0.34],
   };
-  for (const [name, [deck, vbW]] of Object.entries(cases)) {
+  for (const [name, [deck, vbW, least]] of Object.entries(cases)) {
     const html = createEngine().render(deck).html;
-    const m = /class="map-svg" viewBox="0 0 ([\d.]+) [\d.]+"[\s\S]*?scale\(([\d.]+)\)/.exec(html);
+    const m = /data-chart-form="(\w+)" class="map-svg" viewBox="0 0 ([\d.]+) [\d.]+"[\s\S]*?scale\(([\d.]+)\)/.exec(html);
     assert.ok(m, `${name}: the kernel placed the map`);
-    const share = (Number(m[2]) * vbW) / Number(m[1]);
-    assert.ok(share >= 0.69, `${name}: the map takes ${(share * 100).toFixed(0)}% of the cell's width`);
+    assert.equal(m[1], 'fit', `${name}: held without going over capacity, so the key prints at its own size`);
+    const role = Number(/--chart-fs-key:([\d.]+)px/.exec(html)[1]);
+    const keyFs = Number(/<g style="--chart-fs-key:([\d.]+)px">/.exec(html)[1]);
+    assert.ok(keyFs >= role * (11 / 13) - 0.01, `${name}: key at ${keyFs}, the 11pt floor is ${(role * 11 / 13).toFixed(2)}`);
+    const share = (Number(m[3]) * vbW) / Number(m[2]);
+    assert.ok(share >= least, `${name}: the map takes ${(share * 100).toFixed(0)}% of the cell's width`);
   }
   // A key too long for the floor even over capacity stays on the kernel, at the old floor, never the pre-kernel drawing.
   const forty = ['Kenya', 'Nigeria', 'Ghana', 'Egypt', 'Morocco', 'Ethiopia', 'Tanzania', 'Uganda', 'Senegal', 'Angola', 'India', 'China',
