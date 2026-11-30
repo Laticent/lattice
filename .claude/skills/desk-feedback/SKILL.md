@@ -16,6 +16,11 @@ Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget
 your lane first"), `.github/ISSUE_TEMPLATE/studio-feedback.yml`, and the `lattice-studio`
 skill for what the Studio does. Tag this session `desk:feedback` and `ui:pinned`.
 
+**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
 **The question this desk owns:** what are real people hitting, and is it a defect, a gap in
 the docs, or a request?
 

@@ -16,6 +16,11 @@ your lane first"), `RELEASE.md` (its sections What a release is, The distributio
 The first release and How to cut a release), and `.changeset/README.md`. Tag this session `desk:release` and
 `ui:pinned`.
 
+**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
 **The question this desk owns:** if the owner dispatched the release now, what would ship,
 and what would embarrass us?
 

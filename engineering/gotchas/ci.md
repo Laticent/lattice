@@ -1037,15 +1037,21 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## A done session calls `archive_session` on itself
 
-- **Symptom:** none seen yet. This entry holds the outcome of the first self-archive.
-- **Status:** UNVERIFIED. No session has yet been seen to archive itself with `archive_session`
-  on its own id. The tool's description says it is for a session a human has acknowledged is done,
-  so a permission check may refuse the call, or the call may archive the session mid-turn.
-- **How to tell:** after the session's `done` message, the command center reads `get_session` on
-  it. Archived means the self-archive worked. Live means it did not; the command center archives it
-  if it is clean (`engineering/workflow.md` §Desks, "Auto-archive").
-- **First live test:** the session that ships this rule (#3657), after its PR merges. The command
-  center records the outcome, since a session that archived itself cannot: it replaces this entry's
-  Status line (`followups.d/3657-p1-self-archive-outcome.md`). If the call failed, the Status line
-  says why, and the workflow text says the command center archives a done session per
-  "Auto-archive" instead.
+- **Status:** WORKS. #3657's worker (`session_01DPMMjDyJ3d7gRVWj3kBJf4`, 🔁 Workflow · Archive &
+  Refresh) called `archive_session` on its own id after its `done` message on 2026-11-29, and
+  `get_session` on it reads `SESSION_STATUS_ARCHIVED` (updated 21:46:57Z). The command center
+  forwarded the outcome, which closes #3657's P1 follow-up.
+- **Symptom it left:** the archived record still reads `unpushed_work: true`, while the worker's
+  five git commands had read clean. The CLI reports `unpushed_work` only when the value changes,
+  after a turn (read from the CLI on 2026-11-29; a running session's record had no `unpushed_work`
+  at all mid-turn), so a session that archives itself mid-turn freezes the last value it reported.
+  And `git log --branches --not --remotes` trusts the local `origin/*` refs: a branch GitHub deleted
+  after the merge still hides its commits there until a prune. And a session's clone is shallow: a
+  stale local `main` past the shallow boundary cannot be proven to be on the remote, so it reads as
+  unpushed (this PR's own session, 2026-11-30: `main` "ahead 50" of a 56-commit `origin/main`, and
+  `unpushed_work: true` with nothing unpushed). `git branch -f main origin/main` clears it.
+- **Fix:** the worker runs `npm run done-check` (runs `git remote prune origin`, then reads the same signals
+  as the harness, plus worktrees and a held baton) and archives itself only when that reads `clean`
+  and its own `get_session` reads `unpushed_work: false`; otherwise it sends `done` and ends its turn,
+  and the command center archives it once the flag catches up (`engineering/workflow.md` §Desks,
+  "Pinned desks, self-archiving workers").

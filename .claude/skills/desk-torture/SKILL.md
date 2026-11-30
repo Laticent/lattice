@@ -19,6 +19,11 @@ idle is JIT warmup, not a leak), and the Studio degradation audit
 `engineering/decisions/2026-07-20-studio-degradation-audit.md`. Tag this session
 `desk:torture` and `ui:pinned`.
 
+**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
 **The question this desk owns:** what makes Lattice crash, leak or rot, and what exactly is
 holding on? The stress desk finds how far Lattice goes while still passing; this desk goes
 past that on purpose. A finding here is a confession: the action that leaks, the measured rise

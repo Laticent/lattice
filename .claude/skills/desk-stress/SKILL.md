@@ -19,6 +19,11 @@ your lane first") and §Performance (HARD RULE #19), the flaky-tests note
 never milliseconds), and CLAUDE.md HARD RULE #24 before going near a model feature. Tag this
 session `desk:stress` and `ui:pinned`.
 
+**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
 **The question this desk owns:** how far can a real author go before Lattice stops being
 good? It climbs toward the ceiling and stops at the last size that still passes. It does not
 push past failure: a crash, a hang or memory that will not come back is handed to the torture
