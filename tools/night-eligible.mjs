@@ -57,7 +57,7 @@ export const NEVER_PATHS = [
   /^test\/unit\/tools\/(owner-merge-gate|night-eligible)(\.fuzz)?\.test\.js$/,
   /^test\/fixtures\/(owner-merge-gate|night-eligible)-fuzz\.json$/,
   /^engineering\/(workflow|orchestration|house-style|hard-rules|operating-mode|owner-profile)\.md$/,
-  /^engineering\/workflow\/[^/]+\.md$/, // engineering/workflow.md's topic files (tools/split-doc-workflow.json)
+  /^engineering\/workflow\//, // engineering/workflow.md's topic folder, any file or depth (tools/split-doc-workflow.json)
   /^\.changeset\/README\.md$/,
   // security code (HARD RULE #22)
   /sanitize/i,
