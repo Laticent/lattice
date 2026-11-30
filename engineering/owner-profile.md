@@ -64,6 +64,9 @@ wasted energy.")
 - **A done session archives itself.** It sends the command center one `done` message with its git
   output, then, only if that output is clean, calls `archive_session` on its own id; the command
   center re-checks it on that message, with no timer. (2026-11-29, command center)
+- **A deck's glyphs come from our fonts, not the build machine's.** Bundle a small fallback for symbols,
+  arrows and math behind every face; CJK stays on the system font and the lint warns about it, with no
+  CJK font shipped. (2026-11-29, command center: "Bundle symbols font")
 - **Plan and divide before spawning.** Split a line of work into subsets first, then start the
   sessions, each on its own subset, one commit per item. (2026-11-29, command center, after the
   renames went to overlapping sessions)
