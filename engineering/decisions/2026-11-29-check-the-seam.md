@@ -265,11 +265,13 @@ below says what it **deletes**.
      filters grow. The record keeps each contradiction, and the plan trusts the render over the
      table.
    - **Profiles:** 54 values move slots, so profile A is 110 profiles, not the 10 §5 guessed.
-     Pruned by reach: 97,422 cells in 386 decks, from 149,600 unpruned. Max-room profiles stay
-     unpruned, because reach was measured from the reference only.
+     Each mover is probed on the reference and on max-room, and each profile runs only the
+     components its value changes against its own base (owner, 2026-11-30, event 0f006eff). Pruned:
+     **44,597 cells in 330 decks**, from 149,600 unpruned (681 probe renders, 115 min). A reach the
+     probe did not record runs its profile unpruned.
    - **Cost of one bucket** (the reference profile, 340 cells, indaco): 49 ms per cell at 16:9,
-     299 at mobile, 525 at portrait and 751 at square. Splitting is what costs. The whole plan is
-     about 11 CPU hours per run; the owner's call on its size is open.
+     299 at mobile, 525 at portrait and 751 at square. Splitting is what costs. The pruned plan is
+     about 5 CPU hours per run (about 1.3 h on 4 cores).
    - **Exits:** #2059 fails on its pre-fix gallery (`silent-clip`, "Confidence delta"), and #3131
      fails on 1c115ac0e (roadmap clips at portrait and mobile). The reference bucket is stable on 3
      runs (1,360 cells, 0 unstable) and under 4-core CPU load (same verdicts). The adversarial trio
