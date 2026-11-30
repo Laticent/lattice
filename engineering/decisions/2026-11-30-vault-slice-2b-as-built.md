@@ -99,15 +99,27 @@ device records what it left behind in `lattice-narration-move-back-left`.
 - **Checker:** one independent checker on the move before the first push: one blocker (`touchClips`), three
   should-fix (the move-back on a gone file, a false comment that Delete everything waits for the move, and the claim that
   playback never waits on the vault), three nits. All fixed or recorded above.
-- **Unit:** `narration-store.vault.test.ts`, 23 tests over `openMemoryVault()` and `fake-indexeddb`, beside the 28
-  rows tests in `narration-store.test.ts`. Failing arms: with the move's read-back check removed, the move's
-  failing-arm test goes red; with eviction keeping files, two go red; with the move-back's check removed, one; with the
-  swap ignoring a changed clip, one; with `touchClips` rebuilding rows, two; with the move-back counting a gone file as
-  failed, one. Repeat-green: five runs, 48 of 48. Under load (four CPU burners): three runs,
-  48 of 48. The round trip is seeded (`NARRATION_SEED`, default 20261130) and prints its seed.
-- **e2e:** `docs/e2e/library-audio.spec.ts` on `desktop` (Chromium), `mobile`, `webkit-phone` and `gecko`: clips seeded
-  the pre-slice way move into the vault at boot, list under Audio, play from the vault, delete with their file, and
-  move back home again. `webkit-phone` is Linux WebKit: iOS is UNVERIFIED.
+- **Unit:** `narration-store.vault.test.ts`, 24 tests over `openMemoryVault()` and `fake-indexeddb`, beside the 28
+  rows tests in `narration-store.test.ts`. Failing arms, each a planted mutation that turned the suite red: the move
+  without its read-back check (1 red), eviction keeping files (3), the move-back without its check (1), the swap
+  ignoring a changed clip (1), `getClip`'s recency bump rebuilding its row (1), `touchClips` rebuilding rows (2), a gone
+  file counted as failed (1). Repeat-green: five runs, 52 of 52. Under load (four CPU burners): three runs, 52 of 52.
+  The round trip is seeded (`NARRATION_SEED`, default 20261130) and prints its seed.
+- **e2e:** `docs/e2e/library-audio.spec.ts`, four cases, on `desktop` (Chromium), `mobile`, `webkit-phone` and `gecko`:
+  16 of 16. Clips seeded the pre-slice way (from a plain page, before any Studio opens):
+  - move into the vault at boot, list under Audio, play from the vault, and delete with their file;
+  - move back home on the way back, and still play;
+  - two Studio tabs booting together move every clip exactly once (one vault file per clip);
+  - a tab closed between a clip's vault write and its row swap (its hashing slowed so the close always lands mid-move)
+    loses no clip, and the next start finishes the move.
+  Failing arms: a move held off by its crash guard turns the move case red; a planted move that drops the old copy
+  before the vault copy is checked turns the mid-move case red on `desktop`, `webkit-phone` and `gecko`, naming the lost
+  clip. Repeat-green: `--repeat-each=10` on `webkit-phone` and on `desktop`, 40 of 40 each. Under load: `gecko` and
+  `desktop`, `--workers=4 --repeat-each=5`, three runs, 40 of 40 each. Two earlier load failures were the spec's own
+  timing (an assertion on a 0.3 s clip's Stop button; a Studio opened before the seed moving a clip early) and were
+  fixed in the spec, never retried. `webkit-phone` is Linux WebKit: iOS is UNVERIFIED.
+- **Neighbors:** every Library, vault, deck-vault and narration e2e spec: 162 passed on `desktop`, `tablet` and `mobile`
+  (2 skipped by the header-search spec's own width guard), 142 passed on `webkit-phone`, `webkit-tablet` and `gecko`.
 
 ## Left for later
 
