@@ -308,11 +308,19 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 			editableLineOf(authored[0]),
 			{ polling: 'raf', timeout: 15_000 },
 		);
-		// AND THE PREVIEW'S HALF OF THE PARK: slide 0 of THIS deck painted. The rail count above comes from the editor's
-		// source, not from the preview, so it reaches the deck's length before the preview has drawn the deck at all.
-		// Reading `before` once, then clicking, raced that render; this is the positive signal that the deck the test set
-		// is the one the preview shows, and that the park landed there.
-		await expect.poll(previewText, { timeout: 30_000, message: 'the preview never showed slide 0 of the deck the test set' }).toContain(park);
+		// AND THE PREVIEW'S HALF OF THE PARK: slide 0 of THIS deck painted, read off the preview before anything is
+		// clicked. The rail count above comes from the editor's source, not from the preview, so it says nothing about
+		// what the preview drew. The flake's second shape was the preview frozen on the welcome deck for all seven
+		// iterations; its cause is not known yet (a render that failed, one that hung, or a source that never arrived).
+		// If it comes back it fails HERE, with the preview's own status line in the message, so the run names its cause.
+		try {
+			await expect.poll(previewText, { timeout: 30_000 }).toContain(park);
+		} catch {
+			const status = await page.locator('[aria-label="Live deck preview"] [role="status"]').allInnerTexts();
+			throw new Error(
+				`slide ${i}: the preview never showed slide 0 (${JSON.stringify(park)}) of the deck the test set; it shows ${JSON.stringify((await previewText()).slice(0, 90))}, and its status line reads ${JSON.stringify(status.join(' | ') || '(none)')}`,
+			);
+		}
 		const ownLines = authored[i].split('\n').map((l) => l.trim()).filter((l) => l.length > 8);
 		const target = ownLines[ownLines.length - 1];
 		// A slide of nothing but short lines yields no target; `hasText: undefined` would silently drop
@@ -331,7 +339,7 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 		const line = page.locator('.cm-line', { hasText: target }).first();
 		// BUILD THE LINE WITH THE EDITOR'S OWN SCROLL, not by nudging `scrollTop`. The old loop added 600px per poll
 		// until the line existed, and under load it broke two ways: it could not reach the last slide inside its 10 s
-		// bound, so the slide went down as a skip (7 runs in 8 at 6 workers with 4 CPU hogs), or it built the line just
+		// bound, so the slide went down as a skip (7 runs in 8 at 6 workers with 4 busy-loops on 4 cores), or it built the line just
 		// before a pull-back (below) virtualized it away, so the click timed out on a detached line behind `.cm-gap`.
 		// `EditorView.scrollIntoView` centers the line in one step and re-anchors it through CodeMirror's own measure,
 		// so the click needs no scroll of its own. An effect with no `selection` moves no caret, so the preview stays
@@ -340,7 +348,7 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 		// (Editor.tsx `frameSlide`) that, for a few layouts and up to 3 s, scrolls the caret back into view whenever it
 		// leaves it; only a wheel, a tap, a pointer press or a key in the editor ends it. A scroll the page makes is none of
 		// those, so the framing yanked it back to slide 0: measured, scrollTop 0 and the target unbuilt after the scroll
-		// below, 1 run in 16 at 6 workers with 4 CPU hogs. That pull-back is also what defeated the 600px loop this
+		// below, 3 runs in 32 at 6 workers with 4 busy-loops on 4 cores. The same pull-back likely undid the 600px loop this
 		// replaced. One real wheel notch over the editor is the author's gesture that hands the view over.
 		const scrollerBox = await page.locator('.cm-scroller').first().boundingBox();
 		if (!scrollerBox) throw new Error('the editor scroller has no box, so the wheel that ends the framing has nowhere to go');
@@ -413,8 +421,9 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 	// old 10s scroll loop shed indices, and 6 of 7 could skip while the run still went green —
 	// measured, at 14x throttle the LAST slide (the one this file singles out as the hard case) dropped
 	// out silently. The editor's own scroll replaced that loop, and a line it cannot bring into view is
-	// now a failure, not a skip; the floor stays as the guard on the skips that remain. The only index that may skip is a sampled slide with no heading, which cannot be
-	// identified in the preview by text; anything beyond that is coverage erosion and says so by name.
+	// now a failure, not a skip; the floor stays as the guard on the skips that remain. The only index
+	// that may skip is a sampled slide with no heading, which cannot be identified in the preview by
+	// text; anything beyond that is coverage erosion and says so by name.
 	// Derived from the deck, not written down: the floor used to read `[3]`, and when #3095 put a divider
 	// before the quote slide every sampled slide gained a heading, so the test failed for covering MORE.
 	const legit = indices.filter((i) => !headingOf(authored[i]));
