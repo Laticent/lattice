@@ -10,11 +10,25 @@ CommonJS. The owner chose on 2026-11-23 to do the conversion **after the 1.0 rel
 note on 2026-11-30 (command center event a893b134). The note changes no code: the Rename, Spec and Segno
 desks are editing `lib/` before the freeze.
 
+**Decided since (owner, 2026-11-30, option C "ES entry before 1.0").** Only the entry point becomes an ES
+module before 1.0: `lib/engine/index.mjs` imports the CommonJS engine and re-exports it, and the package's
+`"."` and `"./engine"` point at it. So most of §4's contract ships at 1.0, ahead of this line: the
+`'module.exports'` export, the named imports, and the installed-package arms. Slice 5 shrinks to
+`"type": "module"` and the `.cjs` CLI bundle. The Node 24 race at the package root (§2.6, §4) ships at 1.0
+too, documented in `release-notes/1.0.0.md`. Measured while building it: **Jest cannot load the engine today,
+in either module mode, and the entry changes nothing there.** The CommonJS engine already requires
+ES-only libraries (`@laticent/markup` from `lib/core/slide-bar.js`), and Jest's loader has no `require(esm)`.
+Only this conversion, with Jest in its ES-module mode, could change that. The entry is
+[#3687](https://github.com/Laticent/lattice/pull/3687). It also raised the floor to `>=22.17.0` (owner, 2026-11-30):
+Node 22.13 to 22.16 mishandle an ES module that imports both the package and a CommonJS file requiring it.
+The measurements below on 22.13 stand as measured.
+
 **Why convert at all.** The 12 workspace libraries are ES modules only from 1.0. The engine is the last
 CommonJS layer, and it is half-converted: a CommonJS file that requires an `.mjs` sibling is the shape behind
 the Node 24 load race (#3294), the docs dev server's CommonJS shim, and the generated CommonJS copies in
 `lib/core`. It is not a breaking change for users: `import` keeps working, and `require` keeps working
-through Node's `require(esm)` on our floor (`engines.node` is `>=22.13.0`). §4 shows this on Node 22.13.0 and 24.22.3.
+through Node's `require(esm)` on our floor (`engines.node`, `>=22.13.0` when measured and `>=22.17.0` since
+#3687). §4 shows this on Node 22.13.0 and 24.22.3.
 
 **The answer in six lines.**
 
@@ -194,6 +208,9 @@ case no longer applies, but the flip PR runs the e2e smoke tier to show it (`cd 
 - Tools and tests until their own PRs (§5). Both work against an ES-module lib/ through `require(esm)`.
 
 ## 4. The public contract
+
+*Most of this section ships before 1.0 in the ES entry (see "Decided since" above); what is left for
+the line is `"type": "module"` and the `.cjs` bundle.*
 
 Today `exports["."]` and `exports["./engine"]` both name `./lib/engine/index.js`, a CommonJS file that ends
 by assigning `module.exports = api` and then two more properties on it (`createEngine`, `stripDebugAttrs`). After the flip:
