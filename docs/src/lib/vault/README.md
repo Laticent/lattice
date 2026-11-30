@@ -108,3 +108,58 @@ would read as every file damaged. `unavailable` otherwise means no IndexedDB at 
 blobs with the IndexedDB index; OPFS blobs through each write path with the IndexedDB index), then the blob
 store's Blob refusal and the recorded choice, then the crash window, the locks, the worker
 client and a seeded model test. `docs/e2e/vault.spec.ts` drives `/proto/vault/` on `desktop`, `webkit-phone` and `gecko`.
+
+## Fake Drive
+
+`fake-drive.test-helper.ts` is a Google Drive v3 server in memory, for sync's tests (slice 6's proof, design §6.3 and
+§10). Nothing reaches Google, and no real credential exists: a token is a string the fake issued.
+
+```ts
+const drive = fakeDrive();                      // its clock starts at 2026-01-01 and moves only on drive.advance(ms)
+const token = drive.token();                    // account 'me'; drive.token('other') for a second account
+const a = drive.device('a');                    // a.fetch(url, init): a fetch for unit tests
+await drive.device('b').route(browserContext);  // Playwright: two contexts are two devices on one account
+a.offline = true;                               // this device's requests fail at the network
+drive.fault({ path: '/upload/', status: 429, retryAfter: 7 });   // scripted, never random
+drive.fault({ network: 'after' });              // the work is done and the reply is lost
+drive.web().update(id, 'edited in Drive');      // the user, in Drive's own UI: not app-made, not counted
+drive.units((c) => c.device === 'a');           // quota units spent (§6.3)
+```
+
+**What it answers:** `about.get` (needs `fields`, as Drive does), `files.create` (metadata, `media`, `multipart`,
+`resumable` with 308 and `Range`), `files.get` (metadata and `alt=media`), `files.update` (metadata with
+`addParents`/`removeParents`, and content), `files.delete`, `files.list` with `pageSize` and `orderBy`,
+`files.generateIds` (a create with a used id is a 409), `revisions.list` and `revisions.get`, and
+`changes.getStartPageToken` and `changes.list` (one entry per file at its latest state, paged).
+
+**Rules it keeps, because sync can get them wrong:** a response carries only the default fields unless `fields` asks
+(so a missing `headRevisionId` shows); `drive.file` sees only files the app made or the Picker opened to it; trashing
+a folder trashes what is under it; `parents` in an update body is `fieldNotWritable`; an `appProperties` key and value
+over 124 bytes is refused; an upload past the account's quota is `storageQuotaExceeded` and changes nothing; an
+expired or revoked token is a 401. A search clause it does not model is a 400 naming the clause, never a silent wrong
+answer, so a test that needs more extends `parseQuery`.
+
+**Quota units.** Write 50, list and changes 100, metadata 5 and download 200 are Google's numbers as §6.3 quotes them.
+`about`, `startPageToken` and `generateIds` (5) and resumable chunks (0) are assumed until slice 0 measures them;
+`fakeDrive({ units })` takes measured ones. Every call is charged, a refused one included.
+
+**Where it is simpler than Drive** (each a fidelity gap a passing test does not cover):
+
+- Revisions are never pruned (Drive drops ones not kept forever after 30 days or 100 revisions), and upload sessions
+  never expire.
+- Rate limits are scripted with `fault`; nothing enforces Google's per-minute quotas.
+- An upload into a trashed folder is allowed and inherits the trash; a folder opened to the app does not open what is
+  under it. Both are unconfirmed facts (design §12), to be settled by slice 0.
+- A wrong name in `fields` returns nothing for it, where Drive refuses the request.
+- The 409 reason for a reused generated id (`duplicate`) is assumed.
+
+**Playwright's WebKit, measured 2026-11-30** (the transport, not Safari): a route gets no body for a `Blob` or `File`
+request, and it cannot fulfill any 3xx. The fake refuses a bodiless upload with a 400 (`fakeDriveTransport`) instead
+of storing zero bytes, turns a 308 into a failed request instead of a hang, and lists both in
+`drive.transportErrors`. On `webkit-phone`, send bytes, not a Blob, and expect no resumable chunk to reach the page.
+`docs/e2e/fake-drive.spec.ts` pins both gaps, so a Playwright upgrade that closes one turns that test red.
+
+**Tests.** `fake-drive.test.ts` holds the contract and a seeded model test: a device that replays the changes feed
+from its start token ends with the server's state (seeds printed in each test's name). `docs/e2e/fake-drive.spec.ts`
+runs the Playwright transport on `desktop`, `webkit-phone` and `gecko`: CORS preflight, readable `Retry-After`,
+`Location` and `Range`, binary bodies both ways, two devices, and one offline.
