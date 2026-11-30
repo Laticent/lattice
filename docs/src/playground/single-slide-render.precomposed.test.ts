@@ -48,10 +48,10 @@ beforeEach(() => {
 	document.body.innerHTML = '';
 });
 
-async function render(focused: boolean) {
+async function render(focused: boolean, extraCss?: string) {
 	const host = document.createElement('figure');
 	document.body.appendChild(host);
-	return createSingleSlideRenderer(opts).renderInto(host, DECK, false, undefined, undefined, undefined, undefined, {
+	return createSingleSlideRenderer(opts).renderInto(host, DECK, false, undefined, undefined, undefined, extraCss, {
 		slideIndex: 0,
 		slideCount: 1,
 		slideMarkdown: DECK,
@@ -71,6 +71,15 @@ describe('the precomposed preview sheet', () => {
 		engine().mockImplementation(accepting);
 		const out = await render(true);
 		expect(out.ok).toBe(true);
+		expect(engine()).toHaveBeenCalledTimes(1);
+		expect(engine().mock.calls[0][3]).toMatchObject({ preparedPreviewCss: { css: SHEET_CSS } });
+		expect(ensure).not.toHaveBeenCalled();
+	});
+
+	it('keeps the fast path for a deck with author CSS (a photo or code stamp), which never changes the theme CSS', async () => {
+		serve(true);
+		engine().mockImplementation(accepting);
+		await render(true, '.lattice img[data-asset="bench-0"]{object-position:50% 50%}');
 		expect(engine()).toHaveBeenCalledTimes(1);
 		expect(engine().mock.calls[0][3]).toMatchObject({ preparedPreviewCss: { css: SHEET_CSS } });
 		expect(ensure).not.toHaveBeenCalled();

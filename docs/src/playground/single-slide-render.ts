@@ -2006,12 +2006,15 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		const hasMath = sourceHasMathOutsideCode(scan);
 		const katexReady = hasMath ? themes.ensureKatexFaces() : Promise.resolve();
 		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light, no
-		// saved theme or author CSS, no math faces to add) renders from one build-composed file instead of
+		// saved theme, no math faces to add) renders from one build-composed file instead of
 		// fetching, registering and composing lattice.css plus the palette. The engine decides whether the
 		// deck qualifies (lib/engine/index.js); a render it declines runs again the normal way below.
 		// Only while neither theme is registered: after that the engine declines the sheet, and asking would
 		// cost a wasted render each time (checker on #3645).
-		const primary = !!(opts?.focused && palette === 'cuoio' && mode === 'light' && !extra && !extraCss && !hasMath && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio'));
+		// Author CSS (`extraCss`: saved components, a finish, the photo and code stamps) does not bar it: it is
+		// appended after the theme as its own sheet and never changes the theme CSS the engine composes, so a deck
+		// with one photo or one code block keeps the fast path (measured on the full-profile harness, #3645).
+		const primary = !!(opts?.focused && palette === 'cuoio' && mode === 'light' && !extra && !hasMath && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio'));
 		const ensureTheme = () => extra
 			? themes.ensureBase().then(() => {
 					// ALWAYS (re-)register — addThemes overwrites by name, so an edited
