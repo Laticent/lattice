@@ -47,8 +47,9 @@ wasted energy.")
 - **Each fact once, from one session.** No echoes between sessions; route a message straight to
   whoever acts on it. (2026-11-29, command center)
 - **A message meant for another session.** If the owner's message is clearly about another
-  session's work, don't act on it: say so in one line and forward it verbatim, with its event id,
-  to the command center. If unsure, ask the owner one line in place. (2026-11-29, command center)
+  session's work, don't act on it: say so in one line and relay it verbatim, with its event id,
+  to the one session it is for (`engineering/workflow/communication.md` §The owner's word). If
+  unsure, ask the owner one line in place. (2026-11-29 and 2026-11-30, command center)
 - **Title-case desk names, short scannable titles, no clutter.** (2026-11-29, command center)
 
 ## How the owner chose, when asked

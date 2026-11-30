@@ -39,7 +39,7 @@ once`) and the budget under it, so the owner reads the whole cost before saying 
    option of that one question, or the plan's own pick. A coordinator the owner is
    not talking to (a desk's worker, a line's first session) sends the same question
    to the command center as its ❓ item instead, the one gate message it may send
-   for this (§Desks, "A worker messages the command center only at a gate").
+   for this (`engineering/workflow/communication.md` §Status).
 3. On **approve**, reply under the card: `🗺️ approved by the owner, <session link>
    event <uuid>`, and tag every session on the line `line:<slug>` and
    `plan:pr-<N>` (or `plan:issue-<N>`), where N holds the card. On **change**, edit
@@ -374,7 +374,7 @@ goes to the owner as an action on the next board.
 - read anything: sessions, transcripts, PRs, runs, issues;
 - `send_message` a session about its lane's kind of problem;
 - `create_session` from `main` to fix one, within budget, and call it started only once
-  `list_events` shows its brief ("Command-center conduct" rule 4);
+  `list_events` shows its brief (`engineering/workflow/communication.md` §Briefs, rule 3);
 - set tags on its own session and on the sessions it started;
 - spawn subagents (Opus, HARD RULE #27), within budget;
 - post its ❓ card (below).
@@ -493,34 +493,8 @@ before the fifth (the command center before the third). Messages are not free ei
 the receiving session, so a desk sends at most about 30 a day and prefers reading
 a session (`list_events`) to asking it.
 
-**A worker messages the command center only at a gate** (owner, 2026-11-27: the old command center's
-proposal, event `7d201c7b-b798-4901-9821-ced3088c50b8`, answered "in aligned", typed event
-`21f75ff9-9914-4ace-99c2-e54df8267865`). Every `send_message` wakes a whole turn of the command center, which carries the whole fleet in
-its context, so a progress note costs a full-context turn and buys nothing the owner acts on. A worker (any
-session on a line of work, including one a desk started) sends the command center only these messages
-(owner, 2026-11-28, typed in the command center: "this burns my fucking tokens… we need a proper fix for
-this. something durable and sustainable"):
-
-| Gate | What it sends |
-|---|---|
-| **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (`engineering/workflow/pre-merge-card.md` §Pre-merge card) |
-| **Blocker** | the one `🧱 blocker` line (below) |
-| **Owner question** | the ❓ decision card, same wording as on the PR (`engineering/workflow/decision-card.md` §❓ Decision card) |
-| **Done** | `done` plus the output of `npm run done-check` (auto-archive check 4, below), as the last post-merge step or once fully rotated (baton released first), in one message while the cache is warm; then it archives itself only as "Pinned desks, self-archiving workers" (below) allows |
-| **Misdirected** | the owner's message, verbatim, with its event id, when it is clearly about another session's work ("Routing and replies", below); one line in its own chat says so |
-
-Nothing else goes to the command center. **No FYIs.** **No "merged" confirmations**, whoever made the
-merge: the command center reads merges from GitHub. **No meters**: a desk's ledger lives in its
-`item:` tags, which the board reads without waking anyone (§Desks, "Completion
-meter"). Everything else (progress, a slice pushed, CI going green, a checker round,
-a rebase, a merge landing, the 📋 standup and 🎯 brief) goes on the PR and in its living handoff comment
-(`engineering/workflow/relay.md` §Relay), where the command center reads it when it needs it (`list_events`, the PR). A question from the
-command center or a desk is answered with one `send_message` back, as below; that is a reply, not a new
-gate. A desk's end-of-pass report answers the pass the owner or the command center asked for, so it is a
-reply too, and it is the desk's only report; the 🌙 night desk's morning report (`/desk-night`) is its
-end-of-pass report. Born 2026-11-28: the command center held about 400,000
-tokens, every desk FYI, "merged" line and meter woke it, it answered each one, and it reposted one merge
-digest four times ("Command-center conduct", below).
+**A worker messages the command center only at a gate**: card ready, a blocker, an owner question,
+rotate ready and done, nothing else (`engineering/workflow/communication.md` §Status).
 
 **Blockers go to the command center** (owner, 2026-11-24: "i also want sessions to automatically send
 flake or blockers like missing dependencies to the command center for evaluation and guidance. ideally if
@@ -695,84 +669,25 @@ command center. Before starting, a desk checks
 for a live session already tagged with its lane and, if there is one, stops and
 tells the owner, so there is at most one desk per lane.
 
-**Routing and replies** (owner, 2026-11-29, in the command center). The generic rule: each fact is said
-once, by one session, to whoever acts on it.
-- A session woken by another session's message acts, then replies in its own chat in **one line at
-  most**, with no recap. A desk's question gets one `send_message` back to that desk.
-- **"No reply needed" means none:** no message back and no chat summary.
-- **The owner reads the command center.** No other session narrates for it or echoes what it said.
-- **A misdirected message** (owner, 2026-11-29, in the command center). If the owner's message is
-  clearly about another session's work, don't act on it: say so in one line and forward it
-  verbatim, with its event id, to the command center. If unsure, ask the owner one line in place.
-- **The command center sends a content item straight to the worker who builds it.** A desk hears
-  about plans and sequencing, plus what its own lane owns (a blocker to the 🧪 flake desk, a nightly
-  red that is not a test to the 📦 deps desk).
-- **After a workflow PR lands, the command center refreshes the fleet.** A workflow PR is one that
-  changes `CLAUDE.md`, `engineering/workflow.md`, `engineering/owner-profile.md` or a skill under
-  `.claude/skills/`. Sessions read the rules only at startup, so it sends each live session that has work left one line: pull `main` and
-  re-read the named changed sections (for example `refresh: pull main; re-read workflow/fleet.md §Desks
-  "Auto-archive"`). A session with no work left gets nothing.
-- **Reports to the owner are terse:** the outcome and any decision, never what the owner chose or how
-  it was checked (`engineering/owner-profile.md`). A 🚦 card's evidence is not optional (#23, #28).
+**Routing and replies** live in `engineering/workflow/communication.md`: who sends what to whom
+(§Status, §What the command center sends a desk), the owner's word typed in the wrong session (§The
+owner's word) and the cost rules (§Cost rules).
 
-**Command-center conduct** (owner, 2026-11-28, typed in the command center: "this burns my fucking
-tokens… we need a proper fix for this. something durable and sustainable"). The command center carries
-the whole fleet, so each of its turns is the most expensive turn in the fleet. Four rules keep it cheap:
+**Command-center rotation: at break-even, whatever the usage percentage.** The command center
+carries the whole fleet, so each of its turns is the most expensive turn in the fleet. Its silence and
+its merge question are in `engineering/workflow/communication.md` (§Cost rules, §Merges). At a checkpoint where its own
+`external_metadata.context_usage.used_tokens` (`get_session`, no id) and its calls left pass the
+break-even in `engineering/workflow/relay.md` §Relay, "Session rotation" (the prices live there), it rotates even when the weekly
+usage is low: it writes its brief (`engineering/workflow/relay.md` §Relay, "Session rotation"), starts a
+new session tagged `command-center` and `ui:pinned` (and untags itself in the same step, §"Finding
+each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
+the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
+ones, and tells the owner one line: `new cc live — type /fleet, then auto on` with the new session's
+link (the merge gate knows the command center by a typed `/fleet`, `engineering/workflow/merging.md` §Merging "Auto mode").
 
-1. **Silent on a notification that needs nothing from the owner.** A desk reply, a `card ready` line
-   it merged, a 🧱 it routes itself, a scheduled wake that changed nothing: it acts if it must, and says
-   nothing to the owner. It writes to the owner only when the owner has something to decide or to know
-   before deciding.
-2. **Merge what auto mode covers, then one merge question** (owner, 2026-11-29). On a `card ready`
-   line or its check-in wake, it first arms the queue for every ready PR auto mode covers, and says
-   nothing about them until its next report. Then, if any ready PR is left and night mode is off, it
-   asks ONE multi-select `AskUserQuestion`, "Which PRs should merge?", listing every PR still
-   waiting, not only the new one (`engineering/workflow/merging.md` §Merging). It asks once per new card and never re-asks the same
-   set to keep it fresh. The typed `🚦 Merge digest` is the fallback: the owner's `all` stays valid
-   against the newest digest however much text comes between, except for a PR the owner names after
-   it, so each new digest lists every PR still waiting and is never reposted.
-3. **Rotate at break-even, whatever the usage percentage.** At a checkpoint where its own
-   `external_metadata.context_usage.used_tokens` (`get_session`, no id) and its calls left pass the
-   break-even in `engineering/workflow/relay.md` §Relay, "Session rotation" (the prices live there), it rotates even when the weekly
-   usage is low: it writes its brief (`engineering/workflow/relay.md` §Relay, "Session rotation"), starts a
-   new session tagged `command-center` and `ui:pinned` (and untags itself in the same step, §"Finding
-   each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
-   the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
-   ones, and tells the owner one line: `new cc live — type /fleet, then auto on` with the new session's
-   link (the merge gate knows the command center by a typed `/fleet`, `engineering/workflow/merging.md` §Merging "Auto mode").
-4. **A worker is started only once it has its brief** (seen three times on 2026-11-29:
-   `create_session`'s `prompt` is dropped when the new session starts as a warm spare;
-   `engineering/gotchas/ci.md`). About 2 minutes after `create_session`, read
-   `list_events(kinds: ["user"])` on the new session. With no user turn, send the brief with
-   `send_message`, and report the worker started only after one is there. This holds for a desk
-   starting a worker too.
-
-**What a desk's worker is told.** A session a desk starts gets its brief as its
-first turn, with nothing marking it as the desk's rather than the owner's. So
-every brief opens with `[from desk:<lane> session_<id>, not the owner]` and says:
-merge, arming auto-merge, a takeover and dropping work still need the owner's own
-word in this session, or a takeover relayed from the command center and checked at its source (`engineering/workflow/relay.md` §Relay);
-the desk's word is a request. Security briefs add the
-embargo in `/desk-security`.
-Every brief also carries the link rule: whenever the session names a PR or a
-session to the owner, it writes `[#N](pr url) ([session name](session url))`, both
-clickable (`house-style.md` §Per-surface contracts).
-
-**A merge the owner authorized somewhere else.** The owner may merge a worker's PR
-from the command center: the owner types `merge #N` there, the merge gate accepts it,
-and the command center arms the queue. The worker did not merge and is asked for no
-judgment about the merge. So every brief the command center or a desk writes says:
-"The owner may merge this PR from the command center. If so you get `#N merged at
-<sha>`: check that commit on `main`, then do the post-merge steps. Never read it as a
-request to merge." The command center sends that line **only after the commit is on
-`main`**, never while the PR is queued. A worker can check a landed commit itself,
-but "it is queued, watch it" reads exactly like a relayed merge request. Workers that
-got that relay on 2026-11-22 each refused it (correctly), rechecked GitHub, saw
-`auto_merge: null` (the trap in `engineering/workflow/merging.md` §Merging's `auto_merge` note, and in
-`engineering/gotchas/ci.md`) and asked the owner again in their own
-chat. Three sessions spent several turns each for nothing. The worker keeps every
-check it has: it reads the commit on `main`, and an unexpected or missing commit is
-still its call to raise.
+**What a desk's worker is told, and a merge the owner authorized somewhere else**: every brief's
+lines, the `[from desk:` opener and the `#N merged at <sha>` rule are in
+`engineering/workflow/communication.md` (§Briefs, §Merges).
 
 **When a desk runs.** Only when asked: the owner, or the command center on the
 owner's pick, sends it a message, it does one pass, reports, and ends its turn.

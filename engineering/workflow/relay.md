@@ -231,7 +231,7 @@ to remember.
 2. **The command center starts a fresh session from that brief.** It takes the baton on the same branch
    (`npm run baton -- take`, HARD RULE #31): no new branch, ever.
 3. **First turn: read back.** Before it acts, the fresh session answers the command center's start
-   message (a reply, as `engineering/workflow/fleet.md` §Desks "A worker messages the command center only at a gate" allows, not a new
+   message (a reply, as `engineering/workflow/communication.md` §Status allows, not a new
    gate) with its read of the brief's open items and caveats. The command center compares that with the brief and with what it knows,
    and catches anything that got dropped.
 4. **A rotated worker releases, then archives itself** once fully rotated: the fresh session has read
@@ -387,7 +387,9 @@ The owner's direction (2026-11-24, in the command center): handle takeovers, and
 one place instead of typing into each session. The owner types once in the **live command center** (the
 one session tagged `command-center`, `engineering/workflow/fleet.md` §Desks "Finding each other"), and the command center relays the words
 to each session they concern. A relay counts as the owner's word **only after the receiving session reads
-the source itself**; the command center's own word is still a request (rule 10).
+the source itself**; the command center's own word is still a request (rule 10). Where the owner's word counts, how it is
+recorded and who may relay it: `engineering/workflow/communication.md` §The owner's word. This section
+is the check.
 
 - **The relay line.** One `send_message` per session:
   `[owner, via command center <session id> event <event uuid>] <the owner's words, verbatim>`.
@@ -448,8 +450,8 @@ the source itself**; the command center's own word is still a request (rule 10).
   crashed, out of credits), so the owner frees nothing blind. `release all` answers that digest only.
   (2) The owner's answer to a ❓ decision card (`engineering/workflow/decision-card.md` §❓ Decision card, "Where it goes").
 - **What a relay never carries.** A merge: the owner's merge word stays in the command center, where
-  `.claude/hooks/owner-merge-gate.mjs` checks it and the command center arms the queue (`engineering/workflow/fleet.md` §Desks, "A merge
-  the owner authorized somewhere else"). Anything the owner did not type: a paraphrase, a summary, or the
+  `.claude/hooks/owner-merge-gate.mjs` checks it and the command center arms the queue (`engineering/workflow/communication.md`
+  §Merges, rule 5). Anything the owner did not type: a paraphrase, a summary, or the
   command center's reading of what the owner meant.
 - **Enforcement.** `npm run baton -- take --relay` runs checks 1, 2, 4, 5 and 6 on the files (unit
   test: `test/unit/tools/relay-word.test.js`, with a forged arm for each). Check 3 is covered only by

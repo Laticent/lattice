@@ -41,7 +41,7 @@ center, not this session.
      `desk:flaky`, `origin:desk-flaky`) with a brief that names the test, the run URL, the
      flaky shape if known (F1 to F10), and #33/#34's evidence: failing arm, repeat green
      alone, green under load. Confirm with `list_events` that the brief arrived; if not,
-     `send_message` it (`workflow/fleet.md` §Desks, "Command-center conduct" rule 4).
+     `send_message` it (`workflow/communication.md` §Briefs, rule 3).
 3. **Hold the line.** No retries, skips, longer timeouts or `followups.d/` notes for a
    test. Switching one off needs the three-part `// disabled:` reason. Say so to any
    session that tries.
