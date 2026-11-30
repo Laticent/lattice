@@ -8,7 +8,7 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 ### 2026-11-30 — raise the home eagerJsGz ceiling by 512 B (333,312 → 333,824), by hand, for PR 3636, at the owner's direction
 
-Owner OK 2026-11-30, 12:12 UTC, in the command center's session (event 30727977-f9a7-4ac1-b55c-12d5c7078e5f): "Raise home cap 512 B (Recommended)", chosen over trimming PR 3636's code (a measured trim saved 31 of the 36 B, leaving home about 0 B of room) and holding PR 3636 for the planned rebalance.
+Owner OK 2026-11-30, 12:12 UTC, in the command center's session (event 30727977-f9a7-4ac1-b55c-12d5c7078e5f): "Raise home cap 512 B (Recommended)", chosen over trimming PR 3636's code (a measured trim saved 31 of the 36 B, still 5 B over; the rest meant squeezing other code to about 0 B of room) and holding PR 3636 for the planned rebalance.
 
 Written by hand, as the entries below are: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 291,531.
 
