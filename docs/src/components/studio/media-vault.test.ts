@@ -4,14 +4,14 @@
 // blob store, which is what Node gets (no OPFS); the browser's OPFS path runs in docs/e2e/vault.spec.ts.
 import 'fake-indexeddb/auto';
 import JSZip from 'jszip';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLibraryAssets } from './governance';
 import { openDB, reqAsPromise } from './library/asset-db.js';
 import { deleteAsset, listAssets } from './library/asset-store.js';
 import { renameMedia } from './media-edit';
 import { LIBRARY_SCOPE, listMedia, type NewMedia, saveMedia, setMediaCaption, setMediaScope } from './media-store';
 import { MEDIA_DIRECTION_KEY, mediaPath, studioVault } from './media-vault';
-import { ATTEMPT_RESET_KEY, BACKUP_PATH, deletePreMoveBackup, MAX_DEAD_ATTEMPTS, MAX_MOVE_BYTES, MOVE_BACK_LEFT_KEY, moveMediaIntoVault, moveMediaOutOfVault, preMoveBackup, settleMediaStorage } from './media-vault-move';
+import { ATTEMPT_RESET_KEY, BACKUP_PATH, deletePreMoveBackup, forgiveAttemptOnLeave, HUNG_MOVE_MS, MAX_DEAD_ATTEMPTS, MAX_MOVE_BYTES, MOVE_BACK_LEFT_KEY, moveMediaIntoVault, moveMediaOutOfVault, preMoveBackup, settleMediaStorage } from './media-vault-move';
 import { packMedia } from './workspace-media';
 
 // Node has no localStorage; the move's crash-loop guard keeps one mark there.
@@ -215,6 +215,50 @@ describe('the one move into the vault', () => {
 			expect(await moveMediaIntoVault({ pack: async () => new Blob(['zip']) })).toMatchObject({ stopped: 'gave-up', moved: 0 });
 		} finally {
 			localStorage.removeItem('lattice-media-move-attempt');
+		}
+	});
+
+	it('a refused reset mark leaves the count alone, so a near-full localStorage never switches the crash guard off', async () => {
+		await put(legacy('m_a', 'one', bytes(10, 21), 'blob'));
+		localStorage.removeItem(ATTEMPT_RESET_KEY);
+		localStorage.setItem('lattice-media-move-attempt', String(MAX_DEAD_ATTEMPTS));
+		const setItem = localStorage.setItem.bind(localStorage);
+		const refusing = vi.spyOn(localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+			if (k === ATTEMPT_RESET_KEY) throw new DOMException('quota', 'QuotaExceededError');
+			setItem(k, v);
+		});
+		try {
+			expect(await moveMediaIntoVault({ pack: async () => new Blob(['zip']) })).toMatchObject({ stopped: 'gave-up', moved: 0 });
+			expect(localStorage.getItem('lattice-media-move-attempt')).toBe(String(MAX_DEAD_ATTEMPTS));
+		} finally {
+			refusing.mockRestore();
+			localStorage.removeItem('lattice-media-move-attempt');
+			localStorage.setItem(ATTEMPT_RESET_KEY, '1');
+		}
+	});
+
+	it('a visit that held the move past HUNG_MOVE_MS keeps its attempt counted when the page closes', () => {
+		const page = new EventTarget();
+		const g = globalThis as { addEventListener?: unknown; removeEventListener?: unknown };
+		Object.assign(g, { addEventListener: page.addEventListener.bind(page), removeEventListener: page.removeEventListener.bind(page) });
+		let now = 1_000;
+		try {
+			localStorage.setItem('lattice-media-move-attempt', '2');
+			const stopShort = forgiveAttemptOnLeave('lattice-media-move-attempt', 1, () => now);
+			now += HUNG_MOVE_MS - 1;
+			page.dispatchEvent(new Event('pagehide')); // a long visit, still under the limit: handed back
+			expect(localStorage.getItem('lattice-media-move-attempt')).toBe('1');
+			stopShort();
+			localStorage.setItem('lattice-media-move-attempt', '2');
+			const stopHung = forgiveAttemptOnLeave('lattice-media-move-attempt', 1, () => now);
+			now += HUNG_MOVE_MS;
+			page.dispatchEvent(new Event('pagehide')); // a hung move: the attempt stays counted
+			expect(localStorage.getItem('lattice-media-move-attempt')).toBe('2');
+			stopHung();
+		} finally {
+			localStorage.removeItem('lattice-media-move-attempt');
+			delete g.addEventListener;
+			delete g.removeEventListener;
 		}
 	});
 

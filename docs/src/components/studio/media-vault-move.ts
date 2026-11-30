@@ -67,8 +67,10 @@ const deadAttempts = () => Number(ls.get(ATTEMPT_KEY)) || 0;
 export const ATTEMPT_RESET_KEY = 'lattice-media-move-attempt-reset';
 const attemptDied = () => {
 	if (ls.get(ATTEMPT_RESET_KEY) !== '1') {
-		ls.set(ATTEMPT_KEY, null);
+		// The mark first, read back: a near-full localStorage that refuses it must not clear the count on every start,
+		// which would switch the crash guard off for good.
 		ls.set(ATTEMPT_RESET_KEY, '1');
+		if (ls.get(ATTEMPT_RESET_KEY) === '1') ls.set(ATTEMPT_KEY, null);
 	}
 	return deadAttempts() >= MAX_DEAD_ATTEMPTS;
 };
@@ -76,13 +78,22 @@ function markAttempt(on: boolean): void {
 	ls.set(ATTEMPT_KEY, on ? String(deadAttempts() + 1) : null);
 }
 
+/** A visit that held a move this long and still had not finished it counts as dead even when the page closes: a move
+ *  that hangs (a vault call that never settles) must still reach `MAX_DEAD_ATTEMPTS`, or it holds `MEDIA_LOCK` on
+ *  every visit and the deck move, which waits behind that lock, never runs. */
+export const HUNG_MOVE_MS = 5 * 60_000;
+
 /** While a move runs, a page that closes (a reload, a closed tab) did not die: put the attempt count back to `before`,
  *  so a few short visits never switch a move off for good. A crash or an out-of-memory kill fires no `pagehide`, so
- *  it still counts toward `MAX_DEAD_ATTEMPTS`. Returns the call that stops listening, for when the attempt ends. */
-export function forgiveAttemptOnLeave(key: string, before: number): () => void {
+ *  it still counts toward `MAX_DEAD_ATTEMPTS`, and so does a visit past `HUNG_MOVE_MS`. Returns the call that stops
+ *  listening, for when the attempt ends. */
+export function forgiveAttemptOnLeave(key: string, before: number, clock: () => number = Date.now): () => void {
 	const g = globalThis as { addEventListener?: (t: string, f: () => void) => void; removeEventListener?: (t: string, f: () => void) => void };
 	if (typeof g.addEventListener !== 'function') return () => {};
-	const handBack = () => ls.set(key, before ? String(before) : null);
+	const started = clock();
+	const handBack = () => {
+		if (clock() - started < HUNG_MOVE_MS) ls.set(key, before ? String(before) : null);
+	};
 	g.addEventListener('pagehide', handBack);
 	return () => g.removeEventListener?.('pagehide', handBack);
 }

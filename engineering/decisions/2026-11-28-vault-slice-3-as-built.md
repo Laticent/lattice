@@ -103,11 +103,18 @@ photo move already gave up under the old rule is cleared once (`lattice-media-mo
 set of attempts, and a move that really crashes stops after three more, as before. The deck move is new in this
 release, so no device has an old deck count to clear.
 
+A visit that held a move for `HUNG_MOVE_MS` (5 minutes) without finishing it still counts when the page closes. A
+move that hangs (a vault call that never settles) holds `MEDIA_LOCK` for the whole visit, and the deck move waits
+behind that lock; without the limit, one hung photo move would keep every deck in localStorage for good (found by the
+post-trio checker, 2026-11-30). The one-time reset writes its mark first and clears the count only if the mark reads
+back, so a localStorage too full to take the mark never clears the count on every start.
+
 What the cap no longer catches: a pack that is slow but never crashes, on a device where the person always leaves
 before it ends, now packs again on every start with no cap (the deck move has no size gate like the media move's
 `MAX_MOVE_BYTES`). And some leaves still count as deaths: an OS that kills a background tab (iOS Safari, an Android
 discard) fires no `pagehide`. A page restored from the back-forward cache keeps the handed-back count for the rest of
-that attempt.
+that attempt. Without Web Locks (the `defaultLocks` fallback), two tabs share one count, so one tab's `pagehide` can
+hand back over the other's attempt: that tab's crash goes uncounted, once. No data is at risk.
 
 ## Where it departs from the design, and why
 
