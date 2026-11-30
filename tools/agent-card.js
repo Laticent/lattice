@@ -1437,4 +1437,4 @@ function renderCard(card, opts = {}) {
   return { ok: true, errors: [], lines: page.lines, text };
 }
 
-module.exports = { renderCard, renderFleetTable, computeMeter, schemaErrors, displayWidth, WIDTH, SCHEMAS, METER_STAGES };
+module.exports = { renderCard, renderFleetTable, computeMeter, meterBar, schemaErrors, displayWidth, WIDTH, SCHEMAS, METER_STAGES };
