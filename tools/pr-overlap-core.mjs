@@ -64,12 +64,6 @@ export function stalePrs(prs, cache = {}) {
   return prs.filter((p) => cache[p.number]?.sha !== p.sha || !Array.isArray(cache[p.number]?.files));
 }
 
-/** One row per PR number: a PR opened mid-walk can show on two list pages. */
-export function dedupePrs(prs) {
-  const seen = new Set();
-  return prs.filter((p) => !seen.has(p.number) && seen.add(p.number));
-}
-
 /** Drop excluded paths and duplicates, sorted, so every later step sees one clean set. */
 export function cleanFiles(files) {
   return [...new Set(files.filter((f) => !excludedBy(f)))].sort();
