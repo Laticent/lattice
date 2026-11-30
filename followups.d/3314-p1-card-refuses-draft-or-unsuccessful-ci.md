@@ -4,7 +4,7 @@ priority: P1
 recorded: 2026-11-19
 area: infra
 severity: medium
-swimlane: engineering/workflow.md §Iterating on an open PR — park it as a draft, then mark it ready
+swimlane: engineering/workflow/open-pr.md §Iterating on an open PR — park it as a draft, then mark it ready
 deferred: blocked — the owner chose (2026-11-19, on #3314) to land this guard in its own PR after #3314 merges, to keep #3314's scope to CI
 source: https://github.com/Laticent/lattice/pull/3314#issuecomment-7001027506
 ---

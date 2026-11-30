@@ -2,7 +2,8 @@
 # Stage weights: not-started 0 · working 0.25 · pr-open 0.5 · green (🚦 card posted) 0.75
 #                queued 0.9 · merged 1 · closed 0, or 1 when `dropped` gives a reason.
 # An item with a `pr` takes its stage from GitHub; only an item with no PR is
-# not-started or working. The same `meter:` block goes on the desk's fleet item.
+# not-started or working. On the fleet board the desk's ledger is its `item:` tags
+# instead (fleet.yml), so this card is only for posting on a PR or in the desk's own chat.
 # `previous` is the last report's date, percent and ids: "+N new" and any drop come from it.
 card: meter
 title: 🚢 Release 1.0.0

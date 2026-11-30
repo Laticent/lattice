@@ -46,7 +46,7 @@ machine that wrote it:
 - **`index`** (dataset ms ÷ probe ms) is what the check prints when the machines
   differ. It is reported, not gated, and it exists so the committed file's diff
   "read[s] as a trend rather than as a record of whose laptop ran it"
-  (`engineering/workflow.md` §Performance).
+  (`engineering/workflow/performance.md` §Performance).
 
 Both rest on one assumption: **the probe — a stock markdown-it parse of a 2200-line
 document, no Lattice plugins — tracks the engine's speed on the same box.**

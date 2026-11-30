@@ -268,7 +268,7 @@ describe('parseForm — HTML comments render as nothing, so they fill nothing', 
   });
 });
 
-describe('parseForm — the handoff issue (engineering/workflow.md § The handoff issue)', () => {
+describe('parseForm — the handoff issue (engineering/workflow/post-merge.md § The handoff issue)', () => {
   // A handoff issue carries the 🎯 continuation brief, and that brief is fenced
   // by mandate (§ Both cards are always fenced). These two tests pin the shape
   // the doc prescribes against the trap it exists to avoid — if either flips,

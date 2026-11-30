@@ -69,7 +69,7 @@ evidence  — …
 verify    — …
 ```
 
-The five fields are the brief's own (`engineering/workflow.md` §The continuation brief),
+The five fields are the brief's own (`engineering/workflow/post-merge.md` §The continuation brief),
 so copy the item across as the brief states it.
 
 The front matter says where an item sits and how much it matters, so a reader can pick it

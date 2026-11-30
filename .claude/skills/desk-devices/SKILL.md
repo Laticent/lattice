@@ -10,13 +10,18 @@ description: >
 argument-hint: "[unverified | suites | harness | followups]"
 ---
 
-# 📱 Devices desk
+# 📱 Devices Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
 your lane first") and §The raise loop, `engineering/development.md` §Platform suites (macOS and Windows) and its
 `/harness` commands, and `engineering/gotchas/` for iOS and Windows
 (`grep -rln -iE 'ios|safari|windows' engineering/gotchas/`). Tag this session `desk:devices`
 and `ui:pinned`.
+
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
 
 **Since 2026-11-27 the platform suites are dispatch-only** (owner: off the merge path,
 nightly paused). No PR run or nightly starts them, so there is no nightly red to read, and
@@ -41,14 +46,14 @@ whose surface was never reached.
    dispatches the warm harness once (`platform-suites.yml` with `harness=<PR>`) and then
    drives it with `/harness` comments on its PR, which reruns in minutes instead of a full
    suite dispatch: tell it to (`send_message`). A suite dispatch is a workflow dispatch, outside the desk's verbs, so propose it to
-   the owner as a numbered action with its expected minutes.
+   the owner as a board action with its expected minutes.
 4. **Bring the owner one short real-device list** when only the owner can check: each item
    one line, what to do on the device, and what a pass looks like. Record the owner's answer
    in the follow-up (through a session you start) and tell the backlog desk, which retires it.
 5. **Write back** (through a session you start, counted in the budget). A claim settled on a surface becomes evidence in its follow-up or PR; a
    new platform trap becomes a gotcha entry; a red test in a suite goes to the flake desk; a suite red that is not a test goes to the deps + nightly desk.
 6. **Report** to the command center: open UNVERIFIED claims by surface, runner minutes used,
-   the owner's device list if any, and `budget: N/10 today`, with its `meter:` ledger, which also rides on every other gate message to the command center (a `card ready` line, a 🧱 line, a ❓ card) and is never sent as a message of its own (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate").
+   the owner's device list if any, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

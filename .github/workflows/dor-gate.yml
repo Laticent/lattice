@@ -45,7 +45,7 @@ jobs:
               body: [
                 "⛔ **Not ready yet.** `status:ready` was removed because this card is missing " + missing.join(' and ') + '.',
                 '',
-                'The Definition of Ready (see `engineering/workflow.md` § Work queue) requires both before a card is pickable. ' +
+                'The Definition of Ready (see `engineering/workflow/work-queue.md` § Work queue) requires both before a card is pickable. ' +
                 'Edit the issue to fill the ★ fields, then re-apply `status:ready`.',
               ].join('\n'),
             });

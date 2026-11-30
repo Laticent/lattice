@@ -283,7 +283,7 @@ distinct, stable ID.
 | `unknown-split` | warning | ✓ | A `split:` value the engine does not know; the deck uses `headings`. |
 | `unknown-claim` | warning | ✓ | A `claim:` value the engine does not know; the deck uses `framed`. |
 | `unknown-stamp-shape` | warning | ✓ | A `stamp-shape:` value the engine does not know; markers use the `tab` shape. |
-| `unknown-tone` | warning | ✓ | A `tone:` value the engine does not know; markers use the `rail` shape. |
+| `unknown-tone` | warning | ✓ | A `tone:` value the engine does not know; markers use the `stripe` tone. |
 | `unknown-heading-rule` | warning | ✓ | A `heading-rule:` value the engine does not know; headings keep the default underline. |
 | `unknown-inline-code` | warning | ✓ | An `inline-code:` value the engine does not know; pills and marks keep rendering. |
 | `unknown-font-embedding` | warning | — | A word in the deck's `font-embedding:` line that is not `exact`, `used`, `full` or `system` (alone or with an `-emoji` suffix); the exports ignore it. |

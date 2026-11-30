@@ -154,7 +154,6 @@ const FOLDERS = {
   'test/viz-render/': 'The chart paint guard baseline.',
   // .claude/
   '.claude/agents/': 'The agent roster: one card per agent (scout, checker, red-team, …), each pinned to Opus.',
-  '.claude/hooks/': 'Claude Code hooks: sandbox setup at session start, warnings that run before a tool call, and the rebase check at stop.',
   '.claude/skills/': 'Project skills an agent loads by name.',
   '.claude/workflows/': 'Named multi-agent workflows, such as design-competition.',
 };

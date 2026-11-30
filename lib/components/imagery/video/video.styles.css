@@ -36,6 +36,7 @@ section.video .video-qr {
   gap: var(--sp-xs, 0.5rem);
 }
 section.video .video-qr .qr-tile {
+  /* seam: graphic the QR code's shapes take currentColor; the tile holds no words */
   width: 8rem;
   padding: 0.6em;
   background: var(--qr-paper, #ffffff);

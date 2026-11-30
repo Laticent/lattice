@@ -45,7 +45,7 @@
  *       runs last, so until its bucket has landed every case reads "unsettled", never 0.
  *   The direct path adds one case, message-start: a Stop on Anthropic's first event after the 200, which the Studio's
  *   transport reads but fires no callback for, so the ledger charges it nothing.
- * Keys are read only from the environment and never printed (HARD RULE #24, workflow.md §OpenRouter budget).
+ * Keys are read only from the environment and never printed (HARD RULE #24, workflow/openrouter.md §OpenRouter budget).
  */
 import fs from 'node:fs';
 

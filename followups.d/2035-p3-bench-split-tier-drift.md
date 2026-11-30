@@ -4,7 +4,7 @@ priority: P3
 recorded: 2026-11-16
 area: infra
 severity: low
-swimlane: engineering/workflow.md §Performance
+swimlane: engineering/workflow/performance.md §Performance
 deferred: off-path — the split tier (structuralSplit over the baseline gallery); the PR that found it adds Filo rows and touches nothing the split reads
 ---
 # `npm run bench:check` exits 1 on main: two split rows drifted from the baseline

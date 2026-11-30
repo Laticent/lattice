@@ -1,6 +1,6 @@
 /**
  * Unit: tools/evidence-plan.js — the diff → real-surface plan the raise loop starts from
- * (engineering/workflow.md §The raise loop). Each case names a surface that must appear,
+ * (engineering/workflow/pre-merge-card.md §The raise loop). Each case names a surface that must appear,
  * so a rule that stops firing turns this red.
  */
 

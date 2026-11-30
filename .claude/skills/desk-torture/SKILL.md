@@ -10,14 +10,19 @@ description: >
 argument-hint: "[compose | typing | palette | present | deckswitch2 | readaloud | mixed | followups]"
 ---
 
-# 🔥 Torture desk
+# 🔥 Torture Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
 your lane first"), `tools/perf-torture/README.md` (Run it, `--listeners`, `--snapshot`,
 `--retainers`, Limits), `engineering/gotchas/memory-profiling.md` (a rise that recovers on
 idle is JIT warmup, not a leak), and the Studio degradation audit
 `engineering/decisions/2026-07-20-studio-degradation-audit.md`. Tag this session
 `desk:torture` and `ui:pinned`.
+
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
 
 **The question this desk owns:** what makes Lattice crash, leak or rot, and what exactly is
 holding on? The stress desk finds how far Lattice goes while still passing; this desk goes
@@ -55,7 +60,7 @@ per cycle, and the retainer chain or the listener's add-site that names the culp
    `memory-profiling.md`, a confession not routed this pass as a `followups.d/` file with its
    command line.
 6. **Report** to the command center: the cycle tortured, each confession and where it went,
-   what recovered on idle and was dismissed, and `budget: N/10 today`, with its `meter:` ledger, which also rides on every other gate message to the command center (a `card ready` line, a 🧱 line, a ❓ card) and is never sent as a message of its own (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate").
+   what recovered on idle and was dismissed, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 
