@@ -31,9 +31,25 @@
  * Measured: `list-steps` (21 slides) takes 8 s wall across the three; the heaviest component (`map`) extrapolates to about 25 s. A shared
  * file (lib/core, lattice.css) is NOT mapped to components here: the nightly covers it.
  *
+ * THE COMPONENT MATRIX (engineering/decisions/2026-11-29-check-the-seam.md §5, §6 C1–C2). The same
+ * harness, crossed with the deck settings that change geometry. A cell is one component × variant
+ * (its manifest sample: 340 cells); a profile is a few settings at their worst (tools/lib/
+ * matrix-settings.js); one deck per profile × size family. Every flag is report-only, like the rest:
+ *   --settings   render every setting value ALONE on the 340 cells and check its class (legibility
+ *                leaves geometry alone, adds-room moves no slot); `--write` records the verdicts and
+ *                each value's reach in test/conformance/matrix-reach.json, which prunes the profiles.
+ *   --plan       profile A, pruned by that record: cells per profile × family (`--capacity-count`).
+ *   --profiles   run the plan: per cell, the engine's clip stamp, text out of frame, the type floor,
+ *                and a clip lint did not announce (`silent-clip`). `--repeat=3` checks every cell is
+ *                stable; `--profile=a,b`, `--families=wide,tall`, `--with-capacity`.
+ *   --capacity   the content-length axis alone: each count-budgeted cell at lint's limit and one past.
+ *   --seam       check-seam's ground-unknown rows, scored on the rendered cells in every palette.
+ *
  * Usage:
  *   node tools/conformance-render.js [--only=a,b] [--themes=a,b] [--json=out.json]
  *                                    [--no-axe] [--no-themes] [--changed[=<base ref>]]
+ *   node tools/conformance-render.js --settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]
+ *   node tools/conformance-render.js --plan | --profiles | --capacity | --seam [--only=a,b] [--json=f]
  */
 const fs = require('node:fs');
 const { classEntries } = require('../lib/core/class-entries.mjs');
@@ -504,7 +520,919 @@ function formatReport(r, summary) {
   return lines.join('\n');
 }
 
-module.exports = { ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+// ── the component matrix (engineering/decisions/2026-11-29-check-the-seam.md §5, §6 C1–C2) ─────
+//
+// The galleries above are the CORPUS the nightly probes; the matrix is the CATALOG: one cell per
+// component × variant (its manifest `sample`, bare and under each declared variant: 80 base forms +
+// 260 variants = 340 cells), rendered under a few worst-case PROFILES of the deck settings that
+// change geometry (tools/lib/matrix-settings.js), at each size family. One deck per profile × size:
+// cell i is slide i, and an auto-split page keeps its cell's number (`data-lattice-slide="i.k"`).
+
+const SETTINGS_REACH = path.join(ROOT, 'test', 'conformance', 'matrix-reach.json');
+
+/**
+ * Every cell: `{ id, component, variant, cls, body }`, in catalog order. `id` is the component, or
+ * `component variant`. A component with no `sample` has no cell, and is returned in `missing`.
+ * @param {string[]|null} [only]
+ */
+function matrixCells(only = null) {
+  const { loadAll } = require('../lib/components');
+  const { splitSample } = require('./lib/modifier-probe');
+  const cells = [];
+  const missing = [];
+  for (const m of loadAll()) {
+    if (only && !only.includes(m.name)) continue;
+    if (!m.sample) { missing.push(m.name); continue; }
+    const s = splitSample(m.sample, m.name);
+    for (const v of [null, ...(m.variants || [])]) {
+      const cls = [m.name, ...s.tokens, ...(v && !s.tokens.includes(v) ? v.split(/\s+/) : [])].join(' ');
+      cells.push({ id: v ? `${m.name} ${v}` : m.name, component: m.name, variant: v, cls, body: s.body });
+    }
+  }
+  return { cells, missing };
+}
+
+/** Front matter for a profile at a size: the reference theme unless the profile names one. */
+function profileFrontMatter(fm, size) {
+  const lines = { theme: 'indaco', size, ...fm };
+  return `---\n${Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n`;
+}
+
+/** One deck: cell i is slide i (1-based). `slides` overrides a cell's body (the capacity profile). */
+function buildCellDeck(cells, fm, size) {
+  const slides = cells.map((c) => `<!-- @meta{class="${c.cls}"} -->\n\n${c.slide ?? c.body}\n`);
+  return `${profileFrontMatter(fm, size)}\n${slides.join('\n---\n\n')}`;
+}
+
+/**
+ * Per page: its cell (the integer part of `data-lattice-slide`), the engine's own clip stamp, and
+ * the GEOMETRY of its slots: every box down to depth 2 under the section, chrome skipped, as
+ * {d, p, t, x, y, w, h} relative to the section (p = the parent's index in the list, -1 for the
+ * section). Half-pixel rounding: sub-pixel text noise is not a slot move.
+ */
+const GEOMETRY_PAGE = () => {
+  const r2 = (n) => Math.round(n * 2) / 2;
+  const CHROME = 'header, footer, style, script, .backdrop, [data-lattice-chrome], [data-lattice-berth], .lattice-pagination, [data-lattice-pagination], .fit-berth, .fit-tab';
+  return [...document.querySelectorAll('section[data-lattice-slide]')].map((s) => {
+    const sr = s.getBoundingClientRect();
+    const boxes = [];
+    const walk = (el, depth, pi) => {
+      for (const k of el.children) {
+        if (k.matches(CHROME)) continue;
+        const r = k.getBoundingClientRect();
+        const i = boxes.length;
+        if (r.width || r.height) boxes.push({ d: depth, p: pi, t: k.tagName, x: r2(r.x - sr.x), y: r2(r.y - sr.y), w: r2(r.width), h: r2(r.height) });
+        if (depth < 2 && (r.width || r.height)) walk(k, depth + 1, i);
+      }
+    };
+    walk(s, 0, -1);
+    const id = s.getAttribute('data-lattice-slide');
+    return {
+      id, cell: Math.floor(Number(id)), w: r2(sr.width), h: r2(sr.height),
+      clipped: s.classList.contains('overflow') || s.classList.contains('clip-marked'),
+      boxes,
+    };
+  });
+};
+
+/** Pages grouped by cell (1-based index → page rows, in order). */
+function pagesByCell(pages) {
+  const by = new Map();
+  for (const p of pages) { if (!by.has(p.cell)) by.set(p.cell, []); by.get(p.cell).push(p); }
+  return by;
+}
+
+const GEO_TOL = 1.5;
+/** The most any setting scales type: hall labels about 1.95× (§3). An inset or gap grown past this did not grow with the type. */
+const TYPE_SCALE_MAX = 2;
+/** True when a length grew, by no more than the type's scale (a 0 inset cannot grow with the type). */
+const grewWithType = (was, now) => was > GEO_TOL && now >= was - GEO_TOL && now <= was * TYPE_SCALE_MAX + GEO_TOL;
+
+/**
+ * Compare a cell's geometry under a setting with its reference geometry (each the cell's FIRST page,
+ * plus the page count). Returns `same` (every box within half a pixel, same structure and pages),
+ * `grows` (boxes grew or shrank, but every slot kept an anchor), or `moves` (a slot lost every
+ * anchor, or two siblings changed from beside to below each other). Pure; unit-tested.
+ *
+ * A box keeps its horizontal anchor when its left inset, right inset, center offset (all against
+ * its parent) or the gap to the sibling on its left is unchanged within GEO_TOL, or when that
+ * sibling grew rightward and the gap did not shrink (room added before it). The same holds
+ * vertically with the sibling above. So a bigger heading that pushes the list down GROWS; `align:
+ * middle`, which moves the first block down with nothing above it growing, MOVES.
+ *
+ * `overflows` when content spills out of its box or the engine stamps the slide clipped (a capacity
+ * finding, not an anchor one).
+ *
+ * @returns {{verdict: 'same'|'grows'|'moves'|'overflows', why: string|null}}
+ */
+function compareGeometry(ref, got) {
+  if (ref.pages !== got.pages) return { verdict: 'moves', why: `pages ${ref.pages} → ${got.pages}` };
+  const a = ref.boxes;
+  const b = got.boxes;
+  const sameShape = a.length === b.length && a.every((x, i) => x.t === b[i].t && x.p === b[i].p && x.d === b[i].d);
+  // Content pushed past its box (or the engine's clip stamp): the cell ran out of room. That is a
+  // capacity finding, reported apart: anchors stop meaning anything once a box overflows.
+  const spill = (g) => g.boxes.reduce((m, x) => {
+    if (x.p < 0) return m;
+    const P = g.boxes[x.p];
+    return Math.max(m, (x.y + x.h) - (P.y + P.h), (x.x + x.w) - (P.x + P.w), P.y - x.y, P.x - x.x);
+  }, 0);
+  if ((got.clipped && !ref.clipped) || spill(got) > spill(ref) + GEO_TOL) return { verdict: 'overflows', why: got.clipped ? 'the engine stamped it clipped' : 'a box spills out of its parent' };
+  if (sameShape && a.every((x, i) => ['x', 'y', 'w', 'h'].every((k) => Math.abs(x[k] - b[i][k]) <= 0.5))) return { verdict: 'same', why: null };
+  if (!sameShape) {
+    // Boxes appeared or vanished (a chart dropped a label, a line wrapped into a new span). The
+    // depth-0 slots must still line up one for one to be compared; if they do not, it moved.
+    const top = (xs) => xs.filter((x) => x.d === 0).map((x) => x.t).join(',');
+    if (top(a) !== top(b)) return { verdict: 'moves', why: 'the top-level slots changed' };
+  }
+  // Compare the boxes both sides have at the same position in the walk, depth 0 and 1 only when
+  // the shape differs (deeper indexes no longer line up).
+  const pairs = [];
+  if (sameShape) a.forEach((x, i) => { pairs.push([i, x, b[i]]); });
+  else {
+    const at = (xs) => xs.map((x, i) => ({ x, i })).filter((o) => o.x.d === 0);
+    const A = at(a);
+    const B = at(b);
+    A.forEach((o, k) => { pairs.push([o.i, o.x, B[k].x, B[k].i]); });
+  }
+  const parentOf = (xs, x) => (x.p >= 0 ? xs[x.p] : { x: 0, y: 0, w: ref.w, h: ref.h });
+  const near = (u, v) => Math.abs(u - v) <= GEO_TOL;
+  // The union box of a node and its siblings (same parent, same depth), or null for an only child.
+  const groupOf = (xs, node) => {
+    const sib = xs.filter((o) => o.p === node.p && o.d === node.d);
+    if (sib.length < 2) return null;
+    const x0 = Math.min(...sib.map((o) => o.x)); const y0 = Math.min(...sib.map((o) => o.y));
+    return { x: x0, y: y0, w: Math.max(...sib.map((o) => o.x + o.w)) - x0, h: Math.max(...sib.map((o) => o.y + o.h)) - y0 };
+  };
+  const idxB = (pair) => (pair[3] ?? pair[0]);
+  for (const pair of pairs) {
+    const [ia, x, y] = pair;
+    const ib = idxB(pair);
+    const px = parentOf(a, x);
+    const py = parentOf(b, y);
+    // The previous sibling in the walk with the same parent, on each side.
+    const prev = (xs, i, node) => { for (let j = i - 1; j >= 0; j--) if (xs[j].p === node.p && xs[j].d === node.d) return j; return -1; };
+    const pa = prev(a, ia, x);
+    const pb = prev(b, ib, y);
+    const sa = pa >= 0 ? a[pa] : null;
+    const sb = pb >= 0 ? b[pb] : null;
+    // Reflow: the sibling relation (beside vs below) flipped.
+    if (sa && sb) {
+      const beside = (s, n) => n.x >= s.x + s.w - GEO_TOL && n.y < s.y + s.h - GEO_TOL;
+      if (beside(sa, x) !== beside(sb, y)) return { verdict: 'moves', why: `${x.t} reflowed against its sibling` };
+    }
+    // The anchors of a box `n` inside a frame `f` (lead, trail, center offset) on one axis.
+    const anchored = (pos, len, n, f, m, g) => {
+      const lead = (u, w) => u[pos] - w[pos];
+      const trail = (u, w) => (w[pos] + w[len]) - (u[pos] + u[len]);
+      const mid = (u, w) => (u[pos] + u[len] / 2) - (w[pos] + w[len] / 2);
+      // Padding written in type units grows with the type (a venue scales it): a leading inset
+      // that grew by at most the type's own scale is room added, not a move.
+      return near(lead(n, f), lead(m, g)) || near(trail(n, f), trail(m, g)) || near(mid(n, f), mid(m, g)) || grewWithType(lead(n, f), lead(m, g));
+    };
+    const keeps = (axis) => {
+      const [pos, len] = axis === 'x' ? ['x', 'w'] : ['y', 'h'];
+      if (anchored(pos, len, x, px, y, py)) return true;
+      // A group of siblings centered or packed as one (a grid of cards, centered in its list): the
+      // box holds its place in the group, and the group holds its anchor in the parent.
+      const ua = groupOf(a, x);
+      const ub = groupOf(b, y);
+      if (ua && ub && anchored(pos, len, x, ua, y, ub) && anchored(pos, len, ua, px, ub, py)) return true;
+      if (sa && sb) {
+        const gapA = x[pos] - (sa[pos] + sa[len]);
+        const gapB = y[pos] - (sb[pos] + sb[len]);
+        if (near(gapA, gapB) || grewWithType(gapA, gapB)) return true;
+        // Room added before it: the sibling's far edge moved on and the gap did not shrink.
+        if ((sb[pos] + sb[len]) > (sa[pos] + sa[len]) + GEO_TOL && gapB >= gapA - GEO_TOL) return true;
+      }
+      return false;
+    };
+    if (!keeps('x')) return { verdict: 'moves', why: `${x.t} (depth ${x.d}) lost its horizontal anchor` };
+    if (!keeps('y')) return { verdict: 'moves', why: `${x.t} (depth ${x.d}) lost its vertical anchor` };
+  }
+  return { verdict: 'grows', why: sameShape ? null : 'boxes appeared or vanished' };
+}
+
+/** Render a cell deck to HTML (split on unless `noSplit`), in its own temp directory. */
+function renderCellDeck(md, tag, { noSplit = false, timeout = 600000 } = {}) {
+  const os = require('node:os');
+  const { spawn } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cmatrix-'));
+  const src = path.join(dir, `${tag}.md`);
+  const out = path.join(dir, `${tag}.html`);
+  fs.writeFileSync(src, md);
+  return new Promise((resolve, reject) => {
+    // `--size deck`: the deck's own `size:` decides, as in calibrate-core's renderProbe.
+    const args = [path.join(ROOT, 'lattice.js'), src, out, 'indaco', '-q', '--size', 'deck', ...(noSplit ? ['--no-split'] : [])];
+    const p = spawn(process.execPath, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    let log = '';
+    p.stdout.on('data', (d) => { log += d; });
+    p.stderr.on('data', (d) => { log += d; });
+    const timer = setTimeout(() => p.kill('SIGKILL'), timeout);
+    p.on('close', (code) => {
+      clearTimeout(timer);
+      if (fs.existsSync(out) && fs.statSync(out).size > 10000) resolve({ html: out, dir, log, code });
+      else reject(new Error(`component matrix: no HTML for ${tag} (exit ${code}): ${(log.match(/^\s*\w*Error:[^\n]*/m) || [''])[0].trim()}\n${log.slice(-800)}`));
+    });
+  });
+}
+
+/** Open a rendered page, fonts loaded, at the deck's own pixel size. */
+async function openRendered(browser, html) {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+  await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 300000 });
+  await page.evaluate(async () => { try { await Promise.all([...document.fonts].map((f) => f.load().catch(() => {}))); await document.fonts.ready; } catch { /* no Font Loading API */ } });
+  return page;
+}
+
+/** Per cell (index 1..n): { pages, clipped, boxes, w, h } from the first page. */
+function cellGeometry(pages, n) {
+  const by = pagesByCell(pages);
+  const out = [];
+  for (let i = 1; i <= n; i++) {
+    const ps = by.get(i) || [];
+    out.push(ps.length ? { pages: ps.length, clipped: ps.some((p) => p.clipped), boxes: ps[0].boxes, w: ps[0].w, h: ps[0].h } : { pages: 0, clipped: false, boxes: [], w: 0, h: 0 });
+  }
+  return out;
+}
+
+/** Run `fn` over `items` with at most `jobs` in flight; results in item order. */
+async function pooled(items, jobs, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs, items.length)) }, async () => {
+    while (next < items.length) { const i = next++; out[i] = await fn(items[i], i); }
+  }));
+  return out;
+}
+
+/**
+ * The cells whose render throws in the engine (the whole deck fails, so one cell would take 339
+ * others with it). Halves the list until each failing half is one cell. Resolves to the crashing
+ * cells with the engine's first error line; [] when the deck renders.
+ */
+async function findCrashCells(cells, fm, size) {
+  const fails = async (list) => {
+    try { const { dir } = await renderCellDeck(buildCellDeck(list, fm, size), 'crash', { noSplit: true }); fs.rmSync(dir, { recursive: true, force: true }); return null; } catch (e) {
+      return (String(e.message).match(/\w*Error:[^\n]*/) || ['the render failed'])[0];
+    }
+  };
+  const walk = async (list) => {
+    const why = await fails(list);
+    if (!why) return [];
+    if (list.length === 1) return [{ cell: list[0].id, error: why.trim() }];
+    const mid = Math.ceil(list.length / 2);
+    return [...await walk(list.slice(0, mid)), ...await walk(list.slice(mid))];
+  };
+  return walk(cells);
+}
+
+/** What a value's render must show, by its class: legibility leaves geometry alone; adds-room moves no slot. */
+const EXPECT = Object.freeze({
+  legibility: 'same', 'non-visual': 'same', 'needs-content': 'same',
+  'adds-room': 'grows', 'slot-moving': 'any', 'non-monotone': 'any', 'deck-level': 'any', bundle: 'any', reference: 'any',
+});
+
+/** A value's render, judged against its class. Pure. */
+function judgeValue(cls, verdicts) {
+  const moved = verdicts.filter((v) => v.verdict === 'moves').length;
+  const grew = verdicts.filter((v) => v.verdict === 'grows').length;
+  const overflowed = verdicts.filter((v) => v.verdict === 'overflows').length;
+  const want = EXPECT[cls];
+  // Running out of room is what adding room can do; it is the capacity profile's finding, not a slot move.
+  const holds = want === 'any' || (want === 'same' ? moved + grew + overflowed === 0 : moved === 0);
+  return { holds, moved, grew, overflowed, behaves: moved ? 'moves' : grew || overflowed ? 'grows' : 'same' };
+}
+
+/**
+ * C1's proof: render every value of every classified register ALONE on the 340 reference cells and
+ * compare each cell with the reference render. Returns, per value, its class, what its render did,
+ * whether that holds, and the components it reaches (any cell not `same`). Movers and max-room are
+ * also probed against max-room and at every size family, which is what prunes the profiles.
+ *
+ * @param {{ sizes?: string[], only?: string[]|null, jobs?: number, keys?: string[]|null, log?: (s: string) => void }} [opts]
+ */
+async function probeSettings(opts = {}) {
+  const { only = null, jobs = 3, keys = null, log = () => {} } = opts;
+  const ms = require('./lib/matrix-settings');
+  const puppeteer = require('puppeteer');
+  const { cells } = matrixCells(only);
+  const families = opts.sizes || Object.keys(ms.SIZE_FAMILIES);
+  const all = ms.classifyAll().rows.filter((r) => !keys || keys.includes(r.key));
+  // The probes: every non-default value alone at the wide family (the classification); and, at
+  // every family, max-room, the second reference theme and each mover (the reach). A mover on
+  // max-room is NOT rendered: a component max-room leaves untouched renders as the reference does,
+  // so there the mover does what it does on the reference. Its reach on max-room is therefore its
+  // reach on the reference joined with max-room's own (`planMatrix`).
+  const room = ms.maxRoom();
+  const jobsList = [];
+  for (const fam of families) {
+    jobsList.push({ fam, base: 'reference', fm: {}, tag: 'reference' });
+    jobsList.push({ fam, base: 'max-room', fm: room, tag: 'max-room' });
+  }
+  for (const r of all) {
+    if (r.isDefault) continue;
+    const mover = r.class === 'slot-moving' || r.class === 'non-monotone';
+    // The other 31 themes are paint: the sweep scores them, and no setting probe needs them.
+    if (r.key === 'theme' && !ms.REFERENCE_THEMES.includes(r.value)) continue;
+    for (const fam of families) {
+      if (fam === 'wide' || mover || (r.key === 'theme' && ms.REFERENCE_THEMES.includes(r.value))) {
+        jobsList.push({ fam, base: 'reference', fm: { [r.key]: r.value }, tag: `${r.key}=${r.value}`, row: r });
+      }
+    }
+  }
+  log(`${jobsList.length} renders of ${cells.length} cells`);
+  const t0 = now();
+  // A cell the engine cannot render at a family even on the reference is a finding of its own,
+  // and is left out of that family's decks so the other cells still run (findCrashCells).
+  const crashCells = {};
+  const famCells = {};
+  for (const fam of families) {
+    crashCells[fam] = await findCrashCells(cells, {}, ms.SIZE_FAMILIES[fam]);
+    const out = new Set(crashCells[fam].map((c) => c.cell));
+    famCells[fam] = cells.filter((c) => !out.has(c.id));
+    if (out.size) log(`${fam}: ${[...out].join(', ')} crash the engine on the reference; left out at ${fam}`);
+  }
+  const browser = await puppeteer.launch({ executablePath: opts.chrome || process.env.CHROME_PATH, args: ['--no-sandbox', '--font-render-hinting=none'] });
+  const crashes = [];
+  const render = async (j) => {
+    const md = buildCellDeck(famCells[j.fam], j.fm, ms.SIZE_FAMILIES[j.fam]);
+    let rendered;
+    try { rendered = await renderCellDeck(md, 'probe', { noSplit: true }); } catch (e) {
+      // The engine threw on a value: a finding (the deck does not render at all), never a skip.
+      crashes.push({ fam: j.fam, tag: j.tag, error: String(e.message).split('\n').filter((l) => /Error|at /.test(l)).slice(0, 3).join(' | ') });
+      return null;
+    }
+    const { html, dir } = rendered;
+    try {
+      const page = await openRendered(browser, html);
+      try { return cellGeometry(await page.evaluate(GEOMETRY_PAGE), famCells[j.fam].length); } finally { await page.close(); }
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  };
+  const verdictsOf = (fam, refG, gotG) => famCells[fam].map((c, i) => ({ cell: c.id, component: c.component, ...compareGeometry(refG[i], gotG[i]) }));
+  const reachedBy = (verdicts) => [...new Set(verdicts.filter((v) => v.verdict !== 'same').map((v) => v.component))].sort();
+  // The two bases first, so every other render is compared the moment it lands and dropped:
+  // 700 renders of 340 cells' boxes do not fit in memory at once.
+  const bases = new Map();
+  const values = [];
+  const reach = Object.fromEntries(families.map((f) => [f, {}]));
+  try {
+    const baseJobs = jobsList.filter((j) => !j.row);
+    await pooled(baseJobs, jobs, async (j) => { bases.set(`${j.fam}|${j.tag}`, await render(j)); });
+    // A base that crashes (max-room makes some other cell throw) is in `crashes`; what compares against it is skipped.
+    for (const fam of families) reach[fam]['max-room'] = bases.get(`${fam}|max-room`) ? reachedBy(verdictsOf(fam, bases.get(`${fam}|reference`), bases.get(`${fam}|max-room`))) : null;
+    let done = baseJobs.length;
+    await pooled(jobsList.filter((j) => j.row), jobs, async (j) => {
+      if (!bases.get(`${j.fam}|${j.base}`)) return;
+      const got = await render(j);
+      if (!got) { if (j.base === 'reference' && j.fam === 'wide') values.push({ key: j.row.key, value: j.row.value, class: j.row.class, holds: false, behaves: 'crashes', moved: 0, grew: 0, overflowed: 0, reached: [], counterExamples: [crashes.at(-1).error] }); return; }
+      const verdicts = verdictsOf(j.fam, bases.get(`${j.fam}|${j.base}`), got);
+      const reached = reachedBy(verdicts);
+      const mover = j.row.class === 'slot-moving' || j.row.class === 'non-monotone';
+      const isTheme = j.row.key === 'theme';
+      if (mover || isTheme) reach[j.fam][j.base === 'reference' ? `reference+${j.tag}` : j.tag] = reached;
+      if (j.base === 'reference' && j.fam === 'wide') {
+        const want = EXPECT[j.row.class];
+        const counter = verdicts.filter((v) => (want === 'same' ? v.verdict !== 'same' : want === 'grows' && v.verdict === 'moves')).slice(0, 5).map((v) => `${v.cell}: ${v.why || v.verdict}`);
+        values.push({ key: j.row.key, value: j.row.value, class: j.row.class, ...judgeValue(j.row.class, verdicts), reached, counterExamples: counter });
+      }
+      if (++done % 10 === 0) log(`${done}/${jobsList.length} renders, ${((now() - t0) / 1000).toFixed(0)} s`);
+    });
+  } finally { await browser.close(); }
+  const order = new Map(all.map((r, i) => [`${r.key}=${r.value}`, i]));
+  values.sort((x, y) => order.get(`${x.key}=${x.value}`) - order.get(`${y.key}=${y.value}`));
+  return { cells: cells.length, renders: jobsList.length, ms: now() - t0, values, reach, crashes, crashCells };
+}
+
+// ── the seam cells: check-seam's ground-unknown rows, rendered (§6 T2 → C1) ────────────────────
+//
+// `node tools/check-seam.js --cells` lists the text rules whose ground the CSS cannot show (637
+// inherited, 33 on a ground that changes by variant, 3 translucent). Static analysis never passes
+// them. Here each row's selector runs against every rendered cell; every text run its rule inks
+// (the matched element and the descendants that inherit its ink) is joined to the row of the
+// SHARED contrast probe (check-slide-contrast's PROBE, through palette-sweep, HARD RULE #15) with
+// the same page, tag and glyph box, and scored in every swept palette. A row no cell renders is
+// `unreached`: named, never a pass.
+
+/** Pseudo-elements the probe scores (it reads ::before and ::after content); others it cannot see. */
+const SEAM_PSEUDO = /::?(before|after)$/;
+const SEAM_UNSCORED = /::?(marker|placeholder|selection|first-line|first-letter)$|:(hover|focus|focus-visible|focus-within|active|visited)\b/;
+
+/**
+ * In the page: for each seam row, the text runs its rule inks, as join keys `page|tag|x|y|w|h`
+ * (the probe's own glyph box: a Range over the run owner's first text node; for a pseudo-element,
+ * the owner's box). A run is the rule's when its owner is the matched element, or a descendant
+ * whose painted ink (SVG `fill`, else `color`) equals the matched element's (it inherits it).
+ * Returns { keys: {row: string[]}, bad: {row: why} }.
+ */
+const SEAM_PAGE = (rows, pseudoSrc) => {
+  const pseudoRe = new RegExp(pseudoSrc);
+  const r2 = (n) => Math.round(n * 2) / 2;
+  const key = (page, tag, r) => `${page}|${tag}|${r2(r.x)}|${r2(r.y)}|${r2(r.w ?? r.width)}|${r2(r.h ?? r.height)}`;
+  const inkOf = (el) => {
+    const cs = getComputedStyle(el);
+    const inSvg = el.ownerSVGElement != null;
+    return inSvg && cs.fill && cs.fill !== 'none' ? `fill:${cs.fill}` : `color:${cs.color}`;
+  };
+  const firstText = (el) => { for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return n; return null; };
+  const keys = {};
+  const bad = {};
+  for (const row of rows) {
+    const pseudo = (row.selector.match(pseudoRe) || [])[0] || null;
+    const sel = pseudo ? row.selector.slice(0, -pseudo.length) : row.selector;
+    let els;
+    try { els = [...document.querySelectorAll(sel)]; } catch (e) { bad[row.i] = `unparseable: ${String(e.message).slice(0, 80)}`; continue; }
+    const out = new Set();
+    for (const el of els) {
+      const sec = el.closest('section[data-lattice-slide]');
+      if (!sec) continue;
+      const page = sec.getAttribute('data-lattice-slide');
+      if (pseudo) {
+        const r = el.getBoundingClientRect();
+        out.add(key(page, `${el.tagName.toLowerCase()}::${pseudo.replace(/^:+/, '')}`, r));
+        continue;
+      }
+      const ink = inkOf(el);
+      for (const d of [el, ...el.querySelectorAll('*')]) {
+        const t = firstText(d);
+        if (!t || (d !== el && inkOf(d) !== ink)) continue;
+        const rg = document.createRange();
+        rg.selectNodeContents(t);
+        out.add(key(page, d.tagName.toLowerCase(), rg.getBoundingClientRect()));
+      }
+    }
+    keys[row.i] = [...out];
+  }
+  return { keys, bad };
+};
+
+/**
+ * A census row's selector as `querySelectorAll` takes it. A rule inside `@supports` reaches the census
+ * with the condition in front of its selector (the 4 chart-finish tone rows); the condition is the
+ * browser's to decide, so it is dropped (balanced parentheses) and the selector kept.
+ */
+function seamSelector(sel) {
+  const m = /^@supports\s*/.exec(sel);
+  if (!m) return sel;
+  let depth = 0;
+  for (let i = m[0].length; i < sel.length; i++) {
+    if (sel[i] === '(') depth++;
+    else if (sel[i] === ')' && --depth === 0) return sel.slice(i + 1).trim();
+  }
+  return sel;
+}
+
+/** A probe row's join key: the same shape SEAM_PAGE writes. */
+function seamRunKey(r) {
+  const r2 = (n) => Math.round(n * 2) / 2;
+  return `${r.page}|${r.tag}|${r2(r.rect.x)}|${r2(r.rect.y)}|${r2(r.rect.w)}|${r2(r.rect.h)}`;
+}
+
+/**
+ * Render the 340 reference cells and score every ground-unknown seam row in each palette.
+ * Returns per row: `pass` (reached; every run at or above its bar in every palette), `fail` (a run
+ * below it: the worst ratio, palette, cell and text), `unreached` (no rendered cell inks text with
+ * it), or `unscored` (a state or pseudo-element no static render paints: `:hover`, `::marker`).
+ *
+ * @param {{ themes?: string[]|null, only?: string[]|null, chunk?: number, log?: (s: string) => void }} [opts]
+ */
+async function runSeamCells(opts = {}) {
+  const { only = null, log = () => {} } = opts;
+  const chunk = opts.chunk || CHUNK_SLIDES;
+  const puppeteer = require('puppeteer');
+  const { census } = require('./check-seam');
+  const { sweep, listSweepThemes, runKey } = require('./palette-sweep');
+  const { paneClasses } = require('../lib/core/pane-css');
+  const { SANCTIONED_CONTRAST_EXEMPTIONS } = require('./contrast-exemptions');
+  const rows = census().filter((r) => r.cls === 'ground-unknown').map((r, i) => ({ i, ...r }));
+  const themes = opts.themes || listSweepThemes();
+  const { cells } = matrixCells(only);
+  const state = new Map(rows.map((r) => [r.i, { runs: 0, worst: null, cells: new Set(), bad: null }]));
+  const t0 = now();
+  const browser = await puppeteer.launch({ executablePath: opts.chrome || process.env.CHROME_PATH, args: ['--no-sandbox', '--font-render-hinting=none'] });
+  try {
+    for (let from = 0; from < cells.length; from += chunk) {
+      const group = cells.slice(from, from + chunk);
+      const { html, dir } = await renderCellDeck(buildCellDeck(group, {}, '4k'), 'seam', { noSplit: true });
+      try {
+        const page = await openRendered(browser, html);
+        try {
+          const probeRows = rows.filter((r) => !SEAM_UNSCORED.test(r.selector)).map((r) => ({ i: r.i, selector: seamSelector(r.selector) }));
+          const { keys, bad } = await page.evaluate(SEAM_PAGE, probeRows, SEAM_PSEUDO.source);
+          for (const [i, why] of Object.entries(bad)) state.get(Number(i)).bad = why;
+          const want = new Map();
+          for (const [i, ks] of Object.entries(keys)) for (const k of ks) { if (!want.has(k)) want.set(k, []); want.get(k).push(Number(i)); }
+          const swept = await sweep(page, themes, paneClasses(fs.readFileSync(html, 'utf8')));
+          for (const p of swept.palettes) {
+            for (const r of p.rows) {
+              const hits = want.get(seamRunKey(r));
+              if (!hits) continue;
+              // Third-party paint and ambiguous keys are not this tier's to score (palette-sweep's
+              // own rule), and an adjudicated decorative run is the shared ledger's (HARD RULE #15).
+              if (swept.unswept.has(runKey(r)) || r.exempt || SANCTIONED_CONTRAST_EXEMPTIONS.some((e) => e.match(r))) continue;
+              const cell = group[Math.floor(Number(r.page)) - 1];
+              for (const i of hits) {
+                const st = state.get(i);
+                st.runs++;
+                st.cells.add(cell.id);
+                if (!st.worst || r.r - r.need < st.worst.r - st.worst.need) st.worst = { r: r.r, need: r.need, theme: p.theme, cell: cell.id, text: r.text };
+              }
+            }
+          }
+        } finally { await page.close(); }
+      } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+      log(`seam cells: ${Math.min(from + chunk, cells.length)}/${cells.length} cells, ${((now() - t0) / 1000).toFixed(0)} s`);
+    }
+  } finally { await browser.close(); }
+  const out = rows.map((r) => {
+    const st = state.get(r.i);
+    const verdict = SEAM_UNSCORED.test(r.selector) ? 'unscored' : st.bad ? 'unparseable' : !st.runs ? 'unreached' : st.worst.r < st.worst.need ? 'fail' : 'pass';
+    return { file: r.file, line: r.line, selector: r.selector, ink: r.ink, why: r.why, verdict, runs: st.runs, cells: st.cells.size, worst: st.worst, note: st.bad };
+  });
+  return { rows: out, themes: themes.length, cells: cells.length, ms: now() - t0 };
+}
+
+/** The seam cells, for a person: the tally, then every fail and every unreached row. */
+function formatSeamCells(r) {
+  const by = (v) => r.rows.filter((x) => x.verdict === v);
+  const lines = [`── seam cells: ${r.rows.length} ground-unknown rows, rendered on ${r.cells} cells × ${r.themes} palettes, ${(r.ms / 1000).toFixed(0)} s ──`];
+  lines.push(['pass', 'fail', 'unreached', 'unscored', 'unparseable'].map((v) => `${v} ${by(v).length}`).join(' · '));
+  for (const x of by('fail')) lines.push(`  ✗ ${x.file}:${x.line} ${x.ink} ${x.worst.r}:1 < ${x.worst.need} (${x.worst.theme}, ${x.worst.cell}, "${String(x.worst.text).slice(0, 24)}")`);
+  for (const x of [...by('unreached'), ...by('unscored'), ...by('unparseable')]) lines.push(`  · ${x.verdict} ${x.file}:${x.line} ${x.ink}  ${x.selector.slice(0, 90)}`);
+  return lines.join('\n');
+}
+
+// ── the capacity profile: content at the budget, and one past it (§6 C1) ───────────────────────
+//
+// The content-length axis no settings profile has. For each component with a count budget
+// (`venueCapacity.byWords`), its OWN sample items are repeated to N, so the cell carries the shape an
+// author writes (the meta line #2059's cap squeezed included), not a synthetic row. N is where
+// `lint:deck` stops being silent at that venue: the limit is the largest count lint passes, and
+// limit + 1 is the first it flags. The render then decides: at the limit nothing may clip (lint said
+// it fits); past it the slide may split or clip, but only with lint's finding. A clip lint did not
+// announce is a SILENT CLIP, the one failure this profile exists to find.
+
+const CAPACITY_RULE = /^capacity-/;
+/** The lint rules that tell an author a slide holds too much for its room (the capacity budgets, a density cap, a fit warning). */
+const ROOM_RULE = /^(capacity-|density-|over-|overflow|fit-|too-|long-|word-budget|scale-)/;
+const CAPACITY_MAX = 40;
+
+/** The repeatable items of a sample body: its top-level list items, or a table's body rows. Null when it has neither. */
+function sampleItems(body) {
+  const lines = body.split('\n');
+  const table = lines.findIndex((l, i) => /^\s*\|/.test(l) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || ''));
+  if (table >= 0) {
+    let end = table + 2;
+    while (end < lines.length && /^\s*\|/.test(lines[end])) end++;
+    const rows = lines.slice(table + 2, end);
+    return rows.length ? { kind: 'table', head: lines.slice(0, table + 2), items: rows.map((r) => [r]), tail: lines.slice(end) } : null;
+  }
+  const first = lines.findIndex((l) => /^(?:[-*]|\d+\.)\s/.test(l));
+  if (first < 0) return null;
+  const items = [];
+  let end = first;
+  for (let i = first; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^(?:[-*]|\d+\.)\s/.test(l)) { items.push([l]); end = i + 1; continue; }
+    if (/^\s+\S/.test(l) && items.length) { items.at(-1).push(l); end = i + 1; continue; }
+    if (!l.trim() && /^\s+\S/.test(lines[i + 1] || '')) { items.at(-1).push(l); continue; }
+    break;
+  }
+  return { kind: 'list', head: lines.slice(0, first), items, tail: lines.slice(end) };
+}
+
+/** The sample body with its items repeated to `n` (ordered items renumbered). */
+function withItems(shape, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const item = shape.items[i % shape.items.length];
+    out.push(...item.map((l, k) => (k === 0 && shape.kind === 'list' ? l.replace(/^\d+\./, `${i + 1}.`) : l)));
+  }
+  return [...shape.head, ...out, ...shape.tail].join('\n').trim();
+}
+
+/** Does lint flag this slide's count at this venue? (A `capacity-*` finding on slide 1.) */
+function lintSpeaks(cls, body, venue) {
+  const { lintText } = require('../lib/authoring/lint.js');
+  const src = `---\nvenue: ${venue}\n---\n\n<!-- @meta{class="${cls}"} -->\n\n${body}\n`;
+  return lintText(src).some((f) => f.slide === 1 && CAPACITY_RULE.test(f.rule));
+}
+
+/**
+ * The capacity cells: per count-budgeted component × variant × venue, the content at lint's limit
+ * and at limit + 1, as cells with a `slide` body. `skipped` names every budgeted component the
+ * profile cannot build, and why (no repeatable items; lint never flags it below CAPACITY_MAX).
+ * @param {string[]|null} [only]
+ */
+function capacityCells(only = null) {
+  const { loadAll } = require('../lib/components');
+  const { VENUES, hardCap, authoredRow } = require('./lib/venue-capacity');
+  const manifests = new Map(loadAll().filter((m) => m.venueCapacity?.byWords).map((m) => [m.name, m]));
+  const budgeted = new Set(manifests.keys());
+  const cells = [];
+  const skipped = [];
+  for (const c of matrixCells(only).cells) {
+    if (!budgeted.has(c.component)) continue;
+    // A budget that counts columns (roadmap's horizons) is not the axis repeating items grows.
+    if (manifests.get(c.component).venueCapacity.axis === 'col') { if (!c.variant) skipped.push({ component: c.component, why: 'its budget counts columns; repeating rows does not grow that axis' }); continue; }
+    const shape = sampleItems(c.body);
+    if (!shape) { if (!c.variant) skipped.push({ component: c.component, why: 'its sample has no list or table to repeat' }); continue; }
+    for (const venue of VENUES) {
+      let limit = null;
+      for (let n = 1; n <= CAPACITY_MAX; n++) {
+        if (lintSpeaks(c.cls, withItems(shape, n), venue)) { limit = n - 1; break; }
+      }
+      // Lint silent at every count: the limit is the manifest's own row (the one an author is told
+      // to write for, capped by `hard`), and both cells run with lint silent, so a clip at either
+      // is a silent clip by definition.
+      let source = 'lint';
+      if (limit == null) {
+        const m = manifests.get(c.component);
+        const vc = m.venueCapacity.variants?.[c.variant]?.byWords ? m.venueCapacity.variants[c.variant] : m.venueCapacity;
+        const row = authoredRow(vc, m.density?.soft).row;
+        const cap = hardCap(m);
+        limit = cap != null ? Math.min(cap, row[venue]) : row[venue];
+        source = 'manifest';
+      }
+      for (const [at, n] of [['limit', limit], ['limit+1', limit + 1]]) {
+        if (n < 1) continue;
+        cells.push({ ...c, id: `${c.id} @${venue} ${at}`, venue, at, n, limitFrom: source, slide: withItems(shape, n) });
+      }
+    }
+  }
+  return { cells, skipped };
+}
+
+// ── C2: the batched runner (one deck per profile × size) ────────────────────────────────────────
+
+/**
+ * Render one deck of cells and read each cell's invariants (§4 tiers):
+ *   block  `crash` (the engine threw on it), `clipped` (the engine's own clip stamp, or its OVERFLOW /
+ *          CONTENT CLIPPED line), `escaped` (text or a figure outside the slide or a clipping box:
+ *          check-venue-conformance's V2 reader), `type-floor` (the engine's TYPE FLOOR line);
+ *   flag   `labels-dropped`, `overprint` (the chart kernel's lines), and the page count.
+ * A capacity cell also carries whether lint flagged its count (`lint`), so a clip lint did not
+ * announce reads as `silent-clip`. Timing is kept per stage: the cost of one bucket is C2's first exit.
+ *
+ * @param {import('puppeteer').Browser} browser
+ * @returns {Promise<{rows: object[], timing: {renderMs: number, probeMs: number, lintMs: number, cells: number, pages: number}, crashes: object[]}>}
+ */
+async function runCellDeck(browser, cells, fm, size) {
+  const { parseProbeLog } = require('./lib/calibrate-core');
+  const { inspectInPage } = require('./check-venue-conformance');
+  const timing = { renderMs: 0, probeMs: 0, lintMs: 0, cells: cells.length, pages: 0 };
+  let t = now();
+  let crashes = [];
+  let live = cells;
+  let rendered;
+  try { rendered = await renderCellDeck(buildCellDeck(live, fm, size), 'cells'); } catch {
+    crashes = await findCrashCells(cells, fm, size);
+    const out = new Set(crashes.map((c) => c.cell));
+    live = cells.filter((c) => !out.has(c.id));
+    rendered = live.length ? await renderCellDeck(buildCellDeck(live, fm, size), 'cells') : null;
+  }
+  timing.renderMs = now() - t;
+  const rows = crashes.map((c) => ({ cell: c.cell, verdict: 'fail', block: ['crash'], flag: [], pages: 0, detail: c.error }));
+  if (!rendered) return { rows, timing, crashes };
+  try {
+    t = now();
+    const page = await openRendered(browser, rendered.html);
+    let pages;
+    let inspected;
+    try {
+      pages = await page.evaluate(GEOMETRY_PAGE);
+      inspected = await page.evaluate(inspectInPage);
+    } finally { await page.close(); }
+    timing.probeMs = now() - t;
+    timing.pages = pages.length;
+    // V2's reader numbers EVERY <section> in order; the cell pages are those sections, in order.
+    if (Object.keys(inspected).length !== pages.length) throw new Error(`component matrix: ${Object.keys(inspected).length} sections, ${pages.length} slide pages`);
+    const log = parseProbeLog(rendered.log);
+    const onPage = (list) => new Set(list.map((n) => pages[n - 1]?.cell).filter(Boolean));
+    const clippedCells = onPage([...log.clipped, ...log.boxClipped]);
+    const floorCells = onPage(log.underFloor);
+    const droppedCells = onPage(log.labelsDropped);
+    const overCells = onPage(log.overprint);
+    t = now();
+    // What lint says about each slide's room: a clip it announced is the contract (the sample is a
+    // laptop demo, so hall clips it by design and lint says so); a clip it did not is the defect.
+    const lintBy = new Map();
+    const { lintText } = require('../lib/authoring/lint.js');
+    for (const f of lintText(buildCellDeck(live, fm, size))) {
+      if (!ROOM_RULE.test(f.rule)) continue;
+      if (!lintBy.has(f.slide)) lintBy.set(f.slide, new Set());
+      lintBy.get(f.slide).add(f.rule);
+    }
+    timing.lintMs = now() - t;
+    const by = pagesByCell(pages);
+    live.forEach((c, k) => {
+      const i = k + 1;
+      const ps = by.get(i) || [];
+      const idx = pages.map((p, n) => (p.cell === i ? n + 1 : 0)).filter(Boolean);
+      const escaped = idx.flatMap((n) => inspected[String(n)].escaped);
+      const block = [];
+      const flag = [];
+      if (!ps.length) block.push('no-page');
+      if (ps.some((p) => p.clipped) || clippedCells.has(i)) block.push('clipped');
+      if (escaped.length) block.push('escaped');
+      if (floorCells.has(i)) block.push('type-floor');
+      if (droppedCells.has(i)) flag.push('labels-dropped');
+      if (overCells.has(i)) flag.push('overprint');
+      const row = { cell: c.id, pages: ps.length, block, flag };
+      if (escaped.length) row.detail = escaped.slice(0, 2).map((e) => `"${e.label}" ${e.why}`).join('; ');
+      row.lint = lintBy.has(i) ? [...lintBy.get(i)].sort() : [];
+      // A split or an announced clip is the contract; a clip lint never named is the defect.
+      const lost = block.includes('clipped') || block.includes('escaped');
+      if (lost && !row.lint.length) row.block = [...block, 'silent-clip'];
+      else if (lost) { row.flag = [...flag, 'announced-clip']; row.block = block.filter((b) => b !== 'clipped' && b !== 'escaped'); }
+      row.verdict = row.block.length ? 'fail' : row.flag.length ? 'flag' : 'pass';
+      rows.push(row);
+    });
+  } finally { fs.rmSync(rendered.dir, { recursive: true, force: true }); }
+  return { rows, timing, crashes };
+}
+
+/** The reach record (test/conformance/matrix-reach.json), or null when C1's probe has not been written. */
+function readReach() {
+  return fs.existsSync(SETTINGS_REACH) ? JSON.parse(fs.readFileSync(SETTINGS_REACH, 'utf8')) : null;
+}
+
+/**
+ * Profile A, pruned (§6 C1): per family, the components each profile renders. The reference runs every
+ * cell; the second theme and max-room run the components their probe reached; a mover on the
+ * reference runs what it reached, and on max-room what it reached joined with max-room's own reach
+ * (a component max-room leaves untouched renders as on the reference). The capacity profile runs at
+ * the wide family, where `venueCapacity` is measured.
+ *
+ * @returns {{buckets: {profile: string, family: string, fm: object, components: string[]|null, cells: number}[], totals: object}}
+ */
+function planMatrix(reachRecord, { only = null } = {}) {
+  const ms = require('./lib/matrix-settings');
+  const { cells } = matrixCells(only);
+  const perComponent = new Map();
+  for (const c of cells) perComponent.set(c.component, (perComponent.get(c.component) || 0) + 1);
+  const count = (comps) => (comps == null ? cells.length : comps.reduce((n, k) => n + (perComponent.get(k) || 0), 0));
+  const buckets = [];
+  for (const fam of Object.keys(ms.SIZE_FAMILIES)) {
+    const reach = reachRecord?.reach?.[fam];
+    for (const p of ms.profiles()) {
+      let comps = null;
+      if (p.id !== 'reference') {
+        if (!reach) comps = null;
+        else if (p.id === 'reference-a11y') comps = reach['reference+theme=a11y-base'] || [];
+        else if (p.id === 'max-room') comps = reach['max-room'] || [];
+        else if (p.base === 'reference') comps = reach[p.id] || [];
+        else comps = [...new Set([...(reach[`reference+${p.mover.key}=${p.mover.value}`] || []), ...(reach['max-room'] || [])])].sort();
+      }
+      if (comps && only) comps = comps.filter((k) => only.includes(k));
+      const n = count(comps);
+      if (n) buckets.push({ profile: p.id, family: fam, fm: p.fm, components: comps, cells: n });
+    }
+  }
+  const unpruned = ms.profiles().length * Object.keys(ms.SIZE_FAMILIES).length * cells.length;
+  const total = buckets.reduce((n, b) => n + b.cells, 0);
+  return { buckets, totals: { profiles: ms.profiles().length, families: Object.keys(ms.SIZE_FAMILIES).length, cellsPerProfile: cells.length, unpruned, pruned: total, decks: buckets.length } };
+}
+
+/** The plan, for a person: totals, then cells per profile across the four families. */
+function formatPlan(plan, cap) {
+  const t = plan.totals;
+  const lines = [`── component matrix, profile A pruned: ${t.pruned} cells in ${t.decks} decks (unpruned ${t.unpruned}: ${t.profiles} profiles × ${t.families} families × ${t.cellsPerProfile} cells) ──`];
+  if (cap) lines.push(`capacity profile: ${cap.cells.length} cells (limit and limit + 1, 4 venues, wide) · skipped ${cap.skipped.length}`);
+  const fams = ['wide', 'square', 'tall', 'strip'];
+  const rows = new Map();
+  for (const b of plan.buckets) { if (!rows.has(b.profile)) rows.set(b.profile, {}); rows.get(b.profile)[b.family] = b.cells; }
+  lines.push(`${'profile'.padEnd(44)}${fams.map((f) => f.padStart(7)).join('')}`);
+  for (const [p, r] of rows) lines.push(`${p.padEnd(44)}${fams.map((f) => String(r[f] ?? 0).padStart(7)).join('')}`);
+  return lines.join('\n');
+}
+
+/**
+ * Run the matrix: every bucket of the plan (or `profiles`, `families` to narrow it), the capacity
+ * profile when asked, `repeat` times. A cell's signature is its verdict, its reasons and its page
+ * count; a cell whose signature differs between runs is UNSTABLE, which fails the run (HARD RULE #32).
+ *
+ * @param {{ only?: string[]|null, profiles?: string[]|null, families?: string[]|null, capacity?: boolean, settings?: boolean, repeat?: number, jobs?: number, log?: (s: string) => void }} [opts]
+ */
+async function runProfiles(opts = {}) {
+  const { only = null, repeat = 1, jobs = 3, log = () => {} } = opts;
+  const ms = require('./lib/matrix-settings');
+  const puppeteer = require('puppeteer');
+  const plan = planMatrix(readReach(), { only });
+  const buckets = opts.settings === false ? [] : plan.buckets.filter((b) => (!opts.profiles || opts.profiles.includes(b.profile)) && (!opts.families || opts.families.includes(b.family)));
+  const { cells } = matrixCells(only);
+  const jobsList = buckets.map((b) => ({ ...b, cells: b.components ? cells.filter((c) => b.components.includes(c.component)) : cells, size: ms.SIZE_FAMILIES[b.family] }));
+  if (opts.capacity) {
+    const t = now();
+    const cap = capacityCells(only);
+    log(`capacity: ${cap.cells.length} cells built in ${((now() - t) / 1000).toFixed(0)} s`);
+    for (const venue of ['laptop', 'huddle', 'conference', 'hall']) {
+      const vc = cap.cells.filter((c) => c.venue === venue);
+      if (vc.length) jobsList.push({ profile: `capacity@${venue}`, family: 'wide', fm: { venue }, cells: vc, size: ms.SIZE_FAMILIES.wide });
+    }
+  }
+  const browser = await puppeteer.launch({ executablePath: opts.chrome || process.env.CHROME_PATH, args: ['--no-sandbox', '--font-render-hinting=none'] });
+  const runs = [];
+  try {
+    for (let r = 0; r < repeat; r++) {
+      const t0 = now();
+      const results = await pooled(jobsList, jobs, async (j) => {
+        const out = await runCellDeck(browser, j.cells, j.fm, j.size);
+        log(`run ${r + 1}: ${j.profile} @${j.family}: ${j.cells.length} cells, ${out.rows.filter((x) => x.verdict === 'fail').length} fail · render ${(out.timing.renderMs / 1000).toFixed(1)} s, probe ${(out.timing.probeMs / 1000).toFixed(1)} s`);
+        return { profile: j.profile, family: j.family, ...out };
+      });
+      runs.push({ ms: now() - t0, results });
+    }
+  } finally { await browser.close(); }
+  // Stability: every cell's signature, across runs.
+  const sig = (row) => `${row.verdict}|${row.block.join(',')}|${row.flag.join(',')}|${row.pages}`;
+  const keyed = (run) => new Map(run.results.flatMap((b) => b.rows.map((row) => [`${b.profile}@${b.family}|${row.cell}`, sig(row)])));
+  const first = keyed(runs[0]);
+  const unstable = [];
+  for (const run of runs.slice(1)) {
+    const k = keyed(run);
+    for (const [key, s] of first) if (k.get(key) !== s) unstable.push({ key, first: s, later: k.get(key) ?? 'missing' });
+  }
+  return { plan: plan.totals, runs, unstable };
+}
+
+/** A run, for a person: per bucket cost, then every failing cell, then stability. */
+function formatRun(r) {
+  const last = r.runs.at(-1);
+  const rows = last.results.flatMap((b) => b.rows.map((x) => ({ ...x, bucket: `${b.profile}@${b.family}` })));
+  const fails = rows.filter((x) => x.verdict === 'fail');
+  const flags = rows.filter((x) => x.verdict === 'flag');
+  const lines = [`── component matrix run: ${rows.length} cells in ${last.results.length} decks, ${r.runs.length} run(s), last ${(last.ms / 1000).toFixed(0)} s ──`];
+  lines.push(`pass ${rows.length - fails.length - flags.length} · flag ${flags.length} · fail ${fails.length} · unstable ${r.unstable.length}`);
+  for (const b of last.results) {
+    const t = b.timing;
+    const per = t.cells ? (t.renderMs + t.probeMs + t.lintMs) / t.cells : 0;
+    lines.push(`  ${`${b.profile}@${b.family}`.padEnd(48)} ${String(t.cells).padStart(4)} cells ${String(t.pages).padStart(4)} pages · render ${(t.renderMs / 1000).toFixed(1)} s · probe ${(t.probeMs / 1000).toFixed(1)} s · lint ${(t.lintMs / 1000).toFixed(1)} s · ${per.toFixed(0)} ms/cell`);
+  }
+  for (const x of fails) lines.push(`  ✗ ${x.bucket} · ${x.cell}: ${x.block.join(', ')}${x.detail ? ` (${x.detail})` : ''}`);
+  for (const u of r.unstable.slice(0, 30)) lines.push(`  ≠ unstable ${u.key}: ${u.first} then ${u.later}`);
+  return lines.join('\n');
+}
+
+module.exports = { seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+
+/**
+ * The matrix CLI (C1–C2). `--settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]` renders
+ * every setting value alone and checks its class; `--write` records the verdicts and the reach in
+ * test/conformance/matrix-reach.json. `--plan` prints profile A, pruned by that file.
+ */
+async function matrixMain(mode, { only, arg, list }) {
+  const log = (m) => process.stderr.write(`  · ${m}\n`);
+  if (mode === '--settings') {
+    const r = await probeSettings({ only, sizes: list('sizes'), keys: list('keys'), jobs: Number(arg('jobs')) || 3, log });
+    process.stdout.write(`${formatSettings(r)}\n`);
+    if (process.argv.includes('--write')) {
+      const { execFileSync } = require('node:child_process');
+      const head = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+      const record = { crashCells: r.crashCells, crashes: r.crashes, _about: 'Written by `node tools/conformance-render.js --settings --write`: every setting value rendered alone on the 340 reference cells, its geometry compared with the reference (check-the-seam §6 C1). Do not edit by hand; this file is fenced.', head, cells: r.cells, renders: r.renders, values: r.values, reach: r.reach };
+      fs.writeFileSync(SETTINGS_REACH, `${JSON.stringify(record, null, 1)}\n`);
+      log(`wrote ${path.relative(ROOT, SETTINGS_REACH)}`);
+    }
+    return;
+  }
+  if (mode === '--plan') {
+    const plan = planMatrix(readReach(), { only });
+    const cap = process.argv.includes('--capacity-count') ? capacityCells(only) : null;
+    process.stdout.write(`${formatPlan(plan, cap)}\n`);
+    if (!readReach()) process.stdout.write(`(no ${path.relative(ROOT, SETTINGS_REACH)}: unpruned; run --settings --write first)\n`);
+    return;
+  }
+  if (mode === '--profiles' || mode === '--capacity') {
+    const r = await runProfiles({
+      only, profiles: list('profile'), families: list('families'), capacity: mode === '--capacity' || process.argv.includes('--with-capacity'),
+      settings: mode !== '--capacity', repeat: Number(arg('repeat')) || 1, jobs: Number(arg('jobs')) || 3, log,
+    });
+    process.stdout.write(`${formatRun(r)}\n`);
+    if (arg('json')) fs.writeFileSync(arg('json'), `${JSON.stringify(r, null, 1)}\n`);
+    if (r.unstable.length) process.exitCode = 1;
+    return;
+  }
+  if (mode === '--seam') {
+    const r = await runSeamCells({ only, themes: list('themes'), log });
+    process.stdout.write(`${formatSeamCells(r)}\n`);
+    if (arg('json')) fs.writeFileSync(arg('json'), `${JSON.stringify(r, null, 1)}\n`);
+    return;
+  }
+  throw new Error(`component matrix: ${mode} is not built yet`);
+}
+
+/** The settings probe, for a person: contradictions first, then one line per key. */
+function formatSettings(r) {
+  const lines = [`── component matrix: every setting value alone, ${r.cells} cells, ${r.renders} renders, ${(r.ms / 1000).toFixed(0)} s ──`];
+  const bad = r.values.filter((v) => !v.holds);
+  lines.push(`${r.values.length} values · ${r.values.length - bad.length} hold their class · ${bad.length} contradicted`);
+  for (const v of bad) lines.push(`  ✗ ${v.key}=${v.value} is ${v.class} but ${v.behaves} (moved ${v.moved}, grew ${v.grew}, overflowed ${v.overflowed}): ${v.counterExamples.slice(0, 2).join('; ')}`);
+  const byKey = new Map();
+  for (const v of r.values) { if (!byKey.has(v.key)) byKey.set(v.key, []); byKey.get(v.key).push(v); }
+  for (const [k, vs] of byKey) lines.push(`  ${k.padEnd(16)} ${vs.map((v) => `${v.value}:${v.behaves}${v.reached.length ? `(${v.reached.length})` : ''}`).join(' ')}`);
+  return lines.join('\n');
+}
 
 // ── CLI ──────────────────────────────────────────────────────────────────────────────────────
 if (require.main === module) {
@@ -514,24 +1442,29 @@ if (require.main === module) {
   const labels = fs.existsSync(corpusFile) ? JSON.parse(fs.readFileSync(corpusFile, 'utf8')).labels : {};
   let only = list('only');
   let themes = list('themes');
-  const changedArg = process.argv.find((x) => x === '--changed' || x.startsWith('--changed='));
-  if (changedArg) {
-    const base = changedArg.includes('=') ? changedArg.split('=')[1] : 'origin/main';
-    const names = changedComponents(base);
-    if (names === null) { process.stdout.write(`conformance-render: cannot diff against ${base}; nothing run.\n`); process.exit(0); }
-    const known = new Set(galleryFiles().map((f) => f.name));
-    only = names.filter((n) => known.has(n));
-    if (!only.length) { process.stdout.write('conformance-render: no component changed; nothing to render.\n'); process.exit(0); }
-    themes = themes || PR_THEMES;
-    process.stdout.write(`conformance-render: changed ${only.join(', ')} against ${base}; palettes ${themes.join(', ')}\n`);
+  const matrixMode = ['--settings', '--plan', '--profiles', '--capacity', '--seam'].find((f) => process.argv.includes(f));
+  if (matrixMode) {
+    matrixMain(matrixMode, { only, arg, list }).catch((e) => { process.stderr.write(`${e.stack || e}\n`); process.exitCode = 1; });
+  } else {
+    const changedArg = process.argv.find((x) => x === '--changed' || x.startsWith('--changed='));
+    if (changedArg) {
+      const base = changedArg.includes('=') ? changedArg.split('=')[1] : 'origin/main';
+      const names = changedComponents(base);
+      if (names === null) { process.stdout.write(`conformance-render: cannot diff against ${base}; nothing run.\n`); process.exit(0); }
+      const known = new Set(galleryFiles().map((f) => f.name));
+      only = names.filter((n) => known.has(n));
+      if (!only.length) { process.stdout.write('conformance-render: no component changed; nothing to render.\n'); process.exit(0); }
+      themes = themes || PR_THEMES;
+      process.stdout.write(`conformance-render: changed ${only.join(', ')} against ${base}; palettes ${themes.join(', ')}\n`);
+    }
+    runMatrix({ only, themes, axe: !process.argv.includes('--no-axe'), sweepThemes: !process.argv.includes('--no-themes'), log: (m) => process.stderr.write(`  · ${m}\n`) })
+      .then((r) => {
+        const summary = summarize(r, only ? {} : labels);
+        process.stdout.write(`${formatReport(r, summary)}\n`);
+        if (arg('json')) {
+          fs.writeFileSync(arg('json'), JSON.stringify({ timing: r.timing, summary: { ...summary, components: summary.components.map((c) => ({ ...c, contrast: Object.fromEntries(c.contrast) })) }, overflow: r.overflow.filter((o) => o.over), axe: r.axeViolations, cardRows: r.cardRows }, null, 1));
+        }
+      })
+      .catch((e) => { process.stderr.write(`${e.stack || e}\n`); process.exit(1); });
   }
-  runMatrix({ only, themes, axe: !process.argv.includes('--no-axe'), sweepThemes: !process.argv.includes('--no-themes'), log: (m) => process.stderr.write(`  · ${m}\n`) })
-    .then((r) => {
-      const summary = summarize(r, only ? {} : labels);
-      process.stdout.write(`${formatReport(r, summary)}\n`);
-      if (arg('json')) {
-        fs.writeFileSync(arg('json'), JSON.stringify({ timing: r.timing, summary: { ...summary, components: summary.components.map((c) => ({ ...c, contrast: Object.fromEntries(c.contrast) })) }, overflow: r.overflow.filter((o) => o.over), axe: r.axeViolations, cardRows: r.cardRows }, null, 1));
-      }
-    })
-    .catch((e) => { process.stderr.write(`${e.stack || e}\n`); process.exit(1); });
 }

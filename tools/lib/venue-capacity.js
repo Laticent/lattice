@@ -132,4 +132,4 @@ function venuePickCell(m) {
   return VENUES.map((v) => count(vc, row, v, cap)).join('/');
 }
 
-module.exports = { VENUES, hardCap, venueDocsLine, venuePickCell };
+module.exports = { VENUES, hardCap, authoredRow, venueDocsLine, venuePickCell };

@@ -6,7 +6,7 @@
  * the red team found (a session sanctioning a clip, or re-blessing a record by hand). The golden-kernel
  * line adds its own data files, which would launder a miss the same way
  * (engineering/decisions/2026-11-29-check-the-seam.md §6, T3): the theme contract, the two contract
- * baselines, and the matrix's profile data and setting classifications when C1 lands them.
+ * baselines, and the matrix's setting classes and reach record (C1).
  *
  * One list, read by `npm run card` (tools/card.js), which prints a FENCE section on a pre-merge card
  * and refuses the card without a `fence_ask` line for the owner. A CI check that names these paths is
@@ -27,6 +27,10 @@ const FENCE = [
   [/^lib\/theme\/contract\.js$/, 'the theme contract'],
   [/^test\/unit\/palette\/theme-contract\.baseline\.json$/, 'accepted theme-contract misses'],
   [/^test\/unit\/palette\/seam\.baseline\.json$/, 'accepted seam violations'],
+  // The component matrix (C1): the setting classes prune what renders, and the probe record says
+  // what each setting reaches. Editing either can make a failing cell disappear.
+  [/^tools\/lib\/matrix-settings\.js$/, 'the matrix setting classes'],
+  [/^test\/conformance\/matrix-reach\.json$/, 'the matrix reach record'],
 ];
 
 /** A `SANCTIONED_*` allowlist anywhere: an edit inside its declaration is fenced, wherever it lives. */
