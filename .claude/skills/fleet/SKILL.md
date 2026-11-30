@@ -91,6 +91,9 @@ The contract is `engineering/workflow/fleet.md` §🛰️ Fleet board. Read that
 (`grep -n '🛰️ Fleet board' engineering/workflow/fleet.md`, then `sed` the range), not this
 summary.
 
+`/fleet` is one of the command center's shortcut words; the others (`/meter`, `/progress`, `/queue`, …)
+are listed in `engineering/workflow/communication.md` §Shortcut words.
+
 1. **Gather, cheapest first.** `list_sessions` (`mine: true`, `limit: 40`: newest
    first, and older sessions are archived or already on the last board), then
    `list_pull_requests` (`state: open`, `sort: updated`, `direction: desc`,

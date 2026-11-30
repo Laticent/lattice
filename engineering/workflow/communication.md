@@ -134,6 +134,53 @@ comment, where the command center reads them when it needs them.
 Born 2026-11-28: the command center held about 400,000 tokens; every desk FYI, "merged" line and meter
 woke it, it answered each one, and it reposted one merge digest four times.
 
+### Shortcut words
+
+The owner types one word in the command center and gets the same shape back every time, from the same
+sources (owner, 2026-11-30: event `440a6aa7-5d48-4fbc-949f-89af708d76d4` for the first seven, event
+`f39fd1e0-f584-4e0b-8187-6fba10b6f98c` for `/checkpoint`, `/rotate` and `/archive`). Before this, "meter",
+"progress" and "progress meters" got three different improvised answers.
+
+**Code prints every answer.** Each word has a skill (`.claude/skills/<word>/SKILL.md`; `/fleet` keeps
+its own), and each skill does three things: it saves a snapshot of session and usage data, runs
+`node tools/cc-query.mjs <word> [args] --snapshot <file>`, and pastes the output verbatim. The script
+reads PR state, 🚦 cards and living comments from GitHub itself. The answers come from
+`tools/cc-query-core.mjs`, a pure module with a golden-output test for each word: the same snapshot gives
+the same bytes. (`/meter` also reads the day's earlier usage readings, kept in `.scratch/cc-usage.json`, to
+work out the burn.)
+
+| Word | Also accepts | Always answers with | Data |
+|---|---|---|---|
+| `/fleet` | board, fleet | the existing board, unchanged | sessions + PRs |
+| `/meter` | meter, usage | 4 fixed lines: weekly usage %, reset time, burn per hour, projected % at reset | the command center's own `rate_limit_event` |
+| `/progress` | progress, meters, status | one row per line of work: a bar of PRs merged out of planned, then the next step | `line:` and `pr:` tags + PR state |
+| `/queue` | queue, pending, what's pending | merge-ready PRs grouped VERY HIGH / HIGH / lower, then open decisions; ends with the one merge question if any PR is ready | PRs + 🚦 cards |
+| `/confidence [#N…]` | confidence, conf | one row per PR: level, what limits it, whether the card is on the current head, and whether a raise is possible and by whom | 🚦 cards + PR heads |
+| `/merge <#N… \| very high>` | merge | the gate-checked merge question; "very high" means every PR with a VERY HIGH card on its current head | gate + cards |
+| `/raise [#N…]` | raise | asks each PR's session to run the raise loop; one line back per PR | sessions |
+| `/checkpoint [target] [go]` | checkpoint | one row per session: last push, whether its living comment is current, held or parked; "go" sends "checkpoint now" to each working session that is not current | session metadata + PR heads + living comments |
+| `/rotate [target] [go]` | rotate | one row per session: context, break-even calls (`engineering/workflow/relay.md` §Session rotation), at a checkpoint or not, and a verdict (rotate / finish where it is / not at a checkpoint); "go" asks each "rotate" session to write its brief and release its baton, and the plan shows the new sessions that costs against today's budget | `get_session` context + PR state |
+| `/archive [target] [go]` | archive | one row per session: the four checks of `engineering/workflow/fleet.md` §Desks, "When a session can be archived", each pass or fail, and the verdict; "go" archives only the sessions that pass all four | session metadata + PR state |
+
+- **Unknown word:** the answer is `not a shortcut: "<word>"`, then this list. Never an improvised answer.
+- **The owner's other words stay as they are:** approve / change, release all, auto on / auto off,
+  good night / afk. **A typed `merge #N` stays the owner's merge approval** (`engineering/workflow/merging.md`
+  §Merging); only `/merge` is the shortcut, and it never merges.
+- **A merge ends as the merge question.** `/merge` and `/queue` print a `RUN node tools/merge-question.mjs
+  '…'` line; the command center runs it and sends its questions exactly as built (§Merges). Nothing merges
+  on the word alone.
+- **A word that acts shows its plan first.** `/checkpoint`, `/rotate` and `/archive` act only with `go`. The
+  target is empty (every live session), `#N` (the session holding that PR) or a session name. A desk, the
+  command center and a pinned session are never rotated or archived. An idle session is never woken just to
+  be asked something: its state is read from GitHub and session metadata. The only messages these words send
+  are instructions to act (`/raise`, and `/checkpoint` and `/rotate` with `go`), and `/checkpoint` sends
+  none to an idle session.
+- **The calls are listed, not chosen.** An acting word prints a `CALLS` block (`CALL send_message <session>
+  "<text>"`, `CALL archive_session <session>`), and the skill makes exactly those calls.
+- **Facts it cannot read fail closed.** `/archive`'s "nothing only in chat" check passes only when the
+  command center has read the session's briefs and says so in the snapshot (`facts.<session>.logged: true`).
+  `/meter` says "unknown" when the usage reading or two readings for the burn are missing.
+
 ### What the command center sends a desk
 
 Only these: a merge that unlocks the desk's next step, an owner answer that changes its plan, a rotation
