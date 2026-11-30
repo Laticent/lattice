@@ -104,9 +104,12 @@ export interface RecoveryReport {
 
 /** A vault as a host opens it: the interface plus what the sync engine and tests need. */
 export interface VaultHandle extends Vault {
-	/** The startup scan this vault ran when it opened. */
+	/** The last scan's report: the one at open, or under `scan: 'later'` the latest `recover()` (all zero until one
+	 *  has run). */
 	readonly recovery: RecoveryReport;
-	/** Run the scan again (it takes the exclusive lock, so it never races a write). */
+	/** Run the scan. It hashes without a lock and takes the exclusive lock only to mark and to sweep orphans, so it
+	 *  never marks a file a write is changing and never deletes a blob a write has not committed. One at a time: a
+	 *  call while a scan runs gets that scan. */
 	recover(): Promise<RecoveryReport>;
 	/** Journal records after `seq`, oldest first. */
 	journal(afterSeq?: number): Promise<JournalRecord[]>;

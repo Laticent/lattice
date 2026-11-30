@@ -154,10 +154,6 @@ function startTier(): void {
 
 export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, fabricateUsed, themeBase = null, firstSlide = Promise.resolve(), quiet = () => Promise.resolve(), lite: isLite = isLiteDevice }: WarmUpInputs): () => void {
 	startTier();
-	// The storage vault's startup scan, left for now (media-vault.ts › scanStudioVault): it checks the bytes of every file
-	// saved since the last scan. Not a prefetch, so a LITE or Save-Data visit runs it too. If the vault is not open yet,
-	// this only marks the scan due; it never opens one.
-	void import('./media-vault').then((m) => m.scanStudioVault()).catch(() => {});
 	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Fabricate
 	// and the font faces load when first opened. That is Save-Data's list plus Fabricate, which Save-Data keeps for a browser
 	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice and hide-ops

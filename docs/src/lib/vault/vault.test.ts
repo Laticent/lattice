@@ -6,7 +6,7 @@
  */
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type BlobStore, type IndexStore, memoryLocks } from './backing';
 import { BLOB_BACKING_KEY, type BlobWriter, openBrowserVault, opfsBlobs, workerWriter } from './browser';
 import { openVault } from './core';
@@ -357,7 +357,11 @@ describe("a later scan (scan: 'later', #3644)", () => {
 	/** Count the blobs a vault reads, so a test can see the open read none. */
 	function counting(blobs: BlobStore) {
 		const seen: string[] = [];
-		return { seen, store: { ...blobs, get: (sha: string) => (seen.push(sha), blobs.get(sha)) } as BlobStore };
+		const get = (sha: string) => {
+			seen.push(sha);
+			return blobs.get(sha);
+		};
+		return { seen, store: { ...blobs, get } as BlobStore };
 	}
 
 	it('opens without reading a single blob, and reports nothing until the host scans', async () => {
@@ -399,7 +403,7 @@ describe("a later scan (scan: 'later', #3644)", () => {
 		expect((await later.list('')).find((e) => e.path === 'a.md')?.damaged).toBeUndefined();
 	});
 
-	it('a move carries the check with the file; a write replaces it', async () => {
+	it('a move carries the check with the file, and a write of good bytes reads them back', async () => {
 		const { blobs, index } = await damagedStore();
 		const v = await openMemoryVault({ blobs, index, scan: 'later' });
 		await v.move('torn.md', 'moved.md');
@@ -407,6 +411,151 @@ describe("a later scan (scan: 'later', #3644)", () => {
 		const w = await openMemoryVault({ blobs, index, scan: 'later' });
 		await w.write('gone.md', 'xyz');
 		expect(await text(await w.read('gone.md'))).toBe('xyz');
+	});
+});
+
+describe('a later scan under races (the red team and inversion reviews, #3644)', () => {
+	const enc = (t: string) => new TextEncoder().encode(t);
+	const settle = async (p: Promise<Blob>) => p.then(text, (e: { code?: string }) => `THREW ${e.code}`);
+	/** Park the next fetch of blob `sha` once it has the bytes (or before, with `before`), until `go()`. `parked` resolves
+	 *  when it is parked: a signal, never a sleep (HARD RULE #32). */
+	function parkOne(blobs: BlobStore, sha: string, before = false) {
+		let go!: () => void;
+		const gate = new Promise<void>((r) => (go = r));
+		let parkedNow!: () => void;
+		const parked = new Promise<void>((r) => (parkedNow = r));
+		let armed = false;
+		const store: BlobStore = {
+			...blobs,
+			get: async (s2) => {
+				if (s2 !== sha || !armed) return blobs.get(s2);
+				armed = false;
+				if (before) {
+					parkedNow();
+					await gate;
+					return blobs.get(s2);
+				}
+				const b = await blobs.get(s2);
+				parkedNow();
+				await gate;
+				return b;
+			},
+		};
+		return { store, parked, go, arm: () => (armed = true) };
+	}
+	/** p.md written as 'abcdef', then its blob torn to 'abc'; journaled after the last scan. */
+	async function torn() {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		const w = await openMemoryVault({ blobs, index, locks });
+		await w.write('p.md', 'abcdef');
+		const X = await sha256(enc('abcdef'));
+		blobs.raw.set(X, enc('abc'));
+		return { blobs, index, locks, w, X };
+	}
+
+	it('a read that straddles the whole scan still refuses torn bytes (RT1)', async () => {
+		const { blobs, index, locks, X } = await torn();
+		const g = parkOne(blobs, X);
+		const v = await openMemoryVault({ blobs: g.store, index, locks, scan: 'later' });
+		g.arm();
+		const r = v.read('p.md');
+		await g.parked;
+		expect((await v.recover()).damaged).toEqual(['p.md']);
+		g.go();
+		expect(await settle(r)).toBe('THREW damaged');
+	});
+
+	it('a read that straddles a write or a remove in its own tab never returns the torn bytes (RT2, RT3)', async () => {
+		for (const change of ['write', 'remove'] as const) {
+			const { blobs, index, locks, X } = await torn();
+			const g = parkOne(blobs, X);
+			const v = await openMemoryVault({ blobs: g.store, index, locks, scan: 'later' });
+			g.arm();
+			const r = v.read('p.md');
+			await g.parked;
+			if (change === 'write') await v.write('p.md', 'new text');
+			else await v.remove('p.md');
+			g.go();
+			// The read settles on the file as it is now: the new text, or no file.
+			expect(await settle(r), change).toBe(change === 'write' ? 'new text' : 'THREW not-found');
+		}
+	});
+
+	it('a file another tab moved keeps its check, because the check follows the bytes (RT4)', async () => {
+		const { blobs, index, locks } = await torn();
+		const a = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		const b = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		await b.move('p.md', 'q.md');
+		expect(await settle(a.read('q.md'))).toBe('THREW damaged');
+		expect(await settle(b.read('q.md'))).toBe('THREW damaged');
+	});
+
+	it('a good file whose blob was freed and stored again while a read waited is not marked damaged (RT5)', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		const w = await openMemoryVault({ blobs, index, locks });
+		await w.write('p.md', 'one');
+		const X = await sha256(enc('one'));
+		const g = parkOne(blobs, X, true);
+		const a = await openMemoryVault({ blobs: g.store, index, locks, scan: 'later' });
+		g.arm();
+		const r = a.read('p.md');
+		await g.parked;
+		await w.write('p.md', 'two');
+		await w.settled(); // the sweep frees blob X: the parked fetch finds nothing
+		const fetched = r;
+		g.go();
+		await w.write('p.md', 'one'); // and X is stored again
+		expect(await settle(fetched)).toMatch(/^(one|two)$/);
+		expect((await index.get('p.md'))?.damaged).toBeUndefined();
+		expect(await settle(w.read('p.md'))).toBe('one');
+	});
+
+	it('a torn file another tab repaired while a read held the torn copy is served repaired, not marked (RT6)', async () => {
+		const { blobs, index, locks, X } = await torn();
+		const g = parkOne(blobs, X);
+		const v = await openMemoryVault({ blobs: g.store, index, locks, scan: 'later' });
+		const w = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		g.arm();
+		const r = v.read('p.md');
+		await g.parked;
+		await w.write('p.md', 'abcdef'); // `store` finds the torn blob and rewrites it
+		g.go();
+		expect(await settle(r)).toBe('abcdef');
+		expect((await index.get('p.md'))?.damaged).toBeUndefined();
+	});
+
+	it('trimming the journal runs the pending scan first, so no record leaves unchecked (inversion review)', async () => {
+		const { blobs, index, locks } = await torn();
+		const v = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		const j = await v.journal();
+		await v.trimJournal(j[j.length - 1].seq);
+		expect((await index.get('p.md'))?.damaged).toBe(true);
+		expect(v.recovery.damaged).toEqual(['p.md']);
+	});
+
+	it('scanAfterMs runs the scan by itself; close() before it fires cancels it', async () => {
+		vi.useFakeTimers();
+		try {
+			const { blobs, index, locks } = await torn();
+			const v = await openMemoryVault({ blobs, index, locks, scan: 'later', scanAfterMs: 5_000 });
+			await vi.advanceTimersByTimeAsync(4_999);
+			expect(v.recovery.damaged).toEqual([]);
+			await vi.advanceTimersByTimeAsync(1);
+			await vi.waitFor(() => expect(v.recovery.damaged).toEqual(['p.md']));
+			// A second vault, closed before its scan is due: its timer is gone, so no scan runs on a closed index.
+			const other = await torn();
+			vi.clearAllTimers();
+			const closed = await openMemoryVault({ blobs: other.blobs, index: other.index, locks: other.locks, scan: 'later', scanAfterMs: 5_000 });
+			expect(vi.getTimerCount()).toBe(1);
+			closed.close();
+			expect(vi.getTimerCount()).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 
@@ -437,8 +586,11 @@ describe('locks', () => {
 		const scanning = v.recover();
 		release();
 		await writing;
-		expect(await scanning).toEqual({ verified: 1, damaged: [], orphans: 0 });
+		// The scan read the journal before the write committed, so the write is left for the next scan (verified 0); its
+		// sweep waited for the write's lock, so the uncommitted blob was never taken for an orphan.
+		expect(await scanning).toEqual({ verified: 0, damaged: [], orphans: 0 });
 		expect(await text(await v.read('a.md'))).toBe('x');
+		expect((await v.recover()).verified).toBe(1);
 	});
 
 	it('two vaults over one store never hand out the same seq, even over a backing whose bump yields', async () => {

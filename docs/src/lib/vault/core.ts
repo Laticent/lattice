@@ -13,10 +13,17 @@
  * path damaged: a read fails with `damaged` rather than returning wrong bytes, and the next write clears it.
  *
  * A LATER SCAN (`scan: 'later'`). Hashing every photo imported since the last scan took about 1.3 s on a phone
- * before the Studio could read its first slide (#3644). So a host may open the vault at once and call `recover()`
- * when it is idle. Until that scan finishes, a read of a path the scan has not yet checked hashes that one blob
- * first: a read never returns bytes that no scan has checked, and a mismatch marks the path damaged exactly as
- * the scan would. `list` shows only marks from earlier scans until then.
+ * before the Studio could read its first slide (#3644). So a host may open the vault at once; the scan then runs
+ * after `scanAfterMs` (when the browser is idle), or when the host calls `recover()`. Until it has run:
+ *   - a read of bytes journaled since the last scan hashes them first. Which bytes is decided by blob (sha256), not by
+ *     path, so a move in any tab keeps the check, and it is decided before the blob is fetched, against the set as it
+ *     was when the read began, so a scan or a write that finishes mid-read cannot skip it;
+ *   - a mismatch is never marked on what one read saw: the blob the record names NOW is fetched and hashed again under
+ *     the exclusive lock (`confirm`), so a write that repaired the bytes, or a record that changed and changed back, is
+ *     never marked damaged;
+ *   - `trimJournal` runs the scan first, so no record leaves the journal unchecked.
+ * The scan itself hashes without the lock (writes go on meanwhile) and takes the exclusive lock only to mark, through
+ * the same `confirm`, and to sweep orphans.
  *
  * THE LOCK RULE. Writers hold the `lattice-vault` lock SHARED from their blob `put` to their commit. The
  * scan and the blob sweep hold it EXCLUSIVE, so neither can see a blob between its put and its commit and
@@ -45,9 +52,12 @@ export interface OpenOptions {
 	readonly randomId?: () => string;
 	/** Extra cleanup on close (a worker, a database). */
 	readonly onClose?: () => void;
-	/** When the startup scan runs: before `openVault` resolves (`'now'`, the default), or when the host calls
-	 *  `recover()` (`'later'`). Until a later scan finishes, each read checks its own blob first. */
+	/** When the startup scan runs: before `openVault` resolves (`'now'`, the default), or later (`'later'`): after
+	 *  `scanAfterMs`, or when the host calls `recover()`. Until a later scan finishes, a read checks its own bytes. */
 	readonly scan?: 'now' | 'later';
+	/** Under `scan: 'later'`, start the scan this long after the open, when the browser is next idle. Omitted: only an
+	 *  explicit `recover()` (or a `trimJournal`) runs it. */
+	readonly scanAfterMs?: number;
 }
 
 function toEntry(r: Rec): Entry {
@@ -62,7 +72,7 @@ function childOf(dir: string, path: string, recursive: boolean): boolean {
 	return recursive || !path.slice(dir === '' ? 0 : dir.length + 1).includes('/');
 }
 
-/** Open a vault over a backing, running the startup scan before it resolves. */
+/** Open a vault over a backing. The startup scan runs before it resolves, or later under `scan: 'later'`. */
 export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	const { blobs, index } = opts;
 	const locks = opts.locks ?? defaultLocks();
@@ -133,78 +143,94 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		return { records, lastSha };
 	};
 
-	/** Paths no scan has checked yet. Filled only under `scan: 'later'`, and emptied when a scan finishes. */
-	let unchecked = new Set<string>();
+	/** Blobs journaled since the last scan that nothing in this handle has hashed yet. Filled only under `scan: 'later'`.
+	 *  A scan swaps in a new set rather than emptying this one, so a read that took this set still checks. */
+	let pending = new Set<string>();
+	/** Blobs this handle has stored or hashed intact since it opened: the scan does not hash them again. */
+	const intact = new Set<string>();
+	const hashOf = async (blob: Blob | null) => (blob ? sha256(new Uint8Array(await blob.arrayBuffer())) : null);
 
-	const recover = (): Promise<RecoveryReport> =>
-		locks.request(VAULT_LOCK, 'exclusive', async () => {
-			const since = (await index.getMeta<number>('verifiedSeq')) ?? 0;
-			const { records, lastSha } = await journaledSince(since);
-			let verified = 0;
-			const damaged: string[] = [];
-			const marks: Rec[] = [];
-			for (const [path, journaled] of lastSha) {
-				const rec = await index.get(path);
-				if (!isLive(rec)) continue;
-				const blob = await blobs.get(rec.sha256);
-				const actual = blob ? await sha256(new Uint8Array(await blob.arrayBuffer())) : null;
-				if (actual !== null && actual === rec.sha256 && actual === journaled) {
-					verified++;
-					if (rec.damaged) {
-						const { damaged: _d, ...clean } = rec;
-						marks.push(clean);
-					}
-				} else {
-					damaged.push(path);
-					if (!rec.damaged) marks.push({ ...rec, damaged: true });
-				}
+	/**
+	 * Settle one path under the EXCLUSIVE lock: fetch the blob its record names NOW and hash it. Intact: the record and
+	 * its bytes (a damaged mark is cleared). Not intact: the path is marked damaged and null comes back. 'gone': the
+	 * path has no live file now. What a read or the scan saw outside the lock can be stale, so only this marks.
+	 */
+	const confirm = (path: string) =>
+		locks.request(VAULT_LOCK, 'exclusive', async (): Promise<{ rec: Rec; blob: Blob } | null | 'gone'> => {
+			const cur = await index.get(path);
+			if (!isLive(cur)) return 'gone';
+			const blob = await blobs.get(cur.sha256);
+			if (blob && (await hashOf(blob)) === cur.sha256) {
+				intact.add(cur.sha256);
+				if (!cur.damaged) return { rec: cur, blob };
+				const { damaged: _d, ...clean } = cur;
+				await index.mark([clean]);
+				return { rec: clean, blob };
 			}
-			if (marks.length) await index.mark(marks);
+			if (!cur.damaged) await index.mark([{ ...cur, damaged: true }]);
+			return null;
+		});
+
+	let scanning: Promise<RecoveryReport> | null = null;
+	let scanTimer: ReturnType<typeof setTimeout> | undefined;
+	const recover = (): Promise<RecoveryReport> => {
+		if (scanTimer !== undefined) {
+			clearTimeout(scanTimer);
+			scanTimer = undefined;
+		}
+		scanning ??= scan().finally(() => {
+			scanning = null;
+		});
+		return scanning;
+	};
+	const scan = async (): Promise<RecoveryReport> => {
+		const swept = pending;
+		const since = (await index.getMeta<number>('verifiedSeq')) ?? 0;
+		const { records, lastSha } = await journaledSince(since);
+		// Hash outside the lock, so writes go on while the scan reads. A record whose sha256 is not the one this scan read
+		// from the journal changed since: the write that changed it stored, and so checked, its bytes.
+		let verified = 0;
+		const suspects: string[] = [];
+		const healed: string[] = [];
+		for (const [path, journaled] of lastSha) {
+			const rec = await index.get(path);
+			if (!isLive(rec) || rec.sha256 !== journaled) continue;
+			if (intact.has(rec.sha256) || (await hashOf(await blobs.get(rec.sha256))) === rec.sha256) {
+				verified++;
+				intact.add(rec.sha256);
+				if (rec.damaged) healed.push(path);
+			} else suspects.push(path);
+		}
+		// Each mismatch is settled under the lock, on the bytes the record names then.
+		for (const path of [...suspects, ...healed]) {
+			const out = await confirm(path);
+			if (out && suspects.includes(path)) verified++;
+		}
+		const orphans = await locks.request(VAULT_LOCK, 'exclusive', async () => {
 			const live = (await index.under('')).filter(isLive);
-			// The report names every path still damaged, including ones an earlier scan marked.
-			for (const r of live) if (r.damaged && !damaged.includes(r.path)) damaged.push(r.path);
-			damaged.sort();
 			// Orphans: blobs no live record names. A write that crashed before its commit leaves exactly one.
 			const named = new Set(live.map((r) => r.sha256));
-			let orphans = 0;
+			let n = 0;
 			for (const name of await blobs.names()) {
 				if (!named.has(name)) {
 					await blobs.delete(name);
-					orphans++;
+					n++;
 				}
 			}
 			const last = records.length ? records[records.length - 1].seq : since;
 			if (last !== since) await index.setMeta('verifiedSeq', last);
-			// Every path journaled before the open is now checked: the scan read the journal from the same `verifiedSeq`.
-			unchecked = new Set();
-			const report = { verified, damaged, orphans };
-			vault.recovery = report;
-			return report;
+			return n;
 		});
-
-	/**
-	 * Under a later scan, check one path's blob before a read returns it: the bytes must hash to the record's sha256.
-	 * The record's sha256 is its last journaled one, because a commit writes both in one step; comparing with the
-	 * journal as it stood at open would call a file another tab rewrote since then damaged. A mismatch marks the path
-	 * damaged (under the exclusive lock, and only if the record still names the blob that failed, so a write that
-	 * landed in between is never marked) and throws.
-	 */
-	const checkBeforeRead = async (p: string, rec: Rec, blob: Blob | null): Promise<void> => {
-		if (!unchecked.has(p)) return;
-		const actual = blob ? await sha256(new Uint8Array(await blob.arrayBuffer())) : null;
-		if (actual === rec.sha256) {
-			unchecked.delete(p);
-			return;
-		}
-		await locks.request(VAULT_LOCK, 'exclusive', async () => {
-			const cur = await index.get(p);
-			if (isLive(cur) && !cur.damaged && cur.sha256 === rec.sha256) await index.mark([{ ...cur, damaged: true }]);
-		});
-		throw new VaultError('damaged', `vault: the bytes of ${p} are missing or do not match its record`);
-	};
-	/** A committed change replaces what an earlier journal line said, so the read check no longer applies to it. */
-	const checked = (...paths: string[]) => {
-		for (const p of paths) unchecked.delete(p);
+		// The report names every path still damaged, including ones an earlier scan marked.
+		const damaged = (await index.under(''))
+			.filter((r) => isLive(r) && r.damaged)
+			.map((r) => r.path)
+			.sort();
+		// Every blob journaled before the open is checked now: this scan read the journal from at most that `verifiedSeq`.
+		if (pending === swept) pending = new Set();
+		const report = { verified, damaged, orphans };
+		vault.recovery = report;
+		return report;
 	};
 
 	const vault: VaultHandle & { recovery: RecoveryReport } = {
@@ -221,11 +247,27 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 
 		async read(path) {
 			const p = normalizePath(path);
+			// Taken before any await: a scan that finishes while this read waits swaps in a new set, and this one still
+			// names the blobs no check has hashed (A LATER SCAN).
+			const unverified = pending;
 			const rec = await index.get(p);
 			if (!isLive(rec)) throw new VaultError('not-found', `vault: no file at ${p}`);
 			if (rec.damaged) throw new VaultError('damaged', `vault: the bytes of ${p} are missing or do not match its record`);
+			// Decided before the fetch: a write that stores these bytes in between has repaired them before the fetch runs.
+			const check = unverified.has(rec.sha256);
 			const blob = await blobs.get(rec.sha256);
-			await checkBeforeRead(p, rec, blob);
+			if (check) {
+				if (blob && (await hashOf(blob)) === rec.sha256) {
+					intact.add(rec.sha256);
+					unverified.delete(rec.sha256);
+					return blob;
+				}
+				// What this read saw may be stale: settle it on the bytes the record names now.
+				const now = await confirm(p);
+				if (now === 'gone') throw new VaultError('not-found', `vault: no file at ${p}`);
+				if (!now) throw new VaultError('damaged', `vault: the bytes of ${p} are missing or do not match its record`);
+				return now.blob;
+			}
 			if (!blob) throw new VaultError('damaged', `vault: the bytes of ${p} are missing`);
 			return blob;
 		},
@@ -254,9 +296,10 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 					throw err;
 				}
 			});
+			// `store` checked the blob against these bytes (and rewrote a torn one), changed or not.
+			intact.add(sha);
+			pending.delete(sha);
 			if (!out.changed) return toEntry(out.rec);
-			// The bytes were hashed on the way in and the blob checked by `store`.
-			checked(p);
 			if (isLive(out.old) && out.old.sha256 !== sha) release([out.old.sha256]);
 			const entry = toEntry(out.rec);
 			publish([{ op: 'write', path: p, entry, origin: 'local' }]);
@@ -282,9 +325,6 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 					};
 				}),
 			);
-			// The moved file keeps its blob, so a pending check moves with it.
-			if (unchecked.has(a)) unchecked.add(b);
-			checked(a);
 			const entry = toEntry(out);
 			publish([{ op: 'move', path: b, from: a, entry, origin: 'local' }]);
 			return entry;
@@ -299,7 +339,6 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 					return { puts: [tomb], journal: [{ path: p, id: cur.id, op: 'remove', baseRevision: cur.revision, sha256: null }], result: cur };
 				}),
 			);
-			checked(p);
 			release([old.sha256]);
 			publish([{ op: 'remove', path: p, origin: 'local' }]);
 		},
@@ -313,7 +352,11 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 
 		recover,
 		journal: (afterSeq = 0) => index.journal(afterSeq),
-		trimJournal: (throughSeq) => index.trimJournal(throughSeq),
+		// A record trimmed before a later scan has run would leave the journal unchecked, so the scan runs first.
+		trimJournal: async (throughSeq) => {
+			if (pending.size) await recover();
+			await index.trimJournal(throughSeq);
+		},
 		deviceId: () => index.metaOnce('deviceId', randomId),
 		nextSeq: () => locks.request(SEQ_LOCK, 'exclusive', () => index.bump('seq')),
 		settled: async () => {
@@ -326,6 +369,8 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		close() {
 			if (closed) return;
 			closed = true;
+			if (scanTimer !== undefined) clearTimeout(scanTimer);
+			scanTimer = undefined;
 			listeners.clear();
 			channel?.close();
 			index.close();
@@ -333,9 +378,18 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		},
 	};
 	if (opts.scan === 'later') {
-		// Read the journal only (no blob): which paths a read must check until the host's scan runs.
+		// Read the journal only (no blob): which bytes a read must check until the scan runs.
 		const since = (await index.getMeta<number>('verifiedSeq')) ?? 0;
-		for (const [path, sha] of (await journaledSince(since)).lastSha) if (sha !== null) unchecked.add(path);
+		for (const sha of (await journaledSince(since)).lastSha.values()) if (sha !== null) pending.add(sha);
+		if (opts.scanAfterMs !== undefined) {
+			const run = () => {
+				if (!closed) void recover().catch((err) => console.error('[vault] the startup scan failed', err));
+			};
+			const idle = (globalThis as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+			scanTimer = setTimeout(() => (idle ? idle(run, { timeout: 10_000 }) : run()), opts.scanAfterMs);
+			// A Node test process need not wait for it.
+			(scanTimer as { unref?: () => void }).unref?.();
+		}
 	} else {
 		await recover();
 	}

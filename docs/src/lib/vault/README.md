@@ -22,14 +22,14 @@ const off = vault.watch((changes) => {});            // this tab's changes and o
 | Call | Does |
 |---|---|
 | `write(path, data, { kind?, baseRevision? })` | Stores the bytes and returns the entry. Rewriting identical bytes is a no-op. `baseRevision` refuses the write (`conflict`) unless the path is at that revision; `0` means it must not exist |
-| `read(path)` | The bytes. `not-found` for a missing or removed path, `damaged` for one the startup scan could not verify. In the browser the Blob is file-backed and read lazily: read or copy it before the path changes, because the old bytes are freed then |
+| `read(path)` | The bytes. `not-found` for a missing or removed path, `damaged` for one whose bytes do not match its record (the startup scan, or under `scan: 'later'` the read itself, hashed them). In the browser the Blob is file-backed and read lazily: read or copy it before the path changes, because the old bytes are freed then |
 | `list(dir, { recursive?, tombstones? })` | Files directly in `dir` (or beneath it), sorted by path. `''` is the root |
 | `move(from, to)` | Keeps the id; leaves a tombstone at `from`; refuses (`exists`) when `to` is a live file |
 | `remove(path)` | A tombstone, not a delete |
 | `watch(fn)` | Every change, with `origin: 'local'` or `'remote'` (another tab, over a BroadcastChannel) |
 
 `openBrowserVault()` and `openMemoryVault()` return a `VaultHandle`, which adds what the sync engine and
-tests need: `recovery` (the startup scan's report), `recover()`, `journal(afterSeq)`, `trimJournal(seq)`,
+tests need: `recovery` (the last scan's report), `recover()`, `journal(afterSeq)`, `trimJournal(seq)`,
 `deviceId()`, `nextSeq()`, `settled()` and `close()`.
 
 **Paths** have one spelling (`normalizePath`): `/`-separated, no leading or trailing slash, NFC, and only
@@ -61,9 +61,12 @@ its journal line in one transaction. A crash in between leaves an orphan blob an
 torn write can only tear a blob no committed record names. The **startup scan** hashes the blob of every
 path journaled since it last ran, compares it with the last journaled sha256, marks a mismatch `damaged`,
 and deletes orphans. Two paths with the same bytes share one blob, which is freed when neither names it.
+Under `scan: 'later'` (the Studio, #3644) the vault opens without the scan and runs it `scanAfterMs` later, when
+the browser is idle; until then a read hashes its own bytes first, so no read returns bytes nothing has
+checked (`core.ts`, A LATER SCAN).
 
-**Locks.** Writers hold `lattice-vault` shared from blob to commit; the scan and the blob sweep hold it
-exclusive, so neither mistakes an uncommitted blob for an orphan. That makes a write that never settles
+**Locks.** Writers hold `lattice-vault` shared from blob to commit; the scan's marking and orphan sweep, and the
+blob sweep, hold it exclusive, so none mistakes an uncommitted blob for an orphan. The scan hashes without it. That makes a write that never settles
 dangerous (it would wedge every tab), so the worker client fails every pending and later call once the
 worker errors or is closed. `nextSeq()` runs under its own Web Lock, so two tabs never get the same seq for
 a `<device-id>-<seq>` update file (§6.4). The browser index increments atomically anyway; the lock is for a

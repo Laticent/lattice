@@ -34,20 +34,8 @@ export function pinStudioVault(v: BrowserVault | null | undefined): void {
 	pinned = v === undefined ? undefined : Promise.resolve(v);
 }
 
-/** Whether the idle warm-up has asked for the startup scan; the vault runs it on open if it opens after the ask. */
-let scanDue = false;
-const scanned = new WeakSet<BrowserVault>();
-function scan(v: BrowserVault): void {
-	if (scanned.has(v)) return;
-	scanned.add(v);
-	void v.recover().catch((err) => console.error('[vault] the startup scan failed', err));
-}
-
-/** The startup scan, once per vault: called by the idle warm-up after the first slide and a pause. Opens no vault. */
-export function scanStudioVault(): void {
-	scanDue = true;
-	void vaultP?.then((v) => v && scan(v));
-}
+/** How long after the vault opens its startup scan waits: past the first slide's reads. */
+export const SCAN_AFTER_MS = 10_000;
 
 export function studioVault(): Promise<BrowserVault | null> {
 	if (pinned) return pinned;
@@ -55,16 +43,11 @@ export function studioVault(): Promise<BrowserVault | null> {
 	if (vaultP && openedOver === idb) return vaultP;
 	openedOver = idb;
 	// The startup scan re-hashes every file saved since it last ran: about 1.3 s on a phone after importing 40 photos,
-	// all before the first slide could read one (#3644). So the vault opens at once, each read checks its own file
-	// until the scan has run (lib/vault/core.ts, A LATER SCAN), and the idle warm-up asks for the scan
-	// (`scanStudioVault`, from studio-warm.ts), which already waits for the first slide and a pause and costs the
-	// startup bundle no bytes. Outside a browser (tests, a worker) there is no warm-up, so the scan runs at once.
+	// all before the first slide could read one (#3644). So the vault opens at once, a read checks its own bytes until
+	// the scan has run, and the vault runs the scan itself SCAN_AFTER_MS after it opens, when the browser is idle
+	// (lib/vault/core.ts, A LATER SCAN).
 	vaultP = import('@/lib/vault')
-		.then(async (m) => {
-			const v = await m.openBrowserVault({ scan: 'later' });
-			if (scanDue || typeof window === 'undefined') scan(v);
-			return v;
-		})
+		.then((m) => m.openBrowserVault({ scan: 'later', scanAfterMs: SCAN_AFTER_MS }))
 		.catch((err) => {
 			// `unavailable` is a host that cannot hold a vault; the Studio keeps storing bytes in rows there.
 			// Anything else (a chunk that failed to load included) is a real failure, and the next call tries again.
