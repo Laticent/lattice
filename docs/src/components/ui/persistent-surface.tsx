@@ -106,6 +106,8 @@ export function PersistentSurface({
   const boxRef = React.useRef<HTMLDivElement>(null)
   const returnTo = React.useRef<HTMLElement | null>(null)
   const caret = React.useRef<Caret | null>(null)
+  // A surface unmounted while open (its lazy host went, a route changed) still ends its watch on the editor.
+  React.useEffect(() => () => void caret.current?.stop(), [])
   const launcher = React.useRef<HTMLElement | null>(null)
   const layerRef = React.useRef<HTMLDivElement>(null)
   // COVERED: a menu or select opened from inside the box is a Radix layer ABOVE this one, and it
