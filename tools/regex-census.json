@@ -152,7 +152,7 @@
     "lib/plugins/hydrate-script.js": 1,
     "lib/plugins/math/math.syntax.mjs": 2,
     "lib/plugins/mermaid/mermaid.bake.js": 1,
-    "lib/plugins/mermaid/mermaid.draw-shim.mjs": 2,
+    "lib/plugins/mermaid/mermaid.draw-shim.mjs": 1,
     "lib/plugins/mermaid/mermaid.highlight.js": 3,
     "lib/plugins/mermaid/mermaid.hydrate.js": 1,
     "lib/plugins/mermaid/shared/baked-figure.js": 2,
@@ -2967,7 +2967,6 @@
       "why": "recheck cannot model it: back-reference"
     },
     "/url\\(\\s*[\"']?#(latt-[a-z0-9-]*?)-\\d/g": "safe",
-    "/url\\(\\s*[\"']?([^\"')]+)[\"']?\\s*\\)/": "polynomial",
     "/url\\s*=\\s*['\"]?([^'\"]*)/i": "safe",
     "/url\\s*\\(/i": "safe",
     "/v\\d+[a-z]*(?:\\.[A-Za-z0-9_-]+)+/": "safe",
