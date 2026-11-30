@@ -4,8 +4,9 @@ import { type FakeDrive, fakeDrive } from '../src/lib/vault/fake-drive.test-help
 // The fake Drive server's Playwright transport on real engines (storage plan slice S6f; design
 // engineering/decisions/2026-11-22-local-first-drive-storage.md §10, slice 6's proof). The unit suite
 // (src/lib/vault/fake-drive.test.ts) proves the server's rules over `device.fetch`; only a browser shows that a page's
-// own `fetch` reaches it: the CORS preflight an Authorization header causes, the response headers a page may read
-// (Location, Range, Retry-After), binary bodies both ways, and a dropped network as the page sees one (HARD RULE #23).
+// own `fetch` reaches it: the CORS headers a page needs to read Location, Range and Retry-After, binary bodies both
+// ways, and a dropped network as the page sees one (HARD RULE #23). Playwright answers the CORS preflight itself on
+// all three engines (measured 2026-11-30), so the fake never sees one; the first test pins that.
 //
 // Two browser contexts are two devices on one account, as slice 6's e2e will drive them. The page is a stand-in
 // origin this spec serves itself, so nothing here depends on the Studio or its CSP (the CSP is slice 5's §9.2 gate).
@@ -75,13 +76,14 @@ test.describe('fake Drive server, from a page @crosswidth @webkit-phone @gecko',
 			start,
 		);
 		expect(seen).toEqual({ id, name: 'all-bytes.bin', bytes: Array.from({ length: 256 }, (_, i) => i) });
-		expect(drive.calls.filter((c) => c.kind !== 'preflight').map((c) => `${c.device} ${c.kind} ${c.status}`)).toEqual([
+		expect(drive.calls.map((c) => `${c.device} ${c.kind} ${c.status}`)).toEqual([
 			'b startPageToken 200',
 			'a write 200',
 			'b changes 200',
 			'b download 200',
 		]);
 		expect(drive.transportErrors).toEqual([]);
+		expect(drive.calls.filter((c) => c.method === 'OPTIONS'), 'Playwright answers the preflight itself').toEqual([]);
 		await a.ctx.close();
 		await b.ctx.close();
 	});
@@ -180,7 +182,7 @@ test.describe('fake Drive server, from a page @crosswidth @webkit-phone @gecko',
 		expect(await call(b.page)).toBe(200);
 		drive.device('a').offline = false;
 		expect(await call(a.page)).toBe(200);
-		expect(drive.calls.filter((c) => c.kind !== 'preflight').map((c) => c.device)).toEqual(['b', 'a']);
+		expect(drive.calls.map((c) => c.device)).toEqual(['b', 'a']);
 		await a.ctx.close();
 		await b.ctx.close();
 	});

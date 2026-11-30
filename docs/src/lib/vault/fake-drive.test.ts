@@ -43,7 +43,7 @@ function client(dev: FakeDriveDevice, token: string) {
 		list: async (q: string, extra = '') => ok(await call(`/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name),nextPageToken${extra}`)),
 		startToken: async () => (await ok(await call('/drive/v3/changes/startPageToken'))).startPageToken as string,
 		changes: async (token: string, extra = '') =>
-			ok(await call(`/drive/v3/changes?pageToken=${token}&fields=${encodeURIComponent('changes(fileId,removed,file(name,trashed,headRevisionId)),nextPageToken,newStartPageToken')}${extra}`)),
+			ok(await call(`/drive/v3/changes?pageToken=${token}&fields=${encodeURIComponent('changes(fileId,removed,file(name,parents,trashed,headRevisionId)),nextPageToken,newStartPageToken')}${extra}`)),
 		ok,
 	};
 }
@@ -160,12 +160,68 @@ describe('files', () => {
 		expect((await a.list("trashed = false")).files.map((f: { name: string }) => f.name).sort()).toEqual(['Lattice', 'a.md']);
 	});
 
+	it('refuses a request whole: a refused update stores no content, no name and no change', async () => {
+		const { drive, a } = setup();
+		const x = await a.folder('X');
+		const { id } = await a.upload({ name: 'a.md' }, 'ONE');
+		const t = await a.startToken();
+		const b = 'BB';
+		const res = await a.call(`/upload/drive/v3/files/${id}?uploadType=multipart`, {
+			method: 'PATCH',
+			headers: { 'Content-Type': `multipart/related; boundary=${b}` },
+			body: `--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ parents: [x] })}\r\n--${b}\r\nContent-Type: text/markdown\r\n\r\nTWO\r\n--${b}--`,
+		});
+		expect(res.status).toBe(403);
+		const big = await a.call(`/drive/v3/files/${id}`, { method: 'PATCH', body: JSON.stringify({ name: 'renamed.md', appProperties: { k: 'v'.repeat(124) } }) });
+		expect(big.status).toBe(400);
+		expect(await a.text(id)).toBe('ONE');
+		expect(drive.files().find((f) => f.id === id)).toMatchObject({ name: 'a.md', revisions: 1 });
+		expect((await a.changes(t)).changes).toEqual([]);
+	});
+
+	it('keeps one parent per file, and no folder under itself or under a file', async () => {
+		const { a } = setup();
+		const x = await a.folder('X');
+		const y = await a.folder('Y', [x]);
+		const { id } = await a.upload({ name: 'a.md', parents: [x] }, 'a');
+		const reason = async (r: Response) => [r.status, (await r.json()).error.errors[0].reason];
+		const multi = 'BB';
+		expect(
+			await reason(
+				await a.call('/upload/drive/v3/files?uploadType=multipart', {
+					method: 'POST',
+					headers: { 'Content-Type': `multipart/related; boundary=${multi}` },
+					body: `--${multi}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ name: 'b.md', parents: [x, y] })}\r\n--${multi}\r\nContent-Type: text/plain\r\n\r\nb\r\n--${multi}--`,
+				}),
+			),
+		).toEqual([403, 'cannotAddParent']);
+		const patch = (target: string, q: string) => a.call(`/drive/v3/files/${target}?${q}`, { method: 'PATCH', body: '{}' });
+		expect(await reason(await patch(id, `addParents=${y}`))).toEqual([403, 'cannotAddParent']);
+		expect(await reason(await patch(x, `addParents=${x}&removeParents=root`))).toEqual([400, 'invalid']);
+		expect(await reason(await patch(x, `addParents=${y}&removeParents=root`))).toEqual([400, 'invalid']);
+		expect(await reason(await patch(y, `addParents=${id}&removeParents=${x}`))).toEqual([400, 'invalid']);
+		expect((await a.get(id, 'parents')).parents).toEqual([x]);
+	});
+
+	it('serves My Drive as files/root, and refuses to download a Google-native document', async () => {
+		const { drive, a } = setup();
+		expect(await a.get('root', 'id,name,mimeType')).toEqual({ id: expect.any(String), name: 'My Drive', mimeType: FOLDER });
+		const doc = await a.ok(
+			await a.call('/drive/v3/files?fields=id,md5Checksum,size', { method: 'POST', body: JSON.stringify({ name: 'Notes', mimeType: 'application/vnd.google-apps.document' }) }),
+		);
+		expect(doc).toEqual({ id: doc.id });
+		const res = await a.call(`/drive/v3/files/${doc.id}?alt=media`);
+		expect([res.status, (await res.json()).error.errors[0].reason]).toEqual([403, 'fileNotDownloadable']);
+		expect(drive.files()[0].bytes).toBeNull();
+	});
+
 	it('creates with a generated id once; a retry with the same id is a 409, not a second file', async () => {
 		const { drive, a } = setup();
 		const { ids } = await a.ok(await a.call('/drive/v3/files/generateIds?count=2'));
 		await a.upload({ id: ids[0], name: 'a.md' }, 'a');
 		await expect(a.upload({ id: ids[0], name: 'a.md' }, 'a')).rejects.toMatchObject({ status: 409 });
 		await expect(a.upload({ id: 'made-up', name: 'b.md' }, 'b')).rejects.toMatchObject({ status: 400 });
+		for (const count of ['0', 'abc', '1001']) expect((await a.call(`/drive/v3/files/generateIds?count=${count}`)).status).toBe(400);
 		expect(drive.files()).toHaveLength(1);
 	});
 
@@ -188,6 +244,29 @@ describe('files', () => {
 		expect(done.status).toBe(200);
 		expect(drive.files()[0]).toMatchObject({ name: 'v.mp4', mimeType: 'video/mp4' });
 		expect(dec((drive.files()[0].bytes as Uint8Array).buffer as ArrayBuffer)).toBe('0123456789');
+	});
+
+	it('answers a finished session with the file when the last reply was lost, and refuses more bytes than declared', async () => {
+		const { drive, a } = setup();
+		const start = async (len: string) =>
+			(
+				await a.call('/upload/drive/v3/files?uploadType=resumable', {
+					method: 'POST',
+					body: JSON.stringify({ name: 'v.mp4' }),
+					headers: { 'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': len },
+				})
+			).headers.get('location') as string;
+		const put = (at: string, body: string, range: string) => a.call(at.slice(API.length), { method: 'PUT', body, headers: { 'Content-Range': range } });
+		const at = await start('3');
+		drive.fault({ method: 'PUT', network: 'after' });
+		await expect(put(at, 'abc', 'bytes 0-2/3')).rejects.toThrow(TypeError);
+		const status = await put(at, '', 'bytes */3');
+		expect(status.status).toBe(200);
+		expect((await status.json()).name).toBe('v.mp4');
+		expect(drive.files()).toHaveLength(1);
+		const over = await start('3');
+		expect((await put(over, 'abcdef', 'bytes 0-5/6')).status).toBe(400);
+		expect(drive.files()).toHaveLength(1);
 	});
 
 	it('refuses an upload past the storage quota with storageQuotaExceeded, and changes nothing', async () => {
@@ -257,13 +336,29 @@ describe('changes', () => {
 		expect((await a.changes(page.newStartPageToken)).changes).toEqual([]);
 	});
 
-	it('reports an edit made in Drive itself as by someone else', async () => {
+	it("shows the same account's edit in Drive itself as a revision the app did not write, still by `me`", async () => {
 		const { drive, a } = setup();
-		const { id } = await a.upload({ name: 'a.md' }, 'one');
+		const { id, headRevisionId } = await a.upload({ name: 'a.md' }, 'one');
 		const t = await a.startToken();
 		drive.web().update(id, 'outside');
-		const page = await a.ok(await a.call(`/drive/v3/changes?pageToken=${t}&fields=changes(file(lastModifyingUser(me)))`));
-		expect(page.changes[0].file.lastModifyingUser.me).toBe(false);
+		const page = await a.ok(await a.call(`/drive/v3/changes?pageToken=${t}&fields=changes(file(headRevisionId,lastModifyingUser(me,permissionId)))`));
+		expect(page.changes[0].file.lastModifyingUser).toEqual({ me: true, permissionId: drive.permissionId() });
+		expect(page.changes[0].file.headRevisionId).not.toBe(headRevisionId);
+	});
+
+	it('lists what is under a folder that moves into the trash, since each is now trashed', async () => {
+		const { a } = setup();
+		const bin = await a.folder('Bin');
+		const m = await a.folder('M');
+		const { id: child } = await a.upload({ name: 'c.md', parents: [m] }, 'c');
+		await a.patch(bin, { trashed: true });
+		const t = await a.startToken();
+		await a.patch(m, {}, `&addParents=${bin}&removeParents=root`);
+		const page = await a.changes(t);
+		expect(page.changes.map((c: { fileId: string; file: { trashed: boolean } }) => [c.fileId, c.file.trashed])).toEqual([
+			[m, true],
+			[child, true],
+		]);
 	});
 
 	it('lists a trash as a change with trashed set, and a delete as removed', async () => {
@@ -324,6 +419,7 @@ describe('failures', () => {
 		drive.fault({ network: 'before' });
 		await expect(a.upload({ name: 'a.md' }, 'a')).rejects.toThrow(TypeError);
 		expect(drive.files()).toEqual([]);
+		expect(drive.units(), 'a request that never arrived costs nothing').toBe(0);
 		drive.fault({ network: 'after' });
 		await expect(a.upload({ name: 'a.md' }, 'a')).rejects.toThrow(TypeError);
 		expect(drive.files().map((f) => f.name)).toEqual(['a.md']);
@@ -372,20 +468,47 @@ describe('quota units', () => {
 
 /**
  * The property the sync engine leans on: a device that starts from a start token and applies every change it is
- * handed ends with the server's state, whatever happened in between. Ops come from a seeded generator (#32).
+ * handed ends with the server's state. The ops cover the app's writes, moves of files and folders (a refused one
+ * included), folder trash, the user's own edits and deletes in Drive, and files the user creates and later opens
+ * to the app. Ops come from a seeded generator, its seed in each test's name (#32).
  */
 describe('a seeded changes-feed model test', () => {
 	const run = async (seed: number, drive: FakeDrive) => {
 		const rnd = rng(seed);
 		const pick = <T>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
 		const a = client(drive.device('a'), drive.token());
-		const root = await a.folder('Lattice');
 		const t0 = await a.startToken();
+		const root = await a.folder('Lattice');
+		const sub = [await a.folder('X', [root]), await a.folder('Y', [root])];
+		const folders = [root, ...sub];
+		const parentOf = (id: string) => drive.files().find((f) => f.id === id)?.parents[0] as string;
 		const ids: string[] = [];
-		for (let step = 0; step < 60; step++) {
-			const op = pick(['create', 'create', 'update', 'rename', 'trash', 'untrash', 'webEdit', 'remove', 'tick']);
+		const hidden: string[] = [];
+		// The replica polls as the engine will: after every step it reads the feed from its token, a page of 3 at a time,
+		// and must then match the server. Checking only at the end would miss a change a later one happens to repair.
+		type Seen = { name: string; parents: string[]; trashed: boolean; head: string | null };
+		const replica = new Map<string, Seen>();
+		let token = t0;
+		const poll = async () => {
+			for (;;) {
+				const page = await a.changes(token, '&pageSize=3');
+				for (const c of page.changes) {
+					if (c.removed) replica.delete(c.fileId);
+					else replica.set(c.fileId, { name: c.file.name, parents: c.file.parents, trashed: c.file.trashed, head: c.file.headRevisionId ?? null });
+				}
+				token = page.nextPageToken ?? page.newStartPageToken;
+				if (!page.nextPageToken) return;
+			}
+		};
+		const truth = () =>
+			new Map(drive.files().filter((f) => f.visible).map((f): [string, Seen] => [f.id, { name: f.name, parents: f.parents, trashed: f.trashed, head: f.headRevisionId }]));
+		const mismatches: string[] = [];
+		const ops = ['create', 'create', 'update', 'rename', 'trash', 'untrash', 'webEdit', 'remove', 'tick', 'move', 'moveFolder', 'trashFolder', 'untrashFolder', 'webCreate', 'grant'];
+		for (let step = 0; step < 80; step++) {
+			const op = pick(ops);
 			const id = ids.length ? pick(ids) : null;
-			if (op === 'create' || !id) ids.push((await a.upload({ name: `f${step}.md`, parents: [root] }, `s${step}`)).id);
+			const folder = pick(sub);
+			if (op === 'create' || !id) ids.push((await a.upload({ name: `f${step}.md`, parents: [pick(folders)] }, `s${step}`)).id);
 			else if (op === 'update') await a.update(id, `u${step}`);
 			else if (op === 'rename') await a.patch(id, { name: `r${step}.md` });
 			else if (op === 'trash') await a.patch(id, { trashed: true });
@@ -394,27 +517,35 @@ describe('a seeded changes-feed model test', () => {
 			else if (op === 'remove') {
 				drive.web().remove(id);
 				ids.splice(ids.indexOf(id), 1);
+			} else if (op === 'move') await a.patch(id, {}, `&addParents=${pick(folders)}&removeParents=${parentOf(id)}`);
+			else if (op === 'moveFolder') {
+				const dest = pick(folders.filter((f) => f !== folder));
+				// A move under itself is refused (400) and must change nothing; the replay below would see any change.
+				await a.patch(folder, {}, `&addParents=${dest}&removeParents=${parentOf(folder)}`).catch((e) => {
+					if (e.status !== 400) throw e;
+				});
+			} else if (op === 'trashFolder') await a.patch(folder, { trashed: true });
+			else if (op === 'untrashFolder') drive.web().untrash(folder);
+			else if (op === 'webCreate') hidden.push(drive.web().create({ name: `h${step}.md`, parents: [pick(folders)], data: `h${step}` }));
+			else if (op === 'grant' && hidden.length) {
+				const g = hidden.shift() as string;
+				drive.web().grant(g);
+				ids.push(g);
 			} else drive.advance(Math.floor(rnd() * 120_000));
+			await poll();
+			const want = truth();
+			const wrong = [...new Set([...want.keys(), ...replica.keys()])].filter((k) => JSON.stringify(want.get(k)) !== JSON.stringify(replica.get(k)));
+			if (wrong.length) mismatches.push(`step ${step} (${op}): ${wrong.length} file(s) differ, e.g. ${wrong[0]}`);
 		}
-		// Replay the feed, a page of 3 at a time.
-		const replica = new Map<string, { name: string; trashed: boolean; head: string }>();
-		let page = await a.changes(t0, '&pageSize=3');
-		for (;;) {
-			for (const c of page.changes) {
-				if (c.removed) replica.delete(c.fileId);
-				else replica.set(c.fileId, { name: c.file.name, trashed: c.file.trashed, head: c.file.headRevisionId });
-			}
-			if (!page.nextPageToken) break;
-			page = await a.changes(page.nextPageToken, '&pageSize=3');
-		}
-		const truth = new Map(drive.files().filter((f) => f.visible && f.id !== root).map((f) => [f.id, { name: f.name, trashed: f.trashed, head: f.headRevisionId }]));
-		return { replica, truth };
+		return { mismatches, replica, truth: truth() };
 	};
 
-	for (const seed of [1, 7, 42, 2026, 31337]) {
+	// 24 seeds: a folder move that recorded no children was caught by 6 of them (measured 2026-11-30), by 1 of the first 5.
+	for (const seed of Array.from({ length: 24 }, (_, i) => i + 1)) {
 		it(`replays to the server's state (seed ${seed})`, async () => {
-			const { replica, truth } = await run(seed, fakeDrive());
-			expect(replica, `seed ${seed}: replay of the changes feed`).toEqual(truth);
+			const { mismatches, replica, truth } = await run(seed, fakeDrive());
+			expect(mismatches, `seed ${seed}: the replica after each poll`).toEqual([]);
+			expect(replica, `seed ${seed}: the replica at the end`).toEqual(truth);
 		});
 	}
 

@@ -127,21 +127,27 @@ drive.units((c) => c.device === 'a');           // quota units spent (§6.3)
 ```
 
 **What it answers:** `about.get` (needs `fields`, as Drive does), `files.create` (metadata, `media`, `multipart`,
-`resumable` with 308 and `Range`), `files.get` (metadata and `alt=media`), `files.update` (metadata with
+`resumable` with 308 and `Range`; a finished session answers a status query with the file, so a client whose last
+reply was lost learns the upload landed), `files.get` (metadata and `alt=media`; `root` is My Drive), `files.update` (metadata with
 `addParents`/`removeParents`, and content), `files.delete`, `files.list` with `pageSize` and `orderBy`,
 `files.generateIds` (a create with a used id is a 409), `revisions.list` and `revisions.get`, and
 `changes.getStartPageToken` and `changes.list` (one entry per file at its latest state, paged).
 
-**Rules it keeps, because sync can get them wrong:** a response carries only the default fields unless `fields` asks
-(so a missing `headRevisionId` shows); `drive.file` sees only files the app made or the Picker opened to it; trashing
-a folder trashes what is under it; `parents` in an update body is `fieldNotWritable`; an `appProperties` key and value
-over 124 bytes is refused; an upload past the account's quota is `storageQuotaExceeded` and changes nothing; an
-expired or revoked token is a 401. A search clause it does not model is a 400 naming the clause, never a silent wrong
+**Rules it keeps, because sync can get them wrong:** a refused request changes nothing (no content, no name, no
+change in the feed); a response carries only the default fields unless `fields` asks (so a missing `headRevisionId`
+shows); `drive.file` sees only files the app made or the Picker opened to it; a file has one parent (`cannotAddParent`
+for a second, so a move without `removeParents` fails as it does on Drive), and no folder goes under itself or under
+a file; trashing a folder, or moving it into the trash, lists and trashes what is under it; `parents` in an update
+body is `fieldNotWritable`; an `appProperties` key and value over 124 bytes is refused; a folder or a Google-native
+document has no bytes (`fileNotDownloadable`); an upload past the account's quota is `storageQuotaExceeded`, and one
+that sends more bytes than it declared is refused; an expired or revoked token is a 401. The same account editing in
+Drive's own UI is still `me`: an outside edit shows as a revision the engine did not write, never as another user. A search clause it does not model is a 400 naming the clause, never a silent wrong
 answer, so a test that needs more extends `parseQuery`.
 
 **Quota units.** Write 50, list and changes 100, metadata 5 and download 200 are Google's numbers as §6.3 quotes them.
 `about`, `startPageToken` and `generateIds` (5) and resumable chunks (0) are assumed until slice 0 measures them;
-`fakeDrive({ units })` takes measured ones. Every call is charged, a refused one included.
+`fakeDrive({ units })` takes measured ones. Every call that arrives is charged, a refused one included; a request
+dropped before it lands (`network: 'before'`) costs nothing.
 
 **Where it is simpler than Drive** (each a fidelity gap a passing test does not cover):
 
@@ -151,7 +157,12 @@ answer, so a test that needs more extends `parseQuery`.
 - An upload into a trashed folder is allowed and inherits the trash; a folder opened to the app does not open what is
   under it. Both are unconfirmed facts (design §12), to be settled by slice 0.
 - A wrong name in `fields` returns nothing for it, where Drive refuses the request.
-- The 409 reason for a reused generated id (`duplicate`) is assumed.
+- The 409 reason for a reused generated id (`duplicate`), and the 400 for a folder moved under itself, are assumed.
+- A resumable chunk need not be a multiple of 256 KiB, as Drive requires of every chunk but the last.
+- A Google-native document cannot be exported (`files.export` is not served); sync never needs to.
+
+**Playwright answers the CORS preflight itself** on all three engines (measured 2026-11-30), so the fake serves no
+`OPTIONS`; the fake's own CORS headers on each reply are what let a page read `Location`, `Range` and `Retry-After`.
 
 **Playwright's WebKit, measured 2026-11-30** (the transport, not Safari): a route gets no body for a `Blob` or `File`
 request, and it cannot fulfill any 3xx. The fake refuses a bodiless upload with a 400 (`fakeDriveTransport`) instead
@@ -159,7 +170,8 @@ of storing zero bytes, turns a 308 into a failed request instead of a hang, and 
 `drive.transportErrors`. On `webkit-phone`, send bytes, not a Blob, and expect no resumable chunk to reach the page.
 `docs/e2e/fake-drive.spec.ts` pins both gaps, so a Playwright upgrade that closes one turns that test red.
 
-**Tests.** `fake-drive.test.ts` holds the contract and a seeded model test: a device that replays the changes feed
-from its start token ends with the server's state (seeds printed in each test's name). `docs/e2e/fake-drive.spec.ts`
-runs the Playwright transport on `desktop`, `webkit-phone` and `gecko`: CORS preflight, readable `Retry-After`,
-`Location` and `Range`, binary bodies both ways, two devices, and one offline.
+**Tests.** `fake-drive.test.ts` holds the contract and a seeded model test over 24 seeds (each in its test's name):
+80 random steps of app writes, file and folder moves, folder trash, and the user's own edits, deletes and Picker
+grants, with a replica that polls the changes feed after every step and must match the server each time.
+`docs/e2e/fake-drive.spec.ts` runs the Playwright transport on `desktop`, `webkit-phone` and `gecko` (and `mobile`):
+readable `Retry-After`, `Location` and `Range`, binary bodies both ways, two devices, and one offline.

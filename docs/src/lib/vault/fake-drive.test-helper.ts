@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 
 export const FOLDER = 'application/vnd.google-apps.folder';
 const API = 'https://www.googleapis.com';
+const NATIVE = /^application\/vnd\.google-apps\./;
 
 /**
  * Quota units per call kind. Write, list, metadata and download come from Google's usage-limits page as the design
@@ -35,8 +36,6 @@ export const DEFAULT_UNITS = {
 	generateIds: 5,
 	/** Assumed: a resumable session's chunks are free; its start is one write. */
 	uploadChunk: 0,
-	/** A preflight never reaches Drive's quota. */
-	preflight: 0,
 } as const;
 export type CallKind = keyof typeof DEFAULT_UNITS;
 
@@ -120,6 +119,7 @@ export interface FileView {
 	/** Names from My Drive down, `/`-joined. */
 	path: string;
 	mimeType: string;
+	parents: string[];
 	trashed: boolean;
 	/** Whether the app can see it under `drive.file`. */
 	visible: boolean;
@@ -236,6 +236,7 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 	const accounts = new Map<string, Account>();
 	const tokens = new Map<string, { account: string; expires: number }>();
 	const uploads = new Map<string, Upload>();
+	const completed = new Map<string, { account: Account; fileId: string }>();
 
 	const nextId = (prefix: string) => `${prefix}${(++ids).toString(36).padStart(8, '0')}`;
 
@@ -300,6 +301,8 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 		const ids = [f.id, ...(withDescendants ? descendants(a, f.id).map((d) => d.id) : [])];
 		for (const id of ids) a.changes.push({ seq: a.changes.length + 1, fileId: id, time: clock });
 	};
+	/** Folders and Google-native documents (`application/vnd.google-apps.*`) hold no bytes; only export reads them. */
+	const holdsBytes = (mimeType: string) => !NATIVE.test(mimeType);
 	const addRevision = (a: Account, f: DFile, data: Uint8Array, mimeType: string, by: string) => {
 		if (usage(a) + data.byteLength > a.quota) {
 			throw new HttpError(403, 'storageQuotaExceeded', 'The user has exceeded their Drive storage quota', 'usageLimits');
@@ -312,23 +315,32 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 		f.version += 1;
 		f.by = by;
 	};
-	const checkProps = (props: Record<string, unknown>) => {
-		for (const [k, v] of Object.entries(props)) {
+	/** Checks an `appProperties` patch without applying it, so a refused request changes nothing. */
+	const checkProps = (props: unknown) => {
+		if (props == null) return;
+		if (typeof props !== 'object') throw new HttpError(400, 'invalid', 'appProperties must be an object');
+		for (const [k, v] of Object.entries(props as Record<string, unknown>)) {
 			if (v === null) continue;
 			if (enc.encode(k).byteLength + enc.encode(String(v)).byteLength > 124) {
 				throw new HttpError(400, 'invalid', `The property ${k} exceeds the maximum size of 124 bytes (key and value).`);
 			}
 		}
 	};
-	const mergeProps = (target: Record<string, string>, props: unknown) => {
+	const applyProps = (target: Record<string, string>, props: unknown) => {
 		if (props == null) return;
-		if (typeof props !== 'object') throw new HttpError(400, 'invalid', 'appProperties must be an object');
-		checkProps(props as Record<string, unknown>);
 		for (const [k, v] of Object.entries(props as Record<string, unknown>)) {
 			if (v === null) delete target[k];
 			else target[k] = String(v);
 		}
 	};
+	/** A parent must be My Drive or a folder the caller can see. */
+	const checkParent = (a: Account, p: string, app: boolean) => {
+		if (p === a.root) return;
+		const pf = a.files.get(p);
+		if (!pf || (app && !pf.app)) throw new HttpError(404, 'notFound', `File not found: ${p}.`);
+		if (pf.mimeType !== FOLDER) throw new HttpError(400, 'invalid', `The parent ${p} is not a folder.`);
+	};
+	const ONE_PARENT = () => new HttpError(403, 'cannotAddParent', 'Increasing the number of parents is not allowed.');
 
 	const createFile = (
 		a: Account,
@@ -344,51 +356,61 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 			id = meta.id;
 		} else id = nextId('1F');
 		const parents = Array.isArray(meta.parents) ? (meta.parents as string[]).map((p) => resolveParent(a, p)) : [a.root];
-		for (const p of parents) {
-			const pf = a.files.get(p);
-			if (p !== a.root && (!pf || (app && !pf.app))) throw new HttpError(404, 'notFound', `File not found: ${p}.`);
-			if (pf && pf.mimeType !== FOLDER) throw new HttpError(400, 'invalid', `The parent ${p} is not a folder.`);
-		}
-		const f: DFile = {
-			id,
-			name: typeof meta.name === 'string' ? meta.name : 'Untitled',
-			mimeType: typeof meta.mimeType === 'string' ? meta.mimeType : (content?.mimeType ?? 'application/octet-stream'),
-			parents,
-			appProperties: {},
-			trashed: false,
-			created: clock,
-			modified: clock,
-			version: 1,
-			revisions: [],
-			app,
-			by,
-		};
-		mergeProps(f.appProperties, meta.appProperties);
-		if (f.mimeType !== FOLDER) addRevision(a, f, content?.data ?? new Uint8Array(), typeof meta.mimeType === 'string' ? meta.mimeType : (content?.mimeType ?? f.mimeType), by);
+		if (parents.length > 1) throw ONE_PARENT();
+		for (const p of parents) checkParent(a, p, app);
+		checkProps(meta.appProperties);
+		const mimeType = typeof meta.mimeType === 'string' ? meta.mimeType : (content?.mimeType ?? 'application/octet-stream');
+		const f: DFile = { id, name: typeof meta.name === 'string' ? meta.name : 'Untitled', mimeType, parents, appProperties: {}, trashed: false, created: clock, modified: clock, version: 1, revisions: [], app, by };
+		if (holdsBytes(mimeType)) addRevision(a, f, content?.data ?? new Uint8Array(), mimeType, by);
+		applyProps(f.appProperties, meta.appProperties);
 		a.files.set(id, f);
 		a.generated.delete(id);
 		recordChange(a, f);
 		return f;
 	};
 
-	const updateMeta = (a: Account, f: DFile, meta: Record<string, unknown>, params: URLSearchParams, by: string) => {
+	/**
+	 * Every check an update makes, before it changes anything: Drive refuses a request whole. Returns the file's next
+	 * parents. One parent per file, as Drive has enforced since 2020, and no folder under itself.
+	 */
+	const planUpdate = (a: Account, f: DFile, meta: Record<string, unknown>, params: URLSearchParams, app: boolean): string[] => {
 		if ('parents' in meta) {
 			throw new HttpError(403, 'fieldNotWritable', 'The resource body includes fields which are not directly writable. Use addParents and removeParents.');
 		}
-		const add = (params.get('addParents') ?? '').split(',').filter(Boolean).map((p) => resolveParent(a, p));
-		const remove = (params.get('removeParents') ?? '').split(',').filter(Boolean).map((p) => resolveParent(a, p));
+		const list = (k: string) => (params.get(k) ?? '').split(',').filter(Boolean).map((p) => resolveParent(a, p));
+		const add = list('addParents');
+		const remove = list('removeParents');
+		const under = new Set([f.id, ...descendants(a, f.id).map((d) => d.id)]);
 		for (const p of add) {
-			const pf = a.files.get(p);
-			if (p !== a.root && (!pf?.app)) throw new HttpError(404, 'notFound', `File not found: ${p}.`);
+			checkParent(a, p, app);
+			if (under.has(p)) throw new HttpError(400, 'invalid', `A folder cannot move into itself or a folder under it: ${p}.`);
 		}
-		if (typeof meta.name === 'string') f.name = meta.name;
-		if (typeof meta.mimeType === 'string' && f.mimeType !== FOLDER) f.mimeType = meta.mimeType;
-		mergeProps(f.appProperties, meta.appProperties);
-		f.parents = [...f.parents.filter((p) => !remove.includes(p)), ...add.filter((p) => !f.parents.includes(p))];
+		const next = [...f.parents.filter((p) => !remove.includes(p)), ...add.filter((p) => !f.parents.includes(p))];
+		if (next.length > 1) throw ONE_PARENT();
+		checkProps(meta.appProperties);
+		return next;
+	};
+	const applyUpdate = (a: Account, f: DFile, meta: Record<string, unknown>, parents: string[], by: string) => {
+		const moved = parents.join() !== f.parents.join();
 		const trashChanged = typeof meta.trashed === 'boolean' && meta.trashed !== f.trashed;
+		if (typeof meta.name === 'string') f.name = meta.name;
+		if (typeof meta.mimeType === 'string' && holdsBytes(f.mimeType) && holdsBytes(meta.mimeType)) f.mimeType = meta.mimeType;
+		applyProps(f.appProperties, meta.appProperties);
+		f.parents = parents;
 		if (typeof meta.trashed === 'boolean') f.trashed = meta.trashed;
 		touch(f, by);
-		recordChange(a, f, trashChanged && f.mimeType === FOLDER);
+		// A folder that moves or (un)trashes changes what is under it: whether each is trashed, through its ancestors.
+		recordChange(a, f, f.mimeType === FOLDER && (moved || trashChanged));
+	};
+	const updateMeta = (a: Account, f: DFile, meta: Record<string, unknown>, params: URLSearchParams, by: string, app = true) =>
+		applyUpdate(a, f, meta, planUpdate(a, f, meta, params, app), by);
+	/** A content update: every check first, then the revision (which checks the quota), then the metadata. */
+	const updateContent = (a: Account, f: DFile, meta: Record<string, unknown>, data: Uint8Array, mimeType: string, params: URLSearchParams, by: string) => {
+		if (!holdsBytes(f.mimeType)) throw new HttpError(400, 'invalid', 'A folder or a Google-native document has no content to upload.');
+		const { mimeType: m, ...rest } = meta;
+		const parents = planUpdate(a, f, rest, params, true);
+		addRevision(a, f, data, typeof m === 'string' && holdsBytes(m) ? m : mimeType, by);
+		applyUpdate(a, f, rest, parents, by);
 	};
 
 	const removeFile = (a: Account, f: DFile) => {
@@ -419,7 +441,9 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 			...(head
 				? { headRevisionId: head.id, md5Checksum: head.md5, sha256Checksum: head.sha256, size: String(head.bytes.byteLength) }
 				: {}),
-			lastModifyingUser: { kind: 'drive#user', permissionId: `perm-${f.by}`, me: f.by === a.name },
+			// The same account editing in Drive's own UI is still `me`: an outside edit shows as a revision the engine did
+			// not write, never as another user.
+			lastModifyingUser: { kind: 'drive#user', permissionId: a.permissionId, me: true },
 		};
 	};
 	const revisionResource = (r: Rev) => ({
@@ -452,7 +476,6 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 	};
 
 	const kindOf = (method: string, path: string, params: URLSearchParams): CallKind => {
-		if (method === 'OPTIONS') return 'preflight';
 		if (path.startsWith('/upload/')) return params.has('upload_id') ? 'uploadChunk' : 'write';
 		if (path === '/drive/v3/about') return 'about';
 		if (path === '/drive/v3/changes/startPageToken') return 'startPageToken';
@@ -505,7 +528,8 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 		}
 		if (path === '/drive/v3/changes' && method === 'GET') return listChanges(a, params);
 		if (path === '/drive/v3/files/generateIds' && method === 'GET') {
-			const count = Math.min(Number(params.get('count') ?? 10), 1000);
+			const count = Number(params.get('count') ?? 10);
+			if (!Number.isInteger(count) || count < 1 || count > 1000) throw new HttpError(400, 'invalid', `Invalid value for count: ${params.get('count')}`);
 			const out = Array.from({ length: count }, () => nextId('1G'));
 			for (const id of out) a.generated.add(id);
 			return json(200, { kind: 'drive#generatedIds', space: 'drive', ids: out });
@@ -516,6 +540,9 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 			return masked(200, fileResource(a, f), params, FILE_DEFAULT);
 		}
 		if ((m = /^\/drive\/v3\/files\/([^/]+)$/.exec(path))) {
+			if (resolveParent(a, decodeURIComponent(m[1])) === a.root && method === 'GET' && params.get('alt') !== 'media') {
+				return masked(200, { kind: 'drive#file', id: a.root, name: 'My Drive', mimeType: FOLDER, trashed: false, explicitlyTrashed: false }, params, FILE_DEFAULT);
+			}
 			const f = visibleFile(a, decodeURIComponent(m[1]));
 			if (method === 'GET') return params.get('alt') === 'media' ? media(headOf(f)) : masked(200, fileResource(a, f), params, FILE_DEFAULT);
 			if (method === 'PATCH') {
@@ -559,10 +586,7 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 		const existing = fileId === null ? null : visibleFile(a, fileId);
 		const finish = (meta: Record<string, unknown>, data: Uint8Array, mimeType: string) => {
 			if (existing) {
-				if (existing.mimeType === FOLDER) throw new HttpError(400, 'invalid', 'A folder has no content.');
-				addRevision(a, existing, data, typeof meta.mimeType === 'string' ? meta.mimeType : mimeType, by);
-				const { mimeType: _m, ...rest } = meta;
-				updateMeta(a, existing, rest, params, by);
+				updateContent(a, existing, meta, data, mimeType, params, by);
 				return masked(200, fileResource(a, existing), params, FILE_DEFAULT);
 			}
 			return masked(200, fileResource(a, createFile(a, meta, { data, mimeType }, by, true)), params, FILE_DEFAULT);
@@ -574,8 +598,11 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 		}
 		if (type === 'resumable') {
 			const meta = await readJson(req);
-			if (existing && existing.mimeType === FOLDER) throw new HttpError(400, 'invalid', 'A folder has no content.');
-			if (!existing && Array.isArray(meta.parents)) for (const p of meta.parents as string[]) if (resolveParent(a, p) !== a.root) visibleFile(a, p);
+			if (existing && !holdsBytes(existing.mimeType)) throw new HttpError(400, 'invalid', 'A folder or a Google-native document has no content to upload.');
+			if (!existing && Array.isArray(meta.parents)) {
+				if (meta.parents.length > 1) throw ONE_PARENT();
+				for (const p of meta.parents as string[]) checkParent(a, resolveParent(a, p), true);
+			}
 			const id = nextId('up');
 			const len = req.headers.get('x-upload-content-length');
 			uploads.set(id, {
@@ -594,6 +621,13 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 	};
 
 	const resumeUpload = async (req: Request, a: Account, by: string, uploadId: string, params: URLSearchParams): Promise<Response> => {
+		const finished = completed.get(uploadId);
+		if (finished && finished.account === a) {
+			// A finished session answers a status query or a repeated last chunk with the file, as Drive does, so a
+			// client whose last reply was lost can learn the upload landed instead of starting a second file.
+			await readBody(req);
+			return masked(200, fileResource(a, visibleFile(a, finished.fileId)), params, FILE_DEFAULT);
+		}
 		const u = uploads.get(uploadId);
 		if (!u || u.account !== a) throw new HttpError(404, 'notFound', 'No such upload session.');
 		const body = await readBody(req);
@@ -610,24 +644,33 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 			if (c[3] !== '*') total = Number(c[3]);
 			if (start !== u.received || end - start + 1 !== body.byteLength) return incomplete();
 		} else total = u.received + body.byteLength;
+		if (u.total !== null && u.received + body.byteLength > u.total) {
+			throw new HttpError(400, 'badContentRange', `The upload sends more than the ${u.total} bytes it declared.`);
+		}
 		u.chunks.push(body);
 		u.received += body.byteLength;
 		if (total === null || u.received < total) return incomplete();
-		uploads.delete(uploadId);
 		const data = new Uint8Array(u.received);
 		let o = 0;
 		for (const c of u.chunks) {
 			data.set(c, o);
 			o += c.byteLength;
 		}
-		if (u.fileId) {
-			const f = visibleFile(a, u.fileId);
-			addRevision(a, f, data, typeof u.meta.mimeType === 'string' ? u.meta.mimeType : u.mimeType, by);
-			const { mimeType: _m, ...rest } = u.meta;
-			updateMeta(a, f, rest, params, by);
-			return masked(200, fileResource(a, f), params, FILE_DEFAULT);
+		let f: DFile;
+		try {
+			if (u.fileId) {
+				f = visibleFile(a, u.fileId);
+				updateContent(a, f, u.meta, data, u.mimeType, params, by);
+			} else f = createFile(a, u.meta, { data, mimeType: u.mimeType }, by, true);
+		} catch (e) {
+			// The last chunk is not kept when the upload is refused, so the session can take it again.
+			u.chunks.pop();
+			u.received -= body.byteLength;
+			throw e;
 		}
-		return masked(200, fileResource(a, createFile(a, u.meta, { data, mimeType: u.mimeType }, by, true)), params, FILE_DEFAULT);
+		uploads.delete(uploadId);
+		completed.set(uploadId, { account: a, fileId: f.id });
+		return masked(200, fileResource(a, f), params, FILE_DEFAULT);
 	};
 
 	const pageOf = <T>(items: T[], params: URLSearchParams, max: number, def: number) => {
@@ -704,18 +747,18 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 		const path = url.pathname + url.search;
 		const kind = kindOf(req.method, url.pathname, url.searchParams);
 		const log = (status: number, acct: Account | null, fault?: string) =>
-			calls.push({ seq: ++callSeq, device, account: acct?.name ?? null, method: req.method, path, kind, units: unitCost[kind], status, ...(fault ? { fault } : {}) });
-		if (req.method === 'OPTIONS') {
-			log(204, null);
-			return new Response(null, {
-				status: 204,
-				headers: {
-					'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE',
-					'Access-Control-Allow-Headers': req.headers.get('access-control-request-headers') ?? 'authorization, content-type',
-					'Access-Control-Max-Age': '3600',
-				},
+			calls.push({
+				seq: ++callSeq,
+				device,
+				account: acct?.name ?? null,
+				method: req.method,
+				path,
+				kind,
+				// A request that never arrived costs nothing; every one that arrived is charged, a refused one included.
+				units: fault === 'network-before' ? 0 : unitCost[kind],
+				status,
+				...(fault ? { fault } : {}),
 			});
-		}
 		const fault = pickFault(device, req, path);
 		if (fault?.spec.network === 'before') {
 			log(0, null, 'network-before');
@@ -781,7 +824,7 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 						// is null and no Content-Length comes). An upload with no body is refused out loud, never stored as
 						// zero bytes; a status query (`bytes */N`) is the one upload that is empty on purpose.
 						const statusQuery = /^bytes \*\//.test(headers['content-range'] ?? '');
-						if (!raw && method !== 'GET' && method !== 'OPTIONS' && new URL(r.url()).pathname.startsWith('/upload/') && !statusQuery) {
+						if (!raw && method !== 'GET' && new URL(r.url()).pathname.startsWith('/upload/') && !statusQuery) {
 							const why = `fake Drive: ${method} ${r.url()} reached the route with no body. Playwright's WebKit drops Blob and File request bodies; send an ArrayBuffer or Uint8Array, or run this path on chromium or gecko.`;
 							transportErrors.push(why);
 							const refused = errorResponse(new HttpError(400, 'fakeDriveTransport', why));
@@ -845,13 +888,14 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 					createFile(a, { name: o.name, parents: o.parents, mimeType: o.mimeType, appProperties: o.appProperties }, o.mimeType === FOLDER ? null : { data: bytesOf(o.data ?? ''), mimeType: o.mimeType ?? 'application/octet-stream' }, by, false).id,
 				update: (id, data) => {
 					const f = get(id);
+					if (!holdsBytes(f.mimeType)) throw new Error(`fake Drive: ${id} holds no bytes`);
 					addRevision(a, f, bytesOf(data), f.mimeType, by);
 					touch(f, by);
 					recordChange(a, f);
 				},
-				rename: (id, n) => updateMeta(a, get(id), { name: n }, new URLSearchParams(), by),
-				trash: (id) => updateMeta(a, get(id), { trashed: true }, new URLSearchParams(), by),
-				untrash: (id) => updateMeta(a, get(id), { trashed: false }, new URLSearchParams(), by),
+				rename: (id, n) => updateMeta(a, get(id), { name: n }, new URLSearchParams(), by, false),
+				trash: (id) => updateMeta(a, get(id), { trashed: true }, new URLSearchParams(), by, false),
+				untrash: (id) => updateMeta(a, get(id), { trashed: false }, new URLSearchParams(), by, false),
 				remove: (id) => removeFile(a, get(id)),
 				grant: (id) => {
 					const f = get(id);
@@ -873,6 +917,7 @@ export function fakeDrive(options: FakeDriveOptions = {}): FakeDrive {
 					name: f.name,
 					path: pathOf(f),
 					mimeType: f.mimeType,
+					parents: [...f.parents],
 					trashed: ancestorsTrashed(a, f),
 					visible: f.app,
 					appProperties: { ...f.appProperties },
