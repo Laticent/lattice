@@ -17,6 +17,7 @@
  * Slow tier: one CLI render per deck and one Chromium launch.
  */
 const { test, describe, before, after } = require('node:test');
+const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -55,7 +56,7 @@ describe('calco refusal budget', () => {
       }
       const html = path.join(tmp, `${deck.replace('@', '-')}.html`);
       execFileSync('node', [path.join(ROOT, 'lattice.js'), md, html], { cwd: ROOT, stdio: 'ignore' });
-      const page = await browser.newPage();
+      const page = await withCssReader(await browser.newPage());
       const settled = await trackPageWork(page);
       await page.setViewport({ width: 1280, height: 720 });
       await page.goto(`file://${html}`, { waitUntil: 'load' });
@@ -67,7 +68,7 @@ describe('calco refusal budget', () => {
       let pictures = 0;
       const reasons = {};
       for (const slide of await page.$$('section[data-lattice-slide]')) {
-        const res = await slide.evaluate(readSlide, { shapes: true, diagnose: true, sprites: true });
+        const res = await slide.evaluate(readSlide, { css: CSS_READER, shapes: true, diagnose: true, sprites: true });
         refused += res.refused.length;
         shapes += res.shapes.filter((sh) => sh.kind !== 'picture').length;
         pictures += res.shapes.filter((sh) => sh.kind === 'picture').length;

@@ -6,6 +6,20 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-11-30 — raise the studio eagerJsGz ceiling by 512 B (648,876 → 649,388), by hand, for PR 3636, at the owner's direction
+
+Owner OK 2026-11-30, 15:59 UTC, in the command center's session (event 08542a1b-bf98-4425-b595-d3c374300a57): "A: raise cap +512 B (Recommended)", chosen over lazy-loading PR 3636's caret code (new code and a fresh round of evidence) and holding PR 3636 for the planned rebalance.
+
+Written by hand, as the entries below are: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 571,778.
+
+Why: PR 3636 hands an editor its caret back when a sheet closes. Its review added a guard (a MutationObserver that skips the hand-back when the editor changed while the sheet was open). Both sit on every route's shared overlay chunk, so studio's eager JS grows 427 B (`_astro/overlay-back` 5,481 → 5,908 B). Measured by `measure-route-base.sh`: `main` (39112f8e) 648,851 B, 25 B under the old ceiling; `main` with PR 3636 at fefbb0f2 merged in (a local branch, never pushed) 649,278 B, 402 B over it and 110 B under the new one. Home, raised for the same PR in PR 3684, measures 333,564 B against its 333,824 B ceiling.
+
+PR 3692 declares +4 B on this route; with it, studio keeps about 106 B.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | eagerJsGz | 571778 | 571778 | +0 | 649388 |
+
 ### 2026-11-30 — raise the home eagerJsGz ceiling by 512 B (333,312 → 333,824), by hand, for PR 3636, at the owner's direction
 
 Owner OK 2026-11-30, 12:12 UTC, in the command center's session (event 30727977-f9a7-4ac1-b55c-12d5c7078e5f): "Raise home cap 512 B (Recommended)", chosen over trimming PR 3636's code (a measured trim saved 31 of the 36 B, still 5 B over; the rest meant squeezing other code to about 0 B of room) and holding PR 3636 for the planned rebalance.

@@ -126,8 +126,8 @@ const BUNDLE     = path.join(ROOT, 'dist', 'lattice.css');
 //   src     the declaration site, and `requires` regexes that must still match it
 //           — a surface whose rule has moved is re-derived, never silently kept.
 //
-// All four redline card families sit at 4% as of #1846, which levelled `.stacked` and
-// `.rl-old`/`.rl-new` down from 5% to match `.split` / `.three-col`. One depth means one
+// All four redline card families sit at 2% as of 2026-11-30 (4% as of #1846, which levelled `.stacked` and
+// `.rl-old`/`.rl-new` down from 5% to match `.split` / `.three-col`). One depth means one
 // surface bounds them all -- but it also means the depth alone no longer IDENTIFIES a
 // site, so the card pins below are anchored to their selectors. (Before the levelling
 // this note said 5% "bounds" the 4% variants; that argument retired with the 5%.)
@@ -292,12 +292,12 @@ const SURFACES = [
   },
   // ── redline · .split / .stacked / .three-col / rl-old|rl-new cards ────────
   // The band lands on a SECOND own-hue tint, so the ink has less to work with
-  // than on the bare card above. 4% is the depth every redline card carries since #1846.
+  // than on the bare card above. 2% is the depth every redline card carries (4% from #1846).
   {
     id: 'redline/ins-on-new-card',
     proactive: true,
-    ctx: 'redline .stacked/.split: <ins> on --pass-bg over the 4% NEW card',
-    base: '--bg-alt', groups: [{ bg: CARD('--pass', 4) }, { bg: '--pass-bg' }],
+    ctx: 'redline .stacked/.split: <ins> on --pass-bg over the 2% NEW card',
+    base: '--bg-alt', groups: [{ bg: CARD('--pass', 2) }, { bg: '--pass-bg' }],
     ink: '--pass', min: 4.5,
     src: REDLINE,
     // ANCHORED to the .stacked / .rl-new families this surface models. Levelling the
@@ -306,36 +306,36 @@ const SURFACES = [
     // anywhere in the file -- became satisfiable by a decoy: deepening BOTH modeled
     // families to 8% left the gate green. Caught by mutation, not by a gate.
     requires: [
-      /section\.redline\.stacked\.stacked > \.cell-stage > blockquote:nth-of-type\(2\)\s*\{[^}]*color-mix\(in srgb, var\(--pass\) 4%, var\(--bg-alt\)\)/,
-      /blockquote\.rl-new[^{]*\{[^}]*color-mix\(in srgb, var\(--pass\) 4%, var\(--bg-alt\)\)/,
+      /section\.redline\.stacked\.stacked > \.cell-stage > blockquote:nth-of-type\(2\)\s*\{[^}]*color-mix\(in srgb, var\(--pass\) 2%, var\(--bg-alt\)\)/,
+      /blockquote\.rl-new[^{]*\{[^}]*color-mix\(in srgb, var\(--pass\) 2%, var\(--bg-alt\)\)/,
     ],
   },
   {
     id: 'redline/del-on-old-card',
     proactive: true,
-    ctx: 'redline .stacked/.split: <del> words (--text-heading) on --fail-bg over the 4% OLD card',
-    base: '--bg-alt', groups: [{ bg: CARD('--fail', 4) }, { bg: '--fail-bg' }],
+    ctx: 'redline .stacked/.split: <del> words (--text-heading) on --fail-bg over the 2% OLD card',
+    base: '--bg-alt', groups: [{ bg: CARD('--fail', 2) }, { bg: '--fail-bg' }],
     ink: '--text-heading', min: 4.5,
     src: REDLINE,
     // Anchored, for the reason on redline/ins-on-new-card above.
     requires: [
-      /section\.redline\.stacked\.stacked > \.cell-stage > blockquote:nth-of-type\(1\)\s*\{[^}]*color-mix\(in srgb, var\(--fail\) 4%, var\(--bg-alt\)\)/,
-      /blockquote\.rl-old[^{]*\{[^}]*color-mix\(in srgb, var\(--fail\) 4%, var\(--bg-alt\)\)/,
+      /section\.redline\.stacked\.stacked > \.cell-stage > blockquote:nth-of-type\(1\)\s*\{[^}]*color-mix\(in srgb, var\(--fail\) 2%, var\(--bg-alt\)\)/,
+      /blockquote\.rl-old[^{]*\{[^}]*color-mix\(in srgb, var\(--fail\) 2%, var\(--bg-alt\)\)/,
     ],
     // The engine's own quality bar is that a REDLINE reads: this is the deepest
-    // own-hue stack it ships (a 12% band on a 4% card), so it binds --fail. The card
+    // own-hue stack it ships (a 12% band on a 2% card), so it binds --fail. The card
     // went 5% -> 4% to level with the four .split/.three-col sites that always shipped
     // at 4%; the 12% BAND is palette-declared and deliberately untouched (§8.3 of
     // 2026-08-25-status-trio-joint-solve-model.md).
   },
   // The OLD / NEW label sits directly on the card, no band. Four rules paint each one and
-  // ALL FOUR are at 4% since #1846 levelled them, so every rule is pinned and the single
+  // ALL FOUR are at 2% (since 2026-11-30; 4% since #1846 levelled them), so every rule is pinned and the single
   // shared depth is what gets scored. (They were 4% / 4% / 5% / 5%; the split had no
   // recorded reason and the deeper pair was holding two dark-arm pairs under the bar.)
   {
     id: 'redline/old-label',
-    ctx: 'redline .stacked / .split / .three-col: the OLD label on the own-hue card (4%, levelled with .split/.three-col)',
-    base: '--bg-alt', groups: [{ bg: CARD('--fail', 4) }], ink: '--fail', min: 4.5,
+    ctx: 'redline .stacked / .split / .three-col: the OLD label on the own-hue card (2%, levelled with .split/.three-col)',
+    base: '--bg-alt', groups: [{ bg: CARD('--fail', 2) }], ink: '--fail', min: 4.5,
     src: REDLINE,
     requires: [
       /blockquote\.rl-old::before[^}]*color:var\(--fail\)/,
@@ -346,8 +346,8 @@ const SURFACES = [
   },
   {
     id: 'redline/new-label',
-    ctx: 'redline .stacked / .split / .three-col: the NEW label on the own-hue card (4%, levelled with .split/.three-col)',
-    base: '--bg-alt', groups: [{ bg: CARD('--pass', 4) }], ink: '--pass', min: 4.5,
+    ctx: 'redline .stacked / .split / .three-col: the NEW label on the own-hue card (2%, levelled with .split/.three-col)',
+    base: '--bg-alt', groups: [{ bg: CARD('--pass', 2) }], ink: '--pass', min: 4.5,
     src: REDLINE,
     requires: [
       /blockquote\.rl-new::before[^}]*color:var\(--pass\)/,
@@ -358,8 +358,8 @@ const SURFACES = [
   },
   {
     id: 'redline/stacked-old-body',
-    ctx: 'redline .stacked: the struck OLD passage on the 4% own-hue card',
-    base: '--bg-alt', groups: [{ bg: CARD('--fail', 4) }], ink: '--text-heading', min: 4.5,
+    ctx: 'redline .stacked: the struck OLD passage on the 2% own-hue card',
+    base: '--bg-alt', groups: [{ bg: CARD('--fail', 2) }], ink: '--text-heading', min: 4.5,
     src: REDLINE,
     requires: [/\.stacked\.stacked > \.cell-stage > blockquote:nth-of-type\(1\)\s*\{/],
   },
@@ -732,9 +732,8 @@ const DEGRADE_TOLERANCE = 0.02;
 const KNOWN_SUB_THRESHOLD = new Map([
   // redline/del and redline/del-on-old-card left this list on 2026-11-30 (PR B of the golden-kernel line):
   // a deletion's words are --text-heading now, which clears every theme and mode on both stacks.
-  // ── redline/old-label ── 2
-  ['concrete-dark|dark|redline/old-label', 4.43],
-  ['concrete|dark|redline/old-label', 4.43],
+  // redline/old-label left on 2026-11-30: both own-hue cards dropped from 4% to 2%, and the OLD
+  // label (--fail on its card) clears 4.54:1 on concrete's dark face, the worst theme and mode.
 ]);
 
 // ── Color compositing ──────────────────────────────────────────────────────

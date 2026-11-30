@@ -110,7 +110,7 @@ The owner asked whether every plugin is handled the same and whether a future pl
 |---|---|---|
 | `<name>.draw-frame.js` | `draw(job, env)`; self-contained text, hashed into the frame's script | the sandboxed frame |
 | `<name>.draw-host.mjs` | `prepare(job, env)` before the frame (fonts) and `finish(raw, env)` after it (sanitizer profile); default is the slide sanitizer | the page |
-| `<name>.draw-shim.mjs` | `createShim(host, doc)`, a stand-in for the library global; required for `render.exec.hydrate: "pass"`, forbidden for `"browser"` | the preview frame |
+| `<name>.draw-shim.mjs` | `createShim(host, doc, css)`, a stand-in for the library global (`css` is the CSS reader the runtime hands in, Segno P5); required for `render.exec.hydrate: "pass"`, forbidden for `"browser"` | the preview frame |
 
 `tools/build-plugin-registry.js` turns these into `draw-frame-libraries`, `draw-host-adapters`, `draw-shims`, `draw-kinds` and `draw-warm` `.generated.mjs`. The kernel (`lib/packages/draw-frame-core.mjs`), the host (`docs/src/lib/code-packages/draw-host.ts`, `preview-draw-host-impl.ts`), the warm-up (`render-engine.ts`) and the preload skip read those tables, so `lib/` and `docs/` name no plugin. The markup the frame returns is written by ONE sink, `ctx.drawInto` in `lib/plugins/host-browser.mjs` (HARD RULE #22 census). The frame's `env` gives an adapter `lib, box, faces, px, token, hydrate`.
 
