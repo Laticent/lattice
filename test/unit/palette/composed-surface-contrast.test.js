@@ -85,6 +85,12 @@ describe('composed-surface contrast (tools/composed-contrast.js)', () => {
   test('coverage: every theme × mode × surface is scored', () => {
     assert.equal(res.rows.length, themes.length * MODES.length * SURFACES.length);
     assert.ok(themes.length >= 30, `only ${themes.length} themes scanned — the theme scan is broken`);
-    assert.ok(KNOWN_SUB_THRESHOLD.size > 0, 'the frozen baseline is empty — did it get truncated?');
+    // The frozen list may be empty (it is, since 2026-11-30), so "not truncated" means every entry the source
+    // writes was read: count the `['theme|mode|surface', ratio]` rows in its literal and compare.
+    const src = require('node:fs').readFileSync(require.resolve('../../../tools/composed-contrast.js'), 'utf8');
+    const block = src.match(/const KNOWN_SUB_THRESHOLD = new Map\(\[([\s\S]*?)\n\]\);/);
+    assert.ok(block, 'KNOWN_SUB_THRESHOLD is no longer a Map literal; this guard needs re-deriving');
+    const written = (block[1].match(/^\s*\['[^']+\|[^']+\|[^']+',\s*[\d.]+\]/gm) || []).length;
+    assert.equal(KNOWN_SUB_THRESHOLD.size, written, 'the frozen baseline read fewer entries than the source writes');
   });
 });
