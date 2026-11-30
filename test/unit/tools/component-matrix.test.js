@@ -269,3 +269,34 @@ test('slides that do not add up to the cells throw, rather than judge a cell by 
   const panes = [{ id: 'p', body: '<!-- @meta{pane=bar} -->\n- a' }];
   assert.throws(() => cr.cellBySlide([{ id: '1' }, { id: '2' }], panes), /no boundary/);
 });
+
+test('a columns or rows class with ### panes gets a boundary, with no pane= marker', () => {
+  // columns.gallery p3: the class alone splits its two ### panes at square, tall and strip.
+  const classPanes = { id: 'columns.gallery p3', cls: 'columns ratio-45-55 no-spine', body: '## Two.\n\n### Left\n\n- a\n\n### Right\n\n- b' };
+  assert.equal(cr.hasPanes(classPanes), true);
+  assert.equal(cr.hasPanes({ id: 'list', cls: 'list', body: '## A.\n\n- one' }), false);
+  const deck = cr.buildCellDeck([classPanes, { id: 'list', cls: 'list', body: '## A.' }], {}, 'portrait');
+  assert.ok(deck.includes(cr.CELL_BOUNDARY));
+  // Split into 2 slides, then the boundary, then the next cell: no slide is credited to a neighbour.
+  assert.deepEqual([...cr.cellBySlide([{ id: '1' }, { id: '2' }, { id: '3', boundary: true }, { id: '4' }], [classPanes, { id: 'list', cls: 'list', body: '## A.' }])], [[1, 1], [2, 1], [4, 2]]);
+});
+
+test('a value that moves only a later slide of a cell is not "same"', () => {
+  const box = (x) => ({ d: 0, p: -1, t: 'DIV', x, y: 0, w: 100, h: 50 });
+  const geo = (x2) => ({ pages: 2, clipped: false, boxes: [box(0)], w: 800, h: 1000, rest: [{ pages: 1, clipped: false, boxes: [box(x2)], w: 800, h: 1000 }] });
+  assert.equal(cr.compareCell(geo(0), geo(0)).verdict, 'same');
+  const moved = cr.compareCell(geo(0), geo(40));
+  assert.notEqual(moved.verdict, 'same');
+  assert.match(moved.why, /^slide 2: /);
+});
+
+test('--write-pages refuses any run that is not whole, at the reference, and stable', () => {
+  const ok = { only: null, from: null, cells: 'all', families: null, profiles: ['reference'], runs: 2, unstable: 0 };
+  assert.equal(cr.pageWriteRefusal(ok), null);
+  assert.match(cr.pageWriteRefusal({ ...ok, families: ['wide'] }), /every family/);
+  assert.match(cr.pageWriteRefusal({ ...ok, profiles: ['max-room'] }), /reference profile only/);
+  assert.match(cr.pageWriteRefusal({ ...ok, runs: 1 }), /repeat=2/);
+  assert.match(cr.pageWriteRefusal({ ...ok, unstable: 3 }), /unstable/);
+  assert.match(cr.pageWriteRefusal({ ...ok, cells: 'galleries' }), /cells=all/);
+  assert.match(cr.pageWriteRefusal({ ...ok, only: ['kpi'] }), /cells=all/);
+});

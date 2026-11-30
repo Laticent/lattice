@@ -602,11 +602,14 @@ function profileFrontMatter(fm, size) {
  * `installPaneSplit`, even under `--no-split`), and at 16:9 when its panes do not fit. Each new
  * slide takes the next slide number, so every cell after it was read as its neighbour's: a
  * catalog `columns` cell is 3 slides at portrait. The deck therefore closes each panes cell with a
- * BOUNDARY slide, and `cellBySlide` gives each cell its run of slide numbers from them.
+ * BOUNDARY slide, and `cellBySlide` gives each cell its run of slide numbers from them. A cell
+ * that may hold panes (the engine's `mayHavePanes`) gets one, whether or not it splits.
  */
-const PANES_RE = /<!--\s*@meta\{[^}]*\bpane=/;
 const CELL_BOUNDARY = 'matrix-cell-boundary';
-const hasPanes = (c) => PANES_RE.test(c.slide ?? c.body);
+// The engine's own test (lib/core/pane-spec.js `mayHavePanes`), on the slide as the deck writes it:
+// a `columns` or `rows` class splits its `###` panes with no `pane=` marker at all (#3674's checker:
+// `columns.gallery p3`). It over-matches on purpose, and an extra boundary is harmless.
+const hasPanes = (c) => require('../lib/core/pane-spec').mayHavePanes(`<!-- @meta{class="${c.cls}"} -->\n\n${c.slide ?? c.body}`);
 
 /**
  * One deck: cell i is slide i (1-based), a panes cell then a boundary slide (`boundaries: false`
@@ -704,6 +707,20 @@ const GEO_TOL = 1.5;
 const TYPE_SCALE_MAX = 2;
 /** True when a length grew, by no more than the type's scale (a 0 inset cannot grow with the type). */
 const grewWithType = (was, now) => was > GEO_TOL && now >= was - GEO_TOL && now <= was * TYPE_SCALE_MAX + GEO_TOL;
+
+/**
+ * A cell's verdict over all its slides: the first slide, then each later one (a panes cell's), the
+ * first that is not "same" deciding. The page count is compared first, as `compareGeometry` does.
+ */
+function compareCell(ref, got) {
+  const first = compareGeometry(ref, got);
+  if (first.verdict !== 'same') return first;
+  for (let k = 0; k < (ref.rest || []).length; k++) {
+    const v = compareGeometry(ref.rest[k], got.rest[k]);
+    if (v.verdict !== 'same') return { ...v, why: `slide ${k + 2}: ${v.why}` };
+  }
+  return first;
+}
 
 /**
  * Compare a cell's geometry under a setting with its reference geometry (each the cell's FIRST page,
@@ -908,7 +925,10 @@ function cellGeometry(pages, n) {
   const out = [];
   for (let i = 1; i <= n; i++) {
     const ps = by.get(i) || [];
-    out.push(ps.length ? { pages: ps.length, clipped: ps.some((p) => p.clipped), boxes: ps[0].boxes, w: ps[0].w, h: ps[0].h } : { pages: 0, clipped: false, boxes: [], w: 0, h: 0 });
+    // Every slide's own geometry: a panes cell is 2 or 3 slides at square, tall and strip, and a
+    // value that moves only the second pane must not read as "same" (#3674's checker).
+    const rest = ps.slice(1).map((p) => ({ pages: 1, clipped: p.clipped, boxes: p.boxes, w: p.w, h: p.h }));
+    out.push(ps.length ? { pages: ps.length, clipped: ps.some((p) => p.clipped), boxes: ps[0].boxes, w: ps[0].w, h: ps[0].h, rest } : { pages: 0, clipped: false, boxes: [], w: 0, h: 0, rest: [] });
   }
   return out;
 }
@@ -1035,7 +1055,7 @@ async function probeSettings(opts = {}) {
       try { return cellGeometry(assignCells(await page.evaluate(GEOMETRY_PAGE), famCells[j.fam]), famCells[j.fam].length); } finally { await page.close(); }
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   };
-  const verdictsOf = (fam, refG, gotG) => famCells[fam].map((c, i) => ({ cell: c.id, component: c.component, ...compareGeometry(refG[i], gotG[i]) }));
+  const verdictsOf = (fam, refG, gotG) => famCells[fam].map((c, i) => ({ cell: c.id, component: c.component, ...compareCell(refG[i], gotG[i]) }));
   const reachedBy = (verdicts) => [...new Set(verdicts.filter((v) => v.verdict !== 'same').map((v) => v.component))].sort();
   // The two bases first, so every other render is compared the moment it lands and dropped:
   // 700 renders of 340 cells' boxes do not fit in memory at once.
@@ -1498,9 +1518,24 @@ function matrixInputsDigest() {
   // The probe's own render and judgment: how a deck is built and rendered, what a cell's geometry
   // is, and how two are compared. Hashing these, not the whole runner, keeps a CLI or report edit
   // from voiding a 2-hour probe.
-  h.update([GEOMETRY_PAGE, cellGeometry, compareGeometry, buildCellDeck, profileFrontMatter, deckTheme, renderCellDeck, openRendered].map(String).join('\n'));
+  h.update([GEOMETRY_PAGE, cellGeometry, compareGeometry, compareCell, buildCellDeck, hasPanes, cellBySlide, profileFrontMatter, deckTheme, renderCellDeck, openRendered].map(String).join('\n'));
   h.update(`${GEO_TOL}|${TYPE_SCALE_MAX}`);
   return h.digest('hex').slice(0, 16);
+}
+
+/**
+ * Why a `--write-pages` run may not replace the baseline, or null. Only a whole, stable run at the
+ * reference may: a partial one would drop families or cells, and a cell the baseline lacks is never
+ * judged again (#3674's checker). Pure; unit-tested.
+ */
+function pageWriteRefusal({ only, from, cells, families, profiles, runs, unstable }) {
+  const fams = Object.keys(require('./lib/matrix-settings').SIZE_FAMILIES);
+  if (only || from || cells !== 'all') return 'needs --cells=all and no --only or --cells-from';
+  if (families && !fams.every((f) => families.includes(f))) return `needs every family (${fams.join(', ')})`;
+  if (profiles && profiles.join() !== 'reference') return 'needs the reference profile only';
+  if (runs < 2) return 'needs --repeat=2 or more, so stability is checked';
+  if (unstable) return `${unstable} unstable cell(s)`;
+  return null;
 }
 
 /** The page-count baseline (test/conformance/matrix-pages.json), or null when none is recorded. */
@@ -1626,9 +1661,10 @@ async function runProfiles(opts = {}) {
       const results = await pooled(jobsList, jobs, async (j) => {
         const out = await runCellDeck(browser, j.cells, j.fm, j.size);
         // The page-count baseline is recorded at the reference profile, so only reference buckets
-        // are judged against it (another profile's settings move page counts by design), and before
-        // the log line, so the line's fail count is the run's.
-        if (baseline && j.profile === 'reference') {
+        // and the gallery buckets (the galleries at the reference) are judged against it: another
+        // profile's settings move page counts by design. Judged before the log line, so the line's
+        // fail count is the run's.
+        if (baseline && (j.profile === 'reference' || j.profile === 'galleries')) {
           const want = baseline.pages?.[j.family] || {};
           out.rows = out.rows.map((row) => judgePages(row, want[row.cell]));
         }
@@ -1668,7 +1704,7 @@ function formatRun(r) {
   return lines.join('\n');
 }
 
-module.exports = { cellBySlide, assignCells, CELL_BOUNDARY, BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+module.exports = { pageWriteRefusal, compareCell, hasPanes, cellBySlide, assignCells, CELL_BOUNDARY, BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
 
 /**
  * The matrix CLI (C1–C2). `--settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]` renders
@@ -1706,7 +1742,8 @@ async function matrixMain(mode, { only, arg, list }) {
     const cellsArg = arg('cells');
     const cellsOpt = from ? deckCells(path.resolve(from)) : cellsArg === 'galleries' ? galleryCells(only) : cellsArg === 'all' ? [...matrixCells(only).cells, ...galleryCells(only)] : null;
     const writePages = process.argv.includes('--write-pages');
-    const r = await runProfiles({ pageBaseline: writePages ? null : undefined,
+    // A `--cells-from` deck's cell ids can repeat a gallery's (an edited copy), so it is never judged against the baseline.
+    const r = await runProfiles({ pageBaseline: writePages || from ? null : undefined,
       only, cells: cellsOpt, profiles: list('profile'), families: list('families'), capacity: mode === '--capacity' || process.argv.includes('--with-capacity'),
       settings: mode !== '--capacity', repeat: Number(arg('repeat')) || 1, jobs: Number(arg('jobs')) || 3, log,
     });
@@ -1715,7 +1752,8 @@ async function matrixMain(mode, { only, arg, list }) {
     if (writePages) {
       // Only from one stable run of the whole catalog at the reference, so a partial run never
       // shrinks the baseline: `--only`, `--cells-from` or an unstable cell refuses the write.
-      if (only || from || cellsArg !== 'all' || r.unstable.length) throw new Error('component matrix: --write-pages needs --cells=all, the whole catalog, and a stable run');
+      const why = pageWriteRefusal({ only, from, cells: cellsArg, families: list('families'), profiles: list('profile'), runs: r.runs.length, unstable: r.unstable.length });
+      if (why) throw new Error(`component matrix: --write-pages refused: ${why}`);
       const head = require('node:child_process').execFileSync('git', ['rev-parse', '--short=8', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
       fs.writeFileSync(PAGE_BASELINE, `${JSON.stringify(pageBaselineFrom(r.runs.at(-1), head), null, 1)}\n`);
       process.stdout.write(`wrote ${path.relative(ROOT, PAGE_BASELINE)}\n`);
