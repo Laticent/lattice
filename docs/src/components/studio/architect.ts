@@ -14,8 +14,9 @@ import { adjustSpend, budgetStatus, getSpendDeck, readBudgetCap, readBudgetFloor
 import { AUTHORING_RULES, buildLatticePrimer, layoutBlock } from '@/lib/architect-knowledge.js';
 import { frontMatterBlockText, getFrontMatter, innerFrontMatter, setFrontMatterTerms, writeFrontMatterBlock, writeFrontMatterLine } from '../../lib/front-matter';
 import { readChatSelection } from '../../lib/model-selection.js';
-import { providerKeyState } from '../../lib/openrouter-key.js';
+import { estimateUsd, estTokens } from './ai-cost';
 import type { AgentRawEdit, DeckCheck, ToolCall } from './architect-agent';
+import { FLOOR_STATUS, seedReadiness, seedStatus } from './architect-seed';
 import { FINISHES } from './finish-catalog';
 import { EDGE_TYPES, MARK_TYPES, PLACEMENTS, TEXTURE_TYPES, WASH_TYPES } from './finish-generate';
 import { BUILTIN_PALETTES } from './palettes';
@@ -48,10 +49,9 @@ function loadThemeCore(): Promise<ThemeCore> {
 // from one place alongside the generate functions they feed it to.
 export type { ReferenceDoc } from './reference-doc';
 export { REF_DOC_ACCEPT, readReferenceDoc } from './reference-doc';
-
 // Re-export the canonical refine action list (Polish / Formalize / Elaborate /
 // Shorten) so the Studio's UI menu and the Drawing Board read from one source.
-export { REFINE_ACTIONS };
+export { estimateUsd, estTokens, FLOOR_STATUS, REFINE_ACTIONS, seedStatus };
 export type RefineActionId = 'polish' | 'formalize' | 'elaborate' | 'shorten';
 
 // Studio Architect — the HONEST AI layer. It wraps the production architect model
@@ -1782,7 +1782,6 @@ export async function architectCredits(): Promise<ORCredits | null> {
 }
 
 // A cheap token estimate: ~4 chars/token. Enough for a pre-send "≈ $X".
-export const estTokens = (text: string) => Math.ceil((text || '').length / 4);
 
 // What a cached prompt-prefix READ costs, as a fraction of base input. A chat turn after
 // the first re-reads the ~16.5K-token primer at roughly a tenth of writing it, which is
@@ -1881,14 +1880,6 @@ export function agentTurnUsd(price: ORPrice | null, grounding: ChatGrounding | u
 	return chatAgentMod.agentTurnUsd(price, grounding, primed, source, extraTokens, libraryCount, explicitCache);
 }
 
-/** Estimate a cloud call's USD cost: prompt tokens × in-price + an output ceiling ×
- *  out-price. `extraTokens` folds in an attached reference doc's contribution (#640)
- *  so the pre-send guard and readout include the doc the user pays for. */
-export function estimateUsd(promptText: string, price: ORPrice | null, maxOut = 4096, extraTokens = 0, extraUsd = 0): number | null {
-	if (!price || price.promptPerM == null || price.completionPerM == null) return null;
-	const usd = ((estTokens(promptText) + extraTokens) / 1e6) * price.promptPerM + (maxOut / 1e6) * price.completionPerM + extraUsd;
-	return Number.isFinite(usd) ? usd : null; // a NaN would compare false against the cap and wave the call through
-}
 
 // The cloud budget gate, shared by every architect action: blocks when already over
 // the cap/balance, AND — in hard-stop mode — refuses a call whose ESTIMATE would
@@ -1970,28 +1961,8 @@ export type ArchitectStatus = {
 	readiness?: ChatReadiness;
 };
 
-/** The stored chat selection as a readiness, before the model module has said whether it can answer. */
-function seedReadiness(): ChatReadiness {
-	const s = readChatSelection();
-	if (!s.provider) return { state: 'unset', source: 'cloud', provider: '', model: '' };
-	// What storage can already tell, synchronously: a cloud provider with no stored key needs one;
-	// a stored key is open or still opening. An on-device model's readiness needs the model module.
-	const k = s.source === 'cloud' ? providerKeyState(s.provider) : null;
-	const state: ChatReadiness['state'] = k === 'none' ? 'needs-key' : k === 'ready' || k === 'rejected' ? 'ready' : 'warming';
-	return { state, source: s.source, provider: s.provider, model: s.model };
-}
-/** The status a surface paints on its first frame: the stored selection, readiness pending. */
-function seedStatus(): ArchitectStatus {
-	if (typeof window === 'undefined') return FLOOR_STATUS;
-	const r = seedReadiness();
-	return { ...FLOOR_STATUS, readiness: r, modelId: r.model || null, provider: (r.source === 'cloud' && r.provider ? r.provider : 'openrouter') as CloudProvider };
-}
-
-const FLOOR_STATUS: ArchitectStatus = {
-	ready: false, generation: 'floor', modelName: null, modelId: null, remaining: null, usage: null, limit: null,
-	usageMonthly: null, limitReset: null, wallet: null, price: null, keySettingsUrl: null,
-	promptApi: 'unknown', webgpu: false, webllmReady: false, universalReady: false, openRouterReady: false, openRouterKeyInvalid: false, provider: 'openrouter',
-};
+// seedReadiness, seedStatus and FLOOR_STATUS live in architect-seed.ts: the shell paints the seed at startup without
+// loading this module (#3644).
 
 // The universal Transformers.js backend reports its active name as 'transformers'
 // (architect-model.js), but the Studio's tier vocabulary — the chat selection's provider,
@@ -2327,3 +2298,11 @@ export async function disconnectOpenRouter(): Promise<void> {
 	m?.disconnectOpenRouter?.();
 }
 
+
+/** The live AI status, reported up. The shell mounts this only once Coach, chat or a selection needs the status,
+ *  so the model layer stays off the startup path (#3644); until then it paints `seedStatus()`. */
+export function ArchitectStatusProbe({ onStatus }: { onStatus: (status: ArchitectStatus) => void }): null {
+	const status = useArchitectStatus();
+	React.useEffect(() => onStatus(status), [status, onStatus]);
+	return null;
+}

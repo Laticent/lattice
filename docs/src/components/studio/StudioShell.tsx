@@ -8,7 +8,8 @@ import './asset-render-hook';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import { paletteLabel } from '@/components/site/PaletteSelectItems';
-import { sliceSlide } from '@/components/studio/ai/architect-edits.js';
+import { applyEdit as applyDeckEdit, sliceSlide } from '@/components/studio/ai/architect-edits.js';
+import { REFINE_ACTIONS } from '@/components/studio/ai/refine.js';
 import { setSpendDeck } from '@/components/studio/ai/spend.js';
 import type { StripActions, StripVia } from '@/components/studio/strip-actions';
 import type { StripActionId, StripMenuState, StripShortcut } from '@/components/studio/strip-actions/model';
@@ -78,8 +79,10 @@ import { hoverCodeCopyAt, tapCodeCopyAt } from '../../playground/code-copy-host.
 import { hoverCollageAt, tapCollageAt } from '../../playground/collage-host.js';
 import { tapVideoAt } from '../../playground/video-overlay.js';
 import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda } from './agenda';
+import { estimateUsd } from './ai-cost';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL, readAlign, writeAlign } from './align-catalog';
-import { applyDeckEdit, connectOpenRouter, estimateUsd, type Finding, REFINE_ACTIONS, type RefineActionId, refineSelection, requestFindingFix, resumePendingAuth, useArchitectStatus } from './architect';
+import type { ArchitectStatus, Finding, RefineActionId } from './architect';
+import { seedStatus } from './architect-seed';
 import { AutoIcon, autoHeadLabel } from './auto-mark';
 import { AUTO_VALUE, autoSelected, type CatalogGroup, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CommandPalette } from './CommandPalette';
@@ -424,6 +427,11 @@ const PREVIEW_MIN = PREVIEW_CHROME.splitPreviewMin;
 // Theme constants + the grouped picker live in ThemePicker.tsx (every shipped
 // theme, incl. the AA color-blind-safe set). BUILTIN_PALETTES = anything we can
 // drive through `data-palette`.
+
+// The model layer (architect.ts: the AI actions, fuse.js, the reference docs) loads on demand (#3644). Its handlers
+// import it; the live status comes from a probe the shell mounts once Coach, chat or a selection needs it.
+const architect = () => import('./architect');
+const architectStatusPanel = lazyPanel('AI status', () => import('./architect').then((m) => m.ArchitectStatusProbe));
 
 // The Coach loads on demand (#3644): its first assessment already waits for the first slide, and the rest runs from
 // the Coach panel's own controls. `FindingCard` renders only inside that panel; it is fetched with the first assessment.
@@ -4178,7 +4186,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 
 	// ── Architect (AI) ───────────────────────────────────────────────────────
 	const [hasSelection, setHasSelection] = React.useState(false);
-	const ai = useArchitectStatus(0, coachOpen || chatOpen || hasSelection);
+	const [ai, setAi] = React.useState<ArchitectStatus>(seedStatus);
+	const aiStatusWanted = useLatch(coachOpen || chatOpen || hasSelection);
 	const [refineBusy, setRefineBusy] = React.useState(false);
 	// Deck-wide deterministic findings (the real lint-core list the editor underlines)
 	// — surfaced in the Coach panel so each can be fixed with AI. A proposed fix is a
@@ -4241,7 +4250,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// On return from the OpenRouter OAuth redirect (?code=), finish the exchange.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on load, which is when the sign-in returns; setActiveAssistant is stable.
 	React.useEffect(() => {
-		resumePendingAuth().then((r) => {
+		// Only a return from the redirect carries a result; any other load skips the model layer entirely.
+		if (!/[?&](?:code|error)=/.test(window.location.search)) return;
+		architect().then((m) => m.resumePendingAuth()).then((r) => {
 			if (r?.status === 'connected') {
 				notify('OpenRouter connected — the Architect can now edit your deck.');
 				// A message was waiting for this connection: reopen the chat, which answers it (the answer-after-connect mark in studio-store.ts).
@@ -4253,7 +4264,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					label: r.retry === 'reload' ? 'Reload' : 'Try again',
 					onClick: () => {
 						if (r.retry === 'reload') location.reload();
-						else connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
+						else architect().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
 					},
 				});
 		});
@@ -4304,7 +4315,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			setRefineBusy(true);
 			notify(`${label}…`);
 			try {
-				const out = await refineSelection(action, sel.text, deckOutputLang(source));
+				const out = await (await architect()).refineSelection(action, sel.text, deckOutputLang(source));
 				if (out.status === 'offline') {
 					notify('Connect a model in Workspace → AI to refine a selection.');
 					setWorkspaceOpen(true);
@@ -4478,7 +4489,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					return rest;
 				});
 			try {
-				const out = await requestFindingFix(src, finding, components);
+				const out = await (await architect()).requestFindingFix(src, finding, components);
 				stopFixTimer(key);
 				if (out.status === 'offline') {
 					notify('Connect a model in Workspace → AI to fix a finding.');
@@ -9425,6 +9436,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `lattice:open-crash-report` event. */}
+			{aiStatusWanted && <PanelLoader panel={architectStatusPanel} shell={() => null}>{(Probe) => <Probe onStatus={setAi} />}</PanelLoader>}
 			{crashReports.length > 0 && <PanelLoader panel={crashReportPanel} shell={() => null}>{(CrashReportSheet) => <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}</PanelLoader>}
 			{workspaceMounted && (
 				<PanelLoader panel={workspacePanel} sheet open={workspaceOpen} shell={(body) => <WorkspaceShell open={workspaceOpen} onOpenChange={setWorkspaceOpen}>{body}</WorkspaceShell>}>
