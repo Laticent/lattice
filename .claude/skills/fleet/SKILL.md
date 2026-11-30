@@ -163,7 +163,8 @@ summary.
    <this session>` finds eligible; the merge gate runs the same check. Re-run it with `--json` right
    after: if its `head` moved, `disable_pr_auto_merge` at once and ask again. When the owner stops
    auto mode or holds a PR, `disable_pr_auto_merge` every armed, unmerged PR it covers, the same turn. Put every other ready PR in
-   ONE multi-select `AskUserQuestion` built by `node tools/merge-question.mjs '<json>'`, never by
+   ONE multi-select `AskUserQuestion`, after a chat line per PR saying what it does, why its card is
+   at its level and what happens if it is wrong (`workflow/communication.md` §Merges, rule 2). Build it with `node tools/merge-question.mjs '<json>'`, never by
    hand (pass each PR's `head`): it starts `Which PRs should merge?`, labels each `merge #N …`,
    ends with `None yet` (merge nothing), shows each PR's head in its description, and refuses a
    question the gate would misread; `.claude/hooks/merge-question-gate.mjs` blocks any merge

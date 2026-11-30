@@ -68,8 +68,12 @@ their tools are documented.
    shape and heads before the owner sees it (`engineering/workflow/merging.md` §Merging). It does not yet
    refuse a merge question that shares a call with other questions; that rule stands on this text
    until the owner decides whether the hook should enforce it.
-2. **Context goes in the command center's chat message before the dialog**: what the PR does and what
-   is untested. Never inside the question.
+2. **Every merge ask carries context, in the command center's chat text before the dialog** (owner,
+   2026-11-30, event `6784d10a-3d0a-4d94-9a72-9df49948d8e1`). For each PR, in plain words: what it
+   does, why its card is at its level (what limits it, what is untested), and what happens if it is
+   wrong. Never a bare `#N (MEDIUM, flake)`. Never inside the question: its labels and descriptions stay
+   exactly as `tools/merge-question.mjs` builds them, because the merge gate voids an answer on a
+   holding word and the question hook checks the shape (rule 1).
 3. **A raise is reported in one line and never asked again**; the PR then waits
    (`engineering/workflow/merging.md` §Merging, "One merge question per PR per head").
 4. **Auto mode covers what `tools/night-eligible.mjs` allows.** Everything else is one question
