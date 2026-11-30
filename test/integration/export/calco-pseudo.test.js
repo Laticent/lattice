@@ -128,7 +128,7 @@ describe('calco reads generated text, with CSS counters worked out', () => {
     await s.evaluate(restoreSlide);
     assert.equal(await page.evaluate(() => document.documentElement.outerHTML), before, 'no stand-in, attribute or rule left');
     // And a plain read cleans up after itself.
-    await s.evaluate(readSlide, { css: CSS_READER,});
+    await s.evaluate(readSlide, { css: CSS_READER });
     assert.equal(await page.evaluate(() => document.documentElement.outerHTML), before);
   });
 });
