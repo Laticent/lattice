@@ -1,11 +1,11 @@
 /**
- * The CSS tokenizer (lib/core/css-tokens.js, from css-ref-grammar.js's `cssSheetSpec`), held to a spec tokenizer:
+ * The CSS tokenizer (lib/core/css-tokens.js, the CommonJS copy of @laticent/segno-languages/css, from its grammar's `sheet` entry), held to a spec tokenizer:
  * css-tree's `tokenize` (CSS Syntax 3 §4), on seeded inputs built from the fragments that make tokenizers disagree
  * (strings and comments inside each other, bad strings at each of the three newlines, every `url(` shape, escapes,
  * non-ASCII names). The inputs leave out the four places the tokenizer differs from the spec on purpose, which its
  * header lists (numbers, `\` before a newline, a `-` that starts no name), and one where css-tree differs from the
  * spec and from browsers: a `url` name spelled with escapes (`u\72l(`), which css-tree reads as a function. That one
- * is pinned below on its own, to the reading css-ref-grammar.js's header records from Chromium. css-tree also keeps the
+ * is pinned below on its own, to the reading the CSS grammar's header (docs/src/lib/segno-markdown/css/grammar.ts) records from Chromium. css-tree also keeps the
  * newline that ends a bad string inside the token, where the spec and Chromium read it as whitespace, and ends a bad
  * url that closes on an escape at the end of the input one past the end; `oracle` corrects both. Seeded (HARD RULE #32).
  */
@@ -63,7 +63,7 @@ function oracle(css) {
     const t = map[names[type]];
     if (!t) throw new Error(`the generator made a ${names[type]} in ${JSON.stringify(css)}`);
     // css-tree keeps the newline that ends a bad string inside the token; CSS Syntax 3 §4.3.5 reconsumes it as
-    // whitespace, as Chromium does (css-ref-grammar.js's header).
+    // whitespace, as Chromium does (css/grammar.ts's header).
     if (names[type] === 'bad-string-token' && /[\n\r\f]$/.test(css.slice(from, to))) {
       const nl = css.slice(to - 2, to) === '\r\n' ? 2 : 1;
       push(out, t, from, to - nl);

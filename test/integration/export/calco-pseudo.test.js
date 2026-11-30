@@ -14,11 +14,15 @@
  * Slow tier: one Chromium launch, no CLI.
  */
 const { test, describe, before, after } = require('node:test');
+const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const puppeteer = require('puppeteer');
 const { readSlide, restoreSlide } = require('@laticent/calco');
 
 const CHECK = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12.6l4 4 8-9' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>\")";
+// The same check, its attributes in DOUBLE quotes inside a single-quoted url(): the browser's computed value writes it
+// back as url("…") with each inner quote escaped (`\"`), which only a CSS read decodes (Segno P5, the one reader).
+const CHECK_DQ = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 12.6l4 4 8-9" fill="none" stroke="black" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')`;
 const CIRCLE = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='8'/></svg>\")";
 
 const FIXTURE = `<!doctype html><html><head><style>
@@ -37,6 +41,8 @@ const FIXTURE = `<!doctype html><html><head><style>
   .oddmask::after { content: ''; position: absolute; left: 8px; top: 8px; width: 24px; height: 24px; background-color: #a0a; -webkit-mask: ${CIRCLE} center / 100% 100% no-repeat; mask: ${CIRCLE} center / 100% 100% no-repeat; }
   .disc { position: absolute; left: 340px; top: 340px; width: 24px; height: 24px; border-radius: 50%; background: #0a5; }
   .disc::after { content: ''; position: absolute; inset: 0; background-color: #fff; -webkit-mask: ${CHECK} center / 72% 72% no-repeat; mask: ${CHECK} center / 72% 72% no-repeat; }
+  .qdisc { position: absolute; left: 460px; top: 340px; width: 24px; height: 24px; border-radius: 50%; background: #0a5; }
+  .qdisc::after { content: ''; position: absolute; inset: 0; background-color: #fff; -webkit-mask: ${CHECK_DQ} center / 72% 72% no-repeat; mask: ${CHECK_DQ} center / 72% 72% no-repeat; }
   .offdisc { position: absolute; left: 400px; top: 340px; width: 24px; height: 24px; border-radius: 50%; background: #0a5; }
   .offdisc::after { content: ''; position: absolute; inset: 0; background-color: #fff; -webkit-mask: ${CHECK} left top / 72% 72% no-repeat; mask: ${CHECK} left top / 72% 72% no-repeat; }
   .rot { position: absolute; left: 200px; top: 340px; width: 80px; height: 40px; background: #eef; }
@@ -51,6 +57,7 @@ const FIXTURE = `<!doctype html><html><head><style>
   <div class="rot" id="rot"></div>
   <div class="disc" id="disc"></div>
   <div class="offdisc" id="offdisc"></div>
+  <div class="qdisc" id="qdisc"></div>
 </section></body></html>`;
 
 const COUNTERS = `<!doctype html><html><head><style>
@@ -87,10 +94,10 @@ describe('calco reads generated text, with CSS counters worked out', () => {
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    page = await browser.newPage();
+    page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(COUNTERS, { waitUntil: 'load' });
-    res = await (await page.$('#s')).evaluate(readSlide, { shapes: true });
+    res = await (await page.$('#s')).evaluate(readSlide, { css: CSS_READER, shapes: true });
   });
   after(async () => {
     await browser?.close();
@@ -116,12 +123,12 @@ describe('calco reads generated text, with CSS counters worked out', () => {
   test('the page is exactly as found after a hide and a restore', async () => {
     const s = await page.$('#s');
     const before = await page.evaluate(() => document.documentElement.outerHTML);
-    await s.evaluate(readSlide, { hide: true, shapes: true });
+    await s.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true });
     assert.ok(await page.evaluate(() => document.querySelectorAll('calco-pseudo').length > 0), 'stand-ins are in place while hidden');
     await s.evaluate(restoreSlide);
     assert.equal(await page.evaluate(() => document.documentElement.outerHTML), before, 'no stand-in, attribute or rule left');
     // And a plain read cleans up after itself.
-    await s.evaluate(readSlide, {});
+    await s.evaluate(readSlide, { css: CSS_READER });
     assert.equal(await page.evaluate(() => document.documentElement.outerHTML), before);
   });
 });
@@ -132,10 +139,10 @@ describe('calco lifts pseudo-elements in Chromium', () => {
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    page = await browser.newPage();
+    page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(FIXTURE, { waitUntil: 'load' });
-    res = await (await page.$('#s')).evaluate(readSlide, { shapes: true });
+    res = await (await page.$('#s')).evaluate(readSlide, { css: CSS_READER, shapes: true });
   });
   after(async () => {
     await browser?.close();
@@ -213,6 +220,13 @@ describe('calco lifts pseudo-elements in Chromium', () => {
     assert.equal(res.shapes.some((s) => s.kind === 'path' && s.x > off.x - 1 && s.x < off.x + off.w), false, 'an off-center mask stays in the picture');
   });
 
+  test('a mask whose SVG holds double quotes is read decoded, and lifts as the same path', async () => {
+    const q = await rectOf('#qdisc');
+    const mark = res.shapes.find((s) => s.kind === 'path' && s.x > q.x && s.x < q.x + q.w && s.y > q.y - 1 && s.y < q.y + q.h);
+    assert.ok(mark, `the double-quoted check is a path: ${JSON.stringify(res.shapes.filter((s) => s.kind === 'path').map((s) => [s.x, s.y]))}`);
+    assert.ok(near(mark.w, 12 * 0.72, 0.1) && near(mark.h, 9 * 0.72, 0.1), `size: ${mark.w} x ${mark.h}`);
+  });
+
   test('a mask that is not a path, and a rotated pseudo, stay in the picture; generated text is read', async () => {
     const counted = await rectOf('#counted');
     assert.ok(at(counted.x, counted.y, 'box') >= 0, 'a box under generated text lifts: the text is read as text now');
@@ -234,7 +248,7 @@ describe('calco lifts pseudo-elements in Chromium', () => {
     });
     const shown = await probe();
     assert.equal(shown.dot, 'visible');
-    const r = await s.evaluate(readSlide, { hide: true, shapes: true });
+    const r = await s.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true });
     assert.equal(r.hidden, true);
     const hidden = await probe();
     assert.equal(hidden.dot, 'hidden', 'the lifted dot is hidden');
@@ -272,10 +286,10 @@ describe('calco lifts linear gradients and sized one-color layers into native fi
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    const page = await browser.newPage();
+    const page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(PAINT, { waitUntil: 'load' });
-    res = await (await page.$('#s')).evaluate(readSlide, { shapes: true, diagnose: true });
+    res = await (await page.$('#s')).evaluate(readSlide, { css: CSS_READER, shapes: true, diagnose: true });
   });
   after(async () => {
     await browser?.close();
@@ -330,10 +344,10 @@ describe('calco says what it approximated', () => {
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    const page = await browser.newPage();
+    const page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(APPROX, { waitUntil: 'load' });
-    res = await (await page.$('#s')).evaluate(readSlide, { shapes: true });
+    res = await (await page.$('#s')).evaluate(readSlide, { css: CSS_READER, shapes: true });
   });
   after(async () => {
     await browser?.close();
@@ -370,10 +384,10 @@ describe('calco lifts dashed and dotted borders as native dashed lines', () => {
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    const page = await browser.newPage();
+    const page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(DASHES, { waitUntil: 'load' });
-    res = await (await page.$('#s')).evaluate(readSlide, { shapes: true, diagnose: true });
+    res = await (await page.$('#s')).evaluate(readSlide, { css: CSS_READER, shapes: true, diagnose: true });
   });
   after(async () => {
     await browser?.close();
@@ -417,10 +431,10 @@ describe('calco lifts struck elevation as native shapes', () => {
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    const page = await browser.newPage();
+    const page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(STRUCK, { waitUntil: 'load' });
-    res = await (await page.$('#s')).evaluate(readSlide, { shapes: true, diagnose: true });
+    res = await (await page.$('#s')).evaluate(readSlide, { css: CSS_READER, shapes: true, diagnose: true });
   });
   after(async () => {
     await browser?.close();

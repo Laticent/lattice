@@ -16,6 +16,8 @@ function handle({ png, jpeg, tone = false }) {
   const calls = [];
   return {
     calls,
+    // The page already holds the CSS reader (`installCssReader` asks, finds it, and installs nothing).
+    frame: { evaluate: async () => true },
     async evaluate() {
       calls.push({ type: 'evaluate' });
       return tone;

@@ -15,6 +15,7 @@
  * Slow tier: one Chromium launch, no CLI.
  */
 const { test, describe, before, after } = require('node:test');
+const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const puppeteer = require('puppeteer');
 const { readSlide, restoreSlide } = require('@laticent/calco');
@@ -49,7 +50,7 @@ describe('calco reader in Chromium', () => {
   let page;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    page = await browser.newPage();
+    page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(FIXTURE, { waitUntil: 'load' });
   });
@@ -61,7 +62,7 @@ describe('calco reader in Chromium', () => {
 
   test('reads paragraphs, lines, runs and alignment as the browser drew them', { timeout: 60000 }, async () => {
     const s = await page.$('#s');
-    const res = await s.evaluate(readSlide);
+    const res = await s.evaluate(readSlide, { css: CSS_READER });
     const texts = res.frames.map(textOf);
     assert.equal(res.width, 1280);
     const title = res.frames.find((f) => textOf(f) === 'Centered title');
@@ -77,13 +78,13 @@ describe('calco reader in Chromium', () => {
   });
 
   test('code keeps the spaces between tokens, and its own line breaks', { timeout: 60000 }, async () => {
-    const res = await (await page.$('#s')).evaluate(readSlide);
+    const res = await (await page.$('#s')).evaluate(readSlide, { css: CSS_READER });
     const code = res.frames.find((f) => textOf(f).startsWith('function'));
     assert.equal(textOf(code), 'function go(a,  b) {\n  return a;\n}');
   });
 
   test('ellipsized, rotated and SVG text stay in the picture; translucent text is flattened', { timeout: 60000 }, async () => {
-    const res = await (await page.$('#s')).evaluate(readSlide);
+    const res = await (await page.$('#s')).evaluate(readSlide, { css: CSS_READER });
     const all = res.frames.map(textOf).join('|');
     assert.doesNotMatch(all, /far too long/);
     assert.doesNotMatch(all, /Tilted/);
@@ -110,7 +111,7 @@ describe('calco reader in Chromium', () => {
       };
     };
     const shown = await page.evaluate(probe);
-    const res = await s.evaluate(readSlide, { hide: true });
+    const res = await s.evaluate(readSlide, { css: CSS_READER, hide: true });
     assert.equal(res.hidden, true);
     const hidden = await page.evaluate(probe);
     assert.equal(hidden.h1, 'rgba(0, 0, 0, 0)', 'read text is hidden');
@@ -128,7 +129,7 @@ describe('calco reader in Chromium', () => {
   test('a list marker keeps its color: the owner is never recolored (html-to-image clones no ::marker)', { timeout: 60000 }, async () => {
     await page.setContent('<section id="m" style="width:600px;height:300px;color:#123456"><ul><li>Item one</li></ul></section>');
     const m = await page.$('#m');
-    await m.evaluate(readSlide, { hide: true });
+    await m.evaluate(readSlide, { css: CSS_READER, hide: true });
     const after = await page.evaluate(() => ({ li: getComputedStyle(document.querySelector('li')).color, marker: getComputedStyle(document.querySelector('li'), '::marker').color, ink: getComputedStyle(document.querySelector('li calco-hide')).color }));
     assert.deepEqual(after, { li: 'rgb(18, 52, 86)', marker: 'rgb(18, 52, 86)', ink: 'rgba(0, 0, 0, 0)' });
     await m.evaluate(restoreSlide);
@@ -140,7 +141,7 @@ describe('calco reader in Chromium', () => {
     await page.setContent('<style>p > :first-child { margin-left: 40px; }</style><section id="f" style="width:600px;height:300px"><p>Shifted text</p></section>');
     const f = await page.$('#f');
     const before = await page.evaluate(() => document.body.innerHTML);
-    const res = await f.evaluate(readSlide, { hide: true });
+    const res = await f.evaluate(readSlide, { css: CSS_READER, hide: true });
     assert.equal(res.hidden, true);
     const state = await page.evaluate(() => ({ wrapped: !!document.querySelector('calco-hide'), color: getComputedStyle(document.querySelector('p')).color }));
     assert.deepEqual(state, { wrapped: false, color: 'rgba(0, 0, 0, 0)' }, 'fell back to the color freeze');
@@ -153,7 +154,7 @@ describe('calco reader in Chromium', () => {
     // yellow background would vanish from the picture while every word stays put.
     await page.setContent('<style>p > b:first-child { background: rgb(255, 255, 0); }</style><section id="g" style="width:600px;height:300px"><p>Plain <b>hi</b></p></section>');
     const g = await page.$('#g');
-    const res = await g.evaluate(readSlide, { hide: true });
+    const res = await g.evaluate(readSlide, { css: CSS_READER, hide: true });
     assert.equal(res.hidden, true);
     const state = await page.evaluate(() => ({ wrapped: !!document.querySelector('calco-hide'), bg: getComputedStyle(document.querySelector('b')).backgroundColor }));
     assert.deepEqual(state, { wrapped: false, bg: 'rgb(255, 255, 0)' });
@@ -248,10 +249,10 @@ describe('calco reader: the review cases', () => {
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    const page = await browser.newPage();
+    const page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(REVIEW_FIXTURE, { waitUntil: 'load' });
-    res = await (await page.$('#r')).evaluate(readSlide);
+    res = await (await page.$('#r')).evaluate(readSlide, { css: CSS_READER });
   });
   after(async () => {
     await browser?.close();
@@ -462,10 +463,10 @@ describe('calco reader: native shapes', () => {
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    page = await browser.newPage();
+    page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(SHAPES, { waitUntil: 'load' });
-    res = await (await page.$('#sh')).evaluate(readSlide, { shapes: true });
+    res = await (await page.$('#sh')).evaluate(readSlide, { css: CSS_READER, shapes: true });
   });
   after(async () => {
     await browser?.close();
@@ -474,7 +475,7 @@ describe('calco reader: native shapes', () => {
   const boxAt = (x, y) => res.shapes.find((s) => s.kind === 'box' && Math.abs(s.x - x) < 1 && Math.abs(s.y - y) < 1);
 
   test('no shapes unless asked', async () => {
-    const plain = await (await page.$('#sh')).evaluate(readSlide);
+    const plain = await (await page.$('#sh')).evaluate(readSlide, { css: CSS_READER });
     assert.deepEqual(plain.shapes, []);
   });
 
@@ -562,7 +563,7 @@ describe('calco reader: native shapes', () => {
       return { bg: cs.backgroundColor, bottom: cs.borderBottomColor, width: cs.borderBottomWidth, tag: getComputedStyle(document.querySelector('#c1 .tag')).backgroundColor, p: [r.left, r.top], c2: getComputedStyle(document.querySelector('#c2')).backgroundColor };
     };
     const shown = await page.evaluate(probe);
-    const hiddenRes = await s.evaluate(readSlide, { hide: true, shapes: true });
+    const hiddenRes = await s.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true });
     assert.equal(hiddenRes.hidden, true);
     const hidden = await page.evaluate(probe);
     assert.equal(hidden.bg, 'rgba(0, 0, 0, 0)');
@@ -595,7 +596,7 @@ describe('calco reader: native shapes and what covers them', () => {
   let page;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    page = await browser.newPage();
+    page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(COVER_FIXTURE, { waitUntil: 'load' });
   });
@@ -604,7 +605,7 @@ describe('calco reader: native shapes and what covers them', () => {
   });
 
   test("a card under the slide's own ::after stays in the picture", async () => {
-    const res = await (await page.$('#stamp')).evaluate(readSlide, { shapes: true });
+    const res = await (await page.$('#stamp')).evaluate(readSlide, { css: CSS_READER, shapes: true });
     assert.equal(res.shapes.length, 0);
   });
 
@@ -616,7 +617,7 @@ describe('calco reader: native shapes and what covers them', () => {
     });
     const shown = await look();
     const before = await page.evaluate(() => document.documentElement.outerHTML);
-    const res = await s.evaluate(readSlide, { hide: true, shapes: true });
+    const res = await s.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true });
     assert.equal(res.shapes.length, 1);
     assert.deepEqual((await look()).slice(0, 2), ['rgba(0, 0, 0, 0)', 'none'], 'the box is gone at once, not fading');
     await s.evaluate(restoreSlide);
@@ -636,7 +637,7 @@ describe('calco reader: a grid-cell counter covers its cell, not its row', () =>
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    const page = await browser.newPage();
+    const page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(`<!doctype html><html><head><style>
       body { margin: 0; font-family: sans-serif; }
@@ -647,7 +648,7 @@ describe('calco reader: a grid-cell counter covers its cell, not its row', () =>
       li > strong:first-child { grid-column: 2; grid-row: 1; font-size: 20px; }
       li > span.pill { grid-column: 3; grid-row: 1; padding: 2px 12px; border-radius: 999px; background: rgb(255, 245, 197); border: 1px solid #865; font-size: 14px; }
     </style></head><body><section id="g"><ol><li><strong>EU AI Act</strong><span class="pill">Effective Feb 2026</span></li></ol></section></body></html>`, { waitUntil: 'load' });
-    res = await (await page.$('#g')).evaluate(readSlide, { shapes: true, diagnose: true });
+    res = await (await page.$('#g')).evaluate(readSlide, { css: CSS_READER, shapes: true, diagnose: true });
   });
   after(async () => {
     await browser?.close();
@@ -674,7 +675,7 @@ describe('calco reader: a right-to-left grid row measures its counter from the r
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    const page = await browser.newPage();
+    const page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(`<!doctype html><html><head><style>
       body { margin: 0; font-family: sans-serif; }
@@ -683,7 +684,7 @@ describe('calco reader: a right-to-left grid row measures its counter from the r
       li { direction: rtl; display: grid; grid-template-columns: auto 1fr auto; column-gap: 16px; padding: 8px; counter-increment: n; background: #eee; }
       li::before { content: counter(n, lower-greek); grid-column: 1; grid-row: 1; font: 20px monospace; color: #865; }
     </style></head><body><section id="r"><ol><li><strong>Row</strong><span>Tail</span></li></ol></section></body></html>`, { waitUntil: 'load' });
-    res = await (await page.$('#r')).evaluate(readSlide, { shapes: true, diagnose: true });
+    res = await (await page.$('#r')).evaluate(readSlide, { css: CSS_READER, shapes: true, diagnose: true });
   });
   after(async () => {
     await browser?.close();
@@ -702,7 +703,7 @@ describe('calco reader: what a run says about its language and its kind of face'
   let res;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    const page = await browser.newPage();
+    const page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(`<!doctype html><html lang="fr"><head><style>
       body { margin: 0; font-family: "No Such Face", sans-serif; }
@@ -716,7 +717,7 @@ describe('calco reader: what a run says about its language and its kind of face'
       <p style="top: 300px" class="code">let x</p>
       <p style="top: 400px" class="nogeneric">Plain</p>
     </section></body></html>`, { waitUntil: 'load' });
-    res = await (await page.$('#l')).evaluate(readSlide);
+    res = await (await page.$('#l')).evaluate(readSlide, { css: CSS_READER });
   });
   after(async () => {
     await browser?.close();
