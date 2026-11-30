@@ -20,7 +20,7 @@ import { PANEL_SEARCH_BOX } from './panel';
 //      does not read the source.
 //
 // So this test reads the SOURCE, not the DOM: it asserts every utility in the shared
-// box has a literal descendant-variant twin in CommandPaletteBody.tsx, and that the file
+// box has a literal descendant-variant twin in CommandPalette.tsx, and that the file
 // contains no interpolated variant.
 // EVERY cmdk field on the site, not just the palette's. The Playground's component picker
 // was the third surface to hit the identical bug and the second to hit it ON A REAL PHONE:
@@ -35,7 +35,7 @@ import { PANEL_SEARCH_BOX } from './panel';
 // clipped top edge, because it wore a plain `p-0` popover and a flat `max-h` instead of
 // this convention. One line here; the convention holds.
 const SURFACES = [
-	{ file: '../studio/CommandPaletteBody.tsx', name: 'CommandPaletteBody.tsx' },
+	{ file: '../studio/CommandPalette.tsx', name: 'CommandPalette.tsx' },
 	{ file: '../playground/ComponentPicker.tsx', name: 'ComponentPicker.tsx' },
 	{ file: '../studio/code-controls.tsx', name: 'code-controls.tsx' },
 ] as const;
