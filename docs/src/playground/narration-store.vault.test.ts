@@ -20,9 +20,7 @@ import {
 	clipSizes,
 	clipStats,
 	clipsToMove,
-	deleteClip,
 	getClip,
-	listClips,
 	moveClipsIntoVault,
 	moveClipsOutOfVault,
 	putClip,
@@ -141,17 +139,6 @@ describe('a clip in the vault', () => {
 		await clearClips();
 		expect(await files(vault)).toEqual([]);
 		expect(await clipStats()).toEqual({ count: 0, bytes: 0 });
-	});
-
-	it('deleteClip removes one row and its file; listClips lists newest first', async () => {
-		await putClip('old', fakeBlob(10));
-		await putClip('new', fakeBlob(20));
-		expect((await listClips()).map((c) => c.key)).toEqual(['new', 'old']);
-		expect(await deleteClip('old')).toBe(true);
-		expect(await deleteClip('old')).toBe(false);
-		expect(await files(vault)).toEqual([await clipPath('new', 'audio/mpeg')]);
-		expect((await listClips()).map((c) => c.key)).toEqual(['new']);
-		expect((await clipStats()).bytes).toBe(20);
 	});
 
 	it('a row whose file is gone reads as a miss, and stops claiming the clip is ready', async () => {

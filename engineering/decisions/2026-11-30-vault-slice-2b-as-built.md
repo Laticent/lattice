@@ -1,18 +1,18 @@
 ---
 status: shipped
-summary: Slice 2b of local-first storage, as built. Narration audio (the spoken sentences read-aloud and the webpage export save so a deck is never voiced or billed twice) keeps its bytes in the storage vault at Library/Audio/<sha256 of the cache key>.<ext>, and only its index in IndexedDB lattice-narration. Clips saved before this slice move once at the first idle moment after boot, after photos and decks, each one read back from the vault and hashed before its old copy goes. A direction switch moves every clip back the same way. The Library gains Media → Audio, which lists every kept clip with play and delete; "All media" counts the clips but lists only photos and videos. The workspace backup holds no narration, so the move writes no backup of its own.
+summary: Slice 2b of local-first storage, as built. Narration audio (the spoken sentences read-aloud and the webpage export save so a deck is never voiced or billed twice) keeps its bytes in the storage vault at Library/Audio/<sha256 of the cache key>.<ext>, and only its index in IndexedDB lattice-narration. Clips saved before this slice move once at the first idle moment after boot, after photos and decks, each one read back from the vault and hashed before its old copy goes. A direction switch moves every clip back the same way. The Library does not list the clips: the owner keeps Media → Audio for audio a person owns, and generated narration is a cache. The workspace backup holds no narration, so the move writes no backup of its own.
 ---
 
 # Vault, slice 2b: as built
 
 **Date:** 2026-11-30 · **Design:** `2026-11-22-local-first-drive-storage.md` §6.1, §7, §10 slice 2 ("narration audio")
 · **Slice 2:** `2026-11-27-vault-slice-2-as-built.md` (#3582) · **Code:** `docs/src/playground/narration-store.js`,
-`docs/src/playground/narration-vault.ts`, `docs/src/components/studio/narration-vault-move.ts`, `AudioShelf.tsx`, `docs/src/lib/vault/shared.ts` · **Plan:** #3581, re-planned onto session A by the
+`docs/src/playground/narration-vault.ts`, `docs/src/components/studio/narration-vault-move.ts`, `docs/src/lib/vault/shared.ts` · **Plan:** #3581, re-planned onto session A by the
 owner on 2026-11-30 (command center event `0f8a7a30-c6d3-4430-a1c4-1db81f941a3a`) · **Status:** shipped
 
 Slice 2 left narration audio where it was (`followups.d/3148-p2`): it has its own store, its own writers and its own
-move. This slice moves it, then builds the Library's Audio kind (`followups.d/3581-p2-library-audio-section.md`,
-retired here), which the owner held until narration had a vault read (2026-11-27).
+move. This slice moves it. It first also built the Library's Audio kind over these clips
+(`followups.d/3581-p2-library-audio-section.md`); the owner removed that before merge (below).
 
 ## What shipped
 
@@ -33,8 +33,6 @@ retired here), which the owner held until narration had a vault read (2026-11-27
    lock, with slice 2's crash guard (`MAX_DEAD_ATTEMPTS`, `forgiveAttemptOnLeave`, `HUNG_MOVE_MS`). Per clip: read
    its `clips` row, write it to the vault, read it back and hash what was stored, then, in one transaction that
    rereads both rows, point `meta` at the file and drop the `clips` row.
-5. **Media → Audio in the Library.** Every kept clip, newest first, as the sentence and its voice, with play and
-   delete. The first 100 render, then "Show more". "All media" counts the clips; the Audio kind lists them.
 
 ## Where it departs from the plan, and why
 
@@ -42,9 +40,13 @@ retired here), which the owner held until narration had a vault read (2026-11-27
   (`workspace-backup.ts`) has never carried narration, which is regenerable, so a backup written before this move
   would hold none of what it moves. The guard is the read-back: no clip leaves `clips` until the vault returns the
   same bytes.
-- **Clips list only under Audio, not in "All" or "All media".** A full cache holds about 2,000 sentences (the 400 MB
-  budget, `DEFAULT_BUDGET_BYTES`). Listed beside photos they would bury every photo, which is why the shipped motions
-  show only on the Motion tab. "All media" still counts them, as the follow-up asked.
+- **No Library Audio kind.** The first version listed every clip under Media → Audio, with play and delete (commit
+  `240c97e9`). The owner chose "Storage move only" (2026-11-30, command center event
+  `3df0e037-c96d-40c1-af5d-64414df83ab5`): generated narration (the read-aloud and export cache) and audio a person owns
+  are distinct things that happen to share storage, and Media → Audio is kept for the second, starting with narration
+  recorded in one's own voice. The shelf, the kind and the "All media" count came out; the move and the move-back stayed
+  exactly as tested. The Audio kind waits in `followups.d/3581-p2-library-audio-section.md`, the recording feature in
+  `followups.d/3696-p3-record-own-narration-per-slide.md`.
 - **Playback never takes the move's lock.** `putClip`, `replaceClip` and `getClip` run on the read-aloud path and never
   wait on it; their races with the move are settled inside IndexedDB transactions instead (below). They can wait on the
   vault opening: the first vault read in a tab waits for the startup scan (What it costs). In the Studio, boot opens the
@@ -53,9 +55,6 @@ retired here), which the owner held until narration had a vault read (2026-11-27
   structure, layer 12 below 14), so the tab's shared vault opener moved from `media-vault.ts` to
   `docs/src/lib/vault/shared.ts` (`sharedVault`), and `media-vault.ts` re-exports it as `studioVault`. The narration seam
   is `docs/src/playground/narration-vault.ts`; the boot move is `docs/src/components/studio/narration-vault-move.ts`.
-- **An ownership sanction.** `LIBRARY_KINDS.media` in `panel-shells.tsx` (media, image, video, audio) reads to the
-  security spine census as a copy of its media-element list. It is a filter menu, so `tools/check-ownership.js`
-  `SANCTIONED_SPINE_READERS` names it a false match, with that reason.
 
 ## Races, and how each ends
 

@@ -6,16 +6,6 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
-### 2026-11-30 — measured on the built tree at 90086839
-
-storage slice 2b: the Library's Audio kind and the narration vault seam (#3696)
-
-| Route | Metric | Soft before | Soft after | Change | Ceiling after |
-|---|---|---|---|---|---|
-| studio | eagerJsGz | 571778 | 571778 | +0 | 649004 |
-
-Ceiling raised 648876 -> 649004 (+128) from plan laticent/lattice#issuecomment-7280231899, of 4096.
-
 ### 2026-11-30 — raise the home eagerJsGz ceiling by 512 B (333,312 → 333,824), by hand, for PR 3636, at the owner's direction
 
 Owner OK 2026-11-30, 12:12 UTC, in the command center's session (event 30727977-f9a7-4ac1-b55c-12d5c7078e5f): "Raise home cap 512 B (Recommended)", chosen over trimming PR 3636's code (a measured trim saved 31 of the 36 B, still 5 B over; the rest meant squeezing other code to about 0 B of room) and holding PR 3636 for the planned rebalance.

@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { expect, gotoStudio, test } from './studio-fixture';
 
-// NARRATION AUDIO LIVES IN THE STORAGE VAULT, AND THE LIBRARY SHOWS IT UNDER MEDIA → AUDIO (vault slice 2b, design §7
-// and §10 slice 2 of engineering/decisions/2026-11-22-local-first-drive-storage.md; as built:
-// engineering/decisions/2026-11-30-vault-slice-2b-as-built.md).
+// NARRATION AUDIO LIVES IN THE STORAGE VAULT (vault slice 2b, design §10 slice 2 of
+// engineering/decisions/2026-11-22-local-first-drive-storage.md; as built:
+// engineering/decisions/2026-11-30-vault-slice-2b-as-built.md). The Library does not list it: Media → Audio is kept for
+// audio a person owns (the owner, 2026-11-30), and generated narration is a cache.
 //
 // Clips are seeded the way a device from before this slice holds them: bytes in IndexedDB `lattice-narration`'s `clips`
 // store. The Studio's boot move must carry each into `Library/Audio/` in the vault, and the move-back must bring each
@@ -16,7 +17,7 @@ const CLIPS = [
 	{ key: 'gemini|gemini · Kore|1.25|Next, the plan for the year ahead.', seconds: 0.2 },
 ];
 
-/** Seed the clips the pre-vault way: bytes in `clips`, a row in `meta`. A real WAV of silence, so `play()` resolves. */
+/** Seed the clips the pre-vault way: bytes in `clips`, a row in `meta`. A real WAV of silence, as voice-model.js stores. */
 async function seedOldClips(page: Page, clips: Array<{ key: string; seconds: number }> = CLIPS) {
 	await page.evaluate(async (clips) => {
 		const wav = (seconds: number) => {
@@ -101,29 +102,6 @@ async function vaultAudioFiles(page: Page): Promise<string[]> {
 	});
 }
 
-/** Record every `play()` on a media element and how it settled, so a test asserts that a clip PLAYED (work done), never
- *  that the Stop button is showing: a 0.3 s clip ends, and resets that button, before a loaded machine looks (#32). */
-async function recordPlays(page: Page) {
-	await page.addInitScript(() => {
-		const w = window as unknown as { __plays: Array<{ src: string; ok: true | string | null }> };
-		w.__plays = [];
-		const real = HTMLMediaElement.prototype.play;
-		HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
-			const rec: { src: string; ok: true | string | null } = { src: this.currentSrc || this.src, ok: null };
-			w.__plays.push(rec);
-			const p = real.call(this);
-			p.then(
-				() => void (rec.ok = true),
-				(e: unknown) => void (rec.ok = String((e as { name?: string })?.name ?? e)),
-			);
-			return p;
-		};
-	});
-}
-
-/** How each `play()` of a blob URL (a clip read out of storage) settled: `true` when it started playing. */
-const plays = (page: Page) => page.evaluate(() => (window as unknown as { __plays: Array<{ src: string; ok: true | string | null }> }).__plays.filter((p) => p.src.startsWith('blob:')).map((p) => p.ok));
-
 /** Many clips, so the boot move runs long enough for a second tab, or a close, to land inside it. */
 const MANY = Array.from({ length: 40 }, (_, i) => ({ key: `openrouter-tts|kokoro · af_heart|1|Sentence number ${i + 1} of the long rehearsal.`, seconds: 1.5 }));
 
@@ -182,58 +160,18 @@ async function seedBeforeStudio(page: Page, baseURL: string | undefined, clips: 
 	return where;
 }
 
-async function openAudio(page: Page) {
-	const media = page.getByRole('tab', { name: 'Media', exact: true });
-	if (!(await media.isVisible().catch(() => false))) {
-		const width = page.viewportSize()?.width ?? 1440;
-		if (width >= 1100) await page.getByRole('button', { name: CHROME.library }).click();
-		else if (width >= 700) {
-			await page.getByRole('button', { name: CHROME.searchOverflow, exact: true }).click();
-			await page.getByRole('menuitem', { name: /^Library/ }).click();
-		} else {
-			await page.getByRole('button', { name: CHROME.moreControls, exact: true }).click();
-			await page.getByRole('button', { name: /^Library/ }).click();
-		}
-	}
-	await media.click();
-	await page.getByRole('button', { name: 'Filter' }).click();
-	// "All media" counts the clips beside the photos; Audio counts only them.
-	await expect(page.getByRole('menuitemradio', { name: /^All media, 3$/ })).toBeVisible();
-	await page.getByRole('menuitemradio', { name: /^Audio, 3$/ }).click();
-}
-
-test('old narration moves into the vault at boot, and Media → Audio lists, plays and deletes it @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {
-	await recordPlays(page);
+test('old narration moves into the vault at boot, every clip whole @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {
 	expect(Object.values(await seedBeforeStudio(page, baseURL))).toEqual(['rows', 'rows', 'rows']);
 	await gotoStudio(page);
 	// The move runs at the first idle moment after boot: wait for its result, not for a duration (#32).
-	await expect.poll(async () => Object.values(await whereClips(page)).sort(), { timeout: 30_000 }).toEqual(['vault', 'vault', 'vault']);
-	expect((await vaultAudioFiles(page)).length, 'one vault file per clip').toBe(3);
-
-	await openAudio(page);
-	const rows = page.locator('[data-library-clip]');
-	await expect(rows).toHaveCount(3);
-	// Newest first, the sentence as a person reads it, and the voice.
-	await expect(rows.first()).toContainText('Next, the plan for the year ahead.');
-	await expect(rows.first()).toContainText('gemini · Kore · 1.25×');
-
-	// Play reads the clip back out of the vault and plays it.
-	await page.getByRole('button', { name: 'Play: Three markets carried most of it.' }).click();
-	await expect.poll(() => plays(page), { timeout: 15_000 }).toEqual([true]);
-	await expect(page.getByText('This clip is gone from this device')).toHaveCount(0);
-
-	// Delete one: its row, its index row and its vault file all go.
-	const target = rows.filter({ hasText: 'Our revenue grew forty percent this quarter.' });
-	await target.getByRole('button', { name: /^Delete / }).click();
-	await target.getByRole('button', { name: /^Confirm delete / }).click();
-	await expect(rows).toHaveCount(2);
-	await expect.poll(async () => Object.keys(await whereClips(page)).length).toBe(2);
-	await expect.poll(async () => (await vaultAudioFiles(page)).length).toBe(2);
+	await expect.poll(async () => (await everyClipWhole(page)).inVault, { timeout: 30_000 }).toBe(CLIPS.length);
+	const whole = await everyClipWhole(page);
+	expect(whole.bad, 'every clip in exactly one place, its file the size its row records').toEqual([]);
+	expect(whole.files, 'one vault file per clip').toBe(CLIPS.length);
 });
 
-test('the move-back brings every clip home from the vault, and it still plays @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {
+test('the move-back brings every clip home from the vault @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {
 	// The undo path (docs/src/playground/narration-vault.ts NARRATION_DIRECTION): `lattice-narration-storage: rows` turns it on for this browser.
-	await recordPlays(page);
 	await seedBeforeStudio(page, baseURL);
 	await gotoStudio(page);
 	await expect.poll(async () => Object.values(await whereClips(page)).sort(), { timeout: 30_000 }).toEqual(['vault', 'vault', 'vault']);
@@ -242,9 +180,7 @@ test('the move-back brings every clip home from the vault, and it still plays @c
 	await expect.poll(async () => Object.values(await whereClips(page)).sort(), { timeout: 30_000 }).toEqual(['rows', 'rows', 'rows']);
 	expect(await vaultAudioFiles(page), 'every vault file is removed').toEqual([]);
 	expect(await page.evaluate(() => localStorage.getItem('lattice-narration-move-back-left'))).toBe('0');
-	await openAudio(page);
-	await page.getByRole('button', { name: 'Play: Our revenue grew forty percent this quarter.' }).click();
-	await expect.poll(() => plays(page), { timeout: 15_000 }).toEqual([true]);
+	expect((await everyClipWhole(page)).bad, 'every clip back whole in IndexedDB').toEqual([]);
 });
 
 test('two tabs opening at once move every clip exactly once @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {

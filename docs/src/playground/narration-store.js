@@ -635,49 +635,6 @@ export async function clearClips() {
   }
 }
 
-/** @typedef {{key: string, size: number, at: number, type: string}} ClipRow */
-
-/** Every kept clip, newest first, for the Library's Audio section: `{key, size, at, type}`. Reads `meta` only, so it
- *  never materializes a byte of audio. Empty where the store is unavailable.
- *  @returns {Promise<ClipRow[]>} */
-export async function listClips() {
-  if (typeof indexedDB === 'undefined') return [];
-  try {
-    const db = await openDB();
-    const rows = (await read(db, META, (meta) => meta.getAll())) || [];
-    return rows.map((m) => ({ key: m.key, size: m.size || 0, at: m.at || 0, type: m.type || 'audio/mpeg' })).sort((a, b) => b.at - a.at);
-  } catch {
-    return [];
-  }
-}
-
-/** Delete one clip (the Library's Delete): its row, then its vault file. Resolves whether a row was there. */
-export async function deleteClip(key) {
-  if (!key || typeof indexedDB === 'undefined') return false;
-  try {
-    const db = await openDB();
-    let file;
-    let had = false;
-    let size = 0;
-    await write(db, (clips, meta) => {
-      const r = meta.get(key);
-      r.onsuccess = () => {
-        if (!r.result) return;
-        had = true;
-        size = r.result.size || 0;
-        file = r.result.vault;
-        clips.delete(key);
-        meta.delete(key);
-      };
-    });
-    if (file) await removeVaultFiles([file]);
-    if (had && storedBytes != null) storedBytes = Math.max(0, storedBytes - size);
-    return had;
-  } catch {
-    return false;
-  }
-}
-
 // Eviction runs one at a time, GLOBALLY. Each pass reads the total, computes how far over
 // budget it is, and deletes that much — so two passes racing each other both measure the SAME
 // rows and each deletes the full overage independently. The warm window makes that the normal

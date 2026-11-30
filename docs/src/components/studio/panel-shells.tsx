@@ -174,7 +174,7 @@ export function WorkspaceShell({ open, onOpenChange, children }: { open: boolean
 // `LibraryFilter` is the fine-grained value; `sectionOf` says which pill it lives under.
 // Decks is its own section (followups.d/3356-p1, design §7 of 2026-11-22-local-first-drive-storage.md): a kept
 // deck is something you open, not a file you cite, so it no longer hides under Files.
-export type LibraryFilter = 'all' | 'deck' | 'design' | 'theme' | 'component' | 'finish' | 'motion' | 'media' | 'image' | 'video' | 'audio' | 'refdoc' | 'plugin';
+export type LibraryFilter = 'all' | 'deck' | 'design' | 'theme' | 'component' | 'finish' | 'motion' | 'media' | 'image' | 'video' | 'refdoc' | 'plugin';
 export type LibrarySection = 'all' | 'decks' | 'design' | 'media' | 'files' | 'plugins';
 // Each section draws an icon: the dock and the phone show only it (`iconOnly`, six labeled pills wrap at 320px), the
 // sheet shows it beside the label, so the one section reads the same at every width.
@@ -204,7 +204,6 @@ export const LIBRARY_KINDS: Partial<Record<LibrarySection, Array<{ value: Librar
 		{ value: 'media', label: 'All media' },
 		{ value: 'image', label: 'Images' },
 		{ value: 'video', label: 'Videos' },
-		{ value: 'audio', label: 'Audio' },
 	],
 };
 export function sectionOf(f: LibraryFilter): LibrarySection {
@@ -212,7 +211,7 @@ export function sectionOf(f: LibraryFilter): LibrarySection {
 	if (f === 'deck') return 'decks';
 	if (f === 'refdoc') return 'files';
 	if (f === 'plugin') return 'plugins';
-	if (f === 'media' || f === 'image' || f === 'video' || f === 'audio') return 'media';
+	if (f === 'media' || f === 'image' || f === 'video') return 'media';
 	return 'design';
 }
 /** The filter a section opens on. */
