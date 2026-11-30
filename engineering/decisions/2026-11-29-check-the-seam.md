@@ -288,8 +288,10 @@ below says what it **deletes**.
      (`fd574477..fcb40817`).
    - **A runner bug, fixed (`0bc3c82a`):** on a square, portrait or mobile deck a panes slide
      splits into one slide per pane, and each takes the next slide number, so the runner read
-     every cell after a panes cell as its neighbour. The reach record, the reference findings and
-     the page baseline were measured again after the fix.
+     every cell after a panes cell as its neighbour. A `columns` or `rows` class splits its `###`
+     panes with no `pane=` marker too, so the boundary follows the engine's own `mayHavePanes`
+     (`4a5deed3`). The reach record, the reference findings and the page baseline were measured
+     again after both fixes.
    - **First findings:** 24 manifest samples fail at the reference with lint silent
      (`followups.d/3674-p3-manifest-samples-clip-at-reference.md`), and `map grouped` crashes the
      engine at square, portrait and mobile (with the flake desk).
