@@ -582,6 +582,34 @@ test('closing the add-slide gallery gives a mouse its caret back on the same sli
 	await expect(composeSlide(page, 1).getByRole('button', { name: 'Add slide below' })).toBeVisible();
 });
 
+// A touch screen with a hardware keyboard picks a tile by key, so the gallery's close hands focus back to the editor
+// (the last input was a key, not a tap). The insert has already moved Compose to the new slide without focusing it, so
+// the caret saved when the gallery opened (slide 1) is stale: putting it back undid the insert's caret. The hand-back now
+// skips a restore when the editor's content changed while the sheet was open (ui/focus-return.ts; #3636 review). Without
+// that guard this ended on slide 1 in 10 of 10 runs on desktop-touch and tablet-touch.
+test('@parity a touch screen that picks a gallery tile by keyboard ends with the caret on the new slide', async ({ page }) => {
+	// The touch projects are the case; a mouse (desktop) runs the same steps by click, where the insert itself focuses
+	// the editor, and must end on the new slide too.
+	const fine = await page.evaluate(() => window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+	const press = (l: Locator) => (fine ? l.click() : l.tap());
+	await press(slideContent(page, 1));
+	await expect.poll(() => activeSlide(page)).toBe(1);
+	const n = await page.locator('.cs-slide').count();
+	await press(composeSlide(page, 1).getByRole('button', { name: 'Add slide below' }));
+	const dialog = page.getByRole('dialog').filter({ visible: true }).last();
+	await expect(dialog).toBeVisible();
+	await page.getByPlaceholder(/^Search (\d+ )?slides/).fill('divider');
+	const tile = page.getByRole('button', { name: /^Insert divider/i }).first();
+	await tile.focus();
+	await page.keyboard.press('Enter');
+	await expect(dialog).toBeHidden();
+	await expect.poll(() => page.locator('.cs-slide').count()).toBe(n + 1);
+	await expect.poll(() => activeSlide(page), { message: 'Compose should be on the inserted slide' }).toBe(2);
+	await expect
+		.poll(() => page.evaluate(() => [...document.querySelectorAll('.cs-slide')].findIndex((s) => s.contains(getSelection()?.anchorNode ?? null))))
+		.toBe(2);
+});
+
 test('@parity the slide menu opens again straight after it closes', async ({ page }) => {
 	// A closing menu used to stay mounted through its fade, and its press-outside watcher took the next press on the ⋯ as
 	// outside, so the menu that press opened closed 9 ms later (strip-actions/menu.tsx; the walk below met it once in ten).

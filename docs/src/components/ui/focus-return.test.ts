@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { caretWithin, focusLauncher, raisesTouchKeyboard, resetLastInput, returnFocus, tappedLauncher } from '@/components/ui/focus-return';
+import { caretWithin, FOCUS_RETURN, focusLauncher, raisesTouchKeyboard, resetLastInput, returnFocus, tappedLauncher } from '@/components/ui/focus-return';
 
 const real = window.matchMedia;
 const pointer = (fine: boolean) => {
@@ -147,6 +147,25 @@ describe('caretWithin and returnFocus', () => {
 		p.lastChild!.remove(); // textContent unchanged, child count down: offset 3 is out of range
 		expect(() => returnFocus(ed, caret)).not.toThrow();
 		expect(document.activeElement).toBe(ed);
+	});
+
+	it('lets an editor that claims FOCUS_RETURN restore its own selection, and touches nothing else', () => {
+		const ed = editor('<p>first</p><p>second</p>');
+		const own = ed.querySelectorAll('p')[0].firstChild!;
+		const saved = ed.querySelectorAll('p')[1].firstChild!;
+		getSelection()!.setBaseAndExtent(saved, 3, saved, 3);
+		const caret = caretWithin(ed);
+		sheetTakesFocus();
+		let claimed = 0;
+		ed.addEventListener(FOCUS_RETURN, (e) => {
+			claimed++;
+			e.preventDefault();
+			ed.focus();
+			getSelection()!.setBaseAndExtent(own, 1, own, 1); // the editor's own idea of the caret (an insert moved it)
+		});
+		returnFocus(ed, caret);
+		expect(claimed).toBe(1);
+		expect([getSelection()!.anchorNode, getSelection()!.anchorOffset]).toEqual([own, 1]);
 	});
 
 	it('takes no caret from an input, or when the selection is outside the editor', () => {

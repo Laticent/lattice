@@ -105,6 +105,13 @@ export function caretWithin(el: HTMLElement | null): Caret | null {
   }
 }
 
+/**
+ * The event a closing sheet dispatches on the editor it hands focus back to, before anything else. An editor that can
+ * restore its own selection (Compose's ProseMirror view: `view.focus()` focuses and writes the selection in one task)
+ * calls `preventDefault()` and does so; otherwise the saved caret below is used.
+ */
+export const FOCUS_RETURN = "lattice:focus-return"
+
 /** Whether `offset` is a valid position in `n`: a character index in text, a child index in an element. */
 const fits = (n: Node, offset: number) => offset <= (n.nodeType === Node.TEXT_NODE ? (n as Text).length : n.childNodes.length)
 
@@ -112,10 +119,13 @@ const fits = (n: Node, offset: number) => offset <= (n.nodeType === Node.TEXT_NO
  * Give focus back to `el`, with the caret `caretWithin` took when the sheet opened, in the same task. The
  * `selectionchange` that follows then reads the author's caret, not the browser's reset, however late it is handled.
  * Direction is kept (anchor and focus, not start and end). When the editor changed while the sheet was open, the
- * caret is not put back (see `caretWithin`).
+ * caret is not put back (see `caretWithin`). An editor that claims FOCUS_RETURN restores its own selection instead.
  */
 export function returnFocus(el: HTMLElement, caret: Caret | null): void {
   const changed = caret?.stop() ?? true
+  // An editor that can put back its own selection claims the hand-back (FOCUS_RETURN): it knows where its caret is,
+  // an insert made while the sheet was open included, and writes it in the same task, so no browser reset can win.
+  if (!el.dispatchEvent(new Event(FOCUS_RETURN, { cancelable: true }))) return
   el.focus({ preventScroll: true })
   if (!caret || changed || document.activeElement !== el) return
   const { anchor, anchorOffset, focus, focusOffset } = caret
