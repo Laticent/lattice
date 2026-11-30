@@ -129,7 +129,7 @@ A PR that changes any of the following needs the owner's explicit line on its ca
 - `exceptions.d/**`
 - a measuring tool (`tools/check-*.js`, `tools/regression-gate.mjs`, `tools/lib/golden-*`)
 
-A CI check names these paths. Exception files are read from the commit that added them, and an
+A CI check names these paths. **Owner, 2026-11-30: no CI check for the fence.** The pre-merge card's FENCE section and its `fence_ask` line are the check (`2026-11-29-check-the-seam.md` §6, T3). Exception files are read from the commit that added them, and an
 edit or late add to another PR's exception is refused. The one change allowed to another PR's
 exception is its deletion by a revert of the PR that added it (§4). This closes the laundering route the red
 team found: a session "fixing" a clip by sanctioning it, or by re-blessing a record by hand.
@@ -187,7 +187,7 @@ Each step has a measured exit before the next starts.
 1. **Per-golden auto-bless blocked only on invariants**, with receipts. No attribution yet: a
    golden that breaks no invariant is re-recorded. Exit: two weeks with no bless PR waiting more
    than a day.
-2. **The fence** (§7) and exception files (§3), the check warn-only at first. Exit: every
+2. **The fence** (§7; no CI check, by the owner's 2026-11-30 answer) and exception files (§3), the check warn-only at first. Exit: every
    invariant break in those two weeks either named in an exception or fixed.
 3. **Attribution** (§4), after measuring its render cost on one real night. Platform drift is
    classed from here on.
@@ -204,6 +204,7 @@ On the day step 1 starts, bless once to a fresh baseline, so the queue starts em
 - The design itself.
 - The CI checks it adds: the fence (§7), exception files (§3), and the attribution step (§4).
   These are CI-contract changes (CLAUDE.md, second filter, row 2).
+  **Owner, 2026-11-30: no CI check for the fence.** The pre-merge card's FENCE section and its `fence_ask` line are the check (`2026-11-29-check-the-seam.md` §6, T3).
 - CLAUDE.md rule 7: add the bless bot to the PR classes that merge themselves.
 - HARD RULE #28: the 🚦 card gains an `exceptions` line.
 - `workflow/pre-merge-card.md` §Pre-merge card: what the nightly verifies after merge does not lower the
