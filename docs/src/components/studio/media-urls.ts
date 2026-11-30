@@ -13,11 +13,19 @@
 
 import { samplesBaseFor } from '@/lib/samples-base';
 import type { AssetChoice } from './editor-complete';
-import { listMedia, type MediaRecord, namesOf, visibleMedia } from './media-store';
+import { hydrate, listMediaRows, type MediaRecord, type MediaRow, namesOf, readable, visibleMedia } from './media-store';
 
 const urlById = new Map<string, string>();
 // The visible assets' bytes by name, kept beside the URLs so an export can read them as `data:` URIs.
-const blobByName = new Map<string, { id: string; blob: Blob; mime: string; alt?: string }>();
+// The visible photos by every name they answer to, read from their rows WITHOUT a vault file's bytes (#3644): building
+// the map costs a metadata read, and bytes are read per name, only for the photos something shows (`loadBytes`).
+const rowByName = new Map<string, MediaRow>();
+// The bytes read so far, by record id, and the reads in flight (one per record, however many callers ask).
+const blobById = new Map<string, Blob>();
+const pendingById = new Map<string, Promise<void>>();
+// What the map's revision tracks: the names, the records they point at, and the descriptions. Reading a photo's bytes
+// does not change it, so loading one slide's photo never re-renders every preview.
+let metaSig = '';
 const dataUriById = new Map<string, Promise<string>>();
 // Photos whose bytes could not be read for the last export, so the Share sheet can name them.
 const failedIds = new Set<string>();
@@ -44,11 +52,13 @@ function urlFor(rec: MediaRecord): string {
 	return u;
 }
 
-/** Re-read the shelf and rebuild the map. Bumps the revision (and tells listeners) only when the
- *  map actually changed, so an unrelated Library refresh does not re-render every preview. */
+/** Re-read the shelf's rows and rebuild the map. Reads no vault file: a row that holds its own bytes gets its URL at
+ *  once (an object URL reads nothing until drawn), and a vault row gets one when something asks for it by name
+ *  (`ensureAssetUrlsFor`, or `ensureAssetUrls` for every name). Bumps the revision (and tells listeners) only when the
+ *  names, their records or the descriptions changed, so an unrelated Library refresh does not re-render every preview. */
 export async function refreshAssetUrls(): Promise<void> {
-	const all = await listMedia();
-	// Free the URL of any record that no longer exists on the shelf.
+	const all = await listMediaRows();
+	// Free the URL and bytes of any record that no longer exists on the shelf.
 	const live = new Set(all.map((m) => m.id));
 	for (const [id, u] of urlById) {
 		if (!live.has(id)) {
@@ -57,31 +67,72 @@ export async function refreshAssetUrls(): Promise<void> {
 			dataUriById.delete(id);
 		}
 	}
-	const next: Record<string, string> = {};
+	for (const id of blobById.keys()) if (!live.has(id)) blobById.delete(id);
 	const nextAlts: Record<string, string> = {};
 	const nextSizes: Record<string, { w: number; h: number }> = {};
-	blobByName.clear();
+	rowByName.clear();
 	// Photos only: a deck cannot show a video through `![](asset:x)` yet, so a video name resolves to the
 	// missing-image stand-in rather than a broken <img> (and is not offered by editor completion).
 	const seen = visibleMedia(all, activeDeckId).filter((m) => m.kind === 'image');
 	choices = seen.map((m) => ({ name: m.name, scope: m.scope, width: m.width, height: m.height, sourceName: m.sourceName }));
 	for (const m of seen) {
+		// A row that holds its own bytes needs no vault read: its URL and blob are ready now.
+		if ((m.blob || m.data) && !blobById.has(m.id)) {
+			const rec = readable(m);
+			blobById.set(m.id, rec.blob);
+			urlFor(rec);
+		}
 		// Aliases resolve to the same bytes: a renamed photo keeps working under every name it has had.
 		for (const n of namesOf(m)) {
-			next[n] = urlFor(m);
-			blobByName.set(n, { id: m.id, blob: m.blob, mime: m.mime, alt: m.caption || undefined });
+			rowByName.set(n, m);
 			if (m.caption) nextAlts[n] = m.caption;
 			if (m.width && m.height) nextSizes[n] = { w: m.width, h: m.height };
 		}
 	}
+	const next: Record<string, string> = {};
+	for (const [n, row] of rowByName) {
+		const u = urlById.get(row.id);
+		if (u) next[n] = u;
+	}
+	current = next;
+	currentAlts = nextAlts;
+	currentSizes = nextSizes;
 	// A description edit changes what a slide says, so it re-renders the slides like a changed photo does.
-	if (signature(next) !== signature(current) || signature(nextAlts) !== signature(currentAlts)) {
-		current = next;
-		currentAlts = nextAlts;
-		currentSizes = nextSizes;
+	const sig = rowByName.size ? `${[...rowByName].map(([n, r]) => `${n}=${r.id}`).sort().join('|')}#${signature(nextAlts)}` : '';
+	if (sig !== metaSig) {
+		metaSig = sig;
 		rev++;
 		for (const cb of listeners) cb();
 	}
+}
+
+/** Read the bytes of the photos these names point at, once per record, and give each its URL. A name the shelf does
+ *  not hold is skipped (the engine draws the stand-in for it). A vault file that cannot be read comes back as an empty
+ *  blob (media-store.ts `hydrate`), as it did when the whole shelf was read up front. */
+async function loadBytes(names: Iterable<string>): Promise<void> {
+	const jobs: Promise<void>[] = [];
+	for (const raw of names) {
+		const row = rowByName.get(raw.toLowerCase());
+		if (!row || blobById.has(row.id)) continue;
+		let job = pendingById.get(row.id);
+		if (!job) {
+			job = hydrate(row)
+				.then((rec) => {
+					blobById.set(rec.id, rec.blob);
+					const u = urlFor(rec);
+					const add: Record<string, string> = {};
+					for (const n of namesOf(rec)) if (rowByName.get(n)?.id === rec.id) add[n] = u;
+					current = { ...current, ...add };
+				})
+				// The vault module or store is unavailable: leave the name without a URL (the engine draws the stand-in)
+				// rather than fail the render that asked, as reading the whole shelf did when it could not open.
+				.catch(() => {})
+				.finally(() => pendingById.delete(row.id));
+			pendingById.set(row.id, job);
+		}
+		jobs.push(job);
+	}
+	await Promise.all(jobs);
 }
 
 /** The deck whose own assets the map includes. Changing it re-reads the shelf. */
@@ -97,6 +148,18 @@ export function setActiveAssetDeck(deckId: string | null): Promise<void> {
 export async function ensureAssetUrls(): Promise<Record<string, string>> {
 	if (!loaded) loaded = refreshAssetUrls().catch(() => {});
 	await loaded;
+	// Every visible photo: the picker and the chat show them all. A render asks only for its own (below).
+	await loadBytes(rowByName.keys());
+	return current;
+}
+
+/** The map with the photos `source` names loaded, and only those: what a render awaits (asset-render-hook.ts). The
+ *  live preview renders one slide, so its first paint reads that slide's photos and no others (#3644). `source` may
+ *  also be a list of names. */
+export async function ensureAssetUrlsFor(source: string | readonly string[]): Promise<Record<string, string>> {
+	if (!loaded) loaded = refreshAssetUrls().catch(() => {});
+	await loaded;
+	await loadBytes(typeof source === 'string' ? assetNamesIn(source) : source);
 	return current;
 }
 
@@ -131,6 +194,11 @@ export function assetStamp(): string {
 /** The id of the deck whose own assets are visible, or null. The chat reads the same shelf. */
 export function activeAssetDeckId(): string | null {
 	return activeDeckId;
+}
+
+/** Whether the visible shelf holds a photo by this name, its bytes read or not. Read after `ensureAssetUrlsFor`. */
+export function hasAssetName(name: string): boolean {
+	return rowByName.has(name.toLowerCase());
 }
 
 /** The photos the open deck may name, for the editor's completion. Read after `ensureAssetUrls`. */
@@ -197,10 +265,15 @@ export function assetNamesIn(source: string): string[] {
 export async function dataUrlsFor(source: string): Promise<Record<string, string>> {
 	// One read of the shelf per export, so a photo added in another tab a moment ago is not reported as missing.
 	await refreshAssetUrls();
+	const names = assetNamesIn(source);
+	// Every photo the deck uses, in full, before the export renders: the bytes no first paint needed are read here.
+	await loadBytes(names);
 	const out: Record<string, string> = {};
-	for (const name of assetNamesIn(source)) {
-		const rec = blobByName.get(name);
-		if (!rec) continue;
+	for (const name of names) {
+		const row = rowByName.get(name);
+		const blob = row && blobById.get(row.id);
+		if (!row || !blob) continue;
+		const rec = { id: row.id, blob, mime: row.mime };
 		let p = dataUriById.get(rec.id);
 		if (!p) {
 			p = blobToDataUri(rec.blob, rec.mime);
@@ -227,7 +300,7 @@ export async function altsFor(source: string): Promise<Record<string, string>> {
 	await refreshAssetUrls();
 	const out: Record<string, string> = {};
 	for (const name of assetNamesIn(source)) {
-		const alt = blobByName.get(name)?.alt;
+		const alt = rowByName.get(name)?.caption;
 		if (alt) out[name] = alt;
 	}
 	return out;
@@ -238,8 +311,8 @@ export async function altsFor(source: string): Promise<Record<string, string>> {
 export async function missingAssetNames(source: string): Promise<string[]> {
 	await refreshAssetUrls();
 	return assetNamesIn(source).filter((n) => {
-		const rec = blobByName.get(n);
-		return !rec || failedIds.has(rec.id);
+		const row = rowByName.get(n);
+		return !row || failedIds.has(row.id);
 	});
 }
 
@@ -247,7 +320,10 @@ export async function missingAssetNames(source: string): Promise<string[]> {
 export function resetAssetUrlsForTests(): void {
 	for (const u of urlById.values()) URL.revokeObjectURL(u);
 	urlById.clear();
-	blobByName.clear();
+	rowByName.clear();
+	blobById.clear();
+	pendingById.clear();
+	metaSig = '';
 	dataUriById.clear();
 	failedIds.clear();
 	current = {};

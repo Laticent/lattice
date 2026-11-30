@@ -23,7 +23,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { EditorView, NodeView } from 'prosemirror-view';
 import { assetNameOf, bgKeywords, imageSourceKind, placementAt, sampleNameOf } from '@/lib/compose/image-objects';
 import { openObjectEditor } from '@/lib/compose/inline-objects';
-import { ensureAssetUrls, onAssetUrlsChanged, studioSamplesBase } from './media-urls';
+import { ensureAssetUrlsFor, hasAssetName, onAssetUrlsChanged, studioSamplesBase } from './media-urls';
 
 /** The Library's name → URL map, as of the last read. Empty until the first read finishes. */
 let urls: Record<string, string> = {};
@@ -31,18 +31,32 @@ let loaded = false;
 const live = new Set<ImageView>();
 let subscribed = false;
 
-/** Read the map once and keep every drawn image current with the Library. */
+/** Read the map once and keep every drawn image current with the Library. The map holds the names; a photo's bytes
+ *  are read when a node shows it (`requestPhoto`), not for the whole Library up front (#3644). */
 function ensureMap(): void {
 	if (subscribed) return;
 	subscribed = true;
 	const refresh = () =>
-		void ensureAssetUrls().then((m) => {
+		void ensureAssetUrlsFor([]).then((m) => {
 			urls = m;
 			loaded = true;
 			for (const v of live) v.paint();
 		});
 	onAssetUrlsChanged(refresh);
 	refresh();
+}
+
+/** Read one photo's bytes, then repaint: a node asks for its own photo the first time it draws it. */
+const requested = new Set<string>();
+function requestPhoto(key: string): void {
+	if (requested.has(key)) return;
+	requested.add(key);
+	void ensureAssetUrlsFor([key])
+		.then((m) => {
+			urls = m;
+			for (const v of live) v.paint();
+		})
+		.finally(() => requested.delete(key));
 }
 
 /** What a stand-in says for an image the editor does not fetch. */
@@ -128,7 +142,9 @@ class ImageView implements NodeView {
 			if (kind === 'sample') img.onerror = () => img.replaceWith(this.standIn(describe(src, alt), false));
 			this.btn.append(img);
 		} else {
-			const missing = kind === 'asset' && loaded;
+			const known = kind === 'asset' && loaded && hasAssetName(key);
+			if (known) requestPhoto(key);
+			const missing = kind === 'asset' && loaded && !known;
 			this.btn.append(this.standIn(kind === 'asset' ? (missing ? `Photo not in this Library: ${name}` : `Loading ${name}…`) : describe(src, alt), missing));
 		}
 		if (placedHere) {

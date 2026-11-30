@@ -2,7 +2,7 @@ import { ImageOff, Play, X } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { isPosterDataUrl, listMedia } from './media-store';
-import { ensureAssetUrls, onAssetUrlsChanged, setActiveAssetDeck } from './media-urls';
+import { ensureAssetUrls, ensureAssetUrlsFor, onAssetUrlsChanged, setActiveAssetDeck } from './media-urls';
 import type { ChatPhoto, ChatVideo } from './studio-store';
 
 // Photos in the chat, as thumbnails: the strip above the composer (removable) and the row inside a
@@ -11,14 +11,17 @@ import type { ChatPhoto, ChatVideo } from './studio-store';
 
 /** The Library's name -> URL map for THIS deck, re-read when the shelf changes. The deck is set here
  *  rather than assumed: the shell scopes the shelf lazily (only once a deck names a photo), and a
- *  photo kept for this deck is invisible to a map scoped to no deck at all. */
-export function useAssetUrls(deckId: string): Record<string, string> {
+ *  photo kept for this deck is invisible to a map scoped to no deck at all. `names` are the photos the
+ *  caller shows, the only ones whose bytes are read; `'all'` reads every visible photo (the open
+ *  Library grid). Reading the whole Library for a closed menu cost a phone seconds (#3644). */
+export function useAssetUrls(deckId: string, names: readonly string[] | 'all'): Record<string, string> {
 	const [urls, setUrls] = React.useState<Record<string, string>>({});
+	const key = names === 'all' ? '\n' : names.join(' ');
 	React.useEffect(() => {
 		let alive = true;
 		const read = () =>
 			setActiveAssetDeck(deckId)
-				.then(() => ensureAssetUrls())
+				.then(() => (key === '\n' ? ensureAssetUrls() : ensureAssetUrlsFor(key ? key.split(' ') : [])))
 				.then(
 				(m) => {
 					if (alive) setUrls({ ...m });
@@ -31,7 +34,7 @@ export function useAssetUrls(deckId: string): Record<string, string> {
 			alive = false;
 			off();
 		};
-	}, [deckId]);
+	}, [deckId, key]);
 	return urls;
 }
 
@@ -151,7 +154,7 @@ function MessageVideo({ video, poster, size }: { video: ChatVideo; poster?: stri
 
 /** The photos and video waiting to be sent, above the composer. */
 export function PhotoStrip({ photos, videos = [], deckId, onRemove, onRemoveVideo, busy }: { photos: ChatPhoto[]; videos?: ChatVideo[]; deckId: string; onRemove: (name: string) => void; onRemoveVideo?: (name: string) => void; busy?: boolean }) {
-	const urls = useAssetUrls(deckId);
+	const urls = useAssetUrls(deckId, photos.map((p) => p.name));
 	const posters = useVideoPosters(videos, deckId);
 	if (!photos.length && !videos.length && !busy) return null;
 	return (
@@ -174,7 +177,7 @@ export function PhotoStrip({ photos, videos = [], deckId, onRemove, onRemoveVide
 
 /** The photos a sent message carried, above its text. */
 export function MessagePhotos({ photos, videos = [], deckId, className }: { photos: ChatPhoto[]; videos?: ChatVideo[]; deckId: string; className?: string }) {
-	const urls = useAssetUrls(deckId);
+	const urls = useAssetUrls(deckId, photos.map((p) => p.name));
 	const posters = useVideoPosters(videos, deckId);
 	return (
 		<div className={cn('flex flex-wrap justify-end gap-1.5', className)} data-testid="chat-message-photos">
