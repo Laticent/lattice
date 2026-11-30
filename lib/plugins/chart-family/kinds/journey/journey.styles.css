@@ -224,7 +224,10 @@ section.journey .journey-actor-dot {
   height: max(1.45cqi, 1.45em);
   border-radius: 50%;
   background: var(--actor-color);
-  color: var(--on-accent, var(--on-dark-primary));
+  /* The initial is words on the actor's categorical mark, so it takes the categorical on-mark ink the
+   * contract promises on every --cat-N-mark (4.5:1). It was --on-accent, promised only on --accent. */
+  color: var(--cat-on-mark);
+  /* seam: ground cat-{n}-mark (--actor-color is set inline by journey.transform.js from JOURNEY_ACTOR_PALETTE, always a --cat-N-mark) */
   font-size: 0.85cqi; /* cqi-ok: actor initials fit inside a fixed 1.45cqi disc */
   font-weight: 700;
   line-height: 1;

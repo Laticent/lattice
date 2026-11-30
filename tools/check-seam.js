@@ -32,6 +32,10 @@
  *     derived-ink       the ink is computed in the component (color-mix, light-dark, rgb…)
  *     local-ink         a component-local token that does not reduce to a theme token
  *     literal-ink       a named or literal color
+ *   declared-…     the rule carries a `/* seam: decorative|graphic … *\/` declaration (ornament, or color
+ *                  that feeds a graphic): set aside, listed, and frozen like a violation. `seam: ground <token>`
+ *                  instead names a ground the sheet cannot see and classes the ink against it (see
+ *                  declarationOf).
  *   ground-unknown the ink is a promised text ink, but the ground comes from markup, an ancestor, a
  *                  sibling shape, a translucent stack (`opacity` or `fill-opacity` under 1, or a
  *                  var()), or a ground that differs by variant: a local token with several
@@ -353,11 +357,47 @@ function groundOf(rule, locals, aliases, contract) {
 const FRACTIONAL_OPACITY = /^(?:0?\.\d+|0|\d{1,2}(?:\.\d+)?%|var\(.*\)|calc\(.*\))$/;
 const TRANSLUCENT_PROPS = new Set(['opacity', 'fill-opacity']);
 
+/**
+ * A DECLARATION: a `/* seam: … *\/` comment inside a rule, for what a static read cannot see. Three kinds:
+ *   seam: ground <token>       the rule's ground is set where this sheet cannot see it (inline, from JS), and
+ *                              is always <token>; `{n}` names a slot family (`cat-{n}-mark`). Each ink is then
+ *                              classed against every ground the pattern names, as if the rule painted it.
+ *   seam: decorative <why>     the text is ornament (a watermark, a ghost numeral): WCAG 1.4.3 exempts it.
+ *   seam: graphic <why>        the color feeds a graphic (currentColor for a QR code's shapes, a shape that
+ *                              merely carries a `label` class), not words.
+ * A declaration is a claim a reviewer reads, so it is frozen like a violation (seam.baseline.json
+ * `declared`): a new one or a removed one fails the gate, and the baseline sits inside the fence.
+ * → { kind, arg, text } | null
+ */
+const DECLARATION = /^\s*seam:\s*(ground|decorative|graphic)(?=\s|$)\s*([\s\S]*?)\s*$/;
+function declarationOf(rule) {
+  let found = null;
+  rule.each((n) => {
+    const m = n.type === 'comment' && DECLARATION.exec(n.text);
+    if (!m || found) return;
+    const arg = m[2].split(/\s+/)[0] || '';
+    // A ground declaration that names no ground declares nothing.
+    if (m[1] === 'ground' && !arg) return;
+    found = { kind: m[1], arg, text: `seam: ${m[1]} ${m[2]}`.trim().replace(/\s+/g, ' ') };
+  });
+  return found;
+}
+
+/** A declared ground (`cat-{n}-mark`) → the contract grounds it names; a plain token names itself. */
+function declaredGrounds(arg, contract) {
+  if (!arg.includes('{n}')) return [arg];
+  const literal = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`^${arg.split('{n}').map(literal).join('\\d+')}$`);
+  const hits = [...contract.grounds].filter((g) => re.test(g)).sort();
+  return hits.length ? hits : [arg];
+}
+
 /** Classify one sheet's text rules. css is the sheet's text; file names it in the output. */
 function classifySheet(css, file, { aliases, contract, textClasses }) {
   const ast = postcss.parse(css, { from: file });
   const locals = sheetLocals(ast);
   const rows = [];
+  let ruleSeq = 0;
   // Every rule that paints a ground: a text rule's ground is not its own when another rule repaints an
   // element the text rule also matches (a state, a variant, a heat step). A painter counts when one of its
   // selectors carries every tag and class of one of the text rule's selectors, and refines its subject.
@@ -385,13 +425,20 @@ function classifySheet(css, file, { aliases, contract, textClasses }) {
     rule.each((d) => {
       if (d.type === 'decl' && TRANSLUCENT_PROPS.has(d.prop) && FRACTIONAL_OPACITY.test(d.value.replace(/\s*!important\s*$/i, '').trim())) opacity = true;
     });
+    const declared = declarationOf(rule);
+    const rid = ++ruleSeq;
     rule.each((d) => {
       if (d.type !== 'decl') return;
       const isColor = d.prop === 'color' || d.prop === '-webkit-text-fill-color';
       if (isColor ? colorIsGraphic(selector) : !(d.prop === 'fill' && fillIsText(selector, textClasses))) return;
       const ink = reduce(d.value, locals, aliases, contract);
       if (ink.kind === 'keyword') return;
-      const base = { file, selector: [...context, selector].join(' '), prop: d.prop, line: d.source?.start?.line ?? 0 };
+      const base = { file, selector: [...context, selector].join(' '), prop: d.prop, line: d.source?.start?.line ?? 0, rid };
+      if (declared && declared.kind !== 'ground') {
+        const inks = ink.kind === 'token' ? ink.tokens : [d.value.trim()];
+        for (const t of inks) rows.push({ ...base, ink: t, ground: null, cls: `declared-${declared.kind}`, declared: declared.text });
+        return;
+      }
       if (ink.kind !== 'token') {
         rows.push({ ...base, ink: d.value.trim(), ground: null, cls: `${ink.kind}-ink` });
         return;
@@ -400,6 +447,21 @@ function classifySheet(css, file, { aliases, contract, textClasses }) {
       // ink per variant, which a static read cannot see: crossing every ink with every ground would invent
       // pairs no slide paints. It is a rendered cell, like an inherited ground.
       // So is a ground another rule repaints on the same element.
+      // A ground declaration stands in only for a ground this sheet CANNOT see: never over a translucent
+      // stack, and never over a ground the rule paints itself with a token the contract knows. Either way
+      // the rule is classed as if undeclared, so a later edit that paints a visible ground is still read.
+      const own = groundOf(rule, locals, aliases, contract);
+      const honored = declared && !opacity && !own?.some((g) => contract.grounds.has(g));
+      if (honored) {
+        // A declared ground stands in for the one this sheet cannot see; an unpromised pair is still a violation.
+        for (const t of ink.tokens) {
+          const row = { ...base, ink: t, declared: declared.text };
+          if (!contract.inks.has(t)) { rows.push({ ...row, ground: null, cls: 'unpromised-ink' }); continue; }
+          if (!contract.textInks.has(t)) { rows.push({ ...row, ground: null, cls: 'graphic-as-text' }); continue; }
+          for (const g of declaredGrounds(declared.arg, contract)) rows.push({ ...row, ground: g, cls: contract.text.has(`${t}|${g}`) ? 'ok' : 'out-of-contract' });
+        }
+        return;
+      }
       const found = opacity ? null : groundOf(rule, locals, aliases, contract);
       const varies = found && (found.length > 1 || repainted(rule));
       const grounds = found && !varies ? found : null;
@@ -442,12 +504,41 @@ function tally(rows) {
   return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-/** Compare a census with the frozen baseline ({key: count}): what is new or more, and what is gone or fewer. */
-function ratchet(rows, frozen) {
+/** Every declaration, one per declaring rule and property (not per ink or ground), counted by key: the baseline's `declared`. */
+// The key names the inks the declaration covers, so a declared rule whose ink changes is fresh plus stale.
+function declarations(rows) {
+  const rules = new Map();
+  for (const r of rows) {
+    if (!r.declared) continue;
+    const id = `${r.file}\0${r.rid ?? r.line}\0${r.prop}`;
+    const entry = rules.get(id) ?? { head: `${r.file}|${r.selector}|${r.prop}|${r.declared}`, inks: new Set() };
+    entry.inks.add(r.ink);
+    rules.set(id, entry);
+  }
+  const counts = {};
+  for (const { head, inks } of rules.values()) {
+    const k = `${head}|${[...inks].sort().join(',')}`;
+    counts[k] = (counts[k] ?? 0) + 1;
+  }
+  return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/**
+ * Compare a census with the frozen baseline ({key: count}): what is new or more, and what is gone or fewer.
+ * `declared` is the frozen declarations; a new or removed declaration counts as fresh or stale, keyed
+ * `declared|…`, so a declaration cannot silence a row without editing the fenced baseline.
+ */
+function ratchet(rows, frozen, declared = {}) {
+  const diff = (now, was, tag = '') => ({
+    fresh: Object.keys(now).filter((k) => now[k] > (was[k] ?? 0)).map((k) => tag + k),
+    stale: Object.keys(was).filter((k) => (now[k] ?? 0) < was[k]).map((k) => tag + k),
+  });
   const now = tally(rows);
+  const v = diff(now, frozen);
+  const d = diff(declarations(rows), declared, 'declared|');
   return {
-    fresh: Object.keys(now).filter((k) => now[k] > (frozen[k] ?? 0)).sort(),
-    stale: Object.keys(frozen).filter((k) => (now[k] ?? 0) < frozen[k]).sort(),
+    fresh: [...v.fresh, ...d.fresh].sort(),
+    stale: [...v.stale, ...d.stale].sort(),
     violations: Object.values(now).reduce((a, b) => a + b, 0),
   };
 }
@@ -455,7 +546,7 @@ function ratchet(rows, frozen) {
 const BASELINE = path.join(ROOT, 'test/unit/palette/seam.baseline.json');
 
 module.exports = {
-  census, classifySheet, contractIndex, baseAliases, listSheets, ratchet, tally, rowKey, fillIsText, colorIsGraphic, soleVar,
+  census, classifySheet, contractIndex, baseAliases, listSheets, ratchet, tally, declarations, rowKey, fillIsText, colorIsGraphic, soleVar,
   svgTextClasses, subjects, splitList, alternatives,
   VIOLATIONS, BASELINE,
 };
@@ -471,13 +562,14 @@ function main(argv) {
   }
   if (args.has('--freeze')) {
     const prior = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : {};
-    return void process.stdout.write(`${JSON.stringify({ _about: prior._about ?? '', known: tally(rows) }, null, 2)}\n`);
+    return void process.stdout.write(`${JSON.stringify({ _about: prior._about ?? '', known: tally(rows), declared: declarations(rows) }, null, 2)}\n`);
   }
   const by = (c) => rows.filter((r) => r.cls === c).length;
-  const frozen = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')).known : {};
-  const { fresh, stale } = ratchet(rows, frozen);
+  const baseline = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : {};
+  const frozen = baseline.known ?? {};
+  const { fresh, stale } = ratchet(rows, frozen, baseline.declared ?? {});
   console.log(`\n  Lattice · Seam gate (${listSheets().length} sheets, ${rows.length} text rules)\n`);
-  for (const c of ['ok', 'ground-unknown', ...VIOLATIONS]) console.log(`  ${String(by(c)).padStart(5)}  ${c}`);
+  for (const c of ['ok', 'ground-unknown', 'declared-decorative', 'declared-graphic', ...VIOLATIONS]) console.log(`  ${String(by(c)).padStart(5)}  ${c}`);
   for (const k of fresh) console.log(`  ✗ new violation: ${k}`);
   for (const k of stale) console.log(`  ! stale baseline entry (delete it): ${k}`);
   console.log(`\n  ${fresh.length} new · ${stale.length} stale · ${Object.values(frozen).reduce((a, b) => a + b, 0)} frozen\n`);
