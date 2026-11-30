@@ -91,9 +91,10 @@ import { chartFinishValue, deckChartFinish } from './chart-finish-value';
 import { onCheckpointsChanged, onCheckpointWriteError } from './checkpoint-store';
 import { ActivityRail, type AssistantPaneId, BAR_CONTROL, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_FIT_LEVELS, EDIT_MODE_LABEL, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, isAssistantPane, isSettingsPane, PANE_NAME, PANE_RAIL_LABEL, PostureDial, type SettingsPaneId, SlideCount, SlideNavigator, type StudioPaneId } from './chrome-parts';
 import { activeClaim, CLAIMS } from './claim-catalog';
-import { applyProfileToSource, assessDeck, type CoachAssessment, type CoachCard, type DeckScorecard, pacing, rankFindings, structureCheck, theAsk, topFixes, weakestSlide } from './coach/coach-core';
-import { FindingCard, type FindingFixState } from './coach/FindingCard';
+import type { CoachAssessment, CoachCard, DeckScorecard } from './coach/coach-core';
+import type { FindingFixState } from './coach/FindingCard';
 import { PHOTO_RULE, usePhotoContrast } from './coach/photo-contrast-watch';
+import { rankFindings } from './coach/rank';
 import { listStudioComponents, type StudioComponent } from './component-library';
 import { BACKDROP_MASKS, BACKDROP_STRENGTHS, backdropDeckValue, CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
 import { useDeckFileDrop } from './deck-drop';
@@ -126,7 +127,7 @@ import { LANG_AUTO, LanguageSelect } from './LanguageSelect';
 import { LatticeMark } from './LatticeMark';
 import type { TagChange } from './LensesPanel';
 import type { LatticeImport } from './lattice-file';
-import { PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
+import { lazyPanel, PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
 import { ARCHETYPES as LENS_ARCHETYPES } from './lens-archetypes';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { LESSONS } from './lessons/catalog';
@@ -423,6 +424,11 @@ const PREVIEW_MIN = PREVIEW_CHROME.splitPreviewMin;
 // Theme constants + the grouped picker live in ThemePicker.tsx (every shipped
 // theme, incl. the AA color-blind-safe set). BUILTIN_PALETTES = anything we can
 // drive through `data-palette`.
+
+// The Coach loads on demand (#3644): its first assessment already waits for the first slide, and the rest runs from
+// the Coach panel's own controls. `FindingCard` renders only inside that panel; it is fetched with the first assessment.
+const coachCore = () => import('./coach/coach-core');
+const findingCardPanel = lazyPanel('Coach finding', () => import('./coach/FindingCard').then((m) => m.FindingCard));
 
 // The two Coach quick reads COMPUTED FROM `findings` (`topFixes` / `weakestSlide`) — the
 // only cards a fresh assessment round can make stale. The other three (`structure`, `ask`,
@@ -4339,7 +4345,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// on a phone (Studio performance audit, PR #2868). After that the promise is settled and costs nothing.
 		const id = setTimeout(() => {
 			firstSlideShown
-				.then(() => (live ? assessDeck(source, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes) : null))
+				.then(() => (live ? Promise.all([coachCore(), findingCardPanel.load()]).then(([c]) => c.assessDeck(source, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes)) : null))
 				.then((a: CoachAssessment | null) => {
 				if (!a || !live) return;
 				setScorecard(a.scorecard);
@@ -6349,6 +6355,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// A measured photo finding and lint's `thin-card-no-ink` on the same slide say one thing with one fix: show the measured
 	// one, as the editor does.
 	photoSlideRef.current = photoFindings[0]?.slide ?? null;
+	// The finding cards' module arrives with the first assessment, before any finding is published (see coachCore).
+	const findingCardState = React.useSyncExternalStore(findingCardPanel.subscribe, findingCardPanel.getState, findingCardPanel.getState);
+	const FindingCard = findingCardState.status === 'fulfilled' ? findingCardState.value : null;
 	const rankedFindings = rankFindings(photoFindings.length ? findings.filter((f) => !(f.rule === 'thin-card-no-ink' && f.slide === photoFindings[0].slide)) : findings);
 	const shownFindings = rankFindings([...rankedFindings.slice(0, 6), ...photoFindings]);
 	// A finding is DRAFTABLE when it has no active fix (idle) or a previously-stale one to
@@ -6404,11 +6413,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// of step. Both narrowings were caught by studio.coach-card-race.test.tsx (#1840), which
 		// parks the round and injects findings directly.
 		if (!assessing && !deckHasContent && !findings.length && FINDINGS_DERIVED_CHIPS.has(id)) card = unassessedCard(id);
-		else if (id === 'top') card = topFixes(findings);
-		else if (id === 'weak') card = weakestSlide(findings);
-		else if (id === 'ask') card = await theAsk(source);
-		else if (id === 'structure') card = await structureCheck(source);
-		else card = await pacing(source, talkMinutes ?? undefined);
+		else {
+			const c = await coachCore();
+			if (id === 'top') card = c.topFixes(findings);
+			else if (id === 'weak') card = c.weakestSlide(findings);
+			else if (id === 'ask') card = await c.theAsk(source);
+			else if (id === 'structure') card = await c.structureCheck(source);
+			else card = await c.pacing(source, talkMinutes ?? undefined);
+		}
 		if (chipRunRef.current !== token) return;
 		setCoachCard({ id, card });
 	};
@@ -6486,7 +6498,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									<button
 										type="button"
 										onClick={() => {
-											void applyProfileToSource(source, profileOverride).then((next) => {
+											void coachCore().then((c) => c.applyProfileToSource(source, profileOverride)).then((next) => {
 												// `withProfile` is idempotent, so re-declaring the profile the deck ALREADY
 												// declares returns a byte-identical string. That is a correct no-op, not a
 												// failure — and it is the most likely way to reach this branch, since the
@@ -6583,7 +6595,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 											if (v > 0) {
 												setTalkMinutes(v);
 												((t) =>
-													pacing(source, v).then((card) => {
+													coachCore().then((c) => c.pacing(source, v)).then((card) => {
 														if (chipRunRef.current !== t) return;
 														setCoachCard({ id: 'pacing', card });
 													}))(++chipRunRef.current);
@@ -6627,6 +6639,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							)}
 						</div>
 					)}
+					{FindingCard && (
 					<ul className="mt-2 list-none space-y-2 pl-0">
 						{displayFindings.map(({ f, key }) => (
 							<FindingCard
@@ -6644,6 +6657,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							/>
 						))}
 					</ul>
+					)}
 					{rankedFindings.length > 6 && <p className="mt-2 text-[11px] text-muted-foreground">+{rankedFindings.length - 6} more — the editor underlines them all.</p>}
 				</ArchCard>
 			)}
@@ -6715,7 +6729,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const diagrams = extractDiagrams(draft);
 			const [a, errs] = await Promise.all([
 				// A one-off lane: every draft the agent writes gets its own answer, and none replaces the Coach's pass.
-				assessDeck(draft, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes, null),
+				coachCore().then((c) => c.assessDeck(draft, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes, null)),
 				diagrams.length ? import('./mermaid-parse').then((m) => m.checkDiagrams(diagrams, options?.runtimeUrl ?? '')).catch(() => undefined) : Promise.resolve(undefined),
 			]);
 			return { findings: a?.findings ?? [], ...(errs ? { diagrams: errs } : {}) };
