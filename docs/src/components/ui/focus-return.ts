@@ -108,7 +108,8 @@ export function caretWithin(el: HTMLElement | null): Caret | null {
 /**
  * The event a closing sheet dispatches on the editor it hands focus back to, before anything else. An editor that can
  * restore its own selection (Compose's ProseMirror view: `view.focus()` focuses and writes the selection in one task)
- * calls `preventDefault()` and does so; otherwise the saved caret below is used.
+ * calls `preventDefault()` and does so; otherwise the saved caret below is used. It must not bubble: a field nested in an
+ * editor (a note's textarea) gets its own hand-back, which the editor's listener must not take.
  */
 export const FOCUS_RETURN = "lattice:focus-return"
 

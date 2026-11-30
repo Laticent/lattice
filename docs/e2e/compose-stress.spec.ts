@@ -585,8 +585,9 @@ test('closing the add-slide gallery gives a mouse its caret back on the same sli
 // A touch screen with a hardware keyboard picks a tile by key, so the gallery's close hands focus back to the editor
 // (the last input was a key, not a tap). The insert has already moved Compose to the new slide without focusing it, so
 // the caret saved when the gallery opened (slide 1) is stale: putting it back undid the insert's caret. The hand-back now
-// skips a restore when the editor's content changed while the sheet was open (ui/focus-return.ts; #3636 review). Without
-// that guard this ended on slide 1 in 10 of 10 runs on desktop-touch and tablet-touch.
+// skips a restore when the editor's content changed while the sheet was open, and Compose then puts back its own selection
+// (FOCUS_RETURN, ui/focus-return.ts; #3636 review). Without the guard this ended on slide 1, 10 of 10; with the guard but
+// not Compose's own restore, the stall below put it on slide 0.
 test('@parity a touch screen that picks a gallery tile by keyboard ends with the caret on the new slide', async ({ page }) => {
 	// The touch projects are the case; a mouse (desktop) runs the same steps by click, where the insert itself focuses
 	// the editor, and must end on the new slide too.
@@ -601,6 +602,20 @@ test('@parity a touch screen that picks a gallery tile by keyboard ends with the
 	await page.getByPlaceholder(/^Search (\d+ )?slides/).fill('divider');
 	const tile = page.getByRole('button', { name: /^Insert divider/i }).first();
 	await tile.focus();
+	// The slow machine, every run (as the test above): 300 ms of main thread right after the editor regains focus, past
+	// ProseMirror's 200 ms window. A plain refocus then loses to the browser's reset at the start of the deck.
+	await page.evaluate(() => {
+		const editor = document.querySelector('.cs-host .ProseMirror');
+		const stall = (e: Event) => {
+			if (e.target !== editor) return;
+			document.removeEventListener('focusin', stall, true);
+			const t = performance.now();
+			while (performance.now() - t < 300) {
+				/* a busy machine */
+			}
+		};
+		document.addEventListener('focusin', stall, true);
+	});
 	await page.keyboard.press('Enter');
 	await expect(dialog).toBeHidden();
 	await expect.poll(() => page.locator('.cs-slide').count()).toBe(n + 1);
