@@ -15,6 +15,7 @@ import {
 	__evictionsSettled,
 	__resetForTests,
 	__setVaultSeamForTests,
+	__touchesSettled,
 	clearClips,
 	clipSizes,
 	clipStats,
@@ -81,6 +82,13 @@ describe('a clip in the vault', () => {
 		const a = await got?.arrayBuffer();
 		structuredClone(a, { transfer: [a as ArrayBuffer] });
 		expect((await got?.arrayBuffer())?.byteLength).toBe(64);
+	});
+
+	it('a read\'s recency bump keeps the row naming its file, so the clip plays again', async () => {
+		await putClip('k', fakeBlob(90));
+		expect((await getClip('k'))?.size).toBe(90);
+		await __touchesSettled();
+		expect((await getClip('k'))?.size, 'the second read, after the bump committed').toBe(90);
 	});
 
 	it('answers stats, readiness and sizes from meta, exactly as before', async () => {

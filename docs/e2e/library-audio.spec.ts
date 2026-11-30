@@ -17,7 +17,7 @@ const CLIPS = [
 ];
 
 /** Seed the clips the pre-vault way: bytes in `clips`, a row in `meta`. A real WAV of silence, so `play()` resolves. */
-async function seedOldClips(page: Page) {
+async function seedOldClips(page: Page, clips: Array<{ key: string; seconds: number }> = CLIPS) {
 	await page.evaluate(async (clips) => {
 		const wav = (seconds: number) => {
 			const rate = 8000;
@@ -61,7 +61,7 @@ async function seedOldClips(page: Page) {
 			t.onerror = () => rej(t.error);
 		});
 		db.close();
-	}, CLIPS);
+	}, clips);
 }
 
 /** Where each clip's bytes are: `vault` (a path, and no `clips` row), `rows` (a `clips` row), or `missing`. */
@@ -123,6 +123,52 @@ async function recordPlays(page: Page) {
 
 /** How each `play()` of a blob URL (a clip read out of storage) settled: `true` when it started playing. */
 const plays = (page: Page) => page.evaluate(() => (window as unknown as { __plays: Array<{ src: string; ok: true | string | null }> }).__plays.filter((p) => p.src.startsWith('blob:')).map((p) => p.ok));
+
+/** Many clips, so the boot move runs long enough for a second tab, or a close, to land inside it. */
+const MANY = Array.from({ length: 40 }, (_, i) => ({ key: `openrouter-tts|kokoro · af_heart|1|Sentence number ${i + 1} of the long rehearsal.`, seconds: 1.5 }));
+
+/** Every clip is in exactly one place, and a vault clip's file is live with the row's size: nothing lost, nothing doubled. */
+async function everyClipWhole(page: Page) {
+	return page.evaluate(async () => {
+		const open = (name: string) =>
+			new Promise<IDBDatabase>((res, rej) => {
+				const r = indexedDB.open(name);
+				r.onsuccess = () => res(r.result);
+				r.onerror = () => rej(r.error);
+			});
+		const all = <T,>(db: IDBDatabase, store: string) =>
+			new Promise<T[]>((res) => {
+				const q = db.transaction(store).objectStore(store).getAll();
+				q.onsuccess = () => res(q.result as T[]);
+			});
+		const n = await open('lattice-narration');
+		const meta = await all<{ key: string; size: number; vault?: string }>(n, 'meta');
+		const clips = new Map((await all<{ key: string; bytes?: ArrayBuffer }>(n, 'clips')).map((c) => [c.key, c.bytes?.byteLength ?? 0]));
+		n.close();
+		// Never OPEN a vault that does not exist yet: that would create an empty database at version 1, and the vault's own
+		// upgrade (which makes its stores) would then never run.
+		const files = new Map<string, number>();
+		if ((await indexedDB.databases()).some((d) => d.name === 'lattice-vault')) {
+			const v = await open('lattice-vault');
+			if (v.objectStoreNames.contains('entries')) {
+				for (const e of await all<{ path: string; bytes: number; deleted?: boolean }>(v, 'entries')) if (!e.deleted && e.path.startsWith('Library/Audio/')) files.set(e.path, e.bytes);
+			}
+			v.close();
+		}
+		const bad: string[] = [];
+		let inVault = 0;
+		for (const m of meta) {
+			const inRows = clips.get(m.key) === m.size;
+			const vaultOk = !!m.vault && files.get(m.vault) === m.size;
+			if (inRows === vaultOk) bad.push(`${m.key}: rows=${inRows} vault=${vaultOk}`);
+			if (vaultOk) inVault++;
+		}
+		// A file no row names yet: the move has written a clip and not yet swapped its row to it.
+		const named = new Set(meta.map((m) => m.vault).filter(Boolean));
+		const unswapped = [...files.keys()].filter((f) => !named.has(f)).length;
+		return { rows: meta.length, inVault, files: files.size, unswapped, bad };
+	});
+}
 
 async function openAudio(page: Page) {
 	const media = page.getByRole('tab', { name: 'Media', exact: true });
@@ -190,4 +236,45 @@ test('the move-back brings every clip home from the vault, and it still plays @c
 	await openAudio(page);
 	await page.getByRole('button', { name: 'Play: Our revenue grew forty percent this quarter.' }).click();
 	await expect.poll(() => plays(page), { timeout: 15_000 }).toEqual([true]);
+});
+
+test('two tabs opening at once move every clip exactly once @crosswidth @webkit-phone @gecko', async ({ page }) => {
+	await gotoStudio(page);
+	await seedOldClips(page, MANY);
+	const second = await page.context().newPage();
+	// Both tabs boot together, so both reach the move at their first idle moment. The media lock must let one run it.
+	await Promise.all([page.reload(), gotoStudio(second)]);
+	await expect.poll(async () => (await everyClipWhole(page)).inVault, { timeout: 60_000 }).toBe(MANY.length);
+	const whole = await everyClipWhole(second);
+	expect(whole.bad, 'every clip in exactly one place').toEqual([]);
+	expect(whole.files, 'one vault file per clip, none doubled').toBe(MANY.length);
+	await second.close();
+});
+
+test('a tab closed in the middle of the move loses no clip, and the next start finishes it @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {
+	// Seed from a plain page on the same origin: a Studio opened before the seed would run its own move, at full speed,
+	// once its idle callback fires (on WebKit, with no requestIdleCallback, that can be after the seed).
+	const watcher = await page.context().newPage();
+	await watcher.goto(new URL('/', baseURL).href);
+	await seedOldClips(watcher, MANY);
+	// Slow THIS tab's hashing (the move hashes every clip it reads back), so the close always lands with clips left to
+	// move, whatever the machine's speed: a close timed by polling alone sometimes came after the last clip (#32).
+	await page.addInitScript(() => {
+		const real = crypto.subtle.digest.bind(crypto.subtle);
+		crypto.subtle.digest = ((alg: AlgorithmIdentifier, data: BufferSource) => new Promise((r) => setTimeout(r, 150)).then(() => real(alg, data))) as typeof crypto.subtle.digest; // flaky-ok: not a wait; it widens this tab's write-to-swap window, and the test waits on a signal (a file no row names yet)
+	});
+	await gotoStudio(page);
+	// Close the moving tab between a clip's vault write and the swap of its row: a file has landed that no row names yet.
+	await expect.poll(async () => (await everyClipWhole(watcher)).unswapped, { timeout: 60_000, intervals: [25] }).toBeGreaterThan(0);
+	await page.close();
+	const atClose = await everyClipWhole(watcher);
+	expect(atClose.bad, 'nothing lost or doubled at the moment of the close').toEqual([]);
+	expect(atClose.inVault, 'the close landed in the middle of the move').toBeLessThan(MANY.length);
+	const next = await watcher.context().newPage();
+	await gotoStudio(next);
+	await expect.poll(async () => (await everyClipWhole(next)).inVault, { timeout: 60_000 }).toBe(MANY.length);
+	const done = await everyClipWhole(next);
+	expect(done.bad).toEqual([]);
+	expect(done.files).toBe(MANY.length);
+	await watcher.close();
 });
