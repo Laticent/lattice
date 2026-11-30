@@ -31,7 +31,7 @@ scopes: `galleries`, `parity`, `mermaid`, `screenshot`. Run via
 Three numbers, one purpose each:
 
 - **`.nvmrc` = 22** — current active LTS, what `nvm use` puts devs on.
-- **`engines.node` = `>=22.13.0`** — declared supported minimum. The `.13` is
+- **`engines.node` = `>=22.17.0`** — declared supported minimum. The `.17` is
   load-bearing; see the note below.
 - **CI matrix = `[22, 24]`** — verifies the engines claim. The FULL unit suite
   runs on 22; on 24 a representative smoke subset (core/engine/parsing/contracts/
@@ -43,7 +43,15 @@ iff you drop a version from the matrix. The original cause of the
 `node --test <dir>` outage that started this whole overhaul was
 matrix=Node-18 while devs ran Node 22 — keep the three numbers aligned.
 
-`engines` is **`>=22.13.0`**, not `>=22`. Two requirements set it, and the higher wins.
+`engines` is **`>=22.17.0`**, not `>=22`. Three requirements set it, and the highest wins.
+Since 2026-11-30 (owner's answer, command center) it is the package's entry: `@laticent/lattice`
+resolves to the ES module `lib/engine/index.mjs`, which `require()` also loads, and Node 22.13 to
+22.16 mishandle an ES module that imports both the package and a CommonJS file requiring it.
+22.13 and 22.14 throw `ERR_REQUIRE_CYCLE_MODULE`; 22.15 and 22.16 hand the CommonJS file
+`undefined`. 22.17.0 is the first release that gets it right (bisected on 22.12 to 22.23 and 24).
+CI runs the newest 22.x, so it cannot run the floor itself: the PR that set it ran
+`test/integration/export/installed-package.test.js` on 22.17.0 by hand, and a CI step that runs it
+on the floor is proposed to the owner (a CI change is theirs). The two older requirements sit below it.
 jsdom, a runtime dependency since the 1.0 packaging work (the engine's server-side
 transforms parse with it), supports Node 22 from **22.13.0** (`^20.19.0 || ^22.13.0 ||
 >=24.0.0`). Below that sits the older reason, which set `.12`:

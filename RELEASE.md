@@ -158,7 +158,7 @@ of truth, and each changeset names the packages it changes and the bump for each
 
 | Bump | When |
 |---|---|
-| **major** | anything that breaks a deck or a caller: a removed or renamed `exports` key, a dropped theme, a raised Node floor (currently **>=22**), a break to a stable layout or token surface |
+| **major** | anything that breaks a deck or a caller: a removed or renamed `exports` key, a dropped theme, a raised Node floor (currently **>=22.17.0**), a break to a stable layout or token surface |
 | **minor** | something new: a component, theme, modifier or additive export; a deprecation |
 | **patch** | a fix, or internal churn (Mermaid CSS) |
 

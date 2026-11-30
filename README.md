@@ -87,9 +87,10 @@ docs-site bundles are generated, not committed (they conflicted in the merge
 queue on every other PR). It takes ~16s and needs no browser. If you ever need to
 regenerate them by hand, `npm run build`.
 
-Requires Node 22.13+ (jsdom, which the engine's server-side transforms parse with,
-supports 22.x from 22.13; `require()` of an ES module, which `lib/authoring` uses,
-is unflagged from 22.12). `npm install` pulls in Puppeteer
+Requires Node 22.17+ (the package's entry is an ES module that `require()` also
+loads, and Node 22.13 to 22.16 mishandle an ES module that imports both the package
+and a CommonJS file requiring it; jsdom needs 22.13 and `require()` of an ES module
+22.12, both below that). `npm install` pulls in Puppeteer
 (which downloads a matching Chromium). It does **not** pull Marp — the owned
 engine renders every first-party path.
 
@@ -126,7 +127,7 @@ The package also exposes these named entry points:
 |---|---|---|
 | `@laticent/lattice/default` | `dist/lattice-default.css` | **zero-config default** — engine + the cuoio palette, flattened into one stylesheet that loads without a theme set. Not a slide renderer on its own (see the note below) |
 | `@laticent/lattice/default/min` | `dist/lattice-default-min.css` | minified zero-config default, for production or a CDN |
-| `@laticent/lattice` (`.`) · `@laticent/lattice/engine` | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/lattice'` names each export, and `require('@laticent/lattice')` returns the same engine object in Node 22.13+. Known limits: the "Using the engine from code" section of the 1.0 release notes |
+| `@laticent/lattice` (`.`) · `@laticent/lattice/engine` | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/lattice'` names each export, and `require('@laticent/lattice')` returns the same engine object in Node 22.17+. Known limits: the "Using the engine from code" section of the 1.0 release notes |
 | `@laticent/lattice/runtime` | `dist/lattice-runtime.js` | the preview / web-export runtime transforms |
 | `@laticent/lattice/runtime/min` | `dist/lattice-runtime-min.js` | minified runtime — production / CDN drop-in (no inline source map). **Not self-sufficient:** ship `dist/lattice-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
 | — | `dist/lattice-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |

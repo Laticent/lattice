@@ -103,7 +103,7 @@ function typecheck(consumer, type, source) {
 // THE SAME LIBRARIES, FROM A COMMONJS PROJECT. The libraries are ES modules only (owner ruling
 // 2026-11-23, engineering/decisions/2026-10-07-first-npm-release.md §9): no packed library may carry a
 // `.cjs` file or a `require` export branch, and a CommonJS consumer must still load every entry, at
-// run time through Node's `require(esm)` (our engines floor, >=22.13, has it) and in TypeScript under
+// run time through Node's `require(esm)` (our engines floor, >=22.17, has it) and in TypeScript under
 // `module: nodenext`. The first assertion is what fails on a tree that still ships CommonJS copies.
 // TypeScript under `module: node16`/`node18` refuses `require` of an ES module with TS1471 by design,
 // with or without a CommonJS copy typed by the ES build's `.d.ts`; that targets Node lines our floor
