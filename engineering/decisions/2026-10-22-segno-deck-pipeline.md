@@ -1239,6 +1239,27 @@ readers that ship.
 | export/inline-url-media.mjs, html-player.js `BACKGROUND_IMAGE_STRING`, deck-assets.js | web `url()` refs; file `url()`; `asset:` refs | 3, 4, 3 | no | yes |
 | fonts/face-css.js: `AT_KEYWORD`, `HOP`, `URL_RE` | `@font-face` rules and their `src` URLs | 4 | no | yes |
 
+**The speed-up (owner, #3596 D5: "Merge now, speed-up next").** Five Family B readers got slower on large text when they
+moved: the two Marp readers on the 1.2 MB engine sheet and the three player readers on the player's font block. Two
+changes put the exports back:
+
+- **The Marp sheet is worked out once, at build** (tools/build-marp-sheet.js, lib/export/marp-bundle.js `MARP_SHEET`).
+  The engine sheet is a build output, so `marpScopableCss(withoutEmojiFont(…))` and its `fontAssetsFor` list are too:
+  `npm run build` writes `dist/lattice-marp-min.css` and `dist/lattice-marp-min.json` (the font list, and the byte count
+  and SHA-256 of both sheets). The CLI (tools/export-marp.js `marpSheet`) and the Studio (deck-export.js `marpSheetFor`)
+  copy the pair when both fingerprints match (the CLI also checks a fingerprint of the lib/ code that prepared it, so an
+  edit there takes effect without a rebuild; the Studio uses the pair only in a production build) and work it out live
+  when not, so the bundle never depends on whether the
+  pair was built. A Marp export of `examples/portrait-roadmap.md` (whole process, median of 15, interleaved, one machine):
+  about 350 ms before #3596, 487 to 526 ms after it, about 290 ms now. The bundle is byte-identical to the one #3596 wrote.
+- **`cssAtRuleBlocks` streams and remembers** (lib/export/css-at-rules.js). It reads the tokenizer's stream instead of a
+  token list (58 to 40 ms on the 3 MB sheet) and keeps the last sheet it read, so the player's three font readers share
+  one pass over the same block. In a `--player` export of the same deck it spends 48 to 53 ms, against 68 to 83 ms after
+  #3596; the player HTML is byte-identical.
+
+The tokenizer's own pace (about 120 MB/s for the grammar, 3 MB in 26 ms) is the floor left; a faster grammar is the
+lever for the large-text readers still waiting (face-css, player-core, player-assets, player-images).
+
 ### Family C: engine and theme composition. P5a; bytes, not security
 
 | File: symbol | Reads | Callers | #22 | Bytes |
