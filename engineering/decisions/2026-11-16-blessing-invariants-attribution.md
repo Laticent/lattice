@@ -129,7 +129,7 @@ A PR that changes any of the following needs the owner's explicit line on its ca
 - `exceptions.d/**`
 - a measuring tool (`tools/check-*.js`, `tools/regression-gate.mjs`, `tools/lib/golden-*`)
 
-A CI check names these paths. **Owner, 2026-11-30: no CI check for the fence.** The pre-merge card's FENCE section and its `fence_ask` line are the check (`2026-11-29-check-the-seam.md` §6, T3). Exception files are read from the commit that added them, and an
+This note proposed a CI check that names these paths. **Owner, 2026-11-30: no CI check for the fence.** The pre-merge card's FENCE section and its `fence_ask` line are the check (`2026-11-29-check-the-seam.md` §6, T3). Exception files are read from the commit that added them, and an
 edit or late add to another PR's exception is refused. The one change allowed to another PR's
 exception is its deletion by a revert of the PR that added it (§4). This closes the laundering route the red
 team found: a session "fixing" a clip by sanctioning it, or by re-blessing a record by hand.
