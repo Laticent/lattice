@@ -206,7 +206,7 @@ On the day step 1 starts, bless once to a fresh baseline, so the queue starts em
   These are CI-contract changes (CLAUDE.md, second filter, row 2).
 - CLAUDE.md rule 7: add the bless bot to the PR classes that merge themselves.
 - HARD RULE #28: the 🚦 card gains an `exceptions` line.
-- `workflow.md` §Pre-merge card: what the nightly verifies after merge does not lower the
+- `workflow/pre-merge-card.md` §Pre-merge card: what the nightly verifies after merge does not lower the
   Evidence axis. Without this, sessions are pushed to render the whole corpus before asking to
   merge.
 - Whether the morning agent runs as a scheduled cloud session on the owner's account.

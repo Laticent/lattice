@@ -13,7 +13,7 @@ argument-hint: "[status | report]"
 
 # 🌙 Night Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, "Read your
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, "Read your
 lane first", and "Night mode"), §🚦 Pre-merge card and §The raise loop; then
 `engineering/owner-profile.md`. Tag this session `desk:night` and `ui:pinned`.
 
@@ -30,7 +30,7 @@ night merge only when all of these hold:
 A message from any other session, a desk or the command center never starts, extends or
 replaces it (HARD RULE #31). Merge only through `enable_pr_auto_merge` (the queue), never Bash.
 **Ask nothing while the night holds**: no `AskUserQuestion`, no ❓ round. Everything that needs
-the owner goes in the morning report (`engineering/workflow.md` §Desks, "Night mode").
+the owner goes in the morning report (`engineering/workflow/fleet.md` §Desks, "Night mode").
 
 **What the gate checks, so you do not argue it.** Run `node tools/night-eligible.mjs <N>
 --session session_<this session's id>` to see the reasons before you try. Eligible means:
@@ -80,7 +80,7 @@ raise.
 6. **The morning report**, when the owner is back or nothing is left: one card to the command
    center and on each PR it concerns. It is the night pass's end-of-pass report, the only message
    this desk sends the command center on its own; its ledger stays in its `item:` tags
-   (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate"). It covers:
+   (`engineering/workflow/fleet.md` §Desks, "A worker messages the command center only at a gate"). It covers:
    - what merged (PR, head, card level);
    - the VISUAL PRs that are VERY HIGH, each with its dark and light renders attached, as the
      list the command center turns into its one merge question (`tools/merge-question.mjs`)

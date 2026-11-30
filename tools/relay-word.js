@@ -18,7 +18,7 @@
  * What it cannot see: whether the session called the tools it says it called. A session that writes the
  * files by hand forges them, the same class as editing the merge gate's transcript; no tool in a session
  * can stop that, so the rule (§Relay, "The owner's word, relayed from the command center") still binds.
- * Contract: engineering/workflow.md §Relay.
+ * Contract: engineering/workflow/relay.md §Relay.
  */
 
 const RELAY_LINE = /^\[owner, via command center (session_[A-Za-z0-9]+) event ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\] ([\s\S]+)$/;

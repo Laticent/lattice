@@ -7,7 +7,7 @@
  * Chromium and one WebKit player job, while the Gecko and WebKit e2e projects run nightly and the
  * macOS / Windows / iOS-Simulator suites run only on dispatch (since 2026-11-27), so a session got that
  * evidence only if it remembered to go and get it. This prints the plan from the diff, so the raise loop starts from a
- * list rather than a recollection (engineering/workflow.md §The raise loop).
+ * list rather than a recollection (engineering/workflow/pre-merge-card.md §The raise loop).
  *
  * It REUSES the selectors that already exist rather than restating them (HARD RULE #15):
  *   - platform suites: tools/platform-suites-plan.js `plan()` over .github/platform-suites.json, the same

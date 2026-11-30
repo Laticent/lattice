@@ -30,7 +30,7 @@
  * Usage: node tools/night-eligible.mjs <pr> --session <session_…> [--json]
  *   exit 0 eligible · 1 not eligible (the reasons print) · 2 bad input · 3 GitHub could
  *   not be read (the gate treats every non-zero exit as "no", so it fails closed).
- * Needs GITHUB_TOKEN. Contract: engineering/workflow.md §Desks, "Night mode".
+ * Needs GITHUB_TOKEN. Contract: engineering/workflow/fleet.md §Desks, "Night mode".
  *
  * Behind an HTTPS proxy (a cloud session) it re-runs itself once with NODE_USE_ENV_PROXY=1: Node's built-in fetch
  * ignores HTTPS_PROXY, so a direct run went to GitHub with the sandbox's placeholder token and got 401 on every PR
@@ -58,6 +58,7 @@ export const NEVER_PATHS = [
   /^test\/unit\/tools\/(owner-merge-gate|night-eligible)(\.fuzz)?\.test\.js$/,
   /^test\/fixtures\/(owner-merge-gate|night-eligible)-fuzz\.json$/,
   /^engineering\/(workflow|orchestration|house-style|hard-rules|operating-mode|owner-profile)\.md$/,
+  /^engineering\/workflow\//, // engineering/workflow.md's topic folder, any file or depth (tools/split-doc-workflow.json)
   /^\.changeset\/README\.md$/,
   // security code (HARD RULE #22)
   /sanitize/i,

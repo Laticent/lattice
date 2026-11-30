@@ -5,7 +5,7 @@
  * and ❓ decision cards, the 🛰️ fleet board, a desk's 📶 completion meter and the 🗺️ plan:
  * you write the facts, this wraps them to 38 columns,
  * puts the layout and the CAPS in place, and fences the result. Contract:
- * engineering/workflow.md §One layout for all four cards.
+ * engineering/workflow/post-merge.md §One layout for all four cards.
  *
  * Usage:
  *   npm run card -- card.yml          # print the fenced card
@@ -22,10 +22,10 @@
  * Set to a key the roster lacks: the card is refused (exit 1) with how to set it. `--check` signs
  * nothing.
  *
- * Living comment (engineering/workflow.md §Relay): `--living <PR>` posts the card as the PR's one
+ * Living comment (engineering/workflow/relay.md §Relay): `--living <PR>` posts the card as the PR's one
  * `<!-- relay-handoff -->` comment, under a BATON block, editing it in place if it exists. Only the
  * baton holder may (push first). The YAML may carry a `relay:` block (`decisions`, `answers`, `traps`,
- * `unverified`, `caveats`, `claims` lists; engineering/workflow.md §Session rotation) that prints under the card; it is read only with `--living`, and `--check`
+ * `unverified`, `caveats`, `claims` lists; engineering/workflow/relay.md §Session rotation) that prints under the card; it is read only with `--living`, and `--check`
  * validates it so the living card can be dry-run first.
  *
  * Exit codes:
@@ -114,7 +114,7 @@ if (cut.length) {
 const card = doc.toJS();
 
 // The living comment's extra lists ride in a `relay:` block the card schema does not know.
-// The brief's sections 2-5 (workflow.md §Session rotation), in the order the living comment prints them.
+// The brief's sections 2-5 (workflow/relay.md §Session rotation), in the order the living comment prints them.
 const RELAY_LISTS = ['decisions', 'answers', 'traps', 'unverified', 'caveats', 'claims'];
 let relayExtra = {};
 if (card && Object.hasOwn(card, 'relay')) {

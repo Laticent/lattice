@@ -38,7 +38,7 @@
  *   --sweep rerun every scenario with all timings at 0.5x and 1.5x and print what moves: the
  *           numbers are a model, and this shows which ones depend on its assumed timings
  *   --bless rewrite the baseline from runs at every pace; the diff is the record, so explain it
- * Contract: engineering/workflow.md §🛰️ Fleet board, "Fleet simulator".
+ * Contract: engineering/workflow/fleet.md §🛰️ Fleet board, "Fleet simulator".
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';

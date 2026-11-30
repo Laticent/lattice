@@ -32,7 +32,7 @@
 #
 # What it does NOT predict: a break that merges cleanly as text and fails a test
 # or a generated-file check. The queue still catches those, at the cost of an
-# ejection; see engineering/workflow.md §Merge queue — the facts.
+# ejection; see engineering/workflow/merging.md §Merge queue — the facts.
 set -euo pipefail
 
 fetch=1

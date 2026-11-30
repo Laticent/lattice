@@ -116,7 +116,7 @@ wants the complete list rather than this note's synthesis.
 > as stale/contradictory if left unmarked — this note is the fix). Read §1 as
 > historical diagnosis of the problem; read §5(a) for the current rule.
 
-`engineering/workflow.md` §"Two-renderer rule" **was** binding at the time of
+`engineering/workflow/renderers.md` §"Two-renderer rule" **was** binding at the time of
 this audit:
 
 > Any authoring transform must land in the shared kernels so every render

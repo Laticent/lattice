@@ -434,7 +434,7 @@ test('fleet table: link text escapes \\ | [ ] exactly once', () => {
   assert.ok(row.includes('[a\\\\\\]b\\|c\\[d](https://claude.ai/code/session_abc123)'), row);
 });
 
-// ── Completion meter (workflow.md §Desks, "Completion meter") ──────────────
+// ── Completion meter (workflow/fleet.md §Desks, "Completion meter") ──────────────
 
 /** A one-item-per-stage ledger: `stages` maps id -> stage; PR stages get a PR number. */
 const ledger = (items, extra = {}) => ({ today: '2026-11-23', items, ...extra });

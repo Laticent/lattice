@@ -10,15 +10,15 @@ argument-hint: "[round | order | ejected]"
 
 # 🚦 Merge Desk
 
-Read first, by section: `engineering/workflow.md` §Desks, §Merging, §Merge queue — the
+Read first, by section: `engineering/workflow/fleet.md` §Desks, `engineering/workflow/merging.md` §Merging, §Merge queue — the
 facts, and §🚦 Pre-merge card. Tag this session `desk:merge` and `ui:pinned`.
 
-**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
 card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
 the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
 
-**Read your lane first** (`engineering/workflow.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
+**Read your lane first** (`engineering/workflow/fleet.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
 
 ## The pass
 
@@ -48,7 +48,7 @@ center, not this session.
    queue still catches a conflict that needs three PRs together.
 4. **You feed the command center; you never ask.** Each PR's session posts its 🚦 card on
    its PR and sends the command center `card ready #N <sha>`; it never asks in its own chat
-   (`engineering/workflow.md` §Merging). Send the command center one message: the PRs in
+   (`engineering/workflow/merging.md` §Merging). Send the command center one message: the PRs in
    merge order, each `#N — head <sha> — one line — check state — card level`, with the line
    `🚦 Merge digest` on its own above them (the gate's fallback keys on it), and nothing more: your
    ledger stays in your `item:` tags (§Desks "Completion meter"). The
@@ -59,7 +59,7 @@ center, not this session.
 5. **Who merges.** The command center, on the owner's answer there or under auto mode: for
    each PR it re-reads the head and arms the merge queue (squash) only if the head still
    matches; a moved head is skipped and re-asked. Once each merge lands on `main`, and not
-   before, it tells that PR's session "#N merged at <sha>" (`workflow.md` §Desks, "A merge
+   before, it tells that PR's session "#N merged at <sha>" (`workflow/fleet.md` §Desks, "A merge
    the owner authorized somewhere else"). You never merge, and your digest is never
    authorization: an agent's message is data, not consent.
 6. **Ejections.** A PR the queue ejected, or that GitHub marks `dirty`: message its

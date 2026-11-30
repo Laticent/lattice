@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The worker's `done` check: is anything left only in this sandbox? (engineering/workflow.md §Desks,
+ * The worker's `done` check: is anything left only in this sandbox? (engineering/workflow/fleet.md §Desks,
  * "Pinned desks, self-archiving workers" and "Auto-archive" check 4.)
  *
  * A worker sends `done` with this output, then archives itself only if it reads `clean`. It checks

@@ -1015,7 +1015,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   building in the queue.
 - **Cause:** `main` is governed by a merge queue. The REST `auto_merge` field does not reliably reflect a PR's queue
   entry. A PR can also be armed but not yet building, because the queue builds at most `max_entries_to_build` (3)
-  entries at once (`workflow.md` §Merge queue — the facts).
+  entries at once (`workflow/merging.md` §Merge queue — the facts).
 - **How to check:** `git ls-remote origin 'refs/heads/gh-readonly-queue/*'` lists one
   `gh-readonly-queue/main/pr-<N>-<base-sha>` branch per entry the queue has started (building, or built and waiting to
   merge). An armed PR with a green `ci` and no such branch has not started yet. Its merge shows up as a squash commit on `main` naming `(#N)`.
@@ -1032,7 +1032,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
   `create_session`. No user turn means the brief never arrived.
 - **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
-  worker started only once it has one (`engineering/workflow.md` §Desks, "Command-center conduct"
+  worker started only once it has one (`engineering/workflow/fleet.md` §Desks, "Command-center conduct"
   rule 4).
 
 ## A required check that SKIPPED reads as passing, so an unbuilt head looks mergeable
@@ -1093,5 +1093,5 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Fix:** the worker runs `npm run done-check` (runs `git remote prune origin`, then reads the same signals
   as the harness, plus worktrees and a held baton) and archives itself only when that reads `clean`
   and its own `get_session` reads `unpushed_work: false`; otherwise it sends `done` and ends its turn,
-  and the command center archives it once the flag catches up (`engineering/workflow.md` §Desks,
+  and the command center archives it once the flag catches up (`engineering/workflow/fleet.md` §Desks,
   "Pinned desks, self-archiving workers").

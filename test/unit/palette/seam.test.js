@@ -14,7 +14,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const seam = require('../../../tools/check-seam.js');
-const { known: FROZEN } = require('./seam.baseline.json');
+const { known: FROZEN, declared: DECLARED = {} } = require('./seam.baseline.json');
 
 /** Classify one fixture sheet against the real contract (or a fixture one). */
 const classify = (css, pairs) => seam.census({ sheets: ['fixture.css'], read: () => css, pairs });
@@ -30,24 +30,68 @@ describe('seam gate: the ratchet over every stylesheet', () => {
   });
 
   test('no new violation, and no stale baseline entry', () => {
-    const { fresh, stale } = seam.ratchet(rows, FROZEN);
+    const { fresh, stale } = seam.ratchet(rows, FROZEN, DECLARED);
     assert.deepEqual(fresh, [], 'new seam violations: use a contract pair, or extend the contract with its theme-alone proof');
     assert.deepEqual(stale, [], 'stale entries in seam.baseline.json: the violation is gone, delete its line');
   });
 
-  test('the latent legend is caught: label text inked in a 3:1 mark color', () => {
-    const legend = rows.filter((r) => r.file.endsWith('legend/legend.styles.css') && r.cls === 'graphic-as-text');
-    assert.equal(legend.length, 12, classes(legend).join('\n'));
+  test('the latent legend is caught: label text inked in a 3:1 mark color, and the shipped legend is clean', () => {
+    // The pre-fix shape (legend.styles.css before PR B of the golden-kernel line): a mark ink on words.
+    const before = classify(".legend-label > .legend-text[data-c='c1']:not(.lat-pill) { color: var(--cat-1-mark); }");
+    assert.deepEqual(classes(before), ['cat-1-mark: graphic-as-text']);
+    const legend = rows.filter((r) => (r.file.endsWith('legend/legend.styles.css') || /legend-text--bare/.test(r.selector)) && seam.VIOLATIONS.has(r.cls));
+    assert.deepEqual(classes(legend), []);
   });
 
   test('the ratchet itself fails both ways, and counts copies', () => {
     const extra = { file: 'x.css', selector: 'p', prop: 'color', ink: 'qr-ink', ground: null, cls: 'unpromised-ink' };
-    assert.deepEqual(seam.ratchet([...rows, extra], FROZEN).fresh, [seam.rowKey(extra)]);
-    assert.deepEqual(seam.ratchet(rows, { ...FROZEN, 'gone|p|color|x|?|local-ink': 1 }).stale, ['gone|p|color|x|?|local-ink']);
+    assert.deepEqual(seam.ratchet([...rows, extra], FROZEN, DECLARED).fresh, [seam.rowKey(extra)]);
+    assert.deepEqual(seam.ratchet(rows, { ...FROZEN, 'gone|p|color|x|?|local-ink': 1 }, DECLARED).stale, ['gone|p|color|x|?|local-ink']);
     // A copy of a frozen violation is new; fixing one of two frozen copies leaves a stale count.
     const copy = rows.find((r) => seam.VIOLATIONS.has(r.cls));
-    assert.deepEqual(seam.ratchet([...rows, copy], FROZEN).fresh, [seam.rowKey(copy)]);
-    assert.deepEqual(seam.ratchet(rows.filter((r) => r !== copy), FROZEN).stale, [seam.rowKey(copy)]);
+    assert.deepEqual(seam.ratchet([...rows, copy], FROZEN, DECLARED).fresh, [seam.rowKey(copy)]);
+    assert.deepEqual(seam.ratchet(rows.filter((r) => r !== copy), FROZEN, DECLARED).stale, [seam.rowKey(copy)]);
+  });
+
+  test('a declaration is frozen like a violation: a new one and a removed one both fail', () => {
+    const extra = { file: 'x.css', selector: 'p', prop: 'color', line: 1, ink: 'border', ground: null, cls: 'declared-decorative', declared: 'seam: decorative x' };
+    assert.deepEqual(seam.ratchet([...rows, extra], FROZEN, DECLARED).fresh, ['declared|x.css|p|color|seam: decorative x|border']);
+    const gone = Object.keys(DECLARED)[0];
+    assert.ok(gone, 'the baseline freezes at least one declaration');
+    const victim = rows.find((r) => r.declared && gone.startsWith(`${r.file}|${r.selector}|${r.prop}|${r.declared}|`));
+    const without = rows.filter((r) => !(r.file === victim.file && r.rid === victim.rid));
+    assert.deepEqual(seam.ratchet(without, FROZEN, DECLARED).stale, [`declared|${gone}`]);
+  });
+
+  test('a frozen declaration pins its ink, and two identical declared rules count twice', () => {
+    const was = seam.declarations(classify('.a { color: var(--border); /* seam: decorative x */ }'));
+    const now = classify('.a { color: var(--text-body); /* seam: decorative x */ }');
+    const r = seam.ratchet(now, {}, was);
+    assert.deepEqual([r.fresh.length, r.stale.length], [1, 1], JSON.stringify(r));
+    const twice = seam.declarations(classify('.a { color: var(--border); /* seam: decorative x */ } .a { color: var(--border); /* seam: decorative x */ }'));
+    assert.deepEqual(Object.values(twice), [2]);
+  });
+
+  test('a ground declaration never overrides a ground the rule paints itself, nor a translucent stack', () => {
+    // The rule paints --bg, a ground the contract knows: the declaration is ignored and the real pair is read.
+    assert.deepEqual(classes(classify('.x { background: var(--bg); color: var(--on-accent); /* seam: ground accent */ }')), ['on-accent on bg: out-of-contract']);
+    // Translucent: ground-unknown, as if undeclared.
+    assert.deepEqual(classes(classify('.x { background: var(--actor-color); opacity: .4; color: var(--on-accent); /* seam: ground accent */ }')), ['on-accent: ground-unknown']);
+    // A kind must be a whole word, and a ground declaration that names no ground declares nothing.
+    assert.equal(classify('.x { color: var(--border); /* seam: decorative-ish */ }')[0].cls, 'unpromised-ink');
+    assert.equal(classify('.x { color: var(--border); /* seam: ground */ }')[0].cls, 'unpromised-ink');
+  });
+
+  test('a declared ground is classed like a painted one: a promised pair is ok, an unpromised one is still a violation', () => {
+    const good = classify('.dot { background: var(--actor-color); color: var(--cat-on-mark); /* seam: ground cat-{n}-mark (inline) */ }');
+    assert.equal(good.length, 12);
+    assert.ok(good.every((r) => r.cls === 'ok' && /^cat-\d+-mark$/.test(r.ground)), classes(good).join('\n'));
+    // The journey dot's pre-fix ink: --on-accent is promised only on --accent, so declaring the ground exposes it.
+    const bad = classify('.dot { background: var(--actor-color); color: var(--on-accent); /* seam: ground cat-{n}-mark */ }');
+    assert.ok(bad.length === 12 && bad.every((r) => r.cls === 'out-of-contract'), classes(bad).join('\n'));
+    // An unpromised ink stays a violation under a ground declaration; only decorative or graphic set it aside.
+    assert.deepEqual(classes(classify('.x { color: var(--border); /* seam: ground bg */ }')), ['border: unpromised-ink']);
+    assert.deepEqual(classes(classify('.x { color: var(--border); /* seam: decorative ghost numeral */ }')), ['border: declared-decorative']);
   });
 
   test('a rule inside an at-rule carries it in its key', () => {
@@ -80,8 +124,11 @@ describe('seam gate: the recorded escapes fail on their pre-fix CSS', () => {
         color:var(--fail); background:var(--fail-bg); padding:0 0.234375cqi; border-radius:var(--radius-sm);
         opacity:0.85;
       }`);
-    // The insertion fails on its pair. The deletion's 0.85 opacity composites ink and band together: a rendered cell.
-    assert.deepEqual(classes(rows), ['pass on pass-bg: out-of-contract', 'fail: ground-unknown']);
+    // Since PR B of the golden-kernel line the contract PROMISES the insertion's pair (lib/theme/contract.js
+    // TINT_PAIRS), so the seam reads it as a contract pair, and the escape's arm is the theme-alone gate: a
+    // palette whose `pass` on `pass-bg` drops below 4.5:1 fails there (theme-contract.test.js, "#1640's
+    // insertion"). The deletion's 0.85 opacity composites ink and band together: a rendered cell.
+    assert.deepEqual(classes(rows), ['pass on pass-bg: ok', 'fail: ground-unknown']);
   });
 
   test("#1640's word-cloud words are SVG text, read from the class word-cloud emits, and never pass", () => {

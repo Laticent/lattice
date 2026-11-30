@@ -44,9 +44,9 @@ command center, create it here with `create_trigger`. Its prompt: read this sess
 `rate_limit_event` (`list_events`, `kinds: ["rate_limit_event"]`) for
 `…unifiedWindows.seven_day.utilization` and `resetsAt`. When a level (25, 50, 75 or 90%) has been crossed
 and not yet announced this week, send every live session on this account one line, `usage N: …` with
-the checkpoint rules from `engineering/workflow.md` §Relay. Then tell the owner the number in one line.
+the checkpoint rules from `engineering/workflow/relay.md` §Relay. Then tell the owner the number in one line.
 If the field is missing, tell the owner once and stop. It is the backstop for idle sessions; it never
-stops one by itself. Contract: `engineering/workflow.md` §Relay, the usage watch.
+stops one by itself. Contract: `engineering/workflow/relay.md` §Relay, the usage watch.
 
 **Auto-archive (the owner's standing rule, 2026-11-27).** On the same first `/fleet`, check
 `list_triggers` for a recurring scheduled task whose name starts "Command center check-in"
@@ -54,7 +54,7 @@ stops one by itself. Contract: `engineering/workflow.md` §Relay, the usage watc
 command center). If it is missing, or bound to an archived command center, create it. Each run
 reads notifications, tells a session when its PR lands, nudges an idle session that has work left,
 merges what auto mode covers (step 6), and archives every session that passes the auto-archive
-checks in `engineering/workflow.md` §Desks, "Auto-archive". It asks only through step 6's one
+checks in `engineering/workflow/fleet.md` §Desks, "Auto-archive". It asks only through step 6's one
 question, and never while night mode is on.
 It decides from metadata it reads for free (`get_session`: `unpushed_work`, `current_branches`,
 `post_turn_summary`, the tags; the PRs on GitHub) with `archiveVerdict` in `tools/fleet-meta.js`,
@@ -87,8 +87,8 @@ for the worker. The owner set it as standing on 2026-11-22
 Anything else after `/fleet` is a question about the fleet: answer it from the
 same sources.
 
-The contract is `engineering/workflow.md` §🛰️ Fleet board. Read that section
-(`grep -n '🛰️ Fleet board' engineering/workflow.md`, then `sed` the range), not this
+The contract is `engineering/workflow/fleet.md` §🛰️ Fleet board. Read that section
+(`grep -n '🛰️ Fleet board' engineering/workflow/fleet.md`, then `sed` the range), not this
 summary.
 
 1. **Gather, cheapest first.** `list_sessions` (`mine: true`, `limit: 40`: newest
@@ -101,7 +101,7 @@ summary.
    each finding (no role tag, an unknown lane, a bad tag, two command centers, two
    desks in one lane, a line over 2 sessions at once, a line of 2+ sessions or 3+
    PRs with no `plan:` tag) becomes a board action, or a
-   🟠 row when it breaks a rule (`workflow.md` §🛰️ Fleet board, "Tags").
+   🟠 row when it breaks a rule (`workflow/fleet.md` §🛰️ Fleet board, "Tags").
 2. **Join** each session to its PR by its `pr:<N>` tag. A session without one joins
    by head branch, or by a PR comment that names the session ID, and the board adds an
    action asking it to tag itself. The last board already joins its rows; fetch `head` only for PRs that
@@ -123,7 +123,7 @@ summary.
    item as `tags:`, and add one `prs:` entry per PR its `item:` tags name, with the
    PR's title and its stage from GitHub (open, green with a 🚦 card, queued, merged
    with its date, closed); set the card's `today`. The card then draws the meter
-   (`workflow.md` §Desks, "Completion meter"). A desk sends no ledger: never ask one
+   (`workflow/fleet.md` §Desks, "Completion meter"). A desk sends no ledger: never ask one
    for it.
 3. **Grade** each line of work with the five levels. Nest child sessions under their
    parent. Copy onto each item what `list_sessions` and the PRs already gave, with no
@@ -133,10 +133,10 @@ summary.
    `session_note` for a PR whose session is not visible here. The renderer grades from
    the tags (`needs:owner` 🔴, `blocked:<slug>` 🟠, `card:<level>@<sha7>` the 🚦 level,
    stale and 🟠 once the head moved) and builds every PR and session link itself
-   (`workflow.md` §🛰️ Fleet board). Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
+   (`workflow/fleet.md` §🛰️ Fleet board). Open a transcript (`list_events`, `kinds: [assistant, result]`) only for 🔴
    and 🟠 rows, to fill `needs` and `why`. A ✅ or idle session goes into the board's
    actions as an archive candidate only when it passes all four checks in
-   `engineering/workflow.md` §Desks, "When a session can be archived". Name the
+   `engineering/workflow/fleet.md` §Desks, "When a session can be archived". Name the
    failing check for any that stays.
 4. **Write** the YAML in the scratchpad from `engineering/card-examples/fleet.yml`, run
    `npm run card -- <file>`, and paste the output verbatim. When the owner asks for
@@ -153,11 +153,11 @@ summary.
    exactly the actions picked: `send_message`,
    `create_session` (tag a flaky fix `flaky-test` and `origin:pr-<N>`) or
    `interrupt_session`. A brief you write for `create_session` carries the line from
-   `workflow.md` §Desks, "A merge the owner authorized somewhere else": the owner may
+   `workflow/fleet.md` §Desks, "A merge the owner authorized somewhere else": the owner may
    merge the PR from the command center, and the worker then gets "#N merged at
    <sha>". Then report what you did in one line per action.
 6. **Merges: auto first, then one question.** On a worker's `card ready #N <sha>` line and on
-   the check-in wake, read each ready PR's card and head (`workflow.md` §Merging). If the owner
+   the check-in wake, read each ready PR's card and head (`workflow/merging.md` §Merging). If the owner
    typed `auto on` here (after a typed `/fleet`) and has not stopped it, arm the queue with
    `enable_pr_auto_merge` (squash) for each PR `node tools/night-eligible.mjs <N> --session
    <this session>` finds eligible; the merge gate runs the same check. Re-run it with `--json` right
@@ -175,7 +175,7 @@ summary.
    and card level, and exits 1 when none is left. If the owner answers with anything but a pick
    ("can it be raised?"), do it, report the outcome in one line, and never re-ask: the PR waits for
    a typed `merge #N`, or the next check-in's question once its head or level changes. Attach the dark and light renders for a visual or export PR. Ask nothing
-   while night mode is on (`workflow.md` §Desks, "Night mode"). If the gate still refuses an
+   while night mode is on (`workflow/fleet.md` §Desks, "Night mode"). If the gate still refuses an
    answer, its reason names the word or shape: fix the question, never ask the owner twice. The
    typed `🚦 Merge digest` answered `all` or `all but #N` is the fallback; post it once per new
    card, never again to keep `all` working. For each PR chosen: re-read the head and, only if it
@@ -185,7 +185,7 @@ summary.
    After each merge **lands on `main`** (not when it is queued), `send_message` that
    PR's own session one line: "#N merged at <sha>". Send nothing about the merge
    before that: a "queued, watch it" message reads like a relayed merge request,
-   and the worker rightly refuses it (`workflow.md` §Desks, "A merge the owner
+   and the worker rightly refuses it (`workflow/fleet.md` §Desks, "A merge the owner
    authorized somewhere else"). The session checks the commit, then posts its 📋
    standup and 🎯 brief as after any merge (CLAUDE.md's post-merge row). To confirm a
    PR is queued, read `gh-readonly-queue/main/pr-<N>-*` branches, never the PR's
@@ -203,18 +203,18 @@ summary.
    `release all` typed after it, and an owner's answer to a ❓ card a session sent here: relay each
    with one `send_message` per session, as
    `[owner, via command center <this session id> event <event uuid>] <verbatim words>`
-   (`workflow.md` §Relay, "The owner's word, relayed from the command center"). Get the
+   (`workflow/relay.md` §Relay, "The owner's word, relayed from the command center"). Get the
    event uuid from `list_events` on this session (`kinds: ["user"]`). Relay only what
    the owner typed, word for word; never a merge, which stays with step 6. Post the
    digest as its own turn, so the receiving session's check 6 finds it just before the owner's word.
    The receiving session checks a takeover with `npm run baton -- take --relay` (it reads the
    event itself); a 🧱 line back means the check failed, so ask the owner to type it again here.
 
-**Conduct, every turn** (`workflow.md` §Desks, "Command-center conduct"). Say nothing to the
+**Conduct, every turn** (`workflow/fleet.md` §Desks, "Command-center conduct"). Say nothing to the
 owner about a notification that needs nothing from them. About 2 minutes after `create_session`,
 confirm with `list_events(kinds: ["user"])` that the worker has its brief (a warm-spare start drops
 it); if not, `send_message` it, and only then call it started. At a checkpoint where this session's
-`context_usage.used_tokens` and calls left pass the break-even in `workflow.md` §Relay, "Session
+`context_usage.used_tokens` and calls left pass the break-even in `workflow/relay.md` §Relay, "Session
 rotation", rotate whatever the usage percentage: brief, a new session tagged `command-center` and
 `ui:pinned`, both scheduled tasks moved to it, and one line to the owner, `new cc live — type
 /fleet, then auto on`.

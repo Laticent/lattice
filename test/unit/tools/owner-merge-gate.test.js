@@ -195,7 +195,7 @@ describe('owner-merge-gate as the harness runs it', () => {
     const hook = gate[0].hooks.find((h) => h.command.includes('owner-merge-gate.mjs'));
     assert.ok(hook.timeout > 20 && hook.timeout <= 60, `hook timeout ${hook.timeout}`);
     // It reads no Bash: a shell merge cannot be parsed deterministically, and the
-    // version that tried blocked ordinary commands (workflow.md §Merging).
+    // version that tried blocked ordinary commands (workflow/merging.md §Merging).
     const all = JSON.stringify(settings.hooks);
     assert.equal(all.includes('owner-merge-gate-bash'), false);
   });

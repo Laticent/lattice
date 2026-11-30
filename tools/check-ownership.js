@@ -10303,7 +10303,7 @@ function checkPlatformSuites(errors, registryPath = path.join(ROOT, '.github', '
 }
 
 // ── HARD RULE #24: OpenRouter budget — our paid key stays off the site AND out of tests ──
-// Two separate invariants (engineering/workflow.md §OpenRouter budget):
+// Two separate invariants (engineering/workflow/openrouter.md §OpenRouter budget):
 //   1. NO EXPOSURE — our server-side OPEN_ROUTER_KEY must never reach the deployed site.
 //      docs/ is a STATIC bundle shipped to the browser; the Playground uses the USER's own
 //      OpenRouter key via OAuth (bring-your-own-key), so docs/ has zero reason to name our
@@ -14098,7 +14098,7 @@ function checkCommittedPdfs(errors) {
  */
 const KNOWN_CONTRACT_DROPS = [
   // (a) mandated by checkCatInkFallback — 4.5:1 → 3:1, same slot.
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
   // (b) → --accent, unaudited. Text tier.
   '--code-inline-fg → --accent',
   // '--ink → --accent' was here until #1715. It was not merely a floor drop: `--ink` was
@@ -15088,7 +15088,7 @@ function checkChangesets(errors) {
 
 /**
  * Pending work with no issue lives in `followups.d/`, one file per item, not only in a
- * continuation brief on a PR comment (engineering/workflow.md §The continuation brief).
+ * continuation brief on a PR comment (engineering/workflow/post-merge.md §The continuation brief).
  * The format is defined once, in tools/followups.js; this gate only surfaces it. It checks
  * the SHAPE of each item. It cannot see a brief in chat, so it cannot catch an item that
  * was never written down.

@@ -12,11 +12,11 @@ argument-hint: "[new | repro | summary | followups]"
 
 # 💬 Feedback Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
 your lane first"), `.github/ISSUE_TEMPLATE/studio-feedback.yml`, and the `lattice-studio`
 skill for what the Studio does. Tag this session `desk:feedback` and `ui:pinned`.
 
-**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
 card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
 the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
@@ -41,7 +41,7 @@ the docs, or a request?
    (CLAUDE.md's SECOND FILTER, row 5).
 5. **Write back** (through a session you start, counted in the budget). A reproduction becomes evidence on the issue's fix PR or follow-up.
 6. **Report** to the command center: new reports by kind, what was reproduced, where each
-   went, the reply drafts, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
+   went, the reply drafts, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

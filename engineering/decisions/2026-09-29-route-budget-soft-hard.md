@@ -238,7 +238,7 @@ hash references is undercounted by a few gzip bytes per hash; it never hides a c
 ## 9. A plan allowance lets the feature PR raise its own ceiling (2026-11-29)
 
 **The owner's decision 3, typed in the command center on 2026-11-29:** a size budget is an
-allowance set at plan time. The approved 🗺️ plan (`engineering/workflow.md` §🗺️ Plan gate)
+allowance set at plan time. The approved 🗺️ plan (`engineering/workflow/fleet.md` §🗺️ Plan gate)
 carries a byte allowance per route; the raise ships inside the feature PR, declared in
 `docs/route-budget.d/`; there is no separate raise PR and no ask unless the allowance runs out.
 Before it, a route past its ceiling needed a reset PR of its own (§2) and the owner's OK, so a
