@@ -1,0 +1,4 @@
+---
+---
+
+The Studio keeps narration audio, the spoken sentences read-aloud and the webpage export save so a deck is never voiced or billed twice, in the storage vault at `Library/Audio/`. Only the small index of which sentence is which clip stays in IndexedDB `lattice-narration`. Clips already on a device move in once, at an idle moment after the Studio opens. Each clip leaves the old store only after the vault hands back the same bytes, and a clip that does not check out stays where it was and still plays. The move takes no backup of its own, because the workspace backup has never held narration. A switch (`NARRATION_DIRECTION` in `narration-vault.ts`, or `lattice-narration-storage: rows` in localStorage for one browser) moves every clip back out, checked the same way. Storage slice 2b, #3581.

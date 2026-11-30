@@ -1,4 +1,4 @@
-import { Check, Clapperboard, Download, FileBox, FileText, FolderOpen, Image as ImageIcon, Images, Layers, LayoutGrid, LifeBuoy, ListFilter, Package, Palette, PanelLeftClose, Pencil, Plug, Plus, Presentation, Shapes, Share2, Upload, Video as VideoIcon } from 'lucide-react';
+import { AudioLines, Check, Clapperboard, Download, FileBox, FileText, FolderOpen, Image as ImageIcon, Images, Layers, LayoutGrid, LifeBuoy, ListFilter, Package, Palette, PanelLeftClose, Pencil, Plug, Plus, Presentation, Shapes, Share2, Upload, Video as VideoIcon } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -9,9 +9,11 @@ import { Tip } from '@/components/ui/tooltip';
 import { notify } from '@/lib/notify';
 import { useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
+import type { ClipRow } from '@/playground/narration-store.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { deckPluginList } from '../../../../lib/core/deck-plugins.mjs';
 import { AssetVersionsDialog, type VersionedAsset } from './AssetVersions';
+import { AudioShelf } from './AudioShelf';
 import { createAgentAssets } from './agent-assets-browser';
 import { componentZipName, finishZipName, packBundle, packComponent, packFinish, packTheme, themeZipName, unpackBundle } from './asset-bundle';
 import type { BackupBusy } from './BackupRestore';
@@ -218,9 +220,10 @@ const KIND_META: Record<string, { icon: React.ReactNode; desc: string }> = {
 	component: { icon: <LayoutGrid className="size-3.5" />, desc: 'Slide layouts you built or imported' },
 	finish: { icon: <Layers className="size-3.5" />, desc: 'Textures and layers over a slide' },
 	motion: { icon: <Clapperboard className="size-3.5" />, desc: 'Animated drawings' },
-	media: { icon: <Images className="size-3.5" />, desc: 'Photos and videos together' },
+	media: { icon: <Images className="size-3.5" />, desc: 'Photos, videos and narration together' },
 	image: { icon: <ImageIcon className="size-3.5" />, desc: 'Photos and pictures' },
 	video: { icon: <VideoIcon className="size-3.5" />, desc: 'Clips from your camera or files' },
+	audio: { icon: <AudioLines className="size-3.5" />, desc: 'Sentences your decks have read aloud' },
 };
 
 /** One choosable row of the filter menu. It is a radio in meaning (`menuitemradio` + `aria-checked`) and a
@@ -303,6 +306,11 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	// The kept files that are decks, listed under Decks rather than Files (library-decks.ts). Set in the same render as `docs`.
 	const [deckIds, setDeckIds] = React.useState<Set<string>>(() => new Set());
 	const [media, setMedia] = React.useState<MediaRecord[]>([]);
+	// Narration clips (vault slice 2b): the Audio kind. Read on their own, so a slow read never holds the shelf.
+	const [clips, setClips] = React.useState<ClipRow[]>([]);
+	const readClips = React.useCallback(() => {
+		void import('@/playground/narration-store.js').then((m) => m.listClips()).then(setClips, () => setClips([]));
+	}, []);
 	// Where the NEXT add goes. Defaults to the shared shelf: the Library is shared assets,
 	// and a deck-only image is the deliberate choice.
 	const [addScope, setAddScope] = React.useState<'library' | 'deck'>('library');
@@ -369,6 +377,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		// The shipped motion library rides beside the user's shelf, not in it: it is read-only,
 		// never selected, shared or deleted, and it does not count toward `total`.
 		listShippedScenes().then(setShipped);
+		readClips();
 		// Decks are sorted from files before anything paints, so a Markdown deck never shows under Files for a frame first.
 		const docsAndDecks = listRefDocs().then(async (d) => ({ d, ids: await deckIdsOf(d) }));
 		Promise.all([listStudioThemes(), listStudioComponents(), listStudioFinishes(), docsAndDecks, listStudioScenes(), listMedia(), listStudioPlugins()]).then(([t, c, f, { d, ids }, m, md, pl]) => {
@@ -411,7 +420,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				})
 				.catch(() => setVersionCounts({}));
 		});
-	}, [readOtherSources]);
+	}, [readOtherSources, readClips]);
 	// Load (and refresh) whenever the drawer opens; honor a requested initial tab
 	// (the picker's "Manage in Library" link opens straight to Files).
 	React.useEffect(() => {
@@ -450,13 +459,14 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		return Object.fromEntries(media.map((a) => [a.name, decksUsingRecord(a, sources)]));
 	}, [media, otherSources, liveSource]);
 	// Media holds photos and clips; Images and Videos narrow it, and "All" shows both.
-	const mediaTab = filter === 'media' || filter === 'image' || filter === 'video';
-	const vMedia = filter === 'all' || mediaTab ? shownMedia.filter((a) => (filter === 'all' || filter === 'media' || a.kind === (filter === 'video' ? 'video' : 'image')) && (!q || a.name.includes(q) || a.sourceName.toLowerCase().includes(q))) : [];
+	const mediaTab = filter === 'media' || filter === 'image' || filter === 'video' || filter === 'audio';
+	const audioTab = filter === 'audio';
+	const vMedia = filter === 'all' || (mediaTab && !audioTab) ? shownMedia.filter((a) => (filter === 'all' || filter === 'media' || a.kind === (filter === 'video' ? 'video' : 'image')) && (!q || a.name.includes(q) || a.sourceName.toLowerCase().includes(q))) : [];
 	const section = sectionOf(filter);
 	const kinds = LIBRARY_KINDS[section];
 	// A dot on the button while the list is narrowed to one kind.
 	const narrowed = !!kinds && filter !== sectionFilter(section);
-	const kindCount = (k: LibraryFilter) => ({ design: themes.length + components.length + finishes.length + scenes.length, theme: themes.length, component: components.length, finish: finishes.length, motion: scenes.length, media: shownMedia.length, image: shownMedia.length - videoCount, video: videoCount } as Partial<Record<LibraryFilter, number>>)[k];
+	const kindCount = (k: LibraryFilter) => ({ design: themes.length + components.length + finishes.length + scenes.length, theme: themes.length, component: components.length, finish: finishes.length, motion: scenes.length, media: shownMedia.length + clips.length, image: shownMedia.length - videoCount, video: videoCount, audio: clips.length } as Partial<Record<LibraryFilter, number>>)[k];
 	const mediaWord = filter === 'video' ? 'videos' : filter === 'image' ? 'images' : 'photos or videos';
 	const videoCount = shownMedia.filter((a) => a.kind === 'video').length;
 	const docMatch = (d: RefDocRecord) => !q || d.name.toLowerCase().includes(q);
@@ -1435,16 +1445,29 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 								</PanelEmpty>
 							</div>
 						)}
-						{mediaTab && vMedia.length === 0 && (
+						{mediaTab && !audioTab && vMedia.length === 0 && (
 							<div className="grid place-items-center py-10">
 								<PanelEmpty icon={<FileBox />} title={q ? `No ${mediaWord} match` : `No ${mediaWord} yet`}>
 									{q ? 'Try a different search.' : <>Import {mediaWord} from your camera roll, camera or files, or <button type="button" className="font-semibold text-[var(--accent)]" onClick={() => importRef.current?.click()}>choose some</button>. Drop them on this panel too.{filter !== 'image' ? ' A clip you send in the chat lands here too.' : ''}</>}
 								</PanelEmpty>
 							</div>
 						)}
-						<div className={cardGrid}>
-							{rows.map((r) => r.node)}
-						</div>
+						{audioTab ? (
+							<AudioShelf
+								clips={clips}
+								query={q}
+								confirmLabel={confirmLabel}
+								load={(key) => import('@/playground/narration-store.js').then((m) => m.getClip(key))}
+								onDelete={(key) => {
+									setClips((cs) => cs.filter((c) => c.key !== key));
+									void import('@/playground/narration-store.js').then((m) => m.deleteClip(key)).finally(readClips);
+								}}
+							/>
+						) : (
+							<div className={cardGrid}>
+								{rows.map((r) => r.node)}
+							</div>
+						)}
 						{vShipped.length > 0 && (
 							// SHIPPED WITH LATTICE — the motion packages in lib/motion/ (portable-packages §5).
 							// Insert-only: a shipped package is read-only, so it has no select box, no Share
