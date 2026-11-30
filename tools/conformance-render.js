@@ -753,6 +753,16 @@ function deckTheme(md) {
 }
 
 /** Render a cell deck to HTML (split on unless `noSplit`), in its own temp directory. */
+/** Whether this checkout's engine writes LATTICE_FIT_REPORT (lattice.js, lib/cli/): only then does a missing report mean a failed render. */
+let engineWritesFitReport;
+function engineWritesFitReportNow() {
+  if (engineWritesFitReport !== undefined) return engineWritesFitReport;
+  const cli = path.join(ROOT, 'lib', 'cli');
+  const files = [path.join(ROOT, 'lattice.js'), ...(fs.existsSync(cli) ? fs.readdirSync(cli).filter((f) => f.endsWith('.js')).map((f) => path.join(cli, f)) : [])];
+  engineWritesFitReport = files.some((f) => fs.readFileSync(f, 'utf8').includes('LATTICE_FIT_REPORT'));
+  return engineWritesFitReport;
+}
+
 function renderCellDeck(md, tag, { noSplit = false, timeout = 600000 } = {}) {
   const os = require('node:os');
   const { spawn } = require('node:child_process');
@@ -780,8 +790,12 @@ function renderCellDeck(md, tag, { noSplit = false, timeout = 600000 } = {}) {
       // The HTML is written BEFORE the browser pass, so its presence proves nothing: a killed render
       // leaves an unsplit, unmeasured page. The fit report is written at the end of measurement, so
       // only a run that reached it, and was not killed, is a render.
+      // An engine older than the report (it landed 2026-11-28, #3599) never writes it: a clean exit
+      // with the HTML is then a render, read from the DOM stamp (`fit: null`), so a pre-fix commit
+      // of an older escape still runs (#3131's did not before this).
       if (killed) { const e = new Error(`component matrix: ${tag} timed out after ${timeout} ms`); e.timeout = true; reject(e); return; }
       if (fs.existsSync(out) && fs.existsSync(report)) resolve({ html: out, dir, log, code, fit: JSON.parse(fs.readFileSync(report, 'utf8')) });
+      else if (fs.existsSync(out) && code === 0 && !engineWritesFitReportNow()) resolve({ html: out, dir, log, code, fit: null });
       else reject(new Error(`component matrix: no HTML for ${tag} (exit ${code}): ${(log.match(/^\s*\w*Error:[^\n]*/m) || [''])[0].trim()}\n${log.slice(-800)}`));
     });
   });
@@ -1284,7 +1298,9 @@ async function runCellDeck(browser, cells, fm, size) {
     const onPage = (list) => new Set(list.map((n) => pages[n - 1]?.cell).filter(Boolean));
     // The engine's fit verdict: pages past the frame, and pages that lose BODY content in a box that
     // clips (a cut inside the running footer alone is listed apart by the engine, and not a loss here).
-    const clippedCells = onPage([...(rendered.fit.overflow || []), ...(rendered.fit.clipped || [])]);
+    const clippedCells = rendered.fit
+      ? onPage([...(rendered.fit.overflow || []), ...(rendered.fit.clipped || [])])
+      : onPage([...log.clipped, ...log.boxClipped]); // an engine before the report: its OVERFLOW / CONTENT CLIPPED lines
     const floorCells = onPage(log.underFloor);
     const droppedCells = onPage(log.labelsDropped);
     const overCells = onPage(log.overprint);
