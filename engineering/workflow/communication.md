@@ -76,14 +76,16 @@ their tools are documented.
    holding word and the question hook checks the shape (rule 1).
    **A card below HIGH reaches the owner only when HIGH cannot be reached** (owner, 2026-11-30, event
    `231974c0-e552-4d2d-a642-dadbad3e33c8`: "I only accept medium if high or very high can't be
-   achieved"). That takes both: the raise loop is spent, or no further round can raise it
-   (`engineering/workflow/pre-merge-card.md` §The raise loop); and the ask says why HIGH can't be
-   reached, what it would take, and who could do it (for example: a push to `main`, the owner arming a
-   PR, a real device). Otherwise the command center sends the PR back to its session to raise, and
-   asks nothing.
-   **A look or export sign-off carries a clickable link to the renders** (owner, 2026-11-30: "i need
-   to see them first. i would appreciate a link to the session to decide"): a claude.ai artifact
-   page, or at least the session link, never "the renders are in the X session". So a worker
+   achieved"). Both must hold:
+   (a) no further raise round by the session can lift it: what would raise it is out of the session's
+       reach, or the loop has reached its cap (`engineering/workflow/pre-merge-card.md` §The raise
+       loop);
+   (b) the ask says why HIGH can't be reached, what it would take, and who could do it (for example:
+       a push to `main`, the owner arming a PR, a real device).
+   Otherwise the command center sends the PR back to its session to raise, and asks nothing.
+   **A look or export sign-off carries a clickable link to the renders** (owner, 2026-11-30, relayed by
+   the command center with no event id: "i need to see them first. i would appreciate a link to
+   the session to decide"): a claude.ai artifact page, or at least the session link, never "the renders are in the X session". So a worker
    publishes its renders as an artifact page, not only as files in its own chat. In a sign-off
    question of its own, the link goes in the question text. The merge question's text is built by
    `tools/merge-question.mjs` and read by both gates, so there the link goes in the chat line before
