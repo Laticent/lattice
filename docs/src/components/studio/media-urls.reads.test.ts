@@ -3,14 +3,16 @@
 // IndexedDB (fake-indexeddb) and the real vault over it; the one spy counts the vault reads, which is the cost the
 // phone paid (40 photos, 38.9 MB, 1.7–1.9 s before a deck that names one could draw its first slide).
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteAsset, listAssets } from './library/asset-store.js';
-import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
-import { assetChoices, assetStamp, dataUrlsFor, ensureAssetAlts, ensureAssetImageSize, ensureAssetUrls, ensureAssetUrlsFor, hasAssetName, missingAssetNames, resetAssetUrlsForTests, setActiveAssetDeck } from './media-urls';
+import { deleteMedia, LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
+import { assetChoices, assetStamp, dataUrlsFor, ensureAssetAlts, ensureAssetImageSize, ensureAssetUrls, ensureAssetUrlsFor, hasAssetName, missingAssetNames, refreshAssetUrls, resetAssetUrlsForTests, setActiveAssetDeck } from './media-urls';
 import * as vault from './media-vault';
 
 const reads: string[] = [];
 let counting = false;
+/** Runs before each vault read: a test sets it to hold a read open or make it fail. */
+let beforeRead: ((path: string) => Promise<void>) | null = null;
 
 const make = (name: string, over: Partial<NewMedia> = {}): NewMedia => ({
 	kind: 'image', name, scope: LIBRARY_SCOPE, blob: new Blob([name], { type: 'image/png' }), mime: 'image/png',
@@ -31,12 +33,14 @@ beforeEach(async () => {
 	if (!counting) {
 		counting = true;
 		const read = v!.read.bind(v);
-		v!.read = ((path: string, ...rest: unknown[]) => {
+		v!.read = (async (path: string, ...rest: unknown[]) => {
 			reads.push(path);
+			if (beforeRead) await beforeRead(path);
 			return (read as (...a: unknown[]) => ReturnType<typeof read>)(path, ...rest);
 		}) as NonNullable<typeof v>["read"];
 	}
 	reads.length = 0;
+	beforeRead = null;
 });
 
 describe('the first render reads only its own photos', () => {
@@ -110,5 +114,66 @@ describe('what must still hold', () => {
 		expect(await missingAssetNames('![](asset:theirs)')).toEqual(['theirs']);
 		expect(reads).not.toContain(theirs.vault);
 		expect(reads).toHaveLength(1);
+	});
+});
+
+describe('when a read fails or races an edit (the checker on #3692)', () => {
+	it('an export names a photo whose bytes cannot be read, and leaves it out', async () => {
+		await shelf(['a']);
+		await setActiveAssetDeck(null);
+		beforeRead = async () => {
+			throw new Error('the vault cannot read it');
+		};
+		expect(await dataUrlsFor('![](asset:a)')).toEqual({});
+		expect(await missingAssetNames('![](asset:a)')).toEqual(['a']);
+	});
+
+	it('one failed read in the preview does not cost a later export its photo', async () => {
+		await shelf(['a']);
+		await setActiveAssetDeck(null);
+		beforeRead = async () => {
+			throw new Error('a moment the vault cannot read');
+		};
+		expect((await ensureAssetUrlsFor(['a'])).a).toBeUndefined();
+		beforeRead = null;
+		const out = await dataUrlsFor('![](asset:a)');
+		expect(out.a).toBe(`data:image/png;base64,${btoa('a')}`);
+		expect(await missingAssetNames('![](asset:a)')).toEqual([]);
+	});
+
+	it('a photo renamed while its bytes load is drawn under its new name', async () => {
+		const rec = await saveMedia(make('a'), 1);
+		await setActiveAssetDeck(null);
+		let release!: () => void;
+		const held = new Promise<void>((r) => (release = r));
+		// Hold the preview's read open; any read after it goes through.
+		let n = 0;
+		beforeRead = () => (n++ === 0 ? held : Promise.resolve());
+		const first = ensureAssetUrlsFor(['a']);
+		const { renameMedia } = await import('./media-edit');
+		await renameMedia(rec.id, 'b');
+		await refreshAssetUrls();
+		const second = ensureAssetUrlsFor(['b']);
+		release();
+		await first;
+		expect((await second).b).toMatch(/^blob:/);
+		// And the old name, kept as an alias, still draws the same photo.
+		expect((await ensureAssetUrlsFor(['a'])).a).toBe((await ensureAssetUrlsFor(['b'])).b);
+	});
+
+	it('a photo deleted while its bytes load gets no URL', async () => {
+		const rec = await saveMedia(make('a'), 1);
+		await setActiveAssetDeck(null);
+		let release!: () => void;
+		const held = new Promise<void>((r) => (release = r));
+		beforeRead = () => held;
+		const created = vi.spyOn(URL, 'createObjectURL');
+		const first = ensureAssetUrlsFor(['a']);
+		await deleteMedia(rec.id);
+		await refreshAssetUrls();
+		release();
+		expect((await first).a).toBeUndefined();
+		expect(created).not.toHaveBeenCalled();
+		created.mockRestore();
 	});
 });

@@ -16,8 +16,8 @@ export const studioRenderOptsHook: RenderOptsHook = async (source, opts) => {
 	if (opts?.assetUrls || !NAMES_AN_ASSET.test(source)) return opts;
 	try {
 		const { ensureAssetAlts, ensureAssetImageSize, ensureAssetUrlsFor } = await import('./media-urls');
-		// Only the photos this source names: the live preview renders one slide, so its first paint reads that
-		// slide's photos, not the whole Library (#3644). Sizes and alts come from the stored rows, so frames hold.
+		// Only the photos this source names: a deck's render reads that deck's photos, not the whole Library (#3644).
+		// Sizes and alts come from the stored rows, so frames hold their size before the bytes arrive.
 		const assetUrls = await ensureAssetUrlsFor(source);
 		return { ...opts, assetUrls, assetAlts: await ensureAssetAlts(), imageSize: opts?.imageSize ?? (await ensureAssetImageSize()) };
 	} catch {

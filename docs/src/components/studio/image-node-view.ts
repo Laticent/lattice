@@ -36,24 +36,31 @@ let subscribed = false;
 function ensureMap(): void {
 	if (subscribed) return;
 	subscribed = true;
-	const refresh = () =>
+	const refresh = () => {
+		// The Library changed: a photo that could not be read before may read now.
+		unread.clear();
 		void ensureAssetUrlsFor([]).then((m) => {
 			urls = m;
 			loaded = true;
 			for (const v of live) v.paint();
 		});
+	};
 	onAssetUrlsChanged(refresh);
 	refresh();
 }
 
 /** Read one photo's bytes, then repaint: a node asks for its own photo the first time it draws it. */
 const requested = new Set<string>();
+/** Names the Library holds whose bytes came back unreadable, until the Library next changes. Without it, each repaint
+ *  asked again, and two such nodes repainting each other asked forever (the checker's finding on #3692). */
+const unread = new Set<string>();
 function requestPhoto(key: string): void {
-	if (requested.has(key)) return;
+	if (requested.has(key) || unread.has(key)) return;
 	requested.add(key);
 	void ensureAssetUrlsFor([key])
 		.then((m) => {
 			urls = m;
+			if (!m[key]) unread.add(key);
 			for (const v of live) v.paint();
 		})
 		.finally(() => requested.delete(key));
@@ -145,7 +152,8 @@ class ImageView implements NodeView {
 			const known = kind === 'asset' && loaded && hasAssetName(key);
 			if (known) requestPhoto(key);
 			const missing = kind === 'asset' && loaded && !known;
-			this.btn.append(this.standIn(kind === 'asset' ? (missing ? `Photo not in this Library: ${name}` : `Loading ${name}…`) : describe(src, alt), missing));
+			const label = missing ? `Photo not in this Library: ${name}` : unread.has(key) ? `Photo could not be read: ${name}` : `Loading ${name}…`;
+			this.btn.append(this.standIn(kind === 'asset' ? label : describe(src, alt), missing || unread.has(key)));
 		}
 		if (placedHere) {
 			const badge = document.createElement('span');

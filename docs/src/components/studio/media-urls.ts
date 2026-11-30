@@ -107,32 +107,46 @@ export async function refreshAssetUrls(): Promise<void> {
 }
 
 /** Read the bytes of the photos these names point at, once per record, and give each its URL. A name the shelf does
- *  not hold is skipped (the engine draws the stand-in for it). A vault file that cannot be read comes back as an empty
- *  blob (media-store.ts `hydrate`), as it did when the whole shelf was read up front. */
+ *  not hold is skipped (the engine draws the stand-in for it).
+ *
+ *  A read that fails, or a vault file that comes back empty (media-store.ts `hydrate` returns an empty blob when the
+ *  vault cannot read it), is NOT kept: the photo gets no URL, an export names it (`failedIds`), and the next ask reads
+ *  it again.
+ *  Keeping it made every later export of the photo a 0-byte picture for the rest of the session (the checker's
+ *  findings 1 and 2 on #3692). */
 async function loadBytes(names: Iterable<string>): Promise<void> {
+	const wanted = [...names].map((n) => n.toLowerCase());
 	const jobs: Promise<void>[] = [];
-	for (const raw of names) {
-		const row = rowByName.get(raw.toLowerCase());
+	for (const n of wanted) {
+		const row = rowByName.get(n);
 		if (!row || blobById.has(row.id)) continue;
 		let job = pendingById.get(row.id);
 		if (!job) {
+			const id = row.id;
 			job = hydrate(row)
 				.then((rec) => {
-					blobById.set(rec.id, rec.blob);
-					const u = urlFor(rec);
-					const add: Record<string, string> = {};
-					for (const n of namesOf(rec)) if (rowByName.get(n)?.id === rec.id) add[n] = u;
-					current = { ...current, ...add };
+					if (rec.blob.size === 0) return;
+					blobById.set(id, rec.blob);
+					// Only a record still on the shelf gets a URL: one deleted while it loaded is left for the next refresh.
+					if ([...rowByName.values()].some((r) => r.id === id)) urlFor(rec);
 				})
 				// The vault module or store is unavailable: leave the name without a URL (the engine draws the stand-in)
-				// rather than fail the render that asked, as reading the whole shelf did when it could not open.
+				// rather than fail the render that asked.
 				.catch(() => {})
-				.finally(() => pendingById.delete(row.id));
-			pendingById.set(row.id, job);
+				.finally(() => pendingById.delete(id));
+			pendingById.set(id, job);
 		}
 		jobs.push(job);
 	}
 	await Promise.all(jobs);
+	// Every name now on the shelf for a photo whose bytes are read gets its URL: a name renamed while the read ran,
+	// and one asked for after its bytes were already read, included.
+	const add: Record<string, string> = {};
+	for (const [n, row] of rowByName) {
+		const u = urlById.get(row.id);
+		if (u && current[n] !== u) add[n] = u;
+	}
+	if (Object.keys(add).length) current = { ...current, ...add };
 }
 
 /** The deck whose own assets the map includes. Changing it re-reads the shelf. */
@@ -271,8 +285,13 @@ export async function dataUrlsFor(source: string): Promise<Record<string, string
 	const out: Record<string, string> = {};
 	for (const name of names) {
 		const row = rowByName.get(name);
-		const blob = row && blobById.get(row.id);
-		if (!row || !blob) continue;
+		if (!row) continue;
+		const blob = blobById.get(row.id);
+		// The bytes could not be read: the engine draws the stand-in, and the Share sheet names the photo.
+		if (!blob) {
+			failedIds.add(row.id);
+			continue;
+		}
 		const rec = { id: row.id, blob, mime: row.mime };
 		let p = dataUriById.get(rec.id);
 		if (!p) {
