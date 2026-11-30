@@ -152,6 +152,10 @@ const DECKS = [
  * to be solved JOINTLY against both constraint sets, which is a re-run of #1801's solve with the
  * composed surfaces added to it — a separate change, not a merge resolution.
  *
+ * Since 2026-11-30 (PR B of the golden-kernel line) a deletion's WORDS are --text-heading, not --fail,
+ * so `redline/del` and its sibling left KNOWN_SUB_THRESHOLD and these runs should clear. The ceiling
+ * below is lowered only after a render measures the new count (it is ceiling-only, so it cannot go red).
+ *
  * A NEW PALETTE LANDS HERE at its measured truth or not at all; lowering an entry is always
  * correct, raising one needs the reason written beside it.
  */

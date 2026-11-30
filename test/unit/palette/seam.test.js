@@ -83,8 +83,11 @@ describe('seam gate: the recorded escapes fail on their pre-fix CSS', () => {
         color:var(--fail); background:var(--fail-bg); padding:0 0.234375cqi; border-radius:var(--radius-sm);
         opacity:0.85;
       }`);
-    // The insertion fails on its pair. The deletion's 0.85 opacity composites ink and band together: a rendered cell.
-    assert.deepEqual(classes(rows), ['pass on pass-bg: out-of-contract', 'fail: ground-unknown']);
+    // Since PR B of the golden-kernel line the contract PROMISES the insertion's pair (lib/theme/contract.js
+    // TINT_PAIRS), so the seam reads it as a contract pair, and the escape's arm is the theme-alone gate: a
+    // palette whose `pass` on `pass-bg` drops below 4.5:1 fails there (theme-contract.test.js, "#1640's
+    // insertion"). The deletion's 0.85 opacity composites ink and band together: a rendered cell.
+    assert.deepEqual(classes(rows), ['pass on pass-bg: ok', 'fail: ground-unknown']);
   });
 
   test("#1640's word-cloud words are SVG text, read from the class word-cloud emits, and never pass", () => {

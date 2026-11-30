@@ -229,6 +229,18 @@ below says what it **deletes**.
 
 **Session T, PR B: the fixes, one batched export sign-off**
 - The out-of-contract pairs: table split-cards, journey, mermaid-error, code copy, `qr-ink`.
+  - **As built (2026-11-30), redline and code copy:** `contract.js` gains `TINT_PAIRS`, an ink on a
+    translucent tint scored composited over each opaque ground it can sit on (`bg`, `bg-alt`), the
+    worst counting. `pass` on `pass-bg` clears every theme and mode (6.40:1 worst), so an insertion
+    keeps its green words. `fail` on `fail-bg` was 3.91:1 on concrete, and the tint moves with the
+    ink, so a deletion's words take `text-heading` (8.16:1 worst); the strike and the tint stay
+    `fail`. That also clears 8 of composed-contrast's 10 frozen redline misses (`redline/del`,
+    `redline/del-on-old-card`) and lifts the floor that blocked re-solving concrete's status trio.
+    The copy tooltip's inverted pair (`code-bg` on `code-text`, 7.87:1 worst) joins `FAMILIES`. That
+    adds no theme coverage (contrast is symmetric, so it scores the body pair again); its effect is to
+    make `code-bg` a contract ink. The tooltip rule fades in from `opacity: 0`, so the seam reads it as
+    ground-unknown, a rendered cell.
+    Seam baseline: 208 → 205. Journey moves to the declarations item: its ground is set inline.
 - A disposition for each of section A's text inks.
 - Declarations for the 14 local inks (no bytes change).
 - The latent legend, fixed with a fixture before its first caller (no shipped bytes change).

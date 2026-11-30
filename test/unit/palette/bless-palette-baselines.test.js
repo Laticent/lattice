@@ -197,7 +197,10 @@ describe('bless-palette-baselines · the table parser', () => {
     // 14 -> 10 (#2887): the four `policy-recommendation` amend/oppose badge rows went stale when a status stance
     // became a status MARK (the solid under the one ink, 7:1 by construction) instead of the stance ink on its own tint.
     // engineering/decisions/2026-10-24-status-is-one-system.md
-    assert.match(out, /KNOWN_SUB_THRESHOLD[^\n]*\n\s*10 entries/,
+    // 10 -> 2 (PR B of the golden-kernel line, 2026-11-30): a redline deletion's words are --text-heading, not
+    // --fail on its own tint, so the eight `redline/del` and `redline/del-on-old-card` rows went stale.
+    // engineering/decisions/2026-11-29-check-the-seam.md §6
+    assert.match(out, /KNOWN_SUB_THRESHOLD[^\n]*\n\s*2 entries/,
       'the contrast table still parses in full');
     // 792, up from 768: `carbone-dark` is a NEW theme (carbone grew a curated light face
     // and took the house two-file shape), so the table gains one theme's worth --
