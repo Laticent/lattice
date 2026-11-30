@@ -267,11 +267,12 @@ below says what it **deletes**.
    - **Profiles:** 54 values move slots, so profile A is 110 profiles, not the 10 §5 guessed.
      Each mover is probed on the reference and on max-room, and each profile runs only the
      components its value changes against its own base (owner, 2026-11-30, event 0f006eff). Pruned:
-     **44,597 cells in 330 decks**, from 149,600 unpruned (681 probe renders, 115 min). A reach the
-     probe did not record runs its profile unpruned.
+     **38,621 cells in 330 decks**, from 149,600 unpruned (681 probe renders, 138 min under load).
+     A reach the probe did not record runs its profile unpruned. (It read 44,597 before `0bc3c82a`:
+     cells after a panes cell were credited with their neighbour's reach.)
    - **Cost of one bucket** (the reference profile, 340 cells, indaco): 49 ms per cell at 16:9,
      299 at mobile, 525 at portrait and 751 at square. Splitting is what costs. The pruned plan is
-     about 5 CPU hours per run (about 1.3 h on 4 cores).
+     about 4.3 CPU hours per run (about 1.1 h on 4 cores; scaled from 5 h at 44,597 cells).
    - **Exits:** #2059 fails on its pre-fix gallery (`silent-clip`, "Confidence delta"). #3131 fails
      on 1c115ac0e by page count, not by a clip: 6 roadmap cells split into more pages than
      `main` records (`split-grew`; mobile p2 and p8–p11 take 4 pages against 1, portrait p11 takes 4
