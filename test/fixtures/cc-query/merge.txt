@@ -1,0 +1,5 @@
+#3690  VERY HIGH  head d8b3613  ready
+Ask with the merge question below, sent exactly as built. Nothing merges on this word alone.
+
+CALLS
+RUN node tools/merge-question.mjs '[{"number":3690,"head":"d8b3613","title":"npm run conflicts","level":"VERY HIGH"}]'

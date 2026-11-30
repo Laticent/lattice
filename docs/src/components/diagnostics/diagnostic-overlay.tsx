@@ -94,7 +94,11 @@ type DiagnosticPanelProps = PanelIdentity & {
 	closeLabel: string;
 	/** Optional live-region politeness; omitted = no aria-live. */
 	ariaLive?: 'polite' | 'off';
-	/** Which corner the panel rests in before it's ever dragged. */
+	/**
+	 * Which corner the panel rests in before it's ever dragged. A panel whose rows open on hover rests `top-left`: a
+	 * bottom-anchored panel grows UPWARD, so opening a row lifted that row out from under the pointer, which closed it
+	 * and dropped a click that landed mid-move (preview-fidelity.spec.ts, flaky shape F10, 2026-11-30).
+	 */
 	corner?: 'bottom-left' | 'top-left';
 	/** Extra classes for width / shape / font (the one part that varies per overlay). */
 	panelClassName?: string;

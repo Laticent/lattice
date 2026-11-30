@@ -49,9 +49,10 @@ resolves to the ES module `lib/engine/index.mjs`, which `require()` also loads, 
 22.16 mishandle an ES module that imports both the package and a CommonJS file requiring it.
 22.13 and 22.14 throw `ERR_REQUIRE_CYCLE_MODULE`; 22.15 and 22.16 hand the CommonJS file
 `undefined`. 22.17.0 is the first release that gets it right (bisected on 22.12 to 22.23 and 24).
-CI runs the newest 22.x, so it cannot run the floor itself: the PR that set it ran
-`test/integration/export/installed-package.test.js` on 22.17.0 by hand, and a CI step that runs it
-on the floor is proposed to the owner (a CI change is theirs). The two older requirements sit below it.
+Every other CI leg runs the newest 22.x, so one step runs the floor itself: in the merge queue,
+integration shard 2 switches to Node 22.17.0 and runs `test/integration/export/installed-package.test.js`
+again (owner, 2026-11-30). `test/unit/tools/ci-node-floor.test.js` fails if that step's version and
+`engines.node` disagree, so a raised floor moves both. The two older requirements sit below it.
 jsdom, a runtime dependency since the 1.0 packaging work (the engine's server-side
 transforms parse with it), supports Node 22 from **22.13.0** (`^20.19.0 || ^22.13.0 ||
 >=24.0.0`). Below that sits the older reason, which set `.12`:
@@ -59,9 +60,8 @@ transforms parse with it), supports Node 22 from **22.13.0** (`^20.19.0 || ^22.1
 `lib/core/class-directive-scan.mjs` so the six authoring resolvers share one
 reader, and `require()` of an ES module is unflagged only from 22.12.0
 (`tools/export-marp.js` had been doing the same with `glossary-auto.mjs` under
-the looser claim). The matrix pins `22`, which resolves to the newest 22.x, so CI
-cannot catch a floor that is stated too low — the `engines` value is the only
-place that claim is made. If a `require()` of an `.mjs` is ever removed
+the looser claim). The matrix pins `22`, which resolves to the newest 22.x; only the floor step
+above runs the stated minimum. If a `require()` of an `.mjs` is ever removed
 everywhere, the floor may drop back.
 
 **Node 18 + 20 are deliberately unsupported.** Node 18 has been EOL since

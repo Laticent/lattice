@@ -185,9 +185,14 @@ export function settleDeckStorage(): Promise<DeckMoveReport | DeckMoveBackReport
 	return deckDirection() === 'local' ? moveDecksOutOfVault() : moveDecksIntoVault();
 }
 
-/** The Studio's one boot call: photos first (slice 2), then decks, each under the same lock. A photo move that fails
- *  never stops the deck move. Here rather than in StudioShell, so the chain stays out of the Studio's eager bundle. */
+/** The Studio's one boot call: photos first (slice 2), then decks, then narration audio (slice 2b, last because it is
+ *  regenerable), each under the same lock. A move that fails never stops the ones after it. Here rather than in
+ *  StudioShell, so the chain stays out of the Studio's eager bundle. */
 export async function settleStorage(): Promise<void> {
 	await settleMediaStorage().catch(() => {});
-	await settleDeckStorage();
+	try {
+		await settleDeckStorage();
+	} finally {
+		await import('./narration-vault-move').then((m) => m.settleNarrationStorage()).catch(() => {});
+	}
 }
