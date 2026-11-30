@@ -201,6 +201,39 @@ export async function importedThemeNames(css) {
 
 const PHOTO_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', avif: 'image/avif' };
 
+/** The SHA-256 of `text` as lower-case hex, the way tools/build-marp-sheet.js writes it. */
+async function sha256Hex(text) {
+	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * The engine stylesheet ready for a Marp bundle, and the fonts it asks for: the pair `npm run build` worked out once
+ * (lib/export/marp-bundle.js `MARP_SHEET`, staged under export/ by sync-playground-assets.mjs) when its fingerprints
+ * match `source`, else worked out here. The CLI does the same (tools/export-marp.js `marpSheet`), so the two bundles
+ * match whichever way each got its sheet.
+ * @param {string} source  the served dist/lattice-min.css
+ */
+async function marpSheetFor(source, { marp, exportBase, baseName }) {
+	const { MARP_SHEET, prepareMarpSheet, marpScopableCss, withoutEmojiFont, fontAssetsFor } = marp;
+	const live = () => {
+		if (typeof prepareMarpSheet === 'function') return prepareMarpSheet(source);
+		const css = marpScopableCss(withoutEmojiFont(source)); // an engine bundle from before MARP_SHEET
+		return { css, fonts: fontAssetsFor(css) };
+	};
+	// Only a production build: its staged pair and its engine come from one `npm run build`. The dev server serves lib/
+	// as edited, and the pair cannot tell (the CLI checks the code's fingerprint instead).
+	if (!import.meta.env?.PROD || !MARP_SHEET || !globalThis.crypto?.subtle) return live();
+	try {
+		const [p, f] = await Promise.all([fetch(exportBase + baseName(MARP_SHEET.prepared)), fetch(exportBase + baseName(MARP_SHEET.facts))]);
+		if (!p.ok || !f.ok) return live();
+		const [css, facts] = await Promise.all([p.text(), f.json()]);
+		const [a, b] = await Promise.all([sha256Hex(source), sha256Hex(css)]);
+		if (a === facts?.source?.sha256 && b === facts?.prepared?.sha256 && Array.isArray(facts.fonts)) return { css, fonts: facts.fonts };
+	} catch {}
+	return live();
+}
+
 /** The photo reader and pixel sampler `bakeBleedInk` asks for, over the bundle's own zip (its `assets/` files). */
 function bleedInkHost(dir, source) {
 	const size = /^size[ \t]*:[ \t]*["']?([\w:/.-]+)/m.exec(String(source || ''))?.[1] || '';
@@ -269,7 +302,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// `marp` is the eager door a test stubs; the engine itself loads the bundle builder on demand.
 	const marp = PG?.marp ?? (await PG?.loadMarp?.());
 	if (!marp) throw new Error('engine not ready — try again in a moment');
-	const { bakeSplits, bakeHidden, stripPaneMarkers, appendAutoGlossary, fillAutoAgenda, sampleAssetNames, withSampleAssets, STATIC_ASSETS, AGENT_ASSETS, fontAssetsFor, marpScopableCss, withoutEmojiFont, marpConfigCjs, withRuntimeScriptsReport, packageJson, vscodeSettings, vscodeThemeStubs, vscodeStubPath, VSCODE_ONLY_ASSETS, vscodeExtensions, vscodeTasks, readme, agentsMd } = marp;
+	const { bakeSplits, bakeHidden, stripPaneMarkers, appendAutoGlossary, fillAutoAgenda, sampleAssetNames, withSampleAssets, STATIC_ASSETS, AGENT_ASSETS, marpScopableCss, marpConfigCjs, withRuntimeScriptsReport, packageJson, vscodeSettings, vscodeThemeStubs, vscodeStubPath, VSCODE_ONLY_ASSETS, vscodeExtensions, vscodeTasks, readme, agentsMd } = marp;
 	// An engine bundle from before hidden slides has no `bakeHidden`: the export still runs, as it did then.
 	const bakeHiddenOrSame = typeof bakeHidden === 'function' ? bakeHidden : (src) => src;
 	// The agenda fill (lib/core/agenda-autofill.js) is newer than some cached bundles, as `bakeHidden` once was.
@@ -451,14 +484,15 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// lattice.css is kept as TEXT as well: the font supply is derived from the
 	// `url(fonts/…)` refs inside it (see below), so the two producers ship the
 	// same faces without a second list to keep in sync.
-	let bundledCssText = '';
+	let bundledFonts = [];
 	await Promise.all(STATIC_ASSETS.map(async ({ from, to }) => {
 		if (saved && VSCODE_ONLY_ASSETS.includes(to)) return; // this bundle registers the full themes (above)
 		const r = await fetch(exportBase + baseName(from)).catch(() => null);
 		if (!r?.ok) return;
 		if (to === 'lattice.css') {
-			bundledCssText = marpScopableCss(withoutEmojiFont(await r.text()));
-			dir.file(to, bundledCssText);
+			const sheet = await marpSheetFor(await r.text(), { marp, exportBase, baseName });
+			bundledFonts = sheet.fonts;
+			dir.file(to, sheet.css);
 			return;
 		}
 		dir.file(to, await r.blob());
@@ -468,7 +502,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// flat under export/fonts/ by sync-playground-assets.mjs. Without them the
 	// stylesheet-relative `url(fonts/…)` 404s in the recipient's bundle and every
 	// slide falls back to system serif/sans (#1256).
-	await Promise.all(fontAssetsFor(bundledCssText).map(async ({ from, to }) => {
+	await Promise.all(bundledFonts.map(async ({ from, to }) => {
 		const r = await fetch(`${exportBase}fonts/${baseName(from)}`).catch(() => null);
 		if (r?.ok) dir.file(to, await r.blob());
 	}));

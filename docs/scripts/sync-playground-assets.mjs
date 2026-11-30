@@ -220,13 +220,17 @@ for (const [dest, src] of collectGalleryAssets(repoRoot)) assets.push([dest, src
 // mermaid), staged under export/ so the Drawing Board's in-browser export can
 // fetch them and zip the SAME bundle the CLI produces. Sourced from the shared
 // manifest (lib/export/marp-bundle.js) so the two paths can't drift.
-const { STATIC_ASSETS, AGENT_ASSETS, fontAssetsFor } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'export', 'marp-bundle.js'));
+const { STATIC_ASSETS, AGENT_ASSETS, MARP_SHEET, fontAssetsFor } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'export', 'marp-bundle.js'));
 // The static render assets AND the agent-kit catalog (components.json) — both
 // staged flat under export/ so the in-browser producer fetches them by basename,
 // the same way the CLI reads them from disk.
 for (const { from } of [...STATIC_ASSETS, ...AGENT_ASSETS]) {
   assets.push([`export/${basename(from)}`, join(repoRoot, from)]);
 }
+// …and the engine stylesheet already prepared for Marp, with its font list (tools/build-marp-sheet.js), so the
+// in-browser export copies them instead of reading the 1.2 MB sheet three times (deck-export.js `marpSheetFor`).
+// Optional: a dist/ built before the pair existed leaves it out, and the export works the sheet out itself.
+for (const f of [MARP_SHEET.prepared, MARP_SHEET.facts]) if (existsSync(join(repoRoot, f))) assets.push([`export/${basename(f)}`, join(repoRoot, f)]);
 // …and the font supply the bundle carries beside that stylesheet. Derived from
 // the SAME `url(fonts/…)` refs inside dist/lattice-min.css that the CLI reads,
 // so the browser export ships byte-identical faces (text + KaTeX glyphs) rather

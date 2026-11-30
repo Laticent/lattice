@@ -278,6 +278,11 @@ const cliDatasets = [
   // languages. HARD RULE #19(c). The workload signal is the slide count the render returns.
   { name: 'cli · cold engine, no fences (no browser)', deck: 'examples/portrait-roadmap.md', cold: true },
   { name: 'cli · cold engine, six languages (no browser)', deck: 'examples/code-plugin.md', cold: true },
+  // THE EXPORT-TO-MARP ROW, and the only place a Marp bundle is timed. The bundle ships the engine sheet prepared for Marp
+  // and the fonts it asks for; reading the 1.2 MB sheet for those on the CSS tokenizer cost about 200 ms an export until
+  // the build did it once (tools/build-marp-sheet.js, #3596 D5). HARD RULE #19(c). No browser: the bundle is files. The
+  // workload signal is the bundle's file count.
+  { name: 'cli · export to Marp (portrait-roadmap)', deck: 'examples/portrait-roadmap.md', marp: true },
 ];
 
 // A fresh Node process: load the engine and the palette, render the deck once, print its slide count.
@@ -1917,7 +1922,7 @@ async function cliTier() {
   // print tier uses for jspdf).
   const { pageCount } = req(join(ROOT, 'test/helpers/pdf.js'));
   const { execFileSync, execSync } = await import('node:child_process');
-  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { mkdtempSync, readdirSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   // The image-set row's workload signal. Reading the central-directory entry count off the
   // zip's End Of Central Directory record needs no unzip and no dependency; like the PDF
@@ -1951,7 +1956,18 @@ async function cliTier() {
   // path — see its dataset comment. `pages` is the workload signal: a PDF's page count, or
   // for a zip the number of entries, either of which moving means the row is measuring a
   // different amount of work and must be re-blessed rather than compared.
-  function renderOnce({ deck, out: outName = 'out.pdf', args = [], cold = false }) {
+  function renderOnce({ deck, out: outName = 'out.pdf', args = [], cold = false, marp = false }) {
+    if (marp) {
+      const dir = mkdtempSync(join(tmpdir(), 'bench-marp-'));
+      try {
+        execFileSync(process.execPath, [join(ROOT, 'tools/export-marp.js'), join(ROOT, deck), join(dir, 'b'), '--no-agent'], {
+          cwd: ROOT, env, stdio: ['ignore', 'ignore', 'pipe'], timeout: 120000,
+        });
+        return readdirSync(join(dir, 'b'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
     if (cold) {
       const out = execFileSync(process.execPath, ['-e', COLD_ENGINE, join(ROOT, deck)], { cwd: ROOT, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
       return Number(out.trim());
