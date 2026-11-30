@@ -23,6 +23,7 @@
 // module in a Node/SSR context — the lazy import keeps construction Node-safe.
 
 import { unclosedSectionAt } from '@laticent/markup';
+import type { CssUrl } from '@laticent/segno-languages/css';
 import { analysisText } from '@/lib/payload-elision';
 import { paneComponentsSig } from '@/playground/pane-sheet-sig.js';
 import cssTokensLib from '../../../lib/core/css-tokens.js';
@@ -1115,7 +1116,7 @@ function absolutizeUrls(css: string, base: string = typeof document !== 'undefin
 	// address is resolved as the browser decodes it. The resolved address goes back where the written one was, so it is
 	// escaped for that place: inside quotes, its quote, a backslash and a newline; unquoted, also the characters an unquoted
 	// url() cannot hold (quotes, parentheses, whitespace). `new URL()` leaves `'` and `(` as they are.
-	return rewriteCssUrls(css, (_raw, { value, quoted, rawFrom }) => {
+	return rewriteCssUrls(css, (_raw: string, { value, quoted, rawFrom }: CssUrl) => {
 		if (!value || /^(?:[a-z][a-z0-9+.-]*:|#)/i.test(value)) return undefined; // data:, blob:, https:, #frag
 		let href: string;
 		try {

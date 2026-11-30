@@ -42,7 +42,7 @@ const PACKAGES = {
 	tavola: ['.', './trystero'],
 	markup: ['.'],
 	lastra: ['.', './decode'],
-	'segno-languages': ['./markdown'],
+	'segno-languages': ['./markdown', './css'],
 	filo: ['.'],
 	veduta: ['.'],
 };

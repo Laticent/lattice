@@ -1,12 +1,13 @@
 /**
- * css-ref-grammar — CSS as one Segno grammar with two entries: the tokens a web-reference scan needs (`top`), and every
- * token of a sheet or an island (`sheet`, Segno P5).
+ * @laticent/segno-languages/css: the grammar. CSS as one Segno grammar with two entries: the tokens a web-reference scan
+ * needs (`top`), and every token of a sheet or an island (`sheet`, Segno P5).
  *
- * tools/build-segno-grammar.js compiles `cssSpec` with Segno's code generator into the generated region of
- * lib/core/css-tokens.js, which exports the parser as `cssParser`. `cssRefSpans` (remote-ref.js, through
- * css-ref-reader.js) walks the flat tree `top` writes; the tokenizer in the same file walks the tree `sheet` writes. ONE
- * parser serves both, so the two share every rule they can and a page that loads both pays for one. Change the grammar
- * here, then run `npm run segno-lib:build`; build:check fails while the generated region is stale.
+ * tools/build-segno-grammar.js compiles `cssSpec` with Segno's code generator into ./parser.generated.ts, which the
+ * tokenizer (./tokens.ts) drives, and writes lib/core a CommonJS copy of both (owner, 2026-11-30, #3596 D3 C):
+ * lib/core/css-ref.generated.js and lib/core/css-tokens.js. `cssRefSpans` (lib/core/remote-ref.js, through
+ * css-ref-reader.js) walks the flat tree `top` writes; the tokenizer walks the tree `sheet` writes. ONE parser serves
+ * both, so the two share every rule they can and a page that loads both pays for one. Change the grammar here, then
+ * run `npm run segno-lib:build`; build:check fails while a generated file or a copy is stale.
  *
  * What it keeps (a node per kept token; everything else is read and dropped):
  *   str     a string token, quotes included
@@ -32,13 +33,41 @@
  * the reader. engineering/decisions/2026-10-27-segno-reports-facts-callers-decide.md §R2.
  *
  * Pass the Segno API in (`makeCssGrammar(S)`): the build bundles Segno's TypeScript source, and
- * tests load whichever copy they measure. Pure data, no fs, no DOM.
+ * tests load whichever copy they measure. The package depends on nothing, so the API is typed here only as far as this
+ * file calls it. Pure data, no fs, no DOM.
  */
+
+/** A grammar expression, opaque here: Segno's combinators build it and its code generator reads it. */
+type Expr = unknown;
+type Combinator = (...args: unknown[]) => Expr;
+/** The part of Segno's grammar API this grammar calls. */
+export interface SegnoGrammarApi {
+	alt: Combinator;
+	attempt: Combinator;
+	chars: Combinator;
+	greedy: Combinator;
+	many: Combinator;
+	many1: Combinator;
+	node: Combinator;
+	noneOf: Combinator;
+	opt: Combinator;
+	ref: Combinator;
+	seq: Combinator;
+	set: Combinator;
+	until: Combinator;
+	charset: { ANY: Expr; union: Combinator; ofChars: Combinator };
+}
+/** The grammar as Segno's code generator takes it. */
+export interface CssGrammarSpec {
+	start: string;
+	stops: string[];
+	rules: Record<string, Expr>;
+}
 
 // CSS Syntax 3 §3.3: a carriage return, a form feed and CRLF are newlines, and the first two are
 // whitespace with a space and a tab.
-const NL = '\n\r\f';
-const WS = ` \t${NL}`;
+export const NL = '\n\r\f';
+export const WS = ` \t${NL}`;
 const HEX = '0123456789abcdefABCDEF';
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // What a name is read from: ASCII letters, digits, `_`, `-`, and an escape. A non-ASCII character
@@ -48,24 +77,24 @@ const NAME_START = `${LETTERS}_-`;
 const NAME_CHAR = `${NAME_START}0123456789`;
 // The longest spelling of `url(`: three letters of at most nine characters (`\` + six digits + CRLF)
 // and the `(`.
-const URL_NAME_MAX = 32;
+export const URL_NAME_MAX = 32;
 
-function makeCssGrammar(S) {
+export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } {
   const { alt, attempt, charset, chars, greedy, many, many1, node, noneOf, opt, ref, seq, set, until } = S;
-  const g = (x) => greedy(x);
+  const g = (x: Expr): Expr => greedy(x);
 
   // Shared pieces are RULES, not values: Segno's generator inlines a value everywhere it is used, and
   // inlining the escape and the two strings into six places tripled the parser's size.
   const wsUnit = ref('wsUnit');
   const hex = chars(HEX, 'a hex digit');
   /** One to six hex digits, then the one whitespace that belongs to the escape. */
-  const hexTail = (k) => (k === 1 ? g(opt(hex)) : g(opt(seq(hex, hexTail(k - 1)))));
+  const hexTail = (k: number): Expr => (k === 1 ? g(opt(hex)) : g(opt(seq(hex, hexTail(k - 1)))));
   const esc = ref('escape');
   const name = g(many(alt(esc, chars(NAME_CHAR, 'a name character'))));
-  const string = (q) => ref(q === '"' ? 'stringDq' : 'stringSq');
+  const string = (q: string): Expr => ref(q === '"' ? 'stringDq' : 'stringSq');
   /** A string token for quote `q`: an escape, a line continuation, or a character that is neither the
    *  quote nor a newline. A newline ends a BAD string and is read again. */
-  const stringRule = (q) => {
+  const stringRule = (q: string): Expr => {
     const continuation = alt(seq('\r', g(opt('\n'))), chars('\n\f', 'a newline'));
     const escaped = seq('\\', g(opt(alt(continuation, ref('hexEscape'), noneOf(HEX + NL, 'an escaped character')))));
     return node('str', seq(q, g(many(alt(escaped, noneOf(`${q}\\${NL}`, 'a string character')))), g(opt(q))));
@@ -73,14 +102,14 @@ function makeCssGrammar(S) {
 
   /** One spelling of a letter of `url`: itself, `\` + itself, or `\` + zero-padded hex + the
    *  whitespace the escape eats. `pair` is the hex digits of the two cases, as two sets. */
-  const zeros = (k) => (k === 0 ? seq() : g(opt(seq('0', zeros(k - 1)))));
-  const urlLetter = (letters, first, second) =>
+  const zeros = (k: number): Expr => (k === 0 ? seq() : g(opt(seq('0', zeros(k - 1)))));
+  const urlLetter = (letters: string, first: string, second: string): Expr =>
     alt(chars(letters), seq('\\', alt(chars(letters), seq(zeros(4), chars(first), chars(second), g(opt(wsUnit))))));
   // u = 75, U = 55; r = 72, R = 52; l = 6c, L = 4c.
   const urlName = seq(urlLetter('uU', '75', '5'), urlLetter('rR', '75', '2'), urlLetter('lL', '64', 'cC'), '(');
 
   const specials = `/"'@(){}[]\\${NAME_START}`;
-  const cssSpec = {
+  const cssSpec: CssGrammarSpec = {
     start: 'top',
     stops: ['url', 'body'],
     rules: {
@@ -125,7 +154,7 @@ function makeCssGrammar(S) {
 
   // ── THE SHEET TOKENIZER (Segno P5) ──────────────────────────────────────────────────────────────────────────────
   // The `sheet` entry reads the same text as `top`, with the same escape, string and `url(` rules, but KEEPS every token,
-  // so a reader can walk a whole stylesheet or one value (an island) as spans: lib/core/css-tokens.js is its driver and
+  // so a reader can walk a whole stylesheet or one value (an island) as spans: ./tokens.ts is its driver and
   // says what each kind means. It differs from `top` in three places, each toward CSS Syntax 3 §4.3:
   //   - a name may hold a non-ASCII character (`top` ends one there, the safe side for a fetch scan only);
   //   - `@` and `#` take a name only when one starts after them (`@1x` is `@` and then text);
@@ -140,7 +169,7 @@ function makeCssGrammar(S) {
   const identStart = alt(esc, nameStartWide);
   const sheetSpecials = `/"'@#(){}[];:,\\${NAME_START}${WS}`;
   // The `sheet` rules are added after `top`'s own, so `top` generates the same code it did when it was a parser of its own
-  // (lib/core/css-ref.generated.js, deleted with P5a).
+  // (the parser `cssRefSpans` read before P5).
   Object.assign(cssSpec.rules, {
     wideName: g(many(alt(esc, nameCharWide))),
     sheet: g(many(ref('sheetToken'))),
@@ -164,4 +193,3 @@ function makeCssGrammar(S) {
   return { cssSpec };
 }
 
-module.exports = { makeCssGrammar, NL, WS, URL_NAME_MAX };

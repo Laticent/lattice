@@ -1133,6 +1133,18 @@ test/unit/core/css-tokens-load-race.test.js holds every importer on that order a
 race exists on main through lib/core/front-matter-fence.mjs:
 followups.d/3294-p3-node24-require-esm-race.md.
 
+**The package is the source; lib/core reads a copy (owner, 2026-11-30, #3596 D3 C).** P5a′ moves the tokenizer, its
+parser and its grammar into `@laticent/segno-languages/css` (docs/src/lib/segno-markdown/css/). The tokenizer has to stay
+CommonJS in lib/ (above), and workspace libraries ship ES modules only (tools/lib/build-workspace-lib.js), so lib/ cannot
+re-export the package without Node's `require(esm)`, the path that raced in #3294. The owner chose, over a re-export (A)
+and a CommonJS build of the package (B): tools/build-segno-grammar.js writes lib/core/css-ref.generated.js and
+lib/core/css-tokens.js as CommonJS copies of css/parser.generated.ts and css/tokens.ts, each the source with its types
+stripped and its module lines rewritten, nothing else. test/unit/core/segno-languages-copies.test.js holds each copy
+fresh and its code byte for byte the source's, and `segno-lib:check` (in build:check) fails on a stale one. Measured
+minified and gzipped: the lib/core pair is 5,097 B (5,098 B before the move); the package entry is 5,070 B; one bundle
+that loads both is 7,621 B against 5,354 B for the copy alone, so a page that carries both pays about 2.3 KB. No page
+does yet; P2 (Calco, the Mermaid stand-in) measures it where it happens.
+
 **One parser, not two (coordinator, 2026-11-17).** Minified and gzipped, the `top` parser alone was 2,585 B, a separate
 `sheet` parser 2,840 B, and one parser with both entries 3,073 B. The Studio already loads the `top` parser through
 remote-ref.js, so two parsers would have cost it about 2.8 KB and one costs about 0.5 KB. So lib/core/css-ref.generated.js

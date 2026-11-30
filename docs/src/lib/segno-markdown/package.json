@@ -1,7 +1,7 @@
 {
   "name": "@laticent/segno-languages",
   "version": "0.1.0",
-  "description": "Standard languages for Lattice decks, one subpath each. ./markdown is the deck model for Lattice-flavored Markdown: one CommonMark block pass and inline pass (markdown-it's rules, matched token for token) writing flat tapes, with slides, slide boundaries, front matter, directive, fence and leaf ranges and each leaf's inline structure read off them, and an incremental re-parse that re-reads only the edited slide. Zero dependencies, no DOM, no Node.",
+  "description": "Standard languages for Lattice decks, one subpath each. ./css is one CSS tokenizer, for a whole stylesheet and for an island, with the readers built on it. ./markdown is the deck model for Lattice-flavored Markdown: one CommonMark block pass and inline pass (markdown-it's rules, matched token for token) writing flat tapes, with slides, slide boundaries, front matter, directive, fence and leaf ranges and each leaf's inline structure read off them, and an incremental re-parse that re-reads only the edited slide. Zero dependencies, no DOM, no Node.",
   "license": "AGPL-3.0-only",
   "author": "Sharmarke Aden (Laticent) <sharmarke.aden@gmail.com>",
   "repository": {
@@ -24,12 +24,21 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.mjs"
     },
+    "./css": {
+      "@laticent/source": "./css/index.ts",
+      "types": "./dist/css/index.d.ts",
+      "default": "./dist/css.mjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "*.ts",
+    "css/*.ts",
     "!*.test.ts",
+    "!css/*.test.ts",
+    "!css/grammar.ts",
+    "!dist/css/grammar.d.ts",
     "README.md",
     "LICENSE",
     "LICENSE.markdown-it.md",
