@@ -29,7 +29,9 @@ name: apt cache warm
 # fresh run, which misses, downloads a set that fits and saves it. It goes red when a delete or that save fails, and when
 # the family's newest entry is under 24 hours old (longer than the warmer's real gap between runs): a fresh save that already misfits means the set is built wrong, so the
 # repair deletes nothing rather than loop (followups.d/3659-p1-playwright-apt-set-misfits-when-fresh.md).
-# A repair after a fallback or a miss is the normal way a new image gets an entry, so it passes, and the next run here
+# The 24-hour guard BOUNDS a structural misfit rather than ending it: once main's entry passes a day, the next run
+# deletes it and a fresh save misfits again, so such a family is deleted about once a day, red otherwise, until its cause
+# is fixed. A repair after a fallback or a miss is the normal way a new image gets an entry, so it passes, and the next run here
 # shows the saved entry as a clean hit.
 #
 # THE MATRICES BELOW ARE CHECKED, NOT TRUSTED. `checkAptCacheWarmer` in tools/check-ownership.js (via build:check)
@@ -97,7 +99,7 @@ jobs:
         if: steps.apt.outputs.cache == 'hit' && steps.apt.outputs.repaired == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: misfit-${{ github.job }}-${{ strategy.job-index }}
+          name: misfit-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/misfit/base.txt
           retention-days: 1
       # Save now and look the key up, instead of trusting the action's post step: a save that fails there is only a log
@@ -191,7 +193,7 @@ jobs:
         if: steps.apt.outputs.cache == 'hit' && steps.apt.outputs.repaired == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: misfit-${{ github.job }}-${{ strategy.job-index }}
+          name: misfit-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/misfit/base.txt
           retention-days: 1
       # Save now and look the key up, instead of trusting the action's post step: a save that fails there is only a log
@@ -299,7 +301,7 @@ jobs:
         if: steps.apt.outputs.cache == 'hit' && steps.apt.outputs.repaired == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: misfit-${{ github.job }}-${{ strategy.job-index }}
+          name: misfit-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/misfit/base.txt
           retention-days: 1
       # Save now and look the key up, instead of trusting the action's post step: a save that fails there is only a log
@@ -381,11 +383,25 @@ jobs:
           npm install --no-audit --no-fund --loglevel=error "playwright@$version"
           npx playwright install chromium
       - name: Save the studio-smoke Chromium on main
-        if: steps.pw.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        if: steps.pw.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('docs/package-lock.json') }}
+      # A save that fails is only a warning in actions/cache: look the key up and fail by name, as the other jobs here do.
+      - name: The studio-smoke Chromium landed on main
+        id: pw-landed
+        if: steps.pw.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('docs/package-lock.json') }}
+          lookup-only: true
+      - name: Fail if the Chromium entry did not land
+        if: steps.pw.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.pw-landed.outputs.cache-hit != 'true'
+        run: |
+          echo "::error::Nothing is stored under the studio-smoke Chromium key after this job saved it; ci.yml restores it and never saves it, so every studio-smoke run downloads the browser until it lands."
+          exit 1
       - name: Restore the pinned marp-cli
         id: marp
         uses: actions/cache/restore@v4
@@ -398,11 +414,24 @@ jobs:
         timeout-minutes: 5
         run: npm ci --prefix test/fixtures/marp-cli --ignore-scripts --no-audit --no-fund
       - name: Save the pinned marp-cli on main
-        if: steps.marp.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        if: steps.marp.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4
         with:
           path: test/fixtures/marp-cli/node_modules
           key: marp-cli-pin-${{ runner.os }}-${{ hashFiles('test/fixtures/marp-cli/package-lock.json') }}
+      - name: The pinned marp-cli landed on main
+        id: marp-landed
+        if: steps.marp.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: test/fixtures/marp-cli/node_modules
+          key: marp-cli-pin-${{ runner.os }}-${{ hashFiles('test/fixtures/marp-cli/package-lock.json') }}
+          lookup-only: true
+      - name: Fail if the marp-cli entry did not land
+        if: steps.marp.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.marp-landed.outputs.cache-hit != 'true'
+        run: |
+          echo "::error::Nothing is stored under the marp-cli pin key after this job saved it; ci.yml restores it and never saves it, so every integration leg installs from the registry until it lands."
+          exit 1
 
   # ── Repair: delete a misfit key family, then start a fresh run (#3656 slice A12) ──
   # The one job here that holds `actions: write`, in its own block. It runs no install and no repo code but
@@ -435,55 +464,61 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name | startswith("misfit-"))] | length')
+          # This attempt's only: a re-run lists every attempt's artifacts, and a family repaired in attempt 1 must not be
+          # repaired again.
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq "[.artifacts[] | select(.name | startswith(\"misfit-\") and endswith(\"-$GITHUB_RUN_ATTEMPT\"))] | length")
           echo "count=$n" >> "$GITHUB_OUTPUT"
           echo "$n misfit famil$([ "$n" = 1 ] && echo y || echo ies) recorded"
+      # CODEQL'S TRAP CACHE, capped (#3656 slice A11, the owner's "caps CodeQL's cache"; option 1, no settings change).
+      # CodeQL's default setup saves one entry per push to main and never prunes (11 entries, 3.97 GB of the 10 GB limit);
+      # it restores the newest under `codeql-trap-1-<cli version>-<language>-`. This keeps the newest per language and
+      # CLI version on main and deletes the rest; a key that does not parse is kept (tools/cache-repair.mjs, TRAP_KEY).
+      - name: Prune CodeQL's TRAP cache on main (newest per language and CLI version)
+        # always(): a family repair that goes red must not skip the cap, which runs first anyway.
+        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/cache-repair.mjs --prune-codeql
+      - name: "Pull request: what main's CodeQL prune would delete (dry run, deletes nothing)"
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/cache-repair.mjs --prune-codeql --dry-run
       - name: Download them
         if: steps.found.outputs.count != '0'
         uses: actions/download-artifact@v4
         with:
-          pattern: misfit-*
+          pattern: misfit-*-${{ github.run_attempt }}
           path: misfits
-      # MAIN ONLY. The entries a misfit family holds live on main, shared by every run; a pull request that changes this
-      # file must not delete them before the change is approved (it did once, on #3659's own run). On a pull request the
-      # step only names what main's run would delete.
+      # MAIN ONLY, by ref: `github.ref == 'refs/heads/main'`. The entries a misfit family holds live on main, shared by
+      # every run, so only main's own copy of this file and of tools/cache-repair.mjs may delete them: not a pull request
+      # (one did, on #3659's own run) and not a dispatch on another branch, which would run that branch's unapproved copy.
       - name: Delete every entry of each family
         id: deleted
-        if: steps.found.outputs.count != '0' && github.event_name != 'pull_request'
+        if: steps.found.outputs.count != '0' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mapfile -t bases < <(cat misfits/*/base.txt | sort -u)
           node tools/cache-repair.mjs "${bases[@]}"
-      - name: Name what main's run would delete (pull request, no delete)
+      # The same listing and fresh-misfit guard main's run applies, deleting nothing; report-only on a pull request.
+      - name: What main's run would do (pull request, dry run, deletes nothing)
         if: steps.found.outputs.count != '0' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for base in $(cat misfits/*/base.txt | sort -u); do
-            echo "::notice::main's run would delete every cache entry under $base- (a pull request deletes nothing)"
-          done
+          mapfile -t bases < <(cat misfits/*/base.txt | sort -u)
+          node tools/cache-repair.mjs --dry-run "${bases[@]}" || echo "::notice::main's run would go red on these families (see above); a pull request deletes nothing"
+
       # Only after a real delete: a family left alone as structural (a fresh save already misfits) gets no new run, so
       # the repair cannot loop delete, re-save, misfit on every schedule.
       - name: Start a fresh run, which saves a set that fits
-        if: always() && steps.deleted.outputs.deleted != '' && steps.deleted.outputs.deleted != '0' && github.event_name != 'pull_request'
+        if: always() && steps.deleted.outputs.deleted != '' && steps.deleted.outputs.deleted != '0' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run apt-cache-warm.yml --repo "$GITHUB_REPOSITORY" --ref main
-      # CODEQL'S TRAP CACHE, capped (#3656 slice A11, the owner's "caps CodeQL's cache"; option 1, no settings change).
-      # CodeQL's default setup saves one entry per push to main and never prunes (11 entries, 3.97 GB of the 10 GB limit);
-      # it restores the newest under `codeql-trap-1-<cli version>-<language>-`. This keeps the newest per language and
-      # CLI version on main and deletes the rest; a key that does not parse is kept (tools/cache-repair.mjs, TRAP_KEY).
-      - name: Prune CodeQL's TRAP cache on main (newest per language and CLI version)
-        if: github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/cache-repair.mjs --prune-codeql
-      - name: "Pull request: what main's CodeQL prune would delete (dry run, deletes nothing)"
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/cache-repair.mjs --prune-codeql --dry-run
       # SELF-TEST, pull requests only: two entries under a throwaway family, plus one that only looks like it, then the
       # repair. Both family entries must go, the look-alike must stay, a fresh save under the family must land, and the
       # test cleans up after itself. Each entry is a few bytes, saved in this PR's own scope.

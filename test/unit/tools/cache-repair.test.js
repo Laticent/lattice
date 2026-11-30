@@ -43,13 +43,14 @@ test('every entry of the family goes, and nothing else', async () => {
     `${BASE}-aaa111`, `${BASE}-bbb222`, `${BASE}-ccc333`,
     `${BASE}x-ddd444`, // starts with the base, but not with `<base>-`
     'playwright-ubuntu24-X64-1.65.1-webkit--eee555',
+    'playwright-ubuntu24-X64-1.65.1-chromium-firefox-webkit--hhh888', // the real sibling family: not `<base>-`
     'codeql-trap-1-2.20.0-javascript-fff666',
     'node-cache-Linux-x64-npm-ggg777',
   ]);
   const r = await repair([BASE], s.api);
   assert.deepEqual(r.deleted.sort(), [`${BASE}-aaa111`, `${BASE}-bbb222`, `${BASE}-ccc333`]);
   assert.deepEqual(r.failed, []);
-  assert.deepEqual(s.keys().sort(), [`${BASE}x-ddd444`, 'codeql-trap-1-2.20.0-javascript-fff666', 'node-cache-Linux-x64-npm-ggg777', 'playwright-ubuntu24-X64-1.65.1-webkit--eee555'].sort());
+  assert.deepEqual(s.keys().sort(), [`${BASE}x-ddd444`, 'codeql-trap-1-2.20.0-javascript-fff666', 'node-cache-Linux-x64-npm-ggg777', 'playwright-ubuntu24-X64-1.65.1-webkit--eee555', 'playwright-ubuntu24-X64-1.65.1-chromium-firefox-webkit--hhh888'].sort());
 });
 
 test('familyOf matches exactly `<base>-`', () => {
@@ -100,15 +101,15 @@ const sha = (c) => c.repeat(40);
 const trap = (id, lang, created, { version = '2.20.1', ref = 'refs/heads/main', commit = sha(String(id % 10)) } = {}) =>
   ({ id, key: `codeql-trap-1-${version}-${lang}-${commit}`, ref, created_at: created });
 
-test('trapPrune keeps the newest entry of each language and CLI version on main, and drops the rest', () => {
+test('trapPrune keeps the newest entry of each language on main, and drops the rest', () => {
   const entries = [
     trap(1, 'javascript', '2026-11-29T10:00:00Z'), trap(2, 'javascript', '2026-11-29T12:00:00Z'), trap(3, 'javascript', '2026-11-29T11:00:00Z'),
     trap(4, 'javascript-typescript', '2026-11-29T09:00:00Z'), trap(5, 'javascript-typescript', '2026-11-29T08:00:00Z'),
     trap(6, 'javascript', '2026-11-28T10:00:00Z', { version: '2.19.4' }),
   ];
   const { keep, drop } = trapPrune(entries);
-  assert.deepEqual(keep.map((e) => e.id).sort(), [2, 4, 6], 'newest javascript, newest javascript-typescript, and the older CLI version kept');
-  assert.deepEqual(drop.map((e) => e.id).sort(), [1, 3, 5]);
+  assert.deepEqual(keep.map((e) => e.id).sort(), [2, 4], 'the newest javascript and the newest javascript-typescript');
+  assert.deepEqual(drop.map((e) => e.id).sort(), [1, 3, 5, 6], 'an older CLI version\'s entry goes too: the CLI that replaced it cannot read it');
 });
 
 test('a key that does not parse is kept, never deleted on a guess; other refs and families are not touched', () => {
@@ -188,4 +189,58 @@ test('the CLI exits 1 and names the cause when a family is structural', () => {
   });
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stderr, /freshly saved set already misfits under apt-zsh-1-/);
+});
+
+test('freshness is judged from main\'s entries only: a pull request\'s fresh copy does not block main\'s repair', async () => {
+  // Checker 4 on #3659: a PR's own save made a stale main family look structural.
+  const now = Date.parse('2026-11-30T00:00:00Z');
+  const entries = [
+    { id: 1, key: `${BASE}-old`, ref: 'refs/heads/main', created_at: '2026-11-20T00:00:00Z' },
+    { id: 2, key: `${BASE}-pr`, ref: 'refs/pull/9/merge', created_at: '2026-11-29T22:00:00Z' },
+  ];
+  let left = [...entries];
+  const api = async (method, p) => {
+    if (method === 'GET') return { actions_caches: left };
+    left = left.filter((e) => e.id !== Number(p.split('/').pop()));
+    return {};
+  };
+  const r = await repair([BASE], api, () => {}, now);
+  assert.deepEqual(r.structural, []);
+  assert.deepEqual(r.deleted.sort(), [`${BASE}-old`, `${BASE}-pr`]);
+});
+
+test('every base is validated and listed before anything is deleted', async () => {
+  const deletes = [];
+  const api = async (method, p) => {
+    if (method === 'DELETE') { deletes.push(p); return {}; }
+    if (p.includes('apt-b')) throw new Error('GET: 502');
+    return { actions_caches: [{ id: 9, key: 'apt-a-1', ref: 'refs/heads/main', created_at: '2026-11-01T00:00:00Z' }] };
+  };
+  await assert.rejects(repair(['apt-a', 'apt-b'], api), (err) => err.code === 3);
+  assert.deepEqual(deletes, [], 'a list that fails for the second base stops the run before the first loses anything');
+  await assert.rejects(repair(['apt-a', 'codeql-trap-1'], api), (err) => err.code === 2);
+  assert.deepEqual(deletes, [], 'a bad base after a good one deletes nothing');
+});
+
+test('a dry run for families lists and applies the guard but deletes nothing', async () => {
+  const s = store([`${BASE}-a`]);
+  const lines = [];
+  const r = await repair([BASE], s.api, (l) => lines.push(l), Date.now(), { dryRun: true });
+  assert.deepEqual(r.deleted, []);
+  assert.ok(!s.calls.some((c) => c.startsWith('DELETE')));
+  assert.ok(lines.some((l) => /would delete/.test(l)));
+});
+
+test('the CLI writes deleted= even when a later step fails', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const stub = path.join(__dirname, '..', '..', 'fixtures', 'github-fetch-stub.mjs');
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'repair-out-')), 'out');
+  fs.writeFileSync(out, '');
+  const r = spawnSync(process.execPath, ['--import', stub, TOOL, 'apt-zsh-1'], {
+    encoding: 'utf8',
+    env: { ...process.env, GH_TOKEN: 't', GITHUB_REPOSITORY: 'Laticent/lattice', GITHUB_OUTPUT: out, GITHUB_STUB: JSON.stringify({ 'actions/caches?': { actions_caches: [{ id: 7, key: 'apt-zsh-1-a', ref: 'refs/heads/main', created_at: '2026-11-01T00:00:00Z' }, { id: 8, key: 'apt-zsh-1-b', ref: 'refs/heads/main', created_at: '2026-11-01T00:00:00Z' }] }, 'actions/caches/7': {}, 'actions/caches/8': null }) },
+  });
+  assert.equal(r.status, 1);
+  assert.match(fs.readFileSync(out, 'utf8'), /^deleted=1$/m, 'one entry was deleted, so the warmer must still dispatch a fresh run');
 });
