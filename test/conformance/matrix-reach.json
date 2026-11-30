@@ -1,5 +1,5 @@
 {
- "inputs": "83a255c4d019dd2b",
+ "inputs": "4b4c3e01f77e49ca",
  "crashCells": {
   "wide": [],
   "square": [
@@ -23,7 +23,7 @@
  },
  "crashes": [],
  "_about": "Written by `node tools/conformance-render.js --settings --write`: every setting value rendered alone on the 340 reference cells, its geometry compared with the reference (check-the-seam §6 C1). Do not edit by hand; this file is fenced.",
- "head": "19cf4cc2",
+ "head": "994dfd15",
  "cells": 340,
  "renders": 681,
  "values": [
