@@ -30,6 +30,11 @@
  *   exit 0 eligible · 1 not eligible (the reasons print) · 2 bad input · 3 GitHub could
  *   not be read (the gate treats every non-zero exit as "no", so it fails closed).
  * Needs GITHUB_TOKEN. Contract: engineering/workflow.md §Desks, "Night mode".
+ *
+ * Behind an HTTPS proxy (a cloud session) it re-runs itself once with NODE_USE_ENV_PROXY=1: Node's built-in fetch
+ * ignores HTTPS_PROXY, so a direct run went to GitHub with the sandbox's placeholder token and got 401 on every PR
+ * (2026-11-30), which stalled the night-desk and fleet pre-checks. Through the proxy the real credential is added.
+ * The merge gate (.claude/hooks/owner-merge-gate.mjs) already sets the variable itself, so it never re-runs.
  */
 
 const REPO = 'Laticent/lattice';
@@ -178,6 +183,17 @@ export function reasons(f) {
   return [...new Set(out)];
 }
 
+// The re-run that sends fetch through the proxy, or null when none is needed: no proxy is set (CI, a laptop), or this is
+// already the re-run. Pure, so the test pins it. Node 22.21+ reads NODE_USE_ENV_PROXY; an older Node ignores it and
+// behaves as before. --disable-warning keeps undici's "experimental" notice out of the gate's output.
+export function proxyRerun(env, execArgv, argv) {
+  if (!(env.HTTPS_PROXY || env.https_proxy) || env.NODE_USE_ENV_PROXY) return null;
+  return {
+    args: [...execArgv, '--disable-warning=UNDICI-EHPA', ...argv.slice(1)],
+    env: { ...env, NODE_USE_ENV_PROXY: '1' },
+  };
+}
+
 async function gh(path, token, accept = 'application/vnd.github+json') {
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: accept, 'User-Agent': 'lattice-night-eligible' },
@@ -254,6 +270,12 @@ export async function facts(pr, session, token) {
 }
 
 async function main() {
+  const rerun = proxyRerun(process.env, process.execArgv, process.argv);
+  if (rerun) {
+    const { spawnSync } = await import('node:child_process');
+    const r = spawnSync(process.execPath, rerun.args, { env: rerun.env, stdio: 'inherit' });
+    process.exit(r.status ?? 3);
+  }
   const args = process.argv.slice(2);
   const pr = Number(args[0]);
   const si = args.indexOf('--session');

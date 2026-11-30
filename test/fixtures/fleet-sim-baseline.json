@@ -41,9 +41,9 @@
         "at": 17
       },
       "ownerKeystrokes": {
-        "min": 34,
-        "max": 53,
-        "at": 41
+        "min": 37,
+        "max": 54,
+        "at": 43
       },
       "known": {
         "idle-wake": {
@@ -66,14 +66,14 @@
         "at": 0
       },
       "ownerQuestions": {
-        "min": 14,
+        "min": 16,
         "max": 31,
         "at": 19
       },
       "ownerKeystrokes": {
-        "min": 60,
-        "max": 79,
-        "at": 62
+        "min": 76,
+        "max": 98,
+        "at": 80
       },
       "known": {
         "idle-wake": {
@@ -149,7 +149,6 @@
       "ownerQuestions": 3,
       "ownerKeystrokes": 13,
       "known": {
-        "gate-ignores-head": 1,
         "idle-wake": 1
       }
     },

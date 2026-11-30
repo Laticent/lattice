@@ -137,7 +137,7 @@ const LOOKALIKES = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: '
  * a grant reads `clean` text only, so a lookalike never starts one.
  */
 export const skeleton = (text) => clean(text).replace(/[\u0370-\u03ff\u0400-\u04ff]/g, (c) => LOOKALIKES[c.toLowerCase()] ?? c);
-const normalize = (text) => clean(text).replace(/\s+/g, ' ').replace(/[.!\s]+$/, '').trim();
+export const normalize = (text) => clean(text).replace(/\s+/g, ' ').replace(/[.!\s]+$/, '').trim();
 
 function textOf(row) {
   const c = row?.message?.content;
@@ -191,6 +191,22 @@ export function digestLists(text, pr) {
   return false;
 }
 
+/** The head a digest row shows for `pr` (`#N — head <sha> …`), or null when the digest does not list it. */
+export function digestHead(text, pr) {
+  // Only the digest's own rows, the lines right after the marker, as digestLists reads them.
+  const lines = text.split('\n');
+  const at = lines.findIndex((l) => l.trim() === DIGEST_MARKER);
+  if (at < 0) return null;
+  for (const l of lines.slice(at + 1)) {
+    const row = /^\s*#(\d+)\s+—\s+head\s/.exec(l);
+    if (!row) return null;
+    if (Number(row[1]) !== pr) continue;
+    const m = /^\s*#\d+\s+—\s+head\s+([0-9a-f]{7,40})\b/i.exec(l);
+    return m ? m[1].toLowerCase() : null;
+  }
+  return null;
+}
+
 const hasDigest = (text) => text.split('\n').some((l) => l.trim() === DIGEST_MARKER);
 
 /** The ids of the session's `AskUserQuestion` calls, so an answer can be tied to a real one. */
@@ -226,8 +242,8 @@ export function isOwnerAnswer(row, asks) {
 /** A word that holds a PR back, or carves one out: a chosen label or its description with one approves nothing. */
 export const HOLDING = /\b(hold|held|don'?t|do not|not|no|never|skip|wait|leave|keep|park|defer|later|stop|close|block|but|except|exclude|excluding|other than|besides|without)\b|n't\b/i;
 /** The only labels that approve: "merge #N …" (or "squash #N …"), and "merge all …". */
-const MERGE_ONE = /^\s*(?:squash[- ]?)?merge\s+#(\d+)\b/i;
-const MERGE_ALL = /^\s*(?:squash[- ]?)?merge\s+all\b/i;
+export const MERGE_ONE = /^\s*(?:squash[- ]?)?merge\s+#(\d+)\b/i;
+export const MERGE_ALL = /^\s*(?:squash[- ]?)?merge\s+all\b/i;
 /**
  * The fixed start of a merge question (owner's decision, 2026-11-29). The gate reads only this
  * prefix and the chosen options, never the prose after it: "Which PRs should merge? CI is green
@@ -236,7 +252,15 @@ const MERGE_ALL = /^\s*(?:squash[- ]?)?merge\s+all\b/i;
  * tools/merge-question.mjs builds every merge question from it.
  */
 export const MERGE_QUESTION = 'Which PRs should merge?';
-const isMergeQuestion = (q) => {
+/**
+ * The neutral option every merge question ends with (tools/merge-question.mjs, 2026-11-29):
+ * AskUserQuestion needs at least two options, so a one-PR question needs a second, and the owner
+ * needs a way to say "not now" that is not free text. Chosen, alone or with anything else, it
+ * approves nothing in that question: a pick that says both "merge" and "none" fails closed.
+ */
+export const MERGE_NONE = 'None yet';
+/** Exported so .claude/hooks/merge-question-gate.mjs reads questions exactly as the gate does. */
+export const isMergeQuestion = (q) => {
   const t = normalize(String(q || '')).toLowerCase();
   const p = MERGE_QUESTION.toLowerCase();
   // The prefix is a whole sentence: the end, a space, or the builder's "(i of n)" follows it.
@@ -298,6 +322,10 @@ export function explainAnswer(result) {
     const answer = String(result.answers?.[q.question] ?? result.answers?.[question] ?? '');
     const chosen = chosenLabels(answer, labels);
     if (!chosen.length) why.push(`the answer "${answer}" is not one option or several joined by ", "`);
+    if (chosen.includes(MERGE_NONE)) {
+      why.push(`"${MERGE_NONE}" was chosen in "${question}": it merges nothing`);
+      continue;
+    }
     for (const label of chosen) {
       const held = holdIn(label);
       if (held) {
@@ -311,6 +339,32 @@ export function explainAnswer(result) {
     }
   }
   return { prs, why };
+}
+
+/**
+ * The head the owner was shown for `pr` in an answer that approves it: the `head <sha>` in the
+ * description of that PR's "merge #N" option (tools/merge-question.mjs writes it, and
+ * .claude/hooks/merge-question-gate.mjs refuses a merge question without it). Null when none.
+ */
+export function shownHead(result, pr) {
+  // Only a merge question whose chosen options approve `pr`: the PR's own option there, when it was
+  // picked or a "merge all" was (checker round 2, F4: never another question's or option's head).
+  for (const q of result?.questions || []) {
+    if (!isMergeQuestion(q?.question)) continue;
+    const options = q.options || [];
+    const labels = options.map((o) => String(o?.label || '')).filter(Boolean);
+    const chosen = chosenLabels(String(result.answers?.[q.question] ?? ''), labels);
+    if (!chosen.length || chosen.includes(MERGE_NONE)) continue;
+    const all = chosen.some((l) => MERGE_ALL.test(clean(l)));
+    const own = options.filter((o) => {
+      const m = MERGE_ONE.exec(clean(String(o?.label || '')));
+      return m && Number(m[1]) === pr && (all || chosen.includes(o.label));
+    });
+    if (own.length !== 1) continue;
+    const h = /\bhead\s+([0-9a-f]{7,40})\b/i.exec(String(own[0].description || ''));
+    if (h) return h[1].toLowerCase();
+  }
+  return null;
 }
 
 /** The PRs one question-tool answer approves: explainAnswer's `prs`. */
@@ -371,7 +425,13 @@ export function autoMode(rows, pr) {
   });
   if (passedOver) return { armed: false, reason: `auto mode: the owner was asked about #${pr} after "auto on" and did not choose to merge it` };
   // The owner's other answers can end it too: free text that says "auto off" or holds everything.
-  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => endsAuto(normalize(String(v)))))) {
+  // The merge question's own "None yet" pick is not free text: it holds the PRs it was asked about
+  // (passedOver, above), and leaves auto mode on for the rest.
+  if (since.some((r) => isOwnerAnswer(r, asks) && Object.values(r.toolUseResult.answers || {}).some((v) => {
+      // Drop the "None yet" label from a multi-select pick; what is left is read as before.
+      const rest = String(v).split(', ').filter((part) => part.trim() !== MERGE_NONE).join(', ');
+      return rest !== '' && endsAuto(normalize(rest));
+    }))) {
     return { armed: false, reason: '' };
   }
   return { armed: true, reason: '' };
@@ -401,8 +461,16 @@ function decideWord(rows, pr, night, now) {
     const r = rows[i];
     if (isOwnerAnswer(r, asks)) {
       const { prs, why } = explainAnswer(r.toolUseResult);
-      if (prs.has(pr)) return { allow: true, reason: `the owner chose #${pr} in a question about merging` };
-      const shape = why.length ? ` (${why.join('; ')}; build the question with tools/merge-question.mjs, and fix it rather than ask the owner again)` : '';
+      if (prs.has(pr)) {
+        // Bound to the commit (owner's decision, 2026-11-30, "Bind to the commit"): main() refuses the
+        // call if the PR's head on GitHub is no longer the one the owner was shown.
+        const head = shownHead(r.toolUseResult, pr);
+        if (!head) return { allow: false, reason: `the owner chose #${pr}, but the option shows no head, so the merge cannot be bound to what they saw; rebuild the question with tools/merge-question.mjs (it adds "head <sha>")` };
+        return { allow: true, head, reason: `the owner chose #${pr} at ${head} in a question about merging` };
+      }
+      // A deliberate "None yet" is the owner's "not now": never invite a re-ask of it (checker F7).
+      const declined = why.some((w) => w.includes(`"${MERGE_NONE}" was chosen`));
+      const shape = why.length ? ` (${why.join('; ')}${declined ? '; the owner said not now: wait for a typed merge #N, never ask again at this head' : '; build the question with tools/merge-question.mjs, and fix it rather than ask the owner again'})` : '';
       return { allow: false, reason: `the owner's latest answer does not approve merging #${pr}${shape}` };
     }
     if (r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human') {
@@ -453,8 +521,9 @@ function decideWord(rows, pr, night, now) {
         (r) => r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human' && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))),
       );
       if (named) return { allow: false, reason: `the owner wrote about #${pr} after the digest, so "all" does not cover it; ask again` };
-      return digestLists(text, pr)
-        ? { allow: true, reason: `the owner answered "all" to the newest merge digest, which listed #${pr}` }
+      const head = digestHead(text, pr);
+      return head
+        ? { allow: true, head, reason: `the owner answered "all" to the newest merge digest, which listed #${pr} at ${head}` }
         : { allow: false, reason: `the newest merge digest before "all" does not list #${pr}` };
     }
     return { allow: false, reason: '"all" with no merge digest before it' };
@@ -534,8 +603,30 @@ function main() {
   }
   // A subagent's merge call never counts, day or night: the owner's word is to this session.
   if (input.agent_id || input.agent_type) return deny("a subagent's merge call never counts; merge from the session itself");
-  const { allow, reason } = decide(rows, pr, nightCheck);
-  if (!allow) deny(reason);
+  const { allow, reason, head } = decide(rows, pr, nightCheck);
+  if (!allow) return deny(reason);
+  if (head) {
+    const moved = headMoved(pr, head, githubHead);
+    if (moved) deny(moved);
+  }
+}
+
+/** The PR's head sha on GitHub, or null when it cannot be read (gh, through the proxy). */
+function githubHead(pr) {
+  const r = spawnSync('gh', ['api', `repos/Laticent/lattice/pulls/${pr}`, '--jq', '.head.sha'], { encoding: 'utf8', timeout: 15_000 });
+  const sha = (r.stdout || '').trim();
+  return r.status === 0 && /^[0-9a-f]{40}$/.test(sha) ? sha : null;
+}
+
+/**
+ * Why a merge bound to `head` must not run, or '' when the PR is still at that head. Fails closed:
+ * an unreadable head refuses. `read(pr)` returns the full sha or null. Exported for its test.
+ */
+export function headMoved(pr, head, read) {
+  const now = read(pr);
+  if (!now) return `could not read #${pr}'s head on GitHub, so the merge cannot be bound to the head the owner saw (${head}); try again`;
+  if (!now.startsWith(head)) return `#${pr} moved after the owner chose it: they saw ${head}, the PR is now at ${now.slice(0, 7)}; ask about the new head (one question, built by tools/merge-question.mjs)`;
+  return '';
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -58,8 +58,10 @@ checks in `engineering/workflow.md` §Desks, "Auto-archive". It asks only throug
 question, and never while night mode is on.
 It decides from metadata it reads for free (`get_session`: `unpushed_work`, `current_branches`,
 `post_turn_summary`, the tags; the PRs on GitHub) with `archiveVerdict` in `tools/fleet-meta.js`,
-which fails closed. A worker sends `done` and its git output as its last post-merge step, then
-archives itself if that output is clean; that message, not the check-in, is when the command center re-reads `get_session`
+which fails closed; pass it `batonsHeld` (its open PRs whose `npm run baton -- status <branch>`
+still names it as holder), so a rotated worker that never released stays. A worker sends `done`
+and its `npm run done-check` output as its last post-merge step, then archives itself if that and
+its own `unpushed_work` read clean; that message, not the check-in, is when the command center re-reads `get_session`
 on it and archives it if it is still live and clean. The check-in is only the backstop, and never
 wakes a session to ask. A session it cannot clear goes on the owner's list instead.
 
@@ -162,8 +164,15 @@ summary.
    after: if its `head` moved, `disable_pr_auto_merge` at once and ask again. When the owner stops
    auto mode or holds a PR, `disable_pr_auto_merge` every armed, unmerged PR it covers, the same turn. Put every other ready PR in
    ONE multi-select `AskUserQuestion` built by `node tools/merge-question.mjs '<json>'`, never by
-   hand: it starts `Which PRs should merge?`, labels each `merge #N …`, and refuses a question the
-   gate would misread. Attach the dark and light renders for a visual or export PR. Ask nothing
+   hand (pass each PR's `head`): it starts `Which PRs should merge?`, labels each `merge #N …`,
+   ends with `None yet` (merge nothing), shows each PR's head in its description, and refuses a
+   question the gate would misread; `.claude/hooks/merge-question-gate.mjs` blocks any merge
+   question that would be misread before the owner sees it, and the gate refuses a merge whose PR
+   moved past the head the owner picked. **One
+   question per PR per head**: the builder leaves out a PR it already asked about at the same head
+   and card level, and exits 1 when none is left. If the owner answers with anything but a pick
+   ("can it be raised?"), do it, report the outcome in one line, and never re-ask: the PR waits for
+   a typed `merge #N`, or the next check-in's question once its head or level changes. Attach the dark and light renders for a visual or export PR. Ask nothing
    while night mode is on (`workflow.md` §Desks, "Night mode"). If the gate still refuses an
    answer, its reason names the word or shape: fix the question, never ask the owner twice. The
    typed `🚦 Merge digest` answered `all` or `all but #N` is the fallback; post it once per new
@@ -186,16 +195,18 @@ summary.
    session, and every affected session hears who owns it and which `claim:` tag to
    watch; anything needing the owner goes on your next ❓ card. Merge duplicates: one
    cause, one owner.
-8. **Owner words for other sessions: `release #N` and decision answers.** A session
-   whose holder stopped without releasing goes on a `🔓 Release digest` (PR, branch,
-   holder session, why it cannot release). The owner's `release #N` or `release all`
-   typed after it, and an owner's answer to a ❓ card a session sent here: relay each
+8. **Owner words for other sessions: `take over <branch>`, `release #N` and decision answers.**
+   A session whose holder stopped without releasing goes on a `🔓 Release digest` (PR, branch,
+   holder session, why it cannot release). The owner's `take over <branch>`, `release #N` or
+   `release all` typed after it, and an owner's answer to a ❓ card a session sent here: relay each
    with one `send_message` per session, as
    `[owner, via command center <this session id> event <event uuid>] <verbatim words>`
    (`workflow.md` §Relay, "The owner's word, relayed from the command center"). Get the
    event uuid from `list_events` on this session (`kinds: ["user"]`). Relay only what
    the owner typed, word for word; never a merge, which stays with step 6. Post the
    digest as its own turn, so the receiving session's check 6 finds it just before the owner's word.
+   The receiving session checks a takeover with `npm run baton -- take --relay` (it reads the
+   event itself); a 🧱 line back means the check failed, so ask the owner to type it again here.
 
 **Conduct, every turn** (`workflow.md` §Desks, "Command-center conduct"). Say nothing to the
 owner about a notification that needs nothing from them. About 2 minutes after `create_session`,

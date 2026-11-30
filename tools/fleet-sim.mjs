@@ -45,7 +45,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { answerApproves, decide } from '../.claude/hooks/owner-merge-gate.mjs';
+import { answerApproves, decide, headMoved, MERGE_NONE } from '../.claude/hooks/owner-merge-gate.mjs';
 import { mergeQuestion } from './merge-question.mjs';
 import { OWNER_LOGINS, reasons } from './night-eligible.mjs';
 
@@ -461,7 +461,8 @@ function cc(f, s, msg) {
   for (const w of f.sessions.values()) {
     if (w.role !== 'worker' || w.archived || !w.state.done) continue;
     if (msg.kind !== 'done' && msg.kind !== 'checkin') continue;
-    const v = archiveVerdict(f.getSession(w), { prsDone: true, liveChildren: 0 });
+    // A done worker's PR merged, so it holds no baton (§Relay rule 7; batonsHeld reads open PRs only).
+    const v = archiveVerdict(f.getSession(w), { prsDone: true, liveChildren: 0, batonsHeld: 0 });
     if (v.archive) {
       w.archived = true;
       acted = true;
@@ -534,8 +535,9 @@ function review(f, s) {
 /** One merge question per call, oldest PRs first, built by the real helper. */
 function askToMerge(f, s, prs) {
   const st = s.state;
-  const batch = prs.slice(0, 16);
-  const built = mergeQuestion(batch.map((p) => ({ number: p.number, title: p.title, level: p.level.toUpperCase() })));
+  // One call asks about at most 8 PRs: two, "merge all 2" and "None yet" per question, four questions.
+  const batch = prs.slice(0, 8);
+  const built = mergeQuestion(batch.map((p) => ({ number: p.number, head: p.headSha, title: p.title, level: p.level.toUpperCase() })));
   if (built.error) throw new Error(`${f.name}: merge-question refused: ${built.error}`);
   for (const p of batch) st.asked.set(p.number, p.headSha);
   const wants = new Set(batch.filter((p) => (f.owner?.wants ?? (() => true))(p)).map((p) => p.number));
@@ -563,11 +565,13 @@ function askToMerge(f, s, prs) {
 
 /** The owner's taps: "merge all N" when they want every PR of the question, else each one. */
 function ownerPicks(q, wants) {
+  // "None yet" names no PR: it is the owner's tap when they want none of the question.
+  const merges = q.options.filter((o) => o.label !== MERGE_NONE);
   const prsOf = (o) => (/^merge all/.test(o.label) ? o.description.match(/\d+/g).map(Number) : [Number(/#(\d+)/.exec(o.label)[1])]);
-  const all = q.options.find((o) => /^merge all/.test(o.label));
+  const all = merges.find((o) => /^merge all/.test(o.label));
   if (all && prsOf(all).every((n) => wants.has(n))) return [all.label];
-  const picked = q.options.filter((o) => !/^merge all/.test(o.label) && wants.has(prsOf(o)[0])).map((o) => o.label);
-  return picked.length ? picked : 'later';
+  const picked = merges.filter((o) => !/^merge all/.test(o.label) && wants.has(prsOf(o)[0])).map((o) => o.label);
+  return picked.length ? picked : [MERGE_NONE];
 }
 
 /** The night desk (/desk-night): raise through each session, merge what is eligible, report in the morning. */
@@ -707,8 +711,11 @@ export const SCENARIOS = {
         f.push(p);
         f.webhook(p.worker, `ci green #${p.number}`, { kind: 'ci-green' });
         // What the gate alone says about the moved head: the owner approved the old one.
+        // The answer is bound to the head it showed (owner, 2026-11-30): the gate's head check against
+        // the PR's new head must refuse it.
         const verdict = decide(s.rows, p.number, () => f.eligible(p, s), f.now);
-        if (verdict.allow) f.finding('known', 'gate-ignores-head', `the gate would merge #${p.number} at a head the owner never saw (${verdict.reason}); only the command center's re-read stops it`);
+        const moved = verdict.allow && verdict.head ? headMoved(p.number, verdict.head, () => p.headSha) : '';
+        if (verdict.allow && !moved) f.finding('defect', 'gate-ignores-head', `the gate would merge #${p.number} at a head the owner never saw (${verdict.reason})`);
       }
       return res;
     };

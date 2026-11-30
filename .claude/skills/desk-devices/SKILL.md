@@ -18,6 +18,11 @@ your lane first") and §The raise loop, `engineering/development.md` §Platform 
 (`grep -rln -iE 'ios|safari|windows' engineering/gotchas/`). Tag this session `desk:devices`
 and `ui:pinned`.
 
+**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
 **Since 2026-11-27 the platform suites are dispatch-only** (owner: off the merge path,
 nightly paused). No PR run or nightly starts them, so there is no nightly red to read, and
 a suite is never a card-grade requirement. A device claim stays UNVERIFIED (#23) until a

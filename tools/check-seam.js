@@ -1,0 +1,487 @@
+#!/usr/bin/env node
+/**
+ * check-seam — the SEAM gate: every text ink a component writes must be a pair the theme contract
+ * promises, at the bar its use implies.
+ *
+ * Layouts are palette-blind. The theme-alone gate (test/unit/palette/theme-contract.test.js) proves
+ * every theme meets every pair in lib/theme/contract.js. That makes every theme × component safe only
+ * if every component paints with promised pairs, and nothing checked that: every legibility escape on
+ * record was a component pairing tokens no theme promised while every token gate stayed green
+ * (engineering/decisions/2026-11-29-check-the-seam.md §4). This is that check, statically, over every
+ * component and plugin stylesheet. No render, no theme.
+ *
+ * ── What it reads ─────────────────────────────────────────────────────────────
+ * Each rule's TEXT INK: `color`, and SVG `fill` on a text subject (a `text` / `tspan` / `textPath`
+ * element, a class lib/ JS puts on SVG text (`svgTextClasses`), or a class named for a label, text,
+ * title, value, caption, tick or name), never on a shape element (`rect`, `path`, …). `color` on an SVG
+ * graphic (an `svg`, or a class ending in icon, spark, swatch or svg, on every :is() alternative of the
+ * subject) is currentColor for shapes, a graphic, and is not read. Its GROUND is the
+ * same rule's `background` / `background-color`. Inks and grounds are reduced to a theme token through
+ *   - the sheet's own custom properties (`--tier-ink: var(--accent)`; every definition must reduce, and
+ *     a local token's `var()` fallback counts too, since it paints wherever the token is unset),
+ *   - pure aliases declared on `:root` in lib/base/ (`--on-accent-soft: var(--accent)`).
+ *
+ * ── How each text rule is classed ─────────────────────────────────────────────
+ * The bar comes from how a token is USED: text owes 4.5:1, so a pair the contract promises only as
+ * graphic (3:1, `use: 'graphic'`) is a violation when it inks text (the legend, §8).
+ *   ok             the ink and ground resolve, and the contract promises the pair as text.
+ *   VIOLATION      one of:
+ *     out-of-contract   ink and ground resolve, and the pair is not a contract text pair
+ *     graphic-as-text   the ink is promised only as a graphic (3:1) and inks text
+ *     unpromised-ink    the contract promises this ink as text on no ground at all
+ *     derived-ink       the ink is computed in the component (color-mix, light-dark, rgb…)
+ *     local-ink         a component-local token that does not reduce to a theme token
+ *     literal-ink       a named or literal color
+ *   ground-unknown the ink is a promised text ink, but the ground comes from markup, an ancestor, a
+ *                  sibling shape, a translucent stack (`opacity` or `fill-opacity` under 1, or a
+ *                  var()), or a ground that differs by variant: a local token with several
+ *                  definitions, or another rule in the sheet that repaints the same element. A
+ *                  static gate cannot prove the pair, so it is NEVER a pass: it goes to the component
+ *                  matrix (session C) as a rendered-contrast cell.
+ *
+ * ── The gate ──────────────────────────────────────────────────────────────────
+ * Blocking from day one as a RATCHET (test/unit/palette/seam.test.js). Today's violations are frozen in
+ * test/unit/palette/seam.baseline.json, counted per key (the selector carries its at-rule context): a new
+ * violation or one more copy fails, and so does a frozen count no longer reached, so a fix lowers its
+ * line. --cells lists the ground-unknown rows for the component matrix (session C).
+ *
+ * ── What it cannot see (stated, so nobody reads a pass as more than it is) ────
+ * Inks set inline or from JS (journey's `--actor-color`, Mermaid theme variables, word-cloud's
+ * `--seq-*` fills, KaTeX), and a ground set in another sheet or in markup. Those are reachable only by
+ * rendering; the matrix owns them. composed-contrast's hand-written SURFACES list stays until a test
+ * proves a generated list holds every entry in it (§6, T2).
+ *
+ *   node tools/check-seam.js            summary, exits 1 on any violation outside the baseline
+ *   node tools/check-seam.js --json     every classified text rule, as JSON
+ *   node tools/check-seam.js --cells    the ground-unknown cells, one per line
+ *   node tools/check-seam.js --freeze   print a baseline for today's violations (review the diff)
+ *
+ * Design: engineering/decisions/2026-11-29-check-the-seam.md §2, §5 and §6 (T2).
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const postcss = require('postcss');
+const { contractPairs } = require('../lib/theme/contract.js');
+
+const ROOT = path.join(__dirname, '..');
+const SHEET_DIRS = ['lib/components', 'lib/plugins'];
+/** Third-party CSS we ship verbatim; it never names a theme token. */
+const VENDOR = /\/(?:vendor|_[a-z]+-source)\//;
+const BASE_DIR = 'lib/base';
+const KEYWORD_INK = /^(?:inherit|initial|unset|revert|revert-layer|currentcolor|transparent|none)$/i;
+const TEXT_ELEMENT = /(?:^|[\s>+~(,])(?:text|tspan|textPath)(?=$|[.#:[\s>+~),])/;
+const TEXT_CLASS = /\.[\w-]*(?:label|text|title|value|caption|tick|name)[\w-]*/i;
+/**
+ * `color` on an SVG graphic (an icon, a spark, a logo) feeds currentColor to shapes: graphic use, not text.
+ * A graphic class ENDS in icon, spark, swatch or svg (`.lat-icon`, `.fc-key-swatch`, `.logo-mark-svg`);
+ * `.icon-label` is text.
+ */
+const GRAPHIC_CLASS = /^(?:[\w-]+-)?(?:icon|spark|swatch|svg)$/i;
+/** SVG shape elements: a `fill` on one is a graphic, whatever its class is called. */
+const SHAPE_ELEMENT = /^(?:rect|circle|ellipse|line|polyline|polygon|path|use|image|g)$/i;
+const MAX_DEPTH = 8;
+/** Where a class is put on an SVG text node in JS: `<text class="…">`, a helper's `className: '…'`, a `text.x` selector. */
+const EMIT_PATTERNS = [
+  /<(?:text|tspan|textPath)\b[^>]*?\bclass=["']([^"'$`{}]+)/g,
+  /\bclassName:\s*["'`]([^"'`$]+)["'`]/g,
+  /['"`(\s,]text\.([\w-]+)/g,
+];
+
+/**
+ * Every class lib/ JavaScript puts on an SVG text node. A `fill` on one of these is text ink, whatever the
+ * class is called (`.wc-word`, `.risk-key-number`, `.cart-series`): the class name is not the evidence, the
+ * emitter is. A `className:` also lands on HTML elements, where a `fill` paints nothing, so over-reading it
+ * costs nothing.
+ */
+function svgTextClasses(root = ROOT) {
+  const out = new Set();
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${e.name}`;
+      if (e.isDirectory()) { if (!VENDOR.test(`/${rel}/`) && e.name !== 'node_modules') walk(rel); continue; }
+      if (!/\.(?:c|m)?js$/.test(e.name)) continue;
+      const src = fs.readFileSync(path.join(root, rel), 'utf8');
+      for (const re of EMIT_PATTERNS) for (const m of src.matchAll(re)) for (const c of m[1].split(/\s+/)) if (/^[\w-]+$/.test(c)) out.add(c);
+    }
+  };
+  walk('lib');
+  return out;
+}
+
+/** Every component and plugin stylesheet, repo-relative, sorted. */
+function listSheets(root = ROOT) {
+  const out = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(rel);
+      else if (e.name.endsWith('.css') && !VENDOR.test(`/${rel}`)) out.push(rel);
+    }
+  };
+  for (const d of SHEET_DIRS) walk(d);
+  return out.sort();
+}
+
+/** The fallback of a whole-value `var(--a, fallback)`, or null. */
+function varFallback(value) {
+  const v = value.trim();
+  const comma = v.indexOf(',');
+  if (!soleVar(v) || comma < 0) return null;
+  return v.slice(comma + 1, -1).trim() || null;
+}
+
+/** `var(--a)` or `var(--a, fallback)` as the WHOLE value → 'a'; anything else → null. */
+function soleVar(value) {
+  const m = /^var\(\s*--([\w-]+)\s*(?:,[\s\S]*)?\)$/.exec(value.trim());
+  if (!m) return null;
+  // Reject `var(--a) var(--b)` and nested calls that only start with var(.
+  let depth = 0;
+  const v = value.trim();
+  for (let i = 0; i < v.length; i++) {
+    if (v[i] === '(') depth++;
+    else if (v[i] === ')' && --depth === 0 && i !== v.length - 1) return null;
+  }
+  return m[1];
+}
+
+/**
+ * Pure `:root` aliases in lib/base (`--on-accent-soft: var(--accent)`): name → target name, or null for
+ * a token a theme or lib/base defines with a real value. Every key is a GLOBAL token: a sheet that redefines one
+ * on a scoped selector does not replace it everywhere else (see `reduce`).
+ */
+function baseAliases(root = ROOT) {
+  const out = new Map();
+  const themeSheets = fs.readdirSync(path.join(root, 'themes'), { withFileTypes: true })
+    .filter((e) => e.isDirectory()).map((e) => `themes/${e.name}/${e.name}.css`)
+    .filter((f) => fs.existsSync(path.join(root, f)));
+  const baseSheets = fs.readdirSync(path.join(root, BASE_DIR)).filter((n) => n.endsWith('.css')).map((n) => `${BASE_DIR}/${n}`);
+  // Themes first: a theme-defined token is global and keeps its real value (null), never a lib/base alias.
+  for (const f of [...themeSheets.sort(), ...baseSheets.sort()]) {
+    const isTheme = f.startsWith('themes/');
+    postcss.parse(fs.readFileSync(path.join(root, f), 'utf8')).walkRules((rule) => {
+      if (!rule.selectors.some((s) => s.trim() === ':root')) return;
+      rule.walkDecls(/^--/, (d) => {
+        const name = d.prop.slice(2);
+        if (isTheme) { out.set(name, null); return; }
+        const target = soleVar(d.value);
+        // A token a theme redefines is the theme's (null) whatever lib/base aliases it to; a token lib/base
+        // redefines on :root with a non-alias value (a mode arm, a color-mix) is not an alias either.
+        if (!out.has(name)) out.set(name, target ?? null);
+        else if (out.get(name) && !target) out.set(name, null);
+      });
+    });
+  }
+  return out;
+}
+
+/** The contract as lookup tables: text pairs, graphic-only inks, every text ink. */
+function contractIndex(pairs = contractPairs()) {
+  const text = new Set();
+  const textInks = new Set();
+  const graphicInks = new Set();
+  for (const [ink, ground, , , use] of pairs) {
+    if (use === 'text') { text.add(`${ink}|${ground}`); textInks.add(ink); } else graphicInks.add(ink);
+  }
+  const inks = new Set([...textInks, ...graphicInks]);
+  const grounds = new Set(pairs.map((p) => p[1]));
+  return { text, textInks, graphicInks, inks, grounds };
+}
+
+/** A selector list split on its top-level commas (commas inside :is()/:where() kept together). */
+function splitList(selector) {
+  const parts = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of selector) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  parts.push(cur.trim());
+  return parts.filter(Boolean);
+}
+
+/** One selector's compounds, split on top-level combinators. */
+function compounds(sel) {
+  const out = [];
+  let d = 0;
+  let cur = '';
+  for (const ch of sel.trim()) {
+    if (ch === '(') d++;
+    else if (ch === ')') d--;
+    if (d === 0 && /[\s>+~]/.test(ch)) { if (cur) out.push(cur); cur = ''; } else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** The last compound of each selector in a list. */
+const subjects = (selector) => splitList(selector).map((sel) => compounds(sel).pop() ?? '');
+
+/**
+ * Is this rule's `fill` text ink? A selector's subject is a text element, a class JS puts on an SVG text
+ * node (`textClasses`), or a class named for a label, text, title, value, caption, tick or name.
+ */
+function fillIsText(selector, textClasses = new Set()) {
+  return subjects(selector).flatMap(alternatives).some((subject) => {
+    const tag = /^[a-z][\w-]*/i.exec(subject)?.[0];
+    if (tag && SHAPE_ELEMENT.test(tag)) return false;
+    return TEXT_ELEMENT.test(` ${subject}`) || TEXT_CLASS.test(subject)
+      || [...subject.matchAll(/\.([\w-]+)/g)].some((m) => textClasses.has(m[1]));
+  });
+}
+
+/**
+ * A subject compound expanded over its top-level :is()/:where() lists, one compound per alternative:
+ * `:where(:is(.a, .b))` → [':where(.a)', ':where(.b)'] in effect, as `.a` and `.b`, each with the rest
+ * of the compound. An element matching the subject matches one alternative, so a property on the rule
+ * reaches every alternative's elements.
+ */
+function alternatives(subject) {
+  const m = /:(?:is|where|matches)\(/i.exec(subject);
+  if (!m) return [subject];
+  let depth = 0;
+  let end = -1;
+  for (let i = m.index + m[0].length - 1; i < subject.length; i++) {
+    if (subject[i] === '(') depth++;
+    else if (subject[i] === ')' && --depth === 0) { end = i; break; }
+  }
+  if (end < 0) return [subject];
+  const inner = subject.slice(m.index + m[0].length, end);
+  const rest = subject.slice(0, m.index) + subject.slice(end + 1);
+  return splitList(inner).flatMap((alt) => alternatives(`${rest}${alt}`));
+}
+
+/** The simple selectors of a compound that an element must carry: its tag and classes. */
+function simples(compound) {
+  const bare = compound.replace(/\[[^\]]*\]/g, '').replace(/::?[\w-]+(?:\([^)]*\))?/g, '');
+  const tag = /^[a-z][\w-]*/i.exec(bare)?.[0];
+  return new Set([...(tag ? [tag.toLowerCase()] : []), ...[...bare.matchAll(/\.([\w-]+)/g)].map((m) => `.${m[1]}`)]);
+}
+
+/**
+ * Is this rule's `color` a graphic's currentColor? Only when EVERY alternative of every selector's subject
+ * names an SVG graphic (an `svg` element or a graphic class): one swatch in an :is() list of text classes
+ * leaves the text classes' ink to read.
+ */
+function colorIsGraphic(selector) {
+  return subjects(selector).flatMap(alternatives).every((subject) => {
+    const tag = /^[a-z][\w-]*/i.exec(subject)?.[0];
+    return (tag && /^svg$/i.test(tag)) || [...subject.matchAll(/\.([\w-]+)/g)].some((m) => GRAPHIC_CLASS.test(m[1]));
+  });
+}
+
+/** Inside @keyframes the declarations are frames, not rules. */
+const inKeyframes = (node) => {
+  for (let p = node.parent; p; p = p.parent) if (p.type === 'atrule' && /keyframes$/i.test(p.name)) return true;
+  return false;
+};
+
+/** A token every slide has: the contract's, or one a theme or lib/base defines on :root. */
+const isGlobal = (name, aliases, contract) => contract.inks.has(name) || contract.grounds.has(name) || aliases.has(name);
+
+/**
+ * Reduce a color value to theme tokens.
+ * → { kind: 'token', tokens: [...] } | { kind: 'keyword' } | { kind: 'derived'|'literal'|'local', detail }
+ */
+function reduce(value, locals, aliases, contract, depth = 0) {
+  const v = value.replace(/\s*!important\s*$/i, '').trim();
+  if (KEYWORD_INK.test(v)) return { kind: 'keyword' };
+  const name = soleVar(v);
+  if (!name) return /var\(/.test(v) ? { kind: 'derived', detail: v } : { kind: 'literal', detail: v };
+  if (depth > MAX_DEPTH) return { kind: 'local', detail: `--${name} (cycle)` };
+  // `var(--x, fallback)`. A global token (the contract's, or one a theme or lib/base defines on :root) is
+  // always set, so its fallback never paints. A sheet-local token may be unset where the rule matches, so
+  // the rule may read either.
+  const fallback = varFallback(v);
+  if (fallback && locals.has(name) && !isGlobal(name, aliases, contract)) {
+    const primary = reduce(`var(--${name})`, locals, aliases, contract, depth + 1);
+    const alt = reduce(fallback, locals, aliases, contract, depth + 1);
+    if (alt.kind === 'keyword' || primary.kind !== 'token') return primary;
+    if (alt.kind !== 'token') return alt;
+    return { kind: 'token', tokens: [...new Set([...primary.tokens, ...alt.tokens])].sort() };
+  }
+  if (locals.has(name)) {
+    // A global token (one the contract or lib/base names) that a sheet redefines on some selector keeps
+    // its global value on every other: the rule may read either.
+    const tokens = new Set();
+    if (isGlobal(name, aliases, contract)) {
+      const rest = new Map(locals);
+      rest.delete(name);
+      const g = reduce(`var(--${name})`, rest, aliases, contract, depth + 1);
+      if (g.kind === 'token') for (const t of g.tokens) tokens.add(t);
+    }
+    for (const def of locals.get(name)) {
+      const r = reduce(def, locals, aliases, contract, depth + 1);
+      if (r.kind === 'keyword') continue;
+      if (r.kind !== 'token') return { kind: 'local', detail: `--${name}: ${def}` };
+      for (const t of r.tokens) tokens.add(t);
+    }
+    return tokens.size ? { kind: 'token', tokens: [...tokens].sort() } : { kind: 'local', detail: `--${name}` };
+  }
+  // A contract token stops here even if lib/base aliases it, so the pair is named as the theme promises it.
+  if (!contract.inks.has(name) && !contract.grounds.has(name) && aliases.get(name)) {
+    return reduce(`var(--${aliases.get(name)})`, locals, aliases, contract, depth + 1);
+  }
+  return { kind: 'token', tokens: [name] };
+}
+
+/** Every custom property a sheet defines, on any selector: name → [values]. */
+function sheetLocals(ast) {
+  const locals = new Map();
+  ast.walkDecls(/^--/, (d) => {
+    if (inKeyframes(d)) return;
+    const k = d.prop.slice(2);
+    if (!locals.has(k)) locals.set(k, []);
+    if (!locals.get(k).includes(d.value.trim())) locals.get(k).push(d.value.trim());
+  });
+  return locals;
+}
+
+/** The rule's own ground: its last background(-color) as one token, or null. */
+function groundOf(rule, locals, aliases, contract) {
+  let bg = null;
+  rule.each((d) => {
+    if (d.type === 'decl' && /^background(?:-color)?$/i.test(d.prop)) bg = d.value;
+  });
+  if (bg == null) return null;
+  const r = reduce(bg, locals, aliases, contract);
+  return r.kind === 'token' ? r.tokens : null;
+}
+
+/** Any opacity that is not plainly 1: a fraction, a percentage under 100, or a var() we cannot read. */
+const FRACTIONAL_OPACITY = /^(?:0?\.\d+|0|\d{1,2}(?:\.\d+)?%|var\(.*\)|calc\(.*\))$/;
+const TRANSLUCENT_PROPS = new Set(['opacity', 'fill-opacity']);
+
+/** Classify one sheet's text rules. css is the sheet's text; file names it in the output. */
+function classifySheet(css, file, { aliases, contract, textClasses }) {
+  const ast = postcss.parse(css, { from: file });
+  const locals = sheetLocals(ast);
+  const rows = [];
+  // Every rule that paints a ground: a text rule's ground is not its own when another rule repaints an
+  // element the text rule also matches (a state, a variant, a heat step). A painter counts when one of its
+  // selectors carries every tag and class of one of the text rule's selectors, and refines its subject.
+  const shape = (sel) => ({ subject: simples(subjects(sel)[0]), all: new Set(compounds(sel).flatMap((c) => [...simples(c)])) });
+  const painters = [];
+  ast.walkRules((rule) => {
+    if (inKeyframes(rule)) return;
+    let bg = null;
+    rule.each((d) => { if (d.type === 'decl' && /^background(?:-color)?$/i.test(d.prop)) bg = d.value; });
+    if (bg == null || reduce(bg, locals, aliases, contract).kind === 'keyword') return;
+    painters.push({ rule, shapes: splitList(rule.selector).map(shape) });
+  });
+  const covers = (theirs, mine) => [...mine].every((x) => theirs.has(x));
+  const repainted = (rule) => {
+    const mine = splitList(rule.selector).map(shape).filter((m) => m.subject.size);
+    return painters.some((p) => p.rule !== rule
+      && p.shapes.some((t) => mine.some((m) => covers(t.subject, m.subject) && covers(t.all, m.all))));
+  };
+  ast.walkRules((rule) => {
+    if (inKeyframes(rule)) return;
+    const selector = rule.selector.replace(/\s+/g, ' ').trim();
+    const context = [];
+    for (let p = rule.parent; p && p.type !== 'root'; p = p.parent) if (p.type === 'atrule') context.unshift(`@${p.name} ${p.params}`.trim());
+    let opacity = false;
+    rule.each((d) => {
+      if (d.type === 'decl' && TRANSLUCENT_PROPS.has(d.prop) && FRACTIONAL_OPACITY.test(d.value.replace(/\s*!important\s*$/i, '').trim())) opacity = true;
+    });
+    rule.each((d) => {
+      if (d.type !== 'decl') return;
+      const isColor = d.prop === 'color' || d.prop === '-webkit-text-fill-color';
+      if (isColor ? colorIsGraphic(selector) : !(d.prop === 'fill' && fillIsText(selector, textClasses))) return;
+      const ink = reduce(d.value, locals, aliases, contract);
+      if (ink.kind === 'keyword') return;
+      const base = { file, selector: [...context, selector].join(' '), prop: d.prop, line: d.source?.start?.line ?? 0 };
+      if (ink.kind !== 'token') {
+        rows.push({ ...base, ink: d.value.trim(), ground: null, cls: `${ink.kind}-ink` });
+        return;
+      }
+      // A ground that differs by variant or state (a local token with several definitions) pairs with the
+      // ink per variant, which a static read cannot see: crossing every ink with every ground would invent
+      // pairs no slide paints. It is a rendered cell, like an inherited ground.
+      // So is a ground another rule repaints on the same element.
+      const found = opacity ? null : groundOf(rule, locals, aliases, contract);
+      const varies = found && (found.length > 1 || repainted(rule));
+      const grounds = found && !varies ? found : null;
+      const why = opacity ? 'opacity' : found ? 'variant ground' : 'inherited';
+      for (const t of ink.tokens) {
+        const row = { ...base, ink: t, ground: null };
+        if (!contract.inks.has(t)) rows.push({ ...row, cls: 'unpromised-ink' });
+        else if (!contract.textInks.has(t)) rows.push({ ...row, cls: 'graphic-as-text' });
+        else if (!grounds) rows.push({ ...row, cls: 'ground-unknown', why });
+        else for (const g of grounds) rows.push({ ...row, ground: g, cls: contract.text.has(`${t}|${g}`) ? 'ok' : 'out-of-contract' });
+      }
+    });
+  });
+  return rows;
+}
+
+const VIOLATIONS = new Set(['out-of-contract', 'graphic-as-text', 'unpromised-ink', 'derived-ink', 'local-ink', 'literal-ink']);
+
+/**
+ * A row's identity in the baseline: no line numbers, so an unrelated edit above it moves nothing. The
+ * selector carries its at-rule context; the baseline stores how many rows share a key, so a copied
+ * violation is new and a partial fix is stale.
+ */
+const rowKey = (r) => `${r.file}|${r.selector}|${r.prop}|${r.ink}|${r.ground ?? '?'}|${r.cls}`;
+
+/** Classify every sheet. Options let a test feed fixture CSS and a fixture contract. */
+function census({ root = ROOT, sheets, pairs, read } = {}) {
+  const contract = contractIndex(pairs);
+  const aliases = baseAliases(root);
+  const files = sheets ?? listSheets(root);
+  const load = read ?? ((f) => fs.readFileSync(path.join(root, f), 'utf8'));
+  const textClasses = svgTextClasses(root);
+  return files.flatMap((f) => classifySheet(load(f), f, { aliases, contract, textClasses }));
+}
+
+/** Violation rows counted by key, keys sorted: the baseline's shape. */
+function tally(rows) {
+  const counts = {};
+  for (const r of rows) if (VIOLATIONS.has(r.cls)) counts[rowKey(r)] = (counts[rowKey(r)] ?? 0) + 1;
+  return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/** Compare a census with the frozen baseline ({key: count}): what is new or more, and what is gone or fewer. */
+function ratchet(rows, frozen) {
+  const now = tally(rows);
+  return {
+    fresh: Object.keys(now).filter((k) => now[k] > (frozen[k] ?? 0)).sort(),
+    stale: Object.keys(frozen).filter((k) => (now[k] ?? 0) < frozen[k]).sort(),
+    violations: Object.values(now).reduce((a, b) => a + b, 0),
+  };
+}
+
+const BASELINE = path.join(ROOT, 'test/unit/palette/seam.baseline.json');
+
+module.exports = {
+  census, classifySheet, contractIndex, baseAliases, listSheets, ratchet, tally, rowKey, fillIsText, colorIsGraphic, soleVar,
+  svgTextClasses, subjects, splitList, alternatives,
+  VIOLATIONS, BASELINE,
+};
+
+/** The CLI. It never calls process.exit: that truncates a piped stdout at 64 KB. */
+function main(argv) {
+  const args = new Set(argv);
+  const rows = census();
+  if (args.has('--json')) return void process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`);
+  if (args.has('--cells')) {
+    const lines = rows.filter((x) => x.cls === 'ground-unknown').map((r) => `${r.file}:${r.line}  ${r.ink}  (${r.why})  ${r.selector}`);
+    return void process.stdout.write(`${lines.join('\n')}\n`);
+  }
+  if (args.has('--freeze')) {
+    const prior = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : {};
+    return void process.stdout.write(`${JSON.stringify({ _about: prior._about ?? '', known: tally(rows) }, null, 2)}\n`);
+  }
+  const by = (c) => rows.filter((r) => r.cls === c).length;
+  const frozen = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')).known : {};
+  const { fresh, stale } = ratchet(rows, frozen);
+  console.log(`\n  Lattice · Seam gate (${listSheets().length} sheets, ${rows.length} text rules)\n`);
+  for (const c of ['ok', 'ground-unknown', ...VIOLATIONS]) console.log(`  ${String(by(c)).padStart(5)}  ${c}`);
+  for (const k of fresh) console.log(`  ✗ new violation: ${k}`);
+  for (const k of stale) console.log(`  ! stale baseline entry (delete it): ${k}`);
+  console.log(`\n  ${fresh.length} new · ${stale.length} stale · ${Object.values(frozen).reduce((a, b) => a + b, 0)} frozen\n`);
+  process.exitCode = fresh.length + stale.length ? 1 : 0;
+}
+
+if (require.main === module) main(process.argv.slice(2));
