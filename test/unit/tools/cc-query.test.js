@@ -36,6 +36,7 @@ const GOLDEN = {
   checkpoint: 'checkpoint go',
   rotate: 'rotate',
   archive: 'archive go',
+  turbo: 'turbo',
   unknown: 'frobnicate',
 };
 
@@ -77,8 +78,8 @@ describe('words and aliases', () => {
     for (const word of Object.keys(core.WORDS)) assert.match(r.text, new RegExp(`^ {2}/${word} `, 'm'));
     assert.match(r.text, /good night \/ afk$/);
   });
-  test('ten words, each with a summary', () => {
-    assert.equal(Object.keys(core.WORDS).length, 10);
+  test('eleven words, each with a summary', () => {
+    assert.equal(Object.keys(core.WORDS).length, 11);
     assert.deepEqual(Object.keys(core.SUMMARY), Object.keys(core.WORDS));
   });
 });
@@ -144,6 +145,38 @@ describe('a PR already in the merge queue, armed, or asked at this head is never
     assert.equal(core.inMergeQueue([add, rm, add, { event: 'commented' }]), true, 'queued again');
     assert.equal(core.inMergeQueue([]), false);
     assert.equal(core.inMergeQueue(undefined), false);
+  });
+});
+
+describe('/turbo (owner, 2026-11-30, event 141fed0e)', () => {
+  test('on and off only print the word: the gate counts only the owner\'s typed turn', () => {
+    for (const w of ['on', 'off']) {
+      const r = core.answer(`turbo ${w}`, snap());
+      assert.equal(r.calls.length, 0);
+      assert.match(r.text, new RegExp(`^Type exactly this, as its own message:\\n {2}turbo ${w}\\n`));
+    }
+    assert.equal(core.answer('turbo please', snap()).text, 'turbo takes nothing, "on" or "off".');
+  });
+  test('it shows auto, off, a stop, an unread transcript, and unknown facts plainly', () => {
+    const s = snap();
+    s.mode = { armed: true, turbo: false, at: '2026-11-30T08:00:00Z', carried: true };
+    assert.match(core.answer('turbo', s).text, /^turbo {5}off; auto is on since 08:00Z \(carried\)$/m);
+    s.mode = { armed: true, turbo: true, at: '2026-11-30T08:00:00Z', block: 'weekly usage is 52%' };
+    assert.match(core.answer('turbo', s).text, /^merges {4}stopped: weekly usage is 52%$/m);
+    s.mode = { unknown: true };
+    s.batch = null;
+    s.usage = undefined;
+    const t = core.answer('turbo', s).text;
+    assert.match(t, /^turbo {5}off \(the transcript could not be read\)$/m);
+    assert.match(t, /^usage {5}unknown of the 50% cutoff$/m);
+    assert.match(t, /^next {6}unknown/m);
+    assert.doesNotMatch(t, /^merged/m, 'no merges line while off');
+  });
+  test('nextBatch: ready independent PRs, then the first ready PR of each cluster', () => {
+    const order = { independent: [3, 9], clusters: [{ order: [5, 4] }, { order: [7, 8] }, { order: [11] }] };
+    assert.deepEqual(core.nextBatch(order, [3, 4, 7, 8]), [3, 4, 7]);
+    assert.deepEqual(core.nextBatch(order, []), []);
+    assert.equal(core.nextBatch(null, [3]), null);
   });
 });
 

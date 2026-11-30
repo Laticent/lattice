@@ -52,6 +52,7 @@ export const WORDS = {
   checkpoint: ['checkpoint'],
   rotate: ['rotate'],
   archive: ['archive'],
+  turbo: ['turbo'],
 };
 
 /** What each word answers with, one line, for the unknown-word answer and the doc table. */
@@ -66,10 +67,11 @@ export const SUMMARY = {
   checkpoint: 'per session: last push, living comment current or not; "go" asks for checkpoints',
   rotate: 'per session: context, break-even calls, verdict; "go" asks for rotations',
   archive: 'per session: the four archive checks; "go" archives those that pass all four',
+  turbo: 'turbo or auto on or off and since when, usage against 50%, merges under it, the next parallel batch',
 };
 
 /** The owner's other words, which keep working as they are and are not shortcuts. */
-export const OTHER_WORDS = ['approve / change', 'release all', 'auto on / auto off', 'good night / afk'];
+export const OTHER_WORDS = ['approve / change', 'release all', 'auto on / auto off', 'turbo on / turbo off', 'good night / afk'];
 
 /** The word an input names (slash or not, any case, aliases folded), or null. */
 export function resolveWord(input) {
@@ -549,6 +551,57 @@ export function archive(snap, args = []) {
 
 // ── Dispatch ───────────────────────────────────────────────────────────────────────────────
 
+// ── /turbo ─────────────────────────────────────────────────────────────────────────────────
+
+/** Turbo's usage cutoff, as the merge gate reads it (.claude/hooks/owner-merge-gate.mjs TURBO_CUTOFF). */
+export const TURBO_CUTOFF_PCT = 50;
+
+/**
+ * /turbo: the mode the merge gate reads from this session's transcript (`snap.mode`, filled by the
+ * CLI with the gate's own autoMode and turboBlock), usage against the cutoff, merges since it
+ * started, and the next batch that may merge in parallel (`snap.batch`, from npm run conflicts).
+ * `/turbo on` and `/turbo off` only print the word: the gate counts only the owner's typed turn.
+ */
+export function turbo(snap, args = []) {
+  const arg = args.join(' ').toLowerCase().trim();
+  if (arg === 'on' || arg === 'off') {
+    return { text: `Type exactly this, as its own message:\n  turbo ${arg}\nThe merge gate counts only your typed turn; this word cannot switch it ${arg}.`, calls: [] };
+  }
+  if (arg) return { text: 'turbo takes nothing, "on" or "off".', calls: [] };
+  const m = snap.mode || {};
+  const u = snap.usage || {};
+  const hhmm = (t) => (Number.isFinite(Date.parse(t)) ? `${new Date(t).toISOString().slice(11, 16)}Z` : '?');
+  const lines = [];
+  if (m.turbo) lines.push(`turbo     on since ${hhmm(m.at)}${m.carried ? ' (carried)' : ''}`);
+  else if (m.armed) lines.push(`turbo     off; auto is on since ${hhmm(m.at)}${m.carried ? ' (carried)' : ''}`);
+  else lines.push(`turbo     off${m.unknown ? ' (the transcript could not be read)' : ''}`);
+  const used = Number.isFinite(u.utilization) ? Math.round(u.utilization * 100) : null;
+  lines.push(`usage     ${used === null ? 'unknown' : `${used}%`} of the ${TURBO_CUTOFF_PCT}% cutoff`);
+  if (m.turbo) lines.push(`merges    ${m.block ? `stopped: ${m.block}` : 'run'}`);
+  const merged = Array.isArray(snap.merged) ? snap.merged : null;
+  if (m.armed) lines.push(`merged    ${merged === null ? 'unknown' : merged.length ? `${merged.length} since it started: ${merged.map((n) => `#${n}`).join(' ')}` : 'none since it started'}`);
+  const batch = Array.isArray(snap.batch) ? snap.batch : null;
+  lines.push(`next      ${batch === null ? 'unknown (npm run conflicts could not run)' : batch.length > 1 ? `${batch.map((n) => `#${n}`).join(' ')} share no files; they may merge in any order` : batch.length ? `#${batch[0]}` : 'none ready'}`);
+  return { text: lines.join('\n'), calls: [] };
+}
+
+/** The next parallel batch: ready PRs that share no files (npm run conflicts' order), one per cluster. PURE. */
+export function nextBatch(order, ready) {
+  if (!order) return null;
+  const ok = new Set(ready);
+  const out = (order.independent || []).filter((n) => ok.has(n));
+  for (const c of order.clusters || []) {
+    const first = (c.order || []).find((n) => ok.has(n));
+    if (first !== undefined) out.push(first);
+  }
+  return out;
+}
+
+/** The PRs ready to ask about, oldest first (what /queue offers). */
+export function readyPrs(snap) {
+  return cardsOf(snap).filter((r) => r.pr.state === 'open' && !notReady(r.pr, r.card)).map((r) => r.n);
+}
+
 const HANDLERS = {
   fleet: () => ({ text: 'fleet: run the /fleet skill; the board is built by `npm run card` from its YAML, unchanged.', calls: [] }),
   meter,
@@ -560,6 +613,7 @@ const HANDLERS = {
   checkpoint,
   rotate,
   archive,
+  turbo,
 };
 
 /**

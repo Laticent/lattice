@@ -138,7 +138,7 @@ woke it, it answered each one, and it reposted one merge digest four times.
 
 The owner types one word in the command center and gets the same shape back every time, from the same
 sources (owner, 2026-11-30: event `440a6aa7-5d48-4fbc-949f-89af708d76d4` for the first seven, event
-`f39fd1e0-f584-4e0b-8187-6fba10b6f98c` for `/checkpoint`, `/rotate` and `/archive`). Before this, "meter",
+`f39fd1e0-f584-4e0b-8187-6fba10b6f98c` for `/checkpoint`, `/rotate` and `/archive`, event `141fed0e-d9d0-4224-9319-258ad1be9014` for `/turbo`). Before this, "meter",
 "progress" and "progress meters" got three different improvised answers.
 
 **Code prints every answer.** Each word has a skill (`.claude/skills/<word>/SKILL.md`; `/fleet` keeps
@@ -161,6 +161,7 @@ work out the burn.)
 | `/checkpoint [target] [go]` | checkpoint | one row per session: last push, whether its living comment is current, held or parked; "go" sends "checkpoint now" to each working session that is not current | session metadata + PR heads + living comments |
 | `/rotate [target] [go]` | rotate | one row per session: context, break-even calls (`engineering/workflow/relay.md` §Session rotation), at a checkpoint or not, and a verdict (rotate / finish where it is / not at a checkpoint); "go" asks each "rotate" session to write its brief and release its baton, and the plan shows the new sessions that costs against today's budget | `get_session` context + PR state |
 | `/archive [target] [go]` | archive | one row per session: the four checks of `engineering/workflow/fleet.md` §Desks, "When a session can be archived", each pass or fail, and the verdict; "go" archives only the sessions that pass all four | session metadata + PR state |
+| `/turbo [on \| off]` | turbo | turbo or auto on or off and since when, usage against the 50% cutoff, merges done under it, and the next batch from `npm run conflicts` that may merge in parallel; `/turbo on` and `/turbo off` only print the exact word to type, since the gate counts only the owner's typed turn (owner, 2026-11-30, event `141fed0e`) | gate state (this session's transcript, read by the gate's own code) + usage + conflicts |
 
 - **Unknown word:** the answer is `not a shortcut: "<word>"`, then this list. Never an improvised answer.
 - **The owner's other words stay as they are:** approve / change, release all, auto on / auto off,
