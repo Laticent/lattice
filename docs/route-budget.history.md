@@ -6,6 +6,18 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-11-30 — raise the studio lintCoreGz ceiling by 2,048 B (175,046 → 177,094), by hand, for PR 3670, at the owner's direction
+
+Owner OK 2026-11-30, 00:34 UTC, relayed by the command center (event 4a452284-79a1-48d7-b1b6-486dbcfe08d6): "Raise limit 2 KB (Recommended)", option A on PR 3670's ❓ card, chosen over splitting the lint rule into a later PR (B) and freeing 1.6 KB elsewhere in the lint core first (C).
+
+Written by hand, as the entries below are: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 152,151.
+
+Why: PR 3670 adds the `uncovered-glyph` lint rule (a character no bundled font draws) to `lib/authoring/lint-core.js`, which the Studio's lint bundle carries; it loads after first paint, so startup is unchanged. Measured with the route gate's own closure rule (`esm/lint.js` plus its static imports beyond the engine, gzip level 6) after `node tools/build-playground.js`: `main` (f1b36480) 174,893 B, 153 B under the old ceiling; PR 3670 with its coverage table packed to 0.6 KB (6cc21503) 176,502 B (+1,609), 592 B under the new ceiling.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 152151 | 152151 | +0 | 177094 |
+
 ### 2026-11-28 — raise the home eagerJsGz ceiling by 512 B (332,800 → 333,312) and the studio eagerJsGz ceiling by 1,024 B (647,852 → 648,876), by hand, for PR 3618, PR 3615, PR 3616, PR 3617 and PR 3588, at the owner's direction
 
 Owner OK 2026-11-28, 13:38 UTC, in the command center's session: "A", choosing A′ (one follow-up raise for both routes) over trims (B′) and a raise per merge (C′). It follows the owner's D6 (13:15 UTC, home +1 KB to 332,288), which PR 3629 (home to 332,800 for PR 3618) had already overtaken.
