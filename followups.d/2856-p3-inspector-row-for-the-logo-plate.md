@@ -15,7 +15,7 @@ source: https://github.com/Laticent/lattice/pull/2856
        why now   — #2856 made the plate an opt-in word (now on `logo:`); the Inspector still shows
                    Position, Color, Size and Show on, so the plate is front-matter or class only.
        where     — docs/src/components/studio/StudioShell.tsx (the Logo SettingsScope, the axis map);
-                   LOGO_FINISH_AXES already carries the `plate` axis and its labels.
+                   LOGO_AXES (logo-words.ts) already carries the `plate` axis and its labels.
        done when — the Inspector offers No plate / Soft plate and writes the `plate` word.
        evidence  — tools/screenshot.js at 1440, 820 and 390 px (a UI change owes all three).
        verify    — docs vitest for logo-words.ts, plus the Studio e2e for the Logo section.
