@@ -3,7 +3,7 @@ marp: true
 theme: concrete
 pagination: true
 header: "Lattice · Seam fixes"
-meta: "Seam fixes · redline deletions, journey actor dots"
+meta: "Seam fixes · redline deletions"
 ---
 
 <!-- @meta{layout=title, header=""} -->
@@ -12,7 +12,7 @@ meta: "Seam fixes · redline deletions, journey actor dots"
 
 `Seam fixes · PR B of the golden-kernel line`
 
-Two components painted words in a color no theme promised. Both now use a promised pair.
+Redline painted deleted words in a color no theme promised. They now use a promised pair.
 
 ---
 
@@ -42,24 +42,8 @@ Two components painted words in a color no theme promised. Both now use a promis
 
 ---
 
-<!-- @meta{layout=journey} -->
-
-## Each actor's initial reads on its own color.
-
-- Discover
-  - Search for a vendor `{who=buyer, mood=3}`
-  - Compare three quotes `{who=buyer, mood=2}`
-- Decide
-  - Legal review `{who=counsel, mood=1}`
-  - Sign the order `{who=buyer, mood=4}`
-- Deploy
-  - Kickoff call `{who=vendor, mood=4}`
-  - First report `{who=buyer, mood=5}`
-
----
-
 <!-- @meta{layout=closing, header=""} -->
 
 ## Words take a promised pair, or the gate says no.
 
-`Seam gate · 232 frozen violations down to 142`
+`Seam gate · 232 frozen violations down to 144`

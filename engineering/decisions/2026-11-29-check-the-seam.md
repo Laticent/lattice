@@ -242,17 +242,24 @@ below says what it **deletes**.
     ground-unknown, a rendered cell.
     Seam baseline: 208 → 205. Journey moves to the declarations item: its ground is set inline.
 - A disposition for each of section A's text inks.
-- Declarations for the 14 local inks (no bytes change). *(As built, one declaration does change bytes:
-  journey's actor initial moved to `--cat-on-mark`; see below.)*
+- Declarations for the 14 local inks (no bytes change). *(As built, journey's actor initial also moved
+  to `--cat-on-mark`; it changes no rendered bytes either, see below.)*
   - **As built (2026-11-30): declarations.** `check-seam` reads a `/* seam: … */` comment inside a rule.
     `seam: ground <token>` names a ground the sheet cannot see (an inline style, a JS value; `{n}` names a
     slot family) and classes each ink against it, so an unpromised pair still fails. `seam: decorative`
     and `seam: graphic` set a rule aside as ornament or as color that feeds shapes. Every declaration is
     frozen in `seam.baseline.json` `declared`, so a new one edits a fenced file and needs the owner's line.
     Declared: journey's actor dot (its initial now takes `--cat-on-mark`, promised on every
-    `--cat-N-mark`; it was `--on-accent`, worst 1.55:1 and now 4.55:1), split-panel's open-quote glyph and
+    `--cat-N-mark`; it was `--on-accent`, worst 1.55:1 and now 4.55:1 as the seam scores the rule alone),
+    split-panel's open-quote glyph and
     watermark letter (decorative), the three QR tiles (graphic: the code's shapes take currentColor)
     and three Mermaid node-shape rules whose class merely contains `label` (graphic).
+    **Correction (2026-11-30, rendered):** the journey initial's rule never wins on a slide. A chart
+    finish is always on (`pigment` by default), and every finish sets the dot's ink with `!important`
+    (`lib/plugins/chart-family/` finish rules list `.journey-actor-dot`). Renders before and after are
+    pixel-identical on concrete, indaco-dark and a11y-base dark, so the 1.55:1 was the rule scored alone,
+    never a slide. The change stays as the fallback ink. The seam gate cannot see a finish override;
+    `followups.d/3672-p2-seam-gate-misses-finish-overrides.md` tracks it.
   - **Status on-mark inks join the contract.** `pass`, `warn`, `fail` and `info` `-on-mark` on each
     status's mark and vivid mark clear all 33 themes in both modes (worst 4.60:1), so 52 rows stop
     being unpromised. All 52 become ground-unknown (750, from 698 on main after PR A's fixes; PR A
