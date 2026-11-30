@@ -27,8 +27,10 @@ const HOOK = path.join(REPO, '.claude', 'hooks', 'owner-merge-gate.mjs');
 let decide;
 let answerApproves;
 let autoMode;
+let turboBlock;
+let newestReading;
 before(async () => {
-  ({ decide, answerApproves, autoMode } = await import(HOOK));
+  ({ decide, answerApproves, autoMode, turboBlock, newestReading } = await import(HOOK));
 });
 
 const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text } });
@@ -566,6 +568,103 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     const sub = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8' });
     assert.match(sub.stdout, /a subagent's merge call never counts/);
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('owner-merge-gate turbo mode (2026-11-30)', () => {
+  const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
+  const yes = () => ({ eligible: true, reasons: [] });
+  const no = () => ({ eligible: false, reasons: ['#3359 changes a .css file'] });
+  const at = (row, ts) => ({ ...row, timestamp: ts });
+  const NOW = Date.parse('2026-11-30T12:00:00Z');
+  const on = [fleet, at(human('turbo on'), '2026-11-30T10:00:00Z')];
+  const low = { at: '2026-11-30T11:30:00Z', utilization: 0.31 };
+
+  test('"turbo on" with a fresh reading under 50% merges a PR the eligibility check passes', () => {
+    for (const said of ['turbo on', 'Turbo on.', 'TURBO ON']) {
+      const d = decide([fleet, at(human(said), '2026-11-30T10:00:00Z')], 3359, yes, NOW, low);
+      assert.equal(d.allow, true, said);
+      assert.match(d.reason, /^turbo mode: .*usage is 31%/);
+    }
+    assert.equal(decide(on, 3359, no, NOW, low).allow, false, 'not eligible');
+    assert.match(decide(on, 3359, no, NOW, low).reason, /not eligible: #3359 changes a \.css file/);
+  });
+
+  test('turbo fails closed: no reading, a stale or future reading, usage at 50%, or a word over 12 hours old', () => {
+    const cases = [
+      [null, NOW, /no usage reading/],
+      [{ at: '2026-11-30T11:30:00Z' }, NOW, /no usage reading/],
+      [{ at: 'soon', utilization: 0.2 }, NOW, /no usage reading/],
+      [{ at: '2026-11-30T10:59:00Z', utilization: 0.2 }, NOW, /more than 60 minutes old/],
+      [{ at: '2026-11-30T12:06:00Z', utilization: 0.2 }, NOW, /more than 60 minutes old/],
+      [{ at: '2026-11-30T11:30:00Z', utilization: 0.5 }, NOW, /usage reached 50% at 2026-11-30T11:30:00Z, at or over the 50% cutoff/],
+      [{ at: '2026-11-30T11:30:00Z', utilization: 0.73 }, NOW, /usage reached 73%/],
+      [{ at: '2026-11-30T22:30:00Z', utilization: 0.1 }, Date.parse('2026-11-30T22:01:00Z'), /more than 12 hours old/],
+    ];
+    for (const [usage, now, why] of cases) {
+      const d = decide(on, 3359, yes, now, usage);
+      assert.equal(d.allow, false, JSON.stringify(usage));
+      assert.match(d.reason, why, JSON.stringify(usage));
+    }
+    assert.match(turboBlock(undefined, low, NOW), /no time/, 'a "turbo on" row with no timestamp');
+    assert.equal(turboBlock('2026-11-30T10:00:00Z', { at: '2026-11-30T11:00:00Z', utilization: 0.49 }, NOW), '', 'exactly 60 minutes and 49% still pass');
+  });
+
+  test('crossing 50% ends turbo for good: a lower reading after it (the reset) does not bring it back (checker finding)', () => {
+    const crossed = [
+      { at: '2026-11-30T10:30:00Z', utilization: 0.55 },
+      { at: '2026-11-30T11:30:00Z', utilization: 0.03 },
+    ];
+    const d = decide(on, 3359, yes, NOW, crossed);
+    assert.equal(d.allow, false);
+    assert.match(d.reason, /reached 55% at 2026-11-30T10:30:00Z.*until the owner types "turbo on" again/);
+    // A reading from before "turbo on" does not count against it; a new "turbo on" starts afresh.
+    assert.equal(decide(on, 3359, yes, NOW, [{ at: '2026-11-30T09:30:00Z', utilization: 0.6 }, low]).allow, true);
+    assert.equal(decide([...on, at(human('turbo on'), '2026-11-30T11:00:00Z')], 3359, yes, NOW, crossed).allow, true, 'on again after the reset');
+    // But the newest reading still decides now: one from just before "turbo on" at 50% or more refuses.
+    const late = [at(human('turbo on'), '2026-11-30T11:50:00Z')];
+    assert.match(decide([fleet, ...late], 3359, yes, NOW, [{ at: '2026-11-30T11:40:00Z', utilization: 0.52 }]).reason, /usage is 52%, at or over/);
+  });
+
+  test('"auto on" keeps working without a reading; turbo\'s conditions bind only "turbo on"', () => {
+    assert.equal(decide([fleet, human('auto on')], 3359, yes, NOW, null).allow, true);
+    assert.equal(decide([...on, human('auto on')], 3359, yes, NOW, null).allow, true, 'the newer word decides');
+    assert.equal(decide([fleet, human('auto on'), at(human('turbo on'), '2026-11-30T10:00:00Z')], 3359, yes, NOW, null).allow, false, 'turbo on after auto on needs the reading');
+  });
+
+  test('"turbo off", "auto off" and every other stop end turbo; any other mention of turbo does too', () => {
+    for (const said of ['turbo off', 'Turbo off.', 'auto off', 'hold all', 'stop', 'turbo is off now', 'no more turbo', 'turbo?']) {
+      assert.equal(decide([...on, human(said)], 3359, yes, NOW, low).allow, false, said);
+    }
+    assert.equal(decide([fleet, human('auto on'), human('turbo off')], 3359, yes, NOW, low).allow, false, '"turbo off" ends auto mode too');
+    assert.equal(decide([...on, human('turbo off'), at(human('turbo on'), '2026-11-30T11:00:00Z')], 3359, yes, NOW, low).allow, true, 'on again');
+    // A start word is never a stop: "turbo on" queued mid-turn leaves auto mode on (it starts nothing either).
+    const queued = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'turbo on' } };
+    assert.equal(decide([fleet, human('auto on'), queued], 3359, yes, NOW, null).allow, true);
+  });
+
+  test('only the exact word, typed by the owner in the command center, starts it', () => {
+    for (const said of ['turbo on please', 'turbo', 'turn turbo on', 'turbo on?', 'turbo on for #3359']) {
+      assert.equal(decide([fleet, at(human(said), '2026-11-30T10:00:00Z')], 3359, yes, NOW, low).allow, false, said);
+    }
+    for (const row of [peer('turbo on'), notice('turbo on'), toolResult('turbo on'), assistant('turbo on'), human('[from desk:merge] turbo on')]) {
+      assert.equal(decide([fleet, at(row, '2026-11-30T10:00:00Z')], 3359, yes, NOW, low).allow, false, JSON.stringify(row));
+    }
+    assert.match(decide([at(human('turbo on'), '2026-11-30T10:00:00Z')], 3359, yes, NOW, low).reason, /typed \/fleet/);
+    assert.match(decide([...on, human('hold #3359')], 3359, yes, NOW, low).reason, /wrote about #3359/, 'a hold still holds one PR');
+  });
+
+  test('newestReading takes the newest well-formed sample, or null', () => {
+    assert.equal(newestReading(null), null);
+    assert.equal(newestReading([{ at: 'x', utilization: 0.1 }, { at: '2026-11-30T10:00:00Z', utilization: '0.2' }]), null);
+    assert.deepEqual(
+      newestReading([
+        { at: '2026-11-30T10:00:00Z', utilization: 0.2 },
+        { at: '2026-11-30T11:00:00Z', utilization: 0.3 },
+        { at: '2026-11-30T09:00:00Z', utilization: 0.1 },
+      ]),
+      { at: '2026-11-30T11:00:00Z', utilization: 0.3 },
+    );
   });
 });
 

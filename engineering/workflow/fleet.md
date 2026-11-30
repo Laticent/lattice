@@ -482,7 +482,9 @@ Four limits hold at every rung:
 
 **Budget: 4 new sessions or agents per lane per day, and 2 for the command center**
 (owner's decision, 2026-11-29, "plan-gated, tighter caps"; HARD RULE #25), per lane so a
-second or restarted desk does not get another 4. A cap is a budget, not a wall: going over it is a
+second or restarted desk does not get another 4. **Under turbo** (`engineering/workflow/merging.md`
+§Merging, "Turbo mode") the command center may start up to 8 new sessions a day and a desk up to 6
+agents a day; `turbo off` puts both back. A cap is a budget, not a wall: going over it is a
 decision put to the owner as options (faster, cheaper, safer, each with its cost), never a silent
 stop. A line of work runs at most 2 sessions at
 once, and one that needs 2+ sessions or 3+ PRs posts its one-question plan first (§🗺️ Plan

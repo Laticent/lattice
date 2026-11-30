@@ -124,6 +124,34 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   - **What no machine checks:** whether `/fleet` in that session really claimed the
     `command-center` tag. A second session where the owner typed `/fleet` and `auto on` would
     merge too, through the same eligibility check.
+- **Turbo mode** (owner's decision, 2026-11-30, event `141fed0e-d9d0-4224-9319-258ad1be9014`). The
+  owner types exactly `turbo on` in the command center, as its own turn, and it lasts until they type
+  exactly `turbo off`, or weekly usage crosses 50%. Turbo cuts waiting, never checking.
+  1. **Merge order runs in parallel.** PRs that `npm run conflicts` shows share no files merge in any
+     order. PRs that share files keep their order.
+  2. **Auto mode is on.** `turbo on` also starts auto mode: non-visual VERY HIGH PRs that pass
+     `tools/night-eligible.mjs` merge themselves. `turbo off` ends both. Visual PRs, export PRs and
+     HIGH PRs still go to the owner.
+  3. **One raise round, about 1 hour at most.** It can run longer only if it finds a real bug. The bar
+     is unchanged: a PR goes to the owner at VERY HIGH, or at HIGH. It goes at MEDIUM only with the
+     line "can't be raised: why, what it would take, who". Nothing below MEDIUM is asked.
+  4. **Look and export sign-offs come in batches.** One artifact page and one answer cover several
+     PRs, but every PR is still shown.
+  5. **More capacity.** Up to 8 new sessions a day, and 6 agents per desk a day. Without turbo, the
+     numbers stay at 2 for the command center and 4 per desk.
+
+  Turbo never changes: the gates, the tests, the flake rules (#33, #34), look and export sign-offs,
+  fence approvals, or card ceilings.
+  - **What the gate checks** (`.claude/hooks/owner-merge-gate.mjs`, `turboBlock`). `turbo on` is
+    auto mode with three more conditions, each fail closed: the word is at most 12 hours old; a
+    usage reading at most 60 minutes old exists; and it is under 50%. The reading is the one `/meter`
+    records (`.scratch/cc-usage.json`, written by `tools/cc-query.mjs`). The session writes that file
+    itself, so it is no proof against a session that lies, and the 12-hour clock bounds that case. With
+    no fresh reading, turbo's merges stop and the gate says to run `/meter`. Once a reading taken after
+    `turbo on` reaches 50%, turbo stays off, even when a later reading is lower (the weekly reset),
+    until the owner types `turbo on` again. `turbo off`, `auto off`
+    and every auto-mode stop end it; so does any other mention of "turbo". Plain `auto on` keeps
+    its own rules: no clock and no reading.
 - **An approval covers the head it was given on** (owner's decision,
   2026-11-20). If the PR gets a new head afterwards that is more than a clean
   rebase (`git range-diff` of old and new is not empty), for example a fix pushed

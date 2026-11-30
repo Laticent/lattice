@@ -71,6 +71,20 @@ const DESK_NIGHT = '<command-name>/desk-night</command-name>';
 /** The owner's words that start and end auto mode, each as the whole message. */
 const AUTO_ON = /^auto on$/i;
 /**
+ * Turbo mode (the owner's decision, 2026-11-30): exactly "turbo on" starts auto mode with three
+ * more conditions, all fail closed (`turboBlock`): the word is at most TURBO_HOURS old, a usage
+ * reading at most USAGE_FRESH_MINUTES old exists, and it is under TURBO_CUTOFF. "turbo off" ends it
+ * and auto mode, like every other stop word. engineering/workflow/merging.md §Merging, "Turbo mode".
+ */
+const TURBO_ON = /^turbo on$/i;
+const MODE_ON = /^(?:auto|turbo) on$/i;
+/** The usage reading is written by the agent (the /meter path), so turbo also expires on a clock. */
+export const TURBO_HOURS = 12;
+/** Weekly usage at or above this ends turbo's merges. */
+export const TURBO_CUTOFF = 0.5;
+/** A usage reading older than this is no reading. */
+export const USAGE_FRESH_MINUTES = 60;
+/**
  * Ending it fails closed (card checker, rounds 1 and 2). The exact word "auto off" always ends
  * it; past that, a stop list catches the common ways to say stop, and no list is complete:
  *  - any mention of "auto" that is not exactly "auto on": "auto mode is off now", "no more auto";
@@ -87,6 +101,7 @@ const AUTO_ON = /^auto on$/i;
 const AUTO_OFF = new RegExp(
   [
     String.raw`\bauto`,
+    String.raw`\bturbo`,
     String.raw`\b(?:turn|switch|shut)\w*\W+(?:it|that|this|everything|all)\W+off\b`,
     String.raw`\bask(?:ing)?\W+me\b`,
     String.raw`\bmanual\w*`,
@@ -107,7 +122,7 @@ const PURE_HOLD = /^(?:(?:please|pls|ok|okay)\W+)?(?:hold|skip|not|wait\W+on)\W+
 /** Does this owner text end auto mode? `text` is already normalized. */
 export const endsAuto = (text) => {
   const t = skeleton(text).trim();
-  if (AUTO_ON.test(t)) return false;
+  if (MODE_ON.test(t)) return false;
   if (PURE_HOLD.test(t)) return false;
   return AUTO_OFF.test(t) || STOP_LEAD.test(t);
 };
@@ -390,11 +405,13 @@ function eligibility(check, pr) {
 export function autoMode(rows, pr) {
   if (!Number.isInteger(pr) || pr < 1) return { armed: false, reason: 'the merge call names no PR number' };
   let a = -1;
+  let turbo = false;
   for (let i = rows.length - 1; i >= 0; i--) {
     if (!isTyped(rows[i])) continue;
     const said = normalize(textOf(rows[i]));
-    if (AUTO_ON.test(said)) {
+    if (AUTO_ON.test(said) || TURBO_ON.test(said)) {
       a = i;
+      turbo = TURBO_ON.test(said);
       break;
     }
     if (endsAuto(said)) return { armed: false, reason: '' };
@@ -434,7 +451,34 @@ export function autoMode(rows, pr) {
     }))) {
     return { armed: false, reason: '' };
   }
-  return { armed: true, reason: '' };
+  return turbo ? { armed: true, reason: '', turbo: true, at: rows[a].timestamp } : { armed: true, reason: '' };
+}
+
+/**
+ * Why turbo's merges must stop now, or '' when they may run. Fails closed: a missing or unreadable
+ * time, a missing, stale or future reading, and usage at the cutoff all stop them. Crossing the
+ * cutoff ends turbo for good: a lower reading later (the weekly reset) does not bring it back; only
+ * a new "turbo on" does. `readings` is the list of `{ at, utilization }` (0–1), or one of them. PURE.
+ */
+export function turboBlock(onAt, readings, now) {
+  const on = Date.parse(onAt);
+  if (!Number.isFinite(on) || now - on > TURBO_HOURS * 3600_000) {
+    return `"turbo on" is more than ${TURBO_HOURS} hours old, or has no time; the owner types "turbo on" again to renew it`;
+  }
+  const list = Array.isArray(readings) ? readings : readings ? [readings] : [];
+  const crossed = list.find((r) => Date.parse(r?.at) >= on && Number.isFinite(r?.utilization) && r.utilization >= TURBO_CUTOFF);
+  if (crossed) return `weekly usage reached ${Math.round(crossed.utilization * 100)}% at ${crossed.at}, at or over the ${TURBO_CUTOFF * 100}% cutoff, so turbo is off until the owner types "turbo on" again`;
+  const usage = newestReading(list);
+  const at = Date.parse(usage?.at);
+  const u = usage?.utilization;
+  if (!Number.isFinite(at) || !Number.isFinite(u)) {
+    return 'there is no usage reading, so turbo cannot tell whether usage is under 50%; run /meter in the command center to record one';
+  }
+  if (now - at > USAGE_FRESH_MINUTES * 60_000 || at - now > 5 * 60_000) {
+    return `the newest usage reading (${usage.at}) is more than ${USAGE_FRESH_MINUTES} minutes old; run /meter in the command center to record one`;
+  }
+  if (u >= TURBO_CUTOFF) return `weekly usage is ${Math.round(u * 100)}%, at or over the ${TURBO_CUTOFF * 100}% cutoff, so turbo is off`;
+  return '';
 }
 
 /**
@@ -442,12 +486,20 @@ export function autoMode(rows, pr) {
  * `check(pr)` runs tools/night-eligible.mjs for night and auto mode: { eligible, reasons }.
  * The owner's word decides first; auto mode can only add an allow, never undo a deny's reason.
  */
-export function decide(rows, pr, check = unchecked, now = Date.now()) {
+export function decide(rows, pr, check = unchecked, now = Date.now(), usage = null) {
   const word = decideWord(rows, pr, check, now);
   if (word.allow || !Number.isInteger(pr) || pr < 1) return word;
   const auto = autoMode(rows, pr);
   if (!auto.armed) return auto.reason ? { allow: false, reason: `${word.reason}; ${auto.reason}` } : word;
+  if (auto.turbo) {
+    const blocked = turboBlock(auto.at, usage, now);
+    if (blocked) return { allow: false, reason: `${word.reason}; turbo mode: ${blocked}` };
+  }
   const e = eligibility(check, pr);
+  if (e.eligible && auto.turbo) {
+    const u = newestReading(Array.isArray(usage) ? usage : [usage]).utilization;
+    return { allow: true, reason: `turbo mode: the owner typed "turbo on" in the command center, usage is ${Math.round(u * 100)}%, and #${pr} passed tools/night-eligible.mjs` };
+  }
   if (e.eligible) return { allow: true, reason: `auto mode: the owner typed "auto on" in the command center, and #${pr} passed tools/night-eligible.mjs` };
   return { allow: false, reason: `${word.reason}; auto mode: #${pr} is not eligible: ${e.why}` };
 }
@@ -603,12 +655,34 @@ function main() {
   }
   // A subagent's merge call never counts, day or night: the owner's word is to this session.
   if (input.agent_id || input.agent_type) return deny("a subagent's merge call never counts; merge from the session itself");
-  const { allow, reason, head } = decide(rows, pr, nightCheck);
+  const { allow, reason, head } = decide(rows, pr, nightCheck, Date.now(), readUsage());
   if (!allow) return deny(reason);
   if (head) {
     const moved = headMoved(pr, head, githubHead);
     if (moved) deny(moved);
   }
+}
+
+/**
+ * The weekly-usage readings the command center recorded, `[{ at, utilization }]`, or []. The same
+ * source as /meter: tools/cc-query.mjs keeps a day of readings in .scratch/cc-usage.json, each
+ * stamped with when it was measured.
+ */
+function readUsage() {
+  try {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const samples = JSON.parse(fs.readFileSync(path.join(root, '.scratch', 'cc-usage.json'), 'utf8'));
+    return Array.isArray(samples) ? samples : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The newest well-formed reading in a list, or null. PURE. */
+export function newestReading(samples) {
+  if (!Array.isArray(samples)) return null;
+  const ok = samples.filter((s) => s && Number.isFinite(Date.parse(s.at)) && typeof s.utilization === 'number' && Number.isFinite(s.utilization));
+  return ok.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] || null;
 }
 
 /** The PR's head sha on GitHub, or null when it cannot be read (gh, through the proxy). */

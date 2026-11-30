@@ -156,6 +156,24 @@ describe('owner-merge-gate fuzz (seeded)', () => {
     check(cases);
   });
 
+  test('"turbo on": kept forms arm it, lookalikes do not; every mutated stop ends it', () => {
+    const r = rng(SEED + 7);
+    const NOW = Date.parse('2026-11-30T12:00:00Z');
+    const low = { at: '2026-11-30T11:30:00Z', utilization: 0.31 };
+    const typed = (t) => ({ ...human(t), timestamp: '2026-11-30T10:00:00Z' });
+    const cases = [];
+    for (let k = 0; k < N; k++) {
+      const kept = mutate(r, 'turbo on', keep);
+      cases.push({ kind: 'turbo-kept', input: kept, want: 'true', got: String(decide([fleet, typed(kept)], 3359, yes, NOW, low).allow) });
+      const swapped = mutate(r, 'turbo on', swap);
+      if (swapped !== 'turbo on') cases.push({ kind: 'turbo-swapped', input: swapped, want: 'false', got: String(decide([fleet, typed(swapped)], 3359, yes, NOW, low).allow) });
+      const word = pick(r, ['turbo off', 'auto off', 'hold all', 'stop', 'turbo-off now']);
+      const said = mutate(r, mutate(r, word, keep), r() < 0.5 ? swap : keep);
+      cases.push({ kind: 'turbo-stop', input: said, want: 'false', got: String(decide([fleet, typed('turbo on'), human(said)], 3359, yes, NOW, low).allow) });
+    }
+    check(cases);
+  });
+
   test('a holding word in a chosen label or its description approves nothing, however it is spelled', () => {
     const r = rng(SEED + 3);
     const cases = [];

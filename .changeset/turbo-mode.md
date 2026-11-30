@@ -1,0 +1,4 @@
+---
+---
+
+Turbo mode: the owner types exactly `turbo on` in the command center to cut waiting without cutting checks, and `turbo off` to end it. It starts auto mode and also lets PRs that share no files merge in any order, limits a card to one raise round of about an hour, batches look and export sign-offs, and raises the caps to 8 new sessions a day and 6 agents per desk. The merge gate (`.claude/hooks/owner-merge-gate.mjs`) reads `turbo on` and `turbo off` the way it reads `auto on` and `auto off`. It refuses turbo's merges, fail closed, when `turbo on` is more than 12 hours old, when there is no usage reading from the last 60 minutes (the one `/meter` records), or when weekly usage is 50% or more. Any other mention of "turbo" ends it, like every auto-mode stop. Contract: `engineering/workflow/merging.md` §Merging, "Turbo mode".

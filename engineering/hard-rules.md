@@ -319,7 +319,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   bundled into one question that offers the overrun as options (speed, cost, risk; a cap is a
   budget, never a flat stop) — the only exemptions are **pre-registered**: a
   fan-out CLAUDE.md already mandates without asking, e.g. the QUALITY BAR's
-  visual sweep, a desk's 4 per lane per day (the command center's 2), or a named workflow with a committed hard cap; a shape-name
+  visual sweep, a desk's 4 per lane per day (the command center's 2; turbo: 8 sessions a day, 6 per desk), or a named workflow with a committed hard cap; a shape-name
   coined on the fly is not an exemption, and serial sub-10 fan-outs still
   sum), **plan-gated** (owner's decision, 2026-11-29: a line of work with 2+ sessions or 3+ PRs
   posts a one-question plan first, and runs at most 2 sessions at once; `workflow/fleet.md` §🗺️ Plan
