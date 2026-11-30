@@ -13,7 +13,12 @@ Branch names use kebab-case. No ticket numbers, no dates in the name.
 
 ## Starting a feature
 
-Always branch from `main`:
+First ask who else is in the files you plan to touch:
+`npm run conflicts -- --branch feat/my-feature --files <paths…>`. A file marked `*` is hot (open in
+3+ PRs). If an open PR owns a hot file you need, message its session to coordinate, or wait for it
+to merge, before you edit it.
+
+Then branch from `main`:
 
 ```bash
 git checkout main && git pull

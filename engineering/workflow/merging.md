@@ -150,6 +150,10 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   command center re-reads the head and arms the queue only if it still matches; a moved head is
   asked again. After each merge lands it tells that PR's session `#N merged at <sha>`, and the
   session posts its 📋 standup and 🎯 brief as after any merge.
+- **A merge question quotes the overlap order.** Before building one, run `npm run conflicts`
+  (about 1 s warm) and list the PRs in its `Merge order`: independent PRs first, then each
+  cluster of PRs that share files, smaller first, so each conflict is met once. Shared files are a
+  lead, not a conflict: within a cluster, `npm run merge:order` checks the real one.
 - PRs merge into `main` via **squash-and-merge by default** — across many
   parallel AI sessions a single PR can carry 20+ noisy commits, and squashing
   keeps `main` one reviewable, revertable commit per PR. Use rebase-and-merge
