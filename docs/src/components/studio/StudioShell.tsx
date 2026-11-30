@@ -4286,15 +4286,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// (3) Library photos and videos move into the storage vault once, behind one automatic backup, or back out
 		// on the undo path (media-vault-move.ts `settleMediaStorage`). Off the boot path: it waits for an idle moment, and every photo still reads
 		// from where it is until its own move lands, so nothing on screen waits for it.
-		// (4) Then deck text (vault slice 3, deck-vault-move.ts `settleDeckStorage`), under the same lock: the shelf reads
+		// (4) Then deck text (vault slice 3, deck-vault-move.ts `settleStorage` runs both), under the same lock: the shelf reads
 		// the vault first, then any deck still in localStorage moves in.
-		const move = () =>
-			void import('./media-vault-move')
-				.then((m) => m.settleMediaStorage())
-				.catch(() => {})
-				.then(() => import('./deck-vault-move'))
-				.then((m) => m.settleDeckStorage())
-				.catch(() => {});
+		const move = () => void import('./deck-vault-move').then((m) => m.settleStorage()).catch(() => {});
 		const ric = (globalThis as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
 		if (typeof ric === 'function') ric(move, { timeout: 5000 });
 		else setTimeout(move, 0);

@@ -18,7 +18,7 @@ import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { sha256 } from '@/lib/vault/path';
 import { legacyDecks, returnDeckToLocal, shelfEngine, takeDeckIntoVault, vaultDecks } from './deck-shelf-io';
 import { studioVault, withMediaLock } from './media-vault';
-import { BACKED_UP_KEY, BACKUP_PATH, forgiveAttemptOnLeave, MAX_DEAD_ATTEMPTS } from './media-vault-move';
+import { BACKED_UP_KEY, BACKUP_PATH, forgiveAttemptOnLeave, MAX_DEAD_ATTEMPTS, settleMediaStorage } from './media-vault-move';
 import { deckDirection, decksReady } from './studio-store';
 
 const ATTEMPT_KEY = 'lattice-deck-move-attempt';
@@ -183,4 +183,11 @@ export function moveDecksOutOfVault(): Promise<DeckMoveBackReport> {
 /** At boot, off the paint path: the move, or the move-back on the way-back release. */
 export function settleDeckStorage(): Promise<DeckMoveReport | DeckMoveBackReport> {
 	return deckDirection() === 'local' ? moveDecksOutOfVault() : moveDecksIntoVault();
+}
+
+/** The Studio's one boot call: photos first (slice 2), then decks, each under the same lock. A photo move that fails
+ *  never stops the deck move. Here rather than in StudioShell, so the chain stays out of the Studio's eager bundle. */
+export async function settleStorage(): Promise<void> {
+	await settleMediaStorage().catch(() => {});
+	await settleDeckStorage();
 }
