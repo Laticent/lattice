@@ -272,19 +272,23 @@ below says what it **deletes**.
    - **Cost of one bucket** (the reference profile, 340 cells, indaco): 49 ms per cell at 16:9,
      299 at mobile, 525 at portrait and 751 at square. Splitting is what costs. The pruned plan is
      about 5 CPU hours per run (about 1.3 h on 4 cores).
-   - **Exits:** #2059 fails on its pre-fix gallery (`silent-clip`, "Confidence delta"). **#3131 does
-     not fail, so that exit is not met.** On 1c115ac0e the roadmap cells pass at portrait and mobile
-     (3 runs, 20 cells). An earlier read failed them, but on the cells' own `_footer:` text: that
-     engine predates the fit report, and its CONTENT CLIPPED line counts footer-only cuts, which
-     the current engine lists apart. #3674's checker found it; the runner now runs the old engine's
-     own probe and counts body cuts only. The escape shows in page count instead: the same 10 cells
-     split into 29 pages at mobile on 1c115ac0e and 14 on `main` (41 and 40 at portrait). So the
-     runner now checks page count too (owner's pick, 2026-11-30): at the reference profile, a
-     cell that takes more pages than `test/conformance/matrix-pages.json` records fails
-     `split-grew`. The baseline is fenced and compared on any engine, like a golden. The
-     reference bucket is stable on 3 runs (1,360 cells, 0 unstable) and under 4-core CPU load (same
-     verdicts). The adversarial trio reviewed the runner (fixes in `fd574477`), and a fourth checker
-     reviewed the changes after it (`fd574477..fcb40817`).
+   - **Exits:** #2059 fails on its pre-fix gallery (`silent-clip`, "Confidence delta"). #3131 fails
+     on 1c115ac0e by page count, not by a clip: 6 roadmap cells split into more pages than
+     `main` records (`split-grew`; mobile p2 and p8–p11 take 4 pages against 1, portrait p11 takes 4
+     against 3), the same on 3 runs, and `main` passes all 20. A clip check could not see it: read
+     correctly, those cells clip nothing. An earlier read failed them on their own `_footer:` text,
+     because that engine predates the fit report and its CONTENT CLIPPED line counts footer-only
+     cuts; the runner now runs the old engine's own probe and counts body cuts only. So the runner
+     checks page count too (owner's pick, 2026-11-30): at the reference profile, a cell that takes
+     more pages than `test/conformance/matrix-pages.json` records fails `split-grew`. The baseline
+     is fenced and compared on any engine, like a golden. The reference bucket is stable on 3 runs
+     (1,360 cells, 0 unstable) and under 4-core CPU load (same verdicts). The adversarial trio
+     reviewed the runner (fixes in `fd574477`), and a fourth checker reviewed the changes after it
+     (`fd574477..fcb40817`).
+   - **A runner bug, fixed (`0bc3c82a`):** on a square, portrait or mobile deck a panes slide
+     splits into one slide per pane, and each takes the next slide number, so the runner read
+     every cell after a panes cell as its neighbour. The reach record, the reference findings and
+     the page baseline were measured again after the fix.
    - **First findings:** 24 manifest samples fail at the reference with lint silent
      (`followups.d/3674-p3-manifest-samples-clip-at-reference.md`), and `map grouped` crashes the
      engine at square, portrait and mobile (with the flake desk).
