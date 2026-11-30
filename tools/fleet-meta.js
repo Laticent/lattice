@@ -6,7 +6,7 @@
  * `origin:desk-<lane>`, so neither is stored: both come from the lane. The card
  * renderer (`npm run card`), /fleet and the desk skills read this registry, and
  * test/unit/tools/fleet-meta.test.js keeps it in sync with .claude/skills/desk-*,
- * the §Desks table in engineering/workflow.md and the /fleet argument list.
+ * the §Desks table in engineering/workflow/fleet.md and the /fleet argument list.
  * Contract: engineering/workflow/fleet.md §Desks.
  */
 
