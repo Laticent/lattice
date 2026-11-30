@@ -1,0 +1,8 @@
+🛰️ Command Center · 2026-11-30  never archived (the command center)
+🔁 Workflow Desk  never archived (a desk)
+🔁 Workflow · Conflicts  done FAIL · chat FAIL · pushed FAIL · free pass  stays: work done, nothing only in chat, nothing unpushed
+✏️ Renames · Q5  done FAIL · chat FAIL · pushed FAIL · free pass  stays: work done, nothing only in chat, nothing unpushed
+✏️ Renames · Q4  done pass · chat pass · pushed pass · free pass  archive
+
+CALLS
+CALL archive_session session_W3

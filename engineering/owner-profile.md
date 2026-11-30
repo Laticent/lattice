@@ -76,6 +76,13 @@ wasted energy.")
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")
 
+- **Shortcut words give one answer, printed by code.** Ten words in the command center (`/fleet`, `/meter`,
+  `/progress`, `/queue`, `/confidence`, `/merge`, `/raise`, then `/checkpoint`, `/rotate`, `/archive`), each
+  with the same output from the same sources every time; an unknown word answers "not a shortcut" and the
+  list. (2026-11-30, command center: "Approve as is (Recommended)", events
+  `440a6aa7-5d48-4fbc-949f-89af708d76d4` and `f39fd1e0-f584-4e0b-8187-6fba10b6f98c`;
+  `engineering/workflow/communication.md` §Shortcut words.)
+
 ## When unsure
 
 Leave it for the owner, with the question written so they can answer it in one word.
