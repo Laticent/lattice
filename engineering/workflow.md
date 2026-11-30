@@ -1434,7 +1434,10 @@ starts, so each label buys one build. So:
 - **Push at checkpoints freely.** A push builds nothing, ready or draft.
 - **Add `ci:run` once per completed plan item**, after the push that completes it:
   `gh api -X POST repos/Laticent/lattice/issues/<PR>/labels -f 'labels[]=ci:run'`. A label set by
-  `GITHUB_TOKEN` triggers nothing, so a workflow cannot do this for you.
+  `GITHUB_TOKEN` triggers nothing, so a workflow cannot do this for you. **Label only once GitHub shows
+  the new head** (`gh api repos/Laticent/lattice/pulls/<PR> --jq .head.sha` reads your SHA): a label
+  added the moment `git push` returns can reach GitHub first, and then it builds the PREVIOUS head
+  (seen twice on #3659). A label already on the PR raises no event; remove it and add it again.
 - **Mark the PR ready when the first batch is done** (`npm run pr:ready`, below): that is a signal too.
 - **A push to a ready PR turns its `ci` check red** with "head not built: add the ci:run label". That
   is deliberate: GitHub counts a skipped required check as passing, so an unbuilt head must carry a
