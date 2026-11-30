@@ -1015,9 +1015,43 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   building in the queue.
 - **Cause:** `main` is governed by a merge queue. The REST `auto_merge` field does not reliably reflect a PR's queue
   entry. A PR can also be armed but not yet building, because the queue builds at most `max_entries_to_build` (3)
-  entries at once (`workflow.md` §Merge queue — the facts).
+  entries at once (`workflow/merging.md` §Merge queue — the facts).
 - **How to check:** `git ls-remote origin 'refs/heads/gh-readonly-queue/*'` lists one
   `gh-readonly-queue/main/pr-<N>-<base-sha>` branch per entry the queue has started (building, or built and waiting to
   merge). An armed PR with a green `ci` and no such branch has not started yet. Its merge shows up as a squash commit on `main` naming `(#N)`.
 - **Do not:** disable and re-arm auto-merge over a `null`, merge directly to "make sure" (that skips the queue's
   re-test), or ask the owner to re-confirm a merge they already typed.
+
+## A session started with `create_session` sits idle and never gets its brief
+
+- **Symptom:** `create_session` returns a session id and its status reads running, but the new
+  session never starts the work. `list_events` on it shows no user turn.
+- **Cause:** the new session started as a warm spare: its log reads "Claude Code process started
+  (warm spare)", and the `prompt` passed to `create_session` is dropped. Seen three times on
+  2026-11-29, for both workers of one line of work and once more after.
+- **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
+  `create_session`. No user turn means the brief never arrived.
+- **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
+  worker started only once it has one (`engineering/workflow/fleet.md` §Desks, "Command-center conduct"
+  rule 4).
+
+## A done session calls `archive_session` on itself
+
+- **Status:** WORKS. #3657's worker (`session_01DPMMjDyJ3d7gRVWj3kBJf4`, 🔁 Workflow · Archive &
+  Refresh) called `archive_session` on its own id after its `done` message on 2026-11-29, and
+  `get_session` on it reads `SESSION_STATUS_ARCHIVED` (updated 21:46:57Z). The command center
+  forwarded the outcome, which closes #3657's P1 follow-up.
+- **Symptom it left:** the archived record still reads `unpushed_work: true`, while the worker's
+  five git commands had read clean. The CLI reports `unpushed_work` only when the value changes,
+  after a turn (read from the CLI on 2026-11-29; a running session's record had no `unpushed_work`
+  at all mid-turn), so a session that archives itself mid-turn freezes the last value it reported.
+  And `git log --branches --not --remotes` trusts the local `origin/*` refs: a branch GitHub deleted
+  after the merge still hides its commits there until a prune. And a session's clone is shallow: a
+  stale local `main` past the shallow boundary cannot be proven to be on the remote, so it reads as
+  unpushed (this PR's own session, 2026-11-30: `main` "ahead 50" of a 56-commit `origin/main`, and
+  `unpushed_work: true` with nothing unpushed). `git branch -f main origin/main` clears it.
+- **Fix:** the worker runs `npm run done-check` (runs `git remote prune origin`, then reads the same signals
+  as the harness, plus worktrees and a held baton) and archives itself only when that reads `clean`
+  and its own `get_session` reads `unpushed_work: false`; otherwise it sends `done` and ends its turn,
+  and the command center archives it once the flag catches up (`engineering/workflow/fleet.md` §Desks,
+  "Pinned desks, self-archiving workers").

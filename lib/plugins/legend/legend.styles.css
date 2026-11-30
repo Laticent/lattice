@@ -33,18 +33,21 @@
   gap: 0.4em;
 }
 
-.legend-label > .legend-text[data-c='c1']:not(.lat-pill)  { color: var(--cat-1-mark); }
-.legend-label > .legend-text[data-c='c2']:not(.lat-pill)  { color: var(--cat-2-mark); }
-.legend-label > .legend-text[data-c='c3']:not(.lat-pill)  { color: var(--cat-3-mark); }
-.legend-label > .legend-text[data-c='c4']:not(.lat-pill)  { color: var(--cat-4-mark); }
-.legend-label > .legend-text[data-c='c5']:not(.lat-pill)  { color: var(--cat-5-mark); }
-.legend-label > .legend-text[data-c='c6']:not(.lat-pill)  { color: var(--cat-6-mark); }
-.legend-label > .legend-text[data-c='c7']:not(.lat-pill)  { color: var(--cat-7-mark); }
-.legend-label > .legend-text[data-c='c8']:not(.lat-pill)  { color: var(--cat-8-mark); }
-.legend-label > .legend-text[data-c='c9']:not(.lat-pill)  { color: var(--cat-9-mark); }
-.legend-label > .legend-text[data-c='c10']:not(.lat-pill) { color: var(--cat-10-mark); }
-.legend-label > .legend-text[data-c='c11']:not(.lat-pill) { color: var(--cat-11-mark); }
-.legend-label > .legend-text[data-c='c12']:not(.lat-pill) { color: var(--cat-12-mark); }
+/* A bare colored label's words take the slot's TEXT ink, `--cat-N-ink`: the contract promises it at 4.5:1
+ * on the canvas and the card. `--cat-N-mark` is a 3:1 graphical ink and was sub-AA on 31 theme × mode
+ * canvases as words (engineering/decisions/2026-11-29-check-the-seam.md §2; test/unit/core/legend.test.js). */
+.legend-label > .legend-text[data-c='c1']:not(.lat-pill)  { color: var(--cat-1-ink, var(--cat-1-mark)); }
+.legend-label > .legend-text[data-c='c2']:not(.lat-pill)  { color: var(--cat-2-ink, var(--cat-2-mark)); }
+.legend-label > .legend-text[data-c='c3']:not(.lat-pill)  { color: var(--cat-3-ink, var(--cat-3-mark)); }
+.legend-label > .legend-text[data-c='c4']:not(.lat-pill)  { color: var(--cat-4-ink, var(--cat-4-mark)); }
+.legend-label > .legend-text[data-c='c5']:not(.lat-pill)  { color: var(--cat-5-ink, var(--cat-5-mark)); }
+.legend-label > .legend-text[data-c='c6']:not(.lat-pill)  { color: var(--cat-6-ink, var(--cat-6-mark)); }
+.legend-label > .legend-text[data-c='c7']:not(.lat-pill)  { color: var(--cat-7-ink, var(--cat-7-mark)); }
+.legend-label > .legend-text[data-c='c8']:not(.lat-pill)  { color: var(--cat-8-ink, var(--cat-8-mark)); }
+.legend-label > .legend-text[data-c='c9']:not(.lat-pill)  { color: var(--cat-9-ink, var(--cat-9-mark)); }
+.legend-label > .legend-text[data-c='c10']:not(.lat-pill) { color: var(--cat-10-ink, var(--cat-10-mark)); }
+.legend-label > .legend-text[data-c='c11']:not(.lat-pill) { color: var(--cat-11-ink, var(--cat-11-mark)); }
+.legend-label > .legend-text[data-c='c12']:not(.lat-pill) { color: var(--cat-12-ink, var(--cat-12-mark)); }
 
 /* ── The mark slot (lib/core/legend-mark.js) ─────────────────────────────── */
 

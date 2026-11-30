@@ -48,7 +48,7 @@ from a checkout; what *is* reproduced below is the `build:check` failure it rest
 
 It compounds: **an ejection clears the auto-merge flag**, silently — again per the
 incident report. The PR then sits green, approved, and un-queued with nothing saying so.
-That behavior is now written down in `../workflow.md` § Merging, where someone driving a
+That behavior is now written down in `../workflow/merging.md` § Merging, where someone driving a
 PR will actually meet it.
 
 ## 2. What actually fails — the issue's diagnosis was one layer off, and so was mine

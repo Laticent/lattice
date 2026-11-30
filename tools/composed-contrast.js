@@ -68,7 +68,9 @@
  *      cannot be re-solved: `redline/del` floors it at achromatopsia weight 0.786
  *      while AA floors `--pass`/`--warn` at ~0.79, leaving 0.21 of range where three
  *      signals mutually >= 0.11 need 0.22. See
- *      engineering/decisions/2026-08-24-palette-cascade-flip.md 5.
+ *      engineering/decisions/2026-08-24-palette-cascade-flip.md 5. (Since 2026-11-30 a
+ *      deletion's words are --text-heading, so `redline/del` no longer scores --fail and
+ *      that floor is gone; re-solving concrete's trio is open again, under #1698.)
  *
  *   2. ABSOLUTE (a frozen baseline, target zero). Which composed pairs are below
  *      their bar at all, and at what ratio. This population is large and mostly
@@ -281,10 +283,12 @@ const SURFACES = [
   },
   {
     id: 'redline/del',
-    ctx: 'redline: <del> ink on its own --fail-bg tint over the stage card',
-    base: '--bg-alt', groups: [{ bg: '--fail-bg' }], ink: '--fail', min: 4.5,
+    // The deleted WORDS are --text-heading since PR B of the golden-kernel line (2026-11-30): --fail on its own
+    // tint floored concrete at 3.91:1. The strike and the tint stay --fail; this scores the words.
+    ctx: 'redline: <del> words (--text-heading) on the --fail-bg tint over the stage card',
+    base: '--bg-alt', groups: [{ bg: '--fail-bg' }], ink: '--text-heading', min: 4.5,
     src: REDLINE,
-    requires: [/section\.redline del[^{]*\{[^}]*background:var\(--fail-bg\)/],
+    requires: [/section\.redline del[^{]*\{[^}]*color:var\(--text-heading\);[^}]*background:var\(--fail-bg\)/],
   },
   // ── redline · .split / .stacked / .three-col / rl-old|rl-new cards ────────
   // The band lands on a SECOND own-hue tint, so the ink has less to work with
@@ -309,9 +313,9 @@ const SURFACES = [
   {
     id: 'redline/del-on-old-card',
     proactive: true,
-    ctx: 'redline .stacked/.split: <del> on --fail-bg over the 4% OLD card',
+    ctx: 'redline .stacked/.split: <del> words (--text-heading) on --fail-bg over the 4% OLD card',
     base: '--bg-alt', groups: [{ bg: CARD('--fail', 4) }, { bg: '--fail-bg' }],
-    ink: '--fail', min: 4.5,
+    ink: '--text-heading', min: 4.5,
     src: REDLINE,
     // Anchored, for the reason on redline/ins-on-new-card above.
     requires: [
@@ -726,16 +730,8 @@ const SURFACES = [
 const DEGRADE_TOLERANCE = 0.02;
 
 const KNOWN_SUB_THRESHOLD = new Map([
-  // ── redline/del ── 2
-  ['concrete-dark|dark|redline/del', 3.91],
-  ['concrete|dark|redline/del', 3.91],
-  // ── redline/del-on-old-card ── 6
-  ['ardesia-dark|dark|redline/del-on-old-card', 4.31],
-  ['ardesia|dark|redline/del-on-old-card', 4.31],
-  ['brina-dark|dark|redline/del-on-old-card', 4.43],
-  ['brina|dark|redline/del-on-old-card', 4.43],
-  ['concrete-dark|dark|redline/del-on-old-card', 3.68],
-  ['concrete|dark|redline/del-on-old-card', 3.68],
+  // redline/del and redline/del-on-old-card left this list on 2026-11-30 (PR B of the golden-kernel line):
+  // a deletion's words are --text-heading now, which clears every theme and mode on both stacks.
   // ── redline/old-label ── 2
   ['concrete-dark|dark|redline/old-label', 4.43],
   ['concrete|dark|redline/old-label', 4.43],

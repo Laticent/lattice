@@ -300,7 +300,7 @@ Five paths can produce a slide screenshot or rebuilt PDF. They have meaningfully
 | Iterative loop on prebuilt HTML                     | `screenshot-slides.js` against existing HTML      |          1.6s  |              0.5s/slide | configurable |
 | Cross-renderer regression                           | `npm run test:integration`                        |             —  |                  ~30s | full check  |
 
-**`npm run preview` is the primary visual loop during development.** It reads `git diff` and only rebuilds the decks affected by the change (L0 nothing → L3 full). PNG screenshot paths below are for spot-checks and screenshot capture, not the everyday "did this change break anything" loop. See [workflow.md § Iteration cycle](../engineering/workflow.md#iteration-cycle) for the L0–L3 scope taxonomy and the `SendUserFile`-based share contract.
+**`npm run preview` is the primary visual loop during development.** It reads `git diff` and only rebuilds the decks affected by the change (L0 nothing → L3 full). PNG screenshot paths below are for spot-checks and screenshot capture, not the everyday "did this change break anything" loop. See [workflow/decks.md § Iteration cycle](../engineering/workflow/decks.md#iteration-cycle) for the L0–L3 scope taxonomy and the `SendUserFile`-based share contract.
 
 **Picking the path.**
 

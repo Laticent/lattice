@@ -1,0 +1,7 @@
+{
+  "_about": "The project's own values for the fleet tools (tools/fleet-meta.js loadProject): the code stays domain-free, and another project changes this file, not the code. `repo` is where PR links point. `allowances` names each budget metric a 🗺️ plan may carry an allowance for (engineering/workflow/fleet.md §🗺️ Plan gate): its unit, and the JSON file and key whose entries are the metric's allowed keys. Lattice's one metric is route-bytes: eager-JS bytes per route in docs/route-budget.json.",
+  "repo": "https://github.com/Laticent/lattice",
+  "allowances": {
+    "route-bytes": { "unit": "B", "keys": { "file": "docs/route-budget.json", "path": "routes" } }
+  }
+}

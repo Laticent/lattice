@@ -1,0 +1,67 @@
+{
+  "_about": "Real get_session records read on 2026-11-29, trimmed to the fields archiveVerdict and the tag checks read (tools/fleet-meta.js); field names and shapes are as the API returned them. rules_docs was a merged, finished worker the command center started (it was archived by hand later; its status is set back to IDLE here, as it read before). merge_flow had its PR in the merge queue. goldens_desk is a desk that carries a line tag.",
+  "rules_docs": {
+    "id": "session_01DPMMjH7ZU5wqCoxERsZLSR",
+    "session_status": "SESSION_STATUS_IDLE",
+    "tags": [
+      "area:workflow-docs",
+      "config:session-created",
+      "desk:workflow",
+      "line:rules-docs",
+      "origin:command-center",
+      "pr:3649"
+    ],
+    "post_turn_summary": {
+      "status_category": "completed",
+      "status_detail": "#3649 merged to main at 32bf37e; regress drift routed out"
+    },
+    "external_metadata": {
+      "current_branches": {
+        "": "main"
+      },
+      "post_turn_summary": {
+        "needs_action": "",
+        "status_category": "completed"
+      },
+      "unpushed_work": false
+    },
+    "title": "🔁 Workflow · Rules & Docs"
+  },
+  "merge_flow": {
+    "id": "session_01DPMMjHSC8toKmTLKmqZabU",
+    "session_status": "SESSION_STATUS_IDLE",
+    "tags": [
+      "config:session-created",
+      "desk:workflow",
+      "line:merge-flow",
+      "origin:desk-workflow",
+      "pr:3647"
+    ],
+    "post_turn_summary": {
+      "status_category": "review_ready",
+      "status_detail": "#3647 in merge queue, render tests running; will verify"
+    },
+    "external_metadata": {
+      "current_branches": {
+        "": "chore/merge-flow-auto"
+      },
+      "post_turn_summary": {
+        "needs_action": "",
+        "status_category": "review_ready"
+      },
+      "unpushed_work": true
+    },
+    "title": "🔁 Workflow · Merge Flow"
+  },
+  "goldens_desk": {
+    "id": "session_01DPMMjGo4j3WhZFaQ8LTqse",
+    "title": "🖼️ Goldens Desk",
+    "session_status": "SESSION_STATUS_IDLE",
+    "tags": [
+      "area:goldens",
+      "desk:goldens",
+      "line:golden-kernel",
+      "origin:command-center"
+    ]
+  }
+}

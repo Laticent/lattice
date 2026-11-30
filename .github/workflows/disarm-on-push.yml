@@ -3,7 +3,7 @@ name: Disarm auto-merge on push
 # An approval covers the head it was given on (CLAUDE.md rule 7), and GitHub's
 # auto-merge does not: it stays on when someone with write access pushes. So a
 # PR the owner approved, or the night desk armed after the merge gate checked
-# its head (engineering/workflow.md §Desks, "Night mode"), would merge a later
+# its head (engineering/workflow/fleet.md §Desks, "Night mode"), would merge a later
 # push that nobody checked. This turns auto-merge off on every new push to a
 # PR that has it on; the PR merges again only after a fresh ask or a fresh gate
 # check. The owner approved this job on 2026-11-21.

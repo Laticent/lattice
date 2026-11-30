@@ -67,7 +67,7 @@ feature is the defect. Never base a PR on another unmerged feature branch.
   six phases. That is the model, not the #407 stack.
 - **Genuinely independent** slices each base on `main` and merge on their own —
   that's *parallel off `main`*, not *stacked*, and it's fine (worktrees help; see
-  `workflow.md` § Working on multiple features in parallel). The test: if slice B
+  `workflow/relay.md` § Working on multiple features in parallel). The test: if slice B
   can't compile/test without slice A's unmerged branch, it is **not**
   independent — keep it on A's branch.
 

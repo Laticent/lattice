@@ -573,6 +573,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) .node .label-container,
 :is(section, figure) .node .basic.label-container,
 :is(section, figure) .node .outer-path {
+  /* seam: graphic a node's shape, whose class merely contains 'label'; the words are a separate element */
   fill: var(--cat-1-texture, var(--cat-1-fill)) !important;
   stroke: var(--diagram-stroke) !important;
 }
@@ -1048,6 +1049,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * the shape as its children with their own `fill` attribute, which beats any value the <g> passes
  * down, so the rule names the drawn children. A part Mermaid draws as outline only keeps no fill. */
 :is(section, figure) svg[aria-roledescription="flowchart-v2"] g.nodes > g.node > g.label-container > :is(path, circle, ellipse, polygon, rect):not([fill="none"]) {
+  /* seam: graphic a node's shape, whose class merely contains 'label'; the words are a separate element */
   fill: color-mix(in oklab, var(--accent) 14%, var(--bg)) !important;
   stroke: var(--accent) !important;
 }
@@ -1344,6 +1346,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) .cluster .items .node .label-container,
 :is(section, figure) .items .node rect.basic.label-container,
 :is(section, figure) .items .node .label-container {
+  /* seam: graphic a node's shape, whose class merely contains 'label'; the words are a separate element */
   fill: var(--c-subcontainer) !important;
   stroke: var(--c-subcontainer-edge) !important;
 }

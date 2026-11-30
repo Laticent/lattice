@@ -154,7 +154,7 @@ here, since this change rewrites that preamble anyway.
 | `.github/workflows/rebuild-generated.yml` | Rebuilds them on `main` after every merge, reaching `main` by PR on one force-pushed branch |
 
 **Why the rebuild is a PR and not a push.** The `main` ruleset admits no direct
-push, automation included (`workflow.md` § Automation vs. the main ruleset). So it
+push, automation included (`workflow/automation.md` § Automation vs. the main ruleset). So it
 copies `sync-backlog.yml`'s shape rather than inventing one (HARD RULE #15): one
 force-pushed branch, one open PR, auto-merged through the queue, pushed with
 `AUTOMATION_PAT` because a `GITHUB_TOKEN` push raises no workflow run and the

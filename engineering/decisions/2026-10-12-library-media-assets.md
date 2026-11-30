@@ -812,7 +812,7 @@ file the author did not ask for.
 
 ## Build order
 
-One PR for the line of work, one commit per item (`workflow.md` §Batch a session's slices). Each
+One PR for the line of work, one commit per item (`workflow/branches.md` §Batch a session's slices). Each
 commit builds and tests against `main` alone.
 
 1. **Store and intake (images).** `image` kind, `scope`, downscale, native pickers, the Images

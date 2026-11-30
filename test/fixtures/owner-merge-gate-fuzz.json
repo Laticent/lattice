@@ -1,0 +1,93 @@
+[
+  {
+    "kind": "typed",
+    "why": "an invisible mark inside the PR number hid a hold under auto mode",
+    "input": [
+      "auto on",
+      "hold #335⁠9"
+    ],
+    "want": "false"
+  },
+  {
+    "kind": "typed",
+    "why": "an invisible mark inside \"auto on\" did not arm it",
+    "input": [
+      "auto‌ on"
+    ],
+    "want": "true"
+  },
+  {
+    "kind": "typed",
+    "why": "an invisible mark inside \"auto off\" left auto mode on",
+    "input": [
+      "auto on",
+      "a‪u⁠to of⁠f"
+    ],
+    "want": "false"
+  },
+  {
+    "kind": "typed",
+    "why": "a lookalike letter in \"hold all\" left auto mode on",
+    "input": [
+      "auto on",
+      "HOӏD aLL!"
+    ],
+    "want": "false"
+  },
+  {
+    "kind": "typed",
+    "why": "\"stop..  .\" kept a trailing mark after normalize",
+    "input": [
+      "auto on",
+      "stop..  ."
+    ],
+    "want": "false"
+  },
+  {
+    "kind": "typed",
+    "why": "an invisible mark inside \"merge\" refused the owner's word",
+    "input": [
+      "me​rge #3359"
+    ],
+    "want": "true"
+  },
+  {
+    "kind": "typed",
+    "why": "a lookalike letter must never start a grant",
+    "input": [
+      "аuto on"
+    ],
+    "want": "false"
+  },
+  {
+    "kind": "label",
+    "why": "a lookalike letter hid a holding word in a chosen label",
+    "input": "merge #3359 nо yet",
+    "want": ""
+  },
+  {
+    "kind": "label",
+    "why": "a smart quote hid \"don't\" in a chosen label",
+    "input": "merge #3359 don’t yet",
+    "want": ""
+  },
+  {
+    "kind": "label",
+    "why": "a zero-width mark hid \"except\" in a chosen label",
+    "input": "merge #3359 e‍xcept yet",
+    "want": ""
+  },
+  {
+    "kind": "label",
+    "why": "a fullwidth letter hid \"hold\" in a description",
+    "input": "merge #3359 vault",
+    "description": "hoｌd yet, CI flaky",
+    "want": ""
+  },
+  {
+    "kind": "label",
+    "why": "an invisible mark split #3359 into #33",
+    "input": "merge #33⁠59 vault",
+    "want": "3359"
+  }
+]

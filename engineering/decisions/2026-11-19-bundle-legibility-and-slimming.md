@@ -57,7 +57,7 @@ Leading-`:is()` distribution adds only 2.5%.
 
 ## 3. Plan
 
-One PR per phase, one commit per item (`workflow.md` §Batch a session's slices). Every item lists its gate; "computed-style
+One PR per phase, one commit per item (`workflow/branches.md` §Batch a session's slices). Every item lists its gate; "computed-style
 gate" means the whole-sheet vs changed-sheet comparison of every element's computed style plus `::before`/`::after` in
 screen, print and dark, as `tools/style-loader-gate.mjs` and `tools/style-needs-audit.mjs` already do.
 

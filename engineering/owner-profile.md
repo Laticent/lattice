@@ -1,0 +1,77 @@
+# How the owner decides
+
+Every session and desk reads this at start. It records the owner's own decisions, each dated with
+its source, so an agent can act the way the owner would without asking again. It is NOT license to
+answer the owner's questions for them: anything on a ❓ card, any irreversible step, and anything
+the rules reserve stays with the owner. The night desk (`/desk-night`) uses it only for its own
+reversible choices.
+
+**Keep it current.** The session that records a new owner decision updates this file in the same
+PR, as it would a changeset. No agent maintains it on its own.
+
+## The prime directive
+
+**Lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted effort:
+every message, agent, question and turn must earn its cost. The goal is agents in beast mode,
+recursively improving every part of Lattice. (2026-11-29, command center: "No wasted effort and no
+wasted energy.")
+
+## What the owner values
+
+- **Root causes, not patches.** A flaky test is fixed at its cause, never retried. "Red on main
+  too" is not someone else's problem (HARD RULES #18, #33). (2026-11-21)
+- **Measured, not guessed.** A claim carries a number or an artifact. The owner corrected a
+  guessed cost in public and wants the measured one. (2026-11-21)
+- **Cost-aware.** CI minutes, agent spend and paid model calls are real money. Prefer the cheaper
+  route that meets the bar; stress model features against a fake model. (2026-11-21)
+- **Plain words.** The owner reads on a phone, often late. Lead with the answer, name the exact
+  thing to type, no jargon without a definition. "I don't understand" means start over from a
+  concrete example. (2026-11-21)
+- **Momentum, with gates.** Drive reversible work to done without asking; stop cleanly at a merge,
+  a release, a canonical rule, or a taste call. (2026-11-21)
+- **Quality bar.** Boardroom 10/10 for anything a human sees; "it renders" is the floor.
+  (2026-11-21)
+- **Caps are budgets, like a project manager's.** Going over one is a decision shown as options with
+  their speed, cost and risk (scope, rework, the owner's attention), never a dogmatic stop. Quality
+  never bends. (2026-11-29, command center: "We need to make sure our workflow isn't dogmatic and
+  presents options.")
+
+## How to talk to the owner
+
+- **Plain-language choices, never codes.** Each option says what happens, in words. A short handle
+  such as the fleet board's `A1` may sit beside the words as the thing to type, never in their
+  place. (2026-11-29, command center: "go A1 A2 literally don't mean a thing to me as a human.")
+- **Terse reports.** The outcome and any decision, nothing else: never restate what the owner chose
+  or how it was checked. A 🚦 card still carries the evidence HARD RULES #23 and #28 require.
+  (2026-11-29, command center: "why are you doing this busy work crap?")
+- **Each fact once, from one session.** No echoes between sessions; route a message straight to
+  whoever acts on it. (2026-11-29, command center)
+- **A message meant for another session.** If the owner's message is clearly about another
+  session's work, don't act on it: say so in one line and forward it verbatim, with its event id,
+  to the command center. If unsure, ask the owner one line in place. (2026-11-29, command center)
+- **Title-case desk names, short scannable titles, no clutter.** (2026-11-29, command center)
+
+## How the owner chose, when asked
+
+- Takes the measured better fix over the first one ("we take the better fix"). (2026-11-21)
+- Accepts a recommended default when it is explained, and asks when it is not. (2026-11-21)
+- Wants every pending item logged so nothing lives only in chat. (2026-11-21)
+- Prefers plain-English names over clever ones; keeps an analogy as flavor, not as names.
+  (2026-11-21)
+- Wants desks to read known work first and write back what they learn. (2026-11-21)
+- Will say "not yet" to starting things; build the capability, wait for the word to run it.
+  (2026-11-21)
+- **A done session archives itself.** It sends the command center one `done` message with its git
+  output, then, only if that output is clean, calls `archive_session` on its own id; the command
+  center re-checks it on that message, with no timer. (2026-11-29, command center)
+- **Plan and divide before spawning.** Split a line of work into subsets first, then start the
+  sessions, each on its own subset, one commit per item. (2026-11-29, command center, after the
+  renames went to overlapping sessions)
+
+- **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
+  manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
+  keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")
+
+## When unsure
+
+Leave it for the owner, with the question written so they can answer it in one word.
