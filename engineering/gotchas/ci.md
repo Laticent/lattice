@@ -1032,8 +1032,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
   `create_session`. No user turn means the brief never arrived.
 - **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
-  worker started only once it has one (`engineering/workflow/fleet.md` §Desks, "Command-center conduct"
-  rule 4).
+  worker started only once it has one (`engineering/workflow/communication.md` §Briefs,
+  rule 3).
 
 ## A done session calls `archive_session` on itself
 

@@ -62,9 +62,11 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   meant. Two merge questions may not read the same, and a PR may sit in only one option. Any miss
   blocks the call with the reason, so the asker fixes it and the owner is asked once. Its unit test
   replays the two live voids: `hold` in a label (#3655, 2026-11-29) and `other than` in a hand-edited
-  description (#3664, 2026-11-30). Context in plain words may still go in a description. A merge
-  question may share a call with other questions: the hook checks only merge questions, and the gate
-  reads approvals and heads only from the options picked in them.
+  description (#3664, 2026-11-30). The question is sent exactly as the helper built it,
+  in a dialog of its own, and context goes in the command center's chat message before it, never in
+  the question (`engineering/workflow/communication.md` §Merges). The hook does not yet refuse a merge
+  question that shares a call: it checks only merge questions, and the gate reads approvals and heads
+  only from the options picked in them.
 - **An answer is bound to the commit it showed** (owner, 2026-11-30: "Bind to the commit"). When the
   owner's pick or `all` approves a PR, the gate takes the head that option's description (or the
   digest row) showed and reads the PR's head on GitHub before it lets the merge call run. A moved

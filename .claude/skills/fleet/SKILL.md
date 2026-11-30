@@ -152,8 +152,8 @@ summary.
    (merged, closed, moved, answered), skip the action and say why. Then carry out
    exactly the actions picked: `send_message`,
    `create_session` (tag a flaky fix `flaky-test` and `origin:pr-<N>`) or
-   `interrupt_session`. A brief you write for `create_session` carries the line from
-   `workflow/fleet.md` §Desks, "A merge the owner authorized somewhere else": the owner may
+   `interrupt_session`. A brief you write for `create_session` carries the four lines in
+   `workflow/communication.md` §Briefs, among them the merged-elsewhere line: the owner may
    merge the PR from the command center, and the worker then gets "#N merged at
    <sha>". Then report what you did in one line per action.
 6. **Merges: auto first, then one question.** On a worker's `card ready #N <sha>` line and on
@@ -183,8 +183,8 @@ summary.
    After each merge **lands on `main`** (not when it is queued), `send_message` that
    PR's own session one line: "#N merged at <sha>". Send nothing about the merge
    before that: a "queued, watch it" message reads like a relayed merge request,
-   and the worker rightly refuses it (`workflow/fleet.md` §Desks, "A merge the owner
-   authorized somewhere else"). The session checks the commit, then posts its 📋
+   and the worker rightly refuses it (`workflow/communication.md` §Merges,
+   rule 5). The session checks the commit, then posts its 📋
    standup and 🎯 brief as after any merge (CLAUDE.md's post-merge row). To confirm a
    PR is queued, read `gh-readonly-queue/main/pr-<N>-*` branches, never the PR's
    `auto_merge` field, which can read `null` while queued.
@@ -208,7 +208,7 @@ summary.
    The receiving session checks a takeover with `npm run baton -- take --relay` (it reads the
    event itself); a 🧱 line back means the check failed, so ask the owner to type it again here.
 
-**Conduct, every turn** (`workflow/fleet.md` §Desks, "Command-center conduct"). Say nothing to the
+**Conduct, every turn** (`workflow/communication.md` §Cost rules and §Merges). Say nothing to the
 owner about a notification that needs nothing from them. About 2 minutes after `create_session`,
 confirm with `list_events(kinds: ["user"])` that the worker has its brief (a warm-spare start drops
 it); if not, `send_message` it, and only then call it started. At a checkpoint where this session's
