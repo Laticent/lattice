@@ -85,6 +85,9 @@ wasted energy.")
   and says so in its first line (`turbo on` is typed again); the merge gate checks the owner's typed word in the old
   session itself, never a session's record of it. (2026-11-30, command center, event
   `46923542-0fe3-4e1f-a8ea-bedce5c4c416`: "seems like a workflow jank")
+- **Auto merges a narrow HIGH.** A non-visual HIGH whose card says only the owner or a real device
+  could raise it merges in auto mode like a VERY HIGH; any HIGH a session could raise is raised
+  instead. (2026-11-30, command center: "narrow", event `8d25891d-614f-4be1-bc77-a3991481dd88`)
 
 ## When unsure
 

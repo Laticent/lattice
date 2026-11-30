@@ -555,6 +555,22 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     assert.equal(decide(on, Number.NaN, yes).allow, false);
   });
 
+  test('auto mode asks the eligibility check to take a narrow HIGH; night mode never does (2026-11-30)', () => {
+    const seen = [];
+    const spy = (_pr, opts) => {
+      seen.push(opts);
+      return { eligible: true, reasons: [] };
+    };
+    decide(on, 3359, spy);
+    assert.deepEqual(seen, [{ allowHigh: true }]);
+    // Night mode: the same spy is called with no options, so the tool keeps VERY HIGH only.
+    seen.length = 0;
+    const at = (row, ts) => ({ ...row, timestamp: ts });
+    const night = [at(human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z'), at(human('good night'), '2026-11-22T02:00:00Z')];
+    assert.equal(decide(night, 3359, spy, Date.parse('2026-11-22T03:00:00Z')).allow, true);
+    assert.deepEqual(seen, [{}]);
+  });
+
   test('autoMode reports nothing when auto was never on, so the plain reason stands', () => {
     assert.deepEqual(autoMode([fleet, human('hello')], 3359), { armed: false, reason: '' });
     assert.equal(autoMode(on, 1.5).armed, false, 'a non-integer PR never builds a pattern (checker F7)');

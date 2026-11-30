@@ -390,8 +390,8 @@ export function answerApproves(result) {
 const unchecked = () => ({ eligible: false, reasons: ['the eligibility check was not run'] });
 
 /** The eligibility check's answer as one reason; anything but a clean yes is a no (fail closed). */
-function eligibility(check, pr) {
-  const n = check(pr);
+function eligibility(check, pr, opts = {}) {
+  const n = check(pr, opts);
   if (n?.eligible === true) return { eligible: true, why: '' };
   return { eligible: false, why: Array.isArray(n?.reasons) && n.reasons.length ? n.reasons.join('; ') : 'the eligibility check gave no answer' };
 }
@@ -676,7 +676,8 @@ export function decide(rows, pr, check = unchecked, now = Date.now(), usage = nu
     const blocked = turboBlock(auto.at, usage, now);
     if (blocked) return { allow: false, reason: `${word.reason}; turbo mode: ${blocked}` };
   }
-  const e = eligibility(check, pr);
+  // Auto and turbo also take a narrow HIGH (owner, 2026-11-30, "narrow"); night mode never does.
+  const e = eligibility(check, pr, { allowHigh: true });
   if (e.eligible && auto.turbo) {
     const u = newestReading(Array.isArray(usage) ? usage : [usage]).utilization;
     return { allow: true, reason: `turbo mode: the owner typed "turbo on" in the command center, usage is ${Math.round(u * 100)}%, and #${pr} passed tools/night-eligible.mjs` };
@@ -789,7 +790,7 @@ function webSession() {
  * Run tools/night-eligible.mjs, as it is on origin/main, for one PR; anything but a clean
  * "yes" is a no (fail closed).
  */
-function nightCheck(pr) {
+function nightCheck(pr, { allowHigh = false } = {}) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const src = spawnSync('git', ['show', 'origin/main:tools/night-eligible.mjs'], { cwd: root, encoding: 'utf8', timeout: 10_000 });
   if (src.status !== 0 || !src.stdout) return { eligible: false, reasons: ['tools/night-eligible.mjs is not on origin/main'] };
@@ -800,7 +801,7 @@ function nightCheck(pr) {
   try {
     r = spawnSync(
     process.execPath,
-      ['--no-warnings', tool, String(pr), '--session', webSession(), '--json'],
+      ['--no-warnings', tool, String(pr), '--session', webSession(), ...(allowHigh ? ['--allow-high'] : []), '--json'],
       { encoding: 'utf8', timeout: 20_000, env: { ...process.env, NODE_USE_ENV_PROXY: '1' } },
     );
   } finally {

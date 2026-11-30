@@ -140,6 +140,14 @@ const SCHEMAS = {
       },
       raise_it: str,
       raised: str,
+      // Below VERY HIGH: why the card cannot go higher, what it would take, and who could do it
+      // (workflow/pre-merge-card.md §Pre-merge card, "The ceiling"). Auto mode reads `who`.
+      ceiling: {
+        type: 'object',
+        required: ['why', 'takes', 'who'],
+        additionalProperties: false,
+        properties: { why: str, takes: str, who: str },
+      },
       change: {
         type: 'object',
         required: ['what', 'why'],
@@ -644,6 +652,12 @@ function renderPreMerge(d, page) {
     page.errors.push('raise_it: says nothing is left to raise but proof.not_run is not empty');
   }
   page.field('raised', d.raised, 'raised');
+  if (d.ceiling) {
+    if (d.confidence.level === 'very high') page.errors.push('ceiling: a VERY HIGH card has no ceiling; remove it');
+    page.field('ceiling why', d.ceiling.why, 'ceiling.why');
+    page.field('ceiling takes', d.ceiling.takes, 'ceiling.takes');
+    page.field('ceiling who', d.ceiling.who, 'ceiling.who');
+  }
   // Below VERY HIGH the raise loop must have run before the ask (workflow/pre-merge-card.md §The raise loop).
   if (d.confidence.level !== 'very high' && /^\s*(none|nothing|no\b|n\/a|0 rounds?|zero|not (attempted|tried|run)|did not run|skipped)/i.test(d.raised)) {
     page.errors.push('raised: the card is below VERY HIGH, so the raise loop must run before the ask; list the rounds and what stopped them');

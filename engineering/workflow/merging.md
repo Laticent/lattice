@@ -92,7 +92,7 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   hassle"). The owner types exactly `auto on` in the command center, as its own turn. From then
   the gate allows the command center's merge calls (never a subagent's) on any PR that
   `tools/night-eligible.mjs`, taken from `origin/main` and run by the gate, finds eligible: the
-  owner's own work, a checker-graded VERY HIGH MERGE card on the current head, green CI on a green
+  owner's own work, a checker-graded VERY HIGH MERGE card on the current head (or a narrow HIGH, below), green CI on a green
   base, and only non-visual paths outside the control plane (the full list is `engineering/workflow/fleet.md` §Desks, "Night
   mode"). Visual and export PRs never qualify; they come to the owner in the merge question, with
   their renders.
@@ -172,6 +172,16 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
     until the owner types `turbo on` again. `turbo off`, `auto off`
     and every auto-mode stop end it; so does any other mention of "turbo". Plain `auto on` keeps
     its own rules: no clock and no reading.
+- **A narrow HIGH** (owner's decision, 2026-11-30, "narrow", event
+  `8d25891d-614f-4be1-bc77-a3991481dd88`). Auto mode, and turbo with it, also merges a non-visual
+  HIGH PR whose card has a ceiling block naming why it stops at HIGH, what it would take, and `who`
+  as exactly `owner` or a real device class, `device: iPhone 15` (`engineering/workflow/pre-merge-card.md` §Pre-merge card,
+  "The ceiling"). Every other auto rule still holds: outside the control plane, green CI, a checker
+  grade on the current head, a MERGE pick. A HIGH that a session, a checker or anything a session
+  could do would raise is refused, so it is raised instead, and so is a missing or unreadable
+  ceiling. The ceiling is card text, as the level and the grader are: the checker that grades the card
+  checks it too. Night mode still takes VERY HIGH only. The gate passes `--allow-high` to
+  `tools/night-eligible.mjs` only for auto mode.
 - **An approval covers the head it was given on** (owner's decision,
   2026-11-20). If the PR gets a new head afterwards that is more than a clean
   rebase (`git range-diff` of old and new is not empty), for example a fix pushed
