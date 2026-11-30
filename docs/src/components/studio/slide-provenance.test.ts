@@ -112,6 +112,9 @@ describe('drawing provenance + opt-out', () => {
 		expect(getClassTokens(setDrawing('<!-- @meta{layout=kpi} -->', 'sketch-headings'))).toEqual(['kpi', 'sketch-headings']);
 		expect(getClassTokens(setDrawing('<!-- @meta{layout=kpi, class=sketch} -->', 'clean'))).toEqual(['kpi', 'no-sketch']);
 		expect(getClassTokens(setDrawing('<!-- @meta{layout=kpi, class=sketch-headings} -->', null))).toEqual(['kpi']);
+		// The pre-rename spellings go too, so picking a drawing leaves no dead token behind.
+		expect(getClassTokens(setDrawing('<!-- @meta{layout=kpi, class=sketch sketch-clean-body} -->', 'sketch-headings'))).toEqual(['kpi', 'sketch-headings']);
+		expect(getClassTokens(setDrawing('<!-- @meta{layout=kpi, class=boardroom} -->', 'clean'))).toEqual(['kpi', 'no-sketch']);
 	});
 });
 

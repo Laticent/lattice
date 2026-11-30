@@ -1094,7 +1094,7 @@ whichever block the bundle happened to declare last.
 `tools/check-diagram-labels.js` catches the same defect from the other end, and it asks
 the question against the deck rather than against a list of famous names: every label is
 compared to `--font-body` on its OWN `<section>`, so a face that is merely wrong fails
-exactly like `Open Sans` does, and a `_class: diagram boardroom` opt-out is judged by what
+exactly like `Open Sans` does, and a `_class: diagram no-sketch` opt-out is judged by what
 that slide asked for. A fence whose author pinned a theme is exempt by fact, not by guess
 — the emulator stamps `data-author-theme` on it.
 

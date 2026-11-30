@@ -119,7 +119,9 @@ export function setFinish(chunk: string, name: string | null): string {
 // and the `no-sketch` opt-out (the per-slide spelling of `drawing: clean`).
 
 const DRAWING_TOKENS = ['sketch', 'sketch-headings', 'no-sketch'];
-const isDrawingToken = (t: string) => DRAWING_TOKENS.includes(t);
+// The pre-rename spellings (renames Q5): lint reports them, and writing a drawing drops them too.
+const RETIRED_DRAWING_TOKENS = ['boardroom', 'sketch-clean-body'];
+const isDrawingToken = (t: string) => DRAWING_TOKENS.includes(t) || RETIRED_DRAWING_TOKENS.includes(t);
 type Drawing = 'sketch' | 'sketch-headings' | 'clean';
 
 export function drawingProvenance(chunk: string, source: string): Provenance {

@@ -94,7 +94,7 @@ component may opt out in its manifest. A renderer that exports to Marpit MUST wr
 `paginate:` front matter and `_paginate` comments, so the exported deck numbers the same slides.
 
 **Registers** set one deck-wide choice from a list of values. Each value is a word, matched
-without regard to case (`mode: Sketch` is `sketch`). A renderer applies the register to every
+without regard to case (`drawing: Sketch` is `sketch`). A renderer applies the register to every
 slide. A single-word register whose value is not in the list MUST NOT change the render. A
 register that takes one word per axis (`backdrop:`, `card-tag:`, `spark:`, `icon:`) applies each word
 it knows and ignores the rest, so `card-tag: corner foot` places tags in the corner. Either way, an L2

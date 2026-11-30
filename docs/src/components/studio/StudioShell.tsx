@@ -2837,7 +2837,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setFinish = (value: string) => settingsWrite(`Finish → ${value}`, (s) => writeRegister(s, 'finish', value));
 	// The `drawing:` axis (how the slides are drawn — clean / sketch / sketch-headings), a sibling of finish.
 	const drawing = getFrontMatter(source, 'drawing') || 'clean';
-	const setDrawing = (value: string) => settingsWrite(`Mode → ${value}`, (s) => writeFrontMatterLine(s, 'drawing', value === 'clean' ? null : value));
+	// Writing it also drops a `mode:` line, the retired spelling the engine no longer reads (lint `key-renamed`).
+	const setDrawing = (value: string) => settingsWrite(`Mode → ${value}`, (s) => {
+		const withoutOld = writeFrontMatterLine(s, 'mode', null);
+		return writeFrontMatterLine(withoutOld, 'drawing', value === 'clean' ? null : value);
+	});
 	// Chart motion — the deck-wide `motion:` default (off is the baseline; clears the key). A slide
 	// overrides it with a `motion-*` class in the slide drawer. Preview-only; export is untouched.
 	// Chart motion — three deck-wide axes (Play / Style / Speed), full parity with the front matter.
