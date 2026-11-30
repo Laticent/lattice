@@ -277,6 +277,15 @@ below says what it **deletes**.
     A ground declaration is honored only where the rule paints no contract ground itself and is opaque;
     a declaration's key names the inks it covers. Seam baseline: 205 → 144: 9 rows by declaration,
     52 by promising the on-mark inks (those move to ground-unknown, not to ok).
+- **The first rendered seam fails (2026-11-30, PR C).** Session C's `conformance-render --seam` scored
+  the 673 ground-unknown rows on rendered cells in all 33 palettes and found 7 fails, all small words on a
+  tinted card: redline's OLD label (`--fail` on its own 4% card, 4.43:1 on concrete's dark face), journey's
+  heatmap chips (`--text-body` on a 30% mood tint, 3.68:1) and keyline kanban cards (`--text-body` on the
+  dark card, 4.25:1 on onyx). Fixed by moving the ground or the ink, never the palette: both redline cards
+  go to 2% (OLD label 4.54:1 worst), the heatmap and weighted chips take `--text-heading` (5.66:1 worst;
+  weighted's 3.81:1 surfaced only once the heatmap row cleared), and the keyline card's dark arm mixes 20%
+  toward `--border` instead of 28% (5.12:1 worst). The render then reads 19 pass, 0 fail on the three
+  components, and composed-contrast's frozen list is empty (2 → 0).
 - The latent legend, fixed with a fixture before its first caller (no shipped bytes change).
   - **As built (2026-11-30):** both bare colored labels (`plugins/legend`, the HTML key, and
     `plugins/callout`'s `text.legend-text--bare`) ink with `--cat-N-ink`, the slot's text-grade member

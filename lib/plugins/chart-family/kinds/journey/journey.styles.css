@@ -625,6 +625,11 @@ section.journey.heatmap .journey-task {
   border-top: 3px solid var(--mood-bg);
   position: relative;
 }
+/* The two variants that tint a chip by mood put its words ON that tint, so the words take heading
+ * ink. --text-body fell to 3.68:1 on the heatmap's 30% delight tint and 3.81:1 on weighted's 28% one,
+ * both on concrete's dark face (rendered, conformance-render --seam). --text-heading clears 5.66:1 on
+ * the deepest tint in every theme and mode. */
+section.journey:is(.heatmap, .weighted) .journey-task { color: var(--text-heading); }
 section.journey.heatmap .journey-task[data-mood="5"] { --mood-bg: var(--journey-mood-5); --mood-ink: var(--journey-mood-5-ink); --mood-tint: 30%; }
 section.journey.heatmap .journey-task[data-mood="4"] { --mood-bg: var(--journey-mood-4); --mood-ink: var(--journey-mood-4-ink); --mood-tint: 24%; }
 section.journey.heatmap .journey-task[data-mood="3"] { --mood-bg: var(--journey-mood-3); --mood-ink: var(--journey-mood-3-ink); --mood-tint: 18%; }
