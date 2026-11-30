@@ -117,6 +117,10 @@ test('a lockfile change on main warms its entries at once, not at the next sched
   assert.deepEqual(push.branches, ['main']);
   const keyed = steps(ci)
     .filter((s) => /^actions\/cache\/restore@/.test(s.uses || ''))
+    // The queue's puppeteer restore (#3656 D) is not a warmer pin: integration-nightly, golden-bless and three other
+    // nightlies save that key on main. The queue never had a readable copy of its own, so a lockfile bump costs it
+    // a Chrome download until the next nightly, as before.
+    .filter((s) => String(s.with?.path || '') !== '~/.cache/puppeteer')
     .flatMap((s) => [...String(s.with?.key || '').matchAll(/hashFiles\('([^']+)'\)/g)].map((m) => m[1]));
   assert.deepEqual([...new Set(keyed)].sort(), ['docs/package-lock.json', 'test/fixtures/marp-cli/package-lock.json']);
   for (const lock of keyed) assert.ok(push.paths.includes(lock), `${lock} keys a ci.yml restore-only cache, so it must trigger a warm run on main`);

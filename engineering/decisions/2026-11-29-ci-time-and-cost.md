@@ -161,3 +161,12 @@ Revision 1 claimed ~30%. About half of that was real.
 | 8. Build on a signal | Shipped as shape (b): a push still starts a run, every tier skips, and the gate fails "head not built". Shape (a), dropping `synchronize`, would have stalled Dependabot rebases and the backlog-mirror and nightly-bless force-pushes; pushes to those branches and `release/*` count as a signal. An unrelated label carries the head's newest `ci` verdict; unsignalled runs have their own concurrency group; a `ci:run` label queues behind a build on the same head. |
 
 **Revert criterion (after merge):** queue wall p50 over the next 10 queue runs not lower than the 19.9-minute baseline, or any gate mis-attribution. The revert is a new PR.
+
+## 6. After merge: measured, and the queue's cache saves (2026-11-30)
+
+**The revert rule says keep.** Over the first 10 queue runs after #3659, wall time p50 was 18.9 min against the 19.9-minute baseline, and p90 went from 25.6 to 20.2 min. Across all 21 runs that day, the p50 was 19.0. The one failure (run 46474942403) was blamed on the tier that failed, not on a cancel. Table and method: #3656, the ⚡ desk's comment.
+
+**The cache.** The warmer's `cache usage` job read 10.30 GB in 34 entries. 2.65 GB of it (26%) sat under merge-queue refs: puppeteer 1.38 GB, setup-node's npm cache 1.27 GB. A queue run's ref is a throwaway `gh-readonly-queue/...` branch, so no later run reads what it saves, but the bytes still count toward the limit and push readable entries out. The owner chose (2026-11-30, "A+D"):
+
+- **No warming change (A).** The warmer's schedule fired 5 times in two days, but 6 queue runs in a 9-hour gap without a warm all hit the apt cache (2-16 s): PR and queue restores keep `main`'s entries alive. Warming on every merge was rejected because it takes runners the queue needs.
+- **The queue stops saving (D).** In jobs that can run in the queue, puppeteer restores only, and setup-node's npm cache is off. npm ci timed the same there with and without that cache (44-73 s on a hit, 48-63 s on a miss over 10 jobs), because the time is the `prepare` build. Pull requests keep both caches. `test/unit/tools/ci-queue-cache-saves.test.js` fails if a cache step written in `ci.yml` saves from the queue again. The shared `apt-cached` and `playwright-browsers` actions can still save from a queue job after a runner-image bump. They held 0 bytes on 2026-11-30, and `followups.d/3656-p3-queue-saves-in-shared-cache-actions.md` tracks them.
