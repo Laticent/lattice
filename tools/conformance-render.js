@@ -1360,6 +1360,8 @@ function judgeCell({ block, flag, lint }) {
  * manifest and transform, and the base sheets. The reach record carries the digest it was probed
  * at; a plan from a record with another digest is stale and prunes nothing.
  */
+const REFERENCE_THEME_DIRS = () => require('./lib/matrix-settings').REFERENCE_THEMES.map((t) => `themes/${t}`);
+
 function matrixInputsDigest() {
   const crypto = require('node:crypto');
   const h = crypto.createHash('sha256');
@@ -1371,8 +1373,14 @@ function matrixInputsDigest() {
       else if (/\.(css|json|js|mjs)$/.test(e.name) && !/\.generated\.|\.gallery\.|\.test\./.test(e.name)) { h.update(path.relative(ROOT, f)); h.update(fs.readFileSync(f)); }
     }
   };
-  for (const d of ['lib/components', 'lib/plugins', 'lib/base', 'lib/core', 'lib/engine']) walk(path.join(ROOT, d));
+  // The engine, the CLI that drives it, and the two reference themes the probe renders in.
+  for (const d of ['lib/components', 'lib/plugins', 'lib/base', 'lib/core', 'lib/engine', 'lib/cli', ...REFERENCE_THEME_DIRS()]) walk(path.join(ROOT, d));
+  h.update(fs.readFileSync(path.join(ROOT, 'lattice.js')));
   h.update(fs.readFileSync(path.join(__dirname, 'lib', 'matrix-settings.js')));
+  // The probe's own judgment: what a cell's geometry is, how two are compared, and how a deck is built.
+  // Hashing these, not the whole runner, keeps a CLI or report edit from voiding a 2-hour probe.
+  h.update([GEOMETRY_PAGE, cellGeometry, compareGeometry, buildCellDeck, profileFrontMatter, deckTheme].map(String).join('\n'));
+  h.update(`${GEO_TOL}|${TYPE_SCALE_MAX}`);
   return h.digest('hex').slice(0, 16);
 }
 
