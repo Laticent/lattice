@@ -81,6 +81,13 @@ their tools are documented.
    reached, what it would take, and who could do it (for example: a push to `main`, the owner arming a
    PR, a real device). Otherwise the command center sends the PR back to its session to raise, and
    asks nothing.
+   **A look or export sign-off carries a clickable link to the renders** (owner, 2026-11-30: "i need
+   to see them first. i would appreciate a link to the session to decide"): a claude.ai artifact
+   page, or at least the session link, never "the renders are in the X session". So a worker
+   publishes its renders as an artifact page, not only as files in its own chat. In a sign-off
+   question of its own, the link goes in the question text. The merge question's text is built by
+   `tools/merge-question.mjs` and read by both gates, so there the link goes in the chat line before
+   the dialog, until the builder can carry one.
 3. **A raise is reported in one line and never asked again**; the PR then waits
    (`engineering/workflow/merging.md` §Merging, "One merge question per PR per head").
 4. **Auto mode covers what `tools/night-eligible.mjs` allows.** Everything else is one question
