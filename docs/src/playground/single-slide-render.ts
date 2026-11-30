@@ -60,11 +60,11 @@ import { createThemeFetcher } from '../lib/theme-fetch';
 import { LAZY_LOAD_MS, withinMs } from '../lib/within-ms';
 import { installCollageBridge } from '../playground/collage-host.js';
 import { applyDebug } from '../playground/debug-overlay.js';
-import { hashString, previewDiagramsAttr } from '../playground/deck-preview.js';
 import { hasFidelityListeners, recordFidelity } from '../playground/fidelity-findings';
 import { DEFAULT_H, DEFAULT_W, singleSlideFrame } from '../playground/frame-css.js';
 import { PAGE_SCRIPT_NONCE } from '../playground/page-script-nonce.js';
 import { previewCspMeta } from '../playground/preview-csp.js';
+import { hashString, previewDiagramsAttr } from './deck-preview-attrs.js';
 
 // One nonce per page load for every preview frame this module writes (see srcdoc()); shared
 // with the Stage (page-script-nonce.js).

@@ -26,7 +26,12 @@ export const livePillPanel = lazyPanel('Live presence', () => import('./live/Liv
 export const liveCornerPanel = lazyPanel('Live presence', () => import('./live/LivePill').then((m) => m.LiveCorner));
 export const livePointersPanel = lazyPanel('Live pointers', () => import('./live/LivePointers').then((m) => m.LivePointers));
 /** In warm-up order: Share first, as the panel most likely wanted offline. */
-export const STUDIO_PANELS = [sharePanel, workspacePanel, slideSettingsPanel, chatPanel, libraryPanel, lensesPanel, slidePickerPanel];
+// The mobile drawer and the crash-report sheet are off the startup path too (#3644): the drawer is warmed with the
+// panels below; the crash sheet loads only when a report exists.
+export const drawerPanel = lazyPanel('Menu', () => import('./StudioDrawer').then((m) => m.StudioDrawer));
+export const crashReportPanel = lazyPanel('Crash report', () => import('./CrashReportSheet').then((m) => m.CrashReportSheet));
+
+export const STUDIO_PANELS = [sharePanel, workspacePanel, slideSettingsPanel, chatPanel, libraryPanel, lensesPanel, slidePickerPanel, drawerPanel];
 
 /** Set by Fabricate's first open (`StudioShell.tsx`); read by the idle warm-up (`studio-warm.ts`). */
 export const FABRICATE_USED_KEY = 'lattice-studio-fabricate-used';
