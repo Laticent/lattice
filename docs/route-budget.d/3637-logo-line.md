@@ -1,2 +1,2 @@
-studio: +171
-The Studio's Chrome → Logo controls now keep the file and the axis words apart on the one `logo:` line (`splitLogoLine` and `logoLineValue` in logo-words.ts, mirroring lib/core/resolve-logo.js `splitLogoValue`), so the Logo field edits the file without dropping the words; the logo-words module rides the progress-rail chunk (+160), and StudioShell's two writers +14.
+studio: +257
+The Studio's Chrome → Logo controls now keep the file and the axis words apart on the one `logo:` line (`splitLogoLine` and `logoLineValue` in logo-words.ts, mirroring lib/core/resolve-logo.js `splitLogoValue`), so the Logo field edits the file without dropping the words. The logo-words module rides the progress-track chunk (+266); StudioIsland -6 and fidelity-findings -3. Measured with `check-route-budget.mjs` against main at the merge of main into #3637 (5b21131).
