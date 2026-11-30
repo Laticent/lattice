@@ -5,13 +5,18 @@ summary: Current-main Studio startup baseline for #3644 (E0) on desktop and the 
 
 # Studio startup baseline, and what "ready" means (#3644 E0, E1)
 
-**The answer.** On `main` dc71bc6d, the Studio shows the correct slide, unobstructed, in a median **1.7–1.9 s cold and
-1.2–1.4 s on reload on desktop**, and **5.8–6.0 s cold and 3.8–4.1 s on reload on the throttled phone**. None of the 240
+**The answer.** On `main` dc71bc6d, the Studio shows the correct slide, unobstructed, in a median **1.6–1.8 s cold and
+1.2–1.4 s on reload on desktop**, and **5.8–6.0 s cold and 3.8–4.1 s on reload on the throttled phone** (HTTP cache; the
+service-worker cells are slower, in the table below). None of the 240
 HTTP loads, and none of the 240 service-worker loads, reached #3644's §6 targets (500 ms cold, 150 ms warm), even at p99.
 A worker-served reload is slower than an HTTP-cache reload in every cell (desktop welcome 2.05 s against 1.22 s). The phone
 spends about 3 s in long tasks before it is usable. The first Next-slide click shows the next slide in 80 ms on desktop and
-450–490 ms on the phone (target 16 ms). Raw records: the `studio-startup-<run id>`
-artifact of `.github/workflows/studio-startup-bench.yml`, never git (owner, 2026-11-29).
+450–490 ms on the phone (target 16 ms).
+
+**Raw records.** This baseline's 480 records stayed on the machine that measured them and are not kept: raw measurements go
+in workflow artifacts, never git (owner, 2026-11-29), and the workflow could not run before it was on `main`. The tables
+below are the record. For a durable artifact, run **Studio startup bench (manual)** with `ref` dc71bc6d; its numbers come
+from a GitHub runner and do not compare with these.
 
 ## How to measure a build
 
@@ -50,13 +55,13 @@ forced on through a constructed stylesheet (no DOM mutation for the page's obser
 as covering it only if it paints: a background, border, shadow, image, replaced element or text. A transparent wrapper does
 not hide the slide; a `pointer-events: none` loader does.
 
-**The probe cannot pass a wrong frame.** `test/integration/studio/startup-probe.test.js` builds the host the way
+**The probe cannot pass a wrong frame.** `test/integration/invariants/startup-probe.test.js` builds the host the way
 `single-slide-render.ts` leaves it, breaks one thing at a time and requires the probe to reject it. Cases: another slide,
 another slide index, an older render on screen, a document still loading, the newest render short of done, no slide
 document, the font gate closed, frame at opacity 0, an ancestor at 0.5, a hidden ancestor, the slide hidden inside the
 frame, a loader over the frame (with and without pointer events), a panel over one corner, the frame off screen. Two
 controls must pass, including the Studio's `pointer-events: none` frame. Failing arms: with the hit test removed, 3 cases
-fail; with the generation check removed, 1 fails; with the paint check always false, 4 fail. 20 repeat runs and 10 runs at 2× CPU oversubscription were green.
+fail; with the generation check removed, 1 fails; with the paint check always false, 4 fail. 20 repeat runs and 10 runs at 2× CPU oversubscription were green. It runs in the PR integration tier (`test:integration:pr`), so a change that breaks the probe goes red.
 
 **What the probe costs.** Each frame reads computed styles up the frame's ancestry, and once the frame holds the right slide
 it runs five hit tests that force layout. It stops one second after workspace. The cost is the same on every build it

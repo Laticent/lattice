@@ -21,7 +21,7 @@
 //              Present, Share; phone: the Preview and Compose buttons in the bottom bar)
 //
 // `window.__latticePreviewReady(cfg)` is the same check, callable once, so a test can hand it a constructed state and prove
-// each invalid one fails (test/integration/studio/startup-probe.test.js). Long tasks come from a buffered PerformanceObserver.
+// each invalid one fails (test/integration/invariants/startup-probe.test.js). Long tasks come from a buffered PerformanceObserver.
 //
 // The loop costs main-thread time: `getComputedStyle` walks, and hit tests that force layout once the frame holds the right
 // slide. It is the same for every build it measures, and it stops one second after `workspace`.
