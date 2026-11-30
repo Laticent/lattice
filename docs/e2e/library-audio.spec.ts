@@ -170,6 +170,18 @@ async function everyClipWhole(page: Page) {
 	});
 }
 
+/** Seed the clips from a plain page on the Studio's origin, BEFORE any Studio opens, and say where each is. A Studio open
+ *  while seeding runs its own boot move at its first idle moment, which under load can land after the seed and move a
+ *  clip before the test looks (a load run caught it, #32). Returns `whereClips` as the seed left it. */
+async function seedBeforeStudio(page: Page, baseURL: string | undefined, clips: Array<{ key: string; seconds: number }> = CLIPS) {
+	const plain = await page.context().newPage();
+	await plain.goto(new URL('/', baseURL).href);
+	await seedOldClips(plain, clips);
+	const where = await whereClips(plain);
+	await plain.close();
+	return where;
+}
+
 async function openAudio(page: Page) {
 	const media = page.getByRole('tab', { name: 'Media', exact: true });
 	if (!(await media.isVisible().catch(() => false))) {
@@ -190,12 +202,10 @@ async function openAudio(page: Page) {
 	await page.getByRole('menuitemradio', { name: /^Audio, 3$/ }).click();
 }
 
-test('old narration moves into the vault at boot, and Media → Audio lists, plays and deletes it @crosswidth @webkit-phone @gecko', async ({ page }) => {
+test('old narration moves into the vault at boot, and Media → Audio lists, plays and deletes it @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {
 	await recordPlays(page);
+	expect(Object.values(await seedBeforeStudio(page, baseURL))).toEqual(['rows', 'rows', 'rows']);
 	await gotoStudio(page);
-	await seedOldClips(page);
-	expect(Object.values(await whereClips(page))).toEqual(['rows', 'rows', 'rows']);
-	await page.reload();
 	// The move runs at the first idle moment after boot: wait for its result, not for a duration (#32).
 	await expect.poll(async () => Object.values(await whereClips(page)).sort(), { timeout: 30_000 }).toEqual(['vault', 'vault', 'vault']);
 	expect((await vaultAudioFiles(page)).length, 'one vault file per clip').toBe(3);
@@ -221,12 +231,11 @@ test('old narration moves into the vault at boot, and Media → Audio lists, pla
 	await expect.poll(async () => (await vaultAudioFiles(page)).length).toBe(2);
 });
 
-test('the move-back brings every clip home from the vault, and it still plays @crosswidth @webkit-phone @gecko', async ({ page }) => {
+test('the move-back brings every clip home from the vault, and it still plays @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {
 	// The undo path (docs/src/playground/narration-vault.ts NARRATION_DIRECTION): `lattice-narration-storage: rows` turns it on for this browser.
 	await recordPlays(page);
+	await seedBeforeStudio(page, baseURL);
 	await gotoStudio(page);
-	await seedOldClips(page);
-	await page.reload();
 	await expect.poll(async () => Object.values(await whereClips(page)).sort(), { timeout: 30_000 }).toEqual(['vault', 'vault', 'vault']);
 	await page.evaluate(() => localStorage.setItem('lattice-narration-storage', 'rows'));
 	await page.reload();
@@ -238,12 +247,11 @@ test('the move-back brings every clip home from the vault, and it still plays @c
 	await expect.poll(() => plays(page), { timeout: 15_000 }).toEqual([true]);
 });
 
-test('two tabs opening at once move every clip exactly once @crosswidth @webkit-phone @gecko', async ({ page }) => {
-	await gotoStudio(page);
-	await seedOldClips(page, MANY);
+test('two tabs opening at once move every clip exactly once @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {
+	await seedBeforeStudio(page, baseURL, MANY);
 	const second = await page.context().newPage();
 	// Both tabs boot together, so both reach the move at their first idle moment. The media lock must let one run it.
-	await Promise.all([page.reload(), gotoStudio(second)]);
+	await Promise.all([gotoStudio(page), gotoStudio(second)]);
 	await expect.poll(async () => (await everyClipWhole(page)).inVault, { timeout: 60_000 }).toBe(MANY.length);
 	const whole = await everyClipWhole(second);
 	expect(whole.bad, 'every clip in exactly one place').toEqual([]);
