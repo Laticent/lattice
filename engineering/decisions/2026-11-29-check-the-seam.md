@@ -226,6 +226,9 @@ below says what it **deletes**.
      line for the owner (`engineering/workflow/pre-merge-card.md` §Fence). The profile data and the setting
      classifications join the list in C1, when those files exist. The CI check that §7 asks for is
      the owner's call (it adds a CI step), and is put to them on PR A's card.
+   - **Owner's answer (2026-11-30): no CI check.** CI does not flag edits to fenced paths; the
+     pre-merge card's FENCE section and its `fence_ask` line stay the only check. This narrows the
+     16 Nov approval of "the fence (§7)" as a CI check.
 
 **Session T, PR B: the fixes, one batched export sign-off**
 - The out-of-contract pairs: table split-cards, journey, mermaid-error, code copy, `qr-ink`.
