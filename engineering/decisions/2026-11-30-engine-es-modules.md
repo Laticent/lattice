@@ -82,7 +82,7 @@ flip converts them too.
 | dynamic `import()` in `.js` files | 10 in 6 files | already async; unchanged |
 | files calling `.toString()` | 35 | some ship a function as source (§2.1) |
 | generated `.js` files in lib/ | 44 | their generators must emit ES modules (§2.8) |
-| open PRs that touch lib/ | 14 of 49 | collision risk (§6) |
+| open PRs that touch lib/ | 13 of 50 (REST API, 2026-11-30 13:04 UTC) | collision risk (§6) |
 
 **Outside lib/:** `tools/` has 279 `.js`, 166 `.mjs` and 5 `.cjs` files. `test/` has 1,337 `.js`, 6 `.mjs` and
 2 `.cjs` files; 833 of them require something under lib/, and 213 already use `import()`. The root
@@ -267,7 +267,7 @@ Waves: 1 ∥ 2, then 3, then 4, then 5 ∥ 6, then 7. That is 7 slices, 2 sessio
 
 ## 6. Not colliding with in-flight work
 
-14 of today's 49 open PRs touch lib/. The prep PRs (1, 2) are ordinary small PRs. The flip (4) is the one
+13 of the 50 open PRs touch lib/ (2026-11-30 13:04 UTC). The prep PRs (1, 2) are ordinary small PRs. The flip (4) is the one
 that collides with everything, so:
 
 - It waits until the freeze desks' lib/ PRs have merged, and runs in a window the command center announces.
