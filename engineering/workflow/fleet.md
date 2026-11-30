@@ -684,8 +684,17 @@ usage is low: it writes its brief (`engineering/workflow/relay.md` §Relay, "Ses
 new session tagged `command-center` and `ui:pinned` (and untags itself in the same step, §"Finding
 each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
 the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
-ones, and tells the owner one line: `new cc live — type /fleet, then auto on` with the new session's
-link (the merge gate knows the command center by a typed `/fleet`, `engineering/workflow/merging.md` §Merging "Auto mode").
+ones, and tells the owner one line: `new cc live — type /fleet` with the new session's link (the merge
+gate knows the command center by a typed `/fleet`, `engineering/workflow/merging.md` §Merging "Auto mode").
+Its brief names each active mode as `modes: <word> · <event id>`: the owner's `auto on` or
+`turbo on` event in the old session. The new command center carries `auto on` over by reading it
+back, never by taking the brief's word. After the owner's `/fleet`, it calls `get_session` with no id
+(its parent is the old command center), `get_event` on the parent's event, and `list_events` on the
+parent with `after_id` set to that event (`kinds: ["user"]` and `limit` only, then each next page
+from its `last_id`, until `has_more` is false). It repeats the `list_events` reads within the hour
+before any merge. Its first line states each mode and when it started (`auto on since 09:00Z,
+carried`), or `no mode carried` and why. `turbo on` is never carried, so that line asks the owner to
+type it again.
 
 **What a desk's worker is told, and a merge the owner authorized somewhere else**: every brief's
 lines, the `[from desk:` opener and the `#N merged at <sha>` rule are in

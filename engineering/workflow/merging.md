@@ -113,8 +113,28 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
     an ineligible PR, as before.
   - **The gate knows the command center as a session where the owner typed `/fleet` before `auto
     on`.** It reads only the transcript, not tags. After a rotation (engineering/workflow/fleet.md §Desks, "Command-center
-    conduct"), the owner types `/fleet`, then `auto on`, in the new session. A message from another
+    conduct"), the owner types `/fleet` in the new session, and it carries the mode over (below) or the owner types `auto on` again. A message from another
     session (a `card ready` line queued mid-turn included) never starts, ends or holds it.
+  - **A rotation carries the mode** (owner's decision, 2026-11-30, event
+    `46923542-0fe3-4e1f-a8ea-bedce5c4c416`: "contacting command center doesn't continue prior enablement
+    of auto on? seems like a workflow jank"). The gate trusts no record a session writes. It trusts only
+    the reads the harness recorded in the new command center's transcript (`carriedMode`):
+    - `get_session` with no id names this session's parent, the command center that started it. Only
+      the parent can be the source, so a mode carries one hop: a session that only carried it cannot
+      pass it on, and the owner types `auto on` again after two rotations.
+    - `get_event` on the parent shows the owner's typed `auto on`: a `user` event with a
+      `client_platform`, text exactly the word, at most 12 hours old.
+    - `list_events` on the parent covers everything after it: pages chained by `last_id` up to
+      `has_more` false, no filter but `kinds: ["user"]`, each page read at most 60 minutes ago.
+    - None of those later turns or answers is a stop or a mode word. One that names #N holds #N.
+
+    `turbo on` is never carried: its 50% history stays in the old sandbox, so the owner types it again.
+    What no machine checks: a sibling. If the old command center started two command centers and the
+    owner typed `auto off` in the first, the second still carries from their shared parent, for at most
+    12 hours. A command center rotates once, into one successor.
+    Any mode word or stop typed or queued in the new session decides instead, and reading the old
+    session again never undoes it. The steps are in `engineering/workflow/fleet.md` §Desks,
+    "Command-center rotation".
   - **A stop or a hold also disarms what is already armed.** The gate fires only on a merge call,
     so a PR armed before the owner's stop would still land from GitHub's queue. When the owner
     stops auto mode, the command center calls `disable_pr_auto_merge` on every PR it armed that

@@ -81,6 +81,10 @@ wasted energy.")
   ends it. Gates, tests, flake rules, sign-offs, fence approvals and card ceilings never change. `/turbo`
   shows its state. (2026-11-30, command center: "Approve as is (Recommended)", event
   `141fed0e-d9d0-4224-9319-258ad1be9014`)
+- **A rotation keeps the owner's mode.** A new command center carries `auto on` over from the old one
+  and says so in its first line (`turbo on` is typed again); the merge gate checks the owner's typed word in the old
+  session itself, never a session's record of it. (2026-11-30, command center, event
+  `46923542-0fe3-4e1f-a8ea-bedce5c4c416`: "seems like a workflow jank")
 
 ## When unsure
 
