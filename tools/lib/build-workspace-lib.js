@@ -3,7 +3,7 @@
  * entry and `.d.ts` declarations into its gitignored `dist/`, or `--check` that `dist/` is current.
  *
  * ES modules only (owner ruling 2026-11-23, first-npm-release §9). There is no CommonJS copy:
- * the engine, which is CommonJS, loads these through Node's `require(esm)` (Node >=22.13, the
+ * the engine, which is CommonJS, loads these through Node's `require(esm)` (Node >=22.17, the
  * engines floor), and esbuild bundles them from the same `.mjs`. One build means one instance of
  * each library in a process and one set of types, which a CommonJS copy typed with the ES-module
  * `.d.ts` got wrong (TS1471 for a CommonJS TypeScript consumer).

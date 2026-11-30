@@ -21,6 +21,11 @@ why now   — Node 24 refuses to `require` an ES module that an `import` is stil
             loads front-matter-fence.mjs up front; importing the package raced against requiring it works; the CLI
             renders HTML, PDF, PPTX and the player; the docs/Studio build passes. Only a deep import of an internal
             .mjs, which the package's exports map does not offer, then a require, reaches it: tests and tools.
+            Changed 2026-11-30: the package root is now an ES module (lib/engine/index.mjs), so `import()` of the
+            package and a `require` of it racing it throws on Node 24 (reproduced on 24.22.3 against an installed
+            copy), and Node 22 fails some racing shapes too. Those root cases are documented in
+            release-notes/1.0.0.md ("Using the engine from code"); they are not this item's to fix. The internal
+            case above is unchanged.
 where     — lib/core/front-matter-fence.mjs (and any other `.mjs` under lib/ that a CommonJS file requires and an ES
             module imports: front-matter-keys.mjs and css-comments.mjs are the next to check).
 done when — every `.mjs` under lib/ is reached by one load path (CommonJS like css-tokens.js, or ES-only), and a test
