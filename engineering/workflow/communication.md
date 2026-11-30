@@ -74,6 +74,13 @@ their tools are documented.
    wrong. Never a bare `#N (MEDIUM, flake)`. Never inside the question: its labels and descriptions stay
    exactly as `tools/merge-question.mjs` builds them, because the merge gate voids an answer on a
    holding word and the question hook checks the shape (rule 1).
+   **A card below HIGH reaches the owner only when HIGH cannot be reached** (owner, 2026-11-30, event
+   `231974c0-e552-4d2d-a642-dadbad3e33c8`: "I only accept medium if high or very high can't be
+   achieved"). That takes both: the raise loop is spent, or no further round can raise it
+   (`engineering/workflow/pre-merge-card.md` §The raise loop); and the ask says why HIGH can't be
+   reached, what it would take, and who could do it (for example: a push to `main`, the owner arming a
+   PR, a real device). Otherwise the command center sends the PR back to its session to raise, and
+   asks nothing.
 3. **A raise is reported in one line and never asked again**; the PR then waits
    (`engineering/workflow/merging.md` §Merging, "One merge question per PR per head").
 4. **Auto mode covers what `tools/night-eligible.mjs` allows.** Everything else is one question
