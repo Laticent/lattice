@@ -330,14 +330,22 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 		}
 		const line = page.locator('.cm-line', { hasText: target }).first();
 		// BUILD THE LINE WITH THE EDITOR'S OWN SCROLL, not by nudging `scrollTop`. The old loop added 600px per poll
-		// until the line existed, which broke two ways under load: (1) it stopped wherever the line first came into
-		// CodeMirror's render margin, often below the visible box, so `click` scrolled again, CodeMirror re-measured,
-		// its `.cm-gap` took the pointer and the line was virtualized away (the click timed out on a detached
-		// element); (2) at one 600px step per slow poll it could not reach the last slide inside its 10 s bound, and
-		// the slide went down as a skip. `EditorView.scrollIntoView` centers the line in one step and CodeMirror
-		// re-anchors it through its own measure, so the click needs no scroll of its own. An effect with no
-		// `selection` moves no caret, so the preview stays parked on slide 0 (Editor.tsx reports only on
-		// `selectionSet` or a doc change).
+		// until the line existed, and under load it broke two ways: it could not reach the last slide inside its 10 s
+		// bound, so the slide went down as a skip (7 runs in 8 at 6 workers with 4 CPU hogs), or it built the line just
+		// before a pull-back (below) virtualized it away, so the click timed out on a detached line behind `.cm-gap`.
+		// `EditorView.scrollIntoView` centers the line in one step and re-anchors it through CodeMirror's own measure,
+		// so the click needs no scroll of its own. An effect with no `selection` moves no caret, so the preview stays
+		// parked on slide 0 (Editor.tsx reports to the hub only on `selectionSet` or a doc change).
+		// FIRST, TAKE THE VIEW AS AN AUTHOR WOULD. The rail pick that parked the editor on slide 0 starts a framing
+		// (Editor.tsx `frameSlide`) that, for a few layouts and up to 3 s, scrolls the caret back into view whenever it
+		// leaves it; only a wheel, a tap, a pointer press or a key in the editor ends it. A scroll the page makes is none of
+		// those, so the framing yanked it back to slide 0: measured, scrollTop 0 and the target unbuilt after the scroll
+		// below, 1 run in 16 at 6 workers with 4 CPU hogs. That pull-back is also what defeated the 600px loop this
+		// replaced. One real wheel notch over the editor is the author's gesture that hands the view over.
+		const scrollerBox = await page.locator('.cm-scroller').first().boundingBox();
+		if (!scrollerBox) throw new Error('the editor scroller has no box, so the wheel that ends the framing has nowhere to go');
+		await page.mouse.move(scrollerBox.x + scrollerBox.width / 2, scrollerBox.y + scrollerBox.height / 2);
+		await page.mouse.wheel(0, 40);
 		const scrolled = await page.evaluate((text) => {
 			const el = document.querySelector('[aria-label="Deck source"]');
 			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as studio-fixture.ts does).
@@ -374,7 +382,15 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 				{ polling: 'raf', timeout: 15_000 },
 			);
 		} catch {
-			wrong.push(`slide ${i}: the editor's scroll to line ${JSON.stringify(target.slice(0, 40))} did not bring it into view`);
+			const at = await page.evaluate((text) => {
+				const scrollers = [...document.querySelectorAll('.cm-scroller')];
+				const scroller = scrollers[0];
+				const el = scroller && [...scroller.querySelectorAll('.cm-line')].find((l) => (l.textContent ?? '').includes(text));
+				const box = scroller?.getBoundingClientRect();
+				const r = el?.getBoundingClientRect();
+				return { scrollers: scrollers.length, scrollTop: scroller?.scrollTop, box: box && [box.top, box.bottom], line: r ? [r.top, r.bottom] : null, top: document.elementFromPoint(box ? box.left + 40 : 0, box ? box.top + 5 : 0)?.textContent?.slice(0, 50) };
+			}, target);
+			wrong.push(`slide ${i}: the editor's scroll to line ${JSON.stringify(target.slice(0, 40))} did not bring it into view (${JSON.stringify(at)})`);
 			continue;
 		}
 		// The preview is still on slide 0 — assert that, so a failure to park it can never masquerade as
