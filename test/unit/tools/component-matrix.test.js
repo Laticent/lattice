@@ -39,10 +39,13 @@ test('the block moved right with the same width: a slot move (align: right)', ()
 });
 
 test('a grid of cards centered as one group grows in place: each card keeps its place in the group', () => {
-  const ul = () => box(1, 0, 'UL', 64, 178, 1152, 438);
-  const g = (y, h) => cell([box(0, -1, 'DIV', 64, 178, 1152, 438), ul(), box(2, 1, 'LI', 64, y, 564, h), box(2, 1, 'LI', 652, y, 564, h), box(2, 1, 'LI', 64, y + h + 24, 564, h), box(2, 1, 'LI', 652, y + h + 24, 564, h)]);
-  // Reference rows 108.5 tall centered in a 438 box; grown rows 192.5 tall, still centered.
-  assert.equal(cr.compareGeometry(g(276.5, 108.5), g(178 + (438 - 2 * 192.5 - 24) / 2, 192.5)).verdict, 'grows');
+  // Rows grow unevenly (the first row's cards gain more than the second's), so neither the card's own
+  // lead, trail nor center against the list holds; only the group's center does.
+  const g = (y0, h1, h2) => cell([box(0, -1, 'DIV', 64, 100, 1152, 500), box(1, 0, 'UL', 64, 100, 1152, 500),
+    box(2, 1, 'LI', 64, y0, 564, h1), box(2, 1, 'LI', 652, y0, 564, h1), box(2, 1, 'LI', 64, y0 + h1 + 20, 564, h2), box(2, 1, 'LI', 652, y0 + h1 + 20, 564, h2)]);
+  const ref = g(350 - (100 + 20 + 100) / 2, 100, 100);
+  const got = g(350 - (200 + 20 + 120) / 2, 200, 120);
+  assert.equal(cr.compareGeometry(ref, got).verdict, 'grows');
 });
 
 test('two cards side by side that stack: a reflow is a move', () => {
@@ -97,7 +100,7 @@ test('max-room puts every adds-room register at its worst, and the movers run on
 });
 
 test('the plan prunes each profile to the components its probe reached', () => {
-  const reach = { reach: Object.fromEntries(['wide', 'square', 'tall', 'strip'].map((f) => [f, { 'max-room': ['list'], 'reference+theme=a11y-base': [], 'reference+align=middle': ['cards-grid'] }])) };
+  const reach = { inputs: cr.matrixInputsDigest(), reach: Object.fromEntries(['wide', 'square', 'tall', 'strip'].map((f) => [f, { 'max-room': ['list'], 'reference+theme=a11y-base': [], 'reference+align=middle': ['cards-grid'] }])) };
   const plan = cr.planMatrix(reach, { only: ['list', 'cards-grid', 'kpi'] });
   const at = (p) => plan.buckets.find((b) => b.profile === p && b.family === 'wide');
   assert.equal(at('reference').components, null, 'the reference runs every cell');
@@ -131,4 +134,53 @@ test('the matrix\'s records are fenced', () => {
 test('a seam row inside @supports keeps its selector, without the condition', () => {
   assert.equal(cr.seamSelector('@supports (color: color(from red xyz calc(1 * (2)))) section.x :where(.y)'), 'section.x :where(.y)');
   assert.equal(cr.seamSelector('section.a > p'), 'section.a > p');
+});
+
+test('a reach the probe never recorded runs unpruned; a stale record prunes nothing', () => {
+  const only = ['list', 'cards-grid'];
+  const partial = { inputs: cr.matrixInputsDigest(), reach: { wide: { 'max-room': null, 'reference+theme=a11y-base': ['list'] } } };
+  const plan = cr.planMatrix(partial, { only });
+  const at = (p, f = 'wide') => plan.buckets.find((b) => b.profile === p && b.family === f);
+  assert.equal(at('max-room').components, null, 'a crashed max-room base (null) is unpruned, not empty');
+  assert.equal(at('reference+align=middle').components, null, 'a mover with no recorded reach is unpruned');
+  assert.deepEqual(at('reference-a11y').components, ['list']);
+  assert.ok(plan.unprunedProfiles.includes('max-room@wide'));
+  const stale = cr.planMatrix({ ...partial, inputs: 'not-these-inputs' }, { only });
+  assert.equal(stale.stale, true);
+  assert.equal(stale.buckets.find((b) => b.profile === 'reference-a11y' && b.family === 'wide').components, null);
+});
+
+test('a loss lint announced is flagged; a loss it did not announce, or only called crowded, fails', () => {
+  assert.deepEqual(cr.judgeCell({ block: [], flag: [], lint: [] }), { block: [], flag: [], verdict: 'pass' });
+  const silent = cr.judgeCell({ block: ['clipped'], flag: [], lint: [] });
+  assert.equal(silent.verdict, 'fail');
+  assert.ok(silent.block.includes('silent-clip'));
+  const announced = cr.judgeCell({ block: ['clipped', 'escaped'], flag: [], lint: ['venue-prose'] });
+  assert.equal(announced.verdict, 'flag');
+  assert.deepEqual(announced.flag, ['announced-clip']);
+  // A crowded slide "still renders whole" by lint's own word: a clip beside it is silent.
+  assert.equal(cr.judgeCell({ block: ['clipped'], flag: [], lint: ['capacity-crowd'] }).verdict, 'fail');
+  // A crash or the type floor is never excused by lint.
+  assert.equal(cr.judgeCell({ block: ['type-floor', 'clipped'], flag: [], lint: ['capacity-overflow'] }).verdict, 'fail');
+});
+
+test('the clip-announcing rules are lint rules that exist', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../lib/authoring/lint-core.js'), 'utf8');
+  for (const r of cr.CLIP_RULES) assert.ok(src.includes(`'${r}'`), r);
+  for (const crowded of ['capacity-crowd', 'pane-crowd', 'pill-shape-crowded']) assert.ok(!cr.CLIP_RULES.has(crowded), crowded);
+});
+
+test('every profile\'s front matter lints clean: no value is dropped as unknown or as a second word on one axis', () => {
+  const { lintText } = require('../../../lib/authoring/lint.js');
+  for (const p of ms.profiles()) {
+    const src = `---\n${Object.entries(p.fm).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n\n## A slide\n`;
+    const bad = lintText(src).filter((f) => /^unknown-/.test(f.rule));
+    assert.deepEqual(bad.map((f) => f.message), [], p.id);
+  }
+});
+
+test('a render uses the profile\'s theme, never a fixed palette', () => {
+  const deck = cr.buildCellDeck([{ cls: 'list', body: '## A.\n\n- one' }], { theme: 'a11y-base' }, '16:9');
+  assert.equal(cr.deckTheme(deck), 'a11y-base');
+  assert.equal(cr.deckTheme(cr.buildCellDeck([{ cls: 'list', body: '## A.' }], {}, '16:9')), 'indaco');
 });

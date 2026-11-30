@@ -213,12 +213,17 @@ function profiles() {
     { id: 'reference-a11y', base: 'reference', fm: { theme: 'a11y-base' }, mover: null },
     { id: 'max-room', base: 'max-room', fm: room, mover: null },
   ];
+  const vocab = new Map(vocabulary().map((e) => [e.key, e]));
   for (const m of movers()) {
     out.push({ id: `reference+${m.key}=${m.value}`, base: 'reference', fm: { [m.key]: m.value }, mover: m });
     const words = (room[m.key] || '').split(/\s+/).filter(Boolean);
     // A mover max-room already carries (`card-tag: large band`) is max-room itself: not a second profile.
     if (words.includes(m.value)) continue;
-    out.push({ id: `max-room+${m.key}=${m.value}`, base: 'max-room', fm: { ...room, [m.key]: [...words, m.value].join(' ') }, mover: m });
+    // One word per axis: the mover REPLACES max-room's word on its own axis (`card-tag: large corner`,
+    // not `large band corner`, where lint says the second placement is ignored).
+    const entry = vocab.get(m.key);
+    const kept = m.axis ? words.filter((w) => axisOf(entry, w) !== m.axis) : [];
+    out.push({ id: `max-room+${m.key}=${m.value}`, base: 'max-room', fm: { ...room, [m.key]: [...kept, m.value].join(' ') }, mover: m });
   }
   return out;
 }
