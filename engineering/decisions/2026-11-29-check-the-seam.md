@@ -267,9 +267,11 @@ below says what it **deletes**.
    - **Profiles:** 54 values move slots, so profile A is 110 profiles, not the 10 §5 guessed.
      Each mover is probed on the reference and on max-room, and each profile runs only the
      components its value changes against its own base (owner, 2026-11-30, event 0f006eff). Pruned:
-     **38,621 cells in 330 decks**, from 149,600 unpruned (681 probe renders, 138 min under load).
-     A reach the probe did not record runs its profile unpruned. (It read 44,597 before `0bc3c82a`:
-     cells after a panes cell were credited with their neighbour's reach.)
+     **38,653 cells in 330 decks**, from 149,600 unpruned (681 probe renders, 145 min under load).
+     A reach the probe did not record runs its profile unpruned. (It read 44,597 before `0bc3c82a`,
+     when cells after a panes cell were credited with their neighbour's reach, and 38,621 before
+     `4a5deed3`, when only a panes cell's first slide was compared: 16 reach lists now add
+     `columns`.)
    - **Cost of one bucket** (the reference profile, 340 cells, indaco): 49 ms per cell at 16:9,
      299 at mobile, 525 at portrait and 751 at square. Splitting is what costs. The pruned plan is
      about 4.3 CPU hours per run (about 1.1 h on 4 cores; scaled from 5 h at 44,597 cells).

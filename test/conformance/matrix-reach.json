@@ -1,5 +1,5 @@
 {
- "inputs": "c9707fadbab12618",
+ "inputs": "193ddd0800aa0c21",
  "crashCells": {
   "wide": [],
   "square": [
@@ -23,7 +23,7 @@
  },
  "crashes": [],
  "_about": "Written by `node tools/conformance-render.js --settings --write`: every setting value rendered alone on the 340 reference cells, its geometry compared with the reference (check-the-seam §6 C1). Do not edit by hand; this file is fenced.",
- "head": "0c55497c",
+ "head": "c658ef44",
  "cells": 340,
  "renders": 681,
  "values": [
@@ -9140,6 +9140,7 @@
     "big-number",
     "cards-stack",
     "code",
+    "columns",
     "compare-code",
     "compare-prose",
     "contact",
@@ -9165,6 +9166,7 @@
    "reference+align=middle": [
     "agenda",
     "cards-stack",
+    "columns",
     "content",
     "glossary",
     "inventory",
@@ -9181,6 +9183,7 @@
     "big-number",
     "cards-stack",
     "code",
+    "columns",
     "compare-code",
     "compare-prose",
     "contact",
@@ -9210,6 +9213,7 @@
    "reference+align=spread": [
     "agenda",
     "big-number",
+    "columns",
     "compare-code",
     "compare-prose",
     "content",
@@ -11203,6 +11207,7 @@
     "big-number",
     "cards-stack",
     "code",
+    "columns",
     "contact",
     "decision",
     "gift-card",
@@ -11224,6 +11229,7 @@
    "reference+align=middle": [
     "agenda",
     "cards-stack",
+    "columns",
     "content",
     "glossary",
     "inventory",
@@ -11237,6 +11243,7 @@
     "big-number",
     "cards-stack",
     "code",
+    "columns",
     "contact",
     "content",
     "decision",
@@ -11262,6 +11269,7 @@
    "reference+align=spread": [
     "agenda",
     "big-number",
+    "columns",
     "content",
     "decision",
     "gift-card",
@@ -13181,6 +13189,7 @@
     "cards-stack",
     "citation-card",
     "code",
+    "columns",
     "compare-code",
     "contact",
     "cycle",
@@ -13211,6 +13220,7 @@
    "reference+align=middle": [
     "cards-grid",
     "cards-stack",
+    "columns",
     "content",
     "glossary",
     "inventory",
@@ -13233,6 +13243,7 @@
     "cards-stack",
     "citation-card",
     "code",
+    "columns",
     "compare-code",
     "contact",
     "content",
@@ -13268,6 +13279,7 @@
     "actors",
     "big-number",
     "citation-card",
+    "columns",
     "compare-code",
     "content",
     "decision",
@@ -14173,6 +14185,7 @@
     "cards-stack",
     "citation-card",
     "code",
+    "columns",
     "compare-code",
     "contact",
     "cycle",
@@ -14199,6 +14212,7 @@
    "max-room+align=middle": [
     "cards-grid",
     "cards-stack",
+    "columns",
     "content",
     "glossary",
     "inventory",
@@ -14217,6 +14231,7 @@
     "cards-stack",
     "citation-card",
     "code",
+    "columns",
     "compare-code",
     "contact",
     "content",
@@ -14247,6 +14262,7 @@
     "actors",
     "big-number",
     "citation-card",
+    "columns",
     "compare-code",
     "content",
     "decision",
