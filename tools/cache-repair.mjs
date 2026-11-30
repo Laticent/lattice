@@ -33,7 +33,10 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const FRESH_MS = 6 * 60 * 60 * 1000;
+// 24 hours: longer than the warmer's real gap between runs (scheduled every 30 minutes, but runs observed 5 to 9 hours
+// apart on 2026-11-29), so the run after a fresh save always sees it as fresh and the repair cannot loop; and well under a
+// runner-image cycle (about a week), so a misfit seeded from an older image's entry is still repaired, a day later.
+export const FRESH_MS = 24 * 60 * 60 * 1000;
 export const OWNED_BASE = /^(apt|playwright)-[A-Za-z0-9._-]+$/;
 
 export const TRAP_KEY = /^codeql-trap-1-(\d+(?:\.\d+)+)-([a-z][a-z0-9+#-]*?)-([0-9a-f]{40})$/;

@@ -17,7 +17,7 @@ why now   — `apt cache warm` has been red on main since 2026-11-28 20:36 (runs
             logged "the cached set did not fit this image", repaired from the mirror and saved; the next
             run (46326567007) hit that fresh entry and had to repair again. Same for the
             `chromium-firefox-webkit` and `firefox-webkit` families. Deleting cannot fix it, so the
-            warmer's self-repair (A12) now refuses to delete a family whose newest entry is under 6 hours
+            warmer's self-repair (A12) now refuses to delete a family whose newest entry is under 24 hours
             old and goes red naming this file. Every job that restores these keys reads Ubuntu's mirror.
 where     — .github/actions/apt-cached/apt-cached.sh `install` (dpkg_install, then `apt-get install -f`
             into the same folder) and .github/actions/playwright-browsers/action.yml, which feeds it the
