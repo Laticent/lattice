@@ -119,5 +119,9 @@ test('a lockfile change on main warms its entries at once, not at the next sched
     .filter((s) => /^actions\/cache\/restore@/.test(s.uses || ''))
     .flatMap((s) => [...String(s.with?.key || '').matchAll(/hashFiles\('([^']+)'\)/g)].map((m) => m[1]));
   assert.deepEqual([...new Set(keyed)].sort(), ['docs/package-lock.json', 'test/fixtures/marp-cli/package-lock.json']);
-  for (const lock of keyed) assert.ok(push.paths.includes(lock), `${lock} keys a ci.yml restore-only cache, so it must trigger a warm run on main`);
+  // Since 2026-11-30 every push to main warms (no `paths`, test/unit/tools/apt-cache-warm-triggers.test.js), which covers
+  // every lockfile. A path list, if one comes back, must still name each of them.
+  for (const lock of keyed) {
+    assert.ok(!push.paths || push.paths.includes(lock), `${lock} keys a ci.yml restore-only cache, so it must trigger a warm run on main`);
+  }
 });
