@@ -253,6 +253,30 @@ below says what it **deletes**.
 2. **C2 batched runner** (one deck per profile × size).
    - Exits: the cost of one bucket measured; #2059 and #3131 fail on their pre-fix commits; every
      cell is stable on 3 runs and under load.
+
+   **As built (#3674, 2026-11-30).** C1 and C2 live in `tools/conformance-render.js` and
+   `tools/lib/matrix-settings.js`, with the reach record in `test/conformance/matrix-reach.json`
+   (fenced).
+   - **Cells:** 340 (80 base forms and 260 variants), plus the six galleries' 758 slides, because
+     only a gallery slide caught #3131.
+   - **Classes:** all 393 register values are classed. `--settings` rendered each value alone (469
+     renders, 63 min): 226 of 296 values held their class and 70 did not. venue, card-lift,
+     eyebrow, progress-track and spectrum move slots; color-mode=print, stamp-shape and the image
+     filters grow. The record keeps each contradiction, and the plan trusts the render over the
+     table.
+   - **Profiles:** 54 values move slots, so profile A is 110 profiles, not the 10 §5 guessed.
+     Pruned by reach: 97,422 cells in 386 decks, from 149,600 unpruned. Max-room profiles stay
+     unpruned, because reach was measured from the reference only.
+   - **Cost of one bucket** (the reference profile, 340 cells, indaco): 49 ms per cell at 16:9,
+     299 at mobile, 525 at portrait and 751 at square. Splitting is what costs. The whole plan is
+     about 11 CPU hours per run; the owner's call on its size is open.
+   - **Exits:** #2059 fails on its pre-fix gallery (`silent-clip`, "Confidence delta"), and #3131
+     fails on 1c115ac0e (roadmap clips at portrait and mobile). The reference bucket is stable on 3
+     runs (1,360 cells, 0 unstable) and under 4-core CPU load (same verdicts). The adversarial trio
+     reviewed the runner; its fixes are in `fd574477`.
+   - **First findings:** 24 manifest samples fail at the reference with lint silent
+     (`followups.d/3674-p3-manifest-samples-clip-at-reference.md`), and `map grouped` crashes the
+     engine at square, portrait and mobile (with the flake desk).
 3. **C3 🚦 wiring by blast radius** through the ⚡ graph, measuring the merge queue's longest job
    first.
 4. **C4 🚦 retire the bless, only when all of these hold:**
