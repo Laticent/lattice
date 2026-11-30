@@ -88,7 +88,7 @@ Anything else after `/fleet` is a question about the fleet: answer it from the
 same sources.
 
 The contract is `engineering/workflow/fleet.md` §🛰️ Fleet board. Read that section
-(`grep -n '🛰️ Fleet board' engineering/workflow.md`, then `sed` the range), not this
+(`grep -n '🛰️ Fleet board' engineering/workflow/fleet.md`, then `sed` the range), not this
 summary.
 
 1. **Gather, cheapest first.** `list_sessions` (`mine: true`, `limit: 40`: newest

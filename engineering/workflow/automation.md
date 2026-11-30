@@ -13,7 +13,7 @@ remote: error: GH013: Repository rule violations found for refs/heads/main.
 
 That is a *settings* verdict, not a race: rebasing and retrying cannot change
 it. This broke every `sync-backlog` run for weeks (#1439). Full reasoning:
-`decisions/2026-08-09-automation-under-the-merge-ruleset.md`.
+`engineering/decisions/2026-08-09-automation-under-the-merge-ruleset.md`.
 
 **The rule has no exceptions, and that is the point.** A workflow that needs to
 change the repo does exactly what you do: pushes a branch, opens a PR, and lets
@@ -24,7 +24,7 @@ switch **auto-merge** on, so the queue merges the PR the moment `ci` is green.
 Same gate, no human. `golden-bless.yml` blesses per golden: a golden that adds,
 removes or resizes a page its source's slide count does not explain is held out of the PR and
 named in the digest and as a yellow run annotation, without turning the night red; a golden the check cannot vouch for is held and
-does turn it red (`decisions/2026-11-16-blessing-invariants-attribution.md`).
+does turn it red (`engineering/decisions/2026-11-16-blessing-invariants-attribution.md`).
 
 ### The one thing that makes it possible: `AUTOMATION_PAT`
 

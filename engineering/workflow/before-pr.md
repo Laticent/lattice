@@ -13,8 +13,8 @@
 hand. Never edit a `CHANGELOG.md`.** This is HARD RULE #10; the full contract
 (front matter, bumps, the first-line rule, which packages may be named) is in
 `.changeset/README.md`, and the reasoning is
-`decisions/2026-10-07-first-npm-release.md` §11 (Changesets) and
-`decisions/2026-08-11-changelog-fragments.md` (one file per PR).
+`engineering/decisions/2026-10-07-first-npm-release.md` §11 (Changesets) and
+`engineering/decisions/2026-08-11-changelog-fragments.md` (one file per PR).
 
 **A `changelog.d/` fragment still works.** The contract is unchanged
 (`changelog.d/README.md`), and the release converts each pending fragment into a

@@ -98,9 +98,9 @@ continuous background `Monitor` that polled `origin/main` and rebased on every
 movement. It backfired two ways: against a parallel merge train it produced N
 force-pushes, N canceled CI runs, and a spurious red gate, with green
 unreachable until the chasing stopped
-(`decisions/2026-06-14-drift-watch-rebase-thrash.md`); and the steady stream of
+(`engineering/decisions/2026-06-14-drift-watch-rebase-thrash.md`); and the steady stream of
 poll events, timer pings, and force-push churn made the chat unusable. The watch
-is **retired** (`decisions/2026-06-15-retire-drift-watch.md`).
+is **retired** (`engineering/decisions/2026-06-15-retire-drift-watch.md`).
 
 **The goal is to keep the PR *mergeable*, not "zero commits behind".** The merge
 queue tests every PR on top of current `main` plus the PRs ahead of it, and merges
@@ -145,14 +145,14 @@ Measured over the 1,000 PR CI runs from 2026-09-20 to 2026-09-28, by replaying e
 rebase on GitHub's terms: 67 were of a PR that would have merged cleanly (33 of
 them already green), costing ~895 minutes of CI wall-clock time, 6.0% of all PR CI
 time. The 27 rebases of PRs that really conflicted were required and stay required
-(`decisions/2026-09-28-rebase-only-on-conflict.md` §3).
+(`engineering/decisions/2026-09-28-rebase-only-on-conflict.md` §3).
 
 **Before you ask to merge — check, don't rebase.** Right before the 🚦 ask, run
 `npm run queue:precheck`. It takes seconds and runs no CI. Rebase only if it exits
 1. **What it predicted, measured:** replaying 63 real rebases from 2026-09-20..28
 against the `main` the queue later used, it flags 39 as conflicts on GitHub's terms
 (9 of them on the decision index alone), and every one of the 24 it calls clean
-also passed `build:check` there (`decisions/2026-09-28-rebase-only-on-conflict.md`
+also passed `build:check` there (`engineering/decisions/2026-09-28-rebase-only-on-conflict.md`
 §3b). What it cannot see is a break that merges cleanly and fails a test; the queue
 still catches that, as an ejection. An ejection clears auto-merge and no webhook
 tells you, so while parked, confirm on each wake that the PR's `auto_merge` is

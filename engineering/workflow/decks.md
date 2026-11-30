@@ -91,7 +91,7 @@ the `lint` job fails a pull request that adds or changes a PDF
 (`tools/check-no-pdf-in-pr.mjs`). CI's golden-diff job renders the new
 deck and links its PDF in the PR comment, and the nightly bless bot
 commits it to `main` after the merge
-(`decisions/2026-10-06-goldens-bot-blessed.md` §2.3).
+(`engineering/decisions/2026-10-06-goldens-bot-blessed.md` §2.3).
 
 ### Iteration cycle
 
@@ -149,7 +149,7 @@ PDFs: it re-renders every golden that drifted on `main`, renders the
 first PDF of a deck or gallery merged without one, and opens one PR that
 merges itself; a golden that breaks the page-shape invariant is held and
 named in the digest and as a yellow run annotation every night, and the night stays green; a golden the check cannot vouch for
-is held and turns the night red (`decisions/2026-11-16-blessing-invariants-attribution.md`;
+is held and turns the night red (`engineering/decisions/2026-11-16-blessing-invariants-attribution.md`;
 the owner's decision of 2026-11-29). A pull request shows its visual change through
 golden-diff's rendered before/after, and links the PDF of any new deck.
 The pre-commit hook that used to render and stage PDFs is gone; for a

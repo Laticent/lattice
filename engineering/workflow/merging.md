@@ -155,7 +155,7 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   — N merges in quick succession is N chances for a committed generated file to
   conflict with every open PR. One squash (or a tight curated series behind a single
   merge) is one drift event. See
-  `decisions/2026-06-14-drift-watch-rebase-thrash.md`.
+  `engineering/decisions/2026-06-14-drift-watch-rebase-thrash.md`.
 - **Merge queue (live since 2026-06-30).** Authorization stays human (above); the
   queue automates only what happens *after* you approve: you review → approve →
   **enable auto-merge** → the queue builds your PR on top of current `main` (plus
@@ -244,11 +244,11 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   resolve those mechanically and force-with-lease silently, and why a generated
   file's freshness check should assert only what one PR can be responsible for.
   The decision index was refitted that way in #1547
-  (`decisions/2026-08-10-decisions-index-merge-queue-race.md`); `CHANGELOG.md`
+  (`engineering/decisions/2026-08-10-decisions-index-merge-queue-race.md`); `CHANGELOG.md`
   was taken out of the shared-region business entirely in #1593
-  (`decisions/2026-08-11-changelog-fragments.md`); the rest of the build was swept
+  (`engineering/decisions/2026-08-11-changelog-fragments.md`); the rest of the build was swept
   in #1594, which found five more aggregates and removed them
-  (`decisions/2026-08-11-generated-artifact-sweep.md` — its §1 has the method:
+  (`engineering/decisions/2026-08-11-generated-artifact-sweep.md` — its §1 has the method:
   replay the merge, don't read the code). Ask the same question of the next
   committed artifact that joins the build.
 - **Bind a closing keyword to *every* issue the PR resolves.** GitHub
@@ -355,7 +355,7 @@ it passes, that exact tree becomes `main`.
   rebase. Most of those files are now off the conflict path: pull requests no longer commit
   PDFs, the indexes are not committed, and the route budget takes a per-PR file. Committed
   generated JS under `lib/` is the one class left, deferred by the owner. The per-file list
-  is `decisions/2026-10-06-conflict-reduction.md` §5.
+  is `engineering/decisions/2026-10-06-conflict-reduction.md` §5.
 - **An ejection clears auto-merge.** Re-arm it after the fix (§Merging, above).
 - **`golden-diff` and `studio-smoke` run only on `pull_request`, never in the
   queue.** On a behind PR their before/after images compare against the base of
@@ -365,9 +365,9 @@ it passes, that exact tree becomes `main`.
 - **`unit (node 24)` runs only in the queue.** A pull request runs `unit (node 22)`
   alone. In 999 PR runs the node 24 leg caught nothing node 22 did not, so a
   Node-24-only break now shows as a queue ejection, not a red PR. The per-job
-  evidence is `decisions/2026-10-29-ci-job-tiers.md`.
+  evidence is `engineering/decisions/2026-10-29-ci-job-tiers.md`.
 - **`integration` (the render slice) runs only in the queue** since 2026-11-21 (the
-  owner's D2, `decisions/2026-11-21-ci-load-plan.md`). It was 40% of PR job-minutes, and
+  owner's D2, `engineering/decisions/2026-11-21-ci-load-plan.md`). It was 40% of PR job-minutes, and
   the queue already ran it in full. **So before the merge ask, a PR that touches the
   `code` paths runs the slice locally**, with the venue conformance ratchet that rode on
   its shard 4: `npm run evidence` lists both as "the PR render slice", and `engineering/workflow/pre-merge-card.md` §The raise
