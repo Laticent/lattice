@@ -127,6 +127,65 @@ test('a map on a phone page scales its basemap into the cell and prints its key 
   assert.ok(keyG >= key * (11 / 13) - 0.01 && keyG <= key + 0.01, `key at ${keyG}, role ${key}`);
 });
 
+test('a grouped map draws every group heading at the heading role on a phone page (portrait, square, mobile)', () => {
+  // The manifest's own sample, grouped: four countries on three continents, so three headings (Africa, Asia, South
+  // America). Every heading after the first used to reach the drawer with no size and threw (`toFixed` of undefined).
+  const deck = (size) => `---\ntheme: indaco\nsize: ${size}\n---\n\n<!-- @meta{layout=map, class=grouped} -->\n\n` +
+    '## Where the program runs.\n\n- Kenya `4.2`\n- Nigeria `3.1`\n- India `2.8`\n- Brazil `2.2`\n';
+  for (const size of ['portrait', 'square', 'mobile']) {
+    const html = createEngine().render(deck(size)).html;
+    assert.match(html, /data-chart-form="(fit|over)" class="map-svg"/, `${size}: the kernel placed it`);
+    const heads = [...html.matchAll(/<text class="chart-key-head" font-size="([\d.]+)">(.*?)<\/text>/g)];
+    assert.equal(heads.length, 3, `${size}: three headings`);
+    // One size for every heading, and they read in order: each below the one before it, or in a column to its right.
+    const sizes = new Set(heads.map((h) => h[1]));
+    assert.equal(sizes.size, 1, `${size}: heading sizes ${[...sizes]}`);
+    const at = heads.map((h) => /x="([\d.]+)" y="([\d.]+)"/.exec(h[2]).slice(1).map(Number));
+    assert.ok(at.every(([x, y], i) => i === 0 || x > at[i - 1][0] || (x === at[i - 1][0] && y > at[i - 1][1])), `${size}: headings at ${JSON.stringify(at)}`);
+    // The values in one column of groups line up: one value edge per heading column.
+    const valueXs = new Set([...html.matchAll(/class="chart-key-value"[^>]*x="([\d.]+)"/g)].map((m) => m[1]));
+    assert.equal(valueXs.size, new Set(at.map(([x]) => x)).size, `${size}: value edges ${[...valueXs]}`);
+  }
+});
+
+test('a key with several headings gives each one the heading size and stacks each group under its own', () => {
+  const rows = [
+    { head: true, label: 'Africa' }, { label: 'Sub-Saharan Africa', swatchFill: 'red' },
+    { head: true, label: 'Asia' }, { label: 'ASEAN', swatchFill: 'blue' }, { label: 'Japan', value: '12', swatchFill: 'blue' },
+    { head: true, label: 'Europe' }, { label: 'European Union', value: '7', swatchFill: 'green' },
+  ];
+  const tile = chartForm.swatchKeyTile(rows, 10, { flow: false, headFs: 12 });
+  // Wide (the groups stand side by side), narrow (they stack), and beside a plot.
+  const forms = { wide: tile.under(400), narrow: tile.under(110), beside: tile.beside(400, 300) };
+  assert.ok(new Set(forms.wide.placed.filter((r) => r.head).map((r) => r.x)).size > 1, 'wide: the groups stand side by side');
+  assert.equal(new Set(forms.narrow.placed.filter((r) => r.head).map((r) => r.x)).size, 1, 'narrow: the groups stack');
+  for (const [name, f] of Object.entries(forms)) {
+    assert.ok(f, `${name}: the key lays out`);
+    const heads = f.placed.filter((r) => r.head);
+    assert.deepEqual(heads.map((r) => r.label), ['Africa', 'Asia', 'Europe'], name);
+    assert.ok(heads.every((r) => r.headFs === 12), `${name}: ${JSON.stringify(heads.map((r) => r.headFs))}`);
+    // Every row's box, inside the key and clear of every other; each entry sits under its own group's heading.
+    const box = (r) => ({ x: r.x, y: r.y, w: r.head ? Math.max(...r.lines.map((l) => textWidth(l, 12, { weight: 600 }))) : r.colW, h: r.h });
+    let head = null;
+    for (const [i, r] of f.placed.entries()) {
+      const b = box(r);
+      assert.ok(b.y + b.h <= f.h + 1e-6 && b.x + b.w <= f.w + 1e-6, `${name}: ${r.label} leaves the key`);
+      for (const q of f.placed.slice(0, i).map(box)) {
+        const clear = b.x >= q.x + q.w - 1e-6 || q.x >= b.x + b.w - 1e-6 || b.y >= q.y + q.h - 1e-6 || q.y >= b.y + b.h - 1e-6;
+        assert.ok(clear, `${name}: ${r.label} overlaps a row before it`);
+      }
+      if (r.head) head = r;
+      else assert.ok(r.y > head.y && r.x >= head.x, `${name}: ${r.label} sits under ${head.label}`);
+    }
+    // Entries that start at one x share one column width, so their values end at one edge across groups.
+    const edges = new Map();
+    for (const r of f.placed.filter((q) => !q.head)) (edges.get(r.x) || edges.set(r.x, new Set()).get(r.x)).add(r.colW);
+    assert.ok([...edges.values()].every((e) => e.size === 1), `${name}: column widths ${JSON.stringify([...edges].map(([x, e]) => [x, [...e]]))}`);
+    const svg = chartForm.drawSwatchKey(f, 10);
+    assert.equal((svg.match(/class="chart-key-head" font-size="12.00"/g) || []).length, 3);
+  }
+});
+
 test('arrangeKeyed steps the key toward the floor, then lays an over-capacity chart out on a larger box', () => {
   const { withRoles, stepPx } = require('../../../lib/plugins/chart-family/shared/chart-roles');
   const keyRows = ['North America', 'Europe', 'Asia Pacific'].map((label) => ({ label }));
