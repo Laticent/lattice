@@ -100,6 +100,9 @@ describe('drift: Tab offers every option the CLI accepts', () => {
     // A switch already typed is not offered again (the render command's rule).
     assert.ok(offered(['lint'], '--').has('--fix'));
     assert.ok(!offered(['lint', '--fix'], '--').has('--fix'), 'lint re-offers --fix');
+    // `--rule` takes a rule id: Tab after it must not offer deck files, which the parser would read as a rule.
+    assert.equal(C.complete(['lint', '--fix', '--rule'], '').directive, ':values', 'lint --rule offers files');
+    assert.equal(C.complete(['lint', '--fix'], '').directive, ':files md');
     assert.deepEqual(missing(new Set([...FMT, '--not-a-fmt-flag']), [['fmt']]), ['--not-a-fmt-flag']);
   });
 
