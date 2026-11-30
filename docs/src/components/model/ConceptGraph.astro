@@ -28,7 +28,7 @@ import ConceptLattice from './ConceptLattice.astro';
   <div class="cg-live" data-live hidden>
     <div class="cg-stage" data-stage
       aria-label="Interactive 3D graph of the Lattice concept model: the four axes Function, Form, Substance and Finish, the structural nouns Frame, Cell and Tile, the Component join and the Bucket grouping, with their typed relationships. Drag to orbit; use the Drill control to push into the Form node.">
-      <div class="cg-scene"><div class="cg-graph" data-graph></div></div>
+      <div class="cg-scene not-content"><div class="cg-graph" data-edges></div><div class="cg-graph" data-graph></div></div>
     </div>
     <div class="cg-controls">
       <p class="cg-cap">
@@ -54,11 +54,17 @@ import ConceptLattice from './ConceptLattice.astro';
   .cg { margin: 0 0 1rem; }
 
   .cg-stage { position: relative; height: clamp(560px, 62vh, 620px); display: grid; place-items: center;
-    overflow: hidden; perspective: 3200px; perspective-origin: 50% 50%; touch-action: none; cursor: grab;
+    overflow: hidden; touch-action: none; cursor: grab;
     border-radius: 14px; background: radial-gradient(120% 84% at 50% 30%, var(--bg-alt) 0%, transparent 70%); }
   .cg-stage:active { cursor: grabbing; }
-  .cg-scene { transform-style: preserve-3d; }
-  .cg-graph { position: relative; width: 1px; height: 1px; transform-style: preserve-3d; will-change: transform; }
+  /* Edges and nodes are two sibling 3D layers under a FLAT scene, so each is its own 3D rendering context:
+     each layer depth-sorts inside itself, and the node layer, later in the DOM, paints over the whole edge layer.
+     In one shared context the browser depth-sorted edges against cards, and an edge, which starts at its node's
+     center, struck through that node's label at most orbit angles (axe then read the label as bgOverlap and could
+     not grade it). A flat scene flattens its children, so the perspective moves here from the stage. `not-content`
+     on the scene keeps Starlight's prose rule (`* + *` gets a top margin) off the second layer, which it shifted 16px. */
+  .cg-scene { position: relative; width: 1px; height: 1px; perspective: 3200px; perspective-origin: 50% 50%; }
+  .cg-graph { position: absolute; top: 0; left: 0; width: 1px; height: 1px; transform-style: preserve-3d; will-change: transform; }
 
   /* Nodes + edges are built in JS (createElement), so they never carry Astro's
      scope hash — anchor under the scoped .cg-graph and mark the dynamic subtree
@@ -77,7 +83,7 @@ import ConceptLattice from './ConceptLattice.astro';
   .cg-graph :global(.cg-gnode.form span) { color: var(--text-body); }
   .cg-graph :global(.cg-gnode.join) { background: var(--accent); border-color: var(--accent); }
   .cg-graph :global(.cg-gnode.join b) { color: var(--on-accent); }
-  /* Full --on-accent, not a 75% mix: the mix fell under 4.5:1 on 14 of 36 palette x mode pairs
+  /* Full --on-accent, not a 75% mix: the mix fell under 4.5:1 on 12 of 36 palette x mode pairs
      (cuoio light 4.40:1). The bold title above carries the hierarchy by weight and size. */
   .cg-graph :global(.cg-gnode.join span) { color: var(--on-accent); }
   .cg-graph :global(.cg-gnode.noun) { border-style: dashed; }
@@ -118,10 +124,11 @@ import ConceptLattice from './ConceptLattice.astro';
     const fallback = root.querySelector('[data-fallback]') as HTMLElement | null;
     const stage = root.querySelector('[data-stage]') as HTMLElement | null;
     const graph = root.querySelector('[data-graph]') as HTMLElement | null;
+    const edges = root.querySelector('[data-edges]') as HTMLElement | null;
     const drill = root.querySelector('[data-drill]') as HTMLInputElement | null;
     const orbitBtn = root.querySelector('[data-orbit]') as HTMLButtonElement | null;
     const resetBtn = root.querySelector('[data-reset]') as HTMLButtonElement | null;
-    if (!live || !fallback || !stage || !graph || !drill || !orbitBtn || !resetBtn) return;
+    if (!live || !fallback || !stage || !graph || !edges || !drill || !orbitBtn || !resetBtn) return;
 
     // reveal the interactive stage, retire the static fallback
     live.hidden = false;
@@ -162,7 +169,7 @@ import ConceptLattice from './ConceptLattice.astro';
 
     for (const id in NODES) { const n = NODES[id]; const d = document.createElement('div');
       d.className = 'cg-gnode ' + n.c; d.innerHTML = `<b>${n.l}</b><span>${n.s}</span>`; n.el = d; graph.appendChild(d); }
-    const edgeEls = EDGES.map(([a, b, kind]) => { const e = document.createElement('div'); e.className = 'cg-gedge ' + kind; graph.appendChild(e); return { a, b, kind, el: e }; });
+    const edgeEls = EDGES.map(([a, b, kind]) => { const e = document.createElement('div'); e.className = 'cg-gedge ' + kind; edges.appendChild(e); return { a, b, kind, el: e }; });
 
     const scene = stage.querySelector('.cg-scene') as HTMLElement;
     let p = 0, rx = -3, ry = 20, auto = !reduce, down = false, lx = 0, ly = 0;
@@ -185,7 +192,7 @@ import ConceptLattice from './ConceptLattice.astro';
 
     function render() {
       const zoom = scaleBase * (1 + p * 0.5);
-      graph!.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${zoom})`;
+      graph!.style.transform = edges!.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${zoom})`;
       for (const id in NODES) { const n = NODES[id], q = gpos(n, p);
         n.el!.style.opacity = String(n.keep ? 1 : (1 - p) * (1 - p));
         n.el!.style.transform = `translate3d(${q.x}px,${q.y}px,${q.z}px) translate(-50%,-50%) scale(${id === 'form' ? 1 + p * 0.15 : 1})`; }
