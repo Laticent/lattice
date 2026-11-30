@@ -580,8 +580,8 @@ transition can lag several steps behind the virtual state.
 
 **Example.** `present-beat.spec.ts`, "every handoff holds the finished slide", read the slide's progress from the rail
 fill's computed transform, which eases with a 150 ms transition (`stage-chrome.js`). Under load the reading lagged the
-virtual read by a chunk or more, the frame-by-frame window started late, and a hold began 64 ms into it (2 in 56 on
-`main` with `preview-fidelity.spec.ts` beside it). Stretching that transition to 1 s failed the test 3 in 3.
+virtual read by a chunk or more, the frame-by-frame window started late, and a hold began 64 ms into it (once in
+the flake desk's 56-test repro on `main`, with `preview-fidelity.spec.ts` beside it). Stretching that transition to 1 s failed the test 3 in 3.
 
 **Do instead.** Read the state the product set, not the paint easing toward it: the inline style React wrote
 (`el.style.transform`), a `data-` attribute, or the text. Keep computed styles for what a viewer sees at rest.
