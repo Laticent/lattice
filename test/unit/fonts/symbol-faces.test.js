@@ -70,6 +70,18 @@ test('a base64 run never pulls in a slice', () => {
   assert.deepEqual(symbolSlicesFor(`<img src="data:image/png;base64,${run}"> plain`), []);
 });
 
+test('the lint core\'s packed copy decodes to exactly the table', () => {
+  const { COVERED_PACKED } = require('../../../lib/fonts/covered-glyphs.generated.js');
+  let prev = -1;
+  const decoded = COVERED_PACKED.split(',').map((pair) => {
+    const [gap, len] = pair.split('.').map((n) => Number.parseInt(n, 36));
+    const lo = prev + 1 + gap;
+    prev = lo + len;
+    return [lo, prev];
+  });
+  assert.deepEqual(decoded, COVERED_RANGES);
+});
+
 test('the committed table matches the bundled woff2', () => {
   assert.deepEqual(staleSymbolFont(), []);
 });
