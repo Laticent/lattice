@@ -22,7 +22,7 @@
  *
  *   node scripts/style-bench-server.mjs --port 4443 --proto h2 &    (prints `spki <hash>`; pass it as --spki)
  *   node scripts/style-loader-bench.mjs --base https://localhost:4443 --spki <hash> --label h2 [--engine chromium|webkit] [--runs 5]
- *        [--modes full,modules,floor,bundle] [--throttle cable|4g] [--json out.json] [deck.md ...]
+ *        [--modes full,modules,floor,bundle] [--throttle cable|4g] [--cpu 4] [--json out.json] [deck.md ...]
  *
  * `--throttle` (Chromium only) shapes the network through the DevTools protocol: `cable` is 5 Mbps down, 28 ms round
  * trip; `4g` is 1.6 Mbps, 150 ms. Loopback makes bytes nearly free, so the unthrottled rows show the engine's own cost
@@ -39,7 +39,7 @@ import { chromium, webkit } from '@playwright/test';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2);
 const opt = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);
-const valueArgs = new Set(['--engine', '--runs', '--base', '--json', '--throttle', '--modes', '--label', '--spki']);
+const valueArgs = new Set(['--engine', '--runs', '--base', '--json', '--throttle', '--cpu', '--modes', '--label', '--spki']);
 const decks = argv.filter((a, i) => !a.startsWith('--') && !valueArgs.has(argv[i - 1]));
 if (!decks.length) decks.push('examples/focus.md', 'examples/data-viz-gallery.md', 'test/integration/baseline-decks/gallery.md');
 const engineName = opt('--engine', 'chromium');
@@ -55,6 +55,14 @@ const PROFILES = {
 const throttle = opt('--throttle', '');
 if (throttle && (!PROFILES[throttle] || engineName !== 'chromium')) {
   console.error('--throttle is cable or 4g, and Chromium only');
+  process.exit(2);
+}
+// `--cpu N` (Chromium only) slows the CPU N times through the DevTools protocol, with a 390x844 touch viewport when N > 1:
+// the startup harness's phone profile is 4 (docs/scripts/startup-bench.mjs). The October runs were unthrottled, which hid
+// the costs that scale with the sheet (composition, the stylesheet tokenizer), because those are CPU work, not bytes.
+const cpu = Number(opt('--cpu', '1'));
+if (cpu !== 1 && engineName !== 'chromium') {
+  console.error('--cpu is Chromium only');
   process.exit(2);
 }
 const base = opt('--base', 'http://localhost:4321').replace(/\/$/, '');
@@ -133,13 +141,17 @@ async function visit(page, mode, oracle) {
 }
 
 async function oneRun(browser, md, mode, oracle) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', ignoreHTTPSErrors: engineName !== 'chromium' || !spki });
+  const phone = cpu > 1 ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } };
+  const ctx = await browser.newContext({ ...phone, serviceWorkers: 'block', ignoreHTTPSErrors: engineName !== 'chromium' || !spki });
   await ctx.addInitScript(([k, s]) => localStorage.setItem(k, s), [SOURCE_KEY, md]);
   const page = await ctx.newPage();
-  if (throttle) {
+  if (throttle || cpu !== 1) {
     const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Network.enable');
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, ...PROFILES[throttle] });
+    if (throttle) {
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, ...PROFILES[throttle] });
+    }
+    if (cpu !== 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
   }
   const cold = await visit(page, mode, oracle);
   const warm = await visit(page, mode, oracle);
@@ -151,7 +163,7 @@ const browser = await (engineName === 'webkit' ? webkit : chromium).launch(engin
 const out = [];
 for (const deck of decks) {
   const md = fs.readFileSync(path.join(ROOT, deck), 'utf8');
-  const row = { deck, engine: engineName, throttle: throttle || 'none', label, modes: {} };
+  const row = { deck, engine: engineName, throttle: throttle || 'none', cpu, label, modes: {} };
   const oracle = modes.some((m) => m.endsWith('+oracle')) ? await oracleIds(md) : [];
   for (const mode of modes) {
     const samples = [];
