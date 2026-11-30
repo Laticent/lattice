@@ -13,7 +13,7 @@ meta: "Grouped map"
 
 # A grouped map on a tall page
 
-A `grouped` map sorts its key under one heading per continent. On a portrait, square or phone page the key sits under the basemap, and each continent now opens its own group there.
+A `grouped` map sorts its key under one heading per continent. On a portrait, square or phone page the key sits under the basemap, each continent opens its own group, and the map keeps at least 70% of the width it could take, however long the key.
 
 ---
 

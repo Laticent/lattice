@@ -148,6 +148,30 @@ test('a grouped map draws every group heading at the heading role on a phone pag
   }
 });
 
+test('a long key never shrinks a map under 70% of the width its page cell holds (portrait)', () => {
+  // A five-continent grouped key and a 15-state key used to leave the basemap 57% and 45% of the cell's width.
+  const page = (body) => `---\ntheme: indaco\nsize: portrait\n---\n\n${body}`;
+  const cases = {
+    world: [page('<!-- @meta{layout=map, class=highlight grouped} -->\n\n## Six pilots.\n\n- Germany `Pilot`\n- France `Pilot`\n- Japan `Pilot`\n- Kenya `Scale-up`\n- Brazil `Scale-up`\n- Australia `Watch`\n'), 937],
+    us: [page('<!-- @meta{layout=map, class=us} -->\n\n## Fifteen states.\n\n' + ['California', 'Texas', 'New York', 'Florida', 'Pennsylvania', 'Illinois', 'Ohio', 'Georgia',
+      'North Carolina', 'Michigan', 'Arizona', 'Tennessee', 'Colorado', 'Oregon', 'Maine'].map((n, i) => `- ${n} \`${500 - i * 30}\``).join('\n') + '\n'), 1027],
+  };
+  for (const [name, [deck, vbW]] of Object.entries(cases)) {
+    const html = createEngine().render(deck).html;
+    const m = /class="map-svg" viewBox="0 0 ([\d.]+) [\d.]+"[\s\S]*?scale\(([\d.]+)\)/.exec(html);
+    assert.ok(m, `${name}: the kernel placed the map`);
+    const share = (Number(m[2]) * vbW) / Number(m[1]);
+    assert.ok(share >= 0.69, `${name}: the map takes ${(share * 100).toFixed(0)}% of the cell's width`);
+  }
+  // A key too long for the floor even over capacity stays on the kernel, at the old floor, never the pre-kernel drawing.
+  const forty = ['Kenya', 'Nigeria', 'Ghana', 'Egypt', 'Morocco', 'Ethiopia', 'Tanzania', 'Uganda', 'Senegal', 'Angola', 'India', 'China',
+    'Japan', 'Vietnam', 'Thailand', 'Indonesia', 'Pakistan', 'Bangladesh', 'Philippines', 'Malaysia', 'Brazil', 'Argentina', 'Chile', 'Peru',
+    'Colombia', 'Germany', 'France', 'Italy', 'Spain', 'Poland', 'Sweden', 'Norway', 'Canada', 'Mexico', 'United States', 'Australia',
+    'New Zealand', 'Turkey', 'Iran', 'Saudi Arabia'];
+  const long = createEngine().render(page(`<!-- @meta{layout=map, class=grouped} -->\n\n## Forty.\n\n${forty.map((n, i) => `- ${n} \`${i + 1}\``).join('\n')}\n`)).html;
+  assert.match(long, /data-chart-form="over" class="map-svg"/, 'a 40-country grouped key stays on the kernel, over capacity');
+});
+
 test('a key with several headings gives each one the heading size and stacks each group under its own', () => {
   const rows = [
     { head: true, label: 'Africa' }, { label: 'Sub-Saharan Africa', swatchFill: 'red' },
