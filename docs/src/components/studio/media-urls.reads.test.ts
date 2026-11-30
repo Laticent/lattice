@@ -4,7 +4,7 @@
 // phone paid (40 photos, 38.9 MB, 1.7–1.9 s before a deck that names one could draw its first slide).
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteAsset, listAssets } from './library/asset-store.js';
+import { deleteAsset, listAssets, openDB, reqAsPromise } from './library/asset-store.js';
 import { deleteMedia, LIBRARY_SCOPE, type NewMedia, saveMedia, setMediaScope } from './media-store';
 import { assetChoices, assetStamp, dataUrlsFor, ensureAssetAlts, ensureAssetImageSize, ensureAssetUrls, ensureAssetUrlsFor, hasAssetName, missingAssetNames, refreshAssetUrls, resetAssetUrlsForTests, setActiveAssetDeck } from './media-urls';
 import * as vault from './media-vault';
@@ -226,5 +226,21 @@ describe('a photo that leaves the shelf while its bytes load (the checker on 452
 		expect((await first).r).toBeUndefined();
 		expect(created).not.toHaveBeenCalled();
 		created.mockRestore();
+	});
+});
+
+describe('a row that holds its own bytes, and they are empty (the grader on 90edd72c)', () => {
+	it('gets no URL and is named in an export, like an empty vault read', async () => {
+		const rec = await saveMedia(make('e'), 1);
+		// Rewrite the stored row as an inline row whose bytes are empty, as a 'rows'-direction save of a 0-byte file is.
+		const db = await openDB();
+		const store = db.transaction('assets', 'readwrite').objectStore('assets');
+		const row = (await reqAsPromise(store.get(rec.id))) as Record<string, unknown>;
+		const { vault: _v, ...inline } = row;
+		await reqAsPromise(db.transaction('assets', 'readwrite').objectStore('assets').put({ ...inline, blob: new Blob([], { type: 'image/png' }) }));
+		await setActiveAssetDeck(null);
+		expect((await ensureAssetUrlsFor(['e'])).e).toBeUndefined();
+		expect(await dataUrlsFor('![](asset:e)')).toEqual({});
+		expect(await missingAssetNames('![](asset:e)')).toEqual(['e']);
 	});
 });
