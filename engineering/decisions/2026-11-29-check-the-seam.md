@@ -229,9 +229,60 @@ below says what it **deletes**.
 
 **Session T, PR B: the fixes, one batched export sign-off**
 - The out-of-contract pairs: table split-cards, journey, mermaid-error, code copy, `qr-ink`.
+  - **As built (2026-11-30), redline and code copy:** `contract.js` gains `TINT_PAIRS`, an ink on a
+    translucent tint scored composited over each opaque ground it can sit on (`bg`, `bg-alt`), the
+    worst counting. `pass` on `pass-bg` clears every theme and mode (6.40:1 worst), so an insertion
+    keeps its green words. `fail` on `fail-bg` was 3.91:1 on concrete, and the tint moves with the
+    ink, so a deletion's words take `text-heading` (8.16:1 worst); the strike and the tint stay
+    `fail`. That also clears 8 of composed-contrast's 10 frozen redline misses (`redline/del`,
+    `redline/del-on-old-card`) and lifts the floor that blocked re-solving concrete's status trio.
+    The copy tooltip's inverted pair (`code-bg` on `code-text`, 7.87:1 worst) joins `FAMILIES`. That
+    adds no theme coverage (contrast is symmetric, so it scores the body pair again); its effect is to
+    make `code-bg` a contract ink. The tooltip rule fades in from `opacity: 0`, so the seam reads it as
+    ground-unknown, a rendered cell.
+    Seam baseline: 208 → 205. Journey moves to the declarations item: its ground is set inline.
 - A disposition for each of section A's text inks.
-- Declarations for the 14 local inks (no bytes change).
+- Declarations for the 14 local inks (no bytes change). *(As built, journey's actor initial also moved
+  to `--cat-on-mark`; it changes no rendered bytes either, see below.)*
+  - **As built (2026-11-30): declarations.** `check-seam` reads a `/* seam: … */` comment inside a rule.
+    `seam: ground <token>` names a ground the sheet cannot see (an inline style, a JS value; `{n}` names a
+    slot family) and classes each ink against it, so an unpromised pair still fails. `seam: decorative`
+    and `seam: graphic` set a rule aside as ornament or as color that feeds shapes. Every declaration is
+    frozen in `seam.baseline.json` `declared`, so a new one edits a fenced file and needs the owner's line.
+    Declared: journey's actor dot (its initial now takes `--cat-on-mark`, promised on every
+    `--cat-N-mark`; it was `--on-accent`, worst 1.55:1 and now 4.55:1 as the seam scores the rule alone),
+    split-panel's open-quote glyph and
+    watermark letter (decorative), the three QR tiles (graphic: the code's shapes take currentColor)
+    and three Mermaid node-shape rules whose class merely contains `label` (graphic).
+    **Correction (2026-11-30, rendered):** the journey initial's rule never wins on a slide. A chart
+    finish is always on (`pigment` by default), and every finish sets the dot's ink with `!important`
+    (`lib/plugins/chart-family/` finish rules list `.journey-actor-dot`). Renders before and after are
+    pixel-identical on concrete, indaco-dark and a11y-base dark, so the 1.55:1 was the rule scored alone,
+    never a slide. The change stays as the fallback ink. The seam gate cannot see a finish override;
+    `followups.d/3672-p2-seam-gate-misses-finish-overrides.md` tracks it.
+  - **Status on-mark inks join the contract.** `pass`, `warn`, `fail` and `info` `-on-mark` on each
+    status's mark and vivid mark clear all 33 themes in both modes (worst 4.60:1), so 52 rows stop
+    being unpromised. All 52 become ground-unknown (750, from 698 on main after PR A's fixes; PR A
+    shipped 673), the matrix's rendered cells.
+    `chart-cat-N-ink`, `chart-on-mark` and `runhead-ink` are defined per component, not by the theme,
+    so the theme gate cannot score them; they stay frozen.
+  - **Left frozen, with a disposition.** The 11 local inks: image's spotlight and statement card inks
+    (a white literal over a photo scrim: rendered cells, never static), quadrant's label ink and
+    sparks' body ink (component-local, set by variant), journey's face and mood inks (an ordinal
+    scale, not a contract family). The 40 derived inks are `color-mix` or `light-dark` arithmetic in
+    the component; each is a rendered cell for the matrix. `text-display` (9 rows) stays out of the
+    contract: no single ground resolves for it (T1). split-panel's `steps` phase number is NOT
+    ornament: it is the author's only phase number, inked in `--border`; a checker refuted the first
+    "decorative" declaration, so its 2 rows stay frozen (`followups.d/3672-p2-split-panel-steps-phase-number-ink.md`).
+    A ground declaration is honored only where the rule paints no contract ground itself and is opaque;
+    a declaration's key names the inks it covers. Seam baseline: 205 → 144: 9 rows by declaration,
+    52 by promising the on-mark inks (those move to ground-unknown, not to ok).
 - The latent legend, fixed with a fixture before its first caller (no shipped bytes change).
+  - **As built (2026-11-30):** both bare colored labels (`plugins/legend`, the HTML key, and
+    `plugins/callout`'s `text.legend-text--bare`) ink with `--cat-N-ink`, the slot's text-grade member
+    (4.5:1 on `bg` and `bg-alt`), not `--cat-N-mark`. Neither has an emitter that writes a color slot
+    on a bare label yet, so no shipped bytes change. `test/unit/core/legend.test.js` pins the markup to a
+    contract text pair for all 12 slots and fails on the old CSS. Seam baseline: 232 → 208.
 - One demo deck, one dark-and-light render pair, **one sign-off**.
 - **a11y-base is not moved.** Its glyphs are sanctioned under HARD RULE #29
   (`SANCTIONED_GLYPH_CHROME`), and it also paints 41 texture fills and stroke patterns into

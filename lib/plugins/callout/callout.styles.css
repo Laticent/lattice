@@ -16,9 +16,12 @@
 
 /* ── SVG: anchored labels ─────────────────────────────────────────────────── */
 
-/* A BARE label (the default): body ink, or its color slot's mark ink. It sits on the canvas (the
+/* A BARE label (the default): body ink, or its color slot's TEXT ink. It sits on the canvas (the
  * heatmap's callout lane, legend-svg.js), so it needs no halo: the CLI's vector PDF writer would drop
- * one anyway. */
+ * one anyway. The slot ink is `--cat-N-ink`, the text-grade member the contract promises at 4.5:1 on
+ * the canvas and the card; `--cat-N-mark` is promised only at the 3:1 graphical bar, so it never inks
+ * words (engineering/decisions/2026-11-29-check-the-seam.md §2, PR B). No emitter writes a color slot on a
+ * bare label today, so this changes no shipped bytes. */
 text.legend-text {
   fill: var(--text-body);
   /* The key's face and weight (chart-family.styles.css `.chart-key-label`): a callout row and a key row
@@ -26,18 +29,18 @@ text.legend-text {
   font-family: var(--font-label);
 }
 
-text.legend-text--bare[data-c='c1']  { fill: var(--cat-1-mark); }
-text.legend-text--bare[data-c='c2']  { fill: var(--cat-2-mark); }
-text.legend-text--bare[data-c='c3']  { fill: var(--cat-3-mark); }
-text.legend-text--bare[data-c='c4']  { fill: var(--cat-4-mark); }
-text.legend-text--bare[data-c='c5']  { fill: var(--cat-5-mark); }
-text.legend-text--bare[data-c='c6']  { fill: var(--cat-6-mark); }
-text.legend-text--bare[data-c='c7']  { fill: var(--cat-7-mark); }
-text.legend-text--bare[data-c='c8']  { fill: var(--cat-8-mark); }
-text.legend-text--bare[data-c='c9']  { fill: var(--cat-9-mark); }
-text.legend-text--bare[data-c='c10'] { fill: var(--cat-10-mark); }
-text.legend-text--bare[data-c='c11'] { fill: var(--cat-11-mark); }
-text.legend-text--bare[data-c='c12'] { fill: var(--cat-12-mark); }
+text.legend-text--bare[data-c='c1']  { fill: var(--cat-1-ink, var(--cat-1-mark)); }
+text.legend-text--bare[data-c='c2']  { fill: var(--cat-2-ink, var(--cat-2-mark)); }
+text.legend-text--bare[data-c='c3']  { fill: var(--cat-3-ink, var(--cat-3-mark)); }
+text.legend-text--bare[data-c='c4']  { fill: var(--cat-4-ink, var(--cat-4-mark)); }
+text.legend-text--bare[data-c='c5']  { fill: var(--cat-5-ink, var(--cat-5-mark)); }
+text.legend-text--bare[data-c='c6']  { fill: var(--cat-6-ink, var(--cat-6-mark)); }
+text.legend-text--bare[data-c='c7']  { fill: var(--cat-7-ink, var(--cat-7-mark)); }
+text.legend-text--bare[data-c='c8']  { fill: var(--cat-8-ink, var(--cat-8-mark)); }
+text.legend-text--bare[data-c='c9']  { fill: var(--cat-9-ink, var(--cat-9-mark)); }
+text.legend-text--bare[data-c='c10'] { fill: var(--cat-10-ink, var(--cat-10-mark)); }
+text.legend-text--bare[data-c='c11'] { fill: var(--cat-11-ink, var(--cat-11-mark)); }
+text.legend-text--bare[data-c='c12'] { fill: var(--cat-12-ink, var(--cat-12-mark)); }
 
 /* A label ON A PLATE takes the pill's ink rule: on a color slot the plate is that slot's fill and the
  * words are the on-fill ink; with no slot the plate is the canvas with an ink edge. */

@@ -24,8 +24,13 @@ const KNOWN = new Set(Object.keys(FROZEN));
 /** The pairs of one resolved palette that miss their bar (or do not resolve): [{ink, ground, why}]. */
 function misses(vars, isDark) {
   const out = [];
-  for (const [ink, ground, , bar] of contractPairs()) {
-    const r = cc.evalSurface(vars, { base: `--${ground}`, groups: [], ink: `var(--${ink})` }, isDark);
+  for (const [ink, ground, , bar, , over] of contractPairs()) {
+    // A translucent ground (TINT_PAIRS) is composited over each opaque ground it can sit on: the worst counts.
+    const surfaces = over
+      ? over.map((base) => ({ base: `--${base}`, groups: [{ bg: `--${ground}` }], ink: `var(--${ink})` }))
+      : [{ base: `--${ground}`, groups: [], ink: `var(--${ink})` }];
+    const scored = surfaces.map((s) => cc.evalSurface(vars, s, isDark));
+    const r = scored.some((x) => !x) ? null : scored.reduce((a, b) => (b.ratio < a.ratio ? b : a));
     if (!r) out.push({ ink, ground, ratio: 0, why: `${ink} on ${ground}: does not resolve` });
     else if (r.ratio < bar) out.push({ ink, ground, ratio: r.ratio, why: `${ink} on ${ground}: ${r.ratio.toFixed(2)}:1 < ${bar}` });
   }
@@ -74,5 +79,25 @@ describe('theme contract: every theme, both modes', () => {
     const found = misses(vars, false).map((m) => m.why);
     assert.ok(found.some((m) => m.startsWith('text-label on bg:')), found.join('\n'));
     assert.ok(found.every((m) => m.startsWith('text-label on ')), `unexpected misses:\n${found.join('\n')}`);
+  });
+
+  test('the failing arm for a TINT pair: a tint is scored composited over its grounds, and the worst one counts', () => {
+    const vars = { ...cc.mergedVars('indaco') };
+    // An opaque tint the color of the heading: the deleted words vanish on it, over either ground.
+    vars['fail-bg'] = vars['text-heading'];
+    const found = misses(vars, false).map((m) => m.why);
+    assert.ok(found.some((m) => m.startsWith('text-heading on fail-bg:')), found.join('\n'));
+    assert.ok(found.every((m) => m.startsWith('text-heading on fail-bg')), `unexpected misses:\n${found.join('\n')}`);
+  });
+
+  test("#1640's insertion: a tint pair that fails over the card but not the canvas is caught (the worst ground counts)", () => {
+    const vars = { ...cc.mergedVars('indaco') };
+    // The card is the insertion's own color: `pass` on its tint still clears 4.5:1 over the canvas and drops
+    // to about 1:1 over the card. Scoring only the first ground (or only `bg`) would pass this palette.
+    vars['bg-alt'] = vars.pass;
+    const tintOverBg = cc.evalSurface(vars, { base: '--bg', groups: [{ bg: '--pass-bg' }], ink: 'var(--pass)' }, false);
+    assert.ok(tintOverBg.ratio >= 4.5, `the fixture must pass over bg, got ${tintOverBg.ratio}`);
+    const found = misses(vars, false).map((m) => m.why);
+    assert.ok(found.some((m) => m.startsWith('pass on pass-bg:')), found.join('\n'));
   });
 });
