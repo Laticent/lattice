@@ -108,6 +108,7 @@ const { distributeLeadingIs } = require('../lib/core/leading-is');
 const { typographyTokensCss } = require('../lib/typography/emit');
 const { TEXT_FACES, faceMetricsDecl } = require('../lib/fonts/text-faces');
 const { EMOJI_FAMILY, EMOJI_SLICES, EMOJI_SRC_FORMAT } = require('../lib/fonts/emoji-faces');
+const { SYMBOL_SLICES, symbolRuleCss } = require('../lib/fonts/symbol-faces');
 const { ICON_FAMILY, ICON_FACES } = require('../lib/fonts/icon-faces');
 const cssModules = require('./css-modules');
 
@@ -243,7 +244,7 @@ const TAIL_SOURCES = [
   'lib/base/base.media.css',
   ...FORMS_CELL_CSS_SOURCES,
   ...FORMS_TILE_CSS_SOURCES,
-  // Accent finishes (`rule:` heading underline + `eyebrow:` kicker) — bundled AFTER the
+  // Accent finishes (`heading-rule:` heading underline + `eyebrow:` kicker) — bundled AFTER the
   // Form Cell CSS (which draws the masthead hairline) and base.modifiers' eyebrow rule, so
   // these overrides win by source order as well as specificity. See base.accent-finish.css
   // and engineering/decisions/2026-07-15-accent-finish-consolidation.md.
@@ -431,6 +432,9 @@ function localFontFacesCss() {
       `@font-face{font-family:'${face.family}';font-style:${face.style};font-weight:${face.weight};` +
       `font-display:swap;${faceMetricsDecl(face)}src:url('fonts/${face.file}.woff2') format('woff2');}`,
   );
+  // Lattice Symbols and Lattice Symbols Mono: unicode-range slices for the arrows, math and dingbats no text face
+  // carries (lib/fonts/symbol-faces.js). A page fetches only the slices it draws.
+  for (const slice of SYMBOL_SLICES) faces.push(symbolRuleCss(slice, `url('fonts/${slice.file}.woff2') format('woff2')`));
   // Noto Color Emoji: 11 unicode-range slices, so a page fetches only the slices its emoji need.
   for (const { file, range } of EMOJI_SLICES) {
     faces.push(
@@ -466,7 +470,7 @@ function emojiFontFaceCss() {
 function syncDistFonts() {
   fs.mkdirSync(DIST_FONTS, { recursive: true });
   const written = new Set();
-  for (const { file } of [...TEXT_FACES, ...EMOJI_SLICES, ...ICON_FACES]) {
+  for (const { file } of [...TEXT_FACES, ...SYMBOL_SLICES, ...EMOJI_SLICES, ...ICON_FACES]) {
     const name = `${file}.woff2`;
     fs.copyFileSync(path.join(ASSET_FONTS, name), path.join(DIST_FONTS, name));
     written.add(name);
@@ -494,7 +498,7 @@ function syncDistFonts() {
 // (used by --check; pure read, no writes).
 function distFontsStale() {
   const want = new Map([['OFL.txt', path.join(ASSET_FONTS, 'OFL.txt')]]);
-  for (const { file } of [...TEXT_FACES, ...EMOJI_SLICES, ...ICON_FACES]) want.set(`${file}.woff2`, path.join(ASSET_FONTS, `${file}.woff2`));
+  for (const { file } of [...TEXT_FACES, ...SYMBOL_SLICES, ...EMOJI_SLICES, ...ICON_FACES]) want.set(`${file}.woff2`, path.join(ASSET_FONTS, `${file}.woff2`));
   try {
     for (const name of katexFontFiles()) want.set(name, path.join(KATEX_FONTS, name));
   } catch (_e) {

@@ -1,6 +1,6 @@
 /**
  * Unit: tools/pr-draft.mjs — `npm run pr:park` / `npm run pr:ready`, the helpers behind the
- * draft-iterate procedure (engineering/workflow.md §Iterating on an open PR).
+ * draft-iterate procedure (engineering/workflow/open-pr.md §Iterating on an open PR).
  *
  * The dangerous direction is a READY PR with no real CI run on its head: its `ci` reads
  * `skipped`, which GitHub counts as passing. #3333 hit it by marking ready a second after a

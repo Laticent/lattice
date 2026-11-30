@@ -17,9 +17,9 @@
  */
 const SANCTIONED_SUBJECT_DECKS = Object.freeze([
   {
-    file: 'examples/slide-class-forms.md',
-    rule: 'legacy-directive-comment',
-    why: 'the demo deck of the directive-comment forms of a class (spot, running global, quoted): the engine reads them until the cut (record note §15, slice E), and the old spelling is the point; the meta sweep\'s tree test keeps it too',
+    file: 'examples/state-chart-stress.md',
+    rule: 'uncovered-glyph',
+    why: 'its CJK state labels test how a state chart sizes and centers wide text; Lattice ships no CJK font by the owner\'s call (2026-11-29), so the warning that they draw in the host\'s font is true and the labels are the point',
   },
   {
     file: 'examples/chart-malformed-numbers.md',

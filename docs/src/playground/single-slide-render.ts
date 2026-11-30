@@ -330,7 +330,7 @@ export function currentPaletteMode(paletteOverride?: string): { palette: string;
 // unchanged sig means the next render can PATCH the section in place; plus a
 // pending-load flag so a same-sig render can't patch an outgoing (still-loading)
 // full-write document.
-type LiveHost = HTMLElement & { __latticeGeom?: Geom; __latticeCoalesce?: number; __latticeFrameSig?: string; __latticeFrameCss?: { extraCss: string; themeCss: string }; __latticeRestyleSig?: string; __latticeShownSlide?: { index: number; key: string | null }; __latticePendingLoad?: boolean; __latticeRenderGen?: number; __latticeOwnerGen?: number; __latticeRevealPoll?: ReturnType<typeof setInterval>; __latticeFontWake?: Promise<void>; __latticeDocLoad?: Promise<void>; __latticeDocSettle?: () => void; __latticeScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __latticeCanvasCall?: number };
+type LiveHost = HTMLElement & { __latticeGeom?: Geom; __latticeCoalesce?: number; __latticeFrameSig?: string; __latticeFrameCss?: { extraCss: string; themeCss: string }; __latticeRestyleSig?: string; __latticeShownSlide?: { index: number; key: string | null }; __latticeShownGen?: number; __latticePendingLoad?: boolean; __latticeRenderGen?: number; __latticeOwnerGen?: number; __latticeRevealPoll?: ReturnType<typeof setInterval>; __latticeFontWake?: Promise<void>; __latticeDocLoad?: Promise<void>; __latticeDocSettle?: () => void; __latticeScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __latticeCanvasCall?: number };
 
 /** lib/core/sizes.js `withSize`, loaded only when a 4K deck is first shown small (see THE SCREEN CANVAS in renderInto). */
 let withSizeCore: ((source: string, name: string) => string) | null = null;
@@ -591,7 +591,8 @@ function narrowToSlide(html: string, index: number, slideCount?: number, deck = 
  *  applies (the checker on #3433). */
 function slideRecords(text: string): Array<{ words: Set<string>; carry: boolean }> {
 	const out: Array<{ words: Set<string>; carry: boolean }> = [];
-	const opener = /<!--(?=\s*(?:@meta)?\{)/g;
+	// `@meta{` only: the engine reads nothing from the retired bare `{…}` record (record note §15, D5 amended).
+	const opener = /<!--(?=\s*@meta\{)/g;
 	for (let m = opener.exec(text); m; m = opener.exec(text)) {
 		const end = text.indexOf('-->', m.index + 4);
 		if (end < 0) break;
@@ -683,9 +684,10 @@ export const DECK_DERIVED_FACTS: ReadonlyArray<{
 	},
 	{
 		fact: 'running-global directive',
-		why: 'a directive comment without the `_` spot prefix (other than header and footer, and a paginate comment, which does nothing) applies to its slide AND every one after, so a slice loses what it inherited',
-		// A record that carries (`<!-- @meta{class=dark, carry} -->`) is the same running global in the record spelling.
-		probes: [/<!--\s*(?!_)[a-zA-Z][\w-]*\s*:/],
+		why: 'a record that carries (`<!-- @meta{class=dark, carry} -->`) applies to its slide AND every one after, so a slice loses what it inherited',
+		// Since the cut (record note §15) only a record carries: an old running-global comment (`<!-- class: dark -->`) sets
+		// nothing, so it no longer buys the whole-deck render.
+		probes: [],
 		test: (deck) => slideRecords(deck).some((r) => r.carry),
 	},
 
@@ -742,8 +744,7 @@ export const DECK_DERIVED_FACTS: ReadonlyArray<{
 		fact: 'split-panel proof run',
 		why: 'cat-N is assigned from the slide\'s ordinal among the deck\'s proof slides, so a lone slice always takes cat-1',
 		probes: [
-			/<!--\s*_?class\s*:[^>]*\b(?:proof|capstone)\b/, // directive comment
-			/^\s*class\s*:[^\n]*\b(?:proof|capstone)\b/m, // front matter / global
+			/^\s*class\s*:[^\n]*\b(?:proof|capstone)\b/m, // front matter (an old `_class` comment sets nothing since the cut)
 		],
 		// A slide record (`<!-- @meta{layout=split-panel, class=proof} -->`), by its class words only.
 		test: (deck) => slideRecords(deck).some((r) => r.words.has('proof') || r.words.has('capstone')),
@@ -1343,7 +1344,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// TRANSPARENT, so nothing of this document's own sits BEHIND the slide. It used to
 			// paint the engine's generic `#e7e7ea` / `#0c0c0c` — a fixed gray belonging to
 			// neither the deck nor the app, invisible only for as long as the slide covered the
-			// frame exactly. `corners: rounded` makes it visible by construction: the slide's
+			// frame exactly. `slide-corners: rounded` makes it visible by construction: the slide's
 			// clip exposes whatever is behind it at every corner, and a stray gray arc there is
 			// precisely the artifact this register exists to remove (#1649). With nothing here,
 			// the corner shows the HOST's surface, which is the honest answer — outside the
@@ -1616,6 +1617,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			fr.onload = onLoad;
 			liveHost.__latticePendingLoad = true;
 			liveHost.__latticeShownSlide = bake.host.shownSlide;
+			liveHost.__latticeShownGen = liveHost.__latticeRenderGen ?? 0;
 			// writeSrcdoc, not `fr.srcdoc =`: a rewrite keeps Firefox's service worker serving the frame (lib/srcdoc-write.js).
 			writeSrcdoc(fr, docOrMount(fr, host, () => srcdoc(write.html, write.css, mode, write.drawn, geom, write.extraCss)), frameSlot(host));
 			scaleFrame(host);
@@ -1950,6 +1952,22 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// This render's turn on the host. The restyle path waits for a sheet to load; a newer render that
 		// starts meanwhile must win, so the older one checks this after its wait and stands down.
 		const renderGen = (liveHost.__latticeRenderGen = (liveHost.__latticeRenderGen ?? 0) + 1);
+		// WHICH STEP THE NEWEST RENDER IS WAITING ON, on the host as `data-lattice-gate="<step>"`, the way
+		// `data-lattice-bake` carries the bake's outcome. A first render that stalled after the engine loaded showed no frame, no
+		// sample and no alert for 150 s on an iPad simulator (followups.d/3368-p1, run 46081960658). Write-only.
+		// The step is a number, to keep the Studio's eager bundle under its ceiling; RENDER_GATE_STEPS in
+		// docs/scripts/ios-safari/panes-probe.js names them: 0 theme (the deck's CSS and KaTeX faces), 1 engine render (with
+		// the pane-run chunk), 2 split (the splitter, measured-split and split-page-pick chunks), 3 image chunks (remote-ref,
+		// image-size-memo, preview-image-scale, then stamping the sizes), 4 frame load, 5 sheet load, 6 done, 7 stood down
+		// (disposed, or a newer render owns the frame), 8 failed (an engine or authoring error, or a throw).
+		// Only the newest render writes it, so a stalled render that settles late cannot hide a newer one's step. A render
+		// that returns before step 0 (no engine yet, already disposed) writes nothing. A gate short of done long after
+		// frame-scheduler.ts's 4 s watchdog is a render that never settled: the scheduler has cleared its guard, and with no
+		// new edit nothing renders again.
+		const markGate = (step: number) => liveHost.__latticeRenderGen === renderGen && host.setAttribute('data-lattice-gate', step as unknown as string); // setAttribute stringifies; `'' +` cost the budget's last bytes
+		// Step 0 lands as this render takes its turn, before the synchronous theme setup below: a throw there must not leave
+		// an older render's step on the host, which this render's turn has already shut out.
+		markGate(0);
 		// A render stands down only once a NEWER one OWNS the frame, never merely because a newer one has started:
 		// that one may still fail (bad Markdown mid-typing, an engine error) before it does anything, and an older
 		// render that had already swapped the sheet would then leave the new sheet under the old body. A render
@@ -2045,6 +2063,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// `renderedBase`, the deck renders `renderedTotal`, and a split slide shows ONE of its
 				// `paneRun` pages — the one navigation asked for, else the caret's, else the one shown.
 				// The arithmetic lives in ./pane-run, loaded only for a host that hands over a map.
+				markGate(1);
 				const paneMod = opts?.paneCounts ? await import('../lib/pane-run') : null;
 				const run = paneMod?.paneRunFor(opts ?? {}, splitPageByHost.get(host));
 				const paneCounts = run?.paneCounts;
@@ -2314,6 +2333,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// The engine loads its splitter on demand: `splitReady` returns nothing at landscape, so only a real load waits.
 					// Bounded: a load that never settles shows this slide unsplit, never a preview held on its placeholder.
 					const splitLoad = PG.splitReady?.(out.width, out.height);
+					markGate(2);
 					if (splitLoad) await withinMs(splitLoad, LAZY_LOAD_MS);
 					let r = PG.splitForPreview(out.html, slideSource, out.width, out.height, splitOpts);
 					// THE MEASURED SPLIT (`fit: pack`, 2026-10-28-fit-everywhere-model.md §16): the same
@@ -2527,6 +2547,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// placeholder before ANY sink sees the markup, so the write, patch and restyle paths all
 				// carry it; the frame's policy refuses the ones a rewrite cannot reach (a `url()`, a
 				// Mermaid `img:`). The allowed origins join the policy, so they join the sig too.
+				markGate(3);
 				const remoteRef = await loadRemoteRef();
 				if (disposed || !host.isConnected) return { ok: false, slides: 0, error: 'renderer disposed' };
 				// Stamp each image slide from what is already known of its photo, before ANY sink writes it,
@@ -2579,7 +2600,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// Reading and STAMPING are separate on purpose. The old closure did both, so a
 				// second call in the same render (the patch path falling through to the restyle
 				// path) compared the identity against itself and always said `in-place`.
-				const stampShownSlide = () => { (host as LiveHost).__latticeShownSlide = shownSlide; };
+				// `__latticeShownGen` names the render whose document the frame now holds, so a reader of the host (the startup probe,
+				// docs/scripts/startup-probe.mjs) can tell the newest render's slide from an older one still on screen (#3644 E1).
+				const stampShownSlide = () => { (host as LiveHost).__latticeShownSlide = shownSlide; (host as LiveHost).__latticeShownGen = renderGen; };
 				const swapKind = () => swapKindForSlide((host as LiveHost).__latticeShownSlide, shownSlide) === SWAP_IN_PLACE;
 				// The same hash-is-a-filter argument the render caches make (see KeyInputs), applied to
 				// the one other djb2 key in this file. Here a collision is not another deck's content —
@@ -2616,6 +2639,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// A newer render already owns the frame: stand down now, rather than park and hold the scheduler.
 					if (newerOwns()) return { ok: false, slides: 0, error: 'renderer disposed' };
 					let waited: ReturnType<typeof setTimeout> | undefined;
+					markGate(4);
 					await Promise.race([docLoad, new Promise<void>((resolve) => { waited = setTimeout(resolve, DOC_LOAD_WAIT_MS); })]);
 					clearTimeout(waited);
 					// A newer render may have written while this one waited: it owns the frame now.
@@ -2727,6 +2751,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						// patch path and goes through this one, where it waits on the same sheet instead of writing its
 						// body into a document that is mid-swap and keeping a stale signature after.
 						(host as LiveHost).__latticeFrameSig = undefined;
+						markGate(5);
 						await sheetLoaded;
 						// The renderer may have been torn down, the frame's document replaced, or a newer render
 						// written its slide, while the sheet loaded; either way this render has nothing left to patch
@@ -2975,7 +3000,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				tFrameStart = performance.now();
 				return { ok: true, slides, error: null, writePath: 'write' as const, page: splitPage, canSplit, webImagesBlocked };
 			})
+			.then((r) => {
+				markGate(r.ok ? 6 : r.error === 'renderer disposed' ? 7 : 8);
+				return r;
+			})
 			.catch((e) => {
+				markGate(8);
 				// Surface failures in the console (the old landing bridge did; the
 				// specimen also shows them via its status line) so a broken theme fetch
 				// / engine error isn't swallowed silently on the landing islands.

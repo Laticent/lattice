@@ -24,23 +24,9 @@
 @import './tailwind.css';
 
 :root {
-	--font-display: 'Playfair Display', 'Playfair Fallback', Georgia, serif;
-	--font-body: 'Outfit', 'Outfit Fallback', system-ui, sans-serif;
-	--font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', 'Courier New', monospace;
-
-	/* Fallback palette (indaco light) — overridden by the generated blocks
-	 * once data-palette / data-mode are set on <html>. */
-	--bg: #ffffff;
-	--bg-alt: #f2f5fa;
-	--border: #e4eaf2;
-	--text-heading: #0a1628;
-	--text-body: #1e3a5f;
-	--text-muted: #5c6f8a;
-	--muted-mark: #6b7f9a;
-	--accent: #006fa8;
-	--accent-soft: #eff6fc;
-	--on-accent: #ffffff;
-	--surface-inverse: #003d66;
+	/* The faces (--font-display/-body/-mono/-label) and the first-paint fallback palette (the
+	 * site default, both faces) are GENERATED into lattice-tokens.generated.css from the engine
+	 * base and the themes; nothing here repeats them. */
 
 	--maxw: 1180px;
 	--radius-sm: 8px;
@@ -95,33 +81,6 @@
 	--icon-wand-sparkles: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72'/%3e%3cpath d='m14 7 3 3'/%3e%3cpath d='M5 6v4'/%3e%3cpath d='M19 14v4'/%3e%3cpath d='M10 2v2'/%3e%3cpath d='M7 8H3'/%3e%3cpath d='M21 16h-4'/%3e%3cpath d='M11 3H9'/%3e%3c/svg%3e");
 }
 
-/* Dark fallback palette (indaco dark) — the load-bearing anti-white-flash guard.
- * The `:root` block above is indaco LIGHT (white --bg). Everything that paints a
- * large surface during the cold window — the preview pane, the iframe letterbox,
- * a bare `var(--bg)` face — reads these fallback tokens UNTIL the generated
- * `html[data-palette][data-mode]` block wins (once the seed sets the attributes).
- * That window is razor-thin on Chromium (the seed runs before the stylesheet),
- * but iOS Safari paints the root background more eagerly, so a dark visitor got a
- * white flash from the LIGHT fallback. Keying the fallback to the OS scheme makes
- * a dark-OS visitor's fallback on-brand dark — no white, on any browser, at any
- * point in the load. Lower specificity than the generated attribute rules, so the
- * exact per-palette values still win the instant they apply. */
-@media (prefers-color-scheme: dark) {
-	:root {
-		--bg: #001d33;
-		--bg-alt: #002847;
-		--border: #0f3a5f;
-		--text-heading: #ffffff;
-		--text-body: #cbd9e8;
-		--text-muted: #7c91ac;
-		--muted-mark: #6b7f9a;
-		--accent: #82c8e5;
-		--accent-soft: #002847;
-		--on-accent: #003d66;
-		--surface-inverse: #003d66;
-	}
-}
-
 /* .ico — site-wide inline icon. Drop <span class="ico ico-NAME"> anywhere and it
  * paints a Lucide glyph in the current text color via a mask, so it tracks the
  * palette + light/dark like the toggles. Mark it aria-hidden when decorative. */
@@ -165,14 +124,10 @@
 html[data-mode='light'] {
 	--shadow-sm: 0 1px 2px rgba(10, 22, 40, 0.05), 0 4px 12px rgba(10, 22, 40, 0.06);
 	--shadow-lg: 0 2px 6px rgba(10, 22, 40, 0.06), 0 24px 60px rgba(10, 22, 40, 0.14);
-	--on-dark: #f4f8fc;
-	--on-dark-muted: rgba(244, 248, 252, 0.62);
 }
 html[data-mode='dark'] {
 	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.4);
 	--shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 60px rgba(0, 0, 0, 0.55);
-	--on-dark: #f4f8fc;
-	--on-dark-muted: rgba(244, 248, 252, 0.62);
 }
 
 /* ── Reset (standalone page — no Starlight resets inherited) ─────────── */
@@ -298,6 +253,14 @@ h3 {
 	letter-spacing: -0.02em;
 	line-height: 1.08;
 	margin: 0;
+}
+/* Dialog and sheet titles are 18px interface headings, not display type. The display tracking above, on Playfair's
+   narrow space, closed their word gap: "Show work" read as "Showwork" (#3533). Plain rules, not a utility class: this
+   unlayered h2 rule beats any Tailwind class on the element. */
+[data-slot='dialog-title'],
+[data-slot='sheet-title'] {
+	letter-spacing: normal;
+	word-spacing: 0.08em;
 }
 code {
 	font-family: var(--font-mono);
@@ -510,16 +473,66 @@ html[data-device-tier='lite'] *::after {
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	gap: 7px;
+	gap: 6px;
 	aspect-ratio: 16 / 9;
 	overflow: hidden;
 	border: 1px solid var(--border);
 	border-radius: 3px;
-	padding: 10px 12px;
-	background: var(--bg-alt);
+	padding: 12px 14px 14px;
 	box-shadow: 0 1px 2px color-mix(in srgb, var(--text-heading) 10%, transparent);
 }
-.drift-bar { position: absolute; top: 0; right: 0; left: 0; height: 3px; }
-.drift-title { color: var(--text-heading); }
-.drift-line { height: 5px; width: 70%; border-radius: 999px; background: var(--border); }
-.drift-line + .drift-line { width: 55%; }
+/* A left rule pushes the content in, the way a sidebar accent does on a real slide. */
+.drift-mini[data-rule='left'] { padding-left: 20px; }
+.drift-rule { --drift-rule: 3px; position: absolute; }
+.drift-rule[data-edge='top'] { top: 0; right: 0; left: 0; height: var(--drift-rule); }
+.drift-rule[data-edge='bottom'] { right: 0; bottom: 0; left: 0; height: var(--drift-rule); }
+.drift-rule[data-edge='left'] { top: 0; bottom: 0; left: 0; width: var(--drift-rule); }
+/* The logo: a drawn diamond (HARD RULE #29 — never a typed glyph). */
+.drift-logo {
+	--drift-logo: 9px;
+	position: absolute;
+	width: var(--drift-logo);
+	height: var(--drift-logo);
+	border: 1.5px solid var(--text-heading);
+	transform: rotate(45deg);
+}
+.drift-logo[data-at='tr'] { top: 9px; right: 10px; }
+.drift-logo[data-at='tl'] { top: 9px; left: 12px; }
+.drift-logo[data-at='bl'] { bottom: 9px; left: 10px; }
+/* The title clears the logo's corner so the two never touch. */
+.drift-mini:has(.drift-logo[data-at='tr']) .drift-title { padding-right: 18px; }
+.drift-mini:has(.drift-logo[data-at='tl']) .drift-title { padding-left: 16px; }
+.drift-mini:has(.drift-page[data-at='tr']) .drift-title { padding-right: 16px; }
+.drift-title { color: var(--text-heading); line-height: 1.15; }
+.drift-chart {
+	display: flex;
+	flex: 1;
+	align-items: flex-end;
+	gap: 5px;
+	min-height: 0;
+	width: 62%;
+	padding-bottom: 6px;
+}
+.drift-chart[data-align='center'] { align-self: center; }
+.drift-col { flex: 1; border-radius: 1px; }
+.drift-list { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.drift-list[data-align='center'] { align-items: center; }
+.drift-item { display: flex; align-items: center; gap: 6px; width: 78%; }
+.drift-list[data-align='center'] .drift-item { justify-content: center; }
+.drift-dot { flex: none; width: 5px; height: 5px; border-radius: 999px; }
+.drift-line { height: 5px; border-radius: 999px; background: var(--border); }
+.drift-page {
+	position: absolute;
+	font-family: var(--font-mono);
+	font-size: 9px;
+	line-height: 1;
+	color: var(--text-muted);
+}
+.drift-page[data-at='br'] { right: 10px; bottom: 8px; }
+.drift-page[data-at='bl'] { bottom: 8px; left: 12px; }
+.drift-page[data-at='tr'] { top: 8px; right: 10px; }
+/* At two columns on a phone a slide is about 170px wide, and a two-line title
+ * ("Risks and next steps") leaves room for two list lines, not three. */
+@media (max-width: 639px) {
+	.drift-item:nth-child(3) { display: none; }
+}

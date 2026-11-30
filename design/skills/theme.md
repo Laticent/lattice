@@ -142,9 +142,9 @@ A theme is one CSS file that declares **CSS custom properties (tokens) only** an
    builds its `THEMES` list from the manifests (`baseThemeNames()` in `test/helpers/palette.js`),
    so that one field is what enrolls your theme in the full 108-token contract. There is no list
    to edit there. Add the theme's two stylesheets to `.vscode/settings.json` under
-   `markdown.marp.themes`, which is still a hand list. (`contrast.test.js`
-   is hardcoded to `['indaco','cuoio']` by design — sibling palettes ride the indaco
-   run via cascade — so adding your theme *there* does nothing.)
+   `markdown.marp.themes`, which is still a hand list. The theme contract
+   (`lib/theme/contract.js`) needs no edit either: `test/unit/palette/theme-contract.test.js`
+   scores every pair in it on every theme it finds, in both modes.
 5. Run `node --test test/unit/palette/*.test.js`.
 
 ---
@@ -335,7 +335,7 @@ The **dark variant in full** — this is the whole file:
       `derive-cat-ink --check` to flag it: the recipe is the curve of record.
 - [ ] A palette that pins its categorical tier mode-invariant (the a11y family)
       must also pin `--cat-on-mark`: an inherited `light-dark()` ink flips under a
-      per-slide `_class: dark` while the pinned chips stay put.
+      per-slide `<!-- @meta{class=dark} -->` while the pinned chips stay put.
 - [ ] `<name>-dark.css` is the 3-line wrapper.
 - [ ] Gallery + mermaid gallery rendered in light AND dark and looked at.
 - [ ] Full 108-token contract defined directly (not just the 11 core) — all 12

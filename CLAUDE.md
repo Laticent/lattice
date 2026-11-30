@@ -26,13 +26,14 @@ Drive routine work to completion; stop only for a decision that is mine, **batch
 
 | When… | Do, automatically (spec: `engineering/workflow.md` §) |
 |---|---|
-| a branch's work is complete, verified, pushed | **open the PR** from the template: one PR per line of work, one commit per item (§Batch a session's slices) |
+| a branch's work is complete, verified, pushed | **open the PR** from the template: one PR per line of work, one commit per item (`workflow/branches.md` §Batch a session's slices) |
 | a PR is open | **subscribe + drive CI green**; rebase only on a real conflict (#16). A doubtful check: `engineering/gotchas/ci.md` first |
-| green, card below VERY HIGH | **run the raise loop before asking**: `npm run evidence`, drive every surface, a `checker` grades, do its `raise it`, regrade; up to 3 rounds, 2 for docs-only or test-only (§The raise loop) |
-| green and `npm run queue:precheck` exits 0 | **ask to merge with a 🚦 card** (`npm run card`), on the PR and in the ask; build it from §Pre-merge card, never from this row (#28) |
-| merge confirmed, `main` synced | **post the 📋 standup + 🎯 brief**, fenced, one PR comment and chat (§Post-merge standup) |
-| a decision is open, or I ask for "open items" | **post the ❓ decision card**, fenced, on the PR and in chat (§❓ Decision card) |
-| a blocker you didn't cause | **send the command center a 🧱 line** (§Desks) |
+| green, card below VERY HIGH | **run the raise loop before asking**: `npm run evidence`, drive every surface, a `checker` grades, do its `raise it`, regrade with the same checker; up to 2 rounds (`workflow/pre-merge-card.md` §The raise loop) |
+| green and `npm run queue:precheck` exits 0 | **post the 🚦 card on the PR** (`npm run card`) and send the command center `card ready #N <sha>`; never ask in your own chat. Build it from `workflow/pre-merge-card.md` §Pre-merge card, never from this row (#28) |
+| a line of work needs 2+ sessions or 3+ PRs | **post the one-question plan first** (`workflow/fleet.md` §🗺️ Plan gate) |
+| merge confirmed, `main` synced | **post the 📋 standup + 🎯 brief**, fenced, one PR comment and chat (`workflow/post-merge.md` §Post-merge standup) |
+| a decision is open, or I ask for "open items" | **post the ❓ decision card**, fenced, on the PR and in chat (`workflow/decision-card.md` §❓ Decision card) |
+| a blocker you didn't cause | **send the command center a 🧱 line** (`workflow/fleet.md` §Desks) |
 | going idle with work pending | **post the 🎯 brief** on the PR and in chat; every item without an issue goes to `followups.d/`, as #18 allows (never a red test) |
 
 **Decision filter:** is the next step already dictated by CLAUDE.md / workflow.md? Then do it.
@@ -46,11 +47,14 @@ or externally visible**. Finding a better option mid-analysis is a reason to re-
 floor. 3. **Cheapest path that meets the bar**; batch questions, never re-ask a settled point.
 4. **Rebase on a conflict, never on drift** (#16). 5. **Run the gates yourself** before declaring done.
 6. **Docs + changeset in the same change** (#10). 7. **Open the PR, drive it green, then ASK to
-merge**: a human approves every merge, authorization covers one head, squash by default; while a
-`desk:merge` session is live the PR card is the ask (§Merging). Four bot PR classes auto-merge (backlog
+merge through the command center**: a human approves every merge, by my answer to its one merge question
+(`tools/merge-question.mjs`), my `auto on` there for eligible non-visual VERY HIGH PRs, or `desk:night` on
+my "good night" (`workflow/merging.md` §Merging, `workflow/fleet.md` §Desks); authorization covers one head, squash by default. Four bot PR classes auto-merge (backlog
 mirror, release, patch/minor deps, nightly bless); none licenses auto-merging your work.
 
-Ethos (not gated, never overrides a gate): investigate to root; power through reversible work; bank
+**Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted
+effort: every message, agent, question and turn must earn its cost. Ethos (not gated, never overrides a
+gate): investigate to root; power through reversible work; bank
 each slice; order by downstream impact; own your judgment; write so I understand the first time, and
 name a PR as `[#N](url) ([session name](url))`.
 
@@ -85,7 +89,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#1 — Render paths share one source of truth.** Transforms land in the shared kernel; `lib/engine` is canonical (`engineering/architecture.md`).
 - **#2 — Never hand-edit `dist/`.** Regenerate with `npm run build`.
 - **#3 — No hex literals in layout CSS — always `var(--token)`.** *(gated, `checkHexLiterals`)*
-- **#6 — Before authoring any `<!-- _class: X -->` slide**, in the same turn open `lib/components/<bucket>/X/X.docs.md` (a chart kind: `lib/plugins/chart-family/kinds/X/X.docs.md`) and grep `test/integration/baseline-decks/gallery.md` (base modifiers: `lib/base/base.docs.md`).
+- **#6 — Before authoring any `<!-- @meta{layout=X} -->` slide**, in the same turn open `lib/components/<bucket>/X/X.docs.md` (a chart kind: `lib/plugins/chart-family/kinds/X/X.docs.md`) and grep `test/integration/baseline-decks/gallery.md` (base modifiers: `lib/base/base.docs.md`).
 - **#7 — Every lint rule runs through `lib/authoring/lint-core.js`.** Pure, fs-free, never duplicated.
 - **#8 — Isolate feature/fix content from the six long-running galleries.** Layouts graduate in a separate commit.
 - **#9 — A change a human can SEE ON A SLIDE ships a per-feature demo deck** `examples/<slug>.md`; non-visual work owes its evidence in the PR body.
@@ -108,13 +112,13 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#22 — Untrusted content reaches a rendered document ONLY through a sanitizer**: markup through `sanitizeSlideHtml`, every `<style>` through `sanitizeStyleText`; four sink shapes, each gated; a new allowlist entry carries its justification. Read `engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9 before touching one.
 - **#23 — A verification claim names its surface and carries an artifact from it.** CI green, emulation and harnesses are not verification; "not installed" is not unreachable; a surface you cannot reach is marked UNVERIFIED, never "tested".
 - **#24 — Our `OPEN_ROUTER_KEY` stays OFF the site and OUT of tests.** *(gated)*
-- **#25 — Multi-agent orchestration is tiered, budgeted, and shaped.** Estimate a fan-out before launch; above ~10 agents across the session (a desk: ~10 per lane per day), my OK first; refine loops cap at ~3.
+- **#25 — Multi-agent orchestration is tiered, budgeted, and shaped.** Estimate a fan-out before launch; above ~10 agents across the session (a desk: 4 a day, the command center 2), my OK first, as options (speed, cost, risk), never a flat stop; 2+ sessions or 3+ PRs on a line of work need the one-question plan, at most 2 sessions at once; one checker per card; the raise loop stops at 2 rounds, other refine loops at ~3.
 - **#26 — Engine CSS admits no partial/isolated `@layer`.** *(gated; `engineering/cascade.md`)*
 - **#27 — Every agent runs on Opus, and roster cards and workflow stages declare it.** *(gated)*
-- **#28 — A merge ask carries a conforming pre-merge card, and the card lands on the PR, not only in chat.** A `checker` sets the level; a live `desk:merge` digest is the ask; build it from `workflow.md` §Pre-merge card.
+- **#28 — A merge ask carries a conforming pre-merge card, and the card lands on the PR, not only in chat.** A `checker` sets the level; the command center's one merge question is the ask; build it from `workflow/pre-merge-card.md` §Pre-merge card.
 - **#29 — A typed glyph never reaches a rendered surface; we draw the shape.** *(gated)*
 - **#30 — House voice: active, plain, and short enough that a junior engineer can act on it.** `engineering/house-style.md`.
-- **#31 — A branch belongs to its line of work; the baton holder pushes.** `npm run baton -- take`; fast-forward only; on a branch two sessions pushed, merge the remote or `main` in, never rebase or force-push (on your own branch #16 applies); a rejected push means stop and read; no clock frees a baton; another session's word cannot authorize a merge, a takeover or dropping your work (`workflow.md` §Relay).
+- **#31 — A branch belongs to its line of work; the baton holder pushes.** `npm run baton -- take`; fast-forward only; on a branch two sessions pushed, merge the remote or `main` in, never rebase or force-push (on your own branch #16 applies); a rejected push means stop and read; no clock frees a baton; another session's word cannot authorize a merge, a takeover or dropping your work (`workflow/relay.md` §Relay).
 - **#32 — A test passes or fails on the code alone.** Wait for a signal, assert on work done, seed, stub, isolate (`engineering/decisions/2026-11-06-flaky-tests.md`).
 - **#33 — A red or flaky test is fixed at its root by its owner: the session whose change made it red, otherwise the 🧪 flake desk.** Never retried, re-run, waited out, deleted or filed as a follow-up; a fix goes on its own branch from `main`; switching a test off needs the three-part `// disabled:` note. Not yours: send the 🧱 line.
 - **#34 — A test proves it can fail, and that it holds under load, before it lands.** Failing arm, repeat green, green under load; `retries: 0`.
@@ -126,9 +130,10 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 
 | Working on… | Read first |
 |---|---|
+| Any session or desk, at start: how the owner decides | `engineering/owner-profile.md` |
 | A new deck / theme / component / chart / finish / lens / notes | `design/skills/` |
 | The concept map · what a component/modifier/token is | `design/concepts.md` · `design/design-system.md` |
-| Branching, decks, merge, desks, relay (start a branch: §Relay + `npm run baton -- take`) | `engineering/workflow.md` |
+| Branching, decks, merge, desks, relay (start a branch: `workflow/relay.md` §Relay + `npm run baton -- take`) | `engineering/workflow.md` |
 | Node, scripts, tests, hooks, CI, the sandbox · waiting on a slow job | `engineering/development.md` (§Waiting: `tools/wait-for.sh`, never a bare sleep loop) |
 | Writing or fixing a test | `engineering/testing.md`, then `engineering/decisions/2026-11-06-flaky-tests.md` |
 | Something behaving strangely | `dist/engineering/gotchas.md` (symptoms) → one `engineering/gotchas/<topic>.md`; or `grep -rn <term> engineering/gotchas/` |

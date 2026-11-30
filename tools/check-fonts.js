@@ -38,6 +38,7 @@ const path = require('node:path');
 const { TEXT_FACES, faceKey } = require('../lib/fonts/text-faces');
 const { EMOJI_SLICES } = require('../lib/fonts/emoji-faces');
 const { staleIconFont } = require('./build-icon-font');
+const { staleSymbolFont } = require('./build-symbol-font');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -153,6 +154,9 @@ function main() {
   // The icon font is built by hand from the icon drawings (npm run icons:font, which needs Python); this holds the
   // committed font to the drawings by its stamp, so a changed icon list cannot ship with an old font.
   report('The Lattice Icons font is stale — run `npm run icons:font`', staleIconFont());
+  // The glyph-coverage table (the symbol slices' ranges, and what the `uncovered-glyph` lint calls covered) is stamped
+  // with every bundled woff2, so a new or changed face without a rewritten table fails here.
+  report('The glyph-coverage table is stale — run `npm run fonts:symbols -- --coverage`', staleSymbolFont());
 
   if (problems.length) {
     process.stderr.write(

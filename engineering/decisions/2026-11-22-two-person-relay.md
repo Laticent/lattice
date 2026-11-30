@@ -252,7 +252,7 @@ That is the cross-account board.
 **New convention #35 (discipline + the card tool):**
 
 > **#35 — Checkpoint and sign.** Push and edit the PR's one living handoff comment at every checkpoint
-> (`workflow.md` §Relay: cadence), so the handoff exists before a session stops. Every PR body, comment
+> (`workflow/relay.md` §Relay: cadence), so the handoff exists before a session stops. Every PR body, comment
 > and commit carries the actor read from `LATTICE_ACTOR` (`— John Luke Picard` / `— James Tiberius Kirk`,
 > trailer `Relay-Actor:`); with it unset, sign nothing and say so.
 
@@ -269,7 +269,7 @@ comment for relay branches.
    the living comment; a unit test with the failing arm (#34).
 3. **Living comment + board:** `npm run card -- --living <PR>` creates or edits the marked comment;
    `npm run relay` lists them.
-4. **Rules:** CLAUDE.md #31/#17/#35 and workflow.md §Relay. Adversarial trio (#25) before the merge ask,
+4. **Rules:** CLAUDE.md #31/#17/#35 and workflow/relay.md §Relay. Adversarial trio (#25) before the merge ask,
    because every future session pays for it.
 
 No CI job or hook is added. A pre-push hook that enforces the baton is possible later; that is a
@@ -368,7 +368,7 @@ or checkpoint; don't start subagents or long work."
 - **Accounts.** Each account's meter is separate, and Kirk's sessions are invisible to Picard's command
   center, so each person's command center reaches its own sessions only.
 
-These are workflow rules in `engineering/workflow.md` §Relay; no tool, hook or CI step changes.
+These are workflow rules in `engineering/workflow/relay.md` §Relay; no tool, hook or CI step changes.
 
 ## The simulated cold pickup (2026-11-23)
 
@@ -465,7 +465,7 @@ relayed by the workflow desk: "write the checkpoint rules" and "set the usage wa
 cannon and durable". Earlier, the owner had answered "yes, update in place" when asked whether a handoff
 is duplicated or updated at each level.
 
-- **Checkpoint rules** (`workflow.md` §Relay): finish the step and stop there; push only what passes the
+- **Checkpoint rules** (`workflow/relay.md` §Relay): finish the step and stop there; push only what passes the
   hooks (`wip:` if partial, never `--no-verify`); write the plan instead of pushing broken work; mark the
   PR draft, or the card stale; update the handoff in place. At 75%, pause and ask; at 90%, release.
 - **Usage watch**: a recurring scheduled task on the command center, every 2 hours, that reads its own
@@ -475,7 +475,7 @@ is duplicated or updated at each level.
   "Usage watch: checkpoint at 75% and 90%" (`7 */2 * * *`).
 - **Fan-out trigger** (the owner's "do all three", command center, 12:12 UTC, item 2 as relayed): a session
   about to launch more than about 5 agents, or a workflow, checkpoints first, because a large fan-out can
-  carry usage past 90% between two watch ticks. In `workflow.md` §Relay and `orchestration.md` §Cost
+  carry usage past 90% between two watch ticks. In `workflow/relay.md` §Relay and `orchestration.md` §Cost
   controls.
 
 ## The command center's review (2026-11-23)

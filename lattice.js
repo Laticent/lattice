@@ -41,6 +41,8 @@ const path          = require('path');
 const { pathToFileURL, fileURLToPath } = require('node:url');
 const { pkgRootFrom, engineManifestPath } = require('./lib/core/pkg-root');
 const { VALUE_BY_FLAG, SWITCH_BY_FLAG, PAPER_CHOICES, ORIENT_CHOICES, PLAYER_MODES } = require('./lib/cli/options.js');
+// A grace trial render (lib/cli/fit-grace.js) ends when the export that started it dies.
+require('./lib/cli/fit-grace.js').watchParent(process.env);
 
 // Inline each local `logo-wall` mark as a REAL `<svg>` for the export path.
 // The logo-marks transform emits `<span class="logo-mark" … style="--logo-mask:
@@ -465,6 +467,11 @@ VIDEO
                      (the Studio's) to an MP4 (H.264, AAC, a caption track) and a
                      .vtt sidecar. See lattice video --help
 
+MCP
+  lattice mcp        Reserved for the MCP server, which is not available in this
+                     version: it says so and exits 1. A deck file named mcp
+                     renders as lattice ./mcp
+
 EXAMPLES
   lattice deck.md out.pdf
   lattice deck.md out.pptx          # PowerPoint (image slides)
@@ -513,6 +520,7 @@ MORE
   lattice video …      Render a deck to an MP4 with a voice-over
   lattice lint …       Check a deck without rendering; --fix applies the fixes
   lattice completion   Tab completion for bash, zsh, fish or PowerShell
+  lattice mcp          Reserved for the MCP server; not available in this version
 
   lattice --help all   Every option (image sets, captions, the player, plugins, …)
   Guide:  https://lattice.style/guides/cli/
@@ -582,6 +590,15 @@ if (process.argv[2] === 'lint') {
   const r = require('node:child_process').spawnSync(process.execPath, [path.join(PKG_ROOT, 'lib/cli/lint-deck.js'), ...process.argv.slice(3)], { stdio: 'inherit' });
   if (r.error) console.error(`error: ${r.error.message}`);
   process.exit(r.status ?? 1);
+}
+
+// `lattice mcp` — RESERVED, not built. The verb is held for the MCP server the use-case layer plans
+// (engineering/decisions/2026-11-17-use-case-layer.md §10 step 6) so it is no breaking change when it
+// lands: before this, `lattice mcp` read `mcp` as a deck file. It says so and exits 1, before the help
+// check, so `lattice mcp --help` says the same. A deck file named `mcp` still renders as `lattice ./mcp`.
+if (process.argv[2] === 'mcp') {
+  console.error('lattice mcp: the MCP server is not available in this version. See https://lattice.style/reference/cli/#lattice-mcp');
+  process.exit(1);
 }
 
 // `--help` / `-h` is one screen; `--help all` (`-h all`, `--help=all`, any case) is the full
@@ -1077,7 +1094,7 @@ const IMAGE_SET_OPTS = normalizeImageSetOptions({
 // only output whose capability depends on a flag, because the image format IS the choice
 // (png/webp carry alpha, jpeg has no such channel). Everything else is fixed by the
 // container. The capability table and the per-format measurements live in
-// lib/core/corner-export-capability.mjs — NOT in resolve-corners.js, which answers the
+// lib/core/corner-export-capability.mjs — NOT in resolve-slide-corners.js, which answers the
 // different question of what the DECK asked for.
 const { cornerSurvivesExport, isFlatExportTarget } = require('./lib/core/corner-export-capability.mjs');
 const CORNER_TARGET = OUT_FORMAT === 'imageset' ? IMAGE_SET_OPTS.format : OUT_FORMAT;
@@ -1296,7 +1313,7 @@ const { THEME_EDGES } = require('./lib/theme/edges.generated.mjs');
 const { paletteUsesTextureChannel } = require('./lib/core/diagram-look');
 // Hoisted ABOVE the plugins' bakes, which run at module-evaluation time (the font plumbing is
 // declared further down; reaching it early is a TDZ throw).
-const { fontFaceCss, emojiFaceCss, iconFaceCss, emittedFamilies, dropCoveredSheetFaces } = require('./lib/fonts/face-css.js');
+const { fontFaceCss, emojiFaceCss, symbolFaceCss, iconFaceCss, emittedFamilies, dropCoveredSheetFaces } = require('./lib/fonts/face-css.js');
 const { drawIconsAsSvg, drawsIconGlyphs } = require('./lib/fonts/icon-fallback.js');
 const { CLIP_CELL_SELECTOR, IGNORED_CLIP_SELECTOR, IGNORED_BEARER_SELECTOR, PROBE_SRC, CONTENT_CLIPPED_SRC, LEGIBILITY_SRC, OVERPRINT_SRC, FIGURE_TEXT_FLOOR_RATIO, FRAME_TOLERANCE, NEAR_MISS_FLOOR, formatNearMissAdvisory } = require('./lib/core/overflow-probe');
 const { HOLD_UNFIT_REFLOW_SRC, FORCE_OVERFLOWING_REFLOW_SRC } = require('./lib/core/table-reflow-fit');
@@ -3045,8 +3062,9 @@ const embeddedFonts = embeddedFontsStyle();
 // families it actually uses (from collectFontFamilies) so a diagram/chart lifted into the
 // image set opens with the right type instead of a serif fallback, without embedding all
 // ~17 faces in every file.
-function standaloneFontFaceCss(families) {
-  return fontFaceCss(PKG_ROOT, { families });
+function standaloneFontFaceCss(families, markup = '') {
+  // Plus the Lattice Symbols slices the asset's own text draws (lib/fonts/symbol-faces.js).
+  return fontFaceCss(PKG_ROOT, { families }) + symbolFaceCss(PKG_ROOT, markup);
 }
 
 // ── Build-time syntax highlighter ─────────────────────────────────────────────
@@ -3217,7 +3235,17 @@ const deckSlidesHtml = iconsAsSvg ? drawIconsAsSvg(slidesWithMeta2) : slidesWith
 const iconCss = drawsIconGlyphs(deckSlidesHtml) ? iconFaceCss(PKG_ROOT) : '';
 const extraFontCss = katexFacesCss + emojiCss + iconCss;
 // `font-embedding: system` in a `.html`: the engine's text faces stay out of the file and the viewer's own fonts draw the text.
-const textFonts = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : embeddedFonts;
+// Lattice Symbols is a text face: only the slices this deck draws (lib/fonts/symbol-faces.js), out under `system` like the rest.
+// The shipped sheet draws a few symbols itself (✓ ✗ ◆ before a status chip under an a11y theme or a print slide): only the
+// rules whose classes this deck's slides carry count (sheetGlyphText), so a deck without them pays nothing.
+// The theme's sheet counts as well (an a11y theme draws the chip's ✓): the same flat sheet the deck sheet below is cut from.
+const deckThemeCss = CLI_THEMES.cssFor(paletteName, deckSizeName, { flat: true, panes: DECK_PANE_CLASSES, paneComponents: DECK_PANE_COMPONENTS });
+const sheetGlyphs = require('./lib/fonts/symbol-faces.js').sheetGlyphText(`${layoutCSSLinked}\n${require('./lib/export/unwrap-flat-sheet.mjs').unwrapFlatSheet(deckThemeCss)}`, deckSlidesHtml);
+// The deck's own words and CSS, then the linked sheet through the same filter whether it is ours or the author's (`-c`): a
+// sheet's comments and unused rules never pull a slice, so `-c <copy of the shipped sheet>` renders byte for byte the same.
+const symbolText = `${highlightedSlides.join('\n')}\n${frontMatterValue(fm, 'title') || ''}\n${exportGlobalCss(fm, '')}\n${sheetGlyphs}`;
+const symbolCss = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : symbolFaceCss(PKG_ROOT, symbolText, { all: FONT_POLICY.text === 'full' });
+const textFonts = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : embeddedFonts.replace(/<\/style>$/, () => `${symbolCss}</style>`);
 const docFonts = !extraFontCss
   ? textFonts
   : textFonts
@@ -4718,7 +4746,7 @@ async function renderBody(browser, g, closeBrowser) {
       if (p.over) return;                       // already on the frame line above
       if (!p.clipSuspect) return;               // nothing clips anything — skip the walk
       const c = probeContentClipped(s, ignoreSel, TOL, bearerSel);
-      if (c.cut) out.push({ slide: i + 1, first: c.first });
+      if (c.cut) out.push({ slide: i + 1, first: c.first, chromeOnly: !!c.chromeOnly });
     });
     return { cuts: out, nearMiss: near };
   }, { ignoreSel: IGNORED_CLIP_SELECTOR, bearerSel: IGNORED_BEARER_SELECTOR, ccSrc: CONTENT_CLIPPED_SRC, probeSrc: PROBE_SRC, slidesSrc: DECK_SLIDES_SRC, clipSel: CLIP_CELL_SELECTOR, tol: FRAME_TOLERANCE, floor: NEAR_MISS_FLOOR }), 'measure content cuts');
@@ -4728,6 +4756,45 @@ async function renderBody(browser, g, closeBrowser) {
     console.warn(`    First cut on each: ${contentOnly.map((o) => `p${o.slide} "${o.first}"`).join(', ')}.`);
     console.warn('    An ellipsis, a line-clamp or a sheared panel head loses text with no box overflow to see,');
     console.warn('    so the frame check above cannot report it. Shorten the copy or give that box more room.');
+  }
+  // THE FIT VERDICT, machine-readable, for the one reader that has to agree with the lines above exactly:
+  // tools/fit-grace.js, which re-renders a clipped slide under `claim-quiet` and `claim-hero` and suggests the smallest
+  // claim that fits (engineering/decisions/2026-11-20-coda-and-marp-parity.md §9). It reads THIS verdict rather than
+  // probing again; where the engine split a slide, it re-checks each candidate at the deck's own `fit:` level so it
+  // answers only a warning the export gave (fit-grace.js `plan`). A cut that is entirely inside the
+  // running footer is listed apart: a claim that drops the footer would "fix" it without fitting anything.
+  if (process.env.LATTICE_FIT_REPORT) {
+    fs.writeFileSync(process.env.LATTICE_FIT_REPORT, JSON.stringify({
+      pages: await g(() => page.evaluate((src) => new Function('return (' + src + ')')()(document).length, DECK_SLIDES_SRC), 'count pages'),
+      overflow: overflowing,
+      clipped: contentOnly.filter((o) => !o.chromeOnly).map((o) => o.slide),
+      footerOnly: contentOnly.filter((o) => o.chromeOnly).map((o) => o.slide),
+    }));
+  }
+  // GRACE: for the slides above that clip, the smallest `claim` that makes them fit, checked by rendering them again
+  // (lib/cli/fit-grace.js). Only when a slide's BODY clips (a footer-only cut is not a claim's to fix), only for a
+  // Markdown deck on disk, and never inside the check's own renders (`LATTICE_FIT_GRACE=off` turns it off).
+  // Not under CI (owner, D3 on #3362): a CI render of a deck that clips on purpose paid ~1.75x for advice nobody reads.
+  if ((overflowing.length || contentOnly.some((o) => !o.chromeOnly)) && process.env.LATTICE_FIT_GRACE !== 'off' && !flags['no-grace'] && !require('./lib/cli/fit-grace.js').inCI(process.env)
+    && !process.env.LATTICE_FIT_REPORT && mdFile && mdFile !== '-' && !LATTICE_INPUT) {
+    try {
+      const grace = require('./lib/cli/fit-grace.js');
+      // Rendered next to the deck so its local images and stylesheets resolve as they did here, with the same sheet.
+      // Every option that changes layout is forwarded (`layoutArgs`: --size, --packages, the plugin switches, --no-split,
+      // --css), and the verdict printed above is handed over, so the advice answers that warning on that render.
+      const graceArgs = grace.layoutArgs(process.argv.slice(2));
+      if (positional[1]?.endsWith('.css') && !graceArgs.includes('--css')) graceArgs.push('--css', path.resolve(cssFile));
+      const exportVerdict = {
+        pages: await g(() => page.evaluate((src) => new Function('return (' + src + ')')()(document).length, DECK_SLIDES_SRC), 'count pages'),
+        overflow: overflowing,
+        clipped: contentOnly.filter((o) => !o.chromeOnly).map((o) => o.slide),
+        footerOnly: contentOnly.filter((o) => o.chromeOnly).map((o) => o.slide),
+      };
+      const p = grace.plan(fs.readFileSync(mdFile, 'utf8'), { palette: paletteArg || null, dir: path.dirname(path.resolve(mdFile)), args: graceArgs, exportVerdict });
+      for (const line of grace.describe(p)) console.warn(line);
+    } catch (e) {
+      console.warn(`  ↳ grace: not checked (${e.message.split('\n')[0]}).`);
+    }
   }
   // …and the band the two lines above CANNOT see, said out loud rather than left
   // silent (#2252, HARD RULE #23 — "not measured" is an honest answer, a quiet pass
@@ -5039,7 +5106,7 @@ async function renderBody(browser, g, closeBrowser) {
   // (resetting border-radius on a clone, say) is what left the two exporters disagreeing:
   // `clip-path` does the real rounding here, `border-radius` only rides along for
   // consumers to read back, so a reset that names one and not the other flattens nothing.
-  // Evicting the token is the whole fix, and it covers a per-slide `_class: corners-rounded`
+  // Evicting the token is the whole fix, and it covers a per-slide `_class: slide-corners-rounded`
   // opt-in for free — that is the same token, on the same element.
   //
   // This runs IN THE PAGE, not on the emitted HTML, and that is deliberate: the `.html`
@@ -5076,8 +5143,8 @@ async function renderBody(browser, g, closeBrowser) {
   // the per-slide list and the pages differ in length (the inversion, 2026-11-10).
   const byStepPages = (list) => (STEP_COUNTS && Array.isArray(list) && list.length === STEP_COUNTS.length ? list.flatMap((v, i) => Array(STEP_COUNTS[i]).fill(v)) : list);
   const roundedSlides = await g(() => page.evaluate((squareNow) => {
-    const hit = document.querySelectorAll('section.corners-rounded');
-    if (squareNow) for (const s of hit) s.classList.remove('corners-rounded');
+    const hit = document.querySelectorAll('section.slide-corners-rounded');
+    if (squareNow) for (const s of hit) s.classList.remove('slide-corners-rounded');
     return hit.length;
   }, !CORNER_SURVIVES), 'resolve corners for the export target');
   if (roundedSlides && !CORNER_SURVIVES && !QUIET) {
@@ -5487,7 +5554,7 @@ async function renderBody(browser, g, closeBrowser) {
       }
       const svgBg = svgBackgroundFill(effectiveSvgBackground);
       svgAssets = raw.map((t) => {
-        const fontFaceCss = standaloneFontFaceCss(collectFontFamilies(t.markup));
+        const fontFaceCss = standaloneFontFaceCss(collectFontFamilies(t.markup), t.markup);
         return { slide: t.slide, kind: t.kind, chartType: t.chartType, svg: finalizeStandaloneSvg(t.markup, { fontFaceCss, background: svgBg }) };
       });
     }

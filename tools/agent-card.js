@@ -3,15 +3,15 @@
  * Agent cards — one validated source, one rendered layout.
  *
  * An agent that reports to the owner (the 🚦 pre-merge, 📋 standup, 🎯
- * continuation and ❓ decision cards, the 🛰️ fleet board, and a desk's 📶
- * completion meter) writes a small YAML file instead of hand-wrapping text.
+ * continuation and ❓ decision cards, the 🛰️ fleet board, a desk's 📶
+ * completion meter and the 🗺️ plan) writes a small YAML file instead of hand-wrapping text.
  * `validateCard` checks it against a JSON Schema plus the
- * consistency rules in `engineering/workflow.md` §One layout for all four cards,
+ * consistency rules in `engineering/workflow/post-merge.md` §One layout for all four cards,
  * and `renderCard` prints the card: 38 columns, label line above value line,
  * CAPS on the critical value, fenced. The layout is correct by construction, so
  * nothing downstream has to lint it. The fleet board is the one exception to
  * "one fence": it prints several fenced cards, each with a link row under it,
- * because a link inside a fence cannot be clicked (workflow.md §🛰️ Fleet board).
+ * because a link inside a fence cannot be clicked (workflow/fleet.md §🛰️ Fleet board).
  *
  * Lives in `tools/`, not `lib/`: `ajv` is a devDependency and `lib/` ships to every
  * consumer (HARD RULE-backed ownership gate). Pure and fs-free: the CLI
@@ -20,6 +20,7 @@
 
 const Ajv = require('ajv');
 const { growthLines, KINDS } = require('./pr-growth');
+const { bareGlyph, deskName, ledgerFromTags, parseTags } = require('./fleet-meta');
 
 const WIDTH = 38;
 const MAX_FIELD_LINES = 2;
@@ -28,7 +29,7 @@ const MAX_NESTED_LINES = 3;
 // One non-empty line: a block scalar or a blank value would print mangled.
 const str = { type: 'string', pattern: '^[^\\r\\n]*\\S[^\\r\\n]*$' };
 
-// The fleet board's loudness scale, loudest first (workflow.md §🛰️ Fleet board).
+// The fleet board's loudness scale, loudest first (workflow/fleet.md §🛰️ Fleet board).
 const FLEET_LEVELS = [
   { name: 'needs-you', icon: '🔴' },
   { name: 'at-risk', icon: '🟠' },
@@ -43,11 +44,25 @@ const fleetRank = (level) => FLEET_LEVEL_NAMES.indexOf(level);
  * A line of work is as loud as its loudest session, child sessions included,
  * so a 🔴 child is never hidden under a ✅ or 🟢 parent.
  */
+/**
+ * What the board copies from list_sessions and the PRs it already read, per session
+ * (workflow/fleet.md §🛰️ Fleet board): no extra call. `status_detail` is the session's
+ * automatic `post_turn_summary.status_detail`, `task_summary` its fallback; `tags` its
+ * session tags (`pr:<N>` joins it to its PR; `card:`, `needs:owner`, `blocked:` grade
+ * it); `head` the PR head the board read; `session_note` stands in for a session link
+ * the board cannot make ("Kirk's session, not visible here").
+ */
+const FLEET_SESSION_FIELDS = {
+  status_detail: str,
+  task_summary: str,
+  tags: { type: 'array', items: { type: 'string' } },
+  head: { type: 'string', pattern: '^[0-9a-f]{7,40}$' },
+  session_note: str,
+};
 const fleetLoudest = (x) => Math.min(fleetRank(x.level), ...(x.children || []).map((k) => fleetRank(k.level)));
-const REPO_URL = 'https://github.com/Laticent/lattice';
 
 /**
- * Completion-meter stages (workflow.md §Desks, "Completion meter"). Weights are
+ * Completion-meter stages (workflow/fleet.md §Desks, "Completion meter"). Weights are
  * in hundredths so the sum stays an integer and the percent never drifts with
  * float error. The first two belong to an item with no PR; the rest are read
  * from the item's PR on GitHub. A closed PR counts 1 only when it is marked
@@ -143,6 +158,21 @@ const SCHEMAS = {
         additionalProperties: false,
         properties: { if_wrong: str, revert: str, left_behind: str },
       },
+      // Filled by `npm run card` from git (tools/lib/fence.js), never typed by hand: the records and
+      // measuring tools this branch edits. When it lists any, `fence_ask` must say what the owner approves.
+      fence: {
+        type: 'object',
+        required: ['base', 'paths'],
+        additionalProperties: false,
+        properties: {
+          base: { type: 'string' },
+          paths: {
+            type: 'array',
+            items: { type: 'object', required: ['path', 'why'], additionalProperties: false, properties: { path: str, why: str } },
+          },
+        },
+      },
+      fence_ask: str,
       // Filled by `npm run card` from git (tools/pr-growth.js), never typed by hand.
       growth: {
         type: 'object',
@@ -239,7 +269,7 @@ const SCHEMAS = {
         type: 'array',
         items: {
           type: 'object',
-          required: ['question', 'why', 'options', 'pick', 'pick_why', 'default'],
+          required: ['question', 'why', 'options', 'recommend', 'because', 'default'],
           additionalProperties: false,
           properties: {
             question: str,
@@ -250,13 +280,14 @@ const SCHEMAS = {
               maxItems: 3,
               items: {
                 type: 'object',
-                required: ['label', 'gains', 'costs', 'next'],
+                required: ['label', 'gains', 'costs'],
                 additionalProperties: false,
                 properties: { label: str, gains: str, costs: str, next: str },
               },
             },
-            pick: { enum: ['A', 'B', 'C'] },
-            pick_why: str,
+            // The recommended option, by its label: no letters for the owner to decode.
+            recommend: str,
+            because: str,
             default: str,
             ref: str,
           },
@@ -290,6 +321,25 @@ const SCHEMAS = {
     properties: {
       card: { const: 'fleet' },
       as_of: str,
+      // The day the board was built, for the meters drawn from desks' item: tags.
+      today: day,
+      // What the board read on GitHub for each PR a desk's item: tags name.
+      prs: {
+        type: 'object',
+        additionalProperties: false,
+        patternProperties: {
+          '^[1-9][0-9]*$': {
+            type: 'object',
+            required: ['title', 'stage'],
+            additionalProperties: false,
+            properties: {
+              title: str,
+              stage: { enum: METER_STAGES.filter((s) => s.pr).map((s) => s.name) },
+              merged: day,
+            },
+          },
+        },
+      },
       scope: str,
       spend: str,
       hindsight: str,
@@ -300,11 +350,14 @@ const SCHEMAS = {
         minItems: 1,
         items: {
           type: 'object',
-          required: ['level', 'title', 'state'],
+          required: ['level'],
           additionalProperties: false,
           properties: {
             level: { enum: FLEET_LEVEL_NAMES },
             title: str,
+            ...FLEET_SESSION_FIELDS,
+            // A desk's item names its lane; the title comes from the registry (engineering/fleet/desks.json).
+            desk: { type: 'string', pattern: '^[a-z][a-z0-9-]*$' },
             pr: { type: 'integer', minimum: 1 },
             session: { type: 'string', pattern: '^session_[A-Za-z0-9]+$' },
             build: { type: 'string', pattern: '^https://\\S+$' },
@@ -312,15 +365,18 @@ const SCHEMAS = {
             needs: str,
             why: str,
             meter: METER_SCHEMA,
+            // The session's tags, as list_sessions gives them; its item: tags become the meter.
+            previous: METER_SCHEMA.properties.previous,
             children: {
               type: 'array',
               items: {
                 type: 'object',
-                required: ['level', 'title', 'state'],
+                required: ['level', 'title'],
                 additionalProperties: false,
                 properties: {
                   level: { enum: FLEET_LEVEL_NAMES },
                   title: str,
+                  ...FLEET_SESSION_FIELDS,
                   pr: { type: 'integer', minimum: 1 },
                   session: { type: 'string', pattern: '^session_[A-Za-z0-9]+$' },
                   build: { type: 'string', pattern: '^https://\\S+$' },
@@ -333,6 +389,57 @@ const SCHEMAS = {
         },
       },
       actions: { type: 'array', items: str },
+    },
+  },
+  plan: {
+    type: 'object',
+    required: ['card', 'line', 'what', 'slices', 'budget'],
+    additionalProperties: false,
+    properties: {
+      card: { const: 'plan' },
+      line: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' },
+      ask: str,
+      what: str,
+      slices: {
+        type: 'array',
+        minItems: 1,
+        items: {
+          type: 'object',
+          required: ['id', 'title', 'session', 'pr'],
+          additionalProperties: false,
+          properties: {
+            id: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,11}$' },
+            title: str,
+            session: { type: 'string', pattern: '^[A-Z]$' },
+            pr: { type: 'integer', minimum: 1 },
+            after: { type: 'array', items: { type: 'string' } },
+          },
+        },
+      },
+      budget: {
+        type: 'object',
+        required: ['sessions', 'agents'],
+        additionalProperties: false,
+        properties: {
+          sessions: { type: 'integer', minimum: 1 },
+          agents: { type: 'integer', minimum: 0 },
+          // A named budget metric with an allowance per key: { "<metric>": { "<key>": N } }. The
+          // metrics and their keys come from the project config (engineering/fleet/project.json).
+          allowances: {
+            type: 'object',
+            additionalProperties: false,
+            patternProperties: {
+              '^[a-z][a-z0-9-]*$': {
+                type: 'object',
+                minProperties: 1,
+                additionalProperties: false,
+                patternProperties: { '^[a-z][a-z0-9-]*$': { type: 'integer', minimum: 1 } },
+              },
+            },
+          },
+        },
+      },
+      risks: { type: 'array', items: str },
     },
   },
   meter: {
@@ -528,7 +635,7 @@ function renderPreMerge(d, page) {
     'confidence',
   );
   page.field('graded by', d.confidence.graded_by, 'confidence.graded_by');
-  // The maker does not grade its own card (workflow.md §Pre-merge card, "Who grades").
+  // The maker does not grade its own card (workflow/pre-merge-card.md §Pre-merge card, "Who grades").
   if (/^\s*(self|maker|me|myself|the maker|this session|nobody|none)\s*([,.;:(]|$)/i.test(d.confidence.graded_by)) {
     page.errors.push('confidence.graded_by: the maker cannot grade its own card; name the checker that did');
   }
@@ -537,10 +644,17 @@ function renderPreMerge(d, page) {
     page.errors.push('raise_it: says nothing is left to raise but proof.not_run is not empty');
   }
   page.field('raised', d.raised, 'raised');
-  // Below VERY HIGH the raise loop must have run before the ask (workflow.md §The raise loop).
+  // Below VERY HIGH the raise loop must have run before the ask (workflow/pre-merge-card.md §The raise loop).
   if (d.confidence.level !== 'very high' && /^\s*(none|nothing|no\b|n\/a|0 rounds?|zero|not (attempted|tried|run)|did not run|skipped)/i.test(d.raised)) {
     page.errors.push('raised: the card is below VERY HIGH, so the raise loop must run before the ask; list the rounds and what stopped them');
   }
+  // The fence (engineering/decisions/2026-11-16-blessing-invariants-attribution.md §7): an edited record or
+  // measuring tool is the owner's call, so the card refuses to ask for a merge without naming it.
+  if (d.fence?.paths.length && !d.fence_ask) {
+    page.errors.push(`fence_ask: this branch edits ${d.fence.paths.length} fenced path(s) (${d.fence.paths.map((h) => h.path).join(', ')}); say in one line what the owner approves`);
+  }
+  if (d.fence_ask && d.fence && !d.fence.paths.length) page.errors.push('fence_ask: this branch edits nothing fenced; remove it');
+
   page.section('CHANGE');
   page.field('what', d.change.what, 'change.what');
   page.field('why', d.change.why, 'change.why');
@@ -554,6 +668,11 @@ function renderPreMerge(d, page) {
   page.field('if wrong', d.risk.if_wrong, 'risk.if_wrong');
   page.field('revert', d.risk.revert, 'risk.revert');
   page.field('left behind', d.risk.left_behind, 'risk.left_behind');
+  if (d.fence?.paths.length) {
+    page.section("FENCE — the owner's line");
+    for (const h of d.fence.paths) page.field(h.why, h.path, 'fence');
+    page.field('ask', d.fence_ask, 'fence_ask');
+  }
   if (d.growth) {
     // The base as given: `main` and `origin/main` can differ by a stale local branch.
     page.section(`GROWTH — vs ${d.growth.base}, from git`);
@@ -634,16 +753,6 @@ function renderContinuation(d, page) {
   );
 }
 
-function replyHint(d) {
-  const parts = [];
-  const dec = (d.decisions || [])[0];
-  if (dec) parts.push(`D1 ${dec.pick}`);
-  if ((d.defaults || []).length) parts.push('W1 keep');
-  if ((d.questions || []).length) parts.push('Q1 yes');
-  if (!parts.length) parts.push('V1 undo');
-  return `reply: "${parts.join(', ')}"`;
-}
-
 function plural(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
 }
@@ -657,7 +766,9 @@ function renderDecision(d, page) {
     page.errors.push('decision card has no items: post nothing instead of an empty card');
     return;
   }
-  header(page, `❓ Decisions — ${d.subject}`, replyHint(d), 'subject');
+  // No item ids and no option letters: the owner answers each item in plain words, or
+  // picks its labels in the question tool (workflow/decision-card.md §❓ Decision card).
+  header(page, `❓ Decisions — ${d.subject}`, 'answer in your own words', 'subject');
   page.blank();
   page.section('BOTTOM LINE');
   const counts = [
@@ -669,55 +780,49 @@ function renderDecision(d, page) {
   page.field('waiting', counts.join(', '), 'waiting');
   page.field(
     'ask',
-    decisions.length ? 'ANSWER D1 first; the rest can wait' : 'nothing is blocked; answer when you can',
+    decisions.length ? 'answer the first decision; the rest can wait' : 'nothing is blocked; answer when you can',
     'ask',
   );
   if (d.merge) page.field('merge', `${d.merge}, see the 🚦 card`, 'merge');
+  const line = (text, where, label, first = '    ', rest = '      ', max = MAX_NESTED_LINES) =>
+    page.push(wrap(text, first, rest), where, max, label);
 
   if (decisions.length) page.section('NEED YOU — blocked until answered');
   decisions.forEach((dec, i) => {
     const where = `decisions[${i}]`;
-    page.push(wrap(`D${i + 1} · ${dec.question}`, '  ', '       '), where, MAX_FIELD_LINES + 1, 'question');
-    page.field('why', dec.why, `${where}.why`, { indent: 4 });
-    dec.options.forEach((opt, j) => {
-      const letter = 'ABC'[j];
-      page.push(wrap(`${letter} — ${opt.label}`, '    ', '      '), `${where}.options[${j}]`, 2, 'label');
-      for (const [key, label] of [['gains', 'gains'], ['costs', 'costs'], ['next', 'then']]) {
-        page.push(
-          wrap(`${label}: ${opt[key]}`, '      ', '        '),
-          `${where}.options[${j}].${key}`,
-          MAX_NESTED_LINES,
-          key,
-        );
-      }
-    });
-    if (!'ABC'.slice(0, dec.options.length).includes(dec.pick)) {
-      page.errors.push(`${where}.pick: "${dec.pick}" is not one of the options`);
+    line(dec.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    line(`why: ${dec.why}`, `${where}.why`, 'why');
+    const labels = dec.options.map((o) => o.label);
+    if (new Set(labels).size !== labels.length) page.errors.push(`${where}.options: two options share a label`);
+    if (!labels.includes(dec.recommend)) {
+      page.errors.push(`${where}.recommend: "${dec.recommend}" is not an option label (${labels.join(' | ')})`);
     }
-    page.field('pick', `${dec.pick}: ${dec.pick_why}`, `${where}.pick`, { indent: 4 });
-    page.field('default', dec.default, `${where}.default`, { indent: 4 });
-    page.field('ref', dec.ref, `${where}.ref`, { indent: 4 });
+    dec.options.forEach((opt, j) => {
+      const mark = opt.label === dec.recommend ? ' (recommended)' : '';
+      const then = opt.next ? `; then ${opt.next}` : '';
+      line(`- ${opt.label}${mark}: ${opt.gains}; but ${opt.costs}${then}`, `${where}.options[${j}]`, 'option', '    ', '      ', MAX_NESTED_LINES + 1);
+    });
+    line(`because: ${dec.because}`, `${where}.because`, 'because');
+    line(`if you say nothing: ${dec.default}`, `${where}.default`, 'default');
+    if (dec.ref) line(`ref: ${dec.ref}`, `${where}.ref`, 'ref', '    ', '      ', MAX_FIELD_LINES);
   });
 
   if (defaults.length) page.section('CAN WAIT — default picked');
   defaults.forEach((w, i) => {
     const where = `defaults[${i}]`;
-    page.push(wrap(`W${i + 1} · ${w.question}`, '  ', '       '), where, MAX_FIELD_LINES + 1, 'question');
-    page.field('default', w.default, `${where}.default`, { indent: 4 });
-    page.field('reply', `keep, or "${w.change || 'change'}" to change it`, `${where}.reply`, { indent: 4 });
+    line(w.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    line(`I did: ${w.default}${w.change ? `; say "${w.change}" to change it` : ''}`, `${where}.default`, 'default');
   });
 
-  if (vetoes.length) page.section('TO VETO — tell me to undo any');
-  vetoes.forEach((v, i) => {
-    page.push(wrap(`V${i + 1} · ${v}`, '  ', '       '), `vetoes[${i}]`, MAX_FIELD_LINES + 1, 'veto');
-  });
+  if (vetoes.length) page.section('TO VETO — say which to undo');
+  for (const [i, v] of vetoes.entries()) line(`- ${v}`, `vetoes[${i}]`, 'veto', '  ', '    ', MAX_FIELD_LINES + 1);
 
   if (questions.length) page.section('QUESTIONS — only you know');
   questions.forEach((q, i) => {
     const where = `questions[${i}]`;
-    page.push(wrap(`Q${i + 1} · ${q.question}`, '  ', '       '), where, MAX_FIELD_LINES + 1, 'question');
-    page.field('changes', `yes: ${q.yes}`, `${where}.yes`, { indent: 4 });
-    page.lines.push(...wrap(`no: ${q.no}`, '      ', '      '));
+    line(q.question, where, 'question', '  ', '  ', MAX_FIELD_LINES + 1);
+    line(`yes: ${q.yes}`, `${where}.yes`, 'yes');
+    line(`no: ${q.no}`, `${where}.no`, 'no');
   });
 }
 
@@ -765,7 +870,7 @@ function meterBar(percent) {
  * The completion meter for one desk's ledger: a pure function of the ledger and
  * its `today`, so the same item states always give the same number. Returns the
  * problems found (`errors`) and everything the card prints. Contract:
- * engineering/workflow.md §Desks, "Completion meter".
+ * engineering/workflow/fleet.md §Desks, "Completion meter".
  */
 function computeMeter(m, where = 'meter') {
   const errors = [];
@@ -857,7 +962,8 @@ function computeMeter(m, where = 'meter') {
     }
   }
 
-  const blocking = items.filter((x) => x.blocking).map((x) => `${x.id} ${x.title}`);
+  // An item titled by its id alone (a tag ledger's item with no PR) prints once.
+  const blocking = items.filter((x) => x.blocking).map((x) => (x.title === x.id ? x.id : `${x.id} ${x.title}`));
   return {
     errors,
     percent,
@@ -923,7 +1029,7 @@ function renderMeter(d, page) {
   for (const x of d.meter.items) {
     const stage = x.stage === 'closed' && x.dropped ? `dropped: ${x.dropped}` : meterStage(x.stage).label;
     page.push(
-      wrapParts([x.id, `${stage}${x.pr ? ` #${x.pr}` : ''}`, x.title], '  ', '    '),
+      wrapParts([x.id, `${stage}${x.pr ? ` #${x.pr}` : ''}`, ...(x.title === x.id ? [] : [x.title])], '  ', '    '),
       `meter.items[${x.id}]`,
       MAX_NESTED_LINES,
       'item',
@@ -931,14 +1037,24 @@ function renderMeter(d, page) {
   }
 }
 
-/** The clickable link row printed under a fleet card, outside its fence. */
-function fleetLinks(x) {
-  const links = [];
-  if (x.pr) links.push(`[Pull Request](${REPO_URL}/pull/${x.pr})`);
-  if (x.session) links.push(`[Session](https://claude.ai/code/${x.session})`);
-  if (x.build) links.push(`[Build](${x.build})`);
-  return links.join(' | ');
+/**
+ * A session's PR reference, built here so a board line is never missing a link:
+ * `[#N](pr) ([title](session))`; with no visible session, the PR link and the item's
+ * `session_note` (or a plain default); with no PR, the session link alone.
+ */
+function fleetRef(x, repo) {
+  const session = x.session ? `[${linkText(x.title)}](https://claude.ai/code/${x.session})` : null;
+  if (!x.pr) return session || '';
+  return `[#${x.pr}](${repo}/pull/${x.pr}) (${session || x.session_note || 'session not visible here'})`;
 }
+
+/** The clickable link row printed under a fleet card, outside its fence. `repo` comes from the project config. */
+function fleetLinks(x, repo) {
+  return [fleetRef(x, repo), x.build ? `[Build](${x.build})` : ''].filter(Boolean).join(' | ');
+}
+
+/** A session's 🚦 level from its `card:` tag, and whether the PR head moved since. */
+const fleetCard = (x) => (x.card ? `${x.card.level.replace('-', ' ').toUpperCase()} @${x.card.sha}${x.card.stale ? ` · stale, head now ${x.head.slice(0, 7)}` : ''}` : null);
 
 const fleetName = (x) => `${fleetIcon(x.level)} ${x.title}${x.pr ? ` — #${x.pr}` : ''}`;
 
@@ -947,7 +1063,7 @@ const fleetName = (x) => `${fleetIcon(x.level)} ${x.title}${x.pr ? ` — #${x.pr
  * loudest first, each followed by its link row. `done` items fold into the
  * overview. Returns the blocks; the caller joins them.
  */
-function renderFleet(d, page) {
+function renderFleet(d, page, opts = {}) {
   // A done parent with a live child stays live: the child still needs a card.
   const DONE = fleetRank('done');
   const live = d.items.filter((x) => fleetLoudest(x) !== DONE);
@@ -959,7 +1075,8 @@ function renderFleet(d, page) {
     .join(' · ');
   const actions = d.actions || [];
 
-  header(page, `🛰️ Fleet — ${d.as_of}`, actions.length ? 'reply: go A1 A2 … | hold' : null, 'as_of');
+  // Actions are plain instructions the owner picks by their words; no ids to decode.
+  header(page, `🛰️ Fleet — ${d.as_of}`, actions.length ? 'pick the actions to run, in words' : null, 'as_of');
   page.blank();
   page.section('BOTTOM LINE');
   page.field('board', counts, 'items');
@@ -977,10 +1094,15 @@ function renderFleet(d, page) {
   page.field('pattern', d.insight, 'insight');
   if (d.foresight) page.section('FORESIGHT — next');
   page.field('next', d.foresight, 'foresight');
-  if (actions.length) page.section('ACTIONS — nothing runs until go');
-  actions.forEach((a, i) => {
-    page.field(`A${i + 1}`, a, `actions[${i}]`);
-  });
+  if (actions.length) page.section('ACTIONS — nothing runs until you pick');
+  for (const [i, a] of actions.entries()) page.push(wrap(`- ${a}`, '  ', '    '), `actions[${i}]`, MAX_FIELD_LINES + 1, 'action');
+  const seen = new Set();
+  for (const [i, a] of actions.entries()) {
+    // The owner picks an action by its words, so two actions must never read alike.
+    if (seen.has(a.toLowerCase())) page.errors.push(`actions[${i}]: "${a}" is listed twice`);
+    seen.add(a.toLowerCase());
+    if (/^\s*(go\s+)?A\d+\b/i.test(a)) page.errors.push(`actions[${i}]: write the action in plain words, not as an id`);
+  }
 
   // Stable sort, loudest first, so a 🔴 never sits below a 🟢.
   const sorted = live
@@ -998,7 +1120,9 @@ function renderFleet(d, page) {
     header(page, `${FLEET_LEVELS[fleetLoudest(x)].icon}${fleetName(x).slice(fleetIcon(x.level).length)}`, null, `${where}.title`);
     page.blank();
     page.section('BOTTOM LINE');
-    page.field('state', x.state, `${where}.state`);
+    page.field('state', x.state || x.now, `${where}.state`);
+    if (x.state) page.field('now', x.now, `${where}.now`);
+    page.field('🚦 card', fleetCard(x), `${where}.card`);
     page.field('needs you', x.needs, `${where}.needs`);
     page.field('why', x.why, `${where}.why`);
     if (x.meter) {
@@ -1017,13 +1141,14 @@ function renderFleet(d, page) {
       const name = `  ${fleetName(k)}`;
       if (displayWidth(name) > WIDTH) page.errors.push(`${at}.title: line is wider than ${WIDTH} columns`);
       page.lines.push(name);
-      page.push(wrap(k.state, '    ', '    '), `${at}.state`, MAX_FIELD_LINES, 'state');
+      page.push(wrap(k.state || k.now, '    ', '    '), `${at}.state`, MAX_FIELD_LINES, 'state');
+      if (k.card) page.push(wrap(`🚦 ${fleetCard(k)}`, '    ', '    '), `${at}.card`, MAX_FIELD_LINES, 'card');
       if (k.needs) page.push(wrap(`needs you: ${k.needs}`, '    ', '    '), `${at}.needs`, MAX_FIELD_LINES, 'needs');
       if (k.level === 'needs-you' && !k.needs) {
         page.errors.push(`${at}: a needs-you session must say what it needs in "needs"`);
       }
     });
-    const links = [fleetLinks(x), ...kids.filter((k) => fleetLinks(k)).map((k) => `${k.title}: ${fleetLinks(k)}`)]
+    const links = [fleetLinks(x, opts.repo), ...kids.map((k) => fleetLinks(k, opts.repo))]
       .filter(Boolean)
       .join('  \n');
     page.blocks.push({ lines: page.lines, links });
@@ -1045,12 +1170,14 @@ const linkText = (text) => String(text).replace(/[\\|[\]]/g, '\\$&');
  * same validation as the cards, so the two views cannot disagree. Markdown,
  * not fenced, so every link can be clicked.
  */
-function renderFleetTable(card) {
-  const cards = renderCard(card);
+function renderFleetTable(card, opts = {}) {
+  const cards = renderCard(card, opts);
   if (!cards.ok) return cards;
   if (card.card !== 'fleet') {
     return { ok: false, errors: ['--table works only on a fleet card'], lines: [], text: '' };
   }
+  // renderCard already checked every desk lane and tag ledger, so this cannot add an error.
+  card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, []), []), []);
   const order = card.items
     .map((x, i) => ({ x, i }))
     .sort((a, b) => fleetLoudest(a.x) - fleetLoudest(b.x) || a.i - b.i);
@@ -1066,9 +1193,10 @@ function renderFleetTable(card) {
     const name = cell(x.title);
     const m = meters.get(x);
     const meter = m ? `\`${m.bar}\` ${cell(m.summary.join(' · '))} · ` : '';
-    const named = x.session ? `[${linkText(x.title)}](https://claude.ai/code/${x.session})` : name;
+    const named = x.session ? `[${linkText(x.title)}](https://claude.ai/code/${x.session})` : x.pr ? `${name} (${cell(x.session_note || 'session not visible here')})` : name;
+    const state = [x.state || x.now, x.state && x.now, fleetCard(x) && `🚦 ${fleetCard(x)}`].filter(Boolean).map(cell).join(' · ');
     lines.push(
-      `| ${fleetIcon(x.level)} | ${child ? '· ' : ''}${named} | ${x.pr ? `[#${x.pr}](${REPO_URL}/pull/${x.pr})` : ''} | ${x.build ? `[run](${x.build})` : ''} | ${meter}${cell(x.state)}${x.needs ? ` — **needs:** ${cell(x.needs)}` : ''} |`,
+      `| ${fleetIcon(x.level)} | ${child ? '· ' : ''}${named} | ${x.pr ? `[#${x.pr}](${opts.repo}/pull/${x.pr})` : ''} | ${x.build ? `[run](${x.build})` : ''} | ${meter}${state}${x.needs ? ` — **needs:** ${cell(x.needs)}` : ''} |`,
     );
   };
   for (const { x } of order) {
@@ -1078,6 +1206,190 @@ function renderFleetTable(card) {
   return { ok: true, errors: [], lines, text: lines.join('\n') };
 }
 
+/**
+ * A fleet item that names a `desk` takes its name from the registry: `🚢 Release desk`,
+ * then ` · <title>` when it has one. So a desk reads the same on every board, and a
+ * lane the registry lacks is refused. Every item still needs a title or a desk. PURE:
+ * returns a copy.
+ */
+function withDeskTitles(card, desks, errors) {
+  const items = card.items.map((x, i) => {
+    const at = `items[${i}]`;
+    if (!x.desk) {
+      if (!x.title) errors.push(`${at}: needs a title, or a desk lane`);
+      return x;
+    }
+    if (!desks) {
+      errors.push(`${at}.desk: no desk registry was passed in (npm run card reads engineering/fleet/desks.json)`);
+      return x;
+    }
+    const d = desks.find((k) => k.lane === x.desk);
+    if (!d) {
+      errors.push(`${at}.desk: "${x.desk}" is not a lane in engineering/fleet/desks.json (${desks.map((k) => k.lane).join(', ')})`);
+      return x;
+    }
+    const name = deskName(d);
+    // With or without the variation selector: 🛡 and 🛡️ are one glyph to the reader.
+    if (x.title && bareGlyph(x.title).startsWith(bareGlyph(d.emoji))) errors.push(`${at}.title: drop the leading ${d.emoji}; the desk lane adds it`);
+    return { ...x, title: x.title ? `${name} · ${x.title}` : name };
+  });
+  return { ...card, items };
+}
+
+/**
+ * Grade each session from what list_sessions already gave (workflow/fleet.md §🛰️ Fleet
+ * board, "Tags"), children included: `pr:<N>` supplies the PR when the item has none;
+ * `needs:owner` raises it to 🔴, `blocked:<slug>` to 🟠; `card:<level>@<sha7>` is its
+ * 🚦 level, stale (and 🟠) when `head` moved. `now` is `status_detail`, else
+ * `task_summary`. A tag only ever makes a session louder. Bad tags are `npm run
+ * fleet:tags`' to report, not the board's. PURE: returns a copy.
+ */
+function withSessionTags(card, errors) {
+  const grade = (x, at) => {
+    const t = parseTags(x.tags || []);
+    const y = { ...x, now: x.status_detail || x.task_summary };
+    const louder = (level) => {
+      if (fleetRank(level) < fleetRank(y.level)) y.level = level;
+    };
+    if (!y.pr && t.prs.length) y.pr = t.prs[0];
+    if (t.card) {
+      y.card = { level: t.card.level, sha: t.card.sha, stale: Boolean(y.head) && !y.head.startsWith(t.card.sha) };
+      if (y.card.stale) {
+        louder('at-risk');
+        y.why ??= `the 🚦 card graded ${t.card.sha}; the PR head moved`;
+      }
+    }
+    if (t.blocked) {
+      louder('at-risk');
+      y.why ??= `blocked: ${t.blocked}`;
+    }
+    if (t.needsOwner) {
+      louder('needs-you');
+      y.needs ??= 'the owner (needs:owner is set)';
+    }
+    if (!y.state && !y.now) errors.push(`${at}: needs a state, or the session's status_detail or task_summary`);
+    return y;
+  };
+  const items = card.items.map((x, i) => {
+    const y = grade(x, `items[${i}]`);
+    if (y.children) y.children = y.children.map((k, j) => grade(k, `items[${i}].children[${j}]`));
+    return y;
+  });
+  return { ...card, items };
+}
+
+/**
+ * A desk keeps its ledger as `item:` tags on its session (workflow/fleet.md §Desks,
+ * "Completion meter"). A fleet item that carries those tags gets its meter from them,
+ * each PR item's title and stage from the card's `prs:` (what the board read on
+ * GitHub), and `today` from the card. PURE: returns a copy.
+ */
+function withTagMeters(card, errors) {
+  const items = card.items.map((x, i) => {
+    const at = `items[${i}]`;
+    const hasItems = (x.tags || []).some((t) => t.startsWith('item:'));
+    if (x.previous && !hasItems) errors.push(`${at}.previous: belongs to a meter drawn from item: tags`);
+    if (!hasItems) return x;
+    if (x.meter) {
+      errors.push(`${at}: has both a meter and item: tags; the tags are the ledger, drop the meter`);
+      return x;
+    }
+    if (!card.today) {
+      errors.push(`${at}.tags: a meter drawn from item: tags needs the card's today (YYYY-MM-DD)`);
+      return x;
+    }
+    const r = ledgerFromTags(x.tags, card.prs || {});
+    for (const e of r.errors) errors.push(`${at}.tags: ${e}`);
+    const meter = { today: card.today, items: r.items, ...(x.previous ? { previous: x.previous } : {}) };
+    return { ...x, meter };
+  });
+  return { ...card, items };
+}
+
+
+// ── 🗺️ The plan card (workflow/fleet.md §🗺️ Plan gate) ─────────────────────────────────
+
+// The owner's numbers, 2026-11-29: at most 2 sessions at once on a line of work.
+const PLAN_MAX_PARALLEL = 2;
+
+/**
+ * The wave of each slice: 1 for a slice that waits on nothing, else one more than the
+ * latest slice it waits on. Slices in one wave can run at once. PURE.
+ */
+function planWaves(slices, errors) {
+  const wave = new Map();
+  slices.forEach((s, i) => {
+    const at = `slices[${i}]`;
+    if (wave.has(s.id)) errors.push(`${at}.id: "${s.id}" is used twice`);
+    let w = 1;
+    for (const dep of s.after || []) {
+      if (!wave.has(dep)) errors.push(`${at}.after: "${dep}" is not an earlier slice; list slices in order`);
+      else w = Math.max(w, wave.get(dep) + 1);
+    }
+    wave.set(s.id, w);
+  });
+  return wave;
+}
+
+function renderPlan(d, page, opts = {}) {
+  const errors = page.errors;
+  const wave = planWaves(d.slices, errors);
+  const sessions = [...new Set(d.slices.map((s) => s.session))];
+  const prs = [...new Set(d.slices.map((s) => s.pr))];
+  // A session runs its own slices one after another, so what runs at once is the
+  // distinct sessions within one wave.
+  let parallel = 0;
+  for (const w of new Set(wave.values())) {
+    const n = new Set(d.slices.filter((s) => wave.get(s.id) === w).map((s) => s.session)).size;
+    parallel = Math.max(parallel, n);
+  }
+  if (parallel > PLAN_MAX_PARALLEL) {
+    errors.push(`slices: ${parallel} sessions run at once in one wave; at most ${PLAN_MAX_PARALLEL} (§🗺️ Plan gate). Add an "after" or merge two sessions`);
+  }
+  if (sessions.length > d.budget.sessions) {
+    errors.push(`budget.sessions: the slices use ${sessions.length} sessions (${sessions.join(', ')}) but the budget is ${d.budget.sessions}`);
+  }
+  // Each allowance names a metric the project config knows, and keys that metric allows.
+  const spends = [];
+  for (const [metric, keys] of Object.entries(d.budget.allowances || {})) {
+    const known = opts.allowances?.[metric];
+    if (!opts.allowances) {
+      errors.push('budget.allowances: no project config was passed in (npm run card reads engineering/fleet/project.json)');
+      break;
+    }
+    if (!known) {
+      errors.push(`budget.allowances: "${metric}" is not a metric in engineering/fleet/project.json (${Object.keys(opts.allowances).join(', ')})`);
+      continue;
+    }
+    for (const [key, n] of Object.entries(keys)) {
+      if (!known.keys.includes(key)) errors.push(`budget.allowances.${metric}: "${key}" is not one of its keys (${known.keys.join(', ')})`);
+      spends.push(`${key} +${n} ${known.unit}`);
+    }
+  }
+
+  header(page, `🗺️ Plan — ${d.line}`, 'reply: approve | change', 'line');
+  page.blank();
+  page.section('BOTTOM LINE');
+  page.field('ask', d.ask || 'approve this plan?', 'ask');
+  page.field('what', d.what, 'what');
+  // Broken only between parts, so `2 at once` never splits.
+  const shape = [plural(d.slices.length, 'slice', 'slices'), plural(sessions.length, 'session', 'sessions'), plural(prs.length, 'PR', 'PRs'), `${parallel} at once`];
+  page.lines.push('  shape');
+  page.push(wrapParts(shape, '    ', '    '), 'slices', MAX_FIELD_LINES, 'shape');
+  const spend = [plural(d.budget.sessions, 'session', 'sessions'), plural(d.budget.agents, 'agent', 'agents'), ...spends];
+  page.lines.push('  budget');
+  page.push(wrapParts(spend, '    ', '    '), 'budget', MAX_FIELD_LINES, 'budget');
+  page.section('SLICES — in order');
+  d.slices.forEach((s, i) => {
+    const where = `slices[${i}]`;
+    page.push(wrap(`${s.id} · ${s.title}`, '  ', '    '), `${where}.title`, MAX_FIELD_LINES, 'title');
+    const deps = s.after?.length ? ` · after ${s.after.join(', ')}` : '';
+    page.push(wrap(`session ${s.session} · PR ${s.pr}${deps}`, '    ', '    '), where, MAX_FIELD_LINES, 'slice');
+  });
+  if (d.risks?.length) page.section('RISKS');
+  for (const [i, r] of (d.risks || []).entries()) page.push(wrap(`- ${r}`, '  ', '    '), `risks[${i}]`, MAX_FIELD_LINES, 'risk');
+}
+
 const RENDERERS = {
   'pre-merge': renderPreMerge,
   standup: renderStandup,
@@ -1085,15 +1397,21 @@ const RENDERERS = {
   decision: renderDecision,
   fleet: renderFleet,
   meter: renderMeter,
+  plan: renderPlan,
 };
 
 /**
  * Validate and render one card.
  * @param {object} card the parsed YAML
+ * @param {{desks?: object[], repo?: string, allowances?: object}} [opts] the project's
+ *   values, from tools/fleet-meta.js (`loadDesks()`, `loadProject()`): `desks`, the desk
+ *   registry, for a fleet item that names a `desk`; `repo`, where a PR link points;
+ *   `allowances`, the budget metrics a 🗺️ plan may name, each `{ unit, keys }`. Passed in
+ *   so this module stays fs-free and holds no project constant.
  * @returns {{ok: boolean, errors: string[], lines: string[], text: string}}
  *   `text` is the fenced card, ready to post; it is empty when `ok` is false.
  */
-function renderCard(card) {
+function renderCard(card, opts = {}) {
   if (!card || typeof card !== 'object' || Array.isArray(card)) {
     return { ok: false, errors: ['the card must be a YAML mapping'], lines: [], text: '' };
   }
@@ -1101,9 +1419,14 @@ function renderCard(card) {
   for (const s of collectStrings(card)) {
     if (PLACEHOLDER.test(s)) errors.push(`unfilled template text: "${s.slice(0, 40)}"`);
   }
+  if (!errors.length && card.card === 'fleet') {
+    card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, errors), errors), errors);
+    const linked = card.items.some((x) => x.pr || (x.children || []).some((k) => k.pr));
+    if (linked && !opts.repo) errors.push('a PR link needs the project repo (npm run card reads engineering/fleet/project.json)');
+  }
   if (errors.length) return { ok: false, errors, lines: [], text: '' };
   const page = new Page();
-  RENDERERS[card.card](card, page);
+  RENDERERS[card.card](card, page, opts);
   if (page.errors.length) return { ok: false, errors: page.errors, lines: [], text: '' };
   const fence = (lines) => `\`\`\`\n${lines.join('\n')}\n\`\`\``;
   // A fleet board is several fenced cards, each with its links OUTSIDE the

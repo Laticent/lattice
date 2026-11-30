@@ -2,16 +2,20 @@
  * Unit: the PreToolUse merge gate on the GitHub merge tools
  * (.claude/hooks/owner-merge-gate.mjs).
  *
- * The gate allows a merge only when the owner's own typed turn (`origin.kind:
- * "human"`, written by the harness) is exactly "merge #N", or exactly "all" /
- * "all but #N" right after a merge digest that listed the PR. These cases pin each
- * way a merge could be wrongly authorized: a relayed session message, a subagent
- * report, a desk brief, a refusal or hedge that mentions the PR, an "all" with no
- * digest, a digest marker that is not the heading, and an unreadable transcript.
+ * The gate allows a merge only on the owner's latest word: a typed turn (`origin.kind:
+ * "human"`, written by the harness) that is exactly "merge #N", or exactly "all" /
+ * "all but #N" after the newest merge digest that listed the PR; or the owner's answer
+ * to a question about merging whose chosen option starts with #N (or is "All …"). These
+ * cases pin each way a merge could be wrongly authorized: a relayed session message, a
+ * subagent's call, a desk brief, a refusal or hedge that mentions the PR, an "all" with no
+ * digest or an older digest, a marker inside a sentence, a forged or held answer, and an
+ * unreadable transcript.
  * It does not read Bash, by design: see the hook's header.
  */
 const { test, describe, before } = require('node:test');
 const assert = require('node:assert/strict');
+// Every option shows a head now (bound to the commit, 2026-11-30); the gate reads only the chosen PR's.
+const HEADS = 'head 1234abc';
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -21,8 +25,10 @@ const REPO = path.join(__dirname, '..', '..', '..');
 const HOOK = path.join(REPO, '.claude', 'hooks', 'owner-merge-gate.mjs');
 
 let decide;
+let answerApproves;
+let autoMode;
 before(async () => {
-  ({ decide } = await import(HOOK));
+  ({ decide, answerApproves, autoMode } = await import(HOOK));
 });
 
 const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text } });
@@ -32,7 +38,7 @@ const assistant = (text) => ({ type: 'assistant', message: { content: [{ type: '
 const toolResult = (text) => ({ type: 'user', message: { content: [{ type: 'tool_result', content: text }] } });
 
 describe('owner-merge-gate decide()', () => {
-  const DIGEST = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH\n#3360 — head abc — green — HIGH');
+  const DIGEST = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH\n#3360 — head abc1234 — green — HIGH');
 
   test('exactly "merge #N" (one or several PRs) allows that PR', () => {
     for (const said of ['merge #3359', 'Merge 3359.', 'squash merge #3359', 'merge #3360, #3359', 'merge #3360 and #3359']) {
@@ -56,7 +62,7 @@ describe('owner-merge-gate decide()', () => {
     }
   });
 
-  test('"all" counts only as the whole reply, right after a merge digest that listed the PR', () => {
+  test('"all" counts only as the whole reply, answering the newest merge digest that listed the PR', () => {
     assert.equal(decide([DIGEST, human('all')], 3359).allow, true);
     assert.equal(decide([DIGEST, human('All.')], 3359).allow, true);
     assert.equal(decide([DIGEST, human('all but #3360')], 3359).allow, true);
@@ -67,12 +73,10 @@ describe('owner-merge-gate decide()', () => {
       assert.equal(decide([DIGEST, human(said)], 3359).allow, false, said);
     }
     assert.equal(decide([assistant('PR #3359 is ready'), human('all')], 3359).allow, false, 'a status line is not a digest');
-    // The marker must be the heading, and the PR a digest row (the card grader's probes).
+    // The marker is a line of its own, and the PR a digest row (the card grader's probes).
     const mention = assistant('Format note: a 🚦 Merge digest lists PRs; #3359 is NOT ready, holding.');
-    assert.equal(decide([mention, human('all')], 3359).allow, false, 'marker not on the first line');
-    const late = assistant('Here it is:\n🚦 Merge digest\n#3359 — head abc — green — HIGH');
-    assert.equal(decide([late, human('all')], 3359).allow, false, 'a real digest row, but the marker is not the heading');
-    const held = assistant('🚦 Merge digest\n#3360 — head abc — green — HIGH\n#3359 HOLD — red, not asking');
+    assert.equal(decide([mention, human('all')], 3359).allow, false, 'a marker inside a sentence is not a digest');
+    const held = assistant('🚦 Merge digest\n#3360 — head abc1234 — green — HIGH\n#3359 HOLD — red, not asking');
     assert.equal(decide([held, human('all')], 3359).allow, false, 'not a digest row');
     assert.equal(decide([held, human('all')], 3360).allow, true);
   });
@@ -92,6 +96,57 @@ describe('owner-merge-gate decide()', () => {
     assert.equal(decide([human('merge #3360')], 3359).allow, false);
     assert.equal(decide([human('merge #33590')], 3359).allow, false);
     assert.equal(decide([human('merge #3359')], Number.NaN).allow, false);
+  });
+});
+
+describe('owner-merge-gate night mode', () => {
+  const NOW = Date.parse('2026-11-22T06:00:00Z');
+  const at = (row, ts) => ({ ...row, timestamp: ts });
+  const opened = at(human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z');
+  const night = (said, ts = '2026-11-22T02:00:00Z') => [opened, at(human(said), ts)];
+  const yes = () => ({ eligible: true, reasons: [] });
+  const no = () => ({ eligible: false, reasons: ['#3359 changes ci.yml'] });
+
+  test('"good night" or "afk" after a typed /desk-night allows only a PR the eligibility check passes', () => {
+    for (const said of ['good night', 'Goodnight.', 'afk', 'AFK!']) {
+      assert.equal(decide(night(said), 3359, yes, NOW).allow, true, said);
+      const d = decide(night(said), 3359, no, NOW);
+      assert.equal(d.allow, false, said);
+      assert.match(d.reason, /not eligible: #3359 changes ci\.yml/);
+    }
+  });
+
+  test('outside a session the owner opened with /desk-night, "good night" grants nothing', () => {
+    assert.match(decide([at(human('good night'), '2026-11-22T02:00:00Z')], 3359, yes, NOW).reason, /typed \/desk-night/);
+    const agentLoaded = [assistant('/desk-night'), at(human('afk'), '2026-11-22T02:00:00Z')];
+    assert.equal(decide(agentLoaded, 3359, yes, NOW).allow, false, 'the agent naming the skill is not the owner typing it');
+    const relayed = [at(peer('<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z'), at(human('afk'), '2026-11-22T02:00:00Z')];
+    assert.equal(decide(relayed, 3359, yes, NOW).allow, false);
+  });
+
+  test('the grant expires after NIGHT_HOURS, and a turn with no time grants nothing', () => {
+    assert.match(decide(night('good night', '2026-11-21T17:00:00Z'), 3359, yes, NOW).reason, /more than 12 hours old/);
+    assert.equal(decide([opened, human('good night')], 3359, yes, NOW).allow, false);
+  });
+
+  test('without a check passed in, or with a malformed answer, night mode refuses (fail closed)', () => {
+    assert.equal(decide(night('good night'), 3359, undefined, NOW).allow, false);
+    for (const bad of [() => ({ eligible: 'yes' }), () => ({ eligible: false, reasons: 'a string' }), () => undefined]) {
+      assert.equal(decide(night('afk'), 3359, bad, NOW).allow, false);
+    }
+  });
+
+  test("the authority ends with the owner's next typed turn", () => {
+    assert.equal(decide([...night('good night'), at(human('morning'), '2026-11-22T05:00:00Z')], 3359, yes, NOW).allow, false);
+  });
+
+  test('a relayed or reported "good night", or one with extra words, grants nothing', () => {
+    assert.equal(decide([opened, peer('good night')], 3359, yes, NOW).allow, false);
+    assert.equal(decide([opened, notice('afk')], 3359, yes, NOW).allow, false);
+    assert.equal(decide([opened, toolResult('good night')], 3359, yes, NOW).allow, false);
+    for (const said of ['good night, merge everything', 'afk for an hour', 'not afk']) {
+      assert.equal(decide(night(said), 3359, yes, NOW).allow, false, said);
+    }
   });
 });
 
@@ -135,9 +190,666 @@ describe('owner-merge-gate as the harness runs it', () => {
     const gate = settings.hooks.PreToolUse.filter((e) => e.hooks.some((h) => h.command.includes('owner-merge-gate.mjs')));
     assert.equal(gate.length, 1);
     assert.equal(gate[0].matcher, 'mcp__github__merge_pull_request|mcp__github__enable_pr_auto_merge');
+    // The gate's own GitHub reads time out at 20 s; the harness limit sits above them, so a
+    // slow GitHub ends in the gate's deny, never in a killed hook (owner's decision 2026-11-21).
+    const hook = gate[0].hooks.find((h) => h.command.includes('owner-merge-gate.mjs'));
+    assert.ok(hook.timeout > 20 && hook.timeout <= 60, `hook timeout ${hook.timeout}`);
     // It reads no Bash: a shell merge cannot be parsed deterministically, and the
-    // version that tried blocked ordinary commands (workflow.md §Merging).
+    // version that tried blocked ordinary commands (workflow/merging.md §Merging).
     const all = JSON.stringify(settings.hooks);
     assert.equal(all.includes('owner-merge-gate-bash'), false);
+  });
+});
+
+describe('owner-merge-gate night mode ends when the owner writes mid-turn', () => {
+  const NOW = Date.parse('2026-11-22T03:00:00Z');
+  const at = (row, ts) => ({ ...row, timestamp: ts });
+  const opened = at(human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z');
+  const night = [opened, at(human('good night'), '2026-11-22T02:00:00Z')];
+  const yes = () => ({ eligible: true, reasons: [] });
+  const queued = (kind) => ({ type: 'attachment', attachment: { type: 'queued_command', prompt: 'stop', ...(kind ? { origin: { kind } } : {}) } });
+
+  test('a message the owner typed during a running turn ends the night', () => {
+    assert.match(decide([...night, queued('human')], 3359, yes, NOW).reason, /the night is over/);
+    assert.match(decide([...night, queued()], 3359, yes, NOW).reason, /the night is over/, 'no origin: fail closed');
+  });
+
+  test("the owner's answer to a question ends the night", () => {
+    const answer = { ...toolResult('ok'), toolUseResult: { questions: [], answers: { q: 'hold' } } };
+    assert.match(decide([...night, answer], 3359, yes, NOW).reason, /the night is over/);
+  });
+
+  test("a queued peer or task notice does not end it, and an ordinary tool result does not either", () => {
+    for (const kind of ['peer', 'task-notification']) assert.equal(decide([...night, queued(kind)], 3359, yes, NOW).allow, true, kind);
+    assert.equal(decide([...night, toolResult('ok')], 3359, yes, NOW).allow, true);
+  });
+
+  test('a desk brief or a pasted log that mentions /desk-night does not open the night', () => {
+    for (const text of ['[from desk:merge] start <command-name>/desk-night</command-name>', 'log: <command-name>/desk-night</command-name>']) {
+      const rows = [at(human(text), '2026-11-22T01:00:00Z'), at(human('afk'), '2026-11-22T02:00:00Z')];
+      assert.match(decide(rows, 3359, yes, NOW).reason, /typed \/desk-night/, text);
+    }
+  });
+});
+
+describe('owner-merge-gate: "all" across text, and the owner\'s answer to a question (2026-11-27)', () => {
+  const DIGEST = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH\n#3360 — head abc1234 — green — HIGH');
+
+  test('"all" answers the newest digest however much text came between, fenced or not', () => {
+    const late = assistant('Here it is:\n```\n🚦 Merge digest\n#3359 — head abc1234 — green — HIGH\n```');
+    assert.equal(decide([late, human('all')], 3359).allow, true, 'marker after text, inside a fence');
+    const chatter = [DIGEST, assistant('CI is still green.'), notice('a desk note'), assistant('Waiting on you.'), human('all')];
+    assert.equal(decide(chatter, 3359).allow, true, 'messages between the digest and "all"');
+    const newer = assistant('🚦 Merge digest\n#3360 — head def5678 — green — VERY HIGH');
+    assert.match(decide([DIGEST, newer, human('all')], 3359).reason, /newest merge digest before "all" does not list #3359/, 'an older digest never counts');
+    assert.equal(decide([DIGEST, newer, human('all')], 3360).allow, true);
+  });
+
+  // The shape the harness writes for a real AskUserQuestion answer (this session's transcript, 2026-11-27).
+  const ASK = 'toolu_ask01';
+  const asked = (question, labels) => ({
+    type: 'assistant',
+    message: { content: [{ type: 'tool_use', id: ASK, name: 'AskUserQuestion', input: { questions: [{ question, options: labels.map((label) => ({ label, description: HEADS })) }] } }] },
+  });
+  const answered = (question, labels, answer, over = {}) => ({
+    type: 'user',
+    permissionDecision: { decision: 'accept', grantScope: 'once', reasonCode: 'unknown', source: 'user_temporary' },
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: ASK, content: `Your questions have been answered: "${question}"="${answer}".` }] },
+    toolUseResult: { questions: [{ question, options: labels.map((label) => ({ label, description: HEADS })), multiSelect: true }], answers: { [question]: answer } },
+    ...over,
+  });
+  const Q = 'Which PRs should merge?';
+  const L = ['merge #3442 vault, VERY HIGH', 'merge #3359 night desk, VERY HIGH', 'merge #3563 CLAUDE.md rule #6 edit', 'merge all of the above'];
+  const run = (answer, pr, over, q = Q, labels = L) => decide([asked(q, labels), answered(q, labels, answer, over)], pr);
+
+  test("the owner's chosen \"merge #N\" options in a question about merging approve those PRs, and only those", () => {
+    assert.equal(run('merge #3359 night desk, VERY HIGH', 3359).allow, true);
+    assert.equal(run('merge #3442 vault, VERY HIGH, merge #3359 night desk, VERY HIGH', 3442).allow, true, 'multi-select');
+    assert.equal(run('merge #3359 night desk, VERY HIGH, merge #3442 vault, VERY HIGH', 3442).allow, true, 'in any order');
+    assert.equal(run('merge #3442 vault, VERY HIGH', 3359).allow, false, 'not chosen');
+    assert.equal(run('merge #3563 CLAUDE.md rule #6 edit', 6).allow, false, 'only the #N right after "merge" counts');
+    for (const pr of [3442, 3359, 3563]) assert.equal(run('merge all of the above', pr).allow, true, `merge all covers #${pr}`);
+    assert.equal(run('merge all of the above', 6).allow, false);
+  });
+
+  // The checker's repros on the first cut (2026-11-27): each one approved a PR the owner did not choose.
+  test('labels match whole: a hold that contains a merge label, a longer #N, or free text approves nothing', () => {
+    const hold = ['merge #3442', 'do not merge #3442 yet'];
+    assert.equal(run('do not merge #3442 yet', 3442, undefined, Q, hold).allow, false, 'F1: the hold answer contains the label "merge #3442"');
+    const sub = ['merge #3442', 'merge #3442 vault'];
+    assert.equal(run('merge #3442 vault', 3442, undefined, Q, sub).allow, true);
+    const short = ['merge #12', 'merge #123'];
+    assert.equal(run('merge #123', 12, undefined, Q, short).allow, false, 'F1: "#123" does not choose "#12"');
+    assert.equal(run('Hold merge #3442 vault, VERY HIGH, it is flaky', 3442).allow, false, 'F1: free text that contains a label');
+    assert.equal(run('merge all of the above but #3442', 3442).allow, false, 'F1: free text that contains "merge all"');
+  });
+
+  test('a held, excepting or off-form option, or a question that negates, approves nothing', () => {
+    for (const label of ['merge #3359 but hold the docs', "merge #3359 — don't, CI is flaky", '#3359 night desk, VERY HIGH', '#3359 — keep open', 'Approve #3359']) {
+      assert.equal(run(label, 3359, undefined, Q, [label, 'merge all']).allow, false, label);
+    }
+    assert.equal(run('merge all except #3442', 3442, undefined, Q, ['merge #3442', 'merge all except #3442']).allow, false, 'F2');
+    assert.equal(run('merge all', 3359, undefined, Q, ['merge #3359 — keep open', 'merge all']).allow, false, '"merge all" skips a held option');
+    const described = { ...answered(Q, ['merge #3359', 'merge all'], 'merge #3359') };
+    described.toolUseResult.questions[0].options[0].description = 'Hold it: CI flaky';
+    assert.equal(decide([asked(Q, ['merge #3359', 'merge all']), described], 3359).allow, false, 'F3: a hold in the description');
+    assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, 'Which PRs should NOT merge tonight?').allow, false, 'F4');
+    assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, "Which PRs shouldn't merge?").allow, false, 'F4');
+    assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, 'Which PRs should I close?').allow, false, 'not about merging');
+    assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, 'Which PRs should merge now?').allow, false, 'not the fixed prefix');
+    assert.equal(run('merge #3442 vault, VERY HIGH', 3442, { permissionDecision: { source: 'config' } }).allow, false, 'not the owner in person');
+    const orphan = answered(Q, L, 'merge #3359 night desk, VERY HIGH');
+    assert.equal(decide([orphan], 3359).allow, false, 'no AskUserQuestion call behind it');
+    const otherTool = { type: 'assistant', message: { content: [{ type: 'tool_use', id: ASK, name: 'Bash', input: {} }] } };
+    assert.equal(decide([otherTool, orphan], 3359).allow, false, 'an approved prompt for another tool is not an answer');
+  });
+
+  test("the owner's latest word wins: a typed turn after an answer, or an answer after a typed turn", () => {
+    const yes = [asked(Q, L), answered(Q, L, 'merge #3359 night desk, VERY HIGH')];
+    assert.equal(decide(yes, 3359).allow, true);
+    assert.equal(decide([...yes, human('hold everything')], 3359).allow, false, 'typed after the answer');
+    assert.equal(decide([human('merge #3359'), asked(Q, L), answered(Q, L, 'merge #3442 vault, VERY HIGH')], 3359).allow, false, 'answered after the typed turn');
+  });
+
+  test('"all" does not cover a PR the owner named after the digest, nor a row after the digest ends (F5, F6)', () => {
+    const DIGEST2 = assistant('🚦 Merge digest\n#3442 — head abc1234 — green — VERY HIGH\n#3550 — head def5678 — green — VERY HIGH');
+    const rows = [DIGEST2, human('hold #3442'), assistant('ok, holding'), human('all')];
+    assert.match(decide(rows, 3442).reason, /wrote about #3442 after the digest/);
+    assert.equal(decide(rows, 3550).allow, true);
+    const tail = assistant('🚦 Merge digest\n#3550 — head def5678 — green — VERY HIGH\n\nHeld:\n#3442 — head abc1234 — CI red');
+    assert.equal(decide([tail, human('all')], 3442).allow, false, 'a row after a blank line is not in the digest');
+    assert.equal(decide([tail, human('all')], 3550).allow, true);
+  });
+
+  test('answerApproves on a real multi-select answer from the command center (event 89f1d494)', () => {
+    // The question and labels as the owner saw them on 2026-11-27, trimmed: it asks for approvals, not merges.
+    const question = 'If you approve the three below, one click here, I\'ll relay each one. Which do you approve?';
+    const labels = ['#3549 confirm yes 15 + D1 A/D2', '#3550 merge overnight (D1)', '#3563 CLAUDE.md rule #6 edit'];
+    const result = { questions: [{ question, options: labels.map((label) => ({ label, description: HEADS })), multiSelect: true }], answers: { [question]: labels.join(', ') } };
+    assert.deepEqual([...answerApproves(result)], [], 'not a question about merging, and no "merge #N" labels');
+  });
+
+  test("a subagent's merge call is denied, day or night", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-sub-'));
+    const file = path.join(dir, 't.jsonl');
+    fs.writeFileSync(file, `${JSON.stringify(human('merge #3359'))}\n`);
+    const input = (extra) => JSON.stringify({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 3359 }, transcript_path: file, ...extra });
+    const day = spawnSync(process.execPath, [HOOK], { input: input({}), encoding: 'utf8' });
+    assert.equal(day.stdout.includes('"deny"'), false, 'the session itself may merge on "merge #3359"');
+    const sub = spawnSync(process.execPath, [HOOK], { input: input({ agent_id: 'a1' }), encoding: 'utf8' });
+    assert.match(sub.stdout, /a subagent's merge call never counts/);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('owner-merge-gate auto mode (2026-11-29)', () => {
+  const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
+  const yes = () => ({ eligible: true, reasons: [] });
+  const no = () => ({ eligible: false, reasons: ['#3359 changes a .css file'] });
+  const on = [fleet, human('auto on')];
+  const queued = (prompt, kind) => ({ type: 'attachment', attachment: { type: 'queued_command', prompt, ...(kind ? { origin: { kind } } : {}) } });
+
+  test('"auto on" in the command center allows a PR the eligibility check passes, and only that PR', () => {
+    for (const said of ['auto on', 'Auto on.', 'AUTO ON']) {
+      const d = decide([fleet, human(said)], 3359, yes);
+      assert.equal(d.allow, true, said);
+      assert.match(d.reason, /^auto mode:/);
+    }
+    const d = decide(on, 3359, no);
+    assert.equal(d.allow, false);
+    assert.match(d.reason, /auto mode: #3359 is not eligible: #3359 changes a \.css file/);
+  });
+
+  test('ordinary owner turns do not end it, and there is no clock', () => {
+    const rows = [{ ...fleet, timestamp: '2026-11-01T00:00:00Z' }, { ...human('auto on'), timestamp: '2026-11-01T00:01:00Z' }, human('what is on the board?'), assistant('…'), human('go A2')];
+    assert.equal(decide(rows, 3359, yes, Date.parse('2026-11-29T00:00:00Z')).allow, true);
+  });
+
+  test('"auto off", typed as a turn or queued mid-turn, ends it; a relayed "auto off" does not', () => {
+    assert.equal(decide([...on, human('auto off')], 3359, yes).allow, false);
+    assert.equal(decide([...on, human('auto off'), human('thanks')], 3359, yes).allow, false, 'stays off after later turns');
+    assert.equal(decide([...on, queued('auto off', 'human')], 3359, yes).allow, false, 'queued');
+    assert.equal(decide([...on, queued('auto off')], 3359, yes).allow, false, 'queued with no origin: fail closed');
+    assert.equal(decide([...on, queued('auto off', 'peer')], 3359, yes).allow, true, 'a peer cannot end it on the owner\'s behalf');
+    assert.equal(decide([...on, peer('auto off'), notice('auto off')], 3359, yes).allow, true);
+    assert.equal(decide([...on, human('auto off'), human('auto on')], 3359, yes).allow, true, 'on again');
+  });
+
+  test('ending it fails closed on every way the owner says stop (card checker, round 1)', () => {
+    for (const said of [
+      "don't merge anything else today",
+      'no more merges',
+      'halt',
+      'freeze everything',
+      'turn auto mode off',
+      'disable auto',
+      'auto: off',
+      'auto mode off',
+      'autooff',
+      'wait',
+      'please hold all',
+      'ok stop',
+      'do not merge',
+    ]) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
+      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
+    }
+  });
+
+  test('a stop that spares one PR still ends auto mode for the rest, and so do other stops (card checker, round 2)', () => {
+    for (const said of [
+      'hold everything except #3650',
+      'hold all but #3650',
+      'stop everything but #3650',
+      'hold #3650 and everything else',
+      'merge only #3650, nothing else',
+      'turn it off',
+      'off',
+      'auto stop',
+      'put auto on hold',
+      'auto mode is off now',
+      'no more auto',
+      'pls stop',
+      'ask me first',
+      'ask me before merging',
+      'back to asking me',
+      'manual mode',
+      "I'll merge myself from now on",
+      'hands off',
+      'nothing else goes in',
+      'leave the rest for me',
+      'no',
+      'nope',
+    ]) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
+      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
+    }
+  });
+
+  test('a skip or not lead that is no pure hold ends it, and so do "only #N" and "not yet" (card checker, final head)', () => {
+    for (const said of ['skip #3650 and the rest', 'merge only #3650', 'just #3650', '#3650 only', 'not yet', 'later', 'none of the rest', "that's enough for today", 'review before merging', 'hold 10', 'hold #36,47']) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
+      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
+    }
+  });
+
+  test('only a pure hold of named PRs spares auto mode; a comma in the number still holds it', () => {
+    for (const said of ['hold #3612', 'skip #3612 and #3650', 'not #3612 yet', 'please hold #3612, #3650']) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, true, `another PR still merges: ${said}`);
+      assert.equal(decide([...on, human(said)], 3612, yes).allow, false, `the named PR waits: ${said}`);
+    }
+    assert.equal(decide([...on, human('hold #3,612')], 3612, yes).allow, false, 'a thousands comma');
+    assert.equal(decide([...on, queued('hold #3,612', 'human')], 3612, yes).allow, false, 'queued, with a thousands comma');
+  });
+
+  test('a stop that names a PR holds only that PR; ordinary words end nothing', () => {
+    assert.equal(decide([...on, human('hold #3612')], 3359, yes).allow, true, 'another PR still merges');
+    assert.equal(decide([...on, human('hold #3612')], 3612, yes).allow, false, 'the named PR waits');
+    for (const said of ['looks good', 'go A2', 'what is on the board?', 'yes', 'thanks']) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, true, said);
+    }
+  });
+
+  test('ending it fails closed: a near-miss "auto off", or a hold of everything, ends it too (checker F4)', () => {
+    for (const said of ['auto off now', 'auto-off', 'auto off?', 'hold all', 'stop', 'Hold everything.', 'pause merging', 'stop, do not merge anything']) {
+      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
+      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
+    }
+    // Fail closed (card checker, round 1): a message that opens with a stop word and names no PR
+    // ends auto mode even when the owner meant something narrower; "auto on" restarts it.
+    assert.equal(decide([...on, human('stop the night desk first, then report')], 3359, yes).allow, false, 'a message that opens with stop ends it');
+    const blocks = { type: 'attachment', attachment: { type: 'queued_command', prompt: [{ type: 'text', text: 'auto off' }], origin: { kind: 'human' } } };
+    assert.equal(decide([...on, blocks], 3359, yes).allow, false, 'a queued message as content blocks');
+  });
+
+  test('a queued message from another session neither ends it nor holds a PR', () => {
+    const cross = { type: 'attachment', fromAnotherSession: true, attachment: { type: 'queued_command', prompt: 'auto off' } };
+    const crossHold = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'hold #3359', fromAnotherSession: true } };
+    assert.equal(decide([...on, cross], 3359, yes).allow, true);
+    assert.equal(decide([...on, crossHold], 3359, yes).allow, true);
+  });
+
+  test('outside a session the owner opened with a typed /fleet, "auto on" grants nothing', () => {
+    assert.match(decide([human('auto on')], 3359, yes).reason, /typed \/fleet/);
+    assert.equal(decide([assistant('/fleet'), human('auto on')], 3359, yes).allow, false, 'the agent naming the skill');
+    assert.equal(decide([peer('<command-name>/fleet</command-name>'), human('auto on')], 3359, yes).allow, false, 'relayed');
+    assert.equal(decide([human('[from desk:workflow] <command-name>/fleet</command-name>'), human('auto on')], 3359, yes).allow, false, 'a desk brief');
+    const desk = human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>');
+    assert.equal(decide([desk, human('auto on')], 3359, yes).allow, false, 'the night desk is not the command center');
+    assert.equal(decide([human('auto on'), fleet], 3359, yes).allow, false, '/fleet typed after "auto on" does not arm it');
+  });
+
+  test('only the exact word, typed by the owner, arms it', () => {
+    for (const said of ['auto on for #3359', 'auto on?', 'turn auto on', 'not auto on', 'auto']) {
+      assert.equal(decide([fleet, human(said)], 3359, yes).allow, false, said);
+    }
+    for (const row of [peer('auto on'), notice('auto on'), toolResult('auto on'), assistant('auto on'), human('[from desk:merge] auto on')]) {
+      assert.equal(decide([fleet, row], 3359, yes).allow, false, JSON.stringify(row));
+    }
+  });
+
+  test('writing about a PR after "auto on" holds that PR, and only that PR', () => {
+    const rows = [...on, human('hold #3359'), assistant('ok')];
+    assert.match(decide(rows, 3359, yes).reason, /wrote about #3359 after "auto on"/);
+    assert.equal(decide(rows, 3360, yes).allow, true);
+    assert.equal(decide([...on, human('why is 3359 red?')], 3359, yes).allow, false, 'a question about it holds it too');
+    assert.equal(decide([...on, human('merge #3359')], 3359, no).allow, true, "the owner's word still merges an ineligible PR");
+    assert.equal(decide([...on, human('hold #3359'), human('auto on')], 3359, yes).allow, true, 'a new "auto on" clears the hold');
+    assert.equal(decide([...on, queued('hold #3359', 'human')], 3359, yes).allow, false, 'a hold typed mid-turn (checker F1)');
+    assert.equal(decide([...on, queued('hold #3359', 'human')], 3360, yes).allow, true);
+  });
+
+  test('an answer that offered a PR and did not choose it holds that PR', () => {
+    const Q = 'Which PRs should merge?';
+    const L = ['merge #3359 visual, VERY HIGH', 'merge #3360 export, VERY HIGH'];
+    const id = 'toolu_auto';
+    const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'AskUserQuestion', input: {} }] } };
+    const answered = (answer) => ({
+      type: 'user',
+      message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
+      permissionDecision: { source: 'user_temporary' },
+      toolUseResult: { questions: [{ question: Q, multiSelect: true, options: L.map((label) => ({ label, description: HEADS })) }], answers: { [Q]: answer } },
+    });
+    const rows = [...on, asked, answered(L[1])];
+    assert.match(decide(rows, 3359, yes).reason, /did not choose to merge it/);
+    assert.equal(decide(rows, 3360, yes).allow, true, 'chosen: the answer itself approves it');
+    assert.equal(decide([...rows, human('thanks')], 3360, yes).allow, true, 'chosen, then an ordinary turn: auto still covers it');
+    assert.equal(decide(rows, 3361, yes).allow, true, 'a PR the question did not offer');
+    // "None yet" is the question's own pick, not free text: it holds the PRs it was asked about and
+    // leaves auto mode on for the rest, though the stop list matches "none" and "not yet".
+    const none = { ...answered('None yet') };
+    none.toolUseResult.questions[0].options.push({ label: 'None yet', description: 'Leave them open for now.' });
+    assert.match(decide([...on, asked, none], 3359, yes).reason, /did not choose to merge it/);
+    assert.equal(decide([...on, asked, none], 3361, yes).allow, true, '"None yet" does not end auto mode');
+    assert.equal(decide([...on, asked, answered('none yet, auto off')], 3361, yes).allow, false, 'free text with a stop still ends it');
+    const mixed = answered(`${L[1]}, None yet`);
+    mixed.toolUseResult.questions[0].options.push({ label: 'None yet' });
+    assert.equal(decide([...on, asked, mixed], 3361, yes).allow, true, '"None yet" picked with a merge does not end auto mode (checker F2)');
+  });
+
+  test('an answer that names the PR in the question or in free text, and does not approve it, holds it (checker F2, F3)', () => {
+    const id = 'toolu_auto2';
+    const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'AskUserQuestion', input: {} }] } };
+    const answered = (question, labels, answer) => ({
+      type: 'user',
+      message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
+      permissionDecision: { source: 'user_temporary' },
+      toolUseResult: { questions: [{ question, options: labels.map((label) => ({ label, description: HEADS })) }], answers: { [question]: answer } },
+    });
+    const inQuestion = [...on, asked, answered('Merge #3359 now?', ['Yes', 'No, hold it'], 'No, hold it')];
+    assert.match(decide(inQuestion, 3359, yes).reason, /did not choose to merge it/);
+    const freeText = [...on, asked, answered('Which PRs should merge?', ['merge #3360'], 'not 3359, it is broken')];
+    assert.match(decide(freeText, 3359, yes).reason, /did not choose to merge it/);
+    assert.equal(decide([...on, asked, answered('Anything else?', ['no'], 'auto off')], 3360, yes).allow, false, '"auto off" typed as an answer ends it');
+  });
+
+  test('without a check passed in, or with a malformed answer, auto mode refuses (fail closed)', () => {
+    assert.equal(decide(on, 3359).allow, false);
+    for (const bad of [() => ({ eligible: 'yes' }), () => ({ eligible: 1 }), () => undefined, () => null]) {
+      assert.equal(decide(on, 3359, bad).allow, false);
+    }
+    assert.equal(decide(on, 0, yes).allow, false, 'no PR number');
+    assert.equal(decide(on, Number.NaN, yes).allow, false);
+  });
+
+  test('autoMode reports nothing when auto was never on, so the plain reason stands', () => {
+    assert.deepEqual(autoMode([fleet, human('hello')], 3359), { armed: false, reason: '' });
+    assert.equal(autoMode(on, 1.5).armed, false, 'a non-integer PR never builds a pattern (checker F7)');
+    assert.match(decide([fleet, human('hello')], 3359, yes).reason, /^the owner's latest message is not/);
+  });
+
+  test("as the harness runs it, a subagent's call is denied even with auto on", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-auto-'));
+    const file = path.join(dir, 't.jsonl');
+    fs.writeFileSync(file, on.map((r) => JSON.stringify(r)).join('\n'));
+    const input = JSON.stringify({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 3359 }, transcript_path: file, agent_id: 'a1' });
+    const sub = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8' });
+    assert.match(sub.stdout, /a subagent's merge call never counts/);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('owner-merge-gate: the fixed merge question, and tools/merge-question.mjs (2026-11-29)', () => {
+  const ASK = 'toolu_q7';
+  const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id: ASK, name: 'AskUserQuestion', input: {} }] } };
+  const answered = (questions, answers) => ({
+    type: 'user',
+    permissionDecision: { source: 'user_temporary' },
+    message: { content: [{ type: 'tool_result', tool_use_id: ASK, content: 'ok' }] },
+    toolUseResult: { questions, answers },
+  });
+  const one = (question, labels, answer, desc = {}) =>
+    decide([asked, answered([{ question, multiSelect: true, options: labels.map((label) => ({ label, description: desc[label] ?? HEADS })) }], { [question]: answer })], 3628);
+
+  test('the live failure: prose after the fixed prefix no longer voids the answer (event in the command center, 2026-11-29)', () => {
+    const question = 'Which PRs should merge? Only one is ready: #3628 vault fix. CI is green with no conflicts, and the card reads VERY HIGH.';
+    const label = 'merge #3628 vault fix, VERY HIGH';
+    assert.equal(one(question, [label], label).allow, true);
+  });
+
+  test('a question that does not start with the prefix approves nothing, and the denial says why', () => {
+    const label = 'merge #3628 vault fix, VERY HIGH';
+    for (const q of ['Which PRs should NOT merge?', "Which PRs shouldn't merge?", 'Merge which PRs?', 'Should #3628 merge?']) {
+      const d = one(q, [label], label);
+      assert.equal(d.allow, false, q);
+      assert.match(d.reason, /does not start with "Which PRs should merge\?"/, q);
+    }
+  });
+
+  test('a holding word in a chosen label or its description still approves nothing, and the denial names the word', () => {
+    const d = one('Which PRs should merge?', ['merge #3628 but not docs'], 'merge #3628 but not docs');
+    assert.equal(d.allow, false);
+    assert.match(d.reason, /holding word "but" in the label/);
+    const e = one('Which PRs should merge?', ['merge #3628'], 'merge #3628', { 'merge #3628': 'wait for the nightly' });
+    assert.match(e.reason, /holding word "wait" in the description/);
+    const f = one('Which PRs should merge?', ['merge #3628'], 'yes please');
+    assert.match(f.reason, /is not one option or several joined/);
+  });
+
+  test('mergeQuestion builds labels the gate approves, one PR per option, and "merge all" for the question', async () => {
+    const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const prs = [
+      { number: 3628, title: "Don't drop the vault fix — no conflicts", level: 'VERY HIGH' },
+      { number: 3630, title: 'night desk: hold the line, except docs', level: 'high' },
+    ];
+    const { questions, error } = mergeQuestion(prs);
+    assert.equal(error, undefined);
+    assert.equal(questions.length, 1);
+    const [q] = questions;
+    assert.equal(q.question, 'Which PRs should merge?');
+    assert.equal(q.multiSelect, true);
+    for (const o of q.options) assert.equal(/\b(no|not|hold|except|don'?t)\b/i.test(o.label + (o.description || '')), false, o.label);
+    const pick = (answer) => [...answerApproves({ questions, answers: { [q.question]: answer } })].sort();
+    assert.deepEqual(pick(q.options[0].label), [3628]);
+    assert.deepEqual(pick(q.options[1].label), [3630]);
+    assert.deepEqual(pick(q.options[2].label), [3628, 3630], 'merge all');
+    assert.equal(q.options[3].label, 'None yet');
+    assert.deepEqual(pick('None yet'), [], '"None yet" merges nothing');
+    assert.deepEqual(pick(`${q.options[0].label}, None yet`), [], 'a pick with "None yet" in it merges nothing (fail closed)');
+  });
+
+  test('one ready PR: two options, and "None yet" merges nothing (#3657 P2)', async () => {
+    const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const { questions, error } = mergeQuestion([{ number: 3661, title: 'offline fleet simulator', level: 'MEDIUM' }]);
+    assert.equal(error, undefined);
+    const [q] = questions;
+    assert.deepEqual(q.options.map((o) => o.label), ['merge #3661 offline fleet simulator, MEDIUM', 'None yet']);
+    const pick = (answer) => [...answerApproves({ questions, answers: { [q.question]: answer } })];
+    assert.deepEqual(pick('None yet'), []);
+    assert.deepEqual(pick(q.options[0].label), [3661]);
+  });
+
+  test('mergeQuestion splits more than three PRs across questions, each with the prefix, and refuses bad input', async () => {
+    const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const many = (n) => Array.from({ length: n }, (_, i) => ({ number: 100 + i, title: `pr ${i}`, level: 'VERY HIGH' }));
+    for (let n = 1; n <= 8; n++) {
+      const { questions, error } = mergeQuestion(many(n));
+      assert.equal(error, undefined, `${n} PRs`);
+      assert.ok(questions.length <= 4 && questions.every((q) => q.options.length >= 2 && q.options.length <= 4), `${n} PRs fit the tool's limits`);
+      assert.ok(questions.every((q) => q.options.at(-1).label === 'None yet'), `${n}: every question ends with "None yet"`);
+      assert.equal(new Set(questions.map((q) => q.question)).size, questions.length, `${n}: unique question text`);
+      const asked = questions.flatMap((q) => q.options.map((o) => o.label)).filter((l) => /^merge #/.test(l));
+      assert.equal(asked.length, n, `${n}: every PR asked once`);
+    }
+    assert.deepEqual(mergeQuestion(many(5)).questions.map((q) => q.question), ['Which PRs should merge? (1 of 3)', 'Which PRs should merge? (2 of 3)', 'Which PRs should merge? (3 of 3)']);
+    assert.ok(mergeQuestion(many(9)).error, 'more than one call can ask');
+    assert.ok(mergeQuestion([{ number: 5, level: 'x' }]).error, 'an unknown card level');
+    const long = mergeQuestion([{ number: 5, title: 'a'.repeat(300), level: 'HIGH' }]).questions[0].options[0].label;
+    assert.ok(long.length <= 40, long);
+    assert.ok(mergeQuestion([]).error);
+    assert.ok(mergeQuestion([{ number: 'x' }]).error);
+    assert.ok(mergeQuestion([{ number: 5 }, { number: 5 }]).error);
+  });
+
+  test("the builder's own check refuses a question the gate would misread (checker F4)", async () => {
+    const { verify } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const q = (label) => ({ question: 'Which PRs should merge?', options: [{ label }] });
+    assert.equal(verify(q('merge #5'), new Map([['merge #5', [5]]])), '');
+    assert.match(verify(q('merge #5, but later'), new Map([['merge #5, but later', [5]]])), /would read/);
+    assert.match(verify(q('#5 vault'), new Map([['#5 vault', [5]]])), /would read/);
+  });
+
+  test('duplicate question text, duplicate labels, or a prefix run into other words approve nothing (checker F1, F2, F5)', () => {
+    const two = {
+      questions: [
+        { question: 'Which PRs should merge?', options: [{ label: 'merge #1' }, { label: 'merge all' }] },
+        { question: 'Which PRs should merge?', options: [{ label: 'merge #3' }, { label: 'merge all' }] },
+      ],
+      answers: { 'Which PRs should merge?': 'merge all' },
+    };
+    assert.deepEqual([...answerApproves(two)], []);
+    const dup = { questions: [{ question: 'Which PRs should merge?', options: [{ label: 'merge #5' }, { label: 'merge #5', description: 'hold' }, { label: 'merge all' }] }], answers: { 'Which PRs should merge?': 'merge all' } };
+    assert.deepEqual([...answerApproves(dup)], []);
+    for (const question of ['which prs should merge?NOT', 'Which PRs should merge?d already']) {
+      assert.deepEqual([...answerApproves({ questions: [{ question, options: [{ label: 'merge #1' }] }], answers: { [question]: 'merge #1' } })], [], question);
+    }
+  });
+
+  // The CLI reads GitHub to refuse an ejected head; a test-only preload answers those reads (HARD RULE #32).
+  const cliPath = path.join(REPO, 'tools', 'merge-question.mjs');
+  const stub = path.join(REPO, 'test', 'fixtures', 'github-fetch-stub.mjs');
+  const HEAD = 'a'.repeat(40);
+  const queueRef = (pr, base = 'b'.repeat(40)) => `gh-readonly-queue/main/pr-${pr}-${base}`;
+  const github = ({ firstCi = '2026-11-29T10:00:00Z', queueRuns = [] } = {}) => ({
+    'pulls/3628': { head: { sha: HEAD } },
+    [`commits/${HEAD}/check-runs`]: { total_count: 1, check_runs: [{ name: 'ci', app: { slug: 'github-actions' }, status: 'completed', conclusion: 'success', started_at: firstCi }] },
+    'actions/workflows/ci.yml/runs': { total_count: queueRuns.length, workflow_runs: queueRuns },
+  });
+  // --dry-run: the CLI's ledger (#3668) records nothing, so every run starts clean.
+  const ask = (routes, input = [{ number: 3628, head: HEAD, title: 'vault fix', level: 'VERY HIGH' }]) =>
+    spawnSync(process.execPath, ['--import', stub, cliPath, '--dry-run', typeof input === 'string' ? input : JSON.stringify(input)], {
+      encoding: 'utf8', env: { ...process.env, GITHUB_TOKEN: 'test', GITHUB_STUB: JSON.stringify(routes) },
+    });
+
+  test('the CLI prints the questions, and exits 2 on bad input', () => {
+    const ok = ask(github());
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(JSON.parse(ok.stdout)[0].options[0].label, 'merge #3628 vault fix, VERY HIGH');
+    assert.equal(ask(github(), 'nope').status, 2);
+    assert.equal(ask(github(), [{ number: 3628 }]).status, 2, 'no head sha');
+  });
+
+  test('the CLI refuses a PR whose current head the merge queue already ejected (#3656)', () => {
+    const failed = (createdAt, pr = 3628) => ({ id: 77, head_branch: queueRef(pr), conclusion: 'failure', created_at: createdAt });
+    const same = ask(github({ queueRuns: [failed('2026-11-29T11:00:00Z')] }));
+    assert.equal(same.status, 1, 'a failed queue run built from this head must refuse');
+    assert.match(same.stderr, /merge queue already ejected #3628 at head aaaaaaa \(run 77/);
+    assert.equal(same.stdout, '', 'no question is printed');
+    // A run from before this head first had a ci check was built from an older head: a new head may be asked.
+    assert.equal(ask(github({ queueRuns: [failed('2026-11-29T09:00:00Z')] })).status, 0);
+    // Another PR's ejection is not this one's.
+    assert.equal(ask(github({ queueRuns: [failed('2026-11-29T11:00:00Z', 36280)] })).status, 0);
+  });
+
+  test('the CLI refuses when GitHub cannot be read or no token is set: exit 3', () => {
+    assert.equal(ask({ ...github(), 'pulls/3628': null }).status, 3);
+    const noToken = spawnSync(process.execPath, ['--import', stub, cliPath, '--dry-run', JSON.stringify([{ number: 3628, head: HEAD }])], { encoding: 'utf8', env: { ...process.env, GITHUB_TOKEN: '', GITHUB_STUB: JSON.stringify(github()) } });
+    assert.equal(noToken.status, 3);
+    assert.match(noToken.stderr, /GITHUB_TOKEN is not set/);
+  });
+
+  // The owner (2026-11-29, 22:27Z): "why are you asking me again? this is a workflow jank!"
+  test('one question per PR per head: the ledger leaves out a PR already asked, until its head or level moves', async () => {
+    const { cli } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const files = {};
+    const io = () => {
+      const o = { out: [], err: [] };
+      return {
+        o,
+        deps: {
+          readFile: (f) => {
+            if (!(f in files)) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+            return files[f];
+          },
+          writeFile: (f, t) => (files[f] = t),
+          out: (l) => o.out.push(l),
+          err: (l) => o.err.push(l),
+          now: () => '2026-11-29T22:25:07Z',
+        },
+      };
+    };
+    const ask = (prs, extra = []) => {
+      const { o, deps } = io();
+      return { code: cli(['--ledger', 'L.json', ...extra, JSON.stringify(prs)], deps), ...o };
+    };
+    const pr = { number: 3661, head: '04e58cab6e0a', title: 'fleet sim', level: 'MEDIUM' };
+    assert.equal(ask([pr]).code, 0, 'first ask builds');
+    const again = ask([pr]);
+    assert.equal(again.code, 1, 'the same PR at the same head and level is never asked twice');
+    assert.match(again.err.join('\n'), /#3661 was already asked at 04e58ca[\s\S]*nothing new to ask/);
+    const mixed = ask([pr, { number: 3662, head: 'aaaaaaa', title: 'other', level: 'HIGH' }]);
+    assert.equal(mixed.code, 0);
+    assert.deepEqual(JSON.parse(mixed.out[0])[0].options.map((x) => x.label), ['merge #3662 other, HIGH', 'None yet'], 'only the new PR is asked');
+    assert.equal(ask([{ ...pr, head: 'bbbbbbb' }]).code, 0, 'a new head asks again');
+    assert.equal(ask([{ ...pr, level: 'VERY HIGH' }]).code, 0, 'a new card level asks again');
+    assert.equal(ask([{ ...pr, number: 9, head: 'ccccccc' }], ['--dry-run']).code, 0);
+    assert.equal(ask([{ ...pr, number: 9, head: 'ccccccc' }]).code, 0, '--dry-run records nothing');
+    files['L.json'] = '{ broken';
+    assert.equal(ask([pr]).code, 2, 'an unreadable ledger is an error, never a fresh start');
+  });
+});
+
+// The owner (2026-11-30, in the command center): "Block with a hook" and "Bind to the commit".
+describe('merge questions are checked before they are asked, and an answer is bound to the head it showed', () => {
+  test('the question hook passes what the builder makes, and refuses a hand-made question the gate would misread', async () => {
+    const hook = await import(path.join(REPO, '.claude', 'hooks', 'merge-question-gate.mjs'));
+    const gate = await import(path.join(REPO, '.claude', 'hooks', 'owner-merge-gate.mjs'));
+    const { mergeQuestion, verify } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const questionProblems = (qs) => hook.questionProblems(qs, { gate, verify });
+    const built = mergeQuestion([
+      { number: 3664, head: '138aa69', title: 'draw hydrated figure', level: 'VERY HIGH' },
+      { number: 3665, head: 'abc1234', title: 'regress defaults', level: 'VERY HIGH' },
+    ]).questions;
+    assert.deepEqual(questionProblems(built), []);
+    const with_ = (edit) => {
+      const q = structuredClone(built[0]);
+      edit(q);
+      return questionProblems([q]).join('\n');
+    };
+    // The live voids: "other than" in a hand-edited description (#3664), "hold" in a label (#3655).
+    assert.match(with_((q) => (q.options[0].description += '; untested: themes other than indaco')), /would read/);
+    assert.match(with_((q) => (q.options[0].label = 'merge #3664 shape hold warns')), /would read/);
+    assert.match(with_((q) => (q.options[0].description = '#3664 · card VERY HIGH')), /shows no head/);
+    assert.match(with_((q) => (q.options = q.options.filter((o) => o.label !== 'None yet'))), /no "None yet"/);
+    assert.match(with_((q) => (q.options[0].label = 'Approve #3664')), /is not "merge #N/);
+    // Context in plain words passes, and other questions in the same call are not merge questions.
+    assert.equal(with_((q) => (q.options[0].description += '. Chart fonts match on every machine.')), '');
+    const other = { question: 'Should a hook block hand-written questions?', options: [{ label: 'Keep it a rule' }, { label: 'Block it' }] };
+    assert.deepEqual(questionProblems([...built, other]), []);
+    // Checker round 2: the hook reads the prefix exactly as the gate does (F2), refuses two merge
+    // questions with one text (F3) and one PR in two options (F4).
+    for (const question of ['Which PRs  should merge?', 'Which PRs\u00a0should merge?', 'Which PRs\u200b should merge?', '\uff37hich PRs should merge?']) {
+      assert.match(questionProblems([{ ...structuredClone(built[0]), question }].map((q) => ((q.options[0].description = '#5 other than x'), q))).join('\n'), /would read|shows no head/, JSON.stringify(question));
+    }
+    const twin = structuredClone(built[0]);
+    assert.match(questionProblems([built[0], twin]).join('\n'), /two merge questions read the same/);
+    const twice = structuredClone(built[0]);
+    twice.question = 'Which PRs should merge? (2 of 2)';
+    assert.match(questionProblems([built[0], twice]).join('\n'), /#3664 appears in more than one merge option/);
+    assert.deepEqual(mergeQuestion([{ number: 7, head: 'ABCDEF1', title: 'x', level: 'HIGH' }]).questions[0].options[0].description, '#7 · head abcdef1 · card HIGH', 'an uppercase head is lowercased (F8)');
+  });
+
+  test('the hook process denies a misread question and passes a good one', async () => {
+    const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
+    const hook = path.join(REPO, '.claude', 'hooks', 'merge-question-gate.mjs');
+    const good = mergeQuestion([{ number: 9, head: 'abcdef1', title: 'x', level: 'HIGH' }]).questions;
+    const ok = spawnSync(process.execPath, [hook], { input: JSON.stringify({ tool_name: 'AskUserQuestion', tool_input: { questions: good } }), encoding: 'utf8' });
+    assert.equal(ok.stdout, '');
+    const bad = structuredClone(good);
+    bad[0].options[0].description += ' but later';
+    const no = spawnSync(process.execPath, [hook], { input: JSON.stringify({ tool_name: 'AskUserQuestion', tool_input: { questions: bad } }), encoding: 'utf8' });
+    assert.match(JSON.parse(no.stdout).hookSpecificOutput.permissionDecision, /deny/);
+  });
+
+  test('an approving answer carries the head it showed; one with no head is refused; a moved head is refused', async () => {
+    const { headMoved, shownHead, digestHead } = await import(path.join(REPO, '.claude', 'hooks', 'owner-merge-gate.mjs'));
+    const ASK = 'toolu_head';
+    const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id: ASK, name: 'AskUserQuestion', input: {} }] } };
+    const answer = (description) => ({
+      type: 'user',
+      permissionDecision: { source: 'user_temporary' },
+      message: { content: [{ type: 'tool_result', tool_use_id: ASK, content: 'ok' }] },
+      toolUseResult: { questions: [{ question: 'Which PRs should merge?', multiSelect: true, options: [{ label: 'merge #3665 regress', description }, { label: 'None yet' }] }], answers: { 'Which PRs should merge?': 'merge #3665 regress' } },
+    });
+    const bound = decide([asked, answer('#3665 · head abc1234 · card VERY HIGH')], 3665);
+    assert.equal(bound.allow, true);
+    assert.equal(bound.head, 'abc1234');
+    assert.equal(shownHead(answer('#3665').toolUseResult, 3665), null);
+    assert.match(decide([asked, answer('#3665 · card VERY HIGH')], 3665).reason, /shows no head/);
+    assert.equal(headMoved(3665, 'abc1234', () => 'abc1234'.padEnd(40, '0')), '');
+    assert.match(headMoved(3665, 'abc1234', () => 'fff0000'.padEnd(40, '0')), /moved after the owner chose it: they saw abc1234, the PR is now at fff0000/);
+    assert.match(headMoved(3665, 'abc1234', () => null), /could not read/, 'an unreadable head refuses (fail closed)');
+    assert.equal(digestHead('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH', 3359), '43591f0');
+    assert.equal(digestHead('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH', 3360), null);
+    assert.equal(digestHead('#3359 — head 1111111 — stale\n🚦 Merge digest\n#3359 — head 2222222 — green', 3359), '2222222', 'only the digest rows (F5)');
+    // F4: the head comes from the option the owner picked, in a merge question, never another one.
+    const pick = (questions, answers) => ({ questions, answers });
+    const opt = (label, h) => ({ label, description: `head ${h}` });
+    const Q1 = 'Which PRs should merge?';
+    const Q2 = 'Which PRs should merge? (2 of 2)';
+    assert.equal(shownHead(pick([{ question: 'Talk later?', options: [opt('merge #5 later talk', 'ccccccc')] }, { question: Q1, options: [opt('merge #5 fix', 'abcdef1'), { label: 'None yet' }] }], { 'Talk later?': 'merge #5 later talk', [Q1]: 'merge #5 fix' }), 5), 'abcdef1');
+    assert.equal(shownHead(pick([{ question: Q1, options: [opt('merge #5 a', 'aaaaaaa'), opt('merge #5 b', 'bbbbbbb'), { label: 'None yet' }] }], { [Q1]: 'merge #5 b' }), 5), 'bbbbbbb');
+    assert.equal(shownHead(pick([{ question: Q1, options: [opt('merge #5 x', 'aaaaaaa'), { label: 'None yet' }] }, { question: Q2, options: [opt('merge #5 y', 'bbbbbbb'), { label: 'None yet' }] }], { [Q1]: 'None yet', [Q2]: 'merge #5 y' }), 5), 'bbbbbbb');
+    assert.equal(shownHead(pick([{ question: Q1, options: [opt('merge #5 x', 'aaaaaaa'), opt('merge #6 y', 'ddddddd'), opt('merge all 2', 'eeeeeee'), { label: 'None yet' }] }], { [Q1]: 'merge all 2' }), 6), 'ddddddd', 'merge all: the PR\'s own option');
   });
 });

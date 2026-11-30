@@ -78,7 +78,7 @@ scaffolders, …). This section calls out only the daily inner-loop:
 | `test:watch` | Re-run the unit suite on file change |
 | `test:<scope>` | Scoped unit subset (`palette`/`mermaid`/`parsing`/`components`/`cli`/`engine`/`layout`/…) |
 | `test:integration` | The FULL integration tier (every suite) — what pre-push runs under `LATTICE_FULL_PUSH=1` |
-| `test:integration:pr` | The render slice the merge queue gates on (PR CI stopped running it on 2026-11-21; a `code` PR runs it locally before the merge ask, `workflow.md` §Merge queue — the facts): cross-path wiring (`parity/`) + export pipeline (`export/`) + per-component semantic invariants (`invariants/`). CI runs the same globs as four time-balanced shards via `test:integration:shard` (see *CI* below) |
+| `test:integration:pr` | The render slice the merge queue gates on (PR CI stopped running it on 2026-11-21; a `code` PR runs it locally before the merge ask, `workflow/merging.md` §Merge queue — the facts): cross-path wiring (`parity/`) + export pipeline (`export/`) + per-component semantic invariants (`invariants/`). CI runs the same globs as four time-balanced shards via `test:integration:shard` (see *CI* below) |
 | `test:integration:nightly` | The render-regression slice that runs nightly on `main` (`integration-nightly.yml`): gallery/component/exemplar page-counts + mermaid + screenshot + the lint/engine equivalence checks (`lint-engine/`) + the type-set gate (`type-voices/`) |
 | `bench` | tinybench render benchmark — the owned engine over time (`-- --export` adds the rasterize tier, `-- --json` dumps machine-readable) |
 | `lint`, `lint:fix` | Biome check / Biome check --write (never `npx biome`) |
@@ -327,6 +327,80 @@ WCAG AA — which is deterministic and machine-independent. It runs in the
 `engine-parity` pixel gate was retired with marp in P4 — the owned engine is
 canonical. `npm run regress` survives as a LOCAL golden spot-check.)
 
+**A `regress` drift on a clean checkout is not a regression until `--control` says so.**
+The nightly blesses the goldens on a GitHub runner. A sandbox render differs from them
+by about 0.1–0.3% of a page with no source change, because the PDF's photo layer is
+Skia raster and Skia rasterizes through CPU-dispatched code. It is not the Chrome
+version: measured 2026-11-27, Chrome 157 (CI's pinned build) and 158 wrote
+byte-identical PDFs here. `regress` prints the host's Chrome and CPU on every run.
+`--control` re-renders each drifting golden at the commit its nightly bless rendered
+from (the sha in the bless commit's subject), on this machine, and compares the two
+fresh renders with floor 0: any pixel past the anti-aliasing fuzz counts. Same machine, so
+an unchanged source renders identically (measured on three real controls, decks and
+galleries: no pixel past the fuzz). The verdicts:
+
+- **Cross-machine band**: the two renders match. The run passes, but only when a nightly
+  bless wrote the golden and `package.json` / `package-lock.json` are unchanged since its
+  source, compared with the working tree.
+- **Source drift**: the render path changed since that bless. On `main` the nightly will
+  bless it; on a branch, look at it.
+- **Unavailable**: never a pass. It means one of these:
+  - a render setting is in the environment: any `LATTICE_*` variable but `LATTICE_ACTOR`
+    (lattice.js reads about a dozen, from `LATTICE_PDF_*` to `LATTICE_MERMAID_SINGLE`), or
+    `NODE_TEST_CONTEXT`, which `node --test` sets;
+  - packages are installed in your store (`~/.lattice/packages`; a `LATTICE_HOME` store is
+    already refused above as an environment setting): an installed component whose name a
+    deck uses as a class is embedded in both renders;
+  - an untracked `lattice-plugins.json` sits at the repo root, where the tree, which has no
+    `.git` of its own, finds it by walking up;
+  - a gitignored build this checkout's render loads is stale or missing: run `npm run build`.
+    The check runs `--check` on every one, about 20 s: the Segno grammar, the 19 workspace
+    libraries (`docs/src/lib/*/dist`), `dist/lattice.css` and the default bundle, the dagre
+    and callout-placer bundles, and the PDF writer (`dist/lattice-pdf-compose-min.js`);
+  - the golden has local changes, or was never committed;
+  - the clone is shallow and lacks the source commit, or its cut-off list cannot be read
+    (run `git fetch --unshallow --filter=blob:none`);
+  - git failed;
+  - the old tree would not build, its own render builds failed or came out incomplete, or it
+    would not render.
+
+What the control tree carries and what it borrows. It is the source commit's files plus a
+`node_modules` folder of its own (`buildBaseTree({ ownWorkspaces: true })`, in
+`tools/lib/base-tree.mjs`), laid out as `tools/render-identity.mjs` lays out its reference tree:
+
+- Each `@laticent/*` workspace links to the tree's own copy, under the name the tree's
+  package.json gives it (`tools/lib/workspace-links.js`).
+- Every third-party package, and `docs/node_modules`, links to this checkout's install.
+- The gate then builds the tree's render builds one by one and `--check`s them.
+
+So:
+
+- A workspace change since the source shows up as source drift, like any other source.
+- An old tree finds its own packages, even ones a later rename removed.
+- A dependency change cannot show, so a "band" verdict then does not pass.
+- A golden that no nightly bless wrote (a hand bless, a revert of a bless) has a guessed
+  source, so its "band" does not pass either.
+- Galleries are darkened by the rendered tree's own `injectDark`
+  (`tools/lib/golden-render.mjs` `injectDarkFor`), so a change to how a gallery turns dark
+  shows up as drift. golden-diff renders its base the same way, but its base tree still
+  borrows this checkout's workspace packages, so a change to how `@laticent/segno` reads a
+  class record can still look the same on both sides there.
+- Gaps that remain:
+  - An installed `node_modules` that differs from the committed lockfile (a local
+    `npm install`, a stale install after a pull) cannot be seen. Run `npm ci` before
+    trusting a "band".
+  - The control renders HEAD again, a minute or more after the drift row's own render. Do
+    not edit the checkout while it runs.
+  - Two runs at once share `.scratch/regression` and each deck's `.regr-*` files. They can
+    only fail each other, never pass, but run one at a time.
+  - The npm plugin cache (`~/.lattice/npm-plugins`) is not refused. Today it cannot reach a
+    render, because no `lattice-plugins.json` is tracked and an untracked one is refused.
+
+Cost: about 50 s to build each distinct commit's tree (shared with `golden-diff`,
+`tools/lib/base-tree.mjs`), plus two renders per drifting golden, one at a time. So point
+it at a few goldens with `--only examples/<name>`, not the whole corpus. To find which
+merged PR moved a golden, use `tools/golden-bisect.mjs`.
+
 Each test file wraps its body in `describe('<file-basename>', () => {…})`
 so TAP output groups by file. Source of truth: `package.json` scripts
 plus the directory layout.
@@ -459,8 +533,16 @@ once a c8 release takes a fixed test-exclude, and bump the exact pins by hand un
 
 ## CI
 
-`.github/workflows/ci.yml` is path-gated and browser-lean. A top-level
-`concurrency` group cancels superseded runs on the same ref.
+`.github/workflows/ci.yml` is path-gated and browser-lean. **A pull request builds on a signal, not on
+every push** (since 2026-11-29, #3656): on `opened` or `reopened` when not a draft, on
+`ready_for_review`, and once per `ci:run` label, which the run removes as it starts. Push at
+checkpoints freely: a push to a ready PR runs nothing, and its `ci` check **fails** with "head not
+built" (GitHub counts a skipped required check as passing, so it must fail, not skip). Add `ci:run`
+once per completed plan item, and mark the PR ready when the first batch is done
+(`engineering/workflow.md` §Iterating on an open PR). Pushes to the bot branches (`dependabot/`,
+`release/`, `chore/backlog-sync`, `chore/golden-bless`) still build. The `concurrency` group lets a newer
+signal cancel an older build on the same ref; an unsignalled run has a group of its own and cancels
+nothing.
 
 - **`changes`** — classifies the diff (`dorny/paths-filter`). `code` is
   true when any changed file is under the filter's path list (`lib/`,
@@ -471,14 +553,15 @@ once a c8 release takes a fixed test-exclude, and bump the exact pins by hand un
 - **`lint`** — ALWAYS runs, single Node, browser-free
   (`PUPPETEER_SKIP_DOWNLOAD=1`). `npm run lint` + `npm run lint:deck:all`.
 - **`unit`** — ALWAYS runs, on every PR, because unit tests read prose and
-  config too (the US-English audit walks every `.md`). Node 22 on a pull request;
-  Node 22 and 24 in the merge queue (`fail-fast: false`; the node 24 leg left the PR on
-  2026-10-29, `decisions/2026-10-29-ci-job-tiers.md`), browser-free. `npm run build`, then
-  `npm run build:check:all`, then the full suite on 22 (an engine subset on 24). The committed-artifact
+  config too (the US-English audit walks every `.md`). Node 22, browser-free. `npm run build`,
+  then `npm run build:check:all`, then the full suite. **Node 24 is its own job,
+  `unit-node24`** (since 2026-11-29, #3656): in the merge queue only, and only when the group
+  changes a dependency or CI path; it runs `build:check:all` and an engine + export subset. The
+  full suite runs on 24 nightly on `main` (`unit-node24-nightly.yml`). The committed-artifact
   freshness gate (`build:check`) lives in `lint`. **Node 22 runs as two legs** since 2026-11-10,
-  `unit (node 22, shard K/2)`: as one job it took 14.4 min at the median and 16.9 at most against its
+  `unit (node 22, shard K/N)` (four legs on a pull request, two in the merge queue since 2026-11-29, #3656): as one job it took 14.4 min at the median and 16.9 at most against its
   20-minute cap, and a slow runner was cancelled at 20 with every test passing. Each leg runs
-  `npm run test:unit:shard` with `SHARD=K/2`, which `tools/shard-tests.js` deals from
+  `npm run test:unit:shard` with `SHARD=K/N`, which `tools/shard-tests.js` deals from
   `test/unit/shard-weights.json` exactly as the integration legs below; unset, it runs every file,
   the same set as `npm test` (a test in `test/unit/tools/shard-tests.test.js` holds the two globs to one
   file list, so no test can sit where CI skips it). Re-bless the weights the same way. Each leg pays
@@ -681,7 +764,7 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   it the way a person does: the phone's back button, or the sheet's own close button at iPad Safari's width (a synthetic
   Escape, the old way, was sometimes never honored in the iPad simulator; it is now the last resort). It needs Xcode 26: Xcode 27 replaced Simulator.app and safaridriver then finds no iOS session host. Screenshots
   and the result JSON upload as the run's `platform-suite-…` artifact. `node docs/scripts/ios-safari/probe.selftest.mjs` runs the same
-  probe on Playwright WebKit against a local `preview:e2e`, to prove a probe change before spending a macOS job on it. A simulator
+  probe on Playwright WebKit against a local `preview:e2e`, to prove a probe change before spending a macOS job on it. With `HOLD=<regex>` it never answers matching requests (the service worker blocked), the failing arm for a stall report: `HOLD='/_astro/image-size-memo\.' ONLY=panes-probe.js SHAPES=iPad-Safari-width` must fail with the panes probe's `render gate image chunks`. A simulator
   runs on the Mac's hardware, so it is not a physical device.
   `ios-safari-jpeg-ipad` and `ios-safari-jpeg-iphone` run the same recipe with `PROBE=jpeg`: `jpeg-probe.js` encodes a slide-sized synthetic photograph and four
   committed screenshots with the shared JPEG encoder (`@laticent/lastra` `createJpegEncoder`) and with Safari's own `toBlob`, on a blank page
@@ -769,6 +852,24 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   where each tap landed and which mark it hit, so a tap that missed and a card that did not open read differently.
   `PROBE=player-charts node docs/scripts/ios-safari/probe.selftest.mjs` runs the same sequence in Playwright's WebKit with its
   touchscreen, at iPad and iPhone size.
+  `PROBE=gallery-memory` (#3441) opens and closes the Add slide gallery `GALLERY_CYCLES` times (default 6) with MR-3's
+  steps (`docs/e2e/gallery-preview-metamorphic.spec.ts`): a stepped walk on the first open, so the preview pool reaches its
+  high-water mark, then a flick and a close each cycle. `gallery-memory-probe.js` counts every preview document the page
+  makes and every rewrite of a frame that already held one, and `run.mjs` reads the simulator's WebKit footprint after
+  each close. The verdict is `gallery-memory.mjs` `galleryChecks`: after the first close, no rewrite and at most `SLACK`
+  new documents. Memory is reported, never judged. Each tier in `GALLERY_TIERS` (default `lite,full`) is pinned with
+  `?tier=`. It runs on the 13-inch iPad, an iPhone and Mac Safari at 1440×900, because the leak needs about a dozen tiles
+  on screen and a phone shows three. `GALLERY_BASELINE_URL` adds reported arms on another site. It has no registry suite:
+  run it on the warm harness, e.g. `PROBE=gallery-memory DEVICES=iPad,Mac bash docs/scripts/ios-safari/run.sh`.
+  `PROBE=gallery-memory node docs/scripts/ios-safari/probe.selftest.mjs` runs the same steps in Playwright's WebKit at
+  desktop, iPad and iPhone size. Its failing arm: rebuild with `main`'s `preview-pool.tsx` (before #3441) and run it again.
+  LITE then rewrites 2, 3 and 6 kept frames in 3 reopens at 1440, 1180 and 1032 px, while the iPhone stays green
+  with or without the fix.
+  It also opens and closes the gallery three times at the TOP (`latticeGalleryShows`, MR-8's shape) and fails when a
+  tile on screen still shows no slide 20 s after a reopen (check (e)). That is a real-device READING, not the gate: the
+  blank-tile race needs the pool's pass to land while the phone sheet still slides, and Playwright's WebKit at full speed
+  does not lose it, so (e) stays green locally with the fix taken out. MR-8 in `gallery-preview-metamorphic.spec.ts`
+  holds the fix (red 3 of 3 without it).
   `ios-safari-font-cache` runs it with `PROBE=font-cache` (#3087, D2 A): does Safari read the Studio's warmed fonts
   (`studio-warm.ts`, 31 faces, about 2.7 MB) from its HTTP cache? `run.sh` serves the built site with
   `font-cache-server.mjs` instead of `preview:e2e`: GitHub Pages' `max-age=600` on every file, a 404 for `sw.js` (the
@@ -1311,10 +1412,11 @@ copy that leaks markup or still links an HTML page that has a copy.
 
 **The agent pack lives at `/agents/`.** `docs/scripts/sync-portal.mjs` copies `dist/agent-kit/`
 (built by `tools/build-agent-kit.mjs`) there verbatim, and `/llms.txt` sends agents to
-`/agents/start.md` first. The same tree is mirrored to the `dist-kits` branch, so edit the kit's
-generator, never the copies. The kit build fails on a link that leaves the kit and on Marp wording
-outside `render/lattice-export-to-marp.md`; `tools/agent-pack-eval.mjs` (nightly) has a model write
-decks from `start.md` alone. Why: `engineering/decisions/2026-11-17-agent-pack.md`.
+`/agents/start.md` first, then `/agents/layouts.md`. The same tree is mirrored to the `dist-kits` branch, so edit the kit's
+generator, never the copies. The kit build fails on a link that leaves the kit, on Marp wording
+outside `render/lattice-export-to-marp.md`, and on a `start.md` over 990 o200k tokens
+(`START_TOKEN_MAX`: the owner's 1,500 on Claude's count, at the measured 1.51× ratio); `tools/agent-pack-eval.mjs`
+(nightly) has a model write decks from `start.md` alone. Why: `engineering/decisions/2026-11-17-agent-pack.md`.
 The link-preview card is `docs/public/og/lattice.png`, drawn by `node tools/make-og-card.js`
 (committed, like the PWA icons; re-run it after changing the lockup, the promise or the showcase
 slides it uses).

@@ -25,7 +25,7 @@ not say what a pass proves.
 | **Unit** | Does the logic work, with everything around it controlled? | `node --test` (`npm test`, `test:<scope>`); vitest with jsdom in `docs/` (`cd docs && npm test`) |
 | **Integration** | Do the parts work together with real, local resources? | `npm run test:integration`: the renderers, PDF page counts, marp-cli |
 | **System** | Does the assembled product behave as it will for real users? | Playwright e2e on the built site across Chromium, WebKit and Gecko; the platform suites on real macOS, Windows and iOS Simulator; the nightlies |
-| **Experience** | Can a person reach the outcome they wanted? | screenshots at 1440, 820 and 390 px; visual review; the owner's export sign-off (CLAUDE.md QUALITY BAR); the raise loop (`workflow.md` §The raise loop) |
+| **Experience** | Can a person reach the outcome they wanted? | screenshots at 1440, 820 and 390 px; visual review; the owner's export sign-off (CLAUDE.md QUALITY BAR); the raise loop (`workflow/pre-merge-card.md` §The raise loop) |
 | **Safety** | Can the product cause harm, whatever its parts each do? | the sanitizer gates (#22), the `os-sandbox-measure` suite, the OpenRouter guard (#24), CodeQL |
 
 - **Fidelity** is how close a test's conditions are to the real thing. Every tier below production
@@ -111,7 +111,7 @@ produce the slides we expect, with the page count we expect.
 **What it is.** A person looks. Screenshots of every changed page at 1440, 820 and 390 px
 (`tools/screenshot.js`); visual review of rendered slides (`engineering/visual-review.md`);
 the owner's sign-off on any change to export bytes (CLAUDE.md QUALITY BAR); the raise loop before a
-merge ask (`engineering/workflow.md` §The raise loop, with `npm run evidence` listing the surfaces
+merge ask (`engineering/workflow/pre-merge-card.md` §The raise loop, with `npm run evidence` listing the surfaces
 to drive).
 
 **What it proves.** That a reader can use the slide or page: it reads, it fits, it looks right in both
@@ -165,6 +165,10 @@ table names the ten shapes F1–F10 and the fix for each. The short form:
   `expect.poll(…)`. Never `waitForTimeout` (F2).
 - **Assert on work done, not on milliseconds.** Count calls, nodes or bytes
   (`test/helpers/work-count.js`). Speed belongs to `npm run bench` (F1, #19).
+- **Fail a child process on a hang, not on a total.** Run a Node child through `runNode` (async) or
+  `runNodeSync` (`test/helpers/spawn-progress.js`). It watches the CPU of the child's whole process tree,
+  Chromium included, and fails a tree that spins or sits idle, never a slow one. A `lattice.js` export takes
+  `EXPORT_WATCH` (F4).
 - **Read state after it settles.** Await the state you need, then assert; compare only what the test
   is about (F3).
 - **Own your inputs.** Seed every random draw and print the seed (F5). Stub the network (F6). Give
@@ -218,6 +222,18 @@ to green, raise its timeout, or file it as a follow-up.
 
 If steps 1–4 find no cause after you have reproduced the failure under load, `test.fixme` it with the three-part `// disabled:` note
 (what you tried, the evidence, when to re-enable). Deleting a red test is not a fix.
+
+**A Chrome launch that times out** ("Timed out after 30000 ms while waiting for the WS endpoint URL")
+leaves no trace of its own: puppeteer says only that Chrome never printed its endpoint. Launch through
+`launchOrExplain(puppeteer, opts)` from `test/helpers/chrome.js`, which appends the machine's state at the
+failure: the wait, load, free memory, live Chrome processes, temp-dir space, the kernel's pressure-stall
+share for CPU, I/O and memory, and the cgroup's process count against its limit. Two thirds of the way
+through the wait it also snapshots the test's own child processes with their kernel state, so a stuck
+Chrome reads as `chrome:D(…)` (waiting on disk), `chrome:R` (starved of CPU) or `chrome:S(<function>)`
+(asleep in that kernel function). It never retries and adds no timeout (#33). To reproduce a launch outside a test, `tools/shared-chrome-lab/launch-probe.mjs` loops
+launches across workers and reports every slow one.
+`calco-chips.test.js` uses the helper because its one timeout could not be reproduced in 4,469 timed
+launches (PR #3577).
 
 ## The evidence a test owes
 
@@ -522,3 +538,33 @@ viewport. Nothing opened, 1–2 red in 50 at 4 workers on `webkit-phone`.
 
 **Do instead.** Require the frame's box and the tap point to sit inside the current viewport before
 tapping (#3243).
+
+## A DevTools quota set after the page has written IndexedDB
+
+**Trap.** Chromium's IndexedDB reads how much space an origin has left once, at that origin's first
+write, and keeps the figure. `Storage.overrideQuotaForOrigin` sent after that write is never seen by
+IndexedDB, even at a quota of 1 byte, though `Storage.getUsageAndQuota` reports the override as
+active. A `quotaSize` of 0 leaves writes unlimited.
+
+**Example.** `checkpoint-storage.spec.ts` set the quota to the measured usage plus 256 bytes right
+after `gotoStudio`. It passed only when the override beat the Studio's startup writes: 5 red in 8 at
+4 workers on `main`. In a bare page, an override made before the first write refused a 5 KB write
+at a quota of 1 KB; the same override made after one write admitted 500 KB.
+
+**Do instead.** Send the override before the page loads, as for a person whose storage is already
+full, and use a quota of 1 byte, not 0. The Studio boots cleanly under it.
+
+## A CodeMirror parse that runs out of time finishes in a second slice
+
+**Trap.** CodeMirror parses a transaction with a 20 ms budget (`Work.Apply` in `@codemirror/language`). When the
+budget runs out, `takeTree` keeps the tree it has, cut at the nested parse still running, and the next
+`ensureSyntaxTree` (or the idle-time worker) starts a new parse from the fragments. So a count of parser calls per
+edit is 1 on a fast machine and 2 on a stalled one.
+
+**Example.** `deck-language.test.ts` "a keystroke, counted" expected 1 deck update and got 2: 2 red in 30 on clean
+`main` under 6 CPU burners on 4 cores, and it ejected #3593 from the queue. The keystroke's first slice takes 0.6 ms
+at p50; a stall of 20 ms or more (preemption, a GC pause) splits it.
+
+**Do instead.** Make the second call cost nothing when the text is the one the fragments already read, and count
+that work, not the calls. To hit the split on every run, replace `Date.now` with a clock that jumps 1 s per read
+around `state.update`, and restore it before `ensureSyntaxTree` (#3593's ejection, #3627).

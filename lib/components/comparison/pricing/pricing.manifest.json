@@ -33,7 +33,8 @@
       "table",
       "split across slides"
     ],
-    "note": "two tiers read as a binary and four is the widest row that holds; past four the tiers narrow until a feature label wraps to three lines. A split run paces ONE tier per page and carries a derived “Option N of M · comparing …” signal, so the pages still read as one comparison (§0b connected members)."
+    "note": "two tiers read as a binary and four is the widest row that holds; past four the tiers narrow until a feature label wraps to three lines. A split run paces ONE tier per page and carries a derived “Option N of M · comparing …” signal, so the pages still read as one comparison (§0b connected members).",
+    "withClaim": {"hero":{"soft":6,"hard":6}}
   },
   "split": {
     "strategy": "cover-paginate",
@@ -51,6 +52,7 @@
     "tradeoff",
     "recommendation"
   ],
+  "searchTerms": ["price", "prices", "pricing", "plans", "tiers", "cost", "packages"],
   "description": "Side-by-side plan tiers with prices, feature checklists, and one recommended column.",
   "purpose": "Use for the plans / packages slide — two to four tiers compared on price and features, with one tier elevated as the recommendation. The recommended tier is marked explicitly (it is usually the middle one, not the last), so the eye lands where you want it.",
   "variants": [

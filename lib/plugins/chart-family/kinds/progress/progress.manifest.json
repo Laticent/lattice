@@ -39,16 +39,13 @@
     "data": true
   },
   "stage": "canvas",
-  "coda": {
-    "claims": [
-      "trailing-paragraph"
-    ]
-  },
+  "coda": { "claims": [], "caption": true },
   "tags": [
     "percentage",
     "stoplight",
     "status"
   ],
+  "searchTerms": ["progress", "goal", "completion", "fundraising", "percent done", "target"],
   "description": "Horizontal progress bars — one row per item, percentage filled.",
   "purpose": "Use for status-tracking across multiple parallel items (project readiness, OKR progress, capacity utilization). Status colors via the chart-status vocabulary (on-track / done / live, at-risk / warn, blocked / fail, deferred).",
   "excludes": [

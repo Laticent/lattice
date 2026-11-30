@@ -26,11 +26,7 @@
     "data": true
   },
   "stage": "canvas",
-  "coda": {
-    "claims": [
-      "trailing-paragraph"
-    ]
-  },
+  "coda": { "claims": [], "caption": true },
   "bucket": "chart",
   "anatomyBlock": "waterfall",
   "adapt": {
@@ -46,6 +42,7 @@
     "metric",
     "transformation"
   ],
+  "searchTerms": ["profit", "bridge", "breakdown", "variance", "cost", "budget", "contribution"],
   "variants": [
     "zoom",
     "lower-is-better"

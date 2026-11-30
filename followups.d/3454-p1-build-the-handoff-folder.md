@@ -20,7 +20,7 @@ why now — sessions still hand over through chat and comments alone; the preset
 where — `tools/handoff.js` (new), `checkHandoffs` in `tools/check-ownership.js`,
   `tools/queue-precheck.sh`, `tools/affected-tests.js` `isSkippable`, `biome.jsonc` (a
   `transient` exclusion plus `npm run lint:coverage:bless`), `tools/card.js` `--living`,
-  `engineering/workflow.md` §Relay, a new `handoffs.d/README.md`.
+  `engineering/workflow/relay.md` §Relay, a new `handoffs.d/README.md`.
 done when — the four slices land as the note specifies: shape, secret, size and freshness arms
   each proven able to fail (HARD RULE #34), presence fails only in `merge_group`, the living
   comment is generated from HANDOFF.md with its blob hash, and a cold pickup by a second session

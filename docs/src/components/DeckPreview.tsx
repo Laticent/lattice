@@ -23,6 +23,22 @@ import { applyStepAt, stepEnter, stepsOfSection } from '../../../lib/core/step-s
 
 /** The tab's mark that the preview's Reload button reloaded it (DeckPreview `reloaded`). Per tab, so sessionStorage. */
 const RELOADED_KEY = 'lattice-preview-engine-reloaded';
+// How long a render on a loader host may go unsettled before the preview shows its failure card with Retry (owner,
+// 2026-11-28, D4). The card clears itself if that render settles later.
+const HUNG_RENDER_MS = 30000;
+
+/**
+ * The card's reason for a render that failed. The renderer's own reasons ("this slide's source renders as 2 slides…")
+ * tell an author what to change, so they show as they are. A network error is the browser's wording, and different in
+ * every browser ("Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource.", a module URL), so
+ * the card says what to do and the console keeps the browser's words, as the engine-load card does (#3617's checker).
+ */
+const NETWORK_ERROR = /failed to fetch|load failed|networkerror|importing a module script failed|dynamically imported module|chunkloaderror|loading chunk/i;
+function failureReason(error: string): string {
+	if (!NETWORK_ERROR.test(error)) return error;
+	console.warn('[preview] a render failed on the network:', error);
+	return 'the server couldn’t be reached; check the connection, then Retry';
+}
 
 /** Read the three deck-level motion front-matter keys into a resolved `DeckMotion`. */
 function deckMotionOf(src: string): DeckMotion {
@@ -178,8 +194,11 @@ export type DeckPreviewProps = {
 	 * that has navigated), and on the frame's `load` when a full write was still holding the old document at commit.
 	 * `onRender` fires at commit in both cases, so a reader of the frame's DOM that runs on it can still see the old
 	 * slide. The Studio's photo verdict re-reads an unmeasured slide on this (coach/photo-contrast-watch.ts).
+	 * `painted` names the source the frame now shows, which is the source the render was ISSUED with: a render still in
+	 * flight when the props moved on paints the OLD source, and a host waiting for its new slide must not read that
+	 * paint as its own (the preview pool, #3507).
 	 */
-	onPaint?: () => void;
+	onPaint?: (painted: { sample: string; extraCss: string | undefined }) => void;
 	/**
 	 * The step of a stepping slide (`_build`, `_focusSteps`) to show
 	 * (engineering/decisions/2026-11-09-steps-as-a-behavior.md). A number is that step; `null` or
@@ -300,7 +319,8 @@ export function DeckPreview({
 	// happened" timer, which would drop the skeleton onto a not-yet-good slide.
 	const [painted, setPainted] = React.useState(false);
 	// #1164 — terminal FAILURE state for a NON-LOADER host. A loader host that never paints keeps
-	// its skeleton spinning (honest, by the skeleton contract); a non-loader host (landing /
+	// its skeleton spinning (honest, by the skeleton contract), unless its render has not SETTLED after 30 s
+	// (`stalled` below, owner 2026-11-28); a non-loader host (landing /
 	// showcase / specimen — a KNOWN static sample with no meaningful load gap) had NO failure
 	// surface: a render that errors, or a pathological srcdoc whose `.lattice` never paints, left
 	// the iframe parked at opacity:0 forever — an indefinitely blank box with no signal. Two honest
@@ -321,6 +341,9 @@ export function DeckPreview({
 	const issuedRef = React.useRef<{ slide: number; deck: string } | null>(null);
 	// The slide the frame HOLDS, set once a render lands (`issuedRef` is set when one is asked for).
 	const landedSlideRef = React.useRef<number | null>(null);
+	// The source the render in flight was issued with, and the source the frame holds once it lands (`onPaint`'s `painted`).
+	const issuedSourceRef = React.useRef<{ sample: string; extraCss: string | undefined } | null>(null);
+	const landedSourceRef = React.useRef<{ sample: string; extraCss: string | undefined } | null>(null);
 	// The document a full WRITE is replacing. A write sets `srcdoc` and returns before the frame navigates, so until
 	// `load` the frame still holds the old document, and painting it would report the old slide's walk as the new one's.
 	const staleDocRef = React.useRef<Document | null>(null);
@@ -348,6 +371,22 @@ export function DeckPreview({
 	// The failure is the ENGINE's (its import failed), not one render's. Kept so a slide that reveals after the failure
 	// (the bake, landing late) turns the full card into the bar instead of being covered by it.
 	const [engineFailed, setEngineFailed] = React.useState(false);
+	// A render on a LOADER host that has not settled after HUNG_RENDER_MS (owner, 2026-11-28, D4: "card + Retry at 30 s").
+	// #1164 let a loader host spin for good when it never painted; a render that hangs (a request that never answers:
+	// the iPad's first-render stall, followups.d/3368-p1) then left a person with a spinner and no way out. Like an engine
+	// failure, a slide that reveals meanwhile (the bake) keeps the failure as the bar; only a settled render clears it.
+	// engineering/decisions/2026-11-28-hung-first-render-card.md.
+	const [stalled, setStalledState] = React.useState(false);
+	// Read by a settling render, which runs outside React's render: an older render must not clear a stall a newer one raised.
+	const stalledRef = React.useRef(false);
+	const setStalled = React.useCallback((v: boolean) => {
+		stalledRef.current = v;
+		setStalledState(v);
+	}, []);
+	// The hung-render clock: each render's number, the renders still unsettled, and the one timer.
+	const renderClockRef = React.useRef(0);
+	const pendingRendersRef = React.useRef(new Set<number>());
+	const hungTimerRef = React.useRef(0);
 	// The engine failed again after the author pressed Retry. An in-page retry imports the entry under a fresh URL, but
 	// the entry's own sub-files keep theirs, and whether a browser fetches a failed sub-file again depends on its build:
 	// measured on PR #3385, Playwright 1.65's Chromium and Gecko did on Retry and its WebKit on a reload, while 1.56's
@@ -598,13 +637,13 @@ export function DeckPreview({
 	// An ENGINE failure is different on every host: a slide that reveals then is one the engine did not draw (the
 	// newcomer bake), and the engine is still missing, so the failure stays and becomes the bar along that slide's foot.
 	React.useEffect(() => {
-		if (!failed || (loader && !engineFailed)) return;
+		if (!failed || (loader && !engineFailed && !stalled)) return;
 		const host = stageRef.current;
 		if (!host) return;
 		const clearOnReveal = () => {
 			const fr = host.querySelector<HTMLIFrameElement>('iframe.live');
 			if (fr?.style.opacity && fr.style.opacity !== '0') {
-				if (engineFailed) {
+				if (engineFailed || stalled) {
 					setFailedOverSlide(true);
 					return true;
 				}
@@ -621,7 +660,7 @@ export function DeckPreview({
 		});
 		mo.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
 		return () => mo.disconnect();
-	}, [loader, failed, engineFailed]);
+	}, [loader, failed, engineFailed, stalled]);
 
 	// #1164 a11y — while the failure card owns the surface, hide the PARKED opacity:0 `iframe.live`
 	// from the accessibility tree. Opacity doesn't remove an element from that tree, so without this a
@@ -656,6 +695,7 @@ export function DeckPreview({
 		// omitting host hands the renderer no opts at all — byte-identical to the pre-deck-context call.
 		const done = engineRef.current?.renderInto(host, sample, drawn, paletteOverride, extraTheme, modeOverride, extraCss, slideIndex === undefined ? (allowWeb?.length ? { webOrigins: allowWeb } : undefined) : { slideIndex, slideCount, slideMarkdown, deckId, focused, caretText: caretRef.current, pageIndex, ...(paneCounts ? { paneCounts, panePage } : {}), webOrigins: allowWeb });
 		issuedRef.current = slideIndex === undefined ? null : { slide: slideIndex, deck: deckId ?? '' };
+		issuedSourceRef.current = { sample, extraCss };
 		// The skeleton hand-off (fade the loader + dismiss the SSG instant-shell) is NOT
 		// driven from here on "a render happened" — it's driven by the reveal-watcher effect
 		// when the live frame is actually made visible (== genuinely good). Keying it on the
@@ -774,18 +814,26 @@ export function DeckPreview({
 	}, []);
 	// The frame shows a render: the `onPaint` signal. Skipped while a write's old document is still in the frame; that
 	// render's `load` (bound in bindAnima) fires it once the new document is in.
+	// Also skipped while the engine says a full write's document is still loading (`__latticePendingLoad`): the frame can hold
+	// an EARLIER write's document by then, which document identity alone cannot tell apart (checker on #3507). Nothing is
+	// reported before a render has landed, since there is no source to name.
 	const firePaint = React.useCallback(() => {
-		const doc = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument;
-		if (!doc || doc === staleDocRef.current) return;
-		onPaintRef.current?.();
+		const host = stageRef.current as (HTMLElement & { __latticePendingLoad?: boolean }) | null;
+		const doc = host?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument;
+		if (!doc || doc === staleDocRef.current || host?.__latticePendingLoad || !landedSourceRef.current) return;
+		onPaintRef.current?.(landedSourceRef.current);
 	}, []);
+	// The `load` listener reports a tick later, so the engine's own onload has cleared `__latticePendingLoad` first.
+	const firePaintAfterLoad = React.useCallback(() => {
+		window.setTimeout(firePaint, 0);
+	}, [firePaint]);
 	const bindAnima = React.useCallback(() => {
 		const fr = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
 		if (!fr || animaBoundRef.current) return;
 		animaBoundRef.current = true;
 		fr.addEventListener('load', paintStep);
 		fr.addEventListener('load', syncAnima);
-		fr.addEventListener('load', firePaint);
+		fr.addEventListener('load', firePaintAfterLoad);
 		// The runtime draws a Mermaid diagram AFTER the render this host syncs on, so a deck whose only
 		// animatable figure is a diagram reads as motion-free at sync time and never loads the host.
 		// Re-run the gate each time a diagram draws. Bound to the <iframe> ELEMENT, like `load`, because
@@ -793,7 +841,7 @@ export function DeckPreview({
 		// circuits to rebind(), which is a no-op diff for an already-mounted diagram.)
 		watchDiagramDrawn(fr, syncAnima);
 		if (fr.contentDocument?.readyState === 'complete') syncAnima();
-	}, [syncAnima, paintStep, firePaint]);
+	}, [syncAnima, paintStep, firePaintAfterLoad]);
 	// A step move repaints the frame in place: no render, the slide is already there.
 	const stepKey = step == null ? 'rest' : typeof step === 'number' ? String(step) : `enter:${step.enter}`;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `stepKey` is the trigger; `paintStep` reads the step through its ref.
@@ -820,7 +868,7 @@ export function DeckPreview({
 	// reaches the current palette/mode. whenReady() may reject (bundle load) — the
 	// scheduler's own `.catch` swallows it, so no unhandled rejection.
 	const runRenderRef = React.useRef<() => Promise<{ heavy: boolean } | undefined>>(async () => undefined);
-	runRenderRef.current = async () => {
+	const renderOnce = async (clock: number) => {
 		const host = stageRef.current as (HTMLElement & { __latticeCoalesce?: number }) | null;
 		if (host) host.__latticeCoalesce = coalesceRef.current || 1;
 		coalesceRef.current = 0;
@@ -868,6 +916,7 @@ export function DeckPreview({
 			const afterRetry = retriedRef.current;
 			retriedRef.current = false;
 			setEngineFailed(true);
+			setStalled(false);
 			setReloadNeeded((was) => was || afterRetry || reloaded);
 			setFailed(true);
 			setFailedWhy('the slide engine did not load; check the connection, then Retry');
@@ -901,9 +950,15 @@ export function DeckPreview({
 				setSplitPage(null);
 				if (issuedRef.current) onSplitPageRef.current?.({ ...issuedRef.current, canSplit: false, page: null });
 			}
-			setFailed(isFailure);
-			setFailedOverSlide(false);
-			setFailedWhy(isFailure ? String(status.error ?? '') : '');
+			// An older render settling under a stall a NEWER render raised says nothing about the newer one, which is
+			// still unsettled: the card stays (the checker on #3617).
+			const staleUnderStall = stalledRef.current && clock !== renderClockRef.current;
+			if (!staleUnderStall) {
+				setFailed(isFailure);
+				setFailedOverSlide(false);
+				setStalled(false);
+				setFailedWhy(isFailure ? failureReason(String(status.error ?? '')) : '');
+			}
 			// A render ran, so the engine is loaded.
 			retriedRef.current = false;
 			setEngineFailed(false);
@@ -923,6 +978,8 @@ export function DeckPreview({
 		syncAnima();
 		if (status) {
 			landedSlideRef.current = issuedRef.current ? issuedRef.current.slide : null;
+			// A render the engine abandoned (disposed, detached, stood down) drew nothing: the frame still holds what it held.
+			if (status.error !== 'renderer disposed') landedSourceRef.current = issuedSourceRef.current;
 			// A full write whose frame still holds the document from BEFORE this render has not navigated yet: it paints
 			// on the frame's `load` instead (bound in bindAnima). A write that already swapped the document paints now.
 			const docNow = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
@@ -941,9 +998,41 @@ export function DeckPreview({
 		// here). Gated on a real `status` so a deferred inactive-host bail (status undefined) doesn't
 		// fire it — matches the prop contract and can't drive a phantom re-pin on a host that didn't paint.
 		if (status) onRenderRef.current?.();
-		if (status) firePaint();
+		if (status && status.error !== 'renderer disposed') firePaint();
 		if (status) watchOverflow();
 		return { heavy: status?.writePath === 'write' };
+	};
+	// The hung-render clock (`stalled` above), on a loader host. It times the OLDEST render still unsettled since the frame was
+	// last current: one timer, armed when the first render goes unsettled, never re-armed by the renders an edit starts after
+	// it (a person typing into a stalled preview must still see the card), and stopped when the NEWEST render settles, which
+	// leaves the frame current whatever older renders still hang.
+	runRenderRef.current = async () => {
+		const clock = ++renderClockRef.current;
+		if (loader) {
+			pendingRendersRef.current.add(clock);
+			if (!hungTimerRef.current)
+				hungTimerRef.current = window.setTimeout(() => {
+					hungTimerRef.current = 0;
+					if (!pendingRendersRef.current.size) return;
+					const shown = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
+					setFailedOverSlide(!!(shown?.style.opacity && shown.style.opacity !== '0'));
+					setStalled(true);
+					setFailedWhy('the slide did not finish loading; check the connection, then Retry');
+					setFailed(true);
+				}, HUNG_RENDER_MS);
+		}
+		try {
+			return await renderOnce(clock);
+		} finally {
+			if (loader) {
+				pendingRendersRef.current.delete(clock);
+				if (clock === renderClockRef.current) {
+					pendingRendersRef.current.clear();
+					window.clearTimeout(hungTimerRef.current);
+					hungTimerRef.current = 0;
+				}
+			}
+		}
 	};
 
 	// One scheduler instance per host (created once; drives runRenderRef via a stable thunk
@@ -1037,6 +1126,10 @@ export function DeckPreview({
 			// flag made `bindAnima` add a SECOND listener to that frame, so every later srcdoc
 			// rewrite ran `syncAnima` twice and the count grew by one per cycle.
 			engineRef.current = null;
+			// A render still hung at unmount raises no card on a host that is gone.
+			window.clearTimeout(hungTimerRef.current);
+			hungTimerRef.current = 0;
+			pendingRendersRef.current.clear();
 			animaRef.current = null;
 			animaLoadingRef.current = false;
 			animaBackstopRef.current = undefined;
@@ -1112,9 +1205,10 @@ export function DeckPreview({
 		retriedRef.current = true;
 		setFailed(false);
 		setFailedOverSlide(false);
+		setStalled(false);
 		setFailedWhy('');
 		schedulerRef.current?.schedule();
-	}, []);
+	}, [setStalled]);
 	// The engine failed again after Retry: a reload clears a sub-file the browser cached as failed in Chromium and Gecko
 	// (`reloadNeeded`). It marks the tab first, so the reloaded page knows a reload was already tried (`reloaded`).
 	const reload = React.useCallback(() => {
@@ -1199,7 +1293,9 @@ export function DeckPreview({
 									: 'This preview couldn’t render — the slide engine still did not load; save your work, then reload the page or open it in a new tab.'
 							: failedOverSlide
 								? // The slide on screen is correct; what fails is everything after it. Short, so the bar stays one row.
-									'The slide engine did not load, so edits will not show here.'
+									stalled
+									? 'The preview stopped loading, so edits will not show here.'
+									: 'The slide engine did not load, so edits will not show here.'
 								: failedWhy
 									? `This preview couldn’t render — ${failedWhy}.`
 									: 'This preview couldn’t render.'}

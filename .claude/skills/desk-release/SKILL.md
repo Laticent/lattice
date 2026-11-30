@@ -9,12 +9,17 @@ description: >
 argument-hint: "[readiness | notes | dry-run | followups]"
 ---
 
-# 🚢 Release desk
+# 🚢 Release Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
 your lane first"), `RELEASE.md` (its sections What a release is, The distribution contract, Versioning
 The first release and How to cut a release), and `.changeset/README.md`. Tag this session `desk:release` and
 `ui:pinned`.
+
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
 
 **The question this desk owns:** if the owner dispatched the release now, what would ship,
 and what would embarrass us?
@@ -37,7 +42,7 @@ and what would embarrass us?
 5. **Write back** (through a session you start, counted in the budget). A blocker found becomes a fleet row with an owner; anything deferred past
    the release becomes a `followups.d/` file.
 6. **Report** to the command center: ready or not, the blocker list, the notes draft, and
-   `budget: N/10 today`, with its `meter:` ledger, which also rides on every gate message to the command center (a card announcement, a 🧱 line).
+   `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

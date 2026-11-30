@@ -12,7 +12,7 @@ hold a figure, and works with an image instead.
 ## Authoring
 
 ````markdown
-<!-- _class: math canvas -->
+<!-- @meta{layout=math, class=canvas} -->
 
 ## The logistic curve.
 
@@ -50,7 +50,15 @@ S-shaped, with asymptotes at 0 and 1.
 | `--fluid`, plain `--html` | the plot, drawn by the export page's own copy of the host; the library is inlined into the page, so a copy opened elsewhere draws too |
 | Export to Marp | a code block showing the config (no Marp tool runs Lattice's plugins) |
 
-**On a small slide the plot scales with its labels.** The axis numbers take the slide's `--fs-meta`,
+**It draws once the page's fonts have loaded.** The plot takes its size from its box, and the box
+moves by a pixel or more when the slide's text swaps from the fallback font to the deck's own. So the
+plugin host draws no plot while a font is still loading, on every surface above that draws one: the
+same deck gives the same plot on every machine. One exception: if a font is still loading after 2
+seconds, the host draws anyway and stops waiting on fonts for that page, so a font that never
+arrives costs a slightly misplaced plot, never a missing one. The CLI loads fonts in well under
+that (about 130ms measured), so an export never reaches it.
+
+**On a small slide the plot scales with its labels.** The axis numbers take the chart's text face (`--chart-text-face`, tabular figures) at the slide's `--fs-meta`,
 which reads larger on a phone or tablet. When they are larger for the plot's width than on a 16:9
 slide, the hydrate draws the plot that much smaller, lets its viewBox scale it back to the box and
 asks for fewer ticks, so the numbers stay whole and apart. A config with its own `width` or `height`

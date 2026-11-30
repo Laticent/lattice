@@ -14,7 +14,7 @@ superseded-by:
 > **Roll-up:** ☑ 6 done (A, B, C, D, E, F). A's generator + 105-note backfill
 > shipped in a follow-up PR (with the K1 Chrome cache); the convention landed in
 > the first PR. F's in-repo half (the `merge_group` trigger, dropped `push:[main]`,
-> CLAUDE.md #16, workflow.md §Merging) shipped earlier; the queue is now live.
+> CLAUDE.md #16, workflow/merging.md §Merging) shipped earlier; the queue is now live.
 > **Decisions (2026-06-17):** E3 → gate the pre-push integration tier behind
 > `LATTICE_FULL_PUSH=1`; F → adopt the merge queue with auto-merge-after-approval
 > (in-repo changes here; branch-protection settings handed to the owner).
@@ -285,7 +285,7 @@ auto-stage); CI's required gate `ci.yml:348-371`.
 
 ## Workstream F — GitHub merge queue  ☑ shipped
 
-> **Status:** ☑ Shipped — **adopted**; in-repo half shipped (ci.yml `merge_group`, CLAUDE.md #16, workflow.md §Merging), and the owner enabled "Require merge queue" in branch protection on 2026-06-30 — the queue is now live · **Serves:** GitHub cost, less babysitting, closes the parked-conflict gap · **Risk:** med (changes how merges execute)
+> **Status:** ☑ Shipped — **adopted**; in-repo half shipped (ci.yml `merge_group`, CLAUDE.md #16, workflow/merging.md §Merging), and the owner enabled "Require merge queue" in branch protection on 2026-06-30 — the queue is now live · **Serves:** GitHub cost, less babysitting, closes the parked-conflict gap · **Risk:** med (changes how merges execute)
 
 Both retired-drift-watch decision docs name a merge queue as *the* structural fix,
 but it was never wired. The owner asked to understand it before adopting.

@@ -1,0 +1,30 @@
+[
+  {
+    "why": "an empty segment hid workflow.md from the never-merge list",
+    "input": "engineering//workflow.md"
+  },
+  {
+    "why": "a .. segment hid workflow.md from the never-merge list",
+    "input": "engineering/x/../workflow.md"
+  },
+  {
+    "why": "a ./ segment hid workflow.md",
+    "input": "engineering/./workflow.md"
+  },
+  {
+    "why": "an upper-case extension hid CSS",
+    "input": "lib/engine/hero.CSS"
+  },
+  {
+    "why": "a zero-width mark hid workflow.md",
+    "input": "engineering/workflow​.md"
+  },
+  {
+    "why": "a lookalike letter made a path no list names",
+    "input": "design/concеpts.md"
+  },
+  {
+    "why": "a trailing space",
+    "input": "design/concepts.md "
+  }
+]

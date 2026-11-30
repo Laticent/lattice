@@ -24,13 +24,15 @@ const RUN_SHA = 'a'.repeat(40);
 const NEWER = 'b'.repeat(40);
 
 /** Run the gate with `results` for each tier, on `event`, with the PR's head reading `head` (null: the read fails). */
-function gate({ results = {}, event = 'pull_request', head = RUN_SHA }) {
-  const r = { changes: 'success', lint: 'success', unit: 'success', integration: 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', ...results };
+function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'false', action = 'opened', verdict = null }) {
+  const r = { changes: 'success', lint: 'success', unit: 'success', 'unit-node24': 'skipped', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', ...results };
   const values = {
     'github.event_name': event,
     'github.repository': 'Laticent/lattice',
     'github.event.pull_request.number': '1',
     'github.event.pull_request.head.sha': RUN_SHA,
+    'needs.changes.outputs.deps': deps,
+    'github.event.action': action,
   };
   for (const [k, v] of Object.entries(r)) values[`needs.${k}.result`] = v;
   const script = step.run.replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_m, expr) => {
@@ -39,7 +41,14 @@ function gate({ results = {}, event = 'pull_request', head = RUN_SHA }) {
   });
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-gate-'));
   // The stub answers only the call the gate makes: the PR's head SHA.
-  fs.writeFileSync(path.join(bin, 'gh'), head === null ? '#!/bin/sh\nexit 1\n' : `#!/bin/sh\necho ${head}\n`, { mode: 0o755 });
+  // `verdict` answers the check-runs read: an array of check runs, served as JSON through the step's own `--jq`
+  // filter (run by the real jq), or a bare conclusion string as shorthand for one completed github-actions run.
+  // null: that read fails.
+  const runs = verdict === null ? null : Array.isArray(verdict) ? verdict : verdict === 'none' ? [] : [{ status: 'completed', conclusion: verdict, started_at: '2026-11-29T20:00:00Z', app: { slug: 'github-actions' } }];
+  if (runs) fs.writeFileSync(path.join(bin, 'check-runs.json'), JSON.stringify({ check_runs: runs }));
+  const checks = runs === null ? 'exit 1' : `while [ "$1" != "--jq" ]; do shift; done; jq -r "$2" "${path.join(bin, 'check-runs.json')}"`;
+  const pr = head === null ? 'exit 1' : `echo ${head}`;
+  fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\ncase "$*" in\n  *check-runs*) ${checks} ;;\n  *) ${pr} ;;\nesac\n`, { mode: 0o755 });
   // The gate writes step outputs here; the beacon reads `superseded` to stay silent on a stale run.
   // GitHub runs a `run:` step as `bash --noprofile --norc -eo pipefail {0}`; the spawn below matches.
   const outputs = path.join(bin, 'github-output');
@@ -47,7 +56,7 @@ function gate({ results = {}, event = 'pull_request', head = RUN_SHA }) {
   const out = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_OUTPUT: outputs } });
   const written = fs.readFileSync(outputs, 'utf8');
   fs.rmSync(bin, { recursive: true, force: true });
-  return { code: out.status, text: out.stdout + out.stderr, superseded: /^superseded=true$/m.test(written) };
+  return { code: out.status, text: out.stdout + out.stderr, superseded: /^superseded=true$/m.test(written), carried: /^carried=true$/m.test(written) };
 }
 
 test('a full green run passes', () => {
@@ -74,7 +83,7 @@ test('a tier cancelled on the PR\'s current head fails: a timeout or a hand canc
 test('a tier cancelled because a newer push superseded the run still passes', () => {
   const r = gate({ results: { integration: 'cancelled', unit: 'cancelled' }, head: NEWER });
   assert.equal(r.code, 0);
-  assert.match(r.text, /cancelled by a newer push/);
+  assert.match(r.text, /cancelled after the PR's head moved on/);
   assert.equal(r.superseded, true, 'the gate must tell the beacon this run was superseded');
 });
 
@@ -90,9 +99,9 @@ test('the CI-green beacon stays silent on a superseded run', () => {
   assert.match(beacon.if, /steps\.gate\.outputs\.superseded != 'true'/);
 });
 
-test('a ready_for_review run does not cancel an in-flight run on the same head', () => {
-  // The gate fails a tier canceled on the current head, so re-readying with no push would paint ci red.
-  assert.match(String(ci.concurrency['cancel-in-progress']), /github\.event\.action != 'ready_for_review'/);
+test('a ready_for_review or labeled run does not cancel an in-flight run on the same head', () => {
+  // The gate fails a tier canceled on the current head, so a second signal on that head would paint ci red.
+  assert.equal(ci.concurrency['cancel-in-progress'], `\${{ !contains(fromJSON('["ready_for_review", "labeled"]'), github.event.action) }}`);
 });
 
 test('when the PR cannot be read, a cancelled tier fails closed', () => {
@@ -122,7 +131,7 @@ test('a whole run cancelled by a newer push passes and posts no beacon', () => {
   // #3314: a push cancelled 033d389's run before `changes` started, and the gate went red on a SHA
   // that was no longer the head, a false failure webhook. The tier-cancelled half of this path ran
   // live on #3314 as run 44462579450 (gate passed, beacon skipped).
-  const all = Object.fromEntries(['changes', 'lint', 'unit', 'integration', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'cancelled']));
+  const all = Object.fromEntries(['changes', 'lint', 'unit', 'unit-node24', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'cancelled']));
   const r = gate({ results: all, head: NEWER });
   assert.equal(r.code, 0);
   assert.equal(r.superseded, true);
@@ -138,4 +147,167 @@ test('in the merge queue a skipped integration fails: the queue is the only plac
   assert.equal(gate({ event: 'merge_group' }).code, 0, 'a green queue run still passes');
   assert.equal(gate({ event: 'merge_group', results: { 'docs-build': 'skipped' } }).code, 0, 'other tiers may still skip');
   assert.equal(gate({ results: { integration: 'skipped' } }).code, 0, 'on a pull request it is skipped by design');
+});
+
+test('a failed tier is named before a cancelled one, whatever the tier order', () => {
+  // Once a failing job cancels the rest of a merge-group run, unit reads `cancelled` while integration
+  // reads `failure`. The gate must blame the failure, not the tier it happens to check first.
+  for (const event of ['merge_group', 'pull_request']) {
+    const r = gate({ event, results: { unit: 'cancelled', integration: 'failure' } });
+    assert.equal(r.code, 1, event);
+    assert.match(r.text, /tier integration did not pass \(failure\)/, event);
+    assert.doesNotMatch(r.text, /tier unit was cancelled/, `${event}: a cancellation must not be named while a tier failed`);
+  }
+});
+
+test('every failed tier is named, not only the first', () => {
+  const r = gate({ event: 'merge_group', results: { lint: 'failure', 'docs-test': 'failure', unit: 'cancelled' } });
+  assert.equal(r.code, 1);
+  assert.match(r.text, /tier lint did not pass/);
+  assert.match(r.text, /tier docs-test did not pass/);
+});
+
+test('the venue ratchet is its own required leg, and the queue fails it on a skip, cancel or failure', () => {
+  // It rode on integration shard 4 until #3656 slice 3; as a fifth leg it must gate exactly as the other legs do.
+  assert.ok(ci.jobs.ci.needs.includes('integration-venue'));
+  assert.match(ci.jobs['integration-venue'].steps.at(-1).run, /check:venue-conformance -- --strict/);
+  assert.ok(!ci.jobs.integration.steps.some((s) => /check:venue-conformance/.test(s.run || '')), 'the ratchet must not also run on a shard');
+  for (const result of ['skipped', 'cancelled', 'failure']) {
+    const r = gate({ event: 'merge_group', results: { 'integration-venue': result } });
+    assert.equal(r.code, 1, result);
+    assert.match(r.text, /integration-venue/, result);
+  }
+  assert.equal(gate({ results: { 'integration-venue': 'skipped' } }).code, 0, 'on a pull request it is skipped by design');
+  assert.equal(gate({ results: { 'integration-venue': 'failure' } }).code, 1);
+});
+
+test('node 24 runs in the queue only when a dependency or CI path changed, and the gate holds it to that', () => {
+  // #3656 slice 6, the owner's option 2. A skip passes only when `changes` reported no dependency path.
+  const job = ci.jobs['unit-node24'];
+  assert.deepEqual([job.needs].flat(), ['changes']);
+  assert.match(job.if, /github\.event_name == 'merge_group' && needs\.changes\.outputs\.deps == 'true'/);
+  assert.ok(ci.jobs.ci.needs.includes('unit-node24'));
+  assert.equal(ci.jobs.unit.needs, undefined, 'unit must never wait on changes');
+  const skippedWithDeps = gate({ event: 'merge_group', deps: 'true', results: { 'unit-node24': 'skipped' } });
+  assert.equal(skippedWithDeps.code, 1, 'a dependency path changed and node 24 skipped: the gate must fail');
+  assert.match(skippedWithDeps.text, /unit-node24 was skipped although the group changes a dependency/);
+  assert.equal(gate({ event: 'merge_group', deps: 'false', results: { 'unit-node24': 'skipped' } }).code, 0, 'no dependency path: the skip passes');
+  assert.equal(gate({ event: 'merge_group', deps: 'true', results: { 'unit-node24': 'success' } }).code, 0);
+  assert.equal(gate({ event: 'merge_group', deps: 'true', results: { 'unit-node24': 'failure' } }).code, 1);
+  assert.equal(gate({ event: 'merge_group', deps: 'true', results: { 'unit-node24': 'cancelled' } }).code, 1);
+});
+
+test('the mq step classifies dependency and CI paths for the node 24 leg', () => {
+  const step = ci.jobs.changes.steps.find((s) => s.id === 'mq');
+  const m = step.run.match(/grep -qE '([^']+)' <<<"\$files"; then\n\s+echo "deps=true"/);
+  assert.ok(m, 'the deps classifier is missing from the mq step');
+  const re = new RegExp(m[1]);
+  for (const f of ['package.json', 'package-lock.json', 'docs/package-lock.json', 'packages/lattice/package.json', '.nvmrc', '.github/workflows/ci.yml', '.github/actions/apt-cached/action.yml']) {
+    assert.ok(re.test(f), `${f} must trigger node 24`);
+  }
+  for (const f of ['lib/engine/index.js', 'test/unit/core/x.test.js', 'docs/src/pages/index.astro', 'mypackage.json.md']) {
+    assert.ok(!re.test(f), `${f} must not trigger node 24`);
+  }
+});
+
+test('a nightly runs the full unit suite on node 24 on main, where the deps desk reads it', () => {
+  const nightly = YAML.parse(fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'unit-node24-nightly.yml'), 'utf8'));
+  assert.ok(nightly.on.schedule?.length, 'it must run on a schedule');
+  const job = nightly.jobs.unit;
+  assert.equal(job.steps.find((s) => s.uses?.startsWith('actions/setup-node')).with['node-version'], 24);
+  assert.equal(job.steps.at(-1).run, 'npm run test:unit:shard', 'the full suite: no SHARD set');
+});
+
+test('unit runs four legs on a pull request and two in the queue, split by the matrix size', () => {
+  // #3656 slice 7. A literal leg count in SHARD could leave a file in no leg, or in two, once the matrix changes.
+  const unit = ci.jobs.unit;
+  assert.equal(unit.strategy.matrix.shard, "${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1, 2, 3, 4]') }}");
+  const tests = unit.steps.find((s) => s.name === 'Unit tests (full suite, one shard)');
+  assert.equal(tests.env.SHARD, '${{ matrix.shard }}/${{ strategy.job-total }}');
+  assert.equal(unit.steps.find((s) => /build:check:all/.test(s.run || '')).if, 'matrix.shard == 1', 'build:check:all stays on shard 1');
+  assert.match(unit.name, /strategy\.job-total/);
+});
+
+// ── Build on a signal (#3656 slice 8) ─────────────────────────────────────
+// On a ready PR, `changes` skips exactly when a run carries no build signal, and every tier skips with
+// it. GitHub counts a skipped required check as passing, so the gate itself must fail.
+
+const UNSIGNALLED = Object.fromEntries(['changes', 'lint', 'unit', 'unit-node24', 'integration', 'integration-venue', 'docs-build', 'docs-test', 'player-webkit'].map((k) => [k, 'skipped']));
+
+test('a push with no build signal fails the gate: the head was not built', () => {
+  const r = gate({ action: 'synchronize', results: UNSIGNALLED });
+  assert.equal(r.code, 1);
+  assert.match(r.text, /head not built: a push does not run CI/);
+  assert.match(r.text, /ci:run/);
+});
+
+test('an unrelated label carries the head\'s newest ci verdict: success stands, anything else fails', () => {
+  const ok = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'success' });
+  assert.equal(ok.code, 0);
+  assert.equal(ok.carried, true, 'a carried pass must keep the beacon quiet');
+  for (const verdict of ['failure', 'skipped', 'cancelled', 'none']) {
+    const r = gate({ action: 'labeled', results: UNSIGNALLED, verdict });
+    assert.equal(r.code, 1, verdict);
+    assert.match(r.text, /head not built: no passing ci verdict/, verdict);
+  }
+  const unreadable = gate({ action: 'labeled', results: UNSIGNALLED, verdict: null });
+  assert.equal(unreadable.code, 1, 'a check-runs read that fails is a no');
+  assert.match(unreadable.text, /newest: unreadable/);
+});
+
+test('the beacon stays silent on a carried pass', () => {
+  const beacon = ci.jobs.ci.steps.find((s) => s.name === 'CI-green beacon');
+  assert.match(beacon.if, /steps\.gate\.outputs\.carried != 'true'/);
+});
+
+test('a build that finishes on a head the PR has moved past passes for its SHA but posts no beacon', () => {
+  const r = gate({ head: NEWER });
+  assert.equal(r.code, 0);
+  assert.equal(r.superseded, true);
+});
+
+test('night-eligible refuses a head pushed after a green run with no new signal', async () => {
+  // The failing arm the brief asks for: if the unsignalled head is built anyway (the gate passes), this goes red.
+  const { reasons } = await import(path.join(ROOT, 'tools', 'night-eligible.mjs'));
+  const r = gate({ action: 'synchronize', results: UNSIGNALLED });
+  const conclusion = r.code === 0 ? 'success' : 'failure';
+  // check-runs are read per head SHA: the earlier green run sits on the previous head and is not in this list.
+  const facts = {
+    pr: 42, session: 'session_night01', state: 'open', draft: false, mergeableState: 'blocked', author: 'saden1',
+    headRepo: 'Laticent/lattice', headRef: 'claude/fix', headSha: 'abcdef1234567890', title: 'fix(tools): a fix', labels: [],
+    changedFiles: 1, files: [{ filename: 'tools/merge-order.mjs' }], breakingFragments: [],
+    commitMessages: ['fix(tools): a fix\n\nClaude-Session: https://claude.ai/code/session_worker02'],
+    checks: [{ name: 'ci', app: 'github-actions', status: 'completed', conclusion, startedAt: '2026-11-29T21:00:00Z' }],
+    redOnMain: [], comments: [],
+  };
+  assert.match(reasons(facts).join(' | '), /`ci` on head abcdef1 is failure/);
+});
+
+test('the carried verdict is the newest COMPLETED ci run from GitHub Actions, read by the real jq filter', () => {
+  const run = (conclusion, started, extra = {}) => ({ status: 'completed', conclusion, started_at: started, app: { slug: 'github-actions' }, ...extra });
+  const carried = (verdict) => gate({ action: 'labeled', results: UNSIGNALLED, verdict });
+  // a later failure outranks an earlier success
+  assert.equal(carried([run('success', '2026-11-29T10:00:00Z'), run('failure', '2026-11-29T11:00:00Z')]).code, 1);
+  // an in-progress run (this one, or a build still going) does not count
+  assert.equal(carried([run('success', '2026-11-29T10:00:00Z'), run(null, '2026-11-29T12:00:00Z', { status: 'in_progress' })]).code, 0);
+  // another app's success does not count
+  assert.equal(carried([run('failure', '2026-11-29T10:00:00Z'), run('success', '2026-11-29T12:00:00Z', { app: { slug: 'someone-else' } })]).code, 1);
+  // newest by started_at, whatever the list order
+  assert.equal(carried([run('success', '2026-11-29T12:00:00Z'), run('failure', '2026-11-29T10:00:00Z')]).code, 0);
+  const none = carried([]);
+  assert.equal(none.code, 1);
+  assert.match(none.text, /newest: none/);
+});
+
+test('a failing leg cancels its siblings in the merge queue only, and no job holds actions: write', () => {
+  // Owner, 2026-11-29 (#3656, "Drop them and compare"): GitHub's built-in fail-fast per matrix, no cancel jobs.
+  for (const job of ['unit', 'integration']) {
+    assert.equal(ci.jobs[job].strategy['fail-fast'], "${{ github.event_name == 'merge_group' }}", job);
+  }
+  assert.equal(ci.permissions.actions, undefined);
+  for (const [name, job] of Object.entries(ci.jobs)) assert.notEqual(job.permissions?.actions, 'write', name);
+  // fail-fast leaves cancelled legs beside the failed one; the gate still names the failure.
+  const r = gate({ event: 'merge_group', results: { unit: 'failure', integration: 'cancelled' } });
+  assert.equal(r.code, 1);
+  assert.match(r.text, /tier unit did not pass \(failure\)/);
 });

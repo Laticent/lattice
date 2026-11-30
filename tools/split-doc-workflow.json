@@ -1,0 +1,171 @@
+{
+  "_about": "The map tools/split-doc.mjs cuts engineering/workflow.md by: each `## ` heading goes to exactly one file under engineering/workflow/, grouped by when a session needs it. A heading missing from this map stops the run. `bareRefFiles` are files outside the doc whose bare `§X` cites the doc; `codeEdits` are the literal edits code that reads the doc needs. communication.md was added after the split (#3669) and has no sections in the old doc.",
+  "doc": "engineering/workflow.md",
+  "dir": "engineering/workflow",
+  "intro": "This file is the index. Each topic lives in its own file under `engineering/workflow/`: open the one you need, then read it by section (`grep -n '^## ' <file>`). A `workflow.md §X` reference written before the split names the topic file that holds §X in the table below.",
+  "files": [
+    {
+      "file": "relay.md",
+      "title": "Workflow — starting a branch and the relay",
+      "when": "Starting work, the baton, handoff, rotation, checkpoints",
+      "sections": [
+        "Branch naming",
+        "Starting a feature",
+        "Working on multiple features in parallel",
+        "Relay — a branch belongs to its line of work; the baton holder pushes (HARD RULE #31)"
+      ]
+    },
+    {
+      "file": "branches.md",
+      "title": "Workflow — one branch, one PR",
+      "when": "Scoping a branch and batching slices into one PR",
+      "sections": [
+        "One feature, one branch — never a stacked PR chain"
+      ]
+    },
+    {
+      "file": "decks.md",
+      "title": "Workflow — gallery and feature decks",
+      "when": "A change a human can see: galleries, feature decks, sharing renders",
+      "sections": [
+        "The gallery decks",
+        "Feature decks"
+      ]
+    },
+    {
+      "file": "before-pr.md",
+      "title": "Workflow — commits, changesets and opening a PR",
+      "when": "Committing, changesets, the gates before a PR",
+      "sections": [
+        "Commit discipline",
+        "Changelog entries — one file per PR (`.changeset/`)",
+        "Before opening a PR"
+      ]
+    },
+    {
+      "file": "performance.md",
+      "title": "Workflow — performance and output identity",
+      "when": "A performance change or a refactor that must not move output",
+      "sections": [
+        "Performance — measuring before/after (HARD RULE #19)",
+        "A refactor that must not move output — `npm run identity:check`"
+      ]
+    },
+    {
+      "file": "openrouter.md",
+      "title": "Workflow — the OpenRouter budget",
+      "when": "Anything that spends the OpenRouter key",
+      "sections": [
+        "OpenRouter budget — our key stays cheap (HARD RULE #24)"
+      ]
+    },
+    {
+      "file": "renderers.md",
+      "title": "Workflow — the two-renderer rule",
+      "when": "A new authoring transform",
+      "sections": [
+        "Two-renderer rule"
+      ]
+    },
+    {
+      "file": "open-pr.md",
+      "title": "Workflow — an open PR",
+      "when": "Iterating on an open PR and keeping it mergeable",
+      "sections": [
+        "Iterating on an open PR — park it as a draft, then mark it ready",
+        "Keeping an open PR mergeable while it waits"
+      ]
+    },
+    {
+      "file": "merging.md",
+      "title": "Workflow — merging",
+      "when": "The merge ask, the merge queue, night mode's merge rules",
+      "sections": [
+        "Merging"
+      ]
+    },
+    {
+      "file": "automation.md",
+      "title": "Workflow — automation and the main ruleset",
+      "when": "Bot PRs, `AUTOMATION_PAT`, dependency auto-merge",
+      "sections": [
+        "Automation vs. the main ruleset"
+      ]
+    },
+    {
+      "file": "post-merge.md",
+      "title": "Workflow — the standup, the brief and the card layout",
+      "when": "After a merge, going idle, a handoff; the layout all four cards share",
+      "sections": [
+        "Post-merge standup + continuation brief — orient me, every merge"
+      ]
+    },
+    {
+      "file": "pre-merge-card.md",
+      "title": "Workflow — the pre-merge card",
+      "when": "Green PR: the 🚦 card, its grade and the raise loop",
+      "sections": [
+        "🚦 Pre-merge card — the evidence, before I decide"
+      ]
+    },
+    {
+      "file": "decision-card.md",
+      "title": "Workflow — the decision card",
+      "when": "A decision is waiting on the owner",
+      "sections": [
+        "❓ Decision card — what is waiting on the owner, in plain words"
+      ]
+    },
+    {
+      "file": "fleet.md",
+      "title": "Workflow — plans, the fleet board and desks",
+      "when": "Fanning out, the 🗺️ plan gate, the fleet board, desks",
+      "sections": [
+        "🗺️ Plan gate — plan, divide and sequence before fanning out",
+        "🛰️ Fleet board — every session at a glance, on demand"
+      ]
+    },
+    {
+      "file": "work-queue.md",
+      "title": "Workflow — the work queue",
+      "when": "Issues, labels, the Definition of Ready, the backlog mirror",
+      "sections": [
+        "Work queue — the kanban board (cards, swimlanes, the mirror)"
+      ]
+    },
+    {
+      "file": "communication.md",
+      "title": "Workflow — the communication protocol",
+      "when": "Who tells whom what: the owner's word, questions, merges, status, briefs",
+      "sections": []
+    }
+  ],
+  "exclude": [
+    "^CHANGELOG\\.md$",
+    "/CHANGELOG\\.md$",
+    "^backlog\\.d/",
+    "^\\.changeset/",
+    "^changelog\\.d/",
+    "^changelog/",
+    "^dist/",
+    "^tools/split-doc",
+    "^test/unit/tools/split-doc",
+    "^test/fixtures/",
+    "package-lock\\.json$"
+  ],
+  "bareRefFiles": [
+    "CLAUDE.md"
+  ],
+  "codeEdits": [
+    {
+      "file": "test/unit/tools/fleet-meta.test.js",
+      "from": "test('the §Desks table in workflow.md lists",
+      "to": "test('the §Desks table in workflow/fleet.md lists"
+    },
+    {
+      "file": "test/unit/tools/fleet-meta.test.js",
+      "from": "read('engineering', 'workflow.md')",
+      "to": "read('engineering', 'workflow', 'fleet.md')"
+    }
+  ]
+}

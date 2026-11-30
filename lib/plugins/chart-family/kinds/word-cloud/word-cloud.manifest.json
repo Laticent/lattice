@@ -31,12 +31,13 @@
     "data": true
   },
   "stage": "canvas",
-  "coda": { "claims": ["trailing-paragraph"] },
+  "coda": { "claims": [], "caption": true },
   "tags": [
     "tag-cloud",
     "themes",
     "proportion"
   ],
+  "searchTerms": ["words", "themes", "feedback", "keywords", "word cloud"],
   "description": "Spiral-packed word cloud — items sized by weight.",
   "purpose": "Use for qualitative summaries — retrospective themes, survey verbatims. Word size encodes frequency or weight; not a precise data viz.",
   "lists": "neutral",

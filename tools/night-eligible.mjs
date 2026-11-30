@@ -1,0 +1,389 @@
+#!/usr/bin/env node
+/**
+ * May the night desk merge this PR while the owner is away? One answer, read from
+ * GitHub, the same way every time.
+ *
+ * The owner hands the night desk merge authority by typing "good night" or "afk" in a
+ * session they opened with `/desk-night` (.claude/hooks/owner-merge-gate.mjs). That word
+ * covers only PRs that pass every rule below. The merge gate runs THIS tool itself, taken
+ * from `origin/main` rather than the working tree, before each merge, so the rules hold
+ * whatever the desk believes. The owner's choices, 2026-11-21, after a red team, an
+ * inversion and a checker reviewed the first draft:
+ *   - VERY HIGH only: the newest 🚦 card, posted by the owner's account and never edited,
+ *     reads VERY HIGH on its confidence line, picks MERGE, names a checker on its graded-by line, and
+ *     names the PR's current head sha (a card that names an older head graded other code);
+ *   - the owner's own work: the PR and the card come from an owner login, from this
+ *     repository (no forks), and not from the night session itself;
+ *   - green: the `ci` check from GitHub Actions succeeded on the head, GitHub reports the
+ *     PR clean or merely behind `main`, and no nightly or golden-bless run on `main` is red;
+ *   - not ejected: the merge queue has not already failed this head (`ejectedReason`, 2026-11-29);
+ *   - non-visual and outside the control plane: every changed path, old and new, sits under
+ *     an allowed root and matches no never-merge pattern (visual surfaces wait for the
+ *     morning digest); no breaking record (a `**Breaking:**` line or a `major` changeset
+ *     bump); no security, release or dependency label; not a release; no bot.
+ * Anything unreadable, missing or over a size limit is a no.
+ *
+ * Auto mode uses the same answer by day (the owner's decision, 2026-11-29): after the owner
+ * types "auto on" in the command center, the gate runs this tool before each of that
+ * session's merges, with `--session` naming the command center.
+ *
+ * Usage: node tools/night-eligible.mjs <pr> --session <session_…> [--json]
+ *   exit 0 eligible · 1 not eligible (the reasons print) · 2 bad input · 3 GitHub could
+ *   not be read (the gate treats every non-zero exit as "no", so it fails closed).
+ * Needs GITHUB_TOKEN. Contract: engineering/workflow/fleet.md §Desks, "Night mode".
+ *
+ * Behind an HTTPS proxy (a cloud session) it re-runs itself once with NODE_USE_ENV_PROXY=1: Node's built-in fetch
+ * ignores HTTPS_PROXY, so a direct run went to GitHub with the sandbox's placeholder token and got 401 on every PR
+ * (2026-11-30), which stalled the night-desk and fleet pre-checks. Through the proxy the real credential is added.
+ * The merge gate (.claude/hooks/owner-merge-gate.mjs) already sets the variable itself, so it never re-runs.
+ */
+
+const REPO = 'Laticent/lattice';
+/** Logins whose PRs and cards count as the owner's. */
+export const OWNER_LOGINS = ['saden1'];
+
+/** A night merge may only touch files under these roots. */
+export const ALLOWED_ROOTS = [/^lib\//, /^tools\//, /^test\//, /^engineering\//, /^design\//, /^followups\.d\//, /^changelog\.d\//, /^\.changeset\/[^/]+\.md$/];
+
+/** ...and never these, even under an allowed root: control plane, gates, export, visual. */
+export const NEVER_PATHS = [
+  // the merge gate, the card, the checker and the gates the next night depends on
+  /^tools\/(night-eligible|merge-question)\.mjs$/,
+  /^tools\/card\.js$/,
+  /^tools\/check-ownership\.js$/,
+  /^tools\/(affected-tests|lint-deck)\.js$/,
+  /^tools\/check-commit-msg\.sh$/,
+  /^tools\/flaky-test-baseline\.json$/,
+  /^lib\/authoring\/lint-core\.js$/,
+  /^test\/unit\/tools\/(owner-merge-gate|night-eligible)(\.fuzz)?\.test\.js$/,
+  /^test\/fixtures\/(owner-merge-gate|night-eligible)-fuzz\.json$/,
+  /^engineering\/(workflow|orchestration|house-style|hard-rules|operating-mode|owner-profile)\.md$/,
+  /^engineering\/workflow\//, // engineering/workflow.md's topic folder, any file or depth (tools/split-doc-workflow.json)
+  /^\.changeset\/README\.md$/,
+  // security code (HARD RULE #22)
+  /sanitize/i,
+  // export and fonts
+  /^lib\/(export|cli|fonts)\//,
+  // visual surfaces: these wait for the owner's eyes in the morning digest
+  /^lib\/(components|base|plugins|finishes|tokens|theme|typography|layout|forms|motion|shared|exemplars|samples)\//,
+  /\.css$/,
+  /\.(png|jpe?g|webp|gif|svg|pdf|pptx|woff2?|ttf|otf)$/i,
+  /(^|\/)package(-lock)?\.json$/,
+];
+
+const NEVER_LABELS = /security|release|depend|breaking/i;
+/**
+ * Workflows that test `main` itself and must not be red: a red base stops the night. Each
+ * guard's newest completed run, read from its own workflow (a repo-wide run list holds only
+ * hours of triage runs). CI is not one (owner's decision, 2026-11-27): ci.yml never runs on
+ * `main`, and its merge-queue run goes red when one PR is ejected, while the queue merges only
+ * green code, so it reported ejections, never a red `main`.
+ */
+export const MAIN_GUARDS = {
+  'Golden bless (nightly)': 'golden-bless.yml/runs?branch=main',
+  'Integration nightly (render-regression tier)': 'integration-nightly.yml/runs?branch=main',
+};
+const MAX_FILES = 300;
+
+/**
+ * A head the merge queue already ejected may not be queued again until it changes (owner, 2026-11-29, #3656).
+ *
+ * WHAT IT MATCHES ON, AND WHY. A merge-queue run's ref is `gh-readonly-queue/main/pr-<N>-<base sha>`, so the
+ * PR number is in the ref. The PR head the group was built from is not: the queue's commit is a squash onto the
+ * base (its one parent is the base), and GitHub's REST timeline gives `added_to_merge_queue` and
+ * `removed_from_merge_queue` no commit (GraphQL, which would, refuses cloud sessions). So the head is matched by
+ * time. A PR enters the queue only once `ci` has passed on its head, so every queue run built from a head is
+ * created after that head's FIRST `ci` check started, and a run built from an older head was created before
+ * this head was pushed. GitHub's timestamps run a few seconds out of order (a check whose `completed_at` is
+ * before its `started_at` was seen), so the bound is the first check less EJECT_MARGIN_MS, which errs toward
+ * refusing.
+ *
+ * EJECTED means the PR's NEWEST queue run since then failed. A group can fail because of the PR ahead of it:
+ * GitHub then keeps the PR in the queue and runs it again (#3627 and #3573 on 2026-11-28 merged at the very heads
+ * whose first run had failed), so a later run of any kind, passed, running or regrouped, clears an earlier
+ * failure. A PR whose newest run is such a collateral failure and that then left the queue unmerged is still
+ * refused; a push clears it. A head with no `ci` check cannot be dated and is refused (such a head cannot pass
+ * the required check anyway). A force-push back to a head that already had `ci` checks is judged from that
+ * head's first check, so a later head's ejection can refuse it; a push clears that too.
+ */
+export const EJECT_MARGIN_MS = 5 * 60 * 1000;
+/** True when `branch` is a merge-queue ref of PR `pr`. No pattern is built from input: a fixed prefix, then a 40-hex base. */
+export function isQueueRefOf(pr, branch) {
+  const prefix = `gh-readonly-queue/main/pr-${Number(pr)}-`;
+  return Number.isInteger(Number(pr)) && typeof branch === 'string' && branch.startsWith(prefix) && /^[0-9a-f]{40}$/.test(branch.slice(prefix.length));
+}
+
+/** The first `ci` check on the head, less the margin, as an ISO string; '' when the head has none. */
+export function ejectBound(ciChecks) {
+  const first = (ciChecks || [])
+    .filter((c) => c.name === 'ci' && c.app === 'github-actions' && c.startedAt)
+    .map((c) => c.startedAt)
+    .sort()[0];
+  if (!first) return '';
+  const t = Date.parse(first);
+  return Number.isFinite(t) ? new Date(t - EJECT_MARGIN_MS).toISOString().replace(/\.\d{3}Z$/, 'Z') : '';
+}
+
+/** The reason a PR's current head may not be queued again, or '' when it may. Pure. */
+export function ejectedReason(pr, headSha, ciChecks, queueRuns) {
+  const short = String(headSha || '').slice(0, 7);
+  const bound = ejectBound(ciChecks);
+  if (!bound) return `#${pr}'s head ${short} has no \`ci\` check, so whether the merge queue already ejected it cannot be told`;
+  const newest = (queueRuns || [])
+    .filter((r) => isQueueRefOf(pr, r.headBranch) && String(r.createdAt) >= bound)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+  if (!newest || newest.conclusion !== 'failure') return '';
+  return `the merge queue already ejected #${pr} at head ${short} (run ${newest.id}, ${newest.createdAt}); push a change before it is queued again`;
+}
+
+/**
+ * The facts `ejectedReason` needs: every `ci` check on the head (not only the latest, which a re-run replaces),
+ * and every `merge_group` run of ci.yml created since the bound, whatever its outcome (a later run clears an
+ * earlier failure). A head with no `ci` check needs no run list. Throws when a list is too long to read, so the
+ * caller fails closed.
+ */
+export async function queueFacts(sha, token, api = gh) {
+  const checks = await api(`commits/${sha}/check-runs?check_name=ci&filter=all&per_page=100`, token);
+  if ((checks.total_count ?? 0) > 100) throw new Error(`head ${sha.slice(0, 7)} has more than 100 ci checks`);
+  const ciChecks = checks.check_runs.map((c) => ({ name: c.name, app: c.app?.slug, status: c.status, conclusion: c.conclusion, startedAt: c.started_at }));
+  const bound = ejectBound(ciChecks);
+  if (!bound) return { ciChecks, queueRuns: [] };
+  const queueRuns = [];
+  const MAX_PAGES = 5;
+  for (let page = 1; ; page++) {
+    const runs = await api(`actions/workflows/ci.yml/runs?event=merge_group&per_page=100&page=${page}&created=${encodeURIComponent(`>=${bound}`)}`, token);
+    queueRuns.push(...runs.workflow_runs.map((r) => ({ id: r.id, headBranch: r.head_branch, conclusion: r.conclusion, createdAt: r.created_at })));
+    if (runs.workflow_runs.length < 100) break;
+    if (page === MAX_PAGES) throw new Error(`more than ${MAX_PAGES * 100} merge-queue runs since head ${sha.slice(0, 7)} first had a ci check`);
+  }
+  return { ciChecks, queueRuns };
+}
+
+/**
+ * Pure: does this changelog record break a deck or a caller? A `changelog.d/` fragment says
+ * so with a `**Breaking:**` line; a `.changeset/` file also says so by bumping a package
+ * `major` in its front matter (owner's decision D3, 2026-11-27).
+ */
+export function isBreakingRecord(file, text) {
+  const t = String(text).replace(/^\uFEFF/, '');
+  if (/\*\*\s*breaking/i.test(t)) return true;
+  if (!file.startsWith('.changeset/')) return false;
+  // The same opening @changesets/parse accepts: optional leading whitespace, then `---`.
+  const front = /^\s*---([\s\S]*?)\r?\n\s*---/.exec(t);
+  // Fail closed: a file whose front matter cannot be read, yet says major, is breaking.
+  if (!front) return /\bmajor\b/i.test(t);
+  return front[1].split(/\r?\n/).some((line) => /:\s*["']?major["']?\s*(#.*)?$/i.test(line.trim()));
+}
+
+/**
+ * A path written plainly, as git writes one: ASCII letters, digits and `._/+@-` only, no `.` or
+ * `..` segment, no empty segment, no leading `/`. Anything else could name a refused file another
+ * way (`engineering//workflow.md`, `lib/x/../components/a.css`, a lookalike letter), so it is
+ * refused (seeded fuzz, 2026-11-29).
+ */
+const PLAIN = /^(?!\/)(?!.*\/\/)(?!(?:.*\/)?\.{1,2}(?:\/|$))[A-Za-z0-9._+@/-]+$/;
+/** The never-merge list, case-blind: `HERO.CSS` is still CSS. */
+const NEVER_ANY_CASE = NEVER_PATHS.map((re) => new RegExp(re.source, 'i'));
+
+/** Pure: the reason a path may not merge tonight, or '' if it may. */
+export function pathReason(file) {
+  if (typeof file !== 'string' || !PLAIN.test(file)) return `${JSON.stringify(file)} is not written as one plain repository path`;
+  if (!ALLOWED_ROOTS.some((re) => re.test(file))) return `${file} is outside the roots a night merge may touch`;
+  if (NEVER_ANY_CASE.some((re) => re.test(file))) return `${file} is control-plane, security, export or visual, which waits for the owner`;
+  return '';
+}
+
+/** Pure: the value lines under a card heading such as `confidence` or `graded by`. */
+export function cardField(body, name) {
+  const lines = body.split('\n');
+  const i = lines.findIndex((l) => l.trim().toLowerCase() === name);
+  if (i < 0) return '';
+  const out = [];
+  for (const l of lines.slice(i + 1)) {
+    if (!/^\s{4,}\S/.test(l)) break;
+    out.push(l.trim());
+  }
+  return out.join(' ');
+}
+
+/**
+ * Pure core: every reason the PR may not merge tonight; [] means it may.
+ * @param {object} f facts read from GitHub
+ */
+export function reasons(f) {
+  const out = [];
+  const { pr } = f;
+  const short = (f.headSha || '').slice(0, 7);
+  if (!f.session || !/^session_[A-Za-z0-9]+$/.test(f.session)) out.push('the night session id is missing, so its own PRs cannot be told apart');
+  if (f.state !== 'open') out.push(`#${pr} is ${f.state}`);
+  if (f.draft) out.push(`#${pr} is a draft`);
+  if (!['clean', 'behind'].includes(f.mergeableState)) out.push(`GitHub reports #${pr} ${f.mergeableState || 'unknown'}, not clean`);
+  if (!OWNER_LOGINS.includes(f.author)) out.push(`#${pr} was opened by ${f.author || 'unknown'}, not the owner's account`);
+  if (f.headRepo !== REPO) out.push(`#${pr} comes from ${f.headRepo || 'an unknown repository'}, not ${REPO}`);
+  if (/\brelease\b/i.test(f.headRef || '') || /\brelease\b/i.test(f.title || '')) out.push(`#${pr} is a release`);
+  for (const l of f.labels || []) if (NEVER_LABELS.test(l)) out.push(`#${pr} is labeled ${l}`);
+  if (f.session && (f.commitMessages || []).some((m) => m.includes(`/${f.session}`))) {
+    out.push(`#${pr} has commits from this night session (no self-approval)`);
+  }
+  // A head can carry several `ci` runs (a skipped draft run, a re-run): the newest one decides.
+  const ci = (f.checks || [])
+    .filter((c) => c.name === 'ci' && c.app === 'github-actions')
+    .sort((a, b) => String(b.startedAt || '').localeCompare(String(a.startedAt || '')))[0];
+  if (!ci) out.push(`no \`ci\` check from GitHub Actions on head ${short}`);
+  else if (ci.conclusion !== 'success') out.push(`\`ci\` on head ${short} is ${ci.conclusion || ci.status}`);
+  for (const red of f.redOnMain || []) out.push(`the latest ${red} run on main is red, so nothing merges tonight`);
+  const ejected = ejectedReason(pr, f.headSha, f.checks, f.queueRuns);
+  if (ejected) out.push(ejected);
+  if (!Number.isInteger(f.changedFiles) || (f.files || []).length !== f.changedFiles) {
+    out.push(`#${pr}'s file list could not be read in full`);
+  }
+  if ((f.commitMessages || []).length >= 250) out.push(`#${pr} has 250 or more commits, more than GitHub lists, so they could not all be read`);
+  if (f.changedFiles > MAX_FILES) out.push(`#${pr} changes ${f.changedFiles} files, over the night limit of ${MAX_FILES}`);
+  for (const file of f.files || []) {
+    for (const p of [file.filename, file.previous].filter(Boolean)) {
+      const why = pathReason(p);
+      if (why) out.push(why);
+    }
+  }
+  for (const frag of f.breakingFragments || []) out.push(`#${pr} carries a breaking-change changelog record (${frag})`);
+  const cards = (f.comments || []).filter((c) => new RegExp(`🚦 Pre-merge — #${pr}\\b`).test(c.body || ''));
+  const card = cards[cards.length - 1];
+  if (!card) out.push(`#${pr} has no 🚦 pre-merge card`);
+  else {
+    if (!OWNER_LOGINS.includes(card.author)) out.push(`#${pr}'s newest card was posted by ${card.author}, not the owner's account`);
+    if (card.updatedAt !== card.createdAt) out.push(`#${pr}'s newest card was edited after it was posted`);
+    if (!/^VERY HIGH\b/.test(cardField(card.body, 'confidence'))) out.push(`#${pr}'s newest card is not VERY HIGH`);
+    if (!/^MERGE\b/.test(cardField(card.body, 'pick'))) out.push(`#${pr}'s newest card does not pick MERGE`);
+    if (!/^checker\b/i.test(cardField(card.body, 'graded by'))) out.push(`#${pr}'s newest card was not graded by a checker`);
+    if (!short || !card.body.includes(short)) out.push(`#${pr}'s newest card does not name its head ${short}, so it may have graded other code`);
+  }
+  return [...new Set(out)];
+}
+
+// The re-run that sends fetch through the proxy, or null when none is needed: no proxy is set (CI, a laptop), or this is
+// already the re-run. Pure, so the test pins it. Node 22.21+ reads NODE_USE_ENV_PROXY; an older Node ignores it and
+// behaves as before. --disable-warning keeps undici's "experimental" notice out of the gate's output.
+export function proxyRerun(env, execArgv, argv) {
+  if (!(env.HTTPS_PROXY || env.https_proxy) || env.NODE_USE_ENV_PROXY) return null;
+  return {
+    args: [...execArgv, '--disable-warning=UNDICI-EHPA', ...argv.slice(1)],
+    env: { ...env, NODE_USE_ENV_PROXY: '1' },
+  };
+}
+
+export async function gh(path, token, accept = 'application/vnd.github+json') {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: accept, 'User-Agent': 'lattice-night-eligible' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`GitHub ${path}: ${r.status}`);
+  return accept.endsWith('raw') ? r.text() : r.json();
+}
+
+async function pages(path, token, max = 10) {
+  const all = [];
+  for (let page = 1; page <= max; page++) {
+    const batch = await gh(`${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`, token);
+    all.push(...batch);
+    if (batch.length < 100) return all;
+  }
+  throw new Error(`${path} has more than ${max * 100} items`);
+}
+
+/**
+ * The guard workflows whose newest completed run on main failed, or that have no run to
+ * read (fail closed).
+ */
+async function redOnMain(token) {
+  const red = [];
+  for (const [name, query] of Object.entries(MAIN_GUARDS)) {
+    const last = (await gh(`actions/workflows/${query}&status=completed&per_page=1`, token)).workflow_runs[0];
+    if (!last) red.push(`${name} (no completed run found)`);
+    else if (last.conclusion !== 'success' && last.conclusion !== 'skipped') red.push(name);
+  }
+  return red;
+}
+
+/** Read every fact `reasons` needs from GitHub. */
+export async function facts(pr, session, token) {
+  const p = await gh(`pulls/${pr}`, token);
+  const sha = p.head.sha;
+  if (p.changed_files > MAX_FILES) {
+    return { pr, session, state: p.state, changedFiles: p.changed_files, files: [], headSha: sha };
+  }
+  const [files, comments, queue, commits, red] = await Promise.all([
+    pages(`pulls/${pr}/files`, token, 3),
+    pages(`issues/${pr}/comments`, token),
+    queueFacts(sha, token),
+    pages(`pulls/${pr}/commits`, token, 3),
+    redOnMain(token),
+  ]);
+  const breakingFragments = [];
+  const records = files.filter((x) => /^(changelog\.d\/.+|\.changeset\/[^/]+)\.md$/.test(x.filename) && x.status !== 'removed');
+  for (const f of records) {
+    const text = await gh(`contents/${f.filename.split('/').map(encodeURIComponent).join('/')}?ref=${sha}`, token, 'application/vnd.github.raw');
+    if (isBreakingRecord(f.filename, text)) breakingFragments.push(f.filename);
+  }
+  return {
+    pr,
+    session,
+    state: p.merged ? 'merged' : p.state,
+    draft: p.draft,
+    mergeableState: p.mergeable_state,
+    author: p.user?.login,
+    headRepo: p.head.repo?.full_name,
+    headRef: p.head.ref,
+    headSha: sha,
+    title: p.title,
+    labels: (p.labels || []).map((l) => l.name),
+    changedFiles: p.changed_files,
+    files: files.map((f) => ({ filename: f.filename, previous: f.previous_filename })),
+    breakingFragments,
+    commitMessages: commits.map((c) => c.commit?.message || ''),
+    checks: queue.ciChecks,
+    queueRuns: queue.queueRuns,
+    redOnMain: red,
+    comments: comments.map((c) => ({ body: c.body || '', author: c.user?.login, createdAt: c.created_at, updatedAt: c.updated_at })),
+  };
+}
+
+async function main() {
+  const rerun = proxyRerun(process.env, process.execArgv, process.argv);
+  if (rerun) {
+    const { spawnSync } = await import('node:child_process');
+    const r = spawnSync(process.execPath, rerun.args, { env: rerun.env, stdio: 'inherit' });
+    process.exit(r.status ?? 3);
+  }
+  const args = process.argv.slice(2);
+  const pr = Number(args[0]);
+  const si = args.indexOf('--session');
+  const session = si >= 0 ? args[si + 1] || '' : '';
+  const json = args.includes('--json');
+  const say = (out, code) => {
+    if (json) console.log(JSON.stringify(out));
+    process.exit(code);
+  };
+  if (!Number.isInteger(pr) || pr < 1) {
+    console.error('usage: node tools/night-eligible.mjs <pr> --session <session_…> [--json]');
+    process.exit(2);
+  }
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) {
+    console.error('night-eligible: GITHUB_TOKEN is not set, so GitHub cannot be read');
+    say({ pr, eligible: false, reasons: ['GITHUB_TOKEN is not set'] }, 3);
+  }
+  let f;
+  try {
+    f = await facts(pr, session, token);
+  } catch (err) {
+    console.error(`night-eligible: ${err.message}`);
+    say({ pr, eligible: false, reasons: [`GitHub could not be read: ${err.message}`] }, 3);
+  }
+  const why = reasons(f);
+  if (json) say({ pr, head: f.headSha, eligible: why.length === 0, reasons: why }, why.length ? 1 : 0);
+  for (const r of why) console.log(`no: ${r}`);
+  if (!why.length) console.log(`yes: #${pr} at ${f.headSha.slice(0, 7)} may merge tonight`);
+  process.exit(why.length ? 1 : 0);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main();

@@ -43,7 +43,7 @@ function resolveChrome() {
 // indices in `data-lattice-slide`). A leading divider establishes a SECTION so the
 // progress rail renders on the content slides that follow (the rail is a no-op
 // outside a section), and a closing one makes it TWO. A short deck draws no rail by
-// default, so the deck says `progress-rail: on` (progress.transform.js `railWanted`).
+// default, so the deck says `progress-track: on` (progress.transform.js `railWanted`).
 // The closing divider comes last so no index moves; the divider is a sovereign frame, so slides 2+ are the ones
 // under test.
 const DECK = `---
@@ -52,52 +52,52 @@ theme: indaco
 header: "Running Header"
 footer: "Footer Text"
 pagination: true
-progress-rail: on
+progress-track: on
 ---
 
 # Section One
-<!-- _class: divider -->
+<!-- @meta{class=divider} -->
 
 ---
 
-<!-- _class: content -->
+<!-- @meta{class=content} -->
 ## Baseline
 All chrome present: header, footer, page number, rail.
 
 ---
 
-<!-- _class: content no-header -->
+<!-- @meta{class=content no-header} -->
 ## No header
 Header gone; footer + page number stay.
 
 ---
 
-<!-- _class: content no-footer -->
+<!-- @meta{class=content no-footer} -->
 ## No footer
 Footer gone; the PAGE NUMBER must stay (only the footer text hides, not the band).
 
 ---
 
-<!-- _class: content no-pagination -->
+<!-- @meta{class=content no-pagination} -->
 ## No page number
 Pagination gone; footer stays.
 
 ---
 
-<!-- _class: content no-progress -->
+<!-- @meta{class=content no-progress} -->
 ## No rail
 The section rail is gone.
 
 ---
 
-<!-- _class: content silent -->
+<!-- @meta{class=content silent} -->
 ## Silent
 Header, footer, and page number all gone at once.
 
 ---
 
 # Section Two
-<!-- _class: divider -->
+<!-- @meta{class=divider} -->
 `;
 
 // Is the element for `selector` on slide `n` present AND visibly displayed
