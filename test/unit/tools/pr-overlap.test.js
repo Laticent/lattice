@@ -211,10 +211,8 @@ describe('checker findings (2026-11-30)', () => {
     assert.ok(order.indexOf(1) < order.indexOf(3), `got ${order}`);
   });
 
-  test('a PR listed on two pages is counted once', () => {
-    const rows = core.dedupePrs([{ number: 1 }, { number: 2 }, { number: 1 }]);
-    assert.deepEqual(rows.map((p) => p.number), [1, 2]);
-  });
+  // A PR listed on two pages is counted once: tools/gh-pr-reader.mjs dedupes the list
+  // (test/unit/tools/gh-pr-reader.test.js, "a full page fetches the next; a PR on two pages counts once").
 
   test('the skill index outputs are generated; the README table stays counted', () => {
     assert.ok(core.excludedBy('.claude/skills/lattice-deck/SKILL.md'));

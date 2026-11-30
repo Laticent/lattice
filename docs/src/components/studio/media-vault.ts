@@ -18,44 +18,16 @@
 // This module is itself loaded on first use (media-store, asset-store, governance import it dynamically), and the
 // vault behind it is imported on first use again, so the Studio's eager bundle carries none of either
 // (check:route-budget, studio eagerJsGz).
-import type { BrowserVault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
+import { pinSharedVault, sharedVault } from '@/lib/vault/shared';
 
 const codeOf = (err: unknown): string | undefined => (err as { code?: string } | null)?.code;
 
-/** The one vault this tab's Studio shares. Opened on first use; null where the browser cannot hold one. */
-let vaultP: Promise<BrowserVault | null> | null = null;
-/** Which IndexedDB factory `vaultP` was opened over: a test that swaps `indexedDB` gets a fresh vault. */
-let openedOver: IDBFactory | undefined;
-
+/** The one vault this tab's Studio shares (docs/src/lib/vault/shared.ts, which owns it since vault slice 2b). Opened on
+ *  first use; null where the browser cannot hold one. */
+export const studioVault = sharedVault;
 /** Tests only: pin what `studioVault()` resolves (null = a host with no vault), or `undefined` to open normally. */
-let pinned: Promise<BrowserVault | null> | undefined;
-export function pinStudioVault(v: BrowserVault | null | undefined): void {
-	pinned = v === undefined ? undefined : Promise.resolve(v);
-}
-
-/** How long after the vault opens its startup scan waits: past the first slide's reads. */
-export const SCAN_AFTER_MS = 10_000;
-
-export function studioVault(): Promise<BrowserVault | null> {
-	if (pinned) return pinned;
-	const idb = typeof indexedDB === 'undefined' ? undefined : indexedDB;
-	if (vaultP && openedOver === idb) return vaultP;
-	openedOver = idb;
-	// The startup scan re-hashes every file saved since it last ran: about 1.3 s on a phone after importing 40 photos,
-	// all before the first slide could read one (#3644). So the vault opens at once, a read checks its own bytes until
-	// the scan has run, and the vault runs the scan itself SCAN_AFTER_MS after it opens, when the browser is idle
-	// (lib/vault/core.ts, A LATER SCAN).
-	vaultP = import('@/lib/vault')
-		.then((m) => m.openBrowserVault({ scan: 'later', scanAfterMs: SCAN_AFTER_MS }))
-		.catch((err) => {
-			// `unavailable` is a host that cannot hold a vault; the Studio keeps storing bytes in rows there.
-			// Anything else (a chunk that failed to load included) is a real failure, and the next call tries again.
-			if (codeOf(err) !== 'unavailable') vaultP = null;
-			return null;
-		});
-	return vaultP;
-}
+export const pinStudioVault = pinSharedVault;
 
 const EXT: Record<string, string> = {
 	'image/jpeg': 'jpg',

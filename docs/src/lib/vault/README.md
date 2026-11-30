@@ -4,7 +4,7 @@
 
 Design: `engineering/decisions/2026-11-22-local-first-drive-storage.md` §6.2 and §6.4. Slice 1, as built:
 `engineering/decisions/2026-11-22-vault-slice-1-as-built.md`; slice 2: `2026-11-27-vault-slice-2-as-built.md`.
-**The first caller is Library photos and videos** (`docs/src/components/studio/media-vault.ts`): their bytes
+**The first caller was Library photos and videos** (`docs/src/components/studio/media-vault.ts`): their bytes
 live here, and their metadata stays in the Workbench `assets` store. Slice 3 moves decks in.
 
 ## The interface
@@ -53,6 +53,7 @@ given, so a string and its bytes always make the same blob.
 | `browser.ts` | The browser backing: OPFS blobs, the worker client, `openBrowserVault()` and which blob store it keeps |
 | `idb-blobs.ts` | The blob store where OPFS is refused: IndexedDB `lattice-vault-blobs`, a Blob or an ArrayBuffer per blob |
 | `opfs.worker.ts` · `opfs-write.ts` | The dedicated worker every browser write goes through, and its write core |
+| `shared.ts` | `sharedVault()`: the one vault a tab opens, for every caller (the Studio's `studioVault` re-exports it) |
 | `desktop-seam.js` | The desktop host's typed seam (slice 10). Returns null until #2354 lands |
 
 **Bytes are content-addressed.** A blob is stored under its own SHA-256 (`blobs/<2 hex>/<sha256>` in OPFS)
@@ -61,13 +62,13 @@ its journal line in one transaction. A crash in between leaves an orphan blob an
 torn write can only tear a blob no committed record names. The **startup scan** hashes the blob of every
 path journaled since it last ran, compares it with the last journaled sha256, marks a mismatch `damaged`,
 and deletes orphans. Two paths with the same bytes share one blob, which is freed when neither names it.
-Under `scan: 'later'` (the Studio, #3644) the vault opens without the scan and runs it `scanAfterMs` later, when
+Under `scan: 'later'` (the shared vault, `shared.ts`, #3644) the vault opens without the scan and runs it `scanAfterMs` later, when
 the browser is idle; until then a read hashes its own bytes first, so no read returns bytes nothing has
 checked (`core.ts`, A LATER SCAN).
 
 **Locks.** Writers hold `lattice-vault` shared from blob to commit; the scan's marking and orphan sweep, and the
-blob sweep, hold it exclusive, so none mistakes an uncommitted blob for an orphan. The scan hashes without it. That makes a write that never settles
-dangerous (it would wedge every tab), so the worker client fails every pending and later call once the
+blob sweep, hold it exclusive, so none mistakes an uncommitted blob for an orphan. The scan hashes without
+it. That makes a write that never settles dangerous (it would wedge every tab), so the worker client fails every pending and later call once the
 worker errors or is closed. `nextSeq()` runs under its own Web Lock, so two tabs never get the same seq for
 a `<device-id>-<seq>` update file (§6.4). The browser index increments atomically anyway; the lock is for a
 backing that reads, yields and writes, as the desktop's JSON index will.
@@ -85,6 +86,11 @@ stamp). **`pending/` never syncs**: it is one tab's edits since its last update 
 it becomes an update file when the slot's next holder opens. Layout and save order: `deck-vault.ts`; the Yjs rules:
 `deck-doc.ts`; as built: `engineering/decisions/2026-11-28-vault-slice-3-as-built.md`. A deck's file is rewritten in
 place on every save, so a file-backed read of `Decks/*.md` must be read at once, never held.
+
+**Narration audio (slice 2b).** Each clip is `Library/Audio/<sha256 of its cache key>.<ext>`; its index (key, size,
+recency, type, and the path) stays in IndexedDB `lattice-narration`. It is a cache: every eviction is a `remove`, so it
+is the vault's busiest writer of tombstones and journal lines, and nothing trims either until sync does. As built:
+`engineering/decisions/2026-11-30-vault-slice-2b-as-built.md`.
 
 **A file-backed read dies with its file**, which today means a delete (a photo is never rewritten in place).
 Sync's remote overwrites (slice 6) reopen the question of a read grace window.
