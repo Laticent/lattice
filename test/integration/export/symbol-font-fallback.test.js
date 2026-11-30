@@ -4,8 +4,10 @@
  * Before the fallback, Chrome took `→ ≥ ① ⌘` from whatever the build machine had installed, so the same deck
  * exported a different PDF on each host (examples/speech-symbols drifted 2.10% from its golden). The oracle is
  * Chrome's own report: CDP `CSS.getPlatformFontsForNode` on each symbol's element must list only fonts the page
- * itself supplies (`isCustomFont`). CJK is left to the system font by the owner's call, so its element is checked
- * to be the one place a system font may appear. A deck with no symbol must embed none of the font.
+ * itself supplies (`isCustomFont`). CJK is left to the system font by the owner's call, so no bundled symbol source may
+ * draw its element. Which font does draw it depends on the machine (a system CJK face, or a page face's missing-glyph
+ * box on a runner with none), so the test asserts only what the bundle controls (#32). A deck with no symbol must
+ * embed none of the font.
  * FALSIFIABLE: drop `'Lattice Symbols'` from the font stacks (lib/base/base.tokens.css) and the arrow's element
  * reports a system font.
  * Slow tier: two CLI renders, one Chromium launch.
@@ -18,6 +20,7 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const puppeteer = require('puppeteer');
 const { launchOrExplain } = require('../../helpers/chrome.js');
+const { SYMBOL_SLICES } = require('../../../lib/fonts/glyph-coverage.generated.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const CLI = path.join(ROOT, 'lattice.js');
@@ -79,9 +82,13 @@ describe('symbol-font-fallback', () => {
 		}
 	});
 
-	test('CJK stays on the system font, as decided', async () => {
+	test('CJK draws from no bundled symbol source, as decided', async () => {
+		// CDP names the font file's own family, so a slice reports its source (Inter, Noto Sans Math, …).
+		const sources = new Set(SYMBOL_SLICES.map((s) => s.source));
 		const fonts = await fontsOf('#cjk');
-		assert.ok(fonts.some((f) => !f.isCustomFont), `CJK drew only from page fonts: ${JSON.stringify(fonts)}`);
+		assert.ok(fonts.length > 0, 'Chrome reported no font for the CJK element');
+		const bundled = fonts.filter((f) => sources.has(f.familyName)).map((f) => f.familyName);
+		assert.deepEqual(bundled, [], `CJK drew from a bundled symbol source: ${JSON.stringify(fonts)}`);
 	});
 
 	test('the export embeds only the slices the deck draws, and a plain deck none', () => {
