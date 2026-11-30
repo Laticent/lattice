@@ -528,6 +528,84 @@ describe('a later scan under races (the red team and inversion reviews, #3644)',
 		expect((await index.get('p.md'))?.damaged).toBeUndefined();
 	});
 
+	it('a move during the scan cannot dodge it: the scan goes by blob, so the moved file is marked (round 2, N1)', async () => {
+		for (const tab of ['other', 'same'] as const) {
+			const { blobs, index, locks, X } = await torn();
+			const g = parkOne(blobs, X, true);
+			const a = await openMemoryVault({ blobs: g.store, index, locks, scan: 'later' });
+			const b = tab === 'other' ? await openMemoryVault({ blobs, index, locks, scan: 'later' }) : a;
+			g.arm();
+			const scanning = a.recover();
+			await g.parked;
+			await b.move('p.md', 'q.md');
+			g.go();
+			const report = await scanning;
+			expect(report, tab).toMatchObject({ verified: 0, damaged: ['q.md'] });
+			expect(await settle(a.read('q.md')), tab).toBe('THREW damaged');
+			// And trimming the journal now cannot hide it from the next start.
+			const j = await a.journal();
+			await a.trimJournal(j[j.length - 1].seq);
+			const next = await openMemoryVault({ blobs, index, locks });
+			expect(await settle(next.read('q.md')), tab).toBe('THREW damaged');
+		}
+	});
+
+	it('a file this tab wrote before the scan is hashed by the scan, not trusted (round 2, N2)', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		const v = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		await v.write('a.md', 'abcdef');
+		blobs.raw.set(await sha256(enc('abcdef')), enc('abc'));
+		expect((await v.recover()).damaged).toEqual(['a.md']);
+		expect(await settle((await openMemoryVault({ blobs, index, locks })).read('a.md'))).toBe('THREW damaged');
+	});
+
+	it('a blob freed while the scan reads it does not fail the scan (round 2, N3)', async () => {
+		const { blobs, index, locks, X } = await torn();
+		let freed = false;
+		const throwing: BlobStore = {
+			...blobs,
+			get: async (sha) => {
+				const b = await blobs.get(sha);
+				// As OPFS does: a File whose entry was removed throws when it is read.
+				return b && sha === X && freed ? ({ size: b.size, arrayBuffer: () => Promise.reject(new DOMException('gone', 'NotReadableError')) } as unknown as Blob) : b;
+			},
+		};
+		const v = await openMemoryVault({ blobs: throwing, index, locks, scan: 'later' });
+		freed = true;
+		const report = await v.recover();
+		expect(report.damaged).toEqual(['p.md']);
+		expect(await settle(v.read('p.md'))).toBe('THREW damaged');
+	});
+
+	it('two tabs scanning at once never move verifiedSeq backwards, and close() stops a scan before it marks (round 2, N4, N5)', async () => {
+		const { blobs, index, locks, X } = await torn();
+		const g = parkOne(blobs, X, true);
+		const slow = await openMemoryVault({ blobs: g.store, index, locks, scan: 'later' });
+		const fast = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		g.arm();
+		const slowScan = slow.recover();
+		await g.parked;
+		await fast.write('n.md', 'new');
+		await fast.recover();
+		const after = await index.getMeta<number>('verifiedSeq');
+		g.go();
+		await slowScan;
+		expect(await index.getMeta<number>('verifiedSeq')).toBe(after);
+		// N5: a scan whose vault closes before it marks marks nothing.
+		const w = await torn();
+		const g2 = parkOne(w.blobs, w.X, true);
+		const closing = await openMemoryVault({ blobs: g2.store, index: w.index, locks: w.locks, scan: 'later' });
+		g2.arm();
+		const scan2 = closing.recover();
+		await g2.parked;
+		closing.close();
+		g2.go();
+		await scan2;
+		expect((await w.index.get('p.md'))?.damaged).toBeUndefined();
+	});
+
 	it('trimming the journal runs the pending scan first, so no record leaves unchecked (inversion review)', async () => {
 		const { blobs, index, locks } = await torn();
 		const v = await openMemoryVault({ blobs, index, locks, scan: 'later' });
