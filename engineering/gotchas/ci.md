@@ -646,6 +646,22 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   from.
 - **Removable when:** `lint:deck` rebuilds or refuses a stale `dist/` on its own.
 
+## A commit "succeeds" but never lands, or a push fails in `docs-typecheck`, in a fresh checkout
+
+- **Symptom:** in a new worktree or a new sandbox, `git commit` ends with every hook ✔️ except
+  `🥊 regex-census-recheck (0.04 seconds)`, exits 0, and `git log` shows no new commit (the merge
+  or the staged change is still pending). Or `git push` fails at `🥊 docs-typecheck` in a fraction
+  of a second with no type error printed.
+- **Cause:** both hooks need an install the root `npm ci` does not do. `regex-census-recheck`
+  (lefthook.yml, it fires only when `tools/regex-census.json` is staged, as in a merge of `main`)
+  runs `tools/recheck`, which has its own `package.json`. `docs-typecheck` needs `docs/node_modules`.
+  Seen on #3637, 2026-11-30, in a worktree with only the root `npm ci`.
+- **Fix:** `npm ci --prefix tools/recheck --omit=optional --ignore-scripts` and `(cd docs && npm ci)`,
+  then commit or push again. Run `node tools/regex-census.js --staged` to see the hook's own verdict.
+  Never `--no-verify` (HARD RULE #14).
+- **Triggered by:** a checkout that ran only the root `npm ci`.
+- **Removable when:** the hooks say which install is missing instead of failing in under a second.
+
 ## `studio-smoke` is red or green on its own; the `ci` gate does not count it
 
 - **Symptom:** `studio-smoke` is red while `ci` is green, or the reverse. On a markdown-only PR
