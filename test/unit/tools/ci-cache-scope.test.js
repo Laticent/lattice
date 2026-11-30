@@ -67,6 +67,13 @@ test('a pull request never deletes main\'s entries: the real repair runs off pul
   const repairSteps = warm.jobs.repair.steps;
   const real = repairSteps.find((s) => s.name === 'Delete every entry of each family');
   assert.match(real.if, /github\.event_name != 'pull_request'/);
+  assert.doesNotMatch(real.run, /--fresh-ok/, 'the real repair keeps the fresh-misfit guard, so it cannot loop');
+  for (const s of repairSteps.filter((x) => /--fresh-ok/.test(x.run || ''))) {
+    assert.match(s.if, /github\.event_name == 'pull_request'/, `${s.name}: --fresh-ok is the self-test's only`);
+    assert.match(JSON.stringify(s.env || {}), /apt-repairtest-/, s.name);
+  }
+  const dispatchStep = repairSteps.find((s) => /gh workflow run/.test(s.run || ''));
+  assert.match(dispatchStep.if, /steps\.deleted\.outputs\.deleted != '0'/, 'a fresh run only after a real delete');
   const dispatch = repairSteps.find((s) => /gh workflow run/.test(s.run || ''));
   assert.match(dispatch.if, /github\.event_name != 'pull_request'/);
   // Every other step that runs the script is main-only, a dry run, or the self-test on its own throwaway family.

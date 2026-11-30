@@ -9,6 +9,11 @@
  * copies the misfit again. So every key that starts with `<base>-` goes, and the warmer's next run misses and
  * downloads a set that fits.
  *
+ * A FRESH MISFIT IS NOT REPAIRED (found on #3659's own runs, 2026-11-29). When a family's newest entry is younger than
+ * FRESH_MS, a set saved from scratch already fails to fit, so the misfit comes from how the set is built, not from a stale
+ * entry, and deleting it only starts a delete, re-save, misfit loop on every scheduled run. Such a family is left alone
+ * and reported as `structural`, and the CLI exits 1: the run goes red, as it did before self-repair, naming the cause.
+ *
  * SCOPE GUARD. A base must be an apt or Playwright family the warmer owns (`apt-` or `playwright-`, then at least
  * one more character), and a key is deleted only when it starts with exactly `<base>-`. CodeQL, node and every other
  * family are out of reach by construction.
@@ -20,12 +25,15 @@
  * must parse as `codeql-trap-1-<version>-<language>-<40-hex commit>` (TRAP_KEY); one that does not is kept, never
  * deleted on a guess. Entries on any other ref are left alone. `--dry-run` names what it would delete.
  *
- * Usage: node tools/cache-repair.mjs <base>...                 (GH_TOKEN or GITHUB_TOKEN, GITHUB_REPOSITORY)
+ * Usage: node tools/cache-repair.mjs <base>... [--fresh-ok]    (GH_TOKEN or GITHUB_TOKEN, GITHUB_REPOSITORY)
+ *        (--fresh-ok skips the fresh-misfit guard; only the warmer's self-test passes it, on its own throwaway family)
  *        node tools/cache-repair.mjs --prune-codeql [--dry-run]
  *   exit 0 every listed entry deleted (or none found) · 1 a delete failed · 2 bad input · 3 the list could not be read
  */
+import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+export const FRESH_MS = 6 * 60 * 60 * 1000;
 export const OWNED_BASE = /^(apt|playwright)-[A-Za-z0-9._-]+$/;
 
 export const TRAP_KEY = /^codeql-trap-1-(\d+(?:\.\d+)+)-([a-z][a-z0-9+#-]*?)-([0-9a-f]{40})$/;
@@ -96,9 +104,10 @@ export function familyOf(base, entries) {
  * Delete every entry of each base's family. `api(method, path)` calls the REST API under /repos/<repo>/ and
  * resolves to the parsed body; it throws on a non-2xx answer. Returns { deleted, failed, errors }.
  */
-export async function repair(bases, api, log = () => {}) {
+export async function repair(bases, api, log = () => {}, now = Date.now(), { freshOk = false } = {}) {
   const deleted = [];
   const failed = [];
+  const structural = [];
   for (const base of bases) {
     if (!OWNED_BASE.test(base)) throw Object.assign(new Error(`refusing to touch "${base}": not an apt- or playwright- family`), { code: 2 });
     let entries = [];
@@ -114,6 +123,12 @@ export async function repair(bases, api, log = () => {}) {
     }
     entries = familyOf(base, entries);
     log(`${base}-: ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`);
+    const newest = entries.map((e) => Date.parse(e.created_at)).filter(Number.isFinite).sort((a, b) => b - a)[0];
+    if (!freshOk && newest !== undefined && now - newest < FRESH_MS) {
+      structural.push(base);
+      log(`  NOT deleting: the newest entry was saved ${Math.round((now - newest) / 60000)} min ago and already does not fit, so a fresh save misfits too; deleting would only loop`);
+      continue;
+    }
     for (const e of entries) {
       try {
         await api('DELETE', `actions/caches/${e.id}`);
@@ -125,7 +140,7 @@ export async function repair(bases, api, log = () => {}) {
       }
     }
   }
-  return { deleted, failed };
+  return { deleted, failed, structural };
 }
 
 function restApi(repo, token) {
@@ -144,6 +159,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const prune = args.includes('--prune-codeql');
   const dryRun = args.includes('--dry-run');
+  // The warmer's self-test only: it saves its throwaway entries seconds before repairing them.
+  const freshOk = args.includes('--fresh-ok');
   const bases = [...new Set(args.filter((a) => !a.startsWith('--')).map((b) => b.trim()).filter(Boolean))];
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   const repo = process.env.GITHUB_REPOSITORY;
@@ -153,10 +170,15 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   }
   try {
     const log = (l) => console.log(l);
-    const { deleted, failed } = prune
+    const { deleted, failed, structural = [] } = prune
       ? await pruneCodeql(restApi(repo, token), { dryRun, log })
-      : await repair(bases, restApi(repo, token), log);
+      : await repair(bases, restApi(repo, token), log, Date.now(), { freshOk });
     console.log(`deleted ${deleted.length}, failed ${failed.length}`);
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `deleted=${deleted.length}\n`);
+    if (structural.length) {
+      console.error(`::error::a freshly saved set already misfits under ${structural.map((b) => `${b}-`).join(', ')}: the set is built wrong, so deleting it cannot help (followups.d/3659-p1-playwright-apt-set-misfits-when-fresh.md)`);
+      process.exit(1);
+    }
     if (failed.length) {
       console.error(`::error::could not delete ${failed.length} cache entr${failed.length === 1 ? 'y' : 'ies'}: ${failed.join(', ')}`);
       process.exit(1);

@@ -26,7 +26,9 @@ name: apt cache warm
 # step after each install turned that into a red run naming the key family to delete, and the run stayed red until a
 # person deleted it (three red runs on 2026-11-29). Now the job records the family and the `repair` job deletes EVERY
 # entry under it (deleting only the hit lets the restore key fall back to the entry that seeded it), then starts a
-# fresh run, which misses, downloads a set that fits and saves it. It goes red only when a delete or that save fails.
+# fresh run, which misses, downloads a set that fits and saves it. It goes red when a delete or that save fails, and when
+# the family's newest entry is under 6 hours old: a fresh save that already misfits means the set is built wrong, so the
+# repair deletes nothing rather than loop (followups.d/3659-p1-playwright-apt-set-misfits-when-fresh.md).
 # A repair after a fallback or a miss is the normal way a new image gets an entry, so it passes, and the next run here
 # shows the saved entry as a clean hit.
 #
@@ -446,6 +448,7 @@ jobs:
       # file must not delete them before the change is approved (it did once, on #3659's own run). On a pull request the
       # step only names what main's run would delete.
       - name: Delete every entry of each family
+        id: deleted
         if: steps.found.outputs.count != '0' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -460,8 +463,10 @@ jobs:
           for base in $(cat misfits/*/base.txt | sort -u); do
             echo "::notice::main's run would delete every cache entry under $base- (a pull request deletes nothing)"
           done
+      # Only after a real delete: a family left alone as structural (a fresh save already misfits) gets no new run, so
+      # the repair cannot loop delete, re-save, misfit on every schedule.
       - name: Start a fresh run, which saves a set that fits
-        if: steps.found.outputs.count != '0' && github.event_name != 'pull_request'
+        if: always() && steps.deleted.outputs.deleted != '' && steps.deleted.outputs.deleted != '0' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run apt-cache-warm.yml --repo "$GITHUB_REPOSITORY" --ref main
@@ -512,7 +517,7 @@ jobs:
           set -euo pipefail
           keys() { gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$1&per_page=100" --jq '.actions_caches[].key' | sort; }
           echo "before: $(keys "$BASE" | tr '\n' ' ')"
-          node tools/cache-repair.mjs "$BASE"
+          node tools/cache-repair.mjs --fresh-ok "$BASE"
           left=$(keys "$BASE" | tr '\n' ' ')
           echo "after:  $left"
           [ "$left" = "${BASE}x-c " ] || { echo "::error::self-test: expected only ${BASE}x-c to survive, found: $left"; exit 1; }
@@ -531,7 +536,7 @@ jobs:
         run: |
           set -euo pipefail
           fresh=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$BASE-a&per_page=100" --jq '[.actions_caches[] | select(.key == env.BASE + "-a")] | length')
-          node tools/cache-repair.mjs "$BASE" "${BASE}x"
+          node tools/cache-repair.mjs --fresh-ok "$BASE" "${BASE}x"
           [ "$fresh" = 1 ] || { echo "::error::self-test: the fresh save under $BASE- did not land"; exit 1; }
           echo "self-test: fresh save landed; throwaway entries removed"
 

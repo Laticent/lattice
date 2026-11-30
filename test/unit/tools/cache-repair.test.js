@@ -153,3 +153,39 @@ test('pruneCodeql deletes only the planned entries, does nothing on a dry run, a
   const r2 = await pruneCodeql(bad.api);
   assert.deepEqual(r2.failed, [listed[2].key]);
 });
+
+test('a family whose newest entry is fresh is not deleted: a fresh save that misfits means the set is built wrong', async () => {
+  // #3659's own runs: the warmer missed, saved a fresh set, and the next run still had to repair it.
+  const now = Date.parse('2026-11-30T00:00:00Z');
+  const s = store([`${BASE}-a`, `${BASE}-b`]);
+  const api = async (method, p) => {
+    const body = await s.api(method, p);
+    if (method === 'GET') body.actions_caches = body.actions_caches.map((e, i) => ({ ...e, created_at: i ? '2026-11-29T23:05:00Z' : '2026-11-20T00:00:00Z' }));
+    return body;
+  };
+  const r = await repair([BASE], api, () => {}, now);
+  assert.deepEqual(r.structural, [BASE]);
+  assert.deepEqual(r.deleted, []);
+  assert.ok(!s.calls.some((c) => c.startsWith('DELETE')), 'nothing deleted');
+  // an old misfit (a runner-image move) is still repaired
+  const old = store([`${BASE}-a`]);
+  const oldApi = async (method, p) => {
+    const body = await old.api(method, p);
+    if (method === 'GET') body.actions_caches = body.actions_caches.map((e) => ({ ...e, created_at: '2026-11-22T00:00:00Z' }));
+    return body;
+  };
+  assert.deepEqual((await repair([BASE], oldApi, () => {}, now)).deleted, [`${BASE}-a`]);
+  // the self-test's flag lets it repair its own seconds-old throwaway entries
+  assert.deepEqual((await repair([BASE], api, () => {}, now, { freshOk: true })).deleted.length, 2);
+});
+
+test('the CLI exits 1 and names the cause when a family is structural', () => {
+  const stub = path.join(__dirname, '..', '..', 'fixtures', 'github-fetch-stub.mjs');
+  const fresh = new Date(Date.now() - 60_000).toISOString();
+  const r = spawnSync(process.execPath, ['--import', stub, TOOL, 'apt-zsh-1'], {
+    encoding: 'utf8',
+    env: { ...process.env, GH_TOKEN: 't', GITHUB_REPOSITORY: 'Laticent/lattice', GITHUB_OUTPUT: '', GITHUB_STUB: JSON.stringify({ 'actions/caches?': { actions_caches: [{ id: 7, key: 'apt-zsh-1-x', ref: 'refs/heads/main', created_at: fresh }] } }) },
+  });
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /freshly saved set already misfits under apt-zsh-1-/);
+});
