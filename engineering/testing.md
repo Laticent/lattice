@@ -327,8 +327,10 @@ to 250 ms chunks, its 400 ms leave beat read 368 ms in 2 of 10 runs alone.
 
 **Do instead.** Chunk where nothing is measured, and step frame by frame only across the window
 the assertion reads, with a page-side frame sampler doing the timing. The test there chunks
-until a slide's read passes 60% on the rail, then steps frames to the flip, and fails loudly if
-a hold began too soon after the switch for the chunks to be ruled out (2026-11-21).
+while the read's measured pace leaves more than one chunk and ten frames of the slide's read,
+then steps frames to the flip, and fails loudly if a hold began too soon after the switch for
+the chunks to be ruled out (2026-11-21; the switch moved from a fixed 60% of the read on
+2026-11-30, when the 60% walk ran 53 to 60 s against 60 s under six CPU burners).
 
 ## The device tier drops to Lite under load
 
@@ -568,3 +570,18 @@ at p50; a stall of 20 ms or more (preemption, a GC pause) splits it.
 **Do instead.** Make the second call cost nothing when the text is the one the fragments already read, and count
 that work, not the calls. To hit the split on every run, replace `Date.now` with a clock that jumps 1 s per read
 around `state.update`, and restore it before `ensureSyntaxTree` (#3593's ejection, #3627).
+
+## Playwright's fake clock does not move a CSS transition
+
+**Trap.** `page.clock` owns timers, `Date`, `performance.now()` and `requestAnimationFrame`. It does not own the
+document timeline, so a CSS transition or animation runs on real time. `getComputedStyle` mid-transition returns
+wherever that transition has got to in real milliseconds, however far the test moved the fake clock. Under load a
+transition can lag several steps behind the virtual state.
+
+**Example.** `present-beat.spec.ts`, "every handoff holds the finished slide", read the slide's progress from the rail
+fill's computed transform, which eases with a 150 ms transition (`stage-chrome.js`). Under load the reading lagged the
+virtual read by a chunk or more, the frame-by-frame window started late, and a hold began 64 ms into it (once in
+the flake desk's 56-test repro on `main`, with `preview-fidelity.spec.ts` beside it). Stretching that transition to 1 s failed the test 3 in 3.
+
+**Do instead.** Read the state the product set, not the paint easing toward it: the inline style React wrote
+(`el.style.transform`), a `data-` attribute, or the text. Keep computed styles for what a viewer sees at rest.
