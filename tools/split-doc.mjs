@@ -127,12 +127,15 @@ export function resolveCite(rest, table) {
   return { h: hits[0], len: rest.indexOf(cite) + cite.length };
 }
 
+/** A string as a literal inside a RegExp: every metacharacter, backslash included, escaped. */
+export const escapeRe = (s) => s.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
+
 /** A wrapped line's text with its indent and comment leader (`//`, ` * `, `# `) dropped. */
 const joinLine = (l = '') => l.replace(/^\s*(?:\/\/+|\*(?!\*)|#+(?=\s))?\s*/, '');
 
 // A doc path token: `engineering/workflow.md`, `../workflow.md`, `workflow.md`.
 const pathRe = (doc) => {
-  const base = path.basename(doc).replace(/\./g, '\\.');
+  const base = escapeRe(path.basename(doc));
   return new RegExp(`((?:[\\w.-]+/)*)${base}(?![\\w/-])`, 'g');
 };
 
@@ -163,7 +166,7 @@ export function rewriteRefs(text, { doc, dir, table, self = null, bareMeansDoc =
     if (/^\s*(`{3,}|~{3,})/.test(line)) inFence = !inFence;
     if (levels[li] > 0 && self) return line; // a heading in moved text keeps its words
     // 1. Anchor links into the doc: (…/workflow.md#anchor).
-    let s = line.replace(new RegExp(`\\(((?:[\\w.-]+/)*)${docBase.replace(/\./g, '\\.')}#([\\w-]+)\\)`, 'g'), (m, pre, anchor) => {
+    let s = line.replace(new RegExp(`\\(((?:[\\w.-]+/)*)${escapeRe(docBase)}#([\\w-]+)\\)`, 'g'), (m, pre, anchor) => {
       const h = table.find((t) => t.slug === anchor);
       if (!h) {
         unresolved.push(`#${anchor}`);
@@ -235,11 +238,11 @@ export function rewriteRefs(text, { doc, dir, table, self = null, bareMeansDoc =
  * and the new text compare equal exactly when only references changed.
  */
 export function normalizeRefs(line, { doc, dir }) {
-  const docBase = path.basename(doc).replace(/\./g, '\\.');
+  const docBase = escapeRe(path.basename(doc));
   const dirBase = path.basename(dir);
   return line
-    .replace(new RegExp(`\`?(?:[\\w.-]+/)*(?:${dirBase}/[\\w-]+\\.md|${docBase})\`? ?(?=§)`, 'g'), '')
-    .replace(new RegExp(`(?:[\\w.-]+/)*(?:${dirBase}/[\\w-]+\\.md|${docBase})(?=#)`, 'g'), 'DOC');
+    .replace(new RegExp(`\`?(?:[\\w.-]+/)*(?:${escapeRe(dirBase)}/[\\w-]+\\.md|${docBase})\`? ?(?=§)`, 'g'), '')
+    .replace(new RegExp(`(?:[\\w.-]+/)*(?:${escapeRe(dirBase)}/[\\w-]+\\.md|${docBase})(?=#)`, 'g'), 'DOC');
 }
 
 /**
@@ -333,7 +336,7 @@ export function verifySplit(oldText, files, map) {
 export function brokenCites(text, { dir, headingsByFile }) {
   const dirBase = path.basename(dir);
   const broken = [];
-  const re = new RegExp(`${dirBase}/([\\w-]+\\.md)[\`*]*\\s?§ ?`, 'g');
+  const re = new RegExp(`${escapeRe(dirBase)}/([\\w-]+\\.md)[\`*]*\\s?§ ?`, 'g');
   for (const m of text.matchAll(re)) {
     const heads = headingsByFile.get(m[1]);
     const rest = text

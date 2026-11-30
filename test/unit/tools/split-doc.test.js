@@ -151,3 +151,10 @@ test('the committed map splits today’s engineering/workflow.md with nothing lo
   assert.deepEqual(sd.verifySplit(text, files, map), []);
   assert.ok(map.files.length >= 8 && map.files.length <= 15, `${map.files.length} files`);
 });
+
+test('escapeRe makes any string a literal, backslash included', () => {
+  for (const raw of ['workflow.md', 'a\\b.md', 'x+(y)[z]{1}|^$*?/-.md']) {
+    assert.ok(new RegExp(`^${sd.escapeRe(raw)}$`).test(raw), raw);
+  }
+  assert.ok(!new RegExp(`^${sd.escapeRe('a.md')}$`).test('abmd'));
+});
