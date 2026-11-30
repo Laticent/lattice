@@ -73,7 +73,7 @@ Every race ends in at most a cache miss: the sentence is spoken again. None lose
 The same shape as slice 2. `NARRATION_DIRECTION` in `narration-vault.ts` is `'vault'` as shipped; `'rows'` writes new
 clips to `clips` and moves every vault clip back at boot. Per clip, the move-back checks the bytes against the row's
 size and the vault's SHA-256, writes the `clips` row and drops `meta.vault` in one transaction, and only then removes
-the file. A file that does not check out stays, its row keeps naming it, and it still plays. A row whose file is gone
+the file. A file that does not check out stays, its row keeps naming it, and `getClip` still reads it from the vault. A row whose file is gone
 (not found or damaged) has no bytes anywhere to move back: the move-back drops it, counts it as `dropped`, not
 `failed`, so the left-behind count can reach 0 (the checker's finding). `getClip` reads the vault
 in both directions, so undoing the slice is two releases: one with `'rows'`, then the revert, keeping the vault reader
@@ -124,6 +124,11 @@ device records what it left behind in `lattice-narration-move-back-left`.
   Library UI), a Studio opened before the seed moving a clip early (now seeded from a plain page), and a helper that
   opened `lattice-vault` before the Studio made it, creating an empty database the vault's upgrade then skipped (it now
   checks `indexedDB.databases()` first). `webkit-phone` is Linux WebKit: iOS is UNVERIFIED.
+- **What no real engine drives: `getClip` reading a moved clip.** The e2e cases check where each clip's bytes are and
+  that its vault file has the row's size; the move itself reads every clip back from the vault and hashes it, on all
+  four engines. The read path a Studio plays from (`getClip`'s vault branch, in both directions) is proven by the unit
+  tests over `openMemoryVault()` only. The real-engine playback check left with the Library UI, and no Studio surface
+  plays a stored clip without a voice model, which tests may not call (HARD RULE #24).
 - **Neighbors** (at `afebabd8`, with the same shared vault opener and move code that ships): every Library, vault,
   deck-vault and narration e2e spec, 162 passed on `desktop`, `tablet` and `mobile` (2 skipped by the header-search
   spec's own width guard) and 142 on `webkit-phone`, `webkit-tablet` and `gecko`. The Library files now match `main`.
