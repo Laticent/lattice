@@ -5,7 +5,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteAsset, listAssets } from './library/asset-store.js';
-import { deleteMedia, LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
+import { deleteMedia, LIBRARY_SCOPE, type NewMedia, saveMedia, setMediaScope } from './media-store';
 import { assetChoices, assetStamp, dataUrlsFor, ensureAssetAlts, ensureAssetImageSize, ensureAssetUrls, ensureAssetUrlsFor, hasAssetName, missingAssetNames, refreshAssetUrls, resetAssetUrlsForTests, setActiveAssetDeck } from './media-urls';
 import * as vault from './media-vault';
 
@@ -173,6 +173,57 @@ describe('when a read fails or races an edit (the checker on #3692)', () => {
 		await refreshAssetUrls();
 		release();
 		expect((await first).a).toBeUndefined();
+		expect(created).not.toHaveBeenCalled();
+		created.mockRestore();
+	});
+});
+
+describe('a photo that leaves the shelf while its bytes load (the checker on 45279d56)', () => {
+	/** Hold the first vault read open until `release()`; reads after it go through. */
+	function holdFirstRead() {
+		let release!: () => void;
+		const held = new Promise<void>((r) => (release = r));
+		let n = 0;
+		beforeRead = () => (n++ === 0 ? held : Promise.resolve());
+		return () => release();
+	}
+
+	it('a deck switch and back draws the photo again', async () => {
+		await saveMedia(make('p', { scope: 'deck-A' }), 1);
+		await setActiveAssetDeck('deck-A');
+		const release = holdFirstRead();
+		const first = ensureAssetUrlsFor(['p']);
+		await setActiveAssetDeck('deck-B');
+		release();
+		await first;
+		await setActiveAssetDeck('deck-A');
+		expect((await ensureAssetUrlsFor('![](asset:p)')).p).toMatch(/^blob:/);
+	});
+
+	it('a scope flip and back draws the photo again', async () => {
+		const rec = await saveMedia(make('q'), 1);
+		await setActiveAssetDeck('deck-A');
+		const release = holdFirstRead();
+		const first = ensureAssetUrlsFor(['q']);
+		await setMediaScope(rec.id, 'deck-B');
+		await refreshAssetUrls();
+		release();
+		await first;
+		await setMediaScope(rec.id, LIBRARY_SCOPE);
+		await refreshAssetUrls();
+		expect((await ensureAssetUrlsFor(['q'])).q).toMatch(/^blob:/);
+	});
+
+	it('a photo that left view while its bytes loaded gets no URL until it is back in view', async () => {
+		await saveMedia(make('r', { scope: 'deck-A' }), 1);
+		await setActiveAssetDeck('deck-A');
+		const release = holdFirstRead();
+		const created = vi.spyOn(URL, 'createObjectURL');
+		const first = ensureAssetUrlsFor(['r']);
+		// Out of view while the read is held; the read still returns the photo's bytes.
+		await setActiveAssetDeck('deck-B');
+		release();
+		expect((await first).r).toBeUndefined();
 		expect(created).not.toHaveBeenCalled();
 		created.mockRestore();
 	});

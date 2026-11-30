@@ -54,3 +54,26 @@ describe('an image node whose photo cannot be read', () => {
 		expect(calls('b')).toBe(2);
 	});
 });
+
+describe('an image node whose photo failed to read once', () => {
+	it('a new node for the same photo asks again and draws it', async () => {
+		urls.ensureAssetUrlsFor.mockClear();
+		let readable = false;
+		urls.ensureAssetUrlsFor.mockImplementation(
+			(names: readonly string[]) =>
+				new Promise<Record<string, string>>((resolve) => {
+					setTimeout(() => resolve(names[0] === 'c' && readable ? { c: 'blob:c' } : {}), 1);
+				}),
+		);
+		const first = imageNodeView(node('asset:c'), {} as never, () => undefined);
+		await vi.advanceTimersByTimeAsync(50);
+		expect(first.dom.textContent).toContain('Photo could not be read: c');
+		readable = true;
+		const second = imageNodeView(node('asset:c'), {} as never, () => undefined);
+		await vi.advanceTimersByTimeAsync(50);
+		expect(second.dom.querySelector('img')?.getAttribute('src')).toBe('blob:c');
+		// The repaint drew the first node too; neither asked again on its own.
+		expect(first.dom.querySelector('img')?.getAttribute('src')).toBe('blob:c');
+		expect(calls('c')).toBe(2);
+	});
+});

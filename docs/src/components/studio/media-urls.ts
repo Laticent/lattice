@@ -76,11 +76,14 @@ export async function refreshAssetUrls(): Promise<void> {
 	const seen = visibleMedia(all, activeDeckId).filter((m) => m.kind === 'image');
 	choices = seen.map((m) => ({ name: m.name, scope: m.scope, width: m.width, height: m.height, sourceName: m.sourceName }));
 	for (const m of seen) {
-		// A row that holds its own bytes needs no vault read: its URL and blob are ready now.
+		// A row that holds its own bytes needs no vault read: its URL and blob are ready now. Empty bytes are no picture:
+		// like an empty vault read, the photo gets no URL and an export names it.
 		if ((m.blob || m.data) && !blobById.has(m.id)) {
 			const rec = readable(m);
-			blobById.set(m.id, rec.blob);
-			urlFor(rec);
+			if (rec.blob.size > 0) {
+				blobById.set(m.id, rec.blob);
+				urlFor(rec);
+			}
 		}
 		// Aliases resolve to the same bytes: a renamed photo keeps working under every name it has had.
 		for (const n of namesOf(m)) {
@@ -125,10 +128,12 @@ async function loadBytes(names: Iterable<string>): Promise<void> {
 			const id = row.id;
 			job = hydrate(row)
 				.then((rec) => {
-					if (rec.blob.size === 0) return;
+					// Kept only for a record still on the visible shelf. One deleted, or moved out of view by a deck switch or a
+					// scope flip, while it loaded is not kept at all: keeping its bytes without a URL left it drawn as the
+					// stand-in for the rest of the session once it came back (the checker's finding on 45279d56).
+					if (rec.blob.size === 0 || ![...rowByName.values()].some((r) => r.id === id)) return;
 					blobById.set(id, rec.blob);
-					// Only a record still on the shelf gets a URL: one deleted while it loaded is left for the next refresh.
-					if ([...rowByName.values()].some((r) => r.id === id)) urlFor(rec);
+					urlFor(rec);
 				})
 				// The vault module or store is unavailable: leave the name without a URL (the engine draws the stand-in)
 				// rather than fail the render that asked.
@@ -167,9 +172,8 @@ export async function ensureAssetUrls(): Promise<Record<string, string>> {
 	return current;
 }
 
-/** The map with the photos `source` names loaded, and only those: what a render awaits (asset-render-hook.ts). The
- *  live preview renders one slide, so its first paint reads that slide's photos and no others (#3644). `source` may
- *  also be a list of names. */
+/** The map with the photos `source` names loaded, and only those: what a render awaits (asset-render-hook.ts). A
+ *  deck's render reads that deck's photos, not the whole Library (#3644). `source` may also be a list of names. */
 export async function ensureAssetUrlsFor(source: string | readonly string[]): Promise<Record<string, string>> {
 	if (!loaded) loaded = refreshAssetUrls().catch(() => {});
 	await loaded;

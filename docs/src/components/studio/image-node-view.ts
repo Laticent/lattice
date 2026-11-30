@@ -37,8 +37,10 @@ function ensureMap(): void {
 	if (subscribed) return;
 	subscribed = true;
 	const refresh = () => {
-		// The Library changed: a photo that could not be read before may read now.
+		// The Library changed: a photo that could not be read before may read now. An answer still in flight from before
+		// the change must not mark it again (`generation`).
 		unread.clear();
+		generation++;
 		void ensureAssetUrlsFor([]).then((m) => {
 			urls = m;
 			loaded = true;
@@ -54,13 +56,18 @@ const requested = new Set<string>();
 /** Names the Library holds whose bytes came back unreadable, until the Library next changes. Without it, each repaint
  *  asked again, and two such nodes repainting each other asked forever (the checker's finding on #3692). */
 const unread = new Set<string>();
-function requestPhoto(key: string): void {
+let generation = 0;
+/** `fresh`: a node just made or edited asks once more even for a name marked unread, so one failed read does not mark
+ *  it for good. A repaint is never fresh, so nodes repainting each other still never ask again. */
+function requestPhoto(key: string, fresh = false): void {
+	if (fresh) unread.delete(key);
 	if (requested.has(key) || unread.has(key)) return;
 	requested.add(key);
+	const asked = generation;
 	void ensureAssetUrlsFor([key])
 		.then((m) => {
 			urls = m;
-			if (!m[key]) unread.add(key);
+			if (!m[key] && asked === generation) unread.add(key);
 			for (const v of live) v.paint();
 		})
 		.finally(() => requested.delete(key));
@@ -82,6 +89,8 @@ class ImageView implements NodeView {
 	private node: PMNode;
 	// The placement last painted: the slide's class decides it, so a change to the slide repaints the badge.
 	private placed = '';
+	// True from the node's creation or an edit until its next paint: that paint may ask once more (`requestPhoto`).
+	private fresh = false;
 
 	constructor(
 		node: PMNode,
@@ -104,6 +113,7 @@ class ImageView implements NodeView {
 		this.dom.append(this.btn);
 		live.add(this);
 		ensureMap();
+		this.fresh = true;
 		this.paint();
 	}
 
@@ -119,6 +129,8 @@ class ImageView implements NodeView {
 	}
 
 	paint(): void {
+		const fresh = this.fresh;
+		this.fresh = false;
 		const src = String(this.node.attrs.src ?? '');
 		const alt = String(this.node.attrs.alt ?? '');
 		const kind = imageSourceKind(src);
@@ -150,7 +162,7 @@ class ImageView implements NodeView {
 			this.btn.append(img);
 		} else {
 			const known = kind === 'asset' && loaded && hasAssetName(key);
-			if (known) requestPhoto(key);
+			if (known) requestPhoto(key, fresh);
 			const missing = kind === 'asset' && loaded && !known;
 			const label = missing ? `Photo not in this Library: ${name}` : unread.has(key) ? `Photo could not be read: ${name}` : `Loading ${name}…`;
 			this.btn.append(this.standIn(kind === 'asset' ? label : describe(src, alt), missing || unread.has(key)));
@@ -170,6 +182,7 @@ class ImageView implements NodeView {
 		this.node = node;
 		const pos = this.getPos();
 		const placement = typeof pos === 'number' ? placementAt(this.view.state, pos).placement : 'none';
+		if (changed) this.fresh = true;
 		if (changed || placement !== this.placed) this.paint();
 		return true;
 	}
