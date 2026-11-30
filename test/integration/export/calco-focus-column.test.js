@@ -10,6 +10,7 @@
  * Slow tier: one Chromium launch, no CLI.
  */
 const { test, describe, before, after } = require('node:test');
+const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const puppeteer = require('puppeteer');
 const { drawOrder, readSlide, restoreSlide } = require('@laticent/calco');
@@ -89,7 +90,7 @@ describe('calco: a focused column keeps its text above its picture', () => {
   let tab;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    tab = await browser.newPage();
+    tab = await withCssReader(await browser.newPage());
     await tab.setViewport({ width: 1280, height: 720 });
   });
   after(async () => {
@@ -99,7 +100,7 @@ describe('calco: a focused column keeps its text above its picture', () => {
   test('every focused cell draws after the column picture, and the other cells stay in their rows', async () => {
     await tab.setContent(TABLE, { waitUntil: 'load' });
     const h = await tab.$('#s');
-    const slide = await h.evaluate(readSlide, { hide: true, shapes: true, sprites: true });
+    const slide = await h.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true, sprites: true });
     await h.evaluate(restoreSlide);
     const text = (f) => f.lines.flat().map((r) => r.text).join('');
     const pics = slide.shapes.map((s, i) => [s, i]).filter(([s]) => s.kind === 'picture');
@@ -123,7 +124,7 @@ describe('calco: a focused column keeps its text above its picture', () => {
   test('a lifted cell is drawn right after its picture, so a box painted later stays above it', async () => {
     await tab.setContent(TABLE_OVERLAY, { waitUntil: 'load' });
     const h = await tab.$('#s');
-    const slide = await h.evaluate(readSlide, { hide: true, shapes: true, sprites: true });
+    const slide = await h.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true, sprites: true });
     await h.evaluate(restoreSlide);
     const text = (f) => f.lines.flat().map((r) => r.text).join('');
     const picIndex = slide.shapes.findIndex((s) => s.kind === 'picture');
@@ -140,7 +141,7 @@ describe('calco: a focused column keeps its text above its picture', () => {
   test('a focused row is one native ring: top and bottom lines in every cell, a side line at each end, no picture', async () => {
     await tab.setContent(ROW, { waitUntil: 'load' });
     const h = await tab.$('#s');
-    const slide = await h.evaluate(readSlide, { hide: true, shapes: true, sprites: true });
+    const slide = await h.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true, sprites: true });
     await h.evaluate(restoreSlide);
     assert.equal(slide.shapes.filter((s) => s.kind === 'picture').length, 0, 'no cell of the row is a picture');
     const ring = slide.shapes.filter((s) => s.kind === 'line' && s.stroke?.color === '#006699');
@@ -157,7 +158,7 @@ describe('calco: a focused column keeps its text above its picture', () => {
   test('a rounded box with top, bottom and side bands stays a picture', async () => {
     await tab.setContent(ROUND, { waitUntil: 'load' });
     const h = await tab.$('#s');
-    const slide = await h.evaluate(readSlide, { hide: true, shapes: true, sprites: true });
+    const slide = await h.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true, sprites: true });
     await h.evaluate(restoreSlide);
     assert.equal(slide.shapes.filter((s) => s.kind === 'line' && s.side === 'left').length, 1, 'only the ringed row has a left line, not the rounded card');
     assert.equal(slide.shapes.filter((s) => s.kind === 'picture').length, 1, 'the rounded card is one picture');
@@ -166,7 +167,7 @@ describe('calco: a focused column keeps its text above its picture', () => {
   test('a card inside a gradient panel keeps its text, under the box that covers it', async () => {
     await tab.setContent(PANEL, { waitUntil: 'load' });
     const h = await tab.$('#s');
-    const slide = await h.evaluate(readSlide, { hide: true, shapes: true, sprites: true });
+    const slide = await h.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true, sprites: true });
     await h.evaluate(restoreSlide);
     const text = (f) => f.lines.flat().map((r) => r.text).join('');
     const fi = slide.frames.findIndex((f) => text(f).startsWith('Card text'));
@@ -182,7 +183,7 @@ describe('calco: a focused column keeps its text above its picture', () => {
   test('a highlighted card is a native box with an inside stroke, and keeps its text', async () => {
     await tab.setContent(CARD, { waitUntil: 'load' });
     const h = await tab.$('#s');
-    const slide = await h.evaluate(readSlide, { hide: true, shapes: true, sprites: true });
+    const slide = await h.evaluate(readSlide, { css: CSS_READER, hide: true, shapes: true, sprites: true });
     await h.evaluate(restoreSlide);
     assert.equal(slide.shapes.filter((s) => s.kind === 'picture').length, 0, 'no card is a picture');
     const card = slide.shapes.find((s) => s.kind === 'box' && s.fill?.color === '#d8e6f1');
