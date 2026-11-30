@@ -35,9 +35,12 @@ describe('seam gate: the ratchet over every stylesheet', () => {
     assert.deepEqual(stale, [], 'stale entries in seam.baseline.json: the violation is gone, delete its line');
   });
 
-  test('the latent legend is caught: label text inked in a 3:1 mark color', () => {
-    const legend = rows.filter((r) => r.file.endsWith('legend/legend.styles.css') && r.cls === 'graphic-as-text');
-    assert.equal(legend.length, 12, classes(legend).join('\n'));
+  test('the latent legend is caught: label text inked in a 3:1 mark color, and the shipped legend is clean', () => {
+    // The pre-fix shape (legend.styles.css before PR B of the golden-kernel line): a mark ink on words.
+    const before = classify(".legend-label > .legend-text[data-c='c1']:not(.lat-pill) { color: var(--cat-1-mark); }");
+    assert.deepEqual(classes(before), ['cat-1-mark: graphic-as-text']);
+    const legend = rows.filter((r) => (r.file.endsWith('legend/legend.styles.css') || /legend-text--bare/.test(r.selector)) && seam.VIOLATIONS.has(r.cls));
+    assert.deepEqual(classes(legend), []);
   });
 
   test('the ratchet itself fails both ways, and counts copies', () => {

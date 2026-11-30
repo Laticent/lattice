@@ -232,6 +232,11 @@ below says what it **deletes**.
 - A disposition for each of section A's text inks.
 - Declarations for the 14 local inks (no bytes change).
 - The latent legend, fixed with a fixture before its first caller (no shipped bytes change).
+  - **As built (2026-11-30):** both bare colored labels (`plugins/legend`, the HTML key, and
+    `plugins/callout`'s `text.legend-text--bare`) ink with `--cat-N-ink`, the slot's text-grade member
+    (4.5:1 on `bg` and `bg-alt`), not `--cat-N-mark`. Neither has an emitter that writes a color slot
+    on a bare label yet, so no shipped bytes change. `test/unit/core/legend.test.js` pins the markup to a
+    contract text pair for all 12 slots and fails on the old CSS. Seam baseline: 232 → 208.
 - One demo deck, one dark-and-light render pair, **one sign-off**.
 - **a11y-base is not moved.** Its glyphs are sanctioned under HARD RULE #29
   (`SANCTIONED_GLYPH_CHROME`), and it also paints 41 texture fills and stroke patterns into
