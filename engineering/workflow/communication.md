@@ -179,7 +179,8 @@ work out the burn.)
   "<text>"`, `CALL archive_session <session>`), and the skill makes exactly those calls.
 - **Facts it cannot read fail closed.** `/archive`'s "nothing only in chat" check passes only when the
   command center has read the session's briefs and says so in the snapshot (`facts.<session>.logged: true`).
-  `/meter` says "unknown" when the usage reading or two readings for the burn are missing.
+  `/meter` says "unknown" when the usage reading or two readings for the burn are missing, and when the
+  reading's reset time has passed (it describes an earlier week). The burn counts only readings since the reset.
 
 ### What the command center sends a desk
 

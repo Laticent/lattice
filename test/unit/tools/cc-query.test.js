@@ -162,6 +162,37 @@ describe('/meter', () => {
     assert.equal(text.split('\n').length, 4);
     assert.equal(text.match(/unknown/g).length, 4);
   });
+  test('a reading whose reset has passed is unknown on every line (checker finding)', () => {
+    const s = {
+      ...snap(),
+      now: '2026-11-30T16:00:00Z',
+      usage: {
+        utilization: 0.92,
+        resets_at: '2026-11-29T16:00:00Z',
+        samples: [
+          { at: '2026-11-30T12:00:00Z', utilization: 0.9 },
+          { at: '2026-11-30T15:00:00Z', utilization: 0.92 },
+        ],
+      },
+    };
+    const text = core.answer('meter', s).text;
+    assert.match(text, /^weekly usage {2}unknown \(the last reading is from before the reset\)$/m);
+    assert.equal(text.match(/unknown/g).length, 4);
+    assert.doesNotMatch(text, /92%|projected/);
+  });
+  test('burn counts only readings since the last reset', () => {
+    const now = '2026-11-30T16:00:00Z';
+    const samples = [
+      { at: '2026-11-30T11:00:00Z', utilization: 0.95 },
+      { at: '2026-11-30T12:00:00Z', utilization: 0.02 },
+      { at: '2026-11-30T14:00:00Z', utilization: 0.06 },
+    ];
+    assert.equal(core.burnPerHour(samples, now).perHour.toFixed(6), '2.000000');
+    // The week began at 11:30: the 11:00 reading belongs to the last one.
+    const since = Date.parse('2026-11-30T11:30:00Z');
+    assert.equal(core.burnPerHour(samples, now, 6, since).perHour.toFixed(6), '2.000000');
+    assert.equal(core.burnPerHour([samples[0], { at: '2026-11-30T12:00:00Z', utilization: 0.96 }], now, 6, since), null);
+  });
   test('burn needs two readings inside six hours', () => {
     assert.equal(core.burnPerHour([{ at: '2026-11-30T15:00:00Z', utilization: 0.3 }], '2026-11-30T16:00:00Z'), null);
     assert.equal(

@@ -165,12 +165,19 @@ function prArgs(args) {
 
 // ── /meter ─────────────────────────────────────────────────────────────────────────────────
 
-/** Burn per hour from the samples of the last `windowH` hours, or null with fewer than two. */
-export function burnPerHour(samples, now, windowH = 6) {
+/**
+ * Burn per hour from the samples of the last `windowH` hours, or null with fewer than two. Only samples
+ * since the window began count: those after `since` (the week's start, when known), and after the last
+ * drop, since usage falls only at a reset.
+ */
+export function burnPerHour(samples, now, windowH = 6, since = null) {
   const t = Date.parse(now);
-  const recent = (samples || [])
+  let recent = (samples || [])
     .filter((s) => Number.isFinite(s.utilization) && t - Date.parse(s.at) <= windowH * 3600e3 && Date.parse(s.at) <= t)
+    .filter((s) => since === null || Date.parse(s.at) > since)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const drop = recent.findLastIndex((s, i) => i > 0 && s.utilization < recent[i - 1].utilization);
+  if (drop > 0) recent = recent.slice(drop);
   if (recent.length < 2) return null;
   const first = recent[0];
   const last = recent[recent.length - 1];
@@ -186,14 +193,19 @@ function span(ms) {
   return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h`;
 }
 
+const WEEK_MS = 7 * 24 * 3600e3;
+
 export function meter(snap) {
   const u = snap.usage || {};
   const now = Date.parse(snap.now);
-  const known = Number.isFinite(u.utilization);
-  const reset = u.resets_at && Number.isFinite(Date.parse(u.resets_at)) ? Date.parse(u.resets_at) : null;
-  const burn = burnPerHour(u.samples, snap.now);
+  const at = Number.isFinite(u.resets_at && Date.parse(u.resets_at)) ? Date.parse(u.resets_at) : null;
+  // A reading whose reset has passed is from an earlier week: none of it describes this one.
+  const stale = at !== null && at <= now;
+  const known = !stale && Number.isFinite(u.utilization);
+  const reset = stale ? null : at;
+  const burn = stale ? null : burnPerHour(u.samples, snap.now, 6, reset === null ? null : reset - WEEK_MS);
   const lines = [
-    `weekly usage  ${known ? pct(u.utilization * 100) : 'unknown'}`,
+    `weekly usage  ${known ? pct(u.utilization * 100) : stale ? 'unknown (the last reading is from before the reset)' : 'unknown'}`,
     `resets        ${reset ? `${new Date(reset).toISOString().slice(0, 16).replace('T', ' ')} UTC (in ${span(reset - now)})` : 'unknown'}`,
     `burn          ${burn ? `${burn.perHour.toFixed(1)} points/h (last ${burn.hours.toFixed(1)} h)` : 'unknown (needs two readings in 6 h)'}`,
   ];
