@@ -6,7 +6,7 @@
  * under `extension/`. It is written here, synchronously and byte-for-byte deterministic (fixed
  * timestamps, a fixed file order, raw deflate), because tools/build-marp-kit.js builds the kit
  * synchronously and its `--check` compares every file's bytes. No packager dependency: the format
- * is twenty lines of headers, and `zlib.crc32` is in Node 22.2+ (the repo's floor is 22.13).
+ * is twenty lines of headers, and `zlib.crc32` is in Node 22.2+ (the repo's floor is 22.17).
  *
  * The layout list is generated, never typed: one entry per component manifest, name, the
  * manifest's one-line `description`, and its bucket.

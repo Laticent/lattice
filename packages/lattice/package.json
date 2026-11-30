@@ -29,7 +29,7 @@
     "lat": "dist/lattice.js"
   },
   "exports": {
-    ".": "./lib/engine/index.js",
+    ".": "./lib/engine/index.mjs",
     "./runtime": "./dist/lattice-runtime.js",
     "./runtime/min": "./dist/lattice-runtime-min.js",
     "./css": "./dist/lattice.css",
@@ -37,7 +37,7 @@
     "./css/min": "./dist/lattice-min.css",
     "./default": "./dist/lattice-default.css",
     "./default/min": "./dist/lattice-default-min.css",
-    "./engine": "./lib/engine/index.js",
+    "./engine": "./lib/engine/index.mjs",
     "./palette/*.css": "./dist/palettes/*.css",
     "./themes/*.css": "./themes/*/*.css",
     "./themes/*.manifest.json": "./themes/*/*.manifest.json",
@@ -102,7 +102,7 @@
     "woff2-encoder": "^2.0.0"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.17.0"
   },
   "optionalDependencies": {
     "@prettier/plugin-php": "0.25.0",
