@@ -6,6 +6,20 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-11-30 — raise the home eagerJsGz ceiling by 512 B (333,312 → 333,824), by hand, for PR 3636, at the owner's direction
+
+Owner OK 2026-11-30, 12:12 UTC, in the command center's session (event 30727977-f9a7-4ac1-b55c-12d5c7078e5f): "Raise home cap 512 B (Recommended)", chosen over trimming PR 3636's code (a measured trim saved 31 of the 36 B, leaving home about 0 B of room) and holding PR 3636 for the planned rebalance.
+
+Written by hand, as the entries below are: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 291,531.
+
+Why: PR 3636 hands an editor its caret back when a sheet closes (`ui/focus-return.ts` `caretWithin` and `returnFocus`, used by `PersistentSurface` and `SheetContent`). Both sit on every route's shared overlay chunk, so home's eager JS grows 219 B (`_astro/overlay-back` 5,481 → 5,700 B). Measured by `measure-route-base.sh`: `main` (78ecfc82) 333,129 B, 183 B under the old ceiling; `main` with PR 3636 at 48afaf86 merged in (a local branch, never pushed) 333,348 B, 36 B over it and 476 B under the new one.
+
+PR 3667 (home +142 B for PR 3645, open) edits the same line. Whichever merges second takes the other's number and adds its own raise on top, so with both landed home's ceiling is 333,966 B.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| home | eagerJsGz | 291531 | 291531 | +0 | 333824 |
+
 ### 2026-11-30 — raise the studio lintCoreGz ceiling by 2,048 B (175,046 → 177,094), by hand, for PR 3670, at the owner's direction
 
 Owner OK 2026-11-30, 00:34 UTC, relayed by the command center (event 4a452284-79a1-48d7-b1b6-486dbcfe08d6): "Raise limit 2 KB (Recommended)", option A on PR 3670's ❓ card, chosen over splitting the lint rule into a later PR (B) and freeing 1.6 KB elsewhere in the lint core first (C).
