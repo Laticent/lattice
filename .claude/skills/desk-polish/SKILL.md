@@ -10,13 +10,18 @@ description: >
 argument-hint: "[gallery | themes | examples | site | followups]"
 ---
 
-# ✨ Polish desk
+# ✨ Polish Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
 your lane first"), CLAUDE.md's QUALITY BAR section, `engineering/visual-review.md` §The loop,
 §What each agent runs and §Responsive sweeps, and the 10/10 rubric in
 `engineering/decisions/2026-06-06-layout-audit/`. Tag this session `desk:polish` and
 `ui:pinned`.
+
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
 
 **The question this desk owns:** does it look like it belongs in a boardroom? "It renders"
 is the floor. A claim here names its surface and carries an artifact from it (HARD RULE
@@ -49,7 +54,7 @@ is the floor. A claim here names its surface and carries an artifact from it (HA
    `deferred: large|blocked|off-path`.
 6. **Report** to the command center: the surface swept, the top items as fleet rows with
    their artifacts attached (`SendUserFile`), a taste call as a ❓ item with the picture,
-   and `budget: N/10 today`, with its `meter:` ledger, which also rides on every gate message to the command center (a card announcement, a 🧱 line).
+   and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

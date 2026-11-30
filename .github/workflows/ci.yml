@@ -526,7 +526,7 @@ jobs:
   # engineering/decisions/2026-11-21-ci-load-plan.md §2 C2 and §6). The queue already ran this
   # tier in full on every entry, so the PR run repeated it: 311 jobs and about 4,043 job-minutes
   # a day. A PR that touches the `code` paths owes the same slice locally before its merge ask
-  # (`npm run evidence` plans it; engineering/workflow.md §The raise loop), and a render break the
+  # (`npm run evidence` plans it; engineering/workflow/pre-merge-card.md §The raise loop), and a render break the
   # session misses now shows as a queue ejection, not a red PR. `code` is always true in the queue.
   integration:
     needs: changes

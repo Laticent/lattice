@@ -22,10 +22,19 @@
  *     bump); no security, release or dependency label; not a release; no bot.
  * Anything unreadable, missing or over a size limit is a no.
  *
+ * Auto mode uses the same answer by day (the owner's decision, 2026-11-29): after the owner
+ * types "auto on" in the command center, the gate runs this tool before each of that
+ * session's merges, with `--session` naming the command center.
+ *
  * Usage: node tools/night-eligible.mjs <pr> --session <session_…> [--json]
  *   exit 0 eligible · 1 not eligible (the reasons print) · 2 bad input · 3 GitHub could
  *   not be read (the gate treats every non-zero exit as "no", so it fails closed).
- * Needs GITHUB_TOKEN. Contract: engineering/workflow.md §Desks, "Night mode".
+ * Needs GITHUB_TOKEN. Contract: engineering/workflow/fleet.md §Desks, "Night mode".
+ *
+ * Behind an HTTPS proxy (a cloud session) it re-runs itself once with NODE_USE_ENV_PROXY=1: Node's built-in fetch
+ * ignores HTTPS_PROXY, so a direct run went to GitHub with the sandbox's placeholder token and got 401 on every PR
+ * (2026-11-30), which stalled the night-desk and fleet pre-checks. Through the proxy the real credential is added.
+ * The merge gate (.claude/hooks/owner-merge-gate.mjs) already sets the variable itself, so it never re-runs.
  */
 
 const REPO = 'Laticent/lattice';
@@ -38,15 +47,17 @@ export const ALLOWED_ROOTS = [/^lib\//, /^tools\//, /^test\//, /^engineering\//,
 /** ...and never these, even under an allowed root: control plane, gates, export, visual. */
 export const NEVER_PATHS = [
   // the merge gate, the card, the checker and the gates the next night depends on
-  /^tools\/night-eligible\.mjs$/,
+  /^tools\/(night-eligible|merge-question)\.mjs$/,
   /^tools\/card\.js$/,
   /^tools\/check-ownership\.js$/,
   /^tools\/(affected-tests|lint-deck)\.js$/,
   /^tools\/check-commit-msg\.sh$/,
   /^tools\/flaky-test-baseline\.json$/,
   /^lib\/authoring\/lint-core\.js$/,
-  /^test\/unit\/tools\/(owner-merge-gate|night-eligible)\.test\.js$/,
-  /^engineering\/(workflow|orchestration|house-style)\.md$/,
+  /^test\/unit\/tools\/(owner-merge-gate|night-eligible)(\.fuzz)?\.test\.js$/,
+  /^test\/fixtures\/(owner-merge-gate|night-eligible)-fuzz\.json$/,
+  /^engineering\/(workflow|orchestration|house-style|hard-rules|operating-mode|owner-profile)\.md$/,
+  /^engineering\/workflow\//, // engineering/workflow.md's topic folder, any file or depth (tools/split-doc-workflow.json)
   /^\.changeset\/README\.md$/,
   // security code (HARD RULE #22)
   /sanitize/i,
@@ -89,10 +100,21 @@ export function isBreakingRecord(file, text) {
   return front[1].split(/\r?\n/).some((line) => /:\s*["']?major["']?\s*(#.*)?$/i.test(line.trim()));
 }
 
+/**
+ * A path written plainly, as git writes one: ASCII letters, digits and `._/+@-` only, no `.` or
+ * `..` segment, no empty segment, no leading `/`. Anything else could name a refused file another
+ * way (`engineering//workflow.md`, `lib/x/../components/a.css`, a lookalike letter), so it is
+ * refused (seeded fuzz, 2026-11-29).
+ */
+const PLAIN = /^(?!\/)(?!.*\/\/)(?!(?:.*\/)?\.{1,2}(?:\/|$))[A-Za-z0-9._+@/-]+$/;
+/** The never-merge list, case-blind: `HERO.CSS` is still CSS. */
+const NEVER_ANY_CASE = NEVER_PATHS.map((re) => new RegExp(re.source, 'i'));
+
 /** Pure: the reason a path may not merge tonight, or '' if it may. */
 export function pathReason(file) {
+  if (typeof file !== 'string' || !PLAIN.test(file)) return `${JSON.stringify(file)} is not written as one plain repository path`;
   if (!ALLOWED_ROOTS.some((re) => re.test(file))) return `${file} is outside the roots a night merge may touch`;
-  if (NEVER_PATHS.some((re) => re.test(file))) return `${file} is control-plane, security, export or visual, which waits for the owner`;
+  if (NEVER_ANY_CASE.some((re) => re.test(file))) return `${file} is control-plane, security, export or visual, which waits for the owner`;
   return '';
 }
 
@@ -159,6 +181,17 @@ export function reasons(f) {
     if (!short || !card.body.includes(short)) out.push(`#${pr}'s newest card does not name its head ${short}, so it may have graded other code`);
   }
   return [...new Set(out)];
+}
+
+// The re-run that sends fetch through the proxy, or null when none is needed: no proxy is set (CI, a laptop), or this is
+// already the re-run. Pure, so the test pins it. Node 22.21+ reads NODE_USE_ENV_PROXY; an older Node ignores it and
+// behaves as before. --disable-warning keeps undici's "experimental" notice out of the gate's output.
+export function proxyRerun(env, execArgv, argv) {
+  if (!(env.HTTPS_PROXY || env.https_proxy) || env.NODE_USE_ENV_PROXY) return null;
+  return {
+    args: [...execArgv, '--disable-warning=UNDICI-EHPA', ...argv.slice(1)],
+    env: { ...env, NODE_USE_ENV_PROXY: '1' },
+  };
 }
 
 async function gh(path, token, accept = 'application/vnd.github+json') {
@@ -237,6 +270,12 @@ export async function facts(pr, session, token) {
 }
 
 async function main() {
+  const rerun = proxyRerun(process.env, process.execArgv, process.argv);
+  if (rerun) {
+    const { spawnSync } = await import('node:child_process');
+    const r = spawnSync(process.execPath, rerun.args, { env: rerun.env, stdio: 'inherit' });
+    process.exit(r.status ?? 3);
+  }
   const args = process.argv.slice(2);
   const pr = Number(args[0]);
   const si = args.indexOf('--session');

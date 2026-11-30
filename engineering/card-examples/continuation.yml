@@ -5,7 +5,7 @@ swimlane: card formats
 agents: 8
 context:
   shipped: "#2778: ❓ card, one layout, YAML generator"
-  read_first: workflow.md §One layout for all four cards, then CLAUDE.md
+  read_first: workflow/post-merge.md §One layout for all four cards, then CLAUDE.md
   state: clean tree; the generator is the way to build every card
   decisions: "posting hook (P2): owner's call; pick: wait for P1"
 priorities:

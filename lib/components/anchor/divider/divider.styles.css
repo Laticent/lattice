@@ -12,9 +12,9 @@
  * one; background-vs-::before keeps both. (box-shadow can't carry the rainbow gradient,
  * so background is the right layer.) See
  * engineering/decisions/2026-07-03-status-marker-style-variants.md §spectrum. */
-/* align-items + the h2 text-align read the headline seam (`headline:` register). The default
+/* align-items + the h2 text-align read the headline seam (`headline-align:` register). The default
  * divider is LEFT (heading in the lower-left) — the fallbacks encode that, so `auto`/no register
- * is byte-identical; `head-left` re-anchors it left. */
+ * is byte-identical; `headline-align-left` re-anchors it left. */
 /* LONGHANDS, not the `background:` shorthand, so a theme missing the ribbon loses the RAIL
  * and not the CANVAS. One undefined var() invalidates the WHOLE declaration at
  * computed-value time and the property falls to its INITIAL value, so the shorthand form
@@ -74,7 +74,7 @@ section.divider h2 { font-size:var(--fs-h1); color:var(--text-display); max-widt
  * Sits between a dark divider and a run of content slides for finer
  * orientation. Merged from the standalone subtopic on 2026-06-07. */
 /* The light variant CENTERS by default — its fallbacks encode center, so `auto` is
- * byte-identical while head-left/right still re-anchor it. */
+ * byte-identical while headline-align-left/right still re-anchor it. */
 section.divider.light { --_edge-l: 1; background:var(--bg); color-scheme: light; padding-left:var(--_wide-gutter, 0px); justify-content:center; align-items:var(--headline-justify, center); }
 /* The light heading keeps `max-width:none` — it renders a tier down (--fs-h2),
  * so the frame is already a sane measure for it and a cap only ever costs a
@@ -114,12 +114,12 @@ section.divider.light p:has(> code:only-child):not(:where([data-prose])) { max-w
  * a section rail at all: the count in figures (`2/4`) and the same row of marks as the footer rail,
  * drawn larger, with this section lit. It is what teaches the rail — every later footer rail is a
  * miniature of it — so it shares the rail's mark geometry and inks (progress.css, scaled by `--_mk`)
- * and its style (`progress-rail: bar`). It is frame content, not a chrome Cell: a divider is a
+ * and its style (`progress-track: bar`). It is frame content, not a chrome Cell: a divider is a
  * sovereign Frame and hosts none (design/forms.md §6).
  *
  * WHERE THE RAIL WILL BE (the owner's call, 2026-11-08, engineering/decisions/2026-11-08-anchor-chrome.md).
  * The marker sits exactly where the deck's footer rail sits on the slides after it: bottom-right by
- * default, bottom-center under `progress-rail: center`, upright on the right edge under `edge`. So the
+ * default, bottom-center under `progress-track: center`, upright on the right edge under `edge`. So the
  * divider teaches what the marks mean AND where to look for them. It used to be the first row of the
  * centered block, above the name, on every placement: one mark in three places.
  *

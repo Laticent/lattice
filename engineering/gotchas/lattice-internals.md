@@ -3,10 +3,10 @@
 One topic of the gotchas. Find a symptom in the generated index, `dist/engineering/gotchas.md`;
 this file is the detail. Entry shape and the rule for adding one are in the [guide](../gotchas.md).
 
-## A page number / progress rail / proof-panel color looks wrong in the preview, right in the export
+## A page number / progress track / proof-panel color looks wrong in the preview, right in the export
 
 - **Symptom:** The Studio or Playground preview shows a slide numbered `1 of 1`
-  when the deck has twelve, or a progress rail with the wrong dot lit, or every
+  when the deck has twelve, or a progress track with the wrong dot lit, or every
   `split-panel proof` slide in one hue where the export gives each level its own.
   Export the same deck and it is correct.
 - **Cause:** The preview renders **one slide, not the deck** — re-parsing the whole
@@ -146,8 +146,28 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   verified identical; the residue is sub-pixel anti-aliasing of fine vectors.
   **This is why `tools/regression-gate.mjs` gives the chart + diagram (mermaid)
   buckets a wider `FAIL_FRACTION_MERMAID` (1%) while flat galleries keep 0.05%.**
-  If a *flat* gallery diffs, it's still a stale golden (diagnose as above); only
-  fine mermaid content has this cross-machine floor.
+  If a *flat* gallery diffs, it's still a stale golden (diagnose as above), unless
+  the next bullet's photo-layer band explains it.
+- **The second exception — the photo layer, on flat decks too (measured 2026-11-27).**
+  The PDF writer lays a raster "photo" of each slide (the camera's Skia raster,
+  `/Photo-*` XObjects) under the vector layer, and some text lands in it. Skia
+  rasterizes through CPU-dispatched code paths, so a sandbox render drifts from a
+  golden blessed on a GitHub runner by about 0.1–0.3% of a page with no source
+  change above the floor. The nightly of 89405b4 kept `examples/card-tag-placements`,
+  while this sandbox drifted 0.11% from it at the same code. In that deck every content stream and all seven
+  embedded fonts matched the golden byte for byte. Only three photo XObjects
+  differed, as a one-pixel shift of the "STEP 0N" tag text. **It is not the Chrome
+  version:** CI's pinned 157.0.8103.50 and the sandbox's 158.0.8127.36 wrote
+  byte-identical PDFs, and both drifted the same way. Don't triage this by hand:
+  `node tools/regression-gate.mjs --only examples/<name> --control` re-renders the
+  golden at the commit its nightly bless rendered from, on this machine. It then says
+  "cross-machine band", "source drift" or "unavailable". In a shallow clone it says
+  "unavailable" until `git fetch --unshallow --filter=blob:none`, with a stale or
+  missing render build until `npm run build`, with any `LATTICE_*` setting but
+  `LATTICE_ACTOR` in the environment, with packages installed in your store, and with
+  an untracked `lattice-plugins.json` at the repo root. A "band" passes only for a
+  nightly bless with no dependency change since. The limits are in
+  `engineering/development.md`, after the `regress` spot-check.
 - **Lesson:** a stale artifact is not a broken renderer. Exclude the boring cause
   before relitigating a settled design decision.
 
@@ -210,7 +230,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   the result to Cadenza's `buildTrack`, and a `diagram` slide comes back at
   ~4 seconds. The shipped caption for that same slide runs ~40 seconds, and
   the deck really does hold on it for that long. Any model calibrated against
-  the short figure — a pause budget, a dwell estimate, a progress rail — is
+  the short figure — a pause budget, a dwell estimate, a progress track — is
   wrong by most of an order of magnitude.
 - **Cause:** the projection is one stage of a multi-stage pipeline, not the
   narration. Both producers run the shared `narrateChart`
@@ -1092,7 +1112,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   **It applies only when EVERY arm is one compound that starts with `section` (not `section\.a`, not
   `section|a`) and none mentions `:root`.** An arm with a combinator inside it (`:where(section .wrap) .d`)
   filters on a descendant of a section, not on the slide, so it keeps scoping as a descendant and keeps
-  working. A mixed list (`:where(section.a, .b) .y`) is ambiguous and stays dead (the fixture's mixed rule:
+  working. A mixed list (`:where(section.a, .b) .y`) is ambiguous and stays dead (the fixture's mixed heading-rule:
   preview 0px, export 5px); `:where(:root)` and `:where(section:root)` stay dead on purpose, because a
   `color-scheme` moved onto the slide stops it inheriting a forced dark mode (see the `:where(:root)`
   bullet below). All are pinned in `css-scope.test.js`, where the guard exempts the companion arm only

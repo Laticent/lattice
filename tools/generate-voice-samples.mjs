@@ -48,7 +48,7 @@
  * Usage:  OPEN_ROUTER_KEY=… OPENROUTER_ALLOW_SPEND=1 node tools/generate-voice-samples.mjs [--engine <slug>] [--limit <n>]
  *   Spends real credits on OUR key — opt-in only. Without OPENROUTER_ALLOW_SPEND=1 it prints the
  *   planned spend and exits. Validate on --limit 1 first; set a per-key spend cap at
- *   https://openrouter.ai/settings/keys. (HARD RULE #24 — see engineering/workflow.md §OpenRouter budget.)
+ *   https://openrouter.ai/settings/keys. (HARD RULE #24 — see engineering/workflow/openrouter.md §OpenRouter budget.)
  * The key is read ONLY from the environment and never printed. Exit 0 = every planned
  * sample was written; 1 = a sample failed after retries; 2 = no key / nothing to do (skipped).
  */

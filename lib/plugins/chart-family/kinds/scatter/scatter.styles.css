@@ -103,9 +103,10 @@
 
 :is(section.scatter, figure.chart-frame) .scatter-size-value {
   fill: var(--text-muted);
-  font-family: var(--font-label);
+  /* A chart number speaks in the chart's voice, as the native ticks do (typography.md § Type sets). */
+  font-family: var(--chart-text-face);
   font-size: 6.5px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ── Sizing ───────────────────────────────────────────────────────────────

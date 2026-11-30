@@ -14,7 +14,7 @@
  * Usage:  OPEN_ROUTER_KEY=… OPENROUTER_ALLOW_SPEND=1 node tools/component-gen-eval.mjs [--model <id>] [--limit <n>]
  *   Spends real credits on OUR key — opt-in only. Without OPENROUTER_ALLOW_SPEND=1 it prints the
  *   planned spend and exits. Validate on --limit 1 first; set a per-key cap at openrouter.ai/settings/keys.
- *   (HARD RULE #24 — see engineering/workflow.md §OpenRouter budget.)
+ *   (HARD RULE #24 — see engineering/workflow/openrouter.md §OpenRouter budget.)
  * The key is read ONLY from the environment and never printed. Exit 0 = all cases
  * met their expectation; 1 = a failure; 2 = no key (skipped).
  */
@@ -40,7 +40,7 @@ const PROMPTS = LIMIT ? SET.prompts.slice(0, LIMIT) : SET.prompts;
 // Budget guardrail (HARD RULE #24): spending OUR OPEN_ROUTER_KEY is opt-in and cost-visible,
 // never accidental. Print the spend up front; require an explicit OPENROUTER_ALLOW_SPEND=1.
 // Validate assumptions on a tiny sample (--limit 1) and set a per-key spend cap at
-// https://openrouter.ai/settings/keys before any at-scale run. See workflow.md §OpenRouter budget.
+// https://openrouter.ai/settings/keys before any at-scale run. See workflow/openrouter.md §OpenRouter budget.
 const MAX_TOK = 2500;
 if (process.env.OPENROUTER_ALLOW_SPEND !== '1') {
   console.error(

@@ -205,7 +205,7 @@ commits it to `main` after the merge.
     per-feature demo deck `examples/<slug>.md` (6–10 slides); CI renders its PDF and
     links it on the PR, and the nightly bless commits it to `main`."
   - CLAUDE.md's "The final PR commit includes all rebuilt PDFs" is removed.
-  - `workflow.md` § Feature decks and the `bless` guidance in
+  - `workflow/decks.md` § Feature decks and the `bless` guidance in
     `engineering/development.md` change to match.
 
 ## 3. Cost, measured

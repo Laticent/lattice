@@ -190,7 +190,7 @@ section.split-panel.metric .panel-right > .cell-coda .below-note > p { color:var
 
 /* ── .quote — pull-quote feature (former split-statement) ────────────────── */
 section.split-panel.pullquote { --_panel-w:50%; }
-section.split-panel.pullquote .panel-left::before { content:'\201C'; top:-2.1875cqi; left:1.09375cqi; right:auto; height:auto; width:auto; font-size:17.1875cqi /* cqi-ok: oversized decorative open-quote glyph */; font-family:var(--font-display); font-weight:700; color:var(--on-dark-watermark); line-height:1; pointer-events:none; background:none; }
+section.split-panel.pullquote .panel-left::before { content:'\201C'; top:-2.1875cqi; left:1.09375cqi; right:auto; height:auto; width:auto; font-size:17.1875cqi /* cqi-ok: oversized decorative open-quote glyph */; font-family:var(--font-display); font-weight:700; color:var(--on-dark-watermark); /* seam: decorative an oversized open-quote glyph */ line-height:1; pointer-events:none; background:none; }
 section.split-panel.pullquote .panel-left blockquote,
 section.split-panel.pullquote .panel-left blockquote p { font-size:calc(3.9583cqi * var(--fs-scale)) /* cqi-ok: designed pull-quote display size */; font-family:var(--font-display); font-weight:700; font-style:italic; color:var(--on-dark-primary); line-height:var(--lh-tight); position:relative; z-index:1; }
 section.split-panel.pullquote .panel-left blockquote { padding:0 0 var(--sp-md); margin:0; }
@@ -332,7 +332,7 @@ section.split-panel.watermark .panel-left { background:var(--accent); justify-co
  * (measured `#7A5A10` on `#7A5A10`). Take the on-accent rung instead. */
 section.split-panel.watermark .panel-left::after { background: var(--on-accent-watermark); }
 section.split-panel.watermark .panel-left h2 { font-size:var(--fs-emphasis); color:var(--on-accent); margin:0; font-weight:800; }
-section.split-panel.watermark .panel-left .watermark { position:absolute; font-family:var(--font-display); font-size:calc(11.46cqi * var(--fs-scale)) /* cqi-ok: decorative watermark numeral */; font-weight:700; color:var(--on-accent-watermark); top:3.125cqi; left:1.5625cqi; line-height:1; pointer-events:none; }
+section.split-panel.watermark .panel-left .watermark { position:absolute; font-family:var(--font-display); font-size:calc(11.46cqi * var(--fs-scale)) /* cqi-ok: decorative watermark numeral */; font-weight:700; color:var(--on-accent-watermark); /* seam: decorative a watermark numeral */ top:3.125cqi; left:1.5625cqi; line-height:1; pointer-events:none; }
 /* The eyebrow and the h5 watermark label take --on-accent, the CURATED rung, not
  * the 70%-derived --on-accent-secondary. Each palette tunes --on-accent for AA
  * against ITS OWN --accent (base.tokens.css, gated by contrast-audit.js's

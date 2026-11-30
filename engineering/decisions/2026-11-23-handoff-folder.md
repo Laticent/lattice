@@ -38,7 +38,7 @@ transcript, 2026-11-22 22:36 UTC), relayed from the presets desk. This session c
 presets desk's own sessions.
 
 **Builds on** the two-person relay, PR #3427
-(`engineering/decisions/2026-11-22-two-person-relay.md`, `engineering/workflow.md` §Relay). That PR
+(`engineering/decisions/2026-11-22-two-person-relay.md`, `engineering/workflow/relay.md` §Relay). That PR
 makes a branch belong to its line of work, adds the baton (who may push), the living handoff comment
 and the usage checkpoints at 25, 50, 75 and 90% of the weekly limit. This note adds the place a line
 of work keeps what a comment cannot hold. If #3427 changes before it merges, the slices below change
@@ -334,7 +334,7 @@ handoffs.d/presets-wave-1/
 
 The cost to the repository is bounded: the folder never reaches `main`, and a squash merge keeps only
 the final tree, so clones of `main` never fetch it. That depends on the merge queue's
-`merge_method: SQUASH` (`workflow.md` §Merge queue — the facts). **A branch that ever carried
+`merge_method: SQUASH` (`workflow/merging.md` §Merge queue — the facts). **A branch that ever carried
 `handoffs.d/` squash-merges only**: the `rebase-and-merge` that `workflow.md` §Batch allows for a
 batched PR would replay every checkpoint commit, folder included, into `main`'s history. #3427 rule 5
 already turns it off for relay branches. The branch commits stay reachable on GitHub through the PR's
@@ -359,7 +359,7 @@ already turns it off for relay branches. The branch commits stay reachable on Gi
    branch is free for the next owner. A taker sets `status: active` and its own `owner:` in its first
    commit.
 4. **Keep it through ready, CI and the raise loop.** The folder stays while the PR is ready, so the
-   raise loop's judge packets, measurements and checker results (`workflow.md` §The raise loop) have a
+   raise loop's judge packets, measurements and checker results (`workflow/pre-merge-card.md` §The raise loop) have a
    home, and a taker on a ready PR (#3427 rule 7, or a 90% release) finds the same folder
    a taker on a draft does. The presence check (below) fails only in the merge queue, so ready-PR CI
    stays green with the folder present.
@@ -518,7 +518,7 @@ handoffs.d/<slug>/ present (fine on a work branch). Close it before the merge as
 
 ## Implementation slices (the build PR, this week, after #3427 merges)
 
-One PR, one commit per slice (`workflow.md` §Batch a session's slices).
+One PR, one commit per slice (`workflow/branches.md` §Batch a session's slices).
 
 1. **Tool: `tools/handoff.js`, `npm run handoff`.** `init` writes the skeleton for the current
    branch; `checkpoint [25|50|75|90]` rewrites the front matter in place (with no percentage it only
@@ -546,7 +546,7 @@ One PR, one commit per slice (`workflow.md` §Batch a session's slices).
 3. **`npm run card -- --living` reads HANDOFF.md** (H5), with the `since last push:` note and the
    fallback after close, keeping the `BATON` block and `CLAIMS` intact for `npm run baton` and
    `npm run relay`.
-4. **Docs: amend `workflow.md` §Relay** (added by #3427): the folder in rule 6's checkpoint, the
+4. **Docs: amend `workflow/relay.md` §Relay** (added by #3427): the folder in rule 6's checkpoint, the
    close step before the merge ask, squash-only for a branch that carried a folder, and §The living
    handoff comment as a generated summary. Add a `handoffs.d/README.md` with the contract above. The
    CLAUDE.md table row for an idle session names the continuation brief; pointing it at the folder

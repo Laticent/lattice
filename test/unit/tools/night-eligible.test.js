@@ -16,8 +16,36 @@ let reasons;
 let pathReason;
 let isBreakingRecord;
 let MAIN_GUARDS;
+let proxyRerun;
 before(async () => {
-  ({ reasons, pathReason, isBreakingRecord, MAIN_GUARDS } = await import(TOOL));
+  ({ reasons, pathReason, isBreakingRecord, MAIN_GUARDS, proxyRerun } = await import(TOOL));
+});
+
+// Behind the cloud sandbox's HTTPS proxy, Node's fetch went to GitHub directly with a placeholder token and got 401
+// on every PR (2026-11-30). The tool re-runs itself with NODE_USE_ENV_PROXY=1 so fetch goes through the proxy.
+test('proxyRerun: behind a proxy, re-runs once with fetch sent through it', () => {
+  const r = proxyRerun({ HTTPS_PROXY: 'http://proxy:8080', GITHUB_TOKEN: 't' }, ['--no-deprecation'], ['/usr/bin/node', 'tools/night-eligible.mjs', '42', '--json']);
+  assert.equal(r.env.NODE_USE_ENV_PROXY, '1');
+  assert.equal(r.env.GITHUB_TOKEN, 't', 'the rest of the environment carries over');
+  assert.deepEqual(r.args, ['--no-deprecation', '--disable-warning=UNDICI-EHPA', 'tools/night-eligible.mjs', '42', '--json']);
+  assert.equal(proxyRerun({ https_proxy: 'http://proxy:8080' }, [], ['node', 'x.mjs']).env.NODE_USE_ENV_PROXY, '1', 'the lower-case name counts too');
+});
+
+// The wiring in main(): the re-run's exit code reaches the caller, so a direct run fails closed. No token makes the
+// child stop before any fetch, so this needs no network; the proxy address is never dialed.
+test('a run behind a proxy passes the re-run\'s failure through, as clean JSON', () => {
+  const { spawnSync } = require('node:child_process');
+  const env = { ...process.env, HTTPS_PROXY: 'http://127.0.0.1:9' };
+  delete env.GITHUB_TOKEN;
+  delete env.NODE_USE_ENV_PROXY;
+  const r = spawnSync(process.execPath, [TOOL, '42', '--json'], { env, encoding: 'utf8' });
+  assert.equal(r.status, 3, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim()), { pr: 42, eligible: false, reasons: ['GITHUB_TOKEN is not set'] });
+});
+
+test('proxyRerun: no re-run without a proxy, or when this already is the re-run', () => {
+  assert.equal(proxyRerun({ GITHUB_TOKEN: 't' }, [], ['node', 'x.mjs', '42']), null, 'CI and a laptop: fetch as before');
+  assert.equal(proxyRerun({ HTTPS_PROXY: 'http://proxy:8080', NODE_USE_ENV_PROXY: '1' }, [], ['node', 'x.mjs', '42']), null, 'never loops');
 });
 
 const HEAD = 'abcdef1234567890';
@@ -94,7 +122,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lefthook.yml',
     '.claude/hooks/owner-merge-gate.mjs',
     '.claude/settings.json',
-    '.claude/skills/desk-night/owner.md',
+    'engineering/owner-profile.md',
     '.claude/agents/checker.md',
     'CLAUDE.md',
     'lattice.js',
@@ -103,6 +131,10 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'themes/indaco/indaco.css',
     'examples/fix.md',
     'engineering/workflow.md',
+    'engineering/workflow/merging.md',
+    'engineering/workflow/sub/x.md',
+    'engineering/workflow/x.mdx',
+    'engineering/workflow/README',
     'tools/night-eligible.mjs',
     'tools/card.js',
     'tools/flaky-test-baseline.json',
@@ -113,6 +145,14 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lib/engine/x.css',
     'test/fixtures/golden.png',
     'test/unit/tools/owner-merge-gate.test.js',
+    // the files that guard the gate itself (card checker, round 1)
+    'test/unit/tools/owner-merge-gate.fuzz.test.js',
+    'test/unit/tools/night-eligible.fuzz.test.js',
+    'test/fixtures/owner-merge-gate-fuzz.json',
+    'test/fixtures/night-eligible-fuzz.json',
+    'tools/merge-question.mjs',
+    'engineering/hard-rules.md',
+    'engineering/operating-mode.md',
   ]) {
     assert.ok(pathReason(file), file);
   }

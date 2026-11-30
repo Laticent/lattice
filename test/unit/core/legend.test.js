@@ -189,6 +189,28 @@ describe('legendHtml: the key layout', () => {
     assert.equal(legendHtml({ entries: [] }), '');
     assert.equal(legendHtml(null), '');
   });
+  // The fixture before the first caller (engineering/decisions/2026-11-29-check-the-seam.md §2, PR B): a bare
+  // colored label is WORDS, so its slot's ink must be one the theme contract promises as text (4.5:1) on the
+  // canvas and the card. `--cat-N-mark` is promised only at 3:1 and was sub-AA on 31 theme × mode canvases.
+  test('a bare colored label is inked with a contract TEXT pair, on the canvas and the card, for every slot', () => {
+    const { contractPairs } = require('../../../lib/theme/contract');
+    const text = new Set(contractPairs().filter((p) => p[4] === 'text').map(([ink, ground]) => `${ink}|${ground}`));
+    const read = (file) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../..', file), 'utf8');
+    const html = read('lib/plugins/legend/legend.styles.css');
+    const svg = read('lib/plugins/callout/callout.styles.css');
+    for (let n = 1; n <= 12; n++) {
+      const markup = legendHtml({ entries: [{ text: 'Label', color: n }] });
+      assert.match(markup, new RegExp(`<span class="legend-text" data-c="c${n}">Label</span>`));
+      const ink = (css, sel) => new RegExp(`${sel}\\s*\\{\\s*(?:color|fill): var\\(--([\\w-]+)(?:, var\\(--[\\w-]+\\))?\\);`).exec(css)?.[1];
+      for (const got of [
+        ink(html, `\\.legend-label > \\.legend-text\\[data-c='c${n}'\\]:not\\(\\.lat-pill\\)`),
+        ink(svg, `text\\.legend-text--bare\\[data-c='c${n}'\\]`),
+      ]) {
+        assert.equal(got, `cat-${n}-ink`, `slot c${n} inks with --${got}`);
+        for (const ground of ['bg', 'bg-alt']) assert.ok(text.has(`${got}|${ground}`), `--${got} on --${ground} is not a contract text pair`);
+      }
+    }
+  });
 });
 
 describe('legend-mark: the mark slot', () => {

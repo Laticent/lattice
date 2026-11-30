@@ -4,7 +4,7 @@ priority: P1
 recorded: 2026-10-19
 area: docs
 severity: low
-swimlane: engineering/workflow.md §One layout for all four cards
+swimlane: engineering/workflow/post-merge.md §One layout for all four cards
 source: https://github.com/Laticent/lattice/pull/2778
 ---
 

@@ -49,7 +49,7 @@ jobs:
     # environment only admits `main` — so a PR branch can't read it. Dispatching
     # this workflow from any other ref fails on the environment rule, which is
     # correct: a release is cut from main. See
-    # engineering/workflow.md § Automation vs. the main ruleset.
+    # engineering/workflow/automation.md § Automation vs. the main ruleset.
     environment: automation
     steps:
       # `persist-credentials: false` for the same reason sync-backlog.yml carries it,
