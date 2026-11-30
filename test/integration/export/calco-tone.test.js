@@ -10,6 +10,7 @@
  * Slow tier: one Chromium launch, no CLI.
  */
 const { test, describe, before, after } = require('node:test');
+const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const puppeteer = require('puppeteer');
 const { isContinuousTone } = require('@laticent/calco');
@@ -35,7 +36,7 @@ describe('isContinuousTone in Chromium', () => {
   let page;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    page = await browser.newPage();
+    page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     const html = Object.entries(SLIDES)
       .map(([k, v]) => `<section id="${k}" style="position:relative;width:1280px;height:720px;overflow:hidden;background:#fff">${v}</section>`)
@@ -45,7 +46,7 @@ describe('isContinuousTone in Chromium', () => {
   after(async () => {
     await browser?.close();
   });
-  const tone = async (id) => (await page.$(`#${id}`)).evaluate(isContinuousTone);
+  const tone = async (id) => (await page.$(`#${id}`)).evaluate(isContinuousTone, CSS_READER);
 
   test('a photograph, as a background or an image, covering a quarter or more is continuous tone', async () => {
     assert.equal(await tone('bgPhoto'), true);

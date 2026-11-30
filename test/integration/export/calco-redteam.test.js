@@ -14,6 +14,7 @@
  * Slow tier: one Chromium launch, no CLI.
  */
 const { test, describe, before, after } = require('node:test');
+const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const puppeteer = require('puppeteer');
 const { readSlide, restoreSlide, captureOfficeSlides } = require('@laticent/calco');
@@ -26,7 +27,7 @@ describe('calco red-team fixtures', () => {
   let tab;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    tab = await browser.newPage();
+    tab = await withCssReader(await browser.newPage());
     await tab.setViewport({ width: 1280, height: 720 });
   });
   after(async () => {
@@ -36,7 +37,7 @@ describe('calco red-team fixtures', () => {
   const read = async (html, options = { shapes: true, hide: true }) => {
     await load(html);
     const h = await tab.$('#s1');
-    const res = await h.evaluate(readSlide, options);
+    const res = await h.evaluate(readSlide, { ...options, css: CSS_READER });
     await h.evaluate(restoreSlide);
     return res;
   };
