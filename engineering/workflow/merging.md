@@ -63,7 +63,7 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   blocks the call with the reason, so the asker fixes it and the owner is asked once. Its unit test
   replays the two live voids: `hold` in a label (#3655, 2026-11-29) and `other than` in a hand-edited
   description (#3664, 2026-11-30). The question is sent exactly as the helper built it,
-  in a dialog of its own, and context goes in the command center's chat message before it, never in
+  in a dialog that holds only merge questions, and context goes in the command center's chat message before it, never in
   the question (`engineering/workflow/communication.md` §Merges). The hook does not yet refuse a merge
   question that shares a call: it checks only merge questions, and the gate reads approvals and heads
   only from the options picked in them.
@@ -126,8 +126,8 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   after a queue ejection, ask again before merging or re-arming auto-merge.
 - **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Once the PR
   is green, `queue:precheck` passes and the card is graded, the session posts its 🚦 card on the
-  PR and sends the command center one line, `card ready #N <sha>` (`engineering/workflow/fleet.md` §Desks, "A worker messages the
-  command center only at a gate"). It does not ask the owner, and it never tells the owner to
+  PR and sends the command center one line, `card ready #N <sha>` (`engineering/workflow/communication.md`
+  §Status). It does not ask the owner, and it never tells the owner to
   answer in another session. The command center is the one place a merge is asked.
 - **The command center merges what auto mode covers, then asks about the rest in ONE
   question.** On a `card ready` line and on its check-in wake, it reads each ready PR's card and
@@ -138,7 +138,8 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   the owner answers, so it asks only after merging what auto covers. **No question while night
   mode is on**: the night desk's morning report carries the list (`engineering/workflow/fleet.md` §Desks, "Night mode"). A typed
   `🚦 Merge digest` answered `all` is the fallback, for when the owner asks for one or the
-  question tool is not there. One PR's approval is never license for the next.
+  question tool is not there; each new digest lists every PR still waiting and is never reposted.
+  One PR's approval is never license for the next.
 - **A merge desk feeds the command center; it never asks.** While a `desk:merge` session is
   live, it orders the ready PRs (`npm run merge:order`) and sends the command center its digest,
   and the command center builds the question in that order. For each PR the owner chose, the

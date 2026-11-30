@@ -56,14 +56,14 @@ their tools are documented.
 3. **Asked once.** A follow-up ("can it be raised?", "what's the confidence?") is answered, never met
    by asking again. A ❓ decision card left only on a PR is not a question: send it to the command
    center as well (`engineering/workflow/decision-card.md` §❓ Decision card).
-4. **Batched.** Questions that are ready together go in one dialog, up to 4. The merge question
-   never shares a dialog (§Merges).
+4. **Batched.** Questions that are ready together go in one dialog, up to 4. A merge question never
+   shares a dialog with other questions (§Merges).
 
 ### Merges
 
-1. **A merge is asked only in the command center**: one question per PR and head, built by
+1. **A merge is asked only in the command center**: once per PR and head, built by
    `tools/merge-question.mjs` and sent **exactly as built**. Never edit a label or a description, add
-   nothing, and send it in a dialog of its own. A hand-edited option or a mixed dialog voids the answer
+   nothing, and send it in a dialog that holds only merge questions. A hand-edited option or a mixed dialog voids the answer
    (seen twice on 2026-11-30). `.claude/hooks/merge-question-gate.mjs` checks each merge question's
    shape and heads before the owner sees it (`engineering/workflow/merging.md` §Merging). It does not yet
    refuse a merge question that shares a call with other questions; that rule stands on this text
@@ -95,7 +95,7 @@ sends the command center only these:
 | **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (`engineering/workflow/pre-merge-card.md` §Pre-merge card) |
 | **Blocker** | the one `🧱 blocker` line (`engineering/workflow/fleet.md` §Desks, "Blockers go to the command center") |
 | **Owner question** | the ❓ decision card, worded as on the PR (§Questions to the owner) |
-| **Rotate ready** | `rotate ready #N <sha>`, once the brief is written and the baton released (`engineering/workflow/relay.md` §Relay, "Session rotation", step 1), so the command center starts the fresh session |
+| **Rotate ready** | `rotate ready #N <sha>` (a desk with no PR: `rotate ready desk:<lane>`), once the brief is written and the baton released (`engineering/workflow/relay.md` §Relay, "Session rotation", step 1), so the command center starts the fresh session |
 | **Done** | `done` plus the output of `npm run done-check`, as the last post-merge step or once fully rotated (baton released first), in one message while the cache is warm; then it archives itself only as "Pinned desks, self-archiving workers" (`engineering/workflow/fleet.md` §Desks) allows |
 
 Nothing else goes to the command center: **no FYIs, no progress, no "merged" confirmations** (the
