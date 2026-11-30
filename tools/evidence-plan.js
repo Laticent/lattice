@@ -64,7 +64,7 @@ const SURFACES = [
 		surface: 'exported player: touch, keyboard and host parity',
 		kind: 'local',
 		match: (f) => f.startsWith('lib/runtime/') || f.startsWith('lib/export/'),
-		command: 'cd docs && npm run test:e2e -- --project=player-parity && node tools/verify-player-input.mjs',
+		command: '(cd docs && npm run test:e2e -- --project=player-parity) && node tools/verify-player-input.mjs',
 		why: 'the player is a surface a human holds; a unit test cannot tap it',
 	},
 	{

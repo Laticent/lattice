@@ -1952,7 +1952,7 @@ function renderDoc() {
     '`npx @laticent/lattice your-deck.md your-deck.pdf cuoio`. Add `--print` for a',
     'black-and-white-safe copy. `npx @laticent/lattice --help` lists the rest.',
     '',
-    'It needs Node 22.13 or newer and a Chrome or Chromium on the machine. If it cannot find',
+    'It needs Node 22.17 or newer and a Chrome or Chromium on the machine. If it cannot find',
     'one, set `CHROME_PATH=/path/to/chrome`.',
     '',
     '## Check the deck first',

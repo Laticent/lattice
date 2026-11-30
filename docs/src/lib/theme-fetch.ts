@@ -110,7 +110,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	function rewriteRelativeFontUrls(css: string): string {
 		const katexBase = themeBase.replace(/themes\/$/, 'katex/fonts/');
 		// Each real `url(…)` read by the CSS tokenizer (Segno P5): one in a comment or a string is not rewritten.
-		return rewriteCssUrls(css, (raw) => (raw.startsWith('fonts/KaTeX_') ? katexBase + raw.slice('fonts/'.length) : raw.startsWith('fonts/') ? themeBase + raw : undefined));
+		return rewriteCssUrls(css, (raw: string) => (raw.startsWith('fonts/KaTeX_') ? katexBase + raw.slice('fonts/'.length) : raw.startsWith('fonts/') ? themeBase + raw : undefined));
 	}
 
 	// lattice.css bakes in KaTeX's OWN 20 `@font-face` rules unconditionally, and the

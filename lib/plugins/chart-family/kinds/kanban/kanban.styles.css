@@ -377,10 +377,12 @@
  * ════════════════════════════════════════════════════════════════════════════ */
 :is(section.kanban, figure.kanban).keyline .kanban-card {
   /* Flat uniform tile — light barely warms --bg-alt; dark mixes a stronger step
-   * toward --border so the card stops sinking into the near-black canvas. */
+   * toward --border so the card stops sinking into the near-black canvas. The dark step is 20%
+   * (2026-11-30, was 28%): at 28% the card's body text fell to 4.25:1 on onyx's dark face
+   * (rendered, conformance-render --seam); at 20% the worst theme and mode is 5.12:1. */
   background: light-dark(
     color-mix(in oklab, var(--bg-alt) 92%, var(--border)),
-    color-mix(in oklab, var(--bg-alt) 72%, var(--border)));
+    color-mix(in oklab, var(--bg-alt) 80%, var(--border)));
   border: var(--chart-hairline) solid color-mix(in oklab, var(--border) 65%, var(--muted-mark));
   /* THE one category cue: a crisp left keyline at the full lane ink. */
   /* The card's leading accent is the family token, not a local cqi. At 0.42cqi

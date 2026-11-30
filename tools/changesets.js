@@ -27,7 +27,7 @@ const cl = require('./changelog.js');
 const { PUBLISH_SET, ENGINE, workspacePackages } = require('./release-packages.js');
 
 /**
- * Changesets' own changeset reader (ESM; Node >= 22.12 loads it with require, and the engines floor is 22.13).
+ * Changesets' own changeset reader (ESM; Node >= 22.12 loads it with require, and the engines floor is 22.17).
  * The gate runs it so a changeset `changeset version` would reject fails when it lands, not on release day.
  *
  * Loaded on first use, never at the top of the file: release-publish.yml runs `tools/release.js --plan`

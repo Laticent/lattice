@@ -68,8 +68,12 @@ the root's `$puppeteer` override needs a root dependency of the same range
 (`test/unit/tools/stage-engine-package.test.js` holds them equal).
 
 - **`exports`** — the public entry points, and at 1.0 every one of them is
-  a promise. The root import (`.` and `main`) is the engine,
-  `lib/engine/index.js`, the same module as `/engine`: importing the
+  a promise. The root import (`.`) is the engine's ES entry,
+  `lib/engine/index.mjs`, the same module as `/engine`. It names every
+  engine export for `import`, and `require` returns the engine object
+  itself (its `'module.exports'` export). `main` still names the CommonJS
+  `lib/engine/index.js`, the same object, for a tool that ignores
+  `exports`. Importing the
   package must never run the CLI, which parses the host's argv and calls
   `process.exit`. The CLI is reachable only as the `lattice` bin, and its
   minified twin `dist/lattice-min.js` is not exported.
@@ -154,7 +158,7 @@ of truth, and each changeset names the packages it changes and the bump for each
 
 | Bump | When |
 |---|---|
-| **major** | anything that breaks a deck or a caller: a removed or renamed `exports` key, a dropped theme, a raised Node floor (currently **>=22**), a break to a stable layout or token surface |
+| **major** | anything that breaks a deck or a caller: a removed or renamed `exports` key, a dropped theme, a raised Node floor (currently **>=22.17.0**), a break to a stable layout or token surface |
 | **minor** | something new: a component, theme, modifier or additive export; a deprecation |
 | **patch** | a fix, or internal churn (Mermaid CSS) |
 

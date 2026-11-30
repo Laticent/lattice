@@ -22,6 +22,8 @@
       "Bash(npm run lint*)",
       "Bash(npm run pr:park*)",
       "Bash(npm run pr:ready*)",
+      "Bash(npm run baton -- take * --relay *)",
+      "Bash(npm run baton -- take *)",
       "Bash(npm test*)",
       "Bash(npm run test:*)",
       "Bash(npm run build*)",
@@ -43,6 +45,9 @@
       "mcp__github__actions_get",
       "mcp__github__actions_list",
       "mcp__github__create_pull_request"
+    ],
+    "ask": [
+      "Bash(npm run baton -- take *--override*)"
     ]
   },
   "hooks": {

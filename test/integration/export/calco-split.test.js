@@ -13,6 +13,7 @@
  * Slow tier: one Chromium launch, no CLI.
  */
 const { test, describe, before, after } = require('node:test');
+const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const puppeteer = require('puppeteer');
 const { readSlide, splitSlide, splitKey, restoreSplit } = require('@laticent/calco');
@@ -53,7 +54,7 @@ describe('calco roles and background split in Chromium', () => {
   let page;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    page = await browser.newPage();
+    page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(FIXTURE, { waitUntil: 'load' });
   });
@@ -65,7 +66,7 @@ describe('calco roles and background split in Chromium', () => {
 
   test('the page says what each block is: title, eyebrow, subtitle, header, footer, page number', async () => {
     const h = await page.$('#a');
-    const read = await h.evaluate(readSlide, {});
+    const read = await h.evaluate(readSlide, { css: CSS_READER,});
     const role = (text) => read.frames.find((f) => textOf(f) === text)?.role;
     assert.equal(role('The slide title'), 'title');
     assert.equal(role('Context'), 'eyebrow');

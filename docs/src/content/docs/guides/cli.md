@@ -19,7 +19,7 @@ else is an option you add after the two file names.
 
 ## Before you start
 
-You need **Node 22.13 or newer**. Install Lattice into your project:
+You need **Node 22.17 or newer**. Install Lattice into your project:
 
 ```sh
 npm install @laticent/lattice
