@@ -42,7 +42,10 @@
  *   --profiles   run the plan: per cell, the engine's clip stamp, text out of frame, the type floor,
  *                and a clip lint did not announce (`silent-clip`). `--repeat=3` checks every cell is
  *                stable; `--profile=a,b`, `--families=wide,tall`, `--with-capacity`;
- *                `--cells-from=<deck.md>` or `--cells=galleries` run those slides as cells instead.
+ *                `--cells-from=<deck.md>` or `--cells=galleries` run those slides as cells instead
+ *                (`--cells=all`: the catalog and the galleries). At the reference profile each
+ *                cell's page count is checked against test/conformance/matrix-pages.json: more
+ *                pages is `split-grew`; `--write-pages` re-records it from a whole, stable run.
  *   --capacity   the content-length axis alone: each count-budgeted cell at lint's limit and one past.
  *   --seam       check-seam's ground-unknown rows, scored on the rendered cells in every palette.
  *
@@ -530,6 +533,8 @@ function formatReport(r, summary) {
 // cell i is slide i, and an auto-split page keeps its cell's number (`data-lattice-slide="i.k"`).
 
 const SETTINGS_REACH = path.join(ROOT, 'test', 'conformance', 'matrix-reach.json');
+/** The page-count baseline (§6 C2): each cell's pages at the reference profile, per family. Fenced. */
+const PAGE_BASELINE = path.join(ROOT, 'test', 'conformance', 'matrix-pages.json');
 
 /**
  * Every cell: `{ id, component, variant, cls, body }`, in catalog order. `id` is the component, or
@@ -1386,6 +1391,24 @@ function judgeCell({ block, flag, lint }) {
 }
 
 /**
+ * A cell's page count against the baseline (§6 C2). A clip is not the only way a layout escapes: on
+ * #3131's commit the roadmap cards grew too tall for a phone page and the slides split instead of
+ * clipping (10 cells, 29 pages at mobile; 14 on `main`), and no clip probe can see that. A cell that
+ * takes MORE pages than it recorded is blocked (`split-grew`); fewer is flagged (`split-shrank`), a
+ * change to look at, not a loss. A cell the baseline does not hold is not judged. The baseline is
+ * compared on any engine, like a golden: a change that splits on purpose re-records it
+ * (`--profiles --write-pages`), and the owner approves the new file (it is fenced). Pure; unit-tested.
+ */
+function judgePages(row, expected) {
+  if (!Number.isInteger(expected) || !row.pages || row.pages === expected) return row;
+  const grew = row.pages > expected;
+  const block = grew ? [...row.block, 'split-grew'] : row.block;
+  const flag = grew ? row.flag : [...row.flag, 'split-shrank'];
+  const note = `${row.pages} pages, baseline ${expected}`;
+  return { ...row, block, flag, detail: row.detail ? `${row.detail}; ${note}` : note, verdict: block.length ? 'fail' : flag.length ? 'flag' : 'pass' };
+}
+
+/**
  * A digest of what decides a cell's geometry under a setting: the whole engine (every lib/ sheet,
  * manifest and module, lattice.js), the two reference themes, how a cell's body is cut from its
  * sample (tools/lib/modifier-probe.js), the setting classes, and the probe's own render and judgment
@@ -1417,6 +1440,23 @@ function matrixInputsDigest() {
   h.update([GEOMETRY_PAGE, cellGeometry, compareGeometry, buildCellDeck, profileFrontMatter, deckTheme, renderCellDeck, openRendered].map(String).join('\n'));
   h.update(`${GEO_TOL}|${TYPE_SCALE_MAX}`);
   return h.digest('hex').slice(0, 16);
+}
+
+/** The page-count baseline (test/conformance/matrix-pages.json), or null when none is recorded. */
+function readPageBaseline() {
+  return fs.existsSync(PAGE_BASELINE) ? JSON.parse(fs.readFileSync(PAGE_BASELINE, 'utf8')) : null;
+}
+
+/** A run's page counts at the reference profile, as the baseline file holds them (crashed cells left out). */
+function pageBaselineFrom(run, head) {
+  const pages = {};
+  for (const b of run.results) {
+    if (b.profile !== 'reference') continue;
+    pages[b.family] = { ...(pages[b.family] || {}) };
+    for (const row of b.rows) if (row.pages && !row.block.includes('crash')) pages[b.family][row.cell] = row.pages;
+  }
+  for (const f of Object.keys(pages)) pages[f] = Object.fromEntries(Object.entries(pages[f]).sort(([a], [b]) => a.localeCompare(b)));
+  return { _about: 'Written by `node tools/conformance-render.js --profiles --profile=reference --cells=all --write-pages`: each cell\'s page count at the reference profile, per size family (check-the-seam §6 C2). A cell that takes more pages fails `split-grew`. Do not edit by hand; this file is fenced.', head, pages };
 }
 
 /** The reach record (test/conformance/matrix-reach.json), or null when C1's probe has not been written. */
@@ -1529,6 +1569,16 @@ async function runProfiles(opts = {}) {
       runs.push({ ms: now() - t0, results });
     }
   } finally { await browser.close(); }
+  // The page-count baseline is recorded at the reference profile, so only reference buckets are
+  // judged against it; another profile's settings move page counts by design.
+  const baseline = opts.pageBaseline === undefined ? readPageBaseline() : opts.pageBaseline;
+  if (baseline) {
+    for (const run of runs) for (const b of run.results) {
+      if (b.profile !== 'reference') continue;
+      const want = baseline.pages?.[b.family] || {};
+      b.rows = b.rows.map((row) => judgePages(row, want[row.cell]));
+    }
+  }
   // Stability: every cell's signature, across runs.
   const sig = (row) => `${row.verdict}|${row.block.join(',')}|${row.flag.join(',')}|${row.pages}`;
   const keyed = (run) => new Map(run.results.flatMap((b) => b.rows.map((row) => [`${b.profile}@${b.family}|${row.cell}`, sig(row)])));
@@ -1559,7 +1609,7 @@ function formatRun(r) {
   return lines.join('\n');
 }
 
-module.exports = { BODY_CUTS_PAGE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+module.exports = { BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
 
 /**
  * The matrix CLI (C1–C2). `--settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]` renders
@@ -1594,13 +1644,23 @@ async function matrixMain(mode, { only, arg, list }) {
   }
   if (mode === '--profiles' || mode === '--capacity') {
     const from = arg('cells-from');
-    const cellsOpt = from ? deckCells(path.resolve(from)) : arg('cells') === 'galleries' ? galleryCells(only) : null;
-    const r = await runProfiles({
+    const cellsArg = arg('cells');
+    const cellsOpt = from ? deckCells(path.resolve(from)) : cellsArg === 'galleries' ? galleryCells(only) : cellsArg === 'all' ? [...matrixCells(only).cells, ...galleryCells(only)] : null;
+    const writePages = process.argv.includes('--write-pages');
+    const r = await runProfiles({ pageBaseline: writePages ? null : undefined,
       only, cells: cellsOpt, profiles: list('profile'), families: list('families'), capacity: mode === '--capacity' || process.argv.includes('--with-capacity'),
       settings: mode !== '--capacity', repeat: Number(arg('repeat')) || 1, jobs: Number(arg('jobs')) || 3, log,
     });
     process.stdout.write(`${formatRun(r)}\n`);
     if (arg('json')) fs.writeFileSync(arg('json'), `${JSON.stringify(r, null, 1)}\n`);
+    if (writePages) {
+      // Only from one stable run of the whole catalog at the reference, so a partial run never
+      // shrinks the baseline: `--only`, `--cells-from` or an unstable cell refuses the write.
+      if (only || from || cellsArg !== 'all' || r.unstable.length) throw new Error('component matrix: --write-pages needs --cells=all, the whole catalog, and a stable run');
+      const head = require('node:child_process').execFileSync('git', ['rev-parse', '--short=8', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+      fs.writeFileSync(PAGE_BASELINE, `${JSON.stringify(pageBaselineFrom(r.runs.at(-1), head), null, 1)}\n`);
+      process.stdout.write(`wrote ${path.relative(ROOT, PAGE_BASELINE)}\n`);
+    }
     // Report-only by default, like the rest of this harness (§12.4 of the conformance note: blocking is
     // the owner's call, C3). An unstable cell always fails the run; `--strict` also fails on a block.
     const failing = r.runs.at(-1).results.some((b) => b.rows.some((x) => x.verdict === 'fail'));

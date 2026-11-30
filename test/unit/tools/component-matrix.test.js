@@ -212,3 +212,33 @@ test('an engine before the fit report: a cut inside the running footer alone is 
     assert.deepEqual(cuts, [2, 5]);
   } finally { delete globalThis.document; }
 });
+
+test('a cell that splits into more pages than its baseline fails; fewer is flagged; unrecorded is not judged', () => {
+  const row = (pages, extra = {}) => ({ cell: 'roadmap.gallery p3', pages, block: [], flag: [], verdict: 'pass', ...extra });
+  // #3131's commit: the roadmap card grew too tall for a phone page and split, with nothing clipped.
+  const grew = cr.judgePages(row(3), 1);
+  assert.equal(grew.verdict, 'fail');
+  assert.deepEqual(grew.block, ['split-grew']);
+  assert.match(grew.detail, /3 pages, baseline 1/);
+  const shrank = cr.judgePages(row(1), 2);
+  assert.equal(shrank.verdict, 'flag');
+  assert.deepEqual(shrank.flag, ['split-shrank']);
+  assert.equal(cr.judgePages(row(2), 2).verdict, 'pass');
+  assert.equal(cr.judgePages(row(5), undefined).verdict, 'pass', 'a cell the baseline does not hold');
+  assert.equal(cr.judgePages(row(0, { block: ['no-page'], verdict: 'fail' }), 1).block.join(), 'no-page', 'no page is already its own block');
+  // A cell that already failed keeps its own block beside the split.
+  const both = cr.judgePages(row(2, { block: ['clipped', 'silent-clip'], verdict: 'fail', detail: '"x" clipped' }), 1);
+  assert.deepEqual(both.block, ['clipped', 'silent-clip', 'split-grew']);
+  assert.match(both.detail, /^"x" clipped; 2 pages, baseline 1$/);
+});
+
+test('the page baseline records the reference profile only, and never a crashed cell', () => {
+  const run = { results: [
+    { profile: 'reference', family: 'strip', rows: [{ cell: 'b', pages: 2, block: [] }, { cell: 'a', pages: 1, block: [] }, { cell: 'c', pages: 0, block: ['crash'] }] },
+    { profile: 'max-room', family: 'strip', rows: [{ cell: 'a', pages: 4, block: [] }] },
+  ] };
+  const rec = cr.pageBaselineFrom(run, 'abc12345');
+  assert.deepEqual(rec.pages, { strip: { a: 1, b: 2 } });
+  assert.deepEqual(Object.keys(rec.pages.strip), ['a', 'b'], 'sorted, so a re-record diffs cleanly');
+  assert.equal(rec.head, 'abc12345');
+});

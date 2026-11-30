@@ -278,8 +278,10 @@ below says what it **deletes**.
      engine predates the fit report, and its CONTENT CLIPPED line counts footer-only cuts, which
      the current engine lists apart. #3674's checker found it; the runner now runs the old engine's
      own probe and counts body cuts only. The escape shows in page count instead: the same 10 cells
-     split into 29 pages at mobile on 1c115ac0e and 14 on `main` (41 and 40 at portrait). Catching
-     it needs a split-count signal against a per-cell baseline; that is the owner's call. The
+     split into 29 pages at mobile on 1c115ac0e and 14 on `main` (41 and 40 at portrait). So the
+     runner now checks page count too (owner's pick, 2026-11-30): at the reference profile, a
+     cell that takes more pages than `test/conformance/matrix-pages.json` records fails
+     `split-grew`. The baseline is fenced and compared on any engine, like a golden. The
      reference bucket is stable on 3 runs (1,360 cells, 0 unstable) and under 4-core CPU load (same
      verdicts). The adversarial trio reviewed the runner (fixes in `fd574477`), and a fourth checker
      reviewed the changes after it (`fd574477..fcb40817`).
