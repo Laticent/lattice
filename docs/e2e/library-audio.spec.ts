@@ -101,6 +101,29 @@ async function vaultAudioFiles(page: Page): Promise<string[]> {
 	});
 }
 
+/** Record every `play()` on a media element and how it settled, so a test asserts that a clip PLAYED (work done), never
+ *  that the Stop button is showing: a 0.3 s clip ends, and resets that button, before a loaded machine looks (#32). */
+async function recordPlays(page: Page) {
+	await page.addInitScript(() => {
+		const w = window as unknown as { __plays: Array<{ src: string; ok: true | string | null }> };
+		w.__plays = [];
+		const real = HTMLMediaElement.prototype.play;
+		HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
+			const rec: { src: string; ok: true | string | null } = { src: this.currentSrc || this.src, ok: null };
+			w.__plays.push(rec);
+			const p = real.call(this);
+			p.then(
+				() => void (rec.ok = true),
+				(e: unknown) => void (rec.ok = String((e as { name?: string })?.name ?? e)),
+			);
+			return p;
+		};
+	});
+}
+
+/** How each `play()` of a blob URL (a clip read out of storage) settled: `true` when it started playing. */
+const plays = (page: Page) => page.evaluate(() => (window as unknown as { __plays: Array<{ src: string; ok: true | string | null }> }).__plays.filter((p) => p.src.startsWith('blob:')).map((p) => p.ok));
+
 async function openAudio(page: Page) {
 	const media = page.getByRole('tab', { name: 'Media', exact: true });
 	if (!(await media.isVisible().catch(() => false))) {
@@ -122,6 +145,7 @@ async function openAudio(page: Page) {
 }
 
 test('old narration moves into the vault at boot, and Media → Audio lists, plays and deletes it @crosswidth @webkit-phone @gecko', async ({ page }) => {
+	await recordPlays(page);
 	await gotoStudio(page);
 	await seedOldClips(page);
 	expect(Object.values(await whereClips(page))).toEqual(['rows', 'rows', 'rows']);
@@ -138,9 +162,8 @@ test('old narration moves into the vault at boot, and Media → Audio lists, pla
 	await expect(rows.first()).toContainText('gemini · Kore · 1.25×');
 
 	// Play reads the clip back out of the vault and plays it.
-	const play = page.getByRole('button', { name: 'Play: Three markets carried most of it.' });
-	await play.click();
-	await expect(page.getByRole('button', { name: 'Stop: Three markets carried most of it.' })).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Play: Three markets carried most of it.' }).click();
+	await expect.poll(() => plays(page), { timeout: 15_000 }).toEqual([true]);
 	await expect(page.getByText('This clip is gone from this device')).toHaveCount(0);
 
 	// Delete one: its row, its index row and its vault file all go.
@@ -153,7 +176,8 @@ test('old narration moves into the vault at boot, and Media → Audio lists, pla
 });
 
 test('the move-back brings every clip home from the vault, and it still plays @crosswidth @webkit-phone @gecko', async ({ page }) => {
-	// The undo path (narration-vault.ts NARRATION_DIRECTION): `lattice-narration-storage: rows` turns it on for this browser.
+	// The undo path (docs/src/playground/narration-vault.ts NARRATION_DIRECTION): `lattice-narration-storage: rows` turns it on for this browser.
+	await recordPlays(page);
 	await gotoStudio(page);
 	await seedOldClips(page);
 	await page.reload();
@@ -165,5 +189,5 @@ test('the move-back brings every clip home from the vault, and it still plays @c
 	expect(await page.evaluate(() => localStorage.getItem('lattice-narration-move-back-left'))).toBe('0');
 	await openAudio(page);
 	await page.getByRole('button', { name: 'Play: Our revenue grew forty percent this quarter.' }).click();
-	await expect(page.getByRole('button', { name: 'Stop: Our revenue grew forty percent this quarter.' })).toHaveAttribute('aria-pressed', 'true');
+	await expect.poll(() => plays(page), { timeout: 15_000 }).toEqual([true]);
 });
