@@ -91,14 +91,14 @@ export function AudioShelf({ clips, query, confirmLabel, load, onDelete }: Props
 	return (
 		<div className="grid gap-2" data-library-audio>
 			<p className="px-0.5 text-[11px] leading-snug text-muted-foreground">
-				{matched.length} {matched.length === 1 ? 'sentence' : 'sentences'} · {formatBytes(total)}. Deleting one only means it is spoken afresh next time.
+				{matched.length} spoken {matched.length === 1 ? 'sentence' : 'sentences'} · {formatBytes(total)}. Deleting one only means it is spoken afresh next time.
 			</p>
 			{matched.slice(0, shown).map((c) => {
 				const d = describeClip(c.key);
 				const on = playing === c.key;
 				const k = `audio:${c.key}`;
 				return (
-					<div key={c.key} data-library-clip className="flex items-start gap-2.5 rounded-xl border border-border bg-card p-2.5">
+					<div key={c.key} data-library-clip className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-2.5">
 						<button
 							type="button"
 							onClick={() => (on ? stop() : void play(c.key))}

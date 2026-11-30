@@ -486,7 +486,11 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	// recipe, measured in kilobytes nobody budgets), so the status bar reports the one
 	// number a browser-storage shelf can genuinely run out of rather than a made-up total.
 	// A plugin is stored as text (its renderer and styles), so its length is its size: the line no longer says "nothing saved yet" beside one.
-	const docBytes = docs.reduce((n, d) => n + (d.bytes || 0), 0) + shownMedia.reduce((n, a) => n + (a.bytes || 0), 0) + plugins.reduce((n, p) => n + p.code.length + p.css.length, 0);
+	// Narration clips count in the status bar (items and bytes), never in `total`, which gates "All"'s empty state: "All" lists
+	// no clips, so a shelf of only narration must still say it is empty there.
+	const clipBytes = clips.reduce((n, c) => n + c.size, 0);
+	const docBytes = docs.reduce((n, d) => n + (d.bytes || 0), 0) + shownMedia.reduce((n, a) => n + (a.bytes || 0), 0) + plugins.reduce((n, p) => n + p.code.length + p.css.length, 0) + clipBytes;
+	const shelfItems = total + clips.length;
 
 	const tKey = (t: StudioTheme) => `theme:${t.id}`;
 	const cKey = (c: StudioComponent) => `comp:${c.id}`;
@@ -1518,7 +1522,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				    a browser-storage shelf can genuinely run out of). Both are read off the same
 				    loaded lists, so the bar cannot disagree with the cards above it. */}
 				<div className="flex items-center gap-2 border-t border-border bg-card px-4 py-1.5 font-mono text-[11px] text-muted-foreground">
-					<span className="shrink-0 font-semibold text-foreground">{total} {total === 1 ? 'item' : 'items'}</span>
+					<span className="shrink-0 font-semibold text-foreground">{shelfItems} {shelfItems === 1 ? 'item' : 'items'}</span>
 					<span className={cn('min-w-0 truncate', docked ? 'hidden @[18rem]:inline' : 'hidden xs:inline')}>
 						{[
 							themes.length && `${themes.length} theme${themes.length === 1 ? '' : 's'}`,
@@ -1529,6 +1533,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 							deckCount && `${deckCount} deck${deckCount === 1 ? '' : 's'}`,
 							docs.length - deckCount && `${docs.length - deckCount} file${docs.length - deckCount === 1 ? '' : 's'}`,
 							plugins.length && `${plugins.length} plugin${plugins.length === 1 ? '' : 's'}`,
+							clips.length && `${clips.length} spoken sentence${clips.length === 1 ? '' : 's'}`,
 						].filter(Boolean).join(' · ') || 'nothing saved yet'}
 					</span>
 					<span className="ml-auto shrink-0 whitespace-nowrap">
