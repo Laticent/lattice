@@ -596,10 +596,69 @@ function profileFrontMatter(fm, size) {
   return `---\n${Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n`;
 }
 
-/** One deck: cell i is slide i (1-based). `slides` overrides a cell's body (the capacity profile). */
-function buildCellDeck(cells, fm, size) {
-  const slides = cells.map((c) => `<!-- @meta{class="${c.cls}"} -->\n\n${c.slide ?? c.body}\n`);
+/**
+ * A panes slide can become several SLIDES, not pages of one: on a square, portrait or mobile deck
+ * every panes slide splits into one slide per pane at the markdown (lib/core/panes.js
+ * `installPaneSplit`, even under `--no-split`), and at 16:9 when its panes do not fit. Each new
+ * slide takes the next slide number, so every cell after it was read as its neighbour's: a
+ * catalog `columns` cell is 3 slides at portrait. The deck therefore closes each panes cell with a
+ * BOUNDARY slide, and `cellBySlide` gives each cell its run of slide numbers from them.
+ */
+const PANES_RE = /<!--\s*@meta\{[^}]*\bpane=/;
+const CELL_BOUNDARY = 'matrix-cell-boundary';
+const hasPanes = (c) => PANES_RE.test(c.slide ?? c.body);
+
+/**
+ * One deck: cell i is slide i (1-based), a panes cell then a boundary slide (`boundaries: false`
+ * leaves them out, for lint, which numbers the source slides). `slides` overrides a cell's body
+ * (the capacity profile).
+ */
+function buildCellDeck(cells, fm, size, { boundaries = true } = {}) {
+  const slides = [];
+  for (const c of cells) {
+    slides.push(`<!-- @meta{class="${c.cls}"} -->\n\n${c.slide ?? c.body}\n`);
+    if (boundaries && hasPanes(c)) slides.push(`<!-- @meta{footer="${CELL_BOUNDARY}"} -->\n\n## ${CELL_BOUNDARY}\n`);
+  }
   return `${profileFrontMatter(fm, size)}\n${slides.join('\n---\n\n')}`;
+}
+
+/**
+ * Slide number → 1-based cell index, from the rendered slides in order (`{id, boundary}`, as
+ * GEOMETRY_PAGE reads them; `.2` pages share their slide's number). A cell without panes is one
+ * slide; a panes cell is every slide up to its boundary. FAILS CLOSED: a count that does not add
+ * up throws, because a shifted map would judge every later cell by its neighbour. Pure; unit-tested.
+ * @returns {Map<number, number>}
+ */
+function cellBySlide(slides, cells) {
+  const nums = [];
+  const boundary = new Set();
+  for (const sl of slides) {
+    const n = Math.floor(Number(sl.id));
+    if (nums.at(-1) !== n) nums.push(n);
+    if (sl.boundary) boundary.add(n);
+  }
+  const map = new Map();
+  let k = 0;
+  const fail = (why) => { throw new Error(`component matrix: slides do not map to cells (${why}): ${nums.length} slides, ${cells.length} cells`); };
+  cells.forEach((c, i) => {
+    if (!hasPanes(c)) {
+      if (k >= nums.length || boundary.has(nums[k])) fail(`cell ${i + 1} (${c.id}) has no slide`);
+      map.set(nums[k++], i + 1);
+      return;
+    }
+    const start = k;
+    while (k < nums.length && !boundary.has(nums[k])) map.set(nums[k++], i + 1);
+    if (k === start || k >= nums.length) fail(`panes cell ${i + 1} (${c.id}) has no slide or no boundary`);
+    k++; // the boundary
+  });
+  if (k !== nums.length) fail(`${nums.length - k} slides past the last cell`);
+  return map;
+}
+
+/** GEOMETRY_PAGE's pages with each page's `cell` mapped through `cellBySlide`; a boundary page's cell is null. */
+function assignCells(pages, cells) {
+  const map = cellBySlide(pages, cells);
+  return pages.map((p) => ({ ...p, cell: p.boundary ? null : (map.get(Math.floor(Number(p.id))) ?? null) }));
 }
 
 /**
@@ -626,7 +685,7 @@ const GEOMETRY_PAGE = () => {
     walk(s, 0, -1);
     const id = s.getAttribute('data-lattice-slide');
     return {
-      id, cell: Math.floor(Number(id)), w: r2(sr.width), h: r2(sr.height),
+      id, cell: Math.floor(Number(id)), boundary: s.getAttribute('data-footer') === 'matrix-cell-boundary', w: r2(sr.width), h: r2(sr.height),
       clipped: s.classList.contains('overflow') || s.classList.contains('clip-marked'),
       boxes,
     };
@@ -973,7 +1032,7 @@ async function probeSettings(opts = {}) {
     const { html, dir } = rendered;
     try {
       const page = await openRendered(browser, html);
-      try { return cellGeometry(await page.evaluate(GEOMETRY_PAGE), famCells[j.fam].length); } finally { await page.close(); }
+      try { return cellGeometry(assignCells(await page.evaluate(GEOMETRY_PAGE), famCells[j.fam]), famCells[j.fam].length); } finally { await page.close(); }
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   };
   const verdictsOf = (fam, refG, gotG) => famCells[fam].map((c, i) => ({ cell: c.id, component: c.component, ...compareGeometry(refG[i], gotG[i]) }));
@@ -1131,6 +1190,7 @@ async function runSeamCells(opts = {}) {
         try {
           const probeRows = rows.filter((r) => !SEAM_UNSCORED.test(r.selector)).map((r) => ({ i: r.i, selector: seamSelector(r.selector) }));
           const { keys, bad } = await page.evaluate(SEAM_PAGE, probeRows, SEAM_PSEUDO.source);
+          const slideCell = cellBySlide(await page.evaluate(GEOMETRY_PAGE), group);
           for (const [i, why] of Object.entries(bad)) state.get(Number(i)).bad = why;
           const want = new Map();
           for (const [i, ks] of Object.entries(keys)) for (const k of ks) { if (!want.has(k)) want.set(k, []); want.get(k).push(Number(i)); }
@@ -1142,7 +1202,8 @@ async function runSeamCells(opts = {}) {
               // Third-party paint and ambiguous keys are not this tier's to score (palette-sweep's
               // own rule), and an adjudicated decorative run is the shared ledger's (HARD RULE #15).
               if (swept.unswept.has(runKey(r)) || r.exempt || SANCTIONED_CONTRAST_EXEMPTIONS.some((e) => e.match(r))) continue;
-              const cell = group[Math.floor(Number(r.page)) - 1];
+              const cell = group[(slideCell.get(Math.floor(Number(r.page))) ?? 0) - 1];
+              if (!cell) continue; // a boundary slide is no cell's
               for (const i of hits) {
                 const st = state.get(i);
                 st.runs++;
@@ -1321,7 +1382,7 @@ async function runCellDeck(browser, cells, fm, size) {
     let inspected;
     let bodyCut = [];
     try {
-      pages = await page.evaluate(GEOMETRY_PAGE);
+      pages = assignCells(await page.evaluate(GEOMETRY_PAGE), live);
       inspected = await page.evaluate(inspectInPage);
       if (!rendered.fit) bodyCut = await page.evaluate(BODY_CUTS_PAGE, bodyCutsArgs());
     } finally { await page.close(); }
@@ -1344,7 +1405,7 @@ async function runCellDeck(browser, cells, fm, size) {
     // laptop demo, so hall clips it by design and lint says so); a clip it did not is the defect.
     const lintBy = new Map();
     const { lintText } = require('../lib/authoring/lint.js');
-    for (const f of lintText(buildCellDeck(live, fm, size))) {
+    for (const f of lintText(buildCellDeck(live, fm, size, { boundaries: false }))) {
       if (!ROOM_RULE.test(f.rule)) continue;
       if (!lintBy.has(f.slide)) lintBy.set(f.slide, new Set());
       lintBy.get(f.slide).add(f.rule);
@@ -1609,7 +1670,7 @@ function formatRun(r) {
   return lines.join('\n');
 }
 
-module.exports = { BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+module.exports = { cellBySlide, assignCells, CELL_BOUNDARY, BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
 
 /**
  * The matrix CLI (C1–C2). `--settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]` renders

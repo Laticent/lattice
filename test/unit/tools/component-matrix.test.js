@@ -242,3 +242,30 @@ test('the page baseline records the reference profile only, and never a crashed 
   assert.deepEqual(Object.keys(rec.pages.strip), ['a', 'b'], 'sorted, so a re-record diffs cleanly');
   assert.equal(rec.head, 'abc12345');
 });
+
+test('a panes cell that splits into slides does not shift the cells after it', () => {
+  const plain = (id) => ({ id, body: '## A.' });
+  const panes = (id) => ({ id, body: '## A.\n\n<!-- @meta{pane=bar} -->\n- a\n\n<!-- @meta{pane=list} -->\n- b' });
+  const cells = [plain('a'), panes('columns'), plain('roadmap')];
+  // The deck closes the panes cell with a boundary slide.
+  const deck = cr.buildCellDeck(cells, {}, 'portrait');
+  assert.equal((deck.match(new RegExp(cr.CELL_BOUNDARY, 'g')) || []).length, 2, 'one boundary slide: its footer and its heading');
+  assert.ok(!cr.buildCellDeck(cells, {}, 'portrait', { boundaries: false }).includes(cr.CELL_BOUNDARY), 'lint numbers the source slides');
+  // At portrait `columns` became 3 slides (2, 3, 4), the boundary is 5, and roadmap (split into
+  // pages 6, 6.2) is the third cell, not slide 3's.
+  const slides = [{ id: '1' }, { id: '2' }, { id: '3' }, { id: '4' }, { id: '5', boundary: true }, { id: '6' }, { id: '6.2' }];
+  const map = cr.cellBySlide(slides, cells);
+  assert.deepEqual([...map], [[1, 1], [2, 2], [3, 2], [4, 2], [6, 3]]);
+  const pages = cr.assignCells(slides.map((s) => ({ ...s, cell: Math.floor(Number(s.id)) })), cells);
+  assert.deepEqual(pages.map((p) => p.cell), [1, 2, 2, 2, null, 3, 3]);
+  // At 16:9 the panes cell stays one slide.
+  assert.deepEqual([...cr.cellBySlide([{ id: '1' }, { id: '2' }, { id: '3', boundary: true }, { id: '4' }], cells)], [[1, 1], [2, 2], [4, 3]]);
+});
+
+test('slides that do not add up to the cells throw, rather than judge a cell by its neighbour', () => {
+  const cells = [{ id: 'a', body: '## A.' }, { id: 'b', body: '## B.' }];
+  assert.throws(() => cr.cellBySlide([{ id: '1' }], cells), /cell 2 \(b\) has no slide/);
+  assert.throws(() => cr.cellBySlide([{ id: '1' }, { id: '2' }, { id: '3' }], cells), /1 slides past the last cell/);
+  const panes = [{ id: 'p', body: '<!-- @meta{pane=bar} -->\n- a' }];
+  assert.throws(() => cr.cellBySlide([{ id: '1' }, { id: '2' }], panes), /no boundary/);
+});
