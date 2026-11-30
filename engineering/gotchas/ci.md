@@ -1070,7 +1070,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   Chromium and pinned marp-cli with `actions/cache/restore` and saves neither; `apt-cache-warm.yml`
   (`ci-pins`) keeps both on `main` under the same key (#3656 slice A11, held by
   `test/unit/tools/ci-cache-scope.test.js`). Before that, 7 Playwright entries (2 GB) and 8 marp-cli
-  entries sat in scopes no run could restore.
+  entries sat in scopes no run could restore. A change to `docs/package-lock.json` or
+  `test/fixtures/marp-cli/package-lock.json` on `main` runs the warmer at once (`push` trigger), so a
+  pin bump does not wait hours for the schedule.
 - **Triggered by:** any new `actions/cache` (or `setup-node` `cache:`) step in a PR or queue job.
 - **Removable when:** GitHub raises the per-repo limit or shares PR-scoped caches.
 - **Commits:** #3659.

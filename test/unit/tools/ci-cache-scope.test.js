@@ -108,3 +108,14 @@ test('the repair reads only this attempt\'s misfits', () => {
   const dl = warm.jobs.repair.steps.find((x) => /^actions\/download-artifact@/.test(x.uses || ''));
   assert.equal(dl.with.pattern, 'misfit-*-${{ github.run_attempt }}');
 });
+
+test('a lockfile change on main warms its entries at once, not at the next scheduled run', () => {
+  // Owner, 2026-11-30 (event 0f006eff): the schedule ran 5 to 9 hours apart, so a pin bump left PRs installing from
+  // the network until then. Both lockfiles behind a ci.yml restore-only key must trigger the warmer on main.
+  const push = warm.on.push;
+  assert.deepEqual(push.branches, ['main']);
+  for (const lock of ['docs/package-lock.json', 'test/fixtures/marp-cli/package-lock.json']) {
+    assert.ok(push.paths.includes(lock), `${lock} must trigger a warm run on main`);
+    assert.ok(steps(ci).some((s) => /^actions\/cache\/restore@/.test(s.uses || '') && String(s.with?.key || '').includes(`hashFiles('${lock}')`)), `${lock} keys a ci.yml restore-only cache`);
+  }
+});

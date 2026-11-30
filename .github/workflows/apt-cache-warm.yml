@@ -44,6 +44,16 @@ on:
     # the hour heavily. The header says why not every six hours.
     - cron: '23,53 * * * *'
   workflow_dispatch:
+  # A LOCKFILE CHANGE ON MAIN WARMS AT ONCE (owner, 2026-11-30, command center event 0f006eff). ci.yml only restores
+  # the entries keyed on these lockfiles (the studio-smoke Chromium, the pinned marp-cli; `ci-pins` below) and the
+  # Playwright browser sets, so after a pin bump every PR and queue run installs from the network until a warm run saves
+  # the new key. The schedule is every 30 minutes on paper but ran 5 to 9 hours apart on 2026-11-29, so a push trigger
+  # closes that gap: the run is on main's ref, where the saves and the repair are allowed.
+  push:
+    branches: [main]
+    paths:
+      - docs/package-lock.json
+      - test/fixtures/marp-cli/package-lock.json
   # A change to the cache actions, or to this file, runs every call on the pull request that makes it, so a broken
   # action shows up on its own PR rather than on the next night's nightlies. Entries a PR saves stay in its own scope.
   pull_request:
