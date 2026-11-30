@@ -108,7 +108,7 @@ cost the most (one session per branch, forever).
    already have fetched. The PR squash-merges, so the branch never needs a history rewrite, and
    `rebase-and-merge` (`engineering/workflow/branches.md` §Batch) is off for relay branches.
 6. **Checkpoint** (a push plus an edit of the living comment, `npm run card -- --living <PR> card.yml`) at
-   each of: the first push of a line of work (open the PR as a **draft**, so pushes cost almost no CI); every
+   each of: the first push of a line of work (open the PR as a **draft**: a push runs no CI, §Iterating on an open PR); every
    commit that passes the fast gates; before anything long or costly (the integration tier, a spawned agent,
    a platform dispatch, a large refactor step); **before anything that waits on a person** (an
    `AskUserQuestion`, the merge gate), because the session can stop during a long wait, **and again right after the

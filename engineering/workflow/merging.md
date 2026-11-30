@@ -33,7 +33,11 @@
   transcript records as `user_temporary`; owner's decisions, 2026-11-27 and 2026-11-29). **No
   session writes it by hand: `node tools/merge-question.mjs '<json>'` builds it** from
   `[{number, head, title, level}]` and refuses to build one the gate would misread (it runs the gate's
-  own parser on every option first). One call asks about at most 8 PRs (two per question with `merge
+  own parser on every option first). **It also refuses a PR whose current head the merge queue
+  already ejected** (owner, 2026-11-29, #3656), and `tools/night-eligible.mjs` denies the same head
+  in auto and night mode: push a change (a merge of `main` is enough) before asking again. The
+  match is the PR number in the queue ref plus time, since a queue commit does not name the PR
+  head (`ejectedReason` has the reasoning). One call asks about at most 8 PRs (two per question with `merge
 all 2`, four questions); ask about the oldest first. Every question ends with the neutral option **`None yet`**
   ("Leave it open for now."), so one ready PR still makes the two options `AskUserQuestion` needs;
   the gate reads `None yet`, alone or picked with anything else, as "merge nothing". The question starts with exactly `Which PRs should merge?`;
@@ -365,15 +369,18 @@ it passes, that exact tree becomes `main`.
   your last push, so they can be a few merges old. `ci` still gates correctness.
   (`studio-smoke` did run in the queue, unread, until 2026-10-29: the queue forces
   the `docs` tier on, and its `if` did not check the event.)
-- **`unit (node 24)` runs only in the queue.** A pull request runs `unit (node 22)`
-  alone. In 999 PR runs the node 24 leg caught nothing node 22 did not, so a
-  Node-24-only break now shows as a queue ejection, not a red PR. The per-job
-  evidence is `engineering/decisions/2026-10-29-ci-job-tiers.md`.
+- **`unit (node 24)` runs only in the queue, and only when a group changes a dependency or
+  CI path** (any `package.json` or `package-lock.json`, `.nvmrc`, `.github/**`; since
+  2026-11-29, the owner's option 2 on #3656). A pull request runs `unit (node 22)` alone. In 999
+  PR runs and 100 queue runs the node 24 leg caught nothing node 22 did not. A node-24-only break
+  in code that changes no dependency can land on `main`; `unit-node24-nightly.yml` runs the full
+  suite on 24 each night and its red run goes to the deps/nightly desk. The per-job evidence is
+  `engineering/decisions/2026-10-29-ci-job-tiers.md`.
 - **`integration` (the render slice) runs only in the queue** since 2026-11-21 (the
   owner's D2, `engineering/decisions/2026-11-21-ci-load-plan.md`). It was 40% of PR job-minutes, and
   the queue already ran it in full. **So before the merge ask, a PR that touches the
-  `code` paths runs the slice locally**, with the venue conformance ratchet that rode on
-  its shard 4: `npm run evidence` lists both as "the PR render slice", and `engineering/workflow/pre-merge-card.md` §The raise
+  `code` paths runs the slice locally**, with the venue conformance ratchet, the tier's fifth
+  leg (`integration-venue`): `npm run evidence` lists both as "the PR render slice", and `engineering/workflow/pre-merge-card.md` §The raise
   loop runs every `local` row. Skip it and a render break
   first shows as a queue ejection, which re-tests every entry behind it. In the queue
   the `ci` gate fails a run whose `integration` was skipped, so the tier cannot drop

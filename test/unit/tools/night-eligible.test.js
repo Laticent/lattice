@@ -17,8 +17,10 @@ let pathReason;
 let isBreakingRecord;
 let MAIN_GUARDS;
 let proxyRerun;
+let ejectedReason;
+let queueFacts;
 before(async () => {
-  ({ reasons, pathReason, isBreakingRecord, MAIN_GUARDS, proxyRerun } = await import(TOOL));
+  ({ reasons, pathReason, isBreakingRecord, MAIN_GUARDS, proxyRerun, ejectedReason, queueFacts } = await import(TOOL));
 });
 
 // Behind the cloud sandbox's HTTPS proxy, Node's fetch went to GitHub directly with a placeholder token and got 401
@@ -69,7 +71,7 @@ const good = (over = {}) => ({
   files: [{ filename: 'tools/merge-order.mjs' }],
   breakingFragments: [],
   commitMessages: ['fix(tools): a fix\n\nClaude-Session: https://claude.ai/code/session_worker02'],
-  checks: [{ name: 'ci', app: 'github-actions', status: 'completed', conclusion: 'success' }],
+  checks: [{ name: 'ci', app: 'github-actions', status: 'completed', conclusion: 'success', startedAt: '2026-11-21T20:00:00Z' }],
   redOnMain: [],
   comments: [comment(CARD('VERY HIGH'))],
   ...over,
@@ -229,4 +231,65 @@ test('the major-bump check agrees with @changesets/parse on the forms it accepts
     assert.equal(isBreakingRecord('.changeset/a.md', text), real, JSON.stringify(text));
   }
   assert.equal(isBreakingRecord('.changeset/a.md', '"@laticent/lattice": major\nno front matter'), true, 'unreadable + major: fail closed');
+});
+
+// ── A head the merge queue already ejected (owner, 2026-11-29, #3656) ───────────────────────────────
+const QREF = (pr) => `gh-readonly-queue/main/pr-${pr}-${'c'.repeat(40)}`;
+const qrun = (createdAt, over = {}) => ({ id: 9, headBranch: QREF(42), conclusion: 'failure', createdAt, ...over });
+const ci = (startedAt) => ({ name: 'ci', app: 'github-actions', status: 'completed', conclusion: 'success', startedAt });
+
+test('a head the merge queue already ejected may not merge until it changes', () => {
+  const checks = [ci('2026-11-29T10:00:00Z')];
+  assert.match(why({ checks, queueRuns: [qrun('2026-11-29T11:00:00Z')] }), /merge queue already ejected #42 at head abcdef1/);
+  assert.deepEqual(reasons(good({ checks, queueRuns: [qrun('2026-11-29T09:00:00Z')] })), [], 'an ejection from before this head is an older head');
+  assert.deepEqual(reasons(good({ checks, queueRuns: [] })), []);
+});
+
+test('the ejection match: the PR number in the queue ref, and the newest run since the head is a failure', () => {
+  const checks = [ci('2026-11-29T10:00:00Z')];
+  assert.match(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T10:00:00Z')]), /ejected/, 'a run at the same instant counts');
+  assert.match(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T09:56:00Z')]), /ejected/, 'within the 5-minute margin, timestamps can run early');
+  assert.equal(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T09:54:00Z')]), '', 'past the margin it is an older head');
+  assert.equal(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T11:00:00Z', { headBranch: QREF(420) })]), '', '#420 is not #42');
+  assert.equal(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T11:00:00Z', { headBranch: 'gh-readonly-queue/main/pr-42-short' })]), '', 'a malformed ref');
+  assert.equal(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T11:00:00Z', { conclusion: 'cancelled' })]), '', 'a cancelled group is a regrouping, not an ejection');
+  // the FIRST ci check dates the head: a later re-run on the same head does not reset it
+  assert.match(ejectedReason(42, HEAD, [ci('2026-11-29T12:00:00Z'), ci('2026-11-29T10:00:00Z')], [qrun('2026-11-29T11:00:00Z')]), /ejected/);
+  // a head with no ci check cannot be dated: refused
+  assert.match(ejectedReason(42, HEAD, [], []), /has no `ci` check/);
+});
+
+test('a failure caused by the PR ahead is cleared by the PR\'s later run; a repeat failure is not', () => {
+  // #3627 and #3573 (2026-11-28): each failed on top of #3491, stayed in the queue, and merged at the same head.
+  const checks = [ci('2026-11-29T10:00:00Z')];
+  const first = qrun('2026-11-29T11:00:00Z', { id: 1 });
+  assert.equal(ejectedReason(42, HEAD, checks, [first, qrun('2026-11-29T11:01:00Z', { id: 2, conclusion: 'success' })]), '', 'it passed on the next try');
+  assert.equal(ejectedReason(42, HEAD, checks, [first, qrun('2026-11-29T11:01:00Z', { id: 2, conclusion: null })]), '', 'it is being tested again');
+  assert.equal(ejectedReason(42, HEAD, checks, [first, qrun('2026-11-29T11:01:00Z', { id: 2, conclusion: 'cancelled' })]), '', 'regrouped');
+  assert.match(ejectedReason(42, HEAD, checks, [first, qrun('2026-11-29T11:01:00Z', { id: 2 })]), /run 2,/, 'failed again: the newest failure is named');
+  assert.match(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T11:01:00Z', { id: 2, conclusion: 'success' }), qrun('2026-11-29T12:00:00Z', { id: 3 })]), /run 3,/, 'a pass then a new failure is an ejection');
+});
+
+test('queueFacts reads every ci check and every queue run since the bound, and fails closed', async () => {
+  const seen = [];
+  const api = async (p) => {
+    seen.push(p);
+    if (p.startsWith('commits/')) return { total_count: 2, check_runs: [{ name: 'ci', app: { slug: 'github-actions' }, started_at: '2026-11-29T12:00:00Z' }, { name: 'ci', app: { slug: 'github-actions' }, started_at: '2026-11-29T10:00:00Z' }] };
+    return { total_count: 1, workflow_runs: [{ id: 5, head_branch: QREF(42), conclusion: 'failure', created_at: '2026-11-29T11:00:00Z' }] };
+  };
+  const f = await queueFacts(HEAD, 't', api);
+  assert.match(seen[0], /filter=all/, 'every ci check, not only the latest');
+  assert.match(seen[1], /event=merge_group&per_page=100&page=1/);
+  assert.doesNotMatch(seen[1], /status=/, 'every outcome: a later run clears an earlier failure');
+  assert.match(decodeURIComponent(seen[1]), /created=>=2026-11-29T09:55:00Z/, 'the FIRST ci check less the margin');
+  assert.deepEqual(f.queueRuns, [{ id: 5, headBranch: QREF(42), conclusion: 'failure', createdAt: '2026-11-29T11:00:00Z' }]);
+  // a head with no ci check needs no run list (the unbounded list is far over 100)
+  const none = [];
+  const f0 = await queueFacts(HEAD, 't', async (p) => { none.push(p); return { total_count: 0, check_runs: [] }; });
+  assert.deepEqual(f0.queueRuns, []);
+  assert.equal(none.length, 1);
+  // more than five full pages: refuse rather than read part of the list
+  const full = { workflow_runs: Array.from({ length: 100 }, (_, i) => ({ id: i, head_branch: QREF(1), conclusion: 'success', created_at: '2026-11-29T11:00:00Z' })) };
+  const big = async (p) => (p.startsWith('commits/') ? { total_count: 1, check_runs: [{ name: 'ci', app: { slug: 'github-actions' }, started_at: '2026-11-29T10:00:00Z' }] } : full);
+  await assert.rejects(queueFacts(HEAD, 't', big), /more than 500/);
 });

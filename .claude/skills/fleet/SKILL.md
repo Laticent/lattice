@@ -167,7 +167,9 @@ summary.
    hand (pass each PR's `head`): it starts `Which PRs should merge?`, labels each `merge #N …`,
    ends with `None yet` (merge nothing), shows each PR's head in its description, and refuses a
    question the gate would misread; `.claude/hooks/merge-question-gate.mjs` blocks any merge
-   question that would be misread before the owner sees it, and the gate refuses a merge whose PR
+   question that would be misread before the owner sees it; the builder also refuses a PR whose
+   current head the merge queue already ejected (exit 1: that PR needs a push first; exit 3: GitHub
+   could not be read, so ask nothing yet), and the gate refuses a merge whose PR
    moved past the head the owner picked. **One
    question per PR per head**: the builder leaves out a PR it already asked about at the same head
    and card level, and exits 1 when none is left. If the owner answers with anything but a pick

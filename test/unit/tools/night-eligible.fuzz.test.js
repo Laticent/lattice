@@ -111,7 +111,7 @@ describe('night-eligible fuzz (seeded)', () => {
       author: 'saden1',
       headRepo: 'Laticent/lattice',
       headSha: head,
-      checks: [{ name: 'ci', app: 'github-actions', conclusion: 'success' }],
+      checks: [{ name: 'ci', app: 'github-actions', conclusion: 'success', startedAt: '2026-11-21T20:00:00Z' }],
       changedFiles: 1,
       files: [{ filename: 'tools/x.js' }],
       comments: [{ author: 'saden1', createdAt: 't', updatedAt: 't', body }],

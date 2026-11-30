@@ -16,6 +16,7 @@
  *     repository (no forks), and not from the night session itself;
  *   - green: the `ci` check from GitHub Actions succeeded on the head, GitHub reports the
  *     PR clean or merely behind `main`, and no nightly or golden-bless run on `main` is red;
+ *   - not ejected: the merge queue has not already failed this head (`ejectedReason`, 2026-11-29);
  *   - non-visual and outside the control plane: every changed path, old and new, sits under
  *     an allowed root and matches no never-merge pattern (visual surfaces wait for the
  *     morning digest); no breaking record (a `**Breaking:**` line or a `major` changeset
@@ -83,6 +84,80 @@ export const MAIN_GUARDS = {
   'Integration nightly (render-regression tier)': 'integration-nightly.yml/runs?branch=main',
 };
 const MAX_FILES = 300;
+
+/**
+ * A head the merge queue already ejected may not be queued again until it changes (owner, 2026-11-29, #3656).
+ *
+ * WHAT IT MATCHES ON, AND WHY. A merge-queue run's ref is `gh-readonly-queue/main/pr-<N>-<base sha>`, so the
+ * PR number is in the ref. The PR head the group was built from is not: the queue's commit is a squash onto the
+ * base (its one parent is the base), and GitHub's REST timeline gives `added_to_merge_queue` and
+ * `removed_from_merge_queue` no commit (GraphQL, which would, refuses cloud sessions). So the head is matched by
+ * time. A PR enters the queue only once `ci` has passed on its head, so every queue run built from a head is
+ * created after that head's FIRST `ci` check started, and a run built from an older head was created before
+ * this head was pushed. GitHub's timestamps run a few seconds out of order (a check whose `completed_at` is
+ * before its `started_at` was seen), so the bound is the first check less EJECT_MARGIN_MS, which errs toward
+ * refusing.
+ *
+ * EJECTED means the PR's NEWEST queue run since then failed. A group can fail because of the PR ahead of it:
+ * GitHub then keeps the PR in the queue and runs it again (#3627 and #3573 on 2026-11-28 merged at the very heads
+ * whose first run had failed), so a later run of any kind, passed, running or regrouped, clears an earlier
+ * failure. A PR whose newest run is such a collateral failure and that then left the queue unmerged is still
+ * refused; a push clears it. A head with no `ci` check cannot be dated and is refused (such a head cannot pass
+ * the required check anyway). A force-push back to a head that already had `ci` checks is judged from that
+ * head's first check, so a later head's ejection can refuse it; a push clears that too.
+ */
+export const EJECT_MARGIN_MS = 5 * 60 * 1000;
+/** True when `branch` is a merge-queue ref of PR `pr`. No pattern is built from input: a fixed prefix, then a 40-hex base. */
+export function isQueueRefOf(pr, branch) {
+  const prefix = `gh-readonly-queue/main/pr-${Number(pr)}-`;
+  return Number.isInteger(Number(pr)) && typeof branch === 'string' && branch.startsWith(prefix) && /^[0-9a-f]{40}$/.test(branch.slice(prefix.length));
+}
+
+/** The first `ci` check on the head, less the margin, as an ISO string; '' when the head has none. */
+export function ejectBound(ciChecks) {
+  const first = (ciChecks || [])
+    .filter((c) => c.name === 'ci' && c.app === 'github-actions' && c.startedAt)
+    .map((c) => c.startedAt)
+    .sort()[0];
+  if (!first) return '';
+  const t = Date.parse(first);
+  return Number.isFinite(t) ? new Date(t - EJECT_MARGIN_MS).toISOString().replace(/\.\d{3}Z$/, 'Z') : '';
+}
+
+/** The reason a PR's current head may not be queued again, or '' when it may. Pure. */
+export function ejectedReason(pr, headSha, ciChecks, queueRuns) {
+  const short = String(headSha || '').slice(0, 7);
+  const bound = ejectBound(ciChecks);
+  if (!bound) return `#${pr}'s head ${short} has no \`ci\` check, so whether the merge queue already ejected it cannot be told`;
+  const newest = (queueRuns || [])
+    .filter((r) => isQueueRefOf(pr, r.headBranch) && String(r.createdAt) >= bound)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+  if (!newest || newest.conclusion !== 'failure') return '';
+  return `the merge queue already ejected #${pr} at head ${short} (run ${newest.id}, ${newest.createdAt}); push a change before it is queued again`;
+}
+
+/**
+ * The facts `ejectedReason` needs: every `ci` check on the head (not only the latest, which a re-run replaces),
+ * and every `merge_group` run of ci.yml created since the bound, whatever its outcome (a later run clears an
+ * earlier failure). A head with no `ci` check needs no run list. Throws when a list is too long to read, so the
+ * caller fails closed.
+ */
+export async function queueFacts(sha, token, api = gh) {
+  const checks = await api(`commits/${sha}/check-runs?check_name=ci&filter=all&per_page=100`, token);
+  if ((checks.total_count ?? 0) > 100) throw new Error(`head ${sha.slice(0, 7)} has more than 100 ci checks`);
+  const ciChecks = checks.check_runs.map((c) => ({ name: c.name, app: c.app?.slug, status: c.status, conclusion: c.conclusion, startedAt: c.started_at }));
+  const bound = ejectBound(ciChecks);
+  if (!bound) return { ciChecks, queueRuns: [] };
+  const queueRuns = [];
+  const MAX_PAGES = 5;
+  for (let page = 1; ; page++) {
+    const runs = await api(`actions/workflows/ci.yml/runs?event=merge_group&per_page=100&page=${page}&created=${encodeURIComponent(`>=${bound}`)}`, token);
+    queueRuns.push(...runs.workflow_runs.map((r) => ({ id: r.id, headBranch: r.head_branch, conclusion: r.conclusion, createdAt: r.created_at })));
+    if (runs.workflow_runs.length < 100) break;
+    if (page === MAX_PAGES) throw new Error(`more than ${MAX_PAGES * 100} merge-queue runs since head ${sha.slice(0, 7)} first had a ci check`);
+  }
+  return { ciChecks, queueRuns };
+}
 
 /**
  * Pure: does this changelog record break a deck or a caller? A `changelog.d/` fragment says
@@ -157,6 +232,8 @@ export function reasons(f) {
   if (!ci) out.push(`no \`ci\` check from GitHub Actions on head ${short}`);
   else if (ci.conclusion !== 'success') out.push(`\`ci\` on head ${short} is ${ci.conclusion || ci.status}`);
   for (const red of f.redOnMain || []) out.push(`the latest ${red} run on main is red, so nothing merges tonight`);
+  const ejected = ejectedReason(pr, f.headSha, f.checks, f.queueRuns);
+  if (ejected) out.push(ejected);
   if (!Number.isInteger(f.changedFiles) || (f.files || []).length !== f.changedFiles) {
     out.push(`#${pr}'s file list could not be read in full`);
   }
@@ -194,7 +271,7 @@ export function proxyRerun(env, execArgv, argv) {
   };
 }
 
-async function gh(path, token, accept = 'application/vnd.github+json') {
+export async function gh(path, token, accept = 'application/vnd.github+json') {
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: accept, 'User-Agent': 'lattice-night-eligible' },
     signal: AbortSignal.timeout(8000),
@@ -234,10 +311,10 @@ export async function facts(pr, session, token) {
   if (p.changed_files > MAX_FILES) {
     return { pr, session, state: p.state, changedFiles: p.changed_files, files: [], headSha: sha };
   }
-  const [files, comments, checks, commits, red] = await Promise.all([
+  const [files, comments, queue, commits, red] = await Promise.all([
     pages(`pulls/${pr}/files`, token, 3),
     pages(`issues/${pr}/comments`, token),
-    gh(`commits/${sha}/check-runs?check_name=ci&per_page=100`, token),
+    queueFacts(sha, token),
     pages(`pulls/${pr}/commits`, token, 3),
     redOnMain(token),
   ]);
@@ -263,7 +340,8 @@ export async function facts(pr, session, token) {
     files: files.map((f) => ({ filename: f.filename, previous: f.previous_filename })),
     breakingFragments,
     commitMessages: commits.map((c) => c.commit?.message || ''),
-    checks: checks.check_runs.map((c) => ({ name: c.name, app: c.app?.slug, status: c.status, conclusion: c.conclusion, startedAt: c.started_at })),
+    checks: queue.ciChecks,
+    queueRuns: queue.queueRuns,
     redOnMain: red,
     comments: comments.map((c) => ({ body: c.body || '', author: c.user?.login, createdAt: c.created_at, updatedAt: c.updated_at })),
   };

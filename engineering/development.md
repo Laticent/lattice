@@ -533,8 +533,16 @@ once a c8 release takes a fixed test-exclude, and bump the exact pins by hand un
 
 ## CI
 
-`.github/workflows/ci.yml` is path-gated and browser-lean. A top-level
-`concurrency` group cancels superseded runs on the same ref.
+`.github/workflows/ci.yml` is path-gated and browser-lean. **A pull request builds on a signal, not on
+every push** (since 2026-11-29, #3656): on `opened` or `reopened` when not a draft, on
+`ready_for_review`, and once per `ci:run` label, which the run removes as it starts. Push at
+checkpoints freely: a push to a ready PR runs nothing, and its `ci` check **fails** with "head not
+built" (GitHub counts a skipped required check as passing, so it must fail, not skip). Add `ci:run`
+once per completed plan item, and mark the PR ready when the first batch is done
+(`engineering/workflow.md` §Iterating on an open PR). Pushes to the bot branches (`dependabot/`,
+`release/`, `chore/backlog-sync`, `chore/golden-bless`) still build. The `concurrency` group lets a newer
+signal cancel an older build on the same ref; an unsignalled run has a group of its own and cancels
+nothing.
 
 - **`changes`** — classifies the diff (`dorny/paths-filter`). `code` is
   true when any changed file is under the filter's path list (`lib/`,
@@ -545,14 +553,15 @@ once a c8 release takes a fixed test-exclude, and bump the exact pins by hand un
 - **`lint`** — ALWAYS runs, single Node, browser-free
   (`PUPPETEER_SKIP_DOWNLOAD=1`). `npm run lint` + `npm run lint:deck:all`.
 - **`unit`** — ALWAYS runs, on every PR, because unit tests read prose and
-  config too (the US-English audit walks every `.md`). Node 22 on a pull request;
-  Node 22 and 24 in the merge queue (`fail-fast: false`; the node 24 leg left the PR on
-  2026-10-29, `decisions/2026-10-29-ci-job-tiers.md`), browser-free. `npm run build`, then
-  `npm run build:check:all`, then the full suite on 22 (an engine subset on 24). The committed-artifact
+  config too (the US-English audit walks every `.md`). Node 22, browser-free. `npm run build`,
+  then `npm run build:check:all`, then the full suite. **Node 24 is its own job,
+  `unit-node24`** (since 2026-11-29, #3656): in the merge queue only, and only when the group
+  changes a dependency or CI path; it runs `build:check:all` and an engine + export subset. The
+  full suite runs on 24 nightly on `main` (`unit-node24-nightly.yml`). The committed-artifact
   freshness gate (`build:check`) lives in `lint`. **Node 22 runs as two legs** since 2026-11-10,
-  `unit (node 22, shard K/2)`: as one job it took 14.4 min at the median and 16.9 at most against its
+  `unit (node 22, shard K/N)` (four legs on a pull request, two in the merge queue since 2026-11-29, #3656): as one job it took 14.4 min at the median and 16.9 at most against its
   20-minute cap, and a slow runner was cancelled at 20 with every test passing. Each leg runs
-  `npm run test:unit:shard` with `SHARD=K/2`, which `tools/shard-tests.js` deals from
+  `npm run test:unit:shard` with `SHARD=K/N`, which `tools/shard-tests.js` deals from
   `test/unit/shard-weights.json` exactly as the integration legs below; unset, it runs every file,
   the same set as `npm test` (a test in `test/unit/tools/shard-tests.test.js` holds the two globs to one
   file list, so no test can sit where CI skips it). Re-bless the weights the same way. Each leg pays
