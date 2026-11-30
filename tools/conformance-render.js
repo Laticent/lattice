@@ -1617,6 +1617,7 @@ async function runProfiles(opts = {}) {
       if (vc.length) jobsList.push({ profile: `capacity@${venue}`, family: 'wide', fm: { venue }, cells: vc, size: ms.SIZE_FAMILIES.wide });
     }
   }
+  const baseline = opts.pageBaseline === undefined ? readPageBaseline() : opts.pageBaseline;
   const browser = await puppeteer.launch({ executablePath: opts.chrome || process.env.CHROME_PATH, args: ['--no-sandbox', '--font-render-hinting=none'] });
   const runs = [];
   try {
@@ -1624,22 +1625,19 @@ async function runProfiles(opts = {}) {
       const t0 = now();
       const results = await pooled(jobsList, jobs, async (j) => {
         const out = await runCellDeck(browser, j.cells, j.fm, j.size);
+        // The page-count baseline is recorded at the reference profile, so only reference buckets
+        // are judged against it (another profile's settings move page counts by design), and before
+        // the log line, so the line's fail count is the run's.
+        if (baseline && j.profile === 'reference') {
+          const want = baseline.pages?.[j.family] || {};
+          out.rows = out.rows.map((row) => judgePages(row, want[row.cell]));
+        }
         log(`run ${r + 1}: ${j.profile} @${j.family}: ${j.cells.length} cells, ${out.rows.filter((x) => x.verdict === 'fail').length} fail · render ${(out.timing.renderMs / 1000).toFixed(1)} s, probe ${(out.timing.probeMs / 1000).toFixed(1)} s`);
         return { profile: j.profile, family: j.family, ...out };
       });
       runs.push({ ms: now() - t0, results });
     }
   } finally { await browser.close(); }
-  // The page-count baseline is recorded at the reference profile, so only reference buckets are
-  // judged against it; another profile's settings move page counts by design.
-  const baseline = opts.pageBaseline === undefined ? readPageBaseline() : opts.pageBaseline;
-  if (baseline) {
-    for (const run of runs) for (const b of run.results) {
-      if (b.profile !== 'reference') continue;
-      const want = baseline.pages?.[b.family] || {};
-      b.rows = b.rows.map((row) => judgePages(row, want[row.cell]));
-    }
-  }
   // Stability: every cell's signature, across runs.
   const sig = (row) => `${row.verdict}|${row.block.join(',')}|${row.flag.join(',')}|${row.pages}`;
   const keyed = (run) => new Map(run.results.flatMap((b) => b.rows.map((row) => [`${b.profile}@${b.family}|${row.cell}`, sig(row)])));
