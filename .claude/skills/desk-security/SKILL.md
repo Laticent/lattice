@@ -11,17 +11,17 @@ argument-hint: "[sweep | codeql | deps | <alert or #PR>]"
 
 # 🛡️ Security Desk
 
-Read first, by section: `engineering/workflow.md` §Desks; for sanitizers,
+Read first, by section: `engineering/workflow/fleet.md` §Desks; for sanitizers,
 `engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9 and
 `2026-08-18-post-sanitize-injection-queue.md`; for the API key, `engineering/workflow.md`
 §OpenRouter budget. Tag this session `desk:security` and `ui:pinned`.
 
-**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
 card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
 the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
 
-**Read your lane first** (`engineering/workflow.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start. An unfixed finding is never written anywhere public, `followups.d/` included (the embargo below).
+**Read your lane first** (`engineering/workflow/fleet.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start. An unfixed finding is never written anywhere public, `followups.d/` included (the embargo below).
 
 ## The pass
 
@@ -44,7 +44,7 @@ center, not this session.
    for a private security advisory instead of a public PR. A security dependency bump that is red gets a fix
    session the same way; one that is green merges through the queue on its own.
 4. **Report** to the command center: one fleet item per finding, at `needs-you` while
-   it waits on the owner's decision, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
+   it waits on the owner's decision, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

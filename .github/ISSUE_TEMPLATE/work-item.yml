@@ -7,7 +7,7 @@ body:
       value: |
         A **card** is one small, claimable unit. Keep it narrow enough to land in a
         single PR. Link the governing decision doc — don't restate its design here.
-        See `engineering/workflow.md` § Work queue and the model in
+        See `engineering/workflow/work-queue.md` § Work queue and the model in
         `engineering/decisions/2026-06-14-github-project-management.md`.
 
         The two **Definition of Ready** fields below (★) are required before this

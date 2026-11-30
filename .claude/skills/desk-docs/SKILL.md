@@ -11,11 +11,11 @@ argument-hint: "[audit | renames | site | followups]"
 
 # 📚 Docs Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
 your lane first"), `engineering/house-style.md` (HARD RULES #21 and #30), and
 `design/editorial.md` for words on a slide. Tag this session `desk:docs` and `ui:pinned`.
 
-**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
 card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
 the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
@@ -47,7 +47,7 @@ costs more than a missing one, because an agent reads it and acts on it.
    that keeps drifting the same way is a sign a generated doc or a gate is missing: propose
    one to the optimize desk.
 6. **Report** to the command center: the surface audited, the top items, and
-   `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
+   `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

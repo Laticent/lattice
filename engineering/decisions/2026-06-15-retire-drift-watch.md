@@ -69,7 +69,7 @@ architectural adoptions, not standing agent behaviour.
 
 - `CLAUDE.md` — HARD RULE #16 rewritten ("rebase right before you push — NOT with
   a background watch"); rule 3 ("Stay mergeable") aligned.
-- `engineering/workflow.md` §"Keeping an open PR mergeable" — the `Monitor`
+- `engineering/workflow/open-pr.md` §"Keeping an open PR mergeable" — the `Monitor`
   snippet, the arm-on-green/`MAIN-ADVANCED` triage, the `send_later` backup, and
   the four-checkpoint model are removed; replaced with the two-moment
   rebase-before-push model. §Merging post-merge teardown no longer stops a watch

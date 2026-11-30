@@ -1,5 +1,5 @@
 /**
- * Unit: the worker's `done` check (tools/done-check.js; engineering/workflow.md §Desks, Auto-archive
+ * Unit: the worker's `done` check (tools/done-check.js; engineering/workflow/fleet.md §Desks, Auto-archive
  * check 4). Real git against a throwaway bare "origin" in a temp directory, never this repo (#32).
  *
  * The case that matters is #3657's: a branch GitHub deleted after the merge keeps its local

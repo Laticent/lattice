@@ -397,7 +397,7 @@ export function parseDeclarations(text) {
 }
 
 // A PLAN ALLOWANCE (the owner's decision 3, 2026-11-29: a size budget is set at plan time). An
-// approved 🗺️ plan (engineering/workflow.md §🗺️ Plan gate) carries a byte allowance per route.
+// approved 🗺️ plan (engineering/workflow/fleet.md §🗺️ Plan gate) carries a byte allowance per route.
 // A feature PR on that plan spends part of it by adding, to its own explanation file, the plan
 // link and one line per route: `allowance: studio +12000 of 20000`. That PR raises the route's
 // eager-JS CEILING by exactly the bytes it spends, inside the same PR
@@ -518,7 +518,7 @@ export function evaluatePlanAllowance(raises, added, earlier = [], changed = [])
 		if (before + m.spent > m.total) {
 			problems.push(
 				`${route}: the plan allowance ran out. ${m.plan} allows +${m.total}; earlier PRs spent ${before}, and this PR asks for ${m.spent}.\n` +
-					`    Give bytes back, or ask the owner to raise the plan's allowance (engineering/workflow.md §🗺️ Plan gate).`,
+					`    Give bytes back, or ask the owner to raise the plan's allowance (engineering/workflow/fleet.md §🗺️ Plan gate).`,
 			);
 			continue;
 		}

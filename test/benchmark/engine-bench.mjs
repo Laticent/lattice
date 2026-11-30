@@ -2014,7 +2014,7 @@ async function cliTier() {
 // Wall-clock numbers are machine-relative, so the baseline is a ratchet, not an
 // absolute: --bless writes it, --check compares against it but never trips inside
 // the variance band — max(tolerancePct, baseline RME + current RME) — only a real,
-// out-of-noise slowdown fails. See engineering/workflow.md §Performance.
+// out-of-noise slowdown fails. See engineering/workflow/performance.md §Performance.
 const round2 = (n) => Math.round(n * 100) / 100;
 
 /**
@@ -2213,7 +2213,7 @@ function blessBaseline(summary, render, opts = {}) {
       + 'TIMING gates only when the checking machine matches `blessedOn` AND reads the calibration probe '
       + 'within band — there it compares `ms`, the tightest signal. Anywhere else the timing is REPORTED '
       + 'as `index` (dataset ms ÷ probe ms, which divides clock speed out) and does not gate. '
-      + 'See engineering/workflow.md §Performance.',
+      + 'See engineering/workflow/performance.md §Performance.',
     tolerancePct: TOLERANCE_PCT,
     // What the indices are relative to. Recorded so a reader can convert an index
     // back to this machine's milliseconds, and so a wildly different probe reading

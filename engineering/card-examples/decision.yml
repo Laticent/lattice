@@ -17,7 +17,7 @@ decisions:
     recommend: a YAML source plus a generator
     because: it removes the hand-wrapping that causes the mistakes
     default: I build the generator in this PR; the hook waits
-    ref: workflow.md §One layout for all four cards
+    ref: workflow/post-merge.md §One layout for all four cards
 defaults:
   - question: "Merge #2778 before the generator exists?"
     default: "no, the generator rides this PR"

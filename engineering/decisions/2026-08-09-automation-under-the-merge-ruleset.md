@@ -231,7 +231,7 @@ dirty tree. `--prepare` now fails immediately and names the stray files.
 - **`sync-backlog` failing with GH013 would mean someone reintroduced a direct
   push.** The workflow no longer pushes `main` at all.
 - Both automated merges are narrow and written down: `CLAUDE.md` rule 7 and
-  `workflow.md` § Merging scope "a human authorizes every merge" to *authored*
+  `workflow/merging.md` § Merging scope "a human authorizes every merge" to *authored*
   work. Don't read them as licence to auto-merge your own PRs.
 - The full mechanism, the cost, and the two frequency levers if it ever bites
-  are in `engineering/workflow.md` § Automation vs. the main ruleset.
+  are in `engineering/workflow/automation.md` § Automation vs. the main ruleset.

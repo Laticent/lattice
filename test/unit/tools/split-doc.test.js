@@ -9,6 +9,7 @@
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -143,13 +144,50 @@ test('a citation that names a file without the heading is broken', () => {
   assert.equal(sd.brokenCites('`big/three.md` §Beta', ctx).length, 1);
 });
 
-test('the committed map splits today’s engineering/workflow.md with nothing lost', () => {
+/** Every heading (levels 2-6) of each file under engineering/workflow/, as brokenCites wants it. */
+function liveHeadings(map) {
+  const dir = path.join(ROOT, map.dir);
+  const out = new Map();
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.md'))) {
+    const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
+    const levels = sd.headingLevels(lines);
+    const heads = [];
+    lines.forEach((l, i) => {
+      if (levels[i] < 2) return;
+      const text = l.replace(/^#+ /, '').trim();
+      const bare = text.replace(/^[^\p{L}\p{N}`]+/u, '');
+      heads.push({ text, bare, short: bare.split(/ \(| — /)[0].trim(), slug: sd.slug(text), file: f });
+    });
+    out.set(f, heads);
+  }
+  return out;
+}
+
+test('every citation into engineering/workflow/ names a file that holds its section', () => {
   const map = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'split-doc-workflow.json'), 'utf8'));
-  const text = fs.readFileSync(path.join(ROOT, map.doc), 'utf8');
-  const { files, errors } = sd.planSplit(text, map);
-  assert.deepEqual(errors, []);
-  assert.deepEqual(sd.verifySplit(text, files, map), []);
-  assert.ok(map.files.length >= 8 && map.files.length <= 15, `${map.files.length} files`);
+  const headingsByFile = liveHeadings(map);
+  assert.deepEqual([...headingsByFile.keys()].sort(), map.files.map((f) => f.file).sort());
+  const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\n')
+    .filter((f) => /\.(md|js|mjs|cjs|ts|astro|json|ya?ml|sh)$/.test(f) && !/^(dist|backlog\.d|changelog)\//.test(f));
+  const broken = [];
+  let checked = 0;
+  for (const f of tracked) {
+    let text;
+    try {
+      text = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    } catch {
+      continue; // listed by git but deleted in the working tree
+    }
+    if (!text.includes('workflow/')) continue;
+    checked += (text.match(/workflow\/[\w-]+\.md[`*]*\s?§/g) ?? []).length;
+    for (const b of sd.brokenCites(text, { dir: map.dir, headingsByFile })) broken.push(`${f}: ${b}`);
+  }
+  assert.ok(checked >= 200, `only ${checked} citations found; the scan broke`);
+  assert.deepEqual(broken, []);
+  // The index links every topic file.
+  const index = fs.readFileSync(path.join(ROOT, map.doc), 'utf8');
+  for (const f of map.files) assert.ok(index.includes(`(workflow/${f.file})`), `the index does not link ${f.file}`);
 });
 
 test('escapeRe makes any string a literal, backslash included', () => {

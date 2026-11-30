@@ -5,7 +5,7 @@ recorded: 2026-11-30
 area: infra
 severity: high
 deferred: blocked — the owner's decision, 2026-11-30 (command center event d16806c4-f739-470a-ba8d-939f3df2ca51, "Ship now, follow-up later"); the owner approves the edit in person in the follow-up's own session
-swimlane: engineering/workflow.md §Merging
+swimlane: engineering/workflow/merging.md §Merging
 source: https://github.com/Laticent/lattice/pull/3668
 ---
 
@@ -23,7 +23,7 @@ why now   — Both are approved by the owner (command center events 3d6c444d-310
             reads only typed turns for it, so auto mode silently stays off (#3661 P6).
 where     — .claude/hooks/owner-merge-gate.mjs `isOwnerAnswer` (accept `source: config` with
             `decision: accept`, never a deny, never an `isSidechain` row) and `autoMode` (a queued owner
-            row, not `fromAnotherSession`, counts for "auto on"); engineering/workflow.md §Merging.
+            row, not `fromAnotherSession`, counts for "auto on"); engineering/workflow/merging.md §Merging.
 done when — both land, with a replay test of the 00:19:21Z permission shape and a queued-"auto on" test,
             each with a failing arm; the owner approves the edit in that session.
 evidence  — list_events on the command center (session_01DPMMjJgyBRwN9oZgm7qptA) at 00:19:21Z and

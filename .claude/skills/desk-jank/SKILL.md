@@ -11,12 +11,12 @@ argument-hint: "[census | <component> | followups]"
 
 # 〰️ Jank Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and
 "Read your lane first"), then `engineering/jank.md` §What "jank" means here, §Running it,
 §The judgment, §What a green run does NOT mean and §Three traps this already paid for.
 Tag this session `desk:jank` and `ui:pinned`.
 
-**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
 card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
 the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
@@ -48,7 +48,7 @@ here is a `check:jank` table, never a screenshot alone.
    found but will not fix this pass becomes a `followups.d/` file
    (`deferred: large|blocked|off-path`). A census run updates §The census.
 6. **Report** to the command center: the top items as fleet rows, the follow-ups claimed
-   and closed, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
+   and closed, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

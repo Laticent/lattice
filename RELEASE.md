@@ -414,7 +414,7 @@ Prerequisites:
 
 - **Nothing needs a ruleset bypass.** Phase 1 pushes a branch, phase 2 pushes
   tags, and the ruleset targets `refs/heads/main` only. See
-  `engineering/workflow.md` § Automation vs. the main ruleset.
+  `engineering/workflow/automation.md` § Automation vs. the main ruleset.
 - **`AUTOMATION_PAT` (required), in the `automation` environment.** A branch
   pushed or a PR opened with `GITHUB_TOKEN` never starts `ci` — GitHub suppresses
   workflow runs for events raised by the repo token — so the required check never

@@ -4,7 +4,7 @@ priority: P1
 recorded: 2026-11-24
 area: infra
 severity: medium
-swimlane: engineering/workflow.md §Relay
+swimlane: engineering/workflow/relay.md §Relay
 deferred: blocked — the owner chose rules text now and the hook work after the 2026-11-29 usage reset
 source: https://github.com/Laticent/lattice/pull/3513
 ---

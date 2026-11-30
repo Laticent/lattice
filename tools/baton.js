@@ -164,7 +164,7 @@ function claim(branch, me, head, { gitRun, env, out }) {
     'chore(relay): take the baton',
     '',
     `Claims ${branch} at ${head.sha.slice(0, 7)} for this session (npm run baton -- take).`,
-    'It changes no file; the push is the claim (engineering/workflow.md §Relay rule 4).',
+    'It changes no file; the push is the claim (engineering/workflow/relay.md §Relay rule 4).',
     '',
     ...(actor.status === 'ok' ? [`Relay-Actor: ${actor.name}`] : []),
     `Claude-Session: https://claude.ai/code/${me}`,

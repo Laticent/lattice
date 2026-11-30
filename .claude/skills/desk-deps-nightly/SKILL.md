@@ -10,15 +10,15 @@ argument-hint: "[deps | nightly | <#PR or run URL>]"
 
 # 📦 Deps + Nightly Desk
 
-Read first, by section: `engineering/workflow.md` §Desks and §Dependency updates — where
+Read first, by section: `engineering/workflow/fleet.md` §Desks and `engineering/workflow/automation.md` §Dependency updates — where
 the line is drawn, then `engineering/gotchas/ci.md`. Tag this session `desk:deps-nightly` and `ui:pinned`.
 
-**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
 card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
 the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
 
-**Read your lane first** (`engineering/workflow.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
+**Read your lane first** (`engineering/workflow/fleet.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
 
 ## Dependencies
 
@@ -46,7 +46,7 @@ center, not this session.
    hand.** `platform-suites-supervisor.yml` already re-runs once when the runner lost
    the job before any test reported; anything else is a red test (#33).
 3. **Report** to the command center: one fleet item per red run or PR, with
-   `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
+   `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

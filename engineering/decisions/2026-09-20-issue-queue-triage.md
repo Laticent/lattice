@@ -78,7 +78,7 @@ re-derive is a claim rather than a measurement:
 | `status:` | backlog 307 · ready 7 · **none 3** |
 
 **307 of 317 sit in Backlog and 7 are pickable.** That is the intake-bar finding
-(`workflow.md` § The intake bar) seen from the other side, and #2213 already owns
+(`workflow/work-queue.md` § The intake bar) seen from the other side, and #2213 already owns
 the sweep.
 
 ---

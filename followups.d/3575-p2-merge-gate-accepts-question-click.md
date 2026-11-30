@@ -4,7 +4,7 @@ priority: P2
 recorded: 2026-11-27
 area: infra
 severity: medium
-swimlane: engineering/workflow.md §Merging
+swimlane: engineering/workflow/merging.md §Merging
 deferred: off-path — the owner chose a separate small hook PR (D6 A, question tool, event 88d90479-f243-4134-acc8-7edab93aaaf2), to build on #3550's gate
 source: https://github.com/Laticent/lattice/pull/3575
 ---

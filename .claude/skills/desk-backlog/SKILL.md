@@ -11,16 +11,16 @@ argument-hint: "[followups | rank | dispatch | <#issue>]"
 
 # 📋 Backlog Desk
 
-Read first, by section: `engineering/workflow.md` §Desks and §Work queue — the kanban
+Read first, by section: `engineering/workflow/fleet.md` §Desks and `engineering/workflow/work-queue.md` §Work queue — the kanban
 board, `followups.d/README.md`, and the `queue-triage` skill (its ranking method is
 yours; do not invent another). Tag this session `desk:backlog` and `ui:pinned`.
 
-**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
 card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
 the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
 
-**Read your lane first** (`engineering/workflow.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
+**Read your lane first** (`engineering/workflow/fleet.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
 
 ## The pass
 
@@ -34,13 +34,13 @@ center, not this session.
 3. **Dispatch.** For an issue carrying `go:dispatch` (only the owner applies it;
    `status:ready` alone is not enough) and no session holds: start a session from `main` (`create_session`, tags `desk:backlog`,
    `origin:desk-backlog`, `issue:<N>`) with the issue as its brief, and confirm with `list_events` that
-   the brief arrived (send it with `send_message` if not; `workflow.md` §Desks, "Command-center conduct" rule 4). Check first that no
+   the brief arrived (send it with `send_message` if not; `workflow/fleet.md` §Desks, "Command-center conduct" rule 4). Check first that no
    open PR or live session already covers it, to avoid duplicate work. The new session
    claims the issue itself the way §Card lifecycle says (assignee, `status:in-progress`,
    branch `claude/issue-<n>-<slug>`); that move is the documented claim, not a desk
    label change.
 4. **Report** to the command center: dispatched issues as fleet items, the batched
-   proposals as board actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow.md` §Desks, "Completion meter").
+   proposals as board actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 
