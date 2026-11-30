@@ -10,7 +10,7 @@
  * Usage:
  *   npm run card -- card.yml          # print the fenced card
  *   npm run card -- --base main card.yml   # pre-merge: diff the GROWTH section against another ref
- *   npm run card -- --no-growth card.yml   # pre-merge: leave the GROWTH section out
+ *   npm run card -- --no-growth card.yml   # pre-merge: leave the GROWTH section out (never the FENCE)
  *   npm run card -- --check card.yml  # validate only
  *   npm run card -- --table fleet.yml # fleet board as one markdown table
  *   cat card.yml | npm run card -- -  # read YAML from stdin
@@ -148,6 +148,28 @@ if (card && card.card === 'pre-merge' && !noGrowth && !check) {
   } catch (err) {
     console.error(`card: could not read growth from git against ${growthBase} (${err.message.split('\n')[0]}); pass --base <ref> or --no-growth`);
     process.exit(1);
+  }
+}
+
+// The FENCE comes from git too (tools/lib/fence.js; engineering/decisions/2026-11-16-blessing-invariants-attribution.md
+// §7): a record or measuring tool this branch edits. It is computed even with --no-growth, so it cannot be
+// skipped, and a card that touches the fence must carry `fence_ask`, the line the owner answers.
+if (card && Object.hasOwn(card, 'fence')) {
+  console.error('card: not valid, fix these and run again:');
+  console.error('  - fence: is read from git by npm run card; remove it from the YAML');
+  process.exit(1);
+}
+// --check computes it too, so a dry run refuses what the real one would; only there may a git failure skip it.
+if (card && card.card === 'pre-merge') {
+  try {
+    card.fence = require('./lib/fence').fence({ base: growthBase });
+  } catch (err) {
+    const why = `could not read the fence from git against ${growthBase} (${err.message.split('\n')[0]})`;
+    if (!check) {
+      console.error(`card: ${why}; pass --base <ref>`);
+      process.exit(1);
+    }
+    console.error(`card: --check: ${why}; the fence was not checked`);
   }
 }
 

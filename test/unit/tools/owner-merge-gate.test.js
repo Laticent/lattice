@@ -640,7 +640,7 @@ describe('owner-merge-gate: the fixed merge question, and tools/merge-question.m
   test('mergeQuestion splits more than three PRs across questions, each with the prefix, and refuses bad input', async () => {
     const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
     const many = (n) => Array.from({ length: n }, (_, i) => ({ number: 100 + i, title: `pr ${i}`, level: 'VERY HIGH' }));
-    for (let n = 1; n <= 12; n++) {
+    for (let n = 1; n <= 8; n++) {
       const { questions, error } = mergeQuestion(many(n));
       assert.equal(error, undefined, `${n} PRs`);
       assert.ok(questions.length <= 4 && questions.every((q) => q.options.length >= 2 && q.options.length <= 4), `${n} PRs fit the tool's limits`);
@@ -649,8 +649,8 @@ describe('owner-merge-gate: the fixed merge question, and tools/merge-question.m
       const asked = questions.flatMap((q) => q.options.map((o) => o.label)).filter((l) => /^merge #/.test(l));
       assert.equal(asked.length, n, `${n}: every PR asked once`);
     }
-    assert.deepEqual(mergeQuestion(many(7)).questions.map((q) => q.question), ['Which PRs should merge? (1 of 3)', 'Which PRs should merge? (2 of 3)', 'Which PRs should merge? (3 of 3)']);
-    assert.ok(mergeQuestion(many(13)).error, 'more than one call can ask');
+    assert.deepEqual(mergeQuestion(many(5)).questions.map((q) => q.question), ['Which PRs should merge? (1 of 3)', 'Which PRs should merge? (2 of 3)', 'Which PRs should merge? (3 of 3)']);
+    assert.ok(mergeQuestion(many(9)).error, 'more than one call can ask');
     assert.ok(mergeQuestion([{ number: 5, level: 'x' }]).error, 'an unknown card level');
     const long = mergeQuestion([{ number: 5, title: 'a'.repeat(300), level: 'HIGH' }]).questions[0].options[0].label;
     assert.ok(long.length <= 40, long);

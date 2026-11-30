@@ -85,9 +85,11 @@ export function verify(q, prsByLabel) {
 
 /**
  * Build the questions for one AskUserQuestion call. Returns { questions } or { error }.
- * Each question holds at most three PRs and ends with "None yet"; one with two PRs also has
- * `merge all 2`, which the gate reads as every `merge #N` option of that question (with three,
- * multi-select picks them all). More than three PRs split into several questions.
+ * Each question holds at most two PRs and ends with "None yet"; one with two PRs also has
+ * `merge all 2`, which the gate reads as every `merge #N` option of that question, so "all" is
+ * one tap. More than two PRs split into several questions, at most four: 8 PRs per call. (Three
+ * PRs per question would drop "merge all" and cost the owner a tap per PR: tools/fleet-sim.mjs
+ * measured 120 keystrokes for 100 PRs against 80.)
  */
 export function mergeQuestion(prs) {
   if (!Array.isArray(prs) || !prs.length) return { error: 'no PRs to ask about' };
@@ -96,8 +98,8 @@ export function mergeQuestion(prs) {
   if (new Set(prs.map((p) => p.number)).size !== prs.length) return { error: 'a PR is listed twice' };
   const odd = prs.find((p) => p.level != null && p.level !== '' && !LEVELS.test(String(p.level).trim()));
   if (odd) return { error: `#${odd.number} has the card level "${odd.level}"; use VERY HIGH, HIGH, MEDIUM or LOW` };
-  // As few questions as fit: three PRs and "None yet" each.
-  const n = Math.ceil(prs.length / (MAX_OPTIONS - 1));
+  // As few questions as fit: two PRs, "merge all 2" and "None yet" each.
+  const n = Math.ceil(prs.length / (MAX_OPTIONS - 2));
   if (n > MAX_QUESTIONS) return { error: `${prs.length} PRs are more than one call can ask; ask about the oldest first, the rest after` };
   const chunks = Array.from({ length: n }, (_, i) => prs.slice(Math.round((i * prs.length) / n), Math.round(((i + 1) * prs.length) / n)));
   const questions = [];
