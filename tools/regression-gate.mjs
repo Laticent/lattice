@@ -42,7 +42,7 @@
 // committed corpus is the defect this one exists to catch.
 //
 // Usage:
-//   node tools/regression-gate.mjs                      # everything (~45 min, 4 cores)
+//   node tools/regression-gate.mjs                      # everything (~50 min, 4 cores, one worker per core)
 //   node tools/regression-gate.mjs --scope galleries    # the pre-#1379 run
 //   node tools/regression-gate.mjs --scope decks        # the newly-watched 185
 //   node tools/regression-gate.mjs --only kpi           # one gallery (component or bucket)
@@ -55,7 +55,7 @@
 // 35-minute sweep that silently banked unrelated example-PDF drift into your commit. The
 // deck bless is opt-in. (The CHECK default stays `all`.)
 //   node tools/regression-gate.mjs --json               # machine-readable report
-//   node tools/regression-gate.mjs --jobs auto          # one worker per core (default 1)
+//   node tools/regression-gate.mjs --jobs 1             # one unit at a time (default auto: one worker per core)
 //   node tools/regression-gate.mjs --promote            # check, and keep the fresh render of
 //                                                       # every golden that drifted (the nightly bless)
 //   node tools/regression-gate.mjs --only examples/x --control
@@ -70,6 +70,8 @@
 // `--jobs N` runs each gallery or deck golden in its own child process, N at a time. Each
 // render launches its own browser, so the units are independent; measured 2026-11-08 in the
 // 4-core sandbox, four gallery checks took 13 s side by side against 29 s one after another.
+// The default is `auto`: one at a time, the full corpus ran past `tools/wait-for.sh`'s 3600 s cap in
+// the cloud sandbox; with one worker per core it took 50.5 min (2026-11-29, 4 cores, main dc71bc6).
 //
 // Exit code is non-zero if any target drifts past tolerance, so it can gate.
 // Failure artifacts (before │ after │ overlay montage PDFs) land in
@@ -667,7 +669,7 @@ async function main() {
     return 2;
   }
   const jobsIdx = args.indexOf('--jobs');
-  const jobsArg = jobsIdx >= 0 ? args[jobsIdx + 1] : '1';
+  const jobsArg = jobsIdx >= 0 ? args[jobsIdx + 1] : 'auto';
   const jobs = jobsArg === 'auto' ? defaultJobs() : Number(jobsArg);
   if (!Number.isInteger(jobs) || jobs < 1) {
     process.stderr.write(`error: --jobs must be a whole number of at least 1, or auto (got "${jobsArg}")\n`);

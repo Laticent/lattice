@@ -1877,8 +1877,8 @@ const SANCTIONED_MONO_FONTS = [
   {
     file: 'lib/plugins/function-plot/function-plot.styles.css',
     selector: 'functionplot',
-    count: 2,
-    why: 'function-plot axis/tick notation, and its error surface.',
+    count: 1,
+    why: 'function-plot error surface: it quotes the author\'s config, which must read as typed. Its axis text takes --chart-text-face, the chart voice.',
   },
   {
     file: 'lib/plugins/math/math.styles.css',

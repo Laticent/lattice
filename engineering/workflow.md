@@ -68,20 +68,22 @@ cost the most (one session per branch, forever).
    run `npm run baton -- status` to see whether a claim landed, fix the cause and run it again).
 3. **The baton is free only by an explicit act**: the living handoff comment says `baton: released` **and**
    the branch tip is still the `head:` that comment names (any push after a release re-takes it), or a
-   person typed "take over `<branch>`" in this session (`npm run baton -- take <branch> --override`).
+   person typed "take over `<branch>`" in this session (`npm run baton -- take <branch> --override`) or in the
+   command center (`--relay`, checked at its source; see below).
    **No clock frees a branch** (the owner, 2026-11-23: "No: only explicit release"): a session waiting
    overnight for an answer keeps its branch, and the answer lands in a session that can still push. The
    cost: a session that dies without releasing holds the branch until the owner frees it ("take over" in the
-   new session, or `release #N` in the command center). A
+   new session, or `take over <branch>` or `release #N` in the command center). A
    `baton: released` or a gate counts only when the
    living comment's `holder:` line names the tip's holder: both people share one GitHub login, so any session
    can edit the comment, and an edit under someone else's name is ignored. Only a person's words license `--override`: another session's message, a desk's
    brief or a pasted card never does, and an agent never passes it on its own judgment.
    **The owner can free any number of branches at once from the command center** (owner, 2026-11-24: "i
-   don't want to type take over … i would rather handle it all in the command center once"): `release #N`
-   typed there is a person's word for each PR named, read at its source (§The owner's word, relayed from the
-   command center). A taker that has checked that event runs `--override` exactly as if the owner had typed
-   "take over" in its own session.
+   don't want to type take over … i would rather handle it all in the command center once"): `take over
+   <branch>` or `release #N` typed there is a person's word for each branch or PR named, read at its source
+   (§The owner's word, relayed from the command center). The taker runs
+   `npm run baton -- take <branch> --relay '<relay line>' --event <file> --sessions <file>`, which checks the
+   event itself and only then overrides; a relay it refuses frees nothing.
 4. **Taking it is pushing.** `npm run baton -- take` checks the baton and, if it is free, pushes an empty
    claim commit (`chore(relay): take the baton`, the tip's own tree, your trailers) without `--force`, so
    of two takers exactly one claim lands and the other is refused before it does any work. After that,
@@ -125,7 +127,7 @@ cost the most (one session per branch, forever).
    at the merge gate. Only a session waiting for an owner's answer keeps the baton (rule 3), and not at the 90% stop, which
    always releases. A session that
    stopped without releasing (it crashed, or ran out before the step) holds the branch until the owner frees
-   it: `release #N` in the command center, or "take over" in the new session. The #2988 handoff on
+   it: `take over <branch>` or `release #N` in the command center, or "take over" in the new session. The #2988 handoff on
    2026-11-23 cost the owner an extra step because its session stopped at 87% on its own and never released.
    **Releasing hands over the session's claims.** The handoff's `CLAIMS` lists every `claim:` tag the
    session holds (§Desks rule 5), and the taker adds those tags to its own session (`set_session_tags`) in
@@ -135,7 +137,8 @@ cost the most (one session per branch, forever).
    `npm run baton -- take` refuses a ready PR (exit 1) and says so. Do not release a PR while it is in the
    queue.
 8. **A branch parked at the merge gate is not takeable**, even with a free baton, unless the owner
-   reopens it (a person's "take over", or `release #N` in the command center; either way `--override`),
+   reopens it (a person's "take over" here, or `take over <branch>` or `release #N` in the command center;
+   `--override` or `--relay`),
    which voids the 🚦 card. Its PR is ready, so the taker still parks it first
    (rule 7): `--override` passes the gate, never the ready-PR refusal. Its 🚦 card is for that exact head, and any push
    voids the card the owner is deciding on. The session that posts the card releases with
@@ -231,11 +234,14 @@ to remember.
    message (a reply, as §Desks "A worker messages the command center only at a gate" allows, not a new
    gate) with its read of the brief's open items and caveats. The command center compares that with the brief and with what it knows,
    and catches anything that got dropped.
-4. **A rotated worker archives itself** once fully rotated: the fresh session has read the brief back,
-   and the old one has no unpushed work, no owner question waiting on it, and its PR has a new owner. It
-   sends `done` with its git output and, only if that output is clean, calls `archive_session` on its own
-   id (§Desks, "Pinned desks, self-archiving workers"); the command center re-checks it as "Auto-archive"
-   says. A rotated desk or command center never archives itself: it drops its role tag (`desk:<lane>` or
+4. **A rotated worker releases, then archives itself** once fully rotated: the fresh session has read
+   the brief back, and the old one has no unpushed work, no owner question waiting on it, and its PR has a
+   new owner. **Its baton is released before `done`**: step 1 released it, and a push since then re-took
+   it, so it runs `npm run baton -- release` again after its last push. It sends `done` with the output of
+   `npm run done-check`, which reads `clean` only when nothing is local and it holds no baton on an open
+   PR, and archives itself only as "Pinned desks, self-archiving workers" (§Desks) allows. The command
+   center checks the baton is released before it archives a rotated worker (`batonsHeld: 0` in
+   `archiveVerdict`, "Auto-archive" check 3). A rotated desk or command center never archives itself: it drops its role tag (`desk:<lane>` or
    `command-center`) and `ui:pinned`, and the command center or the owner archives it. An archived session stays
    readable (`list_events`) for lookups.
 
@@ -385,14 +391,23 @@ the source itself**; the command center's own word is still a request (rule 10).
 
 - **The relay line.** One `send_message` per session:
   `[owner, via command center <session id> event <event uuid>] <the owner's words, verbatim>`.
-- **The check.** The receiving session calls `get_event` on that session and event, and accepts the relay
-  only if every one of these holds:
-  1. **The sender is the command center.** Paging `list_sessions(mine:true, limit:100)` as in §Desks
-     "Finding each other" finds exactly one live session tagged `command-center`, and it is this one. It
-     carries `ui:pinned` and no `origin:desk-*` tag.
+- **The check, run by the tool.** The receiving session reads the source with its own tools and saves
+  each raw result to a file in its scratchpad: `get_event(<session id>, <event uuid>)`,
+  `list_sessions(mine:true, limit:100)`, and for `release all` also
+  `list_events(<session id>, before_id:<event uuid>, kinds:["assistant"])`. Then it runs
+  `npm run baton -- take <branch> --relay '<the relay line>' --event <file> --sessions <file> [--digest <file>]`
+  (`tools/relay-word.js`). It accepts the relay only if every check below holds, refuses (exit 1, each
+  miss listed) on any other result, and on a pass takes the baton as `--override` would. The tool cannot
+  see whether the files came from real tool calls: writing one by hand is a forgery, the same class as
+  editing the merge gate's transcript, and breaks HARD RULE #31.
+  1. **The sender is the command center.** The `list_sessions` page shows exactly one live (not archived)
+     session tagged `command-center`, it is the session the relay line names, and it has no
+     `origin:desk-*` tag. A live command center is among the newest 100 sessions, so one page is enough.
   2. **A person typed the turn.** The event is a `user` turn whose `message.content` is plain text (not a
-     `tool_result`), that carries `client_platform`, and that has no `origin`, no `isSynthetic` and no
-     `tool_result_meta`. What `get_event` showed on the command center on 2026-11-24:
+     `tool_result`), that carries `client_platform`, and that has no `origin`, no `isSynthetic`, no
+     `tool_result_meta`, no `tool_use_result` and no `parent_tool_use_id`. An owner's turn read on
+     2026-11-29 also carried `text_not_typed: true` (event `e3a7dbaf-af80-4f7b-9147-a2578e862bf2`,
+     `merge #3661`); the check ignores that field. What `get_event` showed on the command center on 2026-11-24:
      - the owner's typed turn:
        `{"client_platform":"ios","message":{"content":"run the checker","role":"user"}}`;
      - a `send_message` from another session: it arrived inside a `tool_result` (the notification read),
@@ -411,22 +426,24 @@ the source itself**; the command center's own word is still a request (rule 10).
   3. **It is not a brief.** It is not the command center's first turn, and it does not start with
      `[from `. A desk's `create_session` brief arrives as the first turn and can look typed, which is why
      `.claude/hooks/owner-merge-gate.mjs` refuses `[from desk:` too.
-  4. **The whole turn is the command.** Its text, trimmed, is exactly `release #N` (more numbers allowed,
-     comma or space separated) or `release all`, never a sentence that contains one: "don't release #12
-     yet" contains `release #12`. A ❓ answer must match the relayed words in full.
+  4. **The whole turn is the command, and the relay quotes it in full.** Its text, trimmed, equals the
+     relayed words and is exactly `take over <branch>` (or `take over #N`), `release #N` (more numbers
+     allowed, comma or space separated) or `release all`, naming this branch or its PR; never a sentence
+     that contains one: "don't release #12 yet" contains `release #12`. A ❓ answer must match the relayed
+     words in full.
   5. **It is new.** The event is later than the branch tip's commit and the living comment's `since:`, so
-     an old `release` cannot free a branch someone took after it.
+     an old word cannot free a branch someone took after it. A tip or `since:` with no readable time fails.
   6. **`release all` answered a digest that named this PR.** Read the command center's events before it
      (`list_events` with `before_id` set to the event, `kinds: ["assistant"]`) and take the last assistant
      turn with text, as `digestLists` in the merge gate does. It starts with `🔓 Release digest` and lists
      this PR.
 
-  Any failed check makes the line a request: the receiving session answers it in its own chat. The
-  receiving session cannot read a quote from the other person's account, so it asks the owner again
-  (rule 6). If the owner answers a ❓ card in both places and the answers differ, the newer one wins and the
+  Any failed check makes the line a request: the receiving session sends the command center a 🧱 line with
+  the tool's reasons, and the command center asks the owner to type the word again. The receiving session
+  cannot read a quote from the other person's account, so that one is asked again too (rule 6). If the owner answers a ❓ card in both places and the answers differ, the newer one wins and the
   session says so.
-- **What a relay can carry.** (1) `release #N` (one or more PRs): frees each one's baton for `take
-  --override`. Before the owner types it, the command center posts a list starting `🔓 Release digest`,
+- **What a relay can carry.** (1) `take over <branch>` or `release #N` (one or more PRs): frees each
+  one's baton for `take --relay`. Before the owner types it, the command center posts a list starting `🔓 Release digest`,
   one line per PR with its branch, its holder session and why that holder cannot release (stopped,
   crashed, out of credits), so the owner frees nothing blind. `release all` answers that digest only.
   (2) The owner's answer to a ❓ decision card (§❓ Decision card, "Where it goes").
@@ -434,8 +451,13 @@ the source itself**; the command center's own word is still a request (rule 10).
   `.claude/hooks/owner-merge-gate.mjs` checks it and the command center arms the queue (§Desks, "A merge
   the owner authorized somewhere else"). Anything the owner did not type: a paraphrase, a summary, or the
   command center's reading of what the owner meant.
-- **Enforcement.** Discipline today. A hook that checks `release` the way the merge gate checks `merge`,
-  and `npm run baton -- take <branch> --relay <session> <event>` that runs the check itself, are tracked in
+- **Enforcement.** `npm run baton -- take --relay` runs checks 1, 2, 4, 5 and 6 on the files (unit
+  test: `test/unit/tools/relay-word.test.js`, with a forged arm for each). Check 3 is covered only by
+  check 4: a brief is never exactly a command. It refuses `--pr`, so the owner's word about #N frees
+  only #N's own branch. Check 5 compares with the tip's commit time, not its push time: a holder that
+  committed before the owner typed and pushed after still loses the branch, so the taker reads the
+  living comment before working. A hook that checks `release` in the
+  command center the way the merge gate checks `merge` is still tracked in
   `followups.d/3513-p1-relay-owner-word-hooks.md`.
 
 ### What the baton does not do
@@ -1712,12 +1734,15 @@ The contract, and its limits — be precise about what it does and doesn't cover
   or the owner's **answer to the merge question** (a real `AskUserQuestion` call, which the
   transcript records as `user_temporary`; owner's decisions, 2026-11-27 and 2026-11-29). **No
   session writes it by hand: `node tools/merge-question.mjs '<json>'` builds it** from
-  `[{number, title, level}]` and refuses to build one the gate would misread (it runs the gate's
+  `[{number, head, title, level}]` and refuses to build one the gate would misread (it runs the gate's
   own parser on every option first). **It also refuses a PR whose current head the merge queue
   already ejected** (owner, 2026-11-29, #3656), and `tools/night-eligible.mjs` denies the same head
   in auto and night mode: push a change (a merge of `main` is enough) before asking again. The
   match is the PR number in the queue ref plus time, since a queue commit does not name the PR
-  head (`ejectedReason` has the reasoning). The question starts with exactly `Which PRs should merge?`;
+  head (`ejectedReason` has the reasoning). One call asks about at most 8 PRs (two per question with `merge
+all 2`, four questions); ask about the oldest first. Every question ends with the neutral option **`None yet`**
+  ("Leave it open for now."), so one ready PR still makes the two options `AskUserQuestion` needs;
+  the gate reads `None yet`, alone or picked with anything else, as "merge nothing". The question starts with exactly `Which PRs should merge?`;
   the gate reads only that prefix and the chosen options, never the prose after it (on
   2026-11-29 "CI is green with no conflicts" in the question voided the owner's answer). A
   chosen option, matched whole, that reads `merge #N …` approves #N, and `merge all …` approves
@@ -1726,6 +1751,33 @@ The contract, and its limits — be precise about what it does and doesn't cover
   holding or excepting word in a chosen label or its description (hold, not, keep, but, except
   …), and free text typed as "Other". A refusal names the word or shape that caused it: fix the
   question with the helper, never ask the owner the same thing twice.
+- **One merge question per PR per head** (owner, 2026-11-29, after #3661 was asked twice at one
+  head: "why are you asking me again? this is a workflow jank!"). A PR at a given head and card
+  level is asked once. If the owner answers with something other than a pick ("can it be
+  raised?"), the command center does that, and reports the outcome, success or failure, in one
+  line; it never asks the same question again. The PR then waits for the owner's typed `merge #N`,
+  or for the next check-in's one batched question, and only if its head or card level changed.
+  `tools/merge-question.mjs` keeps a ledger in the command center's sandbox
+  (`.scratch/merge-asked.json`), leaves out every PR it already asked about at the same head and
+  level, and exits 1 when nothing new is left to ask.
+- **A hook checks every merge question before the owner sees it** (owner, 2026-11-30, in the command
+  center: "Block with a hook"). `.claude/hooks/merge-question-gate.mjs` runs on every
+  `AskUserQuestion` call. In each question that starts `Which PRs should merge?`, every option must
+  be `merge #N …`, `merge all …` or `None yet`, there must be a `None yet`, each `merge #N` option's
+  description must show its head (`head <sha>`), and the gate's own parser must read every pick as
+  meant. Two merge questions may not read the same, and a PR may sit in only one option. Any miss
+  blocks the call with the reason, so the asker fixes it and the owner is asked once. Its unit test
+  replays the two live voids: `hold` in a label (#3655, 2026-11-29) and `other than` in a hand-edited
+  description (#3664, 2026-11-30). Context in plain words may still go in a description. A merge
+  question may share a call with other questions: the hook checks only merge questions, and the gate
+  reads approvals and heads only from the options picked in them.
+- **An answer is bound to the commit it showed** (owner, 2026-11-30: "Bind to the commit"). When the
+  owner's pick or `all` approves a PR, the gate takes the head that option's description (or the
+  digest row) showed and reads the PR's head on GitHub before it lets the merge call run. A moved
+  head, or a head it cannot read, refuses the call: ask about the new head, once. A pick from a
+  question whose option shows no head approves nothing. A typed `merge #N` names no head and is not
+  bound. The read and the merge call are seconds apart, and the call does not pin the sha; a push in
+  that window disarms an armed auto-merge (`.github/workflows/disarm-on-push.yml`).
 - **"all" does not cover a PR the owner wrote about after the digest** ("hold #3442"):
   that PR is asked again. A digest's rows end at the first line that is not a row.
 
@@ -1755,7 +1807,9 @@ The contract, and its limits — be precise about what it does and doesn't cover
   - **The owner can hold one PR without stopping it.** A message that only holds PRs named with `#` ("hold
     #N", "skip #N and #M") holds them and leaves auto mode on; any other writing about #N after
     `auto on` ("why is #N red?"), typed or queued, holds #N too; so does an answer that names #N and does not
-    approve it. Typing `auto on` again clears every hold. The owner's own `merge #N` still merges
+    approve it. Picking the merge question's `None yet`, alone or with other options, holds the PRs that question named and
+    leaves auto mode on, though the stop list matches "none" and "not yet": it is the question's
+    own option, not free text. Typing `auto on` again clears every hold. The owner's own `merge #N` still merges
     an ineligible PR, as before.
   - **The gate knows the command center as a session where the owner typed `/fleet` before `auto
     on`.** It reads only the transcript, not tags. After a rotation (§Desks, "Command-center
@@ -2814,6 +2868,18 @@ for a PR of docs and shell (#3313, 14 files), about 250 ms for one that changes 
 loading the TypeScript parser costs about 200 ms. Your own git config cannot move the numbers. It replaced a CI size budget (owner's D3, 2026-11-19): the owner reads the numbers at
 the merge gate instead of a gate enforcing a number.
 
+### Fence — a record or measuring tool needs the owner's line
+
+`npm run card` also reads the FENCE from git (`tools/lib/fence.js`), even with `--no-growth`. The
+fence lists the files a PR may not edit without the owner's explicit line: oracle records, the route
+budget, exception files, the measuring tools (`tools/check-*.js`, `tools/regression-gate.mjs`,
+`tools/lib/golden-*`), any edit inside a `SANCTIONED_*` list, the theme contract and its two
+baselines, and the fence itself (`engineering/decisions/2026-11-16-blessing-invariants-attribution.md`
+§7, `engineering/decisions/2026-11-29-check-the-seam.md` §6, T3). When the branch touches one, the
+card prints a FENCE section naming each path and is refused until the YAML carries `fence_ask:`, one
+line saying what the owner approves (e.g. "approve 165 frozen seam misses as the starting baseline").
+The owner answers it with the merge question. No CI check names these paths yet.
+
 Template:
 
 ```
@@ -2907,7 +2973,19 @@ owner (the command center relaying a desk's card included):
   and why;
 - never asks with a bare code. "D1 A or B", "W1 keep or rename" or "night D1" with no
   context break this rule, even in a summary list of what is still open. A list of
-  open items names each in plain words ("which theme colors the 1.0 spec promises").
+  open items names each in plain words ("which theme colors the 1.0 spec promises");
+- **writes the question so the dialog alone is enough.** The owner may see only the
+  question dialog, often on a phone, with the chat behind it hidden. So the question and
+  each option's description name the PR or session in words (what it is, not only `#N`),
+  say what was found, and never point elsewhere: no "see above", "the card", "as
+  discussed" or "the raise failed" without saying why;
+- **is the command center.** Only the command center calls `AskUserQuestion`. A desk or a
+  worker puts its question in a ❓ card (on its PR, and as its one gate message to the
+  command center, §Desks "A worker messages the command center only at a gate"), and the
+  command center asks it, batched with the rest. A question in a desk's or worker's own
+  chat waits unseen: the owner reads the command center. The exceptions are a session the
+  owner is talking to directly (they typed in it this turn) and the 🗺️ plan gate's one
+  question in such a session.
 
 When the owner answers a choice with "I don't understand", ask it again from the
 start, with a new example, rather than rewording it.
@@ -3278,6 +3356,14 @@ the cards do not.
 *(discipline. The test is whether the owner can act on every 🔴 card from the
 board alone, without opening the session first.)*
 
+**Fleet simulator.** `node tools/fleet-sim.mjs` replays the fleet offline
+(10 to 100 PRs, desks, night and auto mode, an ejection, a moved head, a relay, a warm spare) against
+the real merge gate, merge-question builder, eligibility check, card renderer and tag check, and counts
+messages, wakes, idle wakes, owner questions and owner keystrokes per scenario.
+`test/unit/tools/fleet-sim.test.js` fails when the gate refuses or allows a merge the owner did not
+mean, or a number moves from `test/fixtures/fleet-sim-baseline.json`; `--bless` rewrites it, and the
+PR says why. `--sweep` shows which numbers depend on its assumed timings.
+
 ### Desks — sessions that own one kind of problem
 
 A **desk** is a long-lived session that owns one kind of problem and works it
@@ -3539,7 +3625,7 @@ this. something durable and sustainable"):
 | **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (§Pre-merge card) |
 | **Blocker** | the one `🧱 blocker` line (below) |
 | **Owner question** | the ❓ decision card, same wording as on the PR (§❓ Decision card) |
-| **Done** | `done` plus the git output (auto-archive check 4, below), as the last post-merge step or once fully rotated, in one message while the cache is warm; then, only if that output is clean, it calls `archive_session` on its own id ("Pinned desks, self-archiving workers", below) |
+| **Done** | `done` plus the output of `npm run done-check` (auto-archive check 4, below), as the last post-merge step or once fully rotated (baton released first), in one message while the cache is warm; then it archives itself only as "Pinned desks, self-archiving workers" (below) allows |
 | **Misdirected** | the owner's message, verbatim, with its event id, when it is clearly about another session's work ("Routing and replies", below); one line in its own chat says so |
 
 Nothing else goes to the command center. **No FYIs.** **No "merged" confirmations**, whoever made the
@@ -3591,15 +3677,19 @@ for after a human has said the session is done, and an archived desk cannot be
 messaged. Two standing orders are that acknowledgment. **A worker archives itself
 when it is done** (owner, 2026-11-29, in the command center): its PR merged and its
 post-merge steps finished, or it fully rotated (§Relay, "Session rotation"). It sends
-the command center its one `done` message with the git output (auto-archive check 4,
-below), then calls `archive_session` on its own id (`get_session` with no id gives it),
-**only if that output is clean**: a stash, a local commit no remote has, a changed file or
-an extra worktree means it sends `done` and stays, and the command center puts it on the
-owner's list. A desk, the command center and a pinned session never archive themselves.
-The second standing order is **Auto-archive** below, for every session that passes its
-checks, and only for those.
-**Self-archive is UNVERIFIED** until a session's own call is seen to archive it
-(`engineering/gotchas/ci.md`, "A done session calls `archive_session` on itself").
+the command center its one `done` message with the output of `npm run done-check`
+(auto-archive check 4, below), then calls `archive_session` on its own id (`get_session`
+with no id gives it) **only if both read clean**: `done-check` prints `clean`, and its own
+`get_session` reads `unpushed_work: false`, the field `archiveVerdict` reads. A stash, a
+local commit no remote has, a changed file, an extra worktree or a baton it still holds means
+it fixes that or sends `done` and stays. If `done-check` is clean but the flag is still
+`true` or missing, it sends `done` and ends its turn without archiving: the harness reports
+the flag only when it changes, after a turn, so it lags (#3657's worker, below). The command
+center archives it once the flag catches up, or puts it on the owner's list. A desk, the
+command center and a pinned session never archive themselves. The second standing order is
+**Auto-archive** below, for every session that passes its checks, and only for those.
+**Self-archive works**: #3657's worker (`session_01DPMMjDyJ3d7gRVWj3kBJf4`) archived itself on
+2026-11-29 (`engineering/gotchas/ci.md`, "A done session calls `archive_session` on itself").
 
 **When a session can be archived.** Archiving frees the session's machine: its
 transcript survives and the session can be unarchived, but any file it never pushed
@@ -3615,7 +3705,7 @@ all four hold, and names the failing check for every session that stays:
    not durable. If an item is missing, ask the session to log it (one small PR) and
    archive after that merges.
 3. **Nothing unpushed.** `get_session` reads `unpushed_work: false` with `current_branches`
-   present, and any `done` reply the session sent with its git output is clean (the
+   present, and any `done` reply the session sent with its `done-check` output is clean (the
    Auto-archive check 4 below, `archiveVerdict`). A missing field, `true`, or a reply
    showing changes means it stays; nobody wakes a session to ask.
    **When the machine is likely gone** (the session has been idle for weeks; a merged or
@@ -3665,15 +3755,23 @@ same run, with `get_session` called immediately before `archive_session`:
 2. It is idle, and its `post_turn_summary.status_category` is `completed` with no
    `needs_action`. A session with no PR must also say in its summary that its task is finished;
    silence is not finished.
-3. Every PR it owns is merged or closed on GitHub, and no 🚦 card of its waits on the owner.
+3. Every PR it owns is merged or closed on GitHub, or (a rotated worker) handed to a new holder, and
+   no 🚦 card of its waits on the owner. **It holds no baton**: for each of its open PRs,
+   `npm run baton -- status <branch>` does not name it as the holder of an unreleased baton
+   (`batonsHeld: 0`). A rotated worker that forgot to release stays until it does (§Relay rule 7).
 4. Nothing is local: `external_metadata.unpushed_work` is present and `false`, and
    `current_branches` is present. `true` or a missing field keeps the session and puts it on
    the owner's list (a line in the command center's next report, the morning report when the
    owner is away); the check-in never wakes it to ask. **A worker sends the proof itself**, then
    archives itself ("Pinned desks, self-archiving workers", above): its post-merge steps end with one
-   message to the command center, `done` plus the output of
-   `git status -sb`, `git stash list`, `git worktree list`, `git log --oneline --branches --not
-   --remotes` and `git log --oneline HEAD --not --remotes`, while its cache is warm. When that
+   message to the command center, `done` plus the output of `npm run done-check`, while its cache is
+   warm. `done-check` reads what the harness reads for `unpushed_work` (uncommitted changes, an
+   unfinished merge or rebase, unpushed commits, a stash, local branches with commits no remote has),
+   after `git remote prune origin`, plus extra worktrees and a held baton. The prune matters: GitHub
+   deletes a merged branch, but the checkout keeps `origin/<branch>` until a prune, so
+   `git log --branches --not --remotes` reads clean while those commits exist nowhere else. A stale
+   local `main` in a shallow clone reads as unpushed the other way; `done-check` names it and the fix
+   (`git branch -f main origin/main`). When that
    reply is on record and not clean, the session stays even if the flag reads `false`: on
    2026-11-27 the flag missed an untracked file in a running session's checkout, and the
    Compose session still held a local branch and a stash after saying it had discarded them.
@@ -3693,7 +3791,7 @@ true`: an archive acts only on a read taken just before it.
 owner asked: "when we hit 90% usage we should archive completed sessions. this way we never
 have to find out and wake them up when we come back." When the usage watch sends its
 `usage 90` line, it adds one request: every session whose work is all finished replies to the
-command center with `done` and its check 4 git output. A worker that replies also archives
+command center with `done` and its check 4 `done-check` output. A worker that replies also archives
 itself, as the Done row says; the sweep catches the sessions that never sent `done`. Each session is taking a turn at
 that moment anyway, so its cache is warm and the reply costs little. The command center then
 archives every replier that passes all six checks above, with the same fresh `get_session`

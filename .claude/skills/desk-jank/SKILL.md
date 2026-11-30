@@ -16,6 +16,11 @@ Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget
 §The judgment, §What a green run does NOT mean and §Three traps this already paid for.
 Tag this session `desk:jank` and `ui:pinned`.
 
+**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
 **The question this desk owns:** every fit gate asks whether content FITS. This desk asks
 whether the layout STAYS PUT as content grows. A still image cannot show it, so a claim
 here is a `check:jank` table, never a screenshot alone.

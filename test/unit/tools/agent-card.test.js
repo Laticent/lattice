@@ -781,3 +781,19 @@ test('fleet board: real session records grade and link through the field names t
   assert.match(r.text, /state\n {4}#3647 in merge queue, render tests\n {4}running;/, 'status_detail is the state');
   assert.match(r.text, /\n\[#3647\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3647\) \(\[🔁 Workflow · Merge Flow\]\(https:\/\/claude\.ai\/code\/session_01DPMMjHSC8toKmTLKmqZabU\)\)/u);
 });
+
+test('the fence: a pre-merge card that edits a fenced path is refused until it names the owner ask', () => {
+  const card = load('pre-merge');
+  card.fence = { base: 'origin/main', paths: [{ path: 'test/unit/palette/seam.baseline.json', why: 'accepted seam violations' }] };
+  const refused = renderCard(card);
+  assert.equal(refused.ok, false);
+  assert.match(refused.errors.join('\n'), /fence_ask: this branch edits 1 fenced path\(s\) \(test\/unit\/palette\/seam\.baseline\.json\)/);
+  card.fence_ask = 'approve the 165 frozen seam misses';
+  for (const l of renderCard(card).lines) assert.ok(displayWidth(l) <= WIDTH, `"${l}" is too wide`);
+  const asked = renderCard(card);
+  assert.equal(asked.ok, true, asked.errors.join('; '));
+  assert.ok(asked.lines.some((l) => l.includes("FENCE — the owner's line")));
+  assert.ok(asked.lines.some((l) => l.includes('palette/seam.baseline.')));
+  card.fence = { base: 'origin/main', paths: [] };
+  assert.match(renderCard(card).errors.join('\n'), /fence_ask: this branch edits nothing fenced/);
+});

@@ -250,7 +250,7 @@ test('archiveVerdict archives a session clean on every signal, and keeps it on a
     post_turn_summary: { status_category: 'completed', needs_action: '' },
     external_metadata: { unpushed_work: false, current_branches: { '': 'chore/x' } },
   };
-  const facts = { prsDone: true, liveChildren: 0 };
+  const facts = { prsDone: true, liveChildren: 0, batonsHeld: 0 };
   assert.deepEqual(archiveVerdict(clean, facts), { archive: true, keep: [] });
   const keeps = (change, f = facts) => archiveVerdict({ ...clean, ...change }, f);
   const meta = (m) => ({ external_metadata: { ...clean.external_metadata, ...m } });
@@ -274,9 +274,12 @@ test('archiveVerdict archives a session clean on every signal, and keeps it on a
     assert.equal(v.archive, false, JSON.stringify(change));
     assert.match(v.keep.join(' | '), why);
   }
-  assert.match(keeps({}, { liveChildren: 0 }).keep.join(''), /not merged or closed \(or was not read\)/);
-  assert.match(keeps({}, { prsDone: true }).keep.join(''), /live child session \(or the count was not read\)/);
-  assert.equal(keeps({}, { prsDone: true, liveChildren: 1 }).archive, false);
+  assert.match(keeps({}, { liveChildren: 0, batonsHeld: 0 }).keep.join(''), /not merged or closed \(or was not read\)/);
+  assert.match(keeps({}, { prsDone: true, batonsHeld: 0 }).keep.join(''), /live child session \(or the count was not read\)/);
+  assert.equal(keeps({}, { prsDone: true, liveChildren: 1, batonsHeld: 0 }).archive, false);
+  // A rotated worker still holding its baton stays, and so does one whose baton was not read (#31 rule 7).
+  assert.match(keeps({}, { prsDone: true, liveChildren: 0, batonsHeld: 1 }).keep.join(''), /still holds a baton/);
+  assert.match(keeps({}, { prsDone: true, liveChildren: 0 }).keep.join(''), /still holds a baton .*not read/);
   assert.equal(archiveVerdict(undefined).archive, false, 'no record at all never archives');
 });
 
@@ -285,8 +288,8 @@ test('archiveVerdict archives a session clean on every signal, and keeps it on a
 // center started (no origin:desk-<lane>) read as a desk and was never archived.
 test('archiveVerdict on real get_session records: the finished worker archives, the queued one stays', () => {
   const real = JSON.parse(read('test', 'fixtures', 'sessions-real.json'));
-  assert.deepEqual(archiveVerdict(real.rules_docs, { prsDone: true, liveChildren: 0 }), { archive: true, keep: [] });
-  const queued = archiveVerdict(real.merge_flow, { prsDone: false, liveChildren: 0 });
+  assert.deepEqual(archiveVerdict(real.rules_docs, { prsDone: true, liveChildren: 0, batonsHeld: 0 }), { archive: true, keep: [] });
+  const queued = archiveVerdict(real.merge_flow, { prsDone: false, liveChildren: 0, batonsHeld: 0 });
   assert.equal(queued.archive, false);
   assert.match(queued.keep.join(' | '), /unpushed_work is true.*review_ready.*not merged/);
   assert.equal(isDeskSession(parseTags(real.goldens_desk.tags), real.goldens_desk.title), true, 'a desk with a line tag is still a desk');

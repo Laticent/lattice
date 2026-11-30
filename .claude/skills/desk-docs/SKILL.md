@@ -15,6 +15,11 @@ Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget
 your lane first"), `engineering/house-style.md` (HARD RULES #21 and #30), and
 `design/editorial.md` for words on a slide. Tag this session `desk:docs` and `ui:pinned`.
 
+**Ask the owner only through the command center** (`engineering/workflow.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
 **The question this desk owns:** does every doc say what ships today? A doc that is wrong
 costs more than a missing one, because an agent reads it and acts on it.
 

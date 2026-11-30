@@ -31,9 +31,12 @@
  *   exit 0 eligible · 1 not eligible (the reasons print) · 2 bad input · 3 GitHub could
  *   not be read (the gate treats every non-zero exit as "no", so it fails closed).
  * Needs GITHUB_TOKEN. Contract: engineering/workflow.md §Desks, "Night mode".
+ *
+ * Behind an HTTPS proxy (a cloud session) it re-runs itself once with NODE_USE_ENV_PROXY=1: Node's built-in fetch
+ * ignores HTTPS_PROXY, so a direct run went to GitHub with the sandbox's placeholder token and got 401 on every PR
+ * (2026-11-30), which stalled the night-desk and fleet pre-checks. Through the proxy the real credential is added.
+ * The merge gate (.claude/hooks/owner-merge-gate.mjs) already sets the variable itself, so it never re-runs.
  */
-
-import { spawnSync } from 'node:child_process';
 
 const REPO = 'Laticent/lattice';
 /** Logins whose PRs and cards count as the owner's. */
@@ -256,17 +259,15 @@ export function reasons(f) {
   return [...new Set(out)];
 }
 
-/**
- * Node's built-in fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY=1 is set at startup, so in a cloud session
- * every read here failed 401 and the tool refused (exit 3). A CLI calls this first: behind a proxy, without the
- * flag, it runs itself again with the flag set, with the same arguments and stdin, and exits with that run's code.
- * The merge gate already spawns night-eligible with the flag (.claude/hooks/owner-merge-gate.mjs).
- */
-export function reexecBehindProxy() {
-  const env = process.env;
-  if (!(env.HTTPS_PROXY || env.https_proxy) || env.NODE_USE_ENV_PROXY === '1') return;
-  const r = spawnSync(process.execPath, [...process.execArgv, '--disable-warning=UNDICI-EHPA', ...process.argv.slice(1)], { stdio: 'inherit', env: { ...env, NODE_USE_ENV_PROXY: '1' } });
-  process.exit(r.status ?? 3);
+// The re-run that sends fetch through the proxy, or null when none is needed: no proxy is set (CI, a laptop), or this is
+// already the re-run. Pure, so the test pins it. Node 22.21+ reads NODE_USE_ENV_PROXY; an older Node ignores it and
+// behaves as before. --disable-warning keeps undici's "experimental" notice out of the gate's output.
+export function proxyRerun(env, execArgv, argv) {
+  if (!(env.HTTPS_PROXY || env.https_proxy) || env.NODE_USE_ENV_PROXY) return null;
+  return {
+    args: [...execArgv, '--disable-warning=UNDICI-EHPA', ...argv.slice(1)],
+    env: { ...env, NODE_USE_ENV_PROXY: '1' },
+  };
 }
 
 export async function gh(path, token, accept = 'application/vnd.github+json') {
@@ -346,7 +347,12 @@ export async function facts(pr, session, token) {
 }
 
 async function main() {
-  reexecBehindProxy();
+  const rerun = proxyRerun(process.env, process.execArgv, process.argv);
+  if (rerun) {
+    const { spawnSync } = await import('node:child_process');
+    const r = spawnSync(process.execPath, rerun.args, { env: rerun.env, stdio: 'inherit' });
+    process.exit(r.status ?? 3);
+  }
   const args = process.argv.slice(2);
   const pr = Number(args[0]);
   const si = args.indexOf('--session');
