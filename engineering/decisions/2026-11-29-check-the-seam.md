@@ -258,7 +258,7 @@ below says what it **deletes**.
    `tools/lib/matrix-settings.js`, with the reach record in `test/conformance/matrix-reach.json`
    (fenced).
    - **Cells:** 340 (80 base forms and 260 variants), plus the six galleries' 758 slides, because
-     only a gallery slide caught #3131.
+     #3131's escape was on a gallery slide.
    - **Classes:** all 393 register values are classed. `--settings` rendered each value alone (469
      renders, 63 min): 226 of 296 values held their class and 70 did not. venue, card-lift,
      eyebrow, progress-track and spectrum move slots; color-mode=print, stamp-shape and the image
@@ -272,10 +272,17 @@ below says what it **deletes**.
    - **Cost of one bucket** (the reference profile, 340 cells, indaco): 49 ms per cell at 16:9,
      299 at mobile, 525 at portrait and 751 at square. Splitting is what costs. The pruned plan is
      about 5 CPU hours per run (about 1.3 h on 4 cores).
-   - **Exits:** #2059 fails on its pre-fix gallery (`silent-clip`, "Confidence delta"), and #3131
-     fails on 1c115ac0e (roadmap clips at portrait and mobile). The reference bucket is stable on 3
-     runs (1,360 cells, 0 unstable) and under 4-core CPU load (same verdicts). The adversarial trio
-     reviewed the runner; its fixes are in `fd574477`.
+   - **Exits:** #2059 fails on its pre-fix gallery (`silent-clip`, "Confidence delta"). **#3131 does
+     not fail, so that exit is not met.** On 1c115ac0e the roadmap cells pass at portrait and mobile
+     (3 runs, 20 cells). An earlier read failed them, but on the cells' own `_footer:` text: that
+     engine predates the fit report, and its CONTENT CLIPPED line counts footer-only cuts, which
+     the current engine lists apart. #3674's checker found it; the runner now runs the old engine's
+     own probe and counts body cuts only. The escape shows in page count instead: the same 10 cells
+     split into 29 pages at mobile on 1c115ac0e and 14 on `main` (41 and 40 at portrait). Catching
+     it needs a split-count signal against a per-cell baseline; that is the owner's call. The
+     reference bucket is stable on 3 runs (1,360 cells, 0 unstable) and under 4-core CPU load (same
+     verdicts). The adversarial trio reviewed the runner (fixes in `fd574477`), and a fourth checker
+     reviewed the changes after it (`fd574477..fcb40817`).
    - **First findings:** 24 manifest samples fail at the reference with lint silent
      (`followups.d/3674-p3-manifest-samples-clip-at-reference.md`), and `map grouped` crashes the
      engine at square, portrait and mobile (with the flake desk).

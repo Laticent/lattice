@@ -186,3 +186,29 @@ test('a render uses the profile\'s theme, never a fixed palette', () => {
   assert.equal(cr.deckTheme(deck), 'a11y-base');
   assert.equal(cr.deckTheme(cr.buildCellDeck([{ cls: 'list', body: '## A.' }], {}, '16:9')), 'indaco');
 });
+
+test('an engine before the fit report: a cut inside the running footer alone is not a body cut', () => {
+  // The kernel's probe and walk are passed as source, as the runner passes the engine's own. Here
+  // each section carries its verdict: p1 runs past the frame (the OVERFLOW line's, not this list's),
+  // p2 loses body copy, p3 loses only its `_footer:` text, p4 clips nothing, and p5's cut comes from
+  // a kernel too old to classify chrome (no `chromeOnly`), so it counts.
+  const sections = [
+    { over: true, clipSuspect: true, cut: true, chromeOnly: false },
+    { over: false, clipSuspect: true, cut: true, chromeOnly: false },
+    { over: false, clipSuspect: true, cut: true, chromeOnly: true },
+    { over: false, clipSuspect: false, cut: false, chromeOnly: false },
+    { over: false, clipSuspect: true, cut: true },
+  ];
+  globalThis.document = { sections };
+  try {
+    const cuts = cr.BODY_CUTS_PAGE({
+      probeSrc: '(s) => ({ over: s.over, clipSuspect: s.clipSuspect })',
+      ccSrc: '(s) => ({ cut: s.cut, chromeOnly: s.chromeOnly })',
+      slidesSrc: '(doc) => doc.sections',
+      clipSel: '', ignoreSel: '', bearerSel: '', tol: 12,
+    });
+    // The old engine's CONTENT CLIPPED line names pages 2, 3 and 5; page 3 is the footer cut that
+    // failed #3131's pre-fix cells for the wrong reason.
+    assert.deepEqual(cuts, [2, 5]);
+  } finally { delete globalThis.document; }
+});

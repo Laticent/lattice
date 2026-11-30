@@ -752,7 +752,34 @@ function deckTheme(md) {
   return (fm?.[1].match(/^theme:\s*(\S+)/m) || [null, 'indaco'])[1];
 }
 
-/** Render a cell deck to HTML (split on unless `noSplit`), in its own temp directory. */
+/**
+ * Body cuts on an engine older than the fit report. Its CONTENT CLIPPED line counts a cut inside the
+ * running footer too, which the current engine lists apart (`footerOnly`) and the matrix ignores, so
+ * reading that line failed #3131's pre-fix cells on their `_footer:` text. Instead the engine's OWN
+ * kernel (lib/core/overflow-probe.js) runs on its page, with the engine's own walk: a page past the
+ * frame is the OVERFLOW line's, and a clip suspect counts only when a cut sits outside the footer
+ * band (`chromeOnly`). A kernel too old to classify chrome counts every cut: wrong toward a fail.
+ * Returns 1-based page numbers, as the log does.
+ */
+const BODY_CUTS_PAGE = ({ probeSrc, ccSrc, slidesSrc, clipSel, ignoreSel, bearerSel, tol }) => {
+  const probe = new Function(`return (${probeSrc})`)();
+  const cc = new Function(`return (${ccSrc})`)();
+  const sections = new Function(`return (${slidesSrc})`)()(document);
+  const out = [];
+  sections.forEach((s, i) => {
+    const p = probe(s, clipSel, tol, ignoreSel);
+    if (p.over || !p.clipSuspect) return;
+    const c = cc(s, ignoreSel, tol, bearerSel);
+    if (c.cut && !c.chromeOnly) out.push(i + 1);
+  });
+  return out;
+};
+function bodyCutsArgs() {
+  const o = require(path.join(ROOT, 'lib', 'core', 'overflow-probe'));
+  const { DECK_SLIDES_SRC } = require(path.join(ROOT, 'lib', 'core', 'deck-slides'));
+  return { probeSrc: o.PROBE_SRC, ccSrc: o.CONTENT_CLIPPED_SRC, slidesSrc: DECK_SLIDES_SRC, clipSel: o.CLIP_CELL_SELECTOR, ignoreSel: o.IGNORED_CLIP_SELECTOR, bearerSel: o.IGNORED_BEARER_SELECTOR, tol: o.FRAME_TOLERANCE };
+}
+
 /** Whether this checkout's engine writes LATTICE_FIT_REPORT (lattice.js, lib/cli/): only then does a missing report mean a failed render. */
 let engineWritesFitReport;
 function engineWritesFitReportNow() {
@@ -763,6 +790,7 @@ function engineWritesFitReportNow() {
   return engineWritesFitReport;
 }
 
+/** Render a cell deck to HTML (split on unless `noSplit`), in its own temp directory. */
 function renderCellDeck(md, tag, { noSplit = false, timeout = 600000 } = {}) {
   const os = require('node:os');
   const { spawn } = require('node:child_process');
@@ -791,8 +819,8 @@ function renderCellDeck(md, tag, { noSplit = false, timeout = 600000 } = {}) {
       // leaves an unsplit, unmeasured page. The fit report is written at the end of measurement, so
       // only a run that reached it, and was not killed, is a render.
       // An engine older than the report (it landed 2026-11-28, #3599) never writes it: a clean exit
-      // with the HTML is then a render, read from the DOM stamp (`fit: null`), so a pre-fix commit
-      // of an older escape still runs (#3131's did not before this).
+      // with the HTML is then a render (`fit: null`), measured by `BODY_CUTS_PAGE` above, so a
+      // pre-fix commit of an older escape still runs (#3131's did not before this).
       if (killed) { const e = new Error(`component matrix: ${tag} timed out after ${timeout} ms`); e.timeout = true; reject(e); return; }
       if (fs.existsSync(out) && fs.existsSync(report)) resolve({ html: out, dir, log, code, fit: JSON.parse(fs.readFileSync(report, 'utf8')) });
       else if (fs.existsSync(out) && code === 0 && !engineWritesFitReportNow()) resolve({ html: out, dir, log, code, fit: null });
@@ -1286,9 +1314,11 @@ async function runCellDeck(browser, cells, fm, size) {
     const page = await openRendered(browser, rendered.html);
     let pages;
     let inspected;
+    let bodyCut = [];
     try {
       pages = await page.evaluate(GEOMETRY_PAGE);
       inspected = await page.evaluate(inspectInPage);
+      if (!rendered.fit) bodyCut = await page.evaluate(BODY_CUTS_PAGE, bodyCutsArgs());
     } finally { await page.close(); }
     timing.probeMs = now() - t;
     timing.pages = pages.length;
@@ -1300,7 +1330,7 @@ async function runCellDeck(browser, cells, fm, size) {
     // clips (a cut inside the running footer alone is listed apart by the engine, and not a loss here).
     const clippedCells = rendered.fit
       ? onPage([...(rendered.fit.overflow || []), ...(rendered.fit.clipped || [])])
-      : onPage([...log.clipped, ...log.boxClipped]); // an engine before the report: its OVERFLOW / CONTENT CLIPPED lines
+      : onPage([...log.clipped, ...bodyCut]); // an engine before the report: its OVERFLOW line, and its own probe's body cuts
     const floorCells = onPage(log.underFloor);
     const droppedCells = onPage(log.labelsDropped);
     const overCells = onPage(log.overprint);
@@ -1356,9 +1386,13 @@ function judgeCell({ block, flag, lint }) {
 }
 
 /**
- * A digest of what decides a cell's geometry under a setting: every component and plugin stylesheet,
- * manifest and transform, and the base sheets. The reach record carries the digest it was probed
- * at; a plan from a record with another digest is stale and prunes nothing.
+ * A digest of what decides a cell's geometry under a setting: the whole engine (every lib/ sheet,
+ * manifest and module, lattice.js), the two reference themes, how a cell's body is cut from its
+ * sample (tools/lib/modifier-probe.js), the setting classes, and the probe's own render and judgment
+ * code. The reach record carries the digest it was probed at; a plan from a record with another
+ * digest is stale and prunes nothing. All of lib/, not a list of folders: a list missed lib/fonts,
+ * lib/export and lib/theme (#3674's checker), and a stale record fails closed, so over-hashing
+ * costs a re-probe while under-hashing prunes on a dead measurement.
  */
 const REFERENCE_THEME_DIRS = () => require('./lib/matrix-settings').REFERENCE_THEMES.map((t) => `themes/${t}`);
 
@@ -1373,13 +1407,14 @@ function matrixInputsDigest() {
       else if (/\.(css|json|js|mjs)$/.test(e.name) && !/\.generated\.|\.gallery\.|\.test\./.test(e.name)) { h.update(path.relative(ROOT, f)); h.update(fs.readFileSync(f)); }
     }
   };
-  // The engine, the CLI that drives it, and the two reference themes the probe renders in.
-  for (const d of ['lib/components', 'lib/plugins', 'lib/base', 'lib/core', 'lib/engine', 'lib/cli', ...REFERENCE_THEME_DIRS()]) walk(path.join(ROOT, d));
+  // The engine and the two reference themes the probe renders in.
+  for (const d of ['lib', ...REFERENCE_THEME_DIRS()]) walk(path.join(ROOT, d));
   h.update(fs.readFileSync(path.join(ROOT, 'lattice.js')));
-  h.update(fs.readFileSync(path.join(__dirname, 'lib', 'matrix-settings.js')));
-  // The probe's own judgment: what a cell's geometry is, how two are compared, and how a deck is built.
-  // Hashing these, not the whole runner, keeps a CLI or report edit from voiding a 2-hour probe.
-  h.update([GEOMETRY_PAGE, cellGeometry, compareGeometry, buildCellDeck, profileFrontMatter, deckTheme].map(String).join('\n'));
+  for (const f of ['matrix-settings.js', 'modifier-probe.js']) h.update(fs.readFileSync(path.join(__dirname, 'lib', f)));
+  // The probe's own render and judgment: how a deck is built and rendered, what a cell's geometry
+  // is, and how two are compared. Hashing these, not the whole runner, keeps a CLI or report edit
+  // from voiding a 2-hour probe.
+  h.update([GEOMETRY_PAGE, cellGeometry, compareGeometry, buildCellDeck, profileFrontMatter, deckTheme, renderCellDeck, openRendered].map(String).join('\n'));
   h.update(`${GEO_TOL}|${TYPE_SCALE_MAX}`);
   return h.digest('hex').slice(0, 16);
 }
@@ -1392,8 +1427,9 @@ function readReach() {
 /**
  * Profile A, pruned (§6 C1): per family, the components each profile renders. The reference runs every
  * cell; the second theme and max-room run the components their probe reached; a mover on the
- * reference runs what it reached, and on max-room what it reached joined with max-room's own reach
- * (a component max-room leaves untouched renders as on the reference). The capacity profile runs at
+ * reference runs what it reached against the reference, and on max-room what it reached against
+ * max-room itself (a component the mover leaves as max-room has it, and max-room leaves as the
+ * reference has it, renders as on the reference). The capacity profile runs at
  * the wide family, where `venueCapacity` is measured.
  *
  * @returns {{buckets: {profile: string, family: string, fm: object, components: string[]|null, cells: number}[], totals: object}}
@@ -1523,7 +1559,7 @@ function formatRun(r) {
   return lines.join('\n');
 }
 
-module.exports = { deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+module.exports = { BODY_CUTS_PAGE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
 
 /**
  * The matrix CLI (C1–C2). `--settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]` renders
