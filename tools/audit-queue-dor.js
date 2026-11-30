@@ -3,7 +3,7 @@
  * Audit the open issue queue against the Definition of Ready, and replay the
  * intake gate over it.
  *
- * The intake bar (engineering/workflow.md § The intake bar) was justified by
+ * The intake bar (engineering/workflow/work-queue.md § The intake bar) was justified by
  * numbers — how many open cards nobody can pull, and how many the grandfathering
  * cutoff spares. A number asserted in a PR body stops being checkable the moment
  * the session ends, so this is the script that produces them. It answers two

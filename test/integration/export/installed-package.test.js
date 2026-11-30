@@ -150,6 +150,29 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.equal(esm.stdout, 'RETURNED');
   });
 
+  // The root is an ES module in front of the CommonJS engine (lib/engine/index.mjs; owner, 2026-11-30).
+  // A consumer's `import { render }` must find every name, and `require` must return the same object
+  // with the same names. test/unit/engine/package-entry.test.js holds the same contract on the source
+  // tree, on node 22 and 24; this arm holds it on the files the tarball ships.
+  test('import names every engine export, and require returns the same object', { timeout: TIMEOUT }, () => {
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', [
+      "import { createRequire } from 'node:module';",
+      "import * as ns from '@laticent/lattice';",
+      "import { render, geometry, addThemes, hasTheme, languages, createEngine } from '@laticent/lattice';",
+      "import { render as engineRender, createEngine as engineCreate } from '@laticent/lattice/engine';",
+      "const required = createRequire(import.meta.url)('@laticent/lattice');",
+      "if (required !== ns.default) throw new Error('require and import return different objects');",
+      "if (render !== required.render || createEngine !== required.createEngine) throw new Error('a named export is not the engine function');",
+      "if (engineRender !== render || engineCreate !== createEngine) throw new Error('./engine names differ from the root');",
+      "for (const f of [geometry, addThemes, hasTheme, languages]) if (f === undefined) throw new Error('a named export is missing');",
+      "const names = (o) => Object.keys(o).filter((k) => k !== 'default' && k !== 'module.exports').sort().join(',');",
+      "if (names(ns) !== Object.keys(required).sort().join(',')) throw new Error('names differ: import ' + names(ns) + ' / require ' + Object.keys(required).sort());",
+      "process.stdout.write('SAME');",
+    ].join('\n')], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, `the installed entry broke the require/import contract:\n${r.stdout}${r.stderr}`);
+    assert.equal(r.stdout, 'SAME');
+  });
+
   test('the CLI bundle is the bin, not an import path', { timeout: TIMEOUT }, () => {
     const r = nodeIn("require('@laticent/lattice/min')");
     assert.notEqual(r.status, 0, "require('@laticent/lattice/min') resolved, so the CLI bundle is still importable");

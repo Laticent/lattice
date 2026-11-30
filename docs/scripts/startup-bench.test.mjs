@@ -1,0 +1,50 @@
+// The startup bench's arithmetic: which percentiles a sample can support, that a timeout counts as the slowest outcome rather
+// than vanishing, and that the saved deck the probe matches on is the deck the bench seeds (#3644 E0).
+import { describe, expect, it } from 'vitest';
+import { savedDeck, stat, summarize } from './startup-bench.mjs';
+
+describe('stat', () => {
+	it('supports p95 only from 59 runs, p90 from 29, and the median from 5', () => {
+		const xs = (n) => Array.from({ length: n }, (_, i) => i + 1);
+		expect(stat(xs(58), 0.95).ok).toBe(false);
+		expect(stat(xs(59), 0.95).ok).toBe(true);
+		expect(stat(xs(28), 0.9).ok).toBe(false);
+		expect(stat(xs(29), 0.9).ok).toBe(true);
+		expect(stat(xs(4), 0.5).ok).toBe(false);
+		expect(stat(xs(5), 0.5).ok).toBe(true);
+	});
+
+	it('takes the median by rank and brackets it with order statistics', () => {
+		const s = stat([5, 1, 4, 2, 3, 9, 8, 7, 6, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30], 0.5);
+		expect(s.v).toBe(15);
+		expect(s.ci[0]).toBeLessThan(15);
+		expect(s.ci[1]).toBeGreaterThan(15);
+	});
+
+	it('sorts a timeout last: with most runs timed out, the median is a timeout', () => {
+		expect(stat([100, Infinity, Infinity], 0.5).v).toBe(Infinity);
+		expect(stat([100, 200, Infinity], 0.5).v).toBe(200);
+	});
+});
+
+describe('summarize', () => {
+	const run = (outcome, marks) => ({ arm: 'a', profile: 'phone', deck: 'welcome', visit: 'cold', outcome, marks });
+	it('keeps every attempt: a timed-out load counts the milestones it reached and is slowest at the rest', () => {
+		const [row] = summarize([run('ok', { dom: 100, clear: 300, workspace: 400 }), run('timeout', { dom: 50 }), run('ok', { dom: 120, clear: 320, workspace: 420 })]);
+		expect(row.n).toBe(3);
+		expect(row.completed).toBe(2);
+		expect(row.dom.p50.v).toBe(100);
+		expect(row.workspace.p50.v).toBe(420);
+		expect(row.workspace.p90.v).toBe(Infinity);
+	});
+});
+
+describe('savedDeck', () => {
+	it('has 40 slides, and the heading the probe waits for appears on exactly one of them', () => {
+		const slides = savedDeck().split('\n\n---\n\n');
+		expect(slides).toHaveLength(40);
+		const tenth = /## (.+)/.exec(slides[9])[1];
+		expect(tenth).toMatch(/^Section 10: /);
+		expect(slides.filter((s) => s.includes(tenth))).toHaveLength(1);
+	});
+});

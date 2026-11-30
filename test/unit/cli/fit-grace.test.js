@@ -178,3 +178,66 @@ describe('fit-grace: reads the deck the way the engine does', () => {
     assert.match(g.describe(p)[0], /slide 2 clips; it is marked `claim-framed`/);
   });
 });
+
+// An orphaned trial never writes. The trial checked its parent on a 250ms timer, and a timer cannot fire while the event
+// loop is busy, so an export killed during a synchronous stretch (the render's own transforms, a loaded CI runner) left a
+// trial that wrote `.fit-grace-*.html` beside the deck before its next check (merge-group run 46474942403). Here the
+// trial blocks its event loop for 1.5s, its parent exits 100ms into the block, and the trial then writes a file.
+test('watchParent: a trial whose export died while its event loop was blocked writes nothing', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { spawnSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fit-grace-orphan-'));
+  const out = path.join(dir, '.fit-grace-1-trial.html');
+  const lib = path.join(__dirname, '..', '..', '..', 'lib', 'cli', 'fit-grace.js');
+  // The middle process is the export: it starts the trial detached (so it outlives it) and exits at once.
+  const trial = `require(${JSON.stringify(lib)}).watchParent(process.env);
+    const end = Date.now() + 1500; while (Date.now() < end) {} // a synchronous stretch: no timer can fire
+    require('node:fs').writeFileSync(${JSON.stringify(out)}, 'rendered on');`;
+  const exporter = `const { spawn } = require('node:child_process');
+    const c = spawn(process.execPath, ['-e', ${JSON.stringify(trial)}], { env: { ...process.env, LATTICE_FIT_GRACE_PARENT: String(process.pid) }, stdio: 'ignore', detached: true });
+    c.unref(); setTimeout(() => process.exit(0), 100);`;
+  try {
+    spawnSync(process.execPath, ['-e', exporter], { stdio: 'ignore' });
+    // Wait for the trial to finish its block and either write or exit: a signal, bounded (#32).
+    const deadline = Date.now() + 10_000;
+    const trialAlive = () => spawnSync('pgrep', ['-f', dir]).status === 0; // this run's trial only: its script names `dir`
+    while (trialAlive() && Date.now() < deadline) spawnSync('sleep', ['0.1']); // flaky-ok: the poll interval of a bounded wait on a condition
+    assert.equal(trialAlive(), false, 'the trial is still running');
+    assert.equal(fs.existsSync(out), false, 'the orphaned trial wrote its output');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The other order: the trial writes while its export is alive (its HTML comes about 0.8s in, long before its fit report),
+// then the export dies. The trial exits at its next check, and must take the file it wrote with it, since the export's
+// own cleanup (`verdict`'s finally) died with the export (checker on the fix for run 46474942403).
+test('watchParent: a trial whose export died after it wrote removes what it wrote', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { spawnSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fit-grace-wrote-'));
+  const out = path.join(dir, '.fit-grace-1-trial.html');
+  const lib = path.join(__dirname, '..', '..', '..', 'lib', 'cli', 'fit-grace.js');
+  // The trial writes at once, then keeps its event loop free so the 250ms check runs; it would live 10s on its own.
+  const trial = `require(${JSON.stringify(lib)}).watchParent(process.env);
+    require('node:fs').writeFileSync(${JSON.stringify(out)}, 'half a render');
+    setTimeout(() => {}, 10_000);`;
+  // The export starts it, waits until the file exists (the trial wrote while its parent lived), then exits.
+  const exporter = `const { spawn } = require('node:child_process'); const fs = require('node:fs');
+    const c = spawn(process.execPath, ['-e', ${JSON.stringify(trial)}], { env: { ...process.env, LATTICE_FIT_GRACE_PARENT: String(process.pid) }, stdio: 'ignore', detached: true });
+    c.unref(); const t = setInterval(() => { if (fs.existsSync(${JSON.stringify(out)})) { clearInterval(t); process.exit(0); } }, 10);`;
+  try {
+    spawnSync(process.execPath, ['-e', exporter], { stdio: 'ignore', timeout: 10_000 });
+    const deadline = Date.now() + 10_000;
+    const trialAlive = () => spawnSync('pgrep', ['-f', dir]).status === 0; // this run's trial only: its script names `dir`
+    while (trialAlive() && Date.now() < deadline) spawnSync('sleep', ['0.1']); // flaky-ok: the poll interval of a bounded wait on a condition
+    assert.equal(trialAlive(), false, 'the orphaned trial kept running');
+    assert.equal(fs.existsSync(out), false, 'the orphaned trial left the file it wrote');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

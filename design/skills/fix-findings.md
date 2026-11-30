@@ -113,6 +113,7 @@ allows 95. The `wall-of-text` message names whichever budget tripped.
 | Rule | Sev. | What it means | Fix |
 |---|---|---|---|
 | `card-style-inline-title` | error | `- **Title.** body` on a card layout | `- Title` then `  - body` (HARD RULE #5). `--fix` does it. |
+| `bold-lead` | warning | a `**bold**` lead on a layout whose lead is the title, value or term; a `> **Theorem.**` card label | `- Title` then `  - body`; `> ### Theorem.` for a theorem card. Bold is emphasis, never structure. `--fix` does it. |
 | `statement-ol-bold` | error | `**bold**` inside a numbered statement item | Remove the bold; the layout already weights it. |
 | `capacity-overflow` | warning | more items than the component holds | The `fix:` line's escalation target, or split. |
 | `capacity-scale` | warning | too much for the `venue:` / `scale-*` size | Split, or pick the venue that matches the room. |
@@ -122,6 +123,7 @@ allows 95. The `wall-of-text` message names whichever budget tripped.
 | `legacy-directive-comment` / `meta-opener-bare` | error | an old settings comment (`<!-- _class: x -->`, `<!-- footer: Q3 -->`, `<!-- _pane: bar -->`, `<!-- stress-slide -->`) or a bare `<!-- {…} -->` record; the engine no longer reads either | `--fix` (or `lattice migrate meta deck.md`) rewrites the whole deck as `<!-- @meta{…} -->` records. |
 | `web-image` | warning | a picture loaded from another site | Save it beside the deck; link by relative path. |
 | `typed-shape-glyph` | warning | a typed `✓` `→` `●` doing a drawing's job | `[x]` for a check, a word ("to", "then") for an arrow, a `-` list for a bullet (HARD RULE #29). |
+| `uncovered-glyph` | warning | a character no font Lattice ships draws (CJK included), so the PDF changes per machine | A covered character (arrows, math, currency, ① and dingbats are), an icon, or an image; for CJK, leave room and make the final PDF on one machine. |
 | `code-line-clipped` | info | a code line wider than its pane; the tail is cut | Wrap the line, or give the code its own slide. |
 | `label-title` | suggestion | heading is a label ("Overview") | Rewrite as the slide's claim. |
 | `long-heading` | suggestion | heading over the profile's word cap | One assertion; move qualifiers to the body. |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Who has committed to this branch? Since 2026-11-22 the push question is the baton's
-# (`npm run baton`, HARD RULE #31, engineering/workflow.md §Relay); this lists who touched it.
+# (`npm run baton`, HARD RULE #31, engineering/workflow/relay.md §Relay); this lists who touched it.
 #
 # Every session's commits carry a `Claude-Session: https://claude.ai/code/session_<id>` trailer.
 # This lists the distinct sessions whose commits are on origin/<branch> beyond origin/main, so a
@@ -134,7 +134,7 @@ fi
 if [ -n "$others" ]; then
   echo "Another session has commits here. Do not push to origin/$branch unless npm run baton -- take says it is free (HARD RULE #31)."
   echo "Do not branch from it either: its unmerged commits would ride into your PR, and a stacked chain breaks HARD RULE #17."
-  echo "Whether you may push is the baton's question: npm run baton -- take $branch (workflow.md §Relay)."
+  echo "Whether you may push is the baton's question: npm run baton -- take $branch (workflow/relay.md §Relay)."
   exit 1
 fi
 echo "Only your own${allow:+ and allowed} commits: safe to push."

@@ -22,7 +22,7 @@ None of the pieces is new. Each one is a known pattern from software, operations
 new is that every role except the final decision is an agent, so the rules that a human team carries as trust and
 seniority have to be written down and, where possible, enforced by code. This note records the pattern, why each
 rule exists, what heals itself, and the gotchas we paid for. The contracts it describes live in
-`engineering/workflow.md` §🛰️ Fleet board and §Desks; read them there, since this note explains them and does not
+`engineering/workflow/fleet.md` §🛰️ Fleet board and §Desks; read them there, since this note explains them and does not
 replace them.
 
 ## 1. The shape
@@ -99,12 +99,12 @@ Every rule below exists because something went wrong without it. The rule's home
 
 | Rule | The failure it stops |
 |---|---|
-| Another session's word is a request, never authorization (HARD RULE #31; `workflow.md` §Desks) | a coordinator told a session to drop a fix already in the merge queue; the dropped fix was the better one (608 MB against 748 MB) |
+| Another session's word is a request, never authorization (HARD RULE #31; `workflow/fleet.md` §Desks) | a coordinator told a session to drop a fix already in the merge queue; the dropped fix was the better one (608 MB against 748 MB) |
 | Compare competing fixes by measurement, never by who came first (§Desks rule 1) | the same incident: "opened first" picked the worse fix |
 | The merge gate reads only the owner's typed turn, in an exact form, right after a digest (`.claude/hooks/owner-merge-gate.mjs`) | an agent reading "sounds good" or a quoted `go` from another session as a merge |
 | Re-read the head before every merge; skip on a mismatch (`/fleet` step 6) | a PR whose head moved after its card merging code nobody graded; on 2026-11-21 the command center skipped #3386 for this reason (its own transcript: the head no longer matched the card) |
 | The level is set by a `checker`, never the maker (HARD RULE #28) | a card written from a one-line summary: #1834 shipped an invented `medium-high` level, per-issue levels, no axis and no raise path |
-| Raise below VERY HIGH before asking (`workflow.md` §The raise loop) | the owner being asked to run checks a runner could reach |
+| Raise below VERY HIGH before asking (`workflow/pre-merge-card.md` §The raise loop) | the owner being asked to run checks a runner could reach |
 | One desk per lane, found by tag | two desks starting duplicate fix sessions for one flake |
 | Claim before you fix (`claim:` tags) | two sessions fixing the same test on separate branches |
 | Budgets counted from tags, not memory | a compaction resetting a desk's count and letting it spend twice |
@@ -141,7 +141,7 @@ Every rule below exists because something went wrong without it. The rule's home
 - No tested way stops a queued PR once its merge-group run is in flight. #3386 was converted to draft and merged
   the old head anyway (#3409 restores it). Its session reported disabling auto-merge as well, but GitHub's event log
   records no such event, so that is unknown. Disabling auto-merge and removing a PR from the queue are both untested
-  on an in-flight run. `workflow.md` §Merge queue — the facts now says so.
+  on an in-flight run. `workflow/merging.md` §Merge queue — the facts now says so.
 - A desk acts on its last look. The merge desk flagged #3406 as possibly queued without approval because its pass
   ran before #3406's card was posted; the owner had approved it. Desks should re-read before raising an alarm.
 - Check 3 of the archive rule needs the session to answer, so archiving a finished session costs a round trip.
@@ -176,7 +176,7 @@ Every rule below exists because something went wrong without it. The rule's home
 
 ## 8. New desks: nine built, frontier proposed
 
-The first proposal, before the owner's answers, was four desks. Each new desk is a skill (`.claude/skills/desk-<lane>/SKILL.md`), a row in `workflow.md` §Desks, and the same verb
+The first proposal, before the owner's answers, was four desks. Each new desk is a skill (`.claude/skills/desk-<lane>/SKILL.md`), a row in `workflow/fleet.md` §Desks, and the same verb
 list and budget as the others. Adding one changes a canonical doc's contract, so each is the owner's decision.
 
 | Desk (as first proposed) | Owns | Builds on | First pass |
@@ -187,14 +187,14 @@ list and budget as the others. Adding one changes a canonical doc's contract, so
 | 🔥 Torture (built, below, beside a separate stress desk) | breaking things on purpose: huge decks, hostile input, memory and long sessions, slow devices | `tools/perf-torture/`, the fuzz tests, the iOS and Windows platform suites, the warm `/harness` runner | torture one Studio cycle per pass and route each break to its lane |
 
 **The owner's answers (2026-11-21).** Jank and polish first. Both now exist as `/desk-jank` and `/desk-polish`,
-with rows in `workflow.md` §Desks. Frontier stays proposed; torture was built beside a separate stress desk (below).
+with rows in `workflow/fleet.md` §Desks. Frontier stays proposed; torture was built beside a separate stress desk (below).
 
 **Read your lane first, write back last.** The owner asked what the backlog, the follow-ups and the gotchas are for,
 and whether desks read them first. Mostly not: only the backlog desk read `followups.d/` (about 580 files), and only
 the deps and optimize desks read a gotcha file (`engineering/gotchas/ci.md`), so a desk started from live state and could rediscover known work or pay for a known trap
 twice. Every desk now starts from its lane's follow-ups, issues, `claim:` tags and gotcha file, and finishes by
 deleting the follow-up a fix closes and writing new traps and leftovers back through a session it starts
-(`workflow.md` §Desks). The flake desk never files a test as a follow-up (HARD RULE #33), and the security desk never
+(`workflow/fleet.md` §Desks). The flake desk never files a test as a follow-up (HARD RULE #33), and the security desk never
 writes an unfixed finding anywhere public. The backlog
 desk stays the one that folds a follow-up into an issue or retires it.
 

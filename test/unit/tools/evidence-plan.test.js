@@ -1,6 +1,6 @@
 /**
  * Unit: tools/evidence-plan.js — the diff → real-surface plan the raise loop starts from
- * (engineering/workflow.md §The raise loop). Each case names a surface that must appear,
+ * (engineering/workflow/pre-merge-card.md §The raise loop). Each case names a surface that must appear,
  * so a rule that stops firing turns this red.
  */
 
@@ -75,4 +75,29 @@ test('the render slice follows ci.yml\'s code filter, since PR CI no longer runs
   for (const f of ['docs/src/pages/index.astro', 'engineering/workflow.md', 'lib/components/anchor/x/x.docs.md', '.github/workflows/docs.yml']) {
     assert.ok(!owes(f), `${f} never ran the render slice in CI`);
   }
+});
+
+test('every `node <script>` a surface prints exists from the directory the command is in', () => {
+  // The player row once ran `cd docs && … && node tools/verify-player-input.mjs`, so the script
+  // was looked up under docs/ and the step failed with MODULE_NOT_FOUND on every run.
+  const fs = require('node:fs');
+  const { SURFACES } = require(path.join(__dirname, '..', '..', '..', 'tools', 'evidence-plan.js'));
+  const root = path.join(__dirname, '..', '..', '..');
+  const missing = [];
+  for (const s of SURFACES) {
+    let cwd = '.';
+    const saved = [];
+    for (let part of s.command.split('#')[0].split(/&&|;/)) {
+      part = part.trim();
+      while (part.startsWith('(')) { saved.push(cwd); part = part.slice(1).trim(); }
+      let closes = 0;
+      while (part.endsWith(')')) { closes++; part = part.slice(0, -1).trim(); }
+      const cd = part.match(/^cd\s+(\S+)$/);
+      if (cd) cwd = path.join(cwd, cd[1]);
+      const node = part.match(/^node\s+(\S+\.(?:m?js|cjs))\b/);
+      if (node && !fs.existsSync(path.join(root, cwd, node[1]))) missing.push(`${s.surface}: ${path.join(cwd, node[1])}`);
+      for (; closes > 0; closes--) cwd = saved.pop() ?? '.';
+    }
+  }
+  assert.deepEqual(missing, []);
 });

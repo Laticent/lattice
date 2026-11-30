@@ -1,6 +1,10 @@
 The woff2 files in this directory (and in dist/fonts/) are licensed under the SIL Open Font License, Version 1.1.
 
 Noto Color Emoji      Copyright 2021 Google Inc. All Rights Reserved.
+Lattice Symbols       Subsets of Inter, JetBrains Mono, Noto Sans Math, Noto Sans Symbols and Noto Sans Symbols 2.
+                      Each keeps its own copyright line in its name table: Inter (The Inter Project Authors),
+                      JetBrains Mono (The JetBrains Mono Project Authors), Noto Sans Symbols and Symbols 2
+                      (The Noto Project Authors), Noto Sans Math (Google LLC).
 The other faces (Playfair Display, Outfit, Newsreader, Fraunces, Barlow Condensed, Inter, JetBrains Mono,
 Caveat, Shantell Sans) keep their own copyright
 lines in the name table of each font file.

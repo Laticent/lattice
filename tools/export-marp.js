@@ -89,7 +89,7 @@ const { fillAutoAgenda } = require('../lib/core/agenda-autofill');
 const { isKnownOverflowMarker } = require('../lib/core/resolve-overflow-marker');
 const { formatRefusedHtml } = require('../lib/export/marp-bundle-html');
 const {
-  STATIC_ASSETS, AGENT_ASSETS, fontAssetsFor, marpScopableCss, withoutEmojiFont, marpConfigCjs, withRuntimeScriptsReport, withImageRecordsAsMarp, packageJson,
+  STATIC_ASSETS, AGENT_ASSETS, MARP_SHEET, prepareMarpSheet, marpScopableCss, withoutEmojiFont, marpConfigCjs, withRuntimeScriptsReport, withImageRecordsAsMarp, packageJson,
   safeName, vscodeSettings, vscodeThemeStubs, vscodeStubPath, vscodeExtensions, vscodeTasks, readme, agentsMd, resolveExportOverflowMarker, OVERFLOW_MARKER_LEVELS,
   mapImageRefs, mapFrontMatterLogo,
 } = require('../lib/export/marp-bundle');
@@ -263,6 +263,28 @@ function copyInto(srcAbs, destAbs) {
 function copyCssInto(srcAbs, destAbs) {
   fs.mkdirSync(path.dirname(destAbs), { recursive: true });
   fs.writeFileSync(destAbs, marpScopableCss(withoutEmojiFont(fs.readFileSync(srcAbs, 'utf8'))));
+}
+
+/**
+ * The engine stylesheet ready for the bundle, and the font files it asks for. `npm run build` works both out once
+ * (tools/build-marp-sheet.js, `MARP_SHEET`); this uses that pair when its fingerprints match the sheets on disk and the
+ * lib/ code that prepares them, and works them out here when the pair is missing or stale, so the bundle is the same either way.
+ * @param {string} [root]  the checkout whose dist/ it reads
+ * @returns {{ css: string, fonts: {from: string, to: string}[] }}
+ */
+function marpSheet(root = ROOT) {
+  const source = fs.readFileSync(path.join(root, MARP_SHEET.from));
+  try {
+    const facts = JSON.parse(fs.readFileSync(path.join(root, MARP_SHEET.facts), 'utf8'));
+    const prepared = fs.readFileSync(path.join(root, MARP_SHEET.prepared));
+    const { fingerprint, codeFingerprint } = require('./build-marp-sheet.js');
+    const same = (buf, want) => buf.length === want?.bytes && fingerprint(buf.toString('utf8')).sha256 === want.sha256;
+    const sameCode = Array.isArray(facts.code?.files) && codeFingerprint(facts.code.files).sha256 === facts.code.sha256;
+    if (same(source, facts.source) && same(prepared, facts.prepared) && sameCode && Array.isArray(facts.fonts)) {
+      return { css: prepared.toString('utf8'), fonts: facts.fonts };
+    }
+  } catch {}
+  return prepareMarpSheet(source.toString('utf8'));
 }
 
 /**
@@ -555,23 +577,26 @@ function main(argv) {
 
   // 4) the shared static assets — minified stylesheet (→ lattice.css), runtime,
   //    and mermaid. No engine: the bundle is rendered with Marp, not Lattice.
+  let sheet = null;
   for (const { from, to } of STATIC_ASSETS) {
     const abs = path.join(ROOT, from);
     if (!fs.existsSync(abs)) continue;
-    // Only the engine goes through the Marp-scoping copy: the VS Code-shaped stylesheet is already Marp's own output.
-    if (to === 'lattice.css') copyCssInto(abs, path.join(dest, to));
-    else copyInto(abs, path.join(dest, to));
+    // Only the engine is prepared for Marp (`marpSheet`, built once): the VS Code-shaped stylesheet is already Marp's own output.
+    if (to === 'lattice.css') {
+      sheet = marpSheet();
+      fs.mkdirSync(dest, { recursive: true });
+      fs.writeFileSync(path.join(dest, to), sheet.css);
+    } else copyInto(abs, path.join(dest, to));
   }
 
   // 4b) the font supply — every `url(fonts/<file>)` the bundled stylesheet
   //     references, copied to fonts/ beside it. Derived from the stylesheet we
-  //     just wrote (fontAssetsFor) rather than a second list, so it cannot drift
-  //     from what the CSS actually asks for. Without it the @font-face srcs 404
+  //     just wrote (`fontAssetsFor`, through `marpSheet`) rather than a second
+  //     list, so it cannot drift from what the CSS actually asks for. Without it the @font-face srcs 404
   //     and the deck falls back to system serif/sans on every slide.
-  const bundledCss = path.join(dest, 'lattice.css');
   let fontCount = 0;
-  if (fs.existsSync(bundledCss)) {
-    for (const { from, to } of fontAssetsFor(fs.readFileSync(bundledCss, 'utf8'))) {
+  if (sheet) {
+    for (const { from, to } of sheet.fonts) {
       const abs = path.join(ROOT, from);
       if (fs.existsSync(abs)) { copyInto(abs, path.join(dest, to)); fontCount += 1; }
     }
@@ -623,4 +648,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
-module.exports = { paletteClosure, localizeAssets, localizeFrontMatter, readTheme, readDeckSource };
+module.exports = { paletteClosure, localizeAssets, localizeFrontMatter, readTheme, readDeckSource, marpSheet };
