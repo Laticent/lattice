@@ -273,6 +273,8 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 	const skipped: number[] = [];
 	const indices = [1, 2, 3, 7, 20, 40, authored.length - 1];
 	const previewText = async () => (await livePreview(page).locator('.lattice section').first().innerText()).replace(/\s+/g, ' ');
+	const park = headingOf(authored[0]);
+	if (!park) throw new Error('the deck\'s slide 0 has no heading, so the park on it cannot be read off the preview');
 	for (const i of indices) {
 		const want = headingOf(authored[i]);
 		// No heading (the sampled quote slide) — it cannot be identified in the preview by text. Counted
@@ -306,6 +308,11 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 			editableLineOf(authored[0]),
 			{ polling: 'raf', timeout: 15_000 },
 		);
+		// AND THE PREVIEW'S HALF OF THE PARK: slide 0 of THIS deck painted. The rail count above comes from the editor's
+		// source, not from the preview, so it reaches the deck's length before the preview has drawn the deck at all.
+		// Reading `before` once, then clicking, raced that render; this is the positive signal that the deck the test set
+		// is the one the preview shows, and that the park landed there.
+		await expect.poll(previewText, { timeout: 30_000, message: 'the preview never showed slide 0 of the deck the test set' }).toContain(park);
 		const ownLines = authored[i].split('\n').map((l) => l.trim()).filter((l) => l.length > 8);
 		const target = ownLines[ownLines.length - 1];
 		// A slide of nothing but short lines yields no target; `hasText: undefined` would silently drop
@@ -322,26 +329,52 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 			continue;
 		}
 		const line = page.locator('.cm-line', { hasText: target }).first();
-		// Scroll (not reveal) until the line is built. Bounded; a line that never appears was virtualized
-		// away, which is this loop's SKIP — counted below, never silent.
-		// Scroll a step per poll until the line is built (bounded); `expect.poll` paces the steps, not a sleep.
-		await expect
-			.poll(
-				async () => {
-					if ((await line.count()) > 0) return true;
-					await page.locator('.cm-scroller').evaluate((el) => {
-						el.scrollTop += 600;
-					});
-					return (await line.count()) > 0;
+		// BUILD THE LINE WITH THE EDITOR'S OWN SCROLL, not by nudging `scrollTop`. The old loop added 600px per poll
+		// until the line existed, which broke two ways under load: (1) it stopped wherever the line first came into
+		// CodeMirror's render margin, often below the visible box, so `click` scrolled again, CodeMirror re-measured,
+		// its `.cm-gap` took the pointer and the line was virtualized away (the click timed out on a detached
+		// element); (2) at one 600px step per slow poll it could not reach the last slide inside its 10 s bound, and
+		// the slide went down as a skip. `EditorView.scrollIntoView` centers the line in one step and CodeMirror
+		// re-anchors it through its own measure, so the click needs no scroll of its own. An effect with no
+		// `selection` moves no caret, so the preview stays parked on slide 0 (Editor.tsx reports only on
+		// `selectionSet` or a doc change).
+		const scrolled = await page.evaluate((text) => {
+			const el = document.querySelector('[aria-label="Deck source"]');
+			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as studio-fixture.ts does).
+			const handle = el as any;
+			const view = handle?.cmTile?.root?.view ?? handle?.cmView?.rootView?.view;
+			if (!view) return false;
+			const doc = view.state.doc;
+			for (let n = 1; n <= doc.lines; n++) {
+				const l = doc.line(n);
+				if (l.text.trim().includes(text)) {
+					view.dispatch({ effects: view.constructor.scrollIntoView(l.from, { y: 'center' }) });
+					return true;
+				}
+			}
+			return false;
+		}, target);
+		if (!scrolled) {
+			wrong.push(`slide ${i}: the editor's document has no line ${JSON.stringify(target.slice(0, 40))}, so it could not be scrolled to`);
+			continue;
+		}
+		// The scroll has landed when the line is rendered wholly inside the scroller's visible box: then `click`
+		// has nothing to scroll, and its own stability check waits out any last re-measure.
+		try {
+			await page.waitForFunction(
+				(text) => {
+					const scroller = document.querySelector('.cm-scroller');
+					const el = scroller && [...scroller.querySelectorAll('.cm-line')].find((l) => (l.textContent ?? '').includes(text));
+					if (!scroller || !el) return false;
+					const box = scroller.getBoundingClientRect();
+					const r = el.getBoundingClientRect();
+					return r.height > 0 && r.top >= box.top && r.bottom <= box.bottom;
 				},
-				// A short fixed tick, as the hand-rolled loop had: the default back-off (up to 1 s between tries)
-				// made too few 600px steps to reach the far slides inside the bound.
-				{ timeout: 10_000, intervals: [50] },
-			)
-			.toBe(true)
-			.catch(() => {});
-		if ((await line.count()) === 0) {
-			skipped.push(i);
+				target,
+				{ polling: 'raf', timeout: 15_000 },
+			);
+		} catch {
+			wrong.push(`slide ${i}: the editor's scroll to line ${JSON.stringify(target.slice(0, 40))} did not bring it into view`);
 			continue;
 		}
 		// The preview is still on slide 0 — assert that, so a failure to park it can never masquerade as
@@ -361,9 +394,10 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 		}
 	}
 	// SKIPS ARE REPORTED AND FLOORED. "Not all of them skipped" was too weak: under CPU contention the
-	// 10s scroll loop starts shedding indices, and 6 of 7 could skip while the run still went green —
-	// measured, at 14x throttle the LAST slide (the one this file singles out as the hard case) drops
-	// out silently. The only index that may skip is a sampled slide with no heading, which cannot be
+	// old 10s scroll loop shed indices, and 6 of 7 could skip while the run still went green —
+	// measured, at 14x throttle the LAST slide (the one this file singles out as the hard case) dropped
+	// out silently. The editor's own scroll replaced that loop, and a line it cannot bring into view is
+	// now a failure, not a skip; the floor stays as the guard on the skips that remain. The only index that may skip is a sampled slide with no heading, which cannot be
 	// identified in the preview by text; anything beyond that is coverage erosion and says so by name.
 	// Derived from the deck, not written down: the floor used to read `[3]`, and when #3095 put a divider
 	// before the quote slide every sampled slide gained a heading, so the test failed for covering MORE.
