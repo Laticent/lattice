@@ -196,3 +196,13 @@ test('escapeRe makes any string a literal, backslash included', () => {
   }
   assert.ok(!new RegExp(`^${sd.escapeRe('a.md')}$`).test('abmd'));
 });
+
+test('a fence holding a shorter fence stays one fence for the rewrite', () => {
+  // Inside the outer ```` block, a moved bare citation gets a plain path, never backticks.
+  const text = ['````md', '```', 'per §Beta', '````', 'per §Beta'].join('\n');
+  const out = refs(text, { self: 'one.md' }).text.split('\n');
+  assert.equal(out[2], 'per engineering/big/two.md §Beta');
+  assert.equal(out[4], 'per `engineering/big/two.md` §Beta');
+  // And a `## ` inside it is no heading.
+  assert.deepEqual(sd.headingLevels(['````', '```', '## x', '````', '## y']), [0, 0, 0, 0, 2]);
+});

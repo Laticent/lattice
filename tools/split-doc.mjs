@@ -41,17 +41,25 @@ export function slug(text) {
     .replace(/\s/g, '-');
 }
 
+/**
+ * Pure: the fence state after one line. A fence opens on 3+ backticks or tildes and closes only on
+ * the same character, at least as long, with nothing after it (CommonMark), so a ```` block can
+ * hold a ``` one. Returns null outside a fence, else the open fence's marker.
+ */
+export function fenceStep(open, line) {
+  const f = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+  if (!f) return open;
+  if (!open) return f[1];
+  return f[1][0] === open[0] && f[1].length >= open.length && !f[2].trim() ? null : open;
+}
+
 /** Pure: each line's heading level (0 for none), skipping fenced code blocks. */
 export function headingLevels(lines) {
   let fence = null;
   return lines.map((line) => {
-    const f = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (f) {
-      if (!fence) fence = f[1][0];
-      else if (f[1][0] === fence) fence = null;
-      return 0;
-    }
-    if (fence) return 0;
+    const before = fence;
+    fence = fenceStep(fence, line);
+    if (before || fence) return 0;
     const m = /^(#{1,6}) \S/.exec(line);
     return m ? m[1].length : 0;
   });
@@ -161,9 +169,11 @@ export function rewriteRefs(text, { doc, dir, table, self = null, bareMeansDoc =
   const levels = headingLevels(lines);
   let rewrites = 0;
   const unresolved = [];
-  let inFence = false;
+  let fence = null;
   const out = lines.map((line, li) => {
-    if (/^\s*(`{3,}|~{3,})/.test(line)) inFence = !inFence;
+    const wasOpen = fence;
+    fence = fenceStep(fence, line);
+    const inFence = Boolean(wasOpen || fence);
     if (levels[li] > 0 && self) return line; // a heading in moved text keeps its words
     // 1. Anchor links into the doc: (…/workflow.md#anchor).
     let s = line.replace(new RegExp(`\\(((?:[\\w.-]+/)*)${escapeRe(docBase)}#([\\w-]+)\\)`, 'g'), (m, pre, anchor) => {
