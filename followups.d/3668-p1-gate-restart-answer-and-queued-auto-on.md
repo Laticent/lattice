@@ -19,7 +19,7 @@ why now   — Both are approved by the owner (command center events 3d6c444d-310
             "merge #3665 …" came back with permission `{decision: accept, source: config, reason_type:
             mode}` (event at 00:19:21Z, tool_use toolu_01Bt65yFLzgGGkcGmYKdPCXX) instead of
             `user_temporary`, so `isOwnerAnswer` skipped it and the gate refused the merge twice.
-            (2) An exact "auto on" typed while the command center is mid-turn is queued, and `autoMode`
+            (2) (folds in #3661 P6) An exact "auto on" typed while the command center is mid-turn is queued, and `autoMode`
             reads only typed turns for it, so auto mode silently stays off (#3661 P6).
 where     — .claude/hooks/owner-merge-gate.mjs `isOwnerAnswer` (accept `source: config` with
             `decision: accept`, never a deny, never an `isSidechain` row) and `autoMode` (a queued owner
