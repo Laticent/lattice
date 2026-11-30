@@ -1731,6 +1731,24 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   `tools/merge-question.mjs` keeps a ledger in the command center's sandbox
   (`.scratch/merge-asked.json`), leaves out every PR it already asked about at the same head and
   level, and exits 1 when nothing new is left to ask.
+- **A hook checks every merge question before the owner sees it** (owner, 2026-11-30, in the command
+  center: "Block with a hook"). `.claude/hooks/merge-question-gate.mjs` runs on every
+  `AskUserQuestion` call. In each question that starts `Which PRs should merge?`, every option must
+  be `merge #N …`, `merge all …` or `None yet`, there must be a `None yet`, each `merge #N` option's
+  description must show its head (`head <sha>`), and the gate's own parser must read every pick as
+  meant. Two merge questions may not read the same, and a PR may sit in only one option. Any miss
+  blocks the call with the reason, so the asker fixes it and the owner is asked once. Its unit test
+  replays the two live voids: `hold` in a label (#3655, 2026-11-29) and `other than` in a hand-edited
+  description (#3664, 2026-11-30). Context in plain words may still go in a description. A merge
+  question may share a call with other questions: the hook checks only merge questions, and the gate
+  reads approvals and heads only from the options picked in them.
+- **An answer is bound to the commit it showed** (owner, 2026-11-30: "Bind to the commit"). When the
+  owner's pick or `all` approves a PR, the gate takes the head that option's description (or the
+  digest row) showed and reads the PR's head on GitHub before it lets the merge call run. A moved
+  head, or a head it cannot read, refuses the call: ask about the new head, once. A pick from a
+  question whose option shows no head approves nothing. A typed `merge #N` names no head and is not
+  bound. The read and the merge call are seconds apart, and the call does not pin the sha; a push in
+  that window disarms an armed auto-merge (`.github/workflows/disarm-on-push.yml`).
 - **"all" does not cover a PR the owner wrote about after the digest** ("hold #3442"):
   that PR is asked again. A digest's rows end at the first line that is not a row.
 

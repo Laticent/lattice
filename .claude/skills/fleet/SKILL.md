@@ -165,7 +165,10 @@ summary.
    auto mode or holds a PR, `disable_pr_auto_merge` every armed, unmerged PR it covers, the same turn. Put every other ready PR in
    ONE multi-select `AskUserQuestion` built by `node tools/merge-question.mjs '<json>'`, never by
    hand (pass each PR's `head`): it starts `Which PRs should merge?`, labels each `merge #N …`,
-   ends with `None yet` (merge nothing), and refuses a question the gate would misread. **One
+   ends with `None yet` (merge nothing), shows each PR's head in its description, and refuses a
+   question the gate would misread; `.claude/hooks/merge-question-gate.mjs` blocks any merge
+   question that would be misread before the owner sees it, and the gate refuses a merge whose PR
+   moved past the head the owner picked. **One
    question per PR per head**: the builder leaves out a PR it already asked about at the same head
    and card level, and exits 1 when none is left. If the owner answers with anything but a pick
    ("can it be raised?"), do it, report the outcome in one line, and never re-ask: the PR waits for

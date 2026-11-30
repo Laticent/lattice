@@ -69,6 +69,16 @@
             "timeout": 45
           }
         ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/merge-question-gate.mjs\"",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "SessionStart": [

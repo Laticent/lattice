@@ -108,7 +108,9 @@ export function mergeQuestion(prs) {
     const options = chunk.map((pr) => {
       const label = labelFor(pr);
       prsByLabel.set(label, [pr.number]);
-      return { label, description: `#${pr.number}${levelOf(pr.level) ? ` · card ${levelOf(pr.level)}` : ''}` };
+      // The head the owner is shown: the merge gate refuses a merge after the PR moves past it.
+      const head = /^[0-9a-f]{7,40}$/i.test(String(pr.head || '')) ? ` · head ${String(pr.head).slice(0, 7).toLowerCase()}` : '';
+      return { label, description: `#${pr.number}${head}${levelOf(pr.level) ? ` · card ${levelOf(pr.level)}` : ''}` };
     });
     if (chunk.length > 1 && chunk.length < MAX_OPTIONS - 1) {
       const label = `merge all ${chunk.length}`;
@@ -131,8 +133,8 @@ export function mergeQuestion(prs) {
   return { questions };
 }
 
-const HEAD = /^[0-9a-f]{7,40}$/;
-const keyOf = (pr) => `#${pr.number}@${String(pr.head).slice(0, 7)}`;
+const HEAD = /^[0-9a-f]{7,40}$/i;
+const keyOf = (pr) => `#${pr.number}@${String(pr.head).slice(0, 7).toLowerCase()}`;
 
 /**
  * Split PRs into the ones to ask about and the ones already asked at this head and card level.

@@ -149,7 +149,6 @@
       "ownerQuestions": 3,
       "ownerKeystrokes": 13,
       "known": {
-        "gate-ignores-head": 1,
         "idle-wake": 1
       }
     },
