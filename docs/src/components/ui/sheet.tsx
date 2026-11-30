@@ -293,6 +293,7 @@ function SheetContent({
           decided.current = false
           const active = document.activeElement
           returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null
+          caret.current?.stop()
           caret.current = caretWithin(returnTo.current)
           launcher.current = tappedLauncher()
           onOpenAutoFocus?.(e)
@@ -301,6 +302,7 @@ function SheetContent({
           onCloseAutoFocus?.(e)
           const el = returnTo.current
           const at = caret.current
+          at?.stop() // every close ends the watch, whichever branch below runs
           returnTo.current = null
           caret.current = null
           if (e.defaultPrevented || !el?.isConnected) return

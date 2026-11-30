@@ -140,6 +140,7 @@ export function PersistentSurface({
     const box = boxRef.current
     if (!root || !box) return
     returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    caret.current?.stop()
     caret.current = caretWithin(returnTo.current)
     launcher.current = tappedLauncher()
     // SEEN AGAIN, if a Radix modal hid it. A Radix modal opened after this surface first mounted —
@@ -182,6 +183,7 @@ export function PersistentSurface({
     if (drawn) return
     const to = returnTo.current
     const at = caret.current
+    at?.stop() // every close ends the watch, whichever branch below runs
     returnTo.current = null
     caret.current = null
     const box = boxRef.current

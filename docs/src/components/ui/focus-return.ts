@@ -51,8 +51,11 @@ export function focusLauncher(launcher: HTMLElement | null): boolean {
   return document.activeElement === launcher
 }
 
-/** Where the caret was, as the selection's two ends, and the text each end sat in when it was taken. */
-export type Caret = { anchor: Node; anchorOffset: number; focus: Node; focusOffset: number; anchorText: string | null; focusText: string | null }
+/**
+ * Where the caret was, as the selection's two ends, plus a watch on the editor while the sheet is open. `stop()` ends
+ * the watch and says whether the editor's content changed meanwhile; every close calls it, so no watch outlives a sheet.
+ */
+export type Caret = { anchor: Node; anchorOffset: number; focus: Node; focusOffset: number; stop: () => boolean }
 
 /**
  * The caret inside `el` when a sheet opens over it, so the close can give it back: the page's selection, when `el` is
@@ -65,35 +68,64 @@ export type Caret = { anchor: Node; anchorOffset: number; focus: Node; focusOffs
  * has the same window). On a loaded machine it arrives later and the author's caret jumps to the first slide
  * (compose-stress.spec.ts, closing the add-slide gallery, red under a 4-worker desktop run).
  *
- * The ends are kept as nodes and offsets, not as a `Range`: a Range is live, and when its text is rewritten the browser
- * moves it to a surviving parent, so it would always look valid. The text each end sat in is kept to tell.
+ * The caret goes back only when the editor's content did not change while the sheet was open (a MutationObserver on its
+ * nodes and text, outside its `contenteditable="false"` widgets; attributes are left out, since focus classes change on
+ * blur). After a change, an insert, a remote
+ * edit or a re-render, the saved ends can be stale or out of range, and the editor's own selection is the better guess:
+ * the close then only refocuses, as before (#3636 review: a removed `<br>` left an element offset past its last child,
+ * and `setBaseAndExtent` threw).
  */
 export function caretWithin(el: HTMLElement | null): Caret | null {
   if (!el?.isContentEditable) return null
   const sel = typeof getSelection === "function" ? getSelection() : null
   if (!sel?.anchorNode || !sel.focusNode || !el.contains(sel.anchorNode) || !el.contains(sel.focusNode)) return null
+  let changed = false
+  let watching = typeof MutationObserver === "function"
+  // Chrome inside the editor (a slide's cap, the format pill: widgets in `contenteditable="false"` islands) redraws when
+  // the editor loses focus; only a change to the editable content itself counts.
+  const content = (rs: MutationRecord[]) => rs.some((r) => {
+    const at = r.target.nodeType === Node.ELEMENT_NODE ? (r.target as Element) : r.target.parentElement
+    return !at?.closest('[contenteditable="false"]')
+  })
+  const watch = watching ? new MutationObserver((rs) => { if (content(rs)) changed = true }) : null
+  watch?.observe(el, { childList: true, characterData: true, subtree: true })
   return {
     anchor: sel.anchorNode,
     anchorOffset: sel.anchorOffset,
     focus: sel.focusNode,
     focusOffset: sel.focusOffset,
-    anchorText: sel.anchorNode.textContent,
-    focusText: sel.focusNode.textContent,
+    stop: () => {
+      if (watching && watch) {
+        if (content(watch.takeRecords())) changed = true
+        watch.disconnect()
+        watching = false
+      }
+      return changed
+    },
   }
 }
+
+/** Whether `offset` is a valid position in `n`: a character index in text, a child index in an element. */
+const fits = (n: Node, offset: number) => offset <= (n.nodeType === Node.TEXT_NODE ? (n as Text).length : n.childNodes.length)
 
 /**
  * Give focus back to `el`, with the caret `caretWithin` took when the sheet opened, in the same task. The
  * `selectionchange` that follows then reads the author's caret, not the browser's reset, however late it is handled.
- * Direction is kept (anchor and focus, not start and end). A caret whose text changed while the sheet was open (an edit,
- * a re-render) is not put back: the editor's own mapping, through its 200 ms window, is the better guess then.
+ * Direction is kept (anchor and focus, not start and end). When the editor changed while the sheet was open, the
+ * caret is not put back (see `caretWithin`).
  */
 export function returnFocus(el: HTMLElement, caret: Caret | null): void {
+  const changed = caret?.stop() ?? true
   el.focus({ preventScroll: true })
-  if (!caret || document.activeElement !== el) return
-  const same = (n: Node, text: string | null) => n.isConnected && el.contains(n) && n.textContent === text
-  if (!same(caret.anchor, caret.anchorText) || !same(caret.focus, caret.focusText)) return
-  getSelection()?.setBaseAndExtent(caret.anchor, caret.anchorOffset, caret.focus, caret.focusOffset)
+  if (!caret || changed || document.activeElement !== el) return
+  const { anchor, anchorOffset, focus, focusOffset } = caret
+  const there = (n: Node, offset: number) => n.isConnected && el.contains(n) && fits(n, offset)
+  if (!there(anchor, anchorOffset) || !there(focus, focusOffset)) return
+  try {
+    getSelection()?.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset)
+  } catch {
+    // Belt and braces: a position the checks above missed leaves the editor focused, as a plain refocus would.
+  }
 }
 
 /** For tests: forget the last input. */
