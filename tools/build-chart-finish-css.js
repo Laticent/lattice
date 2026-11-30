@@ -284,6 +284,41 @@ const inkOn = (cell) => {
 const SUPPORTS = `@supports (color: ${inkOn('light-dark(red, red)')})`;
 const supports = (css) => `${SUPPORTS} {\n${css}\n}`;
 
+/**
+ * One guard per RUN of guarded rules, not one per rule. The guard is 185 bytes minified and the
+ * generator wrapped each rule in its own (122 copies, 17% of this file). Merging the blocks of a
+ * run, with only comments between them, moves no rule: the rules keep their order and their
+ * condition, so the cascade is the same (the tests compare it rule by rule). A comment inside a
+ * run moves into the merged block.
+ * @param {string[]} parts  the pieces `build` writes, in order
+ */
+function mergeGuardRuns(parts) {
+  const head = `${SUPPORTS} {\n`;
+  const guarded = (s) => s.startsWith(head) && s.endsWith('\n}');
+  const comment = (s) => /^\s*\/\*[\s\S]*?\*\/\s*$/.test(s);
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (!guarded(parts[i])) {
+      out.push(parts[i]);
+      continue;
+    }
+    const inner = [parts[i].slice(head.length, -2)];
+    let pending = [];
+    let j = i + 1;
+    for (; j < parts.length; j++) {
+      if (comment(parts[j])) pending.push(parts[j].trim());
+      else if (guarded(parts[j])) {
+        inner.push(...pending, parts[j].slice(head.length, -2));
+        pending = [];
+      } else break;
+    }
+    out.push(`${head}${inner.join('\n')}\n}`);
+    out.push(...pending);
+    i = j - 1;
+  }
+  return out;
+}
+
 const edge = (k) => (k === 1 ? 'var(--chart-edge)' : `calc(var(--chart-edge) * ${k})`);
 /** The signal ring for a mark whose edge is `k` edges wide: 1.3 hairlines times k (`--state-signal-w` is the 1.3). */
 const ring = (k) => `calc(var(--state-signal-w) * ${k})`;
@@ -541,7 +576,7 @@ const ALL = CHART_FINISHES;
 // Etch and tone move a ramp's text band, a heatmap value and a hub-spoke icon; pigment is the member's own span there.
 const MOVERS = ALL.filter((n) => n !== 'pigment');
 
-function build() {
+function build({ mergeGuards = true } = {}) {
   const bears = bearingClasses();
   const leave = strokeMemberClasses();
   const notLeft = `:not(${leave.map((c) => `.${c}`).join(', ')})`;
@@ -1235,7 +1270,7 @@ function build() {
       w(supports(rule(name, `.quadrant-tint[data-cell="${c}"]`, [`fill: ${body}`, `fill-opacity: ${tone ? '0.38' : name === 'pigment' ? '1' : '0.5'}`])));
     }
   }
-  return out.join('\n') + '\n';
+  return (mergeGuards ? mergeGuardRuns(out) : out).join('\n') + '\n';
 }
 
 function main() {
@@ -1255,4 +1290,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { build, F, ETCH_BODY_INK_D, TONE_SOURCES, KANBAN_CODE_CAP, TONE, TONE_D, TONE_TEXT, TONE_TEXT_D, TONE_STATUS, STATUS_MARKS, KEY_FOLLOWS, STROKE_MEMBERS };
+module.exports = { build, mergeGuardRuns, F, ETCH_BODY_INK_D, TONE_SOURCES, KANBAN_CODE_CAP, TONE, TONE_D, TONE_TEXT, TONE_TEXT_D, TONE_STATUS, STATUS_MARKS, KEY_FOLLOWS, STROKE_MEMBERS };
