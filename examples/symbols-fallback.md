@@ -16,7 +16,7 @@ Math, currency, scripts and keys draw the same on every computer that exports th
 
 ---
 
-## Math signs draw in Inter, the design's own sans, not the host's font.
+## Math signs draw in Inter, the design's own sans.
 
 Growth of λ per quarter fits ∑ x₁…xₙ / n, and the tail is ∫ f(x) dx over [0, ∞).
 
