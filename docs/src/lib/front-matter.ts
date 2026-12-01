@@ -15,7 +15,10 @@
 // The NESTED-block writers (`lexicon:`, `acronyms:`, `terms:`) went lossless too in #1257: each
 // splices only its own block (`writeFrontMatterBlock`), so the re-emitter they used is gone.
 
-import { frontMatterFence } from '@laticent/segno-languages/front-matter';
+// The engine's copy of the package's fence (@laticent/segno-languages/front-matter), byte for byte the same code: every
+// page that loads this file already carries that copy, so importing the package would ship the fence twice (#3718's
+// route budget, as the CSS reader's hosts hand theirs in: #3596 D3 C, P2).
+import { frontMatterFence } from '../../../lib/core/front-matter-fence.mjs';
 
 // The leading block is the ENGINE's block, read by its own fence (@laticent/segno-languages/front-matter, the code
 // lib/core/front-matter-fence.mjs carries): `---`, a line end, anything up to the first `\n---`, then that line's end.
