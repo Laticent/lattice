@@ -1118,9 +1118,31 @@ export function armHead(pr, approved, read, reads, log = (s) => process.stderr.w
 function armBatch(approved) {
   const expect = approved.filter((a) => a.head).flatMap((a) => ['--expect', `${a.pr}@${a.head}`]);
   const r = runArmBatch([...approved.map((a) => String(a.pr)), '--arm', ...expect], { timeout: 90_000, env: { [ARM_GATE_ENV]: '1' } });
-  if (r.error) return `nothing armed: ${r.error}`;
-  const out = `${r.stdout.trim()}${r.stderr.trim() ? `\n${r.stderr.trim()}` : ''}`;
-  return `the merge gate ran arm-batch (as on origin/main) for the owner's approved PRs; the typed command did not run. Exit ${r.status}.\n${out}`;
+  if (r.error) return armReport('unread', r.error);
+  return armReport(r.status, `${r.stdout.trim()}${r.stderr.trim() ? `\n${r.stderr.trim()}` : ''}`);
+}
+
+/**
+ * The gate's report after it arms, worded by outcome first. The harness shows any refusal as a
+ * "hook error", and the gate must refuse the typed command (it arms in its place), so the first
+ * words say what happened and whether anything is wrong (command center, 2026-12-01, after the
+ * first real arm: success "reads like a failure at a glance"). PURE.
+ */
+export function armReport(status, out) {
+  const tail = 'The gate ran arm-batch from origin/main in place of the typed command.';
+  // `unread`: arm-batch could not be read from origin/main, so nothing ran (checker: a null status is a
+  // timeout or kill, after which some PRs may already be armed).
+  if (status === 'unread') return `ARM FAILED, nothing armed: ${out}`;
+  if (status === null) return `ARM FAILED (timed out or killed): some PRs may already be armed; check GitHub before running it again. ${tail}\n${out}`;
+  if (status === 0 && /^armed: nothing\b/m.test(out)) return `NOTHING ARMED, not an error: no PR was free to arm (the report says which are held, already armed or queued, or closed). ${tail}\n${out}`;
+  if (status === 0) return `ARMED, not an error. ${tail}\n${out}`;
+  if (status === 4) {
+    const rows = out.slice(out.search(/^armed:/m)).split('\n').filter((l) => /^\s+#\d+/.test(l));
+    const armed = rows.filter((l) => !/NOT ARMED:/.test(l));
+    if (!armed.length) return `NOTHING ARMED: every arm was skipped or failed; see the NOT ARMED lines. ${tail}\n${out}`;
+    return `PARTLY ARMED: see the NOT ARMED lines. ${tail}\n${out}`;
+  }
+  return `ARM FAILED (exit ${status}), check the report. ${tail}\n${out}`;
 }
 
 function main() {

@@ -387,3 +387,21 @@ describe('a PR that cannot arm anyway holds nothing back', () => {
   });
 });
 
+
+describe("the gate's report after it arms leads with the outcome", () => {
+  const out = 'arm-batch: 1 PR; 1 to arm now, 0 already armed or queued, 0 held\narmed:\n  #3737  armed at 97650f5';
+  test('a clean arm says ARMED, not an error', () => {
+    assert.match(gate.armReport(0, out), /^ARMED, not an error\. /);
+    assert.ok(gate.armReport(0, out).endsWith(out), 'the full report follows');
+  });
+  test('nothing free to arm, a partial arm, a failure and a gate error each say so first', () => {
+    assert.match(gate.armReport(0, 'armed: nothing (no PR is free to arm now)'), /^NOTHING ARMED, not an error: no PR was free to arm \(.*already armed or queued, or closed\)/);
+    assert.match(gate.armReport(4, 'armed:\n  #1  armed at abc1234\n  #2  NOT ARMED: its head moved'), /^PARTLY ARMED: see the NOT ARMED lines/);
+    // Every arm skipped: exit 4, but nothing armed (checker).
+    assert.match(gate.armReport(4, 'armed:\n  #1  NOT ARMED: its head moved\n  #2  NOT ARMED: gh failed'), /^NOTHING ARMED: every arm was skipped or failed/);
+    assert.match(gate.armReport(3, 'arm-batch: gh failed'), /^ARM FAILED \(exit 3\)/);
+    assert.match(gate.armReport('unread', 'tools/arm-batch.mjs is not on origin/main'), /^ARM FAILED, nothing armed: tools\/arm-batch\.mjs/);
+    // A timeout may come after some arms (checker): never "nothing armed".
+    assert.match(gate.armReport(null, ''), /^ARM FAILED \(timed out or killed\): some PRs may already be armed/);
+  });
+});
