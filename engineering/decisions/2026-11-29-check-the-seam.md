@@ -413,6 +413,12 @@ below says what it **deletes**.
        when something is new.
      - **`.github/workflows/matrix-nightly.yml`** runs every profile, unpruned, as four jobs by
        size, and compares with the last green night.
+     - **Measured on real runners (#3714, temporary branch triggers):**
+       - a diff that moves no cell stops after the checkout: 31 s;
+       - local (a planted redline defect): 27 min; every redline cell came back new on every
+         profile, and redline's existing failure on main was not repeated;
+       - shared (a planted kpi defect in a shared sheet): 13 min; 16 kpi cells came back new;
+       - nightly: square 53 min (38,158 cells), tall 46, strip 43, wide 21.
      - **After merge:** a "yes" is a required queue job that waits more than 30 s for a runner
        while a matrix job holds one. Today 1 queue run in 30 already waits that long without one,
        so 2 or more yes in the first 20 queue runs disables the workflow.

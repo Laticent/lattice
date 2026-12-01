@@ -5,10 +5,9 @@ name: Component matrix nightly
 # 2026-12-01 (command center event c5090ba1), with a typed OK for this file.
 #
 # WHY ITS OWN WORKFLOW. The integration nightly already takes 3.5-4.1 h of GitHub's 6 h job cap. The
-# matrix is about 17 CPU-hours, so it runs as four jobs, one per size family, each well inside the cap.
-# Estimated from the reference run's cost share on a 4-core sandbox: square about 1.6 h (up to 2.8 h on
-# a slow runner), tall about 1.4 h, strip about 0.9 h, wide about 0.4 h. If square passes 3 h, split it
-# by profile.
+# matrix is 152,632 cells, so it runs as four jobs, one per size family, each well inside the cap.
+# Measured on #3714's run (46553444837, 2026-12-01): square 53 min (38,158 cells), tall 46, strip 43,
+# wide 21, job wall each, on ubuntu-24.04. If a job ever passes 3 h, split it by profile.
 #
 # UNPRUNED. The reach record (test/conformance/matrix-reach.json) hashes all of lib/, so any merge that
 # touches lib/ voids it, and a stale record runs every profile unpruned. Nothing here re-probes it or
