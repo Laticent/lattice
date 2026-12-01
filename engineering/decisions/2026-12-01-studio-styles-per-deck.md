@@ -6,13 +6,13 @@ summary: A stylesheet cut to the deck makes a phone's first Studio visit about 0
 # Per-deck styles in the Studio, measured on a phone CPU
 
 ⚡ optimization desk, 2026-12-01. Asked by the owner through the command center (events `4c49e41e`, and the note that the
-October work comes first).
+October work comes first). **Docs and measurements only: no product code.** The one tooling change is `--cpu N` on
+`docs/scripts/style-loader-bench.mjs`.
 
 > **Owner's ruling (2026-12-01, command center event `686bfaac`): "A".** Go with the four-slice plan in §6 and the −0.3 s bar
 > on the phone profile after slice 3; if it misses, the loader stays opt-in and the slices stop. Not covered: raising
 > `getting-started`'s engine ceiling for `restyle()` (its own question when slice 2 starts), and the real-iPhone check before
-> default-on stays required. One PR per slice, each carded. **Docs and measurements only: no product code.** The one tooling change is `--cpu N` on
-`docs/scripts/style-loader-bench.mjs`.
+> default-on stays required. One PR per slice, each carded.
 
 ## 1. The answer
 

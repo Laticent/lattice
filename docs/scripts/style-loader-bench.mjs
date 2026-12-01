@@ -61,6 +61,10 @@ if (throttle && (!PROFILES[throttle] || engineName !== 'chromium')) {
 // the startup harness's phone profile is 4 (docs/scripts/startup-bench.mjs). The October runs were unthrottled, which hid
 // the costs that scale with the sheet (composition, the stylesheet tokenizer), because those are CPU work, not bytes.
 const cpu = Number(opt('--cpu', '1'));
+if (!Number.isFinite(cpu) || cpu < 1) {
+  console.error('--cpu is a number, 1 or more (4 is the phone profile)');
+  process.exit(2);
+}
 if (cpu !== 1 && engineName !== 'chromium') {
   console.error('--cpu is Chromium only');
   process.exit(2);
