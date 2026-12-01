@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: A stylesheet cut to the deck makes a phone's first Studio visit about 0.8 s faster (the #3644 harness; an upper bound). The October style loader does not get that back on a phone CPU - level on typical decks, 0.5 to 1.8 s slower on heavy ones - for two reasons. Its second render is paid four times over on a slow CPU, and its floor is 342 KB, two thirds of it chart, table-reflow and KaTeX styles that the scan over-matches on every deck (a chart-finish class on every section, a cell-stage class, a body rule in KaTeX). Recommended - keep the October model; restore the restyle hook; re-key those three so the floor becomes a base of about 117 KB; start the deck's set from its source; then adopt the loader in the Studio, newcomer bake included. Four PRs, plan-gated.
+summary: A stylesheet cut to the deck makes a phone's first Studio visit about 0.8 s faster (the #3644 harness; an upper bound). The October style loader does not get that back on a phone CPU - level on typical decks, 0.5 to 1.8 s slower on heavy ones - for two reasons. Its second render is paid four times over on a slow CPU, and its floor is 335 KB, two thirds of it chart, table-reflow and KaTeX styles that the scan over-matches on every deck (a chart-finish class on every section, a cell-stage class, a body rule in KaTeX). Recommended - keep the October model; restore the restyle hook; re-key those three so the floor becomes a base of about 110 KB; start the deck's set from its source; then adopt the loader in the Studio, newcomer bake included. Four PRs, plan-gated.
 ---
 
 # Per-deck styles in the Studio, measured on a phone CPU
@@ -22,7 +22,7 @@ Studio's first slide is clear **0.80 s sooner on a phone profile** and 0.21 s so
 **The October loader cannot collect that today.** It is the right model, and the owner's sustainable design is what it already
 is: one finite manifest, a scan of the rendered HTML, a base plus the deck's modules (§2). Two things stop it on a phone (§3.3).
 **The second render:** a grown sheet costs a full re-render, and a slow CPU pays it four times over. On `gallery` the
-per-module arm never fetched the whole sheet and was still 1.3 s slower. **The floor:** 342 KB of the sheet's 1,213 KB,
+per-module arm never fetched the whole sheet and was still 1.3 s slower. **The floor:** 335 KB of the sheet's 1,213 KB,
 because the scan names three big modules for every deck (§3.4). Heavy decks then cross the loader's 55% line and fetch the
 floor and the whole sheet. The fix is to restore the restyle hook and re-key those three modules, not to build a new system.
 
@@ -47,7 +47,7 @@ rest on demand. **That is the October design** (rulings of 2026-10-18), and most
 | Which modules a rendered document needs | `lib/core/style-needs-scan.mjs` (one copy, shared with the audit) | built; audit 296/296 decks, 0 misses |
 | A guess from the Markdown before rendering | `lib/core/style-markdown-scan.mjs`, `&predict=source` | built, opt-in; 145 of 295 decks (49%) exact when class words imply their modules (October §11) |
 | The browser loader: floor, then the scan, then grow | `docs/src/lib/style-loader.ts` (`?styles=modules|floor|bundle`) | built, Playground only, opt-in |
-| The always-needed set | `needs.json` `floor` (46 modules) and `floor.css` (427 KB raw) | built, **too big** (§3.4) |
+| The always-needed set | `needs.json` `floor` (45 modules) and `floor.css` (427 KB raw) | built, **too big** (§3.4) |
 | A per-file prune for frozen exports | `lib/export/player-prune.js` | shipping (the HTML player) |
 | The live-frame gate | `tools/style-loader-gate.mjs` | built; 0 static diffs on 296 decks |
 | A hook to recompose the sheet without re-rendering | `render().restyle()`, 30 to 70 ms | built, then removed for byte room (followup 2794-p5) |
@@ -70,7 +70,7 @@ review found the bake carries the whole sheet, so newcomers never benefit. Both 
 ## 3. Measurements
 
 All runs: this repository's `npm run build` and docs build at main `0db2a0ac` (2026-11-30), Chromium (Playwright's build).
-§3.1 and §3.3 are served on loopback over HTTP/2 with TLS (and brotli for §3.3); §3.2 loads files directly. **Phone** = 390×844 touch, 4× CPU slowdown, cable (5 Mbit/s, 28 ms). **Desktop**
+§3.1 and §3.3 are served on loopback over HTTP/2 with TLS (and brotli for §3.3); §3.2 loads files directly. **Phone** = 390×844 touch, 4× CPU slowdown; its network differs by section: §3.1 is the #3644 harness profile (80 ms latency, 6 Mbit/s each way, `docs/scripts/startup-bench.mjs`), §3.3 is the loader bench's cable profile (5 Mbit/s, 28 ms), §3.2 is CPU only. **Desktop**
 = 1440×900, no throttling. Medians. Linux engines only; no real iPhone (followup 2780-p7).
 
 ### 3.1 The Studio, full sheet vs a deck-cut sheet (the #3644 harness)
@@ -140,11 +140,11 @@ Bytes on the wire: full 124 KB; `focus` 68 to 71 KB. On `data-viz-gallery` and `
 
 **Read:** on a phone the loader is level on typical decks (−4% at best) and 7 to 19% slower on heavy ones, and a perfect guess
 moves typical decks by only 0.2 to 0.4 s. The 0.8 s of §3.1 is out of reach while a grow costs a full render and the floor is
-342 KB.
+335 KB.
 
 ### 3.4 Why the floor is big
 
-`needs.json`'s floor is 46 modules, 342 KB of the 1,213 KB sheet (`floor.css`, 427 KB raw with the palette). Three modules are
+`needs.json`'s floor is 45 modules, 335 KB (343,051 bytes) of the 1,213 KB sheet (1,241,945 bytes), plus 16 always-needed modules (83 KB) that load with it (`floor.css`, 427 KB raw with the palette). Three modules are
 two thirds of it:
 
 The floor is `tools/style-needs-common.json`: every module the scan names on at least 95% of the example decks. So these
@@ -156,12 +156,18 @@ for each, read from `needs.json`'s index:
 | `tail:chart-family.styles.generated` | 129 | keyed on `section.chart-finish-{pigment,tone,etch}`, and `lib/core/resolve-chart-finish.js` stamps a finish class on every `<section>` ("there is no unstamped state") |
 | `tail:base.table-reflow` | 74 | keyed on `section.cell-stage`, a class the stage stamps widely |
 | `katex` | 22 | the module ends with a bare `body{counter-reset:katexEqnNo mmlEqnNo}`, which matches every document |
-| the other 43 | 117 | tokens, scaffold, elements, treatments, focus, stage |
+| the other 42 | 110 | tokens, scaffold, elements, treatments, focus, stage |
 
 **Splitting the chart styles per kind does nothing while every section carries a finish class.** Slice 1 must re-key those
 rules onto chart markup (or stamp the finish only where a chart is), key table reflow on what really reflows, and move KaTeX's
-`body` rule into the base. A base of the other 43 modules is about 117 KB (120,255 bytes). That is still about twice the 64 KB
+`body` rule into the base. A base of the other 42 modules is about 110 KB (112,629 bytes). That is still nearly twice the 64 KB
 rule-level cut §3.1 used, so slice 1 alone will not reach §3.1's number.
+
+**Reproduce §3.4** (KB here is 1,024 bytes). At this PR's base (`773cd42`), after `npm run build`: `buildLatticeIndex()` from
+`tools/style-needs-lattice.js`, then sum `modules[i].bytes` over `floor`, over the `always` modules, and over `floor` minus the
+three modules above. Output, recomputed 2026-12-01 for the card: floor 45 modules, 343,051 bytes; always 16 modules, 83 KB;
+chart-family 132,359, table reflow 75,483, KaTeX 22,580; the other 42, 112,629; the sheet 1,241,945. An earlier draft said
+46 modules, 342 KB and 117 KB; those came from an unrecorded run and did not reproduce.
 
 ### 3.5 Not measured here
 
@@ -202,7 +208,7 @@ Keep the October design; fix its base; then adopt it in the Studio. Four PRs, so
 
 | Slice | What | Gate | Expected |
 |---|---|---|---|
-| 1. Re-key the base | chart-finish rules keyed on chart markup (or the finish stamped only on chart slides); table reflow keyed on what reflows; KaTeX's `body` rule into the base; floor regenerated | style-needs audit and the live-frame gate, 296 decks | floor 342 → ~117 KB |
+| 1. Re-key the base | chart-finish rules keyed on chart markup (or the finish stamped only on chart slides); table reflow keyed on what reflows; KaTeX's `body` rule into the base; floor regenerated | style-needs audit and the live-frame gate, 296 decks | floor 335 → ~110 KB |
 | 2. `restyle()` back | the hook from 2794-p5; needs ~70 bytes of engine JS under `getting-started`'s ceiling (owner's call) | the restyle test, route budget | a grow costs 30–70 ms, not a render; on a phone this is at least as large a lever as slice 1 (§3.3) |
 | 3. The Studio adopts the loader | deck set from the source before the first render; the newcomer bake carries base plus deck set; live-frame gate on the Studio frame | the gate on the Studio, harness phone and desktop, a mid-edit flash test | toward −0.8 s phone, −0.2 s desktop on a first visit |
 | 4. Default on | the Playground and Studio default, 2794-p3's checks, a real iPhone | tier 2 | the same, for every visitor |
