@@ -1425,6 +1425,12 @@ slot change come from `agentContractFacts()` in `tools/build-component-docs.js`,
 writes them into `<name>.docs.md`. `check-discovery.mjs` fails the build when a component page's
 visible text is missing any of them (`docs/scripts/component-contract.mjs`).
 
+**A sentence that defines a directive names it without comment syntax too.** Indexers and AI tools
+that strip HTML comments delete `<!-- @meta{layout=NAME} -->` even from inline code, so a defining
+sentence also writes the record as `@meta{layout=NAME}`. The authoring guide, getting started and
+the LFM spec intro do; `docs/scripts/directive-plain-words.test.mjs` strips their comments and fails
+when a defining sentence loses the name. The agent kits have the same exposure (#3736).
+
 **The agent pack lives at `/agents/`.** `docs/scripts/sync-portal.mjs` copies `dist/agent-kit/`
 (built by `tools/build-agent-kit.mjs`) there verbatim, and `/llms.txt` sends agents to
 `/agents/start.md` first, then `/agents/layouts.md`. `/llms-full.txt` joins the authoring contract into one

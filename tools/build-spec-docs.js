@@ -66,8 +66,8 @@ const SPECS = [
     intro:
       'New to LFM? Start with [Understanding LFM](/spec/understanding-lfm/). This page is LFM 1.0, which writes a ' +
       "slide's settings as the old directive comment (`<!-- _class: … -->`). In the " +
-      `[LFM 2.0 draft](${GH_BLOB}/spec/LFM-2.0.md#21-the-slide-record), the §2.1 slide record ` +
-      "(`<!-- @meta{layout=…} -->`) replaces 1.1's `_class`. Lattice reads only the record: the old comment sets " +
+      `[LFM 2.0 draft](${GH_BLOB}/spec/LFM-2.0.md#21-the-slide-record), the §2.1 slide record, ` +
+      "`@meta{layout=…}` written inside an HTML comment (`<!-- @meta{layout=…} -->`), replaces 1.1's `_class`. Lattice reads only the record: the old comment sets " +
       'nothing and is a lint error, and `lattice migrate meta` rewrites a 1.x deck.',
   },
   {
