@@ -14,11 +14,23 @@
   standing grants for authored work: `engineering/workflow/fleet.md` §Desks, "Night mode", and "Auto mode" below.
 - **A machine checks the authorization, not the model.** A `PreToolUse` hook,
   `.claude/hooks/owner-merge-gate.mjs`, runs before every `merge_pull_request` and
-  `enable_pr_auto_merge` call. **Sessions merge only through those two tools.** The
-  gate does not read Bash, and a Bash merge (`gh api`, `curl`, `gh pr merge`, a
-  script) is a breach of rule 7 that no machine catches: a shell spells a merge too
-  many ways to parse deterministically, and the version that tried both missed real
-  merges (a `$N`, a line continuation, `sudo`) and blocked ordinary commands. The gate reads the
+  `enable_pr_auto_merge` call, and before every Bash call that names `auto_merge` or
+  `arm-batch` (`owner-merge-gate-bash.sh` filters the rest out). **Sessions merge only through
+  those two tools or `node tools/arm-batch.mjs <N…> --arm`**; the command center has no
+  `enable_pr_auto_merge`, so arm-batch is its one way to arm. On Bash the gate parses no merge:
+  - it refuses any command whose text names an `/auto_merge` endpoint and a write (PUT, POST,
+    PATCH, or a `gh api` field flag), whatever its PR or shape, even in a heredoc or a commit
+    message: write such text with the Write or Edit tool. A disarm (`DELETE`) and a read run;
+  - on exactly `node tools/arm-batch.mjs <N…> --arm`, typed as its own command (at most 8 PRs), it
+    checks the owner's word for every PR named, then runs arm-batch itself, as it is on
+    `origin/main`, each PR bound to the head the owner saw, and shows its report as the refusal
+    text: the typed command never runs. arm-batch run any other way (`timeout`, a node flag,
+    `bash -c`) refuses `--arm`, since only the gate sets its variable.
+
+  Any other Bash merge (`gh pr merge`, a script, an endpoint hidden in a variable) is a breach of
+  rule 7 that no machine catches: a shell spells a merge too many ways to parse deterministically,
+  and the version that tried to read the PR out of a merge missed real ones (a `$N`, a line
+  continuation, `sudo`) and blocked ordinary commands. The gate reads the
   transcript's `origin.kind`, which the harness writes: only the owner's own turns
   are `human`; relayed session messages, desk briefs, subagent reports and hook
   feedback never are. It allows the merge only on the owner's latest word, which is
@@ -223,12 +235,22 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   One PR's approval is never license for the next.
 - **A merge desk feeds the command center; it never asks.** While a `desk:merge` session is
   live, it orders the ready PRs (`npm run merge:order`) and sends the command center its digest,
-  and the command center builds the question in that order. For each PR the owner chose, the
-  command center re-reads the head and arms the queue only if it still matches; a moved head is
-  asked again. After each merge lands it tells that PR's session `#N merged at <sha>`, and the
+  and the command center builds the question in that order. For the PRs the owner chose, the
+  command center runs **`node tools/arm-batch.mjs <N…> --arm`**, alone, never one arm per PR in
+  answer order. It arms only what it lists under "arm now", each at the head it read, and skips a
+  head that moved since (asked again). Arm-batch reads GitHub fresh and orders
+  the batch: PRs that share no file arm together, and of two that share a file (or one that `waits
+  on:` the other in its living comment) the second is held until the first lands, so the queue never
+  ejects one for the other (owner, 2026-12-01, event `112a5d59-2c12-4678-81a8-947babd98c14`: arming
+  the 10:15 batch in answer order "is a failure in our workflow"). A held PR arms on a later run,
+  after its `#N merged` line or at the check-in; if it then conflicts with `main`, its session merges
+  `main` in (HARD RULE #16). A later run still needs the owner's latest word to cover the held PR: if
+  the owner has typed since, ask again. The merge gate refuses a hand-typed arm (see above) and, on an
+  `enable_pr_auto_merge` call, runs the same plan as it is on `origin/main` and refuses an arm it holds
+  back. After each merge lands it tells that PR's session `#N merged at <sha>`, and the
   session posts its 📋 standup and 🎯 brief as after any merge.
 - **A merge question quotes the overlap order.** Before building one, run `npm run conflicts`
-  (about 1 s warm) and list the PRs in its `Merge order`: independent PRs first, then each
+  (about 1 s warm) and list the PRs in its `Merge order` (the order arm-batch arms them in): independent PRs first, then each
   cluster of PRs that share files, smaller first, so each conflict is met once. Shared files are a
   lead, not a conflict: within a cluster, `npm run merge:order` checks the real one.
 - PRs merge into `main` via **squash-and-merge by default** — across many
@@ -436,7 +458,7 @@ it passes, that exact tree becomes `main`.
   the follow-up fix.
 - **Direct merges are refused.** `merge_pull_request` returns 405 "Changes must be
   made through the merge queue". After the owner's typed approval and the head
-  check, arm the queue (`enable_pr_auto_merge`, squash) instead.
+  check, arm the queue with `node tools/arm-batch.mjs <N…> --arm` (squash) instead.
 - **The queue cannot fix a real conflict.** A textual conflict, most often a
   committed generated file (a gallery PDF, a showcase WebP, a bundle, a golden),
   keeps the PR out of the queue or ejects it. That is the one case that needs a

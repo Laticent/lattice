@@ -188,7 +188,7 @@ describe('owner-merge-gate as the harness runs it', () => {
     assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, 'deny');
   });
 
-  test('wired in .claude/settings.json on exactly the two merge tools, and on no Bash call', () => {
+  test('wired in .claude/settings.json on the two merge tools, and on Bash only through its arm filter', () => {
     const settings = JSON.parse(fs.readFileSync(path.join(REPO, '.claude', 'settings.json'), 'utf8'));
     const gate = settings.hooks.PreToolUse.filter((e) => e.hooks.some((h) => h.command.includes('owner-merge-gate.mjs')));
     assert.equal(gate.length, 1);
@@ -197,10 +197,14 @@ describe('owner-merge-gate as the harness runs it', () => {
     // slow GitHub ends in the gate's deny, never in a killed hook (owner's decision 2026-11-21).
     const hook = gate[0].hooks.find((h) => h.command.includes('owner-merge-gate.mjs'));
     assert.ok(hook.timeout > 20 && hook.timeout <= 60, `hook timeout ${hook.timeout}`);
-    // It reads no Bash: a shell merge cannot be parsed deterministically, and the
-    // version that tried blocked ordinary commands (workflow/merging.md §Merging).
-    const all = JSON.stringify(settings.hooks);
-    assert.equal(all.includes('owner-merge-gate-bash'), false);
+    // Bash reaches the gate only through owner-merge-gate-bash.sh, which forwards a call that names
+    // auto_merge or arm-batch and nothing else. The gate parses no merge out of Bash: it refuses a bare
+    // auto-merge write whatever its PR, and runs only the exact arm-batch form (bashArm, merging.md §Merging).
+    const bash = settings.hooks.PreToolUse.filter((e) => e.hooks.some((h) => h.command.includes('owner-merge-gate-bash.sh')));
+    assert.equal(bash.length, 1);
+    assert.equal(bash[0].matcher, 'Bash');
+    const filter = fs.readFileSync(path.join(REPO, '.claude', 'hooks', 'owner-merge-gate-bash.sh'), 'utf8');
+    assert.match(filter, /\*auto_merge\* \| \*arm-batch\* \| \*LATTICE_ARM_FROM_GATE\*\) printf '%s' "\$input" \| exec node "\$\(dirname "\$0"\)\/owner-merge-gate\.mjs"/);
   });
 });
 

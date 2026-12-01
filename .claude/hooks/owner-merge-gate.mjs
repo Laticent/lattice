@@ -21,12 +21,16 @@
  * hedge ("do not merge #N", "hold all", "yes", an option that says hold) never parses, so it
  * can never read as an approval. A subagent's call, and an unreadable transcript, deny too.
  *
- * Scope, stated plainly: this guards `merge_pull_request` and `enable_pr_auto_merge`
- * (see .claude/settings.json). It does NOT read Bash. A shell can spell a merge too
- * many ways to parse deterministically (a variable, a line continuation, a script),
- * and a version that tried both missed real merges and blocked ordinary commands. So
- * sessions merge only through these two tools, and a Bash merge is a breach of rule 7
- * that no machine catches. engineering/workflow/merging.md §Merging.
+ * Scope, stated plainly: this guards `merge_pull_request` and `enable_pr_auto_merge`, and Bash
+ * calls that name `auto_merge` or `arm-batch` (see .claude/settings.json and
+ * owner-merge-gate-bash.sh). On Bash it parses no merge: it refuses every `gh api`/`curl` write to
+ * an `/auto_merge` endpoint whatever its PR, and on exactly `node tools/arm-batch.mjs <N…> --arm`, with
+ * the owner's word for every PR named, arms them itself from origin/main (`bashArm`, `decideBash`,
+ * `armBatch`). A shell can spell a merge too many
+ * ways to read the PR out of it (a variable, a line continuation, a script), and a version that tried
+ * missed real merges and blocked ordinary commands; any other Bash merge is a breach of rule 7 that no
+ * machine catches. Arming follows the order tools/arm-batch.mjs gives (`armBlock`, `armCheck`).
+ * engineering/workflow/merging.md §Merging.
  *
  * Night mode (the owner's decision, 2026-11-21): when the owner's latest typed turn is
  * exactly "good night" or "afk", in a session the owner opened with a typed `/desk-night`,
@@ -780,6 +784,19 @@ function deny(reason) {
   );
 }
 
+/** The transcript's rows, or null when it cannot be read. */
+function readRows(file) {
+  try {
+    return fs
+      .readFileSync(file, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l));
+  } catch {
+    return null;
+  }
+}
+
 /** The web session id (`session_…`) the PR trailers carry, from the harness's `cse_…`. */
 function webSession() {
   const id = process.env.CLAUDE_CODE_REMOTE_SESSION_ID || '';
@@ -816,6 +833,137 @@ function nightCheck(pr, { allowHigh = false } = {}) {
   }
 }
 
+/**
+ * Ordered arming (owner, 2026-12-01, event 112a5d59-2c12-4678-81a8-947babd98c14: arming a batch in
+ * answer order "is a failure in our workflow"). An arm goes through only when tools/arm-batch.mjs
+ * would arm that PR now: it shares no file with a PR already armed or in the merge queue, and waits
+ * on no PR that has not merged. The gate does not trust a record of a run, which a hand-typed command
+ * could forge; it runs the plan again, from GitHub, so an arm the plan holds back is refused however
+ * it was typed. Returns '' to let the call through, or why not. A merge call is not an arm. PURE:
+ * `check(pr)` is injected; anything but a clean yes refuses (fail closed).
+ */
+export function armBlock(tool, pr, check) {
+  if (!/enable_pr_auto_merge$/.test(tool)) return '';
+  const r = check(pr);
+  if (r?.armable === true && r.pr === pr) return '';
+  const why = typeof r?.why === 'string' && r.why ? r.why : 'the arm-batch check gave no answer';
+  return `#${pr} is not next to arm: ${why}. Run \`node tools/arm-batch.mjs <the approved PRs>\` and arm only what it lists under "arm now"; a held PR arms on a later run, once the PR named lands`;
+}
+
+/** The files tools/arm-batch.mjs needs, which the gate copies from origin/main. A test pins this list to its imports. */
+export const ARM_BATCH_FILES = ['tools/arm-batch.mjs', 'tools/arm-batch-core.mjs', 'tools/pr-overlap-core.mjs', 'tools/merge-order-core.mjs', 'tools/gh-pr-reader.mjs'];
+
+/** The variable the gate sets when it runs arm-batch `--arm` itself; arm-batch refuses `--arm` without it. */
+export const ARM_GATE_ENV = 'LATTICE_ARM_FROM_GATE';
+
+/**
+ * Run tools/arm-batch.mjs, as it is on origin/main (like nightCheck), with `args`. The working tree's
+ * copy never runs, so an edited arm-batch cannot arm. Returns { status, stdout, stderr } or { error }.
+ */
+function runArmBatch(args, { timeout, env = {} }) {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arm-'));
+  try {
+    for (const f of ARM_BATCH_FILES) {
+      const src = spawnSync('git', ['show', `origin/main:${f}`], { cwd: root, encoding: 'utf8', timeout: 5_000 });
+      if (src.status !== 0 || !src.stdout) return { error: `${f} is not on origin/main` };
+      fs.mkdirSync(path.join(dir, path.dirname(f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), src.stdout);
+    }
+    const r = spawnSync(process.execPath, ['--no-warnings', path.join(dir, 'tools', 'arm-batch.mjs'), ...args], {
+      encoding: 'utf8',
+      timeout,
+      env: { ...process.env, NODE_USE_ENV_PROXY: '1', ...env },
+    });
+    return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '' };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** `arm-batch --check <pr>` for the enable_pr_auto_merge path: { pr, armable, why }. Fails closed. */
+function armCheck(pr) {
+  const r = runArmBatch(['--check', String(pr)], { timeout: 15_000 });
+  if (r.error) return { pr, armable: false, why: r.error };
+  try {
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+  } catch {
+    return { pr, armable: false, why: `the arm-batch check could not run (${r.stderr.trim().split('\n')[0] || `exit ${r.status}`})` };
+  }
+}
+
+/**
+ * What a Bash command does to auto-merge (the command center has no `enable_pr_auto_merge`: every arm
+ * on 2026-12-01 was a Bash `gh api -X PUT …/pulls/N/ccr/auto_merge`, which this gate never saw).
+ *   - `batch`: the whole command is exactly `node tools/arm-batch.mjs <N…> --arm`; `prs` are the PRs.
+ *     The gate then arms them itself (`armBatch`): the typed command never runs.
+ *   - `bare`: the text names an `/auto_merge` endpoint and a write (PUT, POST, PATCH, or a gh field
+ *     or input flag, which makes gh POST): refused, whatever its shape or PR. A disarm (DELETE) runs.
+ *   - `none`: anything else; the gate lets it run without reading the transcript.
+ * No guess at command position: text that names a write to the endpoint is refused even inside a
+ * heredoc or a commit message, so write such text with the Write or Edit tool. arm-batch run any other
+ * way (`timeout node …`, a node flag, `bash -c`) refuses `--arm` itself: only the gate sets
+ * ARM_GATE_ENV. A command that hides the endpoint from its text (a variable, an encoding) gets past;
+ * that is a deliberate breach of rule 7, as before (merging.md §Merging). PURE.
+ */
+export const MAX_ARM = 8;
+const EXACT_ARM =/^\s*node\s+(?:\.\/)?tools\/arm-batch\.mjs((?:\s+(?:\d+|--arm))+)\s*$/;
+const WRITE = /(?:-X\s*|--method[\s=]*|--request[\s=]*|\b)['"]?(?:put|post|patch)\b|(?:^|\s)(?:-[fFT]|--field|--raw-field|--input|--upload-file)(?:[\s=]|$)/i;
+
+export function bashArm(command) {
+  const c = String(command || '');
+  // Bare digits only: in a shell `#3719` starts a comment, so the text would name a PR that never runs.
+  const m = EXACT_ARM.exec(c);
+  if (m && /\s--arm\b/.test(` ${m[1]}`)) {
+    const prs = [...new Set(m[1].trim().split(/\s+/).filter((t) => t !== '--arm').map(Number))].filter((n) => n > 0);
+    if (prs.length) return { kind: 'batch', prs };
+  }
+  if (/\/auto_merge\b/.test(c) && WRITE.test(c)) return { kind: 'bare', prs: [] };
+  // Only the gate sets the variable that lets arm-batch arm; a command that names it is a forge.
+  if (c.includes(ARM_GATE_ENV)) return { kind: 'bare', prs: [] };
+  return { kind: 'none', prs: [] };
+}
+
+/**
+ * Decide a Bash call. Returns { deny } with the reason, or { arm: [{pr, head}] } for the gate to arm,
+ * or {} to let the command run. `decideOne(pr)` is the gate's decision for one PR ({ allow, reason,
+ * head }) with the head check applied. PURE: it is injected.
+ */
+export function decideBash(command, { decideOne, subagent = false }) {
+  const arm = bashArm(command);
+  if (arm.kind === 'none') return {};
+  if (arm.kind === 'bare') {
+    return {
+      deny: 'a bare auto-merge write (or text naming one; write such text with the Write or Edit tool). Arm only with `node tools/arm-batch.mjs <N…> --arm`, typed alone, which orders the batch so PRs that share a file never sit in the queue together',
+    };
+  }
+  if (subagent) return { deny: "a subagent's merge call never counts; arm from the session itself" };
+  // One merge question asks about at most 8 PRs, and 8 keeps the checks inside the hook's time budget.
+  if (arm.prs.length > MAX_ARM) return { deny: `arm at most ${MAX_ARM} PRs per run (${arm.prs.length} named); run it again for the rest` };
+  const refused = [];
+  const ok = [];
+  for (const pr of arm.prs) {
+    const r = decideOne(pr);
+    if (r.allow) ok.push({ pr, head: r.head || null });
+    else refused.push(`#${pr}: ${r.reason}`);
+  }
+  if (refused.length) return { deny: `the owner has not approved every PR named, so nothing is armed. ${refused.join(' · ')}` };
+  return { arm: ok };
+}
+
+/**
+ * Arm the approved PRs: run arm-batch `--arm`, as it is on origin/main, inside the gate, each PR bound
+ * to the head the owner saw (`--expect N@sha`), so a push between this check and the arm is skipped.
+ * Returns the report the session sees.
+ */
+function armBatch(approved) {
+  const expect = approved.filter((a) => a.head).flatMap((a) => ['--expect', `${a.pr}@${a.head}`]);
+  const r = runArmBatch([...approved.map((a) => String(a.pr)), '--arm', ...expect], { timeout: 90_000, env: { [ARM_GATE_ENV]: '1' } });
+  if (r.error) return `nothing armed: ${r.error}`;
+  const out = `${r.stdout.trim()}${r.stderr.trim() ? `\n${r.stderr.trim()}` : ''}`;
+  return `the merge gate ran arm-batch (as on origin/main) for the owner's approved PRs; the typed command did not run. Exit ${r.status}.\n${out}`;
+}
+
 function main() {
   let input;
   try {
@@ -824,21 +972,37 @@ function main() {
     return deny('the hook could not read its input');
   }
   const ti = input.tool_input || {};
-  const pr = Number(ti.pullNumber ?? ti.pull_number ?? ti.number);
-  let rows;
-  try {
-    rows = fs
-      .readFileSync(input.transcript_path, 'utf8')
-      .split('\n')
-      .filter(Boolean)
-      .map((l) => JSON.parse(l));
-  } catch {
-    return deny('the session transcript could not be read');
+  if (input.tool_name === 'Bash') {
+    // Most Bash calls end here, before the transcript is read.
+    const kind = bashArm(ti.command).kind;
+    if (kind === 'none') return;
+    // Only an arm-batch run needs the owner's word; a bare arm is refused without it.
+    const rows = kind === 'batch' ? readRows(input.transcript_path) : [];
+    if (!rows) return deny('the session transcript could not be read');
+    const verdict = decideBash(ti.command, {
+      subagent: Boolean(input.agent_id || input.agent_type),
+      decideOne: (pr) => {
+        const r = decide(rows, pr, nightCheck, Date.now(), readUsage());
+        if (!r.allow || !r.head) return r;
+        // An arm binds no head, so an approval never carries to a moved one (headMoved, auto-merge).
+        const moved = headMoved(pr, r.head, githubHead, githubReads, { tool: 'enable_pr_auto_merge' });
+        return moved ? { allow: false, reason: moved } : r;
+      },
+    });
+    if (verdict.deny) return deny(verdict.deny);
+    // The typed command is refused either way: the gate itself arms, from origin/main, and reports.
+    if (verdict.arm) return deny(armBatch(verdict.arm));
+    return;
   }
+  const pr = Number(ti.pullNumber ?? ti.pull_number ?? ti.number);
+  const rows = readRows(input.transcript_path);
+  if (!rows) return deny('the session transcript could not be read');
   // A subagent's merge call never counts, day or night: the owner's word is to this session.
   if (input.agent_id || input.agent_type) return deny("a subagent's merge call never counts; merge from the session itself");
   const { allow, reason, head } = decide(rows, pr, nightCheck, Date.now(), readUsage());
   if (!allow) return deny(reason);
+  const held = armBlock(input.tool_name || '', pr, armCheck);
+  if (held) return deny(held);
   if (head) {
     const moved = headMoved(pr, head, githubHead, githubReads, { tool: input.tool_name || '', sha: ti.sha });
     if (moved) deny(moved);
