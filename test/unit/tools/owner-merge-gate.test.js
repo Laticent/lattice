@@ -1358,7 +1358,10 @@ describe('an approval survives a clean merge of main (owner, 2026-12-01, event c
     assert.match(cleanMerge('aaaaaaa', H2, reads({ oneWay: () => null })), /never-list could not be checked/);
     // The real check runs a night-eligible's NEVER_PATHS (the gate reads origin/main's; the test, this checkout's).
     const source = fs.readFileSync(path.join(REPO, 'tools', 'night-eligible.mjs'), 'utf8');
-    assert.deepEqual(neverListedIn(source, ['tools/card.js', 'tools/pr-overlap.mjs', 'lib/components/x/x.css']), ['tools/card.js', 'lib/components/x/x.css']);
+    const beside = { 'queue-eject.js': fs.readFileSync(path.join(REPO, 'tools', 'queue-eject.js'), 'utf8') };
+    assert.deepEqual(neverListedIn(source, ['tools/card.js', 'tools/pr-overlap.mjs', 'lib/components/x/x.css'], beside), ['tools/card.js', 'lib/components/x/x.css']);
+    // What failed #3733 in the merge queue: the copy alone cannot import its helper, so the read fails closed.
+    assert.equal(neverListedIn(source, ['tools/card.js']), null, 'without its helper beside it, the copy fails closed');
     assert.equal(neverListedIn('export const NOPE = 1;\n', ['tools/card.js']), null, 'a source without the list fails closed');
   });
 });
