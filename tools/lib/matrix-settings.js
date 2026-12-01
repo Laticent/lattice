@@ -52,7 +52,7 @@ const SETTINGS = Object.freeze({
   size: { class: 'reference', why: 'the size family is a matrix axis: one deck per profile × family' },
   venue: { class: 'adds-room', worst: 'hall', why: 'hall sets 1.5× type (labels about 1.95×); each venue only scales type up' },
   typography: { class: 'non-monotone', why: 'classic is widest, poster tallest (recorded metrics): no one set is worst' },
-  mode: { class: 'non-monotone', why: 'sketch swaps the faces (Caveat, Shantell Sans), whose metrics differ from the boardroom set' },
+  drawing: { class: 'non-monotone', why: 'sketch swaps the faces (Caveat, Shantell Sans), whose metrics differ from the clean set' },
   'card-tag': {
     class: 'adds-room', worst: 'large band', why: 'a larger tag or a band only adds room',
     values: { 'axis:color': 'legibility', 'axis:placement': 'slot-moving', 'axis:align': 'slot-moving' },
