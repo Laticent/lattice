@@ -68,6 +68,12 @@ import { fileURLToPath } from 'node:url';
  */
 const repoRoot = () => process.env.OWNER_GATE_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+/**
+ * The ref the gate reads main's files from, spelled in full: a tag named `origin/main` would win over
+ * the bare name, and a pushed tag arrives with an ordinary fetch (red team, 2026-12-01).
+ */
+export const MAIN_REF = 'refs/remotes/origin/main';
+
 const PR_LIST = String.raw`#?\d+(?:\s*(?:,|and|&)?\s*#?\d+)*`;
 const MERGE_FORM = new RegExp(String.raw`^(?:squash[- ]?)?merge\s+(${PR_LIST})$`, 'i');
 const ALL_FORM = new RegExp(String.raw`^all(?:\s+but\s+(${PR_LIST}))?$`, 'i');
@@ -419,7 +425,7 @@ const unchecked = () => ({ eligible: false, reasons: ['the eligibility check was
 /** The eligibility check's answer as one reason; anything but a clean yes is a no (fail closed). */
 function eligibility(check, pr, opts = {}) {
   const n = check(pr, opts);
-  if (n?.eligible === true) return { eligible: true, why: '' };
+  if (n?.eligible === true) return { eligible: true, why: '', head: n.head || null };
   return { eligible: false, why: Array.isArray(n?.reasons) && n.reasons.length ? n.reasons.join('; ') : 'the eligibility check gave no answer' };
 }
 
@@ -521,7 +527,10 @@ export function decide(rows, pr, check = unchecked, now = Date.now(), brake = BR
   if (!flow.on) return flow.reason ? { allow: false, reason: `${word.reason}; ${flow.reason}` } : word;
   // A narrow HIGH (owner, 2026-11-30, "narrow") passes too, as it did by day before.
   const e = eligibility(check, pr, { allowHigh: true });
-  if (e.eligible) return { allow: true, reason: `the safe-to-undo flow: the command center's own call, and #${pr} passed tools/merge-eligible.mjs` };
+  // Bound to the head the check passed (red team, 2026-12-01): main() refuses the call if it moved,
+  // and an arm carries it as --expect. A check that names no head is no pass (fail closed).
+  if (e.eligible && e.head) return { allow: true, head: e.head, reason: `the safe-to-undo flow: the command center's own call, and #${pr} passed tools/merge-eligible.mjs at ${e.head.slice(0, 7)}` };
+  if (e.eligible) return { allow: false, reason: `${word.reason}; the safe-to-undo flow: the eligibility check named no head, so the merge cannot be bound to what it checked` };
   return { allow: false, reason: `${word.reason}; the safe-to-undo flow: #${pr} is not eligible: ${e.why}` };
 }
 
@@ -699,7 +708,7 @@ function webSession() {
  */
 function eligibleCheck(pr, { allowHigh = false } = {}) {
   const root = repoRoot();
-  const show = (f) => spawnSync('git', ['show', `origin/main:tools/${f}`], { cwd: root, encoding: 'utf8', timeout: 10_000 });
+  const show = (f) => spawnSync('git', ['show', `${MAIN_REF}:tools/${f}`], { cwd: root, encoding: 'utf8', timeout: 10_000 });
   const src = show('merge-eligible.mjs');
   if (src.status !== 0 || !src.stdout) return { eligible: false, reasons: ['tools/merge-eligible.mjs is not on origin/main'] };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligible-'));
@@ -719,7 +728,7 @@ function eligibleCheck(pr, { allowHigh = false } = {}) {
   }
   try {
     const out = JSON.parse(r.stdout.trim().split('\n').pop());
-    if (r.status === 0 && out.eligible === true && out.pr === pr) return { eligible: true, reasons: [] };
+    if (r.status === 0 && out.eligible === true && out.pr === pr) return { eligible: true, reasons: [], head: /^[0-9a-f]{40}$/.test(out.head || '') ? out.head : null };
     return { eligible: false, reasons: out.reasons?.length ? out.reasons : [`the check exited ${r.status}`] };
   } catch {
     return { eligible: false, reasons: [`the eligibility check could not run (${(r.stderr || '').trim().split('\n')[0] || `exit ${r.status}`})`] };
@@ -758,7 +767,7 @@ function runArmBatch(args, { timeout, env = {} }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arm-'));
   try {
     for (const f of ARM_BATCH_FILES) {
-      const src = spawnSync('git', ['show', `origin/main:${f}`], { cwd: root, encoding: 'utf8', timeout: 5_000 });
+      const src = spawnSync('git', ['show', `${MAIN_REF}:${f}`], { cwd: root, encoding: 'utf8', timeout: 5_000 });
       if (src.status !== 0 || !src.stdout) return { error: `${f} is not on origin/main` };
       fs.mkdirSync(path.join(dir, path.dirname(f)), { recursive: true });
       fs.writeFileSync(path.join(dir, f), src.stdout);
@@ -959,7 +968,7 @@ function githubBrake() {
 
 /** Run `merge-brake.mjs go` as it is on origin/main, with BRAKE_GATE_ENV set; the report, as one line. */
 function runBrakeGo() {
-  const src = spawnSync('git', ['show', 'origin/main:tools/merge-brake.mjs'], { cwd: repoRoot(), encoding: 'utf8', timeout: 5_000 });
+  const src = spawnSync('git', ['show', `${MAIN_REF}:tools/merge-brake.mjs`], { cwd: repoRoot(), encoding: 'utf8', timeout: 5_000 });
   if (src.status !== 0 || !src.stdout) return 'tools/merge-brake.mjs is not on origin/main, so the brake stays on';
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brake-'));
   try {
@@ -988,9 +997,17 @@ const BRAKE_TOOL = /^\s*node\s+(?:\.\/)?tools\/merge-brake\.mjs\s+(stop|go|statu
  * their own identity, such a breach is rule 7's, as an arm hidden in a variable is.
  */
 export function brakeBash(command) {
-  const c = String(command || '');
-  const m = BRAKE_TOOL.exec(c);
+  const raw = String(command || '');
+  const m = BRAKE_TOOL.exec(raw);
   if (m) return m[1];
+  // The shell drops quotes and backslashes, and GitHub decodes %xx, so match the text they leave
+  // (red team, 2026-12-01: `merge":"stop`, `LATTICE_BRAKE_FROM_""GATE`, `merg%65%3Astop`).
+  let c = raw.replace(/["'\\]/g, '');
+  try {
+    c = decodeURIComponent(c.replace(/%(?![0-9a-f]{2})/gi, '%25'));
+  } catch {
+    // keep the undecoded text: matching it is still the safe direction
+  }
   if (c.includes(BRAKE_GATE_ENV)) return 'refuse';
   if (/merge-brake/i.test(c) && /\bgo\b/i.test(c)) return 'refuse';
   // A write, a delete or a gh porcelain edit whose text names the label (any case: GitHub's labels are).
@@ -1005,6 +1022,8 @@ export function brakeBash(command) {
  * session is `go`, typed (never queued by another session, never relayed). Returns '' or why not. PURE.
  */
 export function brakeGo(rows, now = Date.now()) {
+  // Only in the command center (red team, 2026-12-01): a "go" that meant "proceed" in a desk lifts nothing.
+  if (!typedCommand(rows, FLEET)) return 'only the owner lifts the merge brake, in the command center: they type "go" as the whole message there';
   if (brakeWord(rows) === 'go') {
     const at = Date.parse(goRow(rows)?.timestamp);
     if (Number.isFinite(at) && now - at <= GO_MINUTES * 60_000 && at - now <= 5 * 60_000) return '';
@@ -1086,7 +1105,7 @@ export const githubReads = {
  * on origin/main, or null when it cannot be read (fail closed).
  */
 function neverListed(files) {
-  const show = (f) => spawnSync('git', ['show', `origin/main:tools/${f}`], { cwd: repoRoot(), encoding: 'utf8', timeout: 5_000 });
+  const show = (f) => spawnSync('git', ['show', `${MAIN_REF}:tools/${f}`], { cwd: repoRoot(), encoding: 'utf8', timeout: 5_000 });
   const src = show('merge-eligible.mjs');
   if (src.status !== 0 || !src.stdout) return null;
   const eject = show('queue-eject.js');

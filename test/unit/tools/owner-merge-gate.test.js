@@ -406,7 +406,7 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
 
 describe('the safe-to-undo flow and the merge brake (owner, 2026-12-01: phase 1 "A"; D1 A, D3 A)', () => {
   const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
-  const yes = () => ({ eligible: true, reasons: [] });
+  const yes = () => ({ eligible: true, reasons: [], head: '4359a0000000000000000000000000000000beef' });
   const no = () => ({ eligible: false, reasons: ['#3359 changes a .css file'] });
   const queued = (prompt, kind) => ({ type: 'attachment', attachment: { type: 'queued_command', prompt, ...(kind ? { origin: { kind } } : {}) } });
   const OFF = { on: false };
@@ -502,7 +502,7 @@ describe('the safe-to-undo flow and the merge brake (owner, 2026-12-01: phase 1 
     let opts;
     decide([fleet], 3359, (_pr, o) => {
       opts = o;
-      return { eligible: true, reasons: [] };
+      return { eligible: true, reasons: [], head: '4359a0000000000000000000000000000000beef' };
     }, Date.now(), OFF);
     assert.deepEqual(opts, { allowHigh: true });
   });
@@ -513,6 +513,31 @@ describe('the safe-to-undo flow and the merge brake (owner, 2026-12-01: phase 1 
       assert.equal(decide([fleet], 3359, bad, Date.now(), OFF).allow, false);
     }
     assert.equal(decide([fleet], 0, yes, Date.now(), OFF).allow, false, 'no PR number');
+  });
+
+  test('red team (2026-12-01): the flow binds to the head it checked; a check with no head is no pass', () => {
+    const d = decide([fleet], 3359, yes, Date.now(), OFF);
+    assert.equal(d.head, '4359a0000000000000000000000000000000beef', 'main() checks this head against GitHub, and an arm passes it as --expect');
+    const noHead = decide([fleet], 3359, () => ({ eligible: true, reasons: [] }), Date.now(), OFF);
+    assert.equal(noHead.allow, false);
+    assert.match(noHead.reason, /named no head/);
+  });
+
+  test('red team (2026-12-01): a quote, a backslash or %xx never hides a brake command, and go lifts only in the command center', () => {
+    for (const c of ['env LATTICE_BRAKE_FROM_""GATE=1 node tools/merge""-brake.mjs go', 'gh issue edit 5 --remove-label merge":"stop', 'gh issue edit 5 --remove-label merge\\:stop', 'gh api -X DELETE repos/o/r/issues/5/labels/merg%65%3Astop', 'gh api -X DELETE repos/o/r/issues/5/labels/merge%3Ast%6Fp']) {
+      assert.equal(brakeBash(c), 'refuse', c);
+    }
+    // A desk asked "reply go to proceed": that go lifts nothing.
+    assert.match(brakeGo([assistant('Reply go to proceed'), human('go')]), /in the command center/);
+    assert.equal(brakeGo([fleet, human('go')]), '');
+  });
+
+  test('red team (2026-12-01): main is read by its full ref, so a tag named origin/main cannot stand in', async () => {
+    const g = await import(HOOK);
+    assert.equal(g.MAIN_REF, 'refs/remotes/origin/main');
+    const src = fs.readFileSync(HOOK, 'utf8');
+    assert.equal(/['`]origin\/main:/.test(src), false, 'no bare origin/main: read left in the gate');
+    assert.equal(/show origin\/main:/.test(fs.readFileSync(path.join(REPO, '.claude', 'settings.json'), 'utf8')), false, 'nor in settings.json');
   });
 
   test('decideWithBrake reads the brake only for a call it would allow, and then the brake refuses it', () => {
@@ -962,13 +987,17 @@ describe('the settings filter sends every brake command to the gate (checker, 20
   // The Bash entry in .claude/settings.json skips the gate unless its input matches a shell `case`
   // pattern; a brake command it skipped would run unchecked. Run that exact pattern in a real shell.
   const settings = JSON.parse(fs.readFileSync(path.join(REPO, '.claude', 'settings.json'), 'utf8'));
-  const entry = JSON.stringify(settings);
-  const cmd = JSON.parse(`"${/"command":"(input=\$\(cat\); case [^"\\]*(?:\\.[^"\\]*)*)"/.exec(entry)[1]}"`);
-  const pattern = /case "\$input" in (.*?)\) ;;/.exec(cmd)[1];
-  const routed = (input) => spawnSync('bash', ['-c', `case "$1" in ${pattern}) echo routed ;; *) echo skipped ;; esac`, '_', input], { encoding: 'utf8' }).stdout.trim();
+  const cmd = Object.values(settings.hooks)
+    .flat()
+    .flatMap((e) => e.hooks || [])
+    .map((h) => h.command || '')
+    .find((c) => c.startsWith('input=$(cat);') && c.includes('owner-merge-gate.mjs'));
+  // The prefix up to its `case … esac`, run as written: it reads stdin, normalizes it, then matches.
+  const prefix = /^(.*?) ;; \*\) exit 0 ;; esac;/.exec(cmd)[1];
+  const routed = (input) => spawnSync('bash', ['-c', `${prefix} echo routed ;; *) echo skipped ;; esac`], { input: JSON.stringify({ tool_input: { command: input } }), encoding: 'utf8' }).stdout.trim();
 
   test('brake commands and label writes, in any case, reach the gate', () => {
-    for (const c of ['node tools/merge-brake.mjs go', 'gh api -X DELETE repos/o/r/issues/9/labels/MERGE:STOP', 'gh api -X DELETE repos/o/r/issues/9/labels/merge%3astop', 'gh label delete Merge:Stop --yes', 'LATTICE_BRAKE_FROM_GATE=1 node x.mjs']) {
+    for (const c of ['env LATTICE_BRAKE_FROM_""GATE=1 node tools/merge""-brake.mjs go', 'gh issue edit 5 --remove-label merge":"stop', 'gh api -X PUT repos/o/r/pulls/3800/c""cr/auto""_merge -f merge_method=squash', 'gh api -X DELETE repos/o/r/issues/5/labels/merg%65%3Astop', 'node tools/merge-brake.mjs go', 'gh api -X DELETE repos/o/r/issues/9/labels/MERGE:STOP', 'gh api -X DELETE repos/o/r/issues/9/labels/merge%3astop', 'gh label delete Merge:Stop --yes', 'LATTICE_BRAKE_FROM_GATE=1 node x.mjs']) {
       assert.equal(routed(c), 'routed', c);
     }
   });

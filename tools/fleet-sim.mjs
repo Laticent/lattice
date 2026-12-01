@@ -298,7 +298,8 @@ class Fleet {
   /** The real eligibility rules on the stub's facts: { eligible, reasons }. */
   eligible(p, session) {
     const why = reasons(this.facts(p, session));
-    return { eligible: why.length === 0, reasons: why };
+    // The head it checked, as tools/merge-eligible.mjs --json reports it: the gate binds the merge to it.
+    return { eligible: why.length === 0, reasons: why, head: p.headSha };
   }
   /** The worker's 🚦 card, rendered by the real renderer and posted as the owner's account. */
   postCard(p) {

@@ -15,10 +15,13 @@
 - **A machine checks the authorization, not the model.** A `PreToolUse` hook,
   `.claude/hooks/owner-merge-gate.mjs`, runs before every `merge_pull_request` and
   `enable_pr_auto_merge` call, and before every Bash call whose input names `auto_merge`, `ccr`,
-  `arm-batch … --arm`, `merge-brake`, the `merge:stop` label (any case) or either of the gate's variables
-  (the settings entry passes the rest through, unread).
+  `arm-batch … --arm`, `merge-brake`, the `merge:stop` label (any case) or either of the gate's variables,
+  matched after it drops quotes and backslashes and reads `%3A` as `:`, and any command with a `%xx`
+  escape (the settings entry passes the rest through, unread).
   **The gate that runs is the one on `origin/main`**: both settings entries copy it from there into a
-  temporary file and run that, so a gate swapped or edited in the working tree never runs. **It fails
+  temporary file and run that, so a gate swapped or edited in the working tree never runs. Every read
+  of main spells the ref in full, `refs/remotes/origin/main`: a pushed tag named `origin/main` would
+  otherwise win over it, and arrive with an ordinary fetch (red team, 2026-12-01). **It fails
   closed**: when git cannot read the gate from `origin/main`, the copy is empty, or it crashes, the
   entry refuses with exit 2 (a Bash call that names no arm still runs, so the checkout can be fixed).
   **Sessions merge only through
@@ -131,8 +134,14 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   - **green and fresh**: green CI on a green base, not already ejected by the merge queue, no breaking
     record, no security, release or dependency label, not a bot.
 
-  Visual and export PRs never qualify; they come to the owner in the merge question, with their
-  renders. The owner's own `merge #N` still merges an ineligible PR.
+  Visual PRs and the export path (`lib/export/`, `lib/cli/`, fonts) never qualify; they come to the
+  owner in the merge question, with their renders. The render kernel (`lib/engine/`, `lib/core/`,
+  `lib/transformers/`) and the build tools stay on the list by the owner's choice (2026-11-27, kept on
+  2026-12-01, D2 B), knowing the nightly bless re-records the reference PDFs. The owner's own
+  `merge #N` still merges an ineligible PR.
+  - **Bound to what it checked.** The flow's merge carries the head `tools/merge-eligible.mjs` passed:
+    the gate refuses the call if the PR's head moved since, and an arm passes it to arm-batch as
+    `--expect`. A check that names no head is no pass.
   - **A hold of one PR**: any word of the owner's that names #N ("hold #N", "don't merge #N, it is
     broken", "why is #N red?"), typed or queued mid-turn, or a merge question about #N answered without
     choosing it, holds #N for `APPROVAL_HOURS` (24 hours). A sentence that names no PR ("hold all")
@@ -148,7 +157,8 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   - **Only whole messages count.** The owner's `stop`, `halt` or `pause`, as the whole message, holds
     every merge in that session at once; the command center then runs
     `node tools/merge-brake.mjs stop`, so every session sees it. The owner's `go`, as the whole message,
-    lifts it: the command center types exactly `node tools/merge-brake.mjs go`, and the gate runs it
+    lifts it, in the command center only (a `go` that meant "proceed" in a desk lifts nothing): the
+    command center types exactly `node tools/merge-brake.mjs go`, and the gate runs it
     itself, from `origin/main`, with its own variable set (the tool refuses `go` without it). The same
     words inside a longer message change nothing ("can we stop and think?" is no stop; "go ahead with
     #N" is no go).

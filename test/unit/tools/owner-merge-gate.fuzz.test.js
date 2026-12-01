@@ -93,7 +93,7 @@ const fleet = [
   human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>'),
   { type: 'assistant', message: { content: [{ type: 'text', text: '🚦 Merge digest\n#3359 — head 43591f0 — green — VERY HIGH' }] } },
 ];
-const yes = () => ({ eligible: true, reasons: [] });
+const yes = () => ({ eligible: true, reasons: [], head: '4359a0000000000000000000000000000000beef' });
 const no = () => ({ eligible: false, reasons: ['not eligible'] });
 const ASK = 'toolu_fuzz';
 const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id: ASK, name: 'AskUserQuestion', input: {} }] } };

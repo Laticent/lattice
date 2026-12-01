@@ -52,6 +52,8 @@ export const NEVER_PATHS = [
   // the merge brake, the ejection check the gate copies beside this tool, and the retired-word check
   /^tools\/(merge-brake|retired-words)\.mjs$/,
   /^tools\/queue-eject\.js$/,
+  // the command center's role card: where its duties on a stop are written
+  /^engineering\/roles\//,
   /^test\/unit\/tools\/(merge-brake|retired-words)\.test\.js$/,
   // A fixed never-list, explicit paths (owner, 2026-12-01, design v4 phase 1, event 88a9ec6d): the
   // arming tool and what it imports, which the gate runs from main; the lock tool and relay readers;

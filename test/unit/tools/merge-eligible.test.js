@@ -123,6 +123,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     '.github/workflows/ci.yml',
     'lefthook.yml',
     'tools/merge-brake.mjs',
+    'engineering/roles/command-center.md',
     'tools/retired-words.mjs',
     'tools/queue-eject.js',
     'test/unit/tools/merge-brake.test.js',
