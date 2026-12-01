@@ -348,6 +348,16 @@ export default defineConfig({
 					],
 				},
 				{
+					// Type is first-class, like themes: the model, the concepts and the portable version.
+					// The binding contract stays engineering/typography.md; these pages link to it, not restate it.
+					label: 'Typography',
+					items: [
+						{ label: 'How type works', slug: 'typography' },
+						{ label: 'Type concepts', slug: 'typography/concepts' },
+						{ label: 'Typography anywhere', slug: 'typography/anywhere' },
+					],
+				},
+				{
 					// Elements that sit INSIDE a line of text: state marks, pills, sparks and avatars.
 					// One group because they are one syntax family (inline code, one dispatcher
 					// in lib/core/inline-code-directives.js, one `\` escape), and a new inline

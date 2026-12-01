@@ -1,0 +1,217 @@
+---
+title: Type concepts
+description: Hierarchy, tension, isolation, contrast, voice and measure. Each idea in plain words, the number that checks it, and a live slide you can break and fix.
+---
+
+import CraftLab from '../../../components/craft/CraftLab.astro';
+
+export const SLIDE_CHROME = `---
+header: Quarterly review
+footer: Board pack
+pagination: true
+---
+
+<!-- @meta{layout=content} -->
+\`Finance\`
+## Revenue doubled in two quarters
+
+- Enterprise renewals carried most of the growth
+- Churn fell for the third quarter running
+`;
+
+export const CSS_WEAK_ISOLATION = `/* Weak: the eyebrow borrows the chrome's voice.
+   Delete this rule to see the shipped one.
+   (The lab nests the slide in :root .lattice; a deck's
+   own style: block needs only section.content.) */
+:root .lattice > section.content {
+  --eyebrow-face: var(--font-mono);
+  --eyebrow-style: normal;
+  --eyebrow-case: uppercase;
+  --eyebrow-tracking: 0.08em;
+  --eyebrow-scale: 1;
+}
+`;
+
+export const CSS_WEAK_TENSION = `/* Weak: the heading speaks the body face, one step up.
+   Delete this rule to see the shipped one. */
+:root .lattice > section.content h2 {
+  font-family: var(--font-body);
+  font-size: var(--fs-message);
+  font-weight: 600;
+}
+`;
+
+export const SLIDE_MEASURE = `<!-- @meta{layout=content} -->
+## A line can be too long to read
+
+Reading prose holds best at 45 to 75 characters a line. Past that, the eye reaches the end of a line and has to search for the start of the next one, and a reader who loses their place twice stops reading. A short measure costs height. A long one costs attention, which is the dearer of the two.
+`;
+
+export const CSS_WEAK_MEASURE = `/* Weak: the paragraph runs the full slide width.
+   Delete this rule to see the shipped cap. */
+:root .lattice > section.content p {
+  max-width: none;
+}
+`;
+
+These ideas come from a study that measured every role on every slide, in
+every theme and both modes. None of them is specific to slides. Each section
+says how to use the idea anywhere.
+
+| Concept | In one line | The number |
+|---|---|---|
+| Role | A job a run of text does | 12 roles, one size each |
+| Hierarchy | The order a reader takes a page in | each ranked pair ≥ 1.1× in prominence |
+| Tension | The pull between two levels | ≥ 1.25× in lowercase height |
+| Axes | The ways two roles can differ | face, size ≥ 1.2×, weight ≥ 200, case, ink |
+| Isolation | Content never looks like the frame | ≥ 2 axes apart |
+| Proximity | Space says what belongs together | label gap ≤ ¼ of the gap above |
+| Contrast | Ink against its background | 4.5:1, or 3:1 for large text |
+| Measure | Characters per line | 20–35 heading, 45–75 prose |
+
+## Role
+
+**A role is a job a run of text does**: a slide title, reading text, a chart
+tick, a page number. The role sets the size. The layout that draws the text
+doesn't, and neither does the author's eye. Name your roles first, give each
+one size, and no size is ever picked by feel.
+
+## Hierarchy
+
+**Hierarchy is the order a reader takes a page in.** Size, weight, face, ink
+and position set it. A reader should know what to read first, second and last
+without effort.
+
+We measure it as **prominence**: the height of the lowercase letters a reader
+sees, nudged up for heavier weights. Ten pairs must rank in order. A few of
+them: heading over body, body over the footer, a chart's data label over its
+category, a big number over its caption. Each pair should stand at least
+**1.1×** apart. Between 1.0 and 1.1 is too close to call, and under 1.0 the
+order is upside down.
+
+**Try it anywhere:** blur a screenshot of the page. The order you can still
+see is the real hierarchy.
+
+## Tension
+
+**Tension is the contrast between two levels.** A large serif heading over a
+small sans body pulls hard. Two weights of one face at one size barely pull at
+all. Without tension a page reads flat, and nothing tells the reader where to
+start.
+
+<CraftLab
+	label="Flatten the heading, then restore it"
+	kind="css"
+	css={CSS_WEAK_TENSION}
+	markdown={SLIDE_CHROME}
+	hint="The heading now speaks the body face at one step up. It still reads first, but barely. Delete the rule and watch the serif heading pull away."
+/>
+
+**Measure tension in lowercase height, not in points.** Faces differ in
+x-height, the height of a lowercase x. The mono face Lattice uses for chrome
+has an x-height of 0.55 of its size, and the body face Outfit 0.48. At the
+same point size, the mono stands taller. So a 1.43× step by size between the
+footer and the body is only 1.25× to the eye.
+
+The rule: levels a reader compares on one slide, such as the footer against
+the body or the body against the heading, stay at least **1.25× apart in
+x-height**. When a type set swaps in a face with a different x-height, the
+engine adjusts that face's size so the reader sees the same height. That is
+why no size moves when you change sets.
+
+## Axes
+
+**An axis is one way two roles can differ.** There are five, and each one
+counts only past a threshold a reader notices at a glance:
+
+| Axis | Counts as different when… |
+|---|---|
+| Face | a different family, or italic against upright |
+| Size | at least 1.2× apart |
+| Weight | at least 200 apart, such as 400 against 600 |
+| Case | capitals against as written |
+| Ink | clearly lighter or darker, or a clearly different hue |
+
+Letter spacing is not an axis. Readers don't see it as a difference in kind.
+
+## Isolation
+
+**Isolation is what lets content stand apart from the frame around it.** A
+**collision** is two roles that differ on one axis or none, and a reader can't
+tell them apart.
+
+The rule: every content role and every chrome role on a slide differ on **at
+least two axes**. One axis alone is a whisper.
+
+<CraftLab
+	label="Put the eyebrow in the chrome's voice"
+	kind="css"
+	css={CSS_WEAK_ISOLATION}
+	markdown={SLIDE_CHROME}
+	hint="The label above the title now speaks mono capitals, like the header at the top. It reads as part of the frame. Delete the rule: the italic heading face moves it back into the content."
+/>
+
+Isolation decided the study. Hierarchy and tension barely moved across all 54
+combinations it measured, because the size ladder sets them. Isolation moved
+by ten points. The old look, with five small roles in one mono voice, scored
+**1.8** out of 10 on isolation. The voices that ship scored **8.4**.
+
+**Try it anywhere:** list every small text role on a screen: navigation,
+breadcrumbs, labels, captions, timestamps, footers. Most collisions hide at
+the bottom of the ladder, where many roles crowd into a few pixels.
+
+## Proximity
+
+**Space says what belongs together.** A label close to its heading reads as
+part of it. A label equally far from two things belongs to neither. Keep the
+gap between a label and its heading at most **a quarter** of the gap above
+the label. Lattice's eyebrow sits 8 px from its heading and 53 px from the
+header.
+
+## Contrast
+
+**Contrast is ink against its background**, and it is also an accessibility
+requirement. Text needs **4.5:1**. Large text, 24 px and up or bold at
+18.66 px and up, needs **3:1**. Lattice checks every role on every theme in
+light and dark mode, on its worst background: a footer that passes on white
+can fail on a dark title slide. [Contrast and
+readability](/craft/themes/contrast/) covers the theme side.
+
+## Voice
+
+**A voice is who is speaking.** Every page has at least two: the content,
+which is what the page says, and the chrome, which is the frame around it.
+Data adds a third.
+
+- **The frame's voice is reserved.** Chrome gets one face, one size, one
+  weight and one ink, and no small content (a caption, a chart tick, a quote
+  credit) borrows it.
+- **Figures line up.** Numbers in a column use tabular figures, where every
+  digit is the same width. A face without them hands its data labels to one
+  that has them.
+- **A chart keeps its own order:** data labels over categories over ticks, and
+  its key never outranks the reading text.
+
+## Measure
+
+**Measure is how many characters fit on a line.** Headings read best at
+**20–35** characters, short enough to take in as one shape. Prose reads best at
+**45–75**.
+
+<CraftLab
+	label="Remove the line cap"
+	kind="css"
+	css={CSS_WEAK_MEASURE}
+	markdown={SLIDE_MEASURE}
+	hint="With no cap, the paragraph runs the width of the slide. Delete the rule and the paragraph returns to its cap. Count the characters on one line of each."
+/>
+
+**Write a measure in units that count characters** (`em` or `ch` in CSS),
+never as a share of the page width. A cap set as a share of the page allowed
+22 characters on a wide slide and 12 on a tall one, because the type grows
+while the frame narrows. A cap in `em` holds at about 33 on both.
+
+## Next
+
+[Typography anywhere](/typography/anywhere/) turns these ideas into a
+checklist for any page, screen or document.
