@@ -21,6 +21,7 @@
 const Ajv = require('ajv');
 const { growthLines, KINDS } = require('./pr-growth');
 const { bareGlyph, deskName, ledgerFromTags, parseTags } = require('./fleet-meta');
+const { countErrors } = require('./count-check');
 
 const WIDTH = 38;
 const MAX_FIELD_LINES = 2;
@@ -414,12 +415,17 @@ const SCHEMAS = {
         items: {
           type: 'object',
           required: ['id', 'title', 'session', 'pr'],
+          dependentRequired: { state: ['number'] },
           additionalProperties: false,
           properties: {
             id: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,11}$' },
             title: str,
             session: { type: 'string', pattern: '^[A-Z]$' },
             pr: { type: 'integer', minimum: 1 },
+            // The GitHub PR, once it exists, and the state the card claims for it; npm run card
+            // checks the claim against GitHub before the card is posted.
+            number: { type: 'integer', minimum: 1 },
+            state: { enum: ['open', 'merged', 'closed'] },
             after: { type: 'array', items: { type: 'string' } },
           },
         },
@@ -1393,12 +1399,24 @@ function renderPlan(d, page, opts = {}) {
   const spend = [plural(d.budget.sessions, 'session', 'sessions'), plural(d.budget.agents, 'agent', 'agents'), ...spends];
   page.lines.push('  budget');
   page.push(wrapParts(spend, '    ', '    '), 'budget', MAX_FIELD_LINES, 'budget');
+  // A slice that claims a PR's state must match GitHub (opts.prStates, read by npm run card); a state
+  // that could not be read refuses the card, so a stale row never reaches the owner (the S4 row on #3581).
+  d.slices.forEach((s, i) => {
+    if (!s.state) return;
+    const real = opts.prStates?.[s.number];
+    if (!real || typeof real !== 'string') {
+      const why = real?.error ? ` (${real.error})` : '';
+      errors.push(`slices[${i}]: could not read #${s.number} from GitHub${why}, so its state "${s.state}" is unchecked; the card is refused until it can be read`);
+    }
+    else if (real !== s.state) errors.push(`slices[${i}]: says #${s.number} is ${s.state}, but GitHub says ${real}; update the row`);
+  });
   page.section('SLICES — in order');
   d.slices.forEach((s, i) => {
     const where = `slices[${i}]`;
     page.push(wrap(`${s.id} · ${s.title}`, '  ', '    '), `${where}.title`, MAX_FIELD_LINES, 'title');
     const deps = s.after?.length ? ` · after ${s.after.join(', ')}` : '';
-    page.push(wrap(`session ${s.session} · PR ${s.pr}${deps}`, '    ', '    '), where, MAX_FIELD_LINES, 'slice');
+    const real = s.number ? ` · #${s.number}${s.state ? ` ${s.state}` : ''}` : '';
+    page.push(wrap(`session ${s.session} · PR ${s.pr}${real}${deps}`, '    ', '    '), where, MAX_FIELD_LINES, 'slice');
   });
   if (d.risks?.length) page.section('RISKS');
   for (const [i, r] of (d.risks || []).entries()) page.push(wrap(`- ${r}`, '  ', '    '), `risks[${i}]`, MAX_FIELD_LINES, 'risk');
@@ -1433,6 +1451,8 @@ function renderCard(card, opts = {}) {
   for (const s of collectStrings(card)) {
     if (PLACEHOLDER.test(s)) errors.push(`unfilled template text: "${s.slice(0, 40)}"`);
   }
+  // A total and its parts must agree (tools/count-check.js; the #3572 card wrote 143 + 45 as 162).
+  errors.push(...countErrors(collectStrings(card)));
   if (!errors.length && card.card === 'fleet') {
     card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, errors), errors), errors);
     const linked = card.items.some((x) => x.pr || (x.children || []).some((k) => k.pr));

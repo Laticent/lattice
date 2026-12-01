@@ -146,6 +146,21 @@ that is the agent's job (#23). The exceptions are:
 - **a surface nothing can reach** (a physical device's feel, for example), marked
   UNVERIFIED in `not run`.
 
+### Counts add up — on every card
+
+A card that writes a total and its parts in one of two forms has the parts checked
+against the total, and `npm run card` refuses a mismatch (`tools/count-check.js`; the
+#3572 card wrote 143 unit and 45 integration tests as 162):
+
+- a sum: `143 + 45 = 188`;
+- a breakdown: `188 tests: 143 unit, 45 integration`, a number and a noun, a colon, then
+  two or more parts, each a whole number and a word.
+
+Counts that overlap are not a breakdown: write them so they read as overlapping, "of
+the 162, 45 were integration tests". Fractions (3/3), percentages, times, asides in
+parentheses, and a total with a part bigger than itself (it counts something else) are left
+alone.
+
 ### What the PR leaves behind
 
 The card's `left behind` row lists the `followups.d/` items this PR adds, and the target

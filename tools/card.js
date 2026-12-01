@@ -177,6 +177,8 @@ if (card && card.card === 'pre-merge') {
 // The project's own values (engineering/fleet/project.json): where PR links point, and the
 // budget metrics a 🗺️ plan may name. The renderer holds none of them.
 const opts = { desks: loadDesks(), ...loadProject() };
+// A 🗺️ plan's claimed PR states are checked against GitHub here, so the renderer stays fs- and network-free.
+if (card?.card === 'plan') opts.prStates = require('./lib/pr-states').prStates(card, opts.repo);
 const result = table ? renderFleetTable(card, opts) : renderCard(card, opts);
 if (!result.ok) {
   console.error('card: not valid, fix these and run again:');
