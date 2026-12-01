@@ -16,6 +16,7 @@ test('each old value is reported once, as a key-renamed error, and the fix write
   for (const [from, to, message] of [
     ['progress-track: bar', 'progress-track: line', /`progress-track: bar` is now `progress-track: line`/],
     ['progress-track: edge bar  # house', 'progress-track: edge line  # house', /`progress-track: edge bar` is now `progress-track: edge line`/],
+    ['progress-track: [edge, bar]', 'progress-track: [edge, line]', /`progress-track: \[edge, bar\]` is now `progress-track: \[edge, line\]`/],
     ['eyebrow: bar', 'eyebrow: stroke', /`eyebrow: bar` is now `eyebrow: stroke`/],
     ['stamp-shape: "bar"', 'stamp-shape: "stroke"', /`stamp-shape: bar` is now `stamp-shape: stroke`/],
   ]) {
@@ -35,6 +36,7 @@ test('the new words and the other words on these keys are not reported', () => {
 test('the D1 and Q1 spellings go straight to the Q2 word', () => {
   assert.equal(applyAllFixes(deck('stamp: bar'), vocab), deck('stamp-shape: stroke'));
   assert.equal(applyAllFixes(deck('progress-rail: edge bar'), vocab), deck('progress-track: edge line'));
+  assert.equal(applyAllFixes(deck('progress-rail: [edge, bar]'), vocab), deck('progress-track: [edge, line]'));
 });
 
 test('an indented old word, which key-renamed does not read, gets the register rule with the new word as its fix', () => {

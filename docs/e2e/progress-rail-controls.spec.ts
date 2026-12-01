@@ -84,7 +84,7 @@ test('the editor completes progress-track: words, one per axis @webkit-tablet @g
 	await page.keyboard.type(' ');
 	await page.keyboard.press('Control+Space');
 	await expect(menu).toBeVisible();
-	await expect(menu.getByRole('option', { name: 'bar' })).toBeVisible();
+	await expect(menu.getByRole('option', { name: 'line' })).toBeVisible();
 	await expect(menu.getByRole('option', { name: 'center' })).toHaveCount(0);
 	await page.screenshot({ path: test.info().outputPath('progress-track-complete.png') });
 });
