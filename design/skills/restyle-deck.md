@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Restyle a deck
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Change the look of a deck — palette, canvas, backdrop, hand, accents, one
 > slide's layout — while every word, number and slide stays where it was.
 
