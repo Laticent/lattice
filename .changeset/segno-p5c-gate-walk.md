@@ -11,15 +11,18 @@ slides through a rule the gate misread:
   `@starting-style` and `@document` too, by their real names (`@media(…)` and an escaped `@\6d edia` included), and refuses
   any other at-rule with a block, such as `@page` or `@view-transition`.
 - **Nested rules.** It never read a rule nested inside another, so `section.x { & ~ section {…} }` reached every other
-  slide. A nested rule must now stay inside its parent: `&:hover`, `& .a` and `.a` pass; `& ~ section` and
-  `:root:has(&) section` are refused.
+  slide. Each nested rule is now checked as the selectors it resolves to: `section.x .a { & + .b }` (a sibling inside the
+  slide) passes; `section.x { & ~ section }` and `:root:has(&) section` are refused, as is a nested `@scope` whose prelude
+  holds `&`.
 - **Scope.** The class must sit outside `:not()` and `:has()`, with no sibling combinator right after it:
   `section:not(.x)`, `:is(section.x, section)` and `section.x ~ section` are refused. `section:where(.x.a)` and
   `@scope (section.x) {…}` pass.
 - **Shared names.** `@keyframes`, `@counter-style` and `@font-face` names must start with the component's name (`x-…`),
-  and `@property`, `@font-palette-values` and `@position-try` names with `--x-…`: a component's `@property --color-text`
-  turned every slide red.
+  and never in one of Lattice's own namespaces (`lattice-`, `fa-`). `@property`, `@font-palette-values` and
+  `@position-try` are refused: a component's `@property --color-text` turned every slide red, and no prefix can prove a
+  token name is the component's own. The Studio prompts now say so.
 - **Addresses.** The on-device check trims only what the URL parser trims, so `url("\a0 data:/../collect")` (a no-break
   space first) is now refused; the browser fetched it. An unquoted url with an escaped quote at each end
   (`u\72l(\"#f\")`) and an `image-set()` string holding quotes are read as the addresses they are.
-- **Speed.** The gate is linear in the sheet: 16,000 rules took 5.3 seconds and now take milliseconds.
+- **Speed.** The gate's line lookups are linear: 16,000 rules took 8.3 seconds and now take 0.2 seconds, and a selector
+  nested past 32 levels of `(` is refused instead of taking seconds.

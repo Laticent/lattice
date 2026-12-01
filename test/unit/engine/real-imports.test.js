@@ -43,3 +43,12 @@ test('a hoisted import ends at its own `;`, not at one inside a string (the #374
   assert.equal(out, '@import url(./ok.css) supports(content:";");\nsection{color:red}  section{color:blue}');
   assert.equal(hoistImports('a{} @import url(x.css);\n@import "y.css" screen; b{}'), '@import url(x.css);\n@import "y.css" screen;\na{} \n b{}');
 });
+
+test('an import with no `;` of its own is left where it is (the #3746 red team, round 3)', () => {
+  // An unclosed `(` runs the prelude to the end of the sheet; hoisting it carried every rule after it to the top.
+  assert.equal(hoistImports('a{} @import url(./a.css) ( ; b{}'), 'a{} @import url(./a.css) ( ; b{}');
+});
+
+test('a `{` at the top level cuts an import, so it is not hoisted (the #3746 checker)', () => {
+  assert.equal(hoistImports('a{} @import url(x.css) {color:red} b{c:d;}'), 'a{} @import url(x.css) {color:red} b{c:d;}');
+});

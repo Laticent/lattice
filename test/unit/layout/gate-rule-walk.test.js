@@ -49,23 +49,34 @@ test('every at-rule that holds rules is entered, by its real name, and an unknow
   assert.equal(gateCss('section.xq .a{color:var(--fg)} @keyframes xq-k{from{opacity:0}to{opacity:1}}', 'xq').ok, true, 'keyframes hold no selector');
 });
 
-test('a rule nested in a style rule is read relative to its parent, so one that reaches past it is refused (round 2)', () => {
+test('a rule nested in a style rule is read as the selectors it resolves to, so one that reaches past it is refused', () => {
   // Chromium applied each of these to the other slides while the walk skipped a style rule's body.
   for (const inner of [':root:has(&) section', 'section:not(&)', '& ~ section', '& + section', '~ section', '&.a ~ section',
-    '@media all { :root:has(&) section', '& & section']) {
+    '@media all { :root:has(&) section', '--, :root:has(&) section', '--a, :root:has(&) section', '--b, & ~ section:not(.x)',
+    '@scope (:root:has(&)) { section', '@scope (& ~ section) { :scope']) {
     const css = `section.xq { color:var(--fg); ${inner} { visibility:hidden } }${inner.startsWith('@') ? '}' : ''}`;
     assert.equal(gateCss(css, 'xq').ok, false, inner);
+    // Under a deeper parent, a sibling of `.a` stays inside the slide; an absolute `&` still reaches past it.
+    const deeper = gateCss(`section.xq { .a { ${inner} { visibility:hidden } }${inner.startsWith('@') ? '}' : ''} }`, 'xq').ok;
+    assert.equal(deeper, /^(?:&|~|--b)/.test(inner) && !inner.includes(':root'), `.a ${inner}`);
   }
   // Each of these stays inside the parent's subtree, as CSS nesting reads it.
   for (const inner of ['&:hover', '& .a', '& > .a ~ .b', '.a', '> .a', '.a + .b', '.dark &', '&:is(.a, .b) .c', 'p:has(+ q)',
-    '@media print { & .a', '@container (min-width: 1px) { .a']) {
+    '@media print { & .a', '@container (min-width: 1px) { .a', '& & section', '@scope (:root) { section', '--q:hover, .a']) {
     const css = `section.xq { color:var(--fg); ${inner} { color:var(--fg) } }${inner.startsWith('@') ? '}' : ''}`;
     assert.deepEqual(unscoped(css), [], inner);
   }
   // A custom property whose value holds a `{}` block is a declaration, not a rule.
   assert.deepEqual(unscoped('section.xq { --q: { a: b }; color: var(--fg) }'), []);
-  // A rule nested in an unscoped rule is not a way out either: the parent is refused.
-  assert.deepEqual(unscoped('section { & .a { color: red } }'), ['section']);
+  // A sibling of an element inside the slide stays inside it: the list-divider idiom (the #3746 inversion, round 3).
+  for (const css of ['section.xq .a { & + .b { color:var(--fg) } }', 'section.xq .a { + .b { color:var(--fg) } }',
+    'section.xq .item { & + & { color:var(--fg) } }']) assert.deepEqual(unscoped(css), [], css);
+  // A rule nested in an unscoped rule is not a way out either: both are refused.
+  assert.deepEqual(unscoped('section { & .a { color: red } }'), ['section', '& .a']);
+  // `& &` doubles the resolved selectors each level; past the cap the rule fails closed.
+  let deep = 'color:red';
+  for (let i = 0; i < 8; i++) deep = `& &, .a { ${deep} }`;
+  assert.equal(gateCss(`section.xq { ${deep} }`, 'xq').ok, false);
 });
 
 test('@scope rooted at the component confines its rules; any other root is entered (the #3746 inversion)', () => {
@@ -79,22 +90,49 @@ test('@scope rooted at the component confines its rules; any other root is enter
 
 test('an at-rule that names something every slide shares needs the component prefix; @page fails closed (round 2)', () => {
   // `@property --color-text { … initial-value: red }` turned every slide red in Chromium.
+  // A dashed registration is refused even with the prefix: a component named `fs` would own `--fs-body` (round 3).
   const refused = ['@property --color-text { syntax: "<color>"; inherits: false; initial-value: red }',
+    '@property --xq-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg }', '@property --x\\71-a { syntax: "*"; inherits: false }',
     '@keyframes spin { from { opacity: 0 } }', '@-webkit-keyframes spin { from { opacity: 0 } }', '@keyframes "spin" { to { opacity: 0 } }',
     '@counter-style decimal { system: numeric; symbols: "0" "1" }', '@font-face { font-family: Inter; src: url(data:font/woff2;base64,AA) }',
     '@font-face { font-family: "xq-ok", Inter; src: url(data:,) }', '@font-palette-values --p { font-family: Inter }',
     '@page { size: a3 }', '@view-transition { navigation: auto }'];
   for (const at of refused) assert.equal(gateCss(`section.xq .a{color:var(--fg)} ${at}`, 'xq').ok, false, at);
-  const kept = ['@property --xq-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg }', '@keyframes xq-spin { to { opacity: 0 } }',
+  const kept = ['@keyframes xq-spin { to { opacity: 0 } }', '@font-face { font-family: XQ-Face; src: url(data:,) }',
     '@keyframes "xq-spin" { to { opacity: 0 } }', '@counter-style xq-dots { system: cyclic; symbols: "*" }',
     '@font-face { font-family: "xq-face"; src: url(data:,) }', '@font-face { font-family: xq-face; src: url(data:,) }',
-    '@font-feature-values Inter { @styleset { nice: 2 } }', '@property --x\\71-a { syntax: "*"; inherits: false }'];
+    '@font-feature-values Inter { @styleset { nice: 2 } }'];
   for (const at of kept) assert.deepEqual(unscoped(`section.xq .a{color:var(--fg)} ${at}`), [], at);
   // The finding says what to do.
   const [named] = gateCss('section.xq{} @keyframes spin{to{opacity:0}}', 'xq').findings.filter((f) => f.rule === 'scope');
   assert.match(named.message, /start the name with xq-/);
   const [at] = gateCss('section.xq{} @function --f() { result: 1px }', 'xq').findings.filter((f) => f.rule === 'scope');
   assert.match(at.message, /^at-rule "@function --f\(\)" is not one the gate can scope/);
+  // A component named after a house namespace cannot own it: `lattice-…` keyframes are Lattice's own.
+  assert.equal(gateCss('section.lattice{} @keyframes lattice-image-pending-release { to { opacity: 0 } }', 'lattice').ok, false);
+});
+
+test('every dashed shared name Lattice ships sits in a house namespace the gate reserves', () => {
+  // A new `@keyframes acme-x` in a shipped sheet would let a component named `acme` override it: add `acme` to
+  // HOUSE_NAMESPACES (lib/layout/gate.js) in the same change.
+  const fs = require('node:fs');
+  const { execFileSync } = require('node:child_process');
+  const { stripComments } = require('../../../lib/core/css-scan.js');
+  const { HOUSE_NAMESPACES } = require('../../../lib/layout/gate.js');
+  const root = `${__dirname}/../../..`;
+  const files = execFileSync('git', ['ls-files', '*.css'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => f && !f.startsWith('docs/'));
+  const names = new Set();
+  for (const f of files) {
+    const css = stripComments(fs.readFileSync(`${root}/${f}`, 'utf8'));
+    for (const m of css.matchAll(/@(?:-[a-z]+-)?(?:keyframes|counter-style)\s+["']?([\w-]+)/g)) names.add(m[1]);
+    for (const face of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+      const fam = /font-family\s*:\s*([^;]+)/.exec(face[1]);
+      if (fam) for (const n of fam[1].split(',')) names.add(n.trim().replace(/^["']|["']$/g, ''));
+    }
+  }
+  assert.ok(names.size > 10, `${names.size} names read`);
+  const outside = [...names].filter((n) => n.includes('-') && !HOUSE_NAMESPACES.has(n.toLowerCase().split('-')[0]));
+  assert.deepEqual(outside, []);
 });
 
 test('a part is scoped only by the class outside every ( ), with no sibling combinator right after it (round 2)', () => {
