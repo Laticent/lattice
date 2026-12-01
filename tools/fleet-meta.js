@@ -82,8 +82,25 @@ function loadProject(file = PROJECT_PATH) {
   return { repo: json.repo, allowances };
 }
 
-/** The plain-words list the 🚦 and ❓ cards are held to (tools/plain-words.js), checked as it loads. */
-const loadPlainWords = (file = PLAIN_WORDS_PATH) => require('./plain-words').validatePlainWords(JSON.parse(fs.readFileSync(file, 'utf8')));
+/**
+ * The plain-words list the 🚦 and ❓ cards are held to (tools/plain-words.js), checked as it loads.
+ * A missing or unparseable file throws one plain line naming the file, not a stack trace.
+ */
+function loadPlainWords(file = PLAIN_WORDS_PATH) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    throw new Error(`${file}: the plain-words list cannot be read (${err.code || err.message}); restore it from main`);
+  }
+  let list;
+  try {
+    list = JSON.parse(text);
+  } catch (err) {
+    throw new Error(`${file}: the plain-words list is not valid JSON (${err.message})`);
+  }
+  return require('./plain-words').validatePlainWords(list);
+}
 
 let cached;
 /** The registry's desks, read once. */

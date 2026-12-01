@@ -104,3 +104,14 @@ test('the list file is checked as it loads', () => {
   // Every listed acronym and code is itself plain capitals, so the check can match it.
   for (const a of [...LIST.acronyms, ...LIST.codes]) assert.match(a, /^[A-Z0-9]+s?$/, a);
 });
+
+test('a missing or broken list file fails with one plain line naming the file, not a stack trace', () => {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plain-words-'));
+  const missing = path.join(dir, 'gone.json');
+  assert.throws(() => loadPlainWords(missing), (err) => err.message.startsWith(`${missing}: the plain-words list cannot be read (ENOENT)`));
+  const broken = path.join(dir, 'broken.json');
+  fs.writeFileSync(broken, '{ "words": [');
+  assert.throws(() => loadPlainWords(broken), (err) => err.message.startsWith(`${broken}: the plain-words list is not valid JSON`));
+  fs.rmSync(dir, { recursive: true, force: true });
+});

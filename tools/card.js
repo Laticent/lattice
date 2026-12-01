@@ -177,7 +177,14 @@ if (card && card.card === 'pre-merge') {
 // The project's own values (engineering/fleet/project.json): where PR links point, and the
 // budget metrics a 🗺️ plan may name. The plain-words list (engineering/fleet/plain-words.json)
 // the 🚦 and ❓ cards are held to. The renderer holds none of them.
-const opts = { desks: loadDesks(), ...loadProject(), plainWords: loadPlainWords() };
+let plainWords;
+try {
+  plainWords = loadPlainWords();
+} catch (err) {
+  console.error(`card: ${err.message}`);
+  process.exit(2);
+}
+const opts = { desks: loadDesks(), ...loadProject(), plainWords };
 const result = table ? renderFleetTable(card, opts) : renderCard(card, opts);
 if (!result.ok) {
   console.error('card: not valid, fix these and run again:');
