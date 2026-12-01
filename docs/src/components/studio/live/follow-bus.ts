@@ -9,7 +9,7 @@
 // everything Follow does); a component only decides HOW. Design: engineering/decisions/2026-10-21-follow-over-tavola.md §6–§7.
 
 import * as React from 'react';
-import deckSettings from '../../../../../lib/core/deck-settings.js';
+import { settingLabelEntries } from '../../../lib/setting-label';
 
 /**
  * The settings rows a person can be seen to be in, and whose changes can be named: each is the slug of a row label
@@ -48,7 +48,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 /** A front-matter key's display name, as a slug, back to its key ("ai-language" → "ai-lang"), so a
  *  write labeled with the name a row shows lands on the row's key-based id. */
 const KEY_OF_LABEL: ReadonlyMap<string, string> = new Map(
-	deckSettings.DECK_SETTINGS.flatMap((r) => (r.label ? [[slug(r.label), r.key] as [string, string]] : [])),
+	settingLabelEntries().map(([key, label]) => [slug(label), key] as [string, string]),
 );
 /** The row id a label names: a key's display name maps to its key; any other label is its slug. */
 export const labelRowId = (label: string): string => {
@@ -57,7 +57,7 @@ export const labelRowId = (label: string): string => {
 };
 /** A row id as words: a key's display name ("Card Lift"), else the id spelled out ("Card spectrum edge"). */
 export const rowName = (id: string): string =>
-	deckSettings.DECK_SETTINGS.find((r) => r.key === id && r.label)?.label ?? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
+	settingLabelEntries().find(([key]) => key === id)?.[1] ?? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
 
 /** Where a Present is, as the presenter sees it. */
 /** `step`: the shown slide's step of a walk; absent at rest. */
