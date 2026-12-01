@@ -92,12 +92,12 @@
 	"inventory.light": {
 		"src": "lib/components/inventory/inventory/inventory.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "c9c1f164e443cc32198f3483f4b19287aa54b63e9c4bc8d5f0888c648f73e1f1"
+		"srcSha256": "b2bd60fe91c29ab5a64dd8985fc2caffa22b0c7ded47949722aebb7ec4ceeb1b"
 	},
 	"inventory.dark": {
 		"src": "lib/components/inventory/inventory/inventory.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "0329a48e158c56d2b67be0d7e0d6cfecb098f1dcfbe5e5eda55a2f738591372f"
+		"srcSha256": "6b9e6610fc6ea96382aceed5d5db8d6a861004f3f9f5b227dd4b7a5eff19a775"
 	},
 	"kpi.light": {
 		"src": "lib/components/evidence/kpi/kpi.gallery.light.pdf",
@@ -167,7 +167,7 @@
 	"verdict-grid.dark": {
 		"src": "lib/components/comparison/verdict-grid/verdict-grid.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "8f4256f5de843e124f4823e9e7e095d46ec4230a4626a8a1a0a7f3aa812077f0"
+		"srcSha256": "7adab19ff069e8153d466922af981aedb73cd1bde7e0ca21bd268f848af0ed08"
 	},
 	"waterfall.light": {
 		"src": "lib/plugins/chart-family/kinds/waterfall/waterfall.gallery.light.pdf",
