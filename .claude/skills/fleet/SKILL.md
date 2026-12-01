@@ -191,7 +191,8 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    card, never again to keep `all` working. For the PRs chosen, run **`node tools/arm-batch.mjs <N…>
    --arm`**, as its own command (never one arm per PR in answer order). The merge gate checks your
    owner's word for each PR, runs it from `origin/main` and shows its report as the refusal text
-   (that is success: read "armed:"). It reads every head fresh, prints the
+   (the harness labels it a hook error; its first words say what happened: `ARMED, not an error`,
+   `NOTHING ARMED`, `PARTLY ARMED` or `ARM FAILED`). It reads every head fresh, prints the
    order, arms (squash) only the PRs that share no file with one already armed or ahead of them, and
    lists what it holds, with why. A moved head is skipped and asked again. Re-run it after each `#N
    merged` and at the check-in to arm what it frees (the owner's approval stands until they name the
