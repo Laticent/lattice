@@ -6,6 +6,14 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-01 — measured on the built tree at 21f255df
+
+Studio lintCoreGz only, reset on the owner's OK (command center session_01DPMMjEkHzLo61q4Jvme2aL, 2026-12-01 04:18 UTC, "1 Standard reset (Recommended)"). The plain-English key renames add KEY_RENAMES rows and their migration fixes to lint-core: Q5 (#3639) used the last headroom, and Q6 (#3637, the logo-finish: fold into logo:) sits 0.7 KB past the old ceiling, with Q3, Q2 and D3 still to come. The soft target moves to main's measurement and the ceiling to 10% above it, the standing rule.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 152151 | 177055 | +24904 | 194761 |
+
 ### 2026-12-01 — raise the studio eagerJsGz ceiling by 512 B (649,388 → 649,900), by hand, for PR 3692, at the owner's direction
 
 Owner OK 2026-12-01, 00:43 UTC, in the command center's session (event 0f9f0b9e-6a85-4141-ae9b-70fb025ede04): "D5 A", a 512 B raise in its own PR like PR 3693, chosen over shaving 4 B from PR 3692.

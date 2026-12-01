@@ -51,7 +51,9 @@ import { OWNER_LOGINS, reasons } from './night-eligible.mjs';
 
 const require = createRequire(import.meta.url);
 const { renderCard } = require('./agent-card.js');
-const { archiveVerdict, checkFleet } = require('./fleet-meta.js');
+const { archiveVerdict, checkFleet, loadPlainWords } = require('./fleet-meta.js');
+// The plain-words list npm run card holds every 🚦 card to (tools/plain-words.js), so a simulated card passes the same check.
+const PLAIN_WORDS = loadPlainWords();
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const BASELINE = path.join(ROOT, 'test', 'fixtures', 'fleet-sim-baseline.json');
@@ -312,7 +314,7 @@ class Fleet {
       change: { what: p.title, why: 'the scenario needs a PR', how: 'one commit' },
       proof: { ran: `build, lint, npm test; CI green on ${short}`, read_by: 'checker agent', not_run: p.level === 'very high' ? 'a second live use' : 'the raise step', gaps: 'none' },
       risk: { if_wrong: 'one squash to revert', revert: 'git revert', left_behind: 'none' },
-    });
+    }, { plainWords: PLAIN_WORDS });
     if (!out.ok) throw new Error(`${this.name}: the card renderer refused #${p.number}: ${out.errors.join('; ')}`);
     const t = this.iso();
     p.comments.push({ body: out.text, author: OWNER, createdAt: t, updatedAt: t });

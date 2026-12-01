@@ -1,14 +1,9 @@
 /**
- * html-ref-grammar — the HTML tokens a web-reference scan needs, as a Segno grammar (Segno R3).
- *
- * The one reader of markup for `scanHtml` (remote-ref.js; the decision note's "R3 landed"). tools/build-segno-grammar.js
- * compiles `htmlSpec` with Segno's code generator into lib/core/html-ref.generated.js, and
- * lib/core/html-ref-reader.js walks that parser's flat tree. Change the grammar here, then run
- * `npm run segno-lib:build`; build:check fails while the generated file is stale.
- *
- * It lives beside the parser it defines, as the CSS, flowchart-row and list-text grammars do: the structure
- * gate counts a grammar the grammar compiler reads as a build input, not a single-consumer file
- * (GRAMMAR_COMPILER in tools/structure.js).
+ * @laticent/segno-languages/html: the grammar. The HTML tokens a web-reference scan needs, as one Segno grammar
+ * (Segno R3). tools/build-segno-grammar.js compiles `htmlSpec` with Segno's code generator into ./parser.generated.ts,
+ * which ./reader.ts walks, and writes lib/core a CommonJS copy of both (lib/core/html-ref.generated.js,
+ * lib/core/html-ref-reader.js), as it does for ./css (owner, 2026-11-30, #3596 D3 C; #3596 D4). Change the grammar
+ * here, then run `npm run segno-lib:build`; build:check fails while a generated file or a copy is stale.
  *
  * It follows the WHATWG tokenizer (HTML §13.2.5) in the data state, for what decides where a tag,
  * an attribute, a comment or a bogus comment ends. What it keeps (a node per kept piece; text,
@@ -39,36 +34,62 @@
  * the reader reports an `unsure` span there, and the caller asks the platform parser
  * (engineering/decisions/2026-10-27-segno-reports-facts-callers-decide.md §5 and §R3).
  *
- * Pass the Segno API in (`makeHtmlGrammar(S)`): the build bundles Segno's TypeScript source, and
- * tests load whichever copy they measure. Pure data, no fs, no DOM.
+ * Pass the Segno API in (`makeHtmlGrammar(S)`): the build bundles Segno's TypeScript source. The package depends on
+ * nothing, so the API is typed here only as far as this file calls it. Pure data, no fs, no DOM.
  */
+
+/** A grammar expression, opaque here: Segno's combinators build it and its code generator reads it. */
+type Expr = unknown;
+type Combinator = (...args: unknown[]) => Expr;
+/** The part of Segno's grammar API this grammar calls. */
+export interface SegnoHtmlApi {
+	alt: Combinator;
+	attempt: Combinator;
+	chars: Combinator;
+	greedy: Combinator;
+	many: Combinator;
+	many1: Combinator;
+	node: Combinator;
+	noneOf: Combinator;
+	opt: Combinator;
+	ref: Combinator;
+	seq: Combinator;
+	until: Combinator;
+	charset: { ANY: Expr };
+}
+/** The grammar as Segno's code generator takes it. */
+export interface HtmlGrammarSpec {
+	start: string;
+	stops: string[];
+	rules: Record<string, Expr>;
+}
 
 // The tokenizer's whitespace. A carriage return is folded into a line feed before tokenizing, so
 // it separates as a line feed does.
-const WS = ' \t\n\f\r';
+export const WS = ' \t\n\f\r';
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 // The elements whose content the tree builder reads as text up to their end tag, in HTML content,
 // and `plaintext`, whose content runs to the end. `<noscript>` is raw text because every surface
 // that shows a deck runs scripts. The reader holds the same list (RAW_TEXT in html-ref-reader.js).
-const RAW_NAMES = ['style', 'script', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'textarea', 'title', 'plaintext'];
+export const RAW_NAMES = ['style', 'script', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'textarea', 'title', 'plaintext'];
 // `plaintext`, the longest.
-const RAW_NAME_MAX = 9;
+export const RAW_NAME_MAX = 9;
 
-function makeHtmlGrammar(S) {
+export function makeHtmlGrammar(S: SegnoHtmlApi): { htmlSpec: HtmlGrammarSpec } {
   const { alt, attempt, chars, greedy, many, many1, node, noneOf, opt, ref, seq, until } = S;
-  const g = (x) => greedy(x);
+  const g = (x: unknown) => greedy(x);
 
   /**
    * One choice that spells every word of `words` in either case of ASCII (the tokenizer lowers
    * ASCII only), factored on the first letter so each decision is made on one character.
    */
-  const spell = (words) => {
-    const byFirst = new Map();
+  const spell = (words: string[]): Expr => {
+    const byFirst = new Map<string, string[]>();
     for (const w of words) {
       if (!w) continue;
       const c = w[0];
       if (!byFirst.has(c)) byFirst.set(c, []);
-      byFirst.get(c).push(w.slice(1));
+      byFirst.get(c)?.push(w.slice(1));
     }
     const branches = [...byFirst].map(([c, rest]) => {
       const letter = chars(c + c.toUpperCase());
@@ -81,7 +102,7 @@ function makeHtmlGrammar(S) {
   const space = chars(WS, 'a space');
   const name = seq(chars(LETTERS, 'a letter'), g(many(noneOf(`${WS}/>`, 'a name character'))));
   const gt = g(opt(node('gt', '>')));
-  const quoted = (q) => seq(q, until(q, { orEnd: true }));
+  const quoted = (q: string) => seq(q, until(q, { orEnd: true }));
   // Before an attribute value: a quote opens a quoted value; anything else but a space or `>` starts
   // an unquoted one, which runs to a space or `>` (quotes and `/` included).
   const value = node('av', g(opt(alt(quoted('"'), quoted("'"), seq(noneOf(`${WS}>"'`, 'a value character'), g(many(noneOf(`${WS}>`, 'a value character'))))))));
@@ -147,4 +168,3 @@ function makeHtmlGrammar(S) {
   return { htmlSpec };
 }
 
-module.exports = { makeHtmlGrammar, WS, RAW_NAMES, RAW_NAME_MAX };

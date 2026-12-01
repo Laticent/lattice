@@ -78,7 +78,7 @@ const SETTINGS = Object.freeze({
   split: { class: 'deck-level', why: 'how a deck divides into slides' },
   glossary: { class: 'deck-level', why: 'adds a glossary slide built from the whole deck' },
   preset: { class: 'bundle', why: 'a bundle of other registers (brand, editorial …): covered by its parts' },
-  'logo-finish': { class: 'needs-content', why: 'styles the `logo:` mark, which the cells do not carry' },
+  logo: { class: 'needs-content', why: 'styles the `logo:` mark, which the cells do not carry' },
   'chart-finish': { class: 'legibility', why: 'how charts spend color; one known geometry leak (pigment kanban hairline)' },
   'color-intensity': { class: 'legibility', why: 'muted or vivid chart color' },
   'color-mode': { class: 'legibility', why: 'light and dark are legibility only (§3)' },
