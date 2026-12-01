@@ -100,6 +100,9 @@ export interface RecoveryReport {
 	readonly damaged: readonly string[];
 	/** Stored blobs no entry pointed at (a write that crashed before its journal line), now deleted. */
 	readonly orphans: number;
+	/** Paths whose bytes could not be READ this scan (the read threw: not damage, so nothing is marked), sorted. While
+	 *  any remain, the scan does not advance past them, so the next one checks them again. */
+	readonly unreadable: readonly string[];
 }
 
 /** A vault as a host opens it: the interface plus what the sync engine and tests need. */
@@ -114,8 +117,8 @@ export interface VaultHandle extends Vault {
 	/** Journal records after `seq`, oldest first. */
 	journal(afterSeq?: number): Promise<JournalRecord[]>;
 	/** Drop journal records up to and including `seq` (the sync engine calls this once they are pushed).
-	 *  A trimmed record is no longer re-hashed by the next startup scan, so call `recover()` first when the
-	 *  records may be newer than the last scan. */
+	 *  A trimmed record is no longer re-hashed by the next startup scan, so this runs the scan first when `seq` is past
+	 *  what a scan has checked, and never trims past it: records a scan has not checked stay. */
 	trimJournal(throughSeq: number): Promise<void>;
 	/** This device's id. Stored apart from every file, so a backup built from `list` + `read` never holds it. */
 	deviceId(): Promise<string>;

@@ -16,7 +16,7 @@ import { idbIndex } from './idb-index';
 import { memoryBlobs, memoryIndex, openMemoryVault } from './memory';
 import { writeBlob } from './opfs-write';
 import { normalizePath, sha256 } from './path';
-import type { Change, VaultHandle } from './types';
+import type { Change, Rec, VaultHandle } from './types';
 
 const text = async (b: Blob) => new TextDecoder().decode(new Uint8Array(await b.arrayBuffer()));
 
@@ -276,7 +276,7 @@ describe('the crash window', () => {
 		expect(index.log.length).toBe(1);
 
 		const restarted = await openMemoryVault({ blobs, index });
-		expect(restarted.recovery).toEqual({ verified: 0, damaged: [], orphans: 1 });
+		expect(restarted.recovery).toEqual({ verified: 0, damaged: [], orphans: 1 , unreadable: [] });
 		expect(await text(await restarted.read('a.md'))).toBe('old');
 		expect([...blobs.raw.keys()]).toEqual([await sha256(new TextEncoder().encode('old'))]);
 	});
@@ -285,17 +285,17 @@ describe('the crash window', () => {
 		const blobs = memoryBlobs();
 		const index = memoryIndex();
 		const v = await openMemoryVault({ blobs, index });
-		expect(v.recovery).toEqual({ verified: 0, damaged: [], orphans: 0 });
+		expect(v.recovery).toEqual({ verified: 0, damaged: [], orphans: 0 , unreadable: [] });
 		await v.write('a.md', 'one');
 		await v.write('a.md', 'two');
 		await v.write('b.md', 'b');
 		await v.write('c.md', 'c');
 		await v.remove('c.md');
 		const again = await openMemoryVault({ blobs, index });
-		expect(again.recovery).toEqual({ verified: 2, damaged: [], orphans: 0 });
+		expect(again.recovery).toEqual({ verified: 2, damaged: [], orphans: 0 , unreadable: [] });
 		// The scan only rereads what was journaled since it last ran.
 		const third = await openMemoryVault({ blobs, index });
-		expect(third.recovery).toEqual({ verified: 0, damaged: [], orphans: 0 });
+		expect(third.recovery).toEqual({ verified: 0, damaged: [], orphans: 0 , unreadable: [] });
 	});
 
 	it('a torn or missing blob marks its path damaged; reads refuse it; the next write heals it', async () => {
@@ -369,9 +369,9 @@ describe("a later scan (scan: 'later', #3644)", () => {
 		const { seen, store } = counting(blobs);
 		const v = await openMemoryVault({ blobs: store, index, scan: 'later' });
 		expect(seen).toEqual([]);
-		expect(v.recovery).toEqual({ verified: 0, damaged: [], orphans: 0 });
+		expect(v.recovery).toEqual({ verified: 0, damaged: [], orphans: 0 , unreadable: [] });
 		const report = await v.recover();
-		expect(report).toEqual({ verified: 1, damaged: ['gone.md', 'torn.md'], orphans: 0 });
+		expect(report).toEqual({ verified: 1, damaged: ['gone.md', 'torn.md'], orphans: 0 , unreadable: [] });
 		expect(v.recovery).toEqual(report);
 		// The default still scans before the open resolves.
 		const now = counting(blobs);
@@ -626,15 +626,26 @@ describe('a later scan under races (the red team and inversion reviews, #3644)',
 		};
 		const v = await openMemoryVault({ blobs: flaky, index, locks, scan: 'later' });
 		const before = await index.getMeta<number>('verifiedSeq');
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const report = await v.recover();
 		expect(report.damaged).toEqual([]);
+		// Named, not silent: the report and the console say which file could not be read.
+		expect(report.unreadable).toEqual(['p.md']);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('could not be read'), ['p.md']);
+		warn.mockRestore();
 		// Unsettled, so the scan did not move past it: the next scan still checks p.md.
 		expect(await index.getMeta<number>('verifiedSeq')).toBe(before);
+		// And a trim cannot drop its record: the trim stops at what a scan has checked (the checker on 10785893).
+		const j = await v.journal();
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		await v.trimJournal(j[j.length - 1].seq);
+		vi.restoreAllMocks();
+		expect((await v.journal()).map((r) => r.path)).toContain('p.md');
 		expect((await index.get('p.md'))?.damaged).toBeUndefined();
 		expect(await settle(v.read('p.md'))).toMatch(/^THREW/);
 		expect((await index.get('p.md'))?.damaged).toBeUndefined();
 		failing = false;
-		expect((await v.recover()).damaged).toEqual([]);
+		expect(await v.recover()).toMatchObject({ damaged: [], unreadable: [] });
 		expect(await settle(v.read('p.md'))).toBe('abcdef');
 		expect(await settle((await openMemoryVault({ blobs, index, locks })).read('p.md'))).toBe('abcdef');
 	});
@@ -654,27 +665,120 @@ describe('a later scan under races (the red team and inversion reviews, #3644)',
 		const blobs = memoryBlobs();
 		const index = memoryIndex();
 		const locks = memoryLocks();
-		let reads = 0;
-		const counted: BlobStore = {
-			...blobs,
-			get: (sha) => {
-				reads++;
-				return blobs.get(sha);
+		// A scan always reads the journal first, so a count of journal reads counts scans (the checker on 10785893: a
+		// count of blob reads saw nothing, since the scan trusts bytes this handle read back).
+		let scans = 0;
+		const counted: IndexStore = {
+			...index,
+			journal: (after) => {
+				scans++;
+				return index.journal(after);
 			},
 		};
-		const v = await openMemoryVault({ blobs: counted, index, locks, scan: 'later' });
+		const v = await openMemoryVault({ blobs, index: counted, locks, scan: 'later' });
 		await v.write('a.md', 'one');
 		await v.recover();
 		const checked = await index.getMeta<number>('verifiedSeq');
-		reads = 0;
+		scans = 0;
 		await v.trimJournal(checked ?? 0);
-		expect(reads, 'no scan for records a scan already checked').toBe(0);
+		expect(scans, 'no scan for records a scan already checked').toBe(0);
 		// A write after the scan, torn before the trim: the trim must check it before the journal forgets it.
 		await v.write('b.md', 'abcdef');
 		blobs.raw.set(await sha256(enc('abcdef')), enc('abc'));
 		const j = await v.journal();
+		scans = 0;
 		await v.trimJournal(j[j.length - 1].seq);
+		expect(scans, 'the trim scanned first').toBe(1);
 		expect((await index.get('b.md'))?.damaged).toBe(true);
+	});
+
+	it('a trim stops at what a scan checked: a record written during that scan stays (the checker on 10785893)', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		let during: (() => Promise<unknown>) | undefined;
+		// The first journal read is the trim's scan; a write lands right after it, so that scan cannot have checked it.
+		const racing: IndexStore = {
+			...index,
+			journal: async (after) => {
+				const out = await index.journal(after);
+				const fire = during;
+				during = undefined;
+				if (fire) await fire();
+				return out;
+			},
+		};
+		const v = await openMemoryVault({ blobs, index: racing, locks, scan: 'later' });
+		await v.write('a.md', 'one');
+		during = () => v.write('late.md', 'two');
+		const before = await index.journal(0);
+		await v.trimJournal(before[before.length - 1].seq + 1);
+		expect((await index.journal(0)).map((r) => r.path)).toEqual(['late.md']);
+	});
+
+	it('bytes found torn are no longer trusted: every path naming them is checked when read (the checker on 10785893)', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		const v = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		await v.write('p.md', 'abcdef');
+		await v.write('q.md', 'abcdef');
+		// q.md carries an old damaged mark; the bytes were read back intact by the write, then storage tore them.
+		const q = await index.get('q.md');
+		await index.mark([{ ...(q as Rec), damaged: true }]);
+		blobs.raw.set(await sha256(enc('abcdef')), enc('abc'));
+		// The scan re-settles q.md (damaged, bytes trusted intact) and finds them torn.
+		expect((await v.recover()).damaged).toEqual(['q.md']);
+		// So p.md, naming the same bytes, is checked when read, and never served torn.
+		expect(await settle(v.read('p.md'))).toBe('THREW damaged');
+	});
+
+	it('a failure to mark is not hidden as a read error: the scan rejects (the checker on 10785893)', async () => {
+		const { blobs, index, locks } = await torn();
+		const broken: IndexStore = { ...index, mark: () => Promise.reject(new Error('disk full')) };
+		const v = await openMemoryVault({ blobs, index: broken, locks, scan: 'later' });
+		await expect(v.recover()).rejects.toThrow('disk full');
+	});
+
+	it('a vault closed while its scan settles touches its index no more (the checker on 10785893)', async () => {
+		const { blobs, index, locks, X } = await torn();
+		// The scan fetches X twice: once to hash it, once to settle it. Park the second, close, then let it go.
+		let fetches = 0;
+		let go!: () => void;
+		const gate = new Promise<void>((r) => (go = r));
+		let parkedNow!: () => void;
+		const parked = new Promise<void>((r) => (parkedNow = r));
+		const store: BlobStore = {
+			...blobs,
+			get: async (sha) => {
+				if (sha === X && ++fetches === 2) {
+					parkedNow();
+					await gate;
+				}
+				return blobs.get(sha);
+			},
+		};
+		let closedAt = -1;
+		const calls: string[] = [];
+		const watched: IndexStore = {
+			...index,
+			under: (d) => {
+				calls.push('under');
+				return index.under(d);
+			},
+			getMeta: (k) => {
+				calls.push(`getMeta ${k}`);
+				return index.getMeta(k);
+			},
+		};
+		const v = await openMemoryVault({ blobs: store, index: watched, locks, scan: 'later' });
+		const scanning = v.recover();
+		await parked;
+		v.close();
+		closedAt = calls.length;
+		go();
+		await scanning;
+		expect(calls.slice(closedAt), 'no index read after close').toEqual([]);
 	});
 
 	it('trimming the journal runs the pending scan first, so no record leaves unchecked (inversion review)', async () => {
@@ -737,7 +841,7 @@ describe('locks', () => {
 		await writing;
 		// The scan read the journal before the write committed, so the write is left for the next scan (verified 0); its
 		// sweep waited for the write's lock, so the uncommitted blob was never taken for an orphan.
-		expect(await scanning).toEqual({ verified: 0, damaged: [], orphans: 0 });
+		expect(await scanning).toEqual({ verified: 0, damaged: [], orphans: 0 , unreadable: [] });
 		expect(await text(await v.read('a.md'))).toBe('x');
 		expect((await v.recover()).verified).toBe(1);
 	});

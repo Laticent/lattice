@@ -21,8 +21,8 @@
  *   - a mismatch is never marked on what one read saw: the blob the record names NOW is fetched and hashed again under
  *     the exclusive lock (`confirm`), so a write that repaired the bytes, or a record that changed and changed back, is
  *     never marked damaged;
- *   - `trimJournal` runs the scan first when it would trim past what a scan has checked, so no record leaves the
- *     journal unchecked.
+ *   - `trimJournal` runs the scan first when it would trim past what a scan has checked, and never trims past what a
+ *     scan has checked (`verifiedSeq`), so no record leaves the journal unchecked.
  * The scan itself hashes each journaled blob once, without the lock (writes go on meanwhile), trusting only bytes this
  * handle read back, and takes the exclusive lock only to mark, through the same `confirm`, and to sweep orphans.
  *
@@ -33,6 +33,13 @@
 import { type BlobStore, defaultLocks, type IndexStore, type Locks, type Plan } from './backing';
 import { kindOf, normalizePath, sha256, toBytes } from './path';
 import { type Change, type Entry, type JournalRecord, type ListOptions, type Meta, type Rec, type RecoveryReport, VaultError, type VaultHandle } from './types';
+
+/** A blob read that threw (an I/O error, memory for a large video): not damage, so `settle` marks nothing on it. */
+class ReadFailed extends Error {
+	constructor(readonly cause: unknown) {
+		super('vault: a blob could not be read');
+	}
+}
 
 export const VAULT_LOCK = 'lattice-vault';
 const SEQ_LOCK = 'lattice-vault:seq';
@@ -170,14 +177,25 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	 * I/O error, memory for a large video): it rejects and marks nothing, so a passing error never condemns a good file.
 	 */
 	const settle = async (cur: Rec & { deleted?: undefined }): Promise<{ rec: Rec; blob: Blob } | null> => {
-		const blob = await blobs.get(cur.sha256);
-		if (blob && (await sha256(new Uint8Array(await blob.arrayBuffer()))) === cur.sha256) {
+		let blob: Blob | null;
+		let ok: boolean;
+		try {
+			blob = await blobs.get(cur.sha256);
+			ok = !!blob && (await sha256(new Uint8Array(await blob.arrayBuffer()))) === cur.sha256;
+		} catch (cause) {
+			throw new ReadFailed(cause);
+		}
+		if (blob && ok) {
 			intact.add(cur.sha256);
+			pending.delete(cur.sha256);
 			if (!cur.damaged) return { rec: cur, blob };
 			const { damaged: _d, ...clean } = cur;
 			await index.mark([clean]);
 			return { rec: clean, blob };
 		}
+		// Torn or gone: no longer trusted, and every other path naming these bytes is checked when it is read.
+		intact.delete(cur.sha256);
+		pending.add(cur.sha256);
 		if (!cur.damaged) await index.mark([{ ...cur, damaged: true }]);
 		return null;
 	};
@@ -186,7 +204,13 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	const confirm = (path: string) =>
 		locks.request(VAULT_LOCK, 'exclusive', async (): Promise<{ rec: Rec; blob: Blob } | null | 'gone'> => {
 			const cur = await index.get(path);
-			return isLive(cur) ? settle(cur) : 'gone';
+			if (!isLive(cur)) return 'gone';
+			try {
+				return await settle(cur);
+			} catch (err) {
+				// The reader gets the storage error itself, not the wrapper.
+				throw err instanceof ReadFailed ? err.cause : err;
+			}
 		});
 
 	let scanning: Promise<RecoveryReport> | null = null;
@@ -212,6 +236,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		for (const sha of lastSha.values()) if (sha !== null) shas.add(sha);
 		let verified = 0;
 		const bad = new Set<string>();
+		const unreadable: string[] = [];
 		for (const sha of shas) {
 			if (closed) return vault.recovery;
 			if (intact.has(sha) || (await hashStored(sha)) === sha) {
@@ -225,18 +250,20 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		// One exclusive span: settle every live path that names a bad blob, and every damaged path whose blob is intact
 		// now, as the records stand under the lock (a move during the hashing above is seen here), then sweep orphans.
 		const orphans = await locks.request(VAULT_LOCK, 'exclusive', async () => {
-			let unsettled = false;
 			const live = (await index.under('')).filter(isLive);
 			for (const r of live) {
 				if (closed) return 0;
 				if (!bad.has(r.sha256) && !(r.damaged && intact.has(r.sha256))) continue;
 				try {
 					await settle(r);
-				} catch {
+				} catch (err) {
 					// A read error is not damage: leave the path for the next scan, which this one must not skip past.
-					unsettled = true;
+					// A failure to MARK is a real fault, and the scan reports it.
+					if (!(err instanceof ReadFailed)) throw err;
+					unreadable.push(r.path);
 				}
 			}
+			if (closed) return 0;
 			// Orphans: blobs no live record names. A write that crashed before its commit leaves exactly one.
 			const named = new Set(live.map((r) => r.sha256));
 			let n = 0;
@@ -249,22 +276,27 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			// Never backwards (another tab's scan may have checked further), and never past a path left unsettled.
 			const last = records.length ? records[records.length - 1].seq : since;
 			const atNow = (await index.getMeta<number>('verifiedSeq')) ?? 0;
-			if (!unsettled && last > atNow) await index.setMeta('verifiedSeq', last);
+			if (!unreadable.length && last > atNow) await index.setMeta('verifiedSeq', last);
 			return n;
 		});
+		if (closed) return vault.recovery;
+		if (unreadable.length) {
+			unreadable.sort();
+			console.warn(`[vault] ${unreadable.length} file(s) could not be read; the next scan checks them again`, unreadable);
+		}
 		// The report names every path still damaged, including ones an earlier scan marked.
 		const damaged = (await index.under(''))
 			.filter((r) => isLive(r) && r.damaged)
 			.map((r) => r.path)
 			.sort();
-		const report = { verified, damaged, orphans };
+		const report = { verified, damaged, orphans, unreadable };
 		vault.recovery = report;
 		scannedOnce = true;
 		return report;
 	};
 
 	const vault: VaultHandle & { recovery: RecoveryReport } = {
-		recovery: { verified: 0, damaged: [], orphans: 0 },
+		recovery: { verified: 0, damaged: [], orphans: 0, unreadable: [] },
 
 		async list(dir, options: ListOptions = {}) {
 			const d = normalizePath(dir, { dir: true });
@@ -382,10 +414,13 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 
 		recover,
 		journal: (afterSeq = 0) => index.journal(afterSeq),
-		// A record trimmed past what a scan has checked would leave the journal unchecked, so the scan runs first.
+		// A record trimmed past what a scan has checked would leave the journal unchecked, so the scan runs first, and the
+		// trim stops at what a scan has checked: a record written during that scan, or one it could not read, stays.
 		trimJournal: async (throughSeq) => {
 			if (!scannedOnce || throughSeq > ((await index.getMeta<number>('verifiedSeq')) ?? 0)) await recover();
-			await index.trimJournal(throughSeq);
+			const checked = (await index.getMeta<number>('verifiedSeq')) ?? 0;
+			const upTo = Math.min(throughSeq, checked);
+			if (upTo > 0) await index.trimJournal(upTo);
 		},
 		deviceId: () => index.metaOnce('deviceId', randomId),
 		nextSeq: () => locks.request(SEQ_LOCK, 'exclusive', () => index.bump('seq')),

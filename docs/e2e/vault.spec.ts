@@ -48,12 +48,12 @@ type Harness = {
 	move(from: string, to: string): Promise<unknown>;
 	journal(): Promise<{ op: string; path: string }[]>;
 	deviceId(): Promise<string>;
-	recovery(): Promise<{ verified: number; damaged: string[]; orphans: number }>;
+	recovery(): Promise<{ verified: number; damaged: string[]; orphans: number; unreadable: string[] }>;
 	writePaths(): Promise<Record<string, number>>;
 	probe(): Promise<string>;
 	backing(): Promise<string>;
 	settled(): Promise<void>;
-	recover(): Promise<{ verified: number; damaged: string[]; orphans: number }>;
+	recover(): Promise<{ verified: number; damaged: string[]; orphans: number; unreadable: string[] }>;
 	readCode(path: string): Promise<string>;
 	tear(path: string, keep: number): Promise<void>;
 };
@@ -121,7 +121,7 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 		expect(after.journal).toBe(102);
 		expect(after.deviceId).toBe(deviceId);
 		// The first load after the writes hashes every journaled blob against its last journaled sha256.
-		expect(after.recovery).toEqual({ verified: 102, damaged: [], orphans: 0 });
+		expect(after.recovery).toEqual({ verified: 102, damaged: [], orphans: 0, unreadable: [] });
 		expect(after.writes).toEqual({ 'sync-access-handle': 0, writable: 0 });
 		expect(big.bytes).toBe(1024 * 1024);
 	});
@@ -179,9 +179,9 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 			fine: await window.vaultHarness.readCode('Library/Images/fine.png'),
 		}));
 		// No scan has run, so the read itself hashed the file and refused it.
-		expect(before).toEqual({ report: { verified: 0, damaged: [], orphans: 0 }, torn: 'damaged', fine: `ok ${64 * 1024}` });
+		expect(before).toEqual({ report: { verified: 0, damaged: [], orphans: 0, unreadable: [] }, torn: 'damaged', fine: `ok ${64 * 1024}` });
 		const scan = await page.evaluate(() => window.vaultHarness.recover());
-		expect(scan).toEqual({ verified: 1, damaged: ['Library/Images/torn.png'], orphans: 0 });
+		expect(scan).toEqual({ verified: 1, damaged: ['Library/Images/torn.png'], orphans: 0, unreadable: [] });
 		expect(await page.evaluate(() => window.vaultHarness.readCode('Library/Images/torn.png'))).toBe('damaged');
 		// The mark is stored: the next open refuses the photo without hashing it again.
 		await page.reload();
