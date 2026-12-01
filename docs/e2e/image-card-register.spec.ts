@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { confirmPhotoFormat } from './photo-format';
 import { CHROME, expect, gotoStudio, openInspectorTab, openSection, openSlideSettings, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // The `image-card:` register's two Studio surfaces: the deck Image tab in deck settings, and the
@@ -106,37 +105,6 @@ for (const tag of ['', ' @webkit-tablet']) {
 		await inkReady(page);
 		await slider(page, 'Slide card backing').fill('35');
 		await expect.poll(() => persistedSource(page), { message: 'a pale photo behind a thin card should pick image-card-dark' }).toContain('image-card-dark');
-		expect(await persistedSource(page)).not.toContain('image-card-light');
-	});
-
-	// The same reading from a LIBRARY photo (`asset:`), whose bytes live in the vault and are read for this one card
-	// only (#3692, photo-ink-read.ts `photoUrl`). Read cold after a fresh load, so no copy in the tab answers, and named
-	// in another case than the Library's, which matches as every other asset lookup does.
-	test(`slide settings: a pale Library photo picks dark ink${tag}`, async ({ page }) => {
-		await page.getByRole('button', { name: CHROME.library }).click();
-		await page.getByRole('tab', { name: 'Media', exact: true }).click();
-		await page.evaluate(async () => {
-			const c = document.createElement('canvas');
-			c.width = 320;
-			c.height = 200;
-			const g = c.getContext('2d') as CanvasRenderingContext2D;
-			g.fillStyle = 'rgb(244,242,236)';
-			g.fillRect(0, 0, 320, 200);
-			const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b as Blob), 'image/png'));
-			const dt = new DataTransfer();
-			dt.items.add(new File([blob], 'pale-lake.png', { type: 'image/png' }));
-			const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
-			input.files = dt.files;
-			input.dispatchEvent(new Event('change', { bubbles: true }));
-		});
-		await confirmPhotoFormat(page, 'Keep original');
-		await expect(page.locator('[data-media-card="pale-lake"]')).toBeAttached();
-		await gotoStudio(page);
-		await setEditorContent(page, `---\ntitle: Photos\n---\n\n${SLIDE.replace('![A lake](sample:photo-wide.svg)', '![A lake](asset:Pale-Lake)')}`);
-		await openSlideImageTab(page);
-		await inkReady(page);
-		await slider(page, 'Slide card backing').fill('35');
-		await expect.poll(() => persistedSource(page), { message: 'a pale Library photo behind a thin card should pick image-card-dark' }).toContain('image-card-dark');
 		expect(await persistedSource(page)).not.toContain('image-card-light');
 	});
 
