@@ -492,3 +492,4 @@ Every finding is folded into §2 to §6.
   not with themes × variants × settings. The settings alone would be over 10^10 combinations
   (20 axes of 2–6 values, times 33 themes, times about 340 cells).
 - **The rest is carried over:** zero PDF growth, no bless PRs, attribution after each landing.
+<!-- TEMPORARY range-test line, removed before merge -->
