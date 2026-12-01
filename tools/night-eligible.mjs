@@ -198,6 +198,142 @@ export function pathReason(file) {
   return '';
 }
 
+// ── A small size-limit raise (owner, 2026-12-01: "approve all", event c09dafb9-b84e-4427-bcb0-e80209be3812,
+// then option "c", event 47ad5cdd-fd5c-4fe3-93ee-59477f611992) ──────────────────────────────────────────────
+//
+// A PR that only raises one route's eager-JS ceiling (docs/route-budget.json) by a little may merge like any
+// other non-visual PR, when the feature PR it is raised FOR already declares those bytes. The raise lands
+// before its feature PR (the feature PR cannot pass the size check until the ceiling is up, as #3693 did for
+// #3636), so the declaration is read from the open feature PR, at its current head:
+//   - the raise touches only the ledger, its history file and at most one changeset;
+//   - it raises exactly one route's eagerJsGz ceiling, by 1 to 512 bytes, and changes nothing else;
+//   - its commit messages name exactly one open feature PR: a line `raise-for: #N` (commits are bound to the
+//     head the card names; a PR body can change after the card);
+//   - that PR's own docs/route-budget.d/ declaration for the route (a file it adds), less what raises already
+//     merged for it took, is at least the raise;
+//   - no commit on main changed that route's budget in the last 24 hours, and main has not changed it since
+//     this branch left main.
+// A declaration the raise PR writes itself never counts: a docs/route-budget.d/ file in the raise PR is
+// outside the roots above, so it refuses the PR. Anything unreadable refuses it (facts() throws). Main merges
+// by squash only, so every ledger change on main is a commit dated when it landed, which the windows read.
+// TODO(oracle PR 1): a feature PR named by a merged raise that then closes unmerged is flagged by the oracle
+// pass, since nothing here can see a future close.
+export const RAISE_LEDGER = 'docs/route-budget.json';
+export const RAISE_HISTORY = 'docs/route-budget.history.md';
+export const RAISE_MAX_BYTES = 512;
+export const RAISE_QUIET_MS = 24 * 60 * 60 * 1000;
+const RAISE_CHANGESET = /^\.changeset\/(?!README\.md$)[^/]+\.md$/;
+const DECLARATION_FILE = /^docs\/route-budget\.d\/(?!README\.md$)[^/]+\.md$/;
+
+/** True when a PR edits the route-budget ledger or its history: it is then judged as a raise. Pure. */
+export const isRaiseShape = (files) => (files || []).some((f) => [f.filename, f.previous].some((p) => p === RAISE_LEDGER || p === RAISE_HISTORY));
+
+/**
+ * The bytes per route an explanation file declares (`studio: +5123`), counted only when the file also gives
+ * a reason. The same rule as docs/scripts/check-route-budget.mjs `parseDeclarations`, copied because the
+ * merge gate runs this file alone; test/unit/tools/night-eligible.test.js holds the two to the same answers.
+ */
+export function parseDeclarations(text) {
+  const out = {};
+  let prose = false;
+  for (const raw of String(text).split('\n')) {
+    const line = raw.trim();
+    const m = line.match(/^[-*]?\s*`?([a-z][a-z0-9-]*):\s*\+(\d+)`?\s*$/);
+    if (m) out[m[1]] = (out[m[1]] || 0) + Number(m[2]);
+    else if (line && !/^[-*]?\s*`?(?:allowance:\s*[a-z][a-z0-9-]*\s+\+|plan:\s*https?:)/.test(line)) prose = true;
+  }
+  return prose ? out : {};
+}
+
+/**
+ * Every leaf of a JSON value, keyed by its path as a JSON array, so a key that holds a dot
+ * (`"routes.studio"`) can never stand in for the nested `routes` › `studio` (checker, 2026-12-01). Pure.
+ */
+function leaves(value, at = [], out = new Map()) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    for (const [k, v] of Object.entries(value)) leaves(v, [...at, k], out);
+  } else out.set(JSON.stringify(at), JSON.stringify(value));
+  return out;
+}
+
+/** The leaves that differ between two ledgers, as `[path array, before, after]`. Pure. */
+function ledgerDiff(before, after) {
+  const a = leaves(before);
+  const b = leaves(after);
+  return [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k)).map((k) => [JSON.parse(k), a.get(k), b.get(k)]);
+}
+
+/** The bytes a ledger change raised one route's eagerJsGz ceiling by (0 when it did not raise it). Pure. */
+const ceilingRise = (before, after, route) => Math.max(0, Number(after?.routes?.[route]?.eagerJsGz?.hard) - Number(before?.routes?.[route]?.eagerJsGz?.hard) || 0);
+
+/**
+ * The feature PRs a raise names: `raise-for: #N`, alone on a line of a commit message (the commits are
+ * bound to the head the card names; a PR body can be edited after the card). HTML comments and code
+ * fences are not read. Pure.
+ */
+export function raiseFor(messages) {
+  const found = [];
+  for (const m of messages || []) {
+    const visible = String(m)
+      .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+      .replace(/^(```|~~~)[^\n]*\n[\s\S]*?(?:^\1[^\n]*$|(?![\s\S]))/gm, '');
+    for (const x of visible.matchAll(/^raise-for: #(\d+)[ \t]*$/gm)) found.push(Number(x[1]));
+  }
+  return [...new Set(found)];
+}
+
+/**
+ * Every reason a raise-shaped PR may not merge as a small raise; [] means it may. Pure.
+ * @param {object} r `files` and `commitMessages` (this PR's), `baseLedger` (at the merge base),
+ *   `headLedger`, `mainLedger`, `feature` (the named PR: `{ number, state, merged, headRepo,
+ *   declarations: [{ filename, status, text }] }`), `recent` (commits on main that touched the ledger
+ *   since the earlier of the feature PR's creation and 24 hours ago: `[{ sha, date, before, after,
+ *   raiseFor }]`, `raiseFor` being what that commit's own PR raised for), `now`.
+ */
+export function raiseReasons(r, pr) {
+  const out = [];
+  const files = r.files || [];
+  const odd = files.filter((f) => f.previous || ![RAISE_LEDGER, RAISE_HISTORY].includes(f.filename) && !RAISE_CHANGESET.test(f.filename));
+  for (const f of odd) out.push(`a size-limit raise touches only ${RAISE_LEDGER}, ${RAISE_HISTORY} and one changeset, not ${f.filename}${f.previous ? ` (renamed from ${f.previous})` : ''}`);
+  for (const need of [RAISE_LEDGER, RAISE_HISTORY]) if (!files.some((f) => f.filename === need && f.status === 'modified')) out.push(`a size-limit raise edits ${need}`);
+  if (files.filter((f) => RAISE_CHANGESET.test(f.filename)).length > 1) out.push('a size-limit raise carries at most one changeset');
+  if (out.length) return out;
+
+  const diff = ledgerDiff(r.baseLedger, r.headLedger);
+  const [keys] = diff[0] || [[]];
+  const one = diff.length === 1 && keys.length === 4 && keys[0] === 'routes' && /^[a-z][a-z0-9-]*$/.test(keys[1]) && keys[2] === 'eagerJsGz' && keys[3] === 'hard';
+  if (!one) return [`a size-limit raise changes one route's eagerJsGz ceiling and nothing else; this one changes ${diff.map(([k]) => k.join('.')).join(', ') || 'nothing'}`];
+  const route = keys[1];
+  const raise = Number(diff[0][2]) - Number(diff[0][1]);
+  if (!Number.isInteger(raise) || raise < 1 || raise > RAISE_MAX_BYTES) out.push(`the ${route} ceiling moves by ${diff[0][1]} -> ${diff[0][2]}; a small raise is 1 to ${RAISE_MAX_BYTES} bytes up`);
+  if (JSON.stringify(r.mainLedger?.routes?.[route]) !== JSON.stringify(r.baseLedger?.routes?.[route])) {
+    out.push(`main changed the ${route} budget after this branch left it; merge main and measure again`);
+  }
+  const since = Date.parse(r.now) - RAISE_QUIET_MS;
+  for (const c of r.recent || []) {
+    if (Date.parse(c.date) >= since && JSON.stringify(c.before?.routes?.[route]) !== JSON.stringify(c.after?.routes?.[route])) {
+      out.push(`${c.sha.slice(0, 7)} changed the ${route} budget on main at ${c.date}, less than 24 hours ago; one raise per route a day`);
+    }
+  }
+  const named = raiseFor(r.commitMessages);
+  if (named.length !== 1) return [...out, `a size-limit raise names exactly one feature PR in its commit messages, as a line \`raise-for: #N\`; this one names ${named.length ? named.map((n) => `#${n}`).join(', ') : 'none'}`];
+  const f = r.feature;
+  if (!f || f.number !== named[0]) return [...out, `the feature PR #${named[0]} could not be read`];
+  if (f.number === pr) return [...out, 'a raise cannot name itself as its feature PR'];
+  if (f.merged || f.state !== 'open') out.push(`the feature PR #${f.number} is ${f.merged ? 'merged' : f.state}; a raise is for an open PR`);
+  if (f.headRepo !== REPO) out.push(`the feature PR #${f.number} comes from ${f.headRepo || 'an unknown repository'}, not ${REPO}`);
+  // Only a file the feature PR adds (or renames to a new name) is its own declaration: one it edits is
+  // already on main and was spent there (the docs build credits only added files; checker, 2026-12-01).
+  const own = (f.declarations || []).filter((d) => d.status === 'added' || d.status === 'renamed');
+  const declared = own.reduce((n, d) => n + (parseDeclarations(d.text)[route] || 0), 0);
+  // A declaration backs its bytes once: raises already merged for this feature PR spend it (checker, 2026-12-01).
+  const spent = (r.recent || []).filter((c) => (c.raiseFor || []).length === 1 && c.raiseFor[0] === f.number).reduce((n, c) => n + ceilingRise(c.before, c.after, route), 0);
+  if (declared - spent < raise) {
+    out.push(`the feature PR #${f.number} declares ${declared} bytes for ${route} in its own docs/route-budget.d/ file${spent ? `, ${spent} of them already raised on main for it,` : ','} less than the ${raise}-byte raise`);
+  }
+  return out;
+}
+
 /** Pure: the value lines under a card heading such as `confidence` or `graded by`. */
 export function cardField(body, name) {
   const lines = body.split('\n');
@@ -272,11 +408,19 @@ export function reasons(f, { allowHigh = false } = {}) {
   }
   if ((f.commitMessages || []).length >= 250) out.push(`#${pr} has 250 or more commits, more than GitHub lists, so they could not all be read`);
   if (f.changedFiles > MAX_FILES) out.push(`#${pr} changes ${f.changedFiles} files, over the night limit of ${MAX_FILES}`);
+  // A size-limit raise is judged by its own rules (raiseReasons); its two docs/ files are the only paths
+  // outside the roots it may touch, and every other path still answers to pathReason.
+  const raise = isRaiseShape(f.files);
   for (const file of f.files || []) {
     for (const p of [file.filename, file.previous].filter(Boolean)) {
+      if (raise && (p === RAISE_LEDGER || p === RAISE_HISTORY)) continue;
       const why = pathReason(p);
       if (why) out.push(why);
     }
+  }
+  if (raise) {
+    if (!f.raise) out.push(`#${pr} edits the route budget, but its raise facts were not read`);
+    else out.push(...raiseReasons({ ...f.raise, files: f.files, commitMessages: f.commitMessages }, pr));
   }
   for (const frag of f.breakingFragments || []) out.push(`#${pr} carries a breaking-change changelog record (${frag})`);
   const cards = (f.comments || []).filter((c) => new RegExp(`🚦 Pre-merge — #${pr}\\b`).test(c.body || ''));
@@ -342,6 +486,48 @@ async function redOnMain(token) {
   return red;
 }
 
+/** A file's text at a ref, through the contents API. */
+const rawAt = (file, ref, token) => gh(`contents/${file.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(ref)}`, token, 'application/vnd.github.raw');
+
+/**
+ * The facts raiseReasons needs, read from GitHub: the ledger at the merge base, the head and main; the
+ * feature PR the body names, with its docs/route-budget.d/ files at its head; and every commit on main that
+ * touched the ledger in the last 24 hours, with the ledger before and after it. Throws on anything it
+ * cannot read, so the caller fails closed.
+ */
+export async function raiseFacts(p, token, commitMessages) {
+  const now = new Date().toISOString();
+  const cmp = await gh(`compare/main...${p.head.sha}`, token);
+  const base = cmp.merge_base_commit?.sha;
+  if (!/^[0-9a-f]{40}$/.test(base || '')) throw new Error('the merge base could not be read');
+  const [baseLedger, headLedger, mainLedger] = (await Promise.all([base, p.head.sha, 'main'].map((ref) => rawAt(RAISE_LEDGER, ref, token)))).map((s) => JSON.parse(s));
+  const featureNumbers = raiseFor(commitMessages);
+  let feature = null;
+  if (featureNumbers.length === 1 && featureNumbers[0] !== p.number) {
+    const fp = await gh(`pulls/${featureNumbers[0]}`, token);
+    const ffiles = await pages(`pulls/${fp.number}/files`, token, 3);
+    const decls = ffiles.filter((x) => DECLARATION_FILE.test(x.filename) && x.status !== 'removed');
+    const declarations = await Promise.all(decls.map(async (x) => ({ filename: x.filename, status: x.status, text: await rawAt(x.filename, fp.head.sha, token) })));
+    feature = { number: fp.number, state: fp.state, merged: Boolean(fp.merged), headRepo: fp.head.repo?.full_name, createdAt: fp.created_at, declarations };
+  }
+  // Back to the earlier of a day ago and the feature PR's creation: a raise merged for it since then spent its bytes.
+  const dayAgo = Date.parse(now) - RAISE_QUIET_MS;
+  const since = new Date(Math.min(dayAgo, Date.parse(feature?.createdAt) || dayAgo)).toISOString();
+  const commits = await gh(`commits?sha=main&path=${encodeURIComponent(RAISE_LEDGER)}&since=${encodeURIComponent(since)}&per_page=100`, token);
+  if (commits.length >= 100) throw new Error(`100 or more ledger commits on main since ${since}`);
+  const recent = await Promise.all(
+    commits.map(async (c) => {
+      const parent = c.parents?.[0]?.sha;
+      if (!parent) throw new Error(`ledger commit ${c.sha.slice(0, 7)} has no parent to compare with`);
+      const [before, after] = (await Promise.all([parent, c.sha].map((ref) => rawAt(RAISE_LEDGER, ref, token)))).map((s) => JSON.parse(s));
+      // What that commit's own PR raised for, read from its commits as this PR's are (a squash keeps them in its message).
+      const raiseForThen = raiseFor([c.commit.message]);
+      return { sha: c.sha, date: c.commit.committer.date, before, after, raiseFor: raiseForThen };
+    }),
+  );
+  return { baseLedger, headLedger, mainLedger, feature, recent, now };
+}
+
 /** Read every fact `reasons` needs from GitHub. */
 export async function facts(pr, session, token) {
   const p = await gh(`pulls/${pr}`, token);
@@ -356,6 +542,9 @@ export async function facts(pr, session, token) {
     pages(`pulls/${pr}/commits`, token, 3),
     redOnMain(token),
   ]);
+  const raise = isRaiseShape(files.map((x) => ({ filename: x.filename, previous: x.previous_filename })))
+    ? await raiseFacts(p, token, commits.map((c) => c.commit?.message || ''))
+    : null;
   const breakingFragments = [];
   const records = files.filter((x) => /^(changelog\.d\/.+|\.changeset\/[^/]+)\.md$/.test(x.filename) && x.status !== 'removed');
   for (const f of records) {
@@ -375,7 +564,8 @@ export async function facts(pr, session, token) {
     title: p.title,
     labels: (p.labels || []).map((l) => l.name),
     changedFiles: p.changed_files,
-    files: files.map((f) => ({ filename: f.filename, previous: f.previous_filename })),
+    files: files.map((f) => ({ filename: f.filename, previous: f.previous_filename, status: f.status })),
+    raise,
     breakingFragments,
     commitMessages: commits.map((c) => c.commit?.message || ''),
     checks: queue.ciChecks,
