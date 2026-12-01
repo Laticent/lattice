@@ -63,6 +63,20 @@ describe('`logo-finish:` folds into `logo:` (key-renamed)', () => {
   test('words the register does not know are dropped with the old line', () => {
     assert.equal(fixed(deck('logo: lattice\nlogo-finish: neon')), deck('logo: lattice'));
   });
+  // The old register read commas, a flow list and `=` as word breaks; `logo:` reads any non-word token as the file,
+  // so a raw copy of the old value would put a broken-image mark (`bottom-center,`) on every slide.
+  test('a comma, a flow list or `=` in the old value migrates as words, never as a file', () => {
+    assert.equal(fixed(deck('logo-finish: bottom-center, lg')), deck('logo: bottom-center lg'));
+    assert.equal(fixed(deck('logo-finish: [bottom-center, lg]')), deck('logo: bottom-center lg'));
+    assert.equal(fixed(deck('logo-finish: bottom=center lg # c')), deck('logo: bottom-center lg # c'));
+  });
+  test('the merge reads the old value the same way, so no word is lost', () => {
+    assert.equal(fixed(deck('logo: lattice\nlogo-finish: bottom-center, lg')), deck('logo: lattice bottom-center lg'));
+    assert.equal(fixed(deck('logo: lattice\nlogo-finish: [bottom-center, lg]')), deck('logo: lattice bottom-center lg'));
+  });
+  test('an old value with no word `logo:` knows is deleted, not turned into a file', () => {
+    assert.doesNotMatch(fixed(deck('logo-finish: neon')), /^logo/m);
+  });
 });
 
 describe('the retired keys warn and fix', () => {
@@ -96,6 +110,11 @@ describe('the retired keys warn and fix', () => {
     assert.equal((out.match(/^logo/gm) || []).length, 1, 'one line, not two');
     assert.match(out, /^logo: lattice bottom-center brand lg title\n/m);
     assert.doesNotMatch(out, /logo-on|logo-scale/);
+  });
+  test('with no `logo:` line, the `logo-finish:` line carries the merge: one `logo:` line, every word kept', () => {
+    const out = fixed(deck('logo-finish: top-left\nlogo-style: brand\nlogo-scale: 2'));
+    assert.equal((out.match(/^logo/gm) || []).length, 1, 'one line, not two');
+    assert.equal(out, deck('logo: top-left brand plate lg'));
   });
   test('the old `logo-style:` key is renamed, its value carried over', () => {
     assert.match(fixed(deck('logo: lattice\nlogo-style: brand')), /^logo: lattice brand plate\n---/m);

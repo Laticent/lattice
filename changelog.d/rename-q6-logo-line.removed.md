@@ -1,8 +1,8 @@
 - **Breaking:** `logo-finish:` folds into `logo:`. The logo line now takes the file and its words, in any order: `logo: brand.svg bottom-center accent-ink lg`. `lint:deck --fix` rewrites an old deck.
 - The engine no longer reads `logo-finish:`. A deck that still writes it shows the logo at its defaults (top right,
   watermark, medium, every slide) until `lint:deck --fix` moves the words. The lint is an error, `key-renamed`: alone,
-  the line is renamed in place; beside a `logo:` line, its words join the file, a word already there keeps its axis,
-  and the old line goes.
+  its words move onto a new `logo:` line (a comma, a flow list or `=` reads as the old key read it, never as a file);
+  beside a `logo:` line, its words join the file, a word already there keeps its axis, and the old line goes.
 - The words sit at the two ends of the line and the file is everything between, kept as written, so a path, a URL,
   `lattice`, a `data:` URI or a name with a word inside it (`Acme Brand Mark.svg`) reads whole. A file whose name
   starts or ends with a logo word (`Brand Mark.svg`) loses that part, and quoting does not help, so rename it; the new
