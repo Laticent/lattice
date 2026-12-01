@@ -13,10 +13,10 @@ const deck = (fm, body = '## B.\n\nText.\n') => `---\ntheme: indaco\n${fm}\n---\
 const rules = (src) => lintText(src, { vocab }).filter((f) => /key-renamed|unknown-status-shape|unknown-class/.test(f.rule));
 
 test('progress-rail: is a key-renamed error, and the fix keeps the words', () => {
-  const [f] = rules(deck('progress-rail: edge bar'));
+  const [f] = rules(deck('progress-rail: edge dots'));
   assert.equal(f.rule, 'key-renamed');
   assert.equal(f.severity, 'error');
-  assert.equal(applyAllFixes(deck('progress-rail: edge bar'), vocab), deck('progress-track: edge bar'));
+  assert.equal(applyAllFixes(deck('progress-rail: edge dots'), vocab), deck('progress-track: edge dots'));
 });
 
 test('tone: rail is reported once, as a rename, and fixed to status-shape: stripe; the other shapes are quiet', () => {

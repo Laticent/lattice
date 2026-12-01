@@ -1284,10 +1284,10 @@ register it belongs to. Each is documented in
 |---|---|
 | `drawing:` | `sketch-headings` |
 | `finish:` | `finish-atrium` · `finish-gallery` · `finish-halo` · `finish-ledger` · `finish-loom` · `finish-meridian` · `finish-nimbus` · `no-finish` · `finish-savile` · `finish-strata` |
-| `stamp-shape:` | `stamp-shape-bar` · `stamp-shape-bracket` · `stamp-shape-dot` · `stamp-shape-flag` · `stamp-shape-mark` · `stamp-shape-notch` · `stamp-shape-pill` · `stamp-shape-pin` · `stamp-shape-ribbon` · `stamp-shape-seal` · `stamp-shape-tab` · `stamp-shape-underline` · `stamp-shape-veil` |
+| `stamp-shape:` | `stamp-shape-bracket` · `stamp-shape-dot` · `stamp-shape-flag` · `stamp-shape-mark` · `stamp-shape-notch` · `stamp-shape-pill` · `stamp-shape-pin` · `stamp-shape-ribbon` · `stamp-shape-seal` · `stamp-shape-stroke` · `stamp-shape-tab` · `stamp-shape-underline` · `stamp-shape-veil` |
 | `spectrum:` | `with-card-spectrum` · `no-card-spectrum` · `card-spectrum-duo` · `card-spectrum-bottom` · `card-spectrum-left` · `card-spectrum-right` · `card-spectrum-top` · `card-spectrum-mono` · `card-spectrum-solid` · `spectrum-duo` · `spectrum-bottom` · `spectrum-left` · `no-spectrum` · `with-spectrum` · `spectrum-right` · `spectrum-top` · `spectrum-mono` · `spectrum-solid` · `spectrum-regular` · `spectrum-hairline` · `spectrum-band` · `card-spectrum-regular` · `card-spectrum-hairline` · `card-spectrum-band` · `trim-spectrum-quiet` · `trim-spectrum-rainbow` · `trim-spectrum-solid` · `trim-spectrum-duo` · `trim-spectrum-mono` |
 | `heading-rule:` | `heading-rule-accent` · `heading-rule-auto` · `heading-rule-full` · `no-heading-rule` · `with-heading-rule` · `heading-rule-short` |
-| `eyebrow:` | `eyebrow-arrow` · `eyebrow-bar` · `eyebrow-dot` · `eyebrow-plain` · `eyebrow-underline` |
+| `eyebrow:` | `eyebrow-arrow` · `eyebrow-dot` · `eyebrow-plain` · `eyebrow-stroke` · `eyebrow-underline` |
 | `headline-align:` | `headline-align-auto` · `headline-align-center` · `headline-align-left` · `headline-align-right` |
 | `card-lift:` | `card-lift-on` |
 | `slide-corners:` | `slide-corners-rounded` · `slide-corners-square` |
