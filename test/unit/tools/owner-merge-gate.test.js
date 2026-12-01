@@ -1125,19 +1125,26 @@ describe('an approval survives a clean merge of main (owner, 2026-12-01, event c
   const H = 'aaaaaaa'.padEnd(40, '1');
   const H2 = 'bbbbbbb'.padEnd(40, '2');
   const M = 'ccccccc'.padEnd(40, '3');
+  const MAIN = 'eeeeeee'.padEnd(40, '5');
+  const quiet = () => {};
+  const call = { tool: 'mcp__github__merge_pull_request', sha: H2 };
   const DIFF = 'diff --git a/x b/x\n+one line\n';
   // The clean case; each test changes one read.
   const reads = (over = {}) => ({
+    mainSha: () => MAIN,
     commit: (sha) => (sha === H2 ? { sha: H2, parents: [H, M] } : null),
-    onMain: (sha) => sha === M,
-    diff: (sha) => (sha === H || sha === H2 ? DIFF : null),
+    onMain: (sha, main) => sha === M && main === MAIN,
+    files: (sha, main) => (main === MAIN && (sha === H || sha === H2) ? 1 : null),
+    diff: (sha, main) => (main === MAIN && (sha === H || sha === H2) ? DIFF : null),
     ci: (sha) => (sha === H2 ? 'success' : ''),
     ...over,
   });
 
   test('a merge of main into the head the owner saw, same diff, green CI: the approval carries', () => {
     assert.equal(cleanMerge('aaaaaaa', H2, reads()), '');
-    assert.equal(headMoved(3700, 'aaaaaaa', () => H2, reads()), '');
+    const logged = [];
+    assert.equal(headMoved(3700, 'aaaaaaa', () => H2, reads(), call, (s) => logged.push(s)), '');
+    assert.match(logged.join(), /approval of aaaaaaa carried to bbbbbbb/, 'a carry is logged');
     assert.equal(cleanMerge('aaaaaaa', H2, reads({ commit: () => ({ parents: [M, H] }) })), '', 'parent order does not matter');
     // Main touched the same file: the blob ids on the index line move, the change does not.
     const indexed = (sha) => (sha === H ? `index 0f09b08e57..ac93b0ebe5 100644\n${DIFF}` : `index 3f22b791b9..3679d8772d 100644\n${DIFF}`);
@@ -1160,11 +1167,25 @@ describe('an approval survives a clean merge of main (owner, 2026-12-01, event c
       ['an unreadable commit', { commit: () => null }, /could not be read/],
       ['an unreadable main check', { onMain: () => null }, /not on main/],
       ['an unreadable diff', { diff: () => null }, /could not be read/],
+      ["an unreadable main head", { mainSha: () => null }, /main's head could not be read/],
+      ['a file count that differs (a diff cut short)', { files: (sha) => (sha === H ? 1 : 2) }, /could not be read in full/],
+      ['300 files, the compare cap', { files: () => 300 }, /could not be read in full/],
+      ['an unreadable file count', { files: () => null }, /could not be read in full/],
     ];
     for (const [name, over, why] of cases) {
       assert.match(cleanMerge('aaaaaaa', H2, reads(over)), why, name);
-      assert.match(headMoved(3700, 'aaaaaaa', () => H2, reads(over)), /moved after the owner chose it/, name);
+      assert.match(headMoved(3700, 'aaaaaaa', () => H2, reads(over), call, quiet), /moved after the owner chose it/, name);
     }
-    assert.match(headMoved(3700, 'aaaaaaa', () => H2), /no merge check was run/, 'no reads: fail closed');
+    assert.match(headMoved(3700, 'aaaaaaa', () => H2, null, call, quiet), /no merge check was run/, 'no reads: fail closed');
+  });
+
+  test('a carried approval binds the merge call to the head it checked (red team, 2026-12-01)', () => {
+    assert.match(headMoved(3700, 'aaaaaaa', () => H2, reads(), { tool: call.tool }, quiet), /only for a merge call bound to it: pass sha "bbbbbbb2/, 'no sha');
+    assert.match(headMoved(3700, 'aaaaaaa', () => H2, reads(), { ...call, sha: H }, quiet), /pass sha/, 'the old head');
+    assert.match(headMoved(3700, 'aaaaaaa', () => H2, reads(), { tool: 'mcp__github__enable_pr_auto_merge', sha: H2 }, quiet), /auto-merge binds no head/);
+    // The compares use main's sha, never the bare name a tag could shadow.
+    assert.match(cleanMerge('aaaaaaa', H2, reads({ mainSha: () => 'f'.repeat(40) })), /not on main/);
+    // An unmoved head is unaffected: no sha needed, nothing read.
+    assert.equal(headMoved(3700, 'bbbbbbb', () => H2, null, {}, quiet), '');
   });
 });
