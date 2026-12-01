@@ -162,6 +162,15 @@
       "kind": "make",
       "studio": true,
       "tokens": 5957
+    },
+    {
+      "name": "typography",
+      "file": "design/skills/typography.md",
+      "title": "Set and check type",
+      "description": "Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, isolation, contrast) with the numbers that check them.",
+      "kind": "operate",
+      "studio": true,
+      "tokens": 1676
     }
   ]
 }

@@ -60,6 +60,7 @@ skill. The others are authorable end-to-end from the file.
 | [`math`](./math.md) | Use when a slide carries math: inline $x$ or a display equation, the math layout and its variants, legends for symbols, and when prose beats an equation. | 2.8k |
 | [`restyle-deck`](./restyle-deck.md) | Use when changing how a deck looks without changing what it says: theme, color mode, preset, finish, mode, registers, per-slide modifiers, or a better-fitting layout. | 3.3k |
 | [`studio`](./studio.md) | Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do. | 4.7k |
+| [`typography`](./typography.md) | Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, isolation, contrast) with the numbers that check them. | 1.7k |
 
 <!-- skill-index:end -->
 
