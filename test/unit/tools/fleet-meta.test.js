@@ -1,3 +1,4 @@
+// Throwaway probe for #3741: never merged; the PR is closed after the gate check (owner, 2026-12-01, "raise #3741").
 // The desk registry (engineering/fleet/desks.json) is the one place a desk's lane,
 // emoji, title and skill are defined. These tests keep every other place that names a
 // desk in step with it: the desk skills, the §Desks table in engineering/workflow/fleet.md,
