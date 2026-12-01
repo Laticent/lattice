@@ -11,7 +11,7 @@ footer: "Lattice · titled items, nested"
 
 `LFM 1.0 · §3.1 and §3.4`
 
-On a card or ledger layout, the bullet is the title and its body nests under it. Bold inside it is only emphasis.
+The bullet is the title, its body nests under it, and bold is only emphasis.
 
 ---
 
