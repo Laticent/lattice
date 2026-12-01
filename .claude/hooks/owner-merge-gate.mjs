@@ -966,8 +966,9 @@ function runBrakeGo() {
     const tool = path.join(dir, 'merge-brake.mjs');
     fs.writeFileSync(tool, src.stdout);
     const r = spawnSync(process.execPath, [tool, 'go'], { encoding: 'utf8', timeout: 30_000, env: { ...process.env, [BRAKE_GATE_ENV]: '1' } });
-    const out = `${r.stdout || ''}${r.stderr || ''}`.trim().split('\n').pop();
-    return r.status === 0 ? `done by the gate on the owner's "go": ${out}` : `the gate ran the owner's "go" and it failed (exit ${r.status}): ${out}`;
+    // The tool's own last line: stdout on success, stderr on failure (a runtime warning there is noise).
+    const last = (text) => String(text || '').trim().split('\n').filter((l) => !/^\(Use `node --trace-warnings/.test(l)).pop() || '';
+    return r.status === 0 ? `done by the gate on the owner's "go": ${last(r.stdout)}` : `the gate ran the owner's "go" and it failed (exit ${r.status}): ${last(r.stderr) || last(r.stdout)}`;
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
