@@ -64,3 +64,25 @@ test('failing arm: the one-pass strip it replaced leaves a spliced @import', asy
   };
   assert.ok(survivors(onePass).length > 0, 'the old strip must leave an @import on the corpus');
 });
+
+test('a sheet that fetches by url() or a fetching function is dropped; fragments and data: URIs stay (the red team)', async () => {
+  const { diagramStyleText } = await load();
+  // A remote url() in a label's class fetched in Chromium from the sanitized SVG. Mermaid's own sheets name none
+  // (12 diagram types in 4 themes, measured): markers and gradients are `url(#id)`.
+  for (const css of [
+    '.lbl{background-image:url(https://evil.test/leak.png)}',
+    '.lbl{background:url("//evil.test/a")}',
+    '.lbl{background:u\\72l(https://evil.test/b)}',
+    '.lbl{background:image-set("https://evil.test/c" 1x)}',
+    '@font-face{font-family:x;src:url(https://evil.test/f.woff2)}',
+    '.lbl{background:url(relative.png)}',
+  ]) assert.equal(diagramStyleText(css), '', css);
+  assert.equal(diagramStyleText('.m{marker-end:url(#arrow)}.n{fill:red}'), '.m{marker-end:url(#arrow)}.n{fill:red}');
+  assert.equal(diagramStyleText('.n{background:url(data:image/png,AA)}'), '.n{background:url(data:image/png,AA)}');
+});
+
+test('failing arm: the strip before P5c kept a remote url()', async () => {
+  const { default: sanitizeStyleText } = await import('../../../lib/core/sanitize-style-text.mjs');
+  const importsOnly = (css) => sanitizeStyleText(String(css).replace(/@import\b[^;]*;?/gi, ''));
+  assert.notEqual(importsOnly('.lbl{background-image:url(https://evil.test/leak.png)}'), '');
+});

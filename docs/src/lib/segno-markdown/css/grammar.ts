@@ -115,8 +115,11 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
     rules: {
       wsUnit: alt(seq('\r', g(opt('\n'))), chars(' \t\n\f', 'a space')),
       hexEscape: seq(hex, hexTail(5), g(opt(wsUnit))),
-      // A backslash and what it escapes. At the end of the input the backslash stands alone.
-      escape: seq('\\', g(opt(alt(ref('hexEscape'), noneOf(HEX, 'an escaped character'))))),
+      // A backslash and what it escapes. At the end of the input the backslash stands alone, and so it does before a
+      // newline: outside a string a backslash and a newline are NOT an escape (CSS Syntax §4.3.8), so the newline is
+      // read again as whitespace. Reading the pair as an escape joined `\<newline>url(` into one function token, and the
+      // `/*` after its `(` opened a comment that hid a real remote url() from the gates (Segno P5c, the red team).
+      escape: seq('\\', g(opt(alt(ref('hexEscape'), noneOf(HEX + NL, 'an escaped character'))))),
       stringDq: stringRule('"'),
       stringSq: stringRule("'"),
       top: g(many(ref('token'))),

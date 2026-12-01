@@ -23,7 +23,7 @@ const ROOT = path.join(__dirname, '../../..');
 const PIECES = [
   '@import', '@imp', 'ort', '@\\69mport', '\\69', '\\', '\\/', '/*', '*/', '"', "'", '\n', '\r', '\f', ' ', ';', '{', '}',
   '(', ')', 'url(', 'u\\72l(', 'URL(', 'https://e.x/a', '//e.x/b', 'a.png', 'data:x', '#f', 'x', 'a{b:', 'image-set(',
-  '"https://e.x/c"', '\\\n', '\\"', '@media x{', '<!--', '-->', '\0',
+  '"https://e.x/c"', '\\\n', '\\\r', '\\\f', '\\\nurl(', '\\"', '@media x{', '<!--', '-->', '\0',
 ];
 const corpus = (seed, count) => {
   const rnd = prng(seed);
@@ -42,15 +42,9 @@ const remote = (value) => {
   const s = String(value).trim().toLowerCase();
   return s !== '' && !s.startsWith('#') && !s.startsWith('data:');
 };
-// A backslash before a newline is not an escape outside a string (CSS Syntax §4.3.8), but the tokenizer's name decoding
-// drops the pair, so it reads `@imp\<newline>ort` as `@import` where Chromium reads `@imp`, a delim and `ort`, and fetches
-// nothing (measured on the three shapes the corpus found). Those sheets would test the oracle, not the gate, so they are
-// left out here; the grammar's reading is logged in followups.d/segno-css-backslash-newline.md.
-const ORACLE_OVER_READS = /\\[\n\r\f]/;
 /** The sheets that hold a fetch the tokenizer reads, but draw no finding from the scan over `mask`. */
 const unseen = (scan) =>
   SHEETS.filter((css) => {
-    if (ORACLE_OVER_READS.test(css)) return false;
     const fetches = cssImports(css).length + cssUrls(css).filter((u) => remote(u.value)).length;
     return fetches > 0 && scan(css).length === 0;
   });
@@ -66,6 +60,16 @@ test('the escaped-slash beacon Chromium fetched is refused by the component gate
   assert.equal(gateCss(css, 'x').ok, false);
   assert.equal(maskCssComments(css), css, 'no comment opens at an escaped slash');
   assert.equal(maskCssComments('u\\72l(a/*) b'), 'u\\72l(a/*) b', 'an escaped url token keeps its /* as text');
+});
+
+test('a backslash before a newline is not an escape, so it cannot open a comment that hides a fetch (the red team)', () => {
+  // CSS Syntax §4.3.8. The tokenizer once read `\<newline>url(` as one function token, and the `/*` after its `(` hid the
+  // second rule's beacon from every gate; Chromium fetched it. The old hand-written walk read it right.
+  for (const nl of ['\n', '\r', '\f']) {
+    const css = `.x{color:var(--fg)}\n.x .c{content:\\${nl}url(/*)}\n.x .bg{background:url(https://evil.test/leak.png)}\n/**/`;
+    assert.equal(gateCss(css, 'x').ok, false, JSON.stringify(nl));
+    assert.ok(maskCssComments(css).includes('https://evil.test/leak.png'), 'the beacon stays visible');
+  }
 });
 
 test('the walk masks every shipped sheet exactly as the walk it replaced', async () => {

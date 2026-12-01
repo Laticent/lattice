@@ -9,7 +9,7 @@ source: https://github.com/Laticent/lattice/pull/3729
 deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the census order in the pipeline note §P5c)
 ---
 
-# Three #22 holes closed in #3729; sweep the remaining CSS readers for their variants
+# Five #22 holes closed in #3729; sweep the remaining CSS readers for their variants
 
 ```text
   P2 · [no ticket] 🛡️ security desk: variant sweep after the three P5c holes
@@ -20,7 +20,11 @@ deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the 
                         live `@import url(…)` from `@im@import x;port url(…);`.
                      3. decl-value-safe.js balanced `(` but not `[`; an open `[` dropped the
                         engine's later declarations on the slide.
-       the class — a hand-written CSS reader that (a) ignores escapes, (b) edits text in one
+                     4. the Segno CSS grammar read `\` + newline as an escape in a name, so
+                        `\<newline>url(/*` hid a later remote url() from the gates (red team).
+                     5. sanitize-diagram-svg.mjs passed a remote url() through; it fetched
+                        from a Mermaid label (red team, pre-existing).
+       the class — a CSS reader that (a) misreads escapes, (b) edits text in one
                    pass, so a cut can join the two sides, or (c) tracks one block kind of three.
        next      — P5c's second PR holds each remaining Family A reader (layout/ai.js `nextOpen`,
                    plugin-css.mjs `scopeSheet`, door-attr.mjs, themes.js, css-url.js, the docs

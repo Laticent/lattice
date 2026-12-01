@@ -133,10 +133,12 @@ test('css-tokens: the documented departures from the spec, pinned', () => {
   assert.deepEqual(kinds('1url(x)'), [['other', '1'], ['url', 'url(x)']]);
   // A `-` that starts no name still reads as one.
   assert.deepEqual(kinds('- '), [['ident', '-'], ['ws', ' ']]);
-  // A backslash before a newline continues a name (CSS ends it and reads a `\` delimiter). Inside a string it is a line
-  // continuation, as CSS reads it; the differential's fragments leave this out, since a quote flipping elsewhere in an
-  // input would put it outside a string.
-  assert.deepEqual(kinds('x\\\ny'), [['ident', 'x\\\ny']]);
+  // A backslash before a newline is not an escape outside a string (CSS Syntax §4.3.8): the name ends with the lone
+  // backslash and the newline is whitespace. (CSS reads the backslash as a delimiter; here it ends the name, the same
+  // boundary.) Until Segno P5c it continued the name, and `\<newline>url(` hid a remote url() from the gates. Inside a
+  // string it is a line continuation, as CSS reads it.
+  assert.deepEqual(kinds('x\\\ny'), [['ident', 'x\\'], ['ws', '\n'], ['ident', 'y']]);
+  assert.deepEqual(kinds('\\\nurl(x)'), [['ident', '\\'], ['ws', '\n'], ['url', 'url(x)']]);
   assert.deepEqual(kinds('"x\\\ny"'), [['string', '"x\\\ny"']]);
 });
 

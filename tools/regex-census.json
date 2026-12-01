@@ -322,6 +322,7 @@
     "/(?:^|\\s)in\\s+([a-z-]+)(\\s+(?:shorter|longer|increasing|decreasing)\\s+hue)?\\s*$/": "safe",
     "/(?:^|\\s)logo-wall(?:\\s|$)/": "safe",
     "/(?:^|\\s)split-panel(?:\\s|$)/": "safe",
+    "/(?:image-set|image|cross-fade|src)\\s*\\(|@font-face/i": "safe",
     "/(?:→|->)/": "safe",
     "/(?:→|–|—|->)/": "safe",
     "/(?<!-)\\sdata-frame=\"[^\"]*\"/": {
