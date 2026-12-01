@@ -64,6 +64,27 @@ pptx:
 # A slide
 ```
 
+The old `bar` (renames decision Q2) is a `key-renamed` error at column 0, which reports it there. Indented, where that
+rule does not look, it stays this rule's warning, with `stroke` as its fix, so it is never quiet.
+
+```md bad nested-bar
+---
+pptx:
+  stamp-shape: ⟦bar⟧
+---
+
+# A slide
+```
+
+```md fixed nested-bar
+---
+pptx:
+  stamp-shape: stroke
+---
+
+# A slide
+```
+
 The value is read as the register reads it: quotes and a trailing comment are not part of it.
 
 ```md bad quoted

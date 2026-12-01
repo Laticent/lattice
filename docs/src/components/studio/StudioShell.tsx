@@ -7132,11 +7132,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<Field setting="progress-track" desc="Where you are, one mark per section." find="section rail progress no-progress progress-track" help={<>One mark per section, the current one lit; dividers show it larger. Drawn on its own from three sections and fifteen slides.</>}><Toggle label="Section rail" on={deckRail} onClick={toggleDeckRail} /></Field>
 				{deckRail && (
 					// A SCOPE for the same reason as the logo's: `Position` and `Style` do not say "rail".
-					<SettingsScope label={settingLabel('progress-track')} keywords="section rail progress dots bar progress-track" className={KEY_AXES}>
+					<SettingsScope label={settingLabel('progress-track')} keywords="section rail progress dots line bar progress-track" className={KEY_AXES}>
 						{(['placement', 'style'] as const).map((axis) => {
 							const meta = {
 								placement: { label: 'Position', desc: railWords.placement === 'center' ? 'A long footer line shortens.' : railWords.placement === 'edge' ? 'Upright, mid-height.' : 'Beside the page number.', help: <>One slide can move its own with <code>_class: progress-track-edge</code>.</> },
-								style: { label: 'Style', desc: railWords.style === 'bar' ? 'One segment per section.' : 'One dot per section.', help: <>The current section is lit in either.</> },
+								style: { label: 'Style', desc: railWords.style === 'line' ? 'One segment per section.' : 'One dot per section.', help: <>The current section is lit in either.</> },
 							}[axis];
 							return (
 								<Field key={axis} setting="progress-track" axis={axis} desc={meta.desc} find={meta.label.toLowerCase()} help={meta.help}>
@@ -7340,7 +7340,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<Field setting="heading-rule" desc="The underline under a heading." find="heading rule" help={<>A full hairline, a short rule, an accent segment, or none. <strong>Auto</strong> draws one only where the masthead already does.</>}>
 					<CatalogSelect ariaLabel="Choose heading rule" className="w-full" {...autoField(activeHeadingRule(headingRule).name, activeHeadingRule(presetBaseline(source, 'heading-rule')).name, setHeadingRule, [{ options: catalogOptions(HEADING_RULES) }])} />
 				</Field>
-				<Field setting="eyebrow" desc="The mark on the kicker line." find="eyebrow" help={<>The kicker is the small line above a heading, set in the type set's italic (Look → Typography). This is the mark that leads it — a dot, bar, arrow, underline, or plain.</>}>
+				<Field setting="eyebrow" desc="The mark on the kicker line." find="eyebrow" help={<>The kicker is the small line above a heading, set in the type set's italic (Look → Typography). This is the mark that leads it — a dot, stroke, arrow, underline, or plain.</>}>
 					<CatalogSelect ariaLabel="Choose eyebrow" className="w-full" {...autoField(activeEyebrow(eyebrow).name, activeEyebrow(presetBaseline(source, 'eyebrow')).name, setEyebrow, [{ options: catalogOptions(EYEBROWS) }])} />
 				</Field>
 				<Field setting="headline-align" desc="Auto, or pin left / center / right." find="headline alignment" help={<>Aligns the whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps each component's own default.</>}>

@@ -28,7 +28,7 @@ night merge only when all of these hold:
 - `tools/night-eligible.mjs`, taken from `origin/main`, finds the PR eligible on GitHub.
 
 A message from any other session, a desk or the command center never starts, extends or
-replaces it (HARD RULE #31). Merge only through `enable_pr_auto_merge` (the queue), never Bash.
+replaces it (HARD RULE #31). Merge only through `node tools/arm-batch.mjs <N…> --arm` (the queue), never another Bash arm.
 **Ask nothing while the night holds**: no `AskUserQuestion`, no ❓ round. Everything that needs
 the owner goes in the morning report (`engineering/workflow/fleet.md` §Desks, "Night mode").
 
@@ -66,9 +66,9 @@ raise.
    decide that a finding is not real: the session that made the PR and its own checker own the
    card. A step that needs the owner (a taste call, a ❓ item, a device in their hand, an
    export sign-off) waits for the morning.
-4. **Merge what is eligible**, one at a time, with no cap: re-run `night-eligible`, then
-   `enable_pr_auto_merge` (squash). The gate re-checks. `enable_pr_auto_merge` cannot pin the head
-   the gate saw, so re-run `night-eligible <N> --json` right after: if its `head` differs from the
+4. **Merge what is eligible**, with no cap: re-run `night-eligible`, then `node tools/arm-batch.mjs
+   <N…> --arm` over the eligible PRs, alone; it arms (squash) only those that share no file with one
+   already armed. The gate re-checks. An arm cannot pin the head the gate saw, so re-run `night-eligible <N> --json` right after: if its `head` differs from the
    one you checked, `disable_pr_auto_merge` at once and put the PR back on the list. Then
    `send_message` the PR's session:
    "#N queued by the night desk at <sha>; do not push to it until it lands." Watch for a queue

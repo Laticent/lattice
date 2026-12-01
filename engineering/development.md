@@ -1427,7 +1427,10 @@ visible text is missing any of them (`docs/scripts/component-contract.mjs`).
 
 **The agent pack lives at `/agents/`.** `docs/scripts/sync-portal.mjs` copies `dist/agent-kit/`
 (built by `tools/build-agent-kit.mjs`) there verbatim, and `/llms.txt` sends agents to
-`/agents/start.md` first, then `/agents/layouts.md`. The same tree is mirrored to the `dist-kits` branch, so edit the kit's
+`/agents/start.md` first, then `/agents/layouts.md`. `/llms-full.txt` joins the authoring contract into one
+file for a tool that reads one URL (`docs/scripts/llms-full.mjs`, after `md-twins.mjs`); its parts
+are `LLMS_FULL_PARTS` in `discovery.mjs`, with relative links made absolute outside code, and `check-discovery.mjs` fails a dead link or a part that is missing,
+out of order or truncated, or a file over 200 KB. The same tree is mirrored to the `dist-kits` branch, so edit the kit's
 generator, never the copies. The kit build fails on a link that leaves the kit, on Marp wording
 outside `render/lattice-export-to-marp.md`, and on a `start.md` over 990 o200k tokens
 (`START_TOKEN_MAX`: the owner's 1,500 on Claude's count, at the measured 1.51× ratio); `tools/agent-pack-eval.mjs`

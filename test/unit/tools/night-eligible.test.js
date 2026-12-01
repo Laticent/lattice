@@ -68,7 +68,7 @@ const good = (over = {}) => ({
   title: 'fix(tools): a fix',
   labels: [],
   changedFiles: 1,
-  files: [{ filename: 'tools/merge-order.mjs' }],
+  files: [{ filename: 'tools/pr-overlap.mjs' }],
   breakingFragments: [],
   commitMessages: ['fix(tools): a fix\n\nClaude-Session: https://claude.ai/code/session_worker02'],
   checks: [{ name: 'ci', app: 'github-actions', status: 'completed', conclusion: 'success', startedAt: '2026-11-21T20:00:00Z' }],
@@ -158,7 +158,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
   ]) {
     assert.ok(pathReason(file), file);
   }
-  for (const file of ['tools/merge-order.mjs', 'test/unit/tools/merge-order.test.js', 'engineering/decisions/x.md', 'lib/engine/render.js', 'followups.d/1-p1-x.md']) {
+  for (const file of ['tools/pr-overlap.mjs', 'test/unit/tools/merge-order.test.js', 'engineering/decisions/x.md', 'lib/engine/render.js', 'followups.d/1-p1-x.md']) {
     assert.equal(pathReason(file), '', file);
   }
   assert.match(why({ files: [{ filename: 'tools/old-ci.yml', previous: '.github/workflows/ci.yml' }] }), /\.github\/workflows\/ci\.yml/, 'a rename out of a never path');

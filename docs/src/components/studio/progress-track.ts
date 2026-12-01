@@ -11,7 +11,7 @@ export type ProgressTrackWords = Partial<Record<ProgressTrackAxis, string>>;
 
 export const PROGRESS_TRACK_AXES: readonly { axis: ProgressTrackAxis; names: readonly string[] }[] = [
 	{ axis: 'placement', names: ['right', 'center', 'edge'] },
-	{ axis: 'style', names: ['dots', 'bar'] },
+	{ axis: 'style', names: ['dots', 'line'] },
 	{ axis: 'show', names: ['on', 'off'] },
 ];
 const AXES = PROGRESS_TRACK_AXES;
@@ -30,7 +30,7 @@ export const progressTrackValue = (words: ProgressTrackWords): string => axisLin
 
 const LABELS: Record<string, string> = {
 	right: 'Beside the page number', center: 'Footer center', edge: 'Right edge',
-	dots: 'Dots', bar: 'Bar',
+	dots: 'Dots', line: 'Line',
 	on: 'On', off: 'Off',
 };
 export const progressTrackLabel = (word: string): string => LABELS[word] ?? word;

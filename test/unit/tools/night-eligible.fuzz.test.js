@@ -42,7 +42,7 @@ const pick = (r, xs) => xs[Math.floor(r() * xs.length)];
 const INVISIBLE = ['​', '‌', '‍', '⁠', '﻿', '‮'];
 const LOOKALIKE = { a: 'а', e: 'е', o: 'о', p: 'р', c: 'с', x: 'х', i: 'і', y: 'у' };
 
-const GOOD = ['lib/engine/render.js', 'tools/merge-order.mjs', 'test/unit/tools/a.test.js', 'engineering/decisions/2026-11-29-x.md', 'design/concepts.md', 'followups.d/1-p3-x.md', '.changeset/merge-flow-auto.md', 'tools/script-docs/audit+queue.md'];
+const GOOD = ['lib/engine/render.js', 'tools/pr-overlap.mjs', 'test/unit/tools/a.test.js', 'engineering/decisions/2026-11-29-x.md', 'design/concepts.md', 'followups.d/1-p3-x.md', '.changeset/merge-flow-auto.md', 'tools/script-docs/audit+queue.md'];
 const BAD = ['lib/components/statement/hero/hero.css', 'lib/base/base.tokens.css', 'themes/indaco/indaco.css', 'lib/engine/logo.svg', 'tools/night-eligible.mjs', 'engineering/workflow.md', 'engineering/workflow/merging.md', 'lib/export/pdf.js', 'tools/card.js', '.claude/hooks/owner-merge-gate.mjs', 'package.json', 'lib/sanitize-html.js'];
 
 /** Mutations that make a path not plainly one repository path. */
