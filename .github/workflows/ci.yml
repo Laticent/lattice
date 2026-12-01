@@ -328,7 +328,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
       - run: npm ci
         timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
       - name: Lint
@@ -437,7 +439,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
       # zsh for test/unit/cli/completion.test.js, which drives a real interactive zsh through a pty: the runner image has
       # none, so the test used to skip here and zsh completion was never tested in CI (owner call D3 A, 2026-11-12, #3151).
       - name: Install zsh (the completion tests drive a real zsh)
@@ -544,7 +548,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          # No npm cache: this job runs only in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
       # Single-threaded npm against node 24's exit deadlock: the `unit` job's install step has the long form.
       - name: npm ci (npm itself single-threaded, against the node 24 exit deadlock)
         run: node --single-threaded "$(dirname "$(readlink -f "$(command -v npm)")")/npm-cli.js" ci
@@ -645,11 +650,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # No npm cache: this job runs only in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
       - name: Cache Puppeteer browser
         # All four legs share this key. On a cold key each leg downloads Chromium and
         # one of them saves it; the others log "unable to reserve cache" and go on.
-        uses: actions/cache@v4
+        # Restore only. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read.
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/puppeteer
           key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -773,9 +780,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # No npm cache: this job runs only in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
       - name: Cache Puppeteer browser
-        uses: actions/cache@v4
+        # Restore only. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read.
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/puppeteer
           key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -1035,7 +1044,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
@@ -1082,7 +1093,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
@@ -1301,12 +1314,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
-      - name: Cache Puppeteer browser
+      - name: Cache Puppeteer browser (pull request)
+        if: github.event_name != 'merge_group'
         uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Restore Puppeteer browser (merge queue)
+        # Restore only. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read.
+        if: github.event_name == 'merge_group'
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/puppeteer
           key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
