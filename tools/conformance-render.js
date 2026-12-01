@@ -1740,8 +1740,9 @@ function cellCount(report) {
 function formatNewFailures(found, { cells, scope, head, parent, max = 40 }) {
   const what = `${cells} cells, ${scope} scope, ${head} compared with ${parent}`;
   if (!found.length) return `### Component matrix: no new failures\n\n${what}.\n`;
-  const esc = (t) => String(t).replace(/\|/g, '\\|').replace(/\n/g, ' ');
-  const rows = found.slice(0, max).map((f) => `| ${esc(f.cell)} | ${f.profile} | ${f.family} | ${esc(f.block.join(', '))} | ${f.was} |`);
+  // A markdown table cell: backslashes first, so an escape in the text cannot undo the pipe's.
+  const esc = (t) => String(t).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+  const rows = found.slice(0, max).map((f) => `| ${esc(f.cell)} | ${esc(f.profile)} | ${esc(f.family)} | ${esc(f.block.join(', '))} | ${esc(f.was)} |`);
   const more = found.length > max ? `\n${found.length - max} more in the job's artifact.\n` : '';
   return [
     `### Component matrix: ${found.length} new failure${found.length === 1 ? '' : 's'}`,

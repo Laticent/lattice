@@ -326,6 +326,8 @@ test('formatNewFailures: none, some, a cap, and pipes escaped', () => {
 	const one = cr.formatNewFailures([{ profile: 'reference', family: 'wide', cell: 'kpi a|b', block: ['clipped'], was: 'pass' }], ctx);
 	assert.match(one, /1 new failure\n/);
 	assert.match(one, /\| kpi a\\\|b \| reference \| wide \| clipped \| pass \|/);
+	const slash = cr.formatNewFailures([{ profile: 'reference', family: 'wide', cell: 'a\\|b', block: ['x\ny'], was: 'pass' }], ctx);
+	assert.ok(slash.includes('| a\\\\\\|b | reference | wide | x y | pass |'), 'a backslash is escaped before the pipe, so it cannot cancel the pipe\'s escape');
 	const many = Array.from({ length: 5 }, (_, i) => ({ profile: 'p', family: 'wide', cell: `c${i}`, block: [], was: 'absent' }));
 	const capped = cr.formatNewFailures(many, { ...ctx, max: 2 });
 	assert.equal((capped.match(/^\| c\d/gm) || []).length, 2);
