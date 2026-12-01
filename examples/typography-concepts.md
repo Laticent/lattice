@@ -48,7 +48,7 @@ Five ideas that make every slide easy to read
 `Role`
 
 - 12
-  - text roles, each with one job and a set size
+  - text roles, each with one job
 
 ---
 
