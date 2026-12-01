@@ -3052,7 +3052,7 @@ function rootReadme(files, layoutCount, components) {
     `| [\`${UPLOAD}/\`](./${UPLOAD}/) | Ten knowledge files, ready to drag into a knowledge uploader |`,
     `| [\`${REPO}/\`](./${REPO}/) | Drop-ins for a coding agent — \`AGENTS.md\`, \`CLAUDE.md\`, a Cursor rule, a skill |`,
     `| [\`plugin/\`](./plugin/) | The same skill as an installable Claude Code plugin |`,
-    `| [\`${EXAMPLES}/\`](./${EXAMPLES}/) | Five complete, renderable decks |`,
+    `| [\`${EXAMPLES}/\`](./${EXAMPLES}/) | Five complete, renderable decks, each also as a \`.txt\` copy that a Markdown preview shows with its \`@meta{layout=…}\` records |`,
     `| [\`${RENDER}/\`](./${RENDER}/) | How to turn a finished \`.md\` into a PDF |`,
     `| [\`${REVIEW}/\`](./${REVIEW}/) | A runnable checker — code, not a model |`,
     `| [\`${COMPONENTS}/\`](./${COMPONENTS}/) | The deep reference — all ${layoutCount} layouts, one file each |`,
@@ -3669,6 +3669,12 @@ async function buildKit() {
   files.set(`${EXAMPLES}/lattice-example-starter.md`, Buffer.from(starterDeck(), 'utf8'));
   const examples = exampleDecks();
   for (const e of examples) files.set(`${EXAMPLES}/${e.name}`, e.body);
+  // A `.txt` twin of each example deck (#3736). A Markdown preview drops the front matter and
+  // hides every `<!-- @meta{…} -->` record, so a previewed deck teaches slides without their
+  // layouts. A `.txt` file is shown as written, records included. Byte-identical by construction.
+  for (const [name, body] of [...files].filter(([n]) => n.startsWith(`${EXAMPLES}/`) && n.endsWith('.md'))) {
+    files.set(name.replace(/\.md$/, '.txt'), body);
+  }
 
   // start/ — one page per destination.
   for (const p of startPages()) files.set(`${START}/${p.name}`, Buffer.from(p.body, 'utf8'));

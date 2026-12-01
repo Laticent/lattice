@@ -88,6 +88,24 @@ test('a file derived from others carries the line at most once, and no plugin su
 	for (const row of plugins) assert.ok(!row.includes(line), `layouts.md plugin row is the record line: ${row}`);
 });
 
+test('every example deck has a byte-identical .txt twin that keeps its records through a preview', async () => {
+	const { buildKit, stripComments } = await kit();
+	const files = await buildKit();
+	// A Markdown preview (GitHub, VS Code) renders front matter as data or not at all, so a YAML
+	// comment does not survive it, and it hides every HTML comment. Model that on the .md deck:
+	// it loses the record, which is why the twin exists.
+	const preview = (text) => stripComments(text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, ''));
+	const decks = [...files.keys()].filter((n) => n.startsWith('examples/') && n.endsWith('.md'));
+	assert.equal(decks.length, 5);
+	for (const deck of decks) {
+		const twin = files.get(deck.replace(/\.md$/, '.txt'));
+		assert.ok(twin, `${deck} has no .txt twin`);
+		assert.ok(twin.equals(files.get(deck)), `${deck}'s .txt twin is not byte-identical`);
+		assert.ok(twin.toString('utf8').includes('<!-- @meta{layout='), `${deck}'s twin shows the record as written`);
+		assert.ok(!preview(files.get(deck).toString('utf8')).includes('@meta{layout='), `${deck} previewed: the case the twin covers`);
+	}
+});
+
 test('stripComments removes a comment a single pass would splice back together', async () => {
 	const { stripComments } = await kit();
 	assert.equal(stripComments('a<!-<!-- x -->- y -->b'), 'ab');
