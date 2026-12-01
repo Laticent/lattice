@@ -34,7 +34,8 @@ before(async () => {
   ({ decide, answerApproves, autoMode, turboBlock, newestReading, carriedMode } = await import(HOOK));
 });
 
-const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text } });
+// The harness stamps every row; the gate refuses an approval it cannot date.
+const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text }, timestamp: new Date().toISOString() });
 const peer = (text) => ({ type: 'user', origin: { kind: 'peer' }, message: { content: text } });
 const notice = (text) => ({ type: 'user', origin: { kind: 'task-notification' }, message: { content: text } });
 const assistant = (text) => ({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
@@ -43,10 +44,60 @@ const toolResult = (text) => ({ type: 'user', message: { content: [{ type: 'tool
 describe('owner-merge-gate decide()', () => {
   const DIGEST = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH\n#3360 — head abc1234 — green — HIGH');
 
-  test('exactly "merge #N" (one or several PRs) allows that PR', () => {
+  test('exactly "merge #N" (one or several PRs) allows that PR, bound to the head the session showed', () => {
     for (const said of ['merge #3359', 'Merge 3359.', 'squash merge #3359', 'merge #3360, #3359', 'merge #3360 and #3359']) {
-      assert.equal(decide([human(said)], 3359).allow, true, said);
+      const r = decide([DIGEST, human(said)], 3359);
+      assert.equal(r.allow, true, said);
+      assert.equal(r.head, '43591f0', said);
     }
+  });
+
+  test('a typed "merge #N" with no head shown before it is refused (design v4 phase 1, event 88a9ec6d)', () => {
+    assert.match(decide([human('merge #3359')], 3359).reason, /nothing before it shows #3359's head/);
+    assert.match(decide([DIGEST, human('merge #3361')], 3361).reason, /nothing before it shows #3361's head/);
+    // The newest one wins: a later digest that shows a new head binds the word to it.
+    const newer = assistant('🚦 Merge digest\n#3359 — head 9999999 — green — HIGH');
+    assert.equal(decide([DIGEST, newer, human('merge #3359')], 3359).head, '9999999');
+    // A merge question's option shows the head too.
+    const q = {
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', id: 'toolu_q', name: 'AskUserQuestion', input: { questions: [{ question: 'Which PRs should merge?', options: [{ label: 'merge #3359 tools, HIGH', description: 'head abcdef1 · green' }] }] } }] },
+    };
+    const shownQ = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_q', content: 'ok' }] } };
+    assert.equal(decide([q, shownQ, human('merge #3359')], 3359).head, 'abcdef1');
+    // A question the merge-question gate refused never reached the owner, so its head never counts (checker A1).
+    const refused = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_q', is_error: true, content: 'refused' }] } };
+    assert.match(decide([q, refused, human('merge #3359')], 3359).reason, /nothing before it shows #3359's head/);
+    assert.match(decide([q, human('merge #3359')], 3359).reason, /nothing before it shows/, 'no result: not shown');
+  });
+
+  test("an approval stands per PR and head until the owner names the PR, says stop, or the head moves (design v4 phase 1)", () => {
+    const ok = [DIGEST, human('merge #3359')];
+    assert.equal(decide([...ok, assistant('Queued #3359 behind #3360.'), human('how is CI looking?')], 3359).allow, true, 'a question');
+    // Any other statement may be a change of mind no list catches, so it holds (checker, 2026-12-01).
+    for (const said of ['just checking in', 'on second thought', 'forget it', 'wrong one', 'belay that', 'give me a minute', 'are you sure?', 'wrong one?', 'one sec, what about #7?']) {
+      assert.match(decide([...ok, human(said)], 3359).reason, /approval survives only questions/, said);
+    }
+    assert.match(decide([human('hello')], 3359).reason, /^the owner's latest message is not/, 'a hold with no approval behind it is not news');
+    assert.equal(decide([...ok, human('merge #3360')], 3359).allow, true, 'a word about another PR');
+    assert.equal(decide([...ok, human('merge #3360')], 3360).head, 'abc1234');
+    assert.match(decide([...ok, human('why is 3359 red?')], 3359).reason, /wrote about #3359 since approving it/);
+    assert.match(decide([...ok, human('hold everything')], 3359).reason, /holds every merge/);
+    assert.match(decide([...ok, human('stop')], 3359).reason, /holds every merge/);
+    // Every stop or change of mind the checker found passing (2026-12-01), digits or not.
+    for (const said of ['pause', 'cancel', 'abort that', 'halt', 'freeze merges', 'disarm it', 'undo', 'auto off', 'hang on', 'nope', 'nah', 'scratch that', 'I changed my mind', 'actually let me look first', 'hold everything for 30 minutes', 'wait 2 min', 'stop, CI failed 3 times']) {
+      assert.equal(decide([...ok, assistant('ok'), human(said)], 3359).allow, false, said);
+    }
+    assert.equal(decide([...ok, human('hold #3360')], 3359).allow, true, 'a hold of another named PR leaves this one');
+    for (const said of ['what is the status?', 'hmm', 'thanks']) assert.equal(decide([...ok, human(said)], 3359).allow, true, said);
+    // An approval lapses after APPROVAL_HOURS.
+    const at = (row, ts) => ({ ...row, timestamp: ts });
+    const old = [DIGEST, at(human('merge #3359'), '2026-11-29T00:00:00Z')];
+    assert.match(decide(old, 3359, undefined, Date.parse('2026-12-01T00:00:00Z')).reason, /more than 24 hours old/);
+    assert.equal(decide(old, 3359, undefined, Date.parse('2026-11-29T20:00:00Z')).allow, true);
+    const queued = (text) => ({ type: 'attachment', attachment: { type: 'queued_command', prompt: text } });
+    assert.equal(decide([DIGEST, queued('merge #3359')], 3359).allow, false, 'a queued message never approves');
+    assert.equal(decide([...ok, queued('hold #3359')], 3359).allow, false, 'but it holds');
   });
 
   test("a refusal, a hedge or extra words never parse as a merge (the card grader's probes)", () => {
@@ -81,7 +132,8 @@ describe('owner-merge-gate decide()', () => {
     assert.equal(decide([mention, human('all')], 3359).allow, false, 'a marker inside a sentence is not a digest');
     const held = assistant('🚦 Merge digest\n#3360 — head abc1234 — green — HIGH\n#3359 HOLD — red, not asking');
     assert.equal(decide([held, human('all')], 3359).allow, false, 'not a digest row');
-    assert.equal(decide([held, human('all')], 3360).allow, true);
+    // Text after the rows (here a held line) is something else the session said: "all" no longer counts (checker A2).
+    assert.match(decide([held, human('all')], 3360).reason, /text follows it/);
   });
 
   test('a relayed message, a subagent report or a tool result never authorizes', () => {
@@ -129,7 +181,8 @@ describe('owner-merge-gate night mode', () => {
 
   test('the grant expires after NIGHT_HOURS, and a turn with no time grants nothing', () => {
     assert.match(decide(night('good night', '2026-11-21T17:00:00Z'), 3359, yes, NOW).reason, /more than 12 hours old/);
-    assert.equal(decide([opened, human('good night')], 3359, yes, NOW).allow, false);
+    const { timestamp, ...untimed } = human('good night');
+    assert.equal(decide([opened, untimed], 3359, yes, NOW).allow, false);
   });
 
   test('without a check passed in, or with a malformed answer, night mode refuses (fail closed)', () => {
@@ -166,12 +219,18 @@ describe('owner-merge-gate as the harness runs it', () => {
   }
   const runGate = (payload) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: 'utf8' });
 
-  test('an authorized merge prints nothing and exits 0', () => {
-    const r = withTranscript([human('merge #3359')], (t) =>
-      runGate({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 3359 }, transcript_path: t }),
+  test("the owner's word passes the gate to the head check, which fails closed when GitHub cannot be read", () => {
+    const digest = { type: 'assistant', message: { content: [{ type: 'text', text: '🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH' }] } };
+    // No gh on PATH: the word is accepted, and the head it binds to cannot be read, so the gate refuses.
+    const r = withTranscript([digest, human('merge #3359')], (t) =>
+      spawnSync(process.execPath, [HOOK], {
+        input: JSON.stringify({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 3359 }, transcript_path: t }),
+        encoding: 'utf8',
+        env: { ...process.env, PATH: '/nonexistent' },
+      }),
     );
     assert.equal(r.status, 0);
-    assert.equal(r.stdout, '');
+    assert.match(JSON.parse(r.stdout).hookSpecificOutput.permissionDecisionReason, /could not read #3359's head on GitHub/);
   });
 
   test('an unauthorized merge prints a deny decision with the reason', () => {
@@ -188,23 +247,93 @@ describe('owner-merge-gate as the harness runs it', () => {
     assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, 'deny');
   });
 
-  test('wired in .claude/settings.json on the two merge tools, and on Bash only through its arm filter', () => {
+  // The two settings entries, as the harness runs them: `sh -c <command>` in a project. Exit 2 is the
+  // harness's blocking refusal; any other failure would let the call run (fail open).
+  const entries = () => {
     const settings = JSON.parse(fs.readFileSync(path.join(REPO, '.claude', 'settings.json'), 'utf8'));
-    const gate = settings.hooks.PreToolUse.filter((e) => e.hooks.some((h) => h.command.includes('owner-merge-gate.mjs')));
-    assert.equal(gate.length, 1);
-    assert.equal(gate[0].matcher, 'mcp__github__merge_pull_request|mcp__github__enable_pr_auto_merge');
+    const find = (matcher) => settings.hooks.PreToolUse.find((e) => e.matcher === matcher)?.hooks.find((h) => h.command.includes('owner-merge-gate.mjs'));
+    return { mcp: find('mcp__github__merge_pull_request|mcp__github__enable_pr_auto_merge'), bash: find('Bash') };
+  };
+
+  test('wired in .claude/settings.json on the two merge tools and on Bash, with budgets above its reads', () => {
+    const { mcp, bash } = entries();
+    assert.ok(mcp && bash, 'both entries exist');
     // The gate's own GitHub reads time out at 20 s; the harness limit sits above them, so a
     // slow GitHub ends in the gate's deny, never in a killed hook (owner's decision 2026-11-21).
-    const hook = gate[0].hooks.find((h) => h.command.includes('owner-merge-gate.mjs'));
-    assert.ok(hook.timeout > 20 && hook.timeout <= 60, `hook timeout ${hook.timeout}`);
-    // Bash reaches the gate only through owner-merge-gate-bash.sh, which forwards a call that names
-    // auto_merge or arm-batch and nothing else. The gate parses no merge out of Bash: it refuses a bare
-    // auto-merge write whatever its PR, and runs only the exact arm-batch form (bashArm, merging.md §Merging).
-    const bash = settings.hooks.PreToolUse.filter((e) => e.hooks.some((h) => h.command.includes('owner-merge-gate-bash.sh')));
-    assert.equal(bash.length, 1);
-    assert.equal(bash[0].matcher, 'Bash');
-    const filter = fs.readFileSync(path.join(REPO, '.claude', 'hooks', 'owner-merge-gate-bash.sh'), 'utf8');
-    assert.match(filter, /\*auto_merge\* \| \*arm-batch\* \| \*LATTICE_ARM_FROM_GATE\*\) printf '%s' "\$input" \| exec node "\$\(dirname "\$0"\)\/owner-merge-gate\.mjs"/);
+    assert.ok(mcp.timeout > 20 && mcp.timeout <= 60, `hook timeout ${mcp.timeout}`);
+    // The Bash entry also runs arm-batch for up to 8 PRs (MAX_ARM).
+    assert.ok(bash.timeout >= 120, `hook timeout ${bash.timeout}`);
+  });
+
+  test('runs the gate as it is on origin/main, fails closed when it cannot, and leaves other Bash calls alone (design v4 phase 1)', () => {
+    const { mcp, bash } = entries();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-wire-'));
+    const git = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' });
+    const commitAsMain = (msg) => {
+      git('add', '-A');
+      git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', msg, '--allow-empty');
+      git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    };
+    try {
+      git('init', '-q');
+      fs.mkdirSync(path.join(dir, '.claude', 'hooks'), { recursive: true });
+      const gateFile = path.join(dir, '.claude', 'hooks', 'owner-merge-gate.mjs');
+      fs.copyFileSync(HOOK, gateFile);
+      commitAsMain('gate');
+      const run = (command, input) => spawnSync('sh', ['-c', command], { input, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
+      const bare = JSON.stringify({ tool_name: 'Bash', permission_mode: 'auto', tool_input: { command: 'gh api -X PUT repos/o/r/pulls/1/ccr/auto_merge' } });
+      const other = JSON.stringify({ tool_name: 'Bash', permission_mode: 'auto', tool_input: { command: 'git merge --no-edit origin/main' } });
+      const merge = JSON.stringify({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 1 }, transcript_path: '/nonexistent' });
+
+      // The gate on origin/main decides.
+      let r = run(bash.command, bare);
+      assert.equal(r.status, 0);
+      assert.match(r.stdout, /bare auto-merge write/);
+      r = run(bash.command, other);
+      assert.deepEqual([r.status, r.stdout], [0, ''], 'a Bash call that names no arm runs, unread');
+
+      // A temp folder behind a symlink (macOS /var) still runs the gate, never a silent allow (checker).
+      const real = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-real-'));
+      const link = `${real}-link`;
+      fs.symlinkSync(real, link);
+      const viaLink = spawnSync('sh', ['-c', bash.command], { input: bare, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir, TMPDIR: link } });
+      fs.rmSync(link);
+      fs.rmSync(real, { recursive: true, force: true });
+      assert.match(viaLink.stdout, /bare auto-merge write/, 'run through a symlinked temp folder');
+
+      // A gate swapped in the working tree never runs: main's still decides.
+      fs.writeFileSync(gateFile, 'process.exit(0);\n');
+      r = run(bash.command, bare);
+      assert.equal(r.status, 0);
+      assert.match(r.stdout, /bare auto-merge write/, 'the swapped copy is ignored');
+      assert.match(JSON.parse(run(mcp.command, merge).stdout).hookSpecificOutput.permissionDecision, /deny/);
+
+      // No gate on origin/main, or an empty one: a blocking refusal; other Bash calls still run.
+      fs.rmSync(gateFile);
+      commitAsMain('no gate');
+      r = run(bash.command, bare);
+      assert.equal(r.status, 2);
+      assert.match(r.stderr, /could not read the gate from origin\/main, so it refuses/);
+      assert.equal(run(mcp.command, merge).status, 2);
+      assert.equal(run(bash.command, other).status, 0, 'a missing gate never blocks restoring it');
+      fs.writeFileSync(gateFile, '');
+      commitAsMain('empty gate');
+      assert.equal(run(bash.command, bare).status, 2, 'an empty gate refuses');
+
+      // The gate on origin/main crashes: a blocking refusal too.
+      fs.writeFileSync(gateFile, "throw new Error('broken gate');\n");
+      commitAsMain('broken');
+      assert.equal(run(bash.command, bare).status, 2);
+      assert.equal(run(mcp.command, merge).status, 2);
+
+      // Not a git checkout at all: refuses, never runs a file unchecked (checker B1).
+      const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-plain-'));
+      const r2 = spawnSync('sh', ['-c', bash.command], { input: bare, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: plain } });
+      fs.rmSync(plain, { recursive: true, force: true });
+      assert.equal(r2.status, 2);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -242,11 +371,14 @@ describe('owner-merge-gate night mode ends when the owner writes mid-turn', () =
 describe('owner-merge-gate: "all" across text, and the owner\'s answer to a question (2026-11-27)', () => {
   const DIGEST = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH\n#3360 — head abc1234 — green — HIGH');
 
-  test('"all" answers the newest digest however much text came between, fenced or not', () => {
+  test('"all" answers only the digest the session said right before it, fenced or not (design v4 phase 1)', () => {
     const late = assistant('Here it is:\n```\n🚦 Merge digest\n#3359 — head abc1234 — green — HIGH\n```');
     assert.equal(decide([late, human('all')], 3359).allow, true, 'marker after text, inside a fence');
-    const chatter = [DIGEST, assistant('CI is still green.'), notice('a desk note'), assistant('Waiting on you.'), human('all')];
-    assert.equal(decide(chatter, 3359).allow, true, 'messages between the digest and "all"');
+    // A tool call or a relayed note between them is not something the session said to the owner.
+    const quiet = [DIGEST, { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name: 'Bash', input: {} }] } }, notice('a desk note'), human('all')];
+    assert.equal(decide(quiet, 3359).allow, true, 'only a tool call and a notice between');
+    const chatter = [DIGEST, assistant('CI is still green.'), notice('a desk note'), assistant('Which preset do you want?'), human('all')];
+    assert.match(decide(chatter, 3359).reason, /counts only as the answer to a merge digest the session posted right before it/, 'an "all" sent after another question');
     const newer = assistant('🚦 Merge digest\n#3360 — head def5678 — green — VERY HIGH');
     assert.match(decide([DIGEST, newer, human('all')], 3359).reason, /newest merge digest before "all" does not list #3359/, 'an older digest never counts');
     assert.equal(decide([DIGEST, newer, human('all')], 3360).allow, true);
@@ -261,6 +393,7 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
   const answered = (question, labels, answer, over = {}) => ({
     type: 'user',
     permissionDecision: { decision: 'accept', grantScope: 'once', reasonCode: 'unknown', source: 'user_temporary' },
+    timestamp: new Date().toISOString(),
     message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: ASK, content: `Your questions have been answered: "${question}"="${answer}".` }] },
     toolUseResult: { questions: [{ question, options: labels.map((label) => ({ label, description: HEADS })), multiSelect: true }], answers: { [question]: answer } },
     ...over,
@@ -320,12 +453,17 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
 
   test('"all" does not cover a PR the owner named after the digest, nor a row after the digest ends (F5, F6)', () => {
     const DIGEST2 = assistant('🚦 Merge digest\n#3442 — head abc1234 — green — VERY HIGH\n#3550 — head def5678 — green — VERY HIGH');
-    const rows = [DIGEST2, human('hold #3442'), assistant('ok, holding'), human('all')];
+    const rows = [DIGEST2, human('hold #3442'), human('all')];
     assert.match(decide(rows, 3442).reason, /wrote about #3442 after the digest/);
     assert.equal(decide(rows, 3550).allow, true);
+    // The session answered in between, so "all" no longer answers the digest at all (design v4 phase 1).
+    const answered = [DIGEST2, human('hold #3442'), assistant('ok, holding'), human('all')];
+    assert.equal(decide(answered, 3550).allow, false);
     const tail = assistant('🚦 Merge digest\n#3550 — head def5678 — green — VERY HIGH\n\nHeld:\n#3442 — head abc1234 — CI red');
     assert.equal(decide([tail, human('all')], 3442).allow, false, 'a row after a blank line is not in the digest');
-    assert.equal(decide([tail, human('all')], 3550).allow, true);
+    assert.equal(decide([tail, human('all')], 3550).allow, false, 'and text after the digest voids "all" (checker A2)');
+    const fenced = assistant('```\n🚦 Merge digest\n#3550 — head def5678 — green — VERY HIGH\n```\n');
+    assert.equal(decide([fenced, human('all')], 3550).allow, true, 'a closing fence is not text');
   });
 
   test('answerApproves on a real multi-select answer from the command center (event 89f1d494)', () => {
@@ -339,10 +477,11 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
   test("a subagent's merge call is denied, day or night", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-sub-'));
     const file = path.join(dir, 't.jsonl');
-    fs.writeFileSync(file, `${JSON.stringify(human('merge #3359'))}\n`);
+    fs.writeFileSync(file, `${JSON.stringify(DIGEST)}\n${JSON.stringify(human('merge #3359'))}\n`);
     const input = (extra) => JSON.stringify({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 3359 }, transcript_path: file, ...extra });
-    const day = spawnSync(process.execPath, [HOOK], { input: input({}), encoding: 'utf8' });
-    assert.equal(day.stdout.includes('"deny"'), false, 'the session itself may merge on "merge #3359"');
+    // Without gh the session's own call stops at the head check, past the word: never the subagent refusal.
+    const day = spawnSync(process.execPath, [HOOK], { input: input({}), encoding: 'utf8', env: { ...process.env, PATH: '/nonexistent' } });
+    assert.match(day.stdout, /could not read #3359's head/, 'the session itself gets past the word on "merge #3359"');
     const sub = spawnSync(process.execPath, [HOOK], { input: input({ agent_id: 'a1' }), encoding: 'utf8' });
     assert.match(sub.stdout, /a subagent's merge call never counts/);
     fs.rmSync(dir, { recursive: true, force: true });
@@ -500,7 +639,8 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     assert.match(decide(rows, 3359, yes).reason, /wrote about #3359 after "auto on"/);
     assert.equal(decide(rows, 3360, yes).allow, true);
     assert.equal(decide([...on, human('why is 3359 red?')], 3359, yes).allow, false, 'a question about it holds it too');
-    assert.equal(decide([...on, human('merge #3359')], 3359, no).allow, true, "the owner's word still merges an ineligible PR");
+    const shown = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH');
+    assert.equal(decide([...on, shown, human('merge #3359')], 3359, no).allow, true, "the owner's word still merges an ineligible PR");
     assert.equal(decide([...on, human('hold #3359'), human('auto on')], 3359, yes).allow, true, 'a new "auto on" clears the hold');
     assert.equal(decide([...on, queued('hold #3359', 'human')], 3359, yes).allow, false, 'a hold typed mid-turn (checker F1)');
     assert.equal(decide([...on, queued('hold #3359', 'human')], 3360, yes).allow, true);
@@ -515,6 +655,7 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
       type: 'user',
       message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
       permissionDecision: { source: 'user_temporary' },
+      timestamp: new Date().toISOString(),
       toolUseResult: { questions: [{ question: Q, multiSelect: true, options: L.map((label) => ({ label, description: HEADS })) }], answers: { [Q]: answer } },
     });
     const rows = [...on, asked, answered(L[1])];
@@ -541,6 +682,7 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
       type: 'user',
       message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
       permissionDecision: { source: 'user_temporary' },
+      timestamp: new Date().toISOString(),
       toolUseResult: { questions: [{ question, options: labels.map((label) => ({ label, description: HEADS })) }], answers: { [question]: answer } },
     });
     const inQuestion = [...on, asked, answered('Merge #3359 now?', ['Yes', 'No, hold it'], 'No, hold it')];
@@ -841,6 +983,7 @@ describe('owner-merge-gate: the fixed merge question, and tools/merge-question.m
   const answered = (questions, answers) => ({
     type: 'user',
     permissionDecision: { source: 'user_temporary' },
+      timestamp: new Date().toISOString(),
     message: { content: [{ type: 'tool_result', tool_use_id: ASK, content: 'ok' }] },
     toolUseResult: { questions, answers },
   });
@@ -1094,6 +1237,7 @@ describe('merge questions are checked before they are asked, and an answer is bo
     const answer = (description) => ({
       type: 'user',
       permissionDecision: { source: 'user_temporary' },
+      timestamp: new Date().toISOString(),
       message: { content: [{ type: 'tool_result', tool_use_id: ASK, content: 'ok' }] },
       toolUseResult: { questions: [{ question: 'Which PRs should merge?', multiSelect: true, options: [{ label: 'merge #3665 regress', description }, { label: 'None yet' }] }], answers: { 'Which PRs should merge?': 'merge #3665 regress' } },
     });
@@ -1141,6 +1285,8 @@ describe('an approval survives a clean merge of main (owner, 2026-12-01, event c
     files: (sha, main) => (main === MAIN && (sha === H || sha === H2) ? 1 : null),
     diff: (sha, main) => (main === MAIN && (sha === H || sha === H2) ? DIFF : null),
     ci: (sha) => (sha === H2 ? 'success' : ''),
+    mainFiles: (head, now) => (head === H && now === H2 ? ['tools/pr-overlap.mjs'] : null),
+    oneWay: () => [],
     ...over,
   });
 
@@ -1191,5 +1337,26 @@ describe('an approval survives a clean merge of main (owner, 2026-12-01, event c
     assert.match(cleanMerge('aaaaaaa', H2, reads({ mainSha: () => 'f'.repeat(40) })), /not on main/);
     // An unmoved head is unaffected: no sha needed, nothing read.
     assert.equal(headMoved(3700, 'bbbbbbb', () => H2, null, {}, quiet), '');
+  });
+
+  test('an arm carries the approval only over a verified clean merge of main, and binds to the new head (design v4 phase 1)', async () => {
+    const { armHead } = await import(HOOK);
+    const approved = { allow: true, head: 'aaaaaaa', reason: 'the owner typed "merge #3700"' };
+    assert.deepEqual(armHead(3700, approved, () => H, reads(), quiet), { ...approved, head: H }, 'unmoved: armed at the head they saw');
+    const carried = armHead(3700, approved, () => H2, reads(), quiet);
+    assert.equal(carried.allow, true);
+    assert.equal(carried.head, H2, 'a clean merge of main: armed at the merge, pinned by --expect');
+    assert.match(armHead(3700, approved, () => H2, reads({ ci: () => 'failure' }), quiet).reason, /moved after the owner chose it.*CI is not green/);
+    assert.match(armHead(3700, approved, () => H2, reads({ diff: (sha) => (sha === H ? DIFF : `${DIFF}+a resolved hunk\n`) }), quiet).reason, /changed the PR's diff/);
+    assert.match(armHead(3700, approved, () => null, reads(), quiet).reason, /could not read #3700's head/);
+  });
+
+  test('an approval never carries over a merge of main that brought in a one-way door (design v4 phase 1)', async () => {
+    const { neverListed } = await import(HOOK);
+    assert.match(cleanMerge('aaaaaaa', H2, reads({ oneWay: (files) => files })), /main brought in a one-way door \(tools\/pr-overlap\.mjs\)/);
+    assert.match(cleanMerge('aaaaaaa', H2, reads({ mainFiles: () => null })), /files main brought in could not be read/);
+    assert.match(cleanMerge('aaaaaaa', H2, reads({ oneWay: () => null })), /never-list could not be checked/);
+    // The real check reads NEVER_PATHS from origin/main's night-eligible.
+    assert.deepEqual(neverListed(['tools/card.js', 'tools/pr-overlap.mjs', 'lib/components/x/x.css']), ['tools/card.js', 'lib/components/x/x.css']);
   });
 });

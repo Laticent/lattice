@@ -11,10 +11,11 @@
  * (or inside a tool result), subagent reports as `peer`, hook feedback with none.
  *
  * The owner's latest word decides. It is either a `human` turn that is, as the whole message:
- *   - `merge #N` (or several PRs: `merge #N, #M`), or
- *   - `all` / `all but #N`, answering the NEWEST `🚦 Merge digest` before it, however much
- *     text came between (the marker is a line of its own, fenced or not), when that digest
- *     lists the PR as a row (`#N — head …`);
+ *   - `merge #N` (or several PRs: `merge #N, #M`), bound to the head the newest digest row or
+ *     merge-question option before it showed (`cardHead`); with none shown it is refused, or
+ *   - `all` / `all but #N`, answering a `🚦 Merge digest` that is the last text the session wrote
+ *     before it (the marker is a line of its own, fenced or not), when that digest lists the PR as
+ *     a row (`#N — head …`) (design v4 phase 1, owner's "A", event 88a9ec6d);
  * or the owner's answer to a question about merging (a real `AskUserQuestion` call, recorded
  * as `user_temporary`) whose chosen option, matched whole, reads "merge #N …" or "merge all …"
  * (owner's decision, 2026-11-27). Anything else is denied with the reason. A refusal or a
@@ -22,8 +23,8 @@
  * can never read as an approval. A subagent's call, and an unreadable transcript, deny too.
  *
  * Scope, stated plainly: this guards `merge_pull_request` and `enable_pr_auto_merge`, and Bash
- * calls that name `auto_merge` or `arm-batch` (see .claude/settings.json and
- * owner-merge-gate-bash.sh). On Bash it parses no merge: it refuses every `gh api`/`curl` write to
+ * calls that name `auto_merge` or `arm-batch` (see .claude/settings.json, whose entries refuse with
+ * exit 2 when this file is missing or differs from origin/main). On Bash it parses no merge: it refuses every `gh api`/`curl` write to
  * an `/auto_merge` endpoint whatever its PR, and on exactly `node tools/arm-batch.mjs <N…> --arm`, with
  * the owner's word for every PR named, arms them itself from origin/main (`bashArm`, `decideBash`,
  * `armBatch`). A shell can spell a merge too many
@@ -63,6 +64,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+/**
+ * The repository the gate guards. The settings entries run the gate as it is on origin/main from a
+ * temporary copy (design v4 phase 1: a swapped working-tree gate never runs), and name the project in
+ * OWNER_GATE_ROOT; run in place, it is the checkout this file sits in.
+ */
+const repoRoot = () => process.env.OWNER_GATE_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const PR_LIST = String.raw`#?\d+(?:\s*(?:,|and|&)?\s*#?\d+)*`;
 const MERGE_FORM = new RegExp(String.raw`^(?:squash[- ]?)?merge\s+(${PR_LIST})$`, 'i');
@@ -227,6 +235,58 @@ export function digestHead(text, pr) {
 }
 
 const hasDigest = (text) => text.split('\n').some((l) => l.trim() === DIGEST_MARKER);
+
+/**
+ * The head the owner last saw for `pr` before row `before`: the newest merge digest row
+ * (`#N — head <sha>`) or merge-question option (`merge #N …`, described `head <sha>`) the session
+ * showed them. Null when none did. PURE.
+ */
+export function cardHead(rows, before, pr) {
+  // A question counts only when the harness showed it: its result came back and is not an error (a
+  // question the merge-question gate refused stays in the transcript, unseen; checker A1).
+  const shown = new Set();
+  for (const r of rows) {
+    if (r?.type !== 'user' || !Array.isArray(r.message?.content)) continue;
+    for (const c of r.message.content) if (c?.type === 'tool_result' && c.tool_use_id && !c.is_error) shown.add(c.tool_use_id);
+  }
+  for (let i = Math.min(before, rows.length) - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (r?.type !== 'assistant') continue;
+    const fromDigest = digestHead(textOf(r), pr);
+    if (fromDigest) return fromDigest;
+    for (const c of Array.isArray(r.message?.content) ? r.message.content : []) {
+      if (c?.type !== 'tool_use' || c.name !== 'AskUserQuestion' || !shown.has(c.id)) continue;
+      for (const q of c.input?.questions || []) {
+        if (!isMergeQuestion(q?.question)) continue;
+        for (const o of q.options || []) {
+          const m = MERGE_ONE.exec(clean(String(o?.label || '')));
+          const h = /\bhead\s+([0-9a-f]{7,40})\b/i.exec(String(o?.description || ''));
+          if (m && Number(m[1]) === pr && h) return h[1].toLowerCase();
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * True when anything but blank lines or a closing fence follows the digest's rows in `text`: a note or
+ * a question after the digest, which a bare "all" might be answering instead (checker A2). PURE.
+ */
+export function digestTail(text) {
+  const lines = text.split('\n');
+  const at = lines.findIndex((l) => l.trim() === DIGEST_MARKER);
+  if (at < 0) return false;
+  let i = at + 1;
+  while (i < lines.length && /^\s*#\d+\s+—\s+head\s/.test(lines[i])) i++;
+  return lines.slice(i).some((l) => l.trim() && l.trim() !== '```');
+}
+
+/** The newest assistant row before `before` that says something in text (a tool call alone does not). */
+function lastSaid(rows, before) {
+  for (let i = before - 1; i >= 0; i--) if (rows[i]?.type === 'assistant' && textOf(rows[i]).trim()) return i;
+  return -1;
+}
 
 /** The ids of the session's `AskUserQuestion` calls, so an answer can be tied to a real one. */
 function askIds(rows) {
@@ -694,82 +754,160 @@ export function decide(rows, pr, check = unchecked, now = Date.now(), usage = nu
 function decideWord(rows, pr, night, now) {
   if (!Number.isInteger(pr) || pr < 1) return { allow: false, reason: 'the merge call names no PR number' };
   const asks = askIds(rows);
+  // Night mode rests on the owner's LATEST typed turn alone, as before.
   let h = -1;
+  for (let i = rows.length - 1; i >= 0 && h < 0; i--) if (isTyped(rows[i])) h = i;
+  if (h < 0 && !rows.some((r) => isOwnerAnswer(r, asks))) return { allow: false, reason: 'no message typed by the owner in this session' };
+  if (h >= 0) {
+    const said = normalize(textOf(rows[h]));
+    if (NIGHT_FORM.test(said)) return nightWord(rows, h, said, pr, night, now);
+  }
+  // An approval stands per PR and head (design v4 phase 1, owner's "A", event 88a9ec6d): walk back
+  // through the owner's words to the newest one about #N. A question, an acknowledgement or a word
+  // about other PRs is passed over; any other word since the approval holds it (holdWord). A hold
+  // matters only when an approval lies behind it, so it is kept and returned only if one does. A moved
+  // head is refused later, in main() (headMoved, armHead).
+  let held = null;
   for (let i = rows.length - 1; i >= 0; i--) {
     const r = rows[i];
-    if (isOwnerAnswer(r, asks)) {
-      const { prs, why } = explainAnswer(r.toolUseResult);
-      if (prs.has(pr)) {
-        // Bound to the commit (owner's decision, 2026-11-30, "Bind to the commit"): main() refuses the
-        // call if the PR's head on GitHub is no longer the one the owner was shown.
-        const head = shownHead(r.toolUseResult, pr);
-        if (!head) return { allow: false, reason: `the owner chose #${pr}, but the option shows no head, so the merge cannot be bound to what they saw; rebuild the question with tools/merge-question.mjs (it adds "head <sha>")` };
-        return { allow: true, head, reason: `the owner chose #${pr} at ${head} in a question about merging` };
-      }
-      // A deliberate "None yet" is the owner's "not now": never invite a re-ask of it (checker F7).
-      const declined = why.some((w) => w.includes(`"${MERGE_NONE}" was chosen`));
-      const shape = why.length ? ` (${why.join('; ')}${declined ? '; the owner said not now: wait for a typed merge #N, never ask again at this head' : '; build the question with tools/merge-question.mjs, and fix it rather than ask the owner again'})` : '';
-      return { allow: false, reason: `the owner's latest answer does not approve merging #${pr}${shape}` };
+    let v;
+    if (isOwnerAnswer(r, asks)) v = answerWord(r.toolUseResult, pr);
+    else if (isTyped(r) || isQueuedOwner(r)) {
+      const queued = isQueuedOwner(r);
+      const said = normalize(queued ? queuedText(r) : textOf(r));
+      // A message queued mid-turn can hold a PR but never approves one: only a typed turn does.
+      v = queued ? holdWord(said, pr) : typedWord(rows, i, said, pr);
     }
-    if (r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human') {
-      h = i;
-      break;
+    if (!v) continue;
+    if (v.hold) {
+      held ||= v;
+      continue;
     }
-  }
-  if (h < 0) return { allow: false, reason: 'no message typed by the owner in this session' };
-  const said = normalize(textOf(rows[h]));
-  if (/^\[from desk:/i.test(said)) {
-    return { allow: false, reason: "the latest 'human' turn is a desk brief, not the owner's word" };
-  }
-  if (NIGHT_FORM.test(said)) {
-    if (!typedCommand(rows.slice(0, h), DESK_NIGHT)) return { allow: false, reason: 'night mode works only in a session the owner opened with a typed /desk-night' };
-    // The owner may be back without a new 'user' row: a message typed mid-turn is queued as an
-    // attachment, and an answer to a question is a tool result. Either ends the night (fail closed).
-    const back = rows.slice(h + 1).some(
-      (r) =>
-        isQueuedOwner(r) ||
-        (r?.type === 'user' && isToolResult(r) && r.toolUseResult?.answers),
-    );
-    if (back) return { allow: false, reason: 'night mode: the owner has written since "good night" (a queued message or an answer), so the night is over' };
-    const at = Date.parse(rows[h].timestamp);
-    if (!Number.isFinite(at) || now - at > NIGHT_HOURS * 3600_000) {
-      return { allow: false, reason: `night mode: the owner's "${said}" is more than ${NIGHT_HOURS} hours old, or has no time` };
-    }
-    const e = eligibility(night, pr);
-    if (e.eligible) return { allow: true, reason: `night mode: the owner said "${said}", and #${pr} passed tools/night-eligible.mjs` };
-    return { allow: false, reason: `night mode: #${pr} is not eligible: ${e.why}` };
-  }
-  const merge = MERGE_FORM.exec(said);
-  if (merge) {
-    return numbers(merge[1]).has(pr)
-      ? { allow: true, reason: `the owner typed "merge #${pr}"` }
-      : { allow: false, reason: `the owner said to merge other PRs, not #${pr}` };
-  }
-  const all = ALL_FORM.exec(said);
-  if (all) {
-    if (numbers(all[1]).has(pr)) return { allow: false, reason: `the owner excluded #${pr} ("all but")` };
-    // The NEWEST digest before "all" decides, however much text came between (owner's
-    // decision, 2026-11-27); an older digest never counts once a newer one was posted.
-    for (let i = h - 1; i >= 0; i--) {
-      if (rows[i]?.type !== 'assistant') continue;
-      const text = textOf(rows[i]);
-      if (!hasDigest(text)) continue;
-      // The owner named this PR after the digest ("hold #N"): "all" no longer speaks for it.
-      const named = rows.slice(i + 1, h).some(
-        (r) => r?.type === 'user' && !isToolResult(r) && r.origin?.kind === 'human' && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))),
-      );
-      if (named) return { allow: false, reason: `the owner wrote about #${pr} after the digest, so "all" does not cover it; ask again` };
-      const head = digestHead(text, pr);
-      return head
-        ? { allow: true, head, reason: `the owner answered "all" to the newest merge digest, which listed #${pr} at ${head}` }
-        : { allow: false, reason: `the newest merge digest before "all" does not list #${pr}` };
-    }
-    return { allow: false, reason: '"all" with no merge digest before it' };
+    if (v.allow && held) return { allow: false, reason: held.reason };
+    return lapse(v, r, now);
   }
   return {
     allow: false,
     reason: `the owner's latest message is not "merge #${pr}" or "all" after a merge digest; ask the owner to type that, in this session`,
   };
+}
+
+/** The owner's answer to a question, as it bears on `pr`: a decision, or null when it says nothing about it. */
+function answerWord(result, pr) {
+  const { prs, why } = explainAnswer(result);
+  if (prs.has(pr)) {
+    // Bound to the commit (owner's decision, 2026-11-30, "Bind to the commit"): main() refuses the
+    // call if the PR's head on GitHub is no longer the one the owner was shown.
+    const head = shownHead(result, pr);
+    if (!head) return { allow: false, reason: `the owner chose #${pr}, but the option shows no head, so the merge cannot be bound to what they saw; rebuild the question with tools/merge-question.mjs (it adds "head <sha>")` };
+    return { allow: true, head, reason: `the owner chose #${pr} at ${head} in a question about merging` };
+  }
+  // A deliberate "None yet" is the owner's "not now": never invite a re-ask of it (checker F7).
+  const declined = why.some((w) => w.includes(`"${MERGE_NONE}" was chosen`));
+  if (!declined && !offers(result, pr)) return null;
+  const shape = why.length ? ` (${why.join('; ')}${declined ? '; the owner said not now: wait for a typed merge #N, never ask again at this head' : '; build the question with tools/merge-question.mjs, and fix it rather than ask the owner again'})` : '';
+  return { allow: false, reason: `the owner's latest answer about #${pr} does not approve merging it${shape}` };
+}
+
+/** True when a question in `result` offered `pr` as an option (by number, in its label). */
+function offers(result, pr) {
+  return (result?.questions || []).some((q) => (q?.options || []).some((o) => new RegExp(`#?\\b${pr}\\b`).test(numbersOf(String(o?.label || '')))));
+}
+
+/** A typed turn at row `i`, as it bears on `pr`: a decision, or null when it says nothing about it. */
+function typedWord(rows, i, said, pr) {
+  if (isBrief(said) || NIGHT_FORM.test(said) || MODE_ON.test(said)) return null;
+  const merge = MERGE_FORM.exec(said);
+  if (merge) {
+    if (!numbers(merge[1]).has(pr)) return null;
+    // Bound to the commit the owner saw (design v4 phase 1, owner's "A", event 88a9ec6d): the newest
+    // digest row or merge-question option before the word that shows #N's head.
+    const head = cardHead(rows, i, pr);
+    if (!head) return { allow: false, reason: `the owner typed "merge #${pr}", but nothing before it shows #${pr}'s head, so the merge cannot be bound to the commit they saw; post a merge digest or ask the merge question first` };
+    return { allow: true, head, reason: `the owner typed "merge #${pr}" after seeing it at ${head}` };
+  }
+  const all = ALL_FORM.exec(said);
+  if (all) {
+    if (numbers(all[1]).has(pr)) return { allow: false, reason: `the owner excluded #${pr} ("all but")` };
+    // "all" answers only the digest the session said last, right before it (design v4 phase 1,
+    // owner's "A", event 88a9ec6d; it replaces 2026-11-27's "however much text came between"): a
+    // bare "all" sent after anything else the session said, an unrelated question, never counts.
+    const at = lastSaid(rows, i);
+    const text = at < 0 ? '' : textOf(rows[at]);
+    if (!hasDigest(text)) return { allow: false, reason: '"all" counts only as the answer to a merge digest the session posted right before it; post the digest again' };
+    if (digestTail(text)) return { allow: false, reason: '"all" counts only when the merge digest is the last thing the session said, and text follows it; post the digest on its own' };
+    // The owner named this PR after the digest ("hold #N"): "all" no longer speaks for it.
+    const named = rows.slice(at + 1, i).some((r) => isTyped(r) && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))));
+    if (named) return { allow: false, reason: `the owner wrote about #${pr} after the digest, so "all" does not cover it; ask again` };
+    const head = digestHead(text, pr);
+    return head
+      ? { allow: true, head, reason: `the owner answered "all" to the newest merge digest, which listed #${pr} at ${head}` }
+      : { allow: false, reason: `the newest merge digest before "all" does not list #${pr}` };
+  }
+  return holdWord(said, pr);
+}
+
+/**
+ * Any other word: naming #N ("hold #N", "why is #N red?") holds it; a stop or hold word with no PR in
+ * it holds everything; anything else says nothing about #N (null).
+ */
+function holdWord(said, pr) {
+  if (new RegExp(`#?\\b${pr}\\b`).test(numbersOf(said))) return { allow: false, hold: true, reason: `the owner wrote about #${pr} since approving it ("${said.slice(0, 60)}"), so ask again` };
+  const t = skeleton(said).trim();
+  // A hold of other named PRs ("hold #3612") leaves this one alone; any other stop, hold or change of
+  // mind holds every merge, digits or not (checker, 2026-12-01: "pause", "nope", "wait 2 min").
+  if (PURE_HOLD.test(t)) return null;
+  if (HOLDING.test(t) || REVOKE.test(t) || AUTO_OFF.test(t)) return { allow: false, hold: true, reason: `the owner said "${said.slice(0, 60)}" since, which holds every merge; ask again` };
+  // What an approval survives, and only this: a word about other PRs, a question, or a bare
+  // acknowledgement. Any other statement may be a change of mind no word list catches ("on second
+  // thought", "wrong one"), so it holds, and the merge question asks again (checker, 2026-12-01).
+  // A question that doubts ("are you sure?", "wrong one?") holds like a statement (checker, 2026-12-01).
+  const doubts = /\?\s*$/.test(t) && /\b(?:sure|wrong|sec|second|actually|really|mistake|right one|correct)\b/i.test(t);
+  if (!doubts && (/#\d/.test(numbersOf(t)) || /\?\s*$/.test(t) || ACK.test(t))) return null;
+  return { allow: false, hold: true, reason: `the owner said "${said.slice(0, 60)}" since approving; an approval survives only questions, acknowledgements and words about other PRs, so ask again` };
+}
+
+/** A bare acknowledgement, as the whole message. */
+const ACK = /^(?:ok(?:ay)?|k|thanks?(?: you)?|ty|thx|hmm+|cool|great|nice|got it|sounds good|good|noted|yes|yep|sure)\W*$/i;
+
+/** An allow from a row older than APPROVAL_HOURS (by the harness's timestamp) becomes a refusal. */
+function lapse(v, row, now) {
+  if (!v.allow) return v;
+  // The harness stamps every row; one without a time cannot be dated, so it does not count (checker).
+  const at = Date.parse(row?.timestamp);
+  if (!Number.isFinite(at)) return { allow: false, reason: "the owner's approval has no time in the transcript, so its age cannot be checked; ask again" };
+  if (now - at <= APPROVAL_HOURS * 3600_000) return v;
+  return { allow: false, reason: `the owner's approval of this PR is more than ${APPROVAL_HOURS} hours old; ask again` };
+}
+
+/** Words that take an approval back, beyond HOLDING and the stop words that end auto mode. */
+// STOP_LEAD is not reused: it reads a leading "just" or "only" as a stop ("just checking in").
+const REVOKE = /\b(?:pause|cancel|abort|halt|freeze|quit|cease|kill|disable|enough|undo|revert|disarm|nope|nah|scratch|changed|reconsider|instead|hang on|look first|let me (?:look|check|think))\b/i;
+
+/** An approval older than this lapses; the merge question asks again (checker, 2026-12-01). */
+export const APPROVAL_HOURS = 24;
+
+/** The text of a message the owner queued mid-turn. */
+function queuedText(r) {
+  const p = r.attachment?.prompt;
+  if (typeof p === 'string') return p;
+  return Array.isArray(p) ? p.filter((x) => x?.type === 'text').map((x) => x.text).join('\n') : '';
+}
+
+/** Night mode: the owner's latest typed turn is exactly "good night" or "afk" (2026-11-21). */
+function nightWord(rows, h, said, pr, night, now) {
+  if (!typedCommand(rows.slice(0, h), DESK_NIGHT)) return { allow: false, reason: 'night mode works only in a session the owner opened with a typed /desk-night' };
+  // The owner may be back without a new 'user' row: a message typed mid-turn is queued as an
+  // attachment, and an answer to a question is a tool result. Either ends the night (fail closed).
+  const back = rows.slice(h + 1).some((r) => isQueuedOwner(r) || (r?.type === 'user' && isToolResult(r) && r.toolUseResult?.answers));
+  if (back) return { allow: false, reason: 'night mode: the owner has written since "good night" (a queued message or an answer), so the night is over' };
+  const at = Date.parse(rows[h].timestamp);
+  if (!Number.isFinite(at) || now - at > NIGHT_HOURS * 3600_000) {
+    return { allow: false, reason: `night mode: the owner's "${said}" is more than ${NIGHT_HOURS} hours old, or has no time` };
+  }
+  const e = eligibility(night, pr);
+  if (e.eligible) return { allow: true, reason: `night mode: the owner said "${said}", and #${pr} passed tools/night-eligible.mjs` };
+  return { allow: false, reason: `night mode: #${pr} is not eligible: ${e.why}` };
 }
 
 function deny(reason) {
@@ -808,7 +946,7 @@ function webSession() {
  * "yes" is a no (fail closed).
  */
 function nightCheck(pr, { allowHigh = false } = {}) {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = repoRoot();
   const src = spawnSync('git', ['show', 'origin/main:tools/night-eligible.mjs'], { cwd: root, encoding: 'utf8', timeout: 10_000 });
   if (src.status !== 0 || !src.stdout) return { eligible: false, reasons: ['tools/night-eligible.mjs is not on origin/main'] };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'night-'));
@@ -861,7 +999,7 @@ export const ARM_GATE_ENV = 'LATTICE_ARM_FROM_GATE';
  * copy never runs, so an edited arm-batch cannot arm. Returns { status, stdout, stderr } or { error }.
  */
 function runArmBatch(args, { timeout, env = {} }) {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = repoRoot();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arm-'));
   try {
     for (const f of ARM_BATCH_FILES) {
@@ -918,7 +1056,11 @@ export function bashArm(command) {
     const prs = [...new Set(m[1].trim().split(/\s+/).filter((t) => t !== '--arm').map(Number))].filter((n) => n > 0);
     if (prs.length) return { kind: 'batch', prs };
   }
-  if (/\/auto_merge\b/.test(c) && WRITE.test(c)) return { kind: 'bare', prs: [] };
+  // Quotes and backslashes split a word for the eye, not for the shell (`auto_""merge`, `auto\_merge`),
+  // so read the text without them; a variable in a /ccr/ path (`…/ccr/$E`) may spell the endpoint.
+  const plain = c.replace(/["'\\]/g, '');
+  const names = /auto_?merge/i.test(plain) || /\/ccr\/\S*\$/.test(plain);
+  if (names && WRITE.test(plain)) return { kind: 'bare', prs: [] };
   // Only the gate sets the variable that lets arm-batch arm; a command that names it is a forge.
   if (c.includes(ARM_GATE_ENV)) return { kind: 'bare', prs: [] };
   return { kind: 'none', prs: [] };
@@ -949,6 +1091,23 @@ export function decideBash(command, { decideOne, subagent = false }) {
   }
   if (refused.length) return { deny: `the owner has not approved every PR named, so nothing is armed. ${refused.join(' · ')}` };
   return { arm: ok };
+}
+
+/**
+ * The head an approved arm binds to. The PR at the head the owner saw arms there. A PR that moved only
+ * by a verified clean merge of main (`cleanMerge`: a merge commit of that head and a commit on main, the
+ * PR's diff against main byte-identical, CI green) arms at its new head, which arm-batch then pins with
+ * `--expect` (design v4 phase 1, owner's "A", event 88a9ec6d: approvals carry over a verified clean merge
+ * of main, and nothing else). Anything else refuses. Returns the decision with `head` set. PURE: reads injected.
+ */
+export function armHead(pr, approved, read, reads, log = (s) => process.stderr.write(`${s}\n`)) {
+  const now = read(pr);
+  if (!now) return { allow: false, reason: `could not read #${pr}'s head on GitHub, so the arm cannot be bound to the head the owner saw (${approved.head}); try again` };
+  if (now.startsWith(approved.head)) return { ...approved, head: now };
+  const why = cleanMerge(approved.head, now, reads);
+  if (why) return { allow: false, reason: `#${pr} moved after the owner chose it: they saw ${approved.head}, the PR is now at ${now.slice(0, 7)} (${why}); ask about the new head` };
+  log(`owner-merge-gate: #${pr}: the approval of ${approved.head} carried to ${now.slice(0, 7)}, a clean merge of main (same diff, CI green)`);
+  return { ...approved, head: now, reason: `${approved.reason}; carried to ${now.slice(0, 7)}, a clean merge of main` };
 }
 
 /**
@@ -984,9 +1143,7 @@ function main() {
       decideOne: (pr) => {
         const r = decide(rows, pr, nightCheck, Date.now(), readUsage());
         if (!r.allow || !r.head) return r;
-        // An arm binds no head, so an approval never carries to a moved one (headMoved, auto-merge).
-        const moved = headMoved(pr, r.head, githubHead, githubReads, { tool: 'enable_pr_auto_merge' });
-        return moved ? { allow: false, reason: moved } : r;
+        return armHead(pr, r, githubHead, githubReads);
       },
     });
     if (verdict.deny) return deny(verdict.deny);
@@ -1016,7 +1173,7 @@ function main() {
  */
 function readUsage() {
   try {
-    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const root = repoRoot();
     const samples = JSON.parse(fs.readFileSync(path.join(root, '.scratch', 'cc-usage.json'), 'utf8'));
     return Array.isArray(samples) ? samples : [];
   } catch {
@@ -1085,7 +1242,43 @@ export const githubReads = {
     const out = ghRead([`repos/Laticent/lattice/commits/${sha}/check-runs?check_name=ci&per_page=100`, '--jq', '[.check_runs[] | select(.app.slug == "github-actions")] | if any(.status != "completed") then "" else (sort_by(.started_at) | last | .conclusion // "") end']);
     return out === null ? null : out.trim();
   },
+  // The files the merge brought in from main: head...now lists the commits in now that head lacks.
+  // GitHub lists at most 300 files; a list that long may be cut short, so it fails closed.
+  mainFiles: (head, now) => {
+    const out = ghRead([`repos/Laticent/lattice/compare/${head}...${now}`, '--jq', '[.files[].filename]']);
+    try {
+      const files = out === null ? null : JSON.parse(out);
+      return Array.isArray(files) && files.length < 300 ? files : null;
+    } catch {
+      return null;
+    }
+  },
+  oneWay: (files) => neverListed(files),
 };
+
+/**
+ * The files on tools/night-eligible.mjs's never-list (NEVER_PATHS, any case), with the list as it is
+ * on origin/main, or null when it cannot be read (fail closed).
+ */
+export function neverListed(files) {
+  const src = spawnSync('git', ['show', 'origin/main:tools/night-eligible.mjs'], { cwd: repoRoot(), encoding: 'utf8', timeout: 5_000 });
+  if (src.status !== 0 || !src.stdout) return null;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'never-'));
+  try {
+    const tool = path.join(dir, 'night-eligible.mjs');
+    fs.writeFileSync(tool, src.stdout);
+    // The tool's path goes in the environment, not argv[1]: its own `import.meta.url === argv[1]` guard
+    // would run its command line.
+    const script = 'const m = await import(process.env.NEVER_TOOL); const re = m.NEVER_PATHS.map((r) => new RegExp(r.source, "i")); console.log(JSON.stringify(process.argv.slice(1).filter((f) => re.some((r) => r.test(f)))));';
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', script, ...files], { encoding: 'utf8', timeout: 5_000, env: { ...process.env, NEVER_TOOL: tool } });
+    const out = JSON.parse((r.stdout || '').trim() || 'null');
+    return r.status === 0 && Array.isArray(out) ? out : null;
+  } catch {
+    return null;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 /**
  * Does the owner's approval of `head` carry to `now`? Only when `now` is a clean merge of main into
@@ -1122,6 +1315,14 @@ export function cleanMerge(head, now, reads) {
   };
   if (content(before) !== content(after)) return "the merge changed the PR's diff against main (a resolved conflict, or more than main)";
   if (reads.ci(now) !== 'success') return 'CI is not green on its new head';
+  // Main's side of the merge: the files it brought in. One on the never-list (control plane, security,
+  // export, visual) is a one-way door the owner did not see, so the approval does not carry (design v4
+  // phase 1, owner's "A", event 88a9ec6d).
+  const brought = typeof reads.mainFiles === 'function' ? reads.mainFiles(mine[0], now) : null;
+  if (!Array.isArray(brought)) return "the files main brought in could not be read";
+  const doors = typeof reads.oneWay === 'function' ? reads.oneWay(brought) : null;
+  if (!Array.isArray(doors)) return 'the never-list could not be checked';
+  if (doors.length) return `main brought in a one-way door (${doors.slice(0, 3).join(', ')}${doors.length > 3 ? ', …' : ''})`;
   return '';
 }
 
@@ -1147,7 +1348,21 @@ export function headMoved(pr, head, read, reads = null, call = {}, log = (s) => 
   return '';
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/**
+ * Run as a program, not imported by a test. Node resolves symlinks and percent-encodes the module URL,
+ * so compare real paths: a temp copy under a symlinked folder (macOS /var) must still run (checker,
+ * 2026-12-01: otherwise node exits 0 with nothing printed, and the call is allowed).
+ */
+function isMain() {
+  try {
+    return fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1] || '');
+  } catch {
+    // Unsure means run: main() refuses what it cannot decide, where not running would allow (checker).
+    return Boolean(process.argv[1]) && path.basename(process.argv[1]) === path.basename(fileURLToPath(import.meta.url));
+  }
+}
+
+if (isMain()) {
   try {
     main();
   } catch (err) {

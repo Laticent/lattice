@@ -14,32 +14,46 @@
   standing grants for authored work: `engineering/workflow/fleet.md` §Desks, "Night mode", and "Auto mode" below.
 - **A machine checks the authorization, not the model.** A `PreToolUse` hook,
   `.claude/hooks/owner-merge-gate.mjs`, runs before every `merge_pull_request` and
-  `enable_pr_auto_merge` call, and before every Bash call that names `auto_merge` or
-  `arm-batch` (`owner-merge-gate-bash.sh` filters the rest out). **Sessions merge only through
+  `enable_pr_auto_merge` call, and before every Bash call whose input names `auto_merge`, `ccr`,
+  `arm-batch … --arm` or the gate's variable (the settings entry passes the rest through, unread).
+  **The gate that runs is the one on `origin/main`**: both settings entries copy it from there into a
+  temporary file and run that, so a gate swapped or edited in the working tree never runs. **It fails
+  closed**: when git cannot read the gate from `origin/main`, the copy is empty, or it crashes, the
+  entry refuses with exit 2 (a Bash call that names no arm still runs, so the checkout can be fixed).
+  **Sessions merge only through
   those two tools or `node tools/arm-batch.mjs <N…> --arm`**; the command center has no
   `enable_pr_auto_merge`, so arm-batch is its one way to arm. On Bash the gate parses no merge:
-  - it refuses any command whose text names an `/auto_merge` endpoint and a write (PUT, POST,
-    PATCH, or a `gh api` field flag), whatever its PR or shape, even in a heredoc or a commit
-    message: write such text with the Write or Edit tool. A disarm (`DELETE`) and a read run;
+  - it refuses any command whose text, read without quotes or backslashes, names `auto_merge` (or a
+    `/ccr/` path with a variable in it) together with a write (PUT, POST, PATCH, or a `gh api` field
+    flag), whatever its PR or shape, even in a heredoc or a commit message: write such text with the
+    Write or Edit tool. A disarm (`DELETE`) and a read run;
   - on exactly `node tools/arm-batch.mjs <N…> --arm`, typed as its own command (at most 8 PRs), it
     checks the owner's word for every PR named, then runs arm-batch itself, as it is on
     `origin/main`, each PR bound to the head the owner saw, and shows its report as the refusal
     text: the typed command never runs. arm-batch run any other way (`timeout`, a node flag,
     `bash -c`) refuses `--arm`, since only the gate sets its variable.
 
-  Any other Bash merge (`gh pr merge`, a script, an endpoint hidden in a variable) is a breach of
+  Any other Bash merge (`gh pr merge`, a script that calls the API itself, an endpoint spelled
+  entirely through variables) is a breach of
   rule 7 that no machine catches: a shell spells a merge too many ways to parse deterministically,
   and the version that tried to read the PR out of a merge missed real ones (a `$N`, a line
   continuation, `sudo`) and blocked ordinary commands. The gate reads the
   transcript's `origin.kind`, which the harness writes: only the owner's own turns
   are `human`; relayed session messages, desk briefs, subagent reports and hook
-  feedback never are. It allows the merge only on the owner's latest word, which is
-  either a typed turn that is, **as the whole message**:
-  - `merge #N` (or `merge #N, #M`), or
-  - `all` / `all but #N`, answering the **newest** `🚦 Merge digest` before it, however
-    much text or how many messages came between (owner's decision, 2026-11-27). The
-    marker is a line of its own, in a fenced block or not, and the digest lists the PR
-    as a row `#N — head <sha> …`. An older digest never counts once a newer one exists;
+  feedback never are. **An approval stands per PR and head** (design v4 phase 1, owner's "A",
+  event `88a9ec6d`): the gate walks back to the owner's newest word about `#N`, passing over words
+  about other PRs and unrelated chat, and stops at one that names `#N` without approving it ("hold
+  #N", "why is #N red?"), or at a stop or hold word with no PR in it ("stop", "hold everything").
+  A moved head asks again (below). A message queued mid-turn can hold a PR, never approve one. The
+  approving word is either a typed turn that is, **as the whole message**:
+  - `merge #N` (or `merge #N, #M`), bound to the head the newest merge digest row or
+    merge-question option before it showed for `#N`; with no head shown, it is refused, or
+  - `all` / `all but #N`, answering a `🚦 Merge digest` that is the last thing the session
+    said before it: a tool call or a relayed note between them is fine, any other text the
+    session wrote (a question, a status line) voids it (owner, 2026-12-01, design v4 phase 1,
+    event `88a9ec6d-11e0-45d3-9304-1edd1708eab5`; it replaces 2026-11-27's "however much
+    text came between"). The marker is a line of its own, in a fenced block or not, and the
+    digest lists the PR as a row `#N — head <sha> …`. An older digest never counts once a newer one exists;
   
   or the owner's **answer to the merge question** (a real `AskUserQuestion` call, which the
   transcript records as `user_temporary`; owner's decisions, 2026-11-27 and 2026-11-29). **No
@@ -213,7 +227,14 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
     or a different file count before and after, asks again, since GitHub may cut such a diff short;
     every read shares one 20 s budget; and a carried approval binds the merge call: it must pass the
     checked head as `sha`, so GitHub refuses it if a push moved the head meanwhile. Auto-merge binds no
-    head, so `enable_pr_auto_merge` never carries. A carry prints one line on stderr.
+    head, so `enable_pr_auto_merge` never carries. An arm through arm-batch does carry (`armHead`; owner's
+    "A", event `88a9ec6d`, design v4 phase 1): the gate pins the arm to the clean merge's head with
+    `--expect`, so arm-batch skips the PR if anything moves it again. Every carry also checks main's
+    side of the merge: if the files main brought in include one on `tools/night-eligible.mjs`'s
+    never-list (control plane, security, export, visual), the owner did not see that door, so it asks
+    again. This is the answer to the ejection question: a merge of main that resolved a conflict
+    changes the diff, so it asks again.
+    A carry prints one line on stderr.
     **What it does not do:** it does not license a merge of main that HARD RULE #16 forbids (a
     behind-but-clean PR is queued as it is, and the queue tests it on main), and the card's evidence
     (renders, benches) is not regraded on the new head; the merge queue re-tests the merged tree.
@@ -244,8 +265,8 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   ejects one for the other (owner, 2026-12-01, event `112a5d59-2c12-4678-81a8-947babd98c14`: arming
   the 10:15 batch in answer order "is a failure in our workflow"). A held PR arms on a later run,
   after its `#N merged` line or at the check-in; if it then conflicts with `main`, its session merges
-  `main` in (HARD RULE #16). A later run still needs the owner's latest word to cover the held PR: if
-  the owner has typed since, ask again. The merge gate refuses a hand-typed arm (see above) and, on an
+  `main` in (HARD RULE #16). The owner's approval of the held PR still stands, unless they named it
+  or said stop since, or its head moved. The merge gate refuses a hand-typed arm (see above) and, on an
   `enable_pr_auto_merge` call, runs the same plan as it is on `origin/main` and refuses an arm it holds
   back. After each merge lands it tells that PR's session `#N merged at <sha>`, and the
   session posts its 📋 standup and 🎯 brief as after any merge.

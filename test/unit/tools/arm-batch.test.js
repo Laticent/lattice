@@ -199,13 +199,38 @@ describe('the merge gate refuses an arm the plan holds back', () => {
     assert.deepEqual([...seen].sort(), [...gate.ARM_BATCH_FILES].sort());
   });
 
+  test('auto and night mode never merge the arming tool, the files it imports, the lock tool or the usage reader', async () => {
+    const night = await import(path.join(ROOT, 'tools', 'night-eligible.mjs'));
+    const files = [
+      ...gate.ARM_BATCH_FILES,
+      'tools/baton.js',
+      'tools/relay-core.js',
+      'tools/relay-word.js',
+      'tools/cc-query.mjs',
+      'tools/cc-query-core.mjs',
+      'tools/merge-order.mjs',
+      'tools/merge-question.mjs',
+      'tools/ask-once.mjs',
+      'test/unit/tools/arm-batch.test.js',
+      'test/fixtures/arm-batch-1015.json',
+      'test/unit/tools/owner-merge-gate.test.js',
+      'test/unit/tools/owner-merge-gate.fuzz.test.js',
+      'test/fixtures/owner-merge-gate-fuzz.json',
+    ];
+    for (const f of files) assert.match(night.pathReason(f) || '', /control-plane/, f);
+    // Outside the allowed roots altogether: package.json and lefthook.yml never merge at night either.
+    for (const f of ['package.json', 'lefthook.yml']) assert.notEqual(night.pathReason(f), '', f);
+    assert.equal(night.pathReason('tools/pr-overlap.mjs'), '');
+  });
+
   test('the gate and arm-batch name the same variable for a gate-run --arm', () => {
     assert.equal(gate.ARM_GATE_ENV, cli.ARM_GATE_ENV);
   });
 });
 
 describe('the merge gate on Bash: a bare arm is refused, the gate itself runs arm-batch --arm', () => {
-  const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text } });
+  // The harness stamps every row; the gate refuses an approval it cannot date.
+const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text }, timestamp: new Date().toISOString() });
   const peer = (text) => ({ type: 'user', origin: { kind: 'peer' }, message: { content: text } });
   const EP = 'repos/Laticent/lattice/pulls/3725/ccr/auto_merge';
   const PUT = `gh api -X PUT ${EP} -f merge_method=squash`;
@@ -254,6 +279,12 @@ describe('the merge gate on Bash: a bare arm is refused, the gate itself runs ar
       `echo \`${PUT}\``,
       `/usr/bin/gh api -X PUT ${EP}`,
       `gh api -X PUT \\\n  ${EP}`,
+      // Disguised spellings (review session, design v4 phase 1)
+      'E=auto_merge; gh api -X PUT repos/o/r/pulls/1/ccr/$E',
+      'gh api -X PUT repos/o/r/pulls/1/ccr/auto_""merge',
+      'gh api -X PUT repos/o/r/pulls/1/ccr/auto\\_merge',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell variable, written on purpose
+      'A=auto; gh api -X PUT "repos/o/r/pulls/1/ccr/${A}_merge"',
     ]) {
       assert.equal(kind(c), 'bare', c);
     }
@@ -289,8 +320,9 @@ describe('the merge gate on Bash: a bare arm is refused, the gate itself runs ar
   });
 
   test('the gate arms only when the owner approved every PR named, each bound to the head they saw', () => {
-    const decideOne = (pr) => gate.decide([human('merge #3716')], pr);
-    assert.deepEqual(gate.decideBash(RUN, { decideOne }), { arm: [{ pr: 3716, head: null }] });
+    const shown = { type: 'assistant', message: { content: [{ type: 'text', text: '🚦 Merge digest\n#3716 — head 4b97c43 — green — HIGH' }] } };
+    const decideOne = (pr) => gate.decide([shown, human('merge #3716')], pr);
+    assert.deepEqual(gate.decideBash(RUN, { decideOne }), { arm: [{ pr: 3716, head: '4b97c43' }] });
     assert.match(gate.decideBash('node tools/arm-batch.mjs 3716 3719 --arm', { decideOne }).deny, /nothing is armed.*#3719/);
     assert.deepEqual(gate.decideBash(RUN, ok), { arm: [{ pr: 3716, head: '3716abc' }] });
   });

@@ -194,8 +194,8 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    (that is success: read "armed:"). It reads every head fresh, prints the
    order, arms (squash) only the PRs that share no file with one already armed or ahead of them, and
    lists what it holds, with why. A moved head is skipped and asked again. Re-run it after each `#N
-   merged` and at the check-in to arm what it frees (if the owner has typed since, ask about the held
-   PRs again first); tell a freed PR's session "merge main in" if it now conflicts (HARD RULE #16).
+   merged` and at the check-in to arm what it frees (the owner's approval stands until they name the
+   PR, say stop, or its head moves); tell a freed PR's session "merge main in" if it now conflicts (HARD RULE #16).
    The gate refuses a hand-typed `gh api … /auto_merge` arm, and `main` refuses `merge_pull_request`
    with 405 "Changes must be made through the merge queue". Never merge with Bash another way.
    After each merge **lands on `main`** (not when it is queued), `send_message` that
