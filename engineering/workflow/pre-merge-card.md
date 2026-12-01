@@ -70,6 +70,16 @@ minutes); since 2026-10-28 the agent spends those minutes first, in the raise lo
 so by the time the card is posted the line names only what the loop could not reach. If
 nothing would raise it, say so; `very high` with no raise-path is a legitimate answer.
 
+**The ceiling: below VERY HIGH, say why it stops there.** After the raise loop, a card below
+`very high` can carry a `ceiling` block: `why` it cannot go higher, what it `takes`, and `who` could
+do it. Write `who` as exactly `owner`, or `device: <class> [model]` when only a real device can raise
+it: the class is one of iPhone, iPad, Android phone, Android tablet, Apple TV or projector, and the
+model is numbers and model words (`device: iPhone 15`, `device: iPad Pro`). A Mac or Windows PC is no
+such class, since CI runs both; emulation, a headless browser and the sandbox are not devices (#23); anything else is a step a session should take
+in the raise loop. Auto mode merges a non-visual HIGH card only with such a ceiling
+(`engineering/workflow/merging.md` §Merging, "A narrow HIGH"); `tools/night-eligible.mjs`
+`ceilingReason` reads it. A `very high` card has no ceiling.
+
 **Grade the change, not the effort.** A long session with many mutations tested
 is not evidence; the artifact is. Inflating a level to look diligent destroys the
 only thing the card is for — and the failure mode to watch is the drift where
@@ -168,7 +178,8 @@ baselines, and the fence itself (`engineering/decisions/2026-11-16-blessing-inva
 §7, `engineering/decisions/2026-11-29-check-the-seam.md` §6, T3). When the branch touches one, the
 card prints a FENCE section naming each path and is refused until the YAML carries `fence_ask:`, one
 line saying what the owner approves (e.g. "approve 165 frozen seam misses as the starting baseline").
-The owner answers it with the merge question. No CI check names these paths yet.
+The owner answers it with the merge question. No CI check names these paths, by the owner's
+decision of 2026-11-30: the card is the check (`engineering/decisions/2026-11-29-check-the-seam.md` §6, T3).
 
 Template:
 

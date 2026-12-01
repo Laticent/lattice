@@ -94,6 +94,74 @@ describe('seam gate: the ratchet over every stylesheet', () => {
     assert.deepEqual(classes(classify('.x { color: var(--border); /* seam: decorative ghost numeral */ }')), ['border: declared-decorative']);
   });
 
+  test('a chart-finish override is named on the row it covers, and the row is still scored on its own ink', () => {
+    // The finish rule's shape at chart-family.styles.generated.css:433, cut to two marks and one hue.
+    const finish = `@supports (color: red) { section:is(.chart-finish-pigment, .chart-finish-tone) :where(:is(.journey-actor-dot, .kanban-column):is([data-hue="1"])[data-encodes="hue"][data-paint="bg"]) {
+      color: var(--finish-ink) !important; } }`;
+    const mark = (css, f = finish) => seam.census({ sheets: ['finish.css', 'mark.css'], read: (n) => (n === 'finish.css' ? f : css) })
+      .filter((r) => r.file === 'mark.css');
+    // #3672's journey dot: the finish paints its ink where the guard passes; the fallback ink is still scored.
+    const dot = mark('.journey-actor-dot { background: var(--actor-color); color: var(--cat-on-mark); /* seam: ground cat-{n}-mark */ }');
+    assert.ok(dot.length === 12 && dot.every((r) => r.cls === 'ok'), classes(dot).join('\n'));
+    assert.deepEqual(dot[0].finish, [{ at: 'finish.css:1', when: '@supports (color: red)', finishes: ['pigment', 'tone'],
+      needs: ['[data-encodes="hue"]', '[data-hue="1"]', '[data-paint="bg"]'], exact: false }]);
+    // Nothing reaches the mark: another property, a negated scope, an extra ancestor, a :not() subject,
+    // a rule without !important, or one :is() alternative the finish never names.
+    const none = (css, f) => assert.equal(mark(css, f)[0].finish, undefined, css);
+    none('text.journey-actor-dot { fill: var(--text-heading); }');
+    none('.journey-actor-dot { color: var(--text-heading); }', 'section:not(.chart-finish-pigment) .journey-actor-dot { color: red !important; }');
+    none('.journey-actor-dot { color: var(--text-heading); }', 'section.chart-finish-pigment .never .journey-actor-dot { color: red !important; }');
+    none('.journey-actor-dot { color: var(--text-heading); }', 'section.chart-finish-pigment .journey-actor-dot:not(.journey-actor-dot) { color: red !important; }');
+    none('.journey-actor-dot { color: var(--text-heading); }', finish.replace(' !important', ''));
+    none(':is(.journey-actor-dot, .state-node) { color: var(--text-heading); }');
+    // An attribute value the mark contradicts: ramp 1's rule never reaches ramp 2.
+    none('.v[data-ramp="2"] { color: var(--text-heading); }', 'section.chart-finish-pigment .v[data-ramp="1"] { color: red !important; }');
+    // A finish rule is not annotated by another finish's rule.
+    none('section.chart-finish-tone .journey-actor-dot { color: var(--text-heading); }');
+    // Every covering rule is listed, not the first.
+    const two = mark('.v { color: var(--text-heading); }', 'section.chart-finish-etch .v { color: red !important; } section.chart-finish-tone .v { color: blue !important; }');
+    assert.deepEqual(two[0].finish.map((f) => f.finishes), [['etch'], ['tone']]);
+  });
+
+  test('a finish rule with no condition at all overrides the row in every browser: the row is finish-overridden, never a violation', () => {
+    const all = 'section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(.tick), figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(.tick) { fill: var(--text-heading) !important; }';
+    const mark = (css, f = all) => seam.census({ sheets: ['finish.css', 'mark.css'], read: (n) => (n === 'finish.css' ? f : css) })
+      .filter((r) => r.file === 'mark.css');
+    // The radar tick's shape (radar.styles.css:430): a derived ink, a violation unless a finish always covers it.
+    const tick = 'section.radar .tick { fill: color-mix(in srgb, var(--text-heading) 80%, transparent); }';
+    assert.deepEqual(classes(mark(tick)), ['color-mix(in srgb, var(--text-heading) 80%, transparent): finish-overridden']);
+    // Any condition keeps the row scored: one finish missing, an attribute, an at-rule around either rule.
+    const scored = (css, f) => assert.equal(mark(css, f)[0].cls, 'derived-ink', f ?? css);
+    scored(tick, all.replaceAll(', .chart-finish-tone', ''));
+    scored(tick, all.replaceAll(':where(.tick)', ':where(.tick[data-hue])'));
+    scored(tick, `@supports (color: red) { ${all} }`);
+    scored(`@media print { ${tick} }`);
+    // The shapes a checker fed in (round 3): each still leaves some tick painting, so the row stays scored.
+    // One rule with its section and figure twins, the shape the finish generator writes.
+    const scope = ':is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone)';
+    const both = (subj, sep = ' ') => `section${scope}${sep}${subj}, figure${scope}${sep}${subj} { fill: red !important; }`;
+    assert.equal(mark(tick, both(':where(.tick)'))[0].cls, 'finish-overridden');
+    scored(tick, both(':where(.tick:is([data-hue="1"], [data-key-hue="1"]))'));
+    scored(tick, both('.tick:first-child'));
+    scored(tick, both('.tick', ' > '));
+    scored(tick, both(':where(.axis .tick)'));
+    scored(tick, 'figure:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(.tick) { fill: red !important; }');
+    scored('section.radar .tick::before { fill: color-mix(in srgb, var(--text-heading) 80%, transparent); }', both(':where(.tick)'));
+    scored('section.radar .tick[data-ramp] { fill: color-mix(in srgb, var(--text-heading) 80%, transparent); }', both('.tick[data-ramp="1"]'));
+  });
+
+  test("#3672's journey dot in the shipped catalog: still scored ok on its fallback ink, and named as finish-covered behind the guard", () => {
+    const dot = rows.filter((r) => r.selector === 'section.journey .journey-actor-dot' && r.prop === 'color');
+    assert.ok(dot.length > 0 && dot.every((r) => r.cls === 'ok'), classes(dot).join('\n'));
+    for (const r of dot) {
+      const all = r.finish.find((f) => f.finishes.join() === 'etch,pigment,tone');
+      assert.ok(all, JSON.stringify(r.finish));
+      assert.match(all.at, /^lib\/plugins\/chart-family\/chart-family\.styles\.generated\.css:\d+$/);
+      assert.match(all.when, /^@supports /);
+      assert.ok(all.needs.includes('[data-paint="bg"]'), JSON.stringify(all.needs));
+    }
+  });
+
   test('a rule inside an at-rule carries it in its key', () => {
     const rows = classify('@media print { section.closing h1 { color: var(--text-display); } } section.closing h1 { color: var(--text-display); }');
     assert.equal(new Set(rows.map(seam.rowKey)).size, 2);

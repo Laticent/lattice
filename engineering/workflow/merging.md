@@ -33,7 +33,11 @@
   transcript records as `user_temporary`; owner's decisions, 2026-11-27 and 2026-11-29). **No
   session writes it by hand: `node tools/merge-question.mjs '<json>'` builds it** from
   `[{number, head, title, level}]` and refuses to build one the gate would misread (it runs the gate's
-  own parser on every option first). One call asks about at most 8 PRs (two per question with `merge
+  own parser on every option first). **It also refuses a PR whose current head the merge queue
+  already ejected** (owner, 2026-11-29, #3656), and `tools/night-eligible.mjs` denies the same head
+  in auto and night mode: push a change (a merge of `main` is enough) before asking again. The
+  match is the PR number in the queue ref plus time, since a queue commit does not name the PR
+  head (`ejectedReason` has the reasoning). One call asks about at most 8 PRs (two per question with `merge
 all 2`, four questions); ask about the oldest first. Every question ends with the neutral option **`None yet`**
   ("Leave it open for now."), so one ready PR still makes the two options `AskUserQuestion` needs;
   the gate reads `None yet`, alone or picked with anything else, as "merge nothing". The question starts with exactly `Which PRs should merge?`;
@@ -62,9 +66,11 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   meant. Two merge questions may not read the same, and a PR may sit in only one option. Any miss
   blocks the call with the reason, so the asker fixes it and the owner is asked once. Its unit test
   replays the two live voids: `hold` in a label (#3655, 2026-11-29) and `other than` in a hand-edited
-  description (#3664, 2026-11-30). Context in plain words may still go in a description. A merge
-  question may share a call with other questions: the hook checks only merge questions, and the gate
-  reads approvals and heads only from the options picked in them.
+  description (#3664, 2026-11-30). The question is sent exactly as the helper built it,
+  in a dialog that holds only merge questions, and context goes in the command center's chat message before it, never in
+  the question (`engineering/workflow/communication.md` §Merges). The hook does not yet refuse a merge
+  question that shares a call: it checks only merge questions, and the gate reads approvals and heads
+  only from the options picked in them.
 - **An answer is bound to the commit it showed** (owner, 2026-11-30: "Bind to the commit"). When the
   owner's pick or `all` approves a PR, the gate takes the head that option's description (or the
   digest row) showed and reads the PR's head on GitHub before it lets the merge call run. A moved
@@ -86,7 +92,7 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   hassle"). The owner types exactly `auto on` in the command center, as its own turn. From then
   the gate allows the command center's merge calls (never a subagent's) on any PR that
   `tools/night-eligible.mjs`, taken from `origin/main` and run by the gate, finds eligible: the
-  owner's own work, a checker-graded VERY HIGH MERGE card on the current head, green CI on a green
+  owner's own work, a checker-graded VERY HIGH MERGE card on the current head (or a narrow HIGH, below), green CI on a green
   base, and only non-visual paths outside the control plane (the full list is `engineering/workflow/fleet.md` §Desks, "Night
   mode"). Visual and export PRs never qualify; they come to the owner in the merge question, with
   their renders.
@@ -107,8 +113,28 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
     an ineligible PR, as before.
   - **The gate knows the command center as a session where the owner typed `/fleet` before `auto
     on`.** It reads only the transcript, not tags. After a rotation (engineering/workflow/fleet.md §Desks, "Command-center
-    conduct"), the owner types `/fleet`, then `auto on`, in the new session. A message from another
+    conduct"), the owner types `/fleet` in the new session, and it carries the mode over (below) or the owner types `auto on` again. A message from another
     session (a `card ready` line queued mid-turn included) never starts, ends or holds it.
+  - **A rotation carries the mode** (owner's decision, 2026-11-30, event
+    `46923542-0fe3-4e1f-a8ea-bedce5c4c416`: "contacting command center doesn't continue prior enablement
+    of auto on? seems like a workflow jank"). The gate trusts no record a session writes. It trusts only
+    the reads the harness recorded in the new command center's transcript (`carriedMode`):
+    - `get_session` with no id names this session's parent, the command center that started it. Only
+      the parent can be the source, so a mode carries one hop: a session that only carried it cannot
+      pass it on, and the owner types `auto on` again after two rotations.
+    - `get_event` on the parent shows the owner's typed `auto on`: a `user` event with a
+      `client_platform`, text exactly the word, at most 12 hours old.
+    - `list_events` on the parent covers everything after it: pages chained by `last_id` up to
+      `has_more` false, no filter but `kinds: ["user"]`, each page read at most 60 minutes ago.
+    - None of those later turns or answers is a stop or a mode word. One that names #N holds #N.
+
+    `turbo on` is never carried: its 50% history stays in the old sandbox, so the owner types it again.
+    What no machine checks: a sibling. If the old command center started two command centers and the
+    owner typed `auto off` in the first, the second still carries from their shared parent, for at most
+    12 hours. A command center rotates once, into one successor.
+    Any mode word or stop typed or queued in the new session decides instead, and reading the old
+    session again never undoes it. The steps are in `engineering/workflow/fleet.md` §Desks,
+    "Command-center rotation".
   - **A stop or a hold also disarms what is already armed.** The gate fires only on a merge call,
     so a PR armed before the owner's stop would still land from GitHub's queue. When the owner
     stops auto mode, the command center calls `disable_pr_auto_merge` on every PR it armed that
@@ -118,14 +144,52 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   - **What no machine checks:** whether `/fleet` in that session really claimed the
     `command-center` tag. A second session where the owner typed `/fleet` and `auto on` would
     merge too, through the same eligibility check.
+- **Turbo mode** (owner's decision, 2026-11-30, event `141fed0e-d9d0-4224-9319-258ad1be9014`). The
+  owner types exactly `turbo on` in the command center, as its own turn, and it lasts until they type
+  exactly `turbo off`, or weekly usage crosses 50%. Turbo cuts waiting, never checking.
+  1. **Merge order runs in parallel.** PRs that `npm run conflicts` shows share no files merge in any
+     order. PRs that share files keep their order.
+  2. **Auto mode is on.** `turbo on` also starts auto mode: non-visual VERY HIGH PRs that pass
+     `tools/night-eligible.mjs` merge themselves. `turbo off` ends both. Visual PRs, export PRs and
+     HIGH PRs still go to the owner.
+  3. **One raise round, about 1 hour at most.** It can run longer only if it finds a real bug. The bar
+     is unchanged: a PR goes to the owner at VERY HIGH, or at HIGH. It goes at MEDIUM only with the
+     line "can't be raised: why, what it would take, who". Nothing below MEDIUM is asked.
+  4. **Look and export sign-offs come in batches.** One artifact page and one answer cover several
+     PRs, but every PR is still shown.
+  5. **More capacity.** Up to 8 new sessions a day, and 6 agents per desk a day. Without turbo, the
+     numbers stay at 2 for the command center and 4 per desk.
+
+  Turbo never changes: the gates, the tests, the flake rules (#33, #34), look and export sign-offs,
+  fence approvals, or card ceilings.
+  - **What the gate checks** (`.claude/hooks/owner-merge-gate.mjs`, `turboBlock`). `turbo on` is
+    auto mode with three more conditions, each fail closed: the word is at most 12 hours old; a
+    usage reading at most 60 minutes old exists; and it is under 50%. The reading is the one `/meter`
+    records (`.scratch/cc-usage.json`, written by `tools/cc-query.mjs`). The session writes that file
+    itself, so it is no proof against a session that lies, and the 12-hour clock bounds that case. With
+    no fresh reading, turbo's merges stop and the gate says to run `/meter`. Once a reading taken after
+    `turbo on` reaches 50%, turbo stays off, even when a later reading is lower (the weekly reset),
+    until the owner types `turbo on` again. `turbo off`, `auto off`
+    and every auto-mode stop end it; so does any other mention of "turbo". Plain `auto on` keeps
+    its own rules: no clock and no reading.
+- **A narrow HIGH** (owner's decision, 2026-11-30, "narrow", event
+  `8d25891d-614f-4be1-bc77-a3991481dd88`). Auto mode, and turbo with it, also merges a non-visual
+  HIGH PR whose card has a ceiling block naming why it stops at HIGH, what it would take, and `who`
+  as exactly `owner` or a real device class, `device: iPhone 15` (`engineering/workflow/pre-merge-card.md` §Pre-merge card,
+  "The ceiling"). Every other auto rule still holds: outside the control plane, green CI, a checker
+  grade on the current head, a MERGE pick. A HIGH that a session, a checker or anything a session
+  could do would raise is refused, so it is raised instead, and so is a missing or unreadable
+  ceiling. The ceiling is card text, as the level and the grader are: the checker that grades the card
+  checks it too. Night mode still takes VERY HIGH only. The gate passes `--allow-high` to
+  `tools/night-eligible.mjs` only for auto mode.
 - **An approval covers the head it was given on** (owner's decision,
   2026-11-20). If the PR gets a new head afterwards that is more than a clean
   rebase (`git range-diff` of old and new is not empty), for example a fix pushed
   after a queue ejection, ask again before merging or re-arming auto-merge.
 - **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Once the PR
   is green, `queue:precheck` passes and the card is graded, the session posts its 🚦 card on the
-  PR and sends the command center one line, `card ready #N <sha>` (`engineering/workflow/fleet.md` §Desks, "A worker messages the
-  command center only at a gate"). It does not ask the owner, and it never tells the owner to
+  PR and sends the command center one line, `card ready #N <sha>` (`engineering/workflow/communication.md`
+  §Status). It does not ask the owner, and it never tells the owner to
   answer in another session. The command center is the one place a merge is asked.
 - **The command center merges what auto mode covers, then asks about the rest in ONE
   question.** On a `card ready` line and on its check-in wake, it reads each ready PR's card and
@@ -136,13 +200,18 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   the owner answers, so it asks only after merging what auto covers. **No question while night
   mode is on**: the night desk's morning report carries the list (`engineering/workflow/fleet.md` §Desks, "Night mode"). A typed
   `🚦 Merge digest` answered `all` is the fallback, for when the owner asks for one or the
-  question tool is not there. One PR's approval is never license for the next.
+  question tool is not there; each new digest lists every PR still waiting and is never reposted.
+  One PR's approval is never license for the next.
 - **A merge desk feeds the command center; it never asks.** While a `desk:merge` session is
   live, it orders the ready PRs (`npm run merge:order`) and sends the command center its digest,
   and the command center builds the question in that order. For each PR the owner chose, the
   command center re-reads the head and arms the queue only if it still matches; a moved head is
   asked again. After each merge lands it tells that PR's session `#N merged at <sha>`, and the
   session posts its 📋 standup and 🎯 brief as after any merge.
+- **A merge question quotes the overlap order.** Before building one, run `npm run conflicts`
+  (about 1 s warm) and list the PRs in its `Merge order`: independent PRs first, then each
+  cluster of PRs that share files, smaller first, so each conflict is met once. Shared files are a
+  lead, not a conflict: within a cluster, `npm run merge:order` checks the real one.
 - PRs merge into `main` via **squash-and-merge by default** — across many
   parallel AI sessions a single PR can carry 20+ noisy commits, and squashing
   keeps `main` one reviewable, revertable commit per PR. Use rebase-and-merge
@@ -362,15 +431,18 @@ it passes, that exact tree becomes `main`.
   your last push, so they can be a few merges old. `ci` still gates correctness.
   (`studio-smoke` did run in the queue, unread, until 2026-10-29: the queue forces
   the `docs` tier on, and its `if` did not check the event.)
-- **`unit (node 24)` runs only in the queue.** A pull request runs `unit (node 22)`
-  alone. In 999 PR runs the node 24 leg caught nothing node 22 did not, so a
-  Node-24-only break now shows as a queue ejection, not a red PR. The per-job
-  evidence is `engineering/decisions/2026-10-29-ci-job-tiers.md`.
+- **`unit (node 24)` runs only in the queue, and only when a group changes a dependency or
+  CI path** (any `package.json` or `package-lock.json`, `.nvmrc`, `.github/**`; since
+  2026-11-29, the owner's option 2 on #3656). A pull request runs `unit (node 22)` alone. In 999
+  PR runs and 100 queue runs the node 24 leg caught nothing node 22 did not. A node-24-only break
+  in code that changes no dependency can land on `main`; `unit-node24-nightly.yml` runs the full
+  suite on 24 each night and its red run goes to the deps/nightly desk. The per-job evidence is
+  `engineering/decisions/2026-10-29-ci-job-tiers.md`.
 - **`integration` (the render slice) runs only in the queue** since 2026-11-21 (the
   owner's D2, `engineering/decisions/2026-11-21-ci-load-plan.md`). It was 40% of PR job-minutes, and
   the queue already ran it in full. **So before the merge ask, a PR that touches the
-  `code` paths runs the slice locally**, with the venue conformance ratchet that rode on
-  its shard 4: `npm run evidence` lists both as "the PR render slice", and `engineering/workflow/pre-merge-card.md` §The raise
+  `code` paths runs the slice locally**, with the venue conformance ratchet, the tier's fifth
+  leg (`integration-venue`): `npm run evidence` lists both as "the PR render slice", and `engineering/workflow/pre-merge-card.md` §The raise
   loop runs every `local` row. Skip it and a render break
   first shows as a queue ejection, which re-tests every entry behind it. In the queue
   the `ci` gate fails a run whose `integration` was skipped, so the tier cannot drop

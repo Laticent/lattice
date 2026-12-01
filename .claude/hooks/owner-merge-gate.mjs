@@ -71,6 +71,20 @@ const DESK_NIGHT = '<command-name>/desk-night</command-name>';
 /** The owner's words that start and end auto mode, each as the whole message. */
 const AUTO_ON = /^auto on$/i;
 /**
+ * Turbo mode (the owner's decision, 2026-11-30): exactly "turbo on" starts auto mode with three
+ * more conditions, all fail closed (`turboBlock`): the word is at most TURBO_HOURS old, a usage
+ * reading at most USAGE_FRESH_MINUTES old exists, and it is under TURBO_CUTOFF. "turbo off" ends it
+ * and auto mode, like every other stop word. engineering/workflow/merging.md §Merging, "Turbo mode".
+ */
+const TURBO_ON = /^turbo on$/i;
+const MODE_ON = /^(?:auto|turbo) on$/i;
+/** The usage reading is written by the agent (the /meter path), so turbo also expires on a clock. */
+export const TURBO_HOURS = 12;
+/** Weekly usage at or above this ends turbo's merges. */
+export const TURBO_CUTOFF = 0.5;
+/** A usage reading older than this is no reading. */
+export const USAGE_FRESH_MINUTES = 60;
+/**
  * Ending it fails closed (card checker, rounds 1 and 2). The exact word "auto off" always ends
  * it; past that, a stop list catches the common ways to say stop, and no list is complete:
  *  - any mention of "auto" that is not exactly "auto on": "auto mode is off now", "no more auto";
@@ -87,6 +101,7 @@ const AUTO_ON = /^auto on$/i;
 const AUTO_OFF = new RegExp(
   [
     String.raw`\bauto`,
+    String.raw`\bturbo`,
     String.raw`\b(?:turn|switch|shut)\w*\W+(?:it|that|this|everything|all)\W+off\b`,
     String.raw`\bask(?:ing)?\W+me\b`,
     String.raw`\bmanual\w*`,
@@ -107,7 +122,7 @@ const PURE_HOLD = /^(?:(?:please|pls|ok|okay)\W+)?(?:hold|skip|not|wait\W+on)\W+
 /** Does this owner text end auto mode? `text` is already normalized. */
 export const endsAuto = (text) => {
   const t = skeleton(text).trim();
-  if (AUTO_ON.test(t)) return false;
+  if (MODE_ON.test(t)) return false;
   if (PURE_HOLD.test(t)) return false;
   return AUTO_OFF.test(t) || STOP_LEAD.test(t);
 };
@@ -375,10 +390,172 @@ export function answerApproves(result) {
 const unchecked = () => ({ eligible: false, reasons: ['the eligibility check was not run'] });
 
 /** The eligibility check's answer as one reason; anything but a clean yes is a no (fail closed). */
-function eligibility(check, pr) {
-  const n = check(pr);
+function eligibility(check, pr, opts = {}) {
+  const n = check(pr, opts);
   if (n?.eligible === true) return { eligible: true, why: '' };
   return { eligible: false, why: Array.isArray(n?.reasons) && n.reasons.length ? n.reasons.join('; ') : 'the eligibility check gave no answer' };
+}
+
+/**
+ * `auto on` carried over from the previous command center (owner, 2026-11-30, event
+ * 46923542-0fe3-4e1f-a8ea-bedce5c4c416: a rotation must not silently drop it). The gate trusts no
+ * record a session wrote; it trusts only what the harness recorded in this transcript as the result
+ * of this session's own calls to the remote-session tools (checker, 2026-11-30: each rule below
+ * closes a way a carry let through a merge the owner never authorized):
+ *  - `get_session` with no id names this session's parent: the session that started this one. Only
+ *    the parent can be the source, one hop, so a stop typed in a middle session is never skipped,
+ *    and the source is the command center that rotated into this one;
+ *  - `get_event` on the parent shows the owner's typed turn (a `user` event with plain text that a
+ *    client sent, `client_platform`; another session's message never has one), exactly `auto on`,
+ *    at most CARRY_HOURS old. `turbo on` is never carried: its 50% history stays in the old
+ *    session's sandbox, so the owner types it again;
+ *  - `list_events` on the parent, from just after that event to the end (`has_more` false, pages
+ *    chained by `last_id`), with no filter but `kinds: ["user"]`, each page read at most
+ *    CARRY_READ_MINUTES ago, so a stop typed there since is missed for at most that long;
+ *  - none of those later turns or answers stops it or names a newer mode word. A later turn or
+ *    question that names a PR holds that PR (`laterEvents`, read by autoMode).
+ * Returns { index, word, at, later } (index: the newest result row it rests on) or null.
+ */
+export const CARRY_HOURS = 12;
+export const CARRY_READ_MINUTES = 60;
+const GET_EVENT = 'mcp__claude-code-remote__get_event';
+const LIST_EVENTS = 'mcp__claude-code-remote__list_events';
+const GET_SESSION = 'mcp__claude-code-remote__get_session';
+const LIST_KEYS = new Set(['session_id', 'after_id', 'kinds', 'limit']);
+
+/** The JSON a remote-session tool returned, from the harness's record of it; null if unreadable. */
+function resultJson(row) {
+  const r = row?.toolUseResult;
+  const text = typeof r === 'string' ? r : Array.isArray(r) ? r.filter((x) => x?.type === 'text').map((x) => x.text).join('') : '';
+  const a = text.indexOf('{');
+  const b = text.lastIndexOf('}');
+  if (a < 0 || b < a) return null;
+  try {
+    return JSON.parse(text.slice(a, b + 1));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A typed owner turn's text from one remote event, or null for anything else. Only a plain-text
+ * turn can start a carry; a later turn sent as content blocks (a screenshot with words) is read
+ * through its text blocks, so a stop or hold written that way still counts.
+ */
+export function typedText(event, { blocks = false } = {}) {
+  const u = event?.user;
+  const c = u?.internal_anthropic_catchall;
+  if (!c || typeof c.client_platform !== 'string' || !c.client_platform) return null;
+  if (c.isSynthetic || u.isSynthetic) return null;
+  const content = c.message?.content;
+  if (typeof content === 'string') return content;
+  if (!blocks || !Array.isArray(content)) return null;
+  return textOf({ message: { content } });
+}
+
+/** An owner turn after the carried word whose text cannot be read at all (fail closed: a stop). */
+const unreadableOwnerTurn = (event) => {
+  const c = event?.user?.internal_anthropic_catchall;
+  return Boolean(c?.client_platform) && !(typedText(event, { blocks: true }) ?? '').trim();
+};
+
+/** The answers and question text of an answer event, or null. */
+function answerOf(event) {
+  const r = event?.user?.internal_anthropic_catchall?.tool_use_result;
+  return r && typeof r === 'object' && r.answers && typeof r.answers === 'object' ? r : null;
+}
+
+/** Does this later event in the source session end what it carries? A stop or a mode word, typed or answered. */
+function stopsCarry(event) {
+  if (unreadableOwnerTurn(event)) return true;
+  const t = typedText(event, { blocks: true });
+  if (t !== null) return endsAuto(normalize(t)) || MODE_ON.test(normalize(t));
+  const r = answerOf(event);
+  if (!r) return false;
+  return Object.values(r.answers).some((v) => {
+    const rest = String(v).split(', ').filter((part) => part.trim() !== MERGE_NONE).join(', ');
+    return rest !== '' && endsAuto(normalize(rest));
+  });
+}
+
+/** Does this later event name PR `pr` (typed, asked or answered)? Then it holds that PR. */
+export function namesPr(event, pr) {
+  const named = new RegExp(`#?\\b${pr}\\b`);
+  const t = typedText(event, { blocks: true });
+  if (t !== null) return named.test(numbersOf(t));
+  const r = answerOf(event);
+  if (!r) return false;
+  // An answer that does not show what it was asked could be about any PR: it holds them all.
+  if (!Array.isArray(r.questions) || !r.questions.length) return true;
+  const asked = (r.questions || []).some(
+    (q) => named.test(numbersOf(q?.question)) || (q?.options || []).some((o) => named.test(numbersOf(o?.label)) || named.test(numbersOf(o?.description))),
+  );
+  return asked || Object.values(r.answers).some((v) => named.test(numbersOf(v)));
+}
+
+export function carriedMode(rows, now) {
+  // The tool calls this session made, by id: only the harness writes the result row that answers one.
+  const calls = new Map();
+  for (const r of rows) {
+    if (r?.type !== 'assistant' || !Array.isArray(r.message?.content)) continue;
+    for (const x of r.message.content) if (x?.type === 'tool_use') calls.set(x.id, x);
+  }
+  const results = [];
+  rows.forEach((r, index) => {
+    if (r?.type !== 'user' || !Array.isArray(r.message?.content)) return;
+    const res = r.message.content.find((x) => x?.type === 'tool_result');
+    const call = res && calls.get(res.tool_use_id);
+    if (!call || res.is_error || ![GET_EVENT, LIST_EVENTS, GET_SESSION].includes(call.name)) return;
+    const json = resultJson(r);
+    if (json) results.push({ index, name: call.name, input: call.input || {}, data: json.ccr || json, at: Date.parse(r.timestamp) });
+  });
+  // This session's parent, from a read of this session itself (no id given).
+  const self = results.filter((x) => x.name === GET_SESSION && Object.keys(x.input).length === 0 && typeof x.data?.parent_session_id === 'string').pop();
+  const parent = self?.data.parent_session_id;
+  if (!parent) return null;
+  let best = null;
+  for (const g of results.filter((x) => x.name === GET_EVENT)) {
+    const keys = Object.keys(g.input);
+    if (g.input.session_id !== parent || keys.length !== 2 || !keys.includes('event_uuid')) continue;
+    const ev = g.data?.data?.[0];
+    if (!AUTO_ON.test(normalize(typedText(ev) ?? '')) || ev.user.uuid !== g.input.event_uuid) continue;
+    const at = Date.parse(ev.created_at);
+    if (!Number.isFinite(at) || now - at > CARRY_HOURS * 3600_000 || at - now > 5 * 60_000) continue;
+    // Walk the pages from just after the word to the end.
+    const later = [];
+    let cursor = g.input.event_uuid;
+    let index = g.index;
+    let complete = false;
+    const seen = new Set();
+    while (!seen.has(cursor)) {
+      seen.add(cursor);
+      const page = results.filter(
+        (l) =>
+          l.name === LIST_EVENTS &&
+          Object.keys(l.input).every((k) => LIST_KEYS.has(k)) &&
+          l.input.session_id === parent &&
+          l.input.after_id === cursor &&
+          (l.input.kinds === undefined || (Array.isArray(l.input.kinds) && l.input.kinds.length === 1 && l.input.kinds[0] === 'user')) &&
+          (l.input.limit === undefined || (Number.isInteger(l.input.limit) && l.input.limit >= 1)) &&
+          Array.isArray(l.data?.data) &&
+          typeof l.data?.has_more === 'boolean' &&
+          Number.isFinite(l.at) &&
+          now - l.at <= CARRY_READ_MINUTES * 60_000,
+      ).pop();
+      if (!page) break;
+      later.push(...page.data.data);
+      index = Math.max(index, page.index);
+      if (!page.data.has_more) {
+        complete = true;
+        break;
+      }
+      if (typeof page.data.last_id !== 'string') break;
+      cursor = page.data.last_id;
+    }
+    if (!complete || later.some(stopsCarry)) continue;
+    if (!best || index > best.index) best = { index, word: 'auto on', at: ev.created_at, later };
+  }
+  return best;
 }
 
 /**
@@ -387,23 +564,40 @@ function eligibility(check, pr) {
  * on", nothing since ended it, the session is one the owner opened with a typed `/fleet`, and
  * nothing since holds this PR back. `reason` says why not, or is '' when auto was never on.
  */
-export function autoMode(rows, pr) {
+export function autoMode(rows, pr, now = Date.now()) {
   if (!Number.isInteger(pr) || pr < 1) return { armed: false, reason: 'the merge call names no PR number' };
   let a = -1;
+  let turbo = false;
+  let at;
+  let ended = -1;
   for (let i = rows.length - 1; i >= 0; i--) {
     if (!isTyped(rows[i])) continue;
     const said = normalize(textOf(rows[i]));
-    if (AUTO_ON.test(said)) {
+    if (AUTO_ON.test(said) || TURBO_ON.test(said)) {
       a = i;
+      turbo = TURBO_ON.test(said);
+      at = rows[i].timestamp;
       break;
     }
-    if (endsAuto(said)) return { armed: false, reason: '' };
+    if (endsAuto(said)) {
+      ended = i;
+      break;
+    }
   }
+  // A mode carried from an earlier command center counts only while the owner has typed no mode word
+  // or stop here: a stop typed here is never undone by reading the old session again.
+  const carried = a < 0 && ended < 0 ? carriedMode(rows, now) : null;
+  if (carried) {
+    a = carried.index;
+    turbo = carried.word === 'turbo on';
+    at = carried.at;
+  } else if (ended >= 0) return { armed: false, reason: '' };
   if (a < 0) return { armed: false, reason: '' };
   if (!typedCommand(rows.slice(0, a), FLEET)) {
     return { armed: false, reason: 'auto mode works only in the command center: a session the owner opened with a typed /fleet' };
   }
-  const since = rows.slice(a + 1);
+  // For a carried mode, a stop the owner queued or answered anywhere in this session counts too.
+  const since = rows.slice(carried ? 0 : a + 1);
   // A message typed mid-turn is queued, not a turn: it still ends auto mode, or holds a PR (fail
   // closed). A message from another session is queued too, marked `fromAnotherSession`; skip it.
   const queued = since.filter((r) => isQueuedOwner(r) && !r.attachment?.fromAnotherSession && !r.fromAnotherSession).map((r) => normalize(promptOf(r.attachment?.prompt)));
@@ -411,6 +605,9 @@ export function autoMode(rows, pr) {
   const named = new RegExp(`#?\\b${pr}\\b`);
   if (since.some((r) => isTyped(r) && named.test(numbersOf(textOf(r)))) || queued.some((t) => named.test(numbersOf(t)))) {
     return { armed: false, reason: `auto mode: the owner wrote about #${pr} after "auto on", so it waits for the owner's word` };
+  }
+  if (carried?.later.some((e) => namesPr(e, pr))) {
+    return { armed: false, reason: `auto mode: the owner wrote about #${pr} in the previous command center after "auto on", so it waits for the owner's word` };
   }
   // An answer that names the PR anywhere (the question, an option, free text) and does not
   // approve it is the owner saying no to it.
@@ -434,7 +631,35 @@ export function autoMode(rows, pr) {
     }))) {
     return { armed: false, reason: '' };
   }
-  return { armed: true, reason: '' };
+  if (carried && a === carried.index) return { armed: true, reason: '', turbo, at, carried: true };
+  return turbo ? { armed: true, reason: '', turbo: true, at } : { armed: true, reason: '' };
+}
+
+/**
+ * Why turbo's merges must stop now, or '' when they may run. Fails closed: a missing or unreadable
+ * time, a missing, stale or future reading, and usage at the cutoff all stop them. Crossing the
+ * cutoff ends turbo for good: a lower reading later (the weekly reset) does not bring it back; only
+ * a new "turbo on" does. `readings` is the list of `{ at, utilization }` (0–1), or one of them. PURE.
+ */
+export function turboBlock(onAt, readings, now) {
+  const on = Date.parse(onAt);
+  if (!Number.isFinite(on) || now - on > TURBO_HOURS * 3600_000) {
+    return `"turbo on" is more than ${TURBO_HOURS} hours old, or has no time; the owner types "turbo on" again to renew it`;
+  }
+  const list = Array.isArray(readings) ? readings : readings ? [readings] : [];
+  const crossed = list.find((r) => Date.parse(r?.at) >= on && Number.isFinite(r?.utilization) && r.utilization >= TURBO_CUTOFF);
+  if (crossed) return `weekly usage reached ${Math.round(crossed.utilization * 100)}% at ${crossed.at}, at or over the ${TURBO_CUTOFF * 100}% cutoff, so turbo is off until the owner types "turbo on" again`;
+  const usage = newestReading(list);
+  const at = Date.parse(usage?.at);
+  const u = usage?.utilization;
+  if (!Number.isFinite(at) || !Number.isFinite(u)) {
+    return 'there is no usage reading, so turbo cannot tell whether usage is under 50%; run /meter in the command center to record one';
+  }
+  if (now - at > USAGE_FRESH_MINUTES * 60_000 || at - now > 5 * 60_000) {
+    return `the newest usage reading (${usage.at}) is more than ${USAGE_FRESH_MINUTES} minutes old; run /meter in the command center to record one`;
+  }
+  if (u >= TURBO_CUTOFF) return `weekly usage is ${Math.round(u * 100)}%, at or over the ${TURBO_CUTOFF * 100}% cutoff, so turbo is off`;
+  return '';
 }
 
 /**
@@ -442,13 +667,22 @@ export function autoMode(rows, pr) {
  * `check(pr)` runs tools/night-eligible.mjs for night and auto mode: { eligible, reasons }.
  * The owner's word decides first; auto mode can only add an allow, never undo a deny's reason.
  */
-export function decide(rows, pr, check = unchecked, now = Date.now()) {
+export function decide(rows, pr, check = unchecked, now = Date.now(), usage = null) {
   const word = decideWord(rows, pr, check, now);
   if (word.allow || !Number.isInteger(pr) || pr < 1) return word;
-  const auto = autoMode(rows, pr);
+  const auto = autoMode(rows, pr, now);
   if (!auto.armed) return auto.reason ? { allow: false, reason: `${word.reason}; ${auto.reason}` } : word;
-  const e = eligibility(check, pr);
-  if (e.eligible) return { allow: true, reason: `auto mode: the owner typed "auto on" in the command center, and #${pr} passed tools/night-eligible.mjs` };
+  if (auto.turbo) {
+    const blocked = turboBlock(auto.at, usage, now);
+    if (blocked) return { allow: false, reason: `${word.reason}; turbo mode: ${blocked}` };
+  }
+  // Auto and turbo also take a narrow HIGH (owner, 2026-11-30, "narrow"); night mode never does.
+  const e = eligibility(check, pr, { allowHigh: true });
+  if (e.eligible && auto.turbo) {
+    const u = newestReading(Array.isArray(usage) ? usage : [usage]).utilization;
+    return { allow: true, reason: `turbo mode: the owner typed "turbo on" in the command center, usage is ${Math.round(u * 100)}%, and #${pr} passed tools/night-eligible.mjs` };
+  }
+  if (e.eligible) return { allow: true, reason: `auto mode: the owner typed "auto on" in ${auto.carried ? 'an earlier command center (carried, read back from its transcript)' : 'the command center'}, and #${pr} passed tools/night-eligible.mjs` };
   return { allow: false, reason: `${word.reason}; auto mode: #${pr} is not eligible: ${e.why}` };
 }
 
@@ -556,7 +790,7 @@ function webSession() {
  * Run tools/night-eligible.mjs, as it is on origin/main, for one PR; anything but a clean
  * "yes" is a no (fail closed).
  */
-function nightCheck(pr) {
+function nightCheck(pr, { allowHigh = false } = {}) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const src = spawnSync('git', ['show', 'origin/main:tools/night-eligible.mjs'], { cwd: root, encoding: 'utf8', timeout: 10_000 });
   if (src.status !== 0 || !src.stdout) return { eligible: false, reasons: ['tools/night-eligible.mjs is not on origin/main'] };
@@ -567,7 +801,7 @@ function nightCheck(pr) {
   try {
     r = spawnSync(
     process.execPath,
-      ['--no-warnings', tool, String(pr), '--session', webSession(), '--json'],
+      ['--no-warnings', tool, String(pr), '--session', webSession(), ...(allowHigh ? ['--allow-high'] : []), '--json'],
       { encoding: 'utf8', timeout: 20_000, env: { ...process.env, NODE_USE_ENV_PROXY: '1' } },
     );
   } finally {
@@ -603,12 +837,34 @@ function main() {
   }
   // A subagent's merge call never counts, day or night: the owner's word is to this session.
   if (input.agent_id || input.agent_type) return deny("a subagent's merge call never counts; merge from the session itself");
-  const { allow, reason, head } = decide(rows, pr, nightCheck);
+  const { allow, reason, head } = decide(rows, pr, nightCheck, Date.now(), readUsage());
   if (!allow) return deny(reason);
   if (head) {
     const moved = headMoved(pr, head, githubHead);
     if (moved) deny(moved);
   }
+}
+
+/**
+ * The weekly-usage readings the command center recorded, `[{ at, utilization }]`, or []. The same
+ * source as /meter: tools/cc-query.mjs keeps a day of readings in .scratch/cc-usage.json, each
+ * stamped with when it was measured.
+ */
+function readUsage() {
+  try {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+    const samples = JSON.parse(fs.readFileSync(path.join(root, '.scratch', 'cc-usage.json'), 'utf8'));
+    return Array.isArray(samples) ? samples : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The newest well-formed reading in a list, or null. PURE. */
+export function newestReading(samples) {
+  if (!Array.isArray(samples)) return null;
+  const ok = samples.filter((s) => s && Number.isFinite(Date.parse(s.at)) && typeof s.utilization === 'number' && Number.isFinite(s.utilization));
+  return ok.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] || null;
 }
 
 /** The PR's head sha on GitHub, or null when it cannot be read (gh, through the proxy). */

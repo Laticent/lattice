@@ -226,6 +226,9 @@ below says what it **deletes**.
      line for the owner (`engineering/workflow/pre-merge-card.md` §Fence). The profile data and the setting
      classifications join the list in C1, when those files exist. The CI check that §7 asks for is
      the owner's call (it adds a CI step), and is put to them on PR A's card.
+   - **Owner's answer (2026-11-30): no CI check.** CI does not flag edits to fenced paths; the
+     pre-merge card's FENCE section and its `fence_ask` line stay the only check. This narrows the
+     16 Nov approval of "the fence (§7)" as a CI check.
 
 **Session T, PR B: the fixes, one batched export sign-off**
 - The out-of-contract pairs: table split-cards, journey, mermaid-error, code copy, `qr-ink`.
@@ -258,8 +261,28 @@ below says what it **deletes**.
     finish is always on (`pigment` by default), and every finish sets the dot's ink with `!important`
     (`lib/plugins/chart-family/` finish rules list `.journey-actor-dot`). Renders before and after are
     pixel-identical on concrete, indaco-dark and a11y-base dark, so the 1.55:1 was the rule scored alone,
-    never a slide. The change stays as the fallback ink. The seam gate cannot see a finish override;
-    `followups.d/3672-p2-seam-gate-misses-finish-overrides.md` tracks it.
+    never a Chromium slide. The change stays as the fallback ink, which WebKit 17.x does paint (see below).
+  - **As built (2026-11-30): finish overrides.** The gate reads every chart-finish rule that sets a text ink
+    with `!important` (one finish-scope compound, then the mark; no `:not()`). A component row such a rule can
+    reach lists it in `finish: [{ at, when, finishes, needs }]`: every covering rule, its at-rule, the finishes
+    it names, and the attributes a mark must carry for it to land. A rule whose attribute values contradict
+    the row's is left out, and finish rules are not annotated by each other. `--cells` prints it.
+    - **No condition, no paint.** A rule that names all three finishes, sits under no at-rule, scopes both
+      `section` and `figure` with a plain descendant combinator, and whose subject is bare tags and classes
+      (no attribute, pseudo-class or nested compound) overrides the mark on every slide in every browser. A row
+      it covers, under no at-rule and on no pseudo-element, is `finish-overridden`: listed, never a violation.
+      A checker's third pass found seven looser shapes (an OR of two attributes, `:first-child`, `>`, a
+      section-only scope, a nested `:where`, a row on `::before`, a bare attribute against a valued one); each
+      now keeps the row scored, with a test. Two rows qualify, both radar ticks (`generated.css:774`); the frozen derived-ink
+      violation on the claim-hero tick was a failure no slide shows and leaves the baseline.
+    - **Any condition, still scored.** 73 other rows stay classed on their own ink, because that ink still
+      paints: on marks JS does not stamp with `data-hue`, `data-encodes` and `data-paint`, and in browsers
+      that fail the relative-color `@supports` guard most finish inks sit behind. WebKit 17.x and older
+      Chrome fail it on purpose and fall back to the component's ink (`tools/build-chart-finish-css.js`,
+      `SUPPORTS`). A first cut that set every overridden rule aside was refuted by a checker on that guard:
+      it would have stopped scoring the journey initial Safari 17.5 shows. The journey dot keeps its 12 `ok`
+      rows, each naming `generated.css:433` and `:1369` under the guard.
+    Seam baseline: 144 → 143.
   - **Status on-mark inks join the contract.** `pass`, `warn`, `fail` and `info` `-on-mark` on each
     status's mark and vivid mark clear all 33 themes in both modes (worst 4.60:1), so 52 rows stop
     being unpromised. All 52 become ground-unknown (750, from 698 on main after PR A's fixes; PR A
@@ -277,6 +300,15 @@ below says what it **deletes**.
     A ground declaration is honored only where the rule paints no contract ground itself and is opaque;
     a declaration's key names the inks it covers. Seam baseline: 205 → 144: 9 rows by declaration,
     52 by promising the on-mark inks (those move to ground-unknown, not to ok).
+- **The first rendered seam fails (2026-11-30, PR C).** Session C's `conformance-render --seam` scored
+  the 673 ground-unknown rows on rendered cells in all 33 palettes and found 7 fails, all small words on a
+  tinted card: redline's OLD label (`--fail` on its own 4% card, 4.43:1 on concrete's dark face), journey's
+  heatmap chips (`--text-body` on a 30% mood tint, 3.68:1) and keyline kanban cards (`--text-body` on the
+  dark card, 4.25:1 on onyx). Fixed by moving the ground or the ink, never the palette: both redline cards
+  go to 2% (OLD label 4.54:1 worst), the heatmap and weighted chips take `--text-heading` (5.66:1 worst;
+  weighted's 3.81:1 surfaced only once the heatmap row cleared), and the keyline card's dark arm mixes 20%
+  toward `--border` instead of 28% (5.12:1 worst). The render then reads 19 pass, 0 fail on the three
+  components, and composed-contrast's frozen list is empty (2 → 0).
 - The latent legend, fixed with a fixture before its first caller (no shipped bytes change).
   - **As built (2026-11-30):** both bare colored labels (`plugins/legend`, the HTML key, and
     `plugins/callout`'s `text.legend-text--bare`) ink with `--cat-N-ink`, the slot's text-grade member
@@ -304,6 +336,50 @@ below says what it **deletes**.
 2. **C2 batched runner** (one deck per profile × size).
    - Exits: the cost of one bucket measured; #2059 and #3131 fail on their pre-fix commits; every
      cell is stable on 3 runs and under load.
+
+   **As built (#3674, 2026-11-30).** C1 and C2 live in `tools/conformance-render.js` and
+   `tools/lib/matrix-settings.js`, with the reach record in `test/conformance/matrix-reach.json`
+   (fenced).
+   - **Cells:** 340 (80 base forms and 260 variants), plus the six galleries' 758 slides, because
+     #3131's escape was on a gallery slide.
+   - **Classes:** all 393 register values are classed. `--settings` rendered each value alone (469
+     renders, 63 min): 226 of 296 values held their class and 70 did not. venue, card-lift,
+     eyebrow, progress-track and spectrum move slots; color-mode=print, stamp-shape and the image
+     filters grow. The record keeps each contradiction, and the plan trusts the render over the
+     table.
+   - **Profiles:** 54 values move slots, so profile A is 110 profiles, not the 10 §5 guessed.
+     Each mover is probed on the reference and on max-room, and each profile runs only the
+     components its value changes against its own base (owner, 2026-11-30, event 0f006eff). Pruned:
+     **38,653 cells in 330 decks**, from 149,600 unpruned (681 probe renders, 145 min under load).
+     A reach the probe did not record runs its profile unpruned. (It read 44,597 before `0bc3c82a`,
+     when cells after a panes cell were credited with their neighbour's reach, and 38,621 before
+     `4a5deed3`, when only a panes cell's first slide was compared: 16 reach lists now add
+     `columns`.)
+   - **Cost of one bucket** (the reference profile, 340 cells, indaco): 49 ms per cell at 16:9,
+     299 at mobile, 525 at portrait and 751 at square. Splitting is what costs. The pruned plan is
+     about 4.3 CPU hours per run (about 1.1 h on 4 cores; scaled from 5 h at 44,597 cells).
+   - **Exits:** #2059 fails on its pre-fix gallery (`silent-clip`, "Confidence delta"). #3131 fails
+     on 1c115ac0e by page count, not by a clip: 6 roadmap cells split into more pages than
+     `main` records (`split-grew`; mobile p2 and p8–p11 take 4 pages against 1, portrait p11 takes 4
+     against 3), the same on 3 runs, and `main` passes all 20. A clip check could not see it: read
+     correctly, those cells clip nothing. An earlier read failed them on their own `_footer:` text,
+     because that engine predates the fit report and its CONTENT CLIPPED line counts footer-only
+     cuts; the runner now runs the old engine's own probe and counts body cuts only. So the runner
+     checks page count too (owner's pick, 2026-11-30): at the reference profile, a cell that takes
+     more pages than `test/conformance/matrix-pages.json` records fails `split-grew`. The baseline
+     is fenced and compared on any engine, like a golden. The reference bucket is stable on 3 runs
+     (1,360 cells, 0 unstable) and under 4-core CPU load (same verdicts). The adversarial trio
+     reviewed the runner (fixes in `fd574477`), and a fourth checker reviewed the changes after it
+     (`fd574477..fcb40817`).
+   - **A runner bug, fixed (`0bc3c82a`):** on a square, portrait or mobile deck a panes slide
+     splits into one slide per pane, and each takes the next slide number, so the runner read
+     every cell after a panes cell as its neighbour. A `columns` or `rows` class splits its `###`
+     panes with no `pane=` marker too, so the boundary follows the engine's own `mayHavePanes`
+     (`4a5deed3`). The reach record, the reference findings and the page baseline were measured
+     again after both fixes.
+   - **First findings:** 24 manifest samples fail at the reference with lint silent
+     (`followups.d/3674-p3-manifest-samples-clip-at-reference.md`), and `map grouped` crashes the
+     engine at square, portrait and mobile (with the flake desk).
 3. **C3 🚦 wiring by blast radius** through the ⚡ graph, measuring the merge queue's longest job
    first.
 4. **C4 🚦 retire the bless, only when all of these hold:**

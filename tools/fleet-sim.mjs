@@ -641,7 +641,7 @@ function startWorker(f, { n, desk = 'workflow', line, title, visual = false, lev
   const p = f.pr(n, w, { title: title ?? TITLES[n % TITLES.length], visual, level, eject });
   f.at(T0 + at * MIN, () => {
     if (dropped) {
-      // §Desks, "Command-center conduct" rule 4: the prompt was dropped (a warm spare). The
+      // communication.md §Briefs, rule 3: the prompt was dropped (a warm spare). The
       // creator reads list_events after about 2 minutes, sees no user turn, and sends the brief.
       f.at(f.now + 2 * MIN, () => f.send(f.sessions.get(`session_desk_${desk}`) || f.cc, w, `[from desk:${desk}, not the owner] brief`, { kind: 'brief' }));
       return;

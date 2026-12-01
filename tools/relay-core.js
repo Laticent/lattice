@@ -104,7 +104,7 @@ function parseTrailers(message) {
 /**
  * Read the living comment's BATON block: the first fenced block of a body that STARTS with the
  * marker. A comment that merely quotes the marker is not a living comment.
- * @returns {{released: boolean, gate: string|null, pause: string|null, holder: string|null, session: string|null, since: string|null, head: string|null}|null}
+ * @returns {{released: boolean, gate: string|null, pause: string|null, holder: string|null, session: string|null, since: string|null, checkpoint: string|null, head: string|null, next: string|null}|null}
  */
 function parseLiving(body) {
   if (typeof body !== 'string' || !body.startsWith(MARKER)) return null;
@@ -126,7 +126,9 @@ function parseLiving(body) {
     holder: holder ? holder.replace(/\s*·\s*session_[A-Za-z0-9]+.*$/, '') || null : null,
     session: sm ? sm[1] : null,
     since: line('since'),
+    checkpoint: line('checkpoint'),
     head: head && /^[0-9a-f]{7,40}$/.test(head) ? head : null,
+    next: line('next'),
   };
 }
 

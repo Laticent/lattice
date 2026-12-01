@@ -230,6 +230,8 @@ function Overlay() {
 			closeLabel="Hide preview fidelity"
 			testId="preview-fidelity-overlay"
 			ariaLive="polite"
+			// Rows open on hover, so the panel grows downward from the top: see `corner` in diagnostic-overlay.tsx.
+			corner="top-left"
 			panelClassName="w-[264px] font-mono"
 		>
 			{report == null ? (

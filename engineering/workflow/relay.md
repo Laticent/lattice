@@ -13,7 +13,12 @@ Branch names use kebab-case. No ticket numbers, no dates in the name.
 
 ## Starting a feature
 
-Always branch from `main`:
+First ask who else is in the files you plan to touch:
+`npm run conflicts -- --branch feat/my-feature --files <paths…>`. A file marked `*` is hot (open in
+3+ PRs). If an open PR owns a hot file you need, message its session to coordinate, or wait for it
+to merge, before you edit it.
+
+Then branch from `main`:
 
 ```bash
 git checkout main && git pull
@@ -108,7 +113,7 @@ cost the most (one session per branch, forever).
    already have fetched. The PR squash-merges, so the branch never needs a history rewrite, and
    `rebase-and-merge` (`engineering/workflow/branches.md` §Batch) is off for relay branches.
 6. **Checkpoint** (a push plus an edit of the living comment, `npm run card -- --living <PR> card.yml`) at
-   each of: the first push of a line of work (open the PR as a **draft**, so pushes cost almost no CI); every
+   each of: the first push of a line of work (open the PR as a **draft**: a push runs no CI, §Iterating on an open PR); every
    commit that passes the fast gates; before anything long or costly (the integration tier, a spawned agent,
    a platform dispatch, a large refactor step); **before anything that waits on a person** (an
    `AskUserQuestion`, the merge gate), because the session can stop during a long wait, **and again right after the
@@ -231,7 +236,7 @@ to remember.
 2. **The command center starts a fresh session from that brief.** It takes the baton on the same branch
    (`npm run baton -- take`, HARD RULE #31): no new branch, ever.
 3. **First turn: read back.** Before it acts, the fresh session answers the command center's start
-   message (a reply, as `engineering/workflow/fleet.md` §Desks "A worker messages the command center only at a gate" allows, not a new
+   message (a reply, as `engineering/workflow/communication.md` §Status allows, not a new
    gate) with its read of the brief's open items and caveats. The command center compares that with the brief and with what it knows,
    and catches anything that got dropped.
 4. **A rotated worker releases, then archives itself** once fully rotated: the fresh session has read
@@ -286,6 +291,11 @@ so at each checkpoint and carries on. (`get_session` drops the percentage and sh
 prompts a session to read its own level now; a broadcast never stops a session by itself (#31). A
 session whose level is unknown and that hears a broadcast of 90% checkpoints, releases and asks the owner
 in its own chat whether to stop. Decision: `2026-11-22-two-person-relay.md` §Usage checkpoints.
+
+**Turbo ends at 50%.** When the command center reads 50% or more while turbo is on, it posts one line
+in its own chat, `turbo off: usage at N%`, and stops turbo's merges and caps (`engineering/workflow/merging.md`
+§Merging, "Turbo mode"). The merge gate refuses turbo's merges on its own from that reading; the line
+tells the owner why.
 
 | Level | Every session |
 |---|---|
@@ -387,7 +397,9 @@ The owner's direction (2026-11-24, in the command center): handle takeovers, and
 one place instead of typing into each session. The owner types once in the **live command center** (the
 one session tagged `command-center`, `engineering/workflow/fleet.md` §Desks "Finding each other"), and the command center relays the words
 to each session they concern. A relay counts as the owner's word **only after the receiving session reads
-the source itself**; the command center's own word is still a request (rule 10).
+the source itself**; the command center's own word is still a request (rule 10). Where the owner's word counts, how it is
+recorded and who may relay it: `engineering/workflow/communication.md` §The owner's word. This section
+is the check.
 
 - **The relay line.** One `send_message` per session:
   `[owner, via command center <session id> event <event uuid>] <the owner's words, verbatim>`.
@@ -448,8 +460,8 @@ the source itself**; the command center's own word is still a request (rule 10).
   crashed, out of credits), so the owner frees nothing blind. `release all` answers that digest only.
   (2) The owner's answer to a ❓ decision card (`engineering/workflow/decision-card.md` §❓ Decision card, "Where it goes").
 - **What a relay never carries.** A merge: the owner's merge word stays in the command center, where
-  `.claude/hooks/owner-merge-gate.mjs` checks it and the command center arms the queue (`engineering/workflow/fleet.md` §Desks, "A merge
-  the owner authorized somewhere else"). Anything the owner did not type: a paraphrase, a summary, or the
+  `.claude/hooks/owner-merge-gate.mjs` checks it and the command center arms the queue (`engineering/workflow/communication.md`
+  §Merges, rule 5). Anything the owner did not type: a paraphrase, a summary, or the
   command center's reading of what the owner meant.
 - **Enforcement.** `npm run baton -- take --relay` runs checks 1, 2, 4, 5 and 6 on the files (unit
   test: `test/unit/tools/relay-word.test.js`, with a forged arm for each). Check 3 is covered only by

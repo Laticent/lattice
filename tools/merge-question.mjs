@@ -19,19 +19,25 @@
  * head or the level changed. With nothing new to ask it exits 1. A raise outcome is reported in one
  * line, never asked again: the PR waits for the owner's typed `merge #N`.
  *
+ * It also refuses a PR whose CURRENT head the merge queue already ejected (owner, 2026-11-29, #3656): a
+ * head that failed in the queue fails again, and each failure re-tests every entry behind it. The match is
+ * `ejectedReason` in tools/night-eligible.mjs, which says what it matches on and why; the CLI reads GitHub
+ * with GITHUB_TOKEN before it builds anything, and a read that fails refuses (exit 3).
+ *
  * Usage: node tools/merge-question.mjs [--ledger <file>] [--dry-run] '<json>'   (or the JSON on stdin)
  *   input:  [{ "number": 3628, "head": "04e58ca", "title": "vault fix", "level": "VERY HIGH" }, …]
  *   output: the `questions` array for one AskUserQuestion call, as JSON; a line on stderr for each
  *           PR left out because it was already asked.
  *   --ledger defaults to .scratch/merge-asked.json (the command center's own sandbox); --dry-run
  *   builds without recording.
- *   exit 0 built · 1 refused, or nothing new to ask (the reason prints) · 2 bad input.
+ *   exit 0 built · 1 refused, or nothing new to ask (the reason prints) · 2 bad input · 3 GitHub could not be read.
  * Contract: engineering/workflow/merging.md §Merging.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { answerApproves, HOLDING, MERGE_NONE, MERGE_QUESTION } from '../.claude/hooks/owner-merge-gate.mjs';
+import { ejectedReason, gh, proxyRerun, queueFacts } from './night-eligible.mjs';
 
 /** AskUserQuestion takes at most 4 options per question and 4 questions per call. */
 const MAX_OPTIONS = 4;
@@ -214,4 +220,56 @@ export function cli(argv, { stdin = () => fs.readFileSync(0, 'utf8'), readFile =
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exit(cli(process.argv.slice(2)));
+/**
+ * The reasons any of `prs` may not be offered: one per PR whose current head the merge queue already ejected.
+ * `api(path, token)` reads the GitHub REST API (injected by the test). Throws when GitHub cannot be read.
+ */
+export async function ejected(prs, token, api = gh) {
+  const out = [];
+  for (const pr of prs) {
+    const p = await api(`pulls/${pr.number}`, token);
+    const { ciChecks, queueRuns } = await queueFacts(p.head.sha, token, api);
+    const why = ejectedReason(pr.number, p.head.sha, ciChecks, queueRuns);
+    if (why) out.push(why);
+  }
+  return out;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  // Node's fetch ignores HTTPS_PROXY: behind one, run again with NODE_USE_ENV_PROXY=1 (night-eligible's proxyRerun).
+  const rerun = proxyRerun(process.env, process.execArgv, process.argv);
+  if (rerun) {
+    const { spawnSync } = await import('node:child_process');
+    process.exit(spawnSync(process.execPath, rerun.args, { env: rerun.env, stdio: 'inherit' }).status ?? 3);
+  }
+  const argv = process.argv.slice(2);
+  const positional = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--ledger');
+  // Read the input once: the ejection check and cli() see the same text.
+  let text = '';
+  try {
+    text = positional[0] ?? fs.readFileSync(0, 'utf8');
+  } catch {
+    // cli() reports unreadable input as bad input.
+  }
+  let prs = null;
+  try {
+    prs = JSON.parse(text);
+  } catch {
+    // cli() reports it (exit 2).
+  }
+  if (Array.isArray(prs) && prs.length && prs.every((p) => Number.isInteger(p?.number) && p.number > 0)) {
+    let why;
+    try {
+      if (!process.env.GITHUB_TOKEN) throw new Error('GITHUB_TOKEN is not set');
+      why = await ejected(prs, process.env.GITHUB_TOKEN);
+    } catch (e) {
+      console.error(`merge-question: refused, GitHub could not be read to check for ejected heads (${e.message})`);
+      process.exit(3);
+    }
+    if (why.length) {
+      for (const w of why) console.error(`merge-question: refused to build: ${w}`);
+      process.exit(1);
+    }
+  }
+  process.exit(cli(argv, { stdin: () => text }));
+}

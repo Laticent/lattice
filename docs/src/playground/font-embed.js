@@ -33,6 +33,7 @@ import faceRuleCore from '../../../lib/fonts/face-rule.js';
 import glyphScanCore from '../../../lib/fonts/glyph-scan-text.js';
 import iconFacesCore from '../../../lib/fonts/icon-faces.js';
 import iconFallbackCore from '../../../lib/fonts/icon-fallback.js';
+import symbolCore from '../../../lib/fonts/symbol-faces.js';
 import textFacesCore from '../../../lib/fonts/text-faces.js';
 import barlowcondensed400 from './fonts/barlow-condensed-400.woff2';
 import barlowcondensed400i from './fonts/barlow-condensed-400-italic.woff2';
@@ -243,8 +244,10 @@ export async function buildFamilyFontCss(faces, text = '') {
 	const iconRules = drawsIcons(text) ? ICON_FACES.map((f) => strictRule(`icon ${f.family} ${f.weight} ${f.style}`, f.url, (b64) => faceRuleCore.faceRuleCss(f, 'block', b64))) : [];
 	const need = new Set(emojiCore.slicesFor(text));
 	const emoji = emojiCore.EMOJI_SLICES.filter((sl) => need.has(sl.file)).map((sl) => strictRule(`emoji ${sl.file}`, EMOJI_URL[`../../../assets/fonts/${sl.file}.woff2`], (b64) => emojiRuleCss(sl.range, b64)));
+	const wantSymbols = new Set(symbolCore.symbolSlicesFor(text));
+	const symbols = symbolCore.SYMBOL_SLICES.filter((sl) => wantSymbols.has(sl.file)).map((sl) => strictRule(`symbol ${sl.file}`, SYMBOL_URL[`../../../assets/fonts/${sl.file}.woff2`], (b64) => symbolRuleCss(sl, b64)));
 	// One await over all of them: a text face and an extra that both fail reject once, with nothing left unhandled.
-	return (await Promise.all([...textRules, ...iconRules, ...emoji])).join('');
+	return (await Promise.all([...textRules, ...symbols, ...iconRules, ...emoji])).join('');
 }
 
 /** A theme's own copy of a vendored face: `…/themes/fonts/<file>.woff2` (theme-fetch.ts points the sheet's `url(fonts/…)` there). */
@@ -262,7 +265,7 @@ let vendoredUrls = null;
 export function isVendoredFontUrl(url, base = globalThis.location?.href) {
 	try {
 		const abs = new URL(url, base);
-		if (!vendoredUrls) vendoredUrls = new Set([...FACES, ...ICON_FACES].map((f) => new URL(f.url, base).href).concat(Object.values(EMOJI_URL).map((u) => new URL(u, base).href)));
+		if (!vendoredUrls) vendoredUrls = new Set([...FACES, ...ICON_FACES].map((f) => new URL(f.url, base).href).concat([...Object.values(EMOJI_URL), ...Object.values(SYMBOL_URL)].map((u) => new URL(u, base).href)));
 		if (vendoredUrls.has(abs.href)) return true;
 		return abs.origin === new URL(base).origin && THEME_FONT_PATH.test(abs.pathname);
 	} catch {
@@ -291,6 +294,23 @@ async function emojiSliceRule({ file, range }) {
 		);
 	}
 	return emojiRules.get(file);
+}
+
+// Lattice Symbols and Lattice Symbols Mono ship as 5 unicode-range slices (lib/fonts/symbol-faces.js), the same files the CLI reads from
+// assets/fonts/. A text face: an export inlines only the slices its text draws, and `font-embedding: system` drops them.
+const SYMBOL_URL = import.meta.glob('../../../assets/fonts/lattice-symbols-*.woff2', { eager: true, query: '?url', import: 'default' });
+const symbolRules = new Map();
+
+const symbolRuleCss = (slice, b64) => symbolCore.symbolRuleCss(slice, `url(data:font/woff2;base64,${b64}) format('woff2')`);
+
+async function symbolSliceRule(slice) {
+	const { file } = slice;
+	if (!symbolRules.has(file)) {
+		const rule = faceBase64(SYMBOL_URL[`../../../assets/fonts/${file}.woff2`]).then((b64) => symbolRuleCss(slice, b64));
+		rule.catch(() => symbolRules.delete(file));
+		symbolRules.set(file, rule);
+	}
+	return symbolRules.get(file);
 }
 
 // Lattice Icons (lib/fonts/icon-faces.js): the same three woff2 the CLI reads from assets/fonts/. An icon draws as one of
@@ -323,14 +343,17 @@ function drawsIcons(raw) {
 }
 
 /**
- * The CLI's font block, plus (when `text` is given) the Noto Color Emoji slices that text needs, under the
+ * The CLI's font block, plus (when `text` is given) the Lattice Symbols and Noto Color Emoji slices that text needs, under the
  * `font-embedding:` policy (lib/core/font-policy.js): `system` leaves that class out, `full` ships every emoji slice.
  * @param {string} [text]  everything the export will show
  * @param {string|{text?: string, emoji?: string}} [fonts]  the deck's `font-embedding:` words
  */
 export async function buildFontEmbedCss(text = '', fonts) {
 	const policy = fontPolicyCore.resolveFontPolicy(fonts);
-	const base = policy.text === 'system' ? '' : await buildTextFontCss();
+	const textBase = policy.text === 'system' ? '' : await buildTextFontCss();
+	const wantSymbols = new Set(policy.text === 'full' ? symbolCore.SYMBOL_SLICES.map((s) => s.file) : symbolCore.symbolSlicesFor(text));
+	const symbols = policy.text === 'system' ? [] : await Promise.all(symbolCore.SYMBOL_SLICES.filter((s) => wantSymbols.has(s.file)).map(symbolSliceRule));
+	const base = textBase + symbols.join('');
 	if (policy.emoji === 'system') return base;
 	const need = new Set(policy.emoji === 'full' ? emojiCore.EMOJI_SLICES.map((s) => s.file) : emojiCore.slicesFor(text));
 	const rules = await Promise.all(emojiCore.EMOJI_SLICES.filter((s) => need.has(s.file)).map(emojiSliceRule));

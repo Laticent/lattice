@@ -10,6 +10,7 @@
  * Slow tier: one Chromium launch, no CLI.
  */
 const { test, describe, before, after } = require('node:test');
+const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const puppeteer = require('puppeteer');
 const { readSlide, restoreSlide } = require('@laticent/calco');
@@ -37,7 +38,7 @@ describe('calco sprites', () => {
   let page;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    page = await browser.newPage();
+    page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(FIXTURE, { waitUntil: 'load' });
   });
@@ -46,7 +47,7 @@ describe('calco sprites', () => {
   });
   const read = async (options) => {
     const h = await page.$('#s');
-    const res = await h.evaluate(readSlide, { shapes: true, ...options });
+    const res = await h.evaluate(readSlide, { css: CSS_READER, shapes: true, ...options });
     await h.evaluate(restoreSlide);
     return res;
   };
@@ -88,7 +89,7 @@ describe('calco sprites, end to end through captureSlides', () => {
   let page;
   before(async () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    page = await browser.newPage();
+    page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
     await page.setContent(FIXTURE.replace('<section id="s">', '<section id="s" data-lattice-slide="1">'), { waitUntil: 'load' });
   });

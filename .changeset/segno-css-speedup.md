@@ -1,0 +1,4 @@
+---
+---
+
+Export to Marp is faster again: a bundle of `examples/portrait-roadmap.md` takes about 290 ms, against 490 to 530 ms after the export readers moved onto the one CSS reader (#3596) and 350 ms before it. `npm run build` now prepares the engine stylesheet for Marp once (`dist/lattice-marp-min.css`, with its font list in `dist/lattice-marp-min.json`), and the CLI and the Studio copy it instead of reading the 1.2 MB sheet three times on every export. Each checks the pair against the sheet it is about to ship (the CLI also against the code that prepares it) and works it out live when they differ, so the bundle is byte-identical either way. The webpage player's three font readers now share one pass over the font block, which takes about 25 ms off a `--player` export. Decision `engineering/decisions/2026-10-22-segno-deck-pipeline.md` §Family B.

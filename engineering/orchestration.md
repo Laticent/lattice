@@ -140,7 +140,8 @@ not the intent.
    **Tighter caps for lines of work and desks** (owner's decision, 2026-11-29, "plan-gated,
    tighter caps"). A line of work that needs 2+ sessions or 3+ PRs posts a one-question plan
    first (`workflow/fleet.md` §🗺️ Plan gate) and runs at most 2 sessions at once. A desk starts at
-   most 4 new sessions or agents a day, the command center 2. A PR card gets one checker,
+   most 4 new sessions or agents a day, the command center 2. Under turbo (`workflow/merging.md`
+   §Merging, "Turbo mode"), 8 new sessions a day and 6 agents per desk a day. A PR card gets one checker,
    continued with `SendMessage` for a regrade rather than respawned, and the raise loop stops
    after 2 rounds (`workflow/pre-merge-card.md` §The raise loop).
 

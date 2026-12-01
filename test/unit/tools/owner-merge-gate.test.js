@@ -27,8 +27,11 @@ const HOOK = path.join(REPO, '.claude', 'hooks', 'owner-merge-gate.mjs');
 let decide;
 let answerApproves;
 let autoMode;
+let turboBlock;
+let newestReading;
+let carriedMode;
 before(async () => {
-  ({ decide, answerApproves, autoMode } = await import(HOOK));
+  ({ decide, answerApproves, autoMode, turboBlock, newestReading, carriedMode } = await import(HOOK));
 });
 
 const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text } });
@@ -552,6 +555,22 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     assert.equal(decide(on, Number.NaN, yes).allow, false);
   });
 
+  test('auto mode asks the eligibility check to take a narrow HIGH; night mode never does (2026-11-30)', () => {
+    const seen = [];
+    const spy = (_pr, opts) => {
+      seen.push(opts);
+      return { eligible: true, reasons: [] };
+    };
+    decide(on, 3359, spy);
+    assert.deepEqual(seen, [{ allowHigh: true }]);
+    // Night mode: the same spy is called with no options, so the tool keeps VERY HIGH only.
+    seen.length = 0;
+    const at = (row, ts) => ({ ...row, timestamp: ts });
+    const night = [at(human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z'), at(human('good night'), '2026-11-22T02:00:00Z')];
+    assert.equal(decide(night, 3359, spy, Date.parse('2026-11-22T03:00:00Z')).allow, true);
+    assert.deepEqual(seen, [{}]);
+  });
+
   test('autoMode reports nothing when auto was never on, so the plain reason stands', () => {
     assert.deepEqual(autoMode([fleet, human('hello')], 3359), { armed: false, reason: '' });
     assert.equal(autoMode(on, 1.5).armed, false, 'a non-integer PR never builds a pattern (checker F7)');
@@ -566,6 +585,249 @@ describe('owner-merge-gate auto mode (2026-11-29)', () => {
     const sub = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8' });
     assert.match(sub.stdout, /a subagent's merge call never counts/);
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('owner-merge-gate turbo mode (2026-11-30)', () => {
+  const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
+  const yes = () => ({ eligible: true, reasons: [] });
+  const no = () => ({ eligible: false, reasons: ['#3359 changes a .css file'] });
+  const at = (row, ts) => ({ ...row, timestamp: ts });
+  const NOW = Date.parse('2026-11-30T12:00:00Z');
+  const on = [fleet, at(human('turbo on'), '2026-11-30T10:00:00Z')];
+  const low = { at: '2026-11-30T11:30:00Z', utilization: 0.31 };
+
+  test('"turbo on" with a fresh reading under 50% merges a PR the eligibility check passes', () => {
+    for (const said of ['turbo on', 'Turbo on.', 'TURBO ON']) {
+      const d = decide([fleet, at(human(said), '2026-11-30T10:00:00Z')], 3359, yes, NOW, low);
+      assert.equal(d.allow, true, said);
+      assert.match(d.reason, /^turbo mode: .*usage is 31%/);
+    }
+    assert.equal(decide(on, 3359, no, NOW, low).allow, false, 'not eligible');
+    assert.match(decide(on, 3359, no, NOW, low).reason, /not eligible: #3359 changes a \.css file/);
+  });
+
+  test('turbo fails closed: no reading, a stale or future reading, usage at 50%, or a word over 12 hours old', () => {
+    const cases = [
+      [null, NOW, /no usage reading/],
+      [{ at: '2026-11-30T11:30:00Z' }, NOW, /no usage reading/],
+      [{ at: 'soon', utilization: 0.2 }, NOW, /no usage reading/],
+      [{ at: '2026-11-30T10:59:00Z', utilization: 0.2 }, NOW, /more than 60 minutes old/],
+      [{ at: '2026-11-30T12:06:00Z', utilization: 0.2 }, NOW, /more than 60 minutes old/],
+      [{ at: '2026-11-30T11:30:00Z', utilization: 0.5 }, NOW, /usage reached 50% at 2026-11-30T11:30:00Z, at or over the 50% cutoff/],
+      [{ at: '2026-11-30T11:30:00Z', utilization: 0.73 }, NOW, /usage reached 73%/],
+      [{ at: '2026-11-30T22:30:00Z', utilization: 0.1 }, Date.parse('2026-11-30T22:01:00Z'), /more than 12 hours old/],
+    ];
+    for (const [usage, now, why] of cases) {
+      const d = decide(on, 3359, yes, now, usage);
+      assert.equal(d.allow, false, JSON.stringify(usage));
+      assert.match(d.reason, why, JSON.stringify(usage));
+    }
+    assert.match(turboBlock(undefined, low, NOW), /no time/, 'a "turbo on" row with no timestamp');
+    assert.equal(turboBlock('2026-11-30T10:00:00Z', { at: '2026-11-30T11:00:00Z', utilization: 0.49 }, NOW), '', 'exactly 60 minutes and 49% still pass');
+  });
+
+  test('crossing 50% ends turbo for good: a lower reading after it (the reset) does not bring it back (checker finding)', () => {
+    const crossed = [
+      { at: '2026-11-30T10:30:00Z', utilization: 0.55 },
+      { at: '2026-11-30T11:30:00Z', utilization: 0.03 },
+    ];
+    const d = decide(on, 3359, yes, NOW, crossed);
+    assert.equal(d.allow, false);
+    assert.match(d.reason, /reached 55% at 2026-11-30T10:30:00Z.*until the owner types "turbo on" again/);
+    // A reading from before "turbo on" does not count against it; a new "turbo on" starts afresh.
+    assert.equal(decide(on, 3359, yes, NOW, [{ at: '2026-11-30T09:30:00Z', utilization: 0.6 }, low]).allow, true);
+    assert.equal(decide([...on, at(human('turbo on'), '2026-11-30T11:00:00Z')], 3359, yes, NOW, crossed).allow, true, 'on again after the reset');
+    // But the newest reading still decides now: one from just before "turbo on" at 50% or more refuses.
+    const late = [at(human('turbo on'), '2026-11-30T11:50:00Z')];
+    assert.match(decide([fleet, ...late], 3359, yes, NOW, [{ at: '2026-11-30T11:40:00Z', utilization: 0.52 }]).reason, /usage is 52%, at or over/);
+  });
+
+  test('"auto on" keeps working without a reading; turbo\'s conditions bind only "turbo on"', () => {
+    assert.equal(decide([fleet, human('auto on')], 3359, yes, NOW, null).allow, true);
+    assert.equal(decide([...on, human('auto on')], 3359, yes, NOW, null).allow, true, 'the newer word decides');
+    assert.equal(decide([fleet, human('auto on'), at(human('turbo on'), '2026-11-30T10:00:00Z')], 3359, yes, NOW, null).allow, false, 'turbo on after auto on needs the reading');
+  });
+
+  test('"turbo off", "auto off" and every other stop end turbo; any other mention of turbo does too', () => {
+    for (const said of ['turbo off', 'Turbo off.', 'auto off', 'hold all', 'stop', 'turbo is off now', 'no more turbo', 'turbo?']) {
+      assert.equal(decide([...on, human(said)], 3359, yes, NOW, low).allow, false, said);
+    }
+    assert.equal(decide([fleet, human('auto on'), human('turbo off')], 3359, yes, NOW, low).allow, false, '"turbo off" ends auto mode too');
+    assert.equal(decide([...on, human('turbo off'), at(human('turbo on'), '2026-11-30T11:00:00Z')], 3359, yes, NOW, low).allow, true, 'on again');
+    // A start word is never a stop: "turbo on" queued mid-turn leaves auto mode on (it starts nothing either).
+    const queued = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'turbo on' } };
+    assert.equal(decide([fleet, human('auto on'), queued], 3359, yes, NOW, null).allow, true);
+  });
+
+  test('only the exact word, typed by the owner in the command center, starts it', () => {
+    for (const said of ['turbo on please', 'turbo', 'turn turbo on', 'turbo on?', 'turbo on for #3359']) {
+      assert.equal(decide([fleet, at(human(said), '2026-11-30T10:00:00Z')], 3359, yes, NOW, low).allow, false, said);
+    }
+    for (const row of [peer('turbo on'), notice('turbo on'), toolResult('turbo on'), assistant('turbo on'), human('[from desk:merge] turbo on')]) {
+      assert.equal(decide([fleet, at(row, '2026-11-30T10:00:00Z')], 3359, yes, NOW, low).allow, false, JSON.stringify(row));
+    }
+    assert.match(decide([at(human('turbo on'), '2026-11-30T10:00:00Z')], 3359, yes, NOW, low).reason, /typed \/fleet/);
+    assert.match(decide([...on, human('hold #3359')], 3359, yes, NOW, low).reason, /wrote about #3359/, 'a hold still holds one PR');
+  });
+
+  test('newestReading takes the newest well-formed sample, or null', () => {
+    assert.equal(newestReading(null), null);
+    assert.equal(newestReading([{ at: 'x', utilization: 0.1 }, { at: '2026-11-30T10:00:00Z', utilization: '0.2' }]), null);
+    assert.deepEqual(
+      newestReading([
+        { at: '2026-11-30T10:00:00Z', utilization: 0.2 },
+        { at: '2026-11-30T11:00:00Z', utilization: 0.3 },
+        { at: '2026-11-30T09:00:00Z', utilization: 0.1 },
+      ]),
+      { at: '2026-11-30T11:00:00Z', utilization: 0.3 },
+    );
+  });
+});
+
+describe('owner-merge-gate: a mode carried across a command-center rotation (2026-11-30)', () => {
+  const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
+  const yes = () => ({ eligible: true, reasons: [] });
+  const NOW = Date.parse('2026-11-30T12:00:00Z');
+  const OLD = 'session_old';
+  const EV = '11111111-2222-3333-4444-555555555555';
+  // What the remote-session tools return, as the harness records it in this transcript.
+  const typed = (uuid, text, at = '2026-11-30T09:00:00Z', extra = {}) => ({
+    created_at: at,
+    user: { uuid, internal_anthropic_catchall: { client_platform: 'ios', message: { role: 'user', content: text }, ...extra } },
+  });
+  const peer = (uuid, text) => ({ created_at: '2026-11-30T09:30:00Z', user: { uuid, internal_anthropic_catchall: { message: { role: 'user', content: text } } } });
+  const answer = (uuid, value) => ({
+    created_at: '2026-11-30T09:40:00Z',
+    user: {
+      uuid,
+      internal_anthropic_catchall: {
+        message: { role: 'user', content: [{ type: 'tool_result' }] },
+        tool_use_result: { questions: [{ question: 'Which PRs should merge?', options: [{ label: 'merge #3700' }] }], answers: { 'Which PRs should merge?': value } },
+      },
+    },
+  });
+  let n = 0;
+  const call = (name, input, result, ts = '2026-11-30T11:30:00Z', wrap = false) => {
+    const id = `toolu_${++n}`;
+    const text = JSON.stringify({ ccr: result });
+    return [
+      { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: `mcp__claude-code-remote__${name}`, input }] } },
+      {
+        type: 'user',
+        timestamp: ts,
+        message: { content: [{ type: 'tool_result', tool_use_id: id, content: text }] },
+        toolUseResult: [{ type: 'text', text: wrap ? `<other-session nonce="x" untrusted="true">\nnote\n    ${text}\n</other-session nonce="x">` : text }],
+      },
+    ];
+  };
+  const getOn = (word = 'auto on', ev = typed(EV, word), input = { session_id: OLD, event_uuid: EV }) => call('get_event', input, { data: [ev] }, '2026-11-30T11:30:00Z', true);
+  const listAfter = (data = [], more = false, ts = '2026-11-30T11:30:00Z', input = { session_id: OLD, after_id: EV, kinds: ['user'] }) =>
+    call('list_events', input, { data, has_more: more }, ts, true);
+  const self = (parent = OLD) => call('get_session', {}, { id: 'session_new', parent_session_id: parent });
+  const carry = (word, data, ts) => [fleet, ...self(), ...getOn(word), ...listAfter(data, false, ts)];
+
+  test('"auto on" typed in the old command center, read back here, arms auto mode in the new one', () => {
+    const rows = carry('auto on', [typed('e2', 'what is on the board?', '2026-11-30T09:10:00Z')]);
+    const d = decide(rows, 3359, yes, NOW);
+    assert.equal(d.allow, true);
+    assert.match(d.reason, /carried, read back from its transcript/);
+    assert.equal(carriedMode(rows, NOW).at, '2026-11-30T09:00:00Z');
+  });
+
+  test('"turbo on" is never carried: its 50% history stays in the old sandbox, so the owner types it again', () => {
+    const rows = carry('turbo on', []);
+    assert.equal(decide(rows, 3359, yes, NOW, { at: '2026-11-30T11:40:00Z', utilization: 0.2 }).allow, false);
+    assert.equal(carriedMode(rows, NOW), null);
+  });
+
+  test('checker findings: only the parent, one hop, an unfiltered complete read, and holds carried too', () => {
+    // The source must be this session's parent, read from this session itself.
+    assert.equal(decide([fleet, ...self('session_desk'), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'not the parent');
+    assert.equal(decide([fleet, ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'no get_session read');
+    assert.equal(decide([fleet, ...call('get_session', { session_id: 'session_x' }, { parent_session_id: OLD }), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'a read of another session');
+    // A filter or a range that could hide a stop never counts.
+    for (const input of [
+      { session_id: OLD, after_id: EV, kinds: ['rate_limit_event'] },
+      { session_id: OLD, after_id: EV, kinds: ['user', 'system'] },
+      { session_id: OLD, after_id: EV, before_id: 'stop-id' },
+    ]) {
+      assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, input)], 3359, yes, NOW).allow, false, JSON.stringify(input));
+    }
+    assert.equal(decide([fleet, ...self(), ...getOn('auto on', typed(EV, 'auto on'), { session_id: OLD, event_uuid: EV, extra: 1 }), ...listAfter()], 3359, yes, NOW).allow, false, 'get_event with extra input');
+    // Pages chained by last_id count; a broken chain does not.
+    const page1 = call('list_events', { session_id: OLD, after_id: EV, kinds: ['user'] }, { data: [typed('e2', 'hello')], has_more: true, last_id: 'p1' });
+    const page2 = call('list_events', { session_id: OLD, after_id: 'p1', kinds: ['user'] }, { data: [typed('e3', 'board?')], has_more: false, last_id: 'p2' });
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...page1, ...page2], 3359, yes, NOW).allow, true, 'two pages');
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...page1], 3359, yes, NOW).allow, false, 'the second page is missing');
+    const noAfter = call('list_events', { session_id: OLD }, { data: [], has_more: false });
+    const noLast = call('list_events', { session_id: OLD, after_id: EV }, { data: [], has_more: true });
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...noLast, ...noAfter], 3359, yes, NOW).allow, false, 'a page with no last_id ends the chain');
+    // Checker round 2: a stop or hold sent as content blocks, an answer without its questions, limit 0.
+    const blocks = (uuid, blocksIn) => ({ created_at: '2026-11-30T09:50:00Z', user: { uuid, internal_anthropic_catchall: { client_platform: 'web', message: { role: 'user', content: blocksIn } } } });
+    assert.equal(decide(carry('auto on', [blocks('e5', [{ type: 'image' }, { type: 'text', text: 'auto off' }])]), 3359, yes, NOW).allow, false, 'a stop with a screenshot');
+    assert.match(decide(carry('auto on', [blocks('e5', [{ type: 'text', text: 'hold #3359' }])]), 3359, yes, NOW).reason, /previous command center/, 'a hold as blocks');
+    assert.equal(decide(carry('auto on', [blocks('e5', [{ type: 'image' }])]), 3359, yes, NOW).allow, false, 'an owner turn with no readable text stops it');
+    const bareAnswer = { created_at: '2026-11-30T09:40:00Z', user: { uuid: 'e6', internal_anthropic_catchall: { tool_use_result: { answers: { q: 'None yet' } } } } };
+    assert.equal(decide(carry('auto on', [bareAnswer]), 3359, yes, NOW).allow, false, 'an answer without its questions holds every PR');
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, { session_id: OLD, after_id: EV, limit: 0 })], 3359, yes, NOW).allow, false, 'limit 0');
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, { session_id: OLD, after_id: EV, limit: 100 })], 3359, yes, NOW).allow, true, 'limit 100');
+    // With no parent known, reads that name no session never match an unknown parent.
+    const bare = [fleet, ...getOn('auto on', typed(EV, 'auto on'), { event_uuid: EV, x: 1 }), ...listAfter([], false, undefined, { after_id: EV })];
+    assert.equal(decide(bare, 3359, yes, NOW).allow, false, 'no parent, no session ids');
+    const stop2 = call('list_events', { session_id: OLD, after_id: 'p1' }, { data: [typed('e3', 'auto off')], has_more: false });
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...page1, ...stop2], 3359, yes, NOW).allow, false, 'a stop on page two');
+    // A hold typed, asked or answered in the old session holds that PR here.
+    const asked = {
+      created_at: '2026-11-30T09:40:00Z',
+      user: { uuid: 'e4', internal_anthropic_catchall: { tool_use_result: { questions: [{ question: 'Which PRs should merge?', options: [{ label: 'merge #3359' }] }], answers: { 'Which PRs should merge?': 'None yet' } } } },
+    };
+    for (const later of [typed('e2', 'hold #3359'), typed('e2', '#3359 needs my eyes first'), asked]) {
+      const rows = carry('auto on', [later]);
+      assert.match(decide(rows, 3359, yes, NOW).reason, /wrote about #3359 in the previous command center/, JSON.stringify(later));
+      assert.equal(decide(rows, 3360, yes, NOW).allow, true, 'another PR still merges');
+    }
+  });
+
+  test('without the owner\'s typed word in the read, nothing is carried: a record, a peer message, other text, another event', () => {
+    // A session saying so is no read at all.
+    assert.equal(decide([fleet, assistant('auto mode carried from session_old (event 1111…)')], 3359, yes, NOW).allow, false);
+    // A message from another session has no client: not the owner's turn.
+    assert.equal(decide([fleet, ...self(), ...call('get_event', { session_id: OLD, event_uuid: EV }, { data: [peer(EV, 'auto on')] }), ...listAfter()], 3359, yes, NOW).allow, false);
+    // The event says something else.
+    assert.equal(decide([fleet, ...self(), ...getOn('auto on please', typed(EV, 'auto on please')), ...listAfter()], 3359, yes, NOW).allow, false);
+    // The result is for another event than the one asked for.
+    assert.equal(decide([fleet, ...self(), ...getOn('auto on', typed('other-uuid', 'auto on')), ...listAfter()], 3359, yes, NOW).allow, false);
+    // A synthetic turn.
+    assert.equal(decide([fleet, ...self(), ...getOn('auto on', typed(EV, 'auto on', undefined, { isSynthetic: true })), ...listAfter()], 3359, yes, NOW).allow, false);
+    // A tool result with no call behind it (forged into the transcript) is not a read.
+    const [, forged] = getOn();
+    assert.equal(decide([fleet, ...self(), forged, ...listAfter()], 3359, yes, NOW).allow, false);
+  });
+
+  test('the rest of the old session must be read, complete, recent, and free of stops', () => {
+    assert.equal(decide([fleet, ...self(), ...getOn()], 3359, yes, NOW).allow, false, 'no list read');
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], true)], 3359, yes, NOW).allow, false, 'has_more: not the whole session');
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, '2026-11-30T10:59:00Z')], 3359, yes, NOW).allow, false, 'read over 60 minutes ago');
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, { session_id: OLD, after_id: 'elsewhere' })], 3359, yes, NOW).allow, false, 'read from another point');
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, { session_id: 'session_other', after_id: EV })], 3359, yes, NOW).allow, false, 'another session');
+    for (const later of [typed('e2', 'auto off'), typed('e2', 'hold all'), typed('e2', 'turbo on'), answer('e3', 'auto off')]) {
+      assert.equal(decide(carry('auto on', [later]), 3359, yes, NOW).allow, false, JSON.stringify(later));
+    }
+    assert.equal(decide(carry('auto on', [answer('e3', 'None yet')]), 3359, yes, NOW).allow, true, '"None yet" is not a stop');
+  });
+
+  test('the 12-hour backstop, a stop typed here, and /fleet first all hold', () => {
+    const late = [fleet, ...self(), ...getOn('auto on', typed(EV, 'auto on', '2026-11-29T23:59:00Z')), ...listAfter()];
+    assert.equal(decide(late, 3359, yes, NOW).allow, false, 'the word is over 12 hours old');
+    assert.equal(decide([...carry('auto on', []), human('auto off')], 3359, yes, NOW).allow, false, 'auto off typed in the new session');
+    assert.equal(decide([...carry('auto on', []), human('hold #3359')], 3359, yes, NOW).allow, false, 'a hold typed here');
+    assert.equal(decide([...self(), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'no /fleet in this session');
+    assert.equal(decide([fleet, human('auto off'), ...self(), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'reading the old session again never undoes a stop typed here');
+    assert.equal(decide([fleet, human('hello'), ...self(), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, true, 'an ordinary turn here does not');
+    const queued = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'auto off' } };
+    assert.equal(decide([fleet, queued, ...self(), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'a stop queued here before the read');
+    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter(), human('auto off')], 3359, yes, NOW).allow, false, 'a stop newer than the read decides');
   });
 });
 
@@ -685,13 +947,47 @@ describe('owner-merge-gate: the fixed merge question, and tools/merge-question.m
     }
   });
 
+  // The CLI reads GitHub to refuse an ejected head; a test-only preload answers those reads (HARD RULE #32).
+  const cliPath = path.join(REPO, 'tools', 'merge-question.mjs');
+  const stub = path.join(REPO, 'test', 'fixtures', 'github-fetch-stub.mjs');
+  const HEAD = 'a'.repeat(40);
+  const queueRef = (pr, base = 'b'.repeat(40)) => `gh-readonly-queue/main/pr-${pr}-${base}`;
+  const github = ({ firstCi = '2026-11-29T10:00:00Z', queueRuns = [] } = {}) => ({
+    'pulls/3628': { head: { sha: HEAD } },
+    [`commits/${HEAD}/check-runs`]: { total_count: 1, check_runs: [{ name: 'ci', app: { slug: 'github-actions' }, status: 'completed', conclusion: 'success', started_at: firstCi }] },
+    'actions/workflows/ci.yml/runs': { total_count: queueRuns.length, workflow_runs: queueRuns },
+  });
+  // --dry-run: the CLI's ledger (#3668) records nothing, so every run starts clean.
+  const ask = (routes, input = [{ number: 3628, head: HEAD, title: 'vault fix', level: 'VERY HIGH' }]) =>
+    spawnSync(process.execPath, ['--import', stub, cliPath, '--dry-run', typeof input === 'string' ? input : JSON.stringify(input)], {
+      encoding: 'utf8', env: { ...process.env, GITHUB_TOKEN: 'test', GITHUB_STUB: JSON.stringify(routes) },
+    });
+
   test('the CLI prints the questions, and exits 2 on bad input', () => {
-    const cli = path.join(REPO, 'tools', 'merge-question.mjs');
-    const ok = spawnSync(process.execPath, [cli, '--dry-run', JSON.stringify([{ number: 3628, head: '04e58ca', title: 'vault fix', level: 'VERY HIGH' }])], { encoding: 'utf8' });
+    const ok = ask(github());
     assert.equal(ok.status, 0, ok.stderr);
     assert.equal(JSON.parse(ok.stdout)[0].options[0].label, 'merge #3628 vault fix, VERY HIGH');
-    assert.equal(spawnSync(process.execPath, [cli, '--dry-run', 'nope'], { encoding: 'utf8' }).status, 2);
-    assert.equal(spawnSync(process.execPath, [cli, '--dry-run', JSON.stringify([{ number: 3628 }])], { encoding: 'utf8' }).status, 2, 'no head sha');
+    assert.equal(ask(github(), 'nope').status, 2);
+    assert.equal(ask(github(), [{ number: 3628 }]).status, 2, 'no head sha');
+  });
+
+  test('the CLI refuses a PR whose current head the merge queue already ejected (#3656)', () => {
+    const failed = (createdAt, pr = 3628) => ({ id: 77, head_branch: queueRef(pr), conclusion: 'failure', created_at: createdAt });
+    const same = ask(github({ queueRuns: [failed('2026-11-29T11:00:00Z')] }));
+    assert.equal(same.status, 1, 'a failed queue run built from this head must refuse');
+    assert.match(same.stderr, /merge queue already ejected #3628 at head aaaaaaa \(run 77/);
+    assert.equal(same.stdout, '', 'no question is printed');
+    // A run from before this head first had a ci check was built from an older head: a new head may be asked.
+    assert.equal(ask(github({ queueRuns: [failed('2026-11-29T09:00:00Z')] })).status, 0);
+    // Another PR's ejection is not this one's.
+    assert.equal(ask(github({ queueRuns: [failed('2026-11-29T11:00:00Z', 36280)] })).status, 0);
+  });
+
+  test('the CLI refuses when GitHub cannot be read or no token is set: exit 3', () => {
+    assert.equal(ask({ ...github(), 'pulls/3628': null }).status, 3);
+    const noToken = spawnSync(process.execPath, ['--import', stub, cliPath, '--dry-run', JSON.stringify([{ number: 3628, head: HEAD }])], { encoding: 'utf8', env: { ...process.env, GITHUB_TOKEN: '', GITHUB_STUB: JSON.stringify(github()) } });
+    assert.equal(noToken.status, 3);
+    assert.match(noToken.stderr, /GITHUB_TOKEN is not set/);
   });
 
   // The owner (2026-11-29, 22:27Z): "why are you asking me again? this is a workflow jank!"
