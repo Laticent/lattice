@@ -18,13 +18,15 @@ const helpers = require('../../../lib/core/remote-ref.js');
 const cssRefSpans = makeCssRefSpans(require('../../../lib/core/css-ref.generated.js'), helpers);
 const legacy = require('../../../tools/segno-legacy/css-ref-spans.js');
 
-// Segno P5c changed three readings on purpose, each toward CSS Syntax 3, and the old tokenizer, like the grammar before
-// P5c, read all three the old way: a backslash before a newline is not an escape outside a string (§4.3.8); a digit run
-// takes the name after it as a unit, so `1url(` is a dimension and a `(`; and a name holds a non-ASCII character, so
-// `éurl(` is a function. Each old reading hid a later remote url() from the gates in Chromium
-// (test/unit/core/css-comments-differential.test.js). Inputs that hold one of the three are compared by the browser
-// oracle there, not against this frozen reader.
-const P5C_READINGS = /\\[\n\r\f]|[0-9\u0080-\uffff](?:[A-Za-z_\\-]|$)|[\u0080-\uffff]/;
+// Segno P5c changed five readings on purpose, each toward CSS Syntax 3, and the old tokenizer, like the grammar before
+// P5c, read all five the old way: a backslash before a newline is not an escape outside a string (§4.3.8); a digit run
+// takes the name after it as a unit (`1url(` is a dimension and a `(`); a name holds a non-ASCII character (`éurl(` is a
+// function); a `#` takes the name after it (`#url(` is a hash); and `<!--` is one CDO token (`<!--url(` keeps its url).
+// Each old reading hid a later remote url() from the gates in Chromium (test/unit/core/css-comments-differential.test.js).
+// Only the inputs where one of them can change a span are left to the browser oracle there: a backslash-newline, a
+// digit, non-ASCII character or `#` right before a `u`, `U` or `\` (a `url(` spelling), or a CDO. Everything else is
+// still held to this frozen reader, every corpus body included.
+const P5C_READINGS = /\\[\n\r\f]|[0-9\u0080-\uffff#][uU\\]|<!--/;
 const same = (css) => {
   if (P5C_READINGS.test(css)) return null;
   const want = JSON.stringify(legacy.cssRefSpans(css));

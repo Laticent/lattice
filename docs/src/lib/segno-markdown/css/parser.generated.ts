@@ -21,20 +21,20 @@ const T16 = new Uint8Array([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 const T17 = new Uint8Array([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]);
 const T18 = new Uint8Array([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0]);
 const T19 = new Uint8Array([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0]);
-const T20 = new Uint8Array([1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1]);
+const T20 = new Uint8Array([1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1]);
 const T21 = new Uint8Array([1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]);
 const T22 = new Uint8Array([1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]);
 const T23 = new Uint8Array([1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]);
 const T24 = new Uint8Array([1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]);
 const T25 = new Uint8Array([1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]);
-const T26 = new Uint8Array([1,1,1,1,1,1,1,1,1,0,0,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,0,1,1,1,0,0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1]);
+const T26 = new Uint8Array([1,1,1,1,1,1,1,1,1,0,0,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,0,1,1,1,0,0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1]);
 // biome-ignore lint/suspicious/noControlCharactersInRegex: a generated character class; control characters are input like any other
 const R0 = /[\u0000-\u002f\u003a-\uffff]/g;
-const R1 = /[\u0022\u0027-\u0029\u002d\u002f-\u0039\u0040-\u005d\u005f\u0061-\u007b\u007d\u0080-\uffff]/g;
+const R1 = /[\u0022-\u0023\u0027-\u0029\u002d\u002f-\u0039\u003c\u0040-\u005d\u005f\u0061-\u007b\u007d\u0080-\uffff]/g;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: a generated character class; control characters are input like any other
 const R2 = /[\u0000-\u0008\u000b\u000e-\u001f\u0021-\uffff]/g;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: a generated character class; control characters are input like any other
-const R3 = /[\u0009-\u000a\u000c-\u000d\u0020\u0022-\u0023\u0027-\u0029\u002c-\u002d\u002f-\u003b\u0040-\u005d\u005f\u0061-\u007b\u007d\u0080-\uffff]/g;
+const R3 = /[\u0009-\u000a\u000c-\u000d\u0020\u0022-\u0023\u0027-\u0029\u002c-\u002d\u002f-\u003c\u0040-\u005d\u005f\u0061-\u007b\u007d\u0080-\uffff]/g;
 
 export interface GenError { at: number; expected: string; found: string | null; code?: 'stack' }
 export interface GenTree { buf: Int32Array; top: number; kinds: readonly string[]; end: number }
@@ -327,159 +327,173 @@ function r_token(): boolean {
         }
       } }
     }
+    else if ((c30 === 35)) {
+      i++;
+      if (!r_wideName()) return false;
+    }
     else if (((c30 >= 0 && c30 < 128 && T17[c30] === 1))) {
       if (!e_0()) return false;
     }
+    else if ((c30 === 60)) {
+      {
+        const c78 = c30;
+        if ((c78 === 60) && t_1()) { /* kept */ }
+        else if ((c78 === 60)) {
+          i++;
+        }
+        else return fail("\"<!--\" or \"<\"");
+      }
+    }
     else if (((c30 >= 0 && c30 < 128 && T18[c30] === 1))) {
       {
-        const c76 = top;
+        const c79 = top;
         if (top + 4 > buf.length) grow();
         top += 4;
-        buf[c76] = 3;
-        buf[c76 + 1] = i;
+        buf[c79] = 3;
+        buf[c79 + 1] = i;
         i++;
-        buf[c76 + 2] = i;
-        buf[c76 + 3] = top;
+        buf[c79 + 2] = i;
+        buf[c79 + 3] = top;
       }
     }
     else if (((c30 >= 0 && c30 < 128 && T19[c30] === 1))) {
       {
-        const c77 = top;
+        const c80 = top;
         if (top + 4 > buf.length) grow();
         top += 4;
-        buf[c77] = 4;
-        buf[c77 + 1] = i;
+        buf[c80] = 4;
+        buf[c80 + 1] = i;
         i++;
-        buf[c77 + 2] = i;
-        buf[c77 + 3] = top;
+        buf[c80 + 2] = i;
+        buf[c80 + 3] = top;
       }
     }
     else if (((c30 >= 0 && c30 < 128 && T20[c30] === 1))) {
       {
-        const c79 = i; let c80 = i; const c81 = n; const c82 = s; const c83 = c80 + 16 < c81 ? c80 + 16 : c81;
-        while (c80 < c83) { const c78 = c82.charCodeAt(c80); if (!((c78 >= 0 && c78 < 128 && T20[c78] === 1))) break; c80++; }
-        if (c80 === c83 && c80 < c81) { if (c81 !== c82.length) { while (c80 < c81) { const c78 = c82.charCodeAt(c80); if (!((c78 >= 0 && c78 < 128 && T20[c78] === 1))) break; c80++; } } else { R1.lastIndex = c80; c80 = R1.test(c82) ? R1.lastIndex - 1 : c81; } }
-        i = c80; if (i === c79) return fail("a character");
+        const c82 = i; let c83 = i; const c84 = n; const c85 = s; const c86 = c83 + 16 < c84 ? c83 + 16 : c84;
+        while (c83 < c86) { const c81 = c85.charCodeAt(c83); if (!((c81 >= 0 && c81 < 128 && T20[c81] === 1))) break; c83++; }
+        if (c83 === c86 && c83 < c84) { if (c84 !== c85.length) { while (c83 < c84) { const c81 = c85.charCodeAt(c83); if (!((c81 >= 0 && c81 < 128 && T20[c81] === 1))) break; c83++; } } else { R1.lastIndex = c83; c83 = R1.test(c85) ? R1.lastIndex - 1 : c84; } }
+        i = c83; if (i === c82) return fail("a character");
       }
     }
-    else return fail("\"U\", \"u\", \"\\\\\", \"/\", \"\\\"\", \"'\", \"@\", a name start, a digit, an opener, a closer or a character");
+    else return fail("\"U\", \"u\", \"\\\\\", \"/\", \"\\\"\", \"'\", \"@\", a name start, \"#\", a digit, \"<!--\", \"<\", an opener, a closer or a character");
   }
   return true;
 }
 
 function r_urlBody(): boolean {
   {
-    const c84 = top;
+    const c87 = top;
     if (top + 4 > buf.length) grow();
     top += 4;
-    buf[c84] = 5;
-    buf[c84 + 1] = i;
+    buf[c87] = 5;
+    buf[c87 + 1] = i;
     {
-      let c87 = i; const c88 = n; const c89 = s; const c90 = c87 + 16 < c88 ? c87 + 16 : c88;
-      while (c87 < c90) { const c85 = c89.charCodeAt(c87); if (!((c85 >= 0 && c85 < 128 && T2[c85] === 1))) break; c87++; }
-      if (c87 === c90 && c87 < c88) { if (c88 !== c89.length) { while (c87 < c88) { const c85 = c89.charCodeAt(c87); if (!((c85 >= 0 && c85 < 128 && T2[c85] === 1))) break; c87++; } } else { R2.lastIndex = c87; c87 = R2.test(c89) ? R2.lastIndex - 1 : c88; } }
-      i = c87;
+      let c90 = i; const c91 = n; const c92 = s; const c93 = c90 + 16 < c91 ? c90 + 16 : c91;
+      while (c90 < c93) { const c88 = c92.charCodeAt(c90); if (!((c88 >= 0 && c88 < 128 && T2[c88] === 1))) break; c90++; }
+      if (c90 === c93 && c90 < c91) { if (c91 !== c92.length) { while (c90 < c91) { const c88 = c92.charCodeAt(c90); if (!((c88 >= 0 && c88 < 128 && T2[c88] === 1))) break; c90++; } } else { R2.lastIndex = c90; c90 = R2.test(c92) ? R2.lastIndex - 1 : c91; } }
+      i = c90;
     }
     {
-      const c91 = (i < n ? s.charCodeAt(i) : -1);
-      if ((c91 === 34 || c91 === 39)) {
+      const c94 = (i < n ? s.charCodeAt(i) : -1);
+      if ((c94 === 34 || c94 === 39)) {
         {
-          const c92 = c91;
-          if ((c92 === 34)) {
+          const c95 = c94;
+          if ((c95 === 34)) {
             if (!r_stringDq()) return false;
           }
-          else if ((c92 === 39)) {
+          else if ((c95 === 39)) {
             if (!r_stringSq()) return false;
           }
           else return fail("\"\\\"\" or \"'\"");
         }
         {
-          let c95 = i; const c96 = n; const c97 = s; const c98 = c95 + 16 < c96 ? c95 + 16 : c96;
-          while (c95 < c98) { const c93 = c97.charCodeAt(c95); if (!((c93 >= 0 && c93 < 128 && T2[c93] === 1))) break; c95++; }
-          if (c95 === c98 && c95 < c96) { if (c96 !== c97.length) { while (c95 < c96) { const c93 = c97.charCodeAt(c95); if (!((c93 >= 0 && c93 < 128 && T2[c93] === 1))) break; c95++; } } else { R2.lastIndex = c95; c95 = R2.test(c97) ? R2.lastIndex - 1 : c96; } }
-          i = c95;
+          let c98 = i; const c99 = n; const c100 = s; const c101 = c98 + 16 < c99 ? c98 + 16 : c99;
+          while (c98 < c101) { const c96 = c100.charCodeAt(c98); if (!((c96 >= 0 && c96 < 128 && T2[c96] === 1))) break; c98++; }
+          if (c98 === c101 && c98 < c99) { if (c99 !== c100.length) { while (c98 < c99) { const c96 = c100.charCodeAt(c98); if (!((c96 >= 0 && c96 < 128 && T2[c96] === 1))) break; c98++; } } else { R2.lastIndex = c98; c98 = R2.test(c100) ? R2.lastIndex - 1 : c99; } }
+          i = c98;
         }
-        { const c99 = (i < n ? s.charCodeAt(i) : -1); if ((c99 === 41)) {
+        { const c102 = (i < n ? s.charCodeAt(i) : -1); if ((c102 === 41)) {
           {
-            const c100 = top;
+            const c103 = top;
             if (top + 4 > buf.length) grow();
             top += 4;
-            buf[c100] = 6;
-            buf[c100 + 1] = i;
+            buf[c103] = 6;
+            buf[c103 + 1] = i;
             i++;
-            buf[c100 + 2] = i;
-            buf[c100 + 3] = top;
+            buf[c103 + 2] = i;
+            buf[c103 + 3] = top;
           }
         } }
       }
-      else if (((c91 >= 0 && c91 < 128 && T21[c91] === 1) || (c91 >= 128 && c91 <= 65535))) {
+      else if (((c94 >= 0 && c94 < 128 && T21[c94] === 1) || (c94 >= 128 && c94 <= 65535))) {
         {
-          const c101 = top;
+          const c104 = top;
           if (top + 4 > buf.length) grow();
           top += 4;
-          buf[c101] = 7;
-          buf[c101 + 1] = i;
+          buf[c104] = 7;
+          buf[c104 + 1] = i;
           {
-            const c102 = c91;
-            if (((c102 >= 0 && c102 < 128 && T22[c102] === 1) || (c102 >= 128 && c102 <= 65535))) {
+            const c105 = c94;
+            if (((c105 >= 0 && c105 < 128 && T22[c105] === 1) || (c105 >= 128 && c105 <= 65535))) {
               {
-                const c103 = c102;
-                if ((c103 === 92)) {
+                const c106 = c105;
+                if ((c106 === 92)) {
                   if (!r_escape()) return false;
                 }
-                else if (((c103 >= 0 && c103 < 128 && T23[c103] === 1) || (c103 >= 128 && c103 <= 65535))) {
+                else if (((c106 >= 0 && c106 < 128 && T23[c106] === 1) || (c106 >= 128 && c106 <= 65535))) {
                   i++;
                 }
                 else return fail("\"\\\\\" or a character");
               }
-              for (let c104 = (i < n ? s.charCodeAt(i) : -1); ((c104 >= 0 && c104 < 128 && T25[c104] === 1) || (c104 >= 128 && c104 <= 65535)); c104 = (i < n ? s.charCodeAt(i) : -1)) {
+              for (let c107 = (i < n ? s.charCodeAt(i) : -1); ((c107 >= 0 && c107 < 128 && T25[c107] === 1) || (c107 >= 128 && c107 <= 65535)); c107 = (i < n ? s.charCodeAt(i) : -1)) {
                 {
-                  const c105 = c104;
-                  if ((c105 === 92)) {
+                  const c108 = c107;
+                  if ((c108 === 92)) {
                     if (!r_escape()) return false;
                   }
-                  else if (((c105 >= 0 && c105 < 128 && T24[c105] === 1) || (c105 >= 128 && c105 <= 65535))) {
+                  else if (((c108 >= 0 && c108 < 128 && T24[c108] === 1) || (c108 >= 128 && c108 <= 65535))) {
                     i++;
                   }
                   else return fail("\"\\\\\" or a character");
                 }
               }
-              { const c106 = (i < n ? s.charCodeAt(i) : -1); if ((c106 === 41)) {
+              { const c109 = (i < n ? s.charCodeAt(i) : -1); if ((c109 === 41)) {
                 {
-                  const c107 = top;
+                  const c110 = top;
                   if (top + 4 > buf.length) grow();
                   top += 4;
-                  buf[c107] = 6;
-                  buf[c107 + 1] = i;
+                  buf[c110] = 6;
+                  buf[c110 + 1] = i;
                   i++;
-                  buf[c107 + 2] = i;
-                  buf[c107 + 3] = top;
+                  buf[c110 + 2] = i;
+                  buf[c110 + 3] = top;
                 }
               } }
             }
-            else if ((c102 === 41)) {
+            else if ((c105 === 41)) {
               {
-                const c108 = top;
+                const c111 = top;
                 if (top + 4 > buf.length) grow();
                 top += 4;
-                buf[c108] = 6;
-                buf[c108 + 1] = i;
+                buf[c111] = 6;
+                buf[c111 + 1] = i;
                 i++;
-                buf[c108 + 2] = i;
-                buf[c108 + 3] = top;
+                buf[c111 + 2] = i;
+                buf[c111 + 3] = top;
               }
             }
             else return fail("\"\\\\\", a character or \")\"");
           }
-          buf[c101 + 2] = i;
-          buf[c101 + 3] = top;
+          buf[c104 + 2] = i;
+          buf[c104 + 3] = top;
         }
       }
       else {
       }
     }
-    buf[c84 + 2] = i;
-    buf[c84 + 3] = top;
+    buf[c87 + 2] = i;
+    buf[c87 + 3] = top;
     halted = true;
     n = i;
   }
@@ -487,7 +501,7 @@ function r_urlBody(): boolean {
 }
 
 function r_sheet(): boolean {
-  for (let c109 = (i < n ? s.charCodeAt(i) : -1); (c109 >= 0); c109 = (i < n ? s.charCodeAt(i) : -1)) {
+  for (let c112 = (i < n ? s.charCodeAt(i) : -1); (c112 >= 0); c112 = (i < n ? s.charCodeAt(i) : -1)) {
     if (!r_sheetToken()) return false;
   }
   return true;
@@ -495,197 +509,207 @@ function r_sheet(): boolean {
 
 function r_sheetToken(): boolean {
   {
-    const c110 = (i < n ? s.charCodeAt(i) : -1);
-    if (((c110 >= 0 && c110 < 128 && T12[c110] === 1)) && t_1()) { /* kept */ }
-    else if ((c110 === 47)) {
+    const c113 = (i < n ? s.charCodeAt(i) : -1);
+    if (((c113 >= 0 && c113 < 128 && T12[c113] === 1)) && t_2()) { /* kept */ }
+    else if ((c113 === 47)) {
       {
-        const c140 = top;
+        const c143 = top;
         if (top + 4 > buf.length) grow();
         top += 4;
-        buf[c140] = 8;
-        buf[c140 + 1] = i;
+        buf[c143] = 8;
+        buf[c143 + 1] = i;
         i++;
-        { const c141 = (i < n ? s.charCodeAt(i) : -1); if ((c141 === 42)) {
+        { const c144 = (i < n ? s.charCodeAt(i) : -1); if ((c144 === 42)) {
           i++;
           {
-            const c142 = ux_0(i);
-            if (c142 >= 0 && c142 + 2 <= n) i = c142 + 2;
+            const c145 = ux_0(i);
+            if (c145 >= 0 && c145 + 2 <= n) i = c145 + 2;
             else {
             i = n;
             }
           }
         } }
-        buf[c140 + 2] = i;
-        buf[c140 + 3] = top;
-      }
-    }
-    else if ((c110 === 34)) {
-      if (!r_stringDq()) return false;
-    }
-    else if ((c110 === 39)) {
-      if (!r_stringSq()) return false;
-    }
-    else if (((c110 >= 0 && c110 < 128 && T2[c110] === 1))) {
-      {
-        const c143 = top;
-        if (top + 4 > buf.length) grow();
-        top += 4;
-        buf[c143] = 9;
-        buf[c143 + 1] = i;
-        {
-          const c145 = i; let c146 = i; const c147 = n; const c148 = s; const c149 = c146 + 16 < c147 ? c146 + 16 : c147;
-          while (c146 < c149) { const c144 = c148.charCodeAt(c146); if (!((c144 >= 0 && c144 < 128 && T2[c144] === 1))) break; c146++; }
-          if (c146 === c149 && c146 < c147) { if (c147 !== c148.length) { while (c146 < c147) { const c144 = c148.charCodeAt(c146); if (!((c144 >= 0 && c144 < 128 && T2[c144] === 1))) break; c146++; } } else { R2.lastIndex = c146; c146 = R2.test(c148) ? R2.lastIndex - 1 : c147; } }
-          i = c146; if (i === c145) return fail("a space");
-        }
         buf[c143 + 2] = i;
         buf[c143 + 3] = top;
       }
     }
-    else if ((c110 === 64)) {
+    else if ((c113 === 34)) {
+      if (!r_stringDq()) return false;
+    }
+    else if ((c113 === 39)) {
+      if (!r_stringSq()) return false;
+    }
+    else if (((c113 >= 0 && c113 < 128 && T2[c113] === 1))) {
       {
-        const c150 = top;
+        const c146 = top;
         if (top + 4 > buf.length) grow();
         top += 4;
-        buf[c150] = 2;
-        buf[c150 + 1] = i;
+        buf[c146] = 9;
+        buf[c146 + 1] = i;
+        {
+          const c148 = i; let c149 = i; const c150 = n; const c151 = s; const c152 = c149 + 16 < c150 ? c149 + 16 : c150;
+          while (c149 < c152) { const c147 = c151.charCodeAt(c149); if (!((c147 >= 0 && c147 < 128 && T2[c147] === 1))) break; c149++; }
+          if (c149 === c152 && c149 < c150) { if (c150 !== c151.length) { while (c149 < c150) { const c147 = c151.charCodeAt(c149); if (!((c147 >= 0 && c147 < 128 && T2[c147] === 1))) break; c149++; } } else { R2.lastIndex = c149; c149 = R2.test(c151) ? R2.lastIndex - 1 : c150; } }
+          i = c149; if (i === c148) return fail("a space");
+        }
+        buf[c146 + 2] = i;
+        buf[c146 + 3] = top;
+      }
+    }
+    else if ((c113 === 64)) {
+      {
+        const c153 = top;
+        if (top + 4 > buf.length) grow();
+        top += 4;
+        buf[c153] = 2;
+        buf[c153 + 1] = i;
         i++;
-        { const c151 = (i < n ? s.charCodeAt(i) : -1); if (((c151 >= 0 && c151 < 128 && T15[c151] === 1) || (c151 >= 128 && c151 <= 65535))) {
+        { const c154 = (i < n ? s.charCodeAt(i) : -1); if (((c154 >= 0 && c154 < 128 && T15[c154] === 1) || (c154 >= 128 && c154 <= 65535))) {
           {
-            const c152 = c151;
-            if ((c152 === 92)) {
+            const c155 = c154;
+            if ((c155 === 92)) {
               if (!r_escape()) return false;
             }
-            else if (((c152 >= 0 && c152 < 128 && T16[c152] === 1) || (c152 >= 128 && c152 <= 65535))) {
+            else if (((c155 >= 0 && c155 < 128 && T16[c155] === 1) || (c155 >= 128 && c155 <= 65535))) {
               i++;
             }
             else return fail("\"\\\\\" or a name start");
           }
           if (!r_wideName()) return false;
         } }
-        buf[c150 + 2] = i;
-        buf[c150 + 3] = top;
-      }
-    }
-    else if ((c110 === 35)) {
-      {
-        const c153 = top;
-        if (top + 4 > buf.length) grow();
-        top += 4;
-        buf[c153] = 10;
-        buf[c153 + 1] = i;
-        i++;
-        if (!r_wideName()) return false;
         buf[c153 + 2] = i;
         buf[c153 + 3] = top;
       }
     }
-    else if (((c110 >= 0 && c110 < 128 && T15[c110] === 1) || (c110 >= 128 && c110 <= 65535))) {
+    else if ((c113 === 35)) {
       {
-        const c154 = top;
+        const c156 = top;
         if (top + 4 > buf.length) grow();
         top += 4;
-        buf[c154] = 11;
-        buf[c154 + 1] = i;
+        buf[c156] = 10;
+        buf[c156 + 1] = i;
+        i++;
+        if (!r_wideName()) return false;
+        buf[c156 + 2] = i;
+        buf[c156 + 3] = top;
+      }
+    }
+    else if (((c113 >= 0 && c113 < 128 && T15[c113] === 1) || (c113 >= 128 && c113 <= 65535))) {
+      {
+        const c157 = top;
+        if (top + 4 > buf.length) grow();
+        top += 4;
+        buf[c157] = 11;
+        buf[c157 + 1] = i;
         {
-          const c155 = c110;
-          if ((c155 === 92)) {
+          const c158 = c113;
+          if ((c158 === 92)) {
             if (!r_escape()) return false;
           }
-          else if (((c155 >= 0 && c155 < 128 && T16[c155] === 1) || (c155 >= 128 && c155 <= 65535))) {
+          else if (((c158 >= 0 && c158 < 128 && T16[c158] === 1) || (c158 >= 128 && c158 <= 65535))) {
             i++;
           }
           else return fail("\"\\\\\" or a name start");
         }
         if (!r_wideName()) return false;
-        buf[c154 + 2] = i;
-        buf[c154 + 3] = top;
+        buf[c157 + 2] = i;
+        buf[c157 + 3] = top;
       }
-      { const c156 = (i < n ? s.charCodeAt(i) : -1); if ((c156 === 40)) {
+      { const c159 = (i < n ? s.charCodeAt(i) : -1); if ((c159 === 40)) {
         {
-          const c157 = top;
+          const c160 = top;
           if (top + 4 > buf.length) grow();
           top += 4;
-          buf[c157] = 3;
-          buf[c157 + 1] = i;
+          buf[c160] = 3;
+          buf[c160 + 1] = i;
           i++;
-          buf[c157 + 2] = i;
-          buf[c157 + 3] = top;
+          buf[c160 + 2] = i;
+          buf[c160 + 3] = top;
         }
       } }
     }
-    else if (((c110 >= 0 && c110 < 128 && T18[c110] === 1))) {
-      {
-        const c158 = top;
-        if (top + 4 > buf.length) grow();
-        top += 4;
-        buf[c158] = 3;
-        buf[c158 + 1] = i;
-        i++;
-        buf[c158 + 2] = i;
-        buf[c158 + 3] = top;
-      }
-    }
-    else if (((c110 >= 0 && c110 < 128 && T19[c110] === 1))) {
-      {
-        const c159 = top;
-        if (top + 4 > buf.length) grow();
-        top += 4;
-        buf[c159] = 4;
-        buf[c159 + 1] = i;
-        i++;
-        buf[c159 + 2] = i;
-        buf[c159 + 3] = top;
-      }
-    }
-    else if ((c110 === 59)) {
-      {
-        const c160 = top;
-        if (top + 4 > buf.length) grow();
-        top += 4;
-        buf[c160] = 12;
-        buf[c160 + 1] = i;
-        i++;
-        buf[c160 + 2] = i;
-        buf[c160 + 3] = top;
-      }
-    }
-    else if ((c110 === 58)) {
+    else if (((c113 >= 0 && c113 < 128 && T18[c113] === 1))) {
       {
         const c161 = top;
         if (top + 4 > buf.length) grow();
         top += 4;
-        buf[c161] = 13;
+        buf[c161] = 3;
         buf[c161 + 1] = i;
         i++;
         buf[c161 + 2] = i;
         buf[c161 + 3] = top;
       }
     }
-    else if ((c110 === 44)) {
+    else if (((c113 >= 0 && c113 < 128 && T19[c113] === 1))) {
       {
         const c162 = top;
         if (top + 4 > buf.length) grow();
         top += 4;
-        buf[c162] = 14;
+        buf[c162] = 4;
         buf[c162 + 1] = i;
         i++;
         buf[c162 + 2] = i;
         buf[c162 + 3] = top;
       }
     }
-    else if (((c110 >= 0 && c110 < 128 && T17[c110] === 1))) {
-      if (!e_0()) return false;
-    }
-    else if (((c110 >= 0 && c110 < 128 && T26[c110] === 1))) {
+    else if ((c113 === 59)) {
       {
-        const c164 = i; let c165 = i; const c166 = n; const c167 = s; const c168 = c165 + 16 < c166 ? c165 + 16 : c166;
-        while (c165 < c168) { const c163 = c167.charCodeAt(c165); if (!((c163 >= 0 && c163 < 128 && T26[c163] === 1))) break; c165++; }
-        if (c165 === c168 && c165 < c166) { if (c166 !== c167.length) { while (c165 < c166) { const c163 = c167.charCodeAt(c165); if (!((c163 >= 0 && c163 < 128 && T26[c163] === 1))) break; c165++; } } else { R3.lastIndex = c165; c165 = R3.test(c167) ? R3.lastIndex - 1 : c166; } }
-        i = c165; if (i === c164) return fail("a character");
+        const c163 = top;
+        if (top + 4 > buf.length) grow();
+        top += 4;
+        buf[c163] = 12;
+        buf[c163 + 1] = i;
+        i++;
+        buf[c163 + 2] = i;
+        buf[c163 + 3] = top;
       }
     }
-    else return fail("\"U\", \"u\", \"\\\\\", \"/\", \"\\\"\", \"'\", a space, \"@\", \"#\", a name start, an opener, a closer, \";\", \":\", \",\", a digit or a character");
+    else if ((c113 === 58)) {
+      {
+        const c164 = top;
+        if (top + 4 > buf.length) grow();
+        top += 4;
+        buf[c164] = 13;
+        buf[c164 + 1] = i;
+        i++;
+        buf[c164 + 2] = i;
+        buf[c164 + 3] = top;
+      }
+    }
+    else if ((c113 === 44)) {
+      {
+        const c165 = top;
+        if (top + 4 > buf.length) grow();
+        top += 4;
+        buf[c165] = 14;
+        buf[c165 + 1] = i;
+        i++;
+        buf[c165 + 2] = i;
+        buf[c165 + 3] = top;
+      }
+    }
+    else if (((c113 >= 0 && c113 < 128 && T17[c113] === 1))) {
+      if (!e_0()) return false;
+    }
+    else if ((c113 === 60)) {
+      {
+        const c166 = c113;
+        if ((c166 === 60) && t_1()) { /* kept */ }
+        else if ((c166 === 60)) {
+          i++;
+        }
+        else return fail("\"<!--\" or \"<\"");
+      }
+    }
+    else if (((c113 >= 0 && c113 < 128 && T26[c113] === 1))) {
+      {
+        const c168 = i; let c169 = i; const c170 = n; const c171 = s; const c172 = c169 + 16 < c170 ? c169 + 16 : c170;
+        while (c169 < c172) { const c167 = c171.charCodeAt(c169); if (!((c167 >= 0 && c167 < 128 && T26[c167] === 1))) break; c169++; }
+        if (c169 === c172 && c169 < c170) { if (c170 !== c171.length) { while (c169 < c170) { const c167 = c171.charCodeAt(c169); if (!((c167 >= 0 && c167 < 128 && T26[c167] === 1))) break; c169++; } } else { R3.lastIndex = c169; c169 = R3.test(c171) ? R3.lastIndex - 1 : c170; } }
+        i = c169; if (i === c168) return fail("a character");
+      }
+    }
+    else return fail("\"U\", \"u\", \"\\\\\", \"/\", \"\\\"\", \"'\", a space, \"@\", \"#\", a name start, an opener, a closer, \";\", \":\", \",\", a digit, \"<!--\", \"<\" or a character");
   }
   return true;
 }
@@ -864,19 +888,19 @@ function b_0(): boolean {
   return true;
 }
 
-// Try the body on at most 32 characters; keep it only before a `next` character or the end.
+// Try the body on at most 4 characters; keep it only before a `next` character or the end.
 function t_1(): boolean {
   const i0 = i;
   const n0 = n;
   const top0 = top;
   const d0 = depth;
   const e0 = err;
-  n = Math.min(n0, i0 + 32);
+  n = Math.min(n0, i0 + 4);
   const ok = b_1();
   n = n0;
   if (ok && err === e0) {
-    const c111 = (i < n ? s.charCodeAt(i) : -1);
-    if (c111 < 0 || (c111 >= 0)) {
+    const c77 = (i < n ? s.charCodeAt(i) : -1);
+    if (c77 < 0 || (c77 >= 0)) {
       if (halted) n = i;
       return true;
     }
@@ -890,40 +914,71 @@ function t_1(): boolean {
 }
 
 function b_1(): boolean {
+  if (i + 4 > n || !s.startsWith("<!--", i)) return fail("\"<!--\"");
+  i += 4;
+  return true;
+}
+
+// Try the body on at most 32 characters; keep it only before a `next` character or the end.
+function t_2(): boolean {
+  const i0 = i;
+  const n0 = n;
+  const top0 = top;
+  const d0 = depth;
+  const e0 = err;
+  n = Math.min(n0, i0 + 32);
+  const ok = b_2();
+  n = n0;
+  if (ok && err === e0) {
+    const c114 = (i < n ? s.charCodeAt(i) : -1);
+    if (c114 < 0 || (c114 >= 0)) {
+      if (halted) n = i;
+      return true;
+    }
+  }
+  halted = false;
+  i = i0;
+  top = top0;
+  depth = d0;
+  err = e0;
+  return false;
+}
+
+function b_2(): boolean {
   {
-    const c112 = top;
+    const c115 = top;
     if (top + 4 > buf.length) grow();
     top += 4;
-    buf[c112] = 1;
-    buf[c112 + 1] = i;
+    buf[c115] = 1;
+    buf[c115 + 1] = i;
     {
-      const c113 = (i < n ? s.charCodeAt(i) : -1);
-      if ((c113 === 85 || c113 === 117)) {
+      const c116 = (i < n ? s.charCodeAt(i) : -1);
+      if ((c116 === 85 || c116 === 117)) {
         i++;
       }
-      else if ((c113 === 92)) {
+      else if ((c116 === 92)) {
         i++;
         {
-          const c114 = (i < n ? s.charCodeAt(i) : -1);
-          if ((c114 === 85 || c114 === 117)) {
+          const c117 = (i < n ? s.charCodeAt(i) : -1);
+          if ((c117 === 85 || c117 === 117)) {
             i++;
           }
-          else if (((c114 >= 0 && c114 < 128 && T13[c114] === 1))) {
-            { const c115 = c114; if ((c115 === 48)) {
+          else if (((c117 >= 0 && c117 < 128 && T13[c117] === 1))) {
+            { const c118 = c117; if ((c118 === 48)) {
               i++;
-              { const c116 = (i < n ? s.charCodeAt(i) : -1); if ((c116 === 48)) {
+              { const c119 = (i < n ? s.charCodeAt(i) : -1); if ((c119 === 48)) {
                 i++;
-                { const c117 = (i < n ? s.charCodeAt(i) : -1); if ((c117 === 48)) {
+                { const c120 = (i < n ? s.charCodeAt(i) : -1); if ((c120 === 48)) {
                   i++;
-                  { const c118 = (i < n ? s.charCodeAt(i) : -1); if ((c118 === 48)) {
+                  { const c121 = (i < n ? s.charCodeAt(i) : -1); if ((c121 === 48)) {
                     i++;
                   } }
                 } }
               } }
             } }
-            { const c119 = (i < n ? s.charCodeAt(i) : -1); if (!(c119 === 53 || c119 === 55)) return fail("\"5\", \"7\""); i++; }
-            { const c120 = (i < n ? s.charCodeAt(i) : -1); if (!(c120 === 53)) return fail("\"5\""); i++; }
-            { const c121 = (i < n ? s.charCodeAt(i) : -1); if (((c121 >= 0 && c121 < 128 && T2[c121] === 1))) {
+            { const c122 = (i < n ? s.charCodeAt(i) : -1); if (!(c122 === 53 || c122 === 55)) return fail("\"5\", \"7\""); i++; }
+            { const c123 = (i < n ? s.charCodeAt(i) : -1); if (!(c123 === 53)) return fail("\"5\""); i++; }
+            { const c124 = (i < n ? s.charCodeAt(i) : -1); if (((c124 >= 0 && c124 < 128 && T2[c124] === 1))) {
               if (!r_wsUnit()) return false;
             } }
           }
@@ -933,33 +988,33 @@ function b_1(): boolean {
       else return fail("\"U\", \"u\" or \"\\\\\"");
     }
     {
-      const c122 = (i < n ? s.charCodeAt(i) : -1);
-      if ((c122 === 82 || c122 === 114)) {
+      const c125 = (i < n ? s.charCodeAt(i) : -1);
+      if ((c125 === 82 || c125 === 114)) {
         i++;
       }
-      else if ((c122 === 92)) {
+      else if ((c125 === 92)) {
         i++;
         {
-          const c123 = (i < n ? s.charCodeAt(i) : -1);
-          if ((c123 === 82 || c123 === 114)) {
+          const c126 = (i < n ? s.charCodeAt(i) : -1);
+          if ((c126 === 82 || c126 === 114)) {
             i++;
           }
-          else if (((c123 >= 0 && c123 < 128 && T13[c123] === 1))) {
-            { const c124 = c123; if ((c124 === 48)) {
+          else if (((c126 >= 0 && c126 < 128 && T13[c126] === 1))) {
+            { const c127 = c126; if ((c127 === 48)) {
               i++;
-              { const c125 = (i < n ? s.charCodeAt(i) : -1); if ((c125 === 48)) {
+              { const c128 = (i < n ? s.charCodeAt(i) : -1); if ((c128 === 48)) {
                 i++;
-                { const c126 = (i < n ? s.charCodeAt(i) : -1); if ((c126 === 48)) {
+                { const c129 = (i < n ? s.charCodeAt(i) : -1); if ((c129 === 48)) {
                   i++;
-                  { const c127 = (i < n ? s.charCodeAt(i) : -1); if ((c127 === 48)) {
+                  { const c130 = (i < n ? s.charCodeAt(i) : -1); if ((c130 === 48)) {
                     i++;
                   } }
                 } }
               } }
             } }
-            { const c128 = (i < n ? s.charCodeAt(i) : -1); if (!(c128 === 53 || c128 === 55)) return fail("\"5\", \"7\""); i++; }
-            { const c129 = (i < n ? s.charCodeAt(i) : -1); if (!(c129 === 50)) return fail("\"2\""); i++; }
-            { const c130 = (i < n ? s.charCodeAt(i) : -1); if (((c130 >= 0 && c130 < 128 && T2[c130] === 1))) {
+            { const c131 = (i < n ? s.charCodeAt(i) : -1); if (!(c131 === 53 || c131 === 55)) return fail("\"5\", \"7\""); i++; }
+            { const c132 = (i < n ? s.charCodeAt(i) : -1); if (!(c132 === 50)) return fail("\"2\""); i++; }
+            { const c133 = (i < n ? s.charCodeAt(i) : -1); if (((c133 >= 0 && c133 < 128 && T2[c133] === 1))) {
               if (!r_wsUnit()) return false;
             } }
           }
@@ -969,33 +1024,33 @@ function b_1(): boolean {
       else return fail("\"R\", \"r\" or \"\\\\\"");
     }
     {
-      const c131 = (i < n ? s.charCodeAt(i) : -1);
-      if ((c131 === 76 || c131 === 108)) {
+      const c134 = (i < n ? s.charCodeAt(i) : -1);
+      if ((c134 === 76 || c134 === 108)) {
         i++;
       }
-      else if ((c131 === 92)) {
+      else if ((c134 === 92)) {
         i++;
         {
-          const c132 = (i < n ? s.charCodeAt(i) : -1);
-          if ((c132 === 76 || c132 === 108)) {
+          const c135 = (i < n ? s.charCodeAt(i) : -1);
+          if ((c135 === 76 || c135 === 108)) {
             i++;
           }
-          else if (((c132 >= 0 && c132 < 128 && T14[c132] === 1))) {
-            { const c133 = c132; if ((c133 === 48)) {
+          else if (((c135 >= 0 && c135 < 128 && T14[c135] === 1))) {
+            { const c136 = c135; if ((c136 === 48)) {
               i++;
-              { const c134 = (i < n ? s.charCodeAt(i) : -1); if ((c134 === 48)) {
+              { const c137 = (i < n ? s.charCodeAt(i) : -1); if ((c137 === 48)) {
                 i++;
-                { const c135 = (i < n ? s.charCodeAt(i) : -1); if ((c135 === 48)) {
+                { const c138 = (i < n ? s.charCodeAt(i) : -1); if ((c138 === 48)) {
                   i++;
-                  { const c136 = (i < n ? s.charCodeAt(i) : -1); if ((c136 === 48)) {
+                  { const c139 = (i < n ? s.charCodeAt(i) : -1); if ((c139 === 48)) {
                     i++;
                   } }
                 } }
               } }
             } }
-            { const c137 = (i < n ? s.charCodeAt(i) : -1); if (!(c137 === 52 || c137 === 54)) return fail("\"4\", \"6\""); i++; }
-            { const c138 = (i < n ? s.charCodeAt(i) : -1); if (!(c138 === 67 || c138 === 99)) return fail("\"C\", \"c\""); i++; }
-            { const c139 = (i < n ? s.charCodeAt(i) : -1); if (((c139 >= 0 && c139 < 128 && T2[c139] === 1))) {
+            { const c140 = (i < n ? s.charCodeAt(i) : -1); if (!(c140 === 52 || c140 === 54)) return fail("\"4\", \"6\""); i++; }
+            { const c141 = (i < n ? s.charCodeAt(i) : -1); if (!(c141 === 67 || c141 === 99)) return fail("\"C\", \"c\""); i++; }
+            { const c142 = (i < n ? s.charCodeAt(i) : -1); if (((c142 >= 0 && c142 < 128 && T2[c142] === 1))) {
               if (!r_wsUnit()) return false;
             } }
           }
@@ -1006,8 +1061,8 @@ function b_1(): boolean {
     }
     if ((i < n ? s.charCodeAt(i) : -1) !== 40) return fail("\"(\"");
     i++;
-    buf[c112 + 2] = i;
-    buf[c112 + 3] = top;
+    buf[c115 + 2] = i;
+    buf[c115 + 3] = top;
     halted = true;
     n = i;
   }

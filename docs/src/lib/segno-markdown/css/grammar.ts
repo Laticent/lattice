@@ -120,7 +120,15 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
   // real `url(` (taking the `.` once hid the url's `/*` text as a comment, the red team's last pass), and `1.5url(` is
   // `1`, `.` and the dimension `5url`, the same boundaries CSS draws. An exponent splits the same way: `1e3url` is a name.
   const dimension = seq(chars(DIGITS, 'a digit'), g(many(chars(DIGITS, 'a digit'))), g(opt(seq(identStart, wideName))));
-  const specials = `/"'@(){}[]\\${NAME_START}${DIGITS}`;
+  // `<!--` is one token (CDO, §4.3.1), so `<!--url(` is a CDO and a real `url(`, never a `<!` and a function named
+  // `--url`, whose `(` turned the url's `/*` text into a comment that hid a later remote url() (the #3729 grader).
+  // `<` ends a run of other characters so the CDO is tried wherever one can start, mid-value included; a `<` that starts
+  // no CDO is a character of its own.
+  const cdo = alt(attempt(seq('<!--'), { max: 4, next: S.charset.ANY }), '<');
+  // A `#` takes the name after it (a hash, §4.3.1), so `#url(` is the hash `#url` and a `(`, never a `url(`: as text,
+  // the `#` left `url(#")` a phantom url whose quote hid a later remote one (the #3729 grader).
+  const hashToken = seq('#', wideName);
+  const specials = `/"'@#<(){}[]\\${NAME_START}${DIGITS}`;
   const cssSpec: CssGrammarSpec = {
     start: 'top',
     stops: ['url', 'body'],
@@ -143,7 +151,9 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
         string("'"),
         node('at', seq('@', wideName)),
         seq(identStart, wideName, g(opt(node('open', '(')))),
+        hashToken,
         dimension,
+        cdo,
         node('open', chars('[{(', 'an opener')),
         node('close', chars(')]}', 'a closer')),
         g(many1(noneOf(specials, 'a character', [0x80, 0xffff]))),
@@ -178,7 +188,7 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
   // A number is text, but a digit run and the name right after it are one run (a dimension), as in `top`.
   // A rule may start only one way on each character but the `url(` attempt's, so it stays LL(1) but for that one bounded
   // attempt, which `top` already has.
-  const sheetSpecials = `/"'@#(){}[];:,\\${NAME_START}${WS}${DIGITS}`;
+  const sheetSpecials = `/"'@#<(){}[];:,\\${NAME_START}${WS}${DIGITS}`;
   // The `sheet` rules are added after `top`'s own, so `top` generates the same code it did when it was a parser of its own
   // (the parser `cssRefSpans` read before P5).
   Object.assign(cssSpec.rules, {
@@ -198,6 +208,7 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
       node('colon', ':'),
       node('comma', ','),
       dimension,
+      cdo,
       g(many1(noneOf(sheetSpecials, 'a character', [0x80, 0xffff]))),
     ),
   });

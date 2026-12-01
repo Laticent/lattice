@@ -9,10 +9,10 @@ source: https://github.com/Laticent/lattice/pull/3729
 deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the census order in the pipeline note §P5c)
 ---
 
-# Five #22 holes closed in #3729; sweep the remaining CSS readers for their variants
+# Nine #22 holes closed in #3729; sweep the remaining CSS readers for their variants
 
 ```text
-  P2 · [no ticket] 🛡️ security desk: variant sweep after the three P5c holes
+  P2 · [no ticket] 🛡️ security desk: variant sweep after the nine P5c holes
        fixed     — PR 3729, each confirmed in Chromium before and after:
                      1. css-comments.mjs opened a comment at `\/*` (an escaped `/`) and masked
                         the rest of the sheet, so a remote url() passed gateCss with no finding.
@@ -24,21 +24,22 @@ deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the 
                         `\<newline>url(/*` hid a later remote url() from the gates (red team).
                      5. sanitize-diagram-svg.mjs passed a remote url() through; it fetched
                         from a Mermaid label (red team, pre-existing).
+                     6. the grammar read `1url(` and `éurl(` as `url(`, so `#")` was a phantom
+                        fragment whose quote hid a later remote url() (red team).
+                     7. the first dimension rule took a `.` with no digit: `1.url(/*` (red team).
+                     8. `top` read `#` as text, so `#url(#")` hid a fetch from gateCss (grader).
+                     9. no rule read the CDO `<!--`, so `<!--url(/*` hid one (grader).
        the class — a CSS reader that (a) misreads escapes, (b) edits text in one
-                   pass, so a cut can join the two sides, or (c) tracks one block kind of three.
+                   pass, so a cut can join the two sides, (c) tracks one block kind of three, or
+                   (d) reads a token boundary before `url(` that CSS does not.
        next      — P5c's second PR holds each remaining Family A reader (layout/ai.js `nextOpen`,
                    plugin-css.mjs `scopeSheet`, door-attr.mjs, themes.js, css-url.js, the docs
                    color checks, css-scan's rule regexes) to the tokenizer with a seeded
-                   differential, checking exactly these three shapes.
+                   differential, checking exactly these four shapes.
        also      — css-scan's `urlIsLocal` strips a quote pair from an UNQUOTED url's decoded
                    value, so `u\72l(\"#f\")` reads as the fragment `#f` where the browser fetches
                    the relative path `"#f"` from its own origin (same-origin, not off-device; found
                    by the #3729 differential's corpus).
-       open, pre-existing (the #3729 red team; each fetched in Chromium past gateCss):
-                   - `#url(#")")`: `top` has no hash token, so `#` is text and `url(#")` a fragment
-                     url whose leftover quote swallows the next rule. `sheet` reads the hash right.
-                   - `<!--url(/*)`: no grammar reads the CDO token `<!--`, so `--url(` is a function
-                     and its `/*` masks the rest; the walk before P5c read it the same way.
        done when — every Family A row in the pipeline note reads "moved" or "kept, reviewed",
                    each with its differential.
 ```
