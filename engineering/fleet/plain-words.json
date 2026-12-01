@@ -24,9 +24,9 @@
     { "term": "WIP", "say": "what is done and what is not" }
   ],
   "acronyms": [
-    "AA", "API", "APIs", "ARIA", "BOM", "CDN", "CI", "CLI", "CPU", "CSS", "CSV", "DOM", "ESM", "GB", "GPU", "HTML", "HTTP", "HTTPS",
-    "ID", "IDs", "JS", "JSON", "KB", "LF", "MB", "OK", "PDF", "PDFs", "PNG", "PNGs", "PR", "PRs", "SDK", "SHA", "SVG", "UI", "URL",
-    "URLs", "UTC", "WCAG", "YAML",
+    "AA", "API", "APIs", "ARIA", "BOM", "CDN", "CI", "CLI", "CPU", "CRLF", "CSS", "CSV", "DOM", "EOL", "ESM", "GB", "GPU", "HEAD", "HTML", "HTTP", "HTTPS",
+    "ID", "IDs", "JS", "JSON", "KB", "LF", "MB", "OK", "PDF", "PDFs", "PNG", "PNGs", "PR", "PRs", "README", "SDK", "SHA", "SVG", "SVGs", "UI", "URL",
+    "URLs", "US", "UTC", "WCAG", "YAML",
     "HIGH", "MEDIUM", "LOW", "VERY", "MERGE", "HOLD", "UNVERIFIED", "NOT"
   ],
   "codes": []

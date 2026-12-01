@@ -6,8 +6,9 @@
  *   - a short code (D3, P5a, W3) that the card never explains: explained means one place in the
  *     card writes it as `D3 (…)`, `(D3)`, `D3:`, `D3 —` or `D3 =`;
  *   - an all-caps acronym that is not on the list's `acronyms`.
- * Text inside backticks, links and `#N` references is not checked: a path, a command or a PR
- * number is a name, not a word. PURE: the list comes in as an argument, so this file reads no file.
+ * Text inside backticks and links is not checked: a path or a command is a name, not a word.
+ * A `#N` reference needs no stripping: no pattern below matches digits after `#`.
+ * PURE: the list comes in as an argument, so this file reads no file.
  * Contract: engineering/workflow/pre-merge-card.md §Pre-merge card, "Plain words".
  */
 
@@ -23,19 +24,20 @@ function fieldStrings(value, at = '', out = []) {
   return out;
 }
 
-/** The text a reader reads as words: code spans, links and `#N` references removed. */
+/** The text a reader reads as words: code spans and links removed. */
 function readable(text) {
   return String(text)
     .replace(/`[^`]*`/g, ' ')
-    .replace(/\bhttps?:\/\/\S+/g, ' ')
-    .replace(/#\d+\b/g, ' ');
+    .replace(/\bhttps?:\/\/\S+/g, ' ');
 }
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// A word stands alone: no letter, digit, `_`, `-` or `'` on either side, so "arm" never matches "harm" or "arm-64".
-const termPattern = (term) => new RegExp(`(?<![\\w'-])${escapeRe(term).replace(/\s+/g, '\\s+')}(?![\\w'-])`, /\d/.test(term) ? 'g' : 'gi');
+// A word stands alone: no letter, digit, `_` or `-` on either side, so "arm" never matches "harm" or "arm-64";
+// a possessive still matches ("baton's"), and a `'` before it rules it out ("o'arm").
+const termPattern = (term) => new RegExp(`(?<![\\w'-])${escapeRe(term).replace(/\s+/g, '\\s+')}(?![\\w-])`, /\d/.test(term) ? 'g' : 'gi');
 // A short code: one to three capitals, then digits, an optional lower-case letter and prime (D3, P5a, A2′).
-const CODE = /(?<![\w#/.@'-])([A-Z]{1,3}\d+[a-z]?[′']?)(?![\w/.@-])/g;
+// A full stop after it ends the sentence ("waits on Q6."); a dot before a letter is a file name (D3.js).
+const CODE = /(?<![\w#/.@'-])([A-Z]{1,3}\d+[a-z]?[′']?)(?![\w/@-]|\.\w)/g;
 // An acronym: two or more capitals, an optional plural `s`.
 // A file name such as README.md is a name, not an acronym, so a `/` or `.` beside it rules it out.
 const ACRONYM = /(?<![\w'/.-])([A-Z]{2,}s?)(?![\w'/-]|\.\w)/g;

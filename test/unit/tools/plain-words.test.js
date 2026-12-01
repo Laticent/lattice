@@ -34,7 +34,11 @@ test('the live shorthand from real cards is refused (cards posted 2026-11-30 to 
 });
 
 test('a short code passes only when the card explains it once', () => {
-  assert.match(check('waits on Q6').join('\n'), /"Q6" is a short code the card never explains/);
+  for (const text of ['waits on Q6', 'waits on Q6.', 'P5a. Then the rest']) {
+    assert.match(check(text).join('\n'), /is a short code the card never explains/, text);
+  }
+  // A dot before a letter is a file name, not the end of a sentence.
+  assert.deepEqual(check('see H2.md'), []);
   for (const explained of ['Q6 (the rename sweep) waits', 'Q6: the rename sweep', 'Q6 — the rename sweep', 'the rename sweep (Q6)', 'Q6 = the rename sweep']) {
     assert.deepEqual(check(explained), [], explained);
   }
@@ -43,7 +47,7 @@ test('a short code passes only when the card explains it once', () => {
 });
 
 test('names are not words: code spans, links, PR numbers, shas, paths and env names pass', () => {
-  for (const name of ['`D5` in the log', 'see https://example.com/D5/BAD', '#3572 and #3713', 'head b437bbb', 'docs/route-budget.d/README.md', 'needs GITHUB_TOKEN', 'node --test x.js']) {
+  for (const name of ['`D5` in the log', '`the baton`', 'see https://example.com/baton', 'see https://example.com/D5/BAD', '#3572 and #3713', 'head b437bbb', 'docs/route-budget.d/README.md', 'needs GITHUB_TOKEN', 'node --test x.js']) {
     assert.deepEqual(check(name), [], name);
   }
 });
@@ -52,6 +56,14 @@ test('capitals: an acronym on the list passes, anything else is refused', () => 
   assert.deepEqual(check('CI green; JSON and CSS; PRs; UNVERIFIED on iOS; 2.65 GB back'), []);
   assert.match(check('checker x2 CLEAN').join('\n'), /"CLEAN" is in capitals and not on engineering\/fleet\/plain-words\.json/);
   assert.match(check('the TLA').join('\n'), /"TLA"/);
+});
+
+test('a possessive does not hide a listed word, with a straight or a curly apostrophe', () => {
+  for (const text of ["the baton's holder", 'the baton’s holder', "the arm's result"]) assert.ok(check(text).length >= 1, text);
+});
+
+test('everyday capitals from real cards pass: file names, git words and the house dialect', () => {
+  assert.deepEqual(check('SVGs and PNGs; US English; CRLF to LF at EOL; HEAD moved; README.md and README'), []);
 });
 
 test('one problem is reported once, however often it appears', () => {
