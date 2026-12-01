@@ -320,6 +320,35 @@ test('newFailures: the key is profile, size and cell, and only the last run coun
 	assert.equal(cr.cellCount(head), 3);
 });
 
+test('newFailures: a gallery slide is matched by content, so an inserted slide renumbers nothing', () => {
+	const g = (cell, key, verdict) => ({ ...row(cell, verdict, verdict === 'fail' ? ['clipped'] : []), key });
+	const parent = report([g('kpi.gallery p1', 'aaa', 'pass'), g('kpi.gallery p2', 'bbb', 'fail')]);
+	const head = report([g('kpi.gallery p1', 'new', 'pass'), g('kpi.gallery p2', 'aaa', 'pass'), g('kpi.gallery p3', 'bbb', 'fail')]);
+	assert.deepEqual(cr.newFailures(head, parent), [], 'the old failure moved from p2 to p3 and is not new');
+	const hidden = report([g('kpi.gallery p1', 'new', 'pass'), g('kpi.gallery p2', 'aaa', 'fail'), g('kpi.gallery p3', 'bbb', 'fail')]);
+	assert.deepEqual(cr.newFailures(hidden, parent).map((f) => f.cell), ['kpi.gallery p2'], 'a real new failure on a position that failed before is still found');
+	const twins = report([g('x.gallery p1', 'same', 'pass'), g('x.gallery p2', 'same', 'fail')]);
+	assert.deepEqual(cr.newFailures(twins, report([g('x.gallery p1', 'same', 'pass'), g('x.gallery p2', 'same', 'pass')])).map((f) => f.cell), ['x.gallery p2'], 'identical slides are told apart by order');
+	const keyless = report([row('kpi.gallery p1', 'pass'), row('kpi.gallery p2', 'fail', ['clipped'])]);
+	assert.deepEqual(cr.newFailures(report([g('kpi.gallery p1', 'aaa', 'pass'), g('kpi.gallery p2', 'bbb', 'fail')]), keyless), [], 'against a report from before keys, cells match by id, so an old failure is not new');
+});
+
+test('deckCells: every cell carries a content key that ignores its position', () => {
+	const fs = require('node:fs');
+	const os = require('node:os');
+	const path = require('node:path');
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-cells-'));
+	const write = (body) => { const f = path.join(dir, 'kpi.gallery.md'); fs.writeFileSync(f, body); return cr.deckCells(f); };
+	const slide = (title) => `<!-- @meta{layout=kpi} -->\n\n## ${title}\n\n- 12%\n  - growth`;
+	const a = write(`---\ntheme: indaco\n---\n\n${slide('One')}\n\n---\n\n${slide('Two')}\n`);
+	const b = write(`---\ntheme: indaco\n---\n\n${slide('Zero')}\n\n---\n\n${slide('One')}\n\n---\n\n${slide('Two')}\n`);
+	fs.rmSync(dir, { recursive: true, force: true });
+	assert.equal(a.length, 2);
+	assert.match(a[0].key, /^[0-9a-f]{12}$/);
+	assert.deepEqual(b.slice(1).map((c) => c.key), a.map((c) => c.key), 'the same slides keep their keys after an insert');
+	assert.notEqual(b[0].key, a[0].key);
+});
+
 test('formatNewFailures: none; one row per cell with its sizes and profiles; a cap; escapes', () => {
 	const ctx = { cells: 10, scope: 'local', head: 'abc1234', parent: 'def5678' };
 	assert.match(cr.formatNewFailures([], ctx), /^### Component matrix: no new failures\n\n10 cells, local scope, abc1234 compared with def5678\./);

@@ -580,7 +580,11 @@ function deckCells(file) {
     // slide, so a `---` inside it (a Mermaid block's own front matter) is guarded through the call.
     const sp = splitSample(s.replace(/^---([ \t]*)$/gm, '\uE000$1'), '\u0000');
     if (!sp.tokens.length) return;
-    cells.push({ id: `${name} p${n + 1}`, component: sp.tokens[0], variant: sp.tokens.slice(1).join(' ') || null, cls: sp.tokens.join(' '), body: sp.body.replace(/^\uE000/gm, '---') });
+    const body = sp.body.replace(/^\uE000/gm, '---');
+    // `key`: the slide by content, not position, so inserting a gallery slide does not renumber what
+    // `--delta` compares (an id is `p<n>`, and every slide after an insert moves).
+    const key = require('node:crypto').createHash('sha256').update(`${name}\n${sp.tokens.join(' ')}\n${body}`).digest('hex').slice(0, 12);
+    cells.push({ id: `${name} p${n + 1}`, key, component: sp.tokens[0], variant: sp.tokens.slice(1).join(' ') || null, cls: sp.tokens.join(' '), body });
   });
   return cells;
 }
@@ -1393,7 +1397,8 @@ async function runCellDeck(browser, cells, fm, size) {
     rendered = live.length ? await renderCellDeck(buildCellDeck(live, fm, size), 'cells') : null;
   }
   timing.renderMs = now() - t;
-  const rows = crashes.map((c) => ({ cell: c.cell, verdict: 'fail', block: ['crash'], flag: [], pages: 0, detail: c.error }));
+  const keyOf = new Map(cells.filter((c) => c.key).map((c) => [c.id, c.key]));
+  const rows = crashes.map((c) => ({ cell: c.cell, ...(keyOf.has(c.cell) ? { key: keyOf.get(c.cell) } : {}), verdict: 'fail', block: ['crash'], flag: [], pages: 0, detail: c.error }));
   if (!rendered) return { rows, timing, crashes };
   try {
     t = now();
@@ -1445,7 +1450,7 @@ async function runCellDeck(browser, cells, fm, size) {
       if (floorCells.has(i)) block.push('type-floor');
       if (droppedCells.has(i)) flag.push('labels-dropped');
       if (overCells.has(i)) flag.push('overprint');
-      const row = { cell: c.id, pages: ps.length, block, flag };
+      const row = { cell: c.id, ...(c.key ? { key: c.key } : {}), pages: ps.length, block, flag };
       if (escaped.length) row.detail = escaped.slice(0, 2).map((e) => `"${e.label}" ${e.why}`).join('; ');
       row.lint = lintBy.has(i) ? [...lintBy.get(i)].sort() : [];
       Object.assign(row, judgeCell({ block, flag, lint: row.lint }));
@@ -1718,13 +1723,29 @@ module.exports = { newFailures, formatNewFailures, cellCount, pageWriteRefusal, 
  * still fails is not new, whatever its reasons now. Pure; unit-tested.
  */
 function newFailures(head, parent) {
-  const key = (b, x) => `${b.profile}\u0000${b.family}\u0000${x.cell}`;
+  // A gallery or deck cell is matched by its content `key` (deckCells), a catalog cell by its id.
+  // Two slides with the same content in one bucket are told apart by their order. Keys count only
+  // when both reports carry them: a report from before keys existed is matched by id throughout.
+  const keyed = (r) => r.runs.at(-1).results.some((b) => b.rows.some((x) => x.key));
+  const useKey = keyed(head) && keyed(parent);
+  const keysOf = (b) => {
+    const seen = new Map();
+    return b.rows.map((x) => {
+      const k = (useKey && x.key) || x.cell;
+      const n = (seen.get(k) || 0) + 1;
+      seen.set(k, n);
+      return `${b.profile}\u0000${b.family}\u0000${k}\u0000${n}`;
+    });
+  };
   const before = new Map();
-  for (const b of parent.runs.at(-1).results) for (const x of b.rows) before.set(key(b, x), x.verdict);
+  for (const b of parent.runs.at(-1).results) {
+    for (const [i, k] of keysOf(b).entries()) before.set(k, b.rows[i].verdict);
+  }
   const out = [];
   for (const b of head.runs.at(-1).results) {
-    for (const x of b.rows) {
-      const was = before.get(key(b, x)) || 'absent';
+    const keys = keysOf(b);
+    for (const [i, x] of b.rows.entries()) {
+      const was = before.get(keys[i]) || 'absent';
       if (x.verdict === 'fail' && was !== 'fail') out.push({ profile: b.profile, family: b.family, cell: x.cell, block: x.block || [], detail: x.detail || '', was });
     }
   }

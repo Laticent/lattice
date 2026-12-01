@@ -22,11 +22,23 @@ function scopeFor(paths, known) {
   return r.scope === 'local' && !components.length ? { scope: 'none', components } : { ...r, components };
 }
 
-if (require.main === module) {
+async function buildTree(ref, dir) {
+  const { renderTree } = await import('./lib/base-tree.mjs');
+  const r = renderTree({ repoRoot: path.join(__dirname, '..'), ref, dir: path.resolve(dir) });
+  if (r.error) { process.stderr.write(`matrix-scope: cannot build ${ref}: ${r.error}\n`); process.exit(1); }
+  process.stdout.write(`${r.root}\n`);
+}
+
+if (require.main === module && process.argv[2]?.startsWith('--tree=')) {
+  // `--tree=<ref> <dir>`: a renderable copy of <ref> in <dir>, with its own workspaces and render
+  // builds (tools/lib/base-tree.mjs renderTree). Exit 1 when it cannot be built. Needs npm ci.
+  buildTree(process.argv[2].slice('--tree='.length), process.argv[3]);
+} else if (require.main === module) {
+  // --no-renames: a file moved out of a render path must list its old path too, or it scopes as none.
   const base = process.argv[2];
   if (!base) { process.stderr.write('usage: node tools/matrix-scope.js <base ref>\n'); process.exit(2); }
   const root = path.join(__dirname, '..');
-  const paths = execFileSync('git', ['diff', '--name-only', base, 'HEAD'], { cwd: root, encoding: 'utf8' }).split('\n');
+  const paths = execFileSync('git', ['diff', '--name-only', '--no-renames', base, 'HEAD'], { cwd: root, encoding: 'utf8' }).split('\n');
   process.stdout.write(`${JSON.stringify(scopeFor(paths, new Set(loadAll().map((m) => m.name))))}\n`);
 }
 

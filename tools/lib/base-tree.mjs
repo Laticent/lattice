@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { renderBuildSteps, staleSteps } from './regress-control.mjs';
 
 const { linkOwnWorkspaces } = createRequire(import.meta.url)('./workspace-links.js');
 
@@ -67,4 +68,21 @@ export function buildBaseTree({ repoRoot, ref, dir, ownWorkspaces = false }) {
   } catch (err) {
     return { error: String(err.message || err).split('\n')[0] };
   }
+}
+
+// A tree ready to RENDER another commit: its own workspaces (ownWorkspaces) and its render builds
+// made and then checked. buildBaseTree's general build swallows a failed step, and a render bundle
+// missing from one side would make that side's cells crash and hide the other side's failures.
+// The after-merge component matrix renders a merge's parent with it
+// (.github/workflows/matrix-merge.yml, through tools/matrix-scope.js --tree). The regression
+// gate's `--control` runs the same check as treeWithRenderBuilds in tools/regression-gate.mjs,
+// which is fenced, so it keeps its own copy. Returns { root } or { error }. Never throws.
+export function renderTree({ repoRoot, ref, dir }) {
+  const tree = buildBaseTree({ repoRoot, ref, dir, ownWorkspaces: true });
+  if (tree.error) return tree;
+  const steps = renderBuildSteps(readdirSync(join(tree.root, 'tools')));
+  const run = (args) => (step) => execFileSync(process.execPath, [join('tools', step), ...args], { cwd: tree.root, stdio: 'ignore' });
+  const failed = staleSteps(steps, run([]));
+  const stale = failed.length ? failed : staleSteps(steps, run(['--check']));
+  return stale.length ? { error: `the render builds failed or are incomplete (${stale.join(', ')})` } : tree;
 }

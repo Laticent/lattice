@@ -32,11 +32,15 @@ test('matrixScope: how deep the after-merge matrix runs (check-the-seam §6 C3)'
 		'component folders run those components, sorted; their prose is ignored',
 	);
 	for (const p of ['lib/core/resolve-align.js', 'lattice.js', 'tools/build-css.js', 'themes/indaco/indaco.css', 'themes/a11y-base/a11y-base.css',
-		'tools/conformance-render.js', 'tools/lib/matrix-settings.js', 'tools/lib/modifier-probe.js', 'test/conformance/matrix-pages.json']) {
+		'tools/conformance-render.js', 'tools/lib/matrix-settings.js', 'tools/lib/modifier-probe.js', 'test/conformance/matrix-pages.json',
+		'tools/check-venue-conformance.js', 'docs/src/lib/markup/src/close.ts']) {
 		assert.deepEqual(matrixScope([p], refs), { scope: 'shared', components: [] }, p);
 	}
 	assert.deepEqual(matrixScope(['lib/components/inventory/actors/actors.styles.css', 'lib/core/resolve-align.js'], refs), { scope: 'shared', components: [] }, 'shared wins over local');
-	assert.deepEqual(matrixScope(['test/unit/x.test.js', 'tools/check-seam.js'], refs), { scope: 'none', components: [] }, 'a test or a check script renders nothing');
+	assert.deepEqual(matrixScope(['test/unit/x.test.js', 'tools/check-seam.js', 'docs/src/pages/index.astro'], refs), { scope: 'none', components: [] }, 'a test, another check script or the site renders nothing');
+	for (const p of ['test/conformance/matrix-pages.json', 'tools/check-venue-conformance.js', 'docs/src/lib/markup/src/close.ts']) {
+		assert.notEqual(classifyPath(p).kind, 'other', `${p}: classifyPath alone would not call it shared, so this rule is what makes it shared`);
+	}
 });
 
 test('matrix-scope: a local diff keeps only catalog components; none left means none', () => {

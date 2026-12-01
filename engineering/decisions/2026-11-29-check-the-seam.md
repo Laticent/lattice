@@ -403,21 +403,31 @@ below says what it **deletes**.
      - **Gating is a later, separate ask.** It needs main clean or frozen, a fresh page baseline,
        and stable cells proven under #34.
    - **As built.**
-     - **`tools/matrix-scope.js`:** reads a merge's diff through `matrixScope` in
-       `lib/conformance/changed-paths.js`. The result is `none`, `local` (component folders only:
-       those components on every profile) or `shared` (anything else, a reference theme or the
-       matrix's own files: the reference profile and the galleries).
+     - **`tools/matrix-scope.js`:** reads a push's diff, `before..HEAD` with `--no-renames`,
+       through `matrixScope` in `lib/conformance/changed-paths.js`. The result is `none`, `local`
+       (component folders only: those components on every profile) or `shared` (anything else, a
+       reference theme, the matrix's baselines, its judge `tools/check-venue-conformance.js`, or
+       the engine's workspace libraries under `docs/src/lib/`: the reference profile and the
+       galleries). The queue can land up to 3 merges in one push, so the whole push is the unit,
+       and its report goes to each of its PRs.
+     - **The commit before is its own tree** (`tools/lib/base-tree.mjs` `renderTree`, through
+       `matrix-scope.js --tree`): its own `@laticent/*` workspaces and its render builds, checked.
+       A tree that borrowed the merge's install would render the merge's libraries on both sides.
+     - **Gallery cells are matched by content.** `deckCells` gives each slide a content key, so
+       inserting a gallery slide renumbers nothing.
      - **`--delta=<head.json> --against=<before.json>`** in `tools/conformance-render.js` keeps a
        cell that fails now and passed, flagged or did not exist before.
      - **`.github/workflows/matrix-merge.yml`** renders the merge and its parent and comments only
        when something is new.
      - **`.github/workflows/matrix-nightly.yml`** runs every profile, unpruned, as four jobs by
-       size, and compares with the last green night.
+       size, and compares with the last green night. A night whose render did not finish fails,
+       so a green night always has data. Its delta goes to the job summary only.
      - **Measured on real runners (#3714, temporary branch triggers):**
        - a diff that moves no cell stops after the checkout: 31 s;
-       - local (a planted redline defect): 27 min; every redline cell came back new on every
-         profile, and redline's existing failure on main was not repeated;
-       - shared (a planted kpi defect in a shared sheet): 13 min; 16 kpi cells came back new;
+       - local (a planted redline defect): 27 min; 1,380 of the 2,240 cell results came back
+         new, and redline's existing failure on main was not repeated;
+       - shared (a planted kpi defect in a shared sheet): 10 min; 16 kpi cells came back new; a
+         shared push with nothing new took 13 min;
        - nightly: square 53 min (38,158 cells), tall 46, strip 43, wide 21.
      - **After merge:** a "yes" is a required queue job that waits more than 30 s for a runner
        while a matrix job holds one. Today 1 queue run in 30 already waits that long without one,

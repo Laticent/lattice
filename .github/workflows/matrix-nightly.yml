@@ -15,7 +15,8 @@ name: Component matrix nightly
 #
 # WHAT IT REPORTS. Only the cells that fail tonight and did not fail on the last green night
 # (`--delta`), with the merges in between, in the job summary. Report-only: a finding never fails a
-# job. The full JSON is kept as an artifact, and the next night compares against it.
+# job; a render that did not finish does, so a green night always has data. The full JSON is kept
+# as an artifact, and the next night compares against it.
 
 on:
   schedule:
@@ -26,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: matrix-nightly
+  group: matrix-nightly-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -43,8 +44,6 @@ jobs:
         family: [square, tall, strip, wide]
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -68,8 +67,9 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          git rev-parse HEAD > "$RUNNER_TEMP/out/sha.txt"
           node tools/conformance-render.js --profiles --families=${{ matrix.family }} --json="$RUNNER_TEMP/out/night.json" | tail -n 3
+          # Only a finished night records its commit, so the next night compares with real data.
+          if [ -f "$RUNNER_TEMP/out/night.json" ]; then git rev-parse HEAD > "$RUNNER_TEMP/out/sha.txt"; fi
       - name: Last green night's report
         continue-on-error: true
         env:
@@ -81,18 +81,20 @@ jobs:
       - name: Report what is new since then
         env:
           FAMILY: ${{ matrix.family }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
+          set +e
           out="$RUNNER_TEMP/out"; prev="$RUNNER_TEMP/prev"; report="$out/report.md"
           head=$(git rev-parse --short=9 HEAD)
           if [ ! -f "$out/night.json" ]; then
             printf '### Component matrix (%s): no report\n\nTonight'"'"'s render did not finish; see the log.\n' "$FAMILY" > "$report"
           else
-            base=""; [ -f "$prev/sha.txt" ] && base=$(git rev-parse --short=9 "$(cat "$prev/sha.txt")" 2>/dev/null || true)
+            base=""; [ -f "$prev/sha.txt" ] && base=$(cut -c1-9 "$prev/sha.txt")
             node tools/conformance-render.js --delta="$out/night.json" --against="$prev/night.json" \
               --scope-name="nightly $FAMILY" --head-sha="$head" --parent-sha="${base:-none}" --json="$out/new.json" > "$report"
             if [ -n "$base" ] && [ "$base" != "$head" ]; then
-              { echo; echo "Merges since the last green night:"; echo; git log --first-parent --format='- %h %s' "$base..HEAD" | head -n 60; } >> "$report"
+              { echo; echo "Merges since the last green night:"; echo;
+                gh api "repos/${GITHUB_REPOSITORY}/compare/${base}...${GITHUB_SHA}" --jq '.commits[] | "- \(.sha[0:9]) \(.commit.message | split("\n")[0])"' | head -n 60; } >> "$report"
             fi
           fi
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
@@ -103,4 +105,9 @@ jobs:
           name: matrix-night-${{ matrix.family }}
           path: ${{ runner.temp }}/out/
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 14
+      - name: A night without a report is not a green night
+        # Findings never fail this job; a render that did not finish does, so the next night's
+        # "last green night" always has data to compare with.
+        run: test -f "$RUNNER_TEMP/out/night.json" || { echo "::error::the ${{ matrix.family }} matrix did not finish"; exit 1; }
