@@ -1,7 +1,9 @@
 import { Search } from 'lucide-react';
 import * as React from 'react';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Kbd } from '@/components/ui/kbd';
 import type { CommandPaletteProps } from './CommandPaletteBody';
+import { LoadFailedShell } from './load-failed-shell';
 import { commandPalettePanel } from './studio-panels';
 
 // CommandPalette.tsx — the ⌘K palette's always-mounted part (#3644). The palette's body (cmdk, the command list,
@@ -11,10 +13,24 @@ import { commandPalettePanel } from './studio-panels';
 // pill, so the row never jumps.
 const warm = () => void commandPalettePanel.load();
 
+function Rethrow({ error }: { error: unknown }): never {
+	throw error;
+}
+
 export function CommandPalette(props: CommandPaletteProps) {
 	const { inline, open, onOpenChange } = props;
 	const state = React.useSyncExternalStore(commandPalettePanel.subscribe, commandPalettePanel.getState, commandPalettePanel.getState);
 	const Body = state.status === 'fulfilled' ? state.value : null;
+	// A body that failed to load (offline, or a tab left open across a deploy) says so when opened, with the shared
+	// chunk-load card and its Reload, instead of leaving ⌘K doing nothing (#3645 review).
+	const failed =
+		state.status === 'rejected' && open ? (
+			<LoadFailedShell open={open} onOpenChange={onOpenChange} title="Search or run">
+				<ErrorBoundary label={commandPalettePanel.name}>
+					<Rethrow error={state.reason} />
+				</ErrorBoundary>
+			</LoadFailedShell>
+		) : null;
 	React.useEffect(() => {
 		if (open) warm();
 	}, [open]);
@@ -73,6 +89,7 @@ export function CommandPalette(props: CommandPaletteProps) {
 			// would announce worse, not better. The pair reads as: a button that opens a
 			// combobox, and Escape hands focus back here (see the effect above).
 			return (
+				<>
 				<button
 					ref={pillRef}
 					type="button"
@@ -92,8 +109,10 @@ export function CommandPalette(props: CommandPaletteProps) {
 					<span className="hidden xl:inline">Search or run…</span>{' '}
 					<Kbd className="ml-2 hidden xl:inline-block">⌘K</Kbd>
 				</button>
+				{failed}
+				</>
 			);
 		}
 	}
-	return Body ? <Body {...props} /> : null;
+	return Body ? <Body {...props} /> : failed;
 }
