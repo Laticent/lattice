@@ -1,5 +1,5 @@
 {
- "title": "Every register value in §2.3 is accepted, and a value outside the list is unknown-<key>",
+ "title": "Every register value in §4.2 is accepted, and a value outside the list is unknown-<key>",
  "spec": "LFM-1.0",
  "section": "4.2",
  "rows": [

@@ -97,6 +97,8 @@ test('grammar.json publishes the structural reads', () => {
   assert.deepEqual(by['citation-card'].titledItems, { liftsTitle: true, needsBody: true });
   assert.deepEqual(by['citation-card'].inlineReads, []);
   assert.deepEqual(by['cards-grid'].titledItems, { liftsTitle: false });
+  // math matrix lifts its legend rows, only those with a value nested under them (W3).
+  assert.deepEqual(by.math.titledItems, { liftsTitle: false, liftVariants: ['matrix'], needsBody: true });
   assert.deepEqual(by['list-steps'].titledItems.liftVariants, ['chevron', 'converge', 'ghost']);
   assert.equal(by.title.titledItems, null);
   assert.ok(by['cards-grid'].beats.includes('key-insight'));
