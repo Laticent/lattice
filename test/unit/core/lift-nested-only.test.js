@@ -52,8 +52,8 @@ test('a layout outside NESTED_ONLY still lifts a one-line item', () => {
 const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js');
 const skip = !fs.existsSync(RUNTIME) && 'dist/ not built';
 
-test('the runtime (Marp path) lifts the row with a body and leaves the one-line row', { skip }, async () => {
-  const section = '<section class="inventory"><h2>Parts</h2><ul><li>Titled row<ul><li>Its body.</li></ul></li><li>A plain row.</li></ul></section>';
+test('the runtime (Marp path) lifts the row with a body and leaves the one-line and quoted rows', { skip }, async () => {
+  const section = '<section class="inventory"><h2>Parts</h2><ul><li>Titled row<ul><li>Its body.</li></ul></li><li>A plain row.</li><li><p>Quoted row</p><blockquote><ul><li>x</li></ul></blockquote></li></ul></section>';
   const dom = new JSDOM(`<!doctype html><html><body><div class="marpit"><svg data-marpit-svg=""><foreignObject>${section}</foreignObject></svg></div></body></html>`, { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
   w.console.warn = () => {};
@@ -66,4 +66,6 @@ test('the runtime (Marp path) lifts the row with a body and leaves the one-line 
   closeQuietly(w);
   assert.match(lis[0], /^<span class="lat-label">Titled row<\/span>/);
   assert.equal(lis[1], 'A plain row.');
+  // A list inside a blockquote is not the row's body: the runtime agrees with the engine (HARD RULE #1).
+  assert.doesNotMatch(lis[2], /lat-label/, lis[2]);
 });

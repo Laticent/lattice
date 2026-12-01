@@ -9031,8 +9031,8 @@ const SANCTIONED_SPINE_READERS = Object.freeze([
   { file: 'lib/core/rough-ink-dom.js', shape: 'url-reader', count: 2, why: 'FAILS CLOSED: rough ink skips any element whose fill or background holds a url().' },
   { file: 'docs/src/lib/anima/schema.ts', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: an animation color holding `url(` or `image(` is refused outright.' },
   { file: 'docs/src/lib/vetrina/theme.ts', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: a walkthrough theme value holding `url(`, `image(` or `expression(` is refused outright.' },
-  { file: 'lib/core/url-scheme.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED (2026-11-05): `cssUrlVerdict` refuses any value with a backslash before its pattern reads it, so an escaped `u\\72l(` or scheme is refused by the reader itself, whatever its caller checks. Kept off `cssRefSpans` because url-scheme.js is dependency-free (the engine, the runtime and the linter load it) and the engine does not carry the CSS parser (+5.1 KB gzip on every route). test/unit/core/url-scheme.test.js.' },
-  { file: 'lib/core/decl-value-safe.js', shape: 'url-reader', count: 3, why: 'FAILS CLOSED: `realDeclValueIsSafe` (moved out of lib/engine/slides.js so the placed-picture rule shares it) admits a `backgroundImage` directive only in three plain url() shapes; anything else is dropped with a diagnostic.' },
+  { file: 'lib/core/url-scheme.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED (2026-11-05): `cssUrlVerdict` refuses any value with a backslash before its pattern reads it, so an escaped `u\\72l(` or scheme is refused by the reader itself, whatever its caller checks. Kept, reviewed in Segno P5c: a token read would accept more (a `url(` inside a string), so moving it loosens a #22 check for no accuracy. Beside `realDeclValueIsSafe`, which every caller pairs it with, it fails closed against the CSS tokenizer (test/unit/core/slide-value-readers-differential.test.js). test/unit/core/url-scheme.test.js.' },
+  { file: 'lib/core/decl-value-safe.js', shape: 'url-reader', count: 3, why: 'FAILS CLOSED: `realDeclValueIsSafe` (moved out of lib/engine/slides.js so the placed-picture rule shares it) admits a `backgroundImage` directive only in three plain url() shapes; anything else is dropped with a diagnostic. Kept, reviewed in Segno P5c (an anchored refusal; a token read would accept more), and held to the CSS tokenizer by test/unit/core/slide-value-readers-differential.test.js, which found an open `[` block it let through.' },
   { file: 'lib/core/css-scan.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: the theme gate classifies an `@import` target as a theme name, a data: url or `other`, and refuses `other`; its address reads are the shared reader (P2).' },
   { file: 'lib/engine/css.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: theme assembly drops every `@import` but `lattice` from a registered theme.' },
   // ── Lattice's own assets ──
@@ -13848,7 +13848,7 @@ const SANCTIONED_NUL_FILES = [];
 
 const NUL_TEXT_EXTENSIONS = [
   '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.astro', '.css', '.scss', '.md', '.mdx',
-  '.json', '.jsonc', '.yml', '.yaml', '.html', '.svg', '.sh', '.txt', '.toml', '.py',
+  '.json', '.jsonc', '.yml', '.yaml', '.html', '.svg', '.sh', '.txt', '.csv', '.toml', '.py',
   '.vtt', '.webmanifest', '.patch', '.gitignore', '.gitattributes', '.nvmrc', '.cmd',
   // The root search-tool ignore file (ripgrep's .ignore), which re-includes the code map.
   '.ignore',

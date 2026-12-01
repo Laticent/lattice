@@ -9,7 +9,7 @@ header: "Lattice · Stamps"
 
 # Two stamps that now say what they mean.
 
-`stamp-shape-mark` is a faint diagonal watermark again, and `stamp-shape-bar` names its state on the bar.
+`stamp-shape-mark` is a faint diagonal watermark again, and `stamp-shape-stroke` names its state on a bar.
 
 ---
 
@@ -43,9 +43,9 @@ header: "Lattice · Stamps"
 
 ---
 
-<!-- @meta{layout=cards-grid, class=stamp-shape-bar draft} -->
+<!-- @meta{layout=cards-grid, class=stamp-shape-stroke draft} -->
 
-`stamp-shape-bar · draft`
+`stamp-shape-stroke · draft`
 
 ## The redaction bar now names its state.
 
@@ -60,9 +60,9 @@ header: "Lattice · Stamps"
 
 ---
 
-<!-- @meta{layout=cards-grid, class=stamp-shape-bar confidential} -->
+<!-- @meta{layout=cards-grid, class=stamp-shape-stroke confidential} -->
 
-`stamp-shape-bar · confidential`
+`stamp-shape-stroke · confidential`
 
 ## A longer state widens the bar instead of clipping the word.
 

@@ -82,6 +82,10 @@ const SANCTIONED = {
     why: "the diagnostics table names what each rule reports: `stray-overflow-marker`'s retired key, and `say:` as an unknown `terms:` field.",
     keys: { 'overflow-marker': 1, say: 1 },
   },
+  'docs/src/content/catalog/libraries/suono.md': {
+    why: "`tone:${hz}` is a JavaScript template string, the audio example's cache key, not the retired deck key (now `status-shape:`)",
+    keys: { tone: 1 },
+  },
   'docs/src/content/catalog/libraries/lente.md': {
     why: "the standalone `lente` package reads a `<!-- _lens: … -->` comment itself; the same line gives Lattice's record, `@meta{lens=…}`",
     keys: { _lens: 1 },

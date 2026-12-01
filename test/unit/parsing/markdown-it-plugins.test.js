@@ -344,12 +344,12 @@ describe('markdown-it-plugins', () => {
     }
   });
 
-  // ── deck-wide `stamp-shape:` / `tone:` SHAPE registers ───────────────────────
+  // ── deck-wide `stamp-shape:` / `status-shape:` SHAPE registers ───────────────────────
 
-  test('deckClassPropagate: `stamp-shape: seal` + `tone: edge` propagate the shape token to every section', () => {
+  test('deckClassPropagate: `stamp-shape: seal` + `status-shape: edge` propagate the shape token to every section', () => {
     const m = makeHost(plugins.deckClassPropagate);
     const md = [
-      '---', 'stamp-shape: seal', 'tone: edge', '---', '',
+      '---', 'stamp-shape: seal', 'status-shape: edge', '---', '',
       '# Slide 1', '',
       '---', '',
       '<!-- @meta{layout=cards-grid} -->',
@@ -369,7 +369,7 @@ describe('markdown-it-plugins', () => {
   test('deckClassPropagate: a per-slide `stamp-shape-*` / `tone-*` shape OVERRIDES the deck register', () => {
     const m = makeHost(plugins.deckClassPropagate);
     const md = [
-      '---', 'stamp-shape: seal', 'tone: edge', '---', '',
+      '---', 'stamp-shape: seal', 'status-shape: edge', '---', '',
       '# Slide 1 (deck shapes)', '',
       '---', '',
       '<!-- @meta{class=stamp-shape-notch tone-glow} -->',
@@ -387,10 +387,10 @@ describe('markdown-it-plugins', () => {
       `slide 2 tone should be its own; got [${sections[1].join(', ')}]`);
   });
 
-  test('deckClassPropagate: a semantic `tone-pass` does NOT suppress the deck `tone:` shape (orthogonal axes)', () => {
+  test('deckClassPropagate: a semantic `tone-pass` does NOT suppress the deck `status-shape:` shape (orthogonal axes)', () => {
     const m = makeHost(plugins.deckClassPropagate);
     const md = [
-      '---', 'tone: edge', '---', '',
+      '---', 'status-shape: edge', '---', '',
       '<!-- @meta{class=tone-pass} -->',
       '# A passing slide — its SHAPE still comes from the deck',
     ].join('\n');
@@ -400,9 +400,9 @@ describe('markdown-it-plugins', () => {
     assert.ok(cls.includes('tone-edge'), `semantic tone must not suppress the deck shape; got [${cls.join(', ')}]`);
   });
 
-  test('deckClassPropagate: an unknown `stamp-shape:` / `tone:` value maps to no class (silent default)', () => {
+  test('deckClassPropagate: an unknown `stamp-shape:` / `status-shape:` value maps to no class (silent default)', () => {
     const m = makeHost(plugins.deckClassPropagate);
-    const md = ['---', 'stamp-shape: sael', 'tone: raill', '---', '', '<!-- @meta{layout=title} -->', '# Slide'].join('\n');
+    const md = ['---', 'stamp-shape: sael', 'status-shape: raill', '---', '', '<!-- @meta{layout=title} -->', '# Slide'].join('\n');
     const { html } = m.render(md);
     const cls = html.match(/<section[^>]*class="([^"]*)"/)[1].split(/\s+/).filter(Boolean);
     assert.deepEqual(cls.filter(noFinishStamp), ['title'], `unknown shapes should add nothing; got [${cls.join(', ')}]`);
@@ -839,7 +839,7 @@ describe('markdown-it-plugins', () => {
     for (const fm of [
       '---\nlogo: ./acme.svg\n---\n',
       '---\nlogo: ./acme.svg\nlogo-x: 50\nlogo-y: 84\n---\n',
-      '---\nlogo: ./acme.svg\nlogo-finish: brand\n---\n',
+      '---\nlogo: ./acme.svg brand\n---\n',
     ]) {
       assert.doesNotMatch(plugins.applyDeckLogoToHtml(html, fm), /data-logo-corner/);
     }

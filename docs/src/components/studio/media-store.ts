@@ -305,13 +305,24 @@ export async function hydrate(row: MediaRow): Promise<MediaRecord> {
 	return { ...row, blob } as MediaRecord;
 }
 
-/** Every saved image and video, newest first. IndexedDB unavailable → an empty shelf. */
-export async function listMedia(): Promise<MediaRecord[]> {
+/** Every saved image and video's row, newest first, WITHOUT reading a vault file's bytes (`hydrate` does that, per
+ *  row). A row that holds its own bytes keeps its `blob` handle or `data` buffer. What the Studio's asset map is built
+ *  from, so a deck's first slide never waits on reading the whole Library (#3644: 38.9 MB, 1.7–1.9 s on a phone). */
+export async function listMediaRows(): Promise<MediaRow[]> {
 	try {
 		const db = await openDB();
 		const store = db.transaction(ASSET_STORE, 'readonly').objectStore(ASSET_STORE);
 		const rows = await Promise.all(KINDS.map((k) => reqAsPromise(store.index('kind').getAll(k)) as Promise<MediaRow[]>));
-		return (await Promise.all(rows.flat().map(hydrate))).sort((a, b) => b.addedAt - a.addedAt);
+		return rows.flat().sort((a, b) => b.addedAt - a.addedAt);
+	} catch {
+		return [];
+	}
+}
+
+/** Every saved image and video, newest first. IndexedDB unavailable → an empty shelf. */
+export async function listMedia(): Promise<MediaRecord[]> {
+	try {
+		return await Promise.all((await listMediaRows()).map(hydrate));
 	} catch {
 		return [];
 	}
@@ -319,7 +330,7 @@ export async function listMedia(): Promise<MediaRecord[]> {
 
 /** What the shelf shows while a deck is open: the shared assets plus that deck's own.
  *  Another deck's assets are never listed. */
-export function visibleMedia(all: MediaRecord[], activeDeckId: string | null): MediaRecord[] {
+export function visibleMedia<T extends Pick<MediaRecord, 'scope'>>(all: T[], activeDeckId: string | null): T[] {
 	return all.filter((m) => m.scope === LIBRARY_SCOPE || (activeDeckId !== null && m.scope === activeDeckId));
 }
 

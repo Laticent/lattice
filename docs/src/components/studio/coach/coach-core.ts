@@ -11,6 +11,7 @@ import { splitSlides as studioSplitSlides } from '../../../lib/deck-lint';
 import { stripFrontMatter } from '../../../lib/front-matter';
 import type { Finding } from '../architect';
 import { assessWith } from '../lint/assess-kernel.js';
+import { rankFindings } from './rank';
 
 export type ScoreCategory = { key: string; half: 'craft' | 'style'; label: string; score: number | null; na?: boolean; notes: string[] };
 export type ScoreHalf = { score: number; band: string; summary: string };
@@ -131,7 +132,6 @@ export async function applyProfileToSource(source: string, name: string): Promis
 export type CoachCard = { title: string; body: string[]; jump?: number; needMinutes?: boolean };
 
 const SEV_WEIGHT: Record<string, number> = { error: 3, warning: 2, suggestion: 1 };
-const SEV_ORDER: Record<string, number> = { error: 0, warning: 1, suggestion: 2 };
 
 // A THIRD local `/^---$/m` splitter lived here, and it counted a slide list the renderer
 // does not have: `***`, `___`, `- - -`, `----`, `--- ` and an indented `---` are all slide
@@ -148,9 +148,7 @@ export function countSlides(source: string): number {
 
 /** Findings ranked by severity then slide — the ordering the findings list and the
  *  "Top fixes" chip share, so they never disagree. */
-export function rankFindings(findings: Finding[]): Finding[] {
-	return findings.slice().sort((a, b) => (SEV_ORDER[a.severity] ?? 3) - (SEV_ORDER[b.severity] ?? 3) || ((a.slide || 0) - (b.slide || 0)));
-}
+export { rankFindings };
 
 export function topFixes(findings: Finding[]): CoachCard {
 	const fs = rankFindings(findings).slice(0, 5);

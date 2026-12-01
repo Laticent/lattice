@@ -44,6 +44,56 @@ import { cn } from "@/lib/utils"
  */
 const IdsCtx = React.createContext<{ titleId: string } | null>(null)
 
+/** Where focus goes when a surface closes, read when it opened: the element, the caret in it, the control that opened it. */
+type HandBack = { to: HTMLElement | null; caret: Caret | null; launcher: HTMLElement | null }
+
+/**
+ * Give focus back after a close: into `to` with its caret, or, where that can raise a touch keyboard, to the launcher.
+ * Only when nothing else claimed focus meanwhile (focus on the page, or still inside `box`). Every close ends the watch
+ * on the editor, whichever branch runs.
+ */
+function handBack({ to, caret, launcher }: HandBack, box: HTMLElement | null): void {
+  caret?.stop()
+  const active = document.activeElement
+  const unclaimed = !active || active === document.body || (box?.contains(active) ?? false)
+  // Not into a text field on a touch screen: focusing one can raise the software keyboard, so a
+  // gallery opened from Compose put focus back in the editor after every insert (compose-stress
+  // e2e on the touch projects, red on main for weeks: followups.d/2927-p18). Focus leaves the
+  // box for the page instead, as a tap elsewhere would.
+  if (to && raisesTouchKeyboard(to)) {
+    if (unclaimed && !focusLauncher(launcher) && box?.contains(active)) (active as HTMLElement).blur()
+    return
+  }
+  if (to?.isConnected && unclaimed) returnFocus(to, caret)
+}
+
+// The hand-back of a surface unmounted while open, for the surface that opens in its place in the same commit. React
+// runs a commit's unmount cleanups before its mount effects, so the successor takes it at once; a task later, nobody did,
+// and the watch on the editor ends.
+let passed: HandBack | null = null
+function passBack(back: HandBack): void {
+  passed?.caret?.stop()
+  passed = back
+  window.setTimeout(() => {
+    if (passed !== back) return
+    passed = null
+    back.caret?.stop()
+  }, 0)
+}
+/**
+ * The hand-back passed on, when focus was lost with the surface that held it: it is on the page, or already in `box`
+ * (dev's StrictMode runs this open twice, and the first run focused the box). Focus on any other control keeps its own.
+ */
+function takePassedBack(box: HTMLElement): HandBack | null {
+  const back = passed
+  passed = null
+  if (!back) return null
+  const active = document.activeElement
+  if (!active || active === document.body || box.contains(active)) return back
+  back.caret?.stop()
+  return null
+}
+
 /** The ids a Title / Description inside a persistent surface must carry. Null elsewhere. */
 export function usePersistentIds() {
   return React.useContext(IdsCtx)
@@ -106,9 +156,23 @@ export function PersistentSurface({
   const boxRef = React.useRef<HTMLDivElement>(null)
   const returnTo = React.useRef<HTMLElement | null>(null)
   const caret = React.useRef<Caret | null>(null)
-  // A surface unmounted while open (its lazy host went, a route changed) still ends its watch on the editor.
-  React.useEffect(() => () => void caret.current?.stop(), [])
   const launcher = React.useRef<HTMLElement | null>(null)
+  const isOpen = React.useRef(open)
+  React.useEffect(() => {
+    isOpen.current = open
+  }, [open])
+  // UNMOUNTED BEFORE ITS CLOSE COULD HAND FOCUS BACK. A lazy panel's shell is a surface of its own, and the real panel
+  // replaces it (`PanelLoader`): while open once its code arrives, or as its close ends when it was closed mid-load. On a
+  // cold open of the gallery from Compose (the first open, before the idle warm-up has fetched its code) the caret never came back
+  // (compose-stress.spec.ts, red on the production build). Open, the hand-back passes to the surface opening in its
+  // place, in this same commit; closing, it runs now. Unmounted any other way (a route went), the watch on the editor ends.
+  React.useEffect(() => () => {
+    const back = { to: returnTo.current, caret: caret.current, launcher: launcher.current }
+    returnTo.current = caret.current = launcher.current = null
+    if (!back.to) return void back.caret?.stop()
+    if (!isOpen.current) return handBack(back, null)
+    passBack(back)
+  }, [])
   const layerRef = React.useRef<HTMLDivElement>(null)
   // COVERED: a menu or select opened from inside the box is a Radix layer ABOVE this one, and it
   // locks out everything beneath it, as a Radix modal does, so a tap outside it only closes it.
@@ -141,10 +205,17 @@ export function PersistentSurface({
     const root = rootRef.current
     const box = boxRef.current
     if (!root || !box) return
-    returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     caret.current?.stop()
-    caret.current = caretWithin(returnTo.current)
-    launcher.current = tappedLauncher()
+    const passed = takePassedBack(box)
+    if (passed) {
+      returnTo.current = passed.to
+      caret.current = passed.caret
+      launcher.current = passed.launcher
+    } else {
+      returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      caret.current = caretWithin(returnTo.current)
+      launcher.current = tappedLauncher()
+    }
     // SEEN AGAIN, if a Radix modal hid it. A Radix modal opened after this surface first mounted —
     // the phone's drawer, which is how Add slide is reached there — runs `hideOthers` and marks
     // every child of <body> `aria-hidden`, this root included, because a closed surface is still in
@@ -183,25 +254,9 @@ export function PersistentSurface({
   // slide, and Compose's view of the deck fell behind the insert (three Compose e2e tests).
   React.useEffect(() => {
     if (drawn) return
-    const to = returnTo.current
-    const at = caret.current
-    at?.stop() // every close ends the watch, whichever branch below runs
-    returnTo.current = null
-    caret.current = null
-    const box = boxRef.current
-    const active = document.activeElement
-    const unclaimed = !active || active === document.body || (box?.contains(active) ?? false)
-    // Not into a text field on a touch screen: focusing one can raise the software keyboard, so a
-    // gallery opened from Compose put focus back in the editor after every insert (compose-stress
-    // e2e on the touch projects, red on main for weeks: followups.d/2927-p18). Focus leaves the
-    // box for the page instead, as a tap elsewhere would.
-    if (to && raisesTouchKeyboard(to)) {
-      const from = launcher.current
-      launcher.current = null
-      if (unclaimed && !focusLauncher(from) && box?.contains(active)) (active as HTMLElement).blur()
-      return
-    }
-    if (to?.isConnected && unclaimed) returnFocus(to, at)
+    const back = { to: returnTo.current, caret: caret.current, launcher: launcher.current }
+    returnTo.current = caret.current = launcher.current = null
+    handBack(back, boxRef.current)
   }, [drawn])
 
   if (!ever || typeof document === "undefined") return null

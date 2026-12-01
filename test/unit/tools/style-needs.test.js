@@ -38,13 +38,88 @@ describe('style-needs', () => {
     assert.equal(need(css, '<i class="c"></i>').x, false);
   });
 
-  test(':not() and :has() arguments never add a requirement', () => {
-    const css = { x: '.a:not(.never) { color: red }', y: '.a:has(.never) { color: red }' };
+  test(':not() arguments never add a requirement', () => {
+    const css = { x: '.a:not(.never) { color: red }', y: '.a:not(:has(.never)) { color: red }' };
     assert.deepEqual(need(css, '<i class="a"></i>'), { x: true, y: true });
   });
 
+  test(':has() arguments are alternatives, like :is(), unless they hold a state pseudo-class', () => {
+    const css = { x: '.stage:has(> table.reflow, > .grid) { color: red }', y: '.stage:has(input:checked) { color: red }' };
+    assert.deepEqual(need(css, '<i class="stage"></i>'), { x: false, y: true }, 'no table.reflow, no .grid: x is skipped; y keeps its :has() loose');
+    assert.equal(need(css, '<i class="stage"><table class="reflow"></table></i>').x, true);
+    assert.equal(need(css, '<i class="stage"><b class="grid"></b></i>').x, true);
+    assert.equal(need(css, '<i class="stage"></i>', undefined, { c: ['reflow'], t: ['table'] }).x, true, 'a runtime token counts');
+  });
+
+  test('a custom-property rule counts only when its selector is met AND a needed module reads the property', () => {
+    const css = {
+      finish: 'section.chart-finish-pigment { --finish-ink: red } section.chart-finish-tone { --finish-ink: blue }',
+      chart: '.chart-frame { color: var(--finish-ink) }',
+      other: 'section { color: black }',
+    };
+    assert.equal(need(css, '<section class="chart-finish-pigment"></section>').finish, false, 'stamped section, no chart: not read');
+    assert.equal(need(css, '<section class="chart-finish-pigment"><div class="chart-frame"></div></section>').finish, true);
+    assert.equal(need(css, '<section><div class="chart-frame"></div></section>').finish, false, 'read, but its selector is not met');
+    assert.equal(need(css, '<section class="chart-finish-tone" style="border-color: var(--finish-ink)"></section>').finish, true, "the document's own style reads it");
+    assert.equal(need(css, '<section class="chart-finish-tone"></section>', undefined, { text: 'a{fill:var(--finish-ink)}' }).finish, true, "the deck's own sheet reads it");
+    for (const selectors of [false, true]) {
+      assert.equal(need(css, '<section class="chart-finish-pigment"><div class="chart-frame"></div></section>', { selectors }).finish, true, `selectors: ${selectors}`);
+    }
+  });
+
+  test('a reader that is itself a custom-property rule is followed to a fixed point', () => {
+    const css = {
+      a: 'section.s { --a: 1 }',
+      b: 'section.s { --b: var(--a) }',
+      reader: '.r { width: calc(var(--b) * 1px) }',
+    };
+    assert.deepEqual(need(css, '<section class="s"><i class="r"></i></section>'), { a: true, b: true, reader: true });
+    assert.deepEqual(need(css, '<section class="s"></section>'), { a: false, b: false, reader: false });
+  });
+
+  test('a custom-property rule that script reads (readProps) stays keyed on its selector alone', () => {
+    const css = { x: 'section.s { --chart-text-min: 12px }', y: 'section.s { --cat-3: red }', z: 'section.s { --quiet: 0 }' };
+    const opts = { readProps: ['--chart-text-min', '--cat-'] };
+    assert.deepEqual(need(css, '<section class="s"></section>', opts), { x: true, y: true, z: false });
+  });
+
+  test("the document's own <style> block is a reader (HTML and SVG)", () => {
+    const css = { x: ':root { --t: 1 }', anim: '@keyframes spin { to { opacity: 0 } }' };
+    assert.equal(need(css, '<style>section h1 { color: var(--t) }</style><h1></h1>').x, true);
+    assert.equal(need(css, '<svg><style>rect { fill: var(--t) }</style></svg>').x, true);
+    assert.equal(need(css, '<style>h1 { animation: spin 1s }</style>').anim, true, 'a keyframe named in a <style> block');
+    assert.deepEqual(need(css, '<style>h1 { color: red }</style>'), { x: false, anim: false });
+  });
+
+  test(':is() arms that differ only in attribute values are one requirement, so they fit under the cap', () => {
+    const hues = Array.from({ length: 20 }, (_, i) => `[data-hue="${i}"],[data-key-hue="${i}"]`).join(',');
+    const css = { x: `section.stamped :where(:is(${hues})) { fill: red }` };
+    assert.equal(need(css, '<section class="stamped"></section>').x, false, 'no hue attribute: skipped');
+    assert.equal(need(css, '<section class="stamped"><b data-key-hue="3"></b></section>').x, true);
+  });
+
+  test('past the alternative cap, earlier alternatives collapse to their shared tokens instead of dropping the :is()', () => {
+    const arms = Array.from({ length: 12 }, (_, i) => `.k${i}`).join(',');
+    const css = { x: `section:is(.a,.b,.c) :where(:is(${arms})) { color: red }` };
+    assert.equal(need(css, '<section class="a"></section>').x, false, 'no .kN: skipped (3 x 12 > 32 used to drop the :is)');
+    assert.equal(need(css, '<section><i class="k7"></i></section>').x, true, 'collapsed: .a/.b/.c no longer required, .kN still is');
+  });
+
+  test('a custom-property rule on :root counts when anything reads the property', () => {
+    const css = { x: ':root { --t: 1 }', y: 'section.y { width: var(--t) }' };
+    assert.deepEqual(need(css, '<i></i>'), { x: false, y: false });
+    assert.deepEqual(need(css, '<section class="y"></section>'), { x: true, y: true });
+    assert.equal(need(css, '<svg><rect fill="var(--t)"></rect></svg>').x, true, 'an attribute in the document reads it');
+    assert.equal(need(css, '<i></i>', { readProps: ['--t'] }).x, true, 'script reads it');
+    for (const selectors of [false, true]) assert.equal(need(css, '<section class="y"></section>', { selectors }).x, true, `selectors: ${selectors}`);
+  });
+
+  test('a rule with any ordinary declaration is keyed on its selector as before', () => {
+    assert.equal(need({ x: 'section.s { --t: 1; color: red }' }, '<section class="s"></section>').x, true);
+  });
+
   test('a universal or :root rule makes its module unconditional', () => {
-    const css = { x: ':root { --t: 1 }', y: '* { box-sizing: border-box }' };
+    const css = { x: ':root { color: red }', y: '* { box-sizing: border-box }' };
     assert.deepEqual(need(css, '<i></i>'), { x: true, y: true });
   });
 
@@ -174,5 +249,29 @@ describe('style-needs', () => {
       const full = buildIndex(mods(css), { selectors: true }); // unpruned (each alternative carries its selector)
       assert.deepEqual(neededModules(pruned, tokens), neededModules(full, tokens), html);
     }
+  });
+});
+
+describe('runtimeReadProps (the Lattice adapter)', () => {
+  const { runtimeReadProps } = require('../../../tools/style-needs-lattice');
+  const props = runtimeReadProps();
+  test('reads getPropertyValue, runtime var() writes and the Mermaid token map from source', () => {
+    for (const name of ['--chart-text-min', '--rough-ink-stroke', '--bg']) assert.ok(props.includes(name), name);
+    assert.ok(props.includes('--cat-'), 'a template literal yields its prefix');
+  });
+  test('does not read var() in engine code, whose output the scan sees', () => {
+    assert.ok(!props.includes('--journey-face-bg'), 'journey.transform.js writes it into the scanned HTML');
+  });
+});
+
+
+describe('derivedRuntimeTokens (the Lattice adapter)', () => {
+  const { derivedRuntimeTokens } = require('../../../tools/style-needs-lattice');
+  test('lists the color-mode classes bleed ink computes from a photo, which no call pattern shows', () => {
+    // bleed-auto-ink.md: the runtime put `color-light` on a bleed slide after the scan, and `section.color-light` never loaded.
+    const index = [{ alts: [[['color-light'], [], ['section'], []], [['dark'], [], ['section'], []]] }];
+    const { c } = derivedRuntimeTokens(index);
+    assert.ok(c.includes('color-light'), 'the ink for a light photo');
+    assert.ok(c.includes('dark'), 'the ink for a dark photo');
   });
 });

@@ -1205,19 +1205,19 @@ readers that ship.
 | File: symbol | Reads | Callers | #22 | Bytes |
 |---|---|---|---|---|
 | core/css-scan.js: `findCssExfil`, `findCssImports`, `IMPORT_URL_RE` | every off-device or script-bearing construct; each `@import` and its target | 3 (both gates, theme-core build) | yes | no |
-| core/css-comments.mjs: `eachCssRun`, `stripCssComments`, `maskCssComments` | the canonical comment walk (strings and unquoted `url(` aware); feeds css-scan, the theme chain and themes.js | 9 | yes (through css-scan) | yes |
+| core/css-comments.mjs: `eachCssRun`, `stripCssComments`, `maskCssComments` (**moved in P5c:** the runs are the tokenizer's comment, string and url tokens. The hand-written walk opened a comment at `\/*`, an escaped `/`, and masked the rest of the sheet, so `.x\/*{} section{background:url(https://evil.example/leak.png)}` passed `gateCss` and Chromium fetched the beacon; it also missed an escaped `u\72l(` url token. Every shipped sheet masks the same; test/unit/core/css-comments-differential.test.js holds the gates to the tokenizer, with the old walk, frozen in tools/segno-legacy/css-comments.mjs, as the failing arm. The mask reads each character about 3 times where the walk read it once: linear, and the engine bench showed no render change. The red team found the tokenizer read `\` + newline as an escape inside a name, which CSS does not (§4.3.8): `\<newline>url(` became one function token whose `/*` hid a later remote `url()`, where the old walk had read it right. The grammar's `escape` rule now refuses a newline, in the package and every copy. Its re-check found two more departures the grammar had called the safe side: a digit run stood apart from its unit, and a name ended at a non-ASCII character, so `1url(#")` and `éurl(#")` were phantom on-device urls whose leftover quote hid a later remote one from gateCss and the diagram sanitizer (Chromium fetched it). Both now read as CSS does: `1url` is a dimension, `éurl(` a function. The digit run takes no `.` without a digit after it, so `1.url(` keeps its url (the red team's third pass). The card grader then found two more at the base, in the same grammar: `top` read `#` as text, so `#url(#")` was a phantom url, and no rule read the CDO `<!--`, so `--url(` became a function whose `/*` hid the rest. `top` now reads a hash, both rule sets read the CDO, and `<` ends a run so the CDO is found mid-value. The independent checker then showed the root of the class: a plain `url(#")")` is a bad url and a string to the spec, yet Chromium 158 kept the next rule live and fetched it. Rather than model Chromium, the gates (through the mask's one tokenizer pass) and the diagram sanitizer refuse any bad url whose target reads as on-device; the tokenizer package gained `cssBadUrls` and `isBadUrlToken`. The inversion lens found the strip, now about 40 ms on the base sheet, ran on every Studio render with a re-registered theme; `composeCss` keeps the last stripped base) | the canonical comment walk (strings and unquoted `url(` aware); feeds css-scan, the theme chain and themes.js | 9 | yes (through css-scan) | yes |
 | theme/gate.js: `ENGINE_THEME_IMPORT_RE` | a theme's `@import 'name'` allowlist | 8 | yes | no |
 | layout/gate.js (`gateCss`) | component CSS scoping and refusals, through css-scan | 8 | yes | no |
 | layout/ai.js: `nextOpen` and the block walk | whether a generated component's CSS stays scoped to its class | 2 | yes | no |
 | packages/plugin-css.mjs: `scan`, `scopeSheet` | a plugin's `styles.css`, parsed and rebuilt under the plugin's root | 2 | yes | yes |
-| core/sanitize-diagram-svg.mjs: `countImports`, the `@import` strip | `@import` in a diagram's `<style>`, before `sanitizeStyleText` | 2 | yes | yes (diagram SVG) |
-| core/decl-value-safe.js | an author's declaration value; `url()` forms allowlisted | 2 | yes | yes |
-| core/web-ref-readers.js: `MERMAID_FORBIDDEN` | `@import` in Mermaid CSS | 2 | yes | no |
+| core/sanitize-diagram-svg.mjs: `countImports`, the `@import` strip (**kept, reviewed in P5c, and fixed:** the strip refuses more than a token read (it cuts an `@import` inside a string and drops a sheet with an escaped one). It cut each `@import` once, and the cut joined the text around it into a new rule: `@im@import x;port url(…);` came out live, and Chromium fetched it. It now strips to a fixed point and drops the sheet if an `@import` still reads with escapes decoded. test/unit/core/diagram-style-text-differential.test.js holds it to the tokenizer: no `@import` survives. The red team then showed a remote `url()` passed untouched and fetched from a label; a sheet that names a target off the device (not `#id` or `data:`), or uses a function that fetches a string, is now dropped whole. Mermaid's own sheets name none, 12 diagram types in 4 themes) | `@import` in a diagram's `<style>`, before `sanitizeStyleText` | 2 | yes | yes (diagram SVG) |
+| core/decl-value-safe.js (**kept, reviewed in P5c:** an anchored refusal, and a token read would accept more. Held to the tokenizer by test/unit/core/slide-value-readers-differential.test.js: no value it passes leaves its declaration. That test found an open `[` block it let through, which dropped the engine's later declarations in Chromium; it now balances `[` as well as `(`) | an author's declaration value; `url()` forms allowlisted | 2 | yes | yes |
+| core/web-ref-readers.js: `MERMAID_FORBIDDEN` (**kept, reviewed in P5c:** a refusal list over the whole Mermaid source, wider than any CSS read; every remote target is read by the CSS grammar beside it. A CSS escape spelled a construct past it (`u\72l(x.png)` fetched a local file), so the list now also reads the text with its escapes decoded, through the injected `cssEscape`; test/unit/core/gallery-remote-refs.test.js) | `@import` in Mermaid CSS | 2 | yes | no |
 | core/remote-ref.js: `cssRefSpans`, the `@import` probe | off-device refs in CSS (already on the css-ref grammar, #2871) | 21 | yes | no |
 | engine/css.js: `URL_IMPORT_RE`, `THEME_IMPORT_RE` | a remote or quoted `@import` in author or theme CSS | 7 | yes | yes |
 | engine/themes.js: `THEME_NAME_IMPORT_RE` | which theme-name `@import` resolves against the registry; css.js's `THEME_IMPORT_RE` must agree with it and theme/gate.js allows a pinned subset of it (theme-gate.test.js), so it moves with those two | 2 | yes (through the agreement) | yes |
 | packages/import-gate.js | the package gate's refusing rules (css-scan's rule ids) | 7 | yes | no |
-| core/url-scheme.js: the `url()` matcher | the scheme of each `url()` in a slide's CSS | 6 | yes | yes |
+| core/url-scheme.js: the `url()` matcher (**kept, reviewed in P5c:** a token read would accept more, a `url(` inside a string. Alone it misses a `url(` left open at the end of the value, which CSS closes; every caller pairs it with decl-value-safe, which refuses that, and the pair fails closed against the tokenizer, test/unit/core/slide-value-readers-differential.test.js) | the scheme of each `url()` in a slide's CSS | 6 | yes | yes |
 | core/door-attr.mjs: `cssRefTargets` | every address a CSS value holds, for the code door | 2 | yes | no |
 | docs/src: anima/schema.ts `COLOR_FORBID`, vetrina/theme.ts `SINK_FN` | refuse a color value that holds `url(`, `image(`, `expression(` or a structural character | 1 each | yes | no |
 | core/css-url.js: `firstCssUrl` | the first `url()` target in a CSS text (transformers and the browser runtime) | 6 | no | yes (runtime, exports) |
@@ -1430,3 +1430,52 @@ definition. Each is fixed with a test that fails without the fix. One item waits
 `followups.d/3599-p1-deck-language-admission-reparse.md`.
 
 **Step two** builds Compose's document from the model and removes Compose's own markdown-it.
+
+## D4: `/front-matter` and `/html`, each with a real reader (2026-12-01)
+
+The owner chose, on #3596 D4, a follow-up PR that builds the package's `/front-matter` and `/html` parts and moves
+their readers onto them, each with a failing arm. This section records the first part.
+
+**`/front-matter` is the engine's fence.** The fence rule moved out of the register grammar
+(lib/core/front-matter-grammar.js, which keeps the YAML `line` rule: that is Lattice's syntax) into
+`@laticent/segno-languages/front-matter` (docs/src/lib/segno-markdown/front-matter/: grammar.ts, fence.generated.ts,
+the driver fence.ts). lib/core/front-matter-fence.mjs is now a copy, as the CSS copies are (#3596 D3 C), with one
+difference: it stays an ES module that imports nothing, so the build inlines the parser where the source imports it.
+test/unit/core/segno-languages-copies.test.js holds the parser and the driver byte for byte, and `segno-lib:check`
+fails on a stale copy. The inlined parser is byte-identical to the one the region held before the move.
+
+**Its reader: the Studio's `FM_RE`** (docs/src/lib/front-matter.ts). That hand-written pattern and the engine
+disagreed in two places, measured on 20,000 seeded sources (front-matter.test.ts):
+- An opening `---` with a trailing blank (`--- `). The old pattern read a block, but the engine reads none. So the
+  Inspector showed and edited settings that no render applied. The Studio now reads no block there either.
+- A lone `\r` line end. The engine counts it, but the old pattern did not. The Studio's writers split the body on `\n`,
+  so a block whose fence line ends in a lone `\r` still reads as no block in the Studio. That is a kept gap, documented
+  at `fmExec`; no Lattice deck is written with lone `\r` line ends.
+Everything else matches the engine: the BOM (which the engine drops at S0), `\r\n`, and the blank lines after the
+block, which the Studio strips with it so the body stays flush.
+
+**`/html` is the security reader's tokenizer, moved; one reader moves onto it (owner, 2026-12-01, "we do it the right
+way", on the #3718 decision card).** The HTML grammar and `scanHtml`'s reader moved out of lib/core
+(html-ref-grammar.js, deleted; html-ref-reader.js) into `@laticent/segno-languages/html` (html/grammar.ts,
+parser.generated.ts, reader.ts, index.ts). lib/core/html-ref.generated.js and lib/core/html-ref-reader.js are now
+CommonJS copies, written by `cjsCopy` and held byte for byte, as the CSS copies are. The parser is byte-identical to the
+one lib/core held. The reader gained one output, `comments` (each comment the tokenizer ends, `<!--` to past `>`). Its
+`tags` and `unsure` are unchanged, so the web-reference readers (HARD RULE #22) read exactly what they read before;
+remote-ref.js's `scanHtml` does not pass `comments` on.
+
+The D4 answer named three readers for `/html`. Only one reads HTML, so only one moved:
+- **lib/core/code-door-core.mjs `carriedOf` moved.** It keeps a slide's `<style>` elements and comments when a code
+  package redraws the slide. Its regex read three things HTML does not: a `<style>` inside an attribute value as an
+  element, a `<!--` inside a `<textarea>` as a comment, and it missed a style element closed by `</style >`.
+  test/unit/cli/code-door.test.js holds all three, and fails on the regex. A style element's end tag is read by the
+  tokenizer (`</style a=">">`; the checker's case, which an `indexOf('>')` cut short and which swallowed the next slide).
+  Where the reader reports `unsure`, what is carried can differ from what a browser builds, as with the regex (the
+  checker measured 133 such sections in 30,000 seeded ones, against 6,664 the regex read wrong). It imports the package
+  directly, as it already imports `@laticent/markup`. Cost: a bundle that imports `spliced` now carries the HTML parser
+  (7.9 KB → 29.4 KB minified, 2.8 KB → 7.9 KB gzipped); the Studio loads it lazily, with the code-package runner.
+- **lib/plugins/mermaid/mermaid.bake.js stays.** It rewrites ids in Mermaid's SVG output, which is XML. An HTML read
+  puts every `<style>` inside `<svg>` in foreign content and reports it `unsure`, so it would read worse than the
+  regex, which reads the one producer's well-formed output.
+- **lib/core/payload-elision.js stays.** Its `OPENER` reads a `data:` URL value in Markdown (`](`) as well as in HTML
+  and CSS, on purpose and narrowly (PR #3153, a checker's cases), at 25 ms on a 16 MB deck. An HTML reader cannot see a
+  Markdown destination.

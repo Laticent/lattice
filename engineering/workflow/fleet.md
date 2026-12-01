@@ -14,7 +14,11 @@ PRs needs no plan.
 `engineering/card-examples/plan.yml`:
 
 - **Slices**, in order: each has an `id`, a `title`, the `session` that does it (a
-  letter: A, B), the `pr` it lands in (1, 2, …) and what it waits on (`after`).
+  letter: A, B), the `pr` it lands in (1, 2, …) and what it waits on (`after`). Once
+  the PR exists, `number` names it on GitHub and `state` (`open`, `merged`, `closed`)
+  says where it stands: `npm run card` reads each claimed state from GitHub and refuses
+  a row that disagrees, or one it cannot read, so a re-posted plan never shows a stale
+  row (the S4 row on #3581 said open after the PR merged).
 - **At most 2 sessions at once.** Slices in one wave (nothing between them in
   `after`) run in parallel; the card refuses a plan with three sessions in one wave.
   A session's own slices always run one after another.
@@ -339,6 +343,20 @@ itself, finds on GitHub that:
   The owner chose to leave the slide-drawing kernel (`lib/engine`, `lib/core`,
   `lib/transformers`) and the build tools (`tools/build-*`) mergeable at night (2026-11-27),
   knowing the 01:07 golden bless then re-records the reference PDFs to match.
+- **or it is a small size-limit raise** (owner, 2026-12-01, "approve all", event
+  `c09dafb9-b84e-4427-bcb0-e80209be3812`, then option "c", event
+  `47ad5cdd-fd5c-4fe3-93ee-59477f611992`). A raise PR lands before the feature PR it is for, since that
+  PR cannot pass the size check until the ceiling is up, so it may merge like any other PR here when:
+  it touches only `docs/route-budget.json`, `docs/route-budget.history.md` and at most one changeset;
+  it raises exactly one route's eagerJsGz ceiling, by 1 to 512 bytes, and changes nothing else in the
+  ledger; its commit messages name exactly one open feature PR from this repository, on a line of its
+  own, `raise-for: #N` (a commit is bound to the head the card names; a PR body can change after it);
+  the declaration file that PR adds in `docs/route-budget.d/`, read at its current head, covers the
+  raise after what raises already merged for that PR took; no commit on `main` changed that route's
+  budget in the last 24 hours; and `main` has not changed it since the raise branched. A declaration the raise PR writes itself never
+  counts: a `docs/route-budget.d/` file in a raise PR refuses it. Every other rule above still holds.
+  What it cannot see: the feature PR closing unmerged after the raise lands. The oracle pass flags that
+  (`tools/night-eligible.mjs`, `raiseReasons`).
 
 Anything unreadable, missing, or over 300 files is a no. There is no cap on merges a night
 (owner's choice). **Visual PRs wait for the owner's eyes**: the desk puts the VERY HIGH ones in

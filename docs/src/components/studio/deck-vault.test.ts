@@ -5,7 +5,7 @@
 import 'fake-indexeddb/auto';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { openMemoryVault, type VaultHandle } from '@/lib/vault';
+import { memoryBlobs, memoryIndex, openMemoryVault, type VaultHandle } from '@/lib/vault';
 import { DeckVault, deckPath } from './deck-vault';
 import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck-vault-move';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
@@ -268,6 +268,40 @@ describe('the guard: a save before the shelf has the deck (storage desk must-fix
 		expect(deckLoaded('deck-a')).toBe(true);
 		expect(loadSource('deck-a')).toBe(deckA);
 		expect(deckLoaded('deck-b')).toBe(false);
+	});
+});
+
+describe('a damaged deck at boot, with the startup scan left for later (#3644, storage desk)', () => {
+	it('is refused, never shown empty, and its stored text is not written over', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		vault = await openMemoryVault({ blobs, index });
+		pinStudioVault(vault as never);
+		reload();
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('x') });
+		await deckVaultSettled();
+		// Storage loses half of deck-a's file after the move.
+		const entry = (await vault.list('Decks')).find((e) => e.path === deckPath('deck-a'));
+		const sha = entry?.sha256 ?? '';
+		const stored = blobs.raw.get(sha) as Uint8Array;
+		blobs.raw.set(sha, stored.slice(0, 5));
+		// The next start opens as the Studio does: the scan has not run when the shelf first reads the deck.
+		vault = await openMemoryVault({ blobs, index, scan: 'later' });
+		pinStudioVault(vault as never);
+		reload();
+		mem.delete(BOOT_SRC_LS);
+		await decksReady();
+		expect(deckLoaded('deck-a')).toBe(false);
+		expect(loadSource('deck-a')).toBeNull();
+		expect(saveSource('deck-a', '# Untitled deck\n')).toBe(false);
+		await deckVaultSettled();
+		await expect(vault.read(deckPath('deck-a'))).rejects.toMatchObject({ code: 'damaged' });
+		expect(blobs.raw.get(sha)).toEqual(stored.slice(0, 5));
+		// The deck keeps its vault mark, so it is not dropped from the shelf as deleted.
+		expect(JSON.parse(mem.get(INDEX) as string).find((e: { id: string }) => e.id === 'deck-a')).toMatchObject({ vault: true });
+		// The intact deck loads as usual.
+		expect(loadSource('deck-b')).toBe(deckB);
 	});
 });
 

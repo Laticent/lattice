@@ -164,9 +164,10 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
 6. **Merges: auto first, then one question.** On a worker's `card ready #N <sha>` line and on
    the check-in wake, read each ready PR's card and head (`workflow/merging.md` §Merging). If the owner
    typed `auto on` here (after a typed `/fleet`), or this session carried it over from the old command
-   center (`workflow/fleet.md` §Desks, "Command-center rotation"), and has not stopped it, arm the queue with
-   `enable_pr_auto_merge` (squash) for each PR `node tools/night-eligible.mjs <N> --session
-   <this session>` finds eligible; the merge gate runs the same check. Re-run it with `--json` right
+   center (`workflow/fleet.md` §Desks, "Command-center rotation"), and has not stopped it, run
+   `node tools/arm-batch.mjs <N…> --arm` over the PRs `node tools/night-eligible.mjs <N> --session
+   <this session>` finds eligible; it arms the ones it lists under "arm now" (squash), and the merge
+   gate runs both checks. Re-run it with `--json` right
    after: if its `head` moved, `disable_pr_auto_merge` at once and ask again. When the owner stops
    auto mode or holds a PR, `disable_pr_auto_merge` every armed, unmerged PR it covers, the same turn. Put every other ready PR in
    ONE multi-select `AskUserQuestion`, after a chat line per PR saying what it does, why its card is
@@ -187,10 +188,17 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    while night mode is on (`workflow/fleet.md` §Desks, "Night mode"). If the gate still refuses an
    answer, its reason names the word or shape: fix the question, never ask the owner twice. The
    typed `🚦 Merge digest` answered `all` or `all but #N` is the fallback; post it once per new
-   card, never again to keep `all` working. For each PR chosen: re-read the head and, only if it
-   still matches, arm the queue with `enable_pr_auto_merge` (squash). `main` refuses
-   `merge_pull_request` with 405 "Changes must be made through the merge queue", and never merge
-   with Bash: the gate cannot see a Bash merge. A moved head is skipped and asked again.
+   card, never again to keep `all` working. For the PRs chosen, run **`node tools/arm-batch.mjs <N…>
+   --arm`**, as its own command (never one arm per PR in answer order). The merge gate checks your
+   owner's word for each PR, runs it from `origin/main` and shows its report as the refusal text
+   (the harness labels it a hook error; its first words say what happened: `ARMED, not an error`,
+   `NOTHING ARMED`, `PARTLY ARMED` or `ARM FAILED`). It reads every head fresh, prints the
+   order, arms (squash) only the PRs that share no file with one already armed or ahead of them, and
+   lists what it holds, with why. A moved head is skipped and asked again. Re-run it after each `#N
+   merged` and at the check-in to arm what it frees (the owner's approval stands until they name the
+   PR, say stop, or its head moves); tell a freed PR's session "merge main in" if it now conflicts (HARD RULE #16).
+   The gate refuses a hand-typed `gh api … /auto_merge` arm, and `main` refuses `merge_pull_request`
+   with 405 "Changes must be made through the merge queue". Never merge with Bash another way.
    After each merge **lands on `main`** (not when it is queued), `send_message` that
    PR's own session one line: "#N merged at <sha>". Send nothing about the merge
    before that: a "queued, watch it" message reads like a relayed merge request,

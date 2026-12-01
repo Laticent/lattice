@@ -167,7 +167,9 @@ const SWATCH_EDGE = 'border border-[color-mix(in_srgb,var(--text-heading)_20%,tr
  *
  * See `engineering/decisions/2026-07-28-back-not-close.md` for the scored table.
  */
-export const DRAWER_LABEL = 'Menu';
+import { DRAWER_LABEL } from './drawer-label';
+
+export { DRAWER_LABEL };
 
 export function StudioDrawer({
 	open,

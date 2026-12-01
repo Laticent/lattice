@@ -6,12 +6,14 @@
 // (followups.d/3457; Studio e2e nightly run 45159654897). Each is now bounded by `exportStep`, and logs its start and end
 // to `console.info`, which a trace keeps.
 //
-// Here the whole base sheet (`themes/lattice.css`) is never answered. The Studio's own preview draws from the style
-// loader's subset and never needs it; the export asks for the whole sheet, so its "load the theme" step waits on a
+// Here the whole base sheet is never answered: `themes/` + PREPARED_THEME_FILE, the build-prepared copy of `lattice.css`
+// that theme-fetch.ts reads first. The Studio's own preview draws from the style loader's subset and never needs it;
+// the export asks for the whole sheet, so its "load the theme" step waits on a
 // request that never ends: no `deck-export` request and no capture document follow, the nightly trace's shape. It is a
 // way to hold one step back on demand, not the nightly's cause: in that trace the sheet had answered 200 before the
 // click (followups.d/3457). The test waits for the page to report that it started that step (a signal, not a
 // duration), then moves the page's clock past the bound, and reads the toast.
+import { PREPARED_THEME_FILE } from '../src/lib/theme-font-urls.mjs';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 const DECK = '---\ntheme: indaco\n---\n\n# Bounded\n\n---\n\n## Second slide\n\nA line of text.\n';
@@ -20,7 +22,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a Webpage export whose the
 	const held: string[] = [];
 	// Never answered and never aborted: the request stays open, as a stalled fetch does.
 	await context.route(
-		(u) => /\/themes\/lattice\.css$/.test(u.pathname),
+		(u) => u.pathname.endsWith(`/themes/${PREPARED_THEME_FILE}`),
 		(route) => {
 			held.push(route.request().url());
 		},

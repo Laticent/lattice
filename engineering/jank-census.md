@@ -107,7 +107,7 @@ LEAD, not a verdict: `--anchors` cannot fail a run. Re-sweep with `--anchor` for
 | `content mark-slashes` | `section.content.mark-slashes.form::before` | 1 | 0px |
 | `content mark-threads` | `section.content.mark-threads.form::before` | 1 | 0px |
 | `content mark-ticks` | `section.content.mark-ticks.form::before` | 1 | 0px |
-| `content confidential stamp-shape-bar` | `section.content.confidential.stamp-shape-bar.form::before` | 1 | 0px |
+| `content confidential stamp-shape-stroke` | `section.content.confidential.stamp-shape-stroke.form::before` | 1 | 0px |
 | `content confidential stamp-shape-bracket` | `section.content.confidential.stamp-shape-bracket.form::before` | 1 | 0px |
 | `content confidential stamp-shape-dot` | `section.content.confidential.stamp-shape-dot.form::before` | 1 | 0px |
 | `content confidential stamp-shape-flag` | `section.content.confidential.stamp-shape-flag.form::before` | 1 | 0px |

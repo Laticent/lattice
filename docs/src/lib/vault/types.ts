@@ -94,25 +94,33 @@ export interface Vault {
 
 /** What the startup scan found. */
 export interface RecoveryReport {
-	/** Live entries whose bytes were hashed and matched. */
+	/** Blobs journaled since the last scan that were found intact (hashed, or already read back intact by this handle). */
 	readonly verified: number;
 	/** Every path whose bytes are missing or do not match the journaled sha256 (this scan's finds and earlier ones), sorted. Reads of them fail with `damaged`. */
 	readonly damaged: readonly string[];
 	/** Stored blobs no entry pointed at (a write that crashed before its journal line), now deleted. */
 	readonly orphans: number;
+	/** Paths whose bytes could not be READ this scan (the read threw: not damage, so nothing is marked), sorted. The scan
+	 *  stops just before the first journal record that names one, or names its bytes under another path, so the next scan
+	 *  checks it, and every record after it,
+	 *  again. A file that never reads keeps that tail of the journal untrimmed and re-hashed until it reads or is removed. */
+	readonly unreadable: readonly string[];
 }
 
 /** A vault as a host opens it: the interface plus what the sync engine and tests need. */
 export interface VaultHandle extends Vault {
-	/** The startup scan this vault ran when it opened. */
+	/** The last scan's report: the one at open, or under `scan: 'later'` the latest `recover()` (all zero until one
+	 *  has run). */
 	readonly recovery: RecoveryReport;
-	/** Run the scan again (it takes the exclusive lock, so it never races a write). */
+	/** Run the scan. It hashes without a lock and takes the exclusive lock only to mark and to sweep orphans, so it
+	 *  never marks a file a write is changing and never deletes a blob a write has not committed. One at a time: a
+	 *  call while a scan runs gets that scan. */
 	recover(): Promise<RecoveryReport>;
 	/** Journal records after `seq`, oldest first. */
 	journal(afterSeq?: number): Promise<JournalRecord[]>;
 	/** Drop journal records up to and including `seq` (the sync engine calls this once they are pushed).
-	 *  A trimmed record is no longer re-hashed by the next startup scan, so call `recover()` first when the
-	 *  records may be newer than the last scan. */
+	 *  A trimmed record is no longer re-hashed by the next startup scan, so this runs the scan first when `seq` is past
+	 *  what a scan has checked, and never trims past it: records a scan has not checked stay. */
 	trimJournal(throughSeq: number): Promise<void>;
 	/** This device's id. Stored apart from every file, so a backup built from `list` + `read` never holds it. */
 	deviceId(): Promise<string>;

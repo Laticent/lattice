@@ -1263,7 +1263,7 @@ Or per slide: `<!-- @meta{layout=cards-grid, class=sketch} -->`.
 ### Front-matter registers — moved
 
 The deck-level registers that used to live here — **`drawing:`, `finish:`, `split:`,
-`stamp-shape:` / `tone:`, `spectrum:` / `card-spectrum:` / `trim-spectrum:`, `heading-rule:`, `eyebrow:`,
+`stamp-shape:` / `status-shape:`, `spectrum:` / `card-spectrum:` / `trim-spectrum:`, `heading-rule:`, `eyebrow:`,
 `headline-align:`, `card-lift:`** and **`slide-corners:`** — are in
 **[`base.registers.docs.md`](base.registers.docs.md)**, with a table at the top
 naming what each one selects and its default.
@@ -1284,10 +1284,10 @@ register it belongs to. Each is documented in
 |---|---|
 | `drawing:` | `sketch-headings` |
 | `finish:` | `finish-atrium` · `finish-gallery` · `finish-halo` · `finish-ledger` · `finish-loom` · `finish-meridian` · `finish-nimbus` · `no-finish` · `finish-savile` · `finish-strata` |
-| `stamp-shape:` | `stamp-shape-bar` · `stamp-shape-bracket` · `stamp-shape-dot` · `stamp-shape-flag` · `stamp-shape-mark` · `stamp-shape-notch` · `stamp-shape-pill` · `stamp-shape-pin` · `stamp-shape-ribbon` · `stamp-shape-seal` · `stamp-shape-tab` · `stamp-shape-underline` · `stamp-shape-veil` |
+| `stamp-shape:` | `stamp-shape-bracket` · `stamp-shape-dot` · `stamp-shape-flag` · `stamp-shape-mark` · `stamp-shape-notch` · `stamp-shape-pill` · `stamp-shape-pin` · `stamp-shape-ribbon` · `stamp-shape-seal` · `stamp-shape-stroke` · `stamp-shape-tab` · `stamp-shape-underline` · `stamp-shape-veil` |
 | `spectrum:` | `with-card-spectrum` · `no-card-spectrum` · `card-spectrum-duo` · `card-spectrum-bottom` · `card-spectrum-left` · `card-spectrum-right` · `card-spectrum-top` · `card-spectrum-mono` · `card-spectrum-solid` · `spectrum-duo` · `spectrum-bottom` · `spectrum-left` · `no-spectrum` · `with-spectrum` · `spectrum-right` · `spectrum-top` · `spectrum-mono` · `spectrum-solid` · `spectrum-regular` · `spectrum-hairline` · `spectrum-band` · `card-spectrum-regular` · `card-spectrum-hairline` · `card-spectrum-band` · `trim-spectrum-quiet` · `trim-spectrum-rainbow` · `trim-spectrum-solid` · `trim-spectrum-duo` · `trim-spectrum-mono` |
 | `heading-rule:` | `heading-rule-accent` · `heading-rule-auto` · `heading-rule-full` · `no-heading-rule` · `with-heading-rule` · `heading-rule-short` |
-| `eyebrow:` | `eyebrow-arrow` · `eyebrow-bar` · `eyebrow-dot` · `eyebrow-plain` · `eyebrow-underline` |
+| `eyebrow:` | `eyebrow-arrow` · `eyebrow-dot` · `eyebrow-plain` · `eyebrow-stroke` · `eyebrow-underline` |
 | `headline-align:` | `headline-align-auto` · `headline-align-center` · `headline-align-left` · `headline-align-right` |
 | `card-lift:` | `card-lift-on` |
 | `slide-corners:` | `slide-corners-rounded` · `slide-corners-square` |
@@ -1405,8 +1405,8 @@ basis.
 Apply a semantic tone to the slide's accent strip. Used to signal
 overall slide status (e.g. `tone-pass` for an "all green" KPI slide,
 `tone-fail` for an alert slide). The tone token sets the **color**; the
-**shape** it paints in (stripe / edge / glow) comes from the deck-wide `tone:`
-register or a per-slide `tone-<style>` token — see *The `stamp-shape:` / `tone:`
+**shape** it paints in (stripe / edge / glow) comes from the deck-wide `status-shape:`
+register or a per-slide `tone-<style>` token — see *The `stamp-shape:` / `status-shape:`
 front-matter registers* in [`base.registers.docs.md`](base.registers.docs.md).
 
 ```markdown
@@ -1739,13 +1739,12 @@ One canvas is genuinely unanswerable, and one is not:
 
 ```yaml
 ---
-logo: lattice                     # a built-in name, or a path / URL of your own
-logo-finish: bottom-center accent-ink lg   # optional: placement color size scope, one word each
+logo: lattice bottom-center accent-ink lg   # the file (a built-in name, or a path / URL of your own), then optional words
 ---
 ```
 
 The logo shows on every slide while `logo:` is set; `<!-- @meta{class=no-logo} -->` hides it on one slide. The words
-of `logo-finish:` and what each does are in `lib/base/_logo/logo.docs.md` § Authoring. Naming a
+after the file and what each does are in `lib/base/_logo/logo.docs.md` § Authoring. Naming a
 placement hides the header, footer or page number in that band, because the brand wins.
 
 **A name, or a path — and the difference decides where your deck works.**
@@ -1791,10 +1790,10 @@ runtime path, which covers exported HTML viewed in a browser, no-ops in the
 vscode-webview sandbox (fetch can't reach workspace files). Same constraint `class: dark` has — see
 `engineering/gotchas.md`.
 
-**Brand colors.** The `brand` color word (`logo-finish: brand`) puts `logo-brand` on the section.
+**Brand colors.** The `brand` color word (`logo: <file> brand`) puts `logo-brand` on the section.
 The silhouette filter is removed; the logo's original colors render directly, with nothing behind
 them, so a logo with a transparent background stays transparent. Add the `plate` word
-(`logo-finish: plate`, or `@meta{class=logo-plate}` on one slide) for the original colors on a soft `--bg-alt` plate, and
+(`plate` on the `logo:` line, or `@meta{class=logo-plate}` on one slide) for the original colors on a soft `--bg-alt` plate, and
 `@meta{class=logo-no-plate}` to take the deck's plate back on one slide. Use `brand` when the brand's colors carry meaning (government insignia, university crests); reach for
 `auto` or a palette color otherwise.
 
@@ -1812,7 +1811,7 @@ pill has its author write one; it never paints its own.
 single-backtick span in the deck literal — pills, marks and all, including any in the
 deck's own `header:` / `footer:`. One slide at a time is
 `<!-- @meta{class=inline-code-literal} -->`. See [`base.registers.docs.md`](base.registers.docs.md) § `inline-code:`;
-the Studio carries it as **Deck settings · General · Inline pills and marks**.
+the Studio carries it as **Deck settings · General · Inline Code**.
 
 ## Inline sparks — `~{12 14 17}`
 
@@ -2015,7 +2014,7 @@ always removed): `engineering/decisions/2026-10-12-library-media-assets.md` § E
 ## Related
 
 - `base.registers.docs.md` — the ten deck-level front-matter registers
-  (`drawing:` `finish:` `split:` `stamp-shape:`/`tone:` `spectrum:` `heading-rule:` `eyebrow:`
+  (`drawing:` `finish:` `split:` `stamp-shape:`/`status-shape:` `spectrum:` `heading-rule:` `eyebrow:`
   `headline-align:` `card-lift:` `slide-corners:`) and their per-slide tokens.
 
 - `design/design-system.md §6.5` — the variant tier system (universal,

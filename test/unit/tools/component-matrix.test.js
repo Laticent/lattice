@@ -300,3 +300,71 @@ test('--write-pages refuses any run that is not whole, at the reference, and sta
   assert.match(cr.pageWriteRefusal({ ...ok, cells: 'galleries' }), /cells=all/);
   assert.match(cr.pageWriteRefusal({ ...ok, only: ['kpi'] }), /cells=all/);
 });
+
+// ── after-merge delta (check-the-seam §6 C3, option D) ─────────────────────────────────────────────
+const report = (rows) => ({ runs: [{ results: [{ profile: 'reference', family: 'wide', rows }] }] });
+const row = (cell, verdict, block = []) => ({ cell, verdict, block, flag: [], lint: [], pages: 1 });
+
+test('newFailures: a cell is new only when it fails at the head and did not fail at the parent', () => {
+	const parent = report([row('a', 'pass'), row('b', 'fail', ['clipped']), row('c', 'flag'), row('d', 'pass')]);
+	const head = report([row('a', 'fail', ['clipped']), row('b', 'fail', ['escaped']), row('c', 'fail', ['type-floor']), row('d', 'pass'), row('e', 'fail', ['silent-clip'])]);
+	const found = cr.newFailures(head, parent);
+	assert.deepEqual(found.map((f) => [f.cell, f.was]), [['a', 'pass'], ['c', 'flag'], ['e', 'absent']], 'b failed before (other reasons) and is not new; d passes');
+	assert.deepEqual(found[0], { profile: 'reference', family: 'wide', cell: 'a', block: ['clipped'], detail: '', was: 'pass' });
+});
+
+test('newFailures: the key is profile, size and cell, and only the last run counts', () => {
+	const parent = { runs: [{ results: [{ profile: 'reference', family: 'wide', rows: [row('a', 'pass')] }] }, { results: [{ profile: 'reference', family: 'wide', rows: [row('a', 'fail')] }, { profile: 'max-room', family: 'tall', rows: [row('a', 'fail')] }] }] };
+	const head = { runs: [{ results: [{ profile: 'reference', family: 'wide', rows: [row('a', 'fail')] }, { profile: 'reference', family: 'tall', rows: [row('a', 'fail')] }, { profile: 'max-room', family: 'tall', rows: [row('a', 'fail')] }] }] };
+	assert.deepEqual(cr.newFailures(head, parent).map((f) => `${f.profile}@${f.family}`), ['reference@tall'], 'the same cell at another size or profile is a different cell');
+	assert.equal(cr.cellCount(head), 3);
+});
+
+test('newFailures: a gallery slide is matched by content, so an inserted slide renumbers nothing', () => {
+	const g = (cell, key, verdict) => ({ ...row(cell, verdict, verdict === 'fail' ? ['clipped'] : []), key });
+	const parent = report([g('kpi.gallery p1', 'aaa', 'pass'), g('kpi.gallery p2', 'bbb', 'fail')]);
+	const head = report([g('kpi.gallery p1', 'new', 'pass'), g('kpi.gallery p2', 'aaa', 'pass'), g('kpi.gallery p3', 'bbb', 'fail')]);
+	assert.deepEqual(cr.newFailures(head, parent), [], 'the old failure moved from p2 to p3 and is not new');
+	const hidden = report([g('kpi.gallery p1', 'new', 'pass'), g('kpi.gallery p2', 'aaa', 'fail'), g('kpi.gallery p3', 'bbb', 'fail')]);
+	assert.deepEqual(cr.newFailures(hidden, parent).map((f) => f.cell), ['kpi.gallery p2'], 'a real new failure on a position that failed before is still found');
+	const twins = report([g('x.gallery p1', 'same', 'fail'), g('x.gallery p2', 'same', 'pass')]);
+	assert.deepEqual(cr.newFailures(twins, report([g('x.gallery p1', 'same', 'fail'), g('x.gallery p2', 'same', 'pass')])), [], 'identical slides are told apart by order: the first still failed before');
+	assert.equal(cr.newFailures(head, parent).length, 0);
+	const edited = report([g('kpi.gallery p1', 'aaa', 'pass'), g('kpi.gallery p2', 'zzz', 'fail')]);
+	assert.deepEqual(cr.newFailures(edited, parent).map((f) => f.was), ['new or edited slide'], 'a slide with no match before is named as new or edited, not absent');
+	const keyless = report([row('kpi.gallery p1', 'pass'), row('kpi.gallery p2', 'fail', ['clipped'])]);
+	assert.deepEqual(cr.newFailures(report([g('kpi.gallery p1', 'aaa', 'pass'), g('kpi.gallery p2', 'bbb', 'fail')]), keyless), [], 'against a report from before keys, cells match by id, so an old failure is not new');
+});
+
+test('deckCells: every cell carries a content key that ignores its position', () => {
+	const fs = require('node:fs');
+	const os = require('node:os');
+	const path = require('node:path');
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-cells-'));
+	const write = (body) => { const f = path.join(dir, 'kpi.gallery.md'); fs.writeFileSync(f, body); return cr.deckCells(f); };
+	const slide = (title) => `<!-- @meta{layout=kpi} -->\n\n## ${title}\n\n- 12%\n  - growth`;
+	const a = write(`---\ntheme: indaco\n---\n\n${slide('One')}\n\n---\n\n${slide('Two')}\n`);
+	const b = write(`---\ntheme: indaco\n---\n\n${slide('Zero')}\n\n---\n\n${slide('One')}\n\n---\n\n${slide('Two')}\n`);
+	fs.rmSync(dir, { recursive: true, force: true });
+	assert.equal(a.length, 2);
+	assert.match(a[0].key, /^[0-9a-f]{12}$/);
+	assert.deepEqual(b.slice(1).map((c) => c.key), a.map((c) => c.key), 'the same slides keep their keys after an insert');
+	assert.notEqual(b[0].key, a[0].key);
+});
+
+test('formatNewFailures: none; one row per cell with its sizes and profiles; a cap; escapes', () => {
+	const ctx = { cells: 10, scope: 'local', head: 'abc1234', parent: 'def5678' };
+	assert.match(cr.formatNewFailures([], ctx), /^### Component matrix: no new failures\n\n10 cells, local scope, abc1234 compared with def5678\./);
+	const f = (cell, profile, family, block, was = 'pass') => ({ cell, profile, family, block, was });
+	const grouped = cr.formatNewFailures([f('kpi a|b', 'reference', 'wide', ['clipped']), f('kpi a|b', 'max-room', 'square', ['escaped']), f('kpi a|b', 'reference', 'square', ['clipped'], 'flag'), f('map', 'max-room', 'tall', ['type-floor'], 'absent')], ctx);
+	assert.match(grouped, /^### Component matrix: 2 cells newly failing\n/);
+	assert.match(grouped, /4 cell × profile × size results\./);
+	assert.ok(grouped.includes('| kpi a\\|b | wide, square | 2 profiles, reference among them | clipped, escaped | pass, flag |'), grouped);
+	assert.ok(grouped.includes('| map | tall | max-room | type-floor | absent |'));
+	const slash = cr.formatNewFailures([f('a\\|b', 'reference', 'wide', ['x\ny'])], ctx);
+	assert.ok(slash.includes('| a\\\\\\|b | wide | reference | x y | pass |'), 'a backslash is escaped before the pipe, so it cannot cancel the pipe\'s escape');
+	const many = Array.from({ length: 5 }, (_, i) => f(`c${i}`, 'p', 'wide', []));
+	const capped = cr.formatNewFailures(many, { ...ctx, max: 2 });
+	assert.equal((capped.match(/^\| c\d/gm) || []).length, 2);
+	assert.match(capped, /3 more cells in the job's artifact/);
+});

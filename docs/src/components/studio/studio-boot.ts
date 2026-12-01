@@ -13,6 +13,7 @@
 // here begins the download when the link is free. `ensureEngine` is a singleton keyed by URL, so
 // the preview's later call joins this one.
 import { ensureEngine } from '@/lib/load-engine';
+import { preparePreviewCss } from '@/lib/preview-sheet';
 import { createThemeFetcher } from '@/lib/theme-fetch';
 
 // The page writes these URLs at build time as absolute paths on its own origin (`/playground/v/<hash>/...`). Text read
@@ -44,7 +45,13 @@ try {
 		link.setAttribute('href', runtimeUrl);
 		document.head.appendChild(link);
 	}
-	if (themeBase) void createThemeFetcher(themeBase).fetch('lattice').catch(() => {});
+	// The default deck (Cuoio, light) renders its first slide from one build-composed sheet instead
+	// (single-slide-render.ts, theme-font-urls.mjs `PREPARED_PREVIEW_FILE`), so that file is the one to warm.
+	if (themeBase) {
+		const root = document.documentElement;
+		if (root.dataset.palette === 'cuoio' && root.dataset.mode !== 'dark') void preparePreviewCss(themeBase);
+		else void createThemeFetcher(themeBase).fetch('lattice').catch(() => {});
+	}
 } catch {
 	// Malformed boot data: the shell loads the engine at mount, as before.
 }

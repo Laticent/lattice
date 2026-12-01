@@ -79,6 +79,8 @@ const FETCHES = {
   'mermaid themeCSS without a URL': '```mermaid\n%%{init: {"themeCSS": ".node rect { fill: red }"}}%%\nflowchart LR\n  A-->B\n```\n',
   'a mermaid label with a markdown image': '```mermaid\nflowchart LR\n  A["`![x](y)`"]\n```\n',
   'a mermaid entity code': '```mermaid\nflowchart LR\n  A["a#59;b"]\n```\n',
+  // A CSS escape spells `url(` past the pattern, and the browser still reads a url token (Segno P5c).
+  'a mermaid classDef with an escaped url() and a local target': '```mermaid\nflowchart LR\n  A-->B\n  classDef a fill:u\\72l(x.png)\n```\n',
   'an iframe with a relative src': '<iframe src="page.html"></iframe>',
   'an object with a data: image': '<object data="data:image/png;base64,AA"></object>',
   // Front matter: Insert turns it into a slide, and the CLI pastes a `style:` key into the

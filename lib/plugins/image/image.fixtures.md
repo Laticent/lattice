@@ -18,7 +18,8 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ```
 
 - renders `<figure class="lat-media" data-lattice-media="image" data-size="md" data-show="none" data-lattice-title="Q3 offsite">`
-- renders `<img src="photo.jpg" alt="Q3 offsite">`
+- renders `src="photo.jpg"`
+- renders `alt="Q3 offsite"`
 - omits `<code>@image`
 - omits `lat-media-caption`
 - detect true

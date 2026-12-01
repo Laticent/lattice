@@ -69,6 +69,7 @@ export function normalizeSource(source: string): string {
 /** Split one slide chunk into preserved directive lines + the prose body. FENCE-AWARE:
  *  a `<!-- _x -->` inside a fenced code sample is left in the prose, never hoisted. */
 export function splitSlideDirectives(chunk: string): SlideChunk {
+	if (!chunk.includes('<!--')) return { directives: [], prose: trimSlideProse(chunk) };
 	const fences = fenceRanges(chunk);
 	const inFence = (i: number) => fences.some(([s, e]) => i >= s && i < e);
 	// Hoist only what the engine applies (`commentReadings`): a comment in indented code or folded into an HTML block is an
@@ -130,31 +131,31 @@ export function splitSlideDirectives(chunk: string): SlideChunk {
 		else for (const k of keys) kept.add(k);
 	}
 	const directives: string[] = [];
-	const prose = chunk
-		.replace(DIRECTIVE_LINE_RE, (line, offset: number) => {
-			// A `_pane` marker is not a slide directive: it marks WHERE a pane starts, so its place in
-			// the body is its meaning. Hoisted to the head, one keystroke re-emitted both markers above
-			// the `##` and the slide lost its panes. Left in the prose it parses as a comment node,
-			// which round-trips its bytes in place (comment-block.ts), and Compose draws it as the
-			// pane's component picker (pane-model.ts).
-			// The marker is read by the one shared reader (lib/core/meta-door.mjs `parsePaneMarker`), in every spelling: a
-			// record that names a pane (`<!-- {pane=bar} -->`) stays in place too, whatever else it sets.
-			if (inFence(offset) || parsePaneMarker(line.trim())?.pane) return line;
-			if (!hoist.has(lineOf(offset + line.search(/\S/)))) return line;
-			directives.push(line.trim());
-			return '';
-		})
-		// Leading BLANK lines only: a leading indent is an indented code block, and stripping it would turn an example
-		// into a live comment (the checker on #3136).
-		.replace(/^(?:[ \t]*\r?\n)+/, '')
-		.trimEnd();
-	return { directives, prose };
+	const prose = chunk.replace(DIRECTIVE_LINE_RE, (line, offset: number) => {
+		// A `_pane` marker is not a slide directive: it marks WHERE a pane starts, so its place in
+		// the body is its meaning. Hoisted to the head, one keystroke re-emitted both markers above
+		// the `##` and the slide lost its panes. Left in the prose it parses as a comment node,
+		// which round-trips its bytes in place (comment-block.ts), and Compose draws it as the
+		// pane's component picker (pane-model.ts).
+		// The marker is read by the one shared reader (lib/core/meta-door.mjs `parsePaneMarker`), in every spelling: a
+		// record that names a pane (`<!-- {pane=bar} -->`) stays in place too, whatever else it sets.
+		if (inFence(offset) || parsePaneMarker(line.trim())?.pane) return line;
+		if (!hoist.has(lineOf(offset + line.search(/\S/)))) return line;
+		directives.push(line.trim());
+		return '';
+	});
+	return { directives, prose: trimSlideProse(prose) };
+}
+
+// Drop leading blank lines, preserving any indent on the first content line for indented code blocks.
+function trimSlideProse(prose: string): string {
+	return prose.replace(/^(?:[ \t]*\r?\n)+/, '').trimEnd();
 }
 
 /** Re-assemble a slide chunk from its directives + prose. */
 export function composeSlideChunk(directives: string[], prose: string): string {
 	const head = directives.join('\n');
-	const body = prose.replace(/^(?:[ \t]*\r?\n)+/, '').trimEnd();
+	const body = trimSlideProse(prose);
 	if (!head) return body;
 	return body ? `${head}\n\n${body}` : head;
 }
@@ -249,6 +250,7 @@ export function hasLossyConstruct(prose: string): boolean {
  *  nested in a list item, or right under a line of text (a list item would take it in). Compose would write it back as
  *  list text with an escaped `_`, and the slide would lose it, so the slide is edited in Markdown (the checker on #3136). */
 function strandsADirective(prose: string): boolean {
+	if (!prose.includes('<!--')) return false;
 	const lines = prose.split('\n');
 	const kinds = lineKinds(lines);
 	// What the engine applies: its readings, and the pane markers (which commentReadings does not report).

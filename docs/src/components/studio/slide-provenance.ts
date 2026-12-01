@@ -146,13 +146,13 @@ export function setDrawing(chunk: string, drawing: Drawing | null): string {
 }
 
 // ── stamp / tone STYLE (shape) ─────────────────────────────────────────────────
-// The deck `stamp-shape:` / `tone:` front-matter register picks a deck-wide SHAPE for the
-// state / tone markers (resolve-stamp-shape.js / resolve-tone-style.js), appended onto every
+// The deck `stamp-shape:` / `status-shape:` front-matter registers pick a deck-wide SHAPE for the
+// state / tone markers (resolve-stamp-shape.js / resolve-status-shape.js), appended onto every
 // section by deckClassPropagate; a per-slide `stamp-shape-<name>` / `tone-<style>` class token
 // OVERRIDES. There is no opt-out token — the no-config shape IS the uniform default
-// (`tab` / `rail`) — so provenance is just inherited (deck) / on (this slide) / off
+// (`tab` / `stripe`) — so provenance is just inherited (deck) / on (this slide) / off
 // (falls back to the default). Tone STYLE tokens share the `tone-` prefix with the tone
-// SEMANTIC tokens, so callers pass the known style-token set (vocab.toneStyles) to
+// SEMANTIC tokens, so callers pass the known style-token set (vocab.statusShapes) to
 // disambiguate; stamp-style tokens (`stamp-shape-*`) never collide with a state marker.
 
 const isStampShapeToken = (t: string) => /^stamp-shape-.+$/.test(t);
@@ -176,11 +176,11 @@ export function setStampShape(chunk: string, name: string | null): string {
 }
 
 /** Effective tone-STYLE (shape) state. `styleTokens` = the known `tone-<style>` set
- *  (vocab.toneStyles), needed to tell a style token from a semantic tone token. */
-export function toneStyleProvenance(chunk: string, source: string, styleTokens: readonly string[]): Provenance {
+ *  (vocab.statusShapes), needed to tell a style token from a semantic tone token. */
+export function statusShapeProvenance(chunk: string, source: string, styleTokens: readonly string[]): Provenance {
 	const set = new Set(styleTokens);
 	const own = getClassTokens(chunk).find((t) => set.has(t));
-	const deckValue = (getFrontMatter(source, 'tone') || '').trim() || undefined;
+	const deckValue = (getFrontMatter(source, 'status-shape') || '').trim() || undefined;
 	const inheritable = deckValue !== undefined;
 	if (own) return { state: 'on', value: own.slice('tone-'.length), deckValue, inheritable };
 	if (deckValue) return { state: 'inherited', value: deckValue, deckValue, inheritable: true };
@@ -189,7 +189,7 @@ export function toneStyleProvenance(chunk: string, source: string, styleTokens: 
 
 /** Set the slide's tone style. `name` → `tone-<name>`; `null` → inherit. Clears only
  *  the KNOWN style tokens (never a semantic `tone-pass` etc.). */
-export function setToneStyle(chunk: string, name: string | null, styleTokens: readonly string[]): string {
+export function setStatusShape(chunk: string, name: string | null, styleTokens: readonly string[]): string {
 	const set = new Set(styleTokens);
 	const kept = getClassTokens(chunk).filter((t) => !set.has(t));
 	if (name) kept.push(`tone-${name}`);
@@ -287,7 +287,7 @@ export function setMarks(chunk: string, name: string | null): string {
 	return setOverride(clean, 'chart-finish', CHART_FINISH_PREFIX, CHART_FINISH_VALUES, name);
 }
 
-const EYEBROW_VALUES = ['plain', 'dot', 'bar', 'arrow', 'underline'];
+const EYEBROW_VALUES = ['plain', 'dot', 'stroke', 'arrow', 'underline'];
 export function eyebrowProvenance(chunk: string, source: string): Provenance {
 	return overrideProvenance(chunk, source, 'eyebrow', 'eyebrow-', EYEBROW_VALUES, 'plain');
 }

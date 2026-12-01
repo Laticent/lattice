@@ -60,7 +60,7 @@ const {
 } = require('../lib/components');
 const { blocksFor, readsInsightLabel } = require('../lib/core/authoring-blocks');
 const { CARD_STYLE_LAYOUTS, LEDGER_LAYOUTS } = require('../lib/core/list-shapes');
-const { SLOT_LAYOUTS, LIST_STEPS_LIFT_VARIANTS, nestedOnlyOnClass } = require('../lib/core/slot-label-lift');
+const { SLOT_LAYOUTS, HOST_VARIANT_LIFTS, nestedOnlyOnClass } = require('../lib/core/slot-label-lift');
 const { classEntries } = require('../lib/core/class-entries.mjs');
 
 const { componentSurfaces, publishedSurfaces } = require('../lib/components/surfaces');
@@ -1267,15 +1267,20 @@ function dataSlotsOf(m) {
  * title with a body nested under it. `liftsTitle` says the engine wraps the title in
  * its label element itself (lib/core/slot-label-lift.js), `needsBody` that it does so only for an item with a body
  * nested under it, and `liftVariants` names the variants that lift when only they do. Either way an author's `**` around the whole title is
- * redundant, and `- **Title.** body` on one line is the `card-style-inline-title` error.
+ * redundant, and `- **Title.** body` on one line is an error: `card-style-inline-title` on a card-style layout,
+ * `bold-lead` elsewhere (LFM 1.0 §3.1).
  * Read from the same lists the engine and the lint use, so the three cannot disagree.
  */
 function titledItemsOf(name) {
   const lifts = SLOT_LAYOUTS.includes(name);
-  const liftVariants = name === 'list-steps' ? [...LIST_STEPS_LIFT_VARIANTS] : [];
+  const liftVariants = [...(HOST_VARIANT_LIFTS[name] || [])];
   const titled = lifts || liftVariants.length > 0 || CARD_STYLE_LAYOUTS.includes(name) || LEDGER_LAYOUTS.includes(name);
   if (!titled) return null;
-  if (liftVariants.length) return { liftsTitle: false, liftVariants };
+  if (liftVariants.length) {
+    // A variant that lifts only an item with a nested body (`math matrix`) says so, as a whole layout does.
+    const needsBody = liftVariants.some((v) => nestedOnlyOnClass(`${name} ${v}`));
+    return needsBody ? { liftsTitle: false, liftVariants, needsBody: true } : { liftsTitle: false, liftVariants };
+  }
   return nestedOnlyOnClass(name) ? { liftsTitle: lifts, needsBody: true } : { liftsTitle: lifts };
 }
 

@@ -1,0 +1,4 @@
+---
+---
+
+Approved PRs now arm in an order that keeps the merge queue from ejecting them. `node tools/arm-batch.mjs <N…>` reads GitHub fresh and orders the batch: PRs that share no file arm together, and of two that share a file (or one that `waits on:` the other) the second waits until the first lands. It prints the order and why each held PR waits. Typed as `node tools/arm-batch.mjs <N…> --arm`, the merge gate (`.claude/hooks/owner-merge-gate.mjs`) checks the owner's word for every PR named, then runs arm-batch itself, as it is on `origin/main`, each PR bound to the head the owner saw. The gate now also sees Bash: it refuses any command that names a write to an `/auto_merge` endpoint, and on `enable_pr_auto_merge` it runs the same plan and refuses an arm the plan holds back. Contract: `engineering/workflow/merging.md` §Merging.

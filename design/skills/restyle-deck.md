@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Restyle a deck
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Change the look of a deck — palette, canvas, backdrop, hand, accents, one
 > slide's layout — while every word, number and slide stays where it was.
 
@@ -61,7 +63,7 @@ They compose: `theme: cuoio` + `color-mode: dark` + `finish: atrium` +
 palette.
 
 **A preset is a starting point; an explicit key beats it.** `preset: editorial`
-sets `finish: ledger`, `headline-align: left`, `heading-rule: short`, `eyebrow: bar`,
+sets `finish: ledger`, `headline-align: left`, `heading-rule: short`, `eyebrow: stroke`,
 `trim-spectrum: mono` and `card-lift: on`. Write `heading-rule: none` beside it and you
 get everything from Editorial except the heading rule.
 

@@ -134,6 +134,24 @@ the maker-checker review (#25): it grades the card from the artifacts and does n
 review the code, so it does not satisfy the "Independent eyes" axis on its own. When you disagree
 with the grade, raise the change rather than arguing the grade down.
 
+### Plain words — `npm run card` refuses shorthand
+
+The owner reads the card on a phone and decides from it, so a word they have to decode costs a
+question (owner, 2026-12-01, "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`).
+`npm run card` checks every 🚦 and ❓ card (`tools/plain-words.js`) and refuses to print one with:
+
+- a word from the shared list, `engineering/fleet/plain-words.json`: "baton", "fence", "parked at
+  gate", "armed", D3 and the like. Each entry says what to write instead;
+- a short code such as Q6 or P5a that the card never explains. Explain it once, as `Q6 (the rename
+  sweep)`, and it may appear anywhere on the card;
+- a word in capitals that is not on the list's `acronyms`. CI, PR and JSON pass; CLEAN or CC does not.
+
+Paths, commands, shas and PR numbers are names, not words: text in backticks, links and `#N` pass.
+The check is a lint, with no agent per card. When a card makes the owner ask what a word means, add
+the word to the list in the same PR. Measured on the 23 🚦 and ❓ cards posted from 2026-11-30 20:43 UTC to
+2026-12-01: 19 used shorthand the list catches, most often "arm" (5), D5 (3) and unexplained Q and C
+codes.
+
 ### What the owner is asked — a decision, never a manual check
 
 The owner is asked to **merge or hold**, nothing else. Never ask the owner to try it,
@@ -145,6 +163,21 @@ that is the agent's job (#23). The exceptions are:
 - **export bytes**, the Quality Bar's sign-off;
 - **a surface nothing can reach** (a physical device's feel, for example), marked
   UNVERIFIED in `not run`.
+
+### Counts add up — on every card
+
+A card that writes a total and its parts in one of two forms has the parts checked
+against the total, and `npm run card` refuses a mismatch (`tools/count-check.js`; the
+#3572 card wrote 143 unit and 45 integration tests as 162):
+
+- a sum: `143 + 45 = 188`;
+- a breakdown: `188 tests: 143 unit, 45 integration`, a number and a noun, a colon, then
+  two or more parts, each a whole number and a word.
+
+Counts that overlap are not a breakdown: write them so they read as overlapping, "of
+the 162, 45 were integration tests". Fractions (3/3), percentages, times, asides in
+parentheses, and a total with a part bigger than itself (it counts something else) are left
+alone.
 
 ### What the PR leaves behind
 

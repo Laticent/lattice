@@ -34,7 +34,7 @@ type SourceHistory = Parameters<typeof toSnapshot>[0];
 const src = (h: History): SourceHistory => h as unknown as SourceHistory;
 
 import { createFiloStore, type FiloStore, idbBackend, memoryBackend } from '@/lib/filo/store';
-import { hashString } from '@/playground/deck-preview';
+import { hashString } from '@/playground/deck-preview-attrs.js';
 import { FILO_SUM_PREFIX } from './studio-store';
 
 /** The sidecar the Studio wrote beside `id`'s source (studio-store.ts `saveSourceSum`). Read here, not in the

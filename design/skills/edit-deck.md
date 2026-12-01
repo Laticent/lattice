@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Edit a deck that already exists
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Change a deck someone else wrote so it argues better, without making it
 > sound like someone else wrote it, and without touching what nobody asked about.
 

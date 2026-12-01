@@ -21,7 +21,8 @@
     "fences": {
       "math": { "body": "tex" }
     },
-    "styles": true
+    "styles": true,
+    "globalStyles": true
   },
   "tokens": ["--font-mono", "--radius-sm", "--warn"],
   "vendor": {

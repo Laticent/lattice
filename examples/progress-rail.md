@@ -77,12 +77,12 @@ The section rail answers "which part", and the page number answers "how far".
 
 ---
 
-<!-- @meta{class=progress-track-bar} -->
+<!-- @meta{class=progress-track-line} -->
 
-## A bar instead of dots
+## A line instead of dots
 
-- `progress-track: bar` draws one thin segment per section
-- Past eight sections the rail turns into a bar by itself
+- `progress-track: line` draws one thin segment per section
+- Past eight sections the rail turns into a line by itself
 - `progress-track: off` hides the rail and the divider markers together
 
 ---

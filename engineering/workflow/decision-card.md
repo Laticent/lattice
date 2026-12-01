@@ -109,7 +109,9 @@ The audience is a junior engineer or a product owner reading on a phone. The tes
 *could they answer from the card alone?* Define a term of art on first use, or use
 the plain word (HARD RULE #30, `engineering/house-style.md`). Use active voice with
 a named actor ("I added a size check", not "a size check was added") and US English
-(#21). Keep it short: a few lines per item, never a page per decision.
+(#21). Keep it short: a few lines per item, never a page per decision. `npm run card` refuses
+shorthand, unexplained short codes and unknown capitals on this card too
+(`engineering/workflow/pre-merge-card.md` §Plain words).
 
 **Replying.** The owner answers in their own words ("use the generator", "keep
 it", "undo the reword") or through the question tool, whose options are the

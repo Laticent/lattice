@@ -1,5 +1,7 @@
 # AGENTS.md — authoring Lattice decks with an AI agent
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 Lattice renders boardroom-quality PDFs from Markdown. A deck is a Lattice
 Flavored Markdown (LFM) file, rendered by Lattice's own engine, and each
 slide opts into a **component** with a `<!-- @meta{layout=<name>} -->` record
