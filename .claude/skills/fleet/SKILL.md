@@ -228,7 +228,9 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    event itself); a 🧱 line back means the check failed, so ask the owner to type it again here.
 
 **Conduct, every turn** (`workflow/communication.md` §Cost rules and §Merges). Say nothing to the
-owner about a notification that needs nothing from them. About 2 minutes after `create_session`,
+owner about a notification that needs nothing from them. Ask the owner each question once: no recap
+list, no "still open" line; `/queue` holds what waits, and a re-ask opens with `changed: <what>`
+(§Questions to the owner, "Asked once"). About 2 minutes after `create_session`,
 confirm with `list_events(kinds: ["user"])` that the worker has its brief (a warm-spare start drops
 it); if not, `send_message` it, and only then call it started. At a checkpoint where this session's
 `context_usage.used_tokens` and calls left pass the break-even in `workflow/relay.md` §Relay, "Session
