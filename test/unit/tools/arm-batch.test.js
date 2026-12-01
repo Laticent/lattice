@@ -405,3 +405,58 @@ describe("the gate's report after it arms leads with the outcome", () => {
     assert.match(gate.armReport(null, ''), /^ARM FAILED \(timed out or killed\): some PRs may already be armed/);
   });
 });
+
+describe('the digest reads as the command center writes it, and never falls back to an older head', () => {
+  const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text }, timestamp: new Date().toISOString() });
+  const said = (text) => ({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
+  const OLD = said('🚦 Merge digest\n#3725 — head 51cbc62 — green — VERY HIGH');
+
+  test('the Markdown row form from 2026-12-01 binds to its own head', () => {
+    const md = said('🚦 Merge digest\n- [#3725](https://github.com/Laticent/lattice/pull/3725) card checks, **VERY HIGH**, head `0ef4a3d`\n- [#3734](https://github.com/Laticent/lattice/pull/3734) startup, **HIGH**, head `abc1234`');
+    const r = gate.decide([OLD, md, human('merge #3725, #3734, #3722')], 3725);
+    assert.equal(r.allow, true);
+    assert.equal(r.head, '0ef4a3d', 'the newest digest, not the older 51cbc62');
+    assert.equal(gate.decide([OLD, md, human('merge #3725, #3734')], 3734).head, 'abc1234');
+    assert.equal(gate.digestHead(md.message.content[0].text, 3725), '0ef4a3d');
+  });
+
+  test('a newest digest that names #N without a readable head refuses; it never reaches back', () => {
+    const unreadable = said('🚦 Merge digest\n- [#3725](url) card checks, VERY HIGH, now at the new head');
+    assert.match(gate.decide([OLD, unreadable, human('merge #3725')], 3725).reason, /names #3725 but does not offer it/);
+  });
+
+  test('the plain form still reads, and a row ends the digest where the rows end', () => {
+    assert.equal(gate.digestHead('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH', 3359), '43591f0');
+    assert.equal(gate.digestLists('🚦 Merge digest\n#3360 — head abc1234 — HIGH\n\nHeld:\n#3359 — head 43591f0', 3359), false);
+    assert.equal(gate.digestLists('🚦 Merge digest\n#33590 — head 43591f0', 3359), false, 'a longer number is another PR');
+  });
+});
+
+describe('digest follow-ups (checker and command center, 2026-12-01)', () => {
+  const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text }, timestamp: new Date().toISOString() });
+  const said = (text) => ({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
+
+  test('"merge #3725, #3729," with a trailing comma, after a plain-form bullet digest, approves both', () => {
+    const digest = said('🚦 Merge digest\n- #3725 — head 0ef4a3d — card checks — VERY HIGH\n- #3729 — head c9f55b4 — tools — HIGH');
+    const rows = [digest, human('merge #3725, #3729,')];
+    assert.deepEqual([gate.decide(rows, 3725).head, gate.decide(rows, 3729).head], ['0ef4a3d', 'c9f55b4']);
+  });
+
+  test('a held row is listed but never offered: "all" and "merge #N" both refuse it', () => {
+    const digest = said('🚦 Merge digest\n- [#6](u) docs, **VERY HIGH**, head `aaaaaaa`\n- [#7](u) held: waits on #6, head `bbbbbbb`');
+    assert.equal(gate.decide([digest, human('all')], 6).allow, true);
+    assert.equal(gate.decide([digest, human('all')], 7).allow, false);
+    assert.match(gate.decide([digest, human('merge #7')], 7).reason, /names #7 but does not offer it/);
+    const text = digest.message.content[0].text;
+    assert.deepEqual([gate.digestLists(text, 6), gate.digestLists(text, 7), gate.digestHead(text, 7)], [true, false, null]);
+    // Titles that only look held are offered.
+    for (const title of ['holding pattern fix', 'fix blocked-thread hang', 'hold-to-zoom gesture', 'held-out test set', 'Not ready banner copy']) {
+      assert.equal(gate.digestHead(`🚦 Merge digest\n- [#9](u) ${title}, **HIGH**, head \`ccccccc\``, 9), 'ccccccc', title);
+    }
+  });
+
+  test("the row's last head wins, so a title that says head does not bind", () => {
+    const digest = said('🚦 Merge digest\n- [#5](u) fix head deadbee parsing, **HIGH**, head `abc1234`');
+    assert.equal(gate.decide([digest, human('merge #5')], 5).head, 'abc1234');
+  });
+});
