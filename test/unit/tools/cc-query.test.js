@@ -225,6 +225,38 @@ describe('the CLI', () => {
 });
 
 describe('/meter', () => {
+  const spender = (id, title, tags, cost, tokens) => ({
+    id,
+    title,
+    tags,
+    session_status: 'SESSION_STATUS_RUNNING',
+    external_metadata: { usage: { cost_usd: cost, input_tokens: 0, output_tokens: tokens / 2, cache_read_tokens: tokens / 2, cache_write_tokens: 0 } },
+  });
+  test('the second block: spend by line, by session and by activity, from session metadata', () => {
+    const s = {
+      ...snap(),
+      sessions: [
+        spender('a', 'Workflow · PR Overlap Tool', ['line:pr-overlap', 'pr:3721'], 12.5, 3_000_000),
+        spender('b', 'Raise #3716 to VERY HIGH', ['line:pr-overlap'], 2.25, 400_000),
+        spender('c', 'Command center', ['command-center'], 30, 9_000_000),
+        spender('d', '🚦 Merge desk', ['desk:merge'], 4, 800_000),
+        { id: 'e', title: 'no usage reported', tags: ['line:other'], session_status: 'SESSION_STATUS_RUNNING' },
+      ],
+    };
+    const text = core.answer('meter', s).text;
+    const block = text.split('\n').slice(5);
+    assert.equal(block[0], 'spend         $48.75 · 13.2M tokens · 4 sessions (session metadata)');
+    assert.match(text, /^by line\n {2}command center +\$30\.00 +9\.0M · 1 session\n {2}pr-overlap +\$14\.75 +3\.4M · 2 sessions\n {2}desk:merge +\$4\.00 +800k · 1 session$/m);
+    assert.match(text, /^by session\n {2}Command center +\$30\.00 +9\.0M$/m);
+    assert.match(text, /^by activity {3}estimate, from tags and titles/m);
+    for (const [name, cost] of [['command center', '30.00'], ['line work', '12.50'], ['desks', '4.00'], ['raises', '2.25']]) {
+      assert.match(text, new RegExp(`^ {2}${name} +\\$${cost.replace('.', '\\.')}`, 'm'), name);
+    }
+  });
+  test('no session reports spend: the four usage lines only', () => {
+    const s = { ...snap(), sessions: [{ id: 'x', title: 't', tags: [], session_status: 'SESSION_STATUS_RUNNING' }] };
+    assert.equal(core.answer('meter', s).text.split('\n').length, 4);
+  });
   test('missing usage reads unknown on every line, never a guess', () => {
     const s = { ...snap(), usage: undefined };
     const text = core.answer('meter', s).text;

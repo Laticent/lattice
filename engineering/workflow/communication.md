@@ -152,7 +152,7 @@ work out the burn.)
 | Word | Also accepts | Always answers with | Data |
 |---|---|---|---|
 | `/fleet` | board, fleet | the existing board, unchanged | sessions + PRs |
-| `/meter` | meter, usage | 4 fixed lines: weekly usage %, reset time, burn per hour, projected % at reset | the command center's own `rate_limit_event` |
+| `/meter` | meter, usage | 4 fixed lines: weekly usage %, reset time, burn per hour, projected % at reset; then where it goes: cost and tokens by line of work, by session, and by activity (an estimate from tags and titles) | the command center's own `rate_limit_event`; each live session's `get_session` usage (read, never woken) |
 | `/progress` | progress, meters, status | one row per line of work: a bar of PRs merged out of planned, then the next step | `line:` and `pr:` tags + PR state |
 | `/queue` | queue, pending, what's pending | merge-ready PRs grouped VERY HIGH / HIGH / lower; ready PRs never asked again (in the merge queue, auto-merge armed, or already asked at this head); then open decisions; ends with the one merge question if any PR is ready | PRs + 🚦 cards |
 | `/confidence [#N…]` | confidence, conf | one row per PR: level, what limits it, whether the card is on the current head, and whether a raise is possible and by whom | 🚦 cards + PR heads |
