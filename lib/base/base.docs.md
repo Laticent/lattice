@@ -1811,7 +1811,7 @@ pill has its author write one; it never paints its own.
 single-backtick span in the deck literal — pills, marks and all, including any in the
 deck's own `header:` / `footer:`. One slide at a time is
 `<!-- @meta{class=inline-code-literal} -->`. See [`base.registers.docs.md`](base.registers.docs.md) § `inline-code:`;
-the Studio carries it as **Deck settings · General · Inline pills and marks**.
+the Studio carries it as **Deck settings · General · Inline Code**.
 
 ## Inline sparks — `~{12 14 17}`
 

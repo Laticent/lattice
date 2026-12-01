@@ -32,7 +32,7 @@ test('page-numbers toggle writes pagination front-matter', async ({ page }) => {
 	// Page numbers are on by default (no front-matter), so the first click turns them OFF
 	// and writes `pagination: false`; a second click removes the directive again. The unit
 	// tier pins the same contract (studio.controls.test.tsx, "the Page-numbers switch").
-	const toggle = page.getByRole('switch', { name: 'Page numbers' });
+	const toggle = page.getByRole('switch', { name: 'Pagination' });
 	await expect(toggle).toHaveAttribute('aria-checked', 'true');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
