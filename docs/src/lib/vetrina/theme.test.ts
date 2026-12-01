@@ -12,6 +12,17 @@ describe('resolveTheme — color validation (corrected I4)', () => {
 		expect(() => resolveTheme({ accent: 'image(foo.png)' })).toThrow(/unsafe/i);
 		expect(() => resolveTheme({ accent: 'expression(alert(1))' })).toThrow(/unsafe/i);
 	});
+	it('rejects image-set() and an escaped url (both fetched through a var() in Chromium, Segno P5c)', () => {
+		expect(() => resolveTheme({ accent: 'image-set("https://evil/leak" 1x)' })).toThrow(/unsafe/i);
+		expect(() => resolveTheme({ accent: '-webkit-image-set("https://evil/leak" 1x)' })).toThrow(/unsafe/i);
+		expect(() => resolveTheme({ accent: 'u\\72l(https://evil/leak)' })).toThrow(/unsafe/i);
+		expect(() => resolveTheme({ accent: '\\75 rl(https://evil/leak)' })).toThrow(/unsafe/i);
+	});
+	it('keeps ordinary colours', () => {
+		for (const accent of ['#2b6ef2', 'rgb(1 2 3)', 'oklch(0.7 0.1 200)', 'var(--accent, #2b6ef2)', 'color-mix(in srgb, red 50%, blue)']) {
+			expect(() => resolveTheme({ accent })).not.toThrow();
+		}
+	});
 	it('rejects a control char', () => {
 		expect(() => resolveTheme({ accent: `red${String.fromCharCode(0)}` })).toThrow(/unsafe/i);
 	});

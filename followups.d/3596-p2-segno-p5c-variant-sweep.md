@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-10-22-segno-deck-pipeline.md
 source: https://github.com/Laticent/lattice/pull/3729
-deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the census order in the pipeline note §P5c)
+deferred: blocked — the backstop changes which shipped sheets the gates accept; that is the owner's call
 ---
 
 # Ten #22 holes closed in #3729; sweep the remaining CSS readers for their variants
@@ -35,10 +35,16 @@ deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the 
        the class — a CSS reader that (a) misreads escapes, (b) edits text in one
                    pass, so a cut can join the two sides, (c) tracks one block kind of three, or
                    (d) reads a token boundary before `url(` that CSS does not.
-       next      — P5c's second PR holds each remaining Family A reader (layout/ai.js `nextOpen`,
-                   plugin-css.mjs `scopeSheet`, door-attr.mjs, themes.js, css-url.js, the docs
-                   color checks, css-scan's rule regexes) to the tokenizer with a seeded
-                   differential, checking exactly these four shapes.
-       done when — every Family A row in the pipeline note reads "moved" or "kept, reviewed",
-                   each with its differential.
+       swept     — P5c PR 2 (#3746) held every remaining Family A reader to the tokenizer and Chromium:
+                   gateCss's rule walk moved (an escaped `\{` let a rule escape its class), the
+                   engine's import patterns act only on real rules, css-scan's urlIsLocal and
+                   vetrina's colour check were fixed, and the rest were kept with reasons.
+       open      — one owner decision: a fail-closed backstop that refuses a sheet whose raw text
+                   (escapes decoded, comments included) holds more `url(` / `@import` /
+                   `image-set(` than the tokenizer reads. It would catch a future grammar slip
+                   whatever the grammar says, but as written it refuses 16 of 149 shipped sheets
+                   (prose comments that mention `url(`), so it needs those comments reworded or a
+                   scope of untrusted sheets only. Measured in #3746.
+       done when — the owner decides the backstop (adopt it, with reworded comments or an
+                   untrusted-only scope, or close this note).
 ```

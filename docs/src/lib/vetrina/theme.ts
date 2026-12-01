@@ -142,7 +142,10 @@ const TOKEN_VAR: Record<VtToken, string> = {
 };
 const SPEED_PACE: Record<'slow' | 'moderate' | 'fast', number> = { slow: 1.4, moderate: 1, fast: 0.72 };
 
-const SINK_FN = /url\(|image\(|expression\(/i;
+// Every function that fetches an address or runs script, spelled as CSS spells it (`image-set(` and `-webkit-image-set(`
+// included: `image\(` alone missed them). A function name takes its `(` with no space between, so each is spelled exactly. A colour never needs a CSS escape, and an escape spells any of these
+// (`u\72l(` is `url(`), so a backslash is refused outright (Segno P5c: both fetched through a `var()` in Chromium).
+const SINK_FN = /url\(|image\(|image-set\(|cross-fade\(|src\(|element\(|paint\(|expression\(|\\/i;
 /** True if the value carries a non-printable control char (C0/C1) — an injection tell. */
 function hasControlChar(v: string): boolean {
 	for (let i = 0; i < v.length; i++) {
@@ -151,7 +154,7 @@ function hasControlChar(v: string): boolean {
 	}
 	return false;
 }
-/** Reject a value that could exfiltrate (a url()-accepting sink fetches it) or inject control chars. */
+/** Reject a value that could exfiltrate (a url()-accepting sink fetches it), spell one with an escape, or inject control chars. */
 function assertSafeColor(v: string): void {
 	if (SINK_FN.test(v) || hasControlChar(v)) {
 		throw new Error(`vetrina: unsafe color value rejected (url()/image()/control chars): ${JSON.stringify(v)}`);
