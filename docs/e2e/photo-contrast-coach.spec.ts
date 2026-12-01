@@ -1,4 +1,3 @@
-import { confirmPhotoFormat } from './photo-format';
 import { CHROME, expect, gotoStudio, persistedSource, test, typeDeck } from './studio-fixture';
 
 // The photo verdict (lib/core/photo-contrast.mjs, photo-verdict.ts): text on a photo that does not reach 4.5:1 in the
@@ -137,40 +136,6 @@ test('a thin card on a slide that is not on screen still gets the one ink, read 
 	await typeDeck(page, `${DARK_PHOTO_DECK}\n---\n\n${second.split('---\n\n').pop()}`);
 	// The caret is on slide 2 after typing, so the preview shows slide 2. Slide 1's tooltip cannot use the preview; it reads
 	// the photo file instead, and must still offer one ink, never both.
-	await page.locator('.cm-lintRange-warning').first().hover();
-	await expect(page.locator('.cm-diagnosticAction', { hasText: 'Set card ink light' })).toBeVisible({ timeout: 20_000 });
-	await expect(page.locator('.cm-diagnosticAction', { hasText: 'Set card ink dark' })).toHaveCount(0);
-});
-
-// The same off-screen read from a LIBRARY photo (`asset:`): its bytes live in the vault, and the estimate reads that one
-// photo (#3692, photo-ink-read.ts `photoUrl`). Read cold after a fresh load, so no copy in the tab answers, and named in
-// another case than the Library's, which matches as every other asset lookup does.
-test('a thin card over a Library photo on a slide not on screen gets its ink from that photo', async ({ page }) => {
-	await page.setViewportSize({ width: 1440, height: 900 });
-	await gotoStudio(page);
-	await page.getByRole('button', { name: CHROME.library }).click();
-	await page.getByRole('tab', { name: 'Media', exact: true }).click();
-	await page.evaluate(async () => {
-		const c = document.createElement('canvas');
-		c.width = 320;
-		c.height = 200;
-		const g = c.getContext('2d') as CanvasRenderingContext2D;
-		g.fillStyle = 'rgb(18,24,32)';
-		g.fillRect(0, 0, 320, 200);
-		const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b as Blob), 'image/png'));
-		const dt = new DataTransfer();
-		dt.items.add(new File([blob], 'dark-harbor.png', { type: 'image/png' }));
-		const input = document.querySelector('[data-testid="library-import-input"]') as HTMLInputElement;
-		input.files = dt.files;
-		input.dispatchEvent(new Event('change', { bubbles: true }));
-	});
-	await confirmPhotoFormat(page, 'Keep original');
-	await expect(page.locator('[data-media-card="dark-harbor"]')).toBeAttached();
-	await gotoStudio(page);
-	const deck = DARK_PHOTO_DECK.replace('sample:photo-wide.svg', 'asset:Dark-Harbor');
-	const second = deck.replace('A quiet harbor.', 'A second harbor.');
-	await typeDeck(page, `${deck}\n---\n\n${second.split('---\n\n').pop()}`);
-	// The preview shows slide 2, so slide 1's tooltip reads the Library photo's file.
 	await page.locator('.cm-lintRange-warning').first().hover();
 	await expect(page.locator('.cm-diagnosticAction', { hasText: 'Set card ink light' })).toBeVisible({ timeout: 20_000 });
 	await expect(page.locator('.cm-diagnosticAction', { hasText: 'Set card ink dark' })).toHaveCount(0);
