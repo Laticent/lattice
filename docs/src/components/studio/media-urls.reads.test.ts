@@ -8,6 +8,7 @@ import { deleteAsset, listAssets, openDB, reqAsPromise } from './library/asset-s
 import { deleteMedia, LIBRARY_SCOPE, type NewMedia, saveMedia, setMediaScope } from './media-store';
 import { assetChoices, assetStamp, dataUrlsFor, ensureAssetAlts, ensureAssetImageSize, ensureAssetUrls, ensureAssetUrlsFor, hasAssetName, missingAssetNames, refreshAssetUrls, resetAssetUrlsForTests, setActiveAssetDeck } from './media-urls';
 import * as vault from './media-vault';
+import { photoUrl } from './photo-ink-read';
 
 const reads: string[] = [];
 let counting = false;
@@ -242,5 +243,19 @@ describe('a row that holds its own bytes, and they are empty (the grader on 90ed
 		expect((await ensureAssetUrlsFor(['e'])).e).toBeUndefined();
 		expect(await dataUrlsFor('![](asset:e)')).toEqual({});
 		expect(await missingAssetNames('![](asset:e)')).toEqual(['e']);
+	});
+});
+
+describe('the ink read of a Library photo (photoUrl)', () => {
+	it('returns that photo’s URL, reads only its bytes, and matches its name in any case', async () => {
+		await shelf(['a', 'b', 'c', 'd']);
+		const url = await photoUrl('asset:B');
+		expect(url).toMatch(/^blob:/);
+		// The ink pick of one card reads one photo, not the shelf (the grader on 75d3330d).
+		expect(reads).toHaveLength(1);
+		expect(await photoUrl(' asset:b ')).toBe(url);
+		expect(reads).toHaveLength(1);
+		expect(await photoUrl('asset:nope')).toBeNull();
+		expect(reads).toHaveLength(1);
 	});
 });
