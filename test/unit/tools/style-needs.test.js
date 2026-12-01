@@ -264,3 +264,14 @@ describe('runtimeReadProps (the Lattice adapter)', () => {
   });
 });
 
+
+describe('derivedRuntimeTokens (the Lattice adapter)', () => {
+  const { derivedRuntimeTokens } = require('../../../tools/style-needs-lattice');
+  test('lists the color-mode classes bleed ink computes from a photo, which no call pattern shows', () => {
+    // bleed-auto-ink.md: the runtime put `color-light` on a bleed slide after the scan, and `section.color-light` never loaded.
+    const index = [{ alts: [[['color-light'], [], ['section'], []], [['dark'], [], ['section'], []]] }];
+    const { c } = derivedRuntimeTokens(index);
+    assert.ok(c.includes('color-light'), 'the ink for a light photo');
+    assert.ok(c.includes('dark'), 'the ink for a dark photo');
+  });
+});

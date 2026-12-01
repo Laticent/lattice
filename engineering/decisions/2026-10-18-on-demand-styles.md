@@ -641,3 +641,9 @@ On `social-grid` the split-compare slide stays whole, its `.verdict` needs `base
 read has no `.verdict`. Before this slice `card-tag` loaded on every deck through an unconditional custom-property
 rule, so the gap never showed. Fixed in `docs/src/lib/playground-engine.ts`: when the measured split changes the HTML,
 the bridge scans it and renders again for the sheet if the base grew (`playground-engine.measured-scan.test.ts`).
+
+**And a runtime class no pattern saw.** `bleed-auto-ink.md` read 18 live differences on both runs: bleed ink
+(`lib/core/bleed-ink.mjs`) puts `color-light` or `dark` on a bleed slide from its photo after the scan, as a returned
+string, so `derivedRuntimeTokens` never listed it and `section.color-light{color-scheme:light}` never loaded. This
+predates the slice (neither module was ever on the floor). `derivedRuntimeTokens` now asks `modeForInk` for both inks;
+five small modules key on the two words (about 5.6 KB, each still gated on its own tokens).

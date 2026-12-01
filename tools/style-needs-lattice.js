@@ -106,6 +106,14 @@ function derivedRuntimeTokens(index, root = ROOT) {
       for (const q of text.matchAll(/className\s*=\s*['"]([^'"]+)['"]/g)) for (const w of q[1].split(/\s+/)) if (w) c.add(w.toLowerCase());
     }
   }
+  // Bleed ink (lib/core/bleed-ink.mjs, run by the runtime's bleed-ink transformer) writes a color-mode class it computes
+  // from the photo, a returned string the call patterns above cannot see: `bleed-auto-ink.md` lost `section.color-light`'s
+  // `color-scheme` in the live frame (the loader gate, 2026-12-01). Asked of the module itself, for both inks.
+  const bleedInk = path.join(root, 'lib/core/bleed-ink.mjs');
+  if (fs.existsSync(bleedInk)) {
+    const { modeForInk } = require(bleedInk);
+    for (const ink of ['light', 'dark']) c.add(modeForInk(ink));
+  }
   return { c: [...c].filter((x) => vocab.c.has(x)).sort(), a: [...a].filter((x) => vocab.a.has(x)).sort() };
 }
 
