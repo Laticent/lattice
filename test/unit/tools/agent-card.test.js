@@ -6,10 +6,10 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const YAML = require('yaml');
 const agentCard = require('../../../tools/agent-card');
-const { loadDesks, loadProject } = require('../../../tools/fleet-meta');
+const { loadDesks, loadProject, loadPlainWords } = require('../../../tools/fleet-meta');
 const { computeMeter, displayWidth, WIDTH } = agentCard;
 // npm run card passes the desk registry in (tools/card.js); so do these tests.
-const OPTS = { desks: loadDesks(), ...loadProject() };
+const OPTS = { desks: loadDesks(), ...loadProject(), plainWords: loadPlainWords() };
 const renderCard = (c) => agentCard.renderCard(c, OPTS);
 const renderFleetTable = (c) => agentCard.renderFleetTable(c, OPTS);
 const renderFleet = renderCard;
@@ -38,7 +38,7 @@ test('every shipped example renders, and no line is wider than the phone', () =>
 test('pre-merge card: BOTTOM LINE first, CAPS on the pick and the confidence level', () => {
   const { lines } = renderCard(load('pre-merge'));
   assert.equal(lines[3], 'BOTTOM LINE');
-  assert.ok(lines.includes('    HOLD: wait for D1; the linter will'));
+  assert.ok(lines.includes('    HOLD: wait for the linter'));
   assert.ok(lines.includes('    HIGH · limited by: unknowns'));
 });
 
@@ -788,7 +788,7 @@ test('the fence: a pre-merge card that edits a fenced path is refused until it n
   const refused = renderCard(card);
   assert.equal(refused.ok, false);
   assert.match(refused.errors.join('\n'), /fence_ask: this branch edits 1 fenced path\(s\) \(test\/unit\/palette\/seam\.baseline\.json\)/);
-  card.fence_ask = 'approve the 165 frozen seam misses';
+  card.fence_ask = 'approve the 165 frozen palette misses';
   for (const l of renderCard(card).lines) assert.ok(displayWidth(l) <= WIDTH, `"${l}" is too wide`);
   const asked = renderCard(card);
   assert.equal(asked.ok, true, asked.errors.join('; '));

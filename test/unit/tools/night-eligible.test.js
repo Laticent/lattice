@@ -330,6 +330,8 @@ test('a HIGH card merges in auto mode only when its ceiling names the owner or a
 
 test('the card tool renders a ceiling that reads back exactly (tools/agent-card.js)', async () => {
   const { renderCard } = require(path.join(__dirname, '..', '..', '..', 'tools', 'agent-card.js'));
+  const { loadPlainWords } = require(path.join(__dirname, '..', '..', '..', 'tools', 'fleet-meta.js'));
+  const words = { plainWords: loadPlainWords() };
   const card = {
     card: 'pre-merge', pr: 42, pick: { verdict: 'merge', why: 'green' },
     confidence: { level: 'high', limited_by: 'a real iPhone', graded_by: 'checker agent' },
@@ -337,11 +339,11 @@ test('the card tool renders a ceiling that reads back exactly (tools/agent-card.
     ceiling: { why: 'only a real iPhone shows the pinch', takes: 'one pinch on Safari', who: 'device: iPhone 15' },
     change: { what: 'x', why: 'y' }, proof: { ran: 'CI abcdef1' }, risk: { if_wrong: 'a', revert: 'b', left_behind: 'none' },
   };
-  const out = renderCard(card);
+  const out = renderCard(card, words);
   assert.deepEqual(out.errors || [], []);
   const { ceilingReason } = await import(path.join(__dirname, '..', '..', '..', 'tools', 'night-eligible.mjs'));
   assert.equal(ceilingReason(out.text), '');
-  const vh = renderCard({ ...card, confidence: { ...card.confidence, level: 'very high' } });
+  const vh = renderCard({ ...card, confidence: { ...card.confidence, level: 'very high' } }, words);
   assert.match((vh.errors || []).join(' '), /VERY HIGH card has no ceiling/);
 });
 
