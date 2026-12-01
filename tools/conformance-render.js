@@ -580,7 +580,11 @@ function deckCells(file) {
     // slide, so a `---` inside it (a Mermaid block's own front matter) is guarded through the call.
     const sp = splitSample(s.replace(/^---([ \t]*)$/gm, '\uE000$1'), '\u0000');
     if (!sp.tokens.length) return;
-    cells.push({ id: `${name} p${n + 1}`, component: sp.tokens[0], variant: sp.tokens.slice(1).join(' ') || null, cls: sp.tokens.join(' '), body: sp.body.replace(/^\uE000/gm, '---') });
+    const body = sp.body.replace(/^\uE000/gm, '---');
+    // `key`: the slide by content, not position, so inserting a gallery slide does not renumber what
+    // `--delta` compares (an id is `p<n>`, and every slide after an insert moves).
+    const key = require('node:crypto').createHash('sha256').update(`${name}\n${sp.tokens.join(' ')}\n${body}`).digest('hex').slice(0, 12);
+    cells.push({ id: `${name} p${n + 1}`, key, component: sp.tokens[0], variant: sp.tokens.slice(1).join(' ') || null, cls: sp.tokens.join(' '), body });
   });
   return cells;
 }
@@ -1393,7 +1397,8 @@ async function runCellDeck(browser, cells, fm, size) {
     rendered = live.length ? await renderCellDeck(buildCellDeck(live, fm, size), 'cells') : null;
   }
   timing.renderMs = now() - t;
-  const rows = crashes.map((c) => ({ cell: c.cell, verdict: 'fail', block: ['crash'], flag: [], pages: 0, detail: c.error }));
+  const keyOf = new Map(cells.filter((c) => c.key).map((c) => [c.id, c.key]));
+  const rows = crashes.map((c) => ({ cell: c.cell, ...(keyOf.has(c.cell) ? { key: keyOf.get(c.cell) } : {}), verdict: 'fail', block: ['crash'], flag: [], pages: 0, detail: c.error }));
   if (!rendered) return { rows, timing, crashes };
   try {
     t = now();
@@ -1445,7 +1450,7 @@ async function runCellDeck(browser, cells, fm, size) {
       if (floorCells.has(i)) block.push('type-floor');
       if (droppedCells.has(i)) flag.push('labels-dropped');
       if (overCells.has(i)) flag.push('overprint');
-      const row = { cell: c.id, pages: ps.length, block, flag };
+      const row = { cell: c.id, ...(c.key ? { key: c.key } : {}), pages: ps.length, block, flag };
       if (escaped.length) row.detail = escaped.slice(0, 2).map((e) => `"${e.label}" ${e.why}`).join('; ');
       row.lint = lintBy.has(i) ? [...lintBy.get(i)].sort() : [];
       Object.assign(row, judgeCell({ block, flag, lint: row.lint }));
@@ -1704,13 +1709,89 @@ function formatRun(r) {
   return lines.join('\n');
 }
 
-module.exports = { pageWriteRefusal, compareCell, hasPanes, cellBySlide, assignCells, CELL_BOUNDARY, BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+module.exports = { newFailures, formatNewFailures, cellCount, pageWriteRefusal, compareCell, hasPanes, cellBySlide, assignCells, CELL_BOUNDARY, BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
 
 /**
  * The matrix CLI (C1–C2). `--settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]` renders
  * every setting value alone and checks its class; `--write` records the verdicts and the reach in
  * test/conformance/matrix-reach.json. `--plan` prints profile A, pruned by that file.
  */
+/**
+ * The cells a change made fail (engineering/decisions/2026-11-29-check-the-seam.md §6 C3): `fail`
+ * at the head and `pass`, `flag` or absent at the parent, keyed by profile, size family and cell.
+ * Both are `--profiles --json` reports; the last run of each is read. A cell that failed before and
+ * still fails is not new, whatever its reasons now. Pure; unit-tested.
+ */
+function newFailures(head, parent) {
+  // A gallery or deck cell is matched by its content `key` (deckCells), a catalog cell by its id.
+  // Two slides with the same content in one bucket are told apart by their order. Keys count only
+  // when both reports carry them: a report from before keys existed is matched by id throughout.
+  const keyed = (r) => r.runs.at(-1).results.some((b) => b.rows.some((x) => x.key));
+  const useKey = keyed(head) && keyed(parent);
+  const keysOf = (b) => {
+    const seen = new Map();
+    return b.rows.map((x) => {
+      const k = (useKey && x.key) || x.cell;
+      const n = (seen.get(k) || 0) + 1;
+      seen.set(k, n);
+      return `${b.profile}\u0000${b.family}\u0000${k}\u0000${n}`;
+    });
+  };
+  const before = new Map();
+  for (const b of parent.runs.at(-1).results) {
+    for (const [i, k] of keysOf(b).entries()) before.set(k, b.rows[i].verdict);
+  }
+  const out = [];
+  for (const b of head.runs.at(-1).results) {
+    const keys = keysOf(b);
+    for (const [i, x] of b.rows.entries()) {
+      // A keyed slide with no match is new or edited (its content changed), not a cell that vanished.
+      const was = before.get(keys[i]) || (useKey && x.key ? 'new or edited slide' : 'absent');
+      if (x.verdict === 'fail' && was !== 'fail') out.push({ profile: b.profile, family: b.family, cell: x.cell, block: x.block || [], detail: x.detail || '', was });
+    }
+  }
+  return out;
+}
+
+/** Cells judged in a `--profiles --json` report's last run. */
+function cellCount(report) {
+  return report.runs.at(-1).results.reduce((n, b) => n + b.rows.length, 0);
+}
+
+/**
+ * The after-merge report: markdown for a PR comment and a job summary. One row per cell, with the
+ * sizes it fails at and how many profiles, because one defect fails a cell on most of the 110
+ * profiles and a row per profile buries it. At most `max` rows. Pure.
+ */
+function formatNewFailures(found, { cells, scope, head, parent, max = 40 }) {
+  const what = `${cells} cells, ${scope} scope, ${head} compared with ${parent}`;
+  if (!found.length) return `### Component matrix: no new failures\n\n${what}.\n`;
+  // A markdown table cell: backslashes first, so an escape in the text cannot undo the pipe's.
+  const esc = (t) => String(t).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+  const byCell = new Map();
+  for (const f of found) {
+    const g = byCell.get(f.cell) || { cell: f.cell, families: new Set(), profiles: new Set(), why: new Set(), was: new Set() };
+    g.families.add(f.family); g.profiles.add(f.profile); g.was.add(f.was);
+    for (const b of f.block) g.why.add(b);
+    byCell.set(f.cell, g);
+  }
+  const groups = [...byCell.values()];
+  const profiles = (g) => (g.profiles.size === 1 ? [...g.profiles][0] : `${g.profiles.size} profiles${g.profiles.has('reference') ? ', reference among them' : ''}`);
+  const rows = groups.slice(0, max).map((g) => `| ${esc(g.cell)} | ${esc([...g.families].join(', '))} | ${esc(profiles(g))} | ${esc([...g.why].join(', '))} | ${esc([...g.was].join(', '))} |`);
+  const more = groups.length > max ? `\n${groups.length - max} more cells in the job's artifact.\n` : '';
+  const n = groups.length;
+  return [
+    `### Component matrix: ${n} cell${n === 1 ? '' : 's'} newly failing`,
+    '',
+    `${what}. ${found.length} cell × profile × size result${found.length === 1 ? '' : 's'}. A cell is new when it fails here and passed, flagged or did not exist in the comparison. Report-only: nothing is blocked.`,
+    '',
+    '| cell | sizes | profiles | why | before |',
+    '|---|---|---|---|---|',
+    ...rows,
+    more,
+  ].join('\n');
+}
+
 async function matrixMain(mode, { only, arg, list }) {
   const log = (m) => process.stderr.write(`  · ${m}\n`);
   if (mode === '--settings') {
@@ -1794,7 +1875,19 @@ if (require.main === module) {
   let only = list('only');
   let themes = list('themes');
   const matrixMode = ['--settings', '--plan', '--profiles', '--capacity', '--seam'].find((f) => process.argv.includes(f));
-  if (matrixMode) {
+  if (arg('delta')) {
+    // `--delta=<head.json> --against=<parent.json> [--scope-name=local] [--head-sha=…] [--parent-sha=…]`:
+    // the cells this change made fail, as markdown. Always exits 0: the report never blocks.
+    const head = JSON.parse(fs.readFileSync(arg('delta'), 'utf8'));
+    const against = arg('against');
+    if (!against || !fs.existsSync(against)) {
+      process.stdout.write(`### Component matrix: no comparison\n\nThere is no finished render to compare with, so no cell can be called new. ${cellCount(head)} cells ran at the head.\n`);
+    } else {
+      const found = newFailures(head, JSON.parse(fs.readFileSync(against, 'utf8')));
+      process.stdout.write(formatNewFailures(found, { cells: cellCount(head), scope: arg('scope-name') || 'a', head: arg('head-sha') || 'the head', parent: arg('parent-sha') || '' }));
+      if (arg('json')) fs.writeFileSync(arg('json'), `${JSON.stringify(found, null, 1)}\n`);
+    }
+  } else if (matrixMode) {
     matrixMain(matrixMode, { only, arg, list }).catch((e) => { process.stderr.write(`${e.stack || e}\n`); process.exitCode = 1; });
   } else {
     const changedArg = process.argv.find((x) => x === '--changed' || x.startsWith('--changed='));
