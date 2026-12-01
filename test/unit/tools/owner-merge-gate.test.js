@@ -523,6 +523,19 @@ describe('the safe-to-undo flow and the merge brake (owner, 2026-12-01: phase 1 
     assert.match(noHead.reason, /named no head/);
   });
 
+  test('live flow run (2026-12-01, #3753): a flow merge must pass the checked head as sha, so GitHub refuses a later one', async () => {
+    const { flowUnbound } = await import(HOOK);
+    const d = decide([fleet], 3359, yes, Date.now(), OFF);
+    assert.equal(d.flow, true);
+    const tool = 'mcp__github__merge_pull_request';
+    assert.equal(flowUnbound(d, 3359, tool, d.head), '', 'bound: allowed');
+    assert.match(flowUnbound(d, 3359, tool, undefined), /must pass sha "4359a0+beef"/, 'no sha: a push before the merge would land unchecked');
+    assert.match(flowUnbound(d, 3359, tool, '0'.repeat(40)), /must pass sha/, 'a stale sha');
+    assert.match(flowUnbound(d, 3359, 'mcp__github__enable_pr_auto_merge', d.head), /never enables auto-merge/);
+    // The owner's own word is not a flow decision: its head binding stays headMoved's.
+    assert.equal(flowUnbound({ allow: true, head: d.head, reason: 'the owner typed "merge #3359"' }, 3359, tool, undefined), '');
+  });
+
   test('red team (2026-12-01): a quote, a backslash or %xx never hides a brake command, and go lifts only in the command center', async () => {
     const gate = await import(HOOK);
     for (const c of ["gh issue edit 3748 --remove-label $'merge\\x3astop'", "gh api -X PUT repos/o/r/pulls/1/$'\\x63'cr/auto_merge", 'env LATTICE_BRAKE_FROM_""GATE=1 node tools/merge""-brake.mjs go', 'gh issue edit 5 --remove-label merge":"stop', 'gh issue edit 5 --remove-label merge\\:stop', 'gh api -X DELETE repos/o/r/issues/5/labels/merg%65%3Astop', 'gh api -X DELETE repos/o/r/issues/5/labels/merge%3Ast%6Fp']) {

@@ -141,7 +141,9 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   `merge #N` still merges an ineligible PR.
   - **Bound to what it checked.** The flow's merge carries the head `tools/merge-eligible.mjs` passed:
     the gate refuses the call if the PR's head moved since, and an arm passes it to arm-batch as
-    `--expect`. A check that names no head is no pass.
+    `--expect`. The merge call itself must pass that head as `sha`, so GitHub refuses a push that lands
+    between the gate's read and the merge (`flowUnbound`; the live run on #3753 found the gap). The flow
+    never enables auto-merge, which binds no head. A check that names no head is no pass.
   - **A hold of one PR**: any word of the owner's that names #N ("hold #N", "don't merge #N, it is
     broken", "why is #N red?"), typed or queued mid-turn, or a merge question about #N answered without
     choosing it, holds #N for `APPROVAL_HOURS` (24 hours). A sentence that names no PR ("hold all")

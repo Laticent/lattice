@@ -531,7 +531,7 @@ export function decide(rows, pr, check = unchecked, now = Date.now(), brake = BR
   const e = eligibility(check, pr, { allowHigh: true });
   // Bound to the head the check passed (red team, 2026-12-01): main() refuses the call if it moved,
   // and an arm carries it as --expect. A check that names no head is no pass (fail closed).
-  if (e.eligible && e.head) return { allow: true, head: e.head, reason: `the safe-to-undo flow: the command center's own call, and #${pr} passed tools/merge-eligible.mjs at ${e.head.slice(0, 7)}` };
+  if (e.eligible && e.head) return { allow: true, flow: true, head: e.head, reason: `the safe-to-undo flow: the command center's own call, and #${pr} passed tools/merge-eligible.mjs at ${e.head.slice(0, 7)}` };
   if (e.eligible) return { allow: false, reason: `${word.reason}; the safe-to-undo flow: the eligibility check named no head, so the merge cannot be bound to what it checked` };
   return { allow: false, reason: `${word.reason}; the safe-to-undo flow: #${pr} is not eligible: ${e.why}` };
 }
@@ -937,14 +937,31 @@ function main() {
   if (!rows) return deny('the session transcript could not be read');
   // A subagent's merge call never counts: the owner's word is to this session.
   if (input.agent_id || input.agent_type) return deny("a subagent's merge call never counts; merge from the session itself");
-  const { allow, reason, head } = decideWithBrake(rows, pr, eligibleCheck, Date.now(), githubBrake);
+  const decision = decideWithBrake(rows, pr, eligibleCheck, Date.now(), githubBrake);
+  const { allow, reason, head } = decision;
   if (!allow) return deny(reason);
+  const unbound = flowUnbound(decision, pr, input.tool_name || '', ti.sha);
+  if (unbound) return deny(unbound);
   const held = armBlock(input.tool_name || '', pr, armCheck);
   if (held) return deny(held);
   if (head) {
     const moved = headMoved(pr, head, githubHead, githubReads, { tool: input.tool_name || '', sha: ti.sha });
     if (moved) deny(moved);
   }
+}
+
+/**
+ * A flow merge has no owner in the loop, so GitHub itself must refuse any head but the one the eligibility
+ * check passed: the call passes that head as `sha`, and GitHub merges only if the PR is still there (409
+ * otherwise). Without it, a push in the seconds between the gate's read and the merge would land unchecked
+ * (the live flow run on #3753, 2026-12-01). Auto-merge binds no head, so the flow never enables it. The
+ * refusal, or '' when the call is bound. PURE.
+ */
+export function flowUnbound(decision, pr, tool, sha) {
+  if (!decision?.flow) return '';
+  if (/enable_pr_auto_merge$/.test(tool)) return `the safe-to-undo flow never enables auto-merge, which binds no head; merge #${pr} with sha "${decision.head}"`;
+  if (sha !== decision.head) return `the safe-to-undo flow passed #${pr} at ${String(decision.head).slice(0, 7)}; the merge call must pass sha "${decision.head}" so GitHub refuses any later head`;
+  return '';
 }
 
 /**
