@@ -13,8 +13,19 @@ import { describe, expect, it } from 'vitest';
 
 const DOCS = join(import.meta.dirname, '..', 'src', 'content', 'docs');
 
-/** Page text as a comment-stripping indexer leaves it: every `<!-- … -->` gone, code spans included. */
-const stripComments = (text) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
+/**
+ * Page text as a comment-stripping indexer leaves it: every `<!-- … -->` gone, code spans included.
+ * Stripped until nothing changes, so a comment that a removal splices together is removed too. This
+ * models a reader, not a sanitizer: nothing here reaches a rendered page.
+ */
+const stripComments = (text) => {
+	let out = text;
+	for (let prev = ''; prev !== out; ) {
+		prev = out;
+		out = out.replace(/<!--[\s\S]*?-->/g, '');
+	}
+	return out.replace(/\s+/g, ' ');
+};
 
 // [page, the defining sentence as it reads after the strip]. A regex, so line wrapping and
 // Markdown emphasis around the name do not matter.
