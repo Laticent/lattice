@@ -222,7 +222,6 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			} else bad.add(sha);
 		}
 		if (closed) return vault.recovery;
-		if (closed) return vault.recovery;
 		// One exclusive span: settle every live path that names a bad blob, and every damaged path whose blob is intact
 		// now, as the records stand under the lock (a move during the hashing above is seen here), then sweep orphans.
 		const orphans = await locks.request(VAULT_LOCK, 'exclusive', async () => {
