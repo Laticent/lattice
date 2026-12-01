@@ -8,8 +8,12 @@ Display title — --fs-h1 (48 pt)
     > Subheading / column header — --fs-h3 (23 pt)
       > Reading text — --fs-body (16 pt)  ← the one reading size
         > Code, chart keys — --fs-body-compact (13.5 pt)
-          > Chrome: eyebrow, footer, page number — --fs-meta (11.25 pt)  ← orientation only
+          > Chrome: header, footer, page number — --fs-meta (11.25 pt)  ← orientation only
 ```
+
+The eyebrow is content, not chrome: the heading face's italic at about 16 pt on a content
+slide (`max(--fs-meta, --chrome-fs × 1.45)`), half of `--fs-h1` on a title, dark divider or
+closing (`engineering/typography.md` § Type sets).
 
 Sizes are pt at the 1280 × 720 slide; every one is a `--fs-*` token, and
 `engineering/typography.md` §1 is the binding table.
@@ -63,7 +67,7 @@ Accent colors for categories, levels, or themes extend this palette — they don
 - Pick sizes by role, never by feel: 12 `--fs-*` tokens, one per role (`engineering/typography.md` §1–§4)
 - Reading text has one size, `--fs-body` (16 pt): list rows, card bodies, table cells
 - A slide's one statement reads at `--fs-message` (21 pt); code at `--fs-body-compact` (13.5 pt)
-- Eyebrow, pagination and footer chrome sit at the meta tier, `--fs-meta` (11.25 pt)
+- Header, footer and page-number chrome sit at the meta tier, `--fs-meta` (11.25 pt); the eyebrow is content, a step above it (§1.1)
 - Write a line-length cap in `em`, never `cqi` (`engineering/typography.md` §8)
 
 ### Font pairings — the `typography:` sets
