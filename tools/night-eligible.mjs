@@ -54,6 +54,18 @@ export const ALLOWED_ROOTS = [/^lib\//, /^tools\//, /^test\//, /^engineering\//,
 export const NEVER_PATHS = [
   // the merge gate, the card, the checker and the gates the next night depends on
   /^tools\/(night-eligible|merge-question)\.mjs$/,
+  // A fixed never-list, explicit paths (owner, 2026-12-01, design v4 phase 1, event 88a9ec6d): the
+  // arming tool and what it imports, which the gate runs from main; the lock tool and relay readers;
+  // the usage reader; the merge order; the question tools; the hook runner config.
+  /^tools\/arm-batch[^/]*\.mjs$/,
+  /^tools\/(pr-overlap-core|gh-pr-reader|ask-once)\.mjs$/,
+  /^tools\/merge-order[^/]*\.mjs$/,
+  /^tools\/baton\.js$/,
+  /^tools\/relay-[^/]+\.js$/,
+  /^tools\/cc-query[^/]*\.mjs$/,
+  /^lefthook\.yml$/,
+  /^test\/unit\/tools\/arm-batch\.test\.js$/,
+  /^test\/fixtures\/arm-batch-[^/]+\.json$/,
   /^tools\/card\.js$/,
   /^tools\/check-ownership\.js$/,
   /^tools\/(affected-tests|lint-deck)\.js$/,
