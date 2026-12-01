@@ -15,6 +15,7 @@ const path = require('node:path');
 
 const REGISTRY_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'desks.json');
 const PROJECT_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'project.json');
+const PLAIN_WORDS_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'plain-words.json');
 const LANE = /^[a-z][a-z0-9-]*$/;
 const KINDS = ['standing', 'line'];
 
@@ -80,6 +81,9 @@ function loadProject(file = PROJECT_PATH) {
   }
   return { repo: json.repo, allowances };
 }
+
+/** The plain-words list the 🚦 and ❓ cards are held to (tools/plain-words.js), checked as it loads. */
+const loadPlainWords = (file = PLAIN_WORDS_PATH) => require('./plain-words').validatePlainWords(JSON.parse(fs.readFileSync(file, 'utf8')));
 
 let cached;
 /** The registry's desks, read once. */
@@ -360,7 +364,7 @@ function sessionRows(text) {
   return rows;
 }
 
-module.exports = { archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
+module.exports = { archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, PLAIN_WORDS_PATH, loadPlainWords, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
 
 // `npm run fleet:tags -- <file>`: check a saved list_sessions page. Exit 0 with no findings, 1 with some, 2 on bad input.
 if (require.main === module) {

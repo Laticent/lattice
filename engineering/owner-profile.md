@@ -89,6 +89,11 @@ wasted energy.")
   could raise it merges in auto mode like a VERY HIGH; any HIGH a session could raise is raised
   instead. (2026-11-30, command center: "narrow", event `8d25891d-614f-4be1-bc77-a3991481dd88`)
 
+- **Cards speak plain words.** `npm run card` refuses a 🚦 or ❓ card with shorthand from the shared
+  list, a short code it never explains, or capitals that are not a known acronym. (2026-12-01, command
+  center: "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`;
+  `engineering/workflow/pre-merge-card.md` §Plain words.)
+
 - **Shortcut words give one answer, printed by code.** Ten words in the command center (`/fleet`, `/meter`,
   `/progress`, `/queue`, `/confidence`, `/merge`, `/raise`, then `/checkpoint`, `/rotate`, `/archive`), each
   with the same output from the same sources every time; an unknown word answers "not a shortcut" and the

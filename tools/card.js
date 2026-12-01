@@ -37,7 +37,7 @@
 const fs = require('node:fs');
 const YAML = require('yaml');
 const { renderCard, renderFleetTable } = require('./agent-card');
-const { loadDesks, loadProject } = require('./fleet-meta');
+const { loadDesks, loadProject, loadPlainWords } = require('./fleet-meta');
 
 function usage(message) {
   if (message) console.error(`card: ${message}`);
@@ -175,8 +175,9 @@ if (card && card.card === 'pre-merge') {
 
 // The desk registry names every `desk:` item on a fleet board (engineering/fleet/desks.json).
 // The project's own values (engineering/fleet/project.json): where PR links point, and the
-// budget metrics a 🗺️ plan may name. The renderer holds none of them.
-const opts = { desks: loadDesks(), ...loadProject() };
+// budget metrics a 🗺️ plan may name. The plain-words list (engineering/fleet/plain-words.json)
+// the 🚦 and ❓ cards are held to. The renderer holds none of them.
+const opts = { desks: loadDesks(), ...loadProject(), plainWords: loadPlainWords() };
 const result = table ? renderFleetTable(card, opts) : renderCard(card, opts);
 if (!result.ok) {
   console.error('card: not valid, fix these and run again:');

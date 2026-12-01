@@ -1,0 +1,33 @@
+{
+  "_about": "The plain-words list for the 🚦 pre-merge and ❓ decision cards (tools/plain-words.js; owner, 2026-12-01, event c09dafb9-b84e-4427-bcb0-e80209be3812). `npm run card` refuses a card whose text uses a word in `words` (each with what to say instead), a short code such as D3 or P5a that the card never explains, or an all-caps acronym not in `acronyms`. Add a word when a card made the owner ask what it meant; add an acronym only when a reader outside the project would know it. Text inside backticks and links is not checked. Contract: engineering/workflow/pre-merge-card.md §Pre-merge card, \"Plain words\".",
+  "words": [
+    { "term": "fence", "say": "the files that need the owner's OK" },
+    { "term": "fenced", "say": "needs the owner's OK" },
+    { "term": "seam", "say": "where the two parts meet" },
+    { "term": "seams", "say": "where the parts meet" },
+    { "term": "baton", "say": "the right to push to this branch" },
+    { "term": "arm", "say": "turn on auto-merge, or name the test case" },
+    { "term": "armed", "say": "auto-merge is on" },
+    { "term": "arming", "say": "turning on auto-merge" },
+    { "term": "disarm", "say": "turn off auto-merge" },
+    { "term": "disarmed", "say": "auto-merge was turned off" },
+    { "term": "cache warm", "say": "what it costs to keep a session's context" },
+    { "term": "warm cache", "say": "what it costs to keep a session's context" },
+    { "term": "parked at gate", "say": "waiting for the owner's merge answer" },
+    { "term": "parked at the gate", "say": "waiting for the owner's merge answer" },
+    { "term": "parked", "say": "waiting for the owner" },
+    { "term": "D3", "say": "the decision in words" },
+    { "term": "D5", "say": "the decision in words" },
+    { "term": "C3", "say": "the check in words" },
+    { "term": "C4", "say": "the check in words" },
+    { "term": "LGTM", "say": "what was checked and how" },
+    { "term": "WIP", "say": "what is done and what is not" }
+  ],
+  "acronyms": [
+    "AA", "API", "APIs", "ARIA", "BOM", "CDN", "CI", "CLI", "CPU", "CSS", "CSV", "DOM", "ESM", "GB", "GPU", "HTML", "HTTP", "HTTPS",
+    "ID", "IDs", "JS", "JSON", "KB", "LF", "MB", "OK", "PDF", "PDFs", "PNG", "PNGs", "PR", "PRs", "SDK", "SHA", "SVG", "UI", "URL",
+    "URLs", "UTC", "WCAG", "YAML",
+    "HIGH", "MEDIUM", "LOW", "VERY", "MERGE", "HOLD", "UNVERIFIED", "NOT"
+  ],
+  "codes": []
+}
