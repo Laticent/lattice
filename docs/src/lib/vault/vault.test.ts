@@ -568,8 +568,11 @@ describe('a later scan under races (the red team and inversion reviews, #3644)',
 			...blobs,
 			get: async (sha) => {
 				const b = await blobs.get(sha);
-				// As OPFS does: a File whose entry was removed throws when it is read.
-				return b && sha === X && freed ? ({ size: b.size, arrayBuffer: () => Promise.reject(new DOMException('gone', 'NotReadableError')) } as unknown as Blob) : b;
+				// As OPFS does: a File whose entry was removed throws when it is read. Only the scan's lock-free read can meet
+				// that (under the lock nothing frees a blob), so only the first read of X throws.
+				if (!(b && sha === X && freed)) return b;
+				freed = false;
+				return { size: b.size, arrayBuffer: () => Promise.reject(new DOMException('gone', 'NotReadableError')) } as unknown as Blob;
 			},
 		};
 		const v = await openMemoryVault({ blobs: throwing, index, locks, scan: 'later' });
@@ -604,6 +607,74 @@ describe('a later scan under races (the red team and inversion reviews, #3644)',
 		g2.go();
 		await scan2;
 		expect((await w.index.get('p.md'))?.damaged).toBeUndefined();
+	});
+
+	it('a read error is not damage: it marks nothing, and a later scan finds the file intact (the checker on a163dc8e)', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		const w = await openMemoryVault({ blobs, index, locks });
+		await w.write('p.md', 'abcdef');
+		let failing = true;
+		// Every read of the blob throws while `failing`, as an I/O error or a failed allocation on a large file does.
+		const flaky: BlobStore = {
+			...blobs,
+			get: async (sha) => {
+				const b = await blobs.get(sha);
+				return b && failing ? ({ size: b.size, arrayBuffer: () => Promise.reject(new DOMException('io', 'NotReadableError')) } as unknown as Blob) : b;
+			},
+		};
+		const v = await openMemoryVault({ blobs: flaky, index, locks, scan: 'later' });
+		const before = await index.getMeta<number>('verifiedSeq');
+		const report = await v.recover();
+		expect(report.damaged).toEqual([]);
+		// Unsettled, so the scan did not move past it: the next scan still checks p.md.
+		expect(await index.getMeta<number>('verifiedSeq')).toBe(before);
+		expect((await index.get('p.md'))?.damaged).toBeUndefined();
+		expect(await settle(v.read('p.md'))).toMatch(/^THREW/);
+		expect((await index.get('p.md'))?.damaged).toBeUndefined();
+		failing = false;
+		expect((await v.recover()).damaged).toEqual([]);
+		expect(await settle(v.read('p.md'))).toBe('abcdef');
+		expect(await settle((await openMemoryVault({ blobs, index, locks })).read('p.md'))).toBe('abcdef');
+	});
+
+	it('a damaged mark is cleared once the blob is intact again (a write of the same bytes repaired it)', async () => {
+		const { blobs, index, locks } = await torn();
+		const first = await openMemoryVault({ blobs, index, locks });
+		expect(first.recovery.damaged).toEqual(['p.md']);
+		// Another file with the same bytes: `store` finds the torn blob and rewrites it whole.
+		await first.write('c.md', 'abcdef');
+		const v = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		expect((await v.recover()).damaged).toEqual([]);
+		expect(await settle(v.read('p.md'))).toBe('abcdef');
+	});
+
+	it('trimming past what a scan checked scans first; trimming within it does not scan again', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		let reads = 0;
+		const counted: BlobStore = {
+			...blobs,
+			get: (sha) => {
+				reads++;
+				return blobs.get(sha);
+			},
+		};
+		const v = await openMemoryVault({ blobs: counted, index, locks, scan: 'later' });
+		await v.write('a.md', 'one');
+		await v.recover();
+		const checked = await index.getMeta<number>('verifiedSeq');
+		reads = 0;
+		await v.trimJournal(checked ?? 0);
+		expect(reads, 'no scan for records a scan already checked').toBe(0);
+		// A write after the scan, torn before the trim: the trim must check it before the journal forgets it.
+		await v.write('b.md', 'abcdef');
+		blobs.raw.set(await sha256(enc('abcdef')), enc('abc'));
+		const j = await v.journal();
+		await v.trimJournal(j[j.length - 1].seq);
+		expect((await index.get('b.md'))?.damaged).toBe(true);
 	});
 
 	it('trimming the journal runs the pending scan first, so no record leaves unchecked (inversion review)', async () => {

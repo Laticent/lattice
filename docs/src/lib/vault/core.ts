@@ -21,7 +21,8 @@
  *   - a mismatch is never marked on what one read saw: the blob the record names NOW is fetched and hashed again under
  *     the exclusive lock (`confirm`), so a write that repaired the bytes, or a record that changed and changed back, is
  *     never marked damaged;
- *   - `trimJournal` runs the scan first, so no record leaves the journal unchecked.
+ *   - `trimJournal` runs the scan first when it would trim past what a scan has checked, so no record leaves the
+ *     journal unchecked.
  * The scan itself hashes each journaled blob once, without the lock (writes go on meanwhile), trusting only bytes this
  * handle read back, and takes the exclusive lock only to mark, through the same `confirm`, and to sweep orphans.
  *
@@ -163,24 +164,29 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	};
 
 	/**
-	 * Settle one path under the EXCLUSIVE lock: fetch the blob its record names NOW and hash it. Intact: the record and
-	 * its bytes (a damaged mark is cleared). Not intact: the path is marked damaged and null comes back. 'gone': the
-	 * path has no live file now. What a read or the scan saw outside the lock can be stale, so only this marks.
+	 * Settle one record; the caller holds the EXCLUSIVE lock, so nothing can free or rewrite its blob meanwhile. Fetch the
+	 * blob the record names and hash it. Intact: the record and its bytes (a damaged mark is cleared). Missing, or bytes
+	 * that hash to something else: the path is marked damaged and null comes back. A read that THROWS is not damage (an
+	 * I/O error, memory for a large video): it rejects and marks nothing, so a passing error never condemns a good file.
 	 */
+	const settle = async (cur: Rec & { deleted?: undefined }): Promise<{ rec: Rec; blob: Blob } | null> => {
+		const blob = await blobs.get(cur.sha256);
+		if (blob && (await sha256(new Uint8Array(await blob.arrayBuffer()))) === cur.sha256) {
+			intact.add(cur.sha256);
+			if (!cur.damaged) return { rec: cur, blob };
+			const { damaged: _d, ...clean } = cur;
+			await index.mark([clean]);
+			return { rec: clean, blob };
+		}
+		if (!cur.damaged) await index.mark([{ ...cur, damaged: true }]);
+		return null;
+	};
+	/** Settle one path as it stands now, under the exclusive lock. What a read saw outside the lock can be stale, so only
+	 *  this (and the scan's own pass) marks. 'gone': the path has no live file now. */
 	const confirm = (path: string) =>
 		locks.request(VAULT_LOCK, 'exclusive', async (): Promise<{ rec: Rec; blob: Blob } | null | 'gone'> => {
 			const cur = await index.get(path);
-			if (!isLive(cur)) return 'gone';
-			const blob = await blobs.get(cur.sha256);
-			if (blob && (await hashStored(cur.sha256, blob)) === cur.sha256) {
-				intact.add(cur.sha256);
-				if (!cur.damaged) return { rec: cur, blob };
-				const { damaged: _d, ...clean } = cur;
-				await index.mark([clean]);
-				return { rec: clean, blob };
-			}
-			if (!cur.damaged) await index.mark([{ ...cur, damaged: true }]);
-			return null;
+			return isLive(cur) ? settle(cur) : 'gone';
 		});
 
 	let scanning: Promise<RecoveryReport> | null = null;
@@ -216,12 +222,22 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			} else bad.add(sha);
 		}
 		if (closed) return vault.recovery;
-		// Settle, under the lock, every live path that names a bad blob, and every damaged path whose blob is intact now.
-		for (const r of (await index.under('')).filter(isLive)) {
-			if (bad.has(r.sha256) || (r.damaged && intact.has(r.sha256))) await confirm(r.path);
-		}
+		if (closed) return vault.recovery;
+		// One exclusive span: settle every live path that names a bad blob, and every damaged path whose blob is intact
+		// now, as the records stand under the lock (a move during the hashing above is seen here), then sweep orphans.
 		const orphans = await locks.request(VAULT_LOCK, 'exclusive', async () => {
+			let unsettled = false;
 			const live = (await index.under('')).filter(isLive);
+			for (const r of live) {
+				if (closed) return 0;
+				if (!bad.has(r.sha256) && !(r.damaged && intact.has(r.sha256))) continue;
+				try {
+					await settle(r);
+				} catch {
+					// A read error is not damage: leave the path for the next scan, which this one must not skip past.
+					unsettled = true;
+				}
+			}
 			// Orphans: blobs no live record names. A write that crashed before its commit leaves exactly one.
 			const named = new Set(live.map((r) => r.sha256));
 			let n = 0;
@@ -231,10 +247,10 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 					n++;
 				}
 			}
-			// Never backwards: another tab's scan may have checked further already.
+			// Never backwards (another tab's scan may have checked further), and never past a path left unsettled.
 			const last = records.length ? records[records.length - 1].seq : since;
 			const atNow = (await index.getMeta<number>('verifiedSeq')) ?? 0;
-			if (last > atNow) await index.setMeta('verifiedSeq', last);
+			if (!unsettled && last > atNow) await index.setMeta('verifiedSeq', last);
 			return n;
 		});
 		// The report names every path still damaged, including ones an earlier scan marked.
@@ -367,9 +383,9 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 
 		recover,
 		journal: (afterSeq = 0) => index.journal(afterSeq),
-		// A record trimmed before a later scan has run would leave the journal unchecked, so the scan runs first.
+		// A record trimmed past what a scan has checked would leave the journal unchecked, so the scan runs first.
 		trimJournal: async (throughSeq) => {
-			if (!scannedOnce) await recover();
+			if (!scannedOnce || throughSeq > ((await index.getMeta<number>('verifiedSeq')) ?? 0)) await recover();
 			await index.trimJournal(throughSeq);
 		},
 		deviceId: () => index.metaOnce('deviceId', randomId),

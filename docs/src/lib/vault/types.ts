@@ -94,7 +94,7 @@ export interface Vault {
 
 /** What the startup scan found. */
 export interface RecoveryReport {
-	/** Live entries whose bytes were hashed and matched. */
+	/** Blobs journaled since the last scan that were found intact (hashed, or already read back intact by this handle). */
 	readonly verified: number;
 	/** Every path whose bytes are missing or do not match the journaled sha256 (this scan's finds and earlier ones), sorted. Reads of them fail with `damaged`. */
 	readonly damaged: readonly string[];
