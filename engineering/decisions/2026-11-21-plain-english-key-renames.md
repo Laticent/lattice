@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: The owner's naming rules and rename decisions for deck front-matter keys, their class tokens and Studio labels before GA. Old names are removed, not aliased; lint flags them and --fix migrates. marks: splits into chart-finish: and color-intensity:; cards: is closed, replaced by align: (2026-11-06). One PR per rename, lowest risk first.
+summary: The owner's naming rules and rename decisions for deck front-matter keys, their class tokens and Studio labels before GA. Old names are removed, not aliased; lint flags them and --fix migrates. marks: splits into chart-finish: and color-intensity:; cards: is closed, replaced by align: (decided 2026-11-06, built in #2988). One PR per rename, lowest risk first.
 ---
 
 # Plain-English key renames before GA (2026-11-21)
@@ -234,9 +234,10 @@ thought", then "we need to think more" (2026-11-22 00:09 UTC).
 **Closed 2026-12-01** (owner, in the command center: "close the cards question", event
 `347fd4f6-7401-48e4-bb7b-50d346213b3e`). No rename is needed: one `align:` key now places content on
 both axes and replaces the `cards:` register outright
-(`engineering/decisions/2026-11-06-unified-align.md`, built in #2988). The old values map to
-`align:` words (`cards-stretch` → `align-fill`, `cards-spread` → `align-spread`, `cards-center` →
-`align-middle`, `cards-top` → `align-top`), and lint answers a `cards:` key with "Use `align:`"
+(`engineering/decisions/2026-11-06-unified-align.md`, built in #2988). The key's words move to
+`align:` (`cards: spread` → `align: spread`), the old classes map to `align-*` classes
+(`cards-stretch` → `align-fill`, `cards-spread` → `align-spread`, `cards-center` → `align-middle`,
+`cards-top` → `align-top`), and lint answers a `cards:` key with "Use `align:`"
 (`lib/authoring/lint-core.js`).
 
 ### Q8. Repeated value words wait
