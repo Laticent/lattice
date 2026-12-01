@@ -143,7 +143,7 @@ import { type DiagramError, extractDiagrams } from './mermaid-check';
 import { readTargets, setSlideMotionOff } from './motion-sheet';
 import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
 import { takeNewcomerBake } from './newcomer-bake';
-import { DEFAULT_STAMP_SHAPE, DEFAULT_TONE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
+import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { PresetPicker } from './PresetPicker';
 import { mayHavePaneSlides } from './pane-probe';
 import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlideSettingsShell, WorkspaceShell } from './panel-shells';
@@ -326,7 +326,7 @@ type DeckTab = 'look' | 'chrome' | 'content' | 'general' | 'brand' | 'image' | '
 // without touching the list would render a section unreachable in grouped view. The pill
 // strip is derived from `deckSections` at its call site instead.
 
-// The head value for a register with NO named baseline (`stamp-shape:`, `tone:`): absent means
+// The head value for a register with NO named baseline (`stamp-shape:`, `status-shape:`): absent means
 // "the engine's own default shape", which is not a value the register can spell. Radix
 // Select rejects an empty value, so the head needs a non-empty sentinel.
 /** The profile choices offered in the Coach, mirroring lib/authoring/deck-profiles.js.
@@ -2927,14 +2927,18 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const withoutOld = writeFrontMatterLine(s, 'guards', null);
 		return writeFrontMatterLine(withoutOld, 'fit', value === 'pack' ? null : value);
 	});
-	// Deck-wide stamp SHAPE (`stamp-shape:`) and tone SHAPE (`tone:`). These are the DECK
+	// Deck-wide stamp SHAPE (`stamp-shape:`) and status SHAPE (`status-shape:`). These are the DECK
 	// halves of two axes whose per-slide overrides the slide Inspector has offered all
 	// along — the asymmetry the audit found. An absent key means the engine's own default
 	// shape (`tab`, `rail`), which the Auto head names; choosing it removes the key.
 	const stampShapeFM = getFrontMatter(source, 'stamp-shape') || '';
 	const setStampShapeFM = (value: string) => settingsWrite(`Stamp shape → ${value}`, (s) => writeFrontMatterLine(s, 'stamp-shape', value === DEFAULT_STAMP_SHAPE ? null : value));
-	const toneStyleFM = getFrontMatter(source, 'tone') || '';
-	const setToneStyleFM = (value: string) => settingsWrite(`Tone shape → ${value}`, (s) => writeFrontMatterLine(s, 'tone', value === DEFAULT_TONE ? null : value));
+	const statusShapeFM = getFrontMatter(source, 'status-shape') || '';
+	// Writing it also drops a `tone:` line, the retired spelling the engine no longer reads (lint `key-renamed`).
+	const setStatusShapeFM = (value: string) => settingsWrite(`Tone shape → ${value}`, (s) => {
+		const withoutOld = writeFrontMatterLine(s, 'tone', null);
+		return writeFrontMatterLine(withoutOld, 'status-shape', value === DEFAULT_STATUS_SHAPE ? null : value);
+	});
 	// Pace (`pace:`) — how long a self-presenting deck holds on a new slide before it
 	// speaks. lib/core/resolve-pace.mjs; `natural` is the default, so it clears the key.
 	const pace = getFrontMatter(source, 'pace') || DEFAULT_PACE;
@@ -2993,7 +2997,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// source the slide Inspector's per-slide pickers read, so the deck default and the
 	// per-slide override can never offer different shapes.
 	const stampVocab = (lintVocab as { stampShapes?: { boardroom: string[]; range: string[] } } | null)?.stampShapes ?? { boardroom: [], range: [] };
-	const toneVocab = (lintVocab as { toneStyles?: string[] } | null)?.toneStyles ?? [];
+	const statusShapeVocab = (lintVocab as { statusShapes?: string[] } | null)?.statusShapes ?? [];
 	// The Content tab's switches own their tokens in the same key, for the same reason.
 	const OWNED_CLASS = new Set(['no-progress', ...CONTENT_SWITCH_TOKENS]);
 	const deckClass = (getFrontMatter(source, 'class') || '').split(/\s+/).filter((t) => t && !OWNED_CLASS.has(t)).join(' ');
@@ -7302,7 +7306,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<Field label="Headline alignment" desc="Auto, or pin left / center / right." help={<>Aligns the whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps each component's own default.</>}>
 					<CatalogSelect ariaLabel="Choose headline alignment" className="w-full" {...autoField(activeHeadlineAlign(headline).name, activeHeadlineAlign(presetBaseline(source, 'headline-align')).name, setHeadline, [{ options: catalogOptions(HEADLINE_ALIGNS, glyphs('align')) }])} />
 				</Field>
-				{(stampVocab.boardroom.length > 0 || stampVocab.range.length > 0 || toneVocab.length > 0) && <SubGroup label="Badges">
+				{(stampVocab.boardroom.length > 0 || stampVocab.range.length > 0 || statusShapeVocab.length > 0) && <SubGroup label="Badges">
 					{(stampVocab.boardroom.length > 0 || stampVocab.range.length > 0) && (
 						<Field label="Stamp shape" desc="The shape a state badge renders in." help={<>Sets the default shape for every state badge in the deck — the Draft / Confidential markers a slide carries. <strong>Boardroom</strong> holds the restrained set; <strong>More</strong> is the wider range. A slide overrides it in its own settings.</>}>
 							<CatalogSelect
@@ -7315,12 +7319,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							/>
 						</Field>
 					)}
-					{toneVocab.length > 0 && (
+					{statusShapeVocab.length > 0 && (
 						<Field label="Tone shape" desc="How a review tone shows." help={<>Sets the default shape for pass / warn / fail tones across the deck — a side <strong>rail</strong>, a full <strong>edge</strong>, or a soft <strong>glow</strong>. A slide overrides it in its own settings.</>}>
 							<CatalogSelect
 								ariaLabel="Choose tone shape"
 								className="w-full"
-								{...autoField(toneStyleFM, DEFAULT_TONE, setToneStyleFM, [{ options: toneVocab.map((t) => { const n = t.replace('tone-', ''); return { value: n, label: cap(n), icon: optionGlyph('tone', n) }; }) }])}
+								{...autoField(statusShapeFM, DEFAULT_STATUS_SHAPE, setStatusShapeFM, [{ options: statusShapeVocab.map((t) => { const n = t.replace('tone-', ''); return { value: n, label: cap(n), icon: optionGlyph('status-shape', n) }; }) }])}
 							/>
 						</Field>
 					)}

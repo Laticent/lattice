@@ -88,7 +88,7 @@ const SETTINGS = Object.freeze({
   'card-spectrum': { class: 'legibility', why: 'a stripe on each card' },
   'trim-spectrum': { class: 'legibility', why: 'an accent on the structure' },
   'stamp-shape': { class: 'legibility', why: 'the marker shape (§3: legibility-only axis)' },
-  tone: { class: 'legibility', why: 'the tone style' },
+  'status-shape': { class: 'legibility', why: 'the status-marker shape' },
   'slide-corners': { class: 'legibility', why: 'square or rounded slide corners' },
   motion: { class: 'non-visual', why: 'motion plays in the player; the static render is unchanged' },
   'motion-style': { class: 'non-visual', why: 'motion only' },

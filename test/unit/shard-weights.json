@@ -600,7 +600,7 @@
   "test/unit/parsing/resolve-heading-rule.test.js": 0.3,
   "test/unit/parsing/resolve-spectrum.test.js": 0.4,
   "test/unit/parsing/resolve-stamp-shape.test.js": 0.2,
-  "test/unit/parsing/resolve-tone-style.test.js": 0.2,
+  "test/unit/parsing/resolve-status-shape.test.js": 0.2,
   "test/unit/parsing/resolve-venue.test.js": 0.7,
   "test/unit/parsing/slot-label-lift.test.js": 0.2,
   "test/unit/parsing/source-parse.test.js": 1.5,

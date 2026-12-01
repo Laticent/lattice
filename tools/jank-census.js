@@ -207,7 +207,7 @@ const NOT_A_MODIFIER = Object.freeze({
 // LABEL and color come from the state class (`confidential`, `wip`, `draft`, …), so
 // `content stamp-shape-seal` really does draw nothing while `content confidential stamp-shape-seal`
 // draws a 98.8x98.8 seal. Measured both ways before this table existed.
-// base.registers.docs.md § "The `stamp-shape:` / `tone:` front-matter registers".
+// base.registers.docs.md § "The `stamp-shape:` / `status-shape:` front-matter registers".
 const MARK_COMPANIONS = Object.freeze([
   { prefix: 'stamp-shape-', companion: 'confidential' },
 ]);

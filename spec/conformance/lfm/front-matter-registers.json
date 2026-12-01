@@ -432,33 +432,33 @@
    }
   },
   {
-   "name": "tone: stripe",
-   "source": "---\ntone: stripe\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: stripe",
+   "source": "---\nstatus-shape: stripe\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "tone: edge",
-   "source": "---\ntone: edge\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: edge",
+   "source": "---\nstatus-shape: edge\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "tone: glow",
-   "source": "---\ntone: glow\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: glow",
+   "source": "---\nstatus-shape: glow\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "tone: (unknown)",
-   "source": "---\ntone: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: (unknown)",
+   "source": "---\nstatus-shape: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-tone",
+      "rule": "unknown-status-shape",
       "severity": "warning",
       "slide": 0
      }

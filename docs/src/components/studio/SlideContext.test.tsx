@@ -45,7 +45,7 @@ const lintVocab = {
 	semiUniversalVariants: ['compact', 'accent'],
 	finishNames: ['atrium', 'meridian'],
 	stampShapes: { boardroom: ['tab', 'notch', 'bracket', 'seal', 'pill'], range: ['ribbon', 'dot'] },
-	toneStyles: ['tone-stripe', 'tone-edge', 'tone-glow'],
+	statusShapes: ['tone-stripe', 'tone-edge', 'tone-glow'],
 };
 const catalog = [{ name: 'kpi', effectiveVariants: ['compact', 'accent'] }];
 

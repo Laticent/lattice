@@ -478,7 +478,7 @@ A register is a front-matter key. It stamps its value as class words on every sl
 | `eyebrow:` | `eyebrow` |  |
 | `headline-align:` | `headline-align` |  |
 | `stamp-shape:` | `stamp-shape` |  |
-| `tone:` | `tone-style` |  |
+| `status-shape:` | `tone-style` |  |
 | `motion:` | `motion` |  |
 | `motion-style:` | `motion` |  |
 | `motion-speed:` | `motion` |  |

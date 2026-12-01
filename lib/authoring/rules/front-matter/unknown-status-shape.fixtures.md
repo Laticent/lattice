@@ -1,7 +1,7 @@
-# `deck/unknown-tone`
+# `deck/unknown-status-shape`
 
-A `tone:` value that is not one of the register's names (`toneStyleNames`). The deck renders as if the key were unset, so the
-author's choice does nothing and nothing says so. Ported from lint-core's `unknown-tone`; the reading is
+A `status-shape:` value that is not one of the register's names (`statusShapeNames`). The deck renders as if the key were unset, so the
+author's choice does nothing and nothing says so. Ported from lint-core's `unknown-status-shape`; the reading is
 `pick: 'loose'`, `value: 'bare'` (lib/authoring/rules/front-matter/register-value.js says what each means).
 
 A typo close to one name is fixed to it.
@@ -9,7 +9,7 @@ A typo close to one name is fixed to it.
 ```md bad typo
 ---
 title: Q3
-tone: ⟦stripee⟧
+status-shape: ⟦stripee⟧
 ---
 
 # A slide
@@ -18,7 +18,7 @@ tone: ⟦stripee⟧
 ```md fixed typo
 ---
 title: Q3
-tone: stripe
+status-shape: stripe
 ---
 
 # A slide
@@ -28,8 +28,8 @@ A repeated key is read as its last line, as the engine reads it.
 
 ```md bad last-wins
 ---
-tone: stripe
-tone: ⟦stripee⟧
+status-shape: stripe
+status-shape: ⟦stripee⟧
 ---
 
 # A slide
@@ -37,8 +37,8 @@ tone: ⟦stripee⟧
 
 ```md fixed last-wins
 ---
-tone: stripe
-tone: stripe
+status-shape: stripe
+status-shape: stripe
 ---
 
 # A slide
@@ -49,7 +49,7 @@ With no column-0 line, the first indented one stands in.
 ```md bad nested
 ---
 pptx:
-  tone: ⟦stripee⟧
+  status-shape: ⟦stripee⟧
 ---
 
 # A slide
@@ -58,19 +58,35 @@ pptx:
 ```md fixed nested
 ---
 pptx:
-  tone: stripe
+  status-shape: stripe
 ---
 
 # A slide
 ```
 
-The old `rail` is a `key-renamed` error at column 0, which reports it there. Indented, where that rule does not look, it
-stays this rule's warning, so it is never quiet.
+The old word `rail` is now `stripe`, so it is the fix outright. `key-renamed` rewrites an old `tone: rail` line whole,
+so under the new key the word is this rule's to report, at column 0 and indented alike.
+
+```md bad rail
+---
+status-shape: ⟦rail⟧
+---
+
+# A slide
+```
+
+```md fixed rail
+---
+status-shape: stripe
+---
+
+# A slide
+```
 
 ```md bad nested-rail
 ---
 pptx:
-  tone: ⟦rail⟧
+  status-shape: ⟦rail⟧
 ---
 
 # A slide
@@ -79,7 +95,7 @@ pptx:
 ```md fixed nested-rail
 ---
 pptx:
-  tone: stripe
+  status-shape: stripe
 ---
 
 # A slide
@@ -89,7 +105,7 @@ The value is read as the register reads it: quotes and a trailing comment are no
 
 ```md bad quoted
 ---
-tone: "⟦stripee⟧"  # the deck's register
+status-shape: "⟦stripee⟧"  # the deck's register
 ---
 
 # A slide
@@ -97,7 +113,7 @@ tone: "⟦stripee⟧"  # the deck's register
 
 ```md fixed quoted
 ---
-tone: "stripe"  # the deck's register
+status-shape: "stripe"  # the deck's register
 ---
 
 # A slide
@@ -107,7 +123,7 @@ A known name, in any case, is quiet.
 
 ```md good
 ---
-tone: STRIPE
+status-shape: STRIPE
 ---
 
 # A slide
@@ -117,7 +133,7 @@ A value that is not a bare name reads as none, as the engine reads it.
 
 ```md good not-a-name
 ---
-tone: two words
+status-shape: two words
 ---
 
 # A slide
@@ -128,7 +144,7 @@ A block scalar's body is the author's text, not keys, so a line in it is never r
 ```md good block-scalar
 ---
 style: |
-  tone: stripee
+  status-shape: stripee
 ---
 
 # A slide
