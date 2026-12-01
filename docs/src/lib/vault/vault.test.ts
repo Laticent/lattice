@@ -799,6 +799,36 @@ describe('a later scan under races (the red team and inversion reviews, #3644)',
 		await expect(fresh.read('a-old.md')).rejects.toMatchObject({ code: 'damaged' });
 	});
 
+	it('the held bytes stay checked after the other path naming them is rewritten (the checker on 0ac7b504)', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		const w = await openMemoryVault({ blobs, index, locks });
+		await w.write('a-old.md', 'abcdef');
+		const w2 = await openMemoryVault({ blobs, index, locks });
+		await w2.write('z-new.md', 'abcdef');
+		const S = await sha256(enc('abcdef'));
+		blobs.raw.set(S, enc('abc'));
+		let gets = 0;
+		const failing: BlobStore = {
+			...blobs,
+			get: async (sha) => {
+				const b = await blobs.get(sha);
+				if (sha === S && ++gets === 2) return { size: 6, arrayBuffer: () => Promise.reject(new DOMException('io', 'NotReadableError')) } as unknown as Blob;
+				return b;
+			},
+		};
+		const v = await openMemoryVault({ blobs: failing, index, locks, scan: 'later' });
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		await v.recover();
+		warn.mockRestore();
+		// The user rewrites the damaged file: its last bytes are no longer S, but a-old.md still names them.
+		await v.write('z-new.md', 'fresh words');
+		const fresh = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		await expect(fresh.read('a-old.md')).rejects.toMatchObject({ code: 'damaged' });
+		expect(await fresh.recover()).toMatchObject({ damaged: ['a-old.md'], unreadable: [] });
+	});
+
 	it('a failure to mark is not hidden as a read error: the scan rejects (the checker on 10785893)', async () => {
 		const { blobs, index, locks } = await torn();
 		const broken: IndexStore = { ...index, mark: () => Promise.reject(new Error('disk full')) };

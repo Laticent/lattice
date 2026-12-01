@@ -143,15 +143,15 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			return false;
 		});
 
-	/** The last journaled sha256 of every path journaled after `since` (a path moved away journals null). */
+	/** The blobs to check for the journal after `since`: every sha256 ANY record there names, not only each path's last.
+	 *  A scan held back by an unreadable path keeps that path's record in the tail, and its bytes may be shared with a path
+	 *  rewritten since; checking only last bytes would drop them, and the unreadable path would be served torn (the checker
+	 *  on 0ac7b504). A version no longer stored hashes to nothing and marks nothing: no live path names it. */
 	const journaledSince = async (since: number) => {
 		const records = await index.journal(since);
-		const lastSha = new Map<string, string | null>();
-		for (const r of records) {
-			lastSha.set(r.path, r.sha256);
-			if (r.op === 'move' && r.from) lastSha.set(r.from, null);
-		}
-		return { records, lastSha };
+		const shas = new Set<string>();
+		for (const r of records) if (r.sha256 !== null) shas.add(r.sha256);
+		return { records, shas };
 	};
 
 	/** Blobs journaled since the last scan that nothing in this handle has found intact yet. Filled only under
@@ -231,11 +231,9 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	};
 	const scan = async (): Promise<RecoveryReport> => {
 		const since = (await index.getMeta<number>('verifiedSeq')) ?? 0;
-		const { records, lastSha } = await journaledSince(since);
+		const { records, shas } = await journaledSince(since);
 		// By blob, not by path, as the read check is: a move during the scan keeps the bytes, so it cannot dodge the hash.
 		// Hashed without the lock, so writes go on meanwhile; only `confirm` marks, under the lock.
-		const shas = new Set<string>();
-		for (const sha of lastSha.values()) if (sha !== null) shas.add(sha);
 		let verified = 0;
 		const bad = new Set<string>();
 		const unreadable: string[] = [];
@@ -306,6 +304,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 				if (first) last = first.seq - 1;
 			}
 			const atNow = (await index.getMeta<number>('verifiedSeq')) ?? 0;
+			if (closed) return 0;
 			if (last > atNow) await index.setMeta('verifiedSeq', last);
 			return n;
 		});
@@ -475,7 +474,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	if (opts.scan === 'later') {
 		// Read the journal only (no blob): which bytes a read must check until the scan runs.
 		const since = (await index.getMeta<number>('verifiedSeq')) ?? 0;
-		for (const sha of (await journaledSince(since)).lastSha.values()) if (sha !== null) pending.add(sha);
+		for (const sha of (await journaledSince(since)).shas) pending.add(sha);
 		if (opts.scanAfterMs !== undefined) {
 			const run = () => {
 				if (!closed) void recover().catch((err) => console.error('[vault] the startup scan failed', err));
