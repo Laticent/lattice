@@ -18,13 +18,15 @@ const helpers = require('../../../lib/core/remote-ref.js');
 const cssRefSpans = makeCssRefSpans(require('../../../lib/core/css-ref.generated.js'), helpers);
 const legacy = require('../../../tools/segno-legacy/css-ref-spans.js');
 
-// Segno P5c changed one reading on purpose: outside a string, a backslash before a newline is not an escape (CSS Syntax
-// §4.3.8), and the old tokenizer, like the grammar before P5c, read `\<newline>url(` as one name. That hid a later remote
-// url() from the gates in Chromium (test/unit/core/css-comments-differential.test.js). Inputs that hold the pair are
-// compared by the browser oracle there, not against this frozen reader.
-const BACKSLASH_NEWLINE = /\\[\n\r\f]/;
+// Segno P5c changed three readings on purpose, each toward CSS Syntax 3, and the old tokenizer, like the grammar before
+// P5c, read all three the old way: a backslash before a newline is not an escape outside a string (§4.3.8); a digit run
+// takes the name after it as a unit, so `1url(` is a dimension and a `(`; and a name holds a non-ASCII character, so
+// `éurl(` is a function. Each old reading hid a later remote url() from the gates in Chromium
+// (test/unit/core/css-comments-differential.test.js). Inputs that hold one of the three are compared by the browser
+// oracle there, not against this frozen reader.
+const P5C_READINGS = /\\[\n\r\f]|[0-9\u0080-\uffff](?:[A-Za-z_\\-]|$)|[\u0080-\uffff]/;
 const same = (css) => {
-  if (BACKSLASH_NEWLINE.test(css)) return null;
+  if (P5C_READINGS.test(css)) return null;
   const want = JSON.stringify(legacy.cssRefSpans(css));
   const got = JSON.stringify(cssRefSpans(css));
   return want === got ? null : `${JSON.stringify(css.length > 200 ? `${css.slice(0, 200)}…` : css)}\n  old ${want.slice(0, 300)}\n  new ${got.slice(0, 300)}`;

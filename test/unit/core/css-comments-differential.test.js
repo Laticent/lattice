@@ -23,7 +23,7 @@ const ROOT = path.join(__dirname, '../../..');
 const PIECES = [
   '@import', '@imp', 'ort', '@\\69mport', '\\69', '\\', '\\/', '/*', '*/', '"', "'", '\n', '\r', '\f', ' ', ';', '{', '}',
   '(', ')', 'url(', 'u\\72l(', 'URL(', 'https://e.x/a', '//e.x/b', 'a.png', 'data:x', '#f', 'x', 'a{b:', 'image-set(',
-  '"https://e.x/c"', '\\\n', '\\\r', '\\\f', '\\\nurl(', '\\"', '@media x{', '<!--', '-->', '\0',
+  '"https://e.x/c"', '\\\n', '\\\r', '\\\f', '\\\nurl(', '1', '.5', 'é', '#")', '\\"', '@media x{', '<!--', '-->', '\0',
 ];
 const corpus = (seed, count) => {
   const rnd = prng(seed);
@@ -38,9 +38,12 @@ const corpus = (seed, count) => {
 };
 const SHEETS = corpus(0x35c, 40000);
 
+// OFF the device, which is what #22 guards: a scheme other than data:, or a protocol-relative `//`. A relative target is
+// a same-origin fetch, and css-scan's reading of one spelled with escaped quotes (`u\72l(\"#f…\")`) is logged for P5c's
+// second PR (followups.d/3596-p2-segno-p5c-variant-sweep.md), not tested here.
 const remote = (value) => {
-  const s = String(value).trim().toLowerCase();
-  return s !== '' && !s.startsWith('#') && !s.startsWith('data:');
+  const s = String(value).trim().replace(/^["']|["']$/g, '').trim().toLowerCase();
+  return /^[a-z][a-z0-9+.-]*:/.test(s) ? !s.startsWith('data:') : s.startsWith('//') || s.startsWith('\\\\');
 };
 /** The sheets that hold a fetch the tokenizer reads, but draw no finding from the scan over `mask`. */
 const unseen = (scan) =>
@@ -90,6 +93,18 @@ const blanked = (mask) =>
     const spans = [...cssImports(css).map((r) => ({ from: r.from, to: r.from + 2 })), ...cssUrls(css).filter((u) => remote(u.value))];
     return spans.some((t) => masked.slice(t.from, t.to) !== css.slice(t.from, t.to));
   });
+
+test('a digit or non-ASCII prefix makes no url, so its quote cannot hide a later fetch (the red team)', async () => {
+  // CSS reads `1url(` as a dimension and `éurl(` as a function. The tokenizer once read both as `url(`, so `#")` was an
+  // on-device url and the leftover quote swallowed the next rule's beacon, past gateCss and the diagram sanitizer;
+  // Chromium fetched it from both.
+  const { diagramStyleText } = await import('../../../lib/core/sanitize-diagram-svg.mjs');
+  for (const prefix of ['1', '.5', 'é']) {
+    const css = `.x .a{--q:${prefix}url(#")")} .x .bg{background:url(https://evil.test/leak.png)} .x .z{--e:""}`;
+    assert.equal(gateCss(css, 'x').ok, false, prefix);
+    assert.equal(diagramStyleText(css), '', prefix);
+  }
+});
 
 test('the walk never blanks a fetch the tokenizer reads', () => {
   const left = blanked(maskCssComments);

@@ -128,9 +128,12 @@ test('css-tokens: a url name spelled with escapes is a url token, as Chromium re
 
 test('css-tokens: the documented departures from the spec, pinned', () => {
   const kinds = (css) => cssTokens(css).map((t) => [t.type, css.slice(t.from, t.to)]);
-  // Numbers are text, and a digit run does not hide the url after it.
-  assert.deepEqual(kinds('10px'), [['other', '10'], ['ident', 'px']]);
-  assert.deepEqual(kinds('1url(x)'), [['other', '1'], ['url', 'url(x)']]);
+  // A number is text, and a digit run takes the name after it as its unit (a dimension), as CSS reads it: `1url(` is
+  // never a `url(`. Until Segno P5c the digits stood apart, and `1url(#")` left a quote that swallowed a real url().
+  assert.deepEqual(kinds('10px'), [['other', '10px']]);
+  assert.deepEqual(kinds('1url(x)'), [['other', '1url'], ['(', '('], ['ident', 'x'], [')', ')']]);
+  // A name holds a non-ASCII character, so `éurl(` is a function named `éurl`.
+  assert.deepEqual(kinds('éurl(x)'), [['function', 'éurl('], ['ident', 'x'], [')', ')']]);
   // A `-` that starts no name still reads as one.
   assert.deepEqual(kinds('- '), [['ident', '-'], ['ws', ' ']]);
   // A backslash before a newline is not an escape outside a string (CSS Syntax §4.3.8): the name ends with the lone

@@ -30,6 +30,10 @@ deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the 
                    plugin-css.mjs `scopeSheet`, door-attr.mjs, themes.js, css-url.js, the docs
                    color checks, css-scan's rule regexes) to the tokenizer with a seeded
                    differential, checking exactly these three shapes.
+       also      — css-scan's `urlIsLocal` strips a quote pair from an UNQUOTED url's decoded
+                   value, so `u\72l(\"#f\")` reads as the fragment `#f` where the browser fetches
+                   the relative path `"#f"` from its own origin (same-origin, not off-device; found
+                   by the #3729 differential's corpus).
        done when — every Family A row in the pipeline note reads "moved" or "kept, reviewed",
                    each with its differential.
 ```
