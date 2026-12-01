@@ -27,8 +27,11 @@ async function buildTree(ref, dir) {
   const root = path.join(__dirname, '..');
   // A lockfile change gets the tree its own install: borrowed packages would render a dependency
   // bump the same on both sides, and the delta would be empty by construction.
-  let install = false;
-  try { execFileSync('git', ['diff', '--quiet', ref, 'HEAD', '--', 'package-lock.json'], { cwd: root }); } catch { install = true; }
+  // `git diff --quiet` exits 1 on a difference and something else on an error; only a difference
+  // means the dependencies changed.
+  const diff = require('node:child_process').spawnSync('git', ['diff', '--quiet', ref, 'HEAD', '--', 'package-lock.json'], { cwd: root });
+  if (diff.status !== 0 && diff.status !== 1) { process.stderr.write(`matrix-scope: cannot compare the lockfile with ${ref}\n`); process.exit(1); }
+  const install = diff.status === 1;
   if (install) process.stdout.write('dependencies changed: the commit before installs its own lockfile\n');
   const r = renderTree({ repoRoot: root, ref, dir: path.resolve(dir), install });
   if (r.error) { process.stderr.write(`matrix-scope: cannot build ${ref}: ${r.error}\n`); process.exit(1); }
