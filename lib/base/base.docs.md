@@ -1263,7 +1263,7 @@ Or per slide: `<!-- @meta{layout=cards-grid, class=sketch} -->`.
 ### Front-matter registers — moved
 
 The deck-level registers that used to live here — **`drawing:`, `finish:`, `split:`,
-`stamp-shape:` / `tone:`, `spectrum:` / `card-spectrum:` / `trim-spectrum:`, `heading-rule:`, `eyebrow:`,
+`stamp-shape:` / `status-shape:`, `spectrum:` / `card-spectrum:` / `trim-spectrum:`, `heading-rule:`, `eyebrow:`,
 `headline-align:`, `card-lift:`** and **`slide-corners:`** — are in
 **[`base.registers.docs.md`](base.registers.docs.md)**, with a table at the top
 naming what each one selects and its default.
@@ -1405,8 +1405,8 @@ basis.
 Apply a semantic tone to the slide's accent strip. Used to signal
 overall slide status (e.g. `tone-pass` for an "all green" KPI slide,
 `tone-fail` for an alert slide). The tone token sets the **color**; the
-**shape** it paints in (stripe / edge / glow) comes from the deck-wide `tone:`
-register or a per-slide `tone-<style>` token — see *The `stamp-shape:` / `tone:`
+**shape** it paints in (stripe / edge / glow) comes from the deck-wide `status-shape:`
+register or a per-slide `tone-<style>` token — see *The `stamp-shape:` / `status-shape:`
 front-matter registers* in [`base.registers.docs.md`](base.registers.docs.md).
 
 ```markdown
@@ -2014,7 +2014,7 @@ always removed): `engineering/decisions/2026-10-12-library-media-assets.md` § E
 ## Related
 
 - `base.registers.docs.md` — the ten deck-level front-matter registers
-  (`drawing:` `finish:` `split:` `stamp-shape:`/`tone:` `spectrum:` `heading-rule:` `eyebrow:`
+  (`drawing:` `finish:` `split:` `stamp-shape:`/`status-shape:` `spectrum:` `heading-rule:` `eyebrow:`
   `headline-align:` `card-lift:` `slide-corners:`) and their per-slide tokens.
 
 - `design/design-system.md §6.5` — the variant tier system (universal,

@@ -2,14 +2,14 @@
 marp: true
 theme: indaco
 stamp-shape: seal
-tone: stripe
+status-shape: stripe
 pagination: true
 header: "Lattice · status markers"
 ---
 
 <!-- @note{Status markers are a SHAPE SYSTEM. A state marker (confidential / wip / …) sets a
      label + palette color; a tone marker (tone-pass / …) sets a color. The deck-wide
-     `stamp-shape:` / `tone:` registers pick the SHAPE both render in — once, for the whole
+     `stamp-shape:` / `status-shape:` registers pick the SHAPE both render in — once, for the whole
      deck — and a per-slide `stamp-shape-*` / `tone-*` token overrides. This deck seals its
      state markers and rails its tones by default, then overrides a few slides to show
      the range. Every color is a palette token, so the markers are on-brand by theme.} -->
@@ -73,7 +73,7 @@ serves every state; only the shape token changes.
 
 Uptime held at **99.98%**, net revenue retention rose to **+18%**, and the
 quarter closed with **zero** Sev-1 incidents. The tone marker sets the color
-(`--pass`); the deck `tone: stripe` sets the shape.
+(`--pass`); the deck `status-shape: stripe` sets the shape.
 
 ---
 
@@ -89,7 +89,7 @@ full inset ring, so this alert slide reads apart from the quiet default.
 
 <!-- @meta{layout=content, class=tone-warn tone-edge} -->
 
-## `tone: edge` recolors the brand bar
+## `status-shape: edge` recolors the brand bar
 
 Instead of a competing top band, `tone-edge` **recolors the spectrum itself** —
 the top bar above is now solid `--warn`, not the rainbow. It respects the
@@ -111,4 +111,4 @@ the tone band never overlap, by construction. One vocabulary, two signals.
 
 # Set it once, override anywhere
 
-`stamp-shape:` + `tone:` in front matter, a token per slide — every marker on brand.
+`stamp-shape:` + `status-shape:` in front matter, a token per slide — every marker on brand.

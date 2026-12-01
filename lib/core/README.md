@@ -13,7 +13,7 @@ Grouped tour:
 - **Directive resolvers** (`_class`/front-matter → classes):
   `resolve-finish.js`, `resolve-drawing.js`, `resolve-claim.js`,
   `resolve-stamp-shape.js`, `resolve-palette.js`, `resolve-spectrum.js`,
-  `resolve-tone-style.js`, `resolve-token-expr.js`.
+  `resolve-status-shape.js`, `resolve-token-expr.js`.
 - **HTML walking:** `html-lists.js` (top-level `<li>` / first-list
   extraction), `section-walk.js` (`mapSections` — the shared `<section>`
   walker every applyToRenderedHtml uses), `collections.js`,

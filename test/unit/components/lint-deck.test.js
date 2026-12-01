@@ -251,14 +251,14 @@ describe('deck linter', () => {
     }
   });
 
-  test('warns on an unrecognized `tone:` (tone-marker shape) value; accepts stripe/edge/glow', () => {
-    const bad = lintText('---\ntheme: indaco\ntone: stripee\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-tone');
-    assert.ok(bad, 'unknown tone should warn');
+  test('warns on an unrecognized `status-shape:` (tone-marker shape) value; accepts stripe/edge/glow', () => {
+    const bad = lintText('---\ntheme: indaco\nstatus-shape: stripee\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-status-shape');
+    assert.ok(bad, 'unknown status-shape should warn');
     assert.equal(bad.classToken, 'stripee');
     assert.match(bad.fix, /stripe, edge, glow/);
     for (const v of ['stripe', 'edge', 'glow', 'GLOW']) {
-      const src = `---\ntheme: indaco\ntone: ${v}\n---\n\n## H.\n`;
-      assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-tone').length, 0, v);
+      const src = `---\ntheme: indaco\nstatus-shape: ${v}\n---\n\n## H.\n`;
+      assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-status-shape').length, 0, v);
     }
   });
 
