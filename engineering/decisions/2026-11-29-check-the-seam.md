@@ -420,8 +420,9 @@ below says what it **deletes**.
      - **`.github/workflows/matrix-merge.yml`** renders the merge and its parent and comments only
        when something is new.
      - **`.github/workflows/matrix-nightly.yml`** runs every profile, unpruned, as four jobs by
-       size, and compares with the last green night. A night whose render did not finish fails,
-       so a green night always has data. Its delta goes to the job summary only.
+       size. Each size compares with its own last finished night, so one size's crash costs the
+       others nothing; a night whose render did not finish fails. Its delta goes to the job
+       summary only.
      - **Measured on real runners (#3714, temporary branch triggers):**
        - a diff that moves no cell stops after the checkout: 31 s;
        - local (a planted redline defect): 27 min; 1,380 of the 2,240 cell results came back

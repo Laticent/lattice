@@ -13,10 +13,10 @@ name: Component matrix nightly
 # touches lib/ voids it, and a stale record runs every profile unpruned. Nothing here re-probes it or
 # commits anything.
 #
-# WHAT IT REPORTS. Only the cells that fail tonight and did not fail on the last green night
+# WHAT IT REPORTS. Only the cells that fail tonight and did not fail on the last finished night
 # (`--delta`), with the merges in between, in the job summary. Report-only: a finding never fails a
-# job; a render that did not finish does, so a green night always has data. The full JSON is kept
-# as an artifact, and the next night compares against it.
+# job; a render that did not finish does, and the next night skips it. The full JSON is kept as an
+# artifact, and the next night compares against it, family by family.
 
 on:
   schedule:
@@ -70,14 +70,23 @@ jobs:
           node tools/conformance-render.js --profiles --families=${{ matrix.family }} --json="$RUNNER_TEMP/out/night.json" | tail -n 3
           # Only a finished night records its commit, so the next night compares with real data.
           if [ -f "$RUNNER_TEMP/out/night.json" ]; then git rev-parse HEAD > "$RUNNER_TEMP/out/sha.txt"; fi
-      - name: Last green night's report
+      - name: Last finished night's report
+        # Per family: the newest earlier run of this workflow, on this branch, whose artifact for this
+        # size holds a finished night.json. One family's crash costs the other three nothing. The
+        # schedule runs on main; a dispatch on a branch compares with that branch's nights.
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          FAMILY: ${{ matrix.family }}
+          BRANCH: ${{ github.ref_name }}
         run: |
-          set -uo pipefail
-          prev=$(gh run list --workflow matrix-nightly.yml --status success --branch main -L 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -n "$prev" ]; then gh run download "$prev" -n "matrix-night-${{ matrix.family }}" -D "$RUNNER_TEMP/prev" || true; fi
+          set +e
+          for id in $(gh run list --workflow matrix-nightly.yml --branch "$BRANCH" -L 10 --json databaseId --jq '.[].databaseId'); do
+            [ "$id" = "$GITHUB_RUN_ID" ] && continue
+            rm -rf "$RUNNER_TEMP/prev"
+            gh run download "$id" -n "matrix-night-$FAMILY" -D "$RUNNER_TEMP/prev" 2>/dev/null
+            if [ -f "$RUNNER_TEMP/prev/night.json" ] && [ -f "$RUNNER_TEMP/prev/sha.txt" ]; then echo "comparing with run $id"; break; fi
+          done
       - name: Report what is new since then
         env:
           FAMILY: ${{ matrix.family }}
@@ -90,10 +99,11 @@ jobs:
             printf '### Component matrix (%s): no report\n\nTonight'"'"'s render did not finish; see the log.\n' "$FAMILY" > "$report"
           else
             base=""; [ -f "$prev/sha.txt" ] && base=$(cut -c1-9 "$prev/sha.txt")
+            [ -f "$prev/night.json" ] || prev=/nonexistent
             node tools/conformance-render.js --delta="$out/night.json" --against="$prev/night.json" \
               --scope-name="nightly $FAMILY" --head-sha="$head" --parent-sha="${base:-none}" --json="$out/new.json" > "$report"
             if [ -n "$base" ] && [ "$base" != "$head" ]; then
-              { echo; echo "Merges since the last green night:"; echo;
+              { echo; echo "Merges since that night:"; echo;
                 gh api "repos/${GITHUB_REPOSITORY}/compare/${base}...${GITHUB_SHA}" --jq '.commits[] | "- \(.sha[0:9]) \(.commit.message | split("\n")[0])"' | head -n 60; } >> "$report"
             fi
           fi
