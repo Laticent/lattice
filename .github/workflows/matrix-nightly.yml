@@ -22,6 +22,9 @@ on:
   schedule:
     - cron: '41 0 * * *' # daily 00:41 UTC, ahead of integration-nightly (03:11)
   workflow_dispatch:
+  push: # TEMPORARY: removed before merge
+    branches: [feat/matrix-ci]
+    paths: ['.github/workflows/matrix-nightly.yml']
 
 permissions:
   contents: read
