@@ -203,6 +203,9 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 			if (splitLoad) await withinMs(splitLoad, LAZY_LOAD_MS);
 			const cut = PGref.splitForPreview ? PGref.splitForPreview(out.html, source, geom.w, geom.h) : null;
 			let html = cut ? cut.html : out.html;
+			// What the scan below read, and the base the latest render of `out` started under (`growBase` reads both).
+			const scanned = html;
+			let outUnder = startedUnder;
 			// The slides are rendered; now the styles they need. A scan that brings in a module the base
 			// lacks re-registers the base, and the engine recomposes the sheet so it has the
 			// module BEFORE anything paints (no flash of unstyled content). Warm, this is a no-op.
@@ -213,6 +216,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 				// engine's result would recompose the sheet alone (30 to 70 ms) for about 70 bytes of engine JS, but
 				// `getting-started` sits within 20 bytes of its engine ceiling (docs/route-budget.json), so the hook
 				// waits for an owner's decision on that ceiling (followup 2794-p5).
+				outUnder = themes.baseVersion();
 				out = await renderMarkdown(PGref, source, theme, { baseUrl: samplesBase, samplesUrl: samplesBase });
 				mark('render2');
 			}
@@ -267,8 +271,16 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 					// The engine drew each chart for the room a moved insight frees (`data-coda-moves`, chart-phone.js
 					// `codaMoves`), but without the measured split the insight stays on its slide: draw the deck again for
 					// the room the insight takes. One more render, on this failure path only.
+					outUnder = themes.baseVersion();
 					out = await renderMarkdown(PGref, source, theme, { baseUrl: samplesBase, samplesUrl: samplesBase, measured: false });
 					html = (PGref.splitForPreview as NonNullable<typeof PGref.splitForPreview>)(out.html, source, geom.w, geom.h).html;
+				}
+				// The measured split can mount another form of a slide than the one scanned above: a slide it keeps whole
+				// holds the classes the structural split's cover took away (`social-grid.md`: the split-compare `.verdict`,
+				// whose card-tag rule never loaded; the loader gate, 2026-12-01). Scan what the frame will hold, and render
+				// again for the sheet if the base grew. The slides stay as measured: only `out.css` is taken from the new render.
+				if (html !== scanned && (await themes.growBase(html, outUnder, out.css))) {
+					out = await renderMarkdown(PGref, source, theme, { baseUrl: samplesBase, samplesUrl: samplesBase, ...(measuredOk ? {} : { measured: false }) });
 				}
 			}
 			// Which authored slide and part each page of this render is: built once per render, and only when
