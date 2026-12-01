@@ -67,7 +67,7 @@ function prior(words) {
   out.push(`closed PRs (${prs ? prs.length : '?'})`);
   if (!prs) out.push(`  not read: gh search failed (${(r.stderr || r.error?.code || '').trim().split('\n')[0]})`);
   else if (!prs.length) out.push('  none');
-  for (const p of prs || []) out.push(`  ${p.replace('\t', ' ')}`);
+  for (const p of prs || []) out.push(`  ${p.replaceAll('\t', ' ')}`);
   return out.join('\n');
 }
 
