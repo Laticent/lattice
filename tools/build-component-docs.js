@@ -300,20 +300,17 @@ function projectionScaleLine(m, axis) {
   return venueDocsLine(m, axisNoun(m.venueCapacity?.axis || axis || 'item', 2));
 }
 
-function emitAgentContract(m, lines) {
+/**
+ * The Agent contract's budget lines and slot facts, as Markdown strings: one source for the
+ * `.docs.md` block below and the component page's static HTML
+ * (docs/src/pages/components/[bucket]/[name].astro). A search-backed agent reads only that
+ * HTML (robots.txt keeps the Markdown copies out of search), so a fact only this file
+ * printed never reached it (#3522, E2-S06). `null` when the manifest has none of them.
+ */
+function agentContractFacts(m) {
   const capacity = capacityBlock(m);
-  const hasCapacity = Boolean(capacity);
-  const hasDensity = Boolean(m.density);
-  const hasSlots = Boolean(m.slots && Object.keys(m.slots).length);
-  const hasVariantRule = Array.isArray(m.variantDecisionRule) && m.variantDecisionRule.length > 0;
-  const hasMistakes = Array.isArray(m.commonMistakes) && m.commonMistakes.length > 0;
-  const hasDataShape = Array.isArray(m.dataShapeGuidance) && m.dataShapeGuidance.length > 0;
-  if (!hasCapacity && !hasDensity && !hasSlots && !hasVariantRule && !hasMistakes && !hasDataShape) return;
-
-  lines.push('## Agent contract');
-  lines.push('');
-
-  if (hasCapacity) {
+  const budgets = [];
+  if (capacity) {
     const { c, family } = capacity;
     const sweet = c.sweet != null ? c.sweet : c.soft;
     const esc = Array.isArray(c.escalateTo) && c.escalateTo.length ? ` — past that, ${c.escalateTo.join(' / ')}` : '';
@@ -325,56 +322,79 @@ function emitAgentContract(m, lines) {
     // components ship this configuration today, so this is a shared correction, not
     // a kpi special case.
     const band = c.soft === c.hard ? `over ${c.hard} overflows` : `crowds past ${c.soft}, overflows past ${c.hard}`;
-    lines.push(`**Capacity** ~${sweet} ${axisNoun(c.axis, sweet)}${at} (${band})${esc}${noteSentence(c.note)}`);
-    lines.push('');
+    budgets.push(`**Capacity** ~${sweet} ${axisNoun(c.axis, sweet)}${at} (${band})${esc}${noteSentence(c.note)}`);
   }
-  if (hasDensity) {
+  if (m.density) {
     const d = m.density;
     const axis = d.axis || capacity?.c.axis || 'item';
-    lines.push(`**Density** aim ~${d.soft} words per ${axisNoun(axis, 1)}; past ~${d.hard} it reads as a wall of text${trailingNote(d.note)}`);
-    lines.push('');
+    budgets.push(`**Density** aim ~${d.soft} words per ${axisNoun(axis, 1)}; past ~${d.hard} it reads as a wall of text${trailingNote(d.note)}`);
   }
-
   const scaleLine = projectionScaleLine(m, capacity?.c.axis);
-  if (scaleLine) {
-    lines.push(scaleLine);
-    lines.push('');
-  }
+  if (scaleLine) budgets.push(scaleLine);
 
-  if (hasSlots) {
+  const slots = m.slots && Object.keys(m.slots).length ? m.slots : null;
+  const slotWrite = {};
+  const slotShapes = [];
+  const variantKinds = [];
+  if (slots) {
     docsManifest = m;
-    lines.push('### Slots');
-    lines.push('');
     // `Write` is the slot's `match` in an author's words, from the same reader `lint:deck`'s
     // `slot-contract` rule runs, so the page lists exactly what lint checks.
+    for (const [slotName, slot] of Object.entries(slots)) {
+      slotWrite[slotName] = slot.match ? describeMatch(slot.match) : `\`${slot.selector}\``;
+    }
+    for (const [variant, over] of Object.entries(m.variantSlots || {})) {
+      for (const [slotName, slot] of Object.entries(over)) {
+        const what = slot === null
+          ? 'is not used'
+          : [slot.match ? `is written as ${describeMatch(slot.match)}` : null, slot.required === false ? 'is optional' : slot.required ? 'is required' : null].filter(Boolean).join(' and ');
+        slotShapes.push(`\`${variant}\`: \`${slotName}\` ${what}.`);
+      }
+    }
+    for (const [variant, k] of Object.entries(m.variantKinds || {})) {
+      variantKinds.push(k.kind === 'source'
+        ? `\`${variant}\` is not a class: ${k.means}`
+        : `\`${variant}\` acts only with ${k.requires.map((r) => `\`${r}\``).join(' or ')}.`);
+    }
+  }
+  if (!budgets.length && !slots) return null;
+  return { budgets, slotWrite, slotShapes, variantKinds };
+}
+
+function emitAgentContract(m, lines) {
+  const facts = agentContractFacts(m);
+  const hasVariantRule = Array.isArray(m.variantDecisionRule) && m.variantDecisionRule.length > 0;
+  const hasMistakes = Array.isArray(m.commonMistakes) && m.commonMistakes.length > 0;
+  const hasDataShape = Array.isArray(m.dataShapeGuidance) && m.dataShapeGuidance.length > 0;
+  if (!facts && !hasVariantRule && !hasMistakes && !hasDataShape) return;
+
+  lines.push('## Agent contract');
+  lines.push('');
+
+  for (const line of facts?.budgets || []) {
+    lines.push(line);
+    lines.push('');
+  }
+
+  if (m.slots && Object.keys(m.slots).length) {
+    lines.push('### Slots');
+    lines.push('');
     lines.push('| Slot | Write | Required | Description |');
     lines.push('|---|---|---|---|');
     for (const [slotName, slot] of Object.entries(m.slots)) {
       const req = slot.required ? 'yes' : 'no';
-      lines.push(`| \`${slotName}\` | ${slot.match ? tableCell(describeMatch(slot.match)) : `\`${slot.selector}\``} | ${req} | ${tableCell(slot.description)} |`);
+      const write = slot.match ? tableCell(facts.slotWrite[slotName]) : facts.slotWrite[slotName];
+      lines.push(`| \`${slotName}\` | ${write} | ${req} | ${tableCell(slot.description)} |`);
     }
     lines.push('');
-    const overrides = Object.entries(m.variantSlots || {});
-    if (overrides.length) {
+    if (facts.slotShapes.length) {
       lines.push('Under a variant, a slot changes shape:');
       lines.push('');
-      for (const [variant, over] of overrides) {
-        for (const [slotName, slot] of Object.entries(over)) {
-          const what = slot === null
-            ? 'is not used'
-            : [slot.match ? `is written as ${describeMatch(slot.match)}` : null, slot.required === false ? 'is optional' : slot.required ? 'is required' : null].filter(Boolean).join(' and ');
-          lines.push(`- \`${variant}\`: \`${slotName}\` ${what}.`);
-        }
-      }
+      for (const l of facts.slotShapes) lines.push(`- ${l}`);
       lines.push('');
     }
-    const kinds = Object.entries(m.variantKinds || {});
-    for (const [variant, k] of kinds) {
-      lines.push(k.kind === 'source'
-        ? `- \`${variant}\` is not a class: ${k.means}`
-        : `- \`${variant}\` acts only with ${k.requires.map((r) => `\`${r}\``).join(' or ')}.`);
-    }
-    if (kinds.length) lines.push('');
+    for (const l of facts.variantKinds) lines.push(`- ${l}`);
+    if (facts.variantKinds.length) lines.push('');
   }
 
   if (hasVariantRule) {
@@ -1109,6 +1129,7 @@ if (require.main === module) process.exit(main(process.argv.slice(2)));
 
 module.exports = {
   renderDocs,
+  agentContractFacts,
   renderGallery,
   galleryPlan,
   antiPatternPages,

@@ -21,6 +21,9 @@ export async function getStaticPaths() {
 	const require = createRequire(import.meta.url);
 	const { loadAll, manifestBucket } = require(join(repoRoot, 'lib/components', 'index.js'));
 	const { resolveAnatomy } = require(join(repoRoot, 'tools', 'anatomy-catalog.js'));
+	// The Agent contract's budgets and slot facts, from the generator that writes <name>.docs.md,
+	// so this static HTML and the Markdown copies say the same thing (#3522, E2-S06).
+	const { agentContractFacts } = require(join(repoRoot, 'tools', 'build-component-docs.js'));
 
 	const manifests = loadAll();
 
@@ -40,14 +43,15 @@ export async function getStaticPaths() {
 		const prev = i > 0 ? flat[i - 1] : null;
 		const next = i >= 0 && i < flat.length - 1 ? flat[i + 1] : null;
 		const anatomy = m.anatomyBlock ? resolveAnatomy(m.anatomyBlock) : null;
+		const contract = agentContractFacts(m);
 		return {
 			params: { bucket, name: m.name },
-			props: { m, bucket, anatomy, catalog, lenses, navGroups, nameToBucket, prev, next },
+			props: { m, bucket, anatomy, contract, catalog, lenses, navGroups, nameToBucket, prev, next },
 		};
 	});
 }
 
-const { m, bucket, anatomy, catalog, lenses, navGroups, nameToBucket, prev, next } = Astro.props;
+const { m, bucket, anatomy, contract, catalog, lenses, navGroups, nameToBucket, prev, next } = Astro.props;
 
 const docsRoot = process.cwd();
 const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
@@ -108,7 +112,7 @@ const variantGroups = Array.isArray(m.variantAxes) && m.variantAxes.length
 
 		<Specimen name={m.name} sample={sample} drawn={drawn} variants={variants} variantGroups={variantGroups} />
 
-		<ComponentDocsView m={m} anatomy={anatomy} nameToBucket={nameToBucket} base={base} />
+		<ComponentDocsView m={m} anatomy={anatomy} contract={contract} nameToBucket={nameToBucket} base={base} />
 
 		<ComponentPager prev={prev} next={next} base={base} />
 	</article>

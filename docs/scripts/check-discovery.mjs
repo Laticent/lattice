@@ -17,6 +17,9 @@
 //   5. Every page (404 included, redirect stubs and playground frames not) names the llms.txt
 //      router with exactly one DESCRIBEDBY_TAG, which md-twins.mjs writes. And the homepage's initial HTML carries the agent entry (#3522 E2-S01): one visible anchor
 //      to AGENT_ENTRY and each HOME_AGENT_LINKS tag, every target a built file.
+//   6. Every component page's static HTML carries its agent contract (#3522 E2-S06): the
+//      capacity, density and venue budgets, each slot's written form and each variant's slot
+//      change, as tools/build-component-docs.js writes them into <name>.docs.md.
 //
 // Not checked: redirect stubs (Astro writes them with their own noindex + canonical), the
 // 404 page, and the baked playground frames under /playground/v/, which are not routes.
@@ -25,10 +28,12 @@
 // `npm run check:discovery` (needs a built dist/).
 
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isIndexable, LLMS_LINKS, OG_IMAGE } from '../src/lib/discovery.mjs';
 import { contentSources, hasHistory, makeLastmod } from '../src/lib/lastmod.mjs';
+import { componentContractProblems } from './component-contract.mjs';
 import { describedbyProblems, homeAgentEntryProblems } from './home-agent-entry.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -194,6 +199,24 @@ const home = path.join(DIST, 'index.html');
 if (fs.existsSync(home)) {
 	for (const problem of homeAgentEntryProblems(fs.readFileSync(home, 'utf8'), (p) => fs.existsSync(path.join(DIST, p)))) fail(`index.html: ${problem}`);
 } else fail('dist/index.html is missing');
+
+// ── 6: each component page's agent contract, in the HTML as served ────────────────────────
+// The same generator the page reads, so the check and the page cannot drift apart.
+{
+	const require = createRequire(import.meta.url);
+	const REPO = path.join(HERE, '..', '..');
+	const { loadAll, manifestBucket } = require(path.join(REPO, 'lib/components/index.js'));
+	const { agentContractFacts } = require(path.join(REPO, 'tools/build-component-docs.js'));
+	for (const m of loadAll()) {
+		const route = `components/${manifestBucket(m)}/${m.name}/index.html`;
+		const file = path.join(DIST, route);
+		if (!fs.existsSync(file)) {
+			fail(`${route} is missing`);
+			continue;
+		}
+		for (const problem of componentContractProblems(fs.readFileSync(file, 'utf8'), agentContractFacts(m))) fail(`${route}: ${problem}`);
+	}
+}
 
 for (const w of warnings) console.warn(`check-discovery: warning: ${w}`);
 if (errors.length) {
