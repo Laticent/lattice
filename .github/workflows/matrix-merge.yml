@@ -29,7 +29,7 @@ name: Component matrix after merge
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/matrix-ci] # TEMPORARY: the branch entry is removed before merge
     paths-ignore:
       - 'engineering/**'
       - 'design/**'
