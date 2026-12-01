@@ -292,10 +292,6 @@ prompts a session to read its own level now; a broadcast never stops a session b
 session whose level is unknown and that hears a broadcast of 90% checkpoints, releases and asks the owner
 in its own chat whether to stop. Decision: `2026-11-22-two-person-relay.md` §Usage checkpoints.
 
-**Turbo ends at 50%.** When the command center reads 50% or more while turbo is on, it posts one line
-in its own chat, `turbo off: usage at N%`, and stops turbo's merges and caps (`engineering/workflow/merging.md`
-§Merging, "Turbo mode"). The merge gate refuses turbo's merges on its own from that reading; the line
-tells the owner why.
 
 | Level | Every session |
 |---|---|

@@ -199,8 +199,8 @@ describe('the merge gate refuses an arm the plan holds back', () => {
     assert.deepEqual([...seen].sort(), [...gate.ARM_BATCH_FILES].sort());
   });
 
-  test('auto and night mode never merge the arming tool, the files it imports, the lock tool or the usage reader', async () => {
-    const night = await import(path.join(ROOT, 'tools', 'night-eligible.mjs'));
+  test('the safe-to-undo flow never merges the arming tool, the files it imports, the lock tool or the usage reader', async () => {
+    const night = await import(path.join(ROOT, 'tools', 'merge-eligible.mjs'));
     const files = [
       ...gate.ARM_BATCH_FILES,
       'tools/baton.js',

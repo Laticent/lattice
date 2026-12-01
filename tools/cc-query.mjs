@@ -23,13 +23,10 @@
  * Exit: 0 printed (an unknown word included: its answer is the list) · 2 bad arguments or snapshot ·
  * 3 GitHub could not be read.
  */
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import os from 'node:os';
 import path from 'node:path';
-import { autoMode, turboBlock } from '../.claude/hooks/owner-merge-gate.mjs';
-import { answer, inMergeQueue, keptSamples, nextBatch, notReady, readCard, readyPrs, render, resolveWord } from './cc-query-core.mjs';
+import { answer, inMergeQueue, keptSamples, notReady, readCard, render } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 
@@ -148,41 +145,6 @@ function withAsked(snap, o) {
   }
 }
 
-/**
- * /turbo's facts. The mode comes from the merge gate's own code (autoMode, turboBlock) over this
- * session's transcript, so the word shows exactly what the gate would decide; merges since the mode
- * started, from GitHub; and the next batch that may merge in parallel, from `npm run conflicts --json`.
- */
-async function withTurbo(snap, o, reader) {
-  const id = process.env.CLAUDE_CODE_SESSION_ID || '';
-  const file = process.env.CC_TRANSCRIPT || path.join(os.homedir(), '.claude', 'projects', ROOT.replace(/[^A-Za-z0-9]/g, '-'), `${id}.jsonl`);
-  const now = Date.parse(snap.now);
-  let rows = null;
-  try {
-    rows = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  } catch {
-    snap.mode = { unknown: true };
-  }
-  if (rows) {
-    // A PR number no one writes: the mode for the fleet, not one PR's holds.
-    const m = autoMode(rows, 999999999, now);
-    snap.mode = { armed: m.armed, turbo: Boolean(m.turbo), at: m.at, carried: Boolean(m.carried) };
-    if (m.turbo) snap.mode.block = turboBlock(m.at, readJson(USAGE, []), now);
-  }
-  if (o.github && snap.mode.armed && Number.isFinite(Date.parse(snap.mode.at))) {
-    const closed = await reader.get(`repos/${o.repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`);
-    snap.merged = (closed || []).filter((p) => p.merged_at && p.merged_at >= new Date(Date.parse(snap.mode.at)).toISOString()).map((p) => p.number).sort((a, b) => a - b);
-  }
-  if (o.github) {
-    try {
-      const out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'pr-overlap.mjs'), '--json', '--repo', o.repo], { encoding: 'utf8', timeout: 120_000 });
-      snap.batch = nextBatch(JSON.parse(out).order, readyPrs(snap));
-    } catch {
-      snap.batch = null;
-    }
-  }
-}
-
 /** Keep a day of usage readings, so the burn can be worked out from two of them. */
 function withSamples(snap, o) {
   const u = snap.usage;
@@ -207,7 +169,6 @@ async function main() {
   const reader = createReader();
   if (o.github) await fillPrs(snap, o, reader);
   withAsked(snap, o);
-  if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'turbo') await withTurbo(snap, o, reader);
   withSamples(snap, o);
   console.log(render(answer(o.words.join(' '), snap)));
 }

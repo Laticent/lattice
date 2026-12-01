@@ -1,17 +1,17 @@
 /**
- * Unit: tools/night-eligible.mjs, the rules a night merge must pass.
+ * Unit: tools/merge-eligible.mjs, the rules a merge without the owner must pass.
  *
- * The merge gate runs this check itself (from origin/main) before each night-mode merge.
+ * The merge gate runs this check itself (from origin/main) before each merge in the safe-to-undo flow.
  * Each rule the owner chose on 2026-11-21, and each hole the red team, the inversion and
  * the checker found in the first draft, is pinned here: a stranger's or a fork's PR, a
- * forged or edited card, a card that names an older head, the night session's own PR,
+ * forged or edited card, a card that names an older head, the merging session's own PR,
  * a red main, a renamed path, visual and control-plane paths, a breaking fragment.
  */
 const { test, before, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const TOOL = path.join(__dirname, '..', '..', '..', 'tools', 'night-eligible.mjs');
+const TOOL = path.join(__dirname, '..', '..', '..', 'tools', 'merge-eligible.mjs');
 let reasons;
 let pathReason;
 let isBreakingRecord;
@@ -26,10 +26,10 @@ before(async () => {
 // Behind the cloud sandbox's HTTPS proxy, Node's fetch went to GitHub directly with a placeholder token and got 401
 // on every PR (2026-11-30). The tool re-runs itself with NODE_USE_ENV_PROXY=1 so fetch goes through the proxy.
 test('proxyRerun: behind a proxy, re-runs once with fetch sent through it', () => {
-  const r = proxyRerun({ HTTPS_PROXY: 'http://proxy:8080', GITHUB_TOKEN: 't' }, ['--no-deprecation'], ['/usr/bin/node', 'tools/night-eligible.mjs', '42', '--json']);
+  const r = proxyRerun({ HTTPS_PROXY: 'http://proxy:8080', GITHUB_TOKEN: 't' }, ['--no-deprecation'], ['/usr/bin/node', 'tools/merge-eligible.mjs', '42', '--json']);
   assert.equal(r.env.NODE_USE_ENV_PROXY, '1');
   assert.equal(r.env.GITHUB_TOKEN, 't', 'the rest of the environment carries over');
-  assert.deepEqual(r.args, ['--no-deprecation', '--disable-warning=UNDICI-EHPA', 'tools/night-eligible.mjs', '42', '--json']);
+  assert.deepEqual(r.args, ['--no-deprecation', '--disable-warning=UNDICI-EHPA', 'tools/merge-eligible.mjs', '42', '--json']);
   assert.equal(proxyRerun({ https_proxy: 'http://proxy:8080' }, [], ['node', 'x.mjs']).env.NODE_USE_ENV_PROXY, '1', 'the lower-case name counts too');
 });
 
@@ -57,7 +57,7 @@ const comment = (body, over = {}) => ({ body, author: 'saden1', createdAt: '2026
 
 const good = (over = {}) => ({
   pr: 42,
-  session: 'session_night01',
+  session: 'session_merger01',
   state: 'open',
   draft: false,
   mergeableState: 'clean',
@@ -101,8 +101,8 @@ test('the card is read by its structure: level line, grader line, and the head i
   assert.match(why({ comments: newerHigh }), /not VERY HIGH/, 'the NEWEST card decides');
 });
 
-test("the night session's own PR, or a missing session id, is refused", () => {
-  const own = ['x\n\nClaude-Session: https://claude.ai/code/session_night01'];
+test("the merging session's own PR, or a missing session id, is refused", () => {
+  const own = ['x\n\nClaude-Session: https://claude.ai/code/session_merger01'];
   assert.match(why({ commitMessages: own }), /no self-approval/);
   assert.match(why({ session: '' }), /session id is missing/);
   assert.match(why({ session: 'caf08b78-bd62-5d23-b7a8-b8ef817cf86c' }), /session id is missing/, 'the local UUID is the wrong form');
@@ -122,6 +122,11 @@ test('every path, old name and new, must be under an allowed root and outside ev
   for (const file of [
     '.github/workflows/ci.yml',
     'lefthook.yml',
+    'tools/merge-brake.mjs',
+    'tools/retired-words.mjs',
+    'tools/queue-eject.js',
+    'test/unit/tools/merge-brake.test.js',
+    'test/unit/tools/retired-words.test.js',
     '.claude/hooks/owner-merge-gate.mjs',
     '.claude/settings.json',
     'engineering/owner-profile.md',
@@ -137,7 +142,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'engineering/workflow/sub/x.md',
     'engineering/workflow/x.mdx',
     'engineering/workflow/README',
-    'tools/night-eligible.mjs',
+    'tools/merge-eligible.mjs',
     'tools/card.js',
     'tools/flaky-test-baseline.json',
     'lib/authoring/lint-core.js',
@@ -149,9 +154,9 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'test/unit/tools/owner-merge-gate.test.js',
     // the files that guard the gate itself (card checker, round 1)
     'test/unit/tools/owner-merge-gate.fuzz.test.js',
-    'test/unit/tools/night-eligible.fuzz.test.js',
+    'test/unit/tools/merge-eligible.fuzz.test.js',
     'test/fixtures/owner-merge-gate-fuzz.json',
-    'test/fixtures/night-eligible-fuzz.json',
+    'test/fixtures/merge-eligible-fuzz.json',
     'tools/merge-question.mjs',
     'engineering/hard-rules.md',
     'engineering/operating-mode.md',
@@ -166,7 +171,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
 
 test('an incomplete or oversized file list, a breaking fragment, a release, a guarded label: no', () => {
   assert.match(why({ changedFiles: 2 }), /could not be read in full/);
-  assert.match(why({ changedFiles: 301, files: [] }), /over the night limit/);
+  assert.match(why({ changedFiles: 301, files: [] }), /over the limit of/);
   assert.match(why({ breakingFragments: ['changelog.d/x.changed.md'] }), /breaking-change/);
   assert.match(why({ title: 'chore(release): v2.0.0' }), /is a release/);
   assert.match(why({ headRef: 'release/v1.2.0' }), /is a release/);
@@ -193,8 +198,8 @@ test('with several `ci` runs on the head, the newest decides, whatever order Git
   assert.deepEqual(reasons(good({ checks: [{ ...bad, startedAt: '2026-11-21T21:00:00Z' }, ok] })), []);
 });
 
-test('a .changeset file may merge at night, unless it bumps a package major (D3)', () => {
-  assert.equal(pathReason('.changeset/night-fix.md'), '');
+test('a .changeset file may merge without the owner, unless it bumps a package major (D3)', () => {
+  assert.equal(pathReason('.changeset/small-fix.md'), '');
   assert.notEqual(pathReason('.changeset/README.md'), '', 'the contract file waits for the owner');
   assert.notEqual(pathReason('.changeset/config.json'), '', 'the release config waits for the owner');
   assert.notEqual(pathReason('.changeset/sub/x.md'), '');
@@ -294,12 +299,12 @@ test('queueFacts reads every ci check and every queue run since the bound, and f
   await assert.rejects(queueFacts(HEAD, 't', big), /more than 500/);
 });
 
-// A narrow HIGH (owner, 2026-11-30, "narrow"): with --allow-high, which only auto mode passes.
+// A narrow HIGH (owner, 2026-11-30, "narrow"): with --allow-high, which the merge gate passes.
 const CEILED = (who, extra = '') =>
   CARD('HIGH').replace('\n\nPROOF', `\n  ceiling why\n    only a real iPhone shows it\n  ceiling takes\n    one pinch on Safari\n  ceiling who\n    ${who}${extra}\n\nPROOF`);
 const high = (body, over = {}) => reasons(good({ comments: [comment(body)], ...over }), { allowHigh: true }).join(' | ');
 
-test('a HIGH card merges in auto mode only when its ceiling names the owner or a real device', () => {
+test('a HIGH card merges without the owner only when its ceiling names the owner or a real device', () => {
   assert.equal(high(CEILED('owner')), '', 'the owner');
   assert.equal(high(CEILED('device: iPhone 15')), '', 'a real device');
   assert.equal(high(CEILED('device: iPad Pro')), '', 'a real tablet');
@@ -320,7 +325,7 @@ test('a HIGH card merges in auto mode only when its ceiling names the owner or a
   assert.match(high(CARD('HIGH')), /no ceiling block/, 'no ceiling at all');
   assert.match(high(CEILED('owner').replace('  ceiling takes\n    one pinch on Safari\n', '')), /no ceiling block/, 'a ceiling without takes');
   assert.match(high(CARD('MEDIUM').replace('\n\nPROOF', '\n  ceiling who\n    owner\n\nPROOF')), /not VERY HIGH/, 'MEDIUM never merges this way');
-  // Night mode never passes --allow-high: the same card waits.
+  // Without --allow-high (the gate always passes it) the same card waits.
   assert.match(reasons(good({ comments: [comment(CEILED('owner'))] })).join(' | '), /not VERY HIGH/);
   // A visual HIGH is refused by the path rule, ceiling or not.
   assert.match(high(CEILED('owner'), { files: [{ filename: 'lib/components/statement/premise/premise.styles.css' }] }), /premise\.styles\.css/);
@@ -341,7 +346,7 @@ test('the card tool renders a ceiling that reads back exactly (tools/agent-card.
   };
   const out = renderCard(card, words);
   assert.deepEqual(out.errors || [], []);
-  const { ceilingReason } = await import(path.join(__dirname, '..', '..', '..', 'tools', 'night-eligible.mjs'));
+  const { ceilingReason } = await import(path.join(__dirname, '..', '..', '..', 'tools', 'merge-eligible.mjs'));
   assert.equal(ceilingReason(out.text), '');
   const vh = renderCard({ ...card, confidence: { ...card.confidence, level: 'very high' } }, words);
   assert.match((vh.errors || []).join(' '), /VERY HIGH card has no ceiling/);
