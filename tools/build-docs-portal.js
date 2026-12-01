@@ -60,7 +60,7 @@ const {
 } = require('../lib/components');
 const { blocksFor, readsInsightLabel } = require('../lib/core/authoring-blocks');
 const { CARD_STYLE_LAYOUTS, LEDGER_LAYOUTS } = require('../lib/core/list-shapes');
-const { SLOT_LAYOUTS, LIST_STEPS_LIFT_VARIANTS, LIFT_NEEDS_BODY } = require('../lib/core/slot-label-lift');
+const { SLOT_LAYOUTS, LIST_STEPS_LIFT_VARIANTS, nestedOnlyOnClass } = require('../lib/core/slot-label-lift');
 const { classEntries } = require('../lib/core/class-entries.mjs');
 
 const { componentSurfaces, publishedSurfaces } = require('../lib/components/surfaces');
@@ -1265,7 +1265,7 @@ function dataSlotsOf(m) {
 /**
  * The TITLED-ITEMS rule (LFM 1.0 §3.1): a layout whose top-level list items are each a
  * title with a body nested under it. `liftsTitle` says the engine wraps the title in
- * <strong> itself (lib/core/slot-label-lift.js), `needsBody` that it does so only for an item with a body
+ * its label element itself (lib/core/slot-label-lift.js), `needsBody` that it does so only for an item with a body
  * nested under it, and `liftVariants` names the variants that lift when only they do. Either way an author's `**` around the whole title is
  * redundant, and `- **Title.** body` on one line is the `card-style-inline-title` error.
  * Read from the same lists the engine and the lint use, so the three cannot disagree.
@@ -1276,7 +1276,7 @@ function titledItemsOf(name) {
   const titled = lifts || liftVariants.length > 0 || CARD_STYLE_LAYOUTS.includes(name) || LEDGER_LAYOUTS.includes(name);
   if (!titled) return null;
   if (liftVariants.length) return { liftsTitle: false, liftVariants };
-  return LIFT_NEEDS_BODY.includes(name) ? { liftsTitle: lifts, needsBody: true } : { liftsTitle: lifts };
+  return nestedOnlyOnClass(name) ? { liftsTitle: lifts, needsBody: true } : { liftsTitle: lifts };
 }
 
 /**

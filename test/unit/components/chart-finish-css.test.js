@@ -398,7 +398,9 @@ describe('chart-family.styles.generated.css', () => {
     // The guard tests the ink's own expression, channel math included, so an engine that parsed
     // relative color but not a clamp on a channel cannot pass it and then drop the ink.
     for (const b of blocks) assert.ok(b.startsWith('@supports (color: color(from light-dark(red, red) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1))'), b.slice(0, 100));
-    assert.equal(blocks.filter((b) => b.includes('.heatmap-value')).length, 5, 'one per step, shared by etch and tone; pigment is the member\'s own span and emits none');
+    // Guarded rules share one guard per run (`mergeGuardRuns`), so count the rules, not the blocks.
+    const stepRules = blocks.join('\n').match(/^section:is\(\.chart-finish-etch, \.chart-finish-tone\) :where\(\.heatmap-value\[data-ramp="\d"\]\)/gm) || [];
+    assert.equal(stepRules.length, 5, 'one per step, shared by etch and tone; pigment is the member\'s own span and emits none');
     const outside = css.replace(/@supports[\s\S]*?\n\}\n\}/g, '');
     assert.doesNotMatch(outside, /(?:oklch|color)\(from/, 'every relative color is behind the guard');
     // Read each selector with its `:not(...)` exclusions removed: the plain rule NAMES the
@@ -677,7 +679,9 @@ describe('chart-family.styles.generated.css', () => {
     // diamond and a key swatch carry no text, so theirs follows the plain edge.
     const svgRing = rules.find((r) => r.sel.startsWith(`${ALL}.chart-signal-ring),`));
     assert.equal(ringTok(svgRing.body), '--finish-edge-text', 'the SVG ring follows its bar');
-    assert.match(css, /@supports[^{]*\{\s*section:is\(\.chart-finish-pigment, \.chart-finish-etch, \.chart-finish-tone\) :where\(\.chart-signal-ring\)/, 'the SVG ring waits behind the guard');
+    const ringAt = css.indexOf('section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(.chart-signal-ring)');
+    const open = css.lastIndexOf('@supports', ringAt);
+    assert.ok(ringAt > 0 && open >= 0 && !css.slice(open, ringAt).includes('\n}\n}'), 'the SVG ring waits behind the guard');
     const diamond = rules.find((r) => r.sel.startsWith(`${ALL}:is(polygon.chart-signal-ring`));
     assert.equal(ringTok(diamond.body), '--finish-edge', 'a diamond and a key swatch follow the plain edge');
     // The values: the edge a finish gives a mark; the ring is 1.3x it through the rules above.
@@ -783,4 +787,42 @@ describe('chart-family.styles.generated.css', () => {
       assert.match(html, /<ol class="fc-key" data-chart="state-chart">.*class="fc-key-swatch"[^>]*data-s="at-risk"/, variant.join() || 'default');
     }
   });
+});
+
+// ONE GUARD PER RUN (tools/build-chart-finish-css.js `mergeGuardRuns`). The relative-color @supports guard is 185 bytes
+// minified; wrapping each rule in its own copy wrote it 122 times. Merging a run of guarded blocks moves no rule, so the
+// cascade read rule by rule (at-rule conditions, selector, declarations, in order) must be the same as the unmerged one.
+test('merging the guard runs leaves the cascade rule for rule the same, with one guard per run', () => {
+  const csstree = require('css-tree');
+  const { build } = require('../../../tools/build-chart-finish-css.js');
+  const flat = (css) => {
+    const out = [];
+    const visit = (children, conds) => {
+      for (const n of children) {
+        if (n.type === 'Atrule') visit(n.block ? n.block.children : [], [...conds, `@${n.name} ${n.prelude ? csstree.generate(n.prelude) : ''}`]);
+        else if (n.type === 'Rule') out.push(`${conds.join(' | ')} || ${csstree.generate(n.prelude)} { ${csstree.generate(n.block)} }`);
+      }
+    };
+    visit(csstree.parse(css, { parseValue: false, parseCustomProperty: false }).children, []);
+    return out;
+  };
+  const merged = build();
+  const unmerged = build({ mergeGuards: false });
+  const guards = (css) => (css.match(/^@supports /gm) || []).length;
+  assert.deepEqual(flat(merged), flat(unmerged));
+  assert.ok(flat(merged).length > 200, 'the cascade was read');
+  assert.ok(guards(merged) < guards(unmerged) / 3, `${guards(merged)} guards for ${guards(unmerged)} guarded rules`);
+});
+
+test('a guard run ends at a plain rule, and the comments inside a run move with it', () => {
+  const { mergeGuardRuns } = require('../../../tools/build-chart-finish-css.js');
+  const guard = build().match(/^@supports [^\n]*(?= \{$)/m)[0];
+  const g = (body) => `${guard} {\n${body}\n}`;
+  const parts = [g('a{x:1}'), '\n/* note */', g('b{x:2}'), 'c{x:3}', g('d{x:4}'), '\n/* tail */'];
+  const out = mergeGuardRuns(parts);
+  assert.equal(out.length, 4);
+  assert.match(out[0], /a\{x:1\}\n\/\* note \*\/\nb\{x:2\}\n\}$/);
+  assert.equal(out[1], 'c{x:3}');
+  assert.match(out[2], /\{\nd\{x:4\}\n\}$/);
+  assert.equal(out[3], '/* tail */');
 });

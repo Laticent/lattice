@@ -236,19 +236,19 @@ canonical shape is:
   - body text
 ```
 
-The inline form `- **Title.** body` is **not** valid LFM on a card-style
-layout: the body inherits the title's weight. This is enforced as a diagnostic
-(`card-style-inline-title`, with an autofix). Whether an author writes `-` or `1.` is
+The inline form `- **Title.** body` is **not** valid LFM on a titled layout: the whole line
+reads as one title. This is enforced as a diagnostic (`card-style-inline-title` on a card-style
+layout, `bold-lead` elsewhere, each with an autofix). Whether an author writes `-` or `1.` is
 the layout's **list contract** (`lists` in `grammar.json`): on a `neutral` layout both
 render the same, on a `numbered-tags` layout `1.` turns on the number tags, and on a
 `prose` layout they are an ordinary bulleted or numbered list.
 
-The title is the item's own text, and a renderer MUST NOT need `**` to recognize it. The one
-exception is a component that declares a bold lead as a `meaning` read (§3.4): on `citation-card`,
-`- **What we must do**` is the action card, and an item without the bold is a plain gloss.
-`grammar.json` publishes each layout's `titledItems`. Where `liftsTitle` is true, the
-engine sets each top-level item's lead in `<strong>` itself (with `needsBody`, only an item
-with a list nested directly under it), so an author's `**` around the whole title changes nothing. Elsewhere the layout's stylesheet
+The title is the item's own text, and a renderer MUST NOT need `**` to recognize it. Bold never
+marks structure: `**bold**` inside a title is emphasis, and an L2 tool reports a bold lead on a titled
+layout as `bold-lead`, with a fix that nests the body. `grammar.json` publishes each layout's
+`titledItems`. Where `liftsTitle` is true, the engine wraps each top-level item's whole lead in its
+own label element (with `needsBody`, only an item with a list nested directly under it, so on
+`inventory` and `citation-card` a one-line item stays plain), so an author's `**` around the whole title changes nothing. Elsewhere the layout's stylesheet
 sets the title's weight, and an author's `**` keeps its ordinary meaning: it adds stress.
 
 - **Degrades to:** a nested bullet list — exactly what it reads as. **L0-clean.**
@@ -402,7 +402,7 @@ a new register or word is a registry minor version; a renamed one keeps its old 
 replacement.
 
 **Registers** set one deck-wide choice from a list of values. Each value is a word, matched
-without regard to case (`mode: Sketch` is `sketch`). A renderer applies the register to every
+without regard to case (`drawing: Sketch` is `sketch`). A renderer applies the register to every
 slide. A single-word register whose value is not in the list MUST NOT change the render. A
 register that takes one word per axis (`backdrop:`, `card-tag:`, `spark:`, `icon:`) applies each word
 it knows and ignores the rest, so `card-tag: corner foot` places tags in the corner. Either way, an L2
@@ -654,7 +654,7 @@ Section numbers in a row refer to the draft that row changed.
 | 1.0-draft | 2026-06-13 | Initial draft. Formalises the existing extension set, conformance levels, degradation table, and the companion diagnostic protocol. |
 | 1.0-draft | 2026-09-24 | §3.3 registers the `anima` fence (JSON body, read by `scene`). The engine already rendered it; the table and `grammar.json` now say so. Additive — a new extension with its degradation row (§7). |
 | 1.0-draft | 2026-09-24 | §3.2 state markers: six answers, one meaning each in every component. Adds `[!]` (no) and `[?]` (unknown); `[ ]` is "open" everywhere, where verdict-grid used to read it as "not met". §5.1 lists the new non-GFM markers. A breaking change to a normative meaning, landed in the pre-ratification draft per §7; the engine's changelog carries the `Breaking:` line. Record: `engineering/decisions/2026-09-24-six-state-marks.md`. |
-| **1.0** | 2026-10-08 | **Ratified** as the core it describes, with an owner. §2.3 now matches the engine: `boardroom`, `sketch` and `sketch-clean` are `mode:` values (they moved off `finish:` before ratification), and `finish:` names a backdrop. §2.2 notes that a renderer may also divide at headings, as the reference implementation does by default. §3.3 lists the `math` fence, which `grammar.json` already recorded. §8: the shared test cases ship in `spec/conformance/lfm/`. Owner ruling: `engineering/decisions/2026-10-08-spec-audit.md` §8.2. |
+| **1.0** | 2026-10-08 | **Ratified** as the core it describes, with an owner. §2.3 now matches the engine: `boardroom`, `sketch` and `sketch-clean` became values of the rendering-mode register, named `drawing:` since 1.0's key renames (they moved off `finish:` before ratification), and `finish:` names a backdrop. §2.2 notes that a renderer may also divide at headings, as the reference implementation does by default. §3.3 lists the `math` fence, which `grammar.json` already recorded. §8: the shared test cases ship in `spec/conformance/lfm/`. Owner ruling: `engineering/decisions/2026-10-08-spec-audit.md` §8.2. |
 | 1.1-draft | 2026-10-08 | §2.3 lists every front-matter register the reference implementation reads, each with its values and its `unknown-<key>` diagnostic, plus the settings (`logo:`, `plugins:`) and the delivery keys (`pace:`, `delivery:`, `greeting:`, `closing:`). §2.2 specifies the heading split. §2.4 adds the `_lens` tag. §3.6 adds the inline notation: pills, marks, sparks and icons. Each has shared test cases in `spec/conformance/lfm/`. Additive (a minor version, §7). Waits on the owner's sign-off. 2026-11-01: `icon:` gains a fourth axis, draw (`font` `svg`), also additive. |
 | 1.1-draft | 2026-10-14 | §3.6 rule 4: a span in a declared data slot belongs to that slot and never renders as a pill, mark, spark or icon; `grammar.json` publishes the slots as `dataSlots` (§4). This writes down what the reference implementation already does for flowchart, hub-spoke and state-chart rows, and it keeps `` `{4.2}` `` on a chart row from becoming a pill once a chart declares its rows. A change to a normative meaning, landed before ratification (§7). Shared case: `spec/conformance/lfm/data-slots.json`. Record: `engineering/decisions/2026-10-14-chart-authoring-uniform-model.md` §3 decision 12, §6. |
 | 1.1-draft | 2026-10-16 | §2.3 adds the four registers the reference implementation read but the table omitted: `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:` and the avatars plugin's `avatar:` (the three spectrum keys were renamed in 1.0: `card-spectrum:` and `trim-spectrum:`). An L2 tool SHOULD report an unknown top-level key as `unknown-key`. Additive. The table is now checked against `lib/core/deck-settings.js`, so a register the engine reads cannot go missing from it again. Shared case: `spec/conformance/lfm/front-matter-keys.json`. Record: `engineering/decisions/2026-10-15-conformance-harness.md` §9 phase 1. |
@@ -665,7 +665,7 @@ Section numbers in a row refer to the draft that row changed.
 | 1.1-draft | 2026-11-21 | §2.3 replaces the five spectrum registers with three, each named thing first and taking one word per axis: `spectrum:` (style, edge and a new weight axis), `card-spectrum:` (replacing `spectrum-card:` and `spectrum-card-edge:`) and `trim-spectrum:` (replacing `spectrum-trim:`, its words now styles: `quiet`, `rainbow`, `solid`, `duo`, `mono`). No key follows another: the old card `auto` and trim `on`, which copied the slide edge, have no successor word. `spectrum: on` is `spectrum: rainbow`, and `spectrum-edge:` folds into `spectrum:`, its `off` into `spectrum: off`. **Breaking** for a deck that writes an old key: a renderer ignores it, and the reference L2 tool reports it as `retired-spectrum-key` with a fix that rewrites it. Shared case: `spec/conformance/lfm/front-matter-keys.json`. Record: `engineering/decisions/2026-11-21-spectrum-keys.md`. |
 | 1.1-draft | 2026-11-23 | §2.3: the page-number key is `pagination:`, Marpit's `paginate:` renamed so the key and its `no-pagination` / `with-pagination` classes share one word. **Breaking** for a deck that writes `paginate:`: a renderer ignores it, and the reference L2 tool reports it as `key-renamed` with a fix that renames it. A renderer that exports to Marpit writes `paginate:` back. Record: `engineering/decisions/2026-11-21-plain-english-key-renames.md` §D2. |
 | 2.0-draft | 2026-11-20 | §3.5: a slide carries four named notes, `@note`, `@say`, `@alt` and `@handout`; a plain comment is not a note. Record: `engineering/decisions/2026-11-20-four-notes.md`. Folded into the consolidated 1.0. |
-| **1.0** | 2026-11-27 | **Consolidated** into one LFM 1.0 for the Lattice 1.0 release, replacing the 2026-10-08 text and the 1.1 and 2.0 drafts (owner, 2026-11-27). Core and profiles replace L0/L1/L2 (§1). The slide record `@meta{…}` replaces directive comments (§2.3, after the @meta cut). The four notes replace plain-comment speaker notes (§2.4). Front-matter keys and register values move to the settings registry (§2.1, §4.2). Adds the version line, the unknown-key and prefixed-key rules (§2.1). Renamed keys: `paginate:` becomes `pagination:`, and `marks:` becomes `chart-finish:` and `color-intensity:` (#3510). Design record: `engineering/decisions/2026-11-27-specs-1-0.md`. Waits on the owner's ratification. |
+| **1.0** | 2026-11-27 | **Consolidated** into one LFM 1.0 for the Lattice 1.0 release, replacing the 2026-10-08 text and the 1.1 and 2.0 drafts (owner, 2026-11-27). Core and profiles replace L0/L1/L2 (§1). The slide record `@meta{…}` replaces directive comments (§2.3, after the @meta cut). The four notes replace plain-comment speaker notes (§2.4). Front-matter keys and register values move to the settings registry (§2.1, §4.2). Adds the version line, the unknown-key and prefixed-key rules (§2.1). Renamed keys: `paginate:` becomes `pagination:`, `marks:` becomes `chart-finish:` and `color-intensity:` (#3510), and `mode:` becomes `drawing:` (#3639). Bold is emphasis, never structure (§3.1, #3572). Design record: `engineering/decisions/2026-11-27-specs-1-0.md`. Waits on the owner's ratification. |
 
 ## Appendix A — A worked example (informative)
 
@@ -674,7 +674,7 @@ A three-slide LFM deck, and how the same source reads in each environment:
 ````markdown
 ---
 theme: indaco
-mode: boardroom
+drawing: clean
 lfm: 1.0
 ---
 

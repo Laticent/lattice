@@ -17,6 +17,11 @@
  */
 const SANCTIONED_SUBJECT_DECKS = Object.freeze([
   {
+    file: 'examples/state-chart-stress.md',
+    rule: 'uncovered-glyph',
+    why: 'its CJK state labels test how a state chart sizes and centers wide text; Lattice ships no CJK font by the owner\'s call (2026-11-29), so the warning that they draw in the host\'s font is true and the labels are the point',
+  },
+  {
     file: 'examples/chart-malformed-numbers.md',
     rule: 'chart-value-malformed',
     why: 'the demo deck for followups.d/2609-p2: it shows a chart drawing no value for `--5`, `(840` and `1,2,3`, so the warning is the point',

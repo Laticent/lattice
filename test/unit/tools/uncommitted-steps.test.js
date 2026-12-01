@@ -50,6 +50,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   // dist/lattice-vscode-bundle-min.css, dist/lattice-vscode-stub.css and dist/lattice-vscode-bundle-stub.css, all under the
   // ignored dist/.
   'build-marp-vscode-css.js',
+  // Measured 2026-11-30 (run it alone, `git status --ignored`): its entire write set is dist/lattice-marp-min.css and
+  // dist/lattice-marp-min.json, under the ignored dist/.
+  'build-marp-sheet.js',
   'build-css.js',
   'build-default-bundle.js',
   'build-runtime.js',

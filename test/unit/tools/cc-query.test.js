@@ -1,0 +1,375 @@
+/**
+ * Unit: tools/cc-query-core.mjs, the command center's shortcut words.
+ *
+ * The contract is "same word, same snapshot, same bytes": each word runs against one fixed
+ * snapshot (test/fixtures/cc-query/snapshot.json) and must print its golden file byte for byte.
+ * Then each rule on its own: aliases, the unknown-word answer, the merge question built by the
+ * real helper, the rotation numbers against relay.md's own worked examples, and the archive and
+ * checkpoint verdicts. No network, no clock: the snapshot carries `now`.
+ */
+const { test, describe, before } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..', '..', '..');
+const FIX = path.join(ROOT, 'test', 'fixtures', 'cc-query');
+const snap = () => JSON.parse(fs.readFileSync(path.join(FIX, 'snapshot.json'), 'utf8'));
+
+let core;
+let mergeQuestion;
+before(async () => {
+  core = await import(path.join(ROOT, 'tools', 'cc-query-core.mjs'));
+  ({ mergeQuestion } = await import(path.join(ROOT, 'tools', 'merge-question.mjs')));
+});
+
+// Golden file -> what the owner typed.
+const GOLDEN = {
+  fleet: 'fleet',
+  meter: 'meter',
+  progress: 'progress',
+  queue: 'queue',
+  confidence: 'confidence',
+  merge: 'merge very high',
+  'merge-named': 'merge #3700 #3701 #3702',
+  raise: 'raise',
+  checkpoint: 'checkpoint go',
+  rotate: 'rotate',
+  archive: 'archive go',
+  turbo: 'turbo',
+  unknown: 'frobnicate',
+};
+
+describe('each word prints its golden output, byte for byte', () => {
+  for (const [file, input] of Object.entries(GOLDEN)) {
+    test(`${input} → ${file}.txt`, () => {
+      const want = fs.readFileSync(path.join(FIX, `${file}.txt`), 'utf8');
+      assert.equal(`${core.render(core.answer(input, snap()))}\n`, want);
+    });
+  }
+  test('the same input twice gives the same bytes', () => {
+    for (const input of Object.values(GOLDEN)) {
+      assert.equal(core.render(core.answer(input, snap())), core.render(core.answer(input, snap())));
+    }
+  });
+});
+
+describe('words and aliases', () => {
+  test('every alias, with or without a slash and in any case, maps to its word', () => {
+    for (const [word, aliases] of Object.entries(core.WORDS)) {
+      for (const a of [word, ...aliases]) {
+        assert.equal(core.resolveWord(a), word, a);
+        assert.equal(core.resolveWord(`/${a.toUpperCase()}`), word, `/${a}`);
+      }
+    }
+  });
+  test('an alias answers exactly as its word does', () => {
+    const s = snap();
+    assert.equal(core.render(core.answer("what's pending", s)), core.render(core.answer('queue', s)));
+    assert.equal(core.render(core.answer('usage', s)), core.render(core.answer('meter', s)));
+    assert.equal(core.render(core.answer('meters', s)), core.render(core.answer('progress', s)));
+    assert.equal(core.render(core.answer('conf #3700', s)), core.render(core.answer('confidence #3700', s)));
+  });
+  test('an unknown word says so, lists every shortcut, and calls nothing', () => {
+    const r = core.answer('meterz', snap());
+    assert.equal(r.word, null);
+    assert.deepEqual(r.calls, []);
+    assert.match(r.text, /^not a shortcut: "meterz"\nShortcuts:\n/);
+    for (const word of Object.keys(core.WORDS)) assert.match(r.text, new RegExp(`^ {2}/${word} `, 'm'));
+    assert.match(r.text, /good night \/ afk$/);
+  });
+  test('eleven words, each with a summary', () => {
+    assert.equal(Object.keys(core.WORDS).length, 11);
+    assert.deepEqual(Object.keys(core.SUMMARY), Object.keys(core.WORDS));
+  });
+});
+
+describe('the merge path ends at tools/merge-question.mjs', () => {
+  const runArg = (call) => JSON.parse(/^RUN node tools\/merge-question\.mjs '(.*)'$/.exec(call)[1]);
+
+  test('/merge very high asks only VERY HIGH PRs whose card names the current head', () => {
+    const r = core.answer('merge very high', snap());
+    assert.equal(r.calls.length, 1);
+    assert.deepEqual(runArg(r.calls[0]).map((p) => p.number), [3690]);
+  });
+  test('the input builds a real merge question through the helper and its gate check', () => {
+    for (const input of ['queue', 'merge very high', 'merge #3700']) {
+      const prs = runArg(core.answer(input, snap()).calls[0]);
+      const built = mergeQuestion(prs);
+      assert.equal(built.error, undefined, built.error);
+      assert.match(built.questions[0].question, /^Which PRs should merge\?/);
+    }
+  });
+  test('a word alone never produces a merge call; a PR that is not ready is named, not asked', () => {
+    const r = core.answer('merge #3701 #3702', snap());
+    assert.deepEqual(r.calls, []);
+    assert.match(r.text, /#3701 {2}not asked: its card does not name head cccc222/);
+    assert.match(r.text, /#3702 {2}not asked: it is a draft/);
+    assert.deepEqual(core.answer('merge', snap()).calls, []);
+  });
+  test('/queue lists VERY HIGH first in its merge question', () => {
+    assert.deepEqual(runArg(core.answer('queue', snap()).calls[0]).map((p) => p.number), [3690, 3700]);
+  });
+});
+
+describe('a PR already in the merge queue, armed, or asked at this head is never asked again (command center finding)', () => {
+  const runArg = (call) => JSON.parse(/^RUN node tools\/merge-question\.mjs '(.*)'$/.exec(call)[1]);
+  test('/queue moves it to "Not asked again" and leaves it out of the merge question', () => {
+    for (const [flag, label] of [
+      ['queued', 'in the merge queue'],
+      ['armed', 'auto-merge armed'],
+      ['asked', 'asked, waits for your word'],
+    ]) {
+      const s = snap();
+      s.prs['3700'][flag] = true;
+      const r = core.answer('queue', s);
+      assert.deepEqual(runArg(r.calls[0]).map((p) => p.number), [3690], flag);
+      assert.match(r.text, new RegExp(`^Not asked again \\(1\\):\n  #3700 .*: ${label}$`, 'm'), flag);
+      assert.doesNotMatch(r.text.split('Not asked again')[0], /#3700/, flag);
+    }
+  });
+  test('/merge names why it does not ask, and asks nothing when every PR waits', () => {
+    const s = snap();
+    s.prs['3690'].queued = true;
+    s.prs['3700'].armed = true;
+    const r = core.answer('merge very high', s);
+    assert.equal(r.calls.length, 0);
+    assert.match(r.text, /#3690 {2}not asked: it is in the merge queue/);
+    assert.match(r.text, /Nothing to ask\./);
+  });
+  test('inMergeQueue reads the newest merge-queue event', () => {
+    const add = { event: 'added_to_merge_queue' };
+    const rm = { event: 'removed_from_merge_queue' };
+    assert.equal(core.inMergeQueue([{ event: 'labeled' }, add]), true);
+    assert.equal(core.inMergeQueue([add, rm]), false, 'ejected');
+    assert.equal(core.inMergeQueue([add, rm, add, { event: 'commented' }]), true, 'queued again');
+    assert.equal(core.inMergeQueue([]), false);
+    assert.equal(core.inMergeQueue(undefined), false);
+  });
+});
+
+describe('/turbo (owner, 2026-11-30, event 141fed0e)', () => {
+  test('on and off only print the word: the gate counts only the owner\'s typed turn', () => {
+    for (const w of ['on', 'off']) {
+      const r = core.answer(`turbo ${w}`, snap());
+      assert.equal(r.calls.length, 0);
+      assert.match(r.text, new RegExp(`^Type exactly this, as its own message:\\n {2}turbo ${w}\\n`));
+    }
+    assert.equal(core.answer('turbo please', snap()).text, 'turbo takes nothing, "on" or "off".');
+  });
+  test('it shows auto, off, a stop, an unread transcript, and unknown facts plainly', () => {
+    const s = snap();
+    s.mode = { armed: true, turbo: false, at: '2026-11-30T08:00:00Z', carried: true };
+    assert.match(core.answer('turbo', s).text, /^turbo {5}off; auto is on since 08:00Z \(carried\)$/m);
+    s.mode = { armed: true, turbo: true, at: '2026-11-30T08:00:00Z', block: 'weekly usage is 52%' };
+    assert.match(core.answer('turbo', s).text, /^merges {4}stopped: weekly usage is 52%$/m);
+    s.mode = { unknown: true };
+    s.batch = null;
+    s.usage = undefined;
+    const t = core.answer('turbo', s).text;
+    assert.match(t, /^turbo {5}off \(the transcript could not be read\)$/m);
+    assert.match(t, /^usage {5}unknown of the 50% cutoff$/m);
+    assert.match(t, /^next {6}unknown/m);
+    assert.doesNotMatch(t, /^merged/m, 'no merges line while off');
+  });
+  test('nextBatch: ready independent PRs, then the first ready PR of each cluster', () => {
+    const order = { independent: [3, 9], clusters: [{ order: [5, 4] }, { order: [7, 8] }, { order: [11] }] };
+    assert.deepEqual(core.nextBatch(order, [3, 4, 7, 8]), [3, 4, 7]);
+    assert.deepEqual(core.nextBatch(order, []), []);
+    assert.equal(core.nextBatch(null, [3]), null);
+  });
+});
+
+describe('fitting the phone and the question', () => {
+  test('a long title is cut at a word, with an ellipsis', () => {
+    assert.equal(core.clip('short'), 'short');
+    const c = core.clip('export(segno): P5a and P5b, the export and print readers on the CSS tokenizer');
+    assert.ok(c.length <= 48 && c.endsWith('…'), c);
+    assert.ok(!/\S…$/.test(c.replace(/[^ ]+…$/, '')), c);
+  });
+  test('the merge question asks at most MAX_ASK PRs, VERY HIGH first, and says how many wait', () => {
+    const s = snap();
+    for (let i = 0; i < 9; i++) {
+      s.prs[String(3800 + i)] = { ...s.prs['3690'], title: `pr ${i}`, created_at: `2026-11-2${i}T00:00:00Z`, head: `abc${i}def0`, card: { body: s.prs['3690'].card.body.replace('d8b3613', `abc${i}def`).replace('#3690', `#${3800 + i}`) } };
+    }
+    const r = core.answer('queue', s);
+    const asked = JSON.parse(/'(.*)'$/.exec(r.calls[0])[1]);
+    assert.equal(asked.length, core.MAX_ASK);
+    assert.ok(asked.every((p) => p.level === 'VERY HIGH'));
+    assert.match(r.text, /the other 3 wait for the next one/);
+    assert.equal(mergeQuestion(asked).error, undefined);
+  });
+  test('an older card format reads as unreadable when asked by number, never as a level', () => {
+    const s = snap();
+    s.prs['3701'].card.body = '## 🚦 Pre-merge — #3701\nConfidence: high';
+    assert.match(core.answer('confidence #3701', s).text, /^#3701 {2}card unreadable \(an older format\)$/);
+  });
+});
+
+describe('the CLI', () => {
+  const { spawnSync } = require('node:child_process');
+  const cli = (...args) =>
+    spawnSync(process.execPath, [path.join(ROOT, 'tools', 'cc-query.mjs'), '--snapshot', path.join(FIX, 'snapshot.json'), '--no-github', '--no-cache', ...args], { encoding: 'utf8' });
+  test('a quoted "#N" argument reaches the word (the skills pass "$ARGUMENTS" quoted)', () => {
+    const r = cli('confidence', '#3701');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^#3701 {2}HIGH/);
+  });
+  test('an empty argument string is the word alone', () => {
+    assert.equal(cli('queue', '').stdout, fs.readFileSync(path.join(FIX, 'queue.txt'), 'utf8'));
+  });
+  test('no snapshot is exit 2', () => {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'cc-query.mjs'), 'queue'], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+  });
+});
+
+describe('/meter', () => {
+  test('missing usage reads unknown on every line, never a guess', () => {
+    const s = { ...snap(), usage: undefined };
+    const text = core.answer('meter', s).text;
+    assert.equal(text.split('\n').length, 4);
+    assert.equal(text.match(/unknown/g).length, 4);
+  });
+  test('a reading whose reset has passed is unknown on every line (checker finding)', () => {
+    const s = {
+      ...snap(),
+      now: '2026-11-30T16:00:00Z',
+      usage: {
+        utilization: 0.92,
+        resets_at: '2026-11-29T16:00:00Z',
+        samples: [
+          { at: '2026-11-30T12:00:00Z', utilization: 0.9 },
+          { at: '2026-11-30T15:00:00Z', utilization: 0.92 },
+        ],
+      },
+    };
+    const text = core.answer('meter', s).text;
+    assert.match(text, /^weekly usage {2}unknown \(the last reading is from before the reset\)$/m);
+    assert.equal(text.match(/unknown/g).length, 4);
+    assert.doesNotMatch(text, /92%|projected/);
+  });
+  test('a kept reading carries the time it was measured, never the time /meter ran (checker finding)', () => {
+    const now = '2026-11-30T16:00:00Z';
+    const old = [{ at: '2026-11-29T15:00:00.000Z', utilization: 0.1 }, { at: '2026-11-30T09:00:00.000Z', utilization: 0.3 }];
+    assert.deepEqual(core.keptSamples(old, { utilization: 0.35, read_at: '2026-11-30T13:00:00Z' }, now), [
+      { at: '2026-11-30T09:00:00.000Z', utilization: 0.3 },
+      { at: '2026-11-30T13:00:00.000Z', utilization: 0.35 },
+    ]);
+    assert.deepEqual(core.keptSamples(old, { utilization: 0.35 }, now), [old[1]], 'no read_at: shown, not kept');
+    assert.deepEqual(core.keptSamples(old, { utilization: 0.35, read_at: '2026-11-30T17:00:00Z' }, now), [old[1]], 'a future time is not kept');
+  });
+  test('burn counts only readings since the last reset', () => {
+    const now = '2026-11-30T16:00:00Z';
+    const samples = [
+      { at: '2026-11-30T11:00:00Z', utilization: 0.95 },
+      { at: '2026-11-30T12:00:00Z', utilization: 0.02 },
+      { at: '2026-11-30T14:00:00Z', utilization: 0.06 },
+    ];
+    assert.equal(core.burnPerHour(samples, now).perHour.toFixed(6), '2.000000');
+    // The week began at 11:30: the 11:00 reading belongs to the last one.
+    const since = Date.parse('2026-11-30T11:30:00Z');
+    assert.equal(core.burnPerHour(samples, now, 6, since).perHour.toFixed(6), '2.000000');
+    assert.equal(core.burnPerHour([samples[0], { at: '2026-11-30T12:00:00Z', utilization: 0.96 }], now, 6, since), null);
+  });
+  test('burn needs two readings inside six hours', () => {
+    assert.equal(core.burnPerHour([{ at: '2026-11-30T15:00:00Z', utilization: 0.3 }], '2026-11-30T16:00:00Z'), null);
+    assert.equal(
+      core.burnPerHour(
+        [
+          { at: '2026-11-30T01:00:00Z', utilization: 0.1 },
+          { at: '2026-11-30T16:00:00Z', utilization: 0.3 },
+        ],
+        '2026-11-30T16:00:00Z',
+      ),
+      null,
+    );
+    assert.equal(core.burnPerHour(snap().usage.samples, snap().now).perHour.toFixed(2), '0.75');
+  });
+});
+
+describe('/rotate', () => {
+  test('break-even matches relay.md §Session rotation: about 19 at 316k, 50 at 150k, 10 at 558k', () => {
+    assert.equal(core.breakEven(316_000), 19);
+    assert.equal(core.breakEven(150_000), 50);
+    assert.equal(core.breakEven(558_000), 10);
+    assert.equal(core.breakEven(40_000), null);
+  });
+  test('the prices it uses are the ones relay.md states', () => {
+    const doc = fs.readFileSync(path.join(ROOT, 'engineering', 'workflow', 'relay.md'), 'utf8');
+    assert.match(doc, /cache read \$0\.20/);
+    assert.match(doc, /fresh session's 50,000/);
+    assert.match(doc, /costs about\n?\s*\$1\b/);
+  });
+  test('the command center, a desk and a pinned session are never rotated, even with "go"', () => {
+    const s = snap();
+    s.sessions.push({ ...s.sessions[2], id: 'session_PIN', title: 'Pinned', tags: [...s.sessions[2].tags, 'ui:pinned'] });
+    const r = core.answer('rotate go', s);
+    assert.deepEqual(r.calls, [`CALL send_message session_W1 ${JSON.stringify(core.ROTATE_MESSAGE)}`]);
+    assert.match(r.text, /Pinned .* never rotated \(pinned\)/);
+  });
+  test('a desk that also carries a line tag is still never rotated (fleet-meta isDeskSession)', () => {
+    const s = snap();
+    s.sessions.push({ ...s.sessions[2], id: 'session_FLAKE', title: '🧪 Flake Desk', tags: ['desk:flake', 'line:foo', 'pr:3690'] });
+    const r = core.answer('rotate go', s);
+    assert.ok(!r.calls.some((c) => c.includes('session_FLAKE')), r.calls.join('\n'));
+    assert.match(r.text, /Flake Desk .* never rotated \(a desk\)/);
+  });
+  test("a desk's worker is not a desk: it can be rotated and archived", () => {
+    const s = snap();
+    const w = s.sessions.find((x) => x.id === 'session_W3');
+    w.tags = ['desk:flake', 'origin:desk-flake', 'pr:3650'];
+    assert.match(core.answer('archive', s).text, /Renames · Q4 {2}done pass/);
+  });
+  test('a plan without go makes no call', () => {
+    assert.deepEqual(core.answer('rotate', snap()).calls, []);
+  });
+});
+
+describe('/checkpoint and /archive', () => {
+  test('a target by PR picks the session holding it', () => {
+    assert.deepEqual(core.sessionsFor(snap(), '#3700').map((s) => s.id), ['session_W2']);
+    assert.deepEqual(core.sessionsFor(snap(), 'renames').map((s) => s.id), ['session_W2', 'session_W3']);
+    assert.equal(core.sessionsFor(snap(), '').length, 5); // the archived one is left out
+  });
+  test('an idle session is listed, never woken', () => {
+    const s = snap();
+    s.prs['3690'].head = '1234567aaaa'; // the living comment is now stale
+    const r = core.answer('checkpoint #3690 go', s);
+    assert.deepEqual(r.calls, []);
+    assert.match(r.text, /stale, idle: not woken/);
+  });
+  test('archive fails closed: a fact not read is a fail', () => {
+    const s = snap();
+    delete s.facts.session_W3.logged;
+    const r = core.answer('archive go', s);
+    assert.deepEqual(r.calls, []);
+    assert.match(r.text, /Renames · Q4 {2}done pass · chat FAIL · pushed pass · free pass {2}stays: nothing only in chat/);
+  });
+  test('deriveFacts reads done PRs, live children and held batons from the snapshot', () => {
+    const s = snap();
+    const by = (id) => s.sessions.find((x) => x.id === id);
+    assert.deepEqual(core.deriveFacts(s, by('session_W3')), { prsDone: true, liveChildren: 0, batonsHeld: 0, logged: true });
+    const w1 = core.deriveFacts(s, by('session_W1'));
+    assert.equal(w1.prsDone, false);
+    assert.equal(w1.batonsHeld, 1); // its living comment names it and is not released
+    s.sessions.push({ id: 'session_KID', title: 'kid', tags: [], session_status: 'SESSION_STATUS_RUNNING', parent_session_id: 'session_W3' });
+    assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 1);
+    delete s.prs['3650'];
+    assert.equal(core.deriveFacts(s, by('session_W3')).prsDone, undefined); // unread is not done
+  });
+  test('archive never touches the command center or a desk', () => {
+    const r = core.answer('archive go', snap());
+    assert.ok(!r.calls.some((c) => /session_CC|session_DESK/.test(c)));
+  });
+});
+
+describe('/confidence and /raise', () => {
+  test('raise asks only the live holder of a PR below VERY HIGH', () => {
+    const r = core.answer('raise', snap());
+    assert.deepEqual(r.calls, [`CALL send_message session_W2 ${JSON.stringify(core.RAISE_MESSAGE(3700))}`]);
+  });
+  test('a card that names an older head reads stale', () => {
+    assert.match(core.answer('confidence #3701', snap()).text, /card: stale \(head cccc222\)/);
+  });
+});

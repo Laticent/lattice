@@ -11,7 +11,7 @@ footer: "Lattice · titled items, nested"
 
 `LFM 1.0 · §3.1 and §3.4`
 
-On a card or ledger layout, the bullet is the title and its body nests under it. Where bold means more, the layout declares it.
+On a card or ledger layout, the bullet is the title and its body nests under it. Bold inside it is only emphasis.
 
 ---
 
@@ -100,14 +100,14 @@ On a card or ledger layout, the bullet is the title and its body nests under it.
 
 <!-- @meta{layout=citation-card} -->
 
-## The bold lead marks the action card.
+## The item with a nested body is the action card.
 
 `Cal. Civ. Code §1798.140(o) · CCPA/CPRA`
 
 > "Personal information" means information that identifies, relates to, describes, is reasonably capable of being associated with, or could reasonably be linked, directly or indirectly, with a particular consumer or household.
 
 - In plain English: any data tied to a household or device, not just a named person.
-- **What we must do**
+- What we must do
   - Treat household-level identifiers as PI in our notice, retention and DSAR workflows.
 
 ---

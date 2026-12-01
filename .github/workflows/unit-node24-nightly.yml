@@ -1,0 +1,61 @@
+name: Unit nightly (node 24)
+
+# The FULL unit suite on node 24, once a night on `main`. The package's engines claim is `>=22`.
+#
+# WHY IT EXISTS (#3656, slice 6). Until 2026-11-29 the merge queue ran node 24 on every group,
+# and it caught nothing node 22 did not: 0 unique failures in 100 queue runs (and 0 in 999 PR runs
+# before it left pull requests), for 8.3 runner-minutes a queue run. ci.yml's `unit-node24` now
+# runs in the queue only when a group changes a dependency path (package*.json, .nvmrc,
+# .github/**). A node-24-only break in code that changes no dependency can therefore land on
+# `main`; this run is what catches it, the next morning. The owner accepted that window (option 2,
+# "When deps or CI change", 2026-11-29).
+#
+# A RED RUN goes to the 📦 deps/nightly desk the same day: the desk reads every `*-nightly.yml`
+# run on `main` (.claude/skills/desk-deps-nightly), and a red test from there goes on to the
+# 🧪 flake desk (HARD RULE #33). Nothing here retries.
+#
+# The whole suite, not the queue's old smoke subset: one run a night costs less than the subset
+# did in a single day of queue runs, and a node-24 break outside core/engine/parsing/
+# transformers/export (the subset) would otherwise never be seen at all.
+
+on:
+  schedule:
+    - cron: '31 2 * * *' # daily 02:31 UTC, clear of the 01:53, 02:41 and 03:xx runs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unit-node24-nightly
+  cancel-in-progress: false
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    # The node 22 suite takes ~14 min as one job (ci.yml's `unit` note); 40 is ~2.9x that, the
+    # ~3x norm at the top of ci.yml.
+    timeout-minutes: 40
+    name: unit (node 24, full suite)
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install zsh (the completion tests drive a real zsh)
+        uses: ./.github/actions/apt-cached
+        with:
+          packages: zsh
+      # Single-threaded npm against node 24's exit deadlock (nodejs/node#64274); ci.yml's `unit`
+      # job has the long form, and engineering/gotchas/ci.md "npm ci on node 24 prints everything,
+      # then never exits".
+      - name: npm ci (npm itself single-threaded, against the node 24 exit deadlock)
+        run: node --single-threaded "$(dirname "$(readlink -f "$(command -v npm)")")/npm-cli.js" ci
+        timeout-minutes: 10
+      - name: Build the generated bundles
+        run: npm run build
+      - name: Unit tests (full suite)
+        run: npm run test:unit:shard

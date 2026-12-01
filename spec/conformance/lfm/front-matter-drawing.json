@@ -1,0 +1,7 @@
+{
+  "title": "drawing: sets how the deck is drawn",
+  "spec": "LFM-1.0",
+  "section": "4.2",
+  "L0": { "visible": ["A sketched deck"] },
+  "L1": { "deck": { "drawing": "sketch" } }
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "../../manifest.schema.json",
   "name": "matrix-2x2",
-  "inlineRun": { "depths": [1], "slots": ["strong"] },
+  "inlineRun": { "depths": [1] },
   "align": {
     "default": "fill",
     "withCoda": "fill"
@@ -75,7 +75,7 @@
       "selector": "ul > li",
       "match": { "kind": "list", "depth": 1, "marker": "any" },
       "required": true,
-      "description": "Four outer list items (one per cell): the quadrant label, with its items nested under it as inner bullets. The layout sets the label bold, so it needs no `**`."
+      "description": "Four outer list items (one per cell). Lead each with its quadrant label (`- High impact · Low effort`), then the items as inner bullets."
     },
     "body": {
       "selector": "li > ul > li",

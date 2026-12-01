@@ -66,3 +66,29 @@ test('a Studio Marp export opens as a VS Code project, with tasks and a step-by-
 	}
 	expect(readme).toContain('`LICENSE`, `LICENSE-EXCEPTIONS`');
 });
+
+// THE ENGINE STYLESHEET COMES FROM THE PAIR THE BUILD PREPARED (#3596 D5, lib/export/marp-bundle.js MARP_SHEET). The
+// production Studio fetches dist/lattice-marp-min.css and its facts from export/, checks both sheets' SHA-256 with
+// crypto.subtle, and copies them; a mismatch would work the sheet out again in the page. Either way the bundle must carry
+// the same bytes and fonts the CLI ships.
+test('a Studio Marp export carries the build-prepared engine stylesheet and its fonts @webkit-tablet @gecko', async ({ page }) => {
+	test.slow();
+	const asked: string[] = [];
+	page.on('response', (r) => {
+		if (/\/export\/lattice-marp-min\.(css|json)$/.test(r.url())) asked.push(`${r.url().split('/').pop()} ${r.status()}`);
+	});
+	await gotoStudio(page);
+	await setEditorContent(page, DECK);
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const [file] = await Promise.all([page.waitForEvent('download'), shareExport(page, 'marp')]);
+	const { default: JSZip } = await import('jszip');
+	const zip = await JSZip.loadAsync(fs.readFileSync(await file.path()));
+	const names = Object.keys(zip.files);
+	const sheet = names.find((n) => /^[^/]+\/lattice\.css$/.test(n)) ?? '';
+	const prepared = fs.readFileSync(new URL('../../dist/lattice-marp-min.css', import.meta.url), 'utf8');
+	const facts = JSON.parse(fs.readFileSync(new URL('../../dist/lattice-marp-min.json', import.meta.url), 'utf8'));
+	expect(asked.sort(), 'the Studio fetched the staged pair').toEqual(['lattice-marp-min.css 200', 'lattice-marp-min.json 200']);
+	expect(await zip.file(sheet)?.async('string'), 'lattice.css is the build-prepared sheet, byte for byte').toBe(prepared);
+	const fonts = names.filter((n) => /\/fonts\/[^/]+$/.test(n)).map((n) => n.split('/').pop()).sort();
+	expect(fonts, 'the fonts are the ones the prepared sheet asks for').toEqual(facts.fonts.map((f: { to: string }) => f.to.split('/').pop()).sort());
+});

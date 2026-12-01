@@ -166,7 +166,7 @@
       "> Verbatim quotation of the cited language.",
       "",
       "- Plain-English interpretation of what the language covers.",
-      "- **What we must do.**",
+      "- What we must do",
       "  - The concrete action this citation argues for."
     ],
     "description": "Single authoritative reference — heading + citation + verbatim quote + plain-English gloss."
@@ -1003,7 +1003,8 @@
       "",
       "> Verbatim language with <del>old wording</del> <ins>new wording</ins> inline so the diff reads cleanly.",
       "",
-      "- **Why this matters.** What the amendment changes in operational terms, in one sentence."
+      "- Why this matters",
+      "  - What the amendment changes in operational terms, in one sentence."
     ],
     "description": "Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tracking the amendment."
   },
@@ -1398,17 +1399,17 @@
       "",
       "## Which option meets the criteria.",
       "",
-      "- **First option.**",
+      "- First option",
       "  - [x] First criterion",
       "  - [-] Second criterion",
       "  - [!] Third criterion",
       "  - One-line rationale giving the verdict for this option.",
-      "- **Second option.**",
+      "- Second option",
       "  - [x] First criterion",
       "  - [x] Second criterion",
       "  - [?] Third criterion",
       "  - One-line rationale giving the verdict for this option.",
-      "- **Third option.**",
+      "- Third option",
       "  - [x] First criterion",
       "  - [x] Second criterion",
       "  - [x] Third criterion",

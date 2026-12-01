@@ -1032,8 +1032,50 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
   `create_session`. No user turn means the brief never arrived.
 - **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
-  worker started only once it has one (`engineering/workflow/fleet.md` §Desks, "Command-center conduct"
-  rule 4).
+  worker started only once it has one (`engineering/workflow/communication.md` §Briefs,
+  rule 3).
+
+## A required check that SKIPPED reads as passing, so an unbuilt head looks mergeable
+
+- **Symptom:** a PR shows the required `ci` check as passing (grey "skipped"), branch protection
+  lets it through, and none of its test tiers ran on that head.
+- **Cause:** GitHub counts a skipped required check as a pass. Any `ci.yml` shape that lets the
+  `ci` job skip on a head it did not build opens this hole. The draft guard has always relied on
+  drafts being unable to merge or enter the queue; building on a signal (#3656 slice 8) would have
+  reopened it for ready PRs had `synchronize` been kept with a skipping gate.
+- **Mitigation:** on a ready PR the `ci` gate never skips. With no build signal, `changes` skips,
+  every tier skips, and the gate FAILS "head not built: add the ci:run label"
+  (`.github/workflows/ci.yml`, the Verify gate's unsignalled branch). An unrelated label carries the
+  head's newest completed `ci` verdict instead. `test/unit/tools/ci-build-signal.test.js` evaluates
+  the workflow's own expressions over every event; `ci-gate-cancelled-tier.test.js` runs the gate.
+- **Triggered by:** a push to a ready PR; a label; a draft (still skipped, still unmergeable).
+- **Removable when:** never, while GitHub treats skipped as success.
+- **Commits:** #3659.
+
+## A cache saved on a PR run helps no other PR, and every save spends the repo's full 10 GB budget
+
+- **Symptom:** a new `actions/cache` step shows hits on re-runs of one PR and misses on every
+  other PR, and shortly after it lands the apt or Puppeteer caches start missing.
+- **Cause:** GitHub scopes a cache entry to the ref that saved it. A PR run saves under
+  `refs/pull/N/merge`, which only that PR's later runs (and nothing else) can restore; entries saved
+  on `main` are readable by every PR. Merge-queue runs save under their own `gh-readonly-queue/…`
+  ref, which no PR reads. Yet every entry, whatever its scope, counts against the repo's 10 GB
+  limit, which these caches already fill: the least recently used entries go within about 84
+  minutes (`apt-cache-warm.yml`), and losing the apt entries caused the 2026-11-11 outage.
+- **Mitigation:** measure before adding one. On #3659 a `node_modules` cache measured 201 MB
+  compressed to save 7 to 15s a job (the install part of `npm ci` is 9 to 20s; the `prepare` build is
+  the rest), and a route-base cache could only hit on re-runs of one PR; both went to the owner as
+  go/no-go questions rather than shipping. A cache meant for every PR needs a writer on `main`.
+  **Only `main` saves what pull requests and the queue read:** ci.yml restores its studio-smoke
+  Chromium and pinned marp-cli with `actions/cache/restore` and saves neither; `apt-cache-warm.yml`
+  (`ci-pins`) keeps both on `main` under the same key (#3656 slice A11, held by
+  `test/unit/tools/ci-cache-scope.test.js`). Before that, 7 Playwright entries (2 GB) and 8 marp-cli
+  entries sat in scopes no run could restore. A change to `docs/package-lock.json` or
+  `test/fixtures/marp-cli/package-lock.json` on `main` runs the warmer at once (`push` trigger), so a
+  pin bump does not wait hours for the schedule.
+- **Triggered by:** any new `actions/cache` (or `setup-node` `cache:`) step in a PR or queue job.
+- **Removable when:** GitHub raises the per-repo limit or shares PR-scoped caches.
+- **Commits:** #3659.
 
 ## A done session calls `archive_session` on itself
 

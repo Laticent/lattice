@@ -1323,7 +1323,7 @@ const { THEME_EDGES } = require('./lib/theme/edges.generated.mjs');
 const { paletteUsesTextureChannel } = require('./lib/core/diagram-look');
 // Hoisted ABOVE the plugins' bakes, which run at module-evaluation time (the font plumbing is
 // declared further down; reaching it early is a TDZ throw).
-const { fontFaceCss, emojiFaceCss, iconFaceCss, emittedFamilies, dropCoveredSheetFaces } = require('./lib/fonts/face-css.js');
+const { fontFaceCss, emojiFaceCss, symbolFaceCss, iconFaceCss, emittedFamilies, dropCoveredSheetFaces } = require('./lib/fonts/face-css.js');
 const { drawIconsAsSvg, drawsIconGlyphs } = require('./lib/fonts/icon-fallback.js');
 const { CLIP_CELL_SELECTOR, IGNORED_CLIP_SELECTOR, IGNORED_BEARER_SELECTOR, PROBE_SRC, CONTENT_CLIPPED_SRC, LEGIBILITY_SRC, OVERPRINT_SRC, FIGURE_TEXT_FLOOR_RATIO, FRAME_TOLERANCE, NEAR_MISS_FLOOR, formatNearMissAdvisory } = require('./lib/core/overflow-probe');
 const { HOLD_UNFIT_REFLOW_SRC, FORCE_OVERFLOWING_REFLOW_SRC } = require('./lib/core/table-reflow-fit');
@@ -3072,8 +3072,9 @@ const embeddedFonts = embeddedFontsStyle();
 // families it actually uses (from collectFontFamilies) so a diagram/chart lifted into the
 // image set opens with the right type instead of a serif fallback, without embedding all
 // ~17 faces in every file.
-function standaloneFontFaceCss(families) {
-  return fontFaceCss(PKG_ROOT, { families });
+function standaloneFontFaceCss(families, markup = '') {
+  // Plus the Lattice Symbols slices the asset's own text draws (lib/fonts/symbol-faces.js).
+  return fontFaceCss(PKG_ROOT, { families }) + symbolFaceCss(PKG_ROOT, markup);
 }
 
 // ── Build-time syntax highlighter ─────────────────────────────────────────────
@@ -3244,7 +3245,17 @@ const deckSlidesHtml = iconsAsSvg ? drawIconsAsSvg(slidesWithMeta2) : slidesWith
 const iconCss = drawsIconGlyphs(deckSlidesHtml) ? iconFaceCss(PKG_ROOT) : '';
 const extraFontCss = katexFacesCss + emojiCss + iconCss;
 // `font-embedding: system` in a `.html`: the engine's text faces stay out of the file and the viewer's own fonts draw the text.
-const textFonts = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : embeddedFonts;
+// Lattice Symbols is a text face: only the slices this deck draws (lib/fonts/symbol-faces.js), out under `system` like the rest.
+// The shipped sheet draws a few symbols itself (✓ ✗ ◆ before a status chip under an a11y theme or a print slide): only the
+// rules whose classes this deck's slides carry count (sheetGlyphText), so a deck without them pays nothing.
+// The theme's sheet counts as well (an a11y theme draws the chip's ✓): the same flat sheet the deck sheet below is cut from.
+const deckThemeCss = CLI_THEMES.cssFor(paletteName, deckSizeName, { flat: true, panes: DECK_PANE_CLASSES, paneComponents: DECK_PANE_COMPONENTS });
+const sheetGlyphs = require('./lib/fonts/symbol-faces.js').sheetGlyphText(`${layoutCSSLinked}\n${require('./lib/export/unwrap-flat-sheet.mjs').unwrapFlatSheet(deckThemeCss)}`, deckSlidesHtml);
+// The deck's own words and CSS, then the linked sheet through the same filter whether it is ours or the author's (`-c`): a
+// sheet's comments and unused rules never pull a slice, so `-c <copy of the shipped sheet>` renders byte for byte the same.
+const symbolText = `${highlightedSlides.join('\n')}\n${frontMatterValue(fm, 'title') || ''}\n${exportGlobalCss(fm, '')}\n${sheetGlyphs}`;
+const symbolCss = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : symbolFaceCss(PKG_ROOT, symbolText, { all: FONT_POLICY.text === 'full' });
+const textFonts = FONT_POLICY.text === 'system' && FILE_IS_HTML ? '' : embeddedFonts.replace(/<\/style>$/, () => `${symbolCss}</style>`);
 const docFonts = !extraFontCss
   ? textFonts
   : textFonts
@@ -5553,7 +5564,7 @@ async function renderBody(browser, g, closeBrowser) {
       }
       const svgBg = svgBackgroundFill(effectiveSvgBackground);
       svgAssets = raw.map((t) => {
-        const fontFaceCss = standaloneFontFaceCss(collectFontFamilies(t.markup));
+        const fontFaceCss = standaloneFontFaceCss(collectFontFamilies(t.markup), t.markup);
         return { slide: t.slide, kind: t.kind, chartType: t.chartType, svg: finalizeStandaloneSvg(t.markup, { fontFaceCss, background: svgBg }) };
       });
     }

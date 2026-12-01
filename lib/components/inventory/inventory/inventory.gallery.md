@@ -177,8 +177,8 @@ A parallel set of related items of similar weight — one content shape, four in
 
 ## When NOT to reach for inventory.
 
-- Inline bold lead
-  - Nest the description under the name (`- Name` / `  - description`). A one-line `- **Lead.** detail` is a lint error; `lint:deck --fix` rewrites it.
+- An inline bold lead
+  - inventory reads the nested `- Lead` / `  - detail` shape that card-style components use. `- **Lead.** detail` on one line renders as one title run: bold is emphasis, never the entry name (`lint:deck --fix` rewrites it).
 - Lopsided density
   - Equalize the prose when one entry has three sentences and the rest have one — uneven density unbalances every look.
 

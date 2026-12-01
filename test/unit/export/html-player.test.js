@@ -1884,7 +1884,10 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// which carries the kernel's own `screenCanvas` as text (lib/core/screen-canvas.mjs): a 4K deck lays out on HD where the slide is shown at 2,560 device px or fewer.
 	// For this HD golden the values are unchanged (1280x720); the no-JS floor's CSS is unchanged byte for byte.
 	// Merged again 2026-11-21 with the four notes (main): the screen canvas (#3304) on top, measured on the merged tree.
-	assert.equal(sha, '110fba8c213d79f53b9946132d4155c3702013b1875635f5a494f690218104e4', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-11-29 (the symbols fallback, engineering/typography.md § The symbols fallback): the player chrome's and the
+	// Read article's font stacks name 'Lattice Symbols', 'Lattice Symbols Mono' and 'Noto Color Emoji' before the system fonts, and the
+	// article's code style names the mono twin. CSS text only; no markup or block order moves.
+	assert.equal(sha, '1c50b224b9dfa3f5c16ea87552b585283288276934b351012c58a7e4502adf97', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

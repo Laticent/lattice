@@ -489,6 +489,8 @@ export interface CaptureOptions {
 	 * (`Deck.theme`). Absent: the writers read the theme off what the slides draw (theme.ts).
 	 */
 	palette?: Partial<Record<string, string>>;
+	/** The name of the page global holding the host's CSS reader, handed to every `readSlide` (ReadOptions.css). */
+	css?: string;
 }
 
 export interface CapturedSlide extends Slide {
@@ -553,7 +555,7 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 				const reads = await host.run<boolean>(i, readsBackdrop);
 				if (reads && options.backdrop === 'whole') {
 					try {
-						const whole = await host.run<ReturnType<typeof readSlide>>(i, readSlide, { hide: true, shapes: true, sprites: false, logo: true });
+						const whole = await host.run<ReturnType<typeof readSlide>>(i, readSlide, { hide: true, shapes: true, sprites: false, logo: true, css: options.css });
 						const image = new Uint8Array(await shootWhole(i));
 						await addLogo(i, whole);
 						return { image, frames: whole.frames, shapes: whole.shapes, approximated: whole.approximated, look: whole.look, ground: whole.ground };
@@ -586,7 +588,7 @@ export async function captureOfficeSlides(host: CaptureHost, count: number, opti
 				let withSprites = false;
 				try {
 					for (const trySprites of options.sprites !== false && !reads ? [true, false] : [false]) {
-						read = await host.run(i, readSlide, { hide: true, shapes: true, sprites: trySprites, logo: true });
+						read = await host.run(i, readSlide, { hide: true, shapes: true, sprites: trySprites, logo: true, css: options.css });
 						await host.run(i, splitSlide, 'foreground');
 						try {
 							fg = await host.shoot(i, 'foreground');

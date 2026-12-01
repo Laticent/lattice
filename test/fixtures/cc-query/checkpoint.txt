@@ -1,0 +1,8 @@
+🛰️ Command Center · 2026-11-30  no PR
+🔁 Workflow Desk  no PR
+🔁 Workflow · Conflicts  #3690  pushed 2026-11-30 14:05  living: held @ 2026-11-30 15:00  current
+✏️ Renames · Q5  #3700  pushed 2026-11-30 11:00  living: held @ 2026-11-30 15:00  stale: ask
+✏️ Renames · Q4  #3650  pushed unknown  living: none  stale, idle: not woken
+
+CALLS
+CALL send_message session_W2 "checkpoint now: push, then edit the living comment (relay.md §Checkpoint rules, HARD RULE #35)."

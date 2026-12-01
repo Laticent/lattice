@@ -162,6 +162,8 @@ function Overlay() {
 			onClose={() => setStorageOverlayEnabled(false)}
 			closeLabel="Hide storage overlay"
 			id="lattice-storage-overlay"
+			// Rows open on hover, so the panel grows downward from the top: see `corner` in diagnostic-overlay.tsx.
+			corner="top-left"
 			panelClassName="w-[248px] font-mono"
 		>
 			{local == null ? (

@@ -22,7 +22,6 @@ const ROOT = path.join(__dirname, '../../..');
 const STYLING_ONLY = Object.freeze({
   checklist: { em: 'a muted italic tail after an item: still emphasis, only quieter' },
   stats: { em: 'an italic subtitle paragraph keeps its italic' },
-  glossary: { strong: 'the term column sets bold terms in the accent color: still bold' },
 });
 
 const TITLED = new Set([...CARD_STYLE_LAYOUTS, ...LEDGER_LAYOUTS, ...SLOT_LAYOUTS, 'list-steps']);
@@ -94,9 +93,9 @@ test('grammar.json publishes the structural reads', () => {
   const by = Object.fromEntries(grammar.components.map((c) => [c.name, c]));
   assert.equal(by.pricing.inlineReads[0].selector, 'ul > li > em');
   assert.deepEqual(by.inventory.titledItems, { liftsTitle: true, needsBody: true });
-  // citation-card's bold lead is a declared read (the action card), not a lift: a plain item with a body is a gloss.
-  assert.deepEqual(by['citation-card'].titledItems, { liftsTitle: false });
-  assert.match(by['citation-card'].inlineReads[0].selector, /strong:first-child/);
+  // citation-card lifts like inventory (W3, #3572): its action card is the item with a nested body, never a bold lead.
+  assert.deepEqual(by['citation-card'].titledItems, { liftsTitle: true, needsBody: true });
+  assert.deepEqual(by['citation-card'].inlineReads, []);
   assert.deepEqual(by['cards-grid'].titledItems, { liftsTitle: false });
   assert.deepEqual(by['list-steps'].titledItems.liftVariants, ['chevron', 'converge', 'ghost']);
   assert.equal(by.title.titledItems, null);

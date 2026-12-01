@@ -1,0 +1,4 @@
+weekly usage  30%
+resets        2026-12-05 00:00 UTC (in 4d 8h)
+burn          0.7 points/h (last 4.0 h)
+at reset      108% projected — over the limit before the reset

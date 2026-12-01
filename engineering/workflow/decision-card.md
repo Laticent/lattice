@@ -42,7 +42,7 @@ owner (the command center relaying a desk's card included):
   discussed" or "the raise failed" without saying why;
 - **is the command center.** Only the command center calls `AskUserQuestion`. A desk or a
   worker puts its question in a ❓ card (on its PR, and as its one gate message to the
-  command center, `engineering/workflow/fleet.md` §Desks "A worker messages the command center only at a gate"), and the
+  command center, `engineering/workflow/communication.md` §Status), and the
   command center asks it, batched with the rest. A question in a desk's or worker's own
   chat waits unseen: the owner reads the command center. The exceptions are a session the
   owner is talking to directly (they typed in it this turn) and the 🗺️ plan gate's one
