@@ -14,7 +14,11 @@ PRs needs no plan.
 `engineering/card-examples/plan.yml`:
 
 - **Slices**, in order: each has an `id`, a `title`, the `session` that does it (a
-  letter: A, B), the `pr` it lands in (1, 2, …) and what it waits on (`after`).
+  letter: A, B), the `pr` it lands in (1, 2, …) and what it waits on (`after`). Once
+  the PR exists, `number` names it on GitHub and `state` (`open`, `merged`, `closed`)
+  says where it stands: `npm run card` reads each claimed state from GitHub and refuses
+  a row that disagrees, or one it cannot read, so a re-posted plan never shows a stale
+  row (the S4 row on #3581 said open after the PR merged).
 - **At most 2 sessions at once.** Slices in one wave (nothing between them in
   `after`) run in parallel; the card refuses a plan with three sessions in one wave.
   A session's own slices always run one after another.
