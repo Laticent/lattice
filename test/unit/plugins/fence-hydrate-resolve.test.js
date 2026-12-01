@@ -87,6 +87,19 @@ describe('resolvePlugins — hydrate, payload, styles, tokens', () => {
     expectError([fencePlugin('a', { exports: { hasStyles: true, stylesSource: '' } })], /ships a\.styles\.css but its manifest does not declare styles/);
     expectError([fencePlugin('a', { top: { tokens: ['--accent'] } })], /lists tokens but ships no stylesheet/);
   });
+
+  test('document-level rules live in the declared global sheet, never in the plugin stylesheet', () => {
+    const global = (css) => fencePlugin('a', { contributes: { globalStyles: true }, exports: { hasGlobalStyles: true, globalSource: css } });
+    assert.deepEqual(errorsOf([global('body { counter-reset: n; }\n:root, html { --a-x: 1; }')]), []);
+    expectError([global('body { counter-reset: n; } .x { color: red; }')], /"\.x" is not a bare document selector/);
+    expectError([global('body { margin: 0; }')], /"margin" is not allowed in a global sheet/);
+    expectError([fencePlugin('a', { contributes: { globalStyles: true } })], /declares globalStyles but has no a\.global\.css/);
+    expectError([fencePlugin('a', { exports: { hasGlobalStyles: true, globalSource: 'body{x:y}' } })], /ships a\.global\.css but its manifest does not declare globalStyles/);
+    const styled = fencePlugin('a', { contributes: { styles: true }, exports: { hasStyles: true, stylesSource: '.x { color: red; }\nbody { margin: 0; }' } });
+    expectError([styled], /a\.styles\.css holds a document-level rule \(body\{margin:0\}\): move it to a\.global\.css/);
+    const compound = fencePlugin('a', { contributes: { styles: true }, exports: { hasStyles: true, stylesSource: 'html body.a-on { margin: 0; }' } });
+    expectError([compound], /holds a document-level rule \(html body\.a-on\{margin:0\}\)/);
+  });
 });
 
 describe('the reserved fence names the build really uses', () => {

@@ -75,13 +75,28 @@ describe('style subset through the default render path', { skip: skipUnlessCI(!b
   });
 });
 
-describe("KaTeX's body rule sits ahead of the katex module", { skip: skipUnlessCI(!built, 'dist/styles-min is not built') }, () => {
-  test('the katex module has no body rule, the module before it ends with it', () => {
+describe("the extensions' global module comes before every core rule", { skip: skipUnlessCI(!built, 'dist/styles-min is not built') }, () => {
+  test('it is the first module with a rule; KaTeX keeps none of its own document-level rules', () => {
+    const { documentRules } = require('../../../lib/plugins/global-styles');
     const modules = readModules(ROOT);
+    const g = modules.findIndex((m) => m.id === 'extensions-global');
+    assert.ok(g > 0, 'an extensions-global module');
+    const hasRule = (t) => /\{/.test(t.replace(/\/\*[\s\S]*?\*\//g, ''));
+    assert.deepEqual(modules.slice(0, g).filter((m) => hasRule(m.text)).map((m) => m.id), [], 'no module before it holds a rule, so every core rule comes after it and wins a tie');
+    assert.match(modules[g].text, /body\{counter-reset:katexEqnNo mmlEqnNo\}/);
     const k = modules.findIndex((m) => m.id === 'katex');
-    assert.ok(k > 0, 'a katex module');
-    assert.ok(!/(^|[}\s])body\s*\{/.test(modules[k].text), 'no bare body rule left in katex (it matched every document)');
-    assert.match(modules[k - 1].text, /body\s*\{\s*counter-reset:\s*katexEqnNo mmlEqnNo;?\s*\}\s*$/);
+    assert.deepEqual(documentRules(modules[k].text), [], 'no body rule left in katex (it matched every document)');
+  });
+
+  test('so a later core rule of the same specificity beats a global one', () => {
+    // The cascade the order buys, on the contract's own shape: the global body rule first, a core body rule after.
+    const { JSDOM } = require('jsdom');
+    const sheet = (css) => new JSDOM(`<style>${css}</style><body></body>`).window;
+    const global = 'body{counter-reset:katexEqnNo mmlEqnNo}';
+    const w = sheet(`${global}\nbody{counter-reset:core}`);
+    assert.equal(w.getComputedStyle(w.document.body).getPropertyValue('counter-reset'), 'core');
+    const flipped = sheet(`body{counter-reset:core}\n${global}`);
+    assert.notEqual(flipped.getComputedStyle(flipped.document.body).getPropertyValue('counter-reset'), 'core', 'failing arm: placed after, the global rule would win');
   });
 });
 

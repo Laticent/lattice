@@ -2,6 +2,7 @@
  "threshold": 0.95,
  "decks": 410,
  "ids": [
+  "extensions-global",
   "head:base.tokens#rest~2",
   "head:base.typography",
   "head:base.elements",
@@ -47,10 +48,11 @@
   "tail:base.fluid-view"
  ],
  "sha": {
+  "extensions-global": "24f41da461c8947a84ceee6b2d139b3ae8a31d7a2218ec8f698fa54fd5b8d1d6",
   "head:base.tokens#rest~2": "6d72e4ad4b9adc89b2afb1ded322e85a1118cd9e754ccef8a7821016fa711e4f",
   "head:base.typography": "f65778b68f8cb3c89888090556a58a9aa48603176486d36401277b35556c9a52",
   "head:base.elements": "8fe1cfdb65a49ebe6688d956fdc724b4f69b138ceddb0f2fcd1d345084b277cc",
-  "head:scaffold": "5b1a3f83b0163fe43d8c705e7787182aa8a6922abebe580119d9c20cd9aab90b",
+  "head:scaffold": "ca4244fba5e943e64c888a54d22c280875b7e281a914ec4b31e4206d42ffd388",
   "component:scene": "4d193149e7b5a37b3d2efa952c5912c55e0eb2ff2a4038f3b21c05b7b20a3464",
   "base:modifiers#head": "1e63f95b957ee1f47b5330bc2d909780db0a6bd80c4a83c5689f75e42dd7fa79",
   "base:modifiers#rest": "36400cfa51cee9f1733454e04d157df1946ebe80a05a037a172026c1b73fdf8a",
