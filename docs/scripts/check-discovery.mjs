@@ -13,7 +13,8 @@
 //      og:title, og:description, og:url, og:image and twitter:card, and the card is a PNG of
 //      the size its tags declare.
 //   4. robots.txt points at a sitemap that exists, and every link in llms.txt resolves to a
-//      built file; llms.txt stays a router (under 4 KB), not an index.
+//      built file; llms.txt stays a router (under 4 KB), not an index. llms-full.txt carries
+//      every LLMS_FULL_PARTS file whole, in order, and stays under LLMS_FULL_MAX_BYTES.
 //   5. Every page (404 included, redirect stubs and playground frames not) names the llms.txt
 //      router with exactly one DESCRIBEDBY_TAG, which md-twins.mjs writes. And the homepage's initial HTML carries the agent entry (#3522 E2-S01): one visible anchor
 //      to AGENT_ENTRY and each HOME_AGENT_LINKS tag, every target a built file.
@@ -31,7 +32,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isIndexable, LLMS_LINKS, OG_IMAGE } from '../src/lib/discovery.mjs';
+import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, OG_IMAGE } from '../src/lib/discovery.mjs';
 import { contentSources, hasHistory, makeLastmod } from '../src/lib/lastmod.mjs';
 import { componentContractProblems } from './component-contract.mjs';
 import { describedbyProblems, homeAgentEntryProblems } from './home-agent-entry.mjs';
@@ -189,6 +190,32 @@ else {
 		if (p.startsWith('/agents/')) continue;
 		const page = p.endsWith('.md') ? (p === '/components.md' ? '/components/' : `${p.slice(0, -3)}/`) : p;
 		if (page.endsWith('/') && !indexable.has(page)) fail(`llms.txt links ${p}, whose page ${page} is not indexable`);
+	}
+}
+
+const llmsFull = path.join(DIST, 'llms-full.txt');
+if (!fs.existsSync(llmsFull)) fail('dist/llms-full.txt is missing (scripts/llms-full.mjs)');
+else {
+	const full = fs.readFileSync(llmsFull, 'utf8');
+	const size = Buffer.byteLength(full);
+	if (size > LLMS_FULL_MAX_BYTES) fail(`llms-full.txt is ${size} bytes; the owner scoped it to the authoring contract, under ${LLMS_FULL_MAX_BYTES} (src/lib/discovery.mjs LLMS_FULL_PARTS)`);
+	// Each part whole and in order, as llmsFullPart writes it: a stale, truncated or empty copy fails.
+	const siteOrigin = siteOriginFromSitemap ?? 'https://lattice.style';
+	let from = 0;
+	for (const p of LLMS_FULL_PARTS) {
+		const file = path.join(DIST, p);
+		const part = fs.existsSync(file) ? llmsFullPart(p, fs.readFileSync(file, 'utf8'), siteOrigin) : '';
+		const at = part ? full.indexOf(part, from) : -1;
+		if (at < 0) fail(`llms-full.txt does not carry ${p} whole, after the parts before it`);
+		else from = at + part.length;
+	}
+	// Every link to this site resolves to a built file, as a tool reading this one URL follows it.
+	for (const [, href] of full.matchAll(/\]\((https?:\/\/[^)\s]+)/g)) {
+		const u = new URL(href);
+		if (u.origin !== siteOrigin) continue;
+		const p = decodeURIComponent(u.pathname);
+		const target = p.endsWith('/') ? path.join(DIST, p, 'index.html') : path.join(DIST, p);
+		if (!fs.existsSync(target)) fail(`llms-full.txt links ${p}, which was not built`);
 	}
 }
 
