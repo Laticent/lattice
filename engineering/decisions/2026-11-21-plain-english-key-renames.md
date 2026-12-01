@@ -15,8 +15,10 @@ this note is built yet; each rename ships as its own PR (§4).
 ## 1. The rules
 
 1. **The thing first, then the attribute.** `card-tag`, not `tag-card`; `heading-rule`, not `rule`.
-2. **A Studio label equals its key.** The panel shows `card-lift`, not "Lift cards". A terse key gets a
-   tooltip, never a different label.
+2. **A Studio label equals its key.** The panel shows the key's display name, Card Lift for
+   `card-lift`, never a different word such as "Lift cards". The name lives on the key's own row
+   in `lib/core/deck-settings.js` (`label`); a terse key expands there (AI Language for `ai-lang`).
+   Revised by the owner on 2026-12-01 (see §D3).
 3. **One word means one thing everywhere.** A word that names a key does not also name an
    unrelated value or class somewhere else.
 4. **A key with several axes takes one word per axis, in any order.** `cover: light column`, the way
@@ -77,6 +79,44 @@ change in plain terms.
 `debug`, `backdrop`, the `image-card` rows, `paginate`, `meta`, `callout`, the motion keys, and
 every key renamed here. Terse keys get a tooltip. This PR goes **last**, because the labels follow
 the final keys.
+
+**How it shipped (2026-12-01).** The owner revised rule 2 for the Studio while D3 was being built
+(Rename Desk session, about 13:40Z, then "go" on the proposal at 13:51Z): the front-matter key stays as
+it is (`card-lift`), and the Studio shows a **display name** for it (Card Lift). So the label equals
+its key in the sense that it is derived from it, one name per key, never a different word.
+
+- **Each label lives on its key's own row** in `lib/core/deck-settings.js`: `label`, plus
+  `axisLabels` for a key with axes. So adding, renaming or retiring a key carries its label in the
+  same edit, and a label cannot go stale (the owner asked, 2026-12-01; a separate label file was
+  tried first and dropped for that reason). `settingLabel(key, axis)` reads the row and throws on a
+  gap: there is no title-case fallback. `test/unit/core/deck-settings-labels.test.js` fails both ways,
+  on a live key with no label and on a retired row that keeps one. Terse keys expand: `ai-lang` is AI
+  Language, `lang` is Language. English first; a translation would map these words.
+- **Everything reads it:** the Studio's settings rows (`Field setting="card-lift"`), their help marks,
+  and the `studio:` paths in `deck-settings.prose.js` (written as `Look → {label}`, filled by
+  `withProse`).
+- **One shape for a key with axes.** The key's label shows once and each axis row is named by its
+  axis alone, indented under it (Card Tags → Color, Size, Placement, Text). A key with its own value
+  keeps that control as the first row (Spectrum, Progress Track, Logo); a key without one gets a plain
+  label row (Card Tags, Align, Backdrop, Agenda, Image Card).
+- **Old labels stay searchable:** each row's search words keep its old plain-words label, so
+  "section rail" still finds Progress Track. Old *key* names (`progress-rail:`) are not added to the
+  search words: they live in lint-core's `KEY_RENAMES`, which loads lazily, and the Studio's eager
+  bundle should not pull it in for this; lint's `--fix` already rewrites an old key. Live follow tracks a row by its key and axis, not its
+  label, so two keys that share an axis name (Edge) never ring each other's row; an axis row's help
+  mark names its key too (More about Spectrum Edge), and a key without its own control is a labeled
+  group, so a screen reader hears "Card Tags, Color". A settings change names its row by the key's
+  display name (Pagination on), so the Live "changed" line and the row a follower sees agree.
+- **Out of scope:** the Inline validation row is a workspace preference of the editor, not the deck's
+  `validate:` key, so it keeps its own name; the Content tab's switches are `class:` words, not keys; the Slide panel's rows
+  set slide modifiers; the object editors (Avatar, Icon, Image, Print) name a component's fields. The
+  title-case helpers in the Studio (`cap`, `titleCase`) name values (a stamp shape, a finish), not
+  keys, so they stay. The playground's deck panel reads the same names.
+- **Known limit, for the owner:** a control's screen-reader name keeps its old plain words where tests
+  and voice users already rely on them, so a few rows' visible label is not inside their spoken name
+  (Pagination is announced "Page numbers"; Progress Track, "Section rail"; Inline Code, "Inline pills
+  and marks"). A voice-control user who says "click Pagination" misses it (WCAG 2.5.3). Renaming
+  those control names is a follow-up.
 
 ### Q1. `progress-rail:` → `progress-track:`; `tone: rail` → `stripe`
 

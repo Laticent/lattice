@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cleanView } from '@/lib/tavola/view';
+import deckSettings from '../../../../../lib/core/deck-settings.js';
 import { CONTENT_SWITCHES } from '../switch-controls';
-import { FOCUS_ROWS, rowIdOf } from './follow-bus';
+import { FOCUS_ROWS, labelRowId, rowIdOf } from './follow-bus';
 import { changedWords, describeMove, placeOf, placeWords, SECTIONS, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
 
 describe('follow keys', () => {
@@ -79,8 +80,22 @@ describe('settings rows that can be marked', () => {
 	const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 	it('are exactly the rows the Studio writes by name, so a new row joins the list or is left out on purpose', () => {
 		const rows = new Set<string>();
-		for (const f of ['StudioShell.tsx', 'SlideContext.tsx']) for (const m of read(f).matchAll(/<(?:Field|TextRow|Row) label="([^"]+)"/g)) rows.add(slug(m[1]));
-		for (const m of read('StudioShell.tsx').matchAll(/settingsWrite\(\s*[`'"]([^`'"$→]+?)\s*(?:→|[`'"])/g)) rows.add(slug(m[1]));
+		for (const f of ['StudioShell.tsx', 'SlideContext.tsx']) for (const m of read(f).matchAll(/<(?:Field|TextRow|Row) label="([^"]+)"/g)) rows.add(labelRowId(m[1]));
+		// A row that names its key follows by the key and its axis, not by its (translatable) label.
+		for (const m of read('StudioShell.tsx').matchAll(/<(?:Field|TextRow)(?: key=\{[^}]+\})? setting="([^"]+)"(?: axis="([^"]+)"| (axis)=\{)?/g)) {
+			if (m[3]) for (const axis of Object.keys(deckSettings.DECK_SETTINGS.find((r: { key: string }) => r.key === m[1])?.axisLabels ?? {})) rows.add(slug(`${m[1]} ${axis}`));
+			else rows.add(slug(m[2] ? `${m[1]} ${m[2]}` : m[1]));
+		}
+		// Every literal a write label can start with, ternary arms included (`on ? 'Glossary off' :
+		// 'Glossary on'`): a row named only inside a ternary used to escape this list and stop
+		// broadcasting "changed". A trailing on/off is the toggle's state, not the row (see rowIdOf).
+		for (const m of read('StudioShell.tsx').matchAll(/settingsWrite\(([^\n]*?),\s*(?:\(s\)|\(\)|s\s*=>|\{)/g)) {
+			// A value inside `${…}` ('Theme default') is not a row name.
+			for (const lit of m[1].replace(/\$\{[^}]*\}/g, '').matchAll(/[`'"]([^`'"$→]+?)\s*(?:→|[`'"]|\$)/g)) {
+				const words = lit[1].trim().replace(/\s+(on|off)$/i, '');
+				if (/^[A-Z]/.test(words)) rows.add(labelRowId(words));
+			}
+		}
 		// The Content tab draws its rows from the switch table, so their labels are data, not literals.
 		for (const sw of CONTENT_SWITCHES) rows.add(slug(sw.label));
 		// Every Slide-panel edit goes through one generic label, "This slide": it names no row, so it is not one.
@@ -108,10 +123,10 @@ describe('settings rows that can be marked', () => {
 			asking: true,
 			inspector: 'slide',
 			section: 'comments',
-			focus: 'in-the-exported-player',
+			focus: 'hide-the-deck-s-tints',
 			shown: 'setup',
 			setupTab: 'General',
-			changed: { what: 'inline-pills-and-marks', n: 1_000_000 },
+			changed: { what: 'card-spectrum-weight', n: 1_000_000 },
 			present: { idx: 10_000, page: 10_000, lens: 'a'.repeat(128), hash: 'abcdef12' },
 		};
 		const { view, dropped } = cleanView(widest, VIEW_KEYS);
@@ -130,7 +145,7 @@ describe('words for where someone is', () => {
 		expect(placeWords({ inspector: 'none' })).toBeNull();
 	});
 	it('name the row someone changed, never its value', () => {
-		expect(changedWords({ changed: { what: 'color-mode', n: 2 } })).toBe('changed Color mode');
+		expect(changedWords({ changed: { what: 'color-mode', n: 2 } })).toBe('changed Color Mode');
 		expect(changedWords({})).toBeNull();
 	});
 });

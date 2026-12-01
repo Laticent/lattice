@@ -233,7 +233,7 @@ describe('Studio — every top-bar control responds', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Deck name' });
+		const field = await screen.findByRole('textbox', { name: 'Title' });
 		await user.click(field);
 		await user.type(field, 'Board pack — Q4 FY26 (final)');
 		await user.tab(); // blur commits
@@ -242,7 +242,7 @@ describe('Studio — every top-bar control responds', () => {
 		expect(await screen.findByRole('button', { name: /Board pack — Q4 FY26 \(final\)/ })).toBeInTheDocument();
 
 		// Blank CLEARS it — the key is removed and heading derivation resumes.
-		await user.clear(screen.getByRole('textbox', { name: 'Deck name' }));
+		await user.clear(screen.getByRole('textbox', { name: 'Title' }));
 		await user.tab();
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).not.toContain('title:'));
 		expect(await screen.findByRole('button', { name: /Q4/ })).toBeInTheDocument();
@@ -261,7 +261,7 @@ describe('Studio — every top-bar control responds', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Deck name' });
+		const field = await screen.findByRole('textbox', { name: 'Title' });
 		await user.click(field);
 		await user.type(field, 'Board pack');
 		await user.tab();
@@ -286,7 +286,7 @@ describe('Studio — every top-bar control responds', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Deck name' });
+		const field = await screen.findByRole('textbox', { name: 'Title' });
 		await user.click(field);
 		await user.type(field, 'Board pack');
 		await user.tab();
@@ -977,7 +977,7 @@ describe('Studio — Inspector controls respond', () => {
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/pagination:\s*false/);
 		// The change surfaces a one-click Undo, labeled by what changed.
 		const undo = await findToastUndo();
-		expect(screen.getByText('Page numbers off')).toBeInTheDocument();
+		expect(screen.getByText('Pagination off')).toBeInTheDocument();
 		// One click reverts the source to before the change and dismisses the toast.
 		await user.click(undo);
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/paginat/));
@@ -1133,7 +1133,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: /Deck name/ });
+		const field = await screen.findByRole('textbox', { name: /^Title$/ });
 		const label = document.querySelector(`label[for="${field.id}"]`);
 		expect(label).not.toBeNull();
 
@@ -1314,12 +1314,12 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('the Meta line writes `meta:`, and clearing the field removes the key', async () => {
 		const user = await setup();
 		await openDeckTab(user, 'Chrome');
-		const field = await screen.findByRole('textbox', { name: 'Meta line' });
+		const field = await screen.findByRole('textbox', { name: 'Meta' });
 		await user.click(field);
 		await user.paste('Q3 FY26 · Board review');
 		await user.tab();
 		await waitFor(() => expect(source()).toMatch(/meta: "Q3 FY26 · Board review"/));
-		await user.clear(screen.getByRole('textbox', { name: 'Meta line' }));
+		await user.clear(screen.getByRole('textbox', { name: 'Meta' }));
 		await user.tab();
 		await waitFor(() => expect(source()).not.toMatch(/meta:/));
 	});
@@ -1364,7 +1364,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		expect(await screen.findByRole('switch', { name: 'Section rail' })).not.toBeChecked();
 
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Default slide class' });
+		const field = await screen.findByRole('textbox', { name: 'Class' });
 		expect((field as HTMLInputElement).value).toBe(''); // the rail's token is not shown
 		await user.click(field);
 		await user.type(field, 'no-note');

@@ -187,7 +187,7 @@ for (const tag of ['@mobile', '@webkit-phone']) {
 		await page.getByText(/^Where the deck is seen —/).click({ force: true });
 		await expect(page.getByRole('listbox')).toHaveCount(0);
 		// …and the next tap on another picker opens exactly one list.
-		await page.locator('.deck-config').getByRole('combobox', { name: 'Choose slide size' }).click();
+		await page.locator('.deck-config').getByRole('combobox', { name: 'Choose size' }).click();
 		await expect(page.getByRole('listbox')).toHaveCount(1);
 	});
 }

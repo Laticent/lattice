@@ -1,0 +1,2 @@
+- **Every deck-settings row in the Studio is now named after the front-matter key it writes**, so the panel and the deck use one name: Card Lift for `card-lift:`, Pagination for `pagination:`, Progress Track for `progress-track:`, AI Language for `ai-lang:`. The plain line under each row still says what it does, and search still finds a row by its old name ("section rail", "deck name").
+- **A key with several parts reads one way everywhere:** the key's name shows once, with its parts indented under it (Card Tags → Color, Size, Placement, Text; Spectrum → Edge, Weight).

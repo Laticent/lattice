@@ -9,6 +9,7 @@
 // everything Follow does); a component only decides HOW. Design: engineering/decisions/2026-10-21-follow-over-tavola.md §6–§7.
 
 import * as React from 'react';
+import deckSettings from '../../../../../lib/core/deck-settings.js';
 
 /**
  * The settings rows a person can be seen to be in, and whose changes can be named: each is the slug of a row label
@@ -16,18 +17,20 @@ import * as React from 'react';
  * when a row is added without joining this list, so a new row either rings for a follower or is left out on purpose.
  */
 export const FOCUS_ROWS = [
-	'accent', 'agenda', 'ai-writes-in', 'auto-glossary', 'backdrop',
-	'backdrop-mask', 'backdrop-strength', 'canvas', 'card-lift',
-	'align-side-to-side', 'align-up-and-down', 'card-spectrum', 'card-spectrum-edge', 'card-spectrum-weight', 'card-tags', 'marks', 'claim',
-	'clean-slide', 'color-mode', 'compact', 'corners', 'debug-overlay', 'deck-name',
-	'default-slide-class', 'delivery', 'eyebrow', 'finish', 'fit',
-	'footer', 'header', 'heading-rule', 'headline', 'headline-alignment', 'hide-footer',
-	'hide-header', 'hide-logo', 'hide-page-number', 'hide-rail', 'image-card', 'in-the-exported-player', 'inline-pills-and-marks',
-	'inline-validation', 'language', 'logo', 'logo-style',
-	'meta-line', 'mode', 'motion-speed', 'motion-style', 'new-slide-on', 'pace',
-	'page-numbers', 'play', 'preset', 'remove-reader-view', 'rename', 'section-rail',
-	'shape', 'size', 'slide-splitting', 'speed', 'spectrum', 'spectrum-edge', 'spectrum-weight', 'stamp-shape',
-	'style', 'terms', 'theme', 'tone-shape', 'trim-spectrum',
+	'accent', 'agenda', 'agenda-pages', 'agenda-style', 'ai-lang', 'align', 'align-horizontal',
+	'align-vertical', 'backdrop', 'backdrop-mask', 'backdrop-strength', 'canvas', 'card-lift', 'card-spectrum',
+	'card-spectrum-edge', 'card-spectrum-weight', 'card-tag', 'card-tag-align', 'card-tag-color',
+	'card-tag-placement', 'card-tag-size', 'chart-finish', 'claim', 'class', 'clean-slide', 'color-mode',
+	'compact', 'corners', 'debug', 'deck-name', 'default-slide-class', 'delivery', 'drawing', 'eyebrow',
+	'finish', 'fit', 'footer', 'glossary', 'header', 'heading-rule', 'headline', 'headline-align',
+	'headline-alignment', 'hide-footer', 'hide-header', 'hide-logo', 'hide-page-number', 'hide-rail',
+	'image-card', 'image-card-backing', 'image-card-density', 'image-card-ink', 'image-card-placement',
+	'image-card-shape', 'image-card-size', 'inline-code', 'inline-validation', 'lang', 'logo', 'logo-color',
+	'logo-placement', 'logo-scope', 'logo-size', 'logo-style', 'marks', 'meta', 'meta-line', 'mode', 'motion',
+	'motion-speed', 'motion-style', 'pace', 'pagination', 'play', 'player-motion', 'preset', 'progress-track',
+	'progress-track-placement', 'progress-track-style', 'remove-reader-view', 'rename', 'section-rail', 'shape',
+	'size', 'slide-corners', 'slide-splitting', 'spectrum', 'spectrum-edge', 'spectrum-weight', 'speed',
+	'split', 'stamp-shape', 'status-shape', 'style', 'terms', 'theme', 'tone-shape', 'trim-spectrum',
 	'type-scale', 'typography', 'venue',
 	// The Content tab's switches (switch-controls.ts `CONTENT_SWITCHES`), drawn from the table, not typed labels.
 	'below-note', 'heading-period', 'table-row-label', 'pane-spine', 'callouts', 'hide-the-deck-s-tints',
@@ -36,14 +39,25 @@ const ROW_SET: ReadonlySet<string> = new Set(FOCUS_ROWS);
 /** The row id for a label, or null when the label is not one of the listed rows (a dynamic or user-named one).
  *  A toggle writes "Section rail on" / "Section rail off": the row is "Section rail". */
 export const rowIdOf = (label: string): string | null => {
-	const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-	const id = slug(label);
+	const id = labelRowId(label);
 	if (ROW_SET.has(id)) return id;
-	const bare = slug(label.replace(/\s+(on|off)$/i, ''));
+	const bare = labelRowId(label.replace(/\s+(on|off)$/i, ''));
 	return ROW_SET.has(bare) ? bare : null;
 };
-/** "card-spectrum-edge" as words: "Card spectrum edge". */
-export const rowName = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** A front-matter key's display name, as a slug, back to its key ("ai-language" → "ai-lang"), so a
+ *  write labeled with the name a row shows lands on the row's key-based id. */
+const KEY_OF_LABEL: ReadonlyMap<string, string> = new Map(
+	deckSettings.DECK_SETTINGS.flatMap((r) => (r.label ? [[slug(r.label), r.key] as [string, string]] : [])),
+);
+/** The row id a label names: a key's display name maps to its key; any other label is its slug. */
+export const labelRowId = (label: string): string => {
+	const id = slug(label);
+	return KEY_OF_LABEL.get(id) ?? id;
+};
+/** A row id as words: a key's display name ("Card Lift"), else the id spelled out ("Card spectrum edge"). */
+export const rowName = (id: string): string =>
+	deckSettings.DECK_SETTINGS.find((r) => r.key === id && r.label)?.label ?? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
 
 /** Where a Present is, as the presenter sees it. */
 /** `step`: the shown slide's step of a walk; absent at rest. */
