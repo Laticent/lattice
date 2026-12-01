@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { renderBuildSteps, staleSteps } from './regress-control.mjs';
 
 const { linkOwnWorkspaces } = createRequire(import.meta.url)('./workspace-links.js');
 
@@ -46,7 +47,7 @@ export function linkTreeModules(repoRoot, dir) {
 }
 
 // Returns { root } once built, or { error } if it could not be. Never throws.
-export function buildBaseTree({ repoRoot, ref, dir, ownWorkspaces = false }) {
+export function buildBaseTree({ repoRoot, ref, dir, ownWorkspaces = false, install = false }) {
   try {
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
@@ -54,7 +55,12 @@ export function buildBaseTree({ repoRoot, ref, dir, ownWorkspaces = false }) {
     execFileSync('git', ['archive', '--format=tar', '-o', tar, ref, '--', '.', ':(exclude)*.pdf'], { cwd: repoRoot, stdio: 'ignore' });
     execFileSync('tar', ['-xf', tar, '-C', dir]);
     rmSync(tar, { force: true });
-    if (ownWorkspaces) linkTreeModules(repoRoot, dir);
+    // `install`: the commit's own dependencies from its own lockfile, for a comparison across a
+    // dependency change, which borrowed packages would render the same on both sides. The browser
+    // is this checkout's, already downloaded. Scripts off: the repo's `prepare` is a full build, and
+    // renderTree runs the render builds itself.
+    if (install) execFileSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir, stdio: 'ignore', env: { ...process.env, PUPPETEER_SKIP_DOWNLOAD: '1' } });
+    else if (ownWorkspaces) linkTreeModules(repoRoot, dir);
     else execFileSync('ln', ['-s', join(repoRoot, 'node_modules'), join(dir, 'node_modules')]);
     try {
       execFileSync(process.execPath, ['tools/build.js', '--only-uncommitted'], { cwd: dir, stdio: 'ignore' });
@@ -67,4 +73,22 @@ export function buildBaseTree({ repoRoot, ref, dir, ownWorkspaces = false }) {
   } catch (err) {
     return { error: String(err.message || err).split('\n')[0] };
   }
+}
+
+// A tree ready to RENDER another commit: its own workspaces (ownWorkspaces) and its render builds
+// made and then checked. buildBaseTree's general build swallows a failed step, and a render bundle
+// missing from one side would make that side's cells crash and hide the other side's failures.
+// The after-merge component matrix renders a merge's parent with it
+// (.github/workflows/matrix-merge.yml, through tools/matrix-scope.js --tree). The regression
+// gate's `--control` runs the same check as treeWithRenderBuilds in tools/regression-gate.mjs,
+// which is fenced, so it keeps its own copy. With `install` the tree installs its own lockfile
+// instead of borrowing this checkout's packages. Returns { root } or { error }. Never throws.
+export function renderTree({ repoRoot, ref, dir, install = false }) {
+  const tree = buildBaseTree({ repoRoot, ref, dir, ownWorkspaces: true, install });
+  if (tree.error) return tree;
+  const steps = renderBuildSteps(readdirSync(join(tree.root, 'tools')));
+  const run = (args) => (step) => execFileSync(process.execPath, [join('tools', step), ...args], { cwd: tree.root, stdio: 'ignore' });
+  const failed = staleSteps(steps, run([]));
+  const stale = failed.length ? failed : staleSteps(steps, run(['--check']));
+  return stale.length ? { error: `the render builds failed or are incomplete (${stale.join(', ')})` } : tree;
 }

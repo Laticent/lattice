@@ -382,6 +382,59 @@ below says what it **deletes**.
      engine at square, portrait and mobile (with the flake desk).
 3. **C3 🚦 wiring by blast radius** through the ⚡ graph, measuring the merge queue's longest job
    first.
+   - **Measured first (2026-12-01).**
+     - **The queue:** a merge-queue run takes 14.7 / 19.2 / 20.6 min (min / median / max over 30
+       green runs), and its slowest job ends 14.3–20.5 min in. Runners waited 2 s median, 102 s max.
+     - **The matrix:** the reference profile plus the galleries at 4 sizes is 4,392 cells in 204 s
+       on a 4-core sandbox. One component on every profile is about 2,240 cells in 444 decks,
+       576 s; about 1.2 s per deck is the cost.
+     - **Pruning is unusable in CI.** The reach record hashes all of `lib/`, so any merge touching
+       `lib/` voids it. It was already stale on main, probed 143 input files behind.
+     - **Main is not clean:** 61 distinct reference cells fail today.
+   - **The owner's decision (2026-12-01, command center event c5090ba1): option D, "D, ok, ok".**
+     - **After the merge, not in the queue.** The matrix runs once per squash commit on main, so it
+       adds no time to any merge. It reports only the cells the merge made fail, against its
+       parent, on the merged PR. Report-only.
+     - **Plus a nightly full run,** in its own workflow.
+     - **A typed OK for the two new workflow files;** `ci.yml` is not edited.
+     - **Three departures from this note, approved:** (a) local cells run after the merge, not on
+       the PR; (b) a shared change runs the reference profile, not its whole affected set (about
+       17 CPU-h; the nightly covers it); (c) path rules stand in for the ⚡ graph until it ships.
+     - **Gating is a later, separate ask.** It needs main clean or frozen, a fresh page baseline,
+       and stable cells proven under #34.
+   - **As built.**
+     - **`tools/matrix-scope.js`:** reads a push's diff, `before..HEAD` with `--no-renames`,
+       through `matrixScope` in `lib/conformance/changed-paths.js`. The result is `none`, `local`
+       (component folders only: those components on every profile) or `shared` (anything else, a
+       reference theme, the matrix's baselines, its judge `tools/check-venue-conformance.js`, or
+       the engine's workspace libraries under `docs/src/lib/`, which `classifyPath` now calls
+       render for every caller: the reference profile and the galleries). The queue can land up to 3 merges in one push, so the whole push is the unit,
+       and its report goes to each of its PRs.
+     - **The commit before is its own tree** (`tools/lib/base-tree.mjs` `renderTree`, through
+       `matrix-scope.js --tree`): its own `@laticent/*` workspaces and its render builds, checked.
+       A tree that borrowed the merge's install would render the merge's libraries on both sides.
+     - **Gallery cells are matched by content.** `deckCells` gives each slide a content key, so
+       inserting a gallery slide renumbers nothing.
+     - **`--delta=<head.json> --against=<before.json>`** in `tools/conformance-render.js` keeps a
+       cell that fails now and passed, flagged or did not exist before.
+     - **`.github/workflows/matrix-merge.yml`** renders the push and the commit before it, and
+       comments on each merged PR when a cell is new or the push's own render did not finish. When
+       the lockfile changed, the commit before installs its own; otherwise it borrows this install.
+       Both sides launch the merge's browser (`CHROME_PATH`), so a browser change is not compared.
+     - **`.github/workflows/matrix-nightly.yml`** runs every profile, unpruned, as four jobs by
+       size. Each size compares with its own last finished night, so one size's crash costs the
+       others nothing; a night whose render did not finish fails. Its delta goes to the job
+       summary only.
+     - **Measured on real runners (#3714, temporary branch triggers):**
+       - a diff that moves no cell stops after the checkout: 31 s;
+       - local (a planted redline defect): 27 min; 1,380 of the 2,240 cell results came back
+         new, and redline's existing failure on main was not repeated;
+       - shared (a planted kpi defect in a shared sheet): 10 min; 16 kpi cells came back new; a
+         shared push with nothing new took 13 min;
+       - nightly: square 53 min (38,158 cells), tall 46, strip 43, wide 21.
+     - **After merge:** a "yes" is a required queue job that waits more than 30 s for a runner
+       while a matrix job holds one. Today 1 queue run in 30 already waits that long without one,
+       so 2 or more yes in the first 20 queue runs disables the workflow.
 4. **C4 🚦 retire the bless, only when all of these hold:**
    - the Faithful layer is built (preview vs PDF vs PPTX parity, in its own item);
    - every 16 Nov invariant has a reader in the new design (a phone rule going inert, a component

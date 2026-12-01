@@ -706,3 +706,76 @@ describe('setFrontMatterTerms', () => {
 		expect(out).toBe('---\ntheme: indaco\nterms:\n  CRO:\n    expansion: "chief revenue officer"\n  Derby: Darby\n---\n\n# Q4\n');
 	});
 });
+
+// D4 (#3596): the Studio reads the engine's front-matter block, through the engine's own fence
+// (@laticent/segno-languages/front-matter). The engine drops a leading BOM first (S0), and folds `\r\n` and a lone `\r`.
+describe('the Studio reads front matter where the engine does', async () => {
+	const { frontMatterMatch } = await import('../../../lib/core/front-matter-fence.mjs');
+	const engineBlock = (src: string) => frontMatterMatch(src.replace(/^﻿/, ''));
+	// The hand-written fence the Studio ran before (main at 630dd32a), kept here as the measured reference.
+	const OLD_FM_RE = /^﻿?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n(?:[ \t]*\r?\n)*)?/;
+	// A fence line whose line end is a lone `\r`: the one case the Studio declines on purpose (front-matter.ts `fmExec`).
+	const loneCrFence = (src: string) => {
+		const text = src.replace(/^﻿/, '');
+		const f = engineBlock(src);
+		if (!f) return false;
+		const yamlTo = text.indexOf(f[1], 3) + f[1].length;
+		return (text[3] === '\r' && text[4] !== '\n') || (text[yamlTo] === '\r' && text[yamlTo + 1] !== '\n');
+	};
+
+	// Seeded sources built from the pieces a fence turns on: opening and closing lines with and without trailing
+	// blanks, every line end, a BOM, blank lines after the block, and `---` runs inside and after it.
+	const PIECES = ['---', '--- ', '---\t', '----', 'a: 1', 'size: 4:3', '', ' ', '  b: 2', '# T', '﻿'];
+	const EOLS = ['\n', '\r\n', '\r'];
+	function* sources(seed: number, n: number) {
+		let x = seed;
+		const next = (k: number) => {
+			x = (Math.imul(x, 1103515245) + 12345) >>> 0;
+			return x % k;
+		};
+		for (let c = 0; c < n; c++) {
+			let src = next(8) === 0 ? '﻿' : '';
+			const lines = 1 + next(7);
+			for (let i = 0; i < lines; i++) src += (i === 0 && next(3) ? '---' : PIECES[next(PIECES.length - 1)]) + EOLS[next(4) === 0 ? 1 + next(2) : 0];
+			yield src;
+		}
+	}
+
+	it('finds the engine block on 20,000 seeded sources (seed 0x3596), the BOM and trailing blank lines aside', () => {
+		for (const src of sources(0x3596, 20_000)) {
+			const engine = engineBlock(src);
+			const studio = frontMatterBlock(src);
+			if (!engine || loneCrFence(src)) {
+				expect(studio, JSON.stringify(src)).toBe('');
+				continue;
+			}
+			const bom = src.startsWith('﻿') ? '﻿' : '';
+			// The Studio's block is the engine's, then blanks to the end of its closing line and any fully blank lines.
+			expect(studio.startsWith(bom + engine[0].replace(/(?:\r\n|\r|\n)$/, '')), JSON.stringify(src)).toBe(true);
+			expect(studio.slice(bom.length + engine[0].length).trim(), JSON.stringify(src)).toBe('');
+			expect(innerFrontMatter(src), JSON.stringify(src)).toBe(engine[1]);
+		}
+	});
+
+	it('departs from the old hand-written fence only where the engine disagreed with it', () => {
+		let moved = 0;
+		for (const src of sources(0x3596, 20_000)) {
+			const old = OLD_FM_RE.exec(src)?.[0] ?? '';
+			if (frontMatterBlock(src) === old) continue;
+			moved++;
+			// Every departure is a block the old fence read and the engine does not, or the reverse: an opening `---`
+			// with trailing blanks, or a lone `\r` the old fence did not count as a line end.
+			const opener = src.replace(/^﻿/, '').match(/^---[^\n]*/)?.[0] ?? '';
+			expect(/^---[ \t]+(?:\r?\n|$)/.test(opener) || src.includes('\r'), JSON.stringify(src)).toBe(true);
+		}
+		expect(moved).toBeGreaterThan(0);
+	});
+
+	it('reads no block where the engine reads none: an opening `---` with a trailing blank', () => {
+		const src = '--- \nsize: 4:3\n---\n\n# Title';
+		expect(engineBlock(src)).toBeNull();
+		expect(OLD_FM_RE.exec(src)).not.toBeNull(); // what the Studio read before: settings the engine never applied
+		expect(frontMatterBlock(src)).toBe('');
+		expect(getFrontMatter(src, 'size')).toBeUndefined();
+	});
+});

@@ -186,6 +186,25 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   2026-11-20). If the PR gets a new head afterwards that is more than a clean
   rebase (`git range-diff` of old and new is not empty), for example a fix pushed
   after a queue ejection, ask again before merging or re-arming auto-merge.
+  - **A clean merge of main keeps the approval** (owner's decision, 2026-12-01, event
+    `c09dafb9-b84e-4427-bcb0-e80209be3812`). The merge gate (`cleanMerge`) counts an approval of head H
+    for a new head H' only when H' is a merge commit whose two parents are H and a commit on main,
+    the PR's diff against main is the same before and after, and CI is green on H'. "The same" is
+    byte for byte except the `index` lines, which name file versions and move when main touched the
+    same file; a shift in hunk line numbers still asks again. Anything else asks again: an extra
+    commit, a resolved conflict, a merge of another branch, a two-step merge, CI red or still running,
+    or a read that fails. A binary file keeps its `index` line, since that line is its only record.
+    A push does not run CI here, so the merge head needs the `ci:run` label before the approval can
+    carry. Heads match by their first 7 characters, as the gate's head check already did.
+    After the adversarial pair (2026-12-01): the reads compare against main's sha from
+    `refs/heads/main`, never the bare name a tag could shadow; a compare listing 300 files or more,
+    or a different file count before and after, asks again, since GitHub may cut such a diff short;
+    every read shares one 20 s budget; and a carried approval binds the merge call: it must pass the
+    checked head as `sha`, so GitHub refuses it if a push moved the head meanwhile. Auto-merge binds no
+    head, so `enable_pr_auto_merge` never carries. A carry prints one line on stderr.
+    **What it does not do:** it does not license a merge of main that HARD RULE #16 forbids (a
+    behind-but-clean PR is queued as it is, and the queue tests it on main), and the card's evidence
+    (renders, benches) is not regraded on the new head; the merge queue re-tests the merged tree.
 - **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Once the PR
   is green, `queue:precheck` passes and the card is graded, the session posts its 🚦 card on the
   PR and sends the command center one line, `card ready #N <sha>` (`engineering/workflow/communication.md`

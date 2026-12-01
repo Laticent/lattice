@@ -15,6 +15,7 @@ const path = require('node:path');
 
 const REGISTRY_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'desks.json');
 const PROJECT_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'project.json');
+const PLAIN_WORDS_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'plain-words.json');
 const LANE = /^[a-z][a-z0-9-]*$/;
 const KINDS = ['standing', 'line'];
 
@@ -79,6 +80,26 @@ function loadProject(file = PROJECT_PATH) {
     allowances[metric] = { unit: spec.unit, keys };
   }
   return { repo: json.repo, allowances };
+}
+
+/**
+ * The plain-words list the 🚦 and ❓ cards are held to (tools/plain-words.js), checked as it loads.
+ * A missing or unparseable file throws one plain line naming the file, not a stack trace.
+ */
+function loadPlainWords(file = PLAIN_WORDS_PATH) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    throw new Error(`${file}: the plain-words list cannot be read (${err.code || err.message}); restore it from main`);
+  }
+  let list;
+  try {
+    list = JSON.parse(text);
+  } catch (err) {
+    throw new Error(`${file}: the plain-words list is not valid JSON (${err.message})`);
+  }
+  return require('./plain-words').validatePlainWords(list);
 }
 
 let cached;
@@ -360,7 +381,7 @@ function sessionRows(text) {
   return rows;
 }
 
-module.exports = { archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
+module.exports = { archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, PLAIN_WORDS_PATH, loadPlainWords, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
 
 // `npm run fleet:tags -- <file>`: check a saved list_sessions page. Exit 0 with no findings, 1 with some, 2 on bad input.
 if (require.main === module) {

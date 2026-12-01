@@ -840,7 +840,7 @@ function main() {
   const { allow, reason, head } = decide(rows, pr, nightCheck, Date.now(), readUsage());
   if (!allow) return deny(reason);
   if (head) {
-    const moved = headMoved(pr, head, githubHead);
+    const moved = headMoved(pr, head, githubHead, githubReads, { tool: input.tool_name || '', sha: ti.sha });
     if (moved) deny(moved);
   }
 }
@@ -874,14 +874,112 @@ function githubHead(pr) {
   return r.status === 0 && /^[0-9a-f]{40}$/.test(sha) ? sha : null;
 }
 
+// One budget for every read cleanMerge makes: 20 s after the 15 s head read is 35 s, well inside the
+// hook's 45 s (settings.json), however many reads run. A read the budget cannot fit fails closed
+// (inversion, 2026-12-01).
+const READS_BUDGET_MS = 20_000;
+let readsDeadline = 0;
+
+/** One `gh api` read, or null when it fails or the reads' budget is spent. */
+function ghRead(args) {
+  readsDeadline ||= Date.now() + READS_BUDGET_MS;
+  const left = Math.min(5_000, readsDeadline - Date.now());
+  if (left < 500) return null;
+  const r = spawnSync('gh', ['api', ...args], { encoding: 'utf8', timeout: left, maxBuffer: 64 * 1024 * 1024 });
+  return r.status === 0 ? r.stdout : null;
+}
+
+/** The GitHub reads cleanMerge needs, each returning null when it cannot read. */
+export const githubReads = {
+  // The branch, by its full ref: a tag named `main` would win over the bare name (red team, 2026-12-01).
+  mainSha: () => {
+    const out = ghRead(['repos/Laticent/lattice/git/ref/heads/main', '--jq', '.object.sha']);
+    const sha = out === null ? '' : out.trim();
+    return /^[0-9a-f]{40}$/.test(sha) ? sha : null;
+  },
+  commit: (sha) => {
+    const out = ghRead([`repos/Laticent/lattice/commits/${sha}`, '--jq', '{sha: .sha, parents: [.parents[].sha]}']);
+    try {
+      return out ? JSON.parse(out) : null;
+    } catch {
+      return null;
+    }
+  },
+  // A commit is on main when comparing it to main shows main ahead or identical, never behind.
+  onMain: (sha, main) => {
+    const out = ghRead([`repos/Laticent/lattice/compare/${main}...${sha}`, '--jq', '.status']);
+    return out === null ? null : ['behind', 'identical'].includes(out.trim());
+  },
+  diff: (sha, main) => ghRead(['-H', 'Accept: application/vnd.github.diff', `repos/Laticent/lattice/compare/${main}...${sha}`]),
+  // How many files the compare lists: GitHub lists at most 300, so a diff that size may be cut short.
+  files: (sha, main) => {
+    const out = ghRead([`repos/Laticent/lattice/compare/${main}...${sha}`, '--jq', '.files | length']);
+    const n = out === null ? NaN : Number(out.trim());
+    return Number.isInteger(n) ? n : null;
+  },
+  ci: (sha) => {
+    const out = ghRead([`repos/Laticent/lattice/commits/${sha}/check-runs?check_name=ci&per_page=100`, '--jq', '[.check_runs[] | select(.app.slug == "github-actions")] | if any(.status != "completed") then "" else (sort_by(.started_at) | last | .conclusion // "") end']);
+    return out === null ? null : out.trim();
+  },
+};
+
 /**
- * Why a merge bound to `head` must not run, or '' when the PR is still at that head. Fails closed:
- * an unreadable head refuses. `read(pr)` returns the full sha or null. Exported for its test.
+ * Does the owner's approval of `head` carry to `now`? Only when `now` is a clean merge of main into
+ * the head they saw (owner, 2026-12-01, event c09dafb9-b84e-4427-bcb0-e80209be3812): `now` is a merge
+ * commit whose parents are exactly `head` and a commit on main, the PR's diff against main is
+ * byte-identical before and after, and CI is green on `now`. Anything else (an extra commit, a
+ * resolved conflict, a merge of another branch, a two-step merge, red or pending CI, a read that
+ * fails) asks again. Returns '' when it carries, or why not. PURE: `reads` is injected.
  */
-export function headMoved(pr, head, read) {
+export function cleanMerge(head, now, reads) {
+  const main = reads.mainSha();
+  if (!main) return "main's head could not be read";
+  const c = reads.commit(now);
+  if (!c || !Array.isArray(c.parents)) return 'its new head could not be read';
+  if (c.parents.length !== 2) return 'its new head is not a merge commit';
+  const mine = c.parents.filter((p) => p.startsWith(head));
+  if (mine.length !== 1) return 'its new head is not a merge whose first side is the head the owner saw';
+  const other = c.parents.find((p) => !p.startsWith(head));
+  if (reads.onMain(other, main) !== true) return 'its new head merges a commit that is not on main';
+  // GitHub's compare lists at most 300 files and may cut a larger diff short, so the two could match on
+  // a prefix; a count that differs, reaches the cap or cannot be read asks again (red team, 2026-12-01).
+  const nBefore = reads.files(mine[0], main);
+  const nAfter = reads.files(now, main);
+  if (!Number.isInteger(nBefore) || nBefore !== nAfter || nBefore >= 300) return "the PR's diff against main could not be read in full";
+  const before = reads.diff(mine[0], main);
+  const after = reads.diff(now, main);
+  if (typeof before !== 'string' || typeof after !== 'string') return "the PR's diff against main could not be read";
+  // Byte for byte, except `index <blob>..<blob>` lines: they name file versions, not the change, and
+  // move whenever main touched the same file. Hunk headers stay, so a shift in line numbers asks again.
+  // A binary file's index line is the only record of its bytes, so it stays (checker, 2026-12-01).
+  const content = (d) => {
+    const lines = d.split('\n');
+    return lines.filter((l, i) => !/^index [0-9a-f]+\.\.[0-9a-f]+( \d+)?$/.test(l) || /^(Binary files |GIT binary patch)/.test(lines[i + 1] || '')).join('\n');
+  };
+  if (content(before) !== content(after)) return "the merge changed the PR's diff against main (a resolved conflict, or more than main)";
+  if (reads.ci(now) !== 'success') return 'CI is not green on its new head';
+  return '';
+}
+
+/**
+ * Why a merge bound to `head` must not run, or '' when the PR is still at that head or moved only by
+ * a clean merge of main (`cleanMerge`). Fails closed: an unreadable head refuses. `read(pr)` returns
+ * the full sha or null. `call` is the merge call's own `{ tool, sha }`. A carried approval binds the
+ * merge to the head it checked: the call must pass that full sha, so GitHub refuses it if a push
+ * moved the head during the reads, and auto-merge, which binds no head, never carries (red team,
+ * 2026-12-01). A carry is logged on stderr (inversion, 2026-12-01). Exported for its test.
+ */
+export function headMoved(pr, head, read, reads = null, call = {}, log = (s) => process.stderr.write(`${s}\n`)) {
   const now = read(pr);
   if (!now) return `could not read #${pr}'s head on GitHub, so the merge cannot be bound to the head the owner saw (${head}); try again`;
-  if (!now.startsWith(head)) return `#${pr} moved after the owner chose it: they saw ${head}, the PR is now at ${now.slice(0, 7)}; ask about the new head (one question, built by tools/merge-question.mjs)`;
+  if (now.startsWith(head)) return '';
+  const moved = (why) => `#${pr} moved after the owner chose it: they saw ${head}, the PR is now at ${now.slice(0, 7)} (${why}); ask about the new head (one question, built by tools/merge-question.mjs)`;
+  if (!reads) return moved('no merge check was run');
+  if (/enable_pr_auto_merge$/.test(call.tool || '')) return moved('auto-merge binds no head, so an approval carries only to a merge call that passes the sha');
+  const why = cleanMerge(head, now, reads);
+  if (why) return moved(why);
+  if (call.sha !== now) return `the owner's approval of ${head} carries to #${pr}'s clean merge of main at ${now.slice(0, 7)}, but only for a merge call bound to it: pass sha "${now}"`;
+  log(`owner-merge-gate: #${pr}: the approval of ${head} carried to ${now.slice(0, 7)}, a clean merge of main (same diff, CI green)`);
   return '';
 }
 
