@@ -327,8 +327,11 @@ test('newFailures: a gallery slide is matched by content, so an inserted slide r
 	assert.deepEqual(cr.newFailures(head, parent), [], 'the old failure moved from p2 to p3 and is not new');
 	const hidden = report([g('kpi.gallery p1', 'new', 'pass'), g('kpi.gallery p2', 'aaa', 'fail'), g('kpi.gallery p3', 'bbb', 'fail')]);
 	assert.deepEqual(cr.newFailures(hidden, parent).map((f) => f.cell), ['kpi.gallery p2'], 'a real new failure on a position that failed before is still found');
-	const twins = report([g('x.gallery p1', 'same', 'pass'), g('x.gallery p2', 'same', 'fail')]);
-	assert.deepEqual(cr.newFailures(twins, report([g('x.gallery p1', 'same', 'pass'), g('x.gallery p2', 'same', 'pass')])).map((f) => f.cell), ['x.gallery p2'], 'identical slides are told apart by order');
+	const twins = report([g('x.gallery p1', 'same', 'fail'), g('x.gallery p2', 'same', 'pass')]);
+	assert.deepEqual(cr.newFailures(twins, report([g('x.gallery p1', 'same', 'fail'), g('x.gallery p2', 'same', 'pass')])), [], 'identical slides are told apart by order: the first still failed before');
+	assert.equal(cr.newFailures(head, parent).length, 0);
+	const edited = report([g('kpi.gallery p1', 'aaa', 'pass'), g('kpi.gallery p2', 'zzz', 'fail')]);
+	assert.deepEqual(cr.newFailures(edited, parent).map((f) => f.was), ['new or edited slide'], 'a slide with no match before is named as new or edited, not absent');
 	const keyless = report([row('kpi.gallery p1', 'pass'), row('kpi.gallery p2', 'fail', ['clipped'])]);
 	assert.deepEqual(cr.newFailures(report([g('kpi.gallery p1', 'aaa', 'pass'), g('kpi.gallery p2', 'bbb', 'fail')]), keyless), [], 'against a report from before keys, cells match by id, so an old failure is not new');
 });

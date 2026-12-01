@@ -407,8 +407,8 @@ below says what it **deletes**.
        through `matrixScope` in `lib/conformance/changed-paths.js`. The result is `none`, `local`
        (component folders only: those components on every profile) or `shared` (anything else, a
        reference theme, the matrix's baselines, its judge `tools/check-venue-conformance.js`, or
-       the engine's workspace libraries under `docs/src/lib/`: the reference profile and the
-       galleries). The queue can land up to 3 merges in one push, so the whole push is the unit,
+       the engine's workspace libraries under `docs/src/lib/`, which `classifyPath` now calls
+       render for every caller: the reference profile and the galleries). The queue can land up to 3 merges in one push, so the whole push is the unit,
        and its report goes to each of its PRs.
      - **The commit before is its own tree** (`tools/lib/base-tree.mjs` `renderTree`, through
        `matrix-scope.js --tree`): its own `@laticent/*` workspaces and its render builds, checked.
@@ -417,8 +417,9 @@ below says what it **deletes**.
        inserting a gallery slide renumbers nothing.
      - **`--delta=<head.json> --against=<before.json>`** in `tools/conformance-render.js` keeps a
        cell that fails now and passed, flagged or did not exist before.
-     - **`.github/workflows/matrix-merge.yml`** renders the merge and its parent and comments only
-       when something is new.
+     - **`.github/workflows/matrix-merge.yml`** renders the push and the commit before it, and
+       comments on each merged PR when a cell is new or the push's own render did not finish. When
+       the lockfile changed, the commit before installs its own; otherwise it borrows this install.
      - **`.github/workflows/matrix-nightly.yml`** runs every profile, unpruned, as four jobs by
        size. Each size compares with its own last finished night, so one size's crash costs the
        others nothing; a night whose render did not finish fails. Its delta goes to the job

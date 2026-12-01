@@ -1745,7 +1745,8 @@ function newFailures(head, parent) {
   for (const b of head.runs.at(-1).results) {
     const keys = keysOf(b);
     for (const [i, x] of b.rows.entries()) {
-      const was = before.get(keys[i]) || 'absent';
+      // A keyed slide with no match is new or edited (its content changed), not a cell that vanished.
+      const was = before.get(keys[i]) || (useKey && x.key ? 'new or edited slide' : 'absent');
       if (x.verdict === 'fail' && was !== 'fail') out.push({ profile: b.profile, family: b.family, cell: x.cell, block: x.block || [], detail: x.detail || '', was });
     }
   }

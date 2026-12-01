@@ -38,7 +38,7 @@ test('matrixScope: how deep the after-merge matrix runs (check-the-seam §6 C3)'
 	}
 	assert.deepEqual(matrixScope(['lib/components/inventory/actors/actors.styles.css', 'lib/core/resolve-align.js'], refs), { scope: 'shared', components: [] }, 'shared wins over local');
 	assert.deepEqual(matrixScope(['test/unit/x.test.js', 'tools/check-seam.js', 'docs/src/pages/index.astro'], refs), { scope: 'none', components: [] }, 'a test, another check script or the site renders nothing');
-	for (const p of ['test/conformance/matrix-pages.json', 'tools/check-venue-conformance.js', 'docs/src/lib/markup/src/close.ts']) {
+	for (const p of ['test/conformance/matrix-pages.json', 'tools/check-venue-conformance.js']) {
 		assert.notEqual(classifyPath(p).kind, 'other', `${p}: classifyPath alone would not call it shared, so this rule is what makes it shared`);
 	}
 });
@@ -49,4 +49,11 @@ test('matrix-scope: a local diff keeps only catalog components; none left means 
 	assert.deepEqual(scopeFor(['lib/components/inventory/actors/actors.styles.css', 'lib/components/inventory/gone/gone.styles.css'], known), { scope: 'local', components: ['actors'] });
 	assert.deepEqual(scopeFor(['lib/components/inventory/gone/gone.styles.css'], known), { scope: 'none', components: [] }, 'a deleted component has no cell');
 	assert.deepEqual(scopeFor(['tools/matrix-scope.js'], known), { scope: 'shared', components: [] }, 'the scope CLI is the matrix\'s own file');
+});
+
+test('docs/src/lib is render: the engine imports its workspace libraries, so every gallery is reselected', () => {
+	assert.deepEqual(classifyPath('docs/src/lib/markup/src/close.ts'), { kind: 'other' });
+	assert.deepEqual(classifyPath('docs/src/pages/index.astro'), { kind: 'non-render' }, 'the rest of the site still renders nothing');
+	const galleries = [{ file: 'lib/components/inventory/actors/actors.gallery.md', dir: 'lib/components/inventory/actors/', theme: 'indaco' }];
+	assert.equal(selectGalleries(['docs/src/lib/markup/src/close.ts'], galleries).files.length, 1, 'the player-contrast selector reopens every gallery');
 });

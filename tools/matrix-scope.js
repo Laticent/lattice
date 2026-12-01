@@ -24,7 +24,13 @@ function scopeFor(paths, known) {
 
 async function buildTree(ref, dir) {
   const { renderTree } = await import('./lib/base-tree.mjs');
-  const r = renderTree({ repoRoot: path.join(__dirname, '..'), ref, dir: path.resolve(dir) });
+  const root = path.join(__dirname, '..');
+  // A lockfile change gets the tree its own install: borrowed packages would render a dependency
+  // bump the same on both sides, and the delta would be empty by construction.
+  let install = false;
+  try { execFileSync('git', ['diff', '--quiet', ref, 'HEAD', '--', 'package-lock.json'], { cwd: root }); } catch { install = true; }
+  if (install) process.stdout.write('dependencies changed: the commit before installs its own lockfile\n');
+  const r = renderTree({ repoRoot: root, ref, dir: path.resolve(dir), install });
   if (r.error) { process.stderr.write(`matrix-scope: cannot build ${ref}: ${r.error}\n`); process.exit(1); }
   process.stdout.write(`${r.root}\n`);
 }
