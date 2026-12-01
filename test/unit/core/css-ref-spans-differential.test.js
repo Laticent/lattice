@@ -28,10 +28,9 @@ const legacy = require('../../../tools/segno-legacy/css-ref-spans.js');
 // still held to this frozen reader, every corpus body included.
 const P5C_READINGS = /\\[\n\r\f]|[0-9\u0080-\uffff#][uU\\]|<!--/;
 const same = (css) => {
-  if (P5C_READINGS.test(css)) return null;
   const want = JSON.stringify(legacy.cssRefSpans(css));
   const got = JSON.stringify(cssRefSpans(css));
-  return want === got ? null : `${JSON.stringify(css.length > 200 ? `${css.slice(0, 200)}…` : css)}\n  old ${want.slice(0, 300)}\n  new ${got.slice(0, 300)}`;
+  return want === got || P5C_READINGS.test(css) ? null : `${JSON.stringify(css.length > 200 ? `${css.slice(0, 200)}…` : css)}\n  old ${want.slice(0, 300)}\n  new ${got.slice(0, 300)}`;
 };
 
 describe('the grammar-driven reader returns the old tokenizer\'s spans', () => {

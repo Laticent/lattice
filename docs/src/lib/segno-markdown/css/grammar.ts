@@ -117,8 +117,9 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
   // swallowed a later, real remote `url()`, past the gates and the diagram sanitizer (Segno P5c, the red team).
   const DIGITS = '0123456789';
   // The run is digits only: a `.` belongs to a number only with a digit after it, so `1.url(` is the number `1`, a `.` and a
-  // real `url(` (taking the `.` once hid the url's `/*` text as a comment, the red team's last pass), and `1.5url(` is
-  // `1`, `.` and the dimension `5url`, the same boundaries CSS draws. An exponent splits the same way: `1e3url` is a name.
+  // real `url(` (taking the `.` once hid the url's `/*` text as a comment, the red team's last pass). CSS reads `1.5url(`
+  // and `1e3url(` as one dimension each; here they are `1`, `.` and `5url`, and `1` and `e3url`: other runs, never a
+  // `url(`, which is the decision that matters.
   const dimension = seq(chars(DIGITS, 'a digit'), g(many(chars(DIGITS, 'a digit'))), g(opt(seq(identStart, wideName))));
   // `<!--` is one token (CDO, §4.3.1), so `<!--url(` is a CDO and a real `url(`, never a `<!` and a function named
   // `--url`, whose `(` turned the url's `/*` text into a comment that hid a later remote url() (the #3729 grader).

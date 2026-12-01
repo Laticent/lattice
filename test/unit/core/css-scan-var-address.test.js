@@ -127,11 +127,12 @@ test('url() targets are read by the linear walk: an escaped ) is decoded, an unt
   assert.deepEqual(rules(`a{b:url(${E}/unterminated`), ['css-url-remote']);
   assert.match(findCssExfil(`a{b:url("${E}/q")}`)[0].message, /url\("https:\/\/evil\.example\/q"\)/, 'a quoted target keeps its quotes in the message');
   assert.deepEqual(rules('a{b:url(data:image/png;base64,AA) url(#f) url( "data:x" )}'), []);
-  // Counted, not timed (HARD RULE #32). Linear reads each character 2 to 3 times. A reader that resumes after an
+  // Counted, not timed (HARD RULE #32). Linear reads each character a handful of times. A reader that resumes after an
   // unclosed `url(`'s name, not at the end of its run, re-reads every later `url(`: 10,000 times per character here.
+  // The bound moved from 6 to 8 when Segno P5c put the comment mask on the CSS tokenizer (see the test above): 6.0 here.
   for (const css of ['url('.repeat(10000), 'url("'.repeat(10000)]) {
     const { reads, scanned } = charReads(() => findCssExfil(css));
-    assert.ok(reads <= 6 * css.length, `${reads} character reads on ${css.length} characters`);
+    assert.ok(reads <= 8 * css.length, `${reads} character reads on ${css.length} characters`);
     assert.ok(scanned <= 12 * css.length, `${scanned} characters searched on ${css.length}`);
   }
   assert.deepEqual(rules('url('.repeat(10000)), ['css-url-remote']);

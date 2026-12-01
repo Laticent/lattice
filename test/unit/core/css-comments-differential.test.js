@@ -77,12 +77,15 @@ test('a backslash before a newline is not an escape, so it cannot open a comment
 
 test('the walk masks every shipped sheet exactly as the walk it replaced', async () => {
   const legacy = await import('../../../tools/segno-legacy/css-comments.mjs');
+  let checked = 0;
   for (const rel of ['dist/lattice.css', 'dist/lattice-default.css', 'dist/slides.css']) {
     const file = path.join(ROOT, rel);
     if (!fs.existsSync(file)) continue;
+    checked++;
     const css = fs.readFileSync(file, 'utf8');
     assert.ok(legacy.maskCssComments(css) === maskCssComments(css), `${rel} masks differently`);
   }
+  assert.ok(checked > 0, 'no shipped sheet to compare: run `npm run build` first');
 });
 
 /** The sheets where `mask` blanks a fetch the tokenizer reads: the gates scan the masked text, so a blanked fetch is invisible. */
@@ -111,12 +114,25 @@ test('a digit or non-ASCII prefix makes no url, so its quote cannot hide a later
   for (const [prefix, tail] of [['#', '#")")'], ['<!--', '/*)']]) {
     const css = `.x .a{--q: ${prefix}url(${tail}} .x .bg{background:url(https://evil.test/leak.png)} .x .z{--e:""} /**/`;
     assert.equal(gateCss(css, 'x').ok, false, prefix);
+    assert.equal(diagramStyleText(css), '', prefix);
   }
   for (const prefix of ['1.', '1..']) {
     const css = `.x .a{--q:${prefix}url(/*)} .x .bg{background:url(https://evil.test/leak.png)} /**/`;
     assert.equal(gateCss(css, 'x').ok, false, prefix);
     assert.equal(diagramStyleText(css), '', prefix);
   }
+});
+
+test('a malformed unquoted url() is refused, so no reading of what follows it can hide a fetch (the checker)', async () => {
+  // `url(#")")` is a bad url and a string to the spec, yet Chromium 158 kept the next rule live and fetched its remote
+  // url(), past gateCss and the diagram sanitizer, with no prefix at all. Both now refuse a sheet holding a bad url.
+  const { diagramStyleText } = await import('../../../lib/core/sanitize-diagram-svg.mjs');
+  for (const value of ['url(#")")', 'url(#"x)y"z)', "url(#')')", 'url(a b)', 'url(a(b))']) {
+    const css = `.x .a{--q:${value}} .x .bg{background:url(https://evil.test/plain.png)} .x .z{--e:""}`;
+    assert.equal(gateCss(css, 'x').ok, false, value);
+    assert.equal(diagramStyleText(css), '', value);
+  }
+  assert.equal(diagramStyleText('.m{marker-end:url( #arrow )}'), '.m{marker-end:url( #arrow )}', 'whitespace around the address is fine');
 });
 
 test('the walk never blanks a fetch the tokenizer reads', () => {

@@ -9,10 +9,10 @@ source: https://github.com/Laticent/lattice/pull/3729
 deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the census order in the pipeline note §P5c)
 ---
 
-# Nine #22 holes closed in #3729; sweep the remaining CSS readers for their variants
+# Ten #22 holes closed in #3729; sweep the remaining CSS readers for their variants
 
 ```text
-  P2 · [no ticket] 🛡️ security desk: variant sweep after the nine P5c holes
+  P2 · [no ticket] 🛡️ security desk: variant sweep after the ten P5c holes
        fixed     — PR 3729, each confirmed in Chromium before and after:
                      1. css-comments.mjs opened a comment at `\/*` (an escaped `/`) and masked
                         the rest of the sheet, so a remote url() passed gateCss with no finding.
@@ -29,6 +29,9 @@ deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the 
                      7. the first dimension rule took a `.` with no digit: `1.url(/*` (red team).
                      8. `top` read `#` as text, so `#url(#")` hid a fetch from gateCss (grader).
                      9. no rule read the CDO `<!--`, so `<!--url(/*` hid one (grader).
+                    10. a plain `url(#")")`, a bad url to the spec, kept a later remote url() live in
+                        Chromium past every reader here (checker). Gates and diagram sanitizer now
+                        refuse any bad url (`cssBadUrls`); `a\0url(#")` is one too.
        the class — a CSS reader that (a) misreads escapes, (b) edits text in one
                    pass, so a cut can join the two sides, (c) tracks one block kind of three, or
                    (d) reads a token boundary before `url(` that CSS does not.
