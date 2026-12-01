@@ -97,6 +97,16 @@ jobs:
       - if: steps.scope.outputs.scope != 'none'
         uses: ./.github/actions/puppeteer-chrome
         timeout-minutes: 5
+      - name: One browser for both sides
+        # The commit before may pin another puppeteer, whose browser is not downloaded here, so both
+        # renders launch this one. A browser change is therefore not compared.
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          set -euo pipefail
+          # executablePath() is a Promise in this puppeteer, a string in older ones.
+          chrome=$(node -e "Promise.resolve(require('puppeteer').executablePath()).then((p) => console.log(p))")
+          test -x "$chrome" || { echo "::warning::no browser at '$chrome'; each side uses its own default"; exit 0; }
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
       - name: Build (the merge)
         if: steps.scope.outputs.scope != 'none'
         run: npm run build

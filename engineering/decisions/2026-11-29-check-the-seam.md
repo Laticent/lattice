@@ -420,6 +420,7 @@ below says what it **deletes**.
      - **`.github/workflows/matrix-merge.yml`** renders the push and the commit before it, and
        comments on each merged PR when a cell is new or the push's own render did not finish. When
        the lockfile changed, the commit before installs its own; otherwise it borrows this install.
+       Both sides launch the merge's browser (`CHROME_PATH`), so a browser change is not compared.
      - **`.github/workflows/matrix-nightly.yml`** runs every profile, unpruned, as four jobs by
        size. Each size compares with its own last finished night, so one size's crash costs the
        others nothing; a night whose render did not finish fails. Its delta goes to the job
