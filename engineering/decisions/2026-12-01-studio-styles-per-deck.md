@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: The whole stylesheet costs a phone about 0.8 s on a first Studio visit (measured with the #3644 harness). The October style loader does not get that back - on a phone CPU it is level on typical decks and 0.5 to 1.8 s slower on heavy ones, even when handed the deck's exact modules - because its floor is 342 KB (46 modules, two thirds of it charts, table reflow and KaTeX that few decks use) and heavy decks fall back to floor-then-whole. Recommended - keep the October model (one manifest, the rendered-HTML scan, the loader), shrink the floor to a true base by splitting the generated chart styles per kind and gating table reflow and KaTeX on their own markers, start the deck's set from its source before the first render, restore the restyle hook, and then adopt the loader in the Studio, newcomer bake included. Four PRs, plan-gated.
+summary: A stylesheet cut to the deck makes a phone's first Studio visit about 0.8 s faster (the #3644 harness; an upper bound). The October style loader does not get that back on a phone CPU - level on typical decks, 0.5 to 1.8 s slower on heavy ones - for two reasons. Its second render is paid four times over on a slow CPU, and its floor is 342 KB, two thirds of it chart, table-reflow and KaTeX styles that the scan over-matches on every deck (a chart-finish class on every section, a cell-stage class, a body rule in KaTeX). Recommended - keep the October model; restore the restyle hook; re-key those three so the floor becomes a base of about 117 KB; start the deck's set from its source; then adopt the loader in the Studio, newcomer bake included. Four PRs, plan-gated.
 ---
 
 # Per-deck styles in the Studio, measured on a phone CPU
@@ -15,9 +15,11 @@ October work comes first). **Docs and measurements only: no product code.** The 
 Studio's first slide is clear **0.80 s sooner on a phone profile** and 0.21 s sooner on desktop (§3.1).
 
 **The October loader cannot collect that today.** It is the right model, and the owner's sustainable design is what it already
-is: one finite manifest, a scan of the rendered HTML, a base plus the deck's modules (§2). But its base, the "floor", is 342 KB
-of the sheet's 1,213 KB. Heavy decks cross its 55% line and fetch the floor and then the whole sheet. And on a slow CPU the
-second render costs more than the saved parsing (§3.3). The fix is to shrink the base, not to build a new system.
+is: one finite manifest, a scan of the rendered HTML, a base plus the deck's modules (§2). Two things stop it on a phone (§3.3).
+**The second render:** a grown sheet costs a full re-render, and a slow CPU pays it four times over. On `gallery` the
+per-module arm never fetched the whole sheet and was still 1.3 s slower. **The floor:** 342 KB of the sheet's 1,213 KB,
+because the scan names three big modules for every deck (§3.4). Heavy decks then cross the loader's 55% line and fetch the
+floor and the whole sheet. The fix is to restore the restyle hook and re-key those three modules, not to build a new system.
 
 **What changed since October** (`2026-10-18-on-demand-styles.md` §11):
 
@@ -26,7 +28,7 @@ second render costs more than the saved parsing (§3.3). The fix is to shrink th
 | `lattice-min.css` | 936 KiB, 116 KB gzip | 1,213 KiB, 153 KB gzip |
 | Style modules | 187 | 204 |
 | CPU in the timing runs | unthrottled only | **4× slowdown added** (phone profile) |
-| The loader on the Studio | not wired | still not wired: `/studio/?styles=modules` loads the whole sheet (measured, §3.1) |
+| The loader on the Studio | not wired | still not wired: `/studio/?styles=modules` loads the whole sheet and fetches no module (a request probe of the built Studio, both URLs: one 1,241 KB `themes/lattice.css`, 0 module requests) |
 | The newcomer bake | carries the whole sheet | still does: `studio-newcomer/light.json`'s `write.css` is 1.43 MB |
 
 ## 2. The model, and what already exists
@@ -38,7 +40,7 @@ rest on demand. **That is the October design** (rulings of 2026-10-18), and most
 |---|---|---|
 | One ordered manifest of modules (the cascade stays `lattice.css` order, no `@layer`, #26) | `dist/styles-min/manifest.json`, 204 modules | built |
 | Which modules a rendered document needs | `lib/core/style-needs-scan.mjs` (one copy, shared with the audit) | built; audit 296/296 decks, 0 misses |
-| A guess from the Markdown before rendering | `lib/core/style-markdown-scan.mjs`, `&predict=source` | built, opt-in; 49% of decks exact with `implies` |
+| A guess from the Markdown before rendering | `lib/core/style-markdown-scan.mjs`, `&predict=source` | built, opt-in; 145 of 295 decks (49%) exact when class words imply their modules (October §11) |
 | The browser loader: floor, then the scan, then grow | `docs/src/lib/style-loader.ts` (`?styles=modules|floor|bundle`) | built, Playground only, opt-in |
 | The always-needed set | `needs.json` `floor` (46 modules) and `floor.css` (427 KB raw) | built, **too big** (§3.4) |
 | A per-file prune for frozen exports | `lib/export/player-prune.js` | shipping (the HTML player) |
@@ -62,8 +64,8 @@ review found the bake carries the whole sheet, so newcomers never benefit. Both 
 
 ## 3. Measurements
 
-All runs: this repository's `npm run build` and docs build at main `0db2a0ac` (2026-11-30), Chromium (Playwright's build),
-loopback over HTTP/2 with TLS and brotli. **Phone** = 390×844 touch, 4× CPU slowdown, cable (5 Mbit/s, 28 ms). **Desktop**
+All runs: this repository's `npm run build` and docs build at main `0db2a0ac` (2026-11-30), Chromium (Playwright's build).
+§3.1 and §3.3 are served on loopback over HTTP/2 with TLS (and brotli for §3.3); §3.2 loads files directly. **Phone** = 390×844 touch, 4× CPU slowdown, cable (5 Mbit/s, 28 ms). **Desktop**
 = 1440×900, no throttling. Medians. Linux engines only; no real iPhone (followup 2780-p7).
 
 ### 3.1 The Studio, full sheet vs a deck-cut sheet (the #3644 harness)
@@ -84,8 +86,11 @@ each. The second copy's `themes/lattice.css` and newcomer bake (`write.css`, lig
 
 ### 3.2 Where it goes: one page, traced
 
-Chromium trace of the CLI's plain HTML export, full layout sheet vs the same page with that sheet cut by the shipped kernel (the
-font sheet is identical in both arms), 15 alternating runs per arm:
+Chromium trace of the CLI's plain HTML export, loaded from `file://` (so no network and no throttling of it; the phone row
+throttles CPU only), full layout sheet vs the same page with that sheet cut by the shipped kernel (the font sheet is identical
+in both arms), 15 alternating runs per arm. `portrait-roadmap`'s first screen is pixel-identical between arms. `data-viz-gallery`'s
+is not: 80 pixels differ on desktop and 230 on the phone, so its cut is near, not exact, like-for-like. A third deck was cut
+wrongly by this quick prune (list markers lost) and is left out.
 
 | ms, full → cut | CSS parse | style recalc | layout | first paint |
 |---|---|---|---|---|
@@ -101,7 +106,10 @@ That is why October's unthrottled runs showed the loader level, and why the phon
 ### 3.3 The October loader on a phone CPU
 
 `style-loader-bench.mjs --cpu 4 --throttle cable` (phone) and unthrottled (desktop), 5 runs, first slide styled, cold / warm.
-`+oracle` hands the loader the deck's exact modules before the first render: the ceiling for any guess from the source.
+`+oracle` hands the loader the deck's exact modules before the first render. On typical decks that is the ceiling for any
+guess from the source. **On the two heavy decks it is not:** the loader drops a guess when the floor plus the guess passes 55%
+of the sheet (`style-loader.ts`, `wholeAbove`), so their `+oracle` arms fetched exactly the floor-then-whole bytes of the
+`floor` arm.
 
 | Phone, cold ms (warm) | full | modules | floor | bundle | floor+oracle | bundle+oracle |
 |---|---|---|---|---|---|---|
@@ -121,27 +129,34 @@ oracle cell with that run's `full`: `focus` −270 to −360 ms, `portrait-roadm
 | `data-viz-gallery` | 1575 (1264) | 1788 (1448) | 1822 (1510) | 1828 (1595) |
 | `gallery` | 2096 (1588) | 2311 (1882) | 2276 (1941) | 2310 (1941) |
 
-Bytes on the wire: full 124 KB; `focus` 68 to 71 KB; `data-viz-gallery` and `gallery` **181 to 199 KB**, because past 55% of
-the sheet the loader fetches the floor and then the whole file.
+Bytes on the wire: full 124 KB; `focus` 68 to 71 KB. On `data-viz-gallery` and `gallery` the `floor` and `bundle` arms fetched
+**181 to 199 KB**, because past 55% of the sheet the loader takes the floor and then the whole file. The `modules` arm did not
+(84 and 66 KB) and was still 0.5 and 1.3 s slower than `full`: on these decks the cost is the second render more than the bytes.
 
 **Read:** on a phone the loader is level on typical decks (−4% at best) and 7 to 19% slower on heavy ones, and a perfect guess
-moves typical decks by only 0.2 to 0.4 s. The 0.8 s of §3.1 is out of reach while the floor itself is 342 KB.
+moves typical decks by only 0.2 to 0.4 s. The 0.8 s of §3.1 is out of reach while a grow costs a full render and the floor is
+342 KB.
 
 ### 3.4 Why the floor is big
 
 `needs.json`'s floor is 46 modules, 342 KB of the 1,213 KB sheet (`floor.css`, 427 KB raw with the palette). Three modules are
 two thirds of it:
 
-| Module | KB | Why it is in the floor |
+The floor is `tools/style-needs-common.json`: every module the scan names on at least 95% of the example decks. So these
+three are not in it because decks use them. They are in it because the scan matches them on almost every deck. The trigger
+for each, read from `needs.json`'s index:
+
+| Module | KB | What makes the scan name it |
 |---|---|---|
-| `tail:chart-family.styles.generated` | 129 | one module for every chart kind and finish; the scan names it for almost every deck |
-| `tail:base.table-reflow` | 74 | keyed on markup most decks carry |
-| `katex` | 22 | in the 95%-common list |
+| `tail:chart-family.styles.generated` | 129 | keyed on `section.chart-finish-{pigment,tone,etch}`, and `lib/core/resolve-chart-finish.js` stamps a finish class on every `<section>` ("there is no unstamped state") |
+| `tail:base.table-reflow` | 74 | keyed on `section.cell-stage`, a class the stage stamps widely |
+| `katex` | 22 | the module ends with a bare `body{counter-reset:katexEqnNo mmlEqnNo}`, which matches every document |
 | the other 43 | 117 | tokens, scaffold, elements, treatments, focus, stage |
 
-A base of the other 43 modules is about 117 KB, and the welcome deck's real need was 64 KB. **Splitting the chart styles per
-kind (and finish), and keying table reflow and KaTeX on their own markers, is what turns the loader's floor into a base.**
-That is the command center's item B, and it is the first slice below.
+**Splitting the chart styles per kind does nothing while every section carries a finish class.** Slice 1 must re-key those
+rules onto chart markup (or stamp the finish only where a chart is), key table reflow on what really reflows, and move KaTeX's
+`body` rule into the base. A base of the other 43 modules is about 117 KB (120,255 bytes). That is still about twice the 64 KB
+rule-level cut §3.1 used, so slice 1 alone will not reach §3.1's number.
 
 ### 3.5 Not measured here
 
@@ -163,10 +178,12 @@ None of them knows which modules a slide deck needs. That is our scanner's job, 
 
 ## 5. Risks
 
-- **Palettes and tokens:** a palette sheet is separate today and stays whole; tokens live in the base.
+- **Palettes and tokens:** tokens live in the base modules (`head:base.tokens-*`); the palette's own rules must stay whole.
+  How a palette reaches the Studio frame was not re-checked for this note.
 - **Finishes and charts:** the split must keep every finish's rules reachable from the chart markup; the gate (296 decks,
   screen, print, dark) is the check, and it must run on the split.
-- **Mermaid and math:** Mermaid styles its own SVG; KaTeX keys on `.katex`, which the scan sees.
+- **Mermaid and math:** Mermaid styles its own SVG. KaTeX is keyed on `.katex` except for its `body` counter rule, which
+  matches everything today (§3.4) and moves to the base in slice 1.
 - **Exports:** unchanged. The CLI, PDF, PPTX and player keep the whole sheet or their own prune (October ruling: one manifest,
   two modes).
 - **Plugins:** plugin styles join the manifest as modules (bundle note Phase 6, owner D6 = yes).
@@ -180,10 +197,12 @@ Keep the October design; fix its base; then adopt it in the Studio. Four PRs, so
 
 | Slice | What | Gate | Expected |
 |---|---|---|---|
-| 1. Split the base | chart-family styles per kind and finish; table reflow and KaTeX keyed on their markers; floor regenerated | style-needs audit and the live-frame gate, 296 decks | floor 342 → ~117 KB |
-| 2. `restyle()` back | the hook from 2794-p5; needs ~70 bytes of engine JS under `getting-started`'s ceiling (owner's call) | the restyle test, route budget | a miss costs 30–70 ms, not a render |
+| 1. Re-key the base | chart-finish rules keyed on chart markup (or the finish stamped only on chart slides); table reflow keyed on what reflows; KaTeX's `body` rule into the base; floor regenerated | style-needs audit and the live-frame gate, 296 decks | floor 342 → ~117 KB |
+| 2. `restyle()` back | the hook from 2794-p5; needs ~70 bytes of engine JS under `getting-started`'s ceiling (owner's call) | the restyle test, route budget | a grow costs 30–70 ms, not a render; on a phone this is at least as large a lever as slice 1 (§3.3) |
 | 3. The Studio adopts the loader | deck set from the source before the first render; the newcomer bake carries base plus deck set; live-frame gate on the Studio frame | the gate on the Studio, harness phone and desktop, a mid-edit flash test | toward −0.8 s phone, −0.2 s desktop on a first visit |
 | 4. Default on | the Playground and Studio default, 2794-p3's checks, a real iPhone | tier 2 | the same, for every visitor |
 
-**Expected gain:** up to 0.8 s on a phone's first Studio visit and 0.2 s on desktop, which is the measured upper bound of §3.1.
-Slice 1 alone helps every surface that loads the floor; slice 3 is where the Studio collects it.
+**Expected gain:** at most 0.8 s on a phone's first Studio visit and 0.2 s on desktop: §3.1's upper bound, measured with a
+64 KB rule-level cut. The loader's real base will be about twice that and adds its own scan, so the real number is lower and
+unmeasured. Slice 3 measures it on the harness before slice 4 asks to make it the default. If it does not clear a set bar
+(proposed: −0.3 s on the phone profile), the loader stays opt-in and the slices stop.
