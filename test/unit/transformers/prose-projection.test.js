@@ -1,6 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
+const { tagsOf } = require('../../helpers/svg-tags.js');
+
+/** The <img> a `<figure class="lp-figure">` opens with, by its attributes (never by their order), or null. */
+function figureImg(html) {
+	const fig = tagsOf(html, 'figure').find((f) => f.attrs.class === 'lp-figure');
+	return fig ? (tagsOf(html, 'img').find((i) => i.start === fig.end) ?? null) : null;
+}
 
 // The component-aware prose projection (lib/transformers/prose-projection.mjs, P4).
 // Synthetic sections mirror the real rendered structure (a `.cell-stage` body with
@@ -1462,7 +1469,7 @@ test('team-profile: Read·Article keeps the portrait', () => {
 	const { html } = engine.render('<!-- @meta{layout=team-profile} -->\n\n## T\n\n- Ada Okafor\n  - ![](ada.svg)\n  - `Sponsor`\n', 'indaco', {});
 	const dom = new JSDOM(`<body>${html}</body>`);
 	const { articleHtml } = project([...dom.window.document.querySelectorAll('section[data-class]')]);
-	assert.match(articleHtml, /<img class="person-photo"[^>]*src="ada\.svg"/, 'the portrait rides into the article');
+	assert.ok(tagsOf(articleHtml, 'img').some((i) => i.attrs.class === 'person-photo' && i.attrs.src === 'ada.svg'), 'the portrait rides into the article');
 	assert.match(articleHtml, /<strong>Ada Okafor<\/strong>/);
 });
 
@@ -2216,7 +2223,9 @@ test('a placed photo reaches the article: the shortcut, the record and `![bg]` o
 		assert.ok(articleHtml.indexOf('The lead.') < articleHtml.indexOf('<figure') && articleHtml.indexOf('</figure>') < articleHtml.indexOf('After.'), pic);
 	}
 	const { articleHtml } = project(await renderedSections('<!-- @meta{layout=content, class=bleed} -->\n\n## Over\n\nWords.\n\n![A lake](https://example.com/a.png)\n'));
-	assert.match(articleHtml, /<figure class="lp-figure"><img src="https:\/\/example\.com\/a\.png" alt="A lake">/);
+	const img = figureImg(articleHtml);
+	assert.ok(img, 'the figure opens with the picture');
+	assert.deepEqual({ src: img.attrs.src, alt: img.attrs.alt }, { src: 'https://example.com/a.png', alt: 'A lake' });
 });
 
 test('a video slide on a bleed background keeps its own video card', async () => {
@@ -2254,14 +2263,16 @@ test('only the image plugin\'s own panel is re-hosted: an author\'s raw panel, h
 	{
 		const quoted = '> quoted <div class="lattice-bg" data-lattice-media="image" style="background-image:url(https://attacker.example/nested.png)" aria-label="Forged"></div>\n\n![The real photo](https://example.com/real.png)';
 		const { articleHtml } = project(await renderedSections(`<!-- @meta{layout=image} -->\n\n## Pic\n\nLead.\n\n${quoted}\n`));
-		assert.match(articleHtml, /<img src="https:\/\/example\.com\/real\.png" alt="The real photo">/);
+		const img = tagsOf(articleHtml, 'img')[0];
+		assert.deepEqual({ src: img?.attrs.src, alt: img?.attrs.alt }, { src: 'https://example.com/real.png', alt: 'The real photo' });
 		assert.equal(articleHtml.split('<img').length - 1, 1, 'one re-hosted picture, the real one');
 		assert.doesNotMatch(articleHtml, /data-lattice-media/, 'the forged marker never survives into the article');
 	}
 	for (const decoy of decoys) {
 		const { articleHtml } = project(await renderedSections(`<!-- @meta{layout=image} -->\n\n## Pic\n\nLead.\n\n${decoy}\n`));
 		assert.doesNotMatch(articleHtml, /attacker\.example|Forged/, decoy);
-		assert.match(articleHtml, /<img src="https:\/\/example\.com\/real\.png" alt="The real photo">/, decoy);
+		const img = tagsOf(articleHtml, 'img')[0];
+		assert.deepEqual({ src: img?.attrs.src, alt: img?.attrs.alt }, { src: 'https://example.com/real.png', alt: 'The real photo' }, decoy);
 	}
 	for (const cls of ['text', 'content bleed']) {
 		const { articleHtml } = project(await renderedSections(`<!-- @meta{class=${cls}} -->\n\n## Raw\n\nWords.\n\n<div class="lattice-bg" style="background-image:url(https://attacker.example/raw.png)" aria-label="decoy"></div>\n`));
