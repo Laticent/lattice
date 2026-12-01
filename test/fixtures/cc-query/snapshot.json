@@ -1,0 +1,201 @@
+{
+ "now": "2026-11-30T16:00:00Z",
+ "usage": {
+  "utilization": 0.3,
+  "resets_at": "2026-12-05T00:00:00Z",
+  "samples": [
+   {
+    "at": "2026-11-30T12:00:00Z",
+    "utilization": 0.27
+   },
+   {
+    "at": "2026-11-30T16:00:00Z",
+    "utilization": 0.3
+   }
+  ]
+ },
+ "budget": {
+  "started": 2,
+  "cap": 4
+ },
+ "plans": {
+  "renames": {
+   "planned": 4
+  }
+ },
+ "sessions": [
+  {
+   "id": "session_CC",
+   "title": "🛰️ Command Center · 2026-11-30",
+   "tags": [
+    "command-center"
+   ],
+   "session_status": "SESSION_STATUS_RUNNING",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 264000
+    },
+    "unpushed_work": false,
+    "current_branches": {}
+   }
+  },
+  {
+   "id": "session_DESK",
+   "title": "🔁 Workflow Desk",
+   "tags": [
+    "desk:workflow"
+   ],
+   "session_status": "SESSION_STATUS_IDLE",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 400000
+    },
+    "unpushed_work": false,
+    "current_branches": {}
+   }
+  },
+  {
+   "id": "session_W1",
+   "title": "🔁 Workflow · Conflicts",
+   "tags": [
+    "desk:workflow",
+    "line:conflicts",
+    "pr:3690",
+    "origin:desk-workflow"
+   ],
+   "session_status": "SESSION_STATUS_IDLE",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 600000
+    },
+    "unpushed_work": false,
+    "current_branches": {}
+   },
+   "post_turn_summary": {
+    "status_category": "need_input",
+    "needs_action": "merge #3690"
+   }
+  },
+  {
+   "id": "session_W2",
+   "title": "✏️ Renames · Q5",
+   "tags": [
+    "line:renames",
+    "pr:3700"
+   ],
+   "session_status": "SESSION_STATUS_RUNNING",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 120000
+    },
+    "unpushed_work": true,
+    "current_branches": {}
+   },
+   "post_turn_summary": {
+    "status_category": "working",
+    "status_detail": "raising the card"
+   }
+  },
+  {
+   "id": "session_W3",
+   "title": "✏️ Renames · Q4",
+   "tags": [
+    "line:renames",
+    "pr:3650"
+   ],
+   "session_status": "SESSION_STATUS_IDLE",
+   "external_metadata": {
+    "context_usage": {
+     "used_tokens": 90000
+    },
+    "unpushed_work": false,
+    "current_branches": {}
+   },
+   "post_turn_summary": {
+    "status_category": "completed"
+   }
+  },
+  {
+   "id": "session_OLD",
+   "title": "Old",
+   "tags": [
+    "line:renames"
+   ],
+   "session_status": "SESSION_STATUS_ARCHIVED"
+  }
+ ],
+ "facts": {
+  "session_W3": {
+   "logged": true
+  },
+  "session_W1": {
+   "callsLeft": 30
+  }
+ },
+ "prs": {
+  "3690": {
+   "title": "npm run conflicts",
+   "state": "open",
+   "draft": false,
+   "head": "d8b36138a420",
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-30T14:00:00Z",
+   "pushed_at": "2026-11-30T14:05:00Z",
+   "card": {
+    "body": "```\n🚦 Pre-merge — #3690 npm run conflicts\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    VERY HIGH · limited by: none\n  graded by\n    checker agent\n  raise it\n    nothing\nPROOF\n  ran\n    CI green d8b3613\n```"
+   },
+   "living": {
+    "body": "<!-- relay-handoff -->\n```\nbaton: held\nholder: John Luke Picard · session_W1\nsince: 2026-11-30T10:00:00Z\ncheckpoint: 2026-11-30T15:00:00Z\nhead: d8b3613\nnext: wait for merge\n```\n"
+   }
+  },
+  "3700": {
+   "title": "renames q5",
+   "state": "open",
+   "draft": false,
+   "head": "aaaa111ffff",
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-29T10:00:00Z",
+   "pushed_at": "2026-11-30T11:00:00Z",
+   "card": {
+    "body": "```\n🚦 Pre-merge — #3700 renames\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    HIGH · limited by: evidence\n  graded by\n    checker agent\n  raise it\n    drive webkit-phone\nPROOF\n  ran\n    CI green aaaa111\n```"
+   },
+   "living": {
+    "body": "<!-- relay-handoff -->\n```\nbaton: held\nholder: John Luke Picard · session_W1\nsince: 2026-11-30T10:00:00Z\ncheckpoint: 2026-11-30T15:00:00Z\nhead: 9999999\nnext: wait for merge\n```\n"
+   }
+  },
+  "3701": {
+   "title": "renames q6",
+   "state": "open",
+   "draft": false,
+   "head": "cccc222",
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-29T11:00:00Z",
+   "card": {
+    "body": "```\n🚦 Pre-merge — #3701 renames\nBOTTOM LINE\n  pick\n    MERGE: green\n  confidence\n    HIGH · limited by: evidence\n  graded by\n    checker agent\n  raise it\n    drive webkit-phone\nPROOF\n  ran\n    CI green bbbb000\n```"
+   },
+   "living": null
+  },
+  "3702": {
+   "title": "draft thing",
+   "state": "open",
+   "draft": true,
+   "head": "dddd333",
+   "ci": "success",
+   "mergeable_state": "clean",
+   "created_at": "2026-11-29T12:00:00Z",
+   "card": null,
+   "living": null
+  },
+  "3650": {
+   "title": "renames q4",
+   "state": "merged",
+   "head": "eeee444",
+   "created_at": "2026-11-28T10:00:00Z",
+   "card": null,
+   "living": null
+  }
+ }
+}

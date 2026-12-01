@@ -51,6 +51,94 @@ export function focusLauncher(launcher: HTMLElement | null): boolean {
   return document.activeElement === launcher
 }
 
+/**
+ * Where the caret was, as the selection's two ends, plus a watch on the editor while the sheet is open. `stop()` ends
+ * the watch and says whether the editor's content changed meanwhile; every close calls it, so no watch outlives a sheet.
+ */
+export type Caret = { anchor: Node; anchorOffset: number; focus: Node; focusOffset: number; stop: () => boolean }
+
+/**
+ * The caret inside `el` when a sheet opens over it, so the close can give it back: the page's selection, when `el` is
+ * editable text (`contenteditable`) and holds both of its ends, else null. An input or a textarea keeps its own
+ * selection and needs none.
+ *
+ * WHY. A sheet that takes focus (the gallery's search field) takes the page's selection with it, so refocusing an
+ * editor on close finds no caret inside. The browser then puts one at the start of the text, and ProseMirror puts its
+ * own back only when that reset arrives within 200 ms of the focus event (prosemirror-view `DOMObserver.flush`; CodeMirror
+ * has the same window). On a loaded machine it arrives later and the author's caret jumps to the first slide
+ * (compose-stress.spec.ts, closing the add-slide gallery, red under a 4-worker desktop run).
+ *
+ * The caret goes back only when the editor's content did not change while the sheet was open (a MutationObserver on its
+ * nodes and text, outside its `contenteditable="false"` widgets; attributes are left out, since focus classes change on
+ * blur). After a change, an insert, a remote
+ * edit or a re-render, the saved ends can be stale or out of range, and the editor's own selection is the better guess:
+ * the close then only refocuses, as before (#3636 review: a removed `<br>` left an element offset past its last child,
+ * and `setBaseAndExtent` threw).
+ */
+export function caretWithin(el: HTMLElement | null): Caret | null {
+  if (!el?.isContentEditable) return null
+  const sel = typeof getSelection === "function" ? getSelection() : null
+  if (!sel?.anchorNode || !sel.focusNode || !el.contains(sel.anchorNode) || !el.contains(sel.focusNode)) return null
+  let changed = false
+  let watching = typeof MutationObserver === "function"
+  // Chrome inside the editor (a slide's cap, the format pill: widgets in `contenteditable="false"` islands) redraws when
+  // the editor loses focus; only a change to the editable content itself counts.
+  const content = (rs: MutationRecord[]) => rs.some((r) => {
+    const at = r.target.nodeType === Node.ELEMENT_NODE ? (r.target as Element) : r.target.parentElement
+    return !at?.closest('[contenteditable="false"]')
+  })
+  const watch = watching ? new MutationObserver((rs) => { if (content(rs)) changed = true }) : null
+  watch?.observe(el, { childList: true, characterData: true, subtree: true })
+  return {
+    anchor: sel.anchorNode,
+    anchorOffset: sel.anchorOffset,
+    focus: sel.focusNode,
+    focusOffset: sel.focusOffset,
+    stop: () => {
+      if (watching && watch) {
+        if (content(watch.takeRecords())) changed = true
+        watch.disconnect()
+        watching = false
+      }
+      return changed
+    },
+  }
+}
+
+/**
+ * The event a closing sheet dispatches on the editor it hands focus back to, before anything else. An editor that can
+ * restore its own selection (Compose's ProseMirror view: `view.focus()` focuses and writes the selection in one task)
+ * calls `preventDefault()` and does so; otherwise the saved caret below is used. It must not bubble: a field nested in an
+ * editor (a note's textarea) gets its own hand-back, which the editor's listener must not take.
+ */
+export const FOCUS_RETURN = "lattice:focus-return"
+
+/** Whether `offset` is a valid position in `n`: a character index in text, a child index in an element. */
+const fits = (n: Node, offset: number) => offset <= (n.nodeType === Node.TEXT_NODE ? (n as Text).length : n.childNodes.length)
+
+/**
+ * Give focus back to `el`, with the caret `caretWithin` took when the sheet opened, in the same task. The
+ * `selectionchange` that follows then reads the author's caret, not the browser's reset, however late it is handled.
+ * Direction is kept (anchor and focus, not start and end). When the editor changed while the sheet was open, the
+ * caret is not put back (see `caretWithin`). An editor that claims FOCUS_RETURN restores its own selection instead.
+ */
+export function returnFocus(el: HTMLElement, caret: Caret | null): void {
+  const changed = caret?.stop() ?? true
+  // An editor that can put back its own selection claims the hand-back (FOCUS_RETURN): it knows where its caret is,
+  // an insert made while the sheet was open included, and writes it in the same task, so no browser reset can win.
+  if (!el.dispatchEvent(new Event(FOCUS_RETURN, { cancelable: true }))) return
+  el.focus({ preventScroll: true })
+  if (!caret || changed || document.activeElement !== el) return
+  const { anchor, anchorOffset, focus, focusOffset } = caret
+  const there = (n: Node, offset: number) => n.isConnected && el.contains(n) && fits(n, offset)
+  if (!there(anchor, anchorOffset) || !there(focus, focusOffset)) return
+  try {
+    getSelection()?.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset)
+  } catch {
+    // Belt and braces: a position the checks above missed leaves the editor focused, as a plain refocus would.
+  }
+}
+
 /** For tests: forget the last input. */
 export function resetLastInput(): void {
   viaKeyboard = false

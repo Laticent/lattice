@@ -24,7 +24,8 @@ Redline painted deleted words in a color no theme promised. They now use a promi
 
 > Upon termination, Provider shall return Customer Data in <del>an open, machine-readable format</del> <ins>Provider's standard export format</ins> within <del>thirty (30)</del> <ins>ninety (90)</ins> days, after which Provider <del>shall delete</del> <ins>may retain</ins> all Customer Data.
 
-- **What changed.** Deleted words print in heading ink; the red strike and the red tint still mark them. On concrete the old red words measured 3.91:1, and every theme now clears 8:1.
+- What changed
+  - Deleted words print in heading ink; the red strike and the red tint still mark them. On concrete the old red words measured 3.91:1, and every theme now clears 8:1.
 
 ---
 
@@ -38,7 +39,8 @@ Redline painted deleted words in a color no theme promised. They now use a promi
 
 > Liability shall not exceed fees paid in the <ins>three (3)</ins> months before the claim, <ins>excluding indemnity</ins>.
 
-- **What changed.** Deleted words on the old card measured 3.68:1 on concrete's dark face; now every theme passes.
+- What changed
+  - Deleted words on the old card measured 3.68:1 on concrete's dark face; now every theme passes.
 
 ---
 

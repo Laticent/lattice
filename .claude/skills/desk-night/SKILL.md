@@ -80,7 +80,7 @@ raise.
 6. **The morning report**, when the owner is back or nothing is left: one card to the command
    center and on each PR it concerns. It is the night pass's end-of-pass report, the only message
    this desk sends the command center on its own; its ledger stays in its `item:` tags
-   (`engineering/workflow/fleet.md` §Desks, "A worker messages the command center only at a gate"). It covers:
+   (`engineering/workflow/communication.md` §Status). It covers:
    - what merged (PR, head, card level);
    - the VISUAL PRs that are VERY HIGH, each with its dark and light renders attached, as the
      list the command center turns into its one merge question (`tools/merge-question.mjs`)

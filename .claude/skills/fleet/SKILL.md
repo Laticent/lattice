@@ -91,6 +91,9 @@ The contract is `engineering/workflow/fleet.md` §🛰️ Fleet board. Read that
 (`grep -n '🛰️ Fleet board' engineering/workflow/fleet.md`, then `sed` the range), not this
 summary.
 
+`/fleet` is one of the command center's shortcut words; the others (`/meter`, `/progress`, `/queue`, …)
+are listed in `engineering/workflow/communication.md` §Shortcut words.
+
 1. **Gather, cheapest first.** `list_sessions` (`mine: true`, `limit: 40`: newest
    first, and older sessions are archived or already on the last board), then
    `list_pull_requests` (`state: open`, `sort: updated`, `direction: desc`,
@@ -102,6 +105,8 @@ summary.
    desks in one lane, a line over 2 sessions at once, a line of 2+ sessions or 3+
    PRs with no `plan:` tag) becomes a board action, or a
    🟠 row when it breaks a rule (`workflow/fleet.md` §🛰️ Fleet board, "Tags").
+   Then run `npm run conflicts -- --json`: each `atRisk` pair (two live PRs sharing more
+   than 5 counted files) is a 🟠 row on both PRs, naming the other PR and the count.
 2. **Join** each session to its PR by its `pr:<N>` tag. A session without one joins
    by head branch, or by a PR comment that names the session ID, and the board adds an
    action asking it to tag itself. The last board already joins its rows; fetch `head` only for PRs that
@@ -152,8 +157,8 @@ summary.
    (merged, closed, moved, answered), skip the action and say why. Then carry out
    exactly the actions picked: `send_message`,
    `create_session` (tag a flaky fix `flaky-test` and `origin:pr-<N>`) or
-   `interrupt_session`. A brief you write for `create_session` carries the line from
-   `workflow/fleet.md` §Desks, "A merge the owner authorized somewhere else": the owner may
+   `interrupt_session`. A brief you write for `create_session` carries the four lines in
+   `workflow/communication.md` §Briefs, among them the merged-elsewhere line: the owner may
    merge the PR from the command center, and the worker then gets "#N merged at
    <sha>". Then report what you did in one line per action.
 6. **Merges: auto first, then one question.** On a worker's `card ready #N <sha>` line and on
@@ -163,11 +168,16 @@ summary.
    <this session>` finds eligible; the merge gate runs the same check. Re-run it with `--json` right
    after: if its `head` moved, `disable_pr_auto_merge` at once and ask again. When the owner stops
    auto mode or holds a PR, `disable_pr_auto_merge` every armed, unmerged PR it covers, the same turn. Put every other ready PR in
-   ONE multi-select `AskUserQuestion` built by `node tools/merge-question.mjs '<json>'`, never by
-   hand (pass each PR's `head`): it starts `Which PRs should merge?`, labels each `merge #N …`,
-   ends with `None yet` (merge nothing), shows each PR's head in its description, and refuses a
+   ONE multi-select `AskUserQuestion`, after a chat line per PR saying what it does, why its card is
+   at its level and what happens if it is wrong (`workflow/communication.md` §Merges, rule 2). A
+   card below HIGH goes back to its session to raise, unless rule 2's two conditions hold.
+   Build it with `node tools/merge-question.mjs '<json>'`, never by hand (pass each PR's
+   `head`): it starts `Which PRs should merge?`, labels each `merge #N …`, ends with
+   `None yet` (merge nothing), shows each PR's head in its description, and refuses a
    question the gate would misread; `.claude/hooks/merge-question-gate.mjs` blocks any merge
-   question that would be misread before the owner sees it, and the gate refuses a merge whose PR
+   question that would be misread before the owner sees it; the builder also refuses a PR whose
+   current head the merge queue already ejected (exit 1: that PR needs a push first; exit 3: GitHub
+   could not be read, so ask nothing yet), and the gate refuses a merge whose PR
    moved past the head the owner picked. **One
    question per PR per head**: the builder leaves out a PR it already asked about at the same head
    and card level, and exits 1 when none is left. If the owner answers with anything but a pick
@@ -183,8 +193,8 @@ summary.
    After each merge **lands on `main`** (not when it is queued), `send_message` that
    PR's own session one line: "#N merged at <sha>". Send nothing about the merge
    before that: a "queued, watch it" message reads like a relayed merge request,
-   and the worker rightly refuses it (`workflow/fleet.md` §Desks, "A merge the owner
-   authorized somewhere else"). The session checks the commit, then posts its 📋
+   and the worker rightly refuses it (`workflow/communication.md` §Merges,
+   rule 5). The session checks the commit, then posts its 📋
    standup and 🎯 brief as after any merge (CLAUDE.md's post-merge row). To confirm a
    PR is queued, read `gh-readonly-queue/main/pr-<N>-*` branches, never the PR's
    `auto_merge` field, which can read `null` while queued.
@@ -208,7 +218,7 @@ summary.
    The receiving session checks a takeover with `npm run baton -- take --relay` (it reads the
    event itself); a 🧱 line back means the check failed, so ask the owner to type it again here.
 
-**Conduct, every turn** (`workflow/fleet.md` §Desks, "Command-center conduct"). Say nothing to the
+**Conduct, every turn** (`workflow/communication.md` §Cost rules and §Merges). Say nothing to the
 owner about a notification that needs nothing from them. About 2 minutes after `create_session`,
 confirm with `list_events(kinds: ["user"])` that the worker has its brief (a warm-spare start drops
 it); if not, `send_message` it, and only then call it started. At a checkpoint where this session's

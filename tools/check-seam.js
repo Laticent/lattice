@@ -51,7 +51,23 @@
  *
  * ── What it cannot see (stated, so nobody reads a pass as more than it is) ────
  * Inks set inline or from JS (journey's `--actor-color`, Mermaid theme variables, word-cloud's
- * `--seq-*` fills, KaTeX), and a ground set in another sheet or in markup. Those are reachable only by
+ * `--seq-*` fills, KaTeX), and a ground set in another sheet or in markup.
+ *
+ * ── Chart-finish overrides ────────────────────────────────────────────────────
+ * A chart finish (pigment, etch, tone; one is always on) sets some marks' ink with `!important`. A
+ * component row whose subject such a rule can reach carries `finish: [{ at, when, finishes, needs }]`, one
+ * entry per covering finish rule: where it is, the at-rule it sits under, the finishes it names, and the
+ * attributes a mark must carry for it to land (`[data-hue="1"]`, which JS stamps only on some marks).
+ * A rule whose attribute values contradict the row's is not listed; finish rules are not annotated.
+ *   finish-overridden  a finish rule covers the row with no condition at all: it names every finish, sits
+ *                      under no at-rule, scopes both section and figure with a plain descendant combinator,
+ *                      and its subject is bare tags and classes; the row is under no at-rule and on no
+ *                      pseudo-element. Its own ink paints no slide in any browser. Not a violation; listed.
+ *                      The finish's own rule is scored in its sheet. `needs` is a lower bound (an attribute
+ *                      named by only some alternatives, `[data-hue]` or `[data-key-hue]`, is left out).
+ * Any other covered row is still classed on its own ink, because that ink still paints: on marks without
+ * the attributes, and in browsers that fail the relative-color `@supports` guard most finish inks sit
+ * behind (WebKit 17.x, Chrome before relative color, on purpose: tools/build-chart-finish-css.js, SUPPORTS). Those are reachable only by
  * rendering; the matrix owns them. composed-contrast's hand-written SURFACES list stays until a test
  * proves a generated list holds every entry in it (§6, T2).
  *
@@ -84,6 +100,14 @@ const GRAPHIC_CLASS = /^(?:[\w-]+-)?(?:icon|spark|swatch|svg)$/i;
 /** SVG shape elements: a `fill` on one is a graphic, whatever its class is called. */
 const SHAPE_ELEMENT = /^(?:rect|circle|ellipse|line|polyline|polygon|path|use|image|g)$/i;
 const MAX_DEPTH = 8;
+/** A chart finish's scope class, `.chart-finish-<name>`; the names are captured. */
+const FINISH_CLASS = /\.chart-finish-([\w-]+)/g;
+/** Every chart finish; a finish rule naming all of them applies on every slide. */
+const { CHART_FINISHES } = require('../lib/core/resolve-chart-finish.js');
+/** A compound of bare tags and classes, nothing else: what an exact finish rule's subject must be. */
+const PLAIN_COMPOUND = /^(?:[a-z][\w-]*)?(?:\.[\w-]+)+$/i;
+/** A pseudo-element on a row's subject: a finish rule on the mark never reaches it. */
+const PSEUDO_ELEMENT = /::|:(?:before|after|first-line|first-letter)\b/i;
 /** Where a class is put on an SVG text node in JS: `<text class="…">`, a helper's `className: '…'`, a `text.x` selector. */
 const EMIT_PATTERNS = [
   /<(?:text|tspan|textPath)\b[^>]*?\bclass=["']([^"'$`{}]+)/g,
@@ -392,8 +416,100 @@ function declaredGrounds(arg, contract) {
   return hits.length ? hits : [arg];
 }
 
+/** A rule's at-rule context, outermost first (`@supports (…)`, `@media print`). */
+function atContext(node) {
+  const out = [];
+  for (let p = node.parent; p && p.type !== 'root'; p = p.parent) if (p.type === 'atrule') out.unshift(`@${p.name} ${p.params}`.trim());
+  return out;
+}
+
+/**
+ * Every chart-finish rule that sets a text ink with `!important`, read narrowly so an annotation never
+ * names a rule that cannot reach the mark: each selector is one finish-scope compound (`section:is(.chart-
+ * finish-…)`, nothing else above the mark), then the subject, with no `:not()` in the subject (stripping it
+ * would widen the match). Each entry keeps the property, the at-rule context, the finishes named, and the
+ * tags, classes and attributes of every subject alternative (`:where(:is(.a, .b)[data-hue])` → .a, .b, each
+ * with [data-hue]). → [{ file, line, props, when, finishes, reach: [{ simple: Set, attrs: Map }] }]
+ */
+function finishOverrides(css, file) {
+  const out = [];
+  postcss.parse(css, { from: file }).walkRules((rule) => {
+    if (inKeyframes(rule)) return;
+    const props = new Set();
+    rule.each((d) => { if (d.type === 'decl' && d.important && ['color', '-webkit-text-fill-color', 'fill'].includes(d.prop)) props.add(d.prop); });
+    if (!props.size) return;
+    const finishes = new Set();
+    const reach = [];
+    // EXACT: the rule reaches every mark of its classes under every section and figure, with nothing else to
+    // satisfy: each selector is `section|figure<scope> <plain subject>` with a descendant combinator, both
+    // scopes are present, and every subject alternative is bare tags and classes (no attribute, pseudo-class,
+    // pseudo-element or nested compound). Only an exact rule can make a row finish-overridden.
+    let exact = true;
+    const scopes = new Set();
+    for (const sel of splitList(rule.selector)) {
+      const cs = compounds(sel);
+      if (cs.length !== 2 || /:not\(/i.test(cs[0])) continue;
+      const names = [...cs[0].matchAll(FINISH_CLASS)].map((m) => m[1]);
+      if (!names.length) continue;
+      const tag = /^[a-z]+/i.exec(cs[0])?.[0]?.toLowerCase();
+      if (tag) scopes.add(tag);
+      if (/[>+~]/.test(sel.replace(/\[[^\]]*\]/g, '')) || !alternatives(cs[1]).every((a) => PLAIN_COMPOUND.test(a))) exact = false;
+      const alts = alternatives(cs[1]).filter((a) => !/:not\(/i.test(a))
+        .map((a) => ({ simple: simples(a), attrs: attrsOf(a) })).filter((x) => [...x.simple].some((c) => c.startsWith('.')));
+      if (!alts.length) continue;
+      for (const n of names) finishes.add(n);
+      reach.push(...alts);
+    }
+    exact &&= scopes.has('section') && scopes.has('figure');
+    if (reach.length) out.push({ file, line: rule.source?.start?.line ?? 0, props, when: atContext(rule).join(' '), finishes: [...finishes].sort(), exact, reach });
+  });
+  return out;
+}
+
+/** A compound's attribute selectors: name → value (null for a bare `[name]`). */
+function attrsOf(compound) {
+  const out = new Map();
+  for (const m of compound.matchAll(/\[\s*([\w-]+)\s*(?:=\s*["']?([^"'\]]*)["']?)?\s*\]/g)) out.set(m[1], m[2] ?? null);
+  return out;
+}
+
+/**
+ * Every finish rule that sets this property with `!important` and can reach every alternative of every
+ * subject: an override alternative reaches a subject alternative when its tags and classes are all there
+ * and no attribute value contradicts (`[data-ramp="1"]` never reaches `[data-ramp="2"]`). Each hit lists the
+ * attributes the mark must also carry. → [{ at, when, finishes, needs: [string] }]
+ */
+function finishCovering(selector, prop, overrides) {
+  const mine = subjects(selector).flatMap(alternatives).map((a) => ({ simple: simples(a), attrs: attrsOf(a) }));
+  const reaches = (r, m) => [...r.simple].every((x) => m.simple.has(x))
+    && [...r.attrs].every(([k, v]) => !m.attrs.has(k) || v == null || m.attrs.get(k) == null || m.attrs.get(k) === v);
+  const out = [];
+  for (const o of overrides) {
+    if (!o.props.has(prop)) continue;
+    const needs = new Set();
+    const ok = mine.every((m) => {
+      const hits = o.reach.filter((r) => reaches(r, m));
+      if (!hits.length) return false;
+      // What the mark must carry: an attribute every reaching alternative names, with its value only where
+      // they all agree (`[data-hue]` for a rule listing hues 1 to 8, `[data-paint="bg"]` for one value).
+      for (const [k] of hits[0].attrs) {
+        if (m.attrs.has(k) || !hits.every((r) => r.attrs.has(k))) continue;
+        const vals = new Set(hits.map((r) => r.attrs.get(k)));
+        const v = vals.size === 1 ? [...vals][0] : null;
+        needs.add(v == null ? `[${k}]` : `[${k}="${v}"]`);
+      }
+      return true;
+    });
+    if (ok) out.push({ at: `${o.file}:${o.line}`, when: o.when, finishes: o.finishes, needs: [...needs].sort(), exact: o.exact });
+  }
+  return out;
+}
+
+/** A finish rule with no condition: exact (see finishOverrides), every finish, no at-rule. Its row's own ink paints no slide. */
+const unconditional = (f) => f.exact && !f.when && CHART_FINISHES.every((n) => f.finishes.includes(n));
+
 /** Classify one sheet's text rules. css is the sheet's text; file names it in the output. */
-function classifySheet(css, file, { aliases, contract, textClasses }) {
+function classifySheet(css, file, { aliases, contract, textClasses, overrides = [] }) {
   const ast = postcss.parse(css, { from: file });
   const locals = sheetLocals(ast);
   const rows = [];
@@ -427,13 +543,24 @@ function classifySheet(css, file, { aliases, contract, textClasses }) {
     });
     const declared = declarationOf(rule);
     const rid = ++ruleSeq;
+    // A finish rule is not annotated by another: two finishes never paint the same slide's mark in turn.
+    const isFinish = [...selector.matchAll(FINISH_CLASS)].length > 0;
+    const finishOf = (prop) => {
+      const hits = isFinish ? [] : finishCovering(selector, prop, overrides);
+      return hits.length ? { finish: hits } : {};
+    };
     rule.each((d) => {
       if (d.type !== 'decl') return;
       const isColor = d.prop === 'color' || d.prop === '-webkit-text-fill-color';
       if (isColor ? colorIsGraphic(selector) : !(d.prop === 'fill' && fillIsText(selector, textClasses))) return;
       const ink = reduce(d.value, locals, aliases, contract);
       if (ink.kind === 'keyword') return;
-      const base = { file, selector: [...context, selector].join(' '), prop: d.prop, line: d.source?.start?.line ?? 0, rid };
+      const base = { file, selector: [...context, selector].join(' '), prop: d.prop, line: d.source?.start?.line ?? 0, rid, ...finishOf(d.prop) };
+      if (!context.length && !subjects(selector).some((x) => PSEUDO_ELEMENT.test(x)) && base.finish?.some(unconditional)) {
+        const inks = ink.kind === 'token' ? ink.tokens : [d.value.trim()];
+        for (const t of inks) rows.push({ ...base, ink: t, ground: null, cls: 'finish-overridden' });
+        return;
+      }
       if (declared && declared.kind !== 'ground') {
         const inks = ink.kind === 'token' ? ink.tokens : [d.value.trim()];
         for (const t of inks) rows.push({ ...base, ink: t, ground: null, cls: `declared-${declared.kind}`, declared: declared.text });
@@ -494,7 +621,10 @@ function census({ root = ROOT, sheets, pairs, read } = {}) {
   const files = sheets ?? listSheets(root);
   const load = read ?? ((f) => fs.readFileSync(path.join(root, f), 'utf8'));
   const textClasses = svgTextClasses(root);
-  return files.flatMap((f) => classifySheet(load(f), f, { aliases, contract, textClasses }));
+  const css = new Map(files.map((f) => [f, load(f)]));
+  // A finish rule lives in one sheet and overrides marks styled in others, so read every sheet's first.
+  const overrides = files.flatMap((f) => finishOverrides(css.get(f), f));
+  return files.flatMap((f) => classifySheet(css.get(f), f, { aliases, contract, textClasses, overrides }));
 }
 
 /** Violation rows counted by key, keys sorted: the baseline's shape. */
@@ -546,7 +676,7 @@ function ratchet(rows, frozen, declared = {}) {
 const BASELINE = path.join(ROOT, 'test/unit/palette/seam.baseline.json');
 
 module.exports = {
-  census, classifySheet, contractIndex, baseAliases, listSheets, ratchet, tally, declarations, rowKey, fillIsText, colorIsGraphic, soleVar,
+  census, classifySheet, finishOverrides, contractIndex, baseAliases, listSheets, ratchet, tally, declarations, rowKey, fillIsText, colorIsGraphic, soleVar,
   svgTextClasses, subjects, splitList, alternatives,
   VIOLATIONS, BASELINE,
 };
@@ -557,7 +687,8 @@ function main(argv) {
   const rows = census();
   if (args.has('--json')) return void process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`);
   if (args.has('--cells')) {
-    const lines = rows.filter((x) => x.cls === 'ground-unknown').map((r) => `${r.file}:${r.line}  ${r.ink}  (${r.why})  ${r.selector}`);
+    const lines = rows.filter((x) => x.cls === 'ground-unknown')
+      .map((r) => `${r.file}:${r.line}  ${r.ink}  (${r.why})  ${r.selector}${r.finish ? `  [finish ink at ${r.finish.map((f) => f.at).join(', ')}]` : ''}`);
     return void process.stdout.write(`${lines.join('\n')}\n`);
   }
   if (args.has('--freeze')) {
@@ -569,7 +700,8 @@ function main(argv) {
   const frozen = baseline.known ?? {};
   const { fresh, stale } = ratchet(rows, frozen, baseline.declared ?? {});
   console.log(`\n  Lattice · Seam gate (${listSheets().length} sheets, ${rows.length} text rules)\n`);
-  for (const c of ['ok', 'ground-unknown', 'declared-decorative', 'declared-graphic', ...VIOLATIONS]) console.log(`  ${String(by(c)).padStart(5)}  ${c}`);
+  for (const c of ['ok', 'ground-unknown', 'declared-decorative', 'declared-graphic', 'finish-overridden', ...VIOLATIONS]) console.log(`  ${String(by(c)).padStart(5)}  ${c}`);
+  console.log(`  ${String(rows.filter((r) => r.finish && r.cls !== 'finish-overridden').length).padStart(5)}  scored rows a chart finish may override, on some marks or browsers (--json: finish)`);
   for (const k of fresh) console.log(`  ✗ new violation: ${k}`);
   for (const k of stale) console.log(`  ! stale baseline entry (delete it): ${k}`);
   console.log(`\n  ${fresh.length} new · ${stale.length} stale · ${Object.values(frozen).reduce((a, b) => a + b, 0)} frozen\n`);

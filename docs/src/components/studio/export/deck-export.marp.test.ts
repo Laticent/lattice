@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -361,5 +362,54 @@ describe('Markdown and Marp exports carry the photos the deck names', () => {
 		const deck = '---\ntheme: indaco\npagination: true\n---\n\n<!-- _class: title -->\n\n# Kickoff\n\n---\n\n## Plan\n\n- One\n';
 		await exportMarkdown(deck, 'deck');
 		expect(new TextDecoder().decode(await arrayBuffer(blobs[0]))).toBe(deck);
+	});
+});
+
+// The engine stylesheet ready for Marp (lib/export/marp-bundle.js MARP_SHEET): the Studio copies the pair the build
+// worked out once (staged under export/) when its fingerprints match the served sheet, and works it out itself when not.
+describe('exportMarp — the Marp-prepared engine stylesheet', () => {
+	const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+	const fp = (s: string) => ({ bytes: Buffer.byteLength(s), sha256: sha(s) });
+	const PREPARED = 'section{color:var(--fg)}/* from the pair */';
+	const LIVE = 'section{color:var(--fg)}/* worked out live */';
+
+	/** Serve the pair (with `source` as the sheet it says it came from), and arm the engine's MARP_SHEET. */
+	function arm(source: string) {
+		SHIPPED['lattice-marp-min.css'] = PREPARED;
+		SHIPPED['lattice-marp-min.json'] = JSON.stringify({ source: fp(source), prepared: fp(PREPARED), fonts: [{ from: 'dist/fonts/a.woff2', to: 'fonts/a.woff2' }] });
+		SHIPPED['a.woff2'] = 'A';
+		SHIPPED['b.woff2'] = 'B';
+		const marp = (window as unknown as { LatticePlayground: { marp: Record<string, unknown> } }).LatticePlayground.marp;
+		marp.MARP_SHEET = { from: 'dist/lattice-min.css', prepared: 'dist/lattice-marp-min.css', facts: 'dist/lattice-marp-min.json' };
+		marp.prepareMarpSheet = () => ({ css: LIVE, fonts: [{ from: 'dist/fonts/b.woff2', to: 'fonts/b.woff2' }] });
+	}
+	beforeEach(() => vi.stubEnv('PROD', true));
+	afterEach(() => {
+		vi.unstubAllEnvs();
+		for (const f of ['lattice-marp-min.css', 'lattice-marp-min.json', 'a.woff2', 'b.woff2']) delete SHIPPED[f];
+	});
+
+	it('copies the pair when it was built from the sheet it serves', async () => {
+		arm(SHIPPED['lattice-min.css']);
+		await exportMarp('# Hi', 'deck', 'indaco', BASE, { includeAgent: false });
+		const zip = await bundle();
+		expect(await zip.file('deck/lattice.css')?.async('string')).toBe(PREPARED);
+		expect(zip.file('deck/fonts/a.woff2')).not.toBeNull();
+	});
+
+	it('works the sheet out itself on the dev server, which serves lib/ as edited', async () => {
+		arm(SHIPPED['lattice-min.css']);
+		vi.stubEnv('PROD', false);
+		await exportMarp('# Hi', 'deck', 'indaco', BASE, { includeAgent: false });
+		expect(await (await bundle()).file('deck/lattice.css')?.async('string')).toBe(LIVE);
+	});
+
+	it('works the sheet out itself when the pair is from another build', async () => {
+		arm(`${SHIPPED['lattice-min.css']} `);
+		await exportMarp('# Hi', 'deck', 'indaco', BASE, { includeAgent: false });
+		const zip = await bundle();
+		expect(await zip.file('deck/lattice.css')?.async('string')).toBe(LIVE);
+		expect(zip.file('deck/fonts/b.woff2')).not.toBeNull();
+		expect(zip.file('deck/fonts/a.woff2')).toBeNull();
 	});
 });

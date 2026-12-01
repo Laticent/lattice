@@ -168,7 +168,8 @@ baselines, and the fence itself (`engineering/decisions/2026-11-16-blessing-inva
 §7, `engineering/decisions/2026-11-29-check-the-seam.md` §6, T3). When the branch touches one, the
 card prints a FENCE section naming each path and is refused until the YAML carries `fence_ask:`, one
 line saying what the owner approves (e.g. "approve 165 frozen seam misses as the starting baseline").
-The owner answers it with the merge question. No CI check names these paths yet.
+The owner answers it with the merge question. No CI check names these paths, by the owner's
+decision of 2026-11-30: the card is the check (`engineering/decisions/2026-11-29-check-the-seam.md` §6, T3).
 
 Template:
 

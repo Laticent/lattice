@@ -25,20 +25,33 @@ export function imageExt(bytes: Uint8Array): 'png' | 'jpg' {
  * size rule above still decides the encoding where the answer is close, and a wrong guess costs
  * one extra shot, never a worse file.
  *
- * Self-contained, like `readSlide`: a headless browser receives it as source.
+ * Self-contained, like `readSlide`: a headless browser receives it as source. `css` names the page global that holds
+ * the host's CSS reader (reader.ts `ReadOptions.css`), read for each background that might hold a photo.
  */
-export function isContinuousTone(section: HTMLElement): boolean {
+export function isContinuousTone(section: HTMLElement, css?: string): boolean {
 	const win = section.ownerDocument.defaultView as Window & typeof globalThis;
 	const box = section.getBoundingClientRect();
 	const area = box.width * box.height;
 	if (!(area > 0)) return false;
+	// The host's CSS reader, by the name of its page global (ReadOptions.css in reader.ts says why), resolved on first use.
+	type Reader = { cssUrls: (css: string) => unknown[] };
+	let reader: Reader | undefined;
+	const hasUrl = (v: string): boolean => {
+		if (!reader) {
+			if (!css) throw new Error('isContinuousTone: no CSS reader named');
+			const found = (globalThis as unknown as Record<string, Reader | undefined>)[css];
+			if (typeof found?.cssUrls !== 'function') throw new Error(`isContinuousTone: the page has no ${css} to read CSS with`);
+			reader = found;
+		}
+		return reader.cssUrls(v).length > 0;
+	};
 	const svg = (v: string) => /\.svg(?:[?#"')]|$)|data:image\/svg/i.test(v);
 	let covered = 0;
 	for (const el of [section, ...Array.from(section.querySelectorAll('*'))] as HTMLElement[]) {
 		const cs = win.getComputedStyle(el);
 		const src = el.tagName === 'IMG' ? (el as HTMLImageElement).currentSrc || (el as HTMLImageElement).src || '' : '';
 		const bg = cs.backgroundImage;
-		const tone = (el.tagName === 'IMG' && !!src && !svg(src)) || (/url\(/.test(bg) && !svg(bg)) || /gradient\(/.test(bg);
+		const tone = (el.tagName === 'IMG' && !!src && !svg(src)) || (!!bg && bg !== 'none' && hasUrl(bg) && !svg(bg)) || /gradient\(/.test(bg);
 		if (!tone) continue;
 		const r = el.getBoundingClientRect();
 		const w = Math.max(0, Math.min(r.right, box.right) - Math.max(r.left, box.left));

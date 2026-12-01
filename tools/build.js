@@ -333,6 +333,9 @@ const STEPS = [
   // The verbatim MIT + OFL texts every Marp shipper copies (#1354). Reads assets/licenses/
   // only; it sits here because the kit below copies it.
   { label: 'third-party licenses (dist/THIRD-PARTY-LICENSES.txt)', script: 'build-third-party-licenses.js', uncommitted: true },
+  // The engine stylesheet as a Marp bundle ships it, and the fonts it asks for, worked out once here instead of on every
+  // export (lib/export/marp-bundle.js `MARP_SHEET`). Reads dist/lattice-min.css, so after it.
+  { label: 'Marp-prepared stylesheet (dist/lattice-marp-min.css)', script: 'build-marp-sheet.js', uncommitted: true },
   // The Lattice stylesheet as Marp for VS Code shapes it (packed by marp-core, a devDependency of this step only), linked by a
   // Marp deck so the VS Code preview stops re-processing 1.1 MB of theme on every keystroke. Reads dist/lattice-min.css and
   // dist/themes/, so after them; before the kit and the bundle, which ship it.
