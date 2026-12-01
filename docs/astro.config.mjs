@@ -207,7 +207,7 @@ export default defineConfig({
 				{ find: '@laticent/ltt', replacement: path.resolve(import.meta.dirname, 'src/lib/ltt/index.ts') },
 				...(process.env.LATTICE_REACT_PROFILE === '1' ? [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] : []),
 			],
-			dedupe: ['@breezystack/lamejs'],
+			dedupe: ['@breezystack/lamejs', 'markdown-it'],
 		},
 		// Module (ESM) workers, not the default IIFE: the PDF export worker
 		// (src/components/studio/export/pdf-export-worker.js) bundles jspdf, whose internal

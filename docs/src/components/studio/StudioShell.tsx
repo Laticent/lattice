@@ -8,7 +8,8 @@ import './asset-render-hook';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import { paletteLabel } from '@/components/site/PaletteSelectItems';
-import { sliceSlide } from '@/components/studio/ai/architect-edits.js';
+import { applyEdit as applyDeckEdit, sliceSlide } from '@/components/studio/ai/architect-edits.js';
+import { REFINE_ACTIONS } from '@/components/studio/ai/refine.js';
 import { setSpendDeck } from '@/components/studio/ai/spend.js';
 import type { StripActions, StripVia } from '@/components/studio/strip-actions';
 import type { StripActionId, StripMenuState, StripShortcut } from '@/components/studio/strip-actions/model';
@@ -60,7 +61,7 @@ import { slideFrameShadow } from '@/lib/slide-frame';
 import type { SparkFitReport } from '@/lib/spark-fit';
 import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
-import { hashString } from '@/playground/deck-preview';
+import { hashString } from '@/playground/deck-preview-attrs.js';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
 import { type SingleSlideOptions, suspendScaleObservers } from '@/playground/single-slide-render';
 import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
@@ -78,13 +79,14 @@ import { hoverCodeCopyAt, tapCodeCopyAt } from '../../playground/code-copy-host.
 import { hoverCollageAt, tapCollageAt } from '../../playground/collage-host.js';
 import { tapVideoAt } from '../../playground/video-overlay.js';
 import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda } from './agenda';
+import { estimateUsd } from './ai-cost';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL, readAlign, writeAlign } from './align-catalog';
-import { applyDeckEdit, connectOpenRouter, estimateUsd, type Finding, REFINE_ACTIONS, type RefineActionId, refineSelection, requestFindingFix, resumePendingAuth, useArchitectStatus } from './architect';
+import type { ArchitectStatus, Finding, RefineActionId } from './architect';
+import { seedStatus } from './architect-seed';
 import { AutoIcon, autoHeadLabel } from './auto-mark';
 import { AUTO_VALUE, autoSelected, type CatalogGroup, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CommandPalette } from './CommandPalette';
 import type { ComposeHandle, EmptyState, LayoutRequest, PaneRequest } from './ComposeView';
-import { CrashReportSheet } from './CrashReportSheet';
 import { CARD_TAG_ROWS, cardTagOptionLabel } from './card-tag-rows';
 import type { ChatApplyOpts, ChatDraft } from './change-card-types';
 import { activeChartFinish, CHART_FINISHES, DEFAULT_CHART_FINISH } from './chart-finish-catalog';
@@ -92,9 +94,10 @@ import { chartFinishValue, deckChartFinish } from './chart-finish-value';
 import { onCheckpointsChanged, onCheckpointWriteError } from './checkpoint-store';
 import { ActivityRail, type AssistantPaneId, BAR_CONTROL, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_FIT_LEVELS, EDIT_MODE_LABEL, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, isAssistantPane, isSettingsPane, PANE_NAME, PANE_RAIL_LABEL, PostureDial, type SettingsPaneId, SlideCount, SlideNavigator, type StudioPaneId } from './chrome-parts';
 import { activeClaim, CLAIMS } from './claim-catalog';
-import { applyProfileToSource, assessDeck, type CoachAssessment, type CoachCard, type DeckScorecard, pacing, rankFindings, structureCheck, theAsk, topFixes, weakestSlide } from './coach/coach-core';
-import { FindingCard, type FindingFixState } from './coach/FindingCard';
+import type { CoachAssessment, CoachCard, DeckScorecard } from './coach/coach-core';
+import type { FindingFixState } from './coach/FindingCard';
 import { PHOTO_RULE, usePhotoContrast } from './coach/photo-contrast-watch';
+import { rankFindings } from './coach/rank';
 import { listStudioComponents, type StudioComponent } from './component-library';
 import { BACKDROP_MASKS, BACKDROP_STRENGTHS, backdropDeckValue, CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
 import { useDeckFileDrop } from './deck-drop';
@@ -103,6 +106,7 @@ import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAu
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { DOCK, idealDockLayout } from './dock-layout';
+import { DRAWER_LABEL } from './drawer-label';
 import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
 import type { CompletionVocab } from './editor-complete';
@@ -126,7 +130,7 @@ import { LANG_AUTO, LanguageSelect } from './LanguageSelect';
 import { LatticeMark } from './LatticeMark';
 import type { TagChange } from './LensesPanel';
 import type { LatticeImport } from './lattice-file';
-import { PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
+import { lazyPanel, PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
 import { ARCHETYPES as LENS_ARCHETYPES } from './lens-archetypes';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { LESSONS } from './lessons/catalog';
@@ -137,6 +141,7 @@ import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
 import { liveColor } from './live/live-model';
 import { type LiveLook, type LiveRecords, NO_RECORDS } from './live/live-store';
 import { storedLiveName, useLiveSession } from './live/use-live-session';
+import { LoadFailedShell } from './load-failed-shell';
 import { LOGO_PLACEMENT_HIDES, type LogoAxis, logoLineValue, logoWordLabel, logoWordOptions, logoWordsOf, parseLogoWords, splitLogoLine } from './logo-words';
 import { MotionTargets } from './MotionTargets';
 import { type DiagramError, extractDiagrams } from './mermaid-check';
@@ -146,16 +151,15 @@ import { takeNewcomerBake } from './newcomer-bake';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { PresetPicker } from './PresetPicker';
 import { mayHavePaneSlides } from './pane-probe';
-import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlideSettingsShell, WorkspaceShell } from './panel-shells';
+import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlidePickerShell, SlideSettingsShell, WorkspaceShell } from './panel-shells';
 import type { Fix } from './photo-verdict';
 import { deleteStudioPlugin, listStudioPlugins, type StudioPluginRecord } from './plugin-library';
 import { PreviewPool } from './preview-pool';
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from './preview-rect';
 import { type ProgressTrackAxis, parseProgressTrack, progressTrackLabel, progressTrackOptions, progressTrackValue } from './progress-track';
 import { ReshapePicker } from './ReshapePicker';
-import { type ComponentEntry, SlidePicker } from './SlidePicker';
+import type { ComponentEntry } from './SlidePicker';
 import { SlideRail } from './SlideRail';
-import { DRAWER_LABEL, StudioDrawer } from './StudioDrawer';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
 import { SettingsDock } from './settings-dock';
@@ -178,7 +182,7 @@ import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, DIAGRAMS_USED_KEY, FABRICATE_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FABRICATE_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
@@ -424,6 +428,16 @@ const PREVIEW_MIN = PREVIEW_CHROME.splitPreviewMin;
 // Theme constants + the grouped picker live in ThemePicker.tsx (every shipped
 // theme, incl. the AA color-blind-safe set). BUILTIN_PALETTES = anything we can
 // drive through `data-palette`.
+
+// The model layer (architect.ts: the AI actions, fuse.js, the reference docs) loads on demand (#3644). Its handlers
+// import it; the live status comes from a probe the shell mounts once Coach, chat or a selection needs it.
+const architect = () => import('./architect');
+const architectStatusPanel = lazyPanel('AI status', () => import('./architect').then((m) => m.ArchitectStatusProbe));
+
+// The Coach loads on demand (#3644): its first assessment already waits for the first slide, and the rest runs from
+// the Coach panel's own controls. `FindingCard` renders only inside that panel; it is fetched with the first assessment.
+const coachCore = () => import('./coach/coach-core');
+const findingCardPanel = lazyPanel('Coach finding', () => import('./coach/FindingCard').then((m) => m.FindingCard));
 
 // The two Coach quick reads COMPUTED FROM `findings` (`topFixes` / `weakestSlide`) — the
 // only cards a fresh assessment round can make stale. The other three (`structure`, `ask`,
@@ -2035,7 +2049,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		};
 		void firstSlideShown.then(warmEditors).catch(() => {});
 	}, []);
-	// The six panels, once the first slide is on screen and the user has paused (`first-slide.ts`), then
+	// The Studio panels, once the first slide is on screen and the user has paused (`first-slide.ts`), then
 	// `lazy-panel.tsx` › warmPanels' idle scheduling. Scheduled from here, as #2402 shipped it, so their
 	// offline guarantee depends on no extra download. It used to start at mount, which put the warm-up in
 	// the seconds around the first slide (Studio performance audit, PR #2868).
@@ -2051,7 +2065,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, []);
 	// Then Compose, Present, the reading view and (if used before) Fabricate. That queue lives in
 	// its own chunk (`studio-warm.ts`) so none of it rides the startup bundle. If that chunk fails
-	// to load, those surfaces are not warmed this session; the six panels above still are.
+	// to load, those surfaces are not warmed this session; the panel queue above still is.
 	React.useEffect(() => {
 		let cancel: (() => void) | undefined;
 		let dead = false;
@@ -4200,8 +4214,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, []);
 
 	// ── Architect (AI) ───────────────────────────────────────────────────────
-	const ai = useArchitectStatus();
 	const [hasSelection, setHasSelection] = React.useState(false);
+	const [ai, setAi] = React.useState<ArchitectStatus>(seedStatus);
+	const aiStatusWanted = useLatch(coachOpen || chatOpen || hasSelection);
 	const [refineBusy, setRefineBusy] = React.useState(false);
 	// Deck-wide deterministic findings (the real lint-core list the editor underlines)
 	// — surfaced in the Coach panel so each can be fixed with AI. A proposed fix is a
@@ -4264,7 +4279,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// On return from the OpenRouter OAuth redirect (?code=), finish the exchange.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on load, which is when the sign-in returns; setActiveAssistant is stable.
 	React.useEffect(() => {
-		resumePendingAuth().then((r) => {
+		// Only a return from the redirect carries a result; any other load skips the model layer entirely.
+		if (!/[?&](?:code|error)=/.test(window.location.search)) return;
+		architect().then((m) => m.resumePendingAuth()).then((r) => {
 			if (r?.status === 'connected') {
 				notify('OpenRouter connected — the Architect can now edit your deck.');
 				// A message was waiting for this connection: reopen the chat, which answers it (the answer-after-connect mark in studio-store.ts).
@@ -4276,7 +4293,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					label: r.retry === 'reload' ? 'Reload' : 'Try again',
 					onClick: () => {
 						if (r.retry === 'reload') location.reload();
-						else connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
+						else architect().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
 					},
 				});
 		});
@@ -4329,7 +4346,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			setRefineBusy(true);
 			notify(`${label}…`);
 			try {
-				const out = await refineSelection(action, sel.text, deckOutputLang(source));
+				const out = await (await architect()).refineSelection(action, sel.text, deckOutputLang(source));
 				if (out.status === 'offline') {
 					notify('Connect a model in Workspace → AI to refine a selection.');
 					setWorkspaceOpen(true);
@@ -4370,7 +4387,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// on a phone (Studio performance audit, PR #2868). After that the promise is settled and costs nothing.
 		const id = setTimeout(() => {
 			firstSlideShown
-				.then(() => (live ? assessDeck(source, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes) : null))
+				.then(() => (live ? Promise.all([coachCore(), findingCardPanel.load()]).then(([c]) => c.assessDeck(source, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes)) : null))
 				.then((a: CoachAssessment | null) => {
 				if (!a || !live) return;
 				setScorecard(a.scorecard);
@@ -4503,7 +4520,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					return rest;
 				});
 			try {
-				const out = await requestFindingFix(src, finding, components);
+				const out = await (await architect()).requestFindingFix(src, finding, components);
 				stopFixTimer(key);
 				if (out.status === 'offline') {
 					notify('Connect a model in Workspace → AI to fix a finding.');
@@ -6263,6 +6280,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// engineering/decisions/2026-11-09-studio-react-mount-profile.md §3 row 3, §4 lever 1.
 	const insertMounted = useLatch(insertOpen);
 	const paneMounted = useLatch(!!paneReq);
+	const changeInsertOpen = (open: boolean) => {
+		setInsertOpen(open);
+		if (!open) setInsertTarget(null);
+	};
+	const changePaneOpen = (open: boolean) => {
+		if (!open) setPaneReq(null);
+	};
 	const feedbackMounted = useLatch(feedbackOpen);
 	const historyMounted = useLatch(historyOpen);
 	const drawerMounted = useLatch(moreOpen);
@@ -6405,6 +6429,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// A measured photo finding and lint's `thin-card-no-ink` on the same slide say one thing with one fix: show the measured
 	// one, as the editor does.
 	photoSlideRef.current = photoFindings[0]?.slide ?? null;
+	// The finding cards' module arrives with the first assessment, before any finding is published (see coachCore).
+	const findingCardState = React.useSyncExternalStore(findingCardPanel.subscribe, findingCardPanel.getState, findingCardPanel.getState);
+	const FindingCard = findingCardState.status === 'fulfilled' ? findingCardState.value : null;
 	const rankedFindings = rankFindings(photoFindings.length ? findings.filter((f) => !(f.rule === 'thin-card-no-ink' && f.slide === photoFindings[0].slide)) : findings);
 	const shownFindings = rankFindings([...rankedFindings.slice(0, 6), ...photoFindings]);
 	// A finding is DRAFTABLE when it has no active fix (idle) or a previously-stale one to
@@ -6460,11 +6487,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// of step. Both narrowings were caught by studio.coach-card-race.test.tsx (#1840), which
 		// parks the round and injects findings directly.
 		if (!assessing && !deckHasContent && !findings.length && FINDINGS_DERIVED_CHIPS.has(id)) card = unassessedCard(id);
-		else if (id === 'top') card = topFixes(findings);
-		else if (id === 'weak') card = weakestSlide(findings);
-		else if (id === 'ask') card = await theAsk(source);
-		else if (id === 'structure') card = await structureCheck(source);
-		else card = await pacing(source, talkMinutes ?? undefined);
+		else {
+			const c = await coachCore();
+			if (id === 'top') card = c.topFixes(findings);
+			else if (id === 'weak') card = c.weakestSlide(findings);
+			else if (id === 'ask') card = await c.theAsk(source);
+			else if (id === 'structure') card = await c.structureCheck(source);
+			else card = await c.pacing(source, talkMinutes ?? undefined);
+		}
 		if (chipRunRef.current !== token) return;
 		setCoachCard({ id, card });
 	};
@@ -6542,7 +6572,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									<button
 										type="button"
 										onClick={() => {
-											void applyProfileToSource(source, profileOverride).then((next) => {
+											void coachCore().then((c) => c.applyProfileToSource(source, profileOverride)).then((next) => {
 												// `withProfile` is idempotent, so re-declaring the profile the deck ALREADY
 												// declares returns a byte-identical string. That is a correct no-op, not a
 												// failure — and it is the most likely way to reach this branch, since the
@@ -6639,7 +6669,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 											if (v > 0) {
 												setTalkMinutes(v);
 												((t) =>
-													pacing(source, v).then((card) => {
+													coachCore().then((c) => c.pacing(source, v)).then((card) => {
 														if (chipRunRef.current !== t) return;
 														setCoachCard({ id: 'pacing', card });
 													}))(++chipRunRef.current);
@@ -6683,6 +6713,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							)}
 						</div>
 					)}
+					{FindingCard && (
 					<ul className="mt-2 list-none space-y-2 pl-0">
 						{displayFindings.map(({ f, key }) => (
 							<FindingCard
@@ -6700,6 +6731,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							/>
 						))}
 					</ul>
+					)}
 					{rankedFindings.length > 6 && <p className="mt-2 text-[11px] text-muted-foreground">+{rankedFindings.length - 6} more — the editor underlines them all.</p>}
 				</ArchCard>
 			)}
@@ -6771,7 +6803,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const diagrams = extractDiagrams(draft);
 			const [a, errs] = await Promise.all([
 				// A one-off lane: every draft the agent writes gets its own answer, and none replaces the Coach's pass.
-				assessDeck(draft, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes, null),
+				coachCore().then((c) => c.assessDeck(draft, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes, null)),
 				diagrams.length ? import('./mermaid-parse').then((m) => m.checkDiagrams(diagrams, options?.runtimeUrl ?? '')).catch(() => undefined) : Promise.resolve(undefined),
 			]);
 			return { findings: a?.findings ?? [], ...(errs ? { diagrams: errs } : {}) };
@@ -7807,7 +7839,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    It shares the strip door's accessible name, so e2e opens the gallery through `openAddSlide` in
 				    docs/e2e/studio-fixture.ts, never by open-coded name. Drawn only when the preview is collapsed,
 				    the editor pane has the whole width, so the wider label costs this no-wrap row nothing. */}
-				{newSlideShown && split.collapsed === 'b' && <NewSlideButton variant="header" onChoose={opAddSlide} confirmation={addedNote} />}
+				{newSlideShown && split.collapsed === 'b' && <NewSlideButton variant="header" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} />}
 				{/* ALWAYS RENDERED, inert when the slide's component offers no looks. It used to be
 				    gated on `reshapeVariants.length > 0`, which made this toolbar's control set a
 				    function of the ACTIVE SLIDE — the row's shape changed as you arrowed through the
@@ -7930,7 +7962,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    phone never carries two live doors. It steps aside while an editor holds focus, which on
 			    a phone is when the keyboard is up: CodeMirror marks itself `.cm-focused`, ProseMirror
 			    `.ProseMirror-focused`. */}
-			{newSlideShown && mobile && effPane === 'edit' && <NewSlideButton variant="fab" onChoose={opAddSlide} confirmation={addedNote} className="absolute right-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 group-has-[.cm-focused,.ProseMirror-focused]/editpane:hidden" />}
+			{newSlideShown && mobile && effPane === 'edit' && <NewSlideButton variant="fab" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} className="absolute right-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 group-has-[.cm-focused,.ProseMirror-focused]/editpane:hidden" />}
 		</section>
 	);
 
@@ -8235,7 +8267,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* The one add door, floating over the preview's bottom-right corner just above the strip stack, like Gmail's
 			    Compose: the owner's call, so it stands out at every width (2026-10-27-slide-structure-strip.md §5). The strip
 			    row is display:none in the iPhone-landscape cinema morph, and the door goes with it. */}
-			{newSlideShown && !landscapePhone && (!mobile || effPane === 'preview') && <NewSlideButton variant="fab" onChoose={opAddSlide} confirmation={addedNote} className="absolute right-4 bottom-[calc(100%+16px)] z-20" />}
+			{newSlideShown && !landscapePhone && (!mobile || effPane === 'preview') && <NewSlideButton variant="fab" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} className="absolute right-4 bottom-[calc(100%+16px)] z-20" />}
 			</div>
 			{!previewChromeless && (
 			<div className="flex items-center gap-3 border-t border-border px-4 py-1.5 font-mono text-[11px] text-muted-foreground">
@@ -9051,10 +9083,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<Tip label="Workspace settings"><Button variant="ghost" size="icon-sm" aria-label="Workspace settings" onClick={() => setWorkspaceOpen(true)}><SettingsCog className="size-[18px]" /></Button></Tip>
 				)}
 				{mobile && (
-					<Button variant="ghost" size="icon-sm" aria-label="Menu" onClick={() => setMoreOpen(true)}><MenuIcon className="size-[18px]" /></Button>
+					<Button variant="ghost" size="icon-sm" aria-label="Menu" onPointerDown={() => void drawerPanel.load()} onClick={() => setMoreOpen(true)}><MenuIcon className="size-[18px]" /></Button>
 				)}
 				{mobile && drawerMounted && (
-					<StudioDrawer
+					<PanelLoader panel={drawerPanel} shell={(body) => <LoadFailedShell open={moreOpen} onOpenChange={setMoreOpen} title="Menu">{body}</LoadFailedShell>}>
+						{(Drawer) => (
+					<Drawer
 						open={moreOpen}
 						hostLabel={hostLabel}
 						onOpenChange={setMoreOpen}
@@ -9077,6 +9111,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						savedThemes={savedMenu}
 						onApplyPalette={applyPalette}
 					/>
+						)}
+					</PanelLoader>
 				)}
 				{!mobile && overflowMenu}</>)}
 
@@ -9462,7 +9498,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `lattice:open-crash-report` event. */}
-			{crashReports.length > 0 && <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}
+			{aiStatusWanted && <PanelLoader panel={architectStatusPanel} shell={() => null}>{(Probe) => <Probe onStatus={setAi} />}</PanelLoader>}
+			{crashReports.length > 0 && <PanelLoader panel={crashReportPanel} shell={(body) => <LoadFailedShell open={crashOpen} onOpenChange={setCrashOpen} title="Crash report">{body}</LoadFailedShell>}>{(CrashReportSheet) => <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}</PanelLoader>}
 			{workspaceMounted && (
 				<PanelLoader panel={workspacePanel} sheet open={workspaceOpen} shell={(body) => <WorkspaceShell open={workspaceOpen} onOpenChange={setWorkspaceOpen}>{body}</WorkspaceShell>}>
 					{(WorkspaceSheet) => <WorkspaceSheet open={workspaceOpen} onOpenChange={setWorkspaceOpen} />}
@@ -9572,7 +9609,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					/>
 				</React.Suspense>
 			)}
-			{insertMounted && <SlidePicker open={insertOpen} onOpenChange={(o) => { setInsertOpen(o); if (!o) setInsertTarget(null); }} placement={deckBlank ? 'as slide 1' : insertTarget ? `${insertTarget.side} ${insertTarget.name}` : undefined} items={insertComponents} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} recent={recentComponents} onInsert={onInsertComponent} />}
+			{insertMounted && (
+				<PanelLoader panel={slidePickerPanel} sheet open={insertOpen} shell={body => <SlidePickerShell open={insertOpen} onOpenChange={changeInsertOpen}>{body}</SlidePickerShell>}>
+					{SlidePicker => <SlidePicker open={insertOpen} onOpenChange={changeInsertOpen} placement={deckBlank ? 'as slide 1' : insertTarget ? `${insertTarget.side} ${insertTarget.name}` : undefined} items={insertComponents} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} recent={recentComponents} onInsert={onInsertComponent} />}
+				</PanelLoader>
+			)}
 			{layoutMounted && (
 				<React.Suspense fallback={null}>
 					<LayoutMenuHost
@@ -9588,7 +9629,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					/>
 				</React.Suspense>
 			)}
-			{paneMounted && <SlidePicker open={!!paneReq} onOpenChange={(v) => !v && setPaneReq(null)} items={paneItems} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} onInsert={onPanePick} pane={paneReq ? { where: paneReq.where, current: paneReq.current, fit: paneReq.fit } : undefined} />}
+			{paneMounted && (
+				<PanelLoader panel={slidePickerPanel} sheet open={!!paneReq} shell={body => <SlidePickerShell open={!!paneReq} onOpenChange={changePaneOpen} pane={paneReq?.where}>{body}</SlidePickerShell>}>
+					{SlidePicker => <SlidePicker open={!!paneReq} onOpenChange={changePaneOpen} items={paneItems} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} onInsert={onPanePick} pane={paneReq ? { where: paneReq.where, current: paneReq.current, fit: paneReq.fit } : undefined} />}
+				</PanelLoader>
+			)}
 			{/* Hidden file input for "Import deck…". NO `accept`, on every device: iOS grays out
 			    whatever an `accept` list does not name and has no type for `.lattice`, and the
 			    device sniff that dropped the list only on iOS failed on a real iPhone (2026-11-20).
