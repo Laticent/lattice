@@ -138,7 +138,7 @@ async function forgetKeptInk(page: import('@playwright/test').Page): Promise<voi
 	await page.evaluate(() => localStorage.removeItem('lattice-photo-ink:v3'));
 }
 
-test('a thin card on a slide that is not on screen still gets the one ink, read from the photo itself', async ({ page }) => {
+test('a thin card on a slide that is not on screen still gets the one ink, read from the photo itself @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
 	await typeDeck(page, `${DARK_PHOTO_DECK}\n---\n\n${NO_PHOTO_SLIDE}`);
@@ -155,7 +155,7 @@ test('a thin card on a slide that is not on screen still gets the one ink, read 
 // The same off-screen read from a LIBRARY photo (`asset:`): its bytes live in the vault, and the estimate reads that one
 // photo (#3692, photo-ink-read.ts `photoUrl`). Read cold after a fresh load, so no copy in the tab answers, and named in
 // another case than the Library's, which matches as every other asset lookup does.
-test('a thin card over a Library photo on a slide not on screen gets its ink from that photo', async ({ page }) => {
+test('a thin card over a Library photo on a slide not on screen gets its ink from that photo @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.library }).click();
