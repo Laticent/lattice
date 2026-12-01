@@ -330,7 +330,7 @@ jobs:
           node-version: 22
           # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
           # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
-          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
+          cache: '' # THROWAWAY (#3711 raise): the queue's value
       - run: npm ci
         timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
       - name: Lint
@@ -441,7 +441,7 @@ jobs:
           node-version: 22
           # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
           # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
-          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
+          cache: '' # THROWAWAY (#3711 raise): the queue's value
       # zsh for test/unit/cli/completion.test.js, which drives a real interactive zsh through a pty: the runner image has
       # none, so the test used to skip here and zsh completion was never tested in CI (owner call D3 A, 2026-11-12, #3151).
       - name: Install zsh (the completion tests drive a real zsh)
@@ -620,7 +620,7 @@ jobs:
   # session misses now shows as a queue ejection, not a red PR. `code` is always true in the queue.
   integration:
     needs: changes
-    if: github.event_name == 'merge_group' && needs.changes.outputs.code == 'true'
+    if: needs.changes.result == 'success' # THROWAWAY (#3711 raise): run the queue-only job on this PR
     runs-on: ubuntu-24.04
     # PER LEG. Raised 25 -> 45 on 2026-10-05 when the unsharded suite outgrew 25 (the
     # INTEGRATION RE-SAMPLE note at the top of this file has the numbers); cut to
@@ -771,7 +771,7 @@ jobs:
   # times the 1.75x slow-runner factor at the top of this file, is ~15 min; 20 is ~1.3x that.
   integration-venue:
     needs: changes
-    if: github.event_name == 'merge_group' && needs.changes.outputs.code == 'true'
+    if: needs.changes.result == 'success' # THROWAWAY (#3711 raise): run the queue-only job on this PR
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     name: integration (node 22, venue ratchet)
@@ -1046,7 +1046,7 @@ jobs:
           node-version: 22
           # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
           # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
-          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
+          cache: '' # THROWAWAY (#3711 raise): the queue's value
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
@@ -1095,7 +1095,7 @@ jobs:
           node-version: 22
           # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
           # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
-          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
+          cache: '' # THROWAWAY (#3711 raise): the queue's value
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
@@ -1316,7 +1316,7 @@ jobs:
           node-version: 22
           # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
           # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
-          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
+          cache: '' # THROWAWAY (#3711 raise): the queue's value
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
