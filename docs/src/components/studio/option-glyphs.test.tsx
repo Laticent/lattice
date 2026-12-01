@@ -6,14 +6,14 @@ import deckSettings from '../../../../lib/core/deck-settings.js';
 import { DELIVERY_NAMES } from '../../../../lib/core/delivery-names.mjs';
 import { PACE_NAMES } from '../../../../lib/core/resolve-pace.mjs';
 import { STAMP_SHAPE_NAMES } from '../../../../lib/core/resolve-stamp-shape.js';
-import { TONE_STYLE_NAMES } from '../../../../lib/core/resolve-tone-style.js';
+import { STATUS_SHAPE_NAMES } from '../../../../lib/core/resolve-status-shape.js';
 import { MOTION_SPEED_ENTRIES } from '../../lib/motion-catalog';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL } from './align-catalog';
 import { CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
 import { FIT } from './fit-catalog';
 import { HEADLINE_ALIGNS } from './headline-align-catalog';
 import { logoWordOptions } from './logo-words';
-import { DEFAULT_STAMP_SHAPE, DEFAULT_TONE, type GlyphAxis, optionGlyph } from './option-glyphs';
+import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, type GlyphAxis, optionGlyph } from './option-glyphs';
 import { SLIDE_CORNERS } from './slide-corners-catalog';
 import { CARD_TAG_AXES, imageCardWords } from './slide-provenance';
 import { SPECTRUM_EDGES } from './spectrum-edge-catalog';
@@ -42,7 +42,7 @@ const covered: [GlyphAxis, readonly string[]][] = [
 	['tagColor', CARD_TAG_AXES.color],
 	['tagPlacement', CARD_TAG_AXES.placement],
 	['stamp-shape', STAMP_SHAPE_NAMES],
-	['tone', TONE_STYLE_NAMES],
+	['status-shape', STATUS_SHAPE_NAMES],
 	['delivery', DELIVERY_NAMES],
 	['venue', VENUES.map((v) => v.value)],
 	['logoPlacement', logoWordOptions('placement')],
@@ -70,6 +70,6 @@ describe('option glyphs cover every value of their axis', () => {
 describe('the mirrored stamp and tone defaults', () => {
 	it('match the engine default in lib/core/deck-settings.js', () => {
 		expect(DEFAULT_STAMP_SHAPE).toBe(deckSettings.deckSetting('stamp-shape')?.default);
-		expect(DEFAULT_TONE).toBe(deckSettings.deckSetting('tone')?.default);
+		expect(DEFAULT_STATUS_SHAPE).toBe(deckSettings.deckSetting('status-shape')?.default);
 	});
 });

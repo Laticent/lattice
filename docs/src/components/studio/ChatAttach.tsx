@@ -78,7 +78,8 @@ export function ChatAttach({
 	const [open, setOpen] = React.useState(false);
 	const [tab, setTab] = React.useState<Tab>('images');
 	const [media, setMedia] = React.useState<MediaRecord[]>([]);
-	const urls = useAssetUrls(deckId);
+	// The grid's thumbnails, read only while the Library menu is open.
+	const urls = useAssetUrls(deckId, open ? 'all' : []);
 
 	const images = media.filter((m) => m.kind === 'image');
 	const videos = media.filter((m) => m.kind === 'video');

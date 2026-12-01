@@ -48,11 +48,14 @@ type Harness = {
 	move(from: string, to: string): Promise<unknown>;
 	journal(): Promise<{ op: string; path: string }[]>;
 	deviceId(): Promise<string>;
-	recovery(): Promise<{ verified: number; damaged: string[]; orphans: number }>;
+	recovery(): Promise<{ verified: number; damaged: string[]; orphans: number; unreadable: string[] }>;
 	writePaths(): Promise<Record<string, number>>;
 	probe(): Promise<string>;
 	backing(): Promise<string>;
 	settled(): Promise<void>;
+	recover(): Promise<{ verified: number; damaged: string[]; orphans: number; unreadable: string[] }>;
+	readCode(path: string): Promise<string>;
+	tear(path: string, keep: number): Promise<void>;
 };
 
 declare global {
@@ -118,7 +121,7 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 		expect(after.journal).toBe(102);
 		expect(after.deviceId).toBe(deviceId);
 		// The first load after the writes hashes every journaled blob against its last journaled sha256.
-		expect(after.recovery).toEqual({ verified: 102, damaged: [], orphans: 0 });
+		expect(after.recovery).toEqual({ verified: 102, damaged: [], orphans: 0, unreadable: [] });
 		expect(after.writes).toEqual({ 'sync-access-handle': 0, writable: 0 });
 		expect(big.bytes).toBe(1024 * 1024);
 	});
@@ -157,6 +160,34 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 		await page.evaluate(() => window.vaultHarness.write('Decks/shared.md', 'from tab one'));
 		await expect.poll(() => other.evaluate(() => window.vaultHarness.changes.map((c) => `${c.op} ${c.path} ${c.origin}`))).toEqual(['write Decks/shared.md remote']);
 		expect(await other.evaluate(() => window.vaultHarness.readText('Decks/shared.md'))).toBe('from tab one');
+	});
+
+	test('a later scan: a torn photo reads as damaged before the scan and after it, never as the wrong bytes (#3644)', async ({ profile }) => {
+		const page = await profile.newPage();
+		await open(page);
+		await page.evaluate(async () => {
+			await window.vaultHarness.writeBytes('Library/Images/torn.png', 64 * 1024, 11);
+			await window.vaultHarness.writeBytes('Library/Images/fine.png', 64 * 1024, 12);
+		});
+		// Open as the Studio does: the vault resolves at once, and the scan waits for the host.
+		await page.goto(`${HARNESS}?scan=later`);
+		await waitOpen(page);
+		await page.evaluate(() => window.vaultHarness.tear('Library/Images/torn.png', 100));
+		const before = await page.evaluate(async () => ({
+			report: await window.vaultHarness.recovery(),
+			torn: await window.vaultHarness.readCode('Library/Images/torn.png'),
+			fine: await window.vaultHarness.readCode('Library/Images/fine.png'),
+		}));
+		// No scan has run, so the read itself hashed the file and refused it.
+		expect(before).toEqual({ report: { verified: 0, damaged: [], orphans: 0, unreadable: [] }, torn: 'damaged', fine: `ok ${64 * 1024}` });
+		const scan = await page.evaluate(() => window.vaultHarness.recover());
+		expect(scan).toEqual({ verified: 1, damaged: ['Library/Images/torn.png'], orphans: 0, unreadable: [] });
+		expect(await page.evaluate(() => window.vaultHarness.readCode('Library/Images/torn.png'))).toBe('damaged');
+		// The mark is stored: the next open refuses the photo without hashing it again.
+		await page.reload();
+		await waitOpen(page);
+		expect(await page.evaluate(() => window.vaultHarness.readCode('Library/Images/torn.png'))).toBe('damaged');
+		expect(await page.evaluate(() => window.vaultHarness.readCode('Library/Images/fine.png'))).toBe(`ok ${64 * 1024}`);
 	});
 
 	test('an ephemeral session: WebKit refuses OPFS and the vault keeps its bytes in IndexedDB; the others keep OPFS', async ({ page, browserName }) => {

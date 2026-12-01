@@ -26,13 +26,13 @@ import {
 	setRule,
 	setSpectrumAxis,
 	setStampShape,
-	setToneStyle,
+	setStatusShape,
 	spectrumAxisProvenance,
 	stampShapeProvenance,
-	toneStyleProvenance,
+	statusShapeProvenance,
 } from './slide-provenance';
 
-const TONE_STYLES = ['tone-stripe', 'tone-edge', 'tone-glow'];
+const STATUS_SHAPES = ['tone-stripe', 'tone-edge', 'tone-glow'];
 
 const deck = (fm: string, body: string) => `---\n${fm}\n---\n\n${body}`;
 
@@ -171,28 +171,28 @@ describe('stamp-style provenance + override', () => {
 
 describe('tone-style provenance + override', () => {
 	it('off (the default rail) when neither slide nor deck sets a shape', () => {
-		expect(toneStyleProvenance('<!-- @meta{layout=kpi, class=tone-pass} -->', '# deck', TONE_STYLES).state).toBe('off');
+		expect(statusShapeProvenance('<!-- @meta{layout=kpi, class=tone-pass} -->', '# deck', STATUS_SHAPES).state).toBe('off');
 	});
-	it('inherited from the deck `tone:` register', () => {
-		const src = deck('tone: edge', '<!-- @meta{layout=kpi} -->');
-		expect(toneStyleProvenance('<!-- @meta{layout=kpi} -->', src, TONE_STYLES)).toMatchObject({ state: 'inherited', value: 'edge', inheritable: true });
+	it('inherited from the deck `status-shape:` register', () => {
+		const src = deck('status-shape: edge', '<!-- @meta{layout=kpi} -->');
+		expect(statusShapeProvenance('<!-- @meta{layout=kpi} -->', src, STATUS_SHAPES)).toMatchObject({ state: 'inherited', value: 'edge', inheritable: true });
 	});
 	it('on when the slide overrides with its own tone-* shape', () => {
-		const src = deck('tone: edge', '<!-- @meta{layout=kpi, class=tone-glow} -->');
-		expect(toneStyleProvenance('<!-- @meta{layout=kpi, class=tone-glow} -->', src, TONE_STYLES)).toMatchObject({ state: 'on', value: 'glow', deckValue: 'edge' });
+		const src = deck('status-shape: edge', '<!-- @meta{layout=kpi, class=tone-glow} -->');
+		expect(statusShapeProvenance('<!-- @meta{layout=kpi, class=tone-glow} -->', src, STATUS_SHAPES)).toMatchObject({ state: 'on', value: 'glow', deckValue: 'edge' });
 	});
 	it('a SEMANTIC tone (tone-pass) is not read as a tone STYLE — the axes are orthogonal', () => {
 		// tone-pass sets the color; the shape stays at its default (off).
-		expect(toneStyleProvenance('<!-- @meta{layout=kpi, class=tone-pass} -->', '', TONE_STYLES).state).toBe('off');
+		expect(statusShapeProvenance('<!-- @meta{layout=kpi, class=tone-pass} -->', '', STATUS_SHAPES).state).toBe('off');
 	});
-	it('setToneStyle clears only the KNOWN style tokens, never a semantic tone', () => {
+	it('setStatusShape clears only the KNOWN style tokens, never a semantic tone', () => {
 		let chunk = '<!-- @meta{layout=kpi, class=tone-pass tone-edge} -->';
-		chunk = setToneStyle(chunk, 'glow', TONE_STYLES);
+		chunk = setStatusShape(chunk, 'glow', STATUS_SHAPES);
 		const tokens = getClassTokens(chunk);
 		expect(tokens).toContain('tone-pass'); // semantic tone untouched
 		expect(tokens).toContain('tone-glow');
 		expect(tokens).not.toContain('tone-edge');
-		expect(getClassTokens(setToneStyle(chunk, null, TONE_STYLES))).toEqual(['kpi', 'tone-pass']);
+		expect(getClassTokens(setStatusShape(chunk, null, STATUS_SHAPES))).toEqual(['kpi', 'tone-pass']);
 	});
 });
 

@@ -20,13 +20,20 @@ export function pinSharedVault(v: BrowserVault | null | undefined): void {
 	pinned = v === undefined ? undefined : Promise.resolve(v);
 }
 
+/** How long after the vault opens its startup scan waits: past the first slide's reads. */
+export const SCAN_AFTER_MS = 10_000;
+
 export function sharedVault(): Promise<BrowserVault | null> {
 	if (pinned) return pinned;
 	const idb = typeof indexedDB === 'undefined' ? undefined : indexedDB;
 	if (vaultP && openedOver === idb) return vaultP;
 	openedOver = idb;
+	// The startup scan re-hashes every file saved since it last ran: about 1.3 s on a phone after importing 40 photos,
+	// all before the first slide could read one (#3644). So the vault opens at once, a read checks its own bytes until
+	// the scan has run, and the vault runs the scan itself SCAN_AFTER_MS after it opens, when the browser is idle
+	// (core.ts, A LATER SCAN).
 	vaultP = import('./index')
-		.then((m) => m.openBrowserVault())
+		.then((m) => m.openBrowserVault({ scan: 'later', scanAfterMs: SCAN_AFTER_MS }))
 		.catch((err) => {
 			// `unavailable` is a host that cannot hold a vault; the Studio keeps storing bytes in rows there.
 			// Anything else (a chunk that failed to load included) is a real failure, and the next call tries again.

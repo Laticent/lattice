@@ -79,7 +79,7 @@
     { "key": "eyebrow", "groups": ["eyebrow"] },
     { "key": "headline-align", "groups": ["headline-align"] },
     { "key": "stamp-shape", "groups": ["stamp-shape"] },
-    { "key": "tone", "groups": ["tone-style"] },
+    { "key": "status-shape", "groups": ["tone-style"] },
     { "key": "motion", "groups": ["motion"] },
     { "key": "motion-style", "groups": ["motion"] },
     { "key": "motion-speed", "groups": ["motion"] },

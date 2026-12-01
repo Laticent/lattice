@@ -62,6 +62,19 @@ describe('renderMarkdown — Library photos', () => {
 		expect(opts.assetUrls.hero).toMatch(/^blob:/);
 	});
 
+	it('reads only the photos this source names, and still sizes every frame from the stored rows (#3644)', async () => {
+		const photo = (name: string, at: number) =>
+			saveMedia({ kind: 'image', name, scope: LIBRARY_SCOPE, blob: new Blob([name]), mime: 'image/png', bytes: 1, width: 1600, height: 900, sourceName: `${name}.png`, original: true }, at);
+		await photo('hero', 1);
+		await photo('other', 2);
+		const { PG, render } = PGWith();
+		// The live preview renders one slide: the photo on another slide is not read for its first paint.
+		await renderMarkdown(PG, '![a](asset:hero)', 'indaco');
+		const opts = render.mock.calls[0][2] as { assetUrls: Record<string, string>; imageSize: (u: string, r?: string) => unknown };
+		expect(Object.keys(opts.assetUrls)).toEqual(['hero']);
+		expect(opts.imageSize('blob:x', 'asset:other')).toEqual({ w: 1600, h: 900 });
+	});
+
 	it('hands an EMPTY map (not none) when the shelf holds nothing, so the engine draws the stand-in', async () => {
 		const { PG, render } = PGWith();
 		await renderMarkdown(PG, '![a](asset:gone)', 'indaco');
