@@ -1430,3 +1430,26 @@ definition. Each is fixed with a test that fails without the fix. One item waits
 `followups.d/3599-p1-deck-language-admission-reparse.md`.
 
 **Step two** builds Compose's document from the model and removes Compose's own markdown-it.
+
+## D4: `/front-matter` and `/html`, each with a real reader (2026-12-01)
+
+The owner chose, on #3596 D4, a follow-up PR that builds the package's `/front-matter` and `/html` parts and moves
+their readers onto them, each with a failing arm. This section records the first part.
+
+**`/front-matter` is the engine's fence.** The fence rule moved out of the register grammar
+(lib/core/front-matter-grammar.js, which keeps the YAML `line` rule: that is Lattice's syntax) into
+`@laticent/segno-languages/front-matter` (docs/src/lib/segno-markdown/front-matter/: grammar.ts, fence.generated.ts,
+the driver fence.ts). lib/core/front-matter-fence.mjs is now a copy, as the CSS copies are (#3596 D3 C), with one
+difference: it stays an ES module that imports nothing, so the build inlines the parser where the source imports it.
+test/unit/core/segno-languages-copies.test.js holds the parser and the driver byte for byte, and `segno-lib:check`
+fails on a stale copy. The inlined parser is byte-identical to the one the region held before the move.
+
+**Its reader: the Studio's `FM_RE`** (docs/src/lib/front-matter.ts). That hand-written pattern and the engine
+disagreed in two places, measured on 20,000 seeded sources (front-matter.test.ts):
+- An opening `---` with a trailing blank (`--- `). The old pattern read a block, but the engine reads none. So the
+  Inspector showed and edited settings that no render applied. The Studio now reads no block there either.
+- A lone `\r` line end. The engine counts it, but the old pattern did not. The Studio's writers split the body on `\n`,
+  so a block whose fence line ends in a lone `\r` still reads as no block in the Studio. That is a kept gap, documented
+  at `fmExec`; no Lattice deck is written with lone `\r` line ends.
+Everything else matches the engine: the BOM (which the engine drops at S0), `\r\n`, and the blank lines after the
+block, which the Studio strips with it so the body stays flush.

@@ -15,21 +15,39 @@
 // The NESTED-block writers (`lexicon:`, `acronyms:`, `terms:`) went lossless too in #1257: each
 // splices only its own block (`writeFrontMatterBlock`), so the re-emitter they used is gone.
 
-// Match a leading `---` block AND any fully-blank lines that follow it, so
-// stripping the block leaves the body flush — WITHOUT eating a content line's own
-// leading indentation (each consumed blank line must end in a newline).
+import { frontMatterFence } from '@laticent/segno-languages/front-matter';
+
+// The leading block is the ENGINE's block, read by its own fence (@laticent/segno-languages/front-matter, the code
+// lib/core/front-matter-fence.mjs carries): `---`, a line end, anything up to the first `\n---`, then that line's end.
+// So the Studio reads front matter exactly where the engine does: `--- ` with a trailing blank opens no block in either.
 // A leading BOM belongs to the block: the engine drops it before it looks for front matter
 // (S0, lib/core/deck-model.mjs), so `\uFEFF---` opens the deck's settings there, and the Studio
 // reads the same block (followups.d/3042-p3, now closed). Writers keep the BOM where it was.
-const FM_RE = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n(?:[ \t]*\r?\n)*)?/;
-/** The block's opening line, its BOM included, so an offset past it indexes the source. */
-const FM_OPEN_RE = /^\uFEFF?---[ \t]*\r?\n/;
+//
+// `fmExec` returns `[block, inner]` and `open`, where the inner body starts. `block` runs past the closing `---` and any
+// fully-blank lines after it, so stripping the block leaves the body flush, WITHOUT eating a content line's own leading
+// indentation (each consumed blank line must end in a newline). The writers split the inner body on `\n` alone, so a
+// block whose opening or closing line ends in a lone `\r` (classic Mac line ends) is not read as one here: a writer
+// would put a key on the wrong line. No Lattice deck is written that way; the engine reads that block.
+type FmMatch = [block: string, inner: string] & { open: number };
+const FM_TAIL_RE = /^[ \t]*(?:\r?\n(?:[ \t]*\r?\n)*)?/;
+const loneCr = (text: string, at: number) => text[at] === '\r' && text[at + 1] !== '\n';
+function fmExec(source: string): FmMatch | null {
+	const bom = bomOf(source);
+	const text = bom ? source.slice(bom.length) : source;
+	const f = frontMatterFence(text);
+	if (!f || loneCr(text, 3) || loneCr(text, f.yamlTo)) return null;
+	const end = f.closeEnd + (FM_TAIL_RE.exec(text.slice(f.closeEnd))?.[0].length ?? 0);
+	const m = [bom + text.slice(0, end), text.slice(f.yamlFrom, f.yamlTo)] as FmMatch;
+	m.open = bom.length + f.yamlFrom;
+	return m;
+}
 /** A leading byte-order mark, or ''. */
 const bomOf = (src: string) => (src.charCodeAt(0) === 0xfeff ? '\uFEFF' : '');
 
 /** The raw leading front-matter block (incl. delimiters + trailing newline), or ''. */
 export function frontMatterBlock(source: string): string {
-	const m = FM_RE.exec(String(source ?? ''));
+	const m = fmExec(String(source ?? ''));
 	return m ? m[0] : '';
 }
 
@@ -38,14 +56,14 @@ export function frontMatterBlock(source: string): string {
  *  `\n---\n…`. Lente's `upsertLensRegistry` operates on this inner body (it round-trips arbitrary keys),
  *  so the registry writer feeds it the inner text and re-wraps — never the fenced block. */
 export function innerFrontMatter(source: string): string {
-	const m = FM_RE.exec(String(source ?? ''));
+	const m = fmExec(String(source ?? ''));
 	return m ? m[1] : '';
 }
 
 /** The source with its leading front-matter block removed. */
 export function stripFrontMatter(source: string): string {
 	const src = String(source ?? '');
-	const m = FM_RE.exec(src);
+	const m = fmExec(src);
 	return m ? src.slice(m[0].length) : src;
 }
 
@@ -59,7 +77,7 @@ export function stripFrontMatter(source: string): string {
  * just an empty flat scalar. `finish:` etc. stay flat.
  */
 function parseFm(source: string): { pairs: [string, string][]; blocks: [string, string[]][]; scalars: Map<string, { head: string; body: string[] }>; indents: string[] } {
-	const m = FM_RE.exec(String(source ?? ''));
+	const m = fmExec(String(source ?? ''));
 	const scalars = new Map<string, { head: string; body: string[] }>();
 	// `indents[i]` is pair i's leading whitespace, so a reader can prefer a column-0 line (Lattice #3050, D1).
 	const indents: string[] = [];
@@ -207,13 +225,11 @@ export function getFrontMatterName(source: string, key: string): string | undefi
  */
 export function frontMatterKeySpan(source: string, key: string): { start: number; end: number; indent: string } | null {
 	const src = String(source ?? '');
-	const m = FM_RE.exec(src);
+	const m = fmExec(src);
 	if (!m) return null;
-	const open = FM_OPEN_RE.exec(m[0]);
-	if (!open) return null;
 	const lines = m[1].split('\n'); // '\r' stays attached to the line, like `parseFm`'s own split
 	const bare = (raw: string) => raw.slice(0, raw.length - (raw.endsWith('\r') ? 1 : 0));
-	let at = open[0].length; // offset of the inner body's first line, within `src`
+	let at = m.open; // offset of the inner body's first line, within `src`
 	// The span that counts, as `getFrontMatter` reads it (Lattice #3050, D1): the LAST column-0 line for the key, else
 	// the first indented one. A writer edits the line the reader and the engine take, never a dead repeat.
 	type Span = { start: number; end: number; indent: string };
@@ -286,12 +302,11 @@ function removeKeySpan(src: string, span: { start: number; end: number }): strin
 	if (src.startsWith('\r\n', end)) end += 2;
 	else if (src.startsWith('\n', end)) end += 1;
 	// Decide "is the block now empty?" against the ORIGINAL block's inner body, not by
-	// re-parsing the result: `FM_RE` does not match a degenerate `---\n---`, so the naive
+	// re-parsing the result: `fmExec` does not match a degenerate `---\n---`, so the naive
 	// re-parse reports "no block" and leaves the empty delimiters stranded in the source.
-	const m = FM_RE.exec(src);
-	const open = m && FM_OPEN_RE.exec(m[0]);
-	if (m && open) {
-		const innerStart = open[0].length;
+	const m = fmExec(src);
+	if (m) {
+		const innerStart = m.open;
 		const innerEnd = innerStart + m[1].length;
 		const remaining = src.slice(innerStart, span.start) + src.slice(end, innerEnd);
 		// Nothing but blanks left → drop the whole block, so clearing the last directive
@@ -309,7 +324,7 @@ function removeKeySpan(src: string, span: { start: number; end: number }): strin
  * The retired `setFrontMatter` re-emitted the entire block instead. That deleted YAML comments
  * and `_`-prefixed keys, flattened `style: |` block scalars to the literal string `"|"`
  * (dropping their body), stringified flow sequences, reordered the survivors, and converted a
- * CRLF block to LF. On a deck whose leading `---` is a slide separator — which `FM_RE` cannot
+ * CRLF block to LF. On a deck whose leading `---` is a slide separator — which `fmExec` cannot
  * distinguish from front matter — it deleted the swallowed slide outright. #1254 tolerated that
  * for keys "the drawer owns"; #1256 established there is no such key, since an author can
  * hand-write any of them, and the damage also rode OUTBOUND through the shared-`.md` export.
@@ -330,7 +345,7 @@ export function writeFrontMatterLine(source: string, key: string, value: string 
 		// dead one count instead, or an indented one the reader falls back to (Lattice #3050, D1). A key nested under a block
 		// is never the deck's, so `frontMatterKeySpan` never returns it.
 		// Stop once the block is gone: what follows is slide content, and a `---` run there must never be read as it.
-		const dropped = (before: string, after: string) => after === bomOf(before) + before.slice(FM_RE.exec(before)?.[0].length ?? 0);
+		const dropped = (before: string, after: string) => after === bomOf(before) + before.slice(fmExec(before)?.[0].length ?? 0);
 		let out = removeKeySpan(src, span);
 		let more = !dropped(src, out);
 		while (more) {
@@ -343,14 +358,11 @@ export function writeFrontMatterLine(source: string, key: string, value: string 
 		return out;
 	}
 	if (span) return `${src.slice(0, span.start)}${span.indent}${key}: ${quoteIfNeeded(value)}${src.slice(span.end)}`;
-	const m = FM_RE.exec(src);
+	const m = fmExec(src);
 	if (m) {
-		const open = FM_OPEN_RE.exec(m[0]);
-		if (open) {
-			const eol = m[0].includes('\r\n') ? '\r\n' : '\n';
-			const at = open[0].length + m[1].length; // end of the inner body, before the closing `---`
-			return `${src.slice(0, at)}${eol}${key}: ${quoteIfNeeded(value)}${src.slice(at)}`;
-		}
+		const eol = m[0].includes('\r\n') ? '\r\n' : '\n';
+		const at = m.open + m[1].length; // end of the inner body, before the closing `---`
+		return `${src.slice(0, at)}${eol}${key}: ${quoteIfNeeded(value)}${src.slice(at)}`;
 	}
 	const eol = src.includes('\r\n') ? '\r\n' : '\n';
 	const bom = bomOf(src);
@@ -373,13 +385,12 @@ export function writeFrontMatterLine(source: string, key: string, value: string 
  */
 export function frontMatterBlockSpan(source: string, key: string): { start: number; end: number } | null {
 	const src = String(source ?? '');
-	const m = FM_RE.exec(src);
-	const open = m && FM_OPEN_RE.exec(m[0]);
-	if (!m || !open) return null;
+	const m = fmExec(src);
+	if (!m) return null;
 	const lines = m[1].split('\n');
 	const bare = (raw: string) => raw.slice(0, raw.length - (raw.endsWith('\r') ? 1 : 0));
 	const offsets: number[] = [];
-	let at = open[0].length;
+	let at = m.open;
 	for (const raw of lines) {
 		offsets.push(at);
 		at += raw.length + 1;
@@ -410,7 +421,7 @@ export function frontMatterBlockSpan(source: string, key: string): { start: numb
  */
 export function writeFrontMatterBlock(source: string, key: string, children: readonly string[] | null): string {
 	const src = String(source ?? '');
-	const fm = FM_RE.exec(src);
+	const fm = fmExec(src);
 	const eol = (fm ? fm[0] : src).includes('\r\n') ? '\r\n' : '\n';
 	const text = children?.length ? [`${key}:`, ...children].join(eol) : null;
 	if (text === null) {
@@ -419,15 +430,14 @@ export function writeFrontMatterBlock(source: string, key: string, children: rea
 			const next = removeKeySpan(out, span);
 			if (next === out) break;
 			out = next;
-			if (!FM_RE.exec(out)) break; // the block emptied and went: what follows is slides, never front matter
+			if (!fmExec(out)) break; // the block emptied and went: what follows is slides, never front matter
 		}
 		return out;
 	}
 	const span = frontMatterBlockSpan(src, key);
 	if (span) return `${src.slice(0, span.start)}${text}${src.slice(span.end)}`;
-	const open = fm && FM_OPEN_RE.exec(fm[0]);
-	if (fm && open) {
-		const end = open[0].length + fm[1].length;
+	if (fm) {
+		const end = fm.open + fm[1].length;
 		return `${src.slice(0, end)}${eol}${text}${src.slice(end)}`;
 	}
 	// A new block goes after a leading BOM, as `writeFrontMatterLine` puts it: the BOM stays in front, never in the body.
@@ -508,7 +518,7 @@ export function parseFinishOverride(source: string): Record<string, Record<strin
 	// The LAST block, as every reader reads a repeated key (Lattice #3050, D1; `duplicate-key` says so).
 	// A last line that carries its value inline (`finish-override: {}`) wins over an earlier block, so it reads empty.
 	// So does a last bare header with no indented children (`finish-override:` alone): it reads as null.
-	const lines = (FM_RE.exec(String(source ?? ''))?.[1] ?? '').split(/\r?\n/);
+	const lines = (fmExec(String(source ?? ''))?.[1] ?? '').split(/\r?\n/);
 	const at = lines.findLastIndex((l) => /^finish-override[ \t]*:/.test(l));
 	if (at !== -1) {
 		const inline = lines[at].slice(lines[at].indexOf(':') + 1).replace(/#.*$/, '').trim() !== '';
