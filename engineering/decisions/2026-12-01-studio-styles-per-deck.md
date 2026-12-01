@@ -1,12 +1,17 @@
 ---
-status: proposed
+status: in-progress
 summary: A stylesheet cut to the deck makes a phone's first Studio visit about 0.8 s faster (the #3644 harness; an upper bound). The October style loader does not get that back on a phone CPU - level on typical decks, 0.5 to 1.8 s slower on heavy ones - for two reasons. Its second render is paid four times over on a slow CPU, and its floor is 342 KB, two thirds of it chart, table-reflow and KaTeX styles that the scan over-matches on every deck (a chart-finish class on every section, a cell-stage class, a body rule in KaTeX). Recommended - keep the October model; restore the restyle hook; re-key those three so the floor becomes a base of about 117 KB; start the deck's set from its source; then adopt the loader in the Studio, newcomer bake included. Four PRs, plan-gated.
 ---
 
 # Per-deck styles in the Studio, measured on a phone CPU
 
 ⚡ optimization desk, 2026-12-01. Asked by the owner through the command center (events `4c49e41e`, and the note that the
-October work comes first). **Docs and measurements only: no product code.** The one tooling change is `--cpu N` on
+October work comes first).
+
+> **Owner's ruling (2026-12-01, command center event `686bfaac`): "A".** Go with the four-slice plan in §6 and the −0.3 s bar
+> on the phone profile after slice 3; if it misses, the loader stays opt-in and the slices stop. Not covered: raising
+> `getting-started`'s engine ceiling for `restyle()` (its own question when slice 2 starts), and the real-iPhone check before
+> default-on stays required. One PR per slice, each carded. **Docs and measurements only: no product code.** The one tooling change is `--cpu N` on
 `docs/scripts/style-loader-bench.mjs`.
 
 ## 1. The answer
@@ -205,4 +210,4 @@ Keep the October design; fix its base; then adopt it in the Studio. Four PRs, so
 **Expected gain:** at most 0.8 s on a phone's first Studio visit and 0.2 s on desktop: §3.1's upper bound, measured with a
 64 KB rule-level cut. The loader's real base will be about twice that and adds its own scan, so the real number is lower and
 unmeasured. Slice 3 measures it on the harness before slice 4 asks to make it the default. If it does not clear a set bar
-(proposed: −0.3 s on the phone profile), the loader stays opt-in and the slices stop.
+(−0.3 s on the phone profile, the owner's bar), the loader stays opt-in and the slices stop.
