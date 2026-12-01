@@ -632,3 +632,12 @@ selectors behind the new alternatives). Share of decks: chart finishes 100% → 
 reflow 95% → 23%, KaTeX 100% → 4%. The next floor item is `tail:mermaid.styles` (59 KB, met on every deck by a
 generic alternative, §7 move 2). The audit's selector truth counts a custom-property rule as defined, not matched, like
 `@keyframes`; the computed-style gate decides whether its reads are caught.
+
+**The live gate found a host gap the old floor hid.** `style-loader-gate.mjs` over all 411 decks read 4 static diffs
+(`social-grid`, `spectrum-canvas-ownership`, `read-across-carousel`, `autosplit-coverage`; 12 to 1,050 property
+differences, the same counts on a re-run) where the offline audit read none. Cause: the Playground scanned the
+structural split's HTML, then the measured split (`fit: pack`) mounted another form of a slide and nobody scanned it.
+On `social-grid` the split-compare slide stays whole, its `.verdict` needs `base:card-tag`, and the split's cover the scan
+read has no `.verdict`. Before this slice `card-tag` loaded on every deck through an unconditional custom-property
+rule, so the gap never showed. Fixed in `docs/src/lib/playground-engine.ts`: when the measured split changes the HTML,
+the bridge scans it and renders again for the sheet if the base grew (`playground-engine.measured-scan.test.ts`).
