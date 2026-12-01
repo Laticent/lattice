@@ -95,6 +95,9 @@ wasted energy.")
   list. (2026-11-30, command center: "Approve as is (Recommended)", events
   `440a6aa7-5d48-4fbc-949f-89af708d76d4` and `f39fd1e0-f584-4e0b-8187-6fba10b6f98c`;
   `engineering/workflow/communication.md` §Shortcut words.)
+- **A clean merge of main keeps the owner's approval.** Approving head H covers a merge of main into
+  H with the same diff and green CI; anything more asks again. (2026-12-01, command center: "approve
+  all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`)
 
 ## When unsure
 

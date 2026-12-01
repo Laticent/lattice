@@ -1115,3 +1115,56 @@ describe('merge questions are checked before they are asked, and an answer is bo
     assert.equal(shownHead(pick([{ question: Q1, options: [opt('merge #5 x', 'aaaaaaa'), opt('merge #6 y', 'ddddddd'), opt('merge all 2', 'eeeeeee'), { label: 'None yet' }] }], { [Q1]: 'merge all 2' }), 6), 'ddddddd', 'merge all: the PR\'s own option');
   });
 });
+
+describe('an approval survives a clean merge of main (owner, 2026-12-01, event c09dafb9)', () => {
+  let headMoved;
+  let cleanMerge;
+  before(async () => {
+    ({ headMoved, cleanMerge } = await import(HOOK));
+  });
+  const H = 'aaaaaaa'.padEnd(40, '1');
+  const H2 = 'bbbbbbb'.padEnd(40, '2');
+  const M = 'ccccccc'.padEnd(40, '3');
+  const DIFF = 'diff --git a/x b/x\n+one line\n';
+  // The clean case; each test changes one read.
+  const reads = (over = {}) => ({
+    commit: (sha) => (sha === H2 ? { sha: H2, parents: [H, M] } : null),
+    onMain: (sha) => sha === M,
+    diff: (sha) => (sha === H || sha === H2 ? DIFF : null),
+    ci: (sha) => (sha === H2 ? 'success' : ''),
+    ...over,
+  });
+
+  test('a merge of main into the head the owner saw, same diff, green CI: the approval carries', () => {
+    assert.equal(cleanMerge('aaaaaaa', H2, reads()), '');
+    assert.equal(headMoved(3700, 'aaaaaaa', () => H2, reads()), '');
+    assert.equal(cleanMerge('aaaaaaa', H2, reads({ commit: () => ({ parents: [M, H] }) })), '', 'parent order does not matter');
+    // Main touched the same file: the blob ids on the index line move, the change does not.
+    const indexed = (sha) => (sha === H ? `index 0f09b08e57..ac93b0ebe5 100644\n${DIFF}` : `index 3f22b791b9..3679d8772d 100644\n${DIFF}`);
+    assert.equal(cleanMerge('aaaaaaa', H2, reads({ diff: indexed })), '', 'only the index line differs');
+    // A binary file: the index line is its only content record, so a swapped blob asks again.
+    const bin = (sha) => `diff --git a/img.bin b/img.bin\nindex ${sha === H ? '1111111..2222222' : '1111111..9999999'} 100644\nBinary files a/img.bin and b/img.bin differ\n`;
+    assert.match(cleanMerge('aaaaaaa', H2, reads({ diff: bin })), /changed the PR's diff/, 'a binary swapped in the merge');
+    assert.match(cleanMerge('aaaaaaa', H2, reads({ diff: (sha) => (sha === H ? `@@ -1,2 +1,3 @@\n${DIFF}` : `@@ -4,2 +4,3 @@\n${DIFF}`) })), /changed the PR's diff/, 'shifted line numbers ask again');
+  });
+
+  test('anything else asks again', () => {
+    const cases = [
+      ['an extra commit on top', { commit: () => ({ parents: [H] }) }, /not a merge commit/],
+      ['a merge of another branch', { onMain: () => false }, /not on main/],
+      ['a two-step merge (the saw-head is a grandparent)', { commit: () => ({ parents: ['ddddddd'.padEnd(40, '4'), M] }) }, /first side is the head the owner saw/],
+      ['an octopus merge', { commit: () => ({ parents: [H, M, M] }) }, /not a merge commit/],
+      ['a resolved conflict', { diff: (sha) => (sha === H ? DIFF : `${DIFF}+resolved\n`) }, /changed the PR's diff/],
+      ['red CI', { ci: () => 'failure' }, /CI is not green/],
+      ['CI still running', { ci: () => '' }, /CI is not green/],
+      ['an unreadable commit', { commit: () => null }, /could not be read/],
+      ['an unreadable main check', { onMain: () => null }, /not on main/],
+      ['an unreadable diff', { diff: () => null }, /could not be read/],
+    ];
+    for (const [name, over, why] of cases) {
+      assert.match(cleanMerge('aaaaaaa', H2, reads(over)), why, name);
+      assert.match(headMoved(3700, 'aaaaaaa', () => H2, reads(over)), /moved after the owner chose it/, name);
+    }
+    assert.match(headMoved(3700, 'aaaaaaa', () => H2), /no merge check was run/, 'no reads: fail closed');
+  });
+});
