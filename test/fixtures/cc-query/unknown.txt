@@ -1,0 +1,14 @@
+not a shortcut: "frobnicate"
+Shortcuts:
+  /fleet       the fleet board (its own skill, unchanged)
+  /meter       weekly usage, reset time, burn per hour, projected at reset
+  /progress    one row per line of work: PRs merged out of planned, then the next step
+  /queue       what waits on you: merge-ready PRs by level, open decisions, the merge question
+  /confidence  one row per PR: card level, what limits it, current or stale, who can raise it
+  /merge       the gate-checked merge question for the PRs named, or "very high"
+  /raise       asks each PR's session to run the raise loop
+  /checkpoint  per session: last push, living comment current or not; "go" asks for checkpoints
+  /rotate      per session: context, break-even calls, verdict; "go" asks for rotations
+  /archive     per session: the four archive checks; "go" archives those that pass all four
+  /turbo       turbo or auto on or off and since when, usage against 50%, merges under it, the next parallel batch
+Also: approve / change · release all · auto on / auto off · turbo on / turbo off · good night / afk

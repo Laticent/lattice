@@ -4,7 +4,7 @@ priority: P1
 recorded: 2026-11-24
 area: infra
 severity: medium
-swimlane: engineering/workflow.md §Relay
+swimlane: engineering/workflow/relay.md §Relay
 deferred: blocked — the owner chose rules text now and the hook work after the 2026-11-29 usage reset
 source: https://github.com/Laticent/lattice/pull/3513
 ---
@@ -16,8 +16,7 @@ why now   — #3513 lets the owner free branches (`release #N`) and answer decis
 where     — .claude/hooks/owner-merge-gate.mjs; tools behind `npm run baton`.
 done when — (1) a hook accepts `release #N` / `release all` only as the owner's typed turn right
             after a `🔓 Release digest`, as the merge gate does for `merge #N`;
-            (2) `npm run baton -- take <branch> --relay <session> <event>` runs the four checks
-            in §Relay "The owner's word, relayed" and refuses on any miss;
+            (2) done: `npm run baton -- take --relay` runs the checks (tools/relay-word.js);
             (3) the merge gate reads only the end of the transcript, so a 342 MB one (the old
             #2988 session) no longer breaks it.
 evidence  — each with a failing arm: a desk brief tagged command-center, a synthetic turn, a hedge

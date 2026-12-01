@@ -22,10 +22,37 @@ Given back first: the frame geometry is baked once for all three layouts.
   no sentence, or a sentence but no numbers, counts for nothing.
 
 One file per PR means two PRs never edit the same line. The next reset
-(`npm run route-budget:rebaseline` in `docs/`) folds every file here into
-`docs/route-budget.history.md`, records how much of the raise was declared, and deletes the
-files.
+(`npm run route-budget:rebaseline` in `docs/`) folds the files here into
+`docs/route-budget.history.md`, records how much of the raise was declared, and deletes them.
+A plan allowance file (below) is never folded: it is the record of what its plan has spent.
 
 CI measures the growth on pull requests. To check it locally, see the header of
 `docs/scripts/measure-route-base.sh`. The rules are in
 `engineering/decisions/2026-09-29-route-budget-soft-hard.md`.
+
+## A plan allowance: raising the ceiling inside the feature PR
+
+When the owner approved a 🗺️ plan with a byte allowance for a route
+(`engineering/workflow/fleet.md` §🗺️ Plan gate), a PR on that plan that takes the route past its
+**ceiling** raises the ceiling itself. Add two lines to the same file:
+
+```
+plan: https://github.com/Laticent/lattice/pull/3650#issuecomment-123
+allowance: studio +12000 of 20000
+studio: +12000
+The plan's second slice ships the Studio's tag reader eagerly.
+```
+
+- **`plan:`** links the comment that holds the approved 🗺️ plan card, exactly in this form
+  (`https://github.com/<owner>/<repo>/pull/<N>#issuecomment-<id>`, or `issues/<N>`).
+- **`allowance: <route> +<bytes> of <total>`**: the bytes this PR spends, out of the plan's total
+  for that route. The ceiling rises by exactly this much, so spend a little more than the overage
+  you measured, and nothing when the route is under its ceiling.
+
+Then, in `docs/`, run `npm run route-budget:rebaseline -- --plan --reason "<what grew>"` (it reads
+the file before you commit it) and commit `route-budget.json` and `route-budget.history.md` in the
+same PR. The gate fails when the ceiling rise and the spend differ, when this spend plus the plan's
+earlier ones (their files stay here) passes the total, and when a PR deletes, edits or renames an
+earlier plan file. When the allowance runs out, ask the owner for a bigger one. It moves the
+eager-JS ceiling only; a soft target or any other metric still needs a reset PR. Rules:
+`engineering/decisions/2026-09-29-route-budget-soft-hard.md` §9.

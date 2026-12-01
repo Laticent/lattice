@@ -7,7 +7,7 @@
  * Chromium and one WebKit player job, while the Gecko and WebKit e2e projects run nightly and the
  * macOS / Windows / iOS-Simulator suites run only on dispatch (since 2026-11-27), so a session got that
  * evidence only if it remembered to go and get it. This prints the plan from the diff, so the raise loop starts from a
- * list rather than a recollection (engineering/workflow.md §The raise loop).
+ * list rather than a recollection (engineering/workflow/pre-merge-card.md §The raise loop).
  *
  * It REUSES the selectors that already exist rather than restating them (HARD RULE #15):
  *   - platform suites: tools/platform-suites-plan.js `plan()` over .github/platform-suites.json, the same
@@ -64,7 +64,7 @@ const SURFACES = [
 		surface: 'exported player: touch, keyboard and host parity',
 		kind: 'local',
 		match: (f) => f.startsWith('lib/runtime/') || f.startsWith('lib/export/'),
-		command: 'cd docs && npm run test:e2e -- --project=player-parity && node tools/verify-player-input.mjs',
+		command: '(cd docs && npm run test:e2e -- --project=player-parity) && node tools/verify-player-input.mjs',
 		why: 'the player is a surface a human holds; a unit test cannot tap it',
 	},
 	{
@@ -77,7 +77,7 @@ const SURFACES = [
 		match: (f) =>
 			['lattice.js', 'package.json', 'packages/lattice/package.json', 'package-lock.json', '.github/workflows/ci.yml'].includes(f) ||
 			(/^(lib|themes|tools|test|assets\/fonts|examples|exemplars|kit)\//.test(f) && !f.endsWith('.docs.md')),
-		// The venue ratchet rode on CI's shard 4 and is blocking there, so it travels with the slice.
+		// The venue ratchet is a blocking queue leg of its own (`integration-venue`), so it travels with the slice.
 		command:
 			'tools/wait-for.sh --job integration --timeout 3600 -- npm run test:integration:pr && tools/wait-for.sh --job venue --timeout 1800 -- npm run --silent check:venue-conformance -- --strict && tools/wait-for.sh --job regress --timeout 3600 -- npm run regress',
 		why: 'PR CI no longer renders; the queue does, and a miss there ejects the PR and the group behind it',

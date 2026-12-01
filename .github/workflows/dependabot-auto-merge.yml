@@ -13,7 +13,7 @@ name: Dependabot auto-merge
 # Dependabot's own PR already started `ci`. All we do is flip auto-merge on,
 # which the built-in token can do with `pull-requests: write`.
 #
-# See engineering/workflow.md § Automation vs. the main ruleset. The merge
+# See engineering/workflow/automation.md § Automation vs. the main ruleset. The merge
 # itself still goes through the queue like everything else; nothing here
 # bypasses a gate, it only removes the human click.
 on: pull_request

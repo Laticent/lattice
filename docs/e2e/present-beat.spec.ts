@@ -343,6 +343,7 @@ test.describe('Present — the beat before the next slide', () => {
 						fineMs: holdFrom >= 0 && w.__fineAt >= 0 ? Math.round(holdFrom - w.__fineAt) : -1,
 					});
 					last = now;
+					w.__fineAt = -1; // each handoff needs its own fine steps: a hold the chunks hid on a later slide fails too
 				}
 				if (hold && holdFrom < 0) holdFrom = t;
 				if (!hold) holdFrom = -1;
@@ -350,17 +351,18 @@ test.describe('Present — the beat before the next slide', () => {
 			};
 			requestAnimationFrame(tick);
 		});
-		// Where the current slide's read has got to, from the rail's played range (as the rail test reads it).
+		// Where the current slide's read has got to: the played range's TARGET, the `translateX(p - 100%)` React set on
+		// the fill. Never its computed transform: the fill eases there with a 150 ms CSS transition (stage-chrome.js),
+		// and a CSS transition runs on the document timeline, which the fake clock does not own. The computed value
+		// was wherever that transition had got to in REAL time, so under load it lagged a chunk or more behind the
+		// virtual read, the fine steps began late, and a hold began 64 ms into them (2026-11-30).
 		const state = () =>
 			dialog.evaluate((el) => {
 				const at = Number.parseInt(el.querySelector('span.font-mono')?.textContent ?? '', 10) - 1;
 				const seg = el.querySelectorAll('[aria-label^="Deck progress"] button')[at];
-				const track = seg?.querySelector('[data-tier="track"]');
-				const played = seg?.querySelector('[data-tier="progress"]');
-				if (!track || !played) return { at, read: 0 };
-				const cs = getComputedStyle(played);
-				const px = Math.max(0, Number.parseFloat(cs.width) + new DOMMatrix(cs.transform).m41);
-				return { at, read: px / track.getBoundingClientRect().width };
+				const played = seg?.querySelector<HTMLElement>('[data-tier="progress"]');
+				const shift = played && /translateX\((-?[\d.]+)%\)/.exec(played.style.transform);
+				return { at, read: shift ? (100 + Number(shift[1])) / 100 : 0 };
 			});
 
 		// TWO STEP SIZES. Frame by frame the whole run took about 390 steps of two round trips each; under four workers
@@ -368,16 +370,26 @@ test.describe('Present — the beat before the next slide', () => {
 		// every assertion passing (2026-11-21, HARD RULE #32, F4). Most of those frames are the arrival beat and the start
 		// of each read, where nothing is measured, so the clock moves there in 250 ms chunks. A chunk does not hold this
 		// test's precision: React can commit a timer's state a frame or two after the timer fired, so a leave beat that
-		// began inside a chunk read 368 ms (2 of 10 runs alone). From 60% of a slide's read to its flip the test steps one
-		// frame at a time, as before. If a hold ever began fewer than 5 fine frames after the switch (`fineMs`), the
+		// began inside a chunk read 368 ms (2 of 10 runs alone). So the test steps one frame at a time over the last stretch
+		// of each read and through its flip. If a hold ever began fewer than 5 fine frames after the switch (`fineMs`), the
 		// coarse steps may have hidden its start, and the test says so rather than report a short hold.
-		const FINE_FROM = 0.6;
+		//
+		// WHERE THE FINE STEPS BEGIN, by the read's own pace. They began at 60% of the read: a hold then began 576 and
+		// 880 ms into them, where 80 ms is all the check needs, and under six CPU burners at four workers the test ran
+		// 53 to 60 s against its 60 s limit (2026-11-30, F4). Now each chunk measures how fast the read moved, and the
+		// test chunks while more than one chunk and FINE_MARGIN_MS of the read are left, so a hold begins at least about
+		// FINE_MARGIN_MS into the fine steps. A read that sped up past the prediction trips the `fineMs` check above.
+		const FINE_MARGIN_MS = 10 * FRAME_MS;
 		await pauseFrames(page);
 		await dialog.getByRole('button', { name: 'Play the presentation' }).click();
+		let prev = { at: -1, read: 0 };
 		for (let virtualMs = 0; virtualMs < 60_000; ) {
 			const { at, read } = await state();
 			if (at >= 2) break;
-			if (read < FINE_FROM) {
+			const perMs = prev.at === at && read > prev.read ? (read - prev.read) / CHUNK_MS : 0;
+			const leftMs = perMs > 0 ? (1 - read) / perMs : Number.POSITIVE_INFINITY;
+			prev = { at, read };
+			if (leftMs > CHUNK_MS + FINE_MARGIN_MS) {
 				await runAndCommit(page, CHUNK_MS);
 				virtualMs += CHUNK_MS;
 				continue;
@@ -386,6 +398,7 @@ test.describe('Present — the beat before the next slide', () => {
 				(window as unknown as { __fineAt: number }).__fineAt = -2;
 			});
 			virtualMs += (await stepFramesUntil(page, async () => (await state()).at !== at, CAP_FRAMES(20_000), 4)) * FRAME_MS;
+			prev = { at: -1, read: 0 };
 		}
 		expect(await position()).toBe('3 / 3');
 		// The sampler is a frame callback: it sees the flip React just committed on the NEXT frame.

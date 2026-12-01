@@ -206,7 +206,7 @@ Then, once approved:
 - `tools/audit-queue-hygiene.js` — the machine half; its docblock holds the dupe arm's
   measured precision and why it cannot be tuned further.
 - `tools/audit-queue-dor.js` · `npm run audit:queue` — the Definition-of-Ready half.
-- `engineering/workflow.md` § Work queue — labels, the intake bar, the card lifecycle.
+- `engineering/workflow/work-queue.md` § Work queue — labels, the intake bar, the card lifecycle.
 - `engineering/decisions/2026-06-14-github-project-management.md` — the kanban model.
 - Issue **#2213** — the standing sweep of the grandfathered cards. Check it before
   proposing anything about the Definition of Ready; it probably already owns it.

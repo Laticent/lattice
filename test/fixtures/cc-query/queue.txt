@@ -1,0 +1,8 @@
+Merge-ready (2):
+  VERY HIGH #3690 npm run conflicts
+  HIGH      #3700 renames q5
+Open decisions (1):
+  🔁 Workflow · Conflicts: merge #3690
+
+CALLS
+RUN node tools/merge-question.mjs '[{"number":3690,"head":"d8b3613","title":"npm run conflicts","level":"VERY HIGH"},{"number":3700,"head":"aaaa111","title":"renames q5","level":"HIGH"}]'

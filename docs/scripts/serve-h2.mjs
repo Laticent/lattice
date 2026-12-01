@@ -74,7 +74,11 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
 // The SPKI hash Chromium's `--ignore-certificate-errors-spki-list` takes: base64 of the SHA-256 of the DER public key.
 const spki = crypto.createHash('sha256').update(new crypto.X509Certificate(fs.readFileSync(cert)).publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
 const spkiFile = path.join(os.tmpdir(), `lattice-h2-spki-${port}`);
-fs.writeFileSync(spkiFile, spki);
-server.listen(port, () => console.log(`serve-h2: ${root} on https://localhost:${port}/ (HTTP/2, gzip); SPKI ${spki} in ${spkiFile}`));
+// Written once the server listens, not before: a waiter that polls for this file (the startup-bench workflow) then never
+// connects to a port that is not open yet.
+server.listen(port, () => {
+	fs.writeFileSync(spkiFile, spki);
+	console.log(`serve-h2: ${root} on https://localhost:${port}/ (HTTP/2, gzip); SPKI ${spki} in ${spkiFile}`);
+});
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));

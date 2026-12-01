@@ -273,7 +273,7 @@ complete, the remediation is written, and it needs an owner decision to close.
 
 - `.github/workflows/ci.yml` — the `ci` job's Verify gate and CI-green beacon,
   and the comment block explaining what the beacon does and does not claim.
-- `engineering/workflow.md` § Merging — the merge-queue procedure and the human
+- `engineering/workflow/merging.md` § Merging — the merge-queue procedure and the human
   authorization gate.
 - HARD RULE #16 — why this note prescribes no polling and no background watch.
 - HARD RULE #23 — every state above is a reading from the GitHub REST API,

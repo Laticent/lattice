@@ -136,6 +136,7 @@ const PARTS = [
   // schema builders) and is run only by tools/. Each side imports the other, so it is part of tools.
   { part: 'tools', layer: 20, match: 'lib/conformance/', about: 'The conformance contracts, one per kind, found by listing the folder and run by `tools/`.' },
   { part: 'tools', layer: 20, match: 'tools/', about: 'Build, check, lint, render and audit scripts. Search `dist/engineering/capabilities.md` before writing a new one.' },
+  { part: 'tools', layer: 20, match: '.claude/hooks/', about: 'Claude Code hooks: sandbox setup at session start, the merge gate and warnings before a tool call, and the rebase check at stop.' },
 ];
 // site/studio must win over site/components: order by specificity, not by layer.
 const MATCH_ORDER = [...PARTS].sort((a, b) => specificity(b) - specificity(a));

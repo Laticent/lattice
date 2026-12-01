@@ -56,7 +56,7 @@ describe('holderOf', () => {
 describe('parseLiving', () => {
   const body = relay.livingHeader({ baton: 'held', holder: `John Luke Picard · ${ME}`, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z' });
   test('reads baton, holder and head from the header it writes', () => {
-    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'x', head: 'abc1234' });
+    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z' });
     assert.equal(relay.parseLiving(relay.setLivingLine(body, 'baton', 'released')).released, true);
   });
 
@@ -171,6 +171,8 @@ describe('readHead (real git, throwaway origin)', () => {
     assert.equal(r.head.sha, git('rev-parse', 'HEAD').trim());
     assert.equal(r.head.session, ME);
     assert.equal(r.head.actor, 'John Luke Picard');
+    // The tip's commit time, which `take --relay` compares with the owner's word.
+    assert.equal(r.head.committedAt, Number(git('log', '-1', '--format=%ct').trim()) * 1000);
   });
 
   test('merging a rescue ref (another session\'s trailer) in without a trailer does not hand it the baton', () => {

@@ -16,8 +16,38 @@ let reasons;
 let pathReason;
 let isBreakingRecord;
 let MAIN_GUARDS;
+let proxyRerun;
+let ejectedReason;
+let queueFacts;
 before(async () => {
-  ({ reasons, pathReason, isBreakingRecord, MAIN_GUARDS } = await import(TOOL));
+  ({ reasons, pathReason, isBreakingRecord, MAIN_GUARDS, proxyRerun, ejectedReason, queueFacts } = await import(TOOL));
+});
+
+// Behind the cloud sandbox's HTTPS proxy, Node's fetch went to GitHub directly with a placeholder token and got 401
+// on every PR (2026-11-30). The tool re-runs itself with NODE_USE_ENV_PROXY=1 so fetch goes through the proxy.
+test('proxyRerun: behind a proxy, re-runs once with fetch sent through it', () => {
+  const r = proxyRerun({ HTTPS_PROXY: 'http://proxy:8080', GITHUB_TOKEN: 't' }, ['--no-deprecation'], ['/usr/bin/node', 'tools/night-eligible.mjs', '42', '--json']);
+  assert.equal(r.env.NODE_USE_ENV_PROXY, '1');
+  assert.equal(r.env.GITHUB_TOKEN, 't', 'the rest of the environment carries over');
+  assert.deepEqual(r.args, ['--no-deprecation', '--disable-warning=UNDICI-EHPA', 'tools/night-eligible.mjs', '42', '--json']);
+  assert.equal(proxyRerun({ https_proxy: 'http://proxy:8080' }, [], ['node', 'x.mjs']).env.NODE_USE_ENV_PROXY, '1', 'the lower-case name counts too');
+});
+
+// The wiring in main(): the re-run's exit code reaches the caller, so a direct run fails closed. No token makes the
+// child stop before any fetch, so this needs no network; the proxy address is never dialed.
+test('a run behind a proxy passes the re-run\'s failure through, as clean JSON', () => {
+  const { spawnSync } = require('node:child_process');
+  const env = { ...process.env, HTTPS_PROXY: 'http://127.0.0.1:9' };
+  delete env.GITHUB_TOKEN;
+  delete env.NODE_USE_ENV_PROXY;
+  const r = spawnSync(process.execPath, [TOOL, '42', '--json'], { env, encoding: 'utf8' });
+  assert.equal(r.status, 3, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim()), { pr: 42, eligible: false, reasons: ['GITHUB_TOKEN is not set'] });
+});
+
+test('proxyRerun: no re-run without a proxy, or when this already is the re-run', () => {
+  assert.equal(proxyRerun({ GITHUB_TOKEN: 't' }, [], ['node', 'x.mjs', '42']), null, 'CI and a laptop: fetch as before');
+  assert.equal(proxyRerun({ HTTPS_PROXY: 'http://proxy:8080', NODE_USE_ENV_PROXY: '1' }, [], ['node', 'x.mjs', '42']), null, 'never loops');
 });
 
 const HEAD = 'abcdef1234567890';
@@ -41,7 +71,7 @@ const good = (over = {}) => ({
   files: [{ filename: 'tools/merge-order.mjs' }],
   breakingFragments: [],
   commitMessages: ['fix(tools): a fix\n\nClaude-Session: https://claude.ai/code/session_worker02'],
-  checks: [{ name: 'ci', app: 'github-actions', status: 'completed', conclusion: 'success' }],
+  checks: [{ name: 'ci', app: 'github-actions', status: 'completed', conclusion: 'success', startedAt: '2026-11-21T20:00:00Z' }],
   redOnMain: [],
   comments: [comment(CARD('VERY HIGH'))],
   ...over,
@@ -94,7 +124,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lefthook.yml',
     '.claude/hooks/owner-merge-gate.mjs',
     '.claude/settings.json',
-    '.claude/skills/desk-night/owner.md',
+    'engineering/owner-profile.md',
     '.claude/agents/checker.md',
     'CLAUDE.md',
     'lattice.js',
@@ -103,6 +133,10 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'themes/indaco/indaco.css',
     'examples/fix.md',
     'engineering/workflow.md',
+    'engineering/workflow/merging.md',
+    'engineering/workflow/sub/x.md',
+    'engineering/workflow/x.mdx',
+    'engineering/workflow/README',
     'tools/night-eligible.mjs',
     'tools/card.js',
     'tools/flaky-test-baseline.json',
@@ -113,6 +147,14 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lib/engine/x.css',
     'test/fixtures/golden.png',
     'test/unit/tools/owner-merge-gate.test.js',
+    // the files that guard the gate itself (card checker, round 1)
+    'test/unit/tools/owner-merge-gate.fuzz.test.js',
+    'test/unit/tools/night-eligible.fuzz.test.js',
+    'test/fixtures/owner-merge-gate-fuzz.json',
+    'test/fixtures/night-eligible-fuzz.json',
+    'tools/merge-question.mjs',
+    'engineering/hard-rules.md',
+    'engineering/operating-mode.md',
   ]) {
     assert.ok(pathReason(file), file);
   }
@@ -189,4 +231,116 @@ test('the major-bump check agrees with @changesets/parse on the forms it accepts
     assert.equal(isBreakingRecord('.changeset/a.md', text), real, JSON.stringify(text));
   }
   assert.equal(isBreakingRecord('.changeset/a.md', '"@laticent/lattice": major\nno front matter'), true, 'unreadable + major: fail closed');
+});
+
+// ── A head the merge queue already ejected (owner, 2026-11-29, #3656) ───────────────────────────────
+const QREF = (pr) => `gh-readonly-queue/main/pr-${pr}-${'c'.repeat(40)}`;
+const qrun = (createdAt, over = {}) => ({ id: 9, headBranch: QREF(42), conclusion: 'failure', createdAt, ...over });
+const ci = (startedAt) => ({ name: 'ci', app: 'github-actions', status: 'completed', conclusion: 'success', startedAt });
+
+test('a head the merge queue already ejected may not merge until it changes', () => {
+  const checks = [ci('2026-11-29T10:00:00Z')];
+  assert.match(why({ checks, queueRuns: [qrun('2026-11-29T11:00:00Z')] }), /merge queue already ejected #42 at head abcdef1/);
+  assert.deepEqual(reasons(good({ checks, queueRuns: [qrun('2026-11-29T09:00:00Z')] })), [], 'an ejection from before this head is an older head');
+  assert.deepEqual(reasons(good({ checks, queueRuns: [] })), []);
+});
+
+test('the ejection match: the PR number in the queue ref, and the newest run since the head is a failure', () => {
+  const checks = [ci('2026-11-29T10:00:00Z')];
+  assert.match(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T10:00:00Z')]), /ejected/, 'a run at the same instant counts');
+  assert.match(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T09:56:00Z')]), /ejected/, 'within the 5-minute margin, timestamps can run early');
+  assert.equal(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T09:54:00Z')]), '', 'past the margin it is an older head');
+  assert.equal(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T11:00:00Z', { headBranch: QREF(420) })]), '', '#420 is not #42');
+  assert.equal(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T11:00:00Z', { headBranch: 'gh-readonly-queue/main/pr-42-short' })]), '', 'a malformed ref');
+  assert.equal(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T11:00:00Z', { conclusion: 'cancelled' })]), '', 'a cancelled group is a regrouping, not an ejection');
+  // the FIRST ci check dates the head: a later re-run on the same head does not reset it
+  assert.match(ejectedReason(42, HEAD, [ci('2026-11-29T12:00:00Z'), ci('2026-11-29T10:00:00Z')], [qrun('2026-11-29T11:00:00Z')]), /ejected/);
+  // a head with no ci check cannot be dated: refused
+  assert.match(ejectedReason(42, HEAD, [], []), /has no `ci` check/);
+});
+
+test('a failure caused by the PR ahead is cleared by the PR\'s later run; a repeat failure is not', () => {
+  // #3627 and #3573 (2026-11-28): each failed on top of #3491, stayed in the queue, and merged at the same head.
+  const checks = [ci('2026-11-29T10:00:00Z')];
+  const first = qrun('2026-11-29T11:00:00Z', { id: 1 });
+  assert.equal(ejectedReason(42, HEAD, checks, [first, qrun('2026-11-29T11:01:00Z', { id: 2, conclusion: 'success' })]), '', 'it passed on the next try');
+  assert.equal(ejectedReason(42, HEAD, checks, [first, qrun('2026-11-29T11:01:00Z', { id: 2, conclusion: null })]), '', 'it is being tested again');
+  assert.equal(ejectedReason(42, HEAD, checks, [first, qrun('2026-11-29T11:01:00Z', { id: 2, conclusion: 'cancelled' })]), '', 'regrouped');
+  assert.match(ejectedReason(42, HEAD, checks, [first, qrun('2026-11-29T11:01:00Z', { id: 2 })]), /run 2,/, 'failed again: the newest failure is named');
+  assert.match(ejectedReason(42, HEAD, checks, [qrun('2026-11-29T11:01:00Z', { id: 2, conclusion: 'success' }), qrun('2026-11-29T12:00:00Z', { id: 3 })]), /run 3,/, 'a pass then a new failure is an ejection');
+});
+
+test('queueFacts reads every ci check and every queue run since the bound, and fails closed', async () => {
+  const seen = [];
+  const api = async (p) => {
+    seen.push(p);
+    if (p.startsWith('commits/')) return { total_count: 2, check_runs: [{ name: 'ci', app: { slug: 'github-actions' }, started_at: '2026-11-29T12:00:00Z' }, { name: 'ci', app: { slug: 'github-actions' }, started_at: '2026-11-29T10:00:00Z' }] };
+    return { total_count: 1, workflow_runs: [{ id: 5, head_branch: QREF(42), conclusion: 'failure', created_at: '2026-11-29T11:00:00Z' }] };
+  };
+  const f = await queueFacts(HEAD, 't', api);
+  assert.match(seen[0], /filter=all/, 'every ci check, not only the latest');
+  assert.match(seen[1], /event=merge_group&per_page=100&page=1/);
+  assert.doesNotMatch(seen[1], /status=/, 'every outcome: a later run clears an earlier failure');
+  assert.match(decodeURIComponent(seen[1]), /created=>=2026-11-29T09:55:00Z/, 'the FIRST ci check less the margin');
+  assert.deepEqual(f.queueRuns, [{ id: 5, headBranch: QREF(42), conclusion: 'failure', createdAt: '2026-11-29T11:00:00Z' }]);
+  // a head with no ci check needs no run list (the unbounded list is far over 100)
+  const none = [];
+  const f0 = await queueFacts(HEAD, 't', async (p) => { none.push(p); return { total_count: 0, check_runs: [] }; });
+  assert.deepEqual(f0.queueRuns, []);
+  assert.equal(none.length, 1);
+  // more than five full pages: refuse rather than read part of the list
+  const full = { workflow_runs: Array.from({ length: 100 }, (_, i) => ({ id: i, head_branch: QREF(1), conclusion: 'success', created_at: '2026-11-29T11:00:00Z' })) };
+  const big = async (p) => (p.startsWith('commits/') ? { total_count: 1, check_runs: [{ name: 'ci', app: { slug: 'github-actions' }, started_at: '2026-11-29T10:00:00Z' }] } : full);
+  await assert.rejects(queueFacts(HEAD, 't', big), /more than 500/);
+});
+
+// A narrow HIGH (owner, 2026-11-30, "narrow"): with --allow-high, which only auto mode passes.
+const CEILED = (who, extra = '') =>
+  CARD('HIGH').replace('\n\nPROOF', `\n  ceiling why\n    only a real iPhone shows it\n  ceiling takes\n    one pinch on Safari\n  ceiling who\n    ${who}${extra}\n\nPROOF`);
+const high = (body, over = {}) => reasons(good({ comments: [comment(body)], ...over }), { allowHigh: true }).join(' | ');
+
+test('a HIGH card merges in auto mode only when its ceiling names the owner or a real device', () => {
+  assert.equal(high(CEILED('owner')), '', 'the owner');
+  assert.equal(high(CEILED('device: iPhone 15')), '', 'a real device');
+  assert.equal(high(CEILED('device: iPad Pro')), '', 'a real tablet');
+  // Checker, 2026-11-30: a blocklist let these through; the allowlist names real devices only.
+  for (const who of ['device: sessions', 'device: agents', 'device: subagent', 'device: the sandbox', 'device: headless Chrome', 'device: Playwright emulation', 'device: localhost', 'device: c.i.', 'device: nobody', 'device: x', 'device: iPhone sessions', 'device: Mac', 'device: Windows PC']) {
+    assert.match(high(CEILED(who)), /which a session could raise/, who);
+  }
+  // A ceiling pair quoted inside another field makes the block ambiguous.
+  const smuggled = CEILED('a session could run the render').replace('  graded by\n', '  raised\n    ceiling who\n    owner\n  graded by\n');
+  assert.match(high(smuggled), /more than one ceiling block|which a session could raise/);
+  const lone = CARD('HIGH').replace('\n\nPROOF', '\n  raised\n    ceiling who\n    owner\n\nPROOF');
+  assert.match(high(lone), /no ceiling block/, 'a lone who with no why or takes');
+  const outOfOrder = CARD('HIGH').replace('\n\nPROOF', '\n  ceiling who\n    owner\n  ceiling why\n    a phone only\n  ceiling takes\n    one pinch\n\nPROOF');
+  assert.match(high(outOfOrder), /out of order/, 'labels out of order');
+  for (const who of ['a session', 'checker', 'the command center', 'owner or a session', 'device:', 'Owner', 'device: iPhone 15; or a checker', 'device: iPhone 15 or a session', 'device: any session with a browser', 'device: CI runner', 'device: Pixel 9']) {
+    assert.match(high(CEILED(who)), /which a session could raise|no ceiling block/, who);
+  }
+  assert.match(high(CARD('HIGH')), /no ceiling block/, 'no ceiling at all');
+  assert.match(high(CEILED('owner').replace('  ceiling takes\n    one pinch on Safari\n', '')), /no ceiling block/, 'a ceiling without takes');
+  assert.match(high(CARD('MEDIUM').replace('\n\nPROOF', '\n  ceiling who\n    owner\n\nPROOF')), /not VERY HIGH/, 'MEDIUM never merges this way');
+  // Night mode never passes --allow-high: the same card waits.
+  assert.match(reasons(good({ comments: [comment(CEILED('owner'))] })).join(' | '), /not VERY HIGH/);
+  // A visual HIGH is refused by the path rule, ceiling or not.
+  assert.match(high(CEILED('owner'), { files: [{ filename: 'lib/components/statement/premise/premise.styles.css' }] }), /premise\.styles\.css/);
+  // Every other rule still holds.
+  assert.match(high(CEILED('owner').replace('checker agent (Opus), 2 rounds', 'the maker')), /not graded by a checker/);
+});
+
+test('the card tool renders a ceiling that reads back exactly (tools/agent-card.js)', async () => {
+  const { renderCard } = require(path.join(__dirname, '..', '..', '..', 'tools', 'agent-card.js'));
+  const card = {
+    card: 'pre-merge', pr: 42, pick: { verdict: 'merge', why: 'green' },
+    confidence: { level: 'high', limited_by: 'a real iPhone', graded_by: 'checker agent' },
+    raise_it: 'one pinch on a real iPhone', raised: '1 round: MEDIUM to HIGH',
+    ceiling: { why: 'only a real iPhone shows the pinch', takes: 'one pinch on Safari', who: 'device: iPhone 15' },
+    change: { what: 'x', why: 'y' }, proof: { ran: 'CI abcdef1' }, risk: { if_wrong: 'a', revert: 'b', left_behind: 'none' },
+  };
+  const out = renderCard(card);
+  assert.deepEqual(out.errors || [], []);
+  const { ceilingReason } = await import(path.join(__dirname, '..', '..', '..', 'tools', 'night-eligible.mjs'));
+  assert.equal(ceilingReason(out.text), '');
+  const vh = renderCard({ ...card, confidence: { ...card.confidence, level: 'very high' } });
+  assert.match((vh.errors || []).join(' '), /VERY HIGH card has no ceiling/);
 });

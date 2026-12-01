@@ -9,15 +9,20 @@ description: >
 argument-hint: "[engine | ci | spend | quality]"
 ---
 
-# ⚡ Optimization desk
+# ⚡ Optimization Desk
 
-Read first, by section: `engineering/workflow.md` §Desks and §Performance (HARD RULE #19),
+Read first, by section: `engineering/workflow/fleet.md` §Desks and `engineering/workflow/performance.md` §Performance (HARD RULE #19),
 `engineering/quality-assessment.md` §Running it and §Reading the results, and
 `engineering/gotchas/ci.md` for the route budget. Tag this session `desk:optimize` and `ui:pinned`.
 **Measure first:** a win with no reproducible number is not a win, and a guess
 ("~5s") is not a measurement.
 
-**Read your lane first** (`engineering/workflow.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
+
+**Read your lane first** (`engineering/workflow/fleet.md` §Desks): `npm run followups` and the open issues for this lane, the live `claim:` tags, and this lane's gotcha file. Start from that queue; when done, delete the follow-up a fix closes and write new traps and leftovers back through a session you start.
 
 ## Four tracks
 
@@ -40,7 +45,7 @@ Read first, by section: `engineering/workflow.md` §Desks and §Performance (HAR
    Tightening a budget after a measured win is part of the win
    (`engineering/development.md` lowers a debt ceiling in the same commit as the fix).
 4. **Report** to the command center: the top items as fleet items, the session spend
-   table, CI and budget changes as numbered actions, and `budget: N/10 today`, with its `meter:` ledger, which also rides on every other gate message to the command center (a `card ready` line, a 🧱 line, a ❓ card) and is never sent as a message of its own (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate").
+   table, CI and budget changes as board actions, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

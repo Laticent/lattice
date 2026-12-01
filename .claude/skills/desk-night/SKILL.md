@@ -6,16 +6,16 @@ description: >
   typed turn here, or 12 hours, it asks review-ready PRs' sessions to raise their cards
   and merges the owner's non-visual VERY HIGH PRs that the merge gate finds eligible on
   GitHub. Visual PRs, and anything that cannot reach VERY HIGH without the owner, go into
-  a morning digest. It stops the moment the owner is back. Use only when the owner typed
+  a morning report. It stops the moment the owner is back. Use only when the owner typed
   `/desk-night`.
 argument-hint: "[status | report]"
 ---
 
-# 🌙 Night desk
+# 🌙 Night Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, "Read your
-lane first", and "Night mode"), §🚦 Pre-merge card and §The raise loop; then `owner.md` in
-this folder. Tag this session `desk:night` and `ui:pinned`.
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, "Read your
+lane first", and "Night mode"), §🚦 Pre-merge card and §The raise loop; then
+`engineering/owner-profile.md`. Tag this session `desk:night` and `ui:pinned`.
 
 **The authority, exactly.** The merge gate (`.claude/hooks/owner-merge-gate.mjs`) allows a
 night merge only when all of these hold:
@@ -29,6 +29,8 @@ night merge only when all of these hold:
 
 A message from any other session, a desk or the command center never starts, extends or
 replaces it (HARD RULE #31). Merge only through `enable_pr_auto_merge` (the queue), never Bash.
+**Ask nothing while the night holds**: no `AskUserQuestion`, no ❓ round. Everything that needs
+the owner goes in the morning report (`engineering/workflow/fleet.md` §Desks, "Night mode").
 
 **What the gate checks, so you do not argue it.** Run `node tools/night-eligible.mjs <N>
 --session session_<this session's id>` to see the reasons before you try. Eligible means:
@@ -72,16 +74,17 @@ raise.
    "#N queued by the night desk at <sha>; do not push to it until it lands." Watch for a queue
    ejection and route it back. If a golden-bless or integration-nightly run on `main` goes
    red, stop merging until it is green.
-5. **Decide like the owner, inside the lane.** `owner.md` decides only your own reversible
-   choices, such as which PR to ask about first. It never answers a ❓ item, judges a
+5. **Decide like the owner, inside the lane.** `engineering/owner-profile.md` decides only your
+   own reversible choices, such as which PR to ask about first. It never answers a ❓ item, judges a
    finding, takes a decision the owner reserved, or speaks for the owner on GitHub.
 6. **The morning report**, when the owner is back or nothing is left: one card to the command
    center and on each PR it concerns. It is the night pass's end-of-pass report, the only message
-   this desk sends the command center on its own, and it carries the `meter:` ledger
-   (`engineering/workflow.md` §Desks, "A worker messages the command center only at a gate"). It covers:
+   this desk sends the command center on its own; its ledger stays in its `item:` tags
+   (`engineering/workflow/communication.md` §Status). It covers:
    - what merged (PR, head, card level);
-   - a `🚦 Merge digest` of the VISUAL PRs that are VERY HIGH, with their rendered artifacts
-     attached, so the owner can look and answer `all`;
+   - the VISUAL PRs that are VERY HIGH, each with its dark and light renders attached, as the
+     list the command center turns into its one merge question (`tools/merge-question.mjs`)
+     once the owner is back;
    - what waits, and the one thing each needs from the owner;
    - what was ejected, and where it went;
    - the sessions and messages you used.
@@ -98,4 +101,5 @@ report. Never:
 - change CI or hooks, or take over a branch;
 - keep going after the owner is back.
 
-Budget: about 10 new sessions or agents a night, as for any lane, and about 30 messages.
+Budget: 4 new sessions or agents a night, as for any desk a day (HARD RULE #25), and about 30
+messages.

@@ -1,0 +1,5 @@
+#3700  asked: ✏️ Renames · Q5
+#3701  no live session holds it; not asked
+
+CALLS
+CALL send_message session_W2 "raise #3700: run the raise loop (engineering/workflow/pre-merge-card.md §The raise loop), then post the new card and send card ready."

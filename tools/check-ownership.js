@@ -1877,8 +1877,8 @@ const SANCTIONED_MONO_FONTS = [
   {
     file: 'lib/plugins/function-plot/function-plot.styles.css',
     selector: 'functionplot',
-    count: 2,
-    why: 'function-plot axis/tick notation, and its error surface.',
+    count: 1,
+    why: 'function-plot error surface: it quotes the author\'s config, which must read as typed. Its axis text takes --chart-text-face, the chart voice.',
   },
   {
     file: 'lib/plugins/math/math.styles.css',
@@ -3045,7 +3045,13 @@ const SANCTIONED_TYPE_SIZE_MODIFIERS = [
     file: 'lib/base/base.sketch.css',
     modifier: 'sketch',
     count: 1,
-    why: 'Size-neutral, and a deck-wide mode. `section.sketch.split-panel .panel-right :is(p, li, strong)` holds --fs-body, the size split-panel.styles.css already gives those right-panel lines (:145, :147, :197), so it changes no size; it outranks the hand face\'s own sizing. The gate sees it since `sketch` joined MODIFIER_GROUPS through lib/base/base.manifest.json (the `mode` group, W5 of 2026-11-19-deterministic-authoring-audit.md).',
+    why: 'Size-neutral, and a deck-wide drawing. `section:is(.sketch, .sketch-headings).split-panel .panel-right :is(p, li, strong)` holds --fs-body, the size split-panel.styles.css already gives those right-panel lines (:145, :147, :197), so it changes no size; it outranks the hand face\'s own sizing. The gate sees it since `sketch` joined MODIFIER_GROUPS through lib/base/base.manifest.json (the `drawing` group, W5 of 2026-11-19-deterministic-authoring-audit.md).',
+  },
+  {
+    file: 'lib/base/base.sketch.css',
+    modifier: 'sketch-headings',
+    count: 1,
+    why: 'The same rule as the `sketch` entry above: since Q5 (2026-11-28) `drawing: sketch-headings` stamps one class, so every sketch rule names both classes, and the gate sees the second one.',
   },
 ];
 
@@ -8664,15 +8670,6 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
       'The player\'s Node adapter rewrites `url()`s the exported document already holds (a deck-relative asset to its baked `data:` URI). It maps an address to the same file\'s bytes and invents none; plugin output reaches it only after the door dropped every address a plugin invented (`doorFilterAttr`).',
   },
   {
-    file: 'lib/export/marp-bundle.js',
-    reads: ['regex'],
-    sinks: { 'attribute-template': 2 },
-    guards: 0,
-    guard: 'none',
-    why:
-      'Export-to-Marp writes the bundle\'s own fixed runtime `<script src>` list (`RUNTIME_SCRIPT_SRCS`, constants in this file) and, since 2026-11-10, one fixed `<link rel="stylesheet" href>` to its own VS Code-shaped stylesheet (`VSCODE_LINK` from the constant `VSCODE_STYLESHEET`, engineering/decisions/2026-11-10-marp-vscode-theme-stubs.md); its regexes read the deck\'s markdown SOURCE, not a rendered slide. No plugin runs in that path, and neither address comes from page text.',
-  },
-  {
     file: 'lib/export/player-assets.mjs',
     reads: ['regex'],
     sinks: { 'css-url': 1 },
@@ -9026,12 +9023,9 @@ const SANCTIONED_SPINE_READERS = Object.freeze([
   { file: 'lib/core/payload-elision.js', shape: 'url-reader', count: 1, why: 'NOT A FETCH DECISION: `OPENER` asks whether a `data:` URI\'s base64 opens where a URL value does (`](`, `url(`, `=`), only to decide which runs the readers may skip and put back; a run it rejects is read whole. The web-image blocker (`blockWebImages`) does not consult it and reads every character (PR #3153).' },
   { file: 'lib/authoring/lint-core.js', shape: 'url-reader', count: 1, why: 'A PREFILTER: `findWebMarkup` skips a deck that holds no tag, no `url(`, no `style:` and no Mermaid fence; everything it lets through is read with `scanHtml` and `cssRefSpans`. A miss here would skip a deck that holds no such text.' },
   { file: 'lib/authoring/lint-core.js', shape: 'attr-reader', count: 1, why: 'LINT, NOT AN ADDRESS: `author-script-defers` tells an inline `<script>` from one with a `src`; it reads no address.' },
-  { file: 'docs/src/lib/calco/picture.ts', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: Calco tests a computed background for the presence of a picture, to pick a tone; a presence test, never a fetch decision.' },
-  { file: 'docs/src/lib/calco/reader.ts', shape: 'url-reader', count: 4, why: 'ENGINE-WRITTEN: Calco reads computed styles of the rendered slide (a picture present, an SVG data: mask) to build native shapes; the render already blocked.' },
   { file: 'lib/export/html-player.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: matches the `--background-image:"url(\\"file://…\\")"` marker the engine writes for a local picture, to inline it.' },
   { file: 'lib/export/player-core.mjs', shape: 'url-reader', count: 3, why: 'ENGINE-WRITTEN: two skip url() tokens while minifying the player\'s own sheet; one reads the `@font-face` urls of the player\'s own fonts.' },
   { file: 'lib/export/player-core.mjs', shape: 'attr-reader', count: 1, why: 'A REPORT, not a guard: lists the `file://` `<script src>` addresses the player export removes, for its report; a parse pass removes every script, which is the guard.' },
-  { file: 'lib/plugins/mermaid/mermaid.draw-shim.mjs', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: reads Mermaid\'s own `@font-face` src in its own sheet.' },
   // ── Refusals that fail closed on any url() ──
   { file: 'lib/core/door-attr.mjs', shape: 'url-reader', count: 1, why: 'A SECOND WALL: the door keeps an inline style declaration only when this pattern finds no `url(` (it misses an escaped `u\\72l(`); the wall that decides is `cssRefTargets`, which reads every address with the shared reader before this runs (`doorFilterAttr`).' },
   { file: 'lib/core/rough-ink-dom.js', shape: 'url-reader', count: 2, why: 'FAILS CLOSED: rough ink skips any element whose fill or background holds a url().' },
@@ -9043,12 +9037,9 @@ const SANCTIONED_SPINE_READERS = Object.freeze([
   { file: 'lib/engine/css.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: theme assembly drops every `@import` but `lattice` from a registered theme.' },
   // ── Lattice's own assets ──
   { file: 'lib/core/css-url.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: the runtime\'s first-url() reader for the engine\'s own picture styles (data: and relative), a linear scan written for WebKit (2026-11-03-pictures-at-drawn-size.md); it decides a size, not a fetch.' },
-  { file: 'lib/export/katex-inline.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: inlines KaTeX\'s own `fonts/*.woff2` in its own stylesheet.' },
-  { file: 'lib/export/marp-bundle.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: rewrites Lattice\'s own `fonts/…` paths in the bundled stylesheet.' },
   { file: 'lib/export/marp-bundle.js', shape: 'attr-reader', count: 2, why: 'OWN ASSETS: strips Lattice\'s own runtime `<script src>` tags from the Marp bundle, and (2026-11-10) the one `<link rel="stylesheet" href>` to its own VS Code stylesheet, matched against the exact list of its own file names (`lattice-vscode.css`, the kit\'s `lattice-vscode-min.css`).' },
   { file: 'lib/export/marp-bundle-html.js', shape: 'attr-reader', count: 2, why: 'OWN ASSETS: matches Lattice\'s own runtime `<script src>` lines, and the one `<link rel="stylesheet">` to the bundle\'s own VS Code-shaped stylesheet (2026-11-10), each against an exact list of the bundle\'s own file names, to let them through.' },
   { file: 'lib/export/player-assets.mjs', shape: 'url-reader', count: 1, why: 'OWN ASSETS: finds `data:` urls in the player\'s own CSS, to deduplicate them.' },
-  { file: 'lib/export/player-fonts.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: reads the player\'s own `data:font/woff2` faces.' },
   { file: 'lib/export/player-images.mjs', shape: 'url-reader', count: 1, why: 'OWN ASSETS: finds `data:image` urls in the player\'s own CSS, to deduplicate them.' },
   { file: 'lib/fonts/face-css.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: reads the `src` of Lattice\'s own bundled `@font-face` rules.' },
   { file: 'lib/export/deck-assets.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: finds `asset:` names a deck references (the host\'s own map); it reads no web address.' },
@@ -10303,7 +10294,7 @@ function checkPlatformSuites(errors, registryPath = path.join(ROOT, '.github', '
 }
 
 // ── HARD RULE #24: OpenRouter budget — our paid key stays off the site AND out of tests ──
-// Two separate invariants (engineering/workflow.md §OpenRouter budget):
+// Two separate invariants (engineering/workflow/openrouter.md §OpenRouter budget):
 //   1. NO EXPOSURE — our server-side OPEN_ROUTER_KEY must never reach the deployed site.
 //      docs/ is a STATIC bundle shipped to the browser; the Playground uses the USER's own
 //      OpenRouter key via OAuth (bring-your-own-key), so docs/ has zero reason to name our
@@ -14098,7 +14089,7 @@ function checkCommittedPdfs(errors) {
  */
 const KNOWN_CONTRACT_DROPS = [
   // (a) mandated by checkCatInkFallback — 4.5:1 → 3:1, same slot.
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
   // (b) → --accent, unaudited. Text tier.
   '--code-inline-fg → --accent',
   // '--ink → --accent' was here until #1715. It was not merely a floor drop: `--ink` was
@@ -15088,7 +15079,7 @@ function checkChangesets(errors) {
 
 /**
  * Pending work with no issue lives in `followups.d/`, one file per item, not only in a
- * continuation brief on a PR comment (engineering/workflow.md §The continuation brief).
+ * continuation brief on a PR comment (engineering/workflow/post-merge.md §The continuation brief).
  * The format is defined once, in tools/followups.js; this gate only surfaces it. It checks
  * the SHAPE of each item. It cannot see a brief in chat, so it cannot catch an item that
  * was never written down.
