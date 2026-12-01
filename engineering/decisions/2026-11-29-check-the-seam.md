@@ -382,6 +382,40 @@ below says what it **deletes**.
      engine at square, portrait and mobile (with the flake desk).
 3. **C3 🚦 wiring by blast radius** through the ⚡ graph, measuring the merge queue's longest job
    first.
+   - **Measured first (2026-12-01).**
+     - **The queue:** a merge-queue run takes 14.7 / 19.2 / 20.6 min (min / median / max over 30
+       green runs), and its slowest job ends 14.3–20.5 min in. Runners waited 2 s median, 102 s max.
+     - **The matrix:** the reference profile plus the galleries at 4 sizes is 4,392 cells in 204 s
+       on a 4-core sandbox. One component on every profile is about 2,240 cells in 444 decks,
+       576 s; about 1.2 s per deck is the cost.
+     - **Pruning is unusable in CI.** The reach record hashes all of `lib/`, so any merge touching
+       `lib/` voids it. It was already stale on main, probed 143 input files behind.
+     - **Main is not clean:** 61 distinct reference cells fail today.
+   - **The owner's decision (2026-12-01, command center event c5090ba1): option D, "D, ok, ok".**
+     - **After the merge, not in the queue.** The matrix runs once per squash commit on main, so it
+       adds no time to any merge. It reports only the cells the merge made fail, against its
+       parent, on the merged PR. Report-only.
+     - **Plus a nightly full run,** in its own workflow.
+     - **A typed OK for the two new workflow files;** `ci.yml` is not edited.
+     - **Three departures from this note, approved:** (a) local cells run after the merge, not on
+       the PR; (b) a shared change runs the reference profile, not its whole affected set (about
+       17 CPU-h; the nightly covers it); (c) path rules stand in for the ⚡ graph until it ships.
+     - **Gating is a later, separate ask.** It needs main clean or frozen, a fresh page baseline,
+       and stable cells proven under #34.
+   - **As built.**
+     - **`tools/matrix-scope.js`:** reads a merge's diff through `matrixScope` in
+       `lib/conformance/changed-paths.js`. The result is `none`, `local` (component folders only:
+       those components on every profile) or `shared` (anything else, a reference theme or the
+       matrix's own files: the reference profile and the galleries).
+     - **`--delta=<head.json> --against=<before.json>`** in `tools/conformance-render.js` keeps a
+       cell that fails now and passed, flagged or did not exist before.
+     - **`.github/workflows/matrix-merge.yml`** renders the merge and its parent and comments only
+       when something is new.
+     - **`.github/workflows/matrix-nightly.yml`** runs every profile, unpruned, as four jobs by
+       size, and compares with the last green night.
+     - **After merge:** a "yes" is a required queue job that waits more than 30 s for a runner
+       while a matrix job holds one. Today 1 queue run in 30 already waits that long without one,
+       so 2 or more yes in the first 20 queue runs disables the workflow.
 4. **C4 🚦 retire the bless, only when all of these hold:**
    - the Faithful layer is built (preview vs PDF vs PPTX parity, in its own item);
    - every 16 Nov invariant has a reader in the new design (a phone rule going inert, a component

@@ -1704,13 +1704,57 @@ function formatRun(r) {
   return lines.join('\n');
 }
 
-module.exports = { pageWriteRefusal, compareCell, hasPanes, cellBySlide, assignCells, CELL_BOUNDARY, BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+module.exports = { newFailures, formatNewFailures, cellCount, pageWriteRefusal, compareCell, hasPanes, cellBySlide, assignCells, CELL_BOUNDARY, BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
 
 /**
  * The matrix CLI (C1–C2). `--settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]` renders
  * every setting value alone and checks its class; `--write` records the verdicts and the reach in
  * test/conformance/matrix-reach.json. `--plan` prints profile A, pruned by that file.
  */
+/**
+ * The cells a change made fail (engineering/decisions/2026-11-29-check-the-seam.md §6 C3): `fail`
+ * at the head and `pass`, `flag` or absent at the parent, keyed by profile, size family and cell.
+ * Both are `--profiles --json` reports; the last run of each is read. A cell that failed before and
+ * still fails is not new, whatever its reasons now. Pure; unit-tested.
+ */
+function newFailures(head, parent) {
+  const key = (b, x) => `${b.profile}\u0000${b.family}\u0000${x.cell}`;
+  const before = new Map();
+  for (const b of parent.runs.at(-1).results) for (const x of b.rows) before.set(key(b, x), x.verdict);
+  const out = [];
+  for (const b of head.runs.at(-1).results) {
+    for (const x of b.rows) {
+      const was = before.get(key(b, x)) || 'absent';
+      if (x.verdict === 'fail' && was !== 'fail') out.push({ profile: b.profile, family: b.family, cell: x.cell, block: x.block || [], detail: x.detail || '', was });
+    }
+  }
+  return out;
+}
+
+/** Cells judged in a `--profiles --json` report's last run. */
+function cellCount(report) {
+  return report.runs.at(-1).results.reduce((n, b) => n + b.rows.length, 0);
+}
+
+/** The after-merge report: markdown for a PR comment and a job summary. At most `max` rows. Pure. */
+function formatNewFailures(found, { cells, scope, head, parent, max = 40 }) {
+  const what = `${cells} cells, ${scope} scope, ${head} compared with ${parent}`;
+  if (!found.length) return `### Component matrix: no new failures\n\n${what}.\n`;
+  const esc = (t) => String(t).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  const rows = found.slice(0, max).map((f) => `| ${esc(f.cell)} | ${f.profile} | ${f.family} | ${esc(f.block.join(', '))} | ${f.was} |`);
+  const more = found.length > max ? `\n${found.length - max} more in the job's artifact.\n` : '';
+  return [
+    `### Component matrix: ${found.length} new failure${found.length === 1 ? '' : 's'}`,
+    '',
+    `${what}. A cell is new when it fails here and passed, flagged or did not exist in the comparison. Report-only: nothing is blocked.`,
+    '',
+    '| cell | profile | size | why | before |',
+    '|---|---|---|---|---|',
+    ...rows,
+    more,
+  ].join('\n');
+}
+
 async function matrixMain(mode, { only, arg, list }) {
   const log = (m) => process.stderr.write(`  · ${m}\n`);
   if (mode === '--settings') {
@@ -1794,7 +1838,19 @@ if (require.main === module) {
   let only = list('only');
   let themes = list('themes');
   const matrixMode = ['--settings', '--plan', '--profiles', '--capacity', '--seam'].find((f) => process.argv.includes(f));
-  if (matrixMode) {
+  if (arg('delta')) {
+    // `--delta=<head.json> --against=<parent.json> [--scope-name=local] [--head-sha=…] [--parent-sha=…]`:
+    // the cells this change made fail, as markdown. Always exits 0: the report never blocks.
+    const head = JSON.parse(fs.readFileSync(arg('delta'), 'utf8'));
+    const against = arg('against');
+    if (!against || !fs.existsSync(against)) {
+      process.stdout.write(`### Component matrix: no comparison\n\nThere is no finished render to compare with, so no cell can be called new. ${cellCount(head)} cells ran at the head.\n`);
+    } else {
+      const found = newFailures(head, JSON.parse(fs.readFileSync(against, 'utf8')));
+      process.stdout.write(formatNewFailures(found, { cells: cellCount(head), scope: arg('scope-name') || 'a', head: arg('head-sha') || 'the head', parent: arg('parent-sha') || '' }));
+      if (arg('json')) fs.writeFileSync(arg('json'), `${JSON.stringify(found, null, 1)}\n`);
+    }
+  } else if (matrixMode) {
     matrixMain(matrixMode, { only, arg, list }).catch((e) => { process.stderr.write(`${e.stack || e}\n`); process.exitCode = 1; });
   } else {
     const changedArg = process.argv.find((x) => x === '--changed' || x.startsWith('--changed='));

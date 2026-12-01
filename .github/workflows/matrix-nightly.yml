@@ -1,0 +1,107 @@
+name: Component matrix nightly
+
+# The whole component matrix (tools/conformance-render.js --profiles): every profile, every size,
+# unpruned. engineering/decisions/2026-11-29-check-the-seam.md §6 C3, option D: the owner's pick on
+# 2026-12-01 (command center event c5090ba1), with a typed OK for this file.
+#
+# WHY ITS OWN WORKFLOW. The integration nightly already takes 3.5-4.1 h of GitHub's 6 h job cap. The
+# matrix is about 17 CPU-hours, so it runs as four jobs, one per size family, each well inside the cap.
+# Estimated from the reference run's cost share on a 4-core sandbox: square about 1.6 h (up to 2.8 h on
+# a slow runner), tall about 1.4 h, strip about 0.9 h, wide about 0.4 h. If square passes 3 h, split it
+# by profile.
+#
+# UNPRUNED. The reach record (test/conformance/matrix-reach.json) hashes all of lib/, so any merge that
+# touches lib/ voids it, and a stale record runs every profile unpruned. Nothing here re-probes it or
+# commits anything.
+#
+# WHAT IT REPORTS. Only the cells that fail tonight and did not fail on the last green night
+# (`--delta`), with the merges in between, in the job summary. Report-only: a finding never fails a
+# job. The full JSON is kept as an artifact, and the next night compares against it.
+
+on:
+  schedule:
+    - cron: '41 0 * * *' # daily 00:41 UTC, ahead of integration-nightly (03:11)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: matrix-nightly
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    name: matrix nightly (${{ matrix.family }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [square, tall, strip, wide]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cache Puppeteer browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install poppler-utils (pdfinfo) + color emoji font
+        uses: ./.github/actions/apt-cached
+        with:
+          packages: poppler-utils imagemagick fonts-noto-color-emoji
+      - run: npm ci
+        timeout-minutes: 10
+      - uses: ./.github/actions/puppeteer-chrome
+        timeout-minutes: 5
+      - run: npm run build
+      - name: Matrix, every profile (${{ matrix.family }})
+        timeout-minutes: 310
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          git rev-parse HEAD > "$RUNNER_TEMP/out/sha.txt"
+          node tools/conformance-render.js --profiles --families=${{ matrix.family }} --json="$RUNNER_TEMP/out/night.json" | tail -n 3
+      - name: Last green night's report
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          prev=$(gh run list --workflow matrix-nightly.yml --status success --branch main -L 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$prev" ]; then gh run download "$prev" -n "matrix-night-${{ matrix.family }}" -D "$RUNNER_TEMP/prev" || true; fi
+      - name: Report what is new since then
+        env:
+          FAMILY: ${{ matrix.family }}
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/out"; prev="$RUNNER_TEMP/prev"; report="$out/report.md"
+          head=$(git rev-parse --short=9 HEAD)
+          if [ ! -f "$out/night.json" ]; then
+            printf '### Component matrix (%s): no report\n\nTonight'"'"'s render did not finish; see the log.\n' "$FAMILY" > "$report"
+          else
+            base=""; [ -f "$prev/sha.txt" ] && base=$(git rev-parse --short=9 "$(cat "$prev/sha.txt")" 2>/dev/null || true)
+            node tools/conformance-render.js --delta="$out/night.json" --against="$prev/night.json" \
+              --scope-name="nightly $FAMILY" --head-sha="$head" --parent-sha="${base:-none}" --json="$out/new.json" > "$report"
+            if [ -n "$base" ] && [ "$base" != "$head" ]; then
+              { echo; echo "Merges since the last green night:"; echo; git log --first-parent --format='- %h %s' "$base..HEAD" | head -n 60; } >> "$report"
+            fi
+          fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep tonight's report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-night-${{ matrix.family }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 14

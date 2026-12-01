@@ -2744,6 +2744,7 @@
     "/^style\\s*:/": "safe",
     "/^terms[ \\t]*:/": "safe",
     "/^test\\//": "safe",
+    "/^test\\/conformance\\/matrix-[^/]+\\.json$/": "safe",
     "/^text(-|$)/": "safe",
     "/^text-align\\s*:\\s*(left|right|center)$/i": "safe",
     "/^the check threw/": "safe",
@@ -2755,10 +2756,12 @@
     "/^title\\s+(.+)$/i": "polynomial",
     "/^title\\s+/i": "safe",
     "/^to\\s/": "safe",
+    "/^tools\\/(?:conformance-render|matrix-scope)\\.js$/": "safe",
     "/^tools\\/check-(?!player-contrast|slide-contrast)[^/]*$/": {
       "verdict": "unknown",
       "why": "recheck cannot model it: look-ahead assertion"
     },
+    "/^tools\\/lib\\/(?:matrix-settings|modifier-probe)\\.js$/": "safe",
     "/^tools\\/script-docs\\//": "safe",
     "/^typography-[a-z]+$/": "safe",
     "/^u\\+/i": "safe",

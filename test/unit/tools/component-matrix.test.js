@@ -300,3 +300,34 @@ test('--write-pages refuses any run that is not whole, at the reference, and sta
   assert.match(cr.pageWriteRefusal({ ...ok, cells: 'galleries' }), /cells=all/);
   assert.match(cr.pageWriteRefusal({ ...ok, only: ['kpi'] }), /cells=all/);
 });
+
+// ── after-merge delta (check-the-seam §6 C3, option D) ─────────────────────────────────────────────
+const report = (rows) => ({ runs: [{ results: [{ profile: 'reference', family: 'wide', rows }] }] });
+const row = (cell, verdict, block = []) => ({ cell, verdict, block, flag: [], lint: [], pages: 1 });
+
+test('newFailures: a cell is new only when it fails at the head and did not fail at the parent', () => {
+	const parent = report([row('a', 'pass'), row('b', 'fail', ['clipped']), row('c', 'flag'), row('d', 'pass')]);
+	const head = report([row('a', 'fail', ['clipped']), row('b', 'fail', ['escaped']), row('c', 'fail', ['type-floor']), row('d', 'pass'), row('e', 'fail', ['silent-clip'])]);
+	const found = cr.newFailures(head, parent);
+	assert.deepEqual(found.map((f) => [f.cell, f.was]), [['a', 'pass'], ['c', 'flag'], ['e', 'absent']], 'b failed before (other reasons) and is not new; d passes');
+	assert.deepEqual(found[0], { profile: 'reference', family: 'wide', cell: 'a', block: ['clipped'], detail: '', was: 'pass' });
+});
+
+test('newFailures: the key is profile, size and cell, and only the last run counts', () => {
+	const parent = { runs: [{ results: [{ profile: 'reference', family: 'wide', rows: [row('a', 'pass')] }] }, { results: [{ profile: 'reference', family: 'wide', rows: [row('a', 'fail')] }, { profile: 'max-room', family: 'tall', rows: [row('a', 'fail')] }] }] };
+	const head = { runs: [{ results: [{ profile: 'reference', family: 'wide', rows: [row('a', 'fail')] }, { profile: 'reference', family: 'tall', rows: [row('a', 'fail')] }, { profile: 'max-room', family: 'tall', rows: [row('a', 'fail')] }] }] };
+	assert.deepEqual(cr.newFailures(head, parent).map((f) => `${f.profile}@${f.family}`), ['reference@tall'], 'the same cell at another size or profile is a different cell');
+	assert.equal(cr.cellCount(head), 3);
+});
+
+test('formatNewFailures: none, some, a cap, and pipes escaped', () => {
+	const ctx = { cells: 10, scope: 'local', head: 'abc1234', parent: 'def5678' };
+	assert.match(cr.formatNewFailures([], ctx), /^### Component matrix: no new failures\n\n10 cells, local scope, abc1234 compared with def5678\./);
+	const one = cr.formatNewFailures([{ profile: 'reference', family: 'wide', cell: 'kpi a|b', block: ['clipped'], was: 'pass' }], ctx);
+	assert.match(one, /1 new failure\n/);
+	assert.match(one, /\| kpi a\\\|b \| reference \| wide \| clipped \| pass \|/);
+	const many = Array.from({ length: 5 }, (_, i) => ({ profile: 'p', family: 'wide', cell: `c${i}`, block: [], was: 'absent' }));
+	const capped = cr.formatNewFailures(many, { ...ctx, max: 2 });
+	assert.equal((capped.match(/^\| c\d/gm) || []).length, 2);
+	assert.match(capped, /3 more in the job's artifact/);
+});
