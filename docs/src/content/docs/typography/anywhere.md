@@ -3,7 +3,7 @@ title: Typography anywhere
 description: The same ideas Lattice uses for slides, as a short checklist for any web page, app, report or document.
 ---
 
-The ideas in [Why type reads well](/typography/concepts/) aren't specific to
+The ideas in [How we think about type](/typography/concepts/) aren't specific to
 slides. They work for a web page, an app screen, a report, a dashboard or a
 poster. Here they are as a checklist.
 

@@ -353,7 +353,7 @@ export default defineConfig({
 					label: 'Typography',
 					items: [
 						{ label: 'Overview', slug: 'typography' },
-						{ label: 'Why type reads well', slug: 'typography/concepts' },
+						{ label: 'How we think about type', slug: 'typography/concepts' },
 						{ label: 'Typography anywhere', slug: 'typography/anywhere' },
 					],
 				},

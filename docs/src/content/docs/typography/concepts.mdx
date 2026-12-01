@@ -1,6 +1,6 @@
 ---
-title: Why type reads well
-description: Hierarchy, tension, separation and line length. Four ideas that make any slide or page easy to read, each shown on a live slide.
+title: How we think about type
+description: The ideas behind Lattice typography — hierarchy, tension, voices, separation, spacing, line length and scale — explained on live slides, and how to use each one on any page.
 ---
 
 import CraftLab from '../../../components/craft/CraftLab.astro';
@@ -26,7 +26,7 @@ typography: classic
 Where we grow, and what it costs
 `;
 
-export const LAB_SEPARATION = `---
+export const LAB_VOICES = `---
 header: Quarterly review
 footer: Board pack
 pagination: true
@@ -46,90 +46,202 @@ export const LAB_LINES = `<!-- @meta{layout=content} -->
 Long lines are tiring. When a line runs too wide, the eye reaches the end and has to hunt for the start of the next one. Lattice keeps paragraphs at a width that is comfortable to read, so a longer paragraph becomes more lines instead of wider ones.
 `;
 
-Good typography is mostly four ideas. Lattice applies all four for you, and
-knowing them helps you write slides that work with it. They hold for any page,
-not just slides.
+export const LAB_SCALE = `---
+venue: laptop
+---
 
-## Hierarchy: what to read first
+<!-- @meta{layout=content} -->
+\`Decisions\`
+## Three things to decide today
 
-**Hierarchy is the order people read a page in.** The title comes first, then
-the points under it, then the small labels. Size, weight and typeface create
-that order. When it's right, nobody has to think about where to start.
+- Approve the hiring plan for the second half
+- Move the launch to March
+- Fund the pilot in two more regions
+`;
+
+Lattice treats typography as a system, not a set of font choices. A handful of
+ideas decide how every slide looks, and none of them is specific to slides:
+they work for a web page, a report or an app just as well. This page explains
+each one, shows it on a live slide, and ends with how to use it anywhere.
+
+## Every piece of text has a job
+
+We start from **roles**, not sizes. Every piece of text does a job: a title, a
+point people read, a small label, a page number. The job decides how the text
+looks, so the same job looks the same everywhere. That's why you never pick a
+font size in Lattice: once you know what a piece of text is for, its size is
+already decided.
+
+**Reading text gets one size.** List items, card text and table cells all
+read at the same size. If two of them differed, readers would assume one
+matters more, even though it doesn't.
+
+**Try it anywhere:** before you pick a single size, list the jobs your text
+does. Give each job one size, and reuse it.
+
+## Hierarchy: the order people read in
+
+**Hierarchy is the order people read a page in.** The title first, then the
+points, then the labels. Size, weight and typeface set that order. When it's
+right, nobody has to think about where to start.
 
 <CraftLab
 	label="Read it in order"
 	kind="none"
 	editMarkdown
 	markdown={LAB_HIERARCHY}
-	hint="Squint at the slide. You still see the title first, then the points, then the small label. Try adding a fourth point: it joins the list at the same size, so the order holds."
+	hint="Squint at the slide. You still see the title first, then the points, then the small label. Add a fourth point: it joins the list at the same size, so the order holds."
 />
 
-**Try it on any page:** squint, or blur a screenshot. Whatever you still see
-first is what people will read first.
+**Try it anywhere:** squint at the page, or blur a screenshot. What you still
+see first is what people will read first. If two levels blur into one, they
+need more difference.
 
-## Tension: a clear difference between levels
+## Tension: levels that clearly differ
 
-**Tension is how strongly a title stands apart from the text under it.** A
-large serif title over a small, simple body pulls the eye. A title that's
-only a little bigger than the body barely does, and the page reads flat.
+**Tension is how strongly one level stands apart from the next.** A large
+serif title over a small, simple body pulls the eye. A title that's only a
+little bigger than the body barely does, and the page reads flat. Good tension
+tells the reader where to start without a word.
 
 <CraftLab
 	label="Feel the pull"
 	kind="none"
 	editMarkdown
 	markdown={LAB_TENSION}
-	hint="Change classic to poster. The condensed title pulls even harder against the body text. Then try ledger, which is quieter."
+	hint="Change classic to poster: the condensed title pulls harder against the body. Then try ledger, which is calmer."
 />
 
-**Try it on any page:** make each level clearly bigger than the one below it,
-not just a little. A title that's barely bigger than the body reads as more
-body text.
+**Judge size by the lowercase letters, not the point size.** Typefaces
+differ: at the same point size, one face's lowercase letters can stand much
+taller than another's. Readers see the letters, not the number. So when we
+compare two levels, we compare how tall their lowercase letters look, and we
+keep each level at least **a quarter taller** than the one below it. When you
+switch type sets in Lattice, each typeface is adjusted so its letters look the
+same height. That's why nothing on the slide grows or shrinks when you change
+the look.
 
-## Separation: the frame stays in the background
+**Try it anywhere:** when you mix typefaces, line up a word from each and
+compare their lowercase letters. Make each level clearly taller, not just a
+bigger number.
 
-Every slide has **content**, which is what you're saying, and a **frame**: the
-header, the footer and the page number. Lattice gives the frame one quiet
-style (small, plain, the same everywhere), and keeps your content looking
-different from it. That way nobody mistakes a footer for a point, or a point
-for a footer.
+## Five ways text can differ
+
+There are only five ways to make two pieces of text look different:
+
+| Difference | For example |
+|---|---|
+| **Typeface** | a serif against a sans-serif, or italic against upright |
+| **Size** | clearly bigger, not just a little |
+| **Weight** | bold against regular |
+| **Capitals** | ALL CAPITALS against normal case |
+| **Color** | clearly darker or lighter, or a different color |
+
+One difference on its own is easy to miss at a glance. **Two differences**
+make text read as a different kind of thing. Spacing between letters doesn't
+count: readers don't notice it as a difference.
+
+**Try it anywhere:** when two kinds of text must never be confused, count how
+many of the five they differ on. Aim for two or more.
+
+## Voices: content, frame and data
+
+Every page has more than one **voice**, meaning more than one kind of speaker:
+
+- **Content** is what you're saying: titles, points, quotes.
+- **The frame** is what holds the page together: the header, the footer, the
+  page number.
+- **Data** is what charts and tables say: numbers, labels, legends.
+
+We give the frame **one quiet voice** (small, plain, the same on every slide),
+and we never lend that voice to content. If a caption looked like the footer,
+readers would skip it as part of the frame.
 
 <CraftLab
 	label="Content and frame"
 	kind="none"
 	editMarkdown
-	markdown={LAB_SEPARATION}
-	hint="The header and footer are small and plain. The label above the title is italic, so it belongs to the title, not to the header. Change the header text: the frame changes, but it never competes with the title."
+	markdown={LAB_VOICES}
+	hint="The header and footer are small and plain. The label above the title is italic, in the title's typeface, so it belongs to the title, not to the header beside it. Change the header text: the frame changes, but it never competes with the title."
 />
 
-**Try it on any page:** give navigation, headers and footers one consistent
-look, and make sure no part of your content looks like them. Two differences
-are safer than one: a different typeface *and* a different size, for example.
+Data has its own rules: **numbers line up** in columns, because every digit is
+the same width, and a chart's labels never outshout the slide's own text.
+
+**Try it anywhere:** decide what your frame looks like (navigation, headers,
+footers, timestamps), give it one look, and keep everything else at least two
+differences away from it.
+
+## Spacing: what belongs together sits together
+
+**Space tells people what belongs together.** A label close to its title reads
+as part of it. A label halfway between two things belongs to neither. We keep
+the gap between a label and its title at **no more than a quarter** of the
+space above the label.
+
+**Try it anywhere:** keep the space inside a group clearly smaller than the
+space between groups.
 
 ## Line length: short enough to follow
 
-Long lines are tiring to read. Comfortable reading lines hold **about 45 to
-75 characters**, and titles read best at **about 20 to 35**.
+Size is how big the type is. **Line length is how many characters fit on a
+line**, and it matters just as much. Long lines are tiring: the eye reaches
+the end and has to hunt for the start of the next one. Comfortable reading
+lines hold **about 45 to 75 characters**. Titles read best at **about 20 to
+35**, short enough to take in at a glance.
 
 <CraftLab
 	label="Write a long paragraph"
 	kind="none"
 	editMarkdown
 	markdown={LAB_LINES}
-	hint="Add another sentence to the paragraph. It wraps onto more lines and stays the same width, so it stays easy to read."
+	hint="Add another sentence. The paragraph wraps onto more lines and keeps its width, so it stays easy to read."
 />
 
-**Try it on any page:** set a maximum width on blocks of text, in characters
-rather than as a share of the screen, so it stays readable on a wide monitor
-and a phone.
+**Try it anywhere:** set the maximum width of text in characters (`ch` or
+`em` in CSS), not as a share of the screen. A width in characters holds on a
+wide monitor and on a phone. A percentage doesn't.
+
+## Scale: grow everything together
+
+The back row of a large room needs bigger text than someone at a laptop. But
+if only the body grows, titles stop standing out and the tension is gone. So
+we **scale the whole system together**: every level grows by the same amount,
+and the balance between them holds. In Lattice, you name the room with
+`venue:` and the rest follows.
+
+<CraftLab
+	label="Change the room"
+	kind="none"
+	editMarkdown
+	markdown={LAB_SCALE}
+	hint="Change laptop to conference, then hall. Every level grows together. A bigger room fits fewer lines, so say less on each slide."
+/>
+
+**Try it anywhere:** never enlarge one level on its own. On the web, scale the
+root font size and size everything relative to it.
+
+## Why we offer type sets, not a font picker
+
+Pairing typefaces is where most slides go wrong. When we tried mixing
+typefaces freely, more than half the combinations either made content look
+like the frame or broke the reading order. So instead of a font picker,
+Lattice offers a few **tested sets**. Each one keeps every idea on this page
+on every theme, in light and dark. You choose the feel; the set keeps the type
+working.
+
+**Try it anywhere:** offer a few pairings you've checked against this page,
+not every font. A title face and a body face that clearly differ in style,
+such as a serif over a sans-serif, usually pair well.
 
 ## And always: enough contrast
 
-Text needs to stand out clearly from its background. Every Lattice theme is
-checked so that all text meets the accessibility standard (WCAG AA), in light
-and dark mode. If you build your own theme,
+Text must stand out clearly from its background. Every Lattice theme is
+checked so all text meets the accessibility standard (WCAG AA) in light and
+dark mode. If you make your own theme,
 [Contrast and readability](/craft/themes/contrast/) shows how to check it.
 
 ## Next
 
-[Typography anywhere](/typography/anywhere/) turns these ideas into a short
+[Typography anywhere](/typography/anywhere/) puts these ideas into a short
 checklist for any page, app or document.

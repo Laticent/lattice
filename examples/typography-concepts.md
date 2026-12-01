@@ -55,7 +55,7 @@ Four ideas that make every slide easy to read
 <!-- @meta{layout=quote} -->
 > Measure is how many characters fit on a line. Hold reading prose to 45 to 75 of them.
 
-Why type reads well
+How we think about type
 
 ---
 
