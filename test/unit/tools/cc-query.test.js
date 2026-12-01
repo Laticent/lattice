@@ -253,6 +253,17 @@ describe('/meter', () => {
       assert.match(text, new RegExp(`^ {2}${name} +\\$${cost.replace('.', '\\.')}`, 'm'), name);
     }
   });
+  test('a desk that also carries line tags counts as a desk; past five rows, one more line says "line"', () => {
+    const sessions = [
+      spender('g', '🖼️ Goldens Desk', ['desk:goldens', 'line:golden-kernel'], 67, 1_000_000),
+      spender('w', 'Golden kernel: one slice', ['desk:goldens', 'line:golden-kernel'], 1, 1_000_000),
+      ...['a', 'b', 'c', 'd', 'e'].map((x, i) => spender(x, `S${x}`, [`line:l${x}`], 10 - i, 1_000_000)),
+    ];
+    const text = core.answer('meter', { ...snap(), sessions }).text;
+    assert.match(text, /^ {2}desks +\$67\.00/m);
+    assert.match(text, /^ {2}… 1 more line$/m);
+    assert.match(text, /^ {2}… 2 more sessions$/m);
+  });
   test('no session reports spend: the four usage lines only', () => {
     const s = { ...snap(), sessions: [{ id: 'x', title: 't', tags: [], session_status: 'SESSION_STATUS_RUNNING' }] };
     assert.equal(core.answer('meter', s).text.split('\n').length, 4);

@@ -269,7 +269,8 @@ export function activityOf(s) {
   if (/\braise\b|\braising\b/i.test(title)) return 'raises';
   if (/\brotat/i.test(title) || (s.tags || []).some((x) => /^origin:rotat/.test(x))) return 'rotations';
   if (t.commandCenter) return 'command center';
-  if (t.desk && !t.line) return 'desks';
+  // A desk carries its lane tag and often its lines too; its title names it a desk ("⚡ Optimization Desk").
+  if (t.desk && (!t.line || /\bdesk\b/i.test(title))) return 'desks';
   return 'line work';
 }
 
@@ -311,11 +312,11 @@ export function spendLines(sessions) {
   };
   const lines = group(lineOf);
   for (const [name, g] of lines.slice(0, SPEND_ROWS)) out.push(row(name, g));
-  if (lines.length > SPEND_ROWS) out.push(`  … ${lines.length - SPEND_ROWS} more lines`);
+  if (lines.length > SPEND_ROWS) out.push(`  … ${lines.length - SPEND_ROWS} more ${lines.length - SPEND_ROWS === 1 ? 'line' : 'lines'}`);
   out.push('by session');
   const top = [...rows].sort((a, b) => b.spend.cost - a.spend.cost);
   for (const r of top.slice(0, SPEND_ROWS)) out.push(row(nameOf(r.s), { ...r.spend, n: 0 }));
-  if (top.length > SPEND_ROWS) out.push(`  … ${top.length - SPEND_ROWS} more sessions`);
+  if (top.length > SPEND_ROWS) out.push(`  … ${top.length - SPEND_ROWS} more ${top.length - SPEND_ROWS === 1 ? 'session' : 'sessions'}`);
   out.push('by activity   estimate, from tags and titles; reading and agents sit inside each session');
   for (const [name, g] of group(activityOf)) out.push(row(name, g));
   return out;
