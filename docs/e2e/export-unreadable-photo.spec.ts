@@ -4,13 +4,13 @@ import { confirmPhotoFormat } from './photo-format';
 import { CHROME, expect, gotoStudio, recordToasts, setEditorContent, shareExport, test } from './studio-fixture';
 
 // A Library photo whose bytes cannot be read must reach an exported file as the drawn stand-in, and be NAMED on the
-// Share sheet; never as a 0-byte picture that draws as a broken image and says nothing (#3692, the owner's export
-// sign-off: https://claude.ai/artifact/GEuv8gQu9tMMuYys1HWhdU). Two ways the bytes go missing, each forced in the real
-// browser storage and then read cold after a reload, so no cache in the tab holds the photo:
+// Share sheet (#3692). Two ways the bytes go missing, each forced in the real browser storage and then read cold after
+// a fresh load, so no cache in the tab holds the photo:
 //   - the vault file is gone (storage evicted it): the vault read fails, `hydrate` gets an empty blob;
 //   - a row that holds its own bytes holds none (a 0-byte save in the 'rows' direction).
-// FALSIFIABLE: on `main` (and on #3692 before 59394007, for the inline row) the webpage export carries
-// `src="data:image/png;base64,"` and no toast names the photo; this fails on both counts.
+// FALSIFIABLE: on `main` (773cd429) both cases fail. The file already draws the stand-in there (measured: the exported
+// <img> src is the svg stand-in, and no empty `base64,` picture is written), but the toast says only "Webpage ready",
+// so the stand-in in the file is a surprise. The file assertions guard against an export that ships a 0-byte picture.
 test.describe.configure({ timeout: 300_000 });
 
 const onEveryEngine = (title: string, body: (fixtures: { page: Page }) => Promise<void>) => {
