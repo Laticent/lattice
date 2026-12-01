@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-10-22-segno-deck-pipeline.md
 source: https://github.com/Laticent/lattice/pull/3729
-deferred: blocked — the backstop changes which shipped sheets the gates accept; that is the owner's call
+deferred: blocked — the url( backstop and @property in drafts each change what the gates accept; both are the owner's call
 ---
 
 # Ten #22 holes closed in #3729; sweep the remaining CSS readers for their variants
@@ -45,9 +45,15 @@ deferred: blocked — the backstop changes which shipped sheets the gates accept
                    whatever the grammar says, but as written it refuses 16 of 149 shipped sheets
                    (prose comments that mention `url(`), so it needs those comments reworded or a
                    scope of untrusted sheets only. Measured in #3746.
-       also done — #3746 round 2 closed the component gate's scope axes: nested rules, `partScoped`
+       also done — #3746 rounds 2 to 4 closed the component gate's scope axes: nested rules, `partScoped`
                    (the class outside every `(…)` but a scoped `:is()`/`:where()`, no sibling combinator after
-                   it), shared at-rule names and Unicode-space trims. No other item is open on this line.
+                   it), nested `@scope` roots, shared at-rule names and Unicode-space trims.
+       open (2)  — a second owner decision: `@property` in a Studio draft is refused outright, since no prefix
+                   proves a token name is the component's (`fs` would own `--fs-body`). That also drops smooth
+                   angle and gradient animation. Keep refusing it, or allow `--<name>-…` when no house token
+                   family starts with that prefix, with a test that keeps the family list complete.
+       stricter  — fails closed where Chromium does not leak (rare; logged, not owed): `:is(&) ~ .c` under
+                   `section.x .a`, and `@scope (& .a)` nested in a rule.
        done when — the owner decides the backstop (adopt it, with reworded comments or an
-                   untrusted-only scope, or close it).
+                   untrusted-only scope, or close it) and `@property` (keep refusing, or allow a free prefix).
 ```

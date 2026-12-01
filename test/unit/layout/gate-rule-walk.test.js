@@ -53,12 +53,15 @@ test('a rule nested in a style rule is read as the selectors it resolves to, so 
   // Chromium applied each of these to the other slides while the walk skipped a style rule's body.
   for (const inner of [':root:has(&) section', 'section:not(&)', '& ~ section', '& + section', '~ section', '&.a ~ section',
     '@media all { :root:has(&) section', '--, :root:has(&) section', '--a, :root:has(&) section', '--b, & ~ section:not(.x)',
-    '@scope (:root:has(&)) { section', '@scope (& ~ section) { :scope']) {
+    '@scope (:root:has(&)) { section', '@scope (& ~ section) { :scope',
+    // Round 4: an escaped quote opened a fake string that hid `&`, and a nested root may open with a combinator.
+    ':root:has(*:not(.q\\") > &) section:not([z="1"])', ":root:has(:not(.q\\') > &) section:not([z='1'])",
+    '@scope (~ section) { :scope', '@scope (+ section) { *']) {
     const css = `section.xq { color:var(--fg); ${inner} { visibility:hidden } }${inner.startsWith('@') ? '}' : ''}`;
     assert.equal(gateCss(css, 'xq').ok, false, inner);
     // Under a deeper parent, a sibling of `.a` stays inside the slide; an absolute `&` still reaches past it.
     const deeper = gateCss(`section.xq { .a { ${inner} { visibility:hidden } }${inner.startsWith('@') ? '}' : ''} }`, 'xq').ok;
-    assert.equal(deeper, /^(?:&|~|--b)/.test(inner) && !inner.includes(':root'), `.a ${inner}`);
+    assert.equal(deeper, /^(?:&|~|--b|@scope \((?:&|~|\+))/.test(inner) && !inner.includes(':root'), `.a ${inner}`);
   }
   // Each of these stays inside the parent's subtree, as CSS nesting reads it.
   for (const inner of ['&:hover', '& .a', '& > .a ~ .b', '.a', '> .a', '.a + .b', '.dark &', '&:is(.a, .b) .c', 'p:has(+ q)',
@@ -68,6 +71,9 @@ test('a rule nested in a style rule is read as the selectors it resolves to, so 
   }
   // A custom property whose value holds a `{}` block is a declaration, not a rule.
   assert.deepEqual(unscoped('section.xq { --q: { a: b }; color: var(--fg) }'), []);
+  // A nested `@scope` whose roots stay in the parent is read as scoped.
+  for (const css of ['section.xq { @scope (.a) { img { width: 100% } } }', 'section.xq { @scope { img { width: 100% } } }',
+    'section.xq { @scope (:root) { section { color: red } } }']) assert.deepEqual(unscoped(css), [], css);
   // A sibling of an element inside the slide stays inside it: the list-divider idiom (the #3746 inversion, round 3).
   for (const css of ['section.xq .a { & + .b { color:var(--fg) } }', 'section.xq .a { + .b { color:var(--fg) } }',
     'section.xq .item { & + & { color:var(--fg) } }']) assert.deepEqual(unscoped(css), [], css);
@@ -108,8 +114,12 @@ test('an at-rule that names something every slide shares needs the component pre
   assert.match(named.message, /start the name with xq-/);
   const [at] = gateCss('section.xq{} @function --f() { result: 1px }', 'xq').findings.filter((f) => f.rule === 'scope');
   assert.match(at.message, /^at-rule "@function --f\(\)" is not one the gate can scope/);
-  // A component named after a house namespace cannot own it: `lattice-…` keyframes are Lattice's own.
+  // A component named after a house namespace, or under one, cannot own it: `lattice-…` keyframes are Lattice's own.
   assert.equal(gateCss('section.lattice{} @keyframes lattice-image-pending-release { to { opacity: 0 } }', 'lattice').ok, false);
+  assert.equal(gateCss('section.lattice-image{} @keyframes lattice-image-pending-release { to { opacity: 0 } }', 'lattice-image').ok, false);
+  assert.equal(gateCss('section.fa-solid{} @font-face { font-family: fa-solid-900; src: url(data:,) }', 'fa-solid').ok, false);
+  // A keyframes name is case-sensitive, so `XQ-Pulse` is not `xq-…`; a font family is not, so `XQ-Face` is `xq-face`.
+  assert.equal(gateCss('section.xq{} @keyframes XQ-Pulse { to { opacity: 0 } }', 'xq').ok, false);
 });
 
 test('every dashed shared name Lattice ships sits in a house namespace the gate reserves', () => {
@@ -145,4 +155,15 @@ test('a part is scoped only by the class outside every ( ), with no sibling comb
     'section.xq:where([data-family="tall"], [data-family="strip"]) > .a']) {
     assert.deepEqual(unscoped(`${sel}{color:var(--fg)}`), [], sel);
   }
+});
+
+test('a selector nested past 32 levels of ( fails closed, and a sheet past the work budget fails closed', () => {
+  const nest = (n) => `section.xq ${':is('.repeat(n)}.a${')'.repeat(n)}{color:var(--fg)}`;
+  assert.deepEqual(unscoped(nest(32)), []);
+  assert.equal(unscoped(nest(33)).length, 1);
+  // 64 wide parents × deep selectors × many children multiplied the work (20 s on 20 KB; the #3746 inversion, round 4).
+  const parent = Array.from({ length: 64 }, (_, i) => `section.xq ${':is('.repeat(30)}.p${i}${')'.repeat(30)}`).join(', ');
+  const kids = Array.from({ length: 300 }, (_, i) => `.b${i}{color:var(--fg)}`).join(' ');
+  const findings = gateCss(`${parent} { ${kids} }`, 'xq').findings.filter((f) => f.rule === 'scope');
+  assert.ok(findings.length >= 1 && /too large for the gate/.test(findings[findings.length - 1].message), JSON.stringify(findings.slice(-1)));
 });
