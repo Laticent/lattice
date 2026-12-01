@@ -214,16 +214,19 @@ const isQueuedOwner = (r) =>
  */
 const ROW_START = /^\s*(?:[-*]\s+)?(?:\[#(\d+)\]\([^)\s]*\)|#(\d+))(?=[\s,:—–-]|$)/;
 const ROW_HEAD = /\bhead\s+`?([0-9a-f]{7,40})`?(?![0-9a-z])/gi;
+const ROW_LEAD_HEAD = /^\s*[—–:,-]+\s*head\s+`?([0-9a-f]{7,40})`?(?![0-9a-z])/i;
 /** A row that holds its PR back ("held", "waits on #6"): listed, but not offered (checker, 2026-12-01). */
 // Only the command center's own markers, so a title such as "hold-to-zoom gesture" or "fix blocked-thread
 // hang" never reads as held (checker: a wider list refused real rows); "held-out" is not "held".
 const ROW_HELD = /\b(?:held(?!-)|waits? on)\b/i;
 const rowOf = (line) => {
   const m = ROW_START.exec(line);
-  // The LAST `head <sha>` on the row is its head: a title may hold the word "head" too (checker).
+  // A title may hold the word "head" too (checker). The plain form puts the head right after the PR
+  // (`#N — head <sha> — title`), so that one binds; otherwise the title comes first and the LAST binds.
+  const lead = m && ROW_LEAD_HEAD.exec(line.slice(m[0].length));
   const heads = [...line.matchAll(ROW_HEAD)];
   if (!m || !heads.length) return null;
-  return { pr: Number(m[1] || m[2]), head: heads.at(-1)[1].toLowerCase(), held: ROW_HELD.test(line) };
+  return { pr: Number(m[1] || m[2]), head: (lead || heads.at(-1))[1].toLowerCase(), held: ROW_HELD.test(line) };
 };
 
 /** The digest's rows: the lines right after the marker, up to the first line that is not a row. */

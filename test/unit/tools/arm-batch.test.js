@@ -455,8 +455,12 @@ describe('digest follow-ups (checker and command center, 2026-12-01)', () => {
     }
   });
 
-  test("the row's last head wins, so a title that says head does not bind", () => {
+  test('a title that says head does not bind, in either row form', () => {
+    // Markdown form: the title comes first, so the row's last head binds.
     const digest = said('🚦 Merge digest\n- [#5](u) fix head deadbee parsing, **HIGH**, head `abc1234`');
     assert.equal(gate.decide([digest, human('merge #5')], 5).head, 'abc1234');
+    // Plain form: the head comes right after the PR, so that one binds (checker, card grade).
+    const plain = said('🚦 Merge digest\n#5 — head abc1234 — fix head deadbee parsing — HIGH');
+    assert.equal(gate.decide([plain, human('merge #5')], 5).head, 'abc1234');
   });
 });
