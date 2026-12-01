@@ -625,7 +625,7 @@ table reflow (`.cell-stage:has(> table.lat-reflow-…)` keyed as `section .cell-
 - **KaTeX's `body` rule** is emitted just ahead of the katex module by `tools/build-css.js`; source order is unchanged.
 
 Measured over the 410 example decks (token index, minified bytes): the floor regenerated on `main` would be 64 modules,
-472 KB; after, 52 modules, 203 KB (committed list on `main`: 289 KB). In the served index's own terms (`floor` ids
+472 KB; after, 55 modules, 205 KB (committed list on `main`: 59 modules, 287 KB; both at `aa3d965`). Three of the 55 are new and small: the light and dark color-mode modules (about 1.9 KB), which every deck can need now that bleed ink's runtime classes count (below). In the served index's own terms (`floor` ids
 only, the measure of `2026-12-01-studio-styles-per-deck.md` §3.4): 343,051 bytes (45 modules) at `773cd42`, 164,554 bytes
 (40 modules) after; the always-needed set falls from 83 KB to 42 KB. The index itself grows from 96 to 109 KB gzipped (the
 selectors behind the new alternatives). Share of decks: chart finishes 100% → 51%, table
