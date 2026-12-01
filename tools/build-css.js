@@ -619,9 +619,15 @@ function assemble() {
   // override the package defaults at source order.
   const katex = katexBaseCss();
   if (katex) {
+    // KaTeX's one document-level rule (`body{counter-reset:…}`) matches every page, so inside the katex module it put
+    // all 22 KB of KaTeX on every deck's style floor (tools/style-needs.js keys a module on its selectors). It rides
+    // at the tail of the base instead: same source position relative to everything else, a few bytes on the floor.
+    const BODY_RULE = /body\{counter-reset:[^}]*\}/;
+    const bodyRule = katex.match(BODY_RULE);
+    if (bodyRule) parts.push(`${bodyRule[0]}\n`);
     mark('katex', null);
     parts.push('/* === KaTeX base stylesheet — vendored from the katex package, fonts self-hosted → dist/fonts/ === */');
-    parts.push(katex);
+    parts.push(bodyRule ? katex.replace(BODY_RULE, '') : katex);
   }
   // Declare the cascade once for the whole bundle (reserved for future
   // use — see file header for why @layer is inactive today). The inert-note
