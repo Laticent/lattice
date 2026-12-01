@@ -4,4 +4,4 @@
  * engineering/decisions/2026-10-22-segno-deck-pipeline.md §P5 census.
  */
 export type { CssImport, CssToken, CssTokenType, CssUrl } from './tokens.js';
-export { cssCommaParts, cssImports, cssParser, cssStringValue, cssTokens, cssUnescape, cssUrls, eachCssToken, isTrivia, rewriteCssUrls, tokenWork } from './tokens.js';
+export { cssBadUrls, cssCommaParts, cssImports, cssParser, cssStringValue, cssTokens, cssUnescape, cssUrls, eachCssToken, isBadUrlToken, isTrivia, rewriteCssUrls, tokenWork } from './tokens.js';
