@@ -29,22 +29,22 @@ for (const [label, width, height] of [
 		};
 		await expect.poll(() => source()).toContain('# Rail controls');
 		// The deck arrives with the OLD spelling, `class: no-progress`, which still reads as off.
-		const toggle = page.getByRole('switch', { name: 'Section rail' });
+		const toggle = page.getByRole('switch', { name: 'Progress Track' });
 		await expect(toggle).toHaveAttribute('aria-checked', 'false');
-		await expect(page.getByRole('combobox', { name: 'Choose section rail position' })).toHaveCount(0);
+		await expect(page.getByRole('combobox', { name: 'Choose progress track placement' })).toHaveCount(0);
 		// Turning it on clears the old spelling and writes nothing: on is the default.
 		await toggle.click();
 		await expect.poll(() => source()).not.toContain('no-progress');
 		await expect.poll(() => source()).not.toContain('progress-track');
 
-		const position = page.getByRole('combobox', { name: 'Choose section rail position' });
+		const position = page.getByRole('combobox', { name: 'Choose progress track placement' });
 		await expect(position).toContainText('Beside the page number');
 		await position.click();
 		await page.getByRole('option', { name: 'Right edge' }).click();
 		await expect.poll(() => source()).toContain('progress-track: edge');
 		await expect(page.getByText('Upright, mid-height.')).toBeVisible();
 
-		await page.getByRole('combobox', { name: 'Choose section rail style' }).click();
+		await page.getByRole('combobox', { name: 'Choose progress track style' }).click();
 		await page.getByRole('option', { name: 'Line' }).click();
 		await expect.poll(() => source()).toContain('progress-track: "edge line"');
 
@@ -57,9 +57,9 @@ for (const [label, width, height] of [
 		await page.screenshot({ path: testInfo.outputPath(`progress-rail-controls-${label}.png`) });
 
 		// Back to defaults: the key goes, so a default deck stays one line shorter.
-		await page.getByRole('combobox', { name: 'Choose section rail position' }).click();
+		await page.getByRole('combobox', { name: 'Choose progress track placement' }).click();
 		await page.getByRole('option', { name: 'Auto — Beside the page number', exact: true }).click();
-		await page.getByRole('combobox', { name: 'Choose section rail style' }).click();
+		await page.getByRole('combobox', { name: 'Choose progress track style' }).click();
 		await page.getByRole('option', { name: 'Auto — Dots', exact: true }).click();
 		await expect.poll(() => source()).not.toContain('progress-track');
 	});

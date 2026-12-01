@@ -112,11 +112,10 @@ its key in the sense that it is derived from it, one name per key, never a diffe
   set slide modifiers; the object editors (Avatar, Icon, Image, Print) name a component's fields. The
   title-case helpers in the Studio (`cap`, `titleCase`) name values (a stamp shape, a finish), not
   keys, so they stay. The playground's deck panel reads the same names.
-- **Known limit, for the owner:** a control's screen-reader name keeps its old plain words where tests
-  and voice users already rely on them, so a few rows' visible label is not inside their spoken name
-  (Pagination is announced "Page numbers"; Progress Track, "Section rail"; Inline Code, "Inline pills
-  and marks"). A voice-control user who says "click Pagination" misses it (WCAG 2.5.3). Renaming
-  those control names is a follow-up.
+- **A control's spoken name contains its row's name** (WCAG 2.5.3, Label in Name), so a voice user
+  who says "click Pagination" reaches it: Pagination's switch is "Pagination", Progress Track's selects
+  are "Choose progress track placement" and "style", Logo's are "Choose logo placement" and "show on".
+  The command center relayed this ask on 2026-12-01 and it shipped in the same PR.
 
 ### Q1. `progress-rail:` → `progress-track:`; `tone: rail` → `stripe`
 

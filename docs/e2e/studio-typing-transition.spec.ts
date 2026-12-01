@@ -52,7 +52,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 		// The docked Inspector stays open beside the editor, so ONE click lands while the typing is in flight.
 		await openInspector(page);
 		await openSection(page, CHROME.deckTab.chrome);
-		const toggle = page.getByRole('switch', { name: 'Page numbers' });
+		const toggle = page.getByRole('switch', { name: 'Pagination' });
 		await expect(toggle).toHaveAttribute('aria-checked', 'true');
 		await throttled(page, browserName);
 		// Types and presses in one page task: Playwright's own click waits for the element to settle, two animation

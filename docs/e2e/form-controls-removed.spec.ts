@@ -29,7 +29,7 @@ test('the Inspector has no Form / Deck chrome control, and Section rail survives
 	await expect(page.getByRole('combobox', { name: 'Form' })).toHaveCount(0);
 
 	// The neighbor that stays.
-	await expect(page.getByRole('switch', { name: 'Section rail' })).toBeVisible();
+	await expect(page.getByRole('switch', { name: 'Progress Track' })).toBeVisible();
 });
 
 test('no deck-settings surface offers a Form field', async ({ page }) => {

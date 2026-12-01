@@ -2770,7 +2770,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		return writeFrontMatterLine(s, 'progress-track', progressTrackValue(next) || null);
 	};
 	const setRailWord = (axis: ProgressTrackAxis, v: string) =>
-		settingsWrite('Section rail', (s) => writeRail(s, { [axis]: v === AUTO_VALUE ? undefined : v }));
+		settingsWrite('Progress Track', (s) => writeRail(s, { [axis]: v === AUTO_VALUE ? undefined : v }));
 	// The DECK's own color mode — a deck-wide `class: dark` / `class: light` pin (the
 	// same `dark`/`light` canvas tokens the per-slide `_class:` uses). 'auto' = no pin,
 	// so the deck follows the website light/dark (the topbar Sun/Moon). Light/Dark are
@@ -3327,7 +3327,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setTerms = (entries: [string, TermEntry][]) => settingsWrite('Terms', (s) => setFrontMatterTerms(s, entries, ['acronyms', 'lexicon']));
 	// Rail OFF → `progress-track: … off`; ON → drop the word. Either way the legacy `class: no-progress`
 	// goes, so the deck says it in one place (non-destructive to any other author classes).
-	const toggleDeckRail = () => settingsWrite(deckRail ? 'Section rail off' : 'Section rail on', (s) => writeRail(removeClassTokens(s, 'no-progress'), { show: deckRail ? 'off' : undefined }));
+	const toggleDeckRail = () => settingsWrite(deckRail ? 'Progress Track off' : 'Progress Track on', (s) => writeRail(removeClassTokens(s, 'no-progress'), { show: deckRail ? 'off' : undefined }));
 
 	function loadDeck(d: StudioDeck) {
 		if (d.id !== deck.id && !live.mayLeaveDeck()) return;
@@ -6973,7 +6973,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		</Field>
 	);
 	const pageNumbersField = (
-		<Field setting="pagination" desc="Number every slide." find="page numbers pagination paginate"><Toggle label="Page numbers" on={pageNumbers} onClick={togglePageNumbers} /></Field>
+		<Field setting="pagination" desc="Number every slide." find="page numbers pagination paginate"><Toggle label={settingLabel('pagination')} on={pageNumbers} onClick={togglePageNumbers} /></Field>
 	);
 	const logoField = (
 		<TextRow setting="logo" desc="A path or URL to your mark." find="logo brand mark image" help={<>Drawn into the masthead of every slide. Point it at a file beside the deck (<code>./brand/mark.svg</code>) or a full URL. A local file is dropped from an in-browser export, which has no filesystem to copy it from — use a URL if the deck is going to be shared as a bundle.</>} value={logo} placeholder="e.g. ./brand/mark.svg" onCommit={setLogo} />
@@ -7000,7 +7000,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<Field setting="drawing" desc="Crisp, or hand-drawn." find="mode drawing sketch clean hand drawn" help={<>The rendering hand: <strong>Clean</strong> is the default; <strong>Sketch</strong> draws headings, boxes and rules by hand. Separate from Finish — the two combine.</>}>
 					{/* How the slides are DRAWN (clean / sketch / sketch-headings) — a separate axis
 					    from Finish (the backdrop). The two compose. Front-matter key `drawing:`. */}
-					<CatalogSelect ariaLabel="Choose mode" className="w-full" {...autoField(activeDrawing(drawing).name, 'clean', setDrawing, [{ options: catalogOptions(DRAWINGS) }])} />
+					<CatalogSelect ariaLabel={`Choose ${settingLabel('drawing').toLowerCase()}`} className="w-full" {...autoField(activeDrawing(drawing).name, 'clean', setDrawing, [{ options: catalogOptions(DRAWINGS) }])} />
 				</Field>
 				<Field setting="finish" desc="A backdrop behind every slide." find="finish background texture gradient grain wash" help={<>A palette-blind layer stack — a soft gradient, wash or grain — painted behind the content. It follows whatever palette the deck is on, so it never fights the theme. Tune one in Fabricate to save your own.</>}>
 					<CatalogSelect
@@ -7060,7 +7060,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				{/* Chart finish — how every chart spends its color. Deck-wide here; a slide
 				    overrides it from its own settings (`_class: chart-finish-*`). */}
 				<Field setting="chart-finish" desc="How every chart spends its color." find="marks chart finish pigment etch tone color charts" help={<>How every chart on the deck spends its color. <strong>Pigment</strong> (the default) puts it in the body: full-strength, flat color. <strong>Etch</strong> puts it in the line: a whisper of color under a doubled edge. <strong>Tone</strong> puts it in value: one hue in stepped shades. Every mark keeps an ink edge, and the a11y themes keep their patterns, under every finish. A slide overrides it with <code>_class: chart-finish-*</code>.</>}>
-					<CatalogSelect ariaLabel="Choose marks" className="w-full" {...autoField(activeChartFinish(marks).name, DEFAULT_CHART_FINISH, setMarks, [{ options: catalogOptions(CHART_FINISHES) }])} />
+					<CatalogSelect ariaLabel={`Choose ${settingLabel('chart-finish').toLowerCase()}`} className="w-full" {...autoField(activeChartFinish(marks).name, DEFAULT_CHART_FINISH, setMarks, [{ options: catalogOptions(CHART_FINISHES) }])} />
 				</Field>
 				{/* The deck `agenda:` register — ONE line, two axes, so two rows (the Card tags pattern). */}
 				<KeyGroup setting="agenda" find="agenda contents">
@@ -7099,7 +7099,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				</KeyGroup>
 				<SubGroup label="Frame and fit">
 					<Field setting="slide-corners" desc="Square or rounded slide corners." find="corners" help={<>Rounds the <strong>slide surface itself</strong> — a lighter, more screen-native frame. Square is the default. A slide opts back out with <code>_class: slide-corners-square</code>.</>}>
-						<CatalogSelect ariaLabel="Choose corners" className="w-full" {...autoField(activeSlideCorners(corners).name, activeSlideCorners(presetBaseline(source, 'slide-corners')).name, setCorners, [{ options: catalogOptions(SLIDE_CORNERS, glyphs('slide-corners')) }])} />
+						<CatalogSelect ariaLabel={`Choose ${settingLabel('slide-corners').toLowerCase()}`} className="w-full" {...autoField(activeSlideCorners(corners).name, activeSlideCorners(presetBaseline(source, 'slide-corners')).name, setCorners, [{ options: catalogOptions(SLIDE_CORNERS, glyphs('slide-corners')) }])} />
 					</Field>
 					<Field setting="claim" desc="How much frame content sits inside." find="claim" help={<>How much of the slide the content claims. <strong>Framed</strong> is the standard margin. <strong>Quiet</strong> pulls the frame back for dense or serial slides, <strong>Hero</strong> pushes it out for a statement, and <strong>Bleed</strong> runs content to the edges with no frame at all.</>}>
 						<CatalogSelect ariaLabel="Choose claim" className="w-full" {...autoField(activeClaim(claim).name, 'framed', setClaim, [{ options: catalogOptions(CLAIMS) }])} />
@@ -7129,7 +7129,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<TextRow setting="header" desc="The line along the top. Blank hides it." find="header running title chrome" help={<>A deck title or client name, repeated on every slide. Any slide can hide it on its own with <code>_class: no-header</code>.</>} value={headerText} placeholder={`e.g. ${deckTitle}`} onCommit={setHeaderText} />
 				<TextRow setting="footer" desc="The line along the bottom. Blank hides it." find="footer running confidential chrome" help={<>A confidentiality or source line, repeated on every slide. Any slide can hide it on its own with <code>_class: no-footer</code>.</>} value={footerText} placeholder="e.g. Confidential" onCommit={setFooterText} />
 				{pageNumbersField}
-				<Field setting="progress-track" desc="Where you are, one mark per section." find="section rail progress no-progress progress-track" help={<>One mark per section, the current one lit; dividers show it larger. Drawn on its own from three sections and fifteen slides.</>}><Toggle label="Section rail" on={deckRail} onClick={toggleDeckRail} /></Field>
+				<Field setting="progress-track" desc="Where you are, one mark per section." find="section rail progress no-progress progress-track" help={<>One mark per section, the current one lit; dividers show it larger. Drawn on its own from three sections and fifteen slides.</>}><Toggle label={settingLabel('progress-track')} on={deckRail} onClick={toggleDeckRail} /></Field>
 				{deckRail && (
 					// A SCOPE for the same reason as the logo's: `Position` and `Style` do not say "rail".
 					<SettingsScope label={settingLabel('progress-track')} keywords="section rail progress dots line bar progress-track" className={KEY_AXES}>
@@ -7141,7 +7141,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							return (
 								<Field key={axis} setting="progress-track" axis={axis} desc={meta.desc} find={meta.label.toLowerCase()} help={meta.help}>
 									<CatalogSelect
-										ariaLabel={`Choose section rail ${axis === 'placement' ? 'position' : 'style'}`}
+										ariaLabel={`Choose ${settingLabel('progress-track').toLowerCase()} ${settingLabel('progress-track', axis).toLowerCase()}`}
 										value={railWords[axis] && progressTrackOptions(axis).includes(railWords[axis] as string) ? (railWords[axis] as string) : AUTO_VALUE}
 										onValueChange={(v) => setRailWord(axis, v)}
 										className="w-full"
@@ -7173,7 +7173,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							return (
 								<Field key={axis} setting="logo" axis={axis} desc={meta.desc} find={meta.label.toLowerCase()} help={meta.help}>
 									<CatalogSelect
-										ariaLabel={`Choose logo ${axis === 'placement' ? 'position' : axis === 'scope' ? 'scope' : axis}`}
+										ariaLabel={`Choose ${settingLabel('logo').toLowerCase()} ${settingLabel('logo', axis).toLowerCase()}`}
 										value={logoWords[axis] && (axis === 'placement' || logoWords[axis] !== logoWordsOf(axis)[0]) ? (logoWords[axis] as string) : AUTO_VALUE}
 										onValueChange={(v) => setLogoWord(axis, v)}
 										className="w-full"
@@ -7250,7 +7250,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<Field setting="ai-lang" desc="The language of AI-written content." find="ai writes in ai-lang output language spelling" help={<>The language the AI drafts and rewrites this deck in, when it should differ from the deck's own — say a US deck whose client copy is in British spelling. <strong>Auto</strong> (the link icon) follows the deck language above.</>}>
 					<LanguageSelect
 						value={deckAiLang || LANG_AUTO}
-						ariaLabel="Choose AI output language"
+						ariaLabel={`Choose ${settingLabel('ai-lang')}`}
 						includeAuto
 						autoLabel={`Automatic — ${langDisplay(deckLang || workspaceLang)}`}
 						resolvedAuto={langDisplay(deckLang || workspaceLang)}
@@ -7260,7 +7260,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<Field setting="split" desc="Headings, or --- dividers." find="new slide on split divider break" help={<>How the markdown body divides into slides. <strong>Headings</strong> (the default) starts a slide at each <code>##</code>, so the deck needs no separators — a <code>---</code> still works. <strong>Dividers</strong> splits only on <code>---</code>.</>}>
 					<CatalogSelect ariaLabel="Choose how slides split" className="w-full" {...autoField(slideSplit, 'headings', setSlideSplit, [{ options: [{ value: 'headings', label: 'Each ## heading', icon: optionGlyph('split', 'headings') }, { value: 'rule', label: '--- dividers only', icon: optionGlyph('split', 'rule') }] }])} />
 				</Field>
-				<Field setting="inline-code" desc={'Draw {LABEL} pills and [x] marks in inline code.'} find="inline pills and marks" help={<>On by default: <code>{'`{STABLE, c2}`'}</code> draws a pill and <code>{'`[x]`'}</code> draws a state disc, anywhere inline code goes. Turn it off and <strong>every</strong> single-backtick span stays literal text — the switch to reach for when a deck written elsewhere says <code>[x]</code> or <code>{'{LABEL}'}</code> in its prose and you want none of it interpreted. For a single span, escape it instead: <code>{'`\\[x]`'}</code>.</>}><Toggle label="Inline pills and marks" on={inlineCodeRich} onClick={toggleInlineCode} /></Field>
+				<Field setting="inline-code" desc={'Draw {LABEL} pills and [x] marks in inline code.'} find="inline pills and marks" help={<>On by default: <code>{'`{STABLE, c2}`'}</code> draws a pill and <code>{'`[x]`'}</code> draws a state disc, anywhere inline code goes. Turn it off and <strong>every</strong> single-backtick span stays literal text — the switch to reach for when a deck written elsewhere says <code>[x]</code> or <code>{'{LABEL}'}</code> in its prose and you want none of it interpreted. For a single span, escape it instead: <code>{'`\\[x]`'}</code>.</>}><Toggle label={settingLabel('inline-code')} on={inlineCodeRich} onClick={toggleInlineCode} /></Field>
 				<Field setting="glossary" desc="Append a glossary slide." find="auto-glossary" help={<>Builds a reference appendix from the <strong>definitions</strong> in your deck’s terms (Speech ▸ Terms). It shows in the live preview — but only once at least one term carries a definition, so nothing appears until then.</>}><Toggle label="Auto-glossary" on={glossaryOn} onClick={toggleGlossary} /></Field>
 				<TextRow setting="class" desc="A modifier applied to every slide." find="default slide class" help={<>Space-separated modifiers stamped on every slide — e.g. <code>safe</code>. Color belongs to <strong>Color Mode</strong>, which supersedes a <code>dark</code>/<code>light</code> token here, and a component name is ignored outright. The Section rail toggle and the Content tab own their tokens in this key, so those are not shown here.</>} value={deckClass} placeholder="e.g. safe" onCommit={setDeckClass} />
 				{/* Developer — the two preview-only authoring aids. They used to be a footer
@@ -7362,7 +7362,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					{statusShapeVocab.length > 0 && (
 						<Field setting="status-shape" desc="How a review tone shows." find="tone shape" help={<>Sets the default shape for pass / warn / fail tones across the deck — a side <strong>rail</strong>, a full <strong>edge</strong>, or a soft <strong>glow</strong>. A slide overrides it in its own settings.</>}>
 							<CatalogSelect
-								ariaLabel="Choose tone shape"
+								ariaLabel={`Choose ${settingLabel('status-shape').toLowerCase()}`}
 								className="w-full"
 								{...autoField(statusShapeFM, DEFAULT_STATUS_SHAPE, setStatusShapeFM, [{ options: statusShapeVocab.map((t) => { const n = t.replace('tone-', ''); return { value: n, label: cap(n), icon: optionGlyph('status-shape', n) }; }) }])}
 							/>
@@ -7426,7 +7426,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				{/* Only meaningful once motion is on: with it off, the exported player is still anyway. */}
 				{motionPlay && (
 					<Field setting="player-motion" desc="Ship the motion, or still charts." find="in the exported player player-motion export offline file" help={<>The offline player file you send carries the chart motion by default. Turn this off to send still charts, which keeps the file smaller. Motion stays on when you present.</>}>
-						<Toggle label="Motion in the exported player" on={playerMotion} onClick={togglePlayerMotion} />
+						<Toggle label={settingLabel('player-motion')} on={playerMotion} onClick={togglePlayerMotion} />
 					</Field>
 				)}
 				<Field setting="motion-style" desc="How a chart moves in." find="style" help={<><strong>Build</strong> reveals in reading order, <strong>Together</strong> fades everything in at once, <strong>Rise</strong> lifts marks into place.</>}>

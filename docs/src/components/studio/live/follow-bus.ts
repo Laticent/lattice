@@ -28,7 +28,7 @@ export const FOCUS_ROWS = [
 	'image-card-shape', 'image-card-size', 'inline-code', 'inline-validation', 'lang', 'logo', 'logo-color',
 	'logo-placement', 'logo-scope', 'logo-size', 'logo-style', 'marks', 'meta', 'meta-line', 'mode', 'motion',
 	'motion-speed', 'motion-style', 'pace', 'pagination', 'play', 'player-motion', 'preset', 'progress-track',
-	'progress-track-placement', 'progress-track-style', 'remove-reader-view', 'rename', 'section-rail', 'shape',
+	'progress-track-placement', 'progress-track-style', 'remove-reader-view', 'rename', 'shape',
 	'size', 'slide-corners', 'slide-splitting', 'spectrum', 'spectrum-edge', 'spectrum-weight', 'speed',
 	'split', 'stamp-shape', 'status-shape', 'style', 'terms', 'theme', 'tone-shape', 'trim-spectrum',
 	'type-scale', 'typography', 'venue',
