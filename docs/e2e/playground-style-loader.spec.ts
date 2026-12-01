@@ -95,15 +95,22 @@ async function settledSheetLength(frame: Frame): Promise<number> {
 // the whole file" counts both; "the whole sheet was fetched" names the one the default path loads.
 const WHOLE_SHEET = `themes/${PREPARED_THEME_FILE}`;
 const WHOLE_SHEETS = [WHOLE_SHEET, 'themes/lattice.css'];
-const reEscape = (s: string) => s.replace(/[.]/g, '\\.');
-const STYLE_ASSET = new RegExp(`/playground/v/[^/]+/(styles/|${WHOLE_SHEETS.map(reEscape).join('|')})`);
+const VERSIONED = /\/playground\/v\/[^/]+\//;
+/** A request's path under the Playground's versioned asset root, when it is a style module, the index or a whole sheet. */
+function styleAsset(url: string): string | undefined {
+	const path = new URL(url).pathname;
+	const m = VERSIONED.exec(path);
+	if (!m) return undefined;
+	const rest = path.slice(m.index + m[0].length);
+	return rest.startsWith('styles/') || WHOLE_SHEETS.includes(rest) ? rest : undefined;
+}
 
 test('a plain deck loads a fraction of the engine sheet and never the whole file', async ({ page }) => {
 	await seed(page, PLAIN);
 	const fetched: string[] = [];
 	page.on('request', (r) => {
-		const m = STYLE_ASSET.exec(r.url());
-		if (m) fetched.push(r.url().slice(r.url().indexOf(m[1])));
+		const asset = styleAsset(r.url());
+		if (asset) fetched.push(asset);
 	});
 	await page.goto('/playground/?view=edit&styles=modules', { waitUntil: 'domcontentloaded' });
 	const modular = await settledSheetLength(await previewFrame(page));
@@ -181,8 +188,8 @@ test('without ?styles=modules the page registers the whole sheet and loads no mo
 	await seed(page, PLAIN);
 	const fetched: string[] = [];
 	page.on('request', (r) => {
-		const m = STYLE_ASSET.exec(r.url());
-		if (m) fetched.push(r.url().slice(r.url().indexOf(m[1])));
+		const asset = styleAsset(r.url());
+		if (asset) fetched.push(asset);
 	});
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 	await settledSheetLength(await previewFrame(page));
