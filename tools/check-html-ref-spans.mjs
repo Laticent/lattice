@@ -31,7 +31,6 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deckGoldenPdfs } from './lib/golden-set.mjs';
@@ -43,16 +42,13 @@ const ref = argv.includes('--ref') ? argv[argv.indexOf('--ref') + 1] : 'e6c3a4a'
 const fuzz = argv.includes('--fuzz') ? Number(argv[argv.indexOf('--fuzz') + 1]) : 0;
 const seed = argv.includes('--seed') ? Number(argv[argv.indexOf('--seed') + 1]) : 1;
 
-// The old module with its siblings, from git.
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'remote-ref-old-'));
-for (const f of ['remote-ref.js', 'media-sources.js', 'css-ref.generated.js', 'css-tokens.mjs', 'css-tokens.js', 'css-ref-reader.js', 'html-ref.generated.js', 'html-ref-reader.js']) {
-  try {
-    fs.writeFileSync(path.join(dir, f), execFileSync('git', ['show', `${ref}:lib/core/${f}`], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }));
-  } catch {
-    // a ref before a parser has no such file
-  }
-}
-const oldMod = require(path.join(dir, 'remote-ref.js'));
+// The old module with everything it requires, from git: the whole of `lib/` at the ref, extracted inside the checkout so
+// its package imports resolve from this node_modules. A hand-kept list of siblings went stale as remote-ref.js gained
+// requires (web-ref-readers.js and the rest), and the check could not load any ref after that (#3596 D4).
+fs.mkdirSync(path.join(ROOT, '.scratch'), { recursive: true });
+const dir = fs.mkdtempSync(path.join(ROOT, '.scratch', 'remote-ref-old-'));
+execFileSync('tar', ['-x', '-C', dir], { input: execFileSync('git', ['archive', ref, 'lib'], { cwd: ROOT, maxBuffer: 1 << 30 }) });
+const oldMod = require(path.join(dir, 'lib', 'core', 'remote-ref.js'));
 fs.rmSync(dir, { recursive: true, force: true });
 const newMod = require('../lib/core/remote-ref.js');
 const fixed = require('./segno-legacy/scan-html-fixed.js');

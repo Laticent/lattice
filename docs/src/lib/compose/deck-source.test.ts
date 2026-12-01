@@ -385,3 +385,17 @@ describe('splitSlideDirectives and the lock: the second review of #3136', () => 
 		expect(splitSlideDirectives('## T\n\n- a\n\npara\n<!-- @meta{footer=z} -->\n\n- b').directives).toEqual(['<!-- @meta{footer=z} -->']);
 	});
 });
+
+describe('splitSlideDirectives on prose with no comment opener (the startup fast path, #3644)', () => {
+	it('trims exactly as the full scan does: leading blank lines and trailing space, never a leading indent', () => {
+		expect(splitSlideDirectives('\n\n## T\n\n- a\n\n')).toEqual({ directives: [], prose: '## T\n\n- a' });
+		expect(splitSlideDirectives('  \n    code();\n\ntext  \n')).toEqual({ directives: [], prose: '    code();\n\ntext' });
+	});
+	it('agrees with the full scan once a comment the engine ignores is added', () => {
+		const body = '\n## T\n\n    indented();\n\n- a\n';
+		const fast = splitSlideDirectives(body);
+		const scanned = splitSlideDirectives(`${body}\n    <!-- @meta{layout=kpi} -->\n`);
+		expect(scanned.directives).toEqual([]);
+		expect(scanned.prose.startsWith(fast.prose)).toBe(true);
+	});
+});

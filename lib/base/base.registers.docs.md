@@ -39,7 +39,7 @@ model, see `design/concepts.md`.
 | [`finish:`](#the-finish-front-matter-register-backdrop) | The palette-blind backdrop layer painted behind content | `none` |
 | [`backdrop:`](#restraining-a-finish--backdrop) | Dims or masks whatever finish is applied, deck-wide or per slide | *(none)* |
 | [`split:`](#the-split-front-matter-divider) | How the deck is divided into slides | `headings` (and `---`) |
-| [`stamp-shape:` / `tone:`](#the-stamp-shape--tone-front-matter-registers-marker-shape) | The marker shape and its tone | *(none)* |
+| [`stamp-shape:` / `status-shape:`](#the-stamp-shape--status-shape-front-matter-registers-marker-shape) | The marker shape and its tone | *(none)* |
 | [`spectrum:` / `card-spectrum:` / `trim-spectrum:`](#the-spectrum-keys-spectrum-card-spectrum-and-trim-spectrum) | The stripe on the slide edge and on each card (style, edge, weight), and the accent on the structure | *(none)* |
 | [`heading-rule:`](#the-heading-rule-front-matter-register-heading-underline) | The heading underline | *(none)* |
 | [`eyebrow:`](#the-eyebrow-front-matter-register-kicker-decoration) | The kicker decoration | *(none)* |
@@ -89,7 +89,7 @@ are its overrides.
 | `preset:` value | Sets | Look |
 |---|---|---|
 | `classic` | *(nothing — every register at its default)* | The house default, named. **The default** (omit the key). |
-| `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: bar` · `trim-spectrum: mono` · `card-lift: on` · `typography: ledger` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
+| `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: stroke` · `trim-spectrum: mono` · `card-lift: on` · `typography: ledger` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
 | `brand` | `finish: strata` · `headline-align: center` · `spectrum: solid` · `card-spectrum: solid` · `trim-spectrum: solid` · `heading-rule: accent` · `eyebrow: dot` · `card-lift: on` · `typography: poster` | Centered, the accent everywhere, corner marks, Barlow Condensed over Inter — set the theme accent to a client's color to white-label. |
 | `minimal` | `headline-align: left` · `spectrum: off` · `heading-rule: none` · `slide-corners: rounded` | Left-aligned, no bar, no rule, rounded corners. Classic type until its own Inter-only set ships. |
 
@@ -129,7 +129,7 @@ preset gets a `preset-<name>` class on every slide, and the build generates the 
 `section.preset-<name>` rule. A preset with no tokens adds no class and no CSS, which is true
 of all four today. The class is the engine's to stamp; don't write it in `class=`.
 
-A preset leaves alone `claim:`, `align:`, `stamp-shape:` / `tone:` and every content key. An unknown
+A preset leaves alone `claim:`, `align:`, `stamp-shape:` / `status-shape:` and every content key. An unknown
 name is flagged by the linter (`unknown-preset`) and resolves to no preset. The Studio previews
 the four live on one sample slide, in the deck's theme and color mode, at the top of the deck
 panel, with a count of the keys that differ from the chosen preset and a Reset. See
@@ -305,7 +305,7 @@ layer. Take one slide out of a deck-wide finish with `<!-- @meta{class=no-finish
 **A split run keeps the finish on every page.** When a slide splits (a cover, then
 one member per page — or a carousel's re-authored pages), the splitter replaces the
 page's layout class. The canvas axis and the deck's **surface registers** survive that
-swap as classes: `finish`/`finish-*`/`no-finish`, `drawing:`, `stamp-shape:`/`tone:`, every
+swap as classes: `finish`/`finish-*`/`no-finish`, `drawing:`, `stamp-shape:`/`status-shape:`, every
 `spectrum*` register, `slide-corners:`, `fit:`, `heading-rule:`, `eyebrow:`, `inline-code:`,
 `headline-align:`, `card-lift:` and `backdrop:`. Two registers stay behind, because they describe how ONE
 layout composes and the cover is a different layout: `claim:` and `align:`. They reach
@@ -434,9 +434,9 @@ reads neither our splitter nor our `@meta` records. Marp is an *export target*, 
 themes, assets, a renderer + a marp-cli config, and a README), not a live render
 path we keep in lockstep. See `engineering/decisions/2026-06-13-export-to-marp.md`.
 
-## The `stamp-shape:` / `tone:` front-matter registers (marker shape)
+## The `stamp-shape:` / `status-shape:` front-matter registers (marker shape)
 
-`stamp-shape:` and `tone:` are the **deck-wide marker-SHAPE selectors** — siblings of
+`stamp-shape:` and `status-shape:` are the **deck-wide marker-SHAPE selectors** — siblings of
 `finish:` / `drawing:` that pick the *shape* the status markers render in, once, for
 the whole deck. They are **orthogonal to which marker shows**: a state marker
 (`confidential` / `wip` / `draft` / …) sets its own *label + color*; a tone marker
@@ -444,8 +444,8 @@ the whole deck. They are **orthogonal to which marker shows**: a state marker
 the shape both render in, so a deck reads as one family. They **compose** with any
 per-slide `class=`, and a slide carrying its OWN `stamp-shape-<name>` / `tone-<style>`
 token **overrides** the deck default (append-not-replace, like every register). A
-typo is caught by the deck linter (`unknown-stamp-shape` / `unknown-tone`). The vocab is
-open (`lib/core/resolve-stamp-shape.js`, `lib/core/resolve-tone-style.js`), read by all
+typo is caught by the deck linter (`unknown-stamp-shape` / `unknown-status-shape`). The vocab is
+open (`lib/core/resolve-stamp-shape.js`, `lib/core/resolve-status-shape.js`), read by all
 three render paths, and surfaced in the Studio "This slide" drawer (the boardroom
 subset first, then the wider range).
 
@@ -461,15 +461,15 @@ subset first, then the wider range).
 | `pill` | A soft-tinted pill. |
 
 The wider range (also valid, surfaced under "More"): `ribbon`, `flag`,
-`underline`, `dot`, `mark`, `veil`, `bar`, `pin`.
+`underline`, `dot`, `mark`, `veil`, `stroke`, `pin`. (`stroke` was `bar`, renames decision Q2.)
 
-`tone:` — the **tone-marker shape** (how a `tone-*` color paints). The default (omit
-the key) is the left `rail`. `rail` and `glow` are box-shadow-shaped, so they never
+`status-shape:` — the **tone-marker shape** (how a `tone-*` color paints). The default (omit
+the key) is the left `stripe`. `stripe` and `glow` are box-shadow-shaped, so they never
 collide with the state `::before` or the pagination `::after`. `edge` **recolors the
 spectrum brand bar** itself (the top border) with the tone color — the same move the
 `accent` modifier makes — instead of a competing top band that would fight it:
 
-| `tone:` value | Shape |
+| `status-shape:` value | Shape |
 |---|---|
 | `stripe` | A left edge stripe. **The default.** |
 | `edge` | Recolors the top spectrum bar with the tone color (needs a semantic tone; a no-op where the spectrum is absent, e.g. a dark/divider slide). |
@@ -617,7 +617,7 @@ code-panel strips, the `hr` rule, split-card underlines). Like the cards, it nev
 The keys compose by naming each style: `spectrum: duo left` is a two-tone rail on the left; add
 `trim-spectrum: duo` to put that duo on the table rails and rules too, and `card-spectrum: duo` for a
 stripe on each card, or `card-spectrum: rainbow` for the full ribbon on the cards while the slide edge
-stays duo. `spectrum:` also composes with `accent` / `tone: edge` (per-slide stripe recolors), which win
+stays duo. `spectrum:` also composes with `accent` / `status-shape: edge` (per-slide stripe recolors), which win
 over the deck key where they apply. On a dark bookend a dark client accent reads faint — pick a theme
 accent that reads on dark, or `spectrum: off` there. *(History: `spectrum:` started as a narrow
 bar-only white-label toggle (`2026-07-03-spectrum-register-white-label.md`), then `solid`/`duo`/`mono`
@@ -762,7 +762,7 @@ cleanly.
 |---|---|---|
 | `plain` | *(none)*; per slide `eyebrow-plain` | The bare label. **The default** (omit the key). |
 | `dot` | `eyebrow-dot` | A small filled `--accent` disc before the label. |
-| `bar` | `eyebrow-bar` | A short vertical `--accent` tick before the label. |
+| `stroke` | `eyebrow-stroke` | A short vertical `--accent` tick before the label. |
 | `arrow` | `eyebrow-arrow` | A leading chevron (`›`) in the accent color. |
 | `underline` | `eyebrow-underline` | A hairline rule beneath the label. |
 
@@ -1686,17 +1686,17 @@ follow-up.
 
 The section rail is the small row of marks that says which section of the deck a slide is in:
 one mark per `divider`, the current one lit. `progress-track:` places and styles it on ONE line, up
-to one word per axis — the `logo-finish:` shape (`lib/core/resolve-progress-track.js`), completed word
+to one word per axis — the `logo:` words' shape (`lib/core/resolve-progress-track.js`), completed word
 by word in the Studio editor and set from the Deck Inspector (**Chrome → Section rail**).
 
 ```yaml
-progress-track: edge bar
+progress-track: edge line
 ```
 
 | Axis | Words (default first) | What it does |
 |---|---|---|
 | placement | `right` · `center` · `edge` | `right` sits beside the page number's column, a fixed width the band reserves on every slide, so the rail never moves. `center` sits on the slide's center line in the footer band. `edge` stands the rail upright in the right margin, at mid-height, clear of the footer. |
-| style | `dots` · `bar` | `dots` stretches the current dot into a pill. `bar` draws one thin segment per section and fills the current one. Past eight sections the rail draws as a bar unless the deck names `dots`. |
+| style | `dots` · `line` | `dots` stretches the current dot into a pill. `line` draws one thin segment per section and fills the current one (it was `bar`, renames decision Q2). Past eight sections the rail draws as a line unless the deck names `dots`. |
 | show | `on` · `off` | `off` hides the rail, the divider markers and the agenda legend. `on` draws them in a deck below the default floor (see below). |
 
 Per slide, a word on one axis replaces the deck's word on that axis only:

@@ -69,6 +69,14 @@ type Manifest = {
 	related?: { name: string; when: string }[];
 };
 
+/** `agentContractFacts()` in tools/build-component-docs.js: Markdown strings in the inline subset. */
+type AgentContract = {
+	budgets: string[];
+	slotWrite: Record<string, string>;
+	slotShapes: string[];
+	variantKinds: string[];
+} | null;
+
 /**
  * Per-component documentation, rendered to STATIC HTML server-side (no client:
  * directive → zero JS). Faithful to the old ComponentDocs.astro: when/when-not,
@@ -81,11 +89,13 @@ type Manifest = {
 export function ComponentDocsView({
 	m,
 	anatomy,
+	contract,
 	nameToBucket,
 	base,
 }: {
 	m: Manifest;
 	anatomy: string | null;
+	contract: AgentContract;
 	nameToBucket: Record<string, string>;
 	base: string;
 }) {
@@ -101,6 +111,9 @@ export function ComponentDocsView({
 	const related = Array.isArray(m.related) ? m.related : [];
 	const guides = guidesFor(m.name);
 	const skeleton = (m.skeleton || '').replace(/\n$/, '');
+	const budgets = contract?.budgets ?? [];
+	const slotShapes = contract?.slotShapes ?? [];
+	const variantKinds = contract?.variantKinds ?? [];
 
 	return (
 		<div className="lx-ui leading-relaxed text-foreground">
@@ -162,26 +175,41 @@ export function ComponentDocsView({
 				</ScrollableCode>
 			</section>
 
+			{budgets.length > 0 && (
+				<section data-agent-contract="budgets">
+					<SectionH2>Capacity</SectionH2>
+					{budgets.map((line) => (
+						<p key={line} className="my-1.5">
+							{inlineMd(line)}
+						</p>
+					))}
+				</section>
+			)}
+
 			{slots.length > 0 && (
-				<section>
+				<section data-agent-contract="slots">
 					<SectionH2>Slots</SectionH2>
 					<Table className="text-[13.5px]">
 						<TableHeader>
 							<TableRow>
 								<TableHead className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">Slot</TableHead>
-								<TableHead className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">Selector</TableHead>
+								<TableHead className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">Write</TableHead>
 								<TableHead className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">Required</TableHead>
 								<TableHead className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">Description</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
 							{slots.map(([name, slot]) => (
-								<TableRow key={name} className="align-top">
+								<TableRow key={name} data-slot-row={name} className="align-top">
 									<TableCell>
 										<code className="font-mono text-[12.5px] text-primary">{name}</code>
 									</TableCell>
-									<TableCell>
-										<code className="font-mono text-[12.5px] text-primary">{slot.selector}</code>
+									<TableCell className="whitespace-normal">
+										{contract?.slotWrite[name] ? (
+											inlineMd(contract.slotWrite[name])
+										) : (
+											<code className="font-mono text-[12.5px] text-primary">{slot.selector}</code>
+										)}
 									</TableCell>
 									<TableCell>
 										<Badge
@@ -200,6 +228,27 @@ export function ComponentDocsView({
 							))}
 						</TableBody>
 					</Table>
+					{slotShapes.length > 0 && (
+						<>
+							<p className="mb-1.5 mt-3">Under a variant, a slot changes shape:</p>
+							<ul className="m-0 list-disc pl-5">
+								{slotShapes.map((line) => (
+									<li key={line} className="my-1">
+										{inlineMd(line)}
+									</li>
+								))}
+							</ul>
+						</>
+					)}
+					{variantKinds.length > 0 && (
+						<ul className="m-0 mt-3 list-disc pl-5">
+							{variantKinds.map((line) => (
+								<li key={line} className="my-1">
+									{inlineMd(line)}
+								</li>
+							))}
+						</ul>
+					)}
 				</section>
 			)}
 

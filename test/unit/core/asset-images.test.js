@@ -6,6 +6,7 @@
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
+const { tagsOf } = require('../../helpers/svg-tags.js');
 const bg = require('../../../lib/core/bg-image');
 const remoteRef = require('../../../lib/core/remote-ref');
 const engine = require('../../../lib/engine');
@@ -88,7 +89,8 @@ describe('asset: — every engine path that paints a picture', () => {
   });
 
   test('a team-profile portrait', () => {
-    assert.match(render('<!-- @meta{layout=team-profile} -->\n\n## T\n\n- Ada Okafor\n  - ![](asset:hero)\n  - `Sponsor`\n'), new RegExp(`class="person-photo" src="${B}1111"`));
+    const portrait = tagsOf(render('<!-- @meta{layout=team-profile} -->\n\n## T\n\n- Ada Okafor\n  - ![](asset:hero)\n  - `Sponsor`\n'), 'img').find((i) => i.attrs.class === 'person-photo');
+    assert.equal(portrait?.attrs.src, `${B}1111`);
   });
 
   test('a deck logo', () => {

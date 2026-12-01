@@ -45,14 +45,14 @@ for (const [label, width, height] of [
 		await expect(page.getByText('Upright, mid-height.')).toBeVisible();
 
 		await page.getByRole('combobox', { name: 'Choose section rail style' }).click();
-		await page.getByRole('option', { name: 'Bar' }).click();
-		await expect.poll(() => source()).toContain('progress-track: "edge bar"');
+		await page.getByRole('option', { name: 'Line' }).click();
+		await expect.poll(() => source()).toContain('progress-track: "edge line"');
 
 		// Off is a word on the same line, so the placement and style survive a round trip.
 		await toggle.click();
-		await expect.poll(() => source()).toContain('progress-track: "edge bar off"');
+		await expect.poll(() => source()).toContain('progress-track: "edge line off"');
 		await toggle.click();
-		await expect.poll(() => source()).toContain('progress-track: "edge bar"');
+		await expect.poll(() => source()).toContain('progress-track: "edge line"');
 
 		await page.screenshot({ path: testInfo.outputPath(`progress-rail-controls-${label}.png`) });
 
@@ -84,7 +84,7 @@ test('the editor completes progress-track: words, one per axis @webkit-tablet @g
 	await page.keyboard.type(' ');
 	await page.keyboard.press('Control+Space');
 	await expect(menu).toBeVisible();
-	await expect(menu.getByRole('option', { name: 'bar' })).toBeVisible();
+	await expect(menu.getByRole('option', { name: 'line' })).toBeVisible();
 	await expect(menu.getByRole('option', { name: 'center' })).toHaveCount(0);
 	await page.screenshot({ path: test.info().outputPath('progress-track-complete.png') });
 });

@@ -405,8 +405,8 @@
    }
   },
   {
-   "name": "stamp-shape: bar",
-   "source": "---\nstamp-shape: bar\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: stroke",
+   "source": "---\nstamp-shape: stroke\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
@@ -432,33 +432,33 @@
    }
   },
   {
-   "name": "tone: stripe",
-   "source": "---\ntone: stripe\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: stripe",
+   "source": "---\nstatus-shape: stripe\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "tone: edge",
-   "source": "---\ntone: edge\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: edge",
+   "source": "---\nstatus-shape: edge\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "tone: glow",
-   "source": "---\ntone: glow\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: glow",
+   "source": "---\nstatus-shape: glow\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "tone: (unknown)",
-   "source": "---\ntone: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: (unknown)",
+   "source": "---\nstatus-shape: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-tone",
+      "rule": "unknown-status-shape",
       "severity": "warning",
       "slide": 0
      }
@@ -632,8 +632,8 @@
    }
   },
   {
-   "name": "eyebrow: bar",
-   "source": "---\neyebrow: bar\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "eyebrow: stroke",
+   "source": "---\neyebrow: stroke\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
@@ -1038,33 +1038,33 @@
    }
   },
   {
-   "name": "logo-finish: bottom-center accent-ink lg",
-   "source": "---\nlogo-finish: bottom-center accent-ink lg\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: lattice bottom-center accent-ink lg",
+   "source": "---\nlogo: lattice bottom-center accent-ink lg\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "logo-finish: title",
-   "source": "---\nlogo-finish: title\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: lattice title",
+   "source": "---\nlogo: lattice title\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "logo-finish: top-left brand",
-   "source": "---\nlogo-finish: top-left brand\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: lattice top-left brand",
+   "source": "---\nlogo: lattice top-left brand\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "logo-finish: (unknown)",
-   "source": "---\nlogo-finish: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: (unknown)",
+   "source": "---\nlogo: lattice not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-logo-finish",
+      "rule": "unknown-logo",
       "severity": "warning",
       "slide": 0
      }
@@ -1079,8 +1079,8 @@
    }
   },
   {
-   "name": "progress-track: edge bar",
-   "source": "---\nprogress-track: edge bar\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "progress-track: edge line",
+   "source": "---\nprogress-track: edge line\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }

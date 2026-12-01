@@ -142,11 +142,21 @@ test('a grouped map draws every group heading at the heading role on a phone pag
     assert.equal(sizes.size, 1, `${size}: heading sizes ${[...sizes]}`);
     const at = heads.map((h) => /x="([\d.]+)" y="([\d.]+)"/.exec(h[2]).slice(1).map(Number));
     assert.ok(at.every(([x, y], i) => i === 0 || x > at[i - 1][0] || (x === at[i - 1][0] && y > at[i - 1][1])), `${size}: headings at ${JSON.stringify(at)}`);
-    // The values in one column of groups line up: one value edge per heading column.
-    const valueXs = new Set([...html.matchAll(/class="chart-key-value"[^>]*x="([\d.]+)"/g)].map((m) => m[1]));
-    assert.equal(valueXs.size, new Set(at.map(([x]) => x)).size, `${size}: value edges ${[...valueXs]}`);
+    // Each value sets right after its own name (#3686): never over the name, and no further from it than a space.
+    assertValuesAfterNames(html, size);
   }
 });
+
+/** Every key row's value starts after its name ends, within one key size of it. */
+function assertValuesAfterNames(html, name) {
+  const rows = [...html.matchAll(/<text class="chart-key-label"[^>]*font-size="([\d.]+)"><tspan x="([\d.]+)"[^>]*>([^<]*)<\/tspan><\/text><text class="chart-key-value"[^>]*x="([\d.]+)"[^>]*>([^<]*)<\/text>/g)];
+  assert.ok(rows.length, `${name}: the key has valued rows`);
+  for (const [, fs, lx, label, vx, value] of rows) {
+    const nameEnd = Number(lx) + textWidth(label, Number(fs), { weight: 600 });
+    const valueStart = Number(vx) - textWidth(value, Number(fs), { weight: 700 });
+    assert.ok(valueStart >= nameEnd - 0.5 && valueStart <= nameEnd + Number(fs), `${name}: ${label} ends at ${nameEnd.toFixed(1)}, ${value} starts at ${valueStart.toFixed(1)}`);
+  }
+}
 
 test('a long key gives the map more room only while the key still prints at 11pt or more (portrait)', () => {
   // A five-continent grouped key left the basemap 57% of the cell's width; it now takes the largest share at which the key
@@ -176,6 +186,93 @@ test('a long key gives the map more room only while the key still prints at 11pt
     'New Zealand', 'Turkey', 'Iran', 'Saudi Arabia'];
   const long = createEngine().render(page(`<!-- @meta{layout=map, class=grouped} -->\n\n## Forty.\n\n${forty.map((n, i) => `- ${n} \`${i + 1}\``).join('\n')}\n`)).html;
   assert.match(long, /data-chart-form="over" class="map-svg"/, 'a 40-country grouped key stays on the kernel, over capacity');
+});
+
+test('a map and its key share the cell about 50/50: the owner\'s continent key reaches its half on portrait at 11pt or more (#3686)', () => {
+  const deck = (size) => `---\ntheme: indaco\nsize: ${size}\n---\n\n<!-- @meta{layout=map, class=highlight grouped} -->\n\n## Six pilots.\n\n` +
+    '- Germany `Pilot`\n- France `Pilot`\n- Japan `Pilot`\n- Kenya `Scale-up`\n- Brazil `Scale-up`\n- Australia `Watch`\n';
+  // The least share of the cell's width the basemap takes at each size. On main (#3675) it was 0.66 on portrait and
+  // 0.44 on square, with the square key at 10.9pt.
+  for (const [size, least] of [['portrait', 0.9], ['square', 0.65], ['mobile', 0.95]]) {
+    const html = createEngine().render(deck(size)).html;
+    const m = /data-chart-form="(\w+)" class="map-svg" viewBox="0 0 ([\d.]+) [\d.]+"[\s\S]*?scale\(([\d.]+)\)/.exec(html);
+    assert.equal(m[1], 'fit', `${size}: held inside the cell, so nothing is scaled under its size`);
+    const role = Number(/--chart-fs-key:([\d.]+)px/.exec(html)[1]);
+    const keyFs = Number(/<g style="--chart-fs-key:([\d.]+)px">/.exec(html)[1]);
+    assert.ok(keyFs >= role * (11 / 13) - 0.01, `${size}: key at ${keyFs}, the 11pt floor is ${(role * 11 / 13).toFixed(2)}`);
+    const share = (Number(m[3]) * 937) / Number(m[2]);
+    assert.ok(share >= least, `${size}: the map takes ${(share * 100).toFixed(0)}% of the cell's width, wants ${least * 100}%`);
+    assertValuesAfterNames(html, size);
+    // Nothing on the key is dropped: every region and every heading is drawn.
+    for (const t of ['Germany', 'France', 'Japan', 'Kenya', 'Brazil', 'Australia', 'Europe', 'Asia', 'Africa', 'Oceania', 'South America']) {
+      assert.ok(html.includes(`>${t}</tspan>`), `${size}: ${t} is on the key`);
+    }
+  }
+});
+
+test('the run-in form sets each heading beside its own entries, its first entry on its line, and is shorter than stacking', () => {
+  const rows = [
+    { head: true, label: 'Africa' }, { label: 'Kenya', value: 'Scale-up', swatchFill: 'red' },
+    { head: true, label: 'Europe' }, { label: 'Germany', value: 'Pilot', swatchFill: 'blue' }, { label: 'France', value: 'Pilot', swatchFill: 'blue' },
+    { head: true, label: 'Oceania' }, { label: 'Australia', value: 'Watch', swatchFill: 'green' },
+  ].map((r, i) => ({ ...r, i }));
+  const f = chartForm.swatchKeyTile(rows, 10, { flow: false, inline: true, headFs: 12 }).under(200);
+  const heads = f.placed.filter((r) => r.head);
+  const entries = f.placed.filter((r) => !r.head);
+  // Headings down one edge, entries in a column to their right, each group on its own line.
+  assert.equal(new Set(heads.map((r) => r.x)).size, 1, 'the headings share one edge');
+  assert.ok(entries.every((r) => r.x > Math.max(...heads.map((h) => textWidth(h.label, 12, { weight: 600 })))), 'every entry sits right of the headings');
+  // Each heading on its first entry's line.
+  for (const h of heads) assert.ok(entries.some((r) => Math.abs(r.y + 10 - (h.y + 12)) < 0.01), `${h.label} sits on an entry's baseline`);
+  const stacked = chartForm.swatchKeyTile(rows, 10, { flow: false, headFs: 12 }).under(200);
+  assert.ok(f.h < stacked.h, `run-in ${f.h.toFixed(1)} is shorter than the stacked key ${stacked.h.toFixed(1)}`);
+});
+
+test('a long flat key on portrait goes compact at 11pt and draws the swatch it was laid out with (#3686)', () => {
+  const states = ['California', 'Oregon', 'Washington', 'Nevada', 'Arizona', 'Colorado', 'Texas', 'Oklahoma', 'Kansas', 'Nebraska',
+    'Minnesota', 'Wisconsin', 'Illinois', 'Michigan', 'Ohio', 'Pennsylvania', 'New York', 'Massachusetts', 'Georgia', 'Florida'];
+  const deck = `---\ntheme: indaco\nsize: portrait\n---\n\n<!-- @meta{layout=map, class=us highlight} -->\n\n## Twenty states.\n\n${states.map((n, i) => `- ${n} \`${['Live', 'Pilot', 'Planned'][i % 3]}\``).join('\n')}\n`;
+  const html = createEngine().render(deck).html;
+  assert.match(html, /data-chart-form="fit" class="map-svg"/, 'held inside the cell');
+  const role = Number(/--chart-fs-key:([\d.]+)px/.exec(html)[1]);
+  const keyFs = Number(/<g style="--chart-fs-key:([\d.]+)px">/.exec(html)[1]);
+  assert.ok(Math.abs(keyFs - role * (11 / 13)) < 0.01, `the key steps to 11pt (${keyFs})`);
+  // Compact: the swatch is one line of text tall, not 1.45 times it, in the layout AND in the drawing.
+  const sw = [...html.matchAll(/<rect class="chart-key-swatch"[^>]*?height="([\d.]+)"/g)].map((m) => Number(m[1]));
+  assert.equal(sw.length, states.length, 'every state is on the key');
+  assert.ok(sw.every((h) => Math.abs(h - keyFs * 1.05) < 0.05), `swatches ${sw[0]} for a ${keyFs} key`);
+  assertValuesAfterNames(html, 'twenty states');
+});
+
+test('values after names: groups stand side by side, and a wrapped name keeps its value on its first line', () => {
+  const R = (label, value) => ({ label, value, swatchFill: 'red' });
+  // A heading too wide for the run-in form at this width, so the groups stand in columns.
+  const rows = [
+    { head: true, label: 'Asia' }, R('Japan', '1'), R('India', '2'), R('China', '3'), R('Korea', '4'),
+    { head: true, label: 'Europe' }, R('France', '5'), R('Spain', '6'),
+    { head: true, label: 'Latin America and the Caribbean' }, R('Brazil', '7'),
+  ].map((r, i) => ({ ...r, i }));
+  const tile = chartForm.swatchKeyTile(rows, 10, { flow: false, inline: true, headFs: 10 });
+  const f = tile.under(300);
+  const xs = [...new Set(f.placed.filter((r) => r.head).map((r) => r.x))];
+  assert.equal(xs.length, 2, `two columns of groups, at ${xs}`);
+  // Beside a plot no taller than the packed key, the inline key packs its groups too rather than fail.
+  // Beside a plot shorter than any single stack of the groups, they stand side by side there too.
+  const stackAtMost = tile.beside(1e6, 300).h;
+  const packedBeside = tile.beside(120, 300);
+  assert.ok(stackAtMost > 120 && packedBeside && packedBeside.h <= 120, 'beside: the groups stand side by side to fit a short plot');
+  // A name that wraps keeps its value right after its first line.
+  const uk = chartForm.swatchKeyTile([R('United Kingdom of Great Britain', '3')].map((r, i) => ({ ...r, i })), 10, { inline: true }).under(110).placed[0];
+  assert.ok(uk.lines.length > 1, 'the long name wraps');
+  const firstEnd = 10 * 1.45 + 10 * (5 / 9) + textWidth(uk.lines[0], 10, { weight: 600 });
+  assert.ok(Math.abs(uk.vx - textWidth('3', 10, { weight: 700 }) - 10 * 0.6 - firstEnd) < 0.5, `value at ${uk.vx}, first line ends ${firstEnd.toFixed(1)}`);
+});
+
+test('a key that does not fit at 11pt goes compact (a line-high swatch, closer rows) before the map gives way, at the same type size', () => {
+  const rows = Array.from({ length: 12 }, (_, i) => ({ label: `Region ${i + 1}`, value: `${i}`, swatchFill: 'red' }));
+  const full = chartForm.swatchKeyTile(rows, 12, { flow: true, inline: true }).under(320).h;
+  const compact = chartForm.swatchKeyTile(rows, 12, { flow: true, inline: true, rowGap: 0.4, swR: 1.05 }).under(320).h;
+  assert.ok(compact < full * 0.9, `compact ${compact.toFixed(1)} vs ${full.toFixed(1)}`);
 });
 
 test('a key with several headings gives each one the heading size and stacks each group under its own', () => {

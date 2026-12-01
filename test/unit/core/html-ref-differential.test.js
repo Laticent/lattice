@@ -1,5 +1,5 @@
 /**
- * remote-ref.js reads markup through a generated Segno parser (lib/core/html-ref-grammar.js) and a reader
+ * remote-ref.js reads markup through a generated Segno parser (@laticent/segno-languages/html, html/grammar.ts) and a reader
  * over its tape (lib/core/html-ref-reader.js): Segno R3. Two promises are held here:
  *   1. R3 equals the hand-written scanner it replaced, frozen at 065bbfe with the six fixes R3's work found
  *      (tools/segno-legacy/scan-html-fixed.js): the same tags, field for field, and an `unsure` span exactly
@@ -111,7 +111,7 @@ describe('the R3 reader returns the hand-written scanner\'s tags, and the fixes 
   });
 
   test('the fuzz can fail: a parser whose comment ends at `--!` is caught', () => {
-    const grammar = require('../../../lib/core/html-ref-grammar.js');
+    const grammar = loadSegno();
     // Generated from a mutated grammar, not patched into the committed code, so the mutant cannot go stale.
     const S = loadSegno();
     const reader = makeScanHtml(generatedFrom(S, mutatedSpec(S, grammar)));
@@ -172,7 +172,11 @@ describe('the R3 reader returns the hand-written scanner\'s tags, and the fixes 
 
   test('remote-ref.js reads markup through R3', () => {
     const html = '<p a=1><svg><desc><x></desc></svg><select><img src=a>';
-    assert.deepEqual(live.scanHtml(html), { ...scanHtml(html), risky: true });
+    // The security reader's view: tags and unsure spans. It does not pass on the reader's `comments` (#3596 D4), which
+    // no web-reference reader needs.
+    const { comments, ...read } = scanHtml(html);
+    assert.deepEqual(comments, []);
+    assert.deepEqual(live.scanHtml(html), { ...read, risky: true });
   });
 
   test('integration points reach the spec parser (fixed with R3)', () => {
@@ -226,7 +230,7 @@ function loadSegno() {
   const esbuild = require('esbuild');
   const dir = path.resolve(__dirname, '../../../docs/src/lib/segno');
   const r = esbuild.buildSync({
-    stdin: { contents: "export { generate } from './codegen.ts'; export * from './index.ts';", resolveDir: dir, loader: 'ts' },
+    stdin: { contents: "export { generate } from './codegen.ts'; export * from './index.ts'; export { makeHtmlGrammar } from '../segno-markdown/html/grammar.ts';", resolveDir: dir, loader: 'ts' },
     bundle: true, write: false, format: 'cjs', platform: 'node', tsconfigRaw: '{}', logLevel: 'silent',
   });
   const mod = { exports: {} };

@@ -1,6 +1,6 @@
 // The deck `progress-track:` register (lib/core/resolve-progress-track.js) as the Inspector reads it:
 // ONE line, up to one word per axis, written back with the default word left out and the key
-// removed once every axis is default — the `logo-finish:` shape. This MIRRORS the kernel, which the
+// removed once every axis is default — the `logo:` words' shape. This MIRRORS the kernel, which the
 // docs build cannot import (CJS with its own require); progress-track.test.ts pins every word and its
 // order to the engine's register, so the two cannot drift.
 
@@ -11,7 +11,7 @@ export type ProgressTrackWords = Partial<Record<ProgressTrackAxis, string>>;
 
 export const PROGRESS_TRACK_AXES: readonly { axis: ProgressTrackAxis; names: readonly string[] }[] = [
 	{ axis: 'placement', names: ['right', 'center', 'edge'] },
-	{ axis: 'style', names: ['dots', 'bar'] },
+	{ axis: 'style', names: ['dots', 'line'] },
 	{ axis: 'show', names: ['on', 'off'] },
 ];
 const AXES = PROGRESS_TRACK_AXES;
@@ -30,7 +30,7 @@ export const progressTrackValue = (words: ProgressTrackWords): string => axisLin
 
 const LABELS: Record<string, string> = {
 	right: 'Beside the page number', center: 'Footer center', edge: 'Right edge',
-	dots: 'Dots', bar: 'Bar',
+	dots: 'Dots', line: 'Line',
 	on: 'On', off: 'Off',
 };
 export const progressTrackLabel = (word: string): string => LABELS[word] ?? word;

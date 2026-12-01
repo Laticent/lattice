@@ -1418,9 +1418,19 @@ plain-Markdown copy of every article page at its path plus `.md` (a component pa
 `.docs.md`), points each copy's site links at the other pages' copies, and fails the build on a
 copy that leaks markup or still links an HTML page that has a copy.
 
+**A component page carries its agent contract in plain HTML.** `robots.txt` keeps the `.md`
+copies out of search, and a search-backed agent runs no script, so the page's static HTML is all
+it reads. The capacity, density and venue budgets, each slot's written form and each variant's
+slot change come from `agentContractFacts()` in `tools/build-component-docs.js`, the function that
+writes them into `<name>.docs.md`. `check-discovery.mjs` fails the build when a component page's
+visible text is missing any of them (`docs/scripts/component-contract.mjs`).
+
 **The agent pack lives at `/agents/`.** `docs/scripts/sync-portal.mjs` copies `dist/agent-kit/`
 (built by `tools/build-agent-kit.mjs`) there verbatim, and `/llms.txt` sends agents to
-`/agents/start.md` first, then `/agents/layouts.md`. The same tree is mirrored to the `dist-kits` branch, so edit the kit's
+`/agents/start.md` first, then `/agents/layouts.md`. `/llms-full.txt` joins the authoring contract into one
+file for a tool that reads one URL (`docs/scripts/llms-full.mjs`, after `md-twins.mjs`); its parts
+are `LLMS_FULL_PARTS` in `discovery.mjs`, with relative links made absolute outside code, and `check-discovery.mjs` fails a dead link or a part that is missing,
+out of order or truncated, or a file over 200 KB. The same tree is mirrored to the `dist-kits` branch, so edit the kit's
 generator, never the copies. The kit build fails on a link that leaves the kit, on Marp wording
 outside `render/lattice-export-to-marp.md`, and on a `start.md` over 990 o200k tokens
 (`START_TOKEN_MAX`: the owner's 1,500 on Claude's count, at the measured 1.51× ratio); `tools/agent-pack-eval.mjs`

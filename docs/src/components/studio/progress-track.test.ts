@@ -10,20 +10,20 @@ describe('progress-track (the `progress-track:` register)', () => {
 	});
 
 	it('reads one word per axis, any order; ignores the unknown and a second word on an axis', () => {
-		expect(parseProgressTrack('bar edge')).toEqual({ style: 'bar', placement: 'edge' });
+		expect(parseProgressTrack('line edge')).toEqual({ style: 'line', placement: 'edge' });
 		expect(parseProgressTrack('off, center')).toEqual({ show: 'off', placement: 'center' });
-		expect(parseProgressTrack('left dots bar')).toEqual({ style: 'dots' });
+		expect(parseProgressTrack('left dots line')).toEqual({ style: 'dots' });
 		expect(parseProgressTrack('')).toEqual({});
 	});
 
 	it('writes axis order and drops every default word, so an all-default rail has no line', () => {
-		expect(progressTrackValue({ style: 'bar', placement: 'edge' })).toBe('edge bar');
+		expect(progressTrackValue({ style: 'line', placement: 'edge' })).toBe('edge line');
 		expect(progressTrackValue({ placement: 'right', style: 'dots', show: 'on' })).toBe('');
 		expect(progressTrackValue({ show: 'off' })).toBe('off');
 	});
 
 	it('offers each axis its non-default words', () => {
 		expect(progressTrackOptions('placement')).toEqual(['center', 'edge']);
-		expect(progressTrackOptions('style')).toEqual(['bar']);
+		expect(progressTrackOptions('style')).toEqual(['line']);
 	});
 });
