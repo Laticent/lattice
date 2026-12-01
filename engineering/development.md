@@ -1435,6 +1435,11 @@ generator, never the copies. The kit build fails on a link that leaves the kit, 
 outside `render/lattice-export-to-marp.md`, and on a `start.md` over 990 o200k tokens
 (`START_TOKEN_MAX`: the owner's 1,500 on Claude's count, at the measured 1.51× ratio); `tools/agent-pack-eval.mjs`
 (nightly) has a model write decks from `start.md` alone. Why: `engineering/decisions/2026-11-17-agent-pack.md`.
+Every kit file that teaches the slide record also names it in plain words, so a reader that strips
+HTML comments (a Markdown preview, a chat upload, a RAG loader) still sees `@meta{layout=NAME}`:
+`withPlainRecord` in the generator adds one line where a file names it only inside comments, as a
+YAML comment in an example deck's front matter, and `test/unit/tools/agent-kit-plain-record.test.js`
+fails a kit file, a `design/skills/` source or `AGENTS.md` that loses it (#3736).
 The link-preview card is `docs/public/og/lattice.png`, drawn by `node tools/make-og-card.js`
 (committed, like the PWA icons; re-run it after changing the lockup, the promise or the showcase
 slides it uses).

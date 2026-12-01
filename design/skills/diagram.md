@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Put a diagram on a slide
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Draw the relationships on a slide so the audience sees what connects to what,
 > in the deck's palette, without a single hand-set color.
 

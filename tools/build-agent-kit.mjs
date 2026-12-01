@@ -458,7 +458,7 @@ function universalRows(files) {
  * fence plugin (code, math, mermaid…) has no such line; its sentence names the fence.
  */
 function pluginSummary(body) {
-  const text = body.replace(/^# .*\n+/, '');
+  const text = dropPlainRecord(body).replace(/^# .*\n+/, '');
   const lead = firstSentence(text.split(/\n\n/)[0].replace(/:$/, '.'), 150);
   const ex = text.match(/```markdown\n([\s\S]*?)\n```/);
   const { MARKER_CLASS } = require(path.join(ROOT, 'lib', 'core', 'checks-registry.js'));
@@ -3156,7 +3156,7 @@ function layoutsDoc(files, cat) {
     // start.md sits at the kit root, so a relative link in a section copied from a subfolder
     // (authoring/modifiers.md's `../reference/components.json`) is re-based to the root.
     const dir = path.posix.dirname(rel);
-    const rebased = proseOnly(raw.toString('utf8'), (prose) =>
+    const rebased = proseOnly(dropPlainRecord(raw.toString('utf8')), (prose) =>
       prose.replace(/\]\((?!https?:|#|mailto:|sample:)([^)\s]+)\)/g, (_m, href) => {
         const [file, anchor = ''] = href.split(/(?=#)/);
         return `](./${path.posix.normalize(path.posix.join(dir, file))}${anchor})`;
@@ -3460,7 +3460,7 @@ function startDoc(cat) {
     '',
     ...fenced(deck, 'markdown'),
     '',
-    `\`${theme.key}:\` picks the palette; \`${mode.key}: ${dark}\` goes dark. Each slide opens with one \`${LAYOUT_RECORD}\`.`,
+    `\`${theme.key}:\` picks the palette; \`${mode.key}: ${dark}\` goes dark. Slides open with a @meta{layout=} record: \`${LAYOUT_RECORD}\`.`,
     '',
     '## 2. What a good deck is',
     '',
@@ -3572,7 +3572,7 @@ function assertBudgets(files) {
 }
 
 async function buildKit() {
-  const files = new Map();
+  const files = new PlainRecordMap();
   const missing = [];
   for (const c of CATALOGS) {
     const src = path.join(DOCS_DIR, c.file);
@@ -3705,6 +3705,70 @@ async function buildKit() {
   return files;
 }
 
+/** Text as a tool that strips HTML comments leaves it, stripped until nothing changes. */
+function stripComments(text) {
+  let out = text;
+  for (let prev = ''; prev !== out; ) {
+    prev = out;
+    out = out.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  return out;
+}
+
+/**
+ * The kit map. Every Markdown file is given its plain-words record line as it is SET, so the
+ * budgets, READMEs and token counts computed from the map later all read the bytes that ship.
+ */
+class PlainRecordMap extends Map {
+  set(name, body) {
+    if (typeof name === 'string' && name.endsWith('.md') && body) {
+      const text = Buffer.isBuffer(body) ? body.toString('utf8') : String(body);
+      const kept = withPlainRecord(text);
+      if (kept !== text) return super.set(name, Buffer.isBuffer(body) ? Buffer.from(kept, 'utf8') : kept);
+    }
+    return super.set(name, body);
+  }
+}
+
+const PLAIN_RECORD = 'Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.';
+
+/**
+ * A file's text without its plain-words record line, for a generator that derives from another
+ * kit file (a plugin's one-line summary, a section inlined into layouts.md): the derived text
+ * carries the file's own words, not the line every file shares.
+ */
+const dropPlainRecord = (text) => text.replace(`\n${PLAIN_RECORD}\n`, '\n');
+
+/**
+ * A kit file that teaches the slide record keeps its name when a reader strips HTML comments
+ * (#3736). Markdown previews, chat uploads, RAG loaders and copy from a rendered page all delete
+ * `<!-- … -->`, fenced code included, and 142 of the 164 kit files that teach `@meta{…}` were then
+ * left with no mention of it. A file whose text has `@meta{` only inside comments gets one
+ * plain-words line: after its H1, after a skill's front matter, after a prompt's first paragraph,
+ * or, in an example deck, as a YAML comment in the front matter, which no slide shows.
+ */
+function withPlainRecord(text) {
+  if (!text.includes('@meta{') || stripComments(text).includes('@meta{layout=')) return text;
+  // Line-ending tolerant (#1349): a fence followed by CRLF is still a fence.
+  const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
+  if (fm) {
+    const open = text.match(/^---\r?\n/)[0];
+    if (!/^name:/m.test(fm[1])) {
+      // A deck: a YAML comment is front matter the engine ignores and no slide renders.
+      return `${open}# ${PLAIN_RECORD.replaceAll('`', '')}\n${text.slice(open.length)}`;
+    }
+    // A skill: after its H1, so the body a loader reads without front matter still opens on it.
+    const at = fm[0].length;
+    const h1 = text.slice(at).match(/^\s*# .*\r?\n/);
+    const cut = at + (h1 ? h1[0].length : 0);
+    return `${text.slice(0, cut)}\n${PLAIN_RECORD}\n${h1 ? '' : '\n'}${text.slice(cut)}`;
+  }
+  const h1 = text.match(/^# .*\n/);
+  if (h1) return `${h1[0]}\n${PLAIN_RECORD}\n${text.slice(h1[0].length)}`;
+  const para = text.indexOf('\n\n');
+  return para > 0 ? `${text.slice(0, para)}\n\n${PLAIN_RECORD}${text.slice(para)}` : `${PLAIN_RECORD}\n\n${text}`;
+}
+
 /**
  * Walks RECURSIVELY. Filtering to top-level files would leave one staleness class
  * invisible: a leftover subdirectory is then neither `extra` nor `changed`,
@@ -3784,4 +3848,4 @@ if (invokedDirectly) {
   );
 }
 
-export { buildKit, fenced, main, mdCell, OUT_DIR };
+export { buildKit, fenced, main, mdCell, OUT_DIR, stripComments, withPlainRecord };
