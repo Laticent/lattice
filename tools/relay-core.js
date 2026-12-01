@@ -104,7 +104,7 @@ function parseTrailers(message) {
 /**
  * Read the living comment's BATON block: the first fenced block of a body that STARTS with the
  * marker. A comment that merely quotes the marker is not a living comment.
- * @returns {{released: boolean, gate: string|null, pause: string|null, holder: string|null, session: string|null, since: string|null, checkpoint: string|null, head: string|null, next: string|null}|null}
+ * @returns {{released: boolean, gate: string|null, pause: string|null, holder: string|null, session: string|null, since: string|null, checkpoint: string|null, head: string|null, next: string|null, goal: string|null, waitsOn: string|null, unblocks: string|null}|null}
  */
 function parseLiving(body) {
   if (typeof body !== 'string' || !body.startsWith(MARKER)) return null;
@@ -129,6 +129,9 @@ function parseLiving(body) {
     checkpoint: line('checkpoint'),
     head: head && /^[0-9a-f]{7,40}$/.test(head) ? head : null,
     next: line('next'),
+    goal: line('goal'),
+    waitsOn: line('waits on'),
+    unblocks: line('unblocks'),
   };
 }
 
@@ -170,7 +173,9 @@ function setLivingLine(body, key, value) {
 }
 
 /** The BATON block that heads the living comment. Plain `key: value` lines so parseLiving reads it. */
-function livingHeader({ baton, holder, since, checkpoint, head, next }) {
+function livingHeader({ baton, holder, since, checkpoint, head, next, goals = null }) {
+  // The oracle's lines (tools/oracle-core.mjs), from the brief's context: goal, waits on, unblocks.
+  const goalLines = goals ? [`goal: ${goals.goal}`, `waits on: ${goals.waits_on}`, `unblocks: ${goals.unblocks}`] : [];
   return [
     MARKER,
     '**🔁 Relay handoff** · one comment, edited in place at every checkpoint (`npm run card -- --living`)',
@@ -182,6 +187,7 @@ function livingHeader({ baton, holder, since, checkpoint, head, next }) {
     `checkpoint: ${checkpoint}`,
     `head: ${head}`,
     `next: ${next}`,
+    ...goalLines,
     '```',
   ].join('\n');
 }
@@ -370,7 +376,9 @@ function nextStep(card) {
  * for (#3410's second section; the brief's sections 2-5, engineering/workflow/relay.md §Session rotation).
  */
 function buildLivingBody({ cardText, card, extra = {}, holder, since, checkpoint, head, signatureLine, baton = 'held', gate = null }) {
-  let header = livingHeader({ baton, holder, since, checkpoint, head, next: nextStep(card) });
+  const c = card?.context;
+  const goals = c?.goal ? { goal: c.goal, waits_on: c.waits_on || 'none', unblocks: c.unblocks || 'none' } : null;
+  let header = livingHeader({ baton, holder, since, checkpoint, head, next: nextStep(card), goals });
   if (gate) header = setLivingLine(header, 'gate', `parked at ${gate}`);
   const parts = [header, '', cardText];
   const list = (title, items) => {

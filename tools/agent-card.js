@@ -241,9 +241,12 @@ const SCHEMAS = {
       agents: { type: 'integer', minimum: 1, maximum: 8 },
       context: {
         type: 'object',
+        // goal, waits_on and unblocks are the oracle's data (tools/oracle-core.mjs): every brief
+        // carries them, "none" when there is none, and the living comment's BATON block repeats them.
+        // Optional while sessions mid-flight move their briefs over; the ledger names a line without them.
         required: ['shipped', 'read_first', 'state'],
         additionalProperties: false,
-        properties: { swimlane: str, shipped: str, read_first: str, state: str, decisions: str },
+        properties: { swimlane: str, shipped: str, read_first: str, state: str, decisions: str, goal: str, waits_on: str, unblocks: str },
       },
       priorities: {
         type: 'array',
@@ -401,13 +404,18 @@ const SCHEMAS = {
   },
   plan: {
     type: 'object',
-    required: ['card', 'line', 'what', 'slices', 'budget'],
+    required: ['card', 'line', 'what', 'prior_work', 'slices', 'budget'],
     additionalProperties: false,
     properties: {
       card: { const: 'plan' },
       line: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' },
       ask: str,
       what: str,
+      // What earlier work the line builds on or replaces (npm run oracle -- prior "<words>"); never empty.
+      prior_work: str,
+      goal: str,
+      waits_on: str,
+      unblocks: str,
       slices: {
         type: 'array',
         minItems: 1,
@@ -738,6 +746,9 @@ function renderContinuation(d, page) {
   page.field('read first', d.context.read_first, 'context.read_first');
   page.field('state', d.context.state, 'context.state');
   page.field('decisions', d.context.decisions || 'none', 'context.decisions');
+  page.field('goal', d.context.goal || 'none written', 'context.goal');
+  page.field('waits on', d.context.waits_on || 'none', 'context.waits_on');
+  page.field('unblocks', d.context.unblocks || 'none', 'context.unblocks');
   page.section('PRIORITIES — in this order');
   d.priorities.forEach((p, i) => {
     const id = `P${i + 1}`;
@@ -1386,6 +1397,14 @@ function renderPlan(d, page, opts = {}) {
   page.section('BOTTOM LINE');
   page.field('ask', d.ask || 'approve this plan?', 'ask');
   page.field('what', d.what, 'what');
+  // The prior-work check (npm run oracle -- prior "<words>"): a plan names what it builds on, never "none".
+  if (/^\s*(none|n\/a|nothing|-)\s*\.?$/i.test(d.prior_work)) {
+    errors.push('prior_work: name the earlier work this line builds on or replaces; run npm run oracle -- prior "<words>" to find it');
+  }
+  page.field('prior work', d.prior_work, 'prior_work');
+  for (const [key, label] of [['goal', 'goal'], ['waits_on', 'waits on'], ['unblocks', 'unblocks']]) {
+    if (d[key]) page.field(label, d[key], key);
+  }
   // Broken only between parts, so `2 at once` never splits.
   const shape = [plural(d.slices.length, 'slice', 'slices'), plural(sessions.length, 'session', 'sessions'), plural(prs.length, 'PR', 'PRs'), `${parallel} at once`];
   page.lines.push('  shape');

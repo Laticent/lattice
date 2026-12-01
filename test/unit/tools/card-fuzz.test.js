@@ -160,7 +160,7 @@ test('the plan card agrees with an independent count of sessions at once and of 
     for (const s of slices) (byWave[wave[s.id]] ||= new Set()).add(s.session);
     const atOnce = Math.max(...Object.values(byWave).map((x) => x.size));
     const expected = atOnce <= 2 && new Set(slices.map((s) => s.session)).size <= budget.sessions;
-    const r = renderCard({ card: 'plan', line: 'x', what: 'w', slices, budget }, OPTS);
+    const r = renderCard({ card: 'plan', line: 'x', what: 'w', prior_work: 'p', slices, budget }, OPTS);
     assert.equal(r.ok, expected, `${JSON.stringify(slices)} budget ${budget.sessions}: ${r.errors.join('; ')}`);
   }
 });

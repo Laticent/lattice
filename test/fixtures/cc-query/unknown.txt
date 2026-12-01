@@ -11,4 +11,5 @@ Shortcuts:
   /rotate      per session: context, break-even calls, verdict; "go" asks for rotations
   /archive     per session: the four archive checks; "go" archives those that pass all four
   /turbo       turbo or auto on or off and since when, usage against 50%, merges under it, the next parallel batch
+  /oracle      overlaps, duplicate goals, stale plans, superseded work, expired facts, gates opened; "ledger", "all"
 Also: approve / change · release all · auto on / auto off · turbo on / turbo off · good night / afk

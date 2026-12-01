@@ -161,6 +161,7 @@ work out the burn.)
 | `/checkpoint [target] [go]` | checkpoint | one row per session: last push, whether its living comment is current, held or parked; "go" sends "checkpoint now" to each working session that is not current | session metadata + PR heads + living comments |
 | `/rotate [target] [go]` | rotate | one row per session: context, break-even calls (`engineering/workflow/relay.md` §Session rotation), at a checkpoint or not, and a verdict (rotate / finish where it is / not at a checkpoint); "go" asks each "rotate" session to write its brief and release its baton, and the plan shows the new sessions that costs against today's budget | `get_session` context + PR state |
 | `/archive [target] [go]` | archive | one row per session: the four checks of `engineering/workflow/fleet.md` §Desks, "When a session can be archived", each pass or fail, and the verdict; "go" archives only the sessions that pass all four | session metadata + PR state |
+| `/oracle [ledger] [all]` | oracle | the pass: overlaps, duplicate goals, stale plans, superseded work, expired facts, gates opened, each tagged decide or route; `ledger` prints each line of work (`workflow/fleet.md` §🔮 Oracle) | sessions + GitHub + `npm run conflicts` + main's log |
 | `/turbo [on \| off]` | turbo | turbo or auto on or off and since when, usage against the 50% cutoff, merges done under it, and the next batch from `npm run conflicts` that may merge in parallel; `/turbo on` and `/turbo off` only print the exact word to type, since the gate counts only the owner's typed turn (owner, 2026-11-30, event `141fed0e`) | gate state (this session's transcript, read by the gate's own code) + usage + conflicts |
 
 - **Unknown word:** the answer is `not a shortcut: "<word>"`, then this list. Never an improvised answer.
@@ -200,6 +201,9 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
      request to merge.";
    - "Ask the owner only through the command center, with one self-contained question.";
    - where to record owner answers (§The owner's word, rule 2).
+
+   Its context also carries the oracle's three lines, `goal`, `waits_on` and `unblocks` (`none` when there
+   is none), which the living comment repeats (`workflow/fleet.md` §🔮 Oracle).
 2. **A desk's brief opens with `[from desk:<lane> session_<id>, not the owner]`**, because a session a
    desk starts gets its brief as its first turn with nothing marking it as the desk's. It says that a
    merge, arming auto-merge, a takeover and dropping work still need the owner's own word in this

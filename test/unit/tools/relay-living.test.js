@@ -53,7 +53,7 @@ describe('buildLivingBody', () => {
   });
   test('opens with the marker and a BATON block that parseLiving reads back', () => {
     assert.ok(body.startsWith(relay.MARKER));
-    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'S', checkpoint: 'C', head: 'abc1234', next: 'P1: wire the board' });
+    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'S', checkpoint: 'C', head: 'abc1234', next: 'P1: wire the board', goal: null, waitsOn: null, unblocks: null });
     assert.match(body, /^next: P1: wire the board$/m);
   });
   test('lists only non-empty extras, then the signature above the footer', () => {

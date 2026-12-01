@@ -39,7 +39,7 @@
     },
     {
       "name": "a plan with three sessions in one wave is refused",
-      "card": { "card": "plan", "line": "x", "what": "w", "slices": [{ "id": "S1", "title": "t", "session": "A", "pr": 1 }, { "id": "S2", "title": "t", "session": "B", "pr": 1 }, { "id": "S3", "title": "t", "session": "C", "pr": 2 }], "budget": { "sessions": 3, "agents": 0 } },
+      "card": { "card": "plan", "line": "x", "what": "w", "prior_work": "p", "slices": [{ "id": "S1", "title": "t", "session": "A", "pr": 1 }, { "id": "S2", "title": "t", "session": "B", "pr": 1 }, { "id": "S3", "title": "t", "session": "C", "pr": 2 }], "budget": { "sessions": 3, "agents": 0 } },
       "ok": false,
       "error": "3 sessions run at once"
     }

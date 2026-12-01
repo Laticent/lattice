@@ -56,8 +56,16 @@ describe('holderOf', () => {
 describe('parseLiving', () => {
   const body = relay.livingHeader({ baton: 'held', holder: `John Luke Picard · ${ME}`, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z' });
   test('reads baton, holder and head from the header it writes', () => {
-    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z' });
+    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z', goal: null, waitsOn: null, unblocks: null });
     assert.equal(relay.parseLiving(relay.setLivingLine(body, 'baton', 'released')).released, true);
+  });
+
+  test('reads the oracle lines a brief writes: goal, waits on, unblocks', () => {
+    const goals = relay.livingHeader({ baton: 'held', holder: ME, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z', goals: { goal: 'one view of the fleet', waits_on: '#3716', unblocks: 'none' } });
+    assert.deepEqual(
+      (({ goal, waitsOn, unblocks }) => ({ goal, waitsOn, unblocks }))(relay.parseLiving(goals)),
+      { goal: 'one view of the fleet', waitsOn: '#3716', unblocks: 'none' },
+    );
   });
 
   test('a body that only quotes the marker is not a living comment', () => {

@@ -8,6 +8,10 @@ context:
   read_first: workflow/post-merge.md §One layout for all four cards, then CLAUDE.md
   state: clean tree; the generator is the way to build every card
   decisions: "posting hook (P2): owner's call; pick: wait for P1"
+  # The oracle's lines (npm run oracle -- ledger): "none" when there is none. The living comment repeats them.
+  goal: every card built and checked by the generator
+  waits_on: none
+  unblocks: "#2790, the card posting hook"
 priorities:
   - title: Review three live ❓ cards for misreads
     ref: "followups.d/2778-p1-review-three-live-decision-cards.md"

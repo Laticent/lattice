@@ -78,8 +78,8 @@ describe('words and aliases', () => {
     for (const word of Object.keys(core.WORDS)) assert.match(r.text, new RegExp(`^ {2}/${word} `, 'm'));
     assert.match(r.text, /good night \/ afk$/);
   });
-  test('eleven words, each with a summary', () => {
-    assert.equal(Object.keys(core.WORDS).length, 11);
+  test('twelve words, each with a summary', () => {
+    assert.equal(Object.keys(core.WORDS).length, 12);
     assert.deepEqual(Object.keys(core.SUMMARY), Object.keys(core.WORDS));
   });
 });

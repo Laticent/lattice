@@ -32,6 +32,7 @@
  */
 import { createRequire } from 'node:module';
 import { cardField } from './night-eligible.mjs';
+import { ledger, pass } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
 const { parseTags, archiveVerdict, isDeskSession } = require('./fleet-meta.js');
@@ -53,6 +54,7 @@ export const WORDS = {
   rotate: ['rotate'],
   archive: ['archive'],
   turbo: ['turbo'],
+  oracle: ['oracle'],
 };
 
 /** What each word answers with, one line, for the unknown-word answer and the doc table. */
@@ -68,6 +70,7 @@ export const SUMMARY = {
   rotate: 'per session: context, break-even calls, verdict; "go" asks for rotations',
   archive: 'per session: the four archive checks; "go" archives those that pass all four',
   turbo: 'turbo or auto on or off and since when, usage against 50%, merges under it, the next parallel batch',
+  oracle: 'overlaps, duplicate goals, stale plans, superseded work, expired facts, gates opened; "ledger", "all"',
 };
 
 /** The owner's other words, which keep working as they are and are not shortcuts. */
@@ -614,6 +617,11 @@ const HANDLERS = {
   rotate,
   archive,
   turbo,
+  // The oracle (tools/oracle-core.mjs): the pass, or `ledger` for one block per line of work.
+  oracle: (snap, args) => {
+    const all = args.includes('all');
+    return { text: args.includes('ledger') ? ledger(snap, { all }) : pass(snap, { all }).text, calls: [] };
+  },
 };
 
 /**
