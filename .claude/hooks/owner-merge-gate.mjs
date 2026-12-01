@@ -908,7 +908,7 @@ function main() {
     const verdict = decideBash(ti.command, {
       subagent: Boolean(input.agent_id || input.agent_type),
       decideOne: (pr) => {
-        const r = decide(rows, pr, eligibleCheck, Date.now(), githubBrake());
+        const r = decideWithBrake(rows, pr, eligibleCheck, Date.now(), githubBrake);
         if (!r.allow || !r.head) return r;
         return armHead(pr, r, githubHead, githubReads);
       },
@@ -923,7 +923,7 @@ function main() {
   if (!rows) return deny('the session transcript could not be read');
   // A subagent's merge call never counts: the owner's word is to this session.
   if (input.agent_id || input.agent_type) return deny("a subagent's merge call never counts; merge from the session itself");
-  const { allow, reason, head } = decide(rows, pr, eligibleCheck, Date.now(), githubBrake());
+  const { allow, reason, head } = decideWithBrake(rows, pr, eligibleCheck, Date.now(), githubBrake);
   if (!allow) return deny(reason);
   const held = armBlock(input.tool_name || '', pr, armCheck);
   if (held) return deny(held);
@@ -931,6 +931,19 @@ function main() {
     const moved = headMoved(pr, head, githubHead, githubReads, { tool: input.tool_name || '', sha: ti.sha });
     if (moved) deny(moved);
   }
+}
+
+/**
+ * `decide`, reading the brake on GitHub only when the call would otherwise be allowed: a refusal never
+ * needs it, so a refused call costs no GitHub read and its reason stays the one that matters. The brake
+ * the transcript holds (the owner's stop) still refuses first, inside `decide`. `readBrake()` is the
+ * reading ({ on } or null). PURE apart from `readBrake`.
+ */
+export function decideWithBrake(rows, pr, check, now, readBrake) {
+  const first = decide(rows, pr, check, now, BRAKE_OFF);
+  if (!first.allow) return first;
+  const brake = readBrake();
+  return brakeBlock(rows, brake) ? decide(rows, pr, check, now, brake) : first;
 }
 
 /**

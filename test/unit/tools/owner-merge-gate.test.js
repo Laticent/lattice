@@ -28,8 +28,9 @@ let decide;
 let answerApproves;
 let brakeBash;
 let brakeGo;
+let decideWithBrake;
 before(async () => {
-  ({ decide, answerApproves, brakeBash, brakeGo } = await import(HOOK));
+  ({ decide, answerApproves, brakeBash, brakeGo, decideWithBrake } = await import(HOOK));
 });
 
 // The harness stamps every row; the gate refuses an approval it cannot date.
@@ -512,6 +513,22 @@ describe('the safe-to-undo flow and the merge brake (owner, 2026-12-01: phase 1 
       assert.equal(decide([fleet], 3359, bad, Date.now(), OFF).allow, false);
     }
     assert.equal(decide([fleet], 0, yes, Date.now(), OFF).allow, false, 'no PR number');
+  });
+
+  test('decideWithBrake reads the brake only for a call it would allow, and then the brake refuses it', () => {
+    const shown = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH');
+    let reads = 0;
+    const read = (v) => () => {
+      reads += 1;
+      return v;
+    };
+    assert.equal(decideWithBrake([peer('merge #3359')], 3359, yes, Date.now(), read(null)).allow, false);
+    assert.equal(reads, 0, 'a refused call reads nothing, so its own reason stands');
+    const ok = [fleet, shown, human('merge #3359')];
+    assert.equal(decideWithBrake(ok, 3359, yes, Date.now(), read({ on: false })).allow, true);
+    assert.match(decideWithBrake(ok, 3359, yes, Date.now(), read({ on: true })).reason, /merge brake is on/);
+    assert.match(decideWithBrake(ok, 3359, yes, Date.now(), read(null)).reason, /could not be read/, 'an unread brake still refuses');
+    assert.equal(reads, 3);
   });
 
   test('brakeBash: only the tool changes the brake; a direct write to the label is refused; go needs the owner', () => {
