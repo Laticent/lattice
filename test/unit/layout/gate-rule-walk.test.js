@@ -46,5 +46,65 @@ test('every at-rule that holds rules is entered, by its real name, and an unknow
   let deep = 'section{visibility:hidden}';
   for (let i = 0; i < 40; i++) deep = `@media all{${deep}}`;
   assert.equal(gateCss(`section.xq .a{color:red} ${deep}`, 'xq').ok, false, 'past the nesting cap it fails closed');
-  assert.equal(gateCss('section.xq .a{color:var(--fg)} @keyframes k{from{opacity:0}to{opacity:1}}', 'xq').ok, true, 'keyframes hold no selector');
+  assert.equal(gateCss('section.xq .a{color:var(--fg)} @keyframes xq-k{from{opacity:0}to{opacity:1}}', 'xq').ok, true, 'keyframes hold no selector');
+});
+
+test('a rule nested in a style rule is read relative to its parent, so one that reaches past it is refused (round 2)', () => {
+  // Chromium applied each of these to the other slides while the walk skipped a style rule's body.
+  for (const inner of [':root:has(&) section', 'section:not(&)', '& ~ section', '& + section', '~ section', '&.a ~ section',
+    '@media all { :root:has(&) section', '& & section']) {
+    const css = `section.xq { color:var(--fg); ${inner} { visibility:hidden } }${inner.startsWith('@') ? '}' : ''}`;
+    assert.equal(gateCss(css, 'xq').ok, false, inner);
+  }
+  // Each of these stays inside the parent's subtree, as CSS nesting reads it.
+  for (const inner of ['&:hover', '& .a', '& > .a ~ .b', '.a', '> .a', '.a + .b', '.dark &', '&:is(.a, .b) .c', 'p:has(+ q)',
+    '@media print { & .a', '@container (min-width: 1px) { .a']) {
+    const css = `section.xq { color:var(--fg); ${inner} { color:var(--fg) } }${inner.startsWith('@') ? '}' : ''}`;
+    assert.deepEqual(unscoped(css), [], inner);
+  }
+  // A custom property whose value holds a `{}` block is a declaration, not a rule.
+  assert.deepEqual(unscoped('section.xq { --q: { a: b }; color: var(--fg) }'), []);
+  // A rule nested in an unscoped rule is not a way out either: the parent is refused.
+  assert.deepEqual(unscoped('section { & .a { color: red } }'), ['section']);
+});
+
+test('@scope rooted at the component confines its rules; any other root is entered (the #3746 inversion)', () => {
+  assert.deepEqual(unscoped('@scope (section.xq) { :scope { padding: var(--sp) } img { width: 100% } }'), []);
+  assert.deepEqual(unscoped('@scope (section.xq) to (.stop) { :scope ~ section { x: y } }'), []);
+  assert.deepEqual(unscoped('@scope (section.xq, body) { img { width: 100% } }'), ['img'], 'every root must carry the class');
+  assert.deepEqual(unscoped('@scope { img { width: 100% } }'), ['img'], 'no root list: the parent of the <style>');
+  // An at-rule inside a scoped @scope is still checked.
+  assert.equal(gateCss('@scope (section.xq) { @page { size: a3 } }', 'xq').ok, false);
+});
+
+test('an at-rule that names something every slide shares needs the component prefix; @page fails closed (round 2)', () => {
+  // `@property --color-text { … initial-value: red }` turned every slide red in Chromium.
+  const refused = ['@property --color-text { syntax: "<color>"; inherits: false; initial-value: red }',
+    '@keyframes spin { from { opacity: 0 } }', '@-webkit-keyframes spin { from { opacity: 0 } }', '@keyframes "spin" { to { opacity: 0 } }',
+    '@counter-style decimal { system: numeric; symbols: "0" "1" }', '@font-face { font-family: Inter; src: url(data:font/woff2;base64,AA) }',
+    '@font-face { font-family: "xq-ok", Inter; src: url(data:,) }', '@font-palette-values --p { font-family: Inter }',
+    '@page { size: a3 }', '@view-transition { navigation: auto }'];
+  for (const at of refused) assert.equal(gateCss(`section.xq .a{color:var(--fg)} ${at}`, 'xq').ok, false, at);
+  const kept = ['@property --xq-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg }', '@keyframes xq-spin { to { opacity: 0 } }',
+    '@keyframes "xq-spin" { to { opacity: 0 } }', '@counter-style xq-dots { system: cyclic; symbols: "*" }',
+    '@font-face { font-family: "xq-face"; src: url(data:,) }', '@font-face { font-family: xq-face; src: url(data:,) }',
+    '@font-feature-values Inter { @styleset { nice: 2 } }', '@property --x\\71-a { syntax: "*"; inherits: false }'];
+  for (const at of kept) assert.deepEqual(unscoped(`section.xq .a{color:var(--fg)} ${at}`), [], at);
+  // The finding says what to do.
+  const [named] = gateCss('section.xq{} @keyframes spin{to{opacity:0}}', 'xq').findings.filter((f) => f.rule === 'scope');
+  assert.match(named.message, /start the name with xq-/);
+  const [at] = gateCss('section.xq{} @function --f() { result: 1px }', 'xq').findings.filter((f) => f.rule === 'scope');
+  assert.match(at.message, /^at-rule "@function --f\(\)" is not one the gate can scope/);
+});
+
+test('a part is scoped only by the class outside every ( ), with no sibling combinator right after it (round 2)', () => {
+  // Chromium applied each of these to the other slides (the round-2 scope oracle).
+  for (const sel of ['section:not(.xq)', ':is(section.xq, section)', 'section.xq ~ section', 'section.xq+section', ':root:has(.xq) section',
+    'section:where(.xq) ~ section']) {
+    assert.deepEqual(unscoped(`${sel}{visibility:hidden}`), [sel], sel);
+  }
+  for (const sel of ['section.xq', '.xq .a', 'section.xq > .a ~ .b', 'section.xq .a + .b', 'section.xq:not(.a) .b', 'section.xq[data-x="a,b"]',
+    'section.xq:where([data-family="tall"], [data-family="strip"]) > .a']) {
+    assert.deepEqual(unscoped(`${sel}{color:var(--fg)}`), [], sel);
+  }
 });

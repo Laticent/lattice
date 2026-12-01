@@ -36,3 +36,10 @@ test('a rejected look-alike cannot hide a real url import after it (the #3746 re
   assert.match(out, /^@import url\("data:text\/css,x"\);/, 'the real one hoists');
   assert.match(out, /content:"@import url\(a\)"/, 'the look-alike stays where it is');
 });
+
+test('a hoisted import ends at its own `;`, not at one inside a string (the #3746 red team, round 2)', () => {
+  // The pattern's `[^;]*;` cut at the string's `;`, and the hoisted half opened a string that swallowed every rule after.
+  const out = hoistImports('section{color:red} @import url(./ok.css) supports(content:";"); section{color:blue}');
+  assert.equal(out, '@import url(./ok.css) supports(content:";");\nsection{color:red}  section{color:blue}');
+  assert.equal(hoistImports('a{} @import url(x.css);\n@import "y.css" screen; b{}'), '@import url(x.css);\n@import "y.css" screen;\na{} \n b{}');
+});

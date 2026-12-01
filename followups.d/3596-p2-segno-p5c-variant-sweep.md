@@ -45,11 +45,9 @@ deferred: blocked — the backstop changes which shipped sheets the gates accept
                    whatever the grammar says, but as written it refuses 16 of 149 shipped sheets
                    (prose comments that mention `url(`), so it needs those comments reworded or a
                    scope of untrusted sheets only. Measured in #3746.
-       also open — the component gate's scope test (layout/gate.js `partScoped`) asks only whether
-                   `.name` appears in a selector, so `:is(section.x, section)`, `section:not(.x)`
-                   and `section.x ~ section` pass and reach other slides (the #3746 red team). That
-                   is selector semantics, not tokenization: the subject compound must carry the
-                   class outside `:not()` and every `:is()`/`:where()` arm. Not reproduced at render.
+       also done — #3746 round 2 closed the component gate's scope axes: nested rules, `partScoped`
+                   (the class outside every `(…)` but a scoped `:is()`/`:where()`, no sibling combinator after
+                   it), shared at-rule names and Unicode-space trims. No other item is open on this line.
        done when — the owner decides the backstop (adopt it, with reworded comments or an
-                   untrusted-only scope, or close it), and partScoped reads the subject compound.
+                   untrusted-only scope, or close it).
 ```

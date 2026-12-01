@@ -25,3 +25,18 @@ test('a quoted or plain fragment and a data: URI stay on the device', () => {
     assert.deepEqual(rules(css), [], css);
   }
 });
+
+test('only C0 controls and space are trimmed from an address, as the URL parser trims (the #3746 red team, round 2)', () => {
+  // `String.prototype.trim` also took U+00A0, U+FEFF, U+2028 and the other Unicode spaces. Chromium keeps them, so each of
+  // these resolved a relative path and fetched `/collect` from the page's own origin.
+  for (const sp of ['\\a0 ', '\\feff ', '\\2028 ', '\\2029 ', '\\1680 ', '\\202f ', '\\3000 ', ' ']) {
+    for (const css of [
+      `section.x .a{background:url("${sp}data:/../collect?deck=secret")}`,
+      `section.x .a{background:image-set("${sp}data:/../collect?deck=secret" 1x)}`,
+      `section.x .a{background:url(${sp}data:/../collect?unq=1)}`,
+      `section.x .a{background:url("${sp}#a")}`,
+    ]) assert.deepEqual(rules(css), ['css-url-remote'], JSON.stringify(css));
+  }
+  // The URL parser does trim C0 controls and space, so those stay on the device.
+  for (const css of ['a{b:url(" #f ")}', 'a{b:url("\\9 #f")}', 'a{b:url("\\c data:,x")}']) assert.deepEqual(rules(css), [], css);
+});
