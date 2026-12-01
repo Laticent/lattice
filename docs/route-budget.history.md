@@ -6,6 +6,18 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-01 — raise the studio eagerJsGz ceiling by 512 B (649,388 → 649,900), by hand, for PR 3692, at the owner's direction
+
+Owner OK 2026-12-01, 00:43 UTC, in the command center's session (event 0f9f0b9e-6a85-4141-ae9b-70fb025ede04): "D5 A", a 512 B raise in its own PR like PR 3693, chosen over shaving 4 B from PR 3692.
+
+Written by hand, as the entries below are: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 571,778.
+
+Why: PR 3692 reads a Library photo's bytes only when something shows it, and declares +4 B on this route (`_astro/StudioIsland` 108,613 → 108,617 B). Since PR 3693 raised the ceiling, `main` grew to 3 B under it. Measured by `measure-route-base.sh`: `main` (f7034f6d) 649,385 B; `main` with PR 3692 at 640456dc merged in (a local branch, never pushed) 649,389 B, 1 B over the old ceiling and 511 B under the new one.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | eagerJsGz | 571778 | 571778 | +0 | 649900 |
+
 ### 2026-11-30 — raise the studio eagerJsGz ceiling by 512 B (648,876 → 649,388), by hand, for PR 3636, at the owner's direction
 
 Owner OK 2026-11-30, 15:59 UTC, in the command center's session (event 08542a1b-bf98-4425-b595-d3c374300a57): "A: raise cap +512 B (Recommended)", chosen over lazy-loading PR 3636's caret code (new code and a fresh round of evidence) and holding PR 3636 for the planned rebalance.
