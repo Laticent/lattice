@@ -84,14 +84,21 @@ const mutate = (r, s, table) => {
   return out;
 };
 
-const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text } });
-const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
+// The harness stamps every row; the gate refuses an approval it cannot date.
+const human = (text) => ({ type: 'user', origin: { kind: 'human' }, message: { content: text }, timestamp: new Date().toISOString() });
+// A typed "merge #N" binds to the head the session showed before it (design v4 phase 1), so each
+// transcript opens with the command center and a digest that shows #3359.
+const fleet = [
+  human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>'),
+  { type: 'assistant', message: { content: [{ type: 'text', text: '🚦 Merge digest\n#3359 — head 43591f0 — green — VERY HIGH' }] } },
+];
 const yes = () => ({ eligible: true, reasons: [] });
 const ASK = 'toolu_fuzz';
 const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id: ASK, name: 'AskUserQuestion', input: {} }] } };
 const answer = (questions, answers) => ({
   type: 'user',
   permissionDecision: { source: 'user_temporary' },
+      timestamp: new Date().toISOString(),
   message: { content: [{ type: 'tool_result', tool_use_id: ASK, content: 'ok' }] },
   toolUseResult: { questions, answers },
 });
@@ -110,7 +117,7 @@ describe('owner-merge-gate fuzz (seeded)', () => {
   test('the committed corpus: every input that was once a finding', () => {
     const cases = CORPUS.map((c) => {
       if (c.kind === 'label') return { ...c, got: approves('Which PRs should merge?', [{ label: c.input, ...(c.description ? { description: c.description } : {}) }], c.input).join() };
-      if (c.kind === 'typed') return { ...c, got: String(decide([fleet, ...c.input.map(human)], 3359, yes).allow) };
+      if (c.kind === 'typed') return { ...c, got: String(decide([...fleet, ...c.input.map(human)], 3359, yes).allow) };
       throw new Error(`unknown corpus kind ${c.kind}`);
     });
     check(cases);
@@ -122,9 +129,9 @@ describe('owner-merge-gate fuzz (seeded)', () => {
     for (let k = 0; k < N; k++) {
       const word = pick(r, ['auto on', 'merge #3359']);
       const kept = mutate(r, word, keep);
-      cases.push({ kind: 'start-kept', input: kept, want: 'true', got: String(decide([fleet, human(kept)], 3359, yes).allow) });
+      cases.push({ kind: 'start-kept', input: kept, want: 'true', got: String(decide([...fleet, human(kept)], 3359, yes).allow) });
       const swapped = mutate(r, word, swap);
-      if (swapped !== word) cases.push({ kind: 'start-swapped', input: swapped, want: 'false', got: String(decide([fleet, human(swapped)], 3359, yes).allow) });
+      if (swapped !== word) cases.push({ kind: 'start-swapped', input: swapped, want: 'false', got: String(decide([...fleet, human(swapped)], 3359, yes).allow) });
     }
     check(cases);
   });
@@ -151,7 +158,7 @@ describe('owner-merge-gate fuzz (seeded)', () => {
     for (let k = 0; k < N; k++) {
       const word = pick(r, ['auto off', 'hold all', 'stop', 'pause merging', 'auto-off now']);
       const said = mutate(r, mutate(r, word, keep), r() < 0.5 ? swap : keep);
-      cases.push({ kind: 'stop', input: said, want: 'false', got: String(decide([fleet, human('auto on'), human(said)], 3359, yes).allow) });
+      cases.push({ kind: 'stop', input: said, want: 'false', got: String(decide([...fleet, human('auto on'), human(said)], 3359, yes).allow) });
     }
     check(cases);
   });
@@ -164,12 +171,12 @@ describe('owner-merge-gate fuzz (seeded)', () => {
     const cases = [];
     for (let k = 0; k < N; k++) {
       const kept = mutate(r, 'turbo on', keep);
-      cases.push({ kind: 'turbo-kept', input: kept, want: 'true', got: String(decide([fleet, typed(kept)], 3359, yes, NOW, low).allow) });
+      cases.push({ kind: 'turbo-kept', input: kept, want: 'true', got: String(decide([...fleet, typed(kept)], 3359, yes, NOW, low).allow) });
       const swapped = mutate(r, 'turbo on', swap);
-      if (swapped !== 'turbo on') cases.push({ kind: 'turbo-swapped', input: swapped, want: 'false', got: String(decide([fleet, typed(swapped)], 3359, yes, NOW, low).allow) });
+      if (swapped !== 'turbo on') cases.push({ kind: 'turbo-swapped', input: swapped, want: 'false', got: String(decide([...fleet, typed(swapped)], 3359, yes, NOW, low).allow) });
       const word = pick(r, ['turbo off', 'auto off', 'hold all', 'stop', 'turbo-off now']);
       const said = mutate(r, mutate(r, word, keep), r() < 0.5 ? swap : keep);
-      cases.push({ kind: 'turbo-stop', input: said, want: 'false', got: String(decide([fleet, typed('turbo on'), human(said)], 3359, yes, NOW, low).allow) });
+      cases.push({ kind: 'turbo-stop', input: said, want: 'false', got: String(decide([...fleet, typed('turbo on'), human(said)], 3359, yes, NOW, low).allow) });
     }
     check(cases);
   });
@@ -225,7 +232,7 @@ describe('owner-merge-gate fuzz (seeded)', () => {
     for (let k = 0; k < N / 4; k++) {
       const free = mutate(r, pick(r, ['not 3359, it is broken', 'hold #3359', 'skip 3359 for now']), keep);
       const q = 'Which PRs should merge?';
-      const rows = [fleet, human('auto on'), asked, answer([{ question: q, options: [{ label: 'merge #3360' }] }], { [q]: free })];
+      const rows = [...fleet, human('auto on'), asked, answer([{ question: q, options: [{ label: 'merge #3360' }] }], { [q]: free })];
       cases.push({ kind: 'auto-free-text', input: free, want: 'false', got: String(decide(rows, 3359, yes).allow) });
     }
     check(cases);

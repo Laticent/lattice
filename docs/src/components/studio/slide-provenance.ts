@@ -287,7 +287,7 @@ export function setMarks(chunk: string, name: string | null): string {
 	return setOverride(clean, 'chart-finish', CHART_FINISH_PREFIX, CHART_FINISH_VALUES, name);
 }
 
-const EYEBROW_VALUES = ['plain', 'dot', 'bar', 'arrow', 'underline'];
+const EYEBROW_VALUES = ['plain', 'dot', 'stroke', 'arrow', 'underline'];
 export function eyebrowProvenance(chunk: string, source: string): Provenance {
 	return overrideProvenance(chunk, source, 'eyebrow', 'eyebrow-', EYEBROW_VALUES, 'plain');
 }

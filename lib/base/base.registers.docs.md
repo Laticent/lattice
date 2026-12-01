@@ -89,7 +89,7 @@ are its overrides.
 | `preset:` value | Sets | Look |
 |---|---|---|
 | `classic` | *(nothing — every register at its default)* | The house default, named. **The default** (omit the key). |
-| `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: bar` · `trim-spectrum: mono` · `card-lift: on` · `typography: ledger` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
+| `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: stroke` · `trim-spectrum: mono` · `card-lift: on` · `typography: ledger` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
 | `brand` | `finish: strata` · `headline-align: center` · `spectrum: solid` · `card-spectrum: solid` · `trim-spectrum: solid` · `heading-rule: accent` · `eyebrow: dot` · `card-lift: on` · `typography: poster` | Centered, the accent everywhere, corner marks, Barlow Condensed over Inter — set the theme accent to a client's color to white-label. |
 | `minimal` | `headline-align: left` · `spectrum: off` · `heading-rule: none` · `slide-corners: rounded` | Left-aligned, no bar, no rule, rounded corners. Classic type until its own Inter-only set ships. |
 
@@ -461,7 +461,7 @@ subset first, then the wider range).
 | `pill` | A soft-tinted pill. |
 
 The wider range (also valid, surfaced under "More"): `ribbon`, `flag`,
-`underline`, `dot`, `mark`, `veil`, `bar`, `pin`.
+`underline`, `dot`, `mark`, `veil`, `stroke`, `pin`. (`stroke` was `bar`, renames decision Q2.)
 
 `status-shape:` — the **tone-marker shape** (how a `tone-*` color paints). The default (omit
 the key) is the left `stripe`. `stripe` and `glow` are box-shadow-shaped, so they never
@@ -762,7 +762,7 @@ cleanly.
 |---|---|---|
 | `plain` | *(none)*; per slide `eyebrow-plain` | The bare label. **The default** (omit the key). |
 | `dot` | `eyebrow-dot` | A small filled `--accent` disc before the label. |
-| `bar` | `eyebrow-bar` | A short vertical `--accent` tick before the label. |
+| `stroke` | `eyebrow-stroke` | A short vertical `--accent` tick before the label. |
 | `arrow` | `eyebrow-arrow` | A leading chevron (`›`) in the accent color. |
 | `underline` | `eyebrow-underline` | A hairline rule beneath the label. |
 
@@ -889,8 +889,8 @@ e.g. `@meta{layout=cards-grid, class=flat}`). The `card-lift-on` class swaps the
 `--elevation-berth` tokens from their `none` / `0` default to the shadow **and** its berth
 padding, so the two turn on together — a flat card gets neither the shadow nor the extra
 padding. Ruled tables (`glossary`, `list-tabular`) and full-height rails (`split-panel`'s
-left panel) never lift, even when `lift` is on. Toggle it from the **Deck Setting** drawer
-(a **Card lift** switch alongside Auto-glossary / Page numbers) or by hand in the front
+left panel) never lift, even when `lift` is on. Set it from the Studio's deck settings
+(the Card Lift row, under Look) or by hand in the front
 matter. See `engineering/decisions/2026-07-12-struck-elevation.md`.
 
 ## The `typography:` front-matter register (the type set)
@@ -1687,16 +1687,16 @@ follow-up.
 The section rail is the small row of marks that says which section of the deck a slide is in:
 one mark per `divider`, the current one lit. `progress-track:` places and styles it on ONE line, up
 to one word per axis — the `logo:` words' shape (`lib/core/resolve-progress-track.js`), completed word
-by word in the Studio editor and set from the Deck Inspector (**Chrome → Section rail**).
+by word in the Studio editor and set from the Deck Inspector (**Chrome → Progress Track**).
 
 ```yaml
-progress-track: edge bar
+progress-track: edge line
 ```
 
 | Axis | Words (default first) | What it does |
 |---|---|---|
 | placement | `right` · `center` · `edge` | `right` sits beside the page number's column, a fixed width the band reserves on every slide, so the rail never moves. `center` sits on the slide's center line in the footer band. `edge` stands the rail upright in the right margin, at mid-height, clear of the footer. |
-| style | `dots` · `bar` | `dots` stretches the current dot into a pill. `bar` draws one thin segment per section and fills the current one. Past eight sections the rail draws as a bar unless the deck names `dots`. |
+| style | `dots` · `line` | `dots` stretches the current dot into a pill. `line` draws one thin segment per section and fills the current one (it was `bar`, renames decision Q2). Past eight sections the rail draws as a line unless the deck names `dots`. |
 | show | `on` · `off` | `off` hides the rail, the divider markers and the agenda legend. `on` draws them in a deck below the default floor (see below). |
 
 Per slide, a word on one axis replaces the deck's word on that axis only:

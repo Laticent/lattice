@@ -31,7 +31,7 @@ One word in the front matter sets the backdrop, the alignment, the bar, the rule
 
 ---
 
-<!-- @meta{layout=title, class=finish-ledger headline-align-left eyebrow-bar} -->
+<!-- @meta{layout=title, class=finish-ledger headline-align-left eyebrow-stroke} -->
 
 `Editorial · preset: editorial`
 
@@ -61,7 +61,7 @@ Flush left, no backdrop, no bar and no heading rule. Rounded slide corners on sc
 
 ---
 
-<!-- @meta{layout=content, class=finish-ledger headline-align-left heading-rule-short eyebrow-bar trim-spectrum-mono card-lift-on} -->
+<!-- @meta{layout=content, class=finish-ledger headline-align-left heading-rule-short eyebrow-stroke trim-spectrum-mono card-lift-on} -->
 
 `Editorial · a content slide`
 

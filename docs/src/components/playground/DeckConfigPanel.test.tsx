@@ -68,7 +68,7 @@ describe('DeckConfigPanel — every select row is the Studio picker', () => {
 		mount('---\nmarp: true\npreset: editorial\n---\n\n# Hi\n');
 		expect(screen.getByRole('combobox', { name: 'Choose theme' })).toHaveTextContent('Auto — follow the site (Indaco)');
 		// Editorial's headline is left, so the deck resolves there with no key of its own.
-		expect(screen.getByRole('combobox', { name: 'Choose headline alignment' })).toHaveTextContent(/^Auto — Left/);
+		expect(screen.getByRole('combobox', { name: 'Choose headline align' })).toHaveTextContent(/^Auto — Left/);
 		expect(screen.getByRole('combobox', { name: 'Choose preset' })).toHaveTextContent('Editorial');
 		expect(screen.getByRole('combobox', { name: 'Choose venue' })).toHaveTextContent(/^Auto — Laptop/);
 	});
@@ -120,17 +120,17 @@ describe('DeckConfigPanel — every select row is the Studio picker', () => {
 
 	it('a value the list does not name shows as itself, on every row', () => {
 		mount('---\nmarp: true\nheadline-align: diagonal\ncolor-mode: sepia\nfinish: foo\ndrawing: woodcut\n---\n\n# Deck\n');
-		expect(screen.getByRole('combobox', { name: 'Choose headline alignment' })).toHaveTextContent('diagonal — not recognized');
+		expect(screen.getByRole('combobox', { name: 'Choose headline align' })).toHaveTextContent('diagonal — not recognized');
 		expect(screen.getByRole('combobox', { name: 'Choose color mode' })).toHaveTextContent('sepia — not recognized');
 		expect(screen.getByRole('combobox', { name: 'Choose finish' })).toHaveTextContent('foo — not recognized');
-		expect(screen.getByRole('combobox', { name: 'Choose mode' })).toHaveTextContent('woodcut — not recognized');
+		expect(screen.getByRole('combobox', { name: 'Choose drawing' })).toHaveTextContent('woodcut — not recognized');
 	});
 });
 
 describe('DeckConfigPanel — switches and text fields', () => {
 	it('Page numbers start on; turning them off writes pagination: false', async () => {
 		const { user, get } = mount(CLEAN);
-		const sw = screen.getByRole('checkbox', { name: 'Page numbers' });
+		const sw = screen.getByRole('checkbox', { name: 'Pagination' });
 		expect(sw).toBeChecked();
 		await user.click(sw);
 		expect(get()).toContain('pagination: false');
@@ -139,7 +139,7 @@ describe('DeckConfigPanel — switches and text fields', () => {
 
 	it('Auto-glossary writes glossary: auto and clears it back off', async () => {
 		const { user, get } = mount(CLEAN);
-		const sw = screen.getByRole('checkbox', { name: 'Auto-glossary' });
+		const sw = screen.getByRole('checkbox', { name: 'Glossary' });
 		expect(sw).not.toBeChecked();
 		await user.click(sw);
 		expect(get()).toContain('glossary: auto');
@@ -182,8 +182,8 @@ describe('DeckConfigPanel — switches and text fields', () => {
 describe('DeckConfigPanel — the fields allow-list', () => {
 	it('an explicit list draws only the rows it names', () => {
 		mount(CLEAN, { fields: ['finish', 'size', 'pagination', 'glossary'] });
-		expect(screen.getAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Choose finish', 'Choose slide size']);
-		expect(screen.getByRole('checkbox', { name: 'Auto-glossary' })).toBeInTheDocument();
+		expect(screen.getAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Choose finish', 'Choose size']);
+		expect(screen.getByRole('checkbox', { name: 'Glossary' })).toBeInTheDocument();
 		expect(screen.queryByRole('textbox', { name: 'Header' })).toBeNull();
 		expect(screen.queryByText('Advanced')).toBeNull();
 	});
@@ -192,7 +192,7 @@ describe('DeckConfigPanel — the fields allow-list', () => {
 		mount(CLEAN, { note: 'Behind the scenes.' });
 		expect(screen.getByText('Behind the scenes.')).toBeInTheDocument();
 		expect(screen.getByText('Advanced')).toBeInTheDocument();
-		expect(screen.getByRole('textbox', { name: 'Default slide class' })).toBeInTheDocument();
+		expect(screen.getByRole('textbox', { name: 'Class' })).toBeInTheDocument();
 	});
 });
 

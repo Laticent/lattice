@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Create a deck
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Build a complete, boardroom-grade presentation from a blank `.md` file, in
 > Lattice-Flavored Markdown (LFM), that renders 10/10 the first time.
 

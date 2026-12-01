@@ -7,6 +7,8 @@ studio: false
 
 # Skill — Create a component
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Add a new `<!-- @meta{layout=X} -->` layout to the catalog: a manifest, palette-blind
 > CSS, an optional transform, and the generated docs/galleries that flow from them.
 

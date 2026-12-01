@@ -188,6 +188,8 @@ if (!table && ['pre-merge', 'decision'].includes(card?.card)) {
   }
 }
 const opts = { desks: loadDesks(), ...loadProject(), plainWords };
+// A 🗺️ plan's claimed PR states are checked against GitHub here, so the renderer stays fs- and network-free.
+if (card?.card === 'plan') opts.prStates = require('./lib/pr-states').prStates(card, opts.repo);
 const result = table ? renderFleetTable(card, opts) : renderCard(card, opts);
 if (!result.ok) {
   console.error('card: not valid, fix these and run again:');

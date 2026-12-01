@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Put data on a slide as the right chart
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Turn a pile of numbers into one slide whose heading states what the numbers
 > prove and whose chart shows exactly that, and nothing else.
 

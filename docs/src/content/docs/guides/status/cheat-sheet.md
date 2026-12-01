@@ -85,7 +85,7 @@ unknown word still draws, in the informational color. Only `gantt` warns.
 | `` `\[x]` `` · `` `\{LIVE}` `` | The literal text |
 | `inline-code: literal` in front matter | Pills and inline marks off, whole deck |
 | `<!-- @meta{class=inline-code-literal} -->` | The same, one slide |
-| Studio: **Settings → Deck → General → Inline pills and marks** | The front-matter switch |
+| Studio: **Settings → Deck → General → Inline Code** | The front-matter switch |
 
 `[X]`, `[~]`, `{x}` and fenced code blocks never draw anything.
 

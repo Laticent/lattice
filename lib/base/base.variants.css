@@ -528,7 +528,7 @@ section:is(.confidential, .wip, .draft, .tbd, .redacted, .archived, .pinned, .re
    generated — so each style rule is marker-blind and recolors per marker for free.
    Only non-geometry basics live here; each style sets its own full geometry. */
 section:is(.confidential, .wip, .draft, .tbd, .redacted, .archived, .pinned, .revised)::before,
-section:is(.stamp-shape-tab, .stamp-shape-notch, .stamp-shape-pill, .stamp-shape-bracket, .stamp-shape-seal, .stamp-shape-ribbon, .stamp-shape-flag, .stamp-shape-underline, .stamp-shape-dot, .stamp-shape-mark, .stamp-shape-veil, .stamp-shape-bar, .stamp-shape-pin)::before {
+section:is(.stamp-shape-tab, .stamp-shape-notch, .stamp-shape-pill, .stamp-shape-bracket, .stamp-shape-seal, .stamp-shape-ribbon, .stamp-shape-flag, .stamp-shape-underline, .stamp-shape-dot, .stamp-shape-mark, .stamp-shape-veil, .stamp-shape-stroke, .stamp-shape-pin)::before {
   content: var(--stamp-label);
   position: absolute;
   /* Each stamp style adds `--_hold-*` (base.tokens.css) so its distance from the SLIDE edge is constant
@@ -690,8 +690,8 @@ section.stamp-shape-veil::before {
   font-size: 0.74cqi; /* cqi-ok: decorative status-marker label, shape-fitted to the slide */
 }
 
-/* ── BAR — a redaction bar that names its state: a dark strip, the label in light caps. */
-section.stamp-shape-bar::before {
+/* ── STROKE — a redaction bar that names its state: a dark strip, the label in light caps. */
+section.stamp-shape-stroke::before {
   top: calc(6.5% + 0.065 * var(--_hold-h) + var(--_hold-t)); right: calc(5% + 0.05 * var(--_hold-w) + var(--_hold-r)); clip-path: none;
   color: var(--on-accent);
   background: color-mix(in srgb, var(--stamp-color) 82%, var(--text-heading));

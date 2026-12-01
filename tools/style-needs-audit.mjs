@@ -35,7 +35,7 @@ const run = promisify(execFile);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const { buildIndex, scanDocument, neededModules } = require('./style-needs.js');
-const { runtimeTokensFor } = require('./style-needs-lattice.js');
+const { runtimeTokensFor, runtimeReadProps } = require('./style-needs-lattice.js');
 const { fingerprints, open } = await import('./style-gate-lib.mjs');
 const { chromium, webkit } = await import(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs'));
 
@@ -79,9 +79,10 @@ if (modulesMin.map((m) => m.text).join('') !== fs.readFileSync(path.join(ROOT, '
   console.error('dist/styles-min does not join back into dist/lattice-min.css; run `npm run css:build`');
   process.exit(2);
 }
-const index = buildIndex(modules);
+const readProps = runtimeReadProps();
+const index = buildIndex(modules, { readProps });
 runtime = runtimeTokensFor(index);
-const indexSel = buildIndex(modules, { selectors: true });
+const indexSel = buildIndex(modules, { selectors: true, readProps });
 const bytes = modules.map((m) => m.bytes);
 const sum = (flags) => flags.reduce((a, f, i) => a + (f ? bytes[i] : 0), 0);
 
@@ -106,7 +107,8 @@ function hintFlags(classes) {
 }
 
 // ---- page-side helpers (serialized into the browser; self-contained) ------------------------------
-function pageTruth(mods) {
+function pageTruth({ mods, readProps }) {
+  const isRead = (p) => readProps.some((x) => p === x || (x.endsWith('-') && p.startsWith(x)));
   // The loosest reading of "this rule could match": state pseudo-classes and pseudo-elements removed
   // at the top level; a selector that still carries one (inside :not/:is/:has) counts as matched.
   const STATE = 'hover|focus-visible|focus-within|focus|active|visited|link|any-link|target-within|target|checked|indeterminate|default|enabled|disabled|required|optional|valid|invalid|user-valid|user-invalid|in-range|out-of-range|read-only|read-write|placeholder-shown|autofill|open|popover-open|modal|fullscreen|picture-in-picture|playing|paused|seeking|buffering|stalled|muted|current|past|future|defined';
@@ -137,6 +139,12 @@ function pageTruth(mods) {
     const walk = (list) => {
       for (const r of list) {
         if (r.type === 1) {
+          // A rule that declares only custom properties, none of them read by script, is a definition, like @keyframes:
+          // the index keys it on its readers (tools/style-needs.js, CUSTOM-PROPERTY RULES), so its selector matching is
+          // not use. The same test as the builder's: a rule declaring a script-read property is still matched here. The
+          // computed-style gate below is the check that every CSS read is caught.
+          const names = [...r.style].map((n) => n.toLowerCase());
+          if (names.length && names.every((n) => n.startsWith('--')) && !names.some(isRead) && !r.cssRules?.length) continue;
           try {
             const q = strip(r.selectorText);
             if (stillDynamic(q) || document.querySelector(q)) matched += r.cssText.length;
@@ -201,7 +209,7 @@ async function auditDeck(browser, deck, tmp) {
   );
   const need = ver.flags;
   r.verifiedMs = +ver.ms.toFixed(2);
-  const matchedBytes = await page.evaluate(pageTruth, modules.map((m) => m.text));
+  const matchedBytes = await page.evaluate(pageTruth, { mods: modules.map((m) => m.text), readProps });
   const truth = matchedBytes.map((b) => b !== 0); // -1 (unparseable) counts as used
   const hint = hintFlags(markdownTokens(md));
   const fn = (flags) => flags.map((f, i) => (truth[i] && !f ? i : -1)).filter((i) => i >= 0);

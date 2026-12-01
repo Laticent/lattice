@@ -30,7 +30,7 @@ describe('DeckSetupSheet — the panel it mounts', () => {
 		const theme = await open();
 		expect(theme).toHaveTextContent('Auto — follow the site (Indaco)');
 		// The Mode row needs the mode vocabulary to draw (the 2026-08-18 coverage audit §4.2).
-		expect(screen.getByRole('combobox', { name: 'Choose mode' })).toBeInTheDocument();
+		expect(screen.getByRole('combobox', { name: 'Choose drawing' })).toBeInTheDocument();
 	});
 
 	it('does not arm a form control by merely opening', async () => {

@@ -11,8 +11,10 @@
  * The test is a NECESSARY condition, never a sufficient one, and that asymmetry is the whole design.
  * FALSE NEGATIVES MUST BE ZERO, for the DOM the scan saw plus the runtime tokens the caller names
  * (see RUNTIME TOKENS). False positives only cost bytes. So everything undecidable loosens:
- *   - The arguments of `:not()` `:has()` `:nth-*()` are ignored (fewer requirements, never more);
- *     `:is()` / `:where()` arguments become alternatives; attribute VALUES are ignored (only the
+ *   - The arguments of `:not()` and `:nth-*()` are ignored (fewer requirements, never more);
+ *     `:is()` / `:where()` arguments become alternatives, and so do the arguments of a `:has()` that is
+ *     not inside `:not()` and holds no state pseudo-class (an element can match `.a:has(> b.c)` only if
+ *     the document has a `b.c`); attribute VALUES are ignored (only the
  *     name must exist); names are compared without case, without a namespace prefix, with CSS
  *     escapes decoded.
  *   - A selector this file cannot read at all makes its module unconditional (never an error).
@@ -24,6 +26,20 @@
  * (a computed style cannot tell: the animation or font silently does not load) or when the document
  * itself does (an inline `style` attribute). The index records those edges as `requires`, and
  * `neededModules` closes over them. Several modules defining one name all count.
+ *
+ * CUSTOM-PROPERTY RULES count only when read. A rule whose every declaration is a custom property
+ * (`section.chart-finish-pigment{--finish-ink:…}`) changes nothing on screen by itself: it matters only
+ * when something READS one of those properties, with `var()` in a module or the document's own CSS, or
+ * from script. So such a rule is keyed on its selector AND on its readers: it counts only when its
+ * selector's tokens are present and a needed module, or the document's own text, mentions one of its
+ * properties (`cond` in the index; `neededModules` iterates to a fixed point). The 72 `--finish-*` rules
+ * on `section.chart-finish-*` matched every deck, because every section is stamped; now they count only
+ * where a chart module that reads `--finish-*` is needed. Script reads are invisible to the CSS, so the
+ * caller names them (`readProps`: names, or prefixes ending in `-` for a name built at run time), and a
+ * rule declaring one stays keyed on its selector alone. This holds for `:root` and `*` too: a `:root`
+ * block of a component's own tokens no longer makes its module unconditional, it waits for a reader.
+ * Readers are exact: the `--name`s a module's CSS references (`var()`, a custom property's value,
+ * `@container style()`), never a name in a comment.
  *
  * RUNTIME TOKENS. A scan is a snapshot. Script may add a class, attribute or highlight later (a copy
  * button, a guide preset, a view switch). The caller lists those tokens; they are added to the scan
@@ -101,11 +117,24 @@ function requirementsOf(selector) {
     } else if (n.type === 'IdSelector') addAll('i', nameTok(n.name));
     else if (n.type === 'PseudoElementSelector' && n.name.toLowerCase() === 'highlight') {
       addAll('t', `::highlight(${csstree.generate(n).replace(/^::highlight\(|\)$/gi, '')})`);
-    } else if (n.type === 'PseudoClassSelector' && ['is', 'where', 'matches', '-webkit-any', '-moz-any'].includes(n.name.toLowerCase()) && n.children) {
-      const arms = [];
+    } else if (
+      n.type === 'PseudoClassSelector' &&
+      n.children &&
+      (['is', 'where', 'matches', '-webkit-any', '-moz-any'].includes(n.name.toLowerCase()) || (n.name.toLowerCase() === 'has' && !STATE_RE.test(csstree.generate(n).slice(4))))
+    ) {
+      // A `:has()` argument is a relative selector (`> table.x`): its combinator adds nothing, its compounds do.
+      let arms = [];
       for (const list of n.children.toArray()) {
         if (list.type !== 'SelectorList') continue;
         for (const arm of list.children.toArray()) arms.push(...requirementsOf(arm));
+      }
+      // Arms that differ only in attribute VALUES (`[data-hue="1"]`, `[data-hue="2"]`, …) are one requirement.
+      arms = [...new Map(arms.map((r) => [keyOf(r), r])).values()];
+      // Past the cap, first collapse the alternatives so far to the tokens they all share (each requires those), so
+      // `section:is(.a,.b,.c) :where(:is(.x,…,.y))` keeps the `:where()` arms instead of dropping them.
+      if (arms.length && alts.length > 1 && alts.length * arms.length > MAX_ALTERNATIVES) {
+        const common = (kind) => new Set([...alts[0][kind]].filter((x) => alts.every((r) => r[kind].has(x))));
+        alts = [{ c: common('c'), a: common('a'), t: common('t'), i: common('i') }];
       }
       if (arms.length && alts.length * arms.length <= MAX_ALTERNATIVES) {
         alts = alts.flatMap((base) =>
@@ -113,7 +142,7 @@ function requirementsOf(selector) {
         );
       }
     }
-    // everything else (combinators, :not, :has, :nth-*, state pseudo-classes) adds nothing
+    // everything else (combinators, :not, a :has with a state pseudo-class, :nth-*, state pseudo-classes) adds nothing
   }
   return alts;
 }
@@ -179,22 +208,62 @@ function definitionsOf(ast) {
 }
 
 /**
+ * The custom properties a module READS: every `--name` that is not a declaration's property (`var(--x)`, a
+ * custom property's own value, an at-rule prelude such as `@container style(--x: y)`). Comments are not
+ * read; a name in a string is (a false positive costs only bytes).
+ */
+function readsOf(ast) {
+  const out = new Set();
+  csstree.walk(ast, function visit(n) {
+    if (n.type === 'Identifier' && n.name.startsWith('--')) out.add(n.name.toLowerCase());
+    else if (n.type === 'Declaration' && this.atrulePrelude && n.property.startsWith('--')) out.add(n.property.toLowerCase()); // `style(--x: y)`
+    else if (n.type === 'Raw' || n.type === 'String') for (const m of n.value.matchAll(/--[\w-]+/g)) out.add(m[0].toLowerCase());
+  });
+  return out;
+}
+
+/**
  * @param {{id:string, text:string}[]} modules
- * @param {{selectors?: boolean}} [opts]  `selectors`: also index the selector text behind each
- *   alternative so `neededModules` can verify against a document
- * @returns {{id:string, always:boolean, alts:[string[],string[],string[],string[]][], requires:number[], defines?:string[], sel?:(string[]|null)[]}[]}
+ * @param {{selectors?: boolean, readProps?: string[]}} [opts]  `selectors`: also index the selector text
+ *   behind each alternative so `neededModules` can verify against a document. `readProps`: the custom
+ *   properties script reads (names, or prefixes ending in `-`); see CUSTOM-PROPERTY RULES in the header.
+ * @returns {{id:string, always:boolean, alts:[string[],string[],string[],string[]][], requires:number[], defines?:string[], sel?:(string[]|null)[],
+ *   cond?:{alts:[string[],string[],string[],string[]][], sel?:(string[]|null)[], props:string[], by:number[]}}[]}
  *   per module: `always` (needed whatever the document holds), `alts` (the distinct
  *   [classes, attributes, tags, ids] requirement sets; the module is needed if ANY is met),
  *   `requires` (indexes of the modules defining names this module mentions), `defines` (the names it
  *   defines) and, with `selectors`, `sel[i]`: the askable selectors behind `alts[i]`, or null when
- *   any of them cannot be asked soundly (the alternative is then never verified).
+ *   any of them cannot be asked soundly (the alternative is then never verified). `cond` holds the
+ *   custom-property rules: the module is also needed when one of `cond.alts` is met AND something reads
+ *   one of `cond.props` (a needed module in `cond.by`, or the document's own text).
  */
-function buildIndex(modules, { selectors = false } = {}) {
+function buildIndex(modules, { selectors = false, readProps = [] } = {}) {
+  const read = readProps.map((p) => p.toLowerCase());
+  const isRead = (prop) => read.some((p) => prop === p || (p.endsWith('-') && prop.startsWith(p)));
   const parsed = modules.map(({ id, text }) => {
     const ast = csstree.parse(text);
     let always = false;
-    const seen = new Map();
-    const sels = new Map(); // alt key -> askable selector texts, or null once any is unaskable
+    const plain = { seen: new Map(), sels: new Map() }; // alt key -> requirement set; alt key -> askable selector texts, or null once any is unaskable
+    const cond = { seen: new Map(), sels: new Map(), props: new Set() }; // the custom-property rules (see header)
+    const record = (into, sel, nested) => {
+      for (const r of requirementsOf(sel)) {
+        if (!r.c.size && !r.a.size && !r.t.size && !r.i.size && into !== cond) always = true; // `*`, `:root`
+        else {
+          const k = keyOf(r);
+          into.seen.set(k, [[...r.c], [...r.a], [...r.t], [...r.i]]);
+          if (selectors) {
+            const text = askableOf(sel, nested);
+            const list = into.sels.get(k);
+            if (list === null || text === null) into.sels.set(k, null);
+            else {
+              const next = list || [];
+              if (!next.includes(text)) next.push(text);
+              into.sels.set(k, next.length > MAX_SELECTORS_PER_ALT ? null : next);
+            }
+          }
+        }
+      }
+    };
     csstree.walk(ast, {
       visit: 'Atrule',
       enter(n) {
@@ -214,25 +283,16 @@ function buildIndex(modules, { selectors = false } = {}) {
           return;
         }
         const nested = ruleDepth > 1 || (this.atrule && /^scope$/i.test(this.atrule.name));
+        const props = rule.block.children.toArray().flatMap((d) => (d.type === 'Declaration' ? [d.property.toLowerCase()] : []));
+        // A custom-property rule no script reads, whose every selector names a token: keyed on its selector AND its readers.
+        let into = plain;
+        if (props.length && props.every((p) => p.startsWith('--')) && !props.some(isRead)) {
+          into = cond;
+        }
+        if (into === cond) for (const p of props) cond.props.add(p);
         for (const sel of rule.prelude.children.toArray()) {
           try {
-            for (const r of requirementsOf(sel)) {
-              if (!r.c.size && !r.a.size && !r.t.size && !r.i.size) always = true; // `*`, `:root`
-              else {
-                const k = keyOf(r);
-                seen.set(k, [[...r.c], [...r.a], [...r.t], [...r.i]]);
-                if (selectors) {
-                  const text = askableOf(sel, nested);
-                  const list = sels.get(k);
-                  if (list === null || text === null) sels.set(k, null);
-                  else {
-                    const next = list || [];
-                    if (!next.includes(text)) next.push(text);
-                    sels.set(k, next.length > MAX_SELECTORS_PER_ALT ? null : next);
-                  }
-                }
-              }
-            }
+            record(into, sel, nested);
           } catch {
             always = true; // a selector this file cannot read: keep the module, never fail the build
           }
@@ -242,13 +302,15 @@ function buildIndex(modules, { selectors = false } = {}) {
         ruleDepth--;
       },
     });
-    return { id, lower: text.toLowerCase(), always, seen, sels, defs: definitionsOf(ast) };
+    return { id, lower: text.toLowerCase(), always, plain, cond, defs: definitionsOf(ast), reads: readsOf(ast) };
   });
   // name -> every module that defines it (the cascade picks one; any may be the one that applies)
   const definedIn = new Map();
   parsed.forEach((m, i) => {
     for (const name of m.defs) definedIn.set(name, [...(definedIn.get(name) || []), i]);
   });
+  const altsOf = (part) => (selectors ? [...part.seen.values()] : pruneSubsumed([...part.seen.values()]));
+  const selsOf = (part) => [...part.seen.keys()].map((k) => part.sels.get(k) ?? null);
   return parsed.map((m, i) => {
     const requires = new Set();
     for (const [name, at] of definedIn) {
@@ -257,11 +319,16 @@ function buildIndex(modules, { selectors = false } = {}) {
     }
     // A module with no selector and no named definition (the banner, the @theme comment, an
     // `@layer` statement) is structural: a few bytes, and dropping it would change how the sheet is read.
-    const always = m.always || (m.seen.size === 0 && m.defs.size === 0);
-    const alts = always ? [] : [...m.seen.values()];
-    const out = { id: m.id, always, alts: selectors ? alts : pruneSubsumed(alts), requires: [...requires] };
-    if (selectors && !always) out.sel = [...m.seen.keys()].map((k) => m.sels.get(k) ?? null);
+    const always = m.always || (m.plain.seen.size === 0 && m.cond.seen.size === 0 && m.defs.size === 0);
+    const out = { id: m.id, always, alts: always ? [] : altsOf(m.plain), requires: [...requires] };
+    if (selectors && !always) out.sel = selsOf(m.plain);
     if (m.defs.size) out.defines = [...m.defs];
+    if (!always && m.cond.seen.size) {
+      const props = [...m.cond.props].sort();
+      const by = parsed.flatMap((o, j) => (j !== i && props.some((p) => o.reads.has(p)) ? [j] : []));
+      out.cond = { alts: altsOf(m.cond), props, by };
+      if (selectors) out.cond.sel = selsOf(m.cond);
+    }
     return out;
   });
 }

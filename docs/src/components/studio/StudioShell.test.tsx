@@ -696,7 +696,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await waitFor(() => expect(within(presets).getByRole('radio', { name: 'Editorial' })).toBeChecked());
 		expect(screen.getByRole('combobox', { name: 'Choose deck theme' })).toBeInTheDocument();
 		expect(screen.getByRole('combobox', { name: 'Choose deck color mode' })).toBeInTheDocument();
-		expect(screen.getByRole('switch', { name: 'Page numbers' })).toBeInTheDocument();
+		expect(screen.getByRole('switch', { name: 'Pagination' })).toBeInTheDocument();
 		expect(screen.getByLabelText('Logo')).toBeInTheDocument();
 		expect(screen.queryByRole('switch', { name: 'Inline validation' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('combobox', { name: 'Choose eyebrow' })).not.toBeInTheDocument();
@@ -719,13 +719,13 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		const reset = await screen.findByRole('button', { name: 'Reset deck settings' });
 		expect(reset).toHaveAttribute('aria-disabled', 'true');
-		const pages = screen.getByRole('switch', { name: 'Page numbers' });
+		const pages = screen.getByRole('switch', { name: 'Pagination' });
 		const was = pages.getAttribute('aria-checked');
 		await user.click(pages);
-		await waitFor(() => expect(screen.getByRole('switch', { name: 'Page numbers' })).not.toHaveAttribute('aria-checked', was ?? ''));
+		await waitFor(() => expect(screen.getByRole('switch', { name: 'Pagination' })).not.toHaveAttribute('aria-checked', was ?? ''));
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Reset deck settings' })).not.toHaveAttribute('aria-disabled'));
 		await user.click(screen.getByRole('button', { name: 'Reset deck settings' }));
-		await waitFor(() => expect(screen.getByRole('switch', { name: 'Page numbers' })).toHaveAttribute('aria-checked', was ?? ''));
+		await waitFor(() => expect(screen.getByRole('switch', { name: 'Pagination' })).toHaveAttribute('aria-checked', was ?? ''));
 		expect(screen.getByRole('button', { name: 'Reset deck settings' })).toHaveAttribute('aria-disabled', 'true');
 		// One Undo step, with the toast that offers it.
 		expect(await screen.findByText(/Reset deck settings/)).toBeInTheDocument();
@@ -740,7 +740,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 			await user.click(await screen.findByText(to));
 			await waitFor(() => expect(screen.getByRole('button', { name: new RegExp(to) })).toBeInTheDocument());
 		};
-		const pages = () => screen.getByRole('switch', { name: 'Page numbers' });
+		const pages = () => screen.getByRole('switch', { name: 'Pagination' });
 		// Deck B gets a page-numbers value of its own, so a visit left over from deck A would read B as changed.
 		await switchTo(/Q3 Board Review/, 'FY26 Product Strategy');
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));

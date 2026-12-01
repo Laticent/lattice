@@ -192,6 +192,9 @@ const EXPECTED_PR_OWNED = new Set([
   // Since followup 2718-p3 (2026-10-16) also docs/src/lib/segno/notation-plain.generated.ts, tracked:
   // notation.ts imports it.
   'build-segno-grammar.js', // docs/src/lib/segno, lib/core
+  // Measured 2026-12-01: its whole write set is docs/src/lib/setting-labels.generated.ts, which git
+  // tracks: the Studio's copy of each key's display name, which build:check compares (§D3).
+  'build-setting-labels.js', // docs/src/lib
   'build-snippets.js', // .vscode
   'build-component-docs.js', // lib/components/**/*.docs.md
   'build-landing-tokens.js', // docs/src/styles
