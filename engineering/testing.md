@@ -327,8 +327,10 @@ to 250 ms chunks, its 400 ms leave beat read 368 ms in 2 of 10 runs alone.
 
 **Do instead.** Chunk where nothing is measured, and step frame by frame only across the window
 the assertion reads, with a page-side frame sampler doing the timing. The test there chunks
-until a slide's read passes 60% on the rail, then steps frames to the flip, and fails loudly if
-a hold began too soon after the switch for the chunks to be ruled out (2026-11-21).
+while the read's measured pace leaves more than one chunk and ten frames of the slide's read,
+then steps frames to the flip, and fails loudly if a hold began too soon after the switch for
+the chunks to be ruled out (2026-11-21; the switch moved from a fixed 60% of the read on
+2026-11-30, when the 60% walk ran 53 to 60 s against 60 s under six CPU burners).
 
 ## The device tier drops to Lite under load
 
@@ -517,6 +519,32 @@ finding never showed. `photo-contrast-coach.spec.ts:91` failed 13 in 100 under l
 **Do instead.** Read again on each paint until a read returns a result. The shell now hands the
 watch a subscription to the preview's paints (#3211).
 
+## A ready-wait any earlier render satisfies
+
+**Trap.** A wait for "the panel has a report" passes on the report of the deck the Studio opened on, before the typed
+deck has rendered. A press made then acts on the old deck, and the typed deck's report, landing next, resets it.
+
+**Example.** `preview-fidelity.spec.ts`, "the diff names WHAT differs", waited for `/this slide alone|the whole deck/`.
+The welcome deck reads "this slide alone", so under load the test pressed diff against the welcome deck. The typed
+deck's report then started a new generation, the panel dropped that compare as it should, and the row the test waited
+for never came (a 20 s timeout). With the page's timers held for 3 s after typing, it failed 3 in 3.
+
+**Do instead.** Wait for a reading only the deck under test produces: its route and one row unique to it (a fact it
+carries, its slide count). Then act.
+
+## A panel pinned by its bottom edge moves the row you hover
+
+**Trap.** A fixed panel placed with `bottom:` grows upward. When hovering a row opens its explanation below it,
+everything above the explanation, the hovered row included, moves up by its height. The pointer is then over
+something else, the row closes and drops back, and a press made while it moved loses its click (F10).
+
+**Example.** The Studio's preview-fidelity panel rested bottom-left. Hovering "route" lifted the row 201 px, and
+`preview-fidelity.spec.ts`, "names the slow route", lost its click on that row under six CPU burners: 1 in 56 beside `present-beat.spec.ts`, 1 in 24 alone. A row
+opened by hover now has to stay put: "a row opened by hover stays under the pointer" samples it every frame.
+
+**Do instead.** A panel whose rows open on hover rests `corner="top-left"` (`diagnostic-overlay.tsx`), so it grows
+downward and the hovered row holds still.
+
 ## A render that fetches far more than it draws
 
 **Trap.** A render can do much more work than its output shows, and under load the extra work
@@ -568,3 +596,18 @@ at p50; a stall of 20 ms or more (preemption, a GC pause) splits it.
 **Do instead.** Make the second call cost nothing when the text is the one the fragments already read, and count
 that work, not the calls. To hit the split on every run, replace `Date.now` with a clock that jumps 1 s per read
 around `state.update`, and restore it before `ensureSyntaxTree` (#3593's ejection, #3627).
+
+## Playwright's fake clock does not move a CSS transition
+
+**Trap.** `page.clock` owns timers, `Date`, `performance.now()` and `requestAnimationFrame`. It does not own the
+document timeline, so a CSS transition or animation runs on real time. `getComputedStyle` mid-transition returns
+wherever that transition has got to in real milliseconds, however far the test moved the fake clock. Under load a
+transition can lag several steps behind the virtual state.
+
+**Example.** `present-beat.spec.ts`, "every handoff holds the finished slide", read the slide's progress from the rail
+fill's computed transform, which eases with a 150 ms transition (`stage-chrome.js`). Under load the reading lagged the
+virtual read by a chunk or more, the frame-by-frame window started late, and a hold began 64 ms into it (once in
+the flake desk's 56-test repro on `main`, with `preview-fidelity.spec.ts` beside it). Stretching that transition to 1 s failed the test 3 in 3.
+
+**Do instead.** Read the state the product set, not the paint easing toward it: the inline style React wrote
+(`el.style.transform`), a `data-` attribute, or the text. Keep computed styles for what a viewer sees at rest.

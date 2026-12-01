@@ -173,6 +173,24 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.equal(r.stdout, 'SAME');
   });
 
+  // THE SHAPE THE NODE FLOOR EXISTS FOR (engineering/development.md §Node). An ES module imports a CommonJS
+  // file that requires the package BEFORE it imports the package itself. Node 22.13 and 22.14 throw
+  // ERR_REQUIRE_CYCLE_MODULE here; 22.15 and 22.16 hand the CommonJS file `undefined`. The arm above loads in
+  // the other order and passes on all of them, so only this one fails below the floor. CI runs this file on
+  // the floor (ci.yml, integration shard 2), where it must pass.
+  test('an ES module that imports a CommonJS requirer first gets the same engine', { timeout: TIMEOUT }, () => {
+    fs.writeFileSync(path.join(dir, 'floor-dep.cjs'), "module.exports = require('@laticent/lattice');\n");
+    fs.writeFileSync(path.join(dir, 'floor-main.mjs'), [
+      "import dep from './floor-dep.cjs';",
+      "import lattice from '@laticent/lattice';",
+      "if (dep !== lattice) throw new Error('the CommonJS requirer got ' + typeof dep + ', not the engine');",
+      "process.stdout.write('SAME');",
+    ].join('\n'));
+    const r = spawnSync(process.execPath, ['floor-main.mjs'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, `Node ${process.version} broke the CommonJS-first load (is it below engines.node?):\n${r.stdout}${r.stderr}`);
+    assert.equal(r.stdout, 'SAME');
+  });
+
   test('the CLI bundle is the bin, not an import path', { timeout: TIMEOUT }, () => {
     const r = nodeIn("require('@laticent/lattice/min')");
     assert.notEqual(r.status, 0, "require('@laticent/lattice/min') resolved, so the CLI bundle is still importable");

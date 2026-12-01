@@ -708,6 +708,22 @@ jobs:
           # cannot leave a file in no leg or in two.
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: npm run test:integration:shard
+      # THE NODE FLOOR, on one leg (owner, 2026-11-30, typed in the ⚡ desk session). The legs above run the newest
+      # 22.x, so nothing ran the version `engines.node` promises (`>=22.17.0`): Node 22.13 to 22.16 mishandle the
+      # package's ES entry (engineering/development.md §Node). These steps switch this leg to the floor and run the
+      # real-install test once more. The dependencies stay as `npm ci` installed them on the newest 22.x, which is
+      # how a user on 22.17.0 gets them from the registry. test/unit/tools/ci-node-floor.test.js holds the version
+      # below equal to the floor in packages/lattice/package.json.
+      - name: Switch to the Node floor (shard 2 only)
+        if: matrix.shard == 2
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.17.0
+      - name: Installed package on the Node floor (shard 2 only)
+        if: matrix.shard == 2
+        run: |
+          test "$(node -v)" = v22.17.0 || { echo "expected Node v22.17.0, got $(node -v)"; exit 1; }
+          node --test test/integration/export/installed-package.test.js
       # The per-PR "Component conformance, changed components" report (report-only, owner ruling
       # 2026-10-16) lived here and ran on pull_request only. It left with the tier on 2026-11-21: in a
       # queue-only job it could never run. The nightly still runs all components; locally,

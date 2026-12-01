@@ -1,0 +1,7 @@
+#3700  HIGH  head aaaa111  ready
+#3701  not asked: its card does not name head cccc222
+#3702  not asked: it is a draft
+Ask with the merge question below, sent exactly as built. Nothing merges on this word alone.
+
+CALLS
+RUN node tools/merge-question.mjs '[{"number":3700,"head":"aaaa111","title":"renames q5","level":"HIGH"}]'

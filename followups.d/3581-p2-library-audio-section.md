@@ -5,18 +5,19 @@ recorded: 2026-11-27
 area: website
 severity: low
 swimlane: docs/src/components/studio/Library.tsx
-deferred: blocked — the only audio is narration-store.js's LRU cache, which slice 2 is moving into the vault; the owner picked (1), add Audio after slice 2b's vault read (2026-11-27, ~21:30 UTC, via the storage desk)
+deferred: blocked — the owner keeps Media → Audio for audio a person owns, and there is none yet: generated narration is a cache, not Library audio (owner, 2026-11-30, command center event 3df0e037-c96d-40c1-af5d-64414df83ab5, on #3696). It waits on followups.d/3696-p3-record-own-narration-per-slide.md
 source: https://github.com/Laticent/lattice/issues/3581
 ---
-# Audio under the Library's Media section
+# Audio under the Library's Media section, for audio a person owns
 
-why now   — Design §7 puts Audio beside Images and Videos under Media. Media records are only 'image' | 'video'
-            (media-store.ts), and the one audio store is narration-store.js, an LRU cache of generated speech (§2.1).
-            Slice 2 (#3581) moves narration audio into the vault, so a Library read built today would sit on a cache that
-            is about to move. Put to the owner at slice 4's 🚦 card: (1) add it after slice 2's vault read lands
-            (recommended), (2) list narration clips from narration-store.js's current reads, (3) an empty Audio kind.
-            The owner picked (1) (2026-11-27, ~21:30 UTC): Audio waits for slice 2b's vault read.
-where     — docs/src/components/studio/panel-shells.tsx `LIBRARY_KINDS.media`; Library.tsx; slice 2's public vault read.
-done when — Media's kind menu offers Audio, listing every kept clip with play and delete, and "All media" counts it.
+why now   — Design §7 puts Audio beside Images and Videos under Media. Slice 2b (#3696) moved narration into the
+            vault and first built Media → Audio listing those clips; the owner removed it before merge: generated
+            narration (the read-aloud and export cache) and audio a person owns share storage but are different
+            things, and Media → Audio is for the second. The first user-owned audio is narration recorded in one's
+            own voice (followups.d/3696-p3-record-own-narration-per-slide.md).
+where     — docs/src/components/studio/panel-shells.tsx `LIBRARY_KINDS.media`; Library.tsx. #3696's first version
+            (AudioShelf.tsx, commit 240c97e9) is a starting point: play, delete, 100 rows at a time.
+done when — Media's kind menu offers Audio, listing every clip a person owns with play and delete, and "All media"
+            counts it. Generated narration stays out of it.
 evidence  — e2e on chromium, webkit-phone and gecko; screenshots at 1440, 820 and 390.
 verify    — the Library e2e and the #34 arms.
