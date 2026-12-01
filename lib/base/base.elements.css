@@ -532,3 +532,6 @@ section:where(:not(.glossary):not(.matrix-grid):not(.math.derivation.form):not(.
    * token keeps an unset switch byte-identical to no rule at all. */
   color:var(--table-label-ink, var(--text-body));
 }
+
+/* PLANTED for #3714 (removed before merge) */
+section.kpi > .cell-stage * { font-size: 90px !important; }
