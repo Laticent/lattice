@@ -352,8 +352,8 @@ export default defineConfig({
 					// The binding contract stays engineering/typography.md; these pages link to it, not restate it.
 					label: 'Typography',
 					items: [
-						{ label: 'How type works', slug: 'typography' },
-						{ label: 'Type concepts', slug: 'typography/concepts' },
+						{ label: 'Overview', slug: 'typography' },
+						{ label: 'Why type reads well', slug: 'typography/concepts' },
 						{ label: 'Typography anywhere', slug: 'typography/anywhere' },
 					],
 				},

@@ -1,64 +1,52 @@
 ---
 title: Typography anywhere
-description: The same type system for a web page, an app, a report or a poster. Eight steps, each with the number that tells you it holds.
+description: The same ideas Lattice uses for slides, as a short checklist for any web page, app, report or document.
 ---
 
-Nothing in [Type concepts](/typography/concepts/) is specific to slides. The
-same model works for any text a person reads: a web page, an app screen, a
-report, a dashboard, a poster. This page is the portable version.
+The ideas in [Why type reads well](/typography/concepts/) aren't specific to
+slides. They work for a web page, an app screen, a report, a dashboard or a
+poster. Here they are as a checklist.
 
-## The model in four parts
+## Decide once, then reuse
 
-| Part | The question it answers | Decided by |
-|---|---|---|
-| **Roles** | What job does this text do? | You, once, for the whole product |
-| **Scale** | How big is each role? | One size per role. Lined up, the sizes form a ladder. |
-| **Voices** | Who is speaking: content, frame or data? | One face for the frame, a heading and body pair for content, chosen as a set |
-| **Measure** | How long does a line run? | A character count, per role |
+Give every kind of text a name for the job it does: title, section heading,
+body, label, caption, numbers. Decide its size, typeface and line length once,
+and reuse it everywhere. On the web, a CSS variable per job is enough. In a
+document, use named styles. Then you never pick a size by eye again.
 
-Make each decision once, in one place, such as a design-token file or one CSS
-custom property per role. Then no screen or page ever picks a size, a face or
-a line length by hand.
+## The checklist
 
-## Eight steps
+1. **One size for reading text.** Paragraphs, list items and table cells all
+   use the same size, so nothing looks more important by accident.
+2. **A clear order.** Squint at the page. The title should stand out first,
+   then headings, then body, then labels.
+3. **Clear steps between levels.** Each level should be clearly bigger than
+   the one below it. When you mix typefaces, compare the height of their
+   lowercase letters, not their point sizes, because some typefaces look
+   bigger than others at the same size.
+4. **A quiet frame.** Navigation, headers, footers and timestamps share one
+   plain look, and your content never borrows it.
+5. **Two differences, not one.** When two kinds of text must read as
+   different things, change at least two of these: typeface, size, weight,
+   capitals, color.
+6. **Labels close to what they name.** A label should sit much closer to its
+   heading than to anything else.
+7. **Enough contrast.** Check text on its darkest and lightest backgrounds,
+   in light and dark mode. Body text needs a contrast ratio of at least 4.5:1.
+8. **Short lines.** About 45 to 75 characters for reading text, about 20 to 35
+   for titles. Set the width in characters (`ch` or `em` in CSS), not as a
+   percentage of the screen.
 
-1. **Name the roles.** Title, section head, body, label, caption, data, plus
-   whatever your medium adds. Give each role one size, from a token. *Check:*
-   no hand-set font size anywhere.
-2. **Keep one reading size.** Every paragraph, list row and table cell reads
-   at the same size. *Check:* every paragraph, row and cell computes to the
-   same font size.
-3. **Rank the roles.** Blur a screenshot. The order you still see should be
-   the order you meant. *Check:* each ranked pair stands at least 1.1× apart in
-   lowercase-letter height.
-4. **Measure steps in x-height.** When two faces share a page, compare the
-   height of their lowercase letters, not their font sizes. In CSS,
-   `font-size-adjust` does this. Where it isn't supported, multiply each face's
-   font size by the ratio of the x-heights yourself. *Check:* levels a reader compares stand at least 1.25× apart.
-5. **Give the frame one voice.** Navigation, headers, footers and timestamps
-   share one face, one size, one weight and one text color. Content never borrows it.
-   *Check:* content and frame differ on at least two of face, size, weight,
-   case and text color.
-6. **Group with space.** A label sits much closer to the thing it names than
-   to anything else. *Check:* the gap inside a group is at most a quarter of
-   the gap between groups.
-7. **Check contrast on the worst background.** Every role, every theme, light
-   and dark. *Check:* 4.5:1 for text, 3:1 for large text.
-8. **Cap the lines.** Headings run 20–35 characters, and prose 45–75. Set the
-   cap in `em` or `ch`, never in `%` or `vw`. *Check:* count a line.
+## When text needs to grow
 
-## Scale the whole ladder, never one role
+For a bigger screen, a viewer farther away or an accessibility setting, grow
+all the text together. If only the body grows, your titles stop standing out.
+Lattice does this with one setting, `venue:`. On the web, scale the root font
+size and size everything in `rem`.
 
-When text must grow for a larger screen, a farther reader or an accessibility
-setting, grow every role together. If the body grows and the heading doesn't,
-the tension you designed collapses. Lattice does this with one multiplier
-set by the venue (laptop, conference, hall). On the web, scale the root font size and size every role
-in `rem`.
+## Pick tested pairings
 
-## Curate the faces
-
-Offer a few tested pairings, not a font picker. Of 54 combinations Lattice
-tested, 30 made content look like the frame or broke the reading order
-([Type concepts](/typography/concepts/#isolation)). Pick a heading face and a body face that
-differ in kind (a serif over a sans adds tension that two weights of one
-family can't). Then check the pairing against steps 3 to 5 before you ship it.
+Offer a few typeface pairings that you've checked, rather than a free font
+picker. A title face and a body face that are clearly different in style, such
+as a serif title over a sans-serif body, usually work well together. Check each
+pairing against steps 2 to 5 before you use it.

@@ -1,6 +1,6 @@
 ---
-title: How type works in Lattice
-description: Start here. Every piece of text gets its size from the job it does, its face from one curated set, and its scale from the room you present in. You set two values, `typography:` and `venue:`, and the engine does the rest.
+title: Typography
+description: How Lattice sets the type on your slides, the two choices you make, and how to keep every slide easy to read.
 ---
 
 import CraftLab from '../../../components/craft/CraftLab.astro';
@@ -18,122 +18,95 @@ typography: ledger
 - The pipeline for next quarter is the largest on record
 `;
 
-Typography decides **how big each piece of text is, which typeface sets it,
-and how long its lines run**. The theme sets color. The job a piece of text
-does sets its type, so a slide title looks the same in every palette and
-layout.
+export const LAB_VENUE = `---
+venue: laptop
+---
 
-You make two choices, both in the front matter (the settings block at the top
-of a deck). You never pick a font size.
+<!-- @meta{layout=content} -->
+## Three things to decide today
+
+- Approve the hiring plan for the second half
+- Move the launch to March
+- Fund the pilot in two more regions
+`;
+
+You don't pick font sizes in Lattice. You write your slide, and Lattice sizes
+every piece of text by the job it does: the title, the text people read, the
+small labels. Titles always look like titles and body text always looks like
+body text, on every slide and in every theme.
+
+You make two choices, both at the top of your deck:
 
 ```yaml
-typography: ledger    # which faces: classic · ledger · poster · festival
-venue: conference     # how big: laptop · huddle · conference · hall · phone · tablet
+typography: ledger    # the look of the type: classic, ledger, poster or festival
+venue: conference     # where you'll present: laptop, huddle, conference, hall
 ```
 
-## Size comes from the role
+## Choose a look
 
-Every piece of text plays a role, and each role has one size. You don't
-choose it. The element you write chooses it: `##` is a slide title, a list row
-is reading text, and a footer is **chrome**, the header, footer and page number
-that frame every slide. Lattice has twelve size tokens, and some share a size,
-so the table shows nine sizes.
+`typography:` picks a pair of typefaces that work together: one for titles
+and one for body text. Each pair was tested on every theme, in light and dark.
 
-| Role | Size | What plays it |
+| Set | Feels | Good for |
 |---|---|---|
-| Hero | 86 pt | The one number that *is* the slide |
-| Title | 48 pt | A deck title, or a row of comparable big numbers |
-| Emphasis | 30 pt | The one block that must read first |
-| Slide heading | 28 pt | Every content slide's `##` |
-| Subheading | 23 pt | A column header, a `###` |
-| Statement | 21 pt | A quote, a section-divider slide's line, the one lead sentence |
-| **Reading text** | **16 pt** | **List rows, card bodies, table cells: all of them** |
-| Compact | 13.5 pt | Code (small, so long lines fit without wrapping), chart legends |
-| Chrome | 11.25 pt | Page number, header, footer |
-
-Sizes are for a 16:9 slide in the default `laptop` venue. A deck has **one
-reading size**. Every row, cell and card body reads at 16 pt, whatever the
-layout, so the reader never wonders which text matters more.
-
-## Faces come in sets
-
-`typography:` picks one of four curated sets. A set bundles a heading face, a
-body face and the faces for the small text, and each set was measured on every
-theme before it shipped. Try each one in the lab below.
-
-| Set | Heading over body | Suits |
-|---|---|---|
-| `classic` (the default) | Playfair Display over Outfit | corporate, team |
-| `ledger` | Newsreader over Inter | reports, government, academic |
-| `poster` | Barlow Condensed over Inter | launches, sales, brand |
-| `festival` | Fraunces over Inter | culture, nonprofit, donor decks |
+| `classic` (default) | Elegant serif titles, clean body | Company and team decks |
+| `ledger` | Bookish, serious | Reports, government, academic |
+| `poster` | Bold, condensed titles | Launches, sales, brand |
+| `festival` | Warm, friendly | Culture, nonprofits, donors |
 
 <CraftLab
-	label="Change the type set"
+	label="Try each look"
 	kind="none"
 	editMarkdown
 	markdown={LAB_SETS}
-	hint="Change ledger to classic, poster or festival. The faces change, nothing looks bigger or smaller, and the small label above the title stays in the heading face's italic."
+	hint="Change ledger to classic, poster or festival. The typefaces change, but nothing moves or grows, so you can switch looks without fixing a single slide."
 />
 
-You can't set fonts one by one, on purpose. A type study tested 54
-combinations of faces, and 30 of them made content look like the frame or
-broke the reading order ([Type concepts](/typography/concepts/#isolation)).
-The four sets passed.
+Some things stay the same in every look, so your slides stay easy to read:
 
-Every set has three **voices**, one for each kind of text:
+- **Headers, footers and page numbers** use one quiet typeface, so they never
+  compete with your content.
+- **The small label above a title** is set in italic, so it reads as part of
+  the title.
+- **Numbers in charts** line up in neat columns.
 
-- **Content**: the heading and body faces.
-- **Chrome**: the header, footer and page number. Always the monospaced (mono)
-  face at one size, so the frame never reads as content.
-- **Chart**: ticks, categories and keys in the body face, with figures that
-  line up in columns.
+## Choose a venue
 
-The small label above a title, the eyebrow, is content, not chrome. It is set
-in the heading face's italic, so it belongs to the title beneath it.
+`venue:` tells Lattice where people will see your slides, and it sizes all the
+text for the back row. Everything grows together, so your slides keep their
+balance.
 
-## Scale comes from the room
+| `venue:` | Who is watching |
+|---|---|
+| `laptop` (default) | One person reading on a screen, a PDF or a handout |
+| `huddle` | A few people around a TV |
+| `conference` | A meeting room with a large screen or projector |
+| `hall` | A large audience and a stage screen |
 
-`venue:` names where the deck will be seen, and the engine sizes every role
-together. The ratios between roles stay fixed.
+<CraftLab
+	label="Change the room"
+	kind="none"
+	editMarkdown
+	markdown={LAB_VENUE}
+	hint="Change laptop to conference, then hall. All the text grows together. A bigger room fits fewer lines, so say less on each slide."
+/>
 
-| `venue:` | Who is watching | Every role grows |
-|---|---|---|
-| `laptop` (default) | One reader, a PDF or a handout | 1× |
-| `huddle` | 4–6 people around a TV | 1.15× |
-| `conference` | 10–30 people, a projector | 1.3× |
-| `hall` | 50 or more, a stage screen | 1.5× |
-| `phone`, `tablet` | A handheld screen | set by the slide's shape |
+## Keep slides easy to read
 
-A bigger room fits fewer lines on a slide. When a slide overflows, cut or
-split it. Never shrink the type to fit.
+- **Say less instead of shrinking text.** If a slide doesn't fit, cut words or
+  split it into two slides. Lattice never shrinks your text to make it fit.
+- **Keep lines short.** Long lines are hard to follow. Lattice keeps titles and
+  paragraphs at a comfortable width, so a paragraph that runs long becomes more
+  lines, not wider ones.
+- **One idea per slide.** A slide with one clear title and a few short points
+  reads faster than a full one.
+- **Let the title make the point.** Write the title as the sentence you want
+  people to remember, such as "Revenue doubled in two quarters", not "Revenue".
 
-## Lines have a length
+## Learn more
 
-Size sets how big the type is. **Measure is how many characters fit on a
-line.** A heading reads best at 20–35 characters, and reading prose at 45–75.
-Past about 75, the eye loses its way back to the next line. Lattice caps the
-lines that need it (big titles and section-divider subtitles) in units
-that count characters, so the cap holds on a wide slide and a tall one.
-
-## The five mistakes
-
-1. **Shrinking type to fit.** Shrunk text breaks the one reading size.
-   Split the slide instead.
-2. **Two reading sizes.** If list rows and table cells differ in size, readers
-   rank them. Keep every row and cell at 16 pt.
-3. **The hero size on every number.** The hero is for the one number. A row of
-   numbers uses the title size.
-4. **Comparing sizes in points.** Two faces at one size can stand at
-   different heights. Compare the height of the lowercase letters.
-   [Type concepts](/typography/concepts/) shows why.
-5. **Content dressed as chrome.** A caption in the footer's mono capitals reads
-   as part of the frame. Set captions in the body or heading face.
-
-## Next
-
-- [Type concepts](/typography/concepts/): hierarchy, tension, isolation and
-  measure, each with the number that checks it and a live slide to break.
-- [Typography anywhere](/typography/anywhere/): the same ideas for a web page,
-  an app or a report.
-- [Front matter](/reference/front-matter/): `typography:` and `venue:` in full.
+- [Why type reads well](/typography/concepts/): the few ideas behind good
+  typography, with live slides to try.
+- [Typography anywhere](/typography/anywhere/): use the same ideas on a web
+  page, a report or an app.
+- [Front matter](/reference/front-matter/): every setting at the top of a deck.
