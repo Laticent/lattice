@@ -1,6 +1,6 @@
 ---
 title: How type works in Lattice
-description: Start here. Every piece of text gets its size from the job it does, its face from one curated set, and its scale from the room you present in. You pick two words; the engine does the rest.
+description: Start here. Every piece of text gets its size from the job it does, its face from one curated set, and its scale from the room you present in. You set two values, `typography:` and `venue:`, and the engine does the rest.
 ---
 
 import CraftLab from '../../../components/craft/CraftLab.astro';
@@ -18,12 +18,13 @@ typography: ledger
 - The pipeline for next quarter is the largest on record
 `;
 
-Typography decides **how big each piece of text is, which typeface speaks
-it, and how long its lines run**. Color belongs to the theme. Type belongs to
-the job a piece of text does. A slide title is always a slide title, in every
-palette and every layout.
+Typography decides **how big each piece of text is, which typeface sets it,
+and how long its lines run**. The theme sets color. The job a piece of text
+does sets its type, so a slide title looks the same in every palette and
+layout.
 
-You make two choices, both in the front matter. You never pick a font size.
+You make two choices, both in the front matter (the settings block at the top
+of a deck). You never pick a font size.
 
 ```yaml
 typography: ledger    # which faces: classic · ledger · poster · festival
@@ -32,9 +33,11 @@ venue: conference     # how big: laptop · huddle · conference · hall · phone
 
 ## Size comes from the role
 
-Every run of text plays one of twelve roles, and each role has one size. You
-don't choose it. The element you write chooses it: `##` is a slide title, a
-list row is reading text, a footer is chrome.
+Every piece of text plays a role, and each role has one size. You don't
+choose it. The element you write chooses it: `##` is a slide title, a list row
+is reading text, and a footer is **chrome**, the header, footer and page number
+that frame every slide. Lattice has twelve size tokens, and some share a size,
+so the table shows nine sizes.
 
 | Role | Size | What plays it |
 |---|---|---|
@@ -43,10 +46,10 @@ list row is reading text, a footer is chrome.
 | Emphasis | 30 pt | The one block that must read first |
 | Slide heading | 28 pt | Every content slide's `##` |
 | Subheading | 23 pt | A column header, a `###` |
-| Statement | 21 pt | A quote, a divider line, the one lead sentence |
+| Statement | 21 pt | A quote, a section-divider slide's line, the one lead sentence |
 | **Reading text** | **16 pt** | **List rows, card bodies, table cells: all of them** |
-| Compact | 13.5 pt | Code (a line of code can't wrap), chart keys |
-| Chrome | 11.25 pt | Page number, footer, labels |
+| Compact | 13.5 pt | Code (small, so long lines fit without wrapping), chart legends |
+| Chrome | 11.25 pt | Page number, header, footer |
 
 Sizes are for a 16:9 slide in the default `laptop` venue. A deck has **one
 reading size**. Every row, cell and card body reads at 16 pt, whatever the
@@ -55,8 +58,8 @@ layout, so the reader never wonders which text matters more.
 ## Faces come in sets
 
 `typography:` picks one of four curated sets. A set bundles a heading face, a
-body face and the voices of the smaller text, and each set was measured on
-every theme before it shipped. Try each one in the lab below.
+body face and the faces for the small text, and each set was measured on every
+theme before it shipped. Try each one in the lab below.
 
 | Set | Heading over body | Suits |
 |---|---|---|
@@ -70,28 +73,29 @@ every theme before it shipped. Try each one in the lab below.
 	kind="none"
 	editMarkdown
 	markdown={LAB_SETS}
-	hint="Change ledger to classic, poster or festival. The faces change, but no size moves, and the small label above the title keeps its own voice."
+	hint="Change ledger to classic, poster or festival. The faces change, nothing looks bigger or smaller, and the small label above the title stays in the heading face's italic."
 />
 
-There are no free font knobs, on purpose. Of 54 combinations of faces and
-voices the type study measured, 30 either blended content into the frame or
-broke the reading order. The sets are the combinations that hold.
+You can't set fonts one by one, on purpose. A type study tested 54
+combinations of faces, and 30 of them made content look like the frame or
+broke the reading order ([Type concepts](/typography/concepts/#isolation)).
+The four sets passed.
 
-Every set speaks in three voices:
+Every set has three **voices**, one for each kind of text:
 
 - **Content**: the heading and body faces.
-- **Chrome**: the header, footer and page number. Always the mono face at one
-  size, so the frame never reads as content.
+- **Chrome**: the header, footer and page number. Always the monospaced (mono)
+  face at one size, so the frame never reads as content.
 - **Chart**: ticks, categories and keys in the body face, with figures that
   line up in columns.
 
-The small label above a title, the eyebrow, is content, not chrome. It speaks
-in the heading face's italic so it belongs to the title beneath it.
+The small label above a title, the eyebrow, is content, not chrome. It is set
+in the heading face's italic, so it belongs to the title beneath it.
 
 ## Scale comes from the room
 
 `venue:` names where the deck will be seen, and the engine sizes every role
-together. The proportions between roles never change. Only the size does.
+together. The ratios between roles stay fixed.
 
 | `venue:` | Who is watching | Every role grows |
 |---|---|---|
@@ -106,16 +110,16 @@ split it. Never shrink the type to fit.
 
 ## Lines have a length
 
-Size is how tall a letter is. **Measure is how many characters fit on a
+Size sets how big the type is. **Measure is how many characters fit on a
 line.** A heading reads best at 20–35 characters, and reading prose at 45–75.
 Past about 75, the eye loses its way back to the next line. Lattice caps the
-lines that need it (title and closing headings, divider subtitles) in units
+lines that need it (big titles and section-divider subtitles) in units
 that count characters, so the cap holds on a wide slide and a tall one.
 
 ## The five mistakes
 
-1. **Shrinking type to fit.** A slide that is too full has too much on it.
-   Split it.
+1. **Shrinking type to fit.** Shrunk text breaks the one reading size.
+   Split the slide instead.
 2. **Two reading sizes.** If list rows and table cells differ in size, readers
    rank them. Keep every row and cell at 16 pt.
 3. **The hero size on every number.** The hero is for the one number. A row of
@@ -124,7 +128,7 @@ that count characters, so the cap holds on a wide slide and a tall one.
    different heights. Compare the height of the lowercase letters.
    [Type concepts](/typography/concepts/) shows why.
 5. **Content dressed as chrome.** A caption in the footer's mono capitals reads
-   as part of the frame. Content keeps its own voice.
+   as part of the frame. Set captions in the body or heading face.
 
 ## Next
 

@@ -19,7 +19,7 @@ pagination: true
 - Churn fell for the third quarter running
 `;
 
-export const CSS_WEAK_ISOLATION = `/* Weak: the eyebrow borrows the chrome's voice.
+export const CSS_WEAK_ISOLATION = `/* Weak: the eyebrow borrows the chrome face and capitals.
    Delete this rule to see the shipped one.
    (The lab nests the slide in :root .lattice; a deck's
    own style: block needs only section.content.) */
@@ -32,7 +32,7 @@ export const CSS_WEAK_ISOLATION = `/* Weak: the eyebrow borrows the chrome's voi
 }
 `;
 
-export const CSS_WEAK_TENSION = `/* Weak: the heading speaks the body face, one step up.
+export const CSS_WEAK_TENSION = `/* Weak: the heading is set in the body face, one size up.
    Delete this rule to see the shipped one. */
 :root .lattice > section.content h2 {
   font-family: var(--font-body);
@@ -54,33 +54,42 @@ export const CSS_WEAK_MEASURE = `/* Weak: the paragraph runs the full slide widt
 }
 `;
 
-These ideas come from a study that measured every role on every slide, in
-every theme and both modes. None of them is specific to slides. Each section
-says how to use the idea anywhere.
+A type study measured each role across all slides, themes and both color
+modes (light and dark). These ideas come out of it. None of them is specific
+to slides: [Typography anywhere](/typography/anywhere/) shows how to use each
+one on any page or screen.
 
 | Concept | In one line | The number |
 |---|---|---|
-| Role | A job a run of text does | 12 roles, one size each |
-| Hierarchy | The order a reader takes a page in | each ranked pair ≥ 1.1× in prominence |
-| Tension | The pull between two levels | ≥ 1.25× in lowercase height |
+| Role | The job a piece of text does | one size per role |
+| Hierarchy | The order in which a reader reads a page | each ranked pair ≥ 1.1× in lowercase height |
+| Tension | How strongly two levels differ | ≥ 1.25× in lowercase height |
 | Axes | The ways two roles can differ | face, size ≥ 1.2×, weight ≥ 200, case, ink |
+| Voice | Who is speaking: content, frame or data | the frame's face is reserved |
 | Isolation | Content never looks like the frame | ≥ 2 axes apart |
 | Proximity | Space says what belongs together | label gap ≤ ¼ of the gap above |
-| Contrast | Ink against its background | 4.5:1, or 3:1 for large text |
+| Contrast | Text color against its background | 4.5:1, or 3:1 for large text |
 | Measure | Characters per line | 20–35 heading, 45–75 prose |
+
+Three ratios do three jobs. **1.1×** says which of two levels reads first.
+**1.25×** says the step between them is felt. **1.2× in size** is enough for
+size alone to count as a difference.
 
 ## Role
 
-**A role is a job a run of text does**: a slide title, reading text, a chart
-tick, a page number. The role sets the size. The layout that draws the text
-doesn't, and neither does the author's eye. Name your roles first, give each
-one size, and no size is ever picked by feel.
+**A role is the job a piece of text does**: a slide title, reading text, a
+chart tick, a page number. The role sets the size. Neither the layout nor the
+author picks it. Name your roles first and give each one size. Then no size is
+picked by feel.
+
+Lined up from largest to smallest, the role sizes form a **ladder**, and the
+gap between two neighbors on it is a **step**.
 
 ## Hierarchy
 
-**Hierarchy is the order a reader takes a page in.** Size, weight, face, ink
-and position set it. A reader should know what to read first, second and last
-without effort.
+**Hierarchy is the order in which a reader reads a page.** Size, weight,
+face, text color and position set it. A reader should know what to read first,
+second and last without effort.
 
 We measure it as **prominence**: the height of the lowercase letters a reader
 sees, nudged up for heavier weights. Ten pairs must rank in order. A few of
@@ -94,30 +103,33 @@ see is the real hierarchy.
 
 ## Tension
 
-**Tension is the contrast between two levels.** A large serif heading over a
-small sans body pulls hard. Two weights of one face at one size barely pull at
-all. Without tension a page reads flat, and nothing tells the reader where to
-start.
+**Tension is how strongly two levels differ.** A large serif heading over a
+small sans-serif body pulls hard. Two weights of one face at one size barely
+pull at all. Without tension a page reads flat, and nothing tells the reader
+where to start.
 
 <CraftLab
 	label="Flatten the heading, then restore it"
 	kind="css"
 	css={CSS_WEAK_TENSION}
 	markdown={SLIDE_CHROME}
-	hint="The heading now speaks the body face at one step up. It still reads first, but barely. Delete the rule and watch the serif heading pull away."
+	hint="The heading is now set in the body face, one size up. It still reads first, but barely. Delete the rule and watch the serif heading pull away."
 />
 
-**Measure tension in lowercase height, not in points.** Faces differ in
-x-height, the height of a lowercase x. The mono face Lattice uses for chrome
-has an x-height of 0.55 of its size, and the body face Outfit 0.48. At the
-same point size, the mono stands taller. So a 1.43× step by size between the
-footer and the body is only 1.25× to the eye.
+**Measure tension in lowercase height, not in points.** A face's x-height is
+the height of its lowercase x, as a share of its size. Lattice sets its frame
+text (the header, footer and page number) in a monospaced face whose x-height
+is 0.55. Outfit, the default body face, has 0.48. So a footer and a body that
+are 1.43× apart in point size are only 1.25× apart to the eye.
 
 The rule: levels a reader compares on one slide, such as the footer against
 the body or the body against the heading, stay at least **1.25× apart in
-x-height**. When a type set swaps in a face with a different x-height, the
-engine adjusts that face's size so the reader sees the same height. That is
-why no size moves when you change sets.
+x-height**. When a type set brings in a face with a different x-height, the
+engine adjusts that face's point size so its letters look the same height.
+That is why nothing looks bigger or smaller when you change sets.
+
+**Try it anywhere:** when two faces share a page, compare the height of their
+lowercase letters, never their font sizes.
 
 ## Axes
 
@@ -129,32 +141,56 @@ counts only past a threshold a reader notices at a glance:
 | Face | a different family, or italic against upright |
 | Size | at least 1.2× apart |
 | Weight | at least 200 apart, such as 400 against 600 |
-| Case | capitals against as written |
-| Ink | clearly lighter or darker, or a clearly different hue |
+| Case | all capitals against mixed case |
+| Ink (text color) | clearly lighter or darker, or a clearly different hue |
 
 Letter spacing is not an axis. Readers don't see it as a difference in kind.
 
+**Try it anywhere:** when two pieces of text must read as different things,
+count the axes they differ on.
+
+## Voice
+
+**A voice is who is speaking.** Every page has at least two. The **content**
+is what the page says. The **chrome** is the frame around it: on a slide, the
+header, footer and page number. Data adds a third voice.
+
+- **The frame's voice is reserved.** Chrome gets one face, one size, one
+  weight and one text color, and no small content (a caption, a chart tick, a
+  quote credit) borrows it.
+- **Figures line up.** Numbers in a column use tabular figures, where every
+  digit is the same width. If a face has no tabular figures, set data labels in
+  one that does.
+- **A chart keeps its own order:** data labels over categories over ticks, and
+  its legend never outranks the reading text.
+
+**Try it anywhere:** decide what your frame looks like, give it one voice, and
+never lend that voice to content.
+
 ## Isolation
 
-**Isolation is what lets content stand apart from the frame around it.** A
-**collision** is two roles that differ on one axis or none, and a reader can't
+**Isolation is what keeps content apart from the frame around it.** A
+**collision** is two roles that differ on one axis or none, so a reader can't
 tell them apart.
 
 The rule: every content role and every chrome role on a slide differ on **at
-least two axes**. One axis alone is a whisper.
+least two axes**.
 
 <CraftLab
 	label="Put the eyebrow in the chrome's voice"
 	kind="css"
 	css={CSS_WEAK_ISOLATION}
 	markdown={SLIDE_CHROME}
-	hint="The label above the title now speaks mono capitals, like the header at the top. It reads as part of the frame. Delete the rule: the italic heading face moves it back into the content."
+	hint="The label above the title, the eyebrow, is now set in mono capitals like the header at the top. It reads as part of the frame. Delete the rule: the heading face's italic moves it back into the content."
 />
 
-Isolation decided the study. Hierarchy and tension barely moved across all 54
-combinations it measured, because the size ladder sets them. Isolation moved
-by ten points. The old look, with five small roles in one mono voice, scored
-**1.8** out of 10 on isolation. The voices that ship scored **8.4**.
+Isolation decided the study. Across the 54 combinations of faces and voices
+it measured, hierarchy and tension barely moved, because the size ladder sets
+them. Isolation ranged from 0 to 8.5 out of 10. Before the study, five small roles shared
+one mono voice, and that look scored **1.8** out of 10 on isolation. The
+voices that ship scored **8.4**. In all, 30 of the 54 combinations made content look
+like the frame or broke the reading order, which is why Lattice offers four
+tested sets instead of free font choices.
 
 **Try it anywhere:** list every small text role on a screen: navigation,
 breadcrumbs, labels, captions, timestamps, footers. Most collisions hide at
@@ -168,29 +204,21 @@ gap between a label and its heading at most **a quarter** of the gap above
 the label. Lattice's eyebrow sits 8 px from its heading and 53 px from the
 header.
 
+**Try it anywhere:** keep the space inside a group well under the space
+between groups.
+
 ## Contrast
 
-**Contrast is ink against its background**, and it is also an accessibility
-requirement. Text needs **4.5:1**. Large text, 24 px and up or bold at
-18.66 px and up, needs **3:1**. Lattice checks every role on every theme in
+**Contrast is text color against its background**, and it is also an
+accessibility requirement. Text needs a contrast ratio of **4.5:1**, the
+WCAG AA minimum. Large text needs **3:1**. Large means 24 CSS pixels and up,
+or 18.66 pixels and up in bold. Lattice checks every role on every theme in
 light and dark mode, on its worst background: a footer that passes on white
 can fail on a dark title slide. [Contrast and
 readability](/craft/themes/contrast/) covers the theme side.
 
-## Voice
-
-**A voice is who is speaking.** Every page has at least two: the content,
-which is what the page says, and the chrome, which is the frame around it.
-Data adds a third.
-
-- **The frame's voice is reserved.** Chrome gets one face, one size, one
-  weight and one ink, and no small content (a caption, a chart tick, a quote
-  credit) borrows it.
-- **Figures line up.** Numbers in a column use tabular figures, where every
-  digit is the same width. A face without them hands its data labels to one
-  that has them.
-- **A chart keeps its own order:** data labels over categories over ticks, and
-  its key never outranks the reading text.
+**Try it anywhere:** check each role on the darkest and the lightest
+background it can land on.
 
 ## Measure
 
@@ -207,11 +235,10 @@ Data adds a third.
 />
 
 **Write a measure in units that count characters** (`em` or `ch` in CSS),
-never as a share of the page width. A cap set as a share of the page allowed
-22 characters on a wide slide and 12 on a tall one, because the type grows
-while the frame narrows. A cap in `em` holds at about 33 on both.
+never as a share of the page width. A cap set as a share of the slide width
+allowed 22 characters on a wide slide and 12 on a tall one, because the type
+grows while the slide narrows. A cap in `em` holds at about 33 characters on
+both.
 
-## Next
-
-[Typography anywhere](/typography/anywhere/) turns these ideas into a
-checklist for any page, screen or document.
+**Try it anywhere:** set `max-width` on text in `em` or `ch`, never in `%` or
+`vw`.
