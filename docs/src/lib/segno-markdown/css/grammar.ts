@@ -116,7 +116,10 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
   // never a `url(`. Reading the digits apart once made `1url(#")` a url token whose leftover quote opened a string that
   // swallowed a later, real remote `url()`, past the gates and the diagram sanitizer (Segno P5c, the red team).
   const DIGITS = '0123456789';
-  const dimension = seq(chars(DIGITS, 'a digit'), g(many(chars(`${DIGITS}.`, 'a digit'))), g(opt(seq(identStart, wideName))));
+  // The run is digits only: a `.` belongs to a number only with a digit after it, so `1.url(` is the number `1`, a `.` and a
+  // real `url(` (taking the `.` once hid the url's `/*` text as a comment, the red team's last pass), and `1.5url(` is
+  // `1`, `.` and the dimension `5url`, the same boundaries CSS draws. An exponent splits the same way: `1e3url` is a name.
+  const dimension = seq(chars(DIGITS, 'a digit'), g(many(chars(DIGITS, 'a digit'))), g(opt(seq(identStart, wideName))));
   const specials = `/"'@(){}[]\\${NAME_START}${DIGITS}`;
   const cssSpec: CssGrammarSpec = {
     start: 'top',

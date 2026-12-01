@@ -23,7 +23,7 @@ const ROOT = path.join(__dirname, '../../..');
 const PIECES = [
   '@import', '@imp', 'ort', '@\\69mport', '\\69', '\\', '\\/', '/*', '*/', '"', "'", '\n', '\r', '\f', ' ', ';', '{', '}',
   '(', ')', 'url(', 'u\\72l(', 'URL(', 'https://e.x/a', '//e.x/b', 'a.png', 'data:x', '#f', 'x', 'a{b:', 'image-set(',
-  '"https://e.x/c"', '\\\n', '\\\r', '\\\f', '\\\nurl(', '1', '.5', 'é', '#")', '\\"', '@media x{', '<!--', '-->', '\0',
+  '"https://e.x/c"', '\\\n', '\\\r', '\\\f', '\\\nurl(', '1', '1.', '.5', 'é', '#")', '\\"', '@media x{', '<!--', '-->', '\0',
 ];
 const corpus = (seed, count) => {
   const rnd = prng(seed);
@@ -101,6 +101,13 @@ test('a digit or non-ASCII prefix makes no url, so its quote cannot hide a later
   const { diagramStyleText } = await import('../../../lib/core/sanitize-diagram-svg.mjs');
   for (const prefix of ['1', '.5', 'é']) {
     const css = `.x .a{--q:${prefix}url(#")")} .x .bg{background:url(https://evil.test/leak.png)} .x .z{--e:""}`;
+    assert.equal(gateCss(css, 'x').ok, false, prefix);
+    assert.equal(diagramStyleText(css), '', prefix);
+  }
+  // The other direction: a `.` with no digit after it ends the number, so `1.url(` is a real url token whose `/*` is
+  // text, and the rule after it stays visible. Reading `1.url` as one dimension hid it (the red team's last pass).
+  for (const prefix of ['1.', '1..']) {
+    const css = `.x .a{--q:${prefix}url(/*)} .x .bg{background:url(https://evil.test/leak.png)} /**/`;
     assert.equal(gateCss(css, 'x').ok, false, prefix);
     assert.equal(diagramStyleText(css), '', prefix);
   }

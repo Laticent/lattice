@@ -34,6 +34,11 @@ deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the 
                    value, so `u\72l(\"#f\")` reads as the fragment `#f` where the browser fetches
                    the relative path `"#f"` from its own origin (same-origin, not off-device; found
                    by the #3729 differential's corpus).
+       open, pre-existing (the #3729 red team; each fetched in Chromium past gateCss):
+                   - `#url(#")")`: `top` has no hash token, so `#` is text and `url(#")` a fragment
+                     url whose leftover quote swallows the next rule. `sheet` reads the hash right.
+                   - `<!--url(/*)`: no grammar reads the CDO token `<!--`, so `--url(` is a function
+                     and its `/*` masks the rest; the walk before P5c read it the same way.
        done when — every Family A row in the pipeline note reads "moved" or "kept, reviewed",
                    each with its differential.
 ```
