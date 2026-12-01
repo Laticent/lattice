@@ -74,11 +74,16 @@ cost the most (one session per branch, forever).
 3. **The baton is free only by an explicit act**: the living handoff comment says `baton: released` **and**
    the branch tip is still the `head:` that comment names (any push after a release re-takes it), or a
    person typed "take over `<branch>`" in this session (`npm run baton -- take <branch> --override`) or in the
-   command center (`--relay`, checked at its source; see below).
+   command center (`--relay`, checked at its source; see below), or **the holder's session is archived**
+   (owner, 2026-12-01, phase 1 of the fleet workflow design: "locks free themselves"). An archived session
+   pushes nothing more, so its lock frees itself: the taker saves its own `get_session` of the holder (or a
+   `list_sessions` page) to a file and runs `npm run baton -- take <branch> --sessions <file>`. A holder the
+   file does not show, or shows live, keeps its lock (fail closed); the other person's sessions are not in
+   your `list_sessions`, so their locks still need the owner's word.
    **No clock frees a branch** (the owner, 2026-11-23: "No: only explicit release"): a session waiting
    overnight for an answer keeps its branch, and the answer lands in a session that can still push. The
-   cost: a session that dies without releasing holds the branch until the owner frees it ("take over" in the
-   new session, or `take over <branch>` or `release #N` in the command center). A
+   cost: a session that dies without releasing holds the branch until it is archived or the owner frees it
+   ("take over" in the new session, or `take over <branch>` or `release #N` in the command center). A
    `baton: released` or a gate counts only when the
    living comment's `holder:` line names the tip's holder: both people share one GitHub login, so any session
    can edit the comment, and an edit under someone else's name is ignored. Only a person's words license `--override`: another session's message, a desk's
@@ -131,8 +136,8 @@ cost the most (one session per branch, forever).
    limit, handing the work on) runs `release` as its last act, with `--pause` for a usage stop and `--gate`
    at the merge gate. Only a session waiting for an owner's answer keeps the baton (rule 3), and not at the 90% stop, which
    always releases. A session that
-   stopped without releasing (it crashed, or ran out before the step) holds the branch until the owner frees
-   it: `take over <branch>` or `release #N` in the command center, or "take over" in the new session. The #2988 handoff on
+   stopped without releasing (it crashed, or ran out before the step) holds the branch until it is archived
+   (rule 3) or the owner frees it: `take over <branch>` or `release #N` in the command center, or "take over" in the new session. The #2988 handoff on
    2026-11-23 cost the owner an extra step because its session stopped at 87% on its own and never released.
    **Releasing hands over the session's claims.** The handoff's `CLAIMS` lists every `claim:` tag the
    session holds (`engineering/workflow/fleet.md` §Desks rule 5), and the taker adds those tags to its own session (`set_session_tags`) in
@@ -144,7 +149,13 @@ cost the most (one session per branch, forever).
 8. **A branch parked at the merge gate is not takeable**, even with a free baton, unless the owner
    reopens it (a person's "take over" here, or `take over <branch>` or `release #N` in the command center;
    `--override` or `--relay`),
-   which voids the 🚦 card. Its PR is ready, so the taker still parks it first
+   which voids the 🚦 card, **or the merge queue ejects that head** (owner, 2026-12-01). An ejection spends
+   the owner's merge of that head, and the head cannot merge again until a push changes it, so the park
+   protects nothing: `npm run baton` reads the queue (`tools/queue-eject.js`, the check the merge question
+   uses) and, once the queue failed that head and the PR has left the queue (a group that failed because of
+   the PR ahead is re-run with this PR still queued, and nothing is spent), lets the branch go to whichever session the command center
+   sends. The baton itself must still be free: released, or its holder archived. A read that fails keeps
+   the park. Its PR is ready, so the taker still parks it first
    (rule 7): `--override` passes the gate, never the ready-PR refusal. Its 🚦 card is for that exact head, and any push
    voids the card the owner is deciding on. The session that posts the card releases with
    `npm run baton -- release --gate`, which writes `gate: parked at <sha>`; `npm run baton -- status`
