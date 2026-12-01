@@ -4,7 +4,9 @@ Lattice has **12 font-size tokens** organized as three independent scales.
 Each token has a single, named role. Picking the right token is a
 one-step decision, not a "which size feels right" judgment call.
 
-This file is the canonical reference. The audit, methodology, and
+This file is the canonical reference. New to type in Lattice? Start with
+`design/typography.md` (the model on one screen) and `design/type-concepts.md`
+(hierarchy, tension, isolation and measure, with the numbers that check them). The audit, methodology, and
 migration history that produced this system live in
 `engineering/decisions/2026-05-19-typography-token-refactor.md`.
 

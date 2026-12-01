@@ -140,7 +140,8 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Where X lives · engine internals · vs Marp | `dist/engineering/codemap.md` · `engineering/architecture.md` · `engineering/marp-independence.md` |
 | Cascade / `@layer` · z-planes | `engineering/cascade.md` · `design/forms.md` §5.2 + `lib/base/base.tokens.css` § depth axis |
 | A fixed element that must hold position | `engineering/jank.md` + `npm run check:jank` |
-| Typography · pipeline · Mermaid · treatments · textures | `engineering/typography.md` · `engineering/pipeline.md` · `engineering/mermaid.md` · `engineering/treatments.md` · `engineering/textures.md` |
+| Typography: start here · the concepts · the contract | `design/typography.md` · `design/type-concepts.md` · `engineering/typography.md` (binding) |
+| Pipeline · Mermaid · treatments · textures | `engineering/pipeline.md` · `engineering/mermaid.md` · `engineering/treatments.md` · `engineering/textures.md` |
 | A markdown ingest (line endings, BOM) | `engineering/decisions/2026-08-04-line-endings-lf-boundaries.md` + `SANCTIONED_EOL_BOUNDARIES` |
 | A surface that shows a slide (keyboard, wheel, touch, zoom) | `engineering/decisions/2026-08-10-input-verb-parity.md` + `2026-08-10-preview-pinch-zoom.md` + `lib/core/present-transport.mjs` |
 | Palette tokens · who owns color · design principles · Forms | `design/theming.md` · `engineering/decisions/2026-08-09-color-theme-ownership.md` · `design/design-principles.md` · `design/forms.md` |
