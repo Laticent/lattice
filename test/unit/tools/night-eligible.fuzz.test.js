@@ -136,4 +136,40 @@ describe('night-eligible fuzz (seeded)', () => {
     }
     assert.deepEqual(leaks, []);
   });
+
+  test("a ceiling's who counts only as written: owner or device, never a lookalike (2026-11-30)", () => {
+    const r = rng(SEED + 3);
+    const head = 'abcdef0123456789';
+    const card = (who) =>
+      `🚦 Pre-merge — #5\n\nconfidence\n    HIGH\n\npick\n    MERGE\n\ngraded by\n    checker (Opus)\n\nceiling why\n    a phone only\n\nceiling takes\n    one pinch\n\nceiling who\n    ${who}\n\nran\n    abcdef0 tests`;
+    const facts = (body) => ({
+      pr: 5,
+      session: 'session_x1',
+      state: 'open',
+      mergeableState: 'clean',
+      author: 'saden1',
+      headRepo: 'Laticent/lattice',
+      headSha: head,
+      checks: [{ name: 'ci', app: 'github-actions', conclusion: 'success', startedAt: '2026-11-21T20:00:00Z' }],
+      changedFiles: 1,
+      files: [{ filename: 'tools/x.js' }],
+      comments: [{ author: 'saden1', createdAt: 't', updatedAt: 't', body }],
+    });
+    for (const who of ['owner', 'device: iPhone 15']) assert.deepEqual(reasons(facts(card(who)), { allowHigh: true }), [], who);
+    const mut = (x) =>
+      pick(r, [
+        (y) => y.replace(/[oe]/, (c) => ({ o: 'о', e: 'е' })[c]),
+        (y) => y.slice(0, 2) + pick(r, INVISIBLE) + y.slice(2),
+        (y) => y.toUpperCase(),
+        (y) => `${y} or a session`,
+        (y) => y.replace(':', '：'),
+      ])(x);
+    const leaks = [];
+    for (let k = 0; k < N; k++) {
+      const who = mut(pick(r, ['owner', 'device: iPhone 15']));
+      if (who === 'owner' || who === 'device: iPhone 15') continue;
+      if (reasons(facts(card(who)), { allowHigh: true }).length === 0) leaks.push(who);
+    }
+    assert.deepEqual(leaks, []);
+  });
 });

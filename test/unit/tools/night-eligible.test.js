@@ -293,3 +293,54 @@ test('queueFacts reads every ci check and every queue run since the bound, and f
   const big = async (p) => (p.startsWith('commits/') ? { total_count: 1, check_runs: [{ name: 'ci', app: { slug: 'github-actions' }, started_at: '2026-11-29T10:00:00Z' }] } : full);
   await assert.rejects(queueFacts(HEAD, 't', big), /more than 500/);
 });
+
+// A narrow HIGH (owner, 2026-11-30, "narrow"): with --allow-high, which only auto mode passes.
+const CEILED = (who, extra = '') =>
+  CARD('HIGH').replace('\n\nPROOF', `\n  ceiling why\n    only a real iPhone shows it\n  ceiling takes\n    one pinch on Safari\n  ceiling who\n    ${who}${extra}\n\nPROOF`);
+const high = (body, over = {}) => reasons(good({ comments: [comment(body)], ...over }), { allowHigh: true }).join(' | ');
+
+test('a HIGH card merges in auto mode only when its ceiling names the owner or a real device', () => {
+  assert.equal(high(CEILED('owner')), '', 'the owner');
+  assert.equal(high(CEILED('device: iPhone 15')), '', 'a real device');
+  assert.equal(high(CEILED('device: iPad Pro')), '', 'a real tablet');
+  // Checker, 2026-11-30: a blocklist let these through; the allowlist names real devices only.
+  for (const who of ['device: sessions', 'device: agents', 'device: subagent', 'device: the sandbox', 'device: headless Chrome', 'device: Playwright emulation', 'device: localhost', 'device: c.i.', 'device: nobody', 'device: x', 'device: iPhone sessions', 'device: Mac', 'device: Windows PC']) {
+    assert.match(high(CEILED(who)), /which a session could raise/, who);
+  }
+  // A ceiling pair quoted inside another field makes the block ambiguous.
+  const smuggled = CEILED('a session could run the render').replace('  graded by\n', '  raised\n    ceiling who\n    owner\n  graded by\n');
+  assert.match(high(smuggled), /more than one ceiling block|which a session could raise/);
+  const lone = CARD('HIGH').replace('\n\nPROOF', '\n  raised\n    ceiling who\n    owner\n\nPROOF');
+  assert.match(high(lone), /no ceiling block/, 'a lone who with no why or takes');
+  const outOfOrder = CARD('HIGH').replace('\n\nPROOF', '\n  ceiling who\n    owner\n  ceiling why\n    a phone only\n  ceiling takes\n    one pinch\n\nPROOF');
+  assert.match(high(outOfOrder), /out of order/, 'labels out of order');
+  for (const who of ['a session', 'checker', 'the command center', 'owner or a session', 'device:', 'Owner', 'device: iPhone 15; or a checker', 'device: iPhone 15 or a session', 'device: any session with a browser', 'device: CI runner', 'device: Pixel 9']) {
+    assert.match(high(CEILED(who)), /which a session could raise|no ceiling block/, who);
+  }
+  assert.match(high(CARD('HIGH')), /no ceiling block/, 'no ceiling at all');
+  assert.match(high(CEILED('owner').replace('  ceiling takes\n    one pinch on Safari\n', '')), /no ceiling block/, 'a ceiling without takes');
+  assert.match(high(CARD('MEDIUM').replace('\n\nPROOF', '\n  ceiling who\n    owner\n\nPROOF')), /not VERY HIGH/, 'MEDIUM never merges this way');
+  // Night mode never passes --allow-high: the same card waits.
+  assert.match(reasons(good({ comments: [comment(CEILED('owner'))] })).join(' | '), /not VERY HIGH/);
+  // A visual HIGH is refused by the path rule, ceiling or not.
+  assert.match(high(CEILED('owner'), { files: [{ filename: 'lib/components/statement/premise/premise.styles.css' }] }), /premise\.styles\.css/);
+  // Every other rule still holds.
+  assert.match(high(CEILED('owner').replace('checker agent (Opus), 2 rounds', 'the maker')), /not graded by a checker/);
+});
+
+test('the card tool renders a ceiling that reads back exactly (tools/agent-card.js)', async () => {
+  const { renderCard } = require(path.join(__dirname, '..', '..', '..', 'tools', 'agent-card.js'));
+  const card = {
+    card: 'pre-merge', pr: 42, pick: { verdict: 'merge', why: 'green' },
+    confidence: { level: 'high', limited_by: 'a real iPhone', graded_by: 'checker agent' },
+    raise_it: 'one pinch on a real iPhone', raised: '1 round: MEDIUM to HIGH',
+    ceiling: { why: 'only a real iPhone shows the pinch', takes: 'one pinch on Safari', who: 'device: iPhone 15' },
+    change: { what: 'x', why: 'y' }, proof: { ran: 'CI abcdef1' }, risk: { if_wrong: 'a', revert: 'b', left_behind: 'none' },
+  };
+  const out = renderCard(card);
+  assert.deepEqual(out.errors || [], []);
+  const { ceilingReason } = await import(path.join(__dirname, '..', '..', '..', 'tools', 'night-eligible.mjs'));
+  assert.equal(ceilingReason(out.text), '');
+  const vh = renderCard({ ...card, confidence: { ...card.confidence, level: 'very high' } });
+  assert.match((vh.errors || []).join(' '), /VERY HIGH card has no ceiling/);
+});

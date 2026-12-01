@@ -92,7 +92,7 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   hassle"). The owner types exactly `auto on` in the command center, as its own turn. From then
   the gate allows the command center's merge calls (never a subagent's) on any PR that
   `tools/night-eligible.mjs`, taken from `origin/main` and run by the gate, finds eligible: the
-  owner's own work, a checker-graded VERY HIGH MERGE card on the current head, green CI on a green
+  owner's own work, a checker-graded VERY HIGH MERGE card on the current head (or a narrow HIGH, below), green CI on a green
   base, and only non-visual paths outside the control plane (the full list is `engineering/workflow/fleet.md` §Desks, "Night
   mode"). Visual and export PRs never qualify; they come to the owner in the merge question, with
   their renders.
@@ -113,8 +113,28 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
     an ineligible PR, as before.
   - **The gate knows the command center as a session where the owner typed `/fleet` before `auto
     on`.** It reads only the transcript, not tags. After a rotation (engineering/workflow/fleet.md §Desks, "Command-center
-    conduct"), the owner types `/fleet`, then `auto on`, in the new session. A message from another
+    conduct"), the owner types `/fleet` in the new session, and it carries the mode over (below) or the owner types `auto on` again. A message from another
     session (a `card ready` line queued mid-turn included) never starts, ends or holds it.
+  - **A rotation carries the mode** (owner's decision, 2026-11-30, event
+    `46923542-0fe3-4e1f-a8ea-bedce5c4c416`: "contacting command center doesn't continue prior enablement
+    of auto on? seems like a workflow jank"). The gate trusts no record a session writes. It trusts only
+    the reads the harness recorded in the new command center's transcript (`carriedMode`):
+    - `get_session` with no id names this session's parent, the command center that started it. Only
+      the parent can be the source, so a mode carries one hop: a session that only carried it cannot
+      pass it on, and the owner types `auto on` again after two rotations.
+    - `get_event` on the parent shows the owner's typed `auto on`: a `user` event with a
+      `client_platform`, text exactly the word, at most 12 hours old.
+    - `list_events` on the parent covers everything after it: pages chained by `last_id` up to
+      `has_more` false, no filter but `kinds: ["user"]`, each page read at most 60 minutes ago.
+    - None of those later turns or answers is a stop or a mode word. One that names #N holds #N.
+
+    `turbo on` is never carried: its 50% history stays in the old sandbox, so the owner types it again.
+    What no machine checks: a sibling. If the old command center started two command centers and the
+    owner typed `auto off` in the first, the second still carries from their shared parent, for at most
+    12 hours. A command center rotates once, into one successor.
+    Any mode word or stop typed or queued in the new session decides instead, and reading the old
+    session again never undoes it. The steps are in `engineering/workflow/fleet.md` §Desks,
+    "Command-center rotation".
   - **A stop or a hold also disarms what is already armed.** The gate fires only on a merge call,
     so a PR armed before the owner's stop would still land from GitHub's queue. When the owner
     stops auto mode, the command center calls `disable_pr_auto_merge` on every PR it armed that
@@ -124,6 +144,44 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   - **What no machine checks:** whether `/fleet` in that session really claimed the
     `command-center` tag. A second session where the owner typed `/fleet` and `auto on` would
     merge too, through the same eligibility check.
+- **Turbo mode** (owner's decision, 2026-11-30, event `141fed0e-d9d0-4224-9319-258ad1be9014`). The
+  owner types exactly `turbo on` in the command center, as its own turn, and it lasts until they type
+  exactly `turbo off`, or weekly usage crosses 50%. Turbo cuts waiting, never checking.
+  1. **Merge order runs in parallel.** PRs that `npm run conflicts` shows share no files merge in any
+     order. PRs that share files keep their order.
+  2. **Auto mode is on.** `turbo on` also starts auto mode: non-visual VERY HIGH PRs that pass
+     `tools/night-eligible.mjs` merge themselves. `turbo off` ends both. Visual PRs, export PRs and
+     HIGH PRs still go to the owner.
+  3. **One raise round, about 1 hour at most.** It can run longer only if it finds a real bug. The bar
+     is unchanged: a PR goes to the owner at VERY HIGH, or at HIGH. It goes at MEDIUM only with the
+     line "can't be raised: why, what it would take, who". Nothing below MEDIUM is asked.
+  4. **Look and export sign-offs come in batches.** One artifact page and one answer cover several
+     PRs, but every PR is still shown.
+  5. **More capacity.** Up to 8 new sessions a day, and 6 agents per desk a day. Without turbo, the
+     numbers stay at 2 for the command center and 4 per desk.
+
+  Turbo never changes: the gates, the tests, the flake rules (#33, #34), look and export sign-offs,
+  fence approvals, or card ceilings.
+  - **What the gate checks** (`.claude/hooks/owner-merge-gate.mjs`, `turboBlock`). `turbo on` is
+    auto mode with three more conditions, each fail closed: the word is at most 12 hours old; a
+    usage reading at most 60 minutes old exists; and it is under 50%. The reading is the one `/meter`
+    records (`.scratch/cc-usage.json`, written by `tools/cc-query.mjs`). The session writes that file
+    itself, so it is no proof against a session that lies, and the 12-hour clock bounds that case. With
+    no fresh reading, turbo's merges stop and the gate says to run `/meter`. Once a reading taken after
+    `turbo on` reaches 50%, turbo stays off, even when a later reading is lower (the weekly reset),
+    until the owner types `turbo on` again. `turbo off`, `auto off`
+    and every auto-mode stop end it; so does any other mention of "turbo". Plain `auto on` keeps
+    its own rules: no clock and no reading.
+- **A narrow HIGH** (owner's decision, 2026-11-30, "narrow", event
+  `8d25891d-614f-4be1-bc77-a3991481dd88`). Auto mode, and turbo with it, also merges a non-visual
+  HIGH PR whose card has a ceiling block naming why it stops at HIGH, what it would take, and `who`
+  as exactly `owner` or a real device class, `device: iPhone 15` (`engineering/workflow/pre-merge-card.md` §Pre-merge card,
+  "The ceiling"). Every other auto rule still holds: outside the control plane, green CI, a checker
+  grade on the current head, a MERGE pick. A HIGH that a session, a checker or anything a session
+  could do would raise is refused, so it is raised instead, and so is a missing or unreadable
+  ceiling. The ceiling is card text, as the level and the grader are: the checker that grades the card
+  checks it too. Night mode still takes VERY HIGH only. The gate passes `--allow-high` to
+  `tools/night-eligible.mjs` only for auto mode.
 - **An approval covers the head it was given on** (owner's decision,
   2026-11-20). If the PR gets a new head afterwards that is more than a clean
   rebase (`git range-diff` of old and new is not empty), for example a fix pushed

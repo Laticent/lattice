@@ -27,7 +27,12 @@
  * types "auto on" in the command center, the gate runs this tool before each of that
  * session's merges, with `--session` naming the command center.
  *
- * Usage: node tools/night-eligible.mjs <pr> --session <session_…> [--json]
+ * A narrow HIGH (the owner's decision, 2026-11-30, "narrow", event 8d25891d-614f-4be1-bc77-a3991481dd88):
+ * with `--allow-high`, which only auto mode passes (never night mode), a HIGH card passes too when its
+ * ceiling block shows why it cannot reach VERY HIGH, what that would take, and that only the owner or a
+ * real device could do it (`ceilingReason`). Every other rule above still holds.
+ *
+ * Usage: node tools/night-eligible.mjs <pr> --session <session_…> [--allow-high] [--json]
  *   exit 0 eligible · 1 not eligible (the reasons print) · 2 bad input · 3 GitHub could
  *   not be read (the gate treats every non-zero exit as "no", so it fails closed).
  * Needs GITHUB_TOKEN. Contract: engineering/workflow/fleet.md §Desks, "Night mode".
@@ -210,7 +215,35 @@ export function cardField(body, name) {
  * Pure core: every reason the PR may not merge tonight; [] means it may.
  * @param {object} f facts read from GitHub
  */
-export function reasons(f) {
+/**
+ * Why a card's ceiling block does not let a HIGH card through, or '' when it does. The block is the
+ * card's `ceiling why`, `ceiling takes` and `ceiling who` fields (tools/agent-card.js). `who` must be
+ * exactly `owner` or `device: <name>`, in plain ASCII, so a lookalike letter, a session, a checker or
+ * anything a session could do itself is refused, and that PR is raised instead. PURE.
+ */
+export function ceilingReason(body) {
+  // The block is read only when each label appears once, in order: a pair quoted inside another
+  // field makes it ambiguous, and an ambiguous ceiling is no ceiling (checker, 2026-11-30).
+  const lines = body.split('\n').map((l) => l.trim().toLowerCase());
+  const at = ['ceiling why', 'ceiling takes', 'ceiling who'].map((name) => lines.flatMap((l, i) => (l === name ? [i] : [])));
+  if (at.some((hits) => hits.length > 1) || (at.every((hits) => hits.length === 1) && !(at[0][0] < at[1][0] && at[1][0] < at[2][0]))) {
+    return 'its HIGH card has more than one ceiling block, or one out of order';
+  }
+  const who = cardField(body, 'ceiling who');
+  if (!cardField(body, 'ceiling why') || !cardField(body, 'ceiling takes') || !who) return 'its HIGH card has no ceiling block (why, takes, who)';
+  if (who !== 'owner' && !DEVICE.test(who)) {
+    return `its HIGH card's ceiling names "${who}", which a session could raise; only "owner" or "device: <a real device>" (such as "device: iPhone 15") lets a HIGH merge`;
+  }
+  return '';
+}
+
+/**
+ * A real device, by class, with an optional model of numbers and model words. An allowlist, so
+ * emulation, a headless browser, a sandbox or a session never reads as a device (rule #23).
+ */
+const DEVICE = /^device: (?:iPhone|iPad|Android phone|Android tablet|Apple TV|projector)(?: (?:\d{1,4}|Pro|Max|Plus|mini|Air|Ultra|SE|Pixel|Galaxy)){0,3}$/;
+
+export function reasons(f, { allowHigh = false } = {}) {
   const out = [];
   const { pr } = f;
   const short = (f.headSha || '').slice(0, 7);
@@ -252,7 +285,12 @@ export function reasons(f) {
   else {
     if (!OWNER_LOGINS.includes(card.author)) out.push(`#${pr}'s newest card was posted by ${card.author}, not the owner's account`);
     if (card.updatedAt !== card.createdAt) out.push(`#${pr}'s newest card was edited after it was posted`);
-    if (!/^VERY HIGH\b/.test(cardField(card.body, 'confidence'))) out.push(`#${pr}'s newest card is not VERY HIGH`);
+    const level = cardField(card.body, 'confidence');
+    if (!/^VERY HIGH\b/.test(level)) {
+      const ceiling = allowHigh && /^HIGH\b/.test(level) ? ceilingReason(card.body) : null;
+      if (ceiling === null) out.push(`#${pr}'s newest card is not VERY HIGH`);
+      else if (ceiling) out.push(`#${pr}: ${ceiling}`);
+    }
     if (!/^MERGE\b/.test(cardField(card.body, 'pick'))) out.push(`#${pr}'s newest card does not pick MERGE`);
     if (!/^checker\b/i.test(cardField(card.body, 'graded by'))) out.push(`#${pr}'s newest card was not graded by a checker`);
     if (!short || !card.body.includes(short)) out.push(`#${pr}'s newest card does not name its head ${short}, so it may have graded other code`);
@@ -359,12 +397,13 @@ async function main() {
   const si = args.indexOf('--session');
   const session = si >= 0 ? args[si + 1] || '' : '';
   const json = args.includes('--json');
+  const allowHigh = args.includes('--allow-high');
   const say = (out, code) => {
     if (json) console.log(JSON.stringify(out));
     process.exit(code);
   };
   if (!Number.isInteger(pr) || pr < 1) {
-    console.error('usage: node tools/night-eligible.mjs <pr> --session <session_…> [--json]');
+    console.error('usage: node tools/night-eligible.mjs <pr> --session <session_…> [--allow-high] [--json]');
     process.exit(2);
   }
   const token = process.env.GITHUB_TOKEN;
@@ -379,7 +418,7 @@ async function main() {
     console.error(`night-eligible: ${err.message}`);
     say({ pr, eligible: false, reasons: [`GitHub could not be read: ${err.message}`] }, 3);
   }
-  const why = reasons(f);
+  const why = reasons(f, { allowHigh });
   if (json) say({ pr, head: f.headSha, eligible: why.length === 0, reasons: why }, why.length ? 1 : 0);
   for (const r of why) console.log(`no: ${r}`);
   if (!why.length) console.log(`yes: #${pr} at ${f.headSha.slice(0, 7)} may merge tonight`);

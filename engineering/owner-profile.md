@@ -75,6 +75,19 @@ wasted energy.")
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")
+- **Turbo mode cuts waiting, never checking.** Exactly `turbo on` in the command center starts auto mode,
+  parallel merges of PRs that share no files, one raise round of about an hour, batched look and export
+  sign-offs, and higher caps (8 new sessions a day, 6 agents per desk); `turbo off` or weekly usage at 50%
+  ends it. Gates, tests, flake rules, sign-offs, fence approvals and card ceilings never change. `/turbo`
+  shows its state. (2026-11-30, command center: "Approve as is (Recommended)", event
+  `141fed0e-d9d0-4224-9319-258ad1be9014`)
+- **A rotation keeps the owner's mode.** A new command center carries `auto on` over from the old one
+  and says so in its first line (`turbo on` is typed again); the merge gate checks the owner's typed word in the old
+  session itself, never a session's record of it. (2026-11-30, command center, event
+  `46923542-0fe3-4e1f-a8ea-bedce5c4c416`: "seems like a workflow jank")
+- **Auto merges a narrow HIGH.** A non-visual HIGH whose card says only the owner or a real device
+  could raise it merges in auto mode like a VERY HIGH; any HIGH a session could raise is raised
+  instead. (2026-11-30, command center: "narrow", event `8d25891d-614f-4be1-bc77-a3991481dd88`)
 
 - **Shortcut words give one answer, printed by code.** Ten words in the command center (`/fleet`, `/meter`,
   `/progress`, `/queue`, `/confidence`, `/merge`, `/raise`, then `/checkpoint`, `/rotate`, `/archive`), each

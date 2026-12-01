@@ -197,5 +197,8 @@
    "card": null,
    "living": null
   }
- }
+ },
+  "mode": { "armed": true, "turbo": true, "at": "2026-11-30T09:00:00Z", "carried": false, "block": "" },
+  "merged": [3650],
+  "batch": [3690, 3700]
 }

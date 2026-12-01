@@ -482,7 +482,9 @@ Four limits hold at every rung:
 
 **Budget: 4 new sessions or agents per lane per day, and 2 for the command center**
 (owner's decision, 2026-11-29, "plan-gated, tighter caps"; HARD RULE #25), per lane so a
-second or restarted desk does not get another 4. A cap is a budget, not a wall: going over it is a
+second or restarted desk does not get another 4. **Under turbo** (`engineering/workflow/merging.md`
+§Merging, "Turbo mode") the command center may start up to 8 new sessions a day and a desk up to 6
+agents a day; `turbo off` puts both back. A cap is a budget, not a wall: going over it is a
 decision put to the owner as options (faster, cheaper, safer, each with its cost), never a silent
 stop. A line of work runs at most 2 sessions at
 once, and one that needs 2+ sessions or 3+ PRs posts its one-question plan first (§🗺️ Plan
@@ -682,8 +684,17 @@ usage is low: it writes its brief (`engineering/workflow/relay.md` §Relay, "Ses
 new session tagged `command-center` and `ui:pinned` (and untags itself in the same step, §"Finding
 each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
 the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
-ones, and tells the owner one line: `new cc live — type /fleet, then auto on` with the new session's
-link (the merge gate knows the command center by a typed `/fleet`, `engineering/workflow/merging.md` §Merging "Auto mode").
+ones, and tells the owner one line: `new cc live — type /fleet` with the new session's link (the merge
+gate knows the command center by a typed `/fleet`, `engineering/workflow/merging.md` §Merging "Auto mode").
+Its brief names each active mode as `modes: <word> · <event id>`: the owner's `auto on` or
+`turbo on` event in the old session. The new command center carries `auto on` over by reading it
+back, never by taking the brief's word. After the owner's `/fleet`, it calls `get_session` with no id
+(its parent is the old command center), `get_event` on the parent's event, and `list_events` on the
+parent with `after_id` set to that event (`kinds: ["user"]` and `limit` only, then each next page
+from its `last_id`, until `has_more` is false). It repeats the `list_events` reads within the hour
+before any merge. Its first line states each mode and when it started (`auto on since 09:00Z,
+carried`), or `no mode carried` and why. `turbo on` is never carried, so that line asks the owner to
+type it again.
 
 **What a desk's worker is told, and a merge the owner authorized somewhere else**: every brief's
 lines, the `[from desk:` opener and the `#N merged at <sha>` rule are in

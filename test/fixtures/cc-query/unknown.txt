@@ -10,4 +10,5 @@ Shortcuts:
   /checkpoint  per session: last push, living comment current or not; "go" asks for checkpoints
   /rotate      per session: context, break-even calls, verdict; "go" asks for rotations
   /archive     per session: the four archive checks; "go" archives those that pass all four
-Also: approve / change · release all · auto on / auto off · good night / afk
+  /turbo       turbo or auto on or off and since when, usage against 50%, merges under it, the next parallel batch
+Also: approve / change · release all · auto on / auto off · turbo on / turbo off · good night / afk
