@@ -65,14 +65,20 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 	let dirty = false; // a change is waiting for a paint
 	let inFlight = false; // a render is resolving right now
 	let lastHeavy = false; // was the last render a full write? → coalesce the next one
+	let heavyEndAt = 0; // when that heavy render settled (performance.now())
 
 	const scheduleNext = () => {
 		if (raf || timer) return; // one pending schedule at a time (dedup a burst → 1 render)
-		if (lastHeavy) {
+		// The coalesce window runs from the END of the heavy render, not from this schedule: a burst
+		// right after a full write still waits out the window, but a change after a pause longer than
+		// the window paints on the next frame. Timed from the schedule, the Studio's first Next press
+		// after startup waited the full window behind the startup's own full write (#3644).
+		const wait = lastHeavy ? heavyCoalesceMs - (performance.now() - heavyEndAt) : 0;
+		if (wait > 0) {
 			timer = window.setTimeout(() => {
 				timer = 0;
 				commit();
-			}, heavyCoalesceMs);
+			}, wait);
 		} else {
 			raf = requestAnimationFrame(() => {
 				raf = 0;
@@ -97,6 +103,7 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 			window.clearTimeout(watchdog);
 			inFlight = false;
 			lastHeavy = heavy;
+			heavyEndAt = performance.now();
 			if (dirty) scheduleNext();
 		};
 		// If the render never settles (hung engine/theme load), unwedge on the backstop
