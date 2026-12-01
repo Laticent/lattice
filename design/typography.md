@@ -62,10 +62,10 @@ multiplied by a constant (`engineering/typography.md` §1.4).
 ### Type sets: the faces and their voices
 
 `typography:` picks one curated set. Each set bundles a heading face, a body face, the eyebrow's
-voice and the chart's text voice, and each one passes the same nine rules
-(`engineering/decisions/2026-11-09-type-hierarchy-study.md` §4). A CI test renders every set on
-every palette theme in both modes. It fails when content and chrome collide, when the ink order
-inverts, or when a role misses AA contrast.
+voice and the chart's text voice, and each one is audited against the nine rules of
+`engineering/decisions/2026-11-09-type-hierarchy-study.md` §4. A nightly CI test renders every set
+on every palette theme in both modes. It fails when a content role and a chrome role differ on no
+axis at all, when the ink order inverts, or when a role misses AA contrast.
 
 | Set | Heading over body | For |
 |---|---|---|
@@ -77,8 +77,8 @@ inverts, or when a role misses AA contrast.
 Every set speaks in **three voices**:
 
 - **Content**: headings and body, in the set's two faces.
-- **Chrome**: header, meta line, footer and page number. Always mono capitals at one size, so the
-  frame never reads as content.
+- **Chrome**: header, meta line, footer and page number. Always mono at one size: the header and
+  meta line in capitals, the footer and page number as written. The frame never reads as content.
 - **Chart**: ticks, categories and keys in the body face with tabular figures, so digits line up.
 
 The eyebrow is content, not chrome. It speaks in the heading face's italic, so it belongs to its
@@ -125,8 +125,8 @@ prints every role's measured face, size and contrast, and every pair of roles th
 2. **A second reading size.** A list row at `--fs-message` or a table cell at `--fs-body-compact`.
    A deck has one reading size: `npm run audit:reading-size`.
 3. **Hero on every number.** `--fs-hero` is for the one number. A row of numbers uses `--fs-h1`.
-4. **Measuring a step in px.** Faces differ in x-height. Inter at 15 px stands taller than Outfit at
-   15 px. Compare lowercase heights, not font sizes (`design/type-concepts.md` §Tension).
+4. **Measuring a step in px.** Faces differ in x-height. JetBrains Mono at 15 px stands taller than
+   Outfit at 15 px (0.55 against 0.48 of the size). Compare lowercase heights, not font sizes (`design/type-concepts.md` §Tension).
 5. **Content dressed as chrome.** A caption or chart label in mono capitals at chrome size reads as
    the frame. Content that sits near chrome changes face, case or ink.
 

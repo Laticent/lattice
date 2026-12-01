@@ -15,8 +15,9 @@ Sizes are pt at the 1280 × 720 slide; every one is a `--fs-*` token, and
 `engineering/typography.md` §1 is the binding table.
 
 Every level must be visibly distinct from adjacent levels. If two levels look the same size, the hierarchy is broken.
-Measure the step in x-height, not px: adjacent levels on one slide stay at least 1.25× apart
-(`engineering/decisions/2026-11-09-type-hierarchy-study.md` §4, rule 5).
+Measure the step in x-height, not px: levels a reader compares on one slide (chrome to body, body to
+heading) stay at least 1.25× apart (`engineering/decisions/2026-11-09-type-hierarchy-study.md` §4,
+rule 5; `design/type-concepts.md` §Tension).
 
 `--fs-body` is the floor for readable text. Everything above it is bigger. Everything below it is not reading text: it is code, a label, navigation or decoration.
 
@@ -67,8 +68,8 @@ Accent colors for categories, levels, or themes extend this palette — they don
 
 ### Font pairings — the `typography:` sets
 
-Faces come in curated sets, chosen with the `typography:` front-matter key. Each set
-passes the nine rules of `engineering/decisions/2026-11-09-type-hierarchy-study.md` §4.
+Faces come in curated sets, chosen with the `typography:` front-matter key. Each set is
+audited against the nine rules of `engineering/decisions/2026-11-09-type-hierarchy-study.md` §4.
 
 | Set | Heading face | Body face | Use for |
 | --- | --- | --- | --- |

@@ -192,7 +192,7 @@ the `typography:` set (§ Type sets below).
   (`<div class="hero">…</div>`), never bound to `<h1>`. h1 is the
   *title* of the slide; hero is *the slide is this one number*.
 - **Writing a measure in `cqi`.** A line-length cap is a count of
-  characters, so it belongs in `em` (§8). `max-width: 62cqi` is a
+  characters, so it belongs in `em` (§8). `max-width: 62.5cqi` is a
   fraction of the *slide*, and the two agree only while the type size
   holds still — which it doesn't, because the scale is curated per
   orientation (§1.4). The same declaration set ~22 characters on
@@ -744,8 +744,8 @@ reference: `lib/base/base.registers.docs.md` § `typography:`. Record:
 `engineering/decisions/2026-11-09-type-voices.md` § Decided, and the nine rules each set keeps in
 `2026-11-09-type-hierarchy-study.md` §4.
 
-**Three voices.** Chrome (header, meta line, footer, page number) stays in mono capitals at
-`--chrome-fs`. The eyebrow is content: the heading face's italic, as written,
+**Three voices.** Chrome (header, meta line, footer, page number) stays in mono at `--chrome-fs`:
+the header and meta line in capitals, the footer and page number as written. The eyebrow is content: the heading face's italic, as written,
 `max(--fs-meta, --chrome-fs × 1.45)` on a content slide and `max(--fs-meta, --fs-h1 × 0.5)` on a
 title, dark divider or closing. The chart's ticks, category labels and keys take the body face with
 `tabular-nums lining-nums`; its data labels take `--chart-figure-face`, the heading face only

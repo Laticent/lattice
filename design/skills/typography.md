@@ -31,7 +31,8 @@ A 10/10 page of type:
 - **Has one reading size.** Rows, cells and card bodies all read at `--fs-body`.
 - **Reads in order.** Blur it, and the title, then the body, then the labels still rank. Each ranked
   pair is at least 1.1× apart in prominence (`design/type-concepts.md` §Hierarchy).
-- **Keeps its steps.** Adjacent levels sit at least 1.25× apart in x-height, not in px.
+- **Keeps its steps.** Levels a reader compares (chrome to body, body to heading) sit at least 1.25×
+  apart in x-height, not in px.
 - **Keeps content out of the frame.** Content and chrome that share a slide differ on at least two
   of face, size, weight, case and ink.
 - **Holds lines a reader can follow.** Headings run 20–35 characters, prose 45–75.
@@ -92,7 +93,7 @@ The eyebrow (`` `Finance` ``) speaks the heading face's italic. The `##` gets `-
 | Symptom | Concept | Fix |
 |---|---|---|
 | Text overflows | — | Cut or split the slide. Never use `--fs-meta` or `--fs-body-compact` to fit prose. |
-| Two sizes of reading text on one deck | Role | Every row and cell reads at `--fs-body`. Run `npm run audit:reading-size`. |
+| Two sizes of reading text on one deck | Role | Every row and cell reads at `--fs-body`. `npm run audit:reading-size` lists each component's role. |
 | A label reads as part of the footer | Collision | Content near chrome must change face, case or ink. The eyebrow already does. |
 | The title doesn't pull | Tension | Check the heading-to-body step in x-height (target 1.8×). A larger set heading (`poster`) opens it. |
 | A label floats between two things | Proximity | Keep the label-to-heading gap at most a quarter of the gap above it. |
@@ -103,7 +104,8 @@ The eyebrow (`` `Finance` ``) speaks the heading face's italic. The `##` gets `-
 ## Recipe: writing component CSS
 
 1. **Bind every `font-size` to a role token.** Reading text uses `var(--fs-body)`. A raw `cqi` font
-   size fails the drift test. The three documented in-between sizes are the only exceptions
+   size fails `test/unit/tokens/fs-cqi-guard.test.js`. The exceptions are a floored `cqi`
+   (`max()` or `clamp()`) or an entry in that test's `SANCTIONED` list, each with its reason
    (`engineering/typography.md` §4).
 2. **Take faces from tokens:** `var(--font-display)`, `var(--font-body)`, and for chart text
    `var(--chart-text-face)` and `var(--chart-figure-face)`. Never name a family. The set re-points them.
@@ -120,10 +122,13 @@ The eyebrow (`` `Finance` ``) speaks the heading face's italic. The `##` gets `-
 | Gate | What fails it |
 |---|---|
 | `test/unit/tokens/fs-cqi-guard.test.js` | a raw `cqi` font size outside the documented exceptions |
-| `npm run audit:reading-size` | a component whose reading text is not `--fs-body` |
-| `test/integration/type-voices/typography-sets.test.js` | a zero-axis content/chrome pair, an inverted ink order, or an AA miss, on any theme, set or mode |
+| `npm run build:check` (`SANCTIONED_READING_ROLE`) | a new `--fs-message` or `--fs-body-compact` use in engine CSS without a sanctioned reason |
+| `test/integration/type-voices/typography-sets.test.js` (nightly) | a zero-axis content/chrome pair, an inverted ink order, or an AA miss, on any theme, set or mode |
 | `test/unit/palette/contrast.test.js` | a theme's chrome under AA on its dark bookend panel |
 | `tools/check-fonts.js` | a font loaded from a CDN. Every face is self-hosted. |
+
+`npm run audit:reading-size` lists every component's reading role at every venue. It is an audit and
+never fails.
 
 ## Finish
 

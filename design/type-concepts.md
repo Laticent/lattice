@@ -18,9 +18,9 @@ for and score against, and missing it is not a failure.
 |---|---|---|
 | [Role](#role) | A job a run of text does | 12 roles, one size each |
 | [Hierarchy](#hierarchy) | The order a reader takes a page in | each ranked pair ≥ 1.1× in prominence |
-| [Tension](#tension) | The pull between two levels | adjacent levels ≥ 1.25× in x-height |
+| [Tension](#tension) | The pull between two levels | compared levels ≥ 1.25× in x-height |
 | [Axes](#axes) | The ways two roles can differ | face · size ≥ 1.2× · weight ≥ 200 · case · ink ≥ 1.5:1 |
-| [Collision](#collision-and-isolation) | Two roles a reader cannot tell apart | content and chrome differ on ≥ 2 axes |
+| [Collision](#collision-and-isolation) | Two roles a reader cannot tell apart | content and chrome differ on ≥ 2 axes (gated at ≥ 1) |
 | [Isolation](#collision-and-isolation) | What lets one element stand alone | 0 collisions |
 | [Proximity](#proximity) | Space says what belongs together | label-to-heading gap ≤ ¼ of the gap above |
 | [Contrast](#contrast) | Ink against its ground | 4.5:1, or 3:1 for large text |
@@ -36,8 +36,10 @@ for and score against, and missing it is not a failure.
 The role decides the size, not the component that draws the text and not the author's eye.
 
 **In Lattice.** Twelve `--fs-*` tokens, one per role (`engineering/typography.md` §1). Reading text
-has exactly one size, `--fs-body`, in every component. *Gate:* a raw `cqi` font size fails a drift
-test, and `npm run audit:reading-size` lists each component's reading role at every venue.
+has exactly one size, `--fs-body`, in every component. *Gate:* a raw `cqi` font size fails
+`test/unit/tokens/fs-cqi-guard.test.js`, and a new `--fs-message` or `--fs-body-compact` use in
+engine CSS fails `npm run build:check` unless it is sanctioned. `npm run audit:reading-size` lists
+each component's reading role at every venue (an audit, not a gate).
 
 **Good vs weak.** Good: every table cell, card body and list row on a deck reads at 16 pt. Weak: one
 slide sets its rows at 21 pt and the next sets its cells at 13.5 pt. The reader now sees three
@@ -85,8 +87,10 @@ isn't there.
 
 **The numbers.**
 
-- *Rule:* adjacent levels on one page stay at least **1.25× apart in x-height**. That is today's
-  chrome-to-body step, the tightest one we accept (study §4, rule 5).
+- *Rule:* the levels a reader compares on one slide (chrome to body, body to heading) stay at least
+  **1.25× apart in x-height**. That is today's chrome-to-body step, the tightest one we accept
+  (study §4, rule 5). Levels that never meet as neighbors, such as `--fs-h2` and `--fs-h3` (1.22×),
+  are not held to it. Code is told apart from body by face, not by step.
 - *Targets,* from the study's tension score (§8): heading ÷ body **1.8**, body ÷ chrome **1.35**,
   eyebrow ÷ chrome **1.15**. Pairing two face classes (a serif with a sans) adds tension that one
   family cannot.
@@ -97,8 +101,9 @@ Condensed 110% (`engineering/typography.md` § Type sets). That is why `ledger` 
 serif sets: Newsreader's small x-height (0.45) leaves its heading only 1.58× the body, under the 1.8
 target.
 
-**Good vs weak.** Good: `poster` sets a condensed heading 1.2× larger, which opens the heading-to-body
-step to 2.28 without costing width. Weak: a heading one weight heavier than the body at the same size.
+**Good vs weak.** Good: `poster` sets its condensed heading 1.1× larger, which opens the
+heading-to-body step without costing width. The study's 1.2× measured 2.28 but clipped a split cover
+at `hall`, so 1.1× ships. Weak: a heading one weight heavier than the body at the same size.
 
 **Outside Lattice.** Compare x-heights, not font sizes, whenever two faces share a page. CSS
 `font-size-adjust` does this on the web. Where it isn't available, as in office documents and PDFs,
@@ -132,16 +137,20 @@ around it or a difference no neighbor shares.
 
 - *Rule:* every content role and every chrome role that share a slide differ on **at least two
   axes** (study §4, rule 1).
-- *Gate:* `test/integration/type-voices/typography-sets.test.js` fails on a zero-axis content/chrome
-  pair, on every palette theme, every set and both modes.
+- *Gate:* `test/integration/type-voices/typography-sets.test.js` (nightly) fails on a zero-axis
+  content/chrome pair, on every palette theme, every set and both modes. It does not fail a one-axis
+  pair. Every set still has a few (chart text and the quote credit against the footer and page
+  number, apart by face alone), so rule 1 is a rule the audit prints, not yet a gate.
 - *Score:* isolation starts at 10 and loses 1.5 per content/chrome pair with no axis apart, and 0.25
   per pair with one.
 
 **Isolation decides.** Of the four scores, hierarchy and tension barely moved across the 54
 combinations the study measured, because the ladder sets them. Isolation moved by ten points. Before
 the study, five small roles (header, meta line, footer, page number, eyebrow) shared one face, one
-size and nearly one ink. The old look scored **1.8** on isolation. The shipped default scores
-**8.4**, and its overall mean rose from 7.2 to 9.2.
+size and nearly one ink. The old look scored **1.8** on isolation. The study's recommended default,
+`classic-AA`, which is what ships, scored **8.4** (8.6 with the quote credit in capitals, which also
+shipped), and the overall mean rose from 7.2 to 9.2. These scores come from the study's renders on
+`indaco`.
 
 **Good vs weak.** Weak: an eyebrow in mono capitals at chrome size, sitting on the same row as the
 header. It reads as part of the frame
@@ -170,8 +179,9 @@ quarter or less is a safe default.
 requirement.
 
 **The numbers.** *Gate:* WCAG AA. Text needs **4.5:1**, or **3:1** at 24 px and over, or bold at
-18.66 px and over. Every palette theme holds every role to it in both light and dark mode
-(`test/unit/palette/contrast.test.js`, and the type-set test above).
+18.66 px and over. The nightly type-set test holds every role to it on every palette theme in light
+and dark mode, and `test/unit/palette/contrast.test.js` holds each theme's chrome on its dark bookend
+panel.
 
 **In Lattice.** Contrast belongs to the theme, not to type (`design/theming.md`). Type uses ink as an
 axis. The eyebrow can take the accent to stand out or the heading ink to belong, but never an ink
@@ -188,16 +198,17 @@ third, the **chart** voice.
 
 **The rules** (study §4, rules 2, 3, 8, 9):
 
-- **The chrome face is reserved.** No content role at or below the reading size may speak in the
-  chrome's face and case. A caption or chart tick in mono capitals would read as the frame.
-- **The eyebrow changes face.** It never shares the chrome's face. Ink alone fails in a third of
-  our themes.
+- **The chrome face is reserved.** No content role at or below `--fs-body-compact` (chart ticks,
+  keys, categories, the quote attribution, a caption) may speak in the chrome's face and case. A caption or chart tick in mono capitals would read as the frame.
+- **The eyebrow changes face.** It never shares the chrome's face. Ink alone is not enough: it
+  failed in 10 of 28 theme and mode pairs, where the accent sat too close to the muted gray.
 - **Figures align.** A face sets a data label or a tick only if it has tabular figures. A display
   face without them hands data labels to the body face.
 - **A chart has one voice and its own order:** data label over category over tick, and the key never
   outranks the body.
 
-**In Lattice.** Chrome is mono capitals at one size in every set. The eyebrow is the heading face's
+**In Lattice.** Chrome is mono at one size in every set: the header and meta line in capitals, the
+footer and page number as written. The eyebrow is the heading face's
 italic. Chart text is the body face with `tabular-nums lining-nums`
 (`engineering/decisions/2026-11-09-type-voices.md`).
 
@@ -246,7 +257,7 @@ from the screen's pixel count.
 
 1. Name the roles. Give each one size, from a token, never by hand.
 2. Rank the roles. Blur the page and check that the order survives.
-3. Measure each step between adjacent levels in x-height. Keep it at 1.25× or more.
+3. Measure each step between levels a reader compares in x-height. Keep it at 1.25× or more.
 4. Give the frame (navigation, chrome, footers) one voice. Keep content out of it.
 5. Make every pair of roles that share a page differ on two axes or more.
 6. Check contrast on each role's worst background.

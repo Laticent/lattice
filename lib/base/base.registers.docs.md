@@ -910,8 +910,8 @@ into chrome or broke the hierarchy, so the choices stay inside audited sets
 
 What every set shares:
 
-- **Chrome stays mono capitals.** The header, meta line, footer and page number keep their
-  voice, so they read as the frame.
+- **Chrome stays mono.** The header, meta line, footer and page number keep one voice (the
+  header and meta line in capitals, the footer and page number as written), so they read as the frame.
 - **The eyebrow is content.** It speaks in the heading face's italic, as written, a step larger
   than the chrome (and never smaller than the label role), so it belongs to the heading and
   reads apart from the header beside it. On a title, dark divider or closing it is half the
