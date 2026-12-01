@@ -100,8 +100,9 @@ export interface RecoveryReport {
 	readonly damaged: readonly string[];
 	/** Stored blobs no entry pointed at (a write that crashed before its journal line), now deleted. */
 	readonly orphans: number;
-	/** Paths whose bytes could not be READ this scan (the read threw: not damage, so nothing is marked), sorted. While
-	 *  any remain, the scan does not advance past them, so the next one checks them again. */
+	/** Paths whose bytes could not be READ this scan (the read threw: not damage, so nothing is marked), sorted. The scan
+	 *  stops just before the first journal record that names one, so the next scan checks it, and every record after it,
+	 *  again. A file that never reads keeps that tail of the journal untrimmed and re-hashed until it reads or is removed. */
 	readonly unreadable: readonly string[];
 }
 

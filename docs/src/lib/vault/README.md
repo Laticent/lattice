@@ -65,8 +65,10 @@ and deletes orphans. Two paths with the same bytes share one blob, which is free
 Under `scan: 'later'` (the shared vault, `shared.ts`, #3644) the vault opens without the scan and runs it `scanAfterMs` later, when
 the browser is idle; until then a read hashes its own bytes first, so no read returns bytes nothing has
 checked (`core.ts`, A LATER SCAN). A blob whose read throws is not marked damaged: the report lists its path
-under `unreadable`, and the scan does not move past it, so the next scan checks it again. `trimJournal` never
-trims past what a scan has checked.
+under `unreadable`, and the scan stops just before the first journal record that names it, so the next scan
+checks it, and every record after it, again; a file that never reads holds that tail back until it reads or is
+removed. When a scan finds bytes it trusted now torn, it settles every path that names them before it moves on.
+`trimJournal` never trims past what a scan has checked.
 
 **Locks.** Writers hold `lattice-vault` shared from blob to commit; the scan's marking and orphan sweep, and the
 blob sweep, hold it exclusive, so none mistakes an uncommitted blob for an orphan. The scan hashes without

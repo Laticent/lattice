@@ -185,6 +185,8 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		} catch (cause) {
 			throw new ReadFailed(cause);
 		}
+		// Closed while the read was in flight: the index is the host's to close, so mark nothing (the checker on 91350582, L1).
+		if (closed) throw new VaultError('unavailable', 'vault: closed');
 		if (blob && ok) {
 			intact.add(cur.sha256);
 			pending.delete(cur.sha256);
@@ -251,16 +253,30 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		// now, as the records stand under the lock (a move during the hashing above is seen here), then sweep orphans.
 		const orphans = await locks.request(VAULT_LOCK, 'exclusive', async () => {
 			const live = (await index.under('')).filter(isLive);
-			for (const r of live) {
-				if (closed) return 0;
-				if (!bad.has(r.sha256) && !(r.damaged && intact.has(r.sha256))) continue;
-				try {
-					await settle(r);
-				} catch (err) {
-					// A read error is not damage: leave the path for the next scan, which this one must not skip past.
-					// A failure to MARK is a real fault, and the scan reports it.
-					if (!(err instanceof ReadFailed)) throw err;
-					unreadable.push(r.path);
+			const done = new Set<string>();
+			// To a fixed point: settling a damaged path can find bytes this scan counted intact now torn (storage tore them
+			// after this handle read them back). Then every other path naming them is settled too, in this span, so no
+			// path is left unmarked behind a verifiedSeq that moved past it (the checker on 91350582, M1).
+			for (let again = true; again; ) {
+				again = false;
+				for (const r of live) {
+					if (closed) return 0;
+					if (done.has(r.path) || (!bad.has(r.sha256) && !(r.damaged && intact.has(r.sha256)))) continue;
+					done.add(r.path);
+					try {
+						if ((await settle(r)) === null && !bad.has(r.sha256)) {
+							bad.add(r.sha256);
+							if (shas.has(r.sha256)) verified--;
+							again = true;
+						}
+					} catch (err) {
+						// Closed mid-settle: the index may refuse us now, and nothing here is worth reporting (L1).
+						if (closed) return 0;
+						// A read error is not damage: leave the path for the next scan, which this one must not skip past.
+						// A failure to MARK is a real fault, and the scan reports it.
+						if (!(err instanceof ReadFailed)) throw err;
+						unreadable.push(r.path);
+					}
 				}
 			}
 			if (closed) return 0;
@@ -273,10 +289,16 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 					n++;
 				}
 			}
-			// Never backwards (another tab's scan may have checked further), and never past a path left unsettled.
-			const last = records.length ? records[records.length - 1].seq : since;
+			// Never backwards (another tab's scan may have checked further), and never past a path left unsettled: up to just
+			// before the first record that names one, so one file that never reads does not hold back the rest (M2).
+			let last = records.length ? records[records.length - 1].seq : since;
+			if (unreadable.length) {
+				const held = new Set(unreadable);
+				const first = records.find((r) => held.has(r.path));
+				if (first) last = first.seq - 1;
+			}
 			const atNow = (await index.getMeta<number>('verifiedSeq')) ?? 0;
-			if (!unreadable.length && last > atNow) await index.setMeta('verifiedSeq', last);
+			if (last > atNow) await index.setMeta('verifiedSeq', last);
 			return n;
 		});
 		if (closed) return vault.recovery;
