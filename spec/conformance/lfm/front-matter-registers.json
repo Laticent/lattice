@@ -405,8 +405,8 @@
    }
   },
   {
-   "name": "stamp-shape: bar",
-   "source": "---\nstamp-shape: bar\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: stroke",
+   "source": "---\nstamp-shape: stroke\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
@@ -632,8 +632,8 @@
    }
   },
   {
-   "name": "eyebrow: bar",
-   "source": "---\neyebrow: bar\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "eyebrow: stroke",
+   "source": "---\neyebrow: stroke\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
@@ -1079,8 +1079,8 @@
    }
   },
   {
-   "name": "progress-track: edge bar",
-   "source": "---\nprogress-track: edge bar\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "progress-track: edge line",
+   "source": "---\nprogress-track: edge line\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }

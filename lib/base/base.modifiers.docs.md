@@ -131,7 +131,7 @@ The eyebrow label's treatment.
 
 Acts on: eyebrow. Pick one.
 
-- `eyebrow-plain` · `eyebrow-dot` · `eyebrow-bar` · `eyebrow-arrow` · `eyebrow-underline`
+- `eyebrow-plain` · `eyebrow-dot` · `eyebrow-stroke` · `eyebrow-arrow` · `eyebrow-underline`
 
 ### Inline code — `inline-code`
 
@@ -189,7 +189,7 @@ The shape a state stamp draws in.
 
 Acts on: the slide. Pick one.
 
-- `stamp-shape-tab` · `stamp-shape-notch` · `stamp-shape-bracket` · `stamp-shape-seal` · `stamp-shape-pill` · `stamp-shape-ribbon` · `stamp-shape-flag` · `stamp-shape-underline` · `stamp-shape-dot` · `stamp-shape-mark` · `stamp-shape-veil` · `stamp-shape-bar` · `stamp-shape-pin`
+- `stamp-shape-tab` · `stamp-shape-notch` · `stamp-shape-bracket` · `stamp-shape-seal` · `stamp-shape-pill` · `stamp-shape-ribbon` · `stamp-shape-flag` · `stamp-shape-underline` · `stamp-shape-dot` · `stamp-shape-mark` · `stamp-shape-veil` · `stamp-shape-stroke` · `stamp-shape-pin`
 
 ### Tone shape — `tone-style`
 
@@ -331,7 +331,7 @@ The section rail's position and style, for one slide.
 Acts on: the slide.
 
 - one of `progress-track-right` · `progress-track-center` · `progress-track-edge`
-- one of `progress-track-dots` · `progress-track-bar`
+- one of `progress-track-dots` · `progress-track-line`
 - one of `progress-track-on` · `progress-track-off`
 
 ### Agenda — `agenda`

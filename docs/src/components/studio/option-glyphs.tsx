@@ -247,7 +247,7 @@ const GLYPHS = {
 		dot: chipOf(dot('42%', '30%'), fill(MUTED, 'right 2px top 4px', '36% 2px')),
 		mark: chipOf(band(162, '42%', '58%', 'color-mix(in srgb, var(--accent) 40%, transparent)')),
 		veil: { swatch: { background: `${fill(AC, 'right 2px top 2px', '5px 2.5px')}, ${SOFT}` } },
-		bar: chipOf(fill('color-mix(in srgb, var(--accent) 82%, var(--text-heading))', 'right 2px top 3px', '60% 28%')),
+		stroke: chipOf(fill('color-mix(in srgb, var(--accent) 82%, var(--text-heading))', 'right 2px top 3px', '60% 28%')),
 		pin: chipOf(fill(AC, '70% top', '3.5px 40%')),
 	},
 	/** `tone:` — how a review tone shows: a left stripe, the top edge, or a ring. */

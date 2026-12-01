@@ -422,7 +422,7 @@ describe('the look registers (preset:, headline-align:, heading-rule:, eyebrow:,
     // `venue` reads empty when unset: the default depends on the deck's shape (laptop on 16:9, phone on a social one).
     assert.deepEqual([p.preset, p['headline-align'], p['heading-rule'], p.eyebrow, p['slide-corners'], p.venue], ['', 'auto', 'auto', 'plain', 'square', '']);
     const e = readFrontMatter(ED);
-    assert.deepEqual([e.preset, e['headline-align'], e['heading-rule'], e.eyebrow, e['slide-corners']], ['editorial', 'left', 'short', 'bar', 'square']);
+    assert.deepEqual([e.preset, e['headline-align'], e['heading-rule'], e.eyebrow, e['slide-corners']], ['editorial', 'left', 'short', 'stroke', 'square']);
   });
 
   test('a value is written only when it differs from the preset; the default clears it', async () => {

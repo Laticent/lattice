@@ -7093,7 +7093,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						{(['placement', 'style'] as const).map((axis) => {
 							const meta = {
 								placement: { label: 'Position', desc: railWords.placement === 'center' ? 'A long footer line shortens.' : railWords.placement === 'edge' ? 'Upright, mid-height.' : 'Beside the page number.', help: <>One slide can move its own with <code>_class: progress-track-edge</code>.</> },
-								style: { label: 'Style', desc: railWords.style === 'bar' ? 'One segment per section.' : 'One dot per section.', help: <>The current section is lit in either.</> },
+								style: { label: 'Style', desc: railWords.style === 'line' ? 'One segment per section.' : 'One dot per section.', help: <>The current section is lit in either.</> },
 							}[axis];
 							return (
 								<Field key={axis} label={meta.label} desc={meta.desc} help={meta.help}>

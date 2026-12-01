@@ -349,7 +349,7 @@ describe('deck linter', () => {
     const bad = lintText('---\ntheme: indaco\neyebrow: dott\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-eyebrow');
     assert.ok(bad, 'unknown eyebrow should warn');
     assert.equal(bad.classToken, 'dott');
-    for (const v of ['plain', 'dot', 'bar', 'arrow', 'underline']) {
+    for (const v of ['plain', 'dot', 'stroke', 'arrow', 'underline']) {
       const src = `---\ntheme: indaco\neyebrow: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-eyebrow').length, 0, v);
     }

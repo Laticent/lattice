@@ -62,11 +62,11 @@ section.heading-rule-accent.split-panel .panel-right h3 { border-bottom-color: v
  * Targets the eyebrow `<code>` — a code-only `<p>` that precedes a heading/list (the same
  * pattern base.modifiers.css styles, and the element the masthead lift relocates unchanged,
  * so one rule covers the plain and `form` cases). `plain` (default, no class) is the bare
- * label. Leading marks (dot/bar/arrow) ride an inline-flex `> code` with a `gap` — never a
+ * label. Leading marks (dot/stroke/arrow) ride an inline-flex `> code` with a `gap` — never a
  * `margin` — so the mark sits before the text and measures cleanly. */
 
 /* Shared: give the kicker an inline-flex box so a leading ::before mark spaces via gap. */
-section:is(.eyebrow-dot, .eyebrow-bar, .eyebrow-arrow)
+section:is(.eyebrow-dot, .eyebrow-stroke, .eyebrow-arrow)
   p:has(> code:only-child):not(:where([data-prose])):is(:has(+ h1), :has(+ h2), :has(+ h3), :has(+ h4), :has(+ h5), :has(+ ul), :has(+ ol), :has(+ pre)) > code {
   display: inline-flex;
   align-items: center;
@@ -84,8 +84,8 @@ section.eyebrow-dot
   background: var(--accent);
 }
 
-/* bar — a short vertical accent tick. */
-section.eyebrow-bar
+/* stroke — a short vertical accent tick. */
+section.eyebrow-stroke
   p:has(> code:only-child):not(:where([data-prose])):is(:has(+ h1), :has(+ h2), :has(+ h3), :has(+ h4), :has(+ h5), :has(+ ul), :has(+ ol), :has(+ pre)) > code::before {
   content: "";
   flex: none;

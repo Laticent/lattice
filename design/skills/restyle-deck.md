@@ -61,7 +61,7 @@ They compose: `theme: cuoio` + `color-mode: dark` + `finish: atrium` +
 palette.
 
 **A preset is a starting point; an explicit key beats it.** `preset: editorial`
-sets `finish: ledger`, `headline-align: left`, `heading-rule: short`, `eyebrow: bar`,
+sets `finish: ledger`, `headline-align: left`, `heading-rule: short`, `eyebrow: stroke`,
 `trim-spectrum: mono` and `card-lift: on`. Write `heading-rule: none` beside it and you
 get everything from Editorial except the heading rule.
 
