@@ -239,6 +239,9 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 		let verified = 0;
 		const bad = new Set<string>();
 		const unreadable: string[] = [];
+		// The bytes each unreadable path names: the journal may hold them under ANOTHER path (the same file written twice), and
+		// the scan must stop before that record too, or a later scan never checks them (the checker on 13a4ec61, finding 1).
+		const unreadableShas = new Set<string>();
 		for (const sha of shas) {
 			if (closed) return vault.recovery;
 			if (intact.has(sha) || (await hashStored(sha)) === sha) {
@@ -276,6 +279,7 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 						// A failure to MARK is a real fault, and the scan reports it.
 						if (!(err instanceof ReadFailed)) throw err;
 						unreadable.push(r.path);
+						if (r.sha256) unreadableShas.add(r.sha256);
 					}
 				}
 			}
@@ -284,17 +288,21 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 			const named = new Set(live.map((r) => r.sha256));
 			let n = 0;
 			for (const name of await blobs.names()) {
+				// Closed mid-sweep: stop before the index refuses us (the checker on 13a4ec61, finding 2).
+				if (closed) return 0;
 				if (!named.has(name)) {
 					await blobs.delete(name);
 					n++;
 				}
 			}
+			if (closed) return 0;
 			// Never backwards (another tab's scan may have checked further), and never past a path left unsettled: up to just
-			// before the first record that names one, so one file that never reads does not hold back the rest (M2).
+			// before the first record that names one, by path OR by its bytes, so one file that never reads does not hold back
+			// the rest (M2), and bytes it shares with a later record stay in the next scan's tail.
 			let last = records.length ? records[records.length - 1].seq : since;
 			if (unreadable.length) {
 				const held = new Set(unreadable);
-				const first = records.find((r) => held.has(r.path));
+				const first = records.find((r) => held.has(r.path) || (r.sha256 !== null && unreadableShas.has(r.sha256)));
 				if (first) last = first.seq - 1;
 			}
 			const atNow = (await index.getMeta<number>('verifiedSeq')) ?? 0;

@@ -769,6 +769,36 @@ describe('a later scan under races (the red team and inversion reviews, #3644)',
 		expect((await index.get('big.mp4'))?.damaged).toBeUndefined();
 	});
 
+	it('an unreadable path holds the scan before ANOTHER path naming its bytes, so torn bytes never reach a fresh handle (the checker on 13a4ec61)', async () => {
+		const blobs = memoryBlobs();
+		const index = memoryIndex();
+		const locks = memoryLocks();
+		const w = await openMemoryVault({ blobs, index, locks });
+		await w.write('a-old.md', 'abcdef');
+		// A second open scans past a-old.md's record, so only z-new.md (the same bytes, written after) is in the journal tail.
+		const w2 = await openMemoryVault({ blobs, index, locks });
+		await w2.write('z-new.md', 'abcdef');
+		const S = await sha256(enc('abcdef'));
+		blobs.raw.set(S, enc('abc')); // storage tears the shared bytes
+		let gets = 0;
+		// The first read of S is the hash phase; the second, settling a-old.md, throws once (a passing I/O error).
+		const failing: BlobStore = {
+			...blobs,
+			get: async (sha) => {
+				const b = await blobs.get(sha);
+				if (sha === S && ++gets === 2) return { size: 6, arrayBuffer: () => Promise.reject(new DOMException('io', 'NotReadableError')) } as unknown as Blob;
+				return b;
+			},
+		};
+		const v = await openMemoryVault({ blobs: failing, index, locks, scan: 'later' });
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		expect(await v.recover()).toMatchObject({ damaged: ['z-new.md'], unreadable: ['a-old.md'] });
+		warn.mockRestore();
+		// The next handle must still check S: a-old.md is refused, never served torn.
+		const fresh = await openMemoryVault({ blobs, index, locks, scan: 'later' });
+		await expect(fresh.read('a-old.md')).rejects.toMatchObject({ code: 'damaged' });
+	});
+
 	it('a failure to mark is not hidden as a read error: the scan rejects (the checker on 10785893)', async () => {
 		const { blobs, index, locks } = await torn();
 		const broken: IndexStore = { ...index, mark: () => Promise.reject(new Error('disk full')) };
