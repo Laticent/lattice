@@ -82,6 +82,8 @@ export const STOP_FORM = /^(?:stop|halt|pause)$/i;
 export const GO_FORM = /^go$/i;
 /** The GitHub label whose open issue is the merge brake (tools/merge-brake.mjs reads and sets it). */
 export const BRAKE_LABEL = 'merge:stop';
+/** The brake's own issue (tools/merge-brake.mjs BRAKE_ISSUE, the same number), read first because its labels are current at once. */
+export const BRAKE_ISSUE = 3748;
 /** Set only by the gate when it runs `merge-brake.mjs go` (tools/merge-brake.mjs reads the same name). */
 export const BRAKE_GATE_ENV = 'LATTICE_BRAKE_FROM_GATE';
 /** An owner's `go` lifts the brake only this soon after it was typed (checker: a stale go must not lift a later stop). */
@@ -960,8 +962,14 @@ export function decideWithBrake(rows, pr, check, now, readBrake) {
  * it cannot be read (gh, through the proxy), which refuses every merge (fail closed).
  */
 function githubBrake() {
-  // Open or closed (closing the issue must not lift it), never a pull request (tools/merge-brake.mjs reads the same).
-  const r = spawnSync('gh', ['api', `repos/Laticent/lattice/issues?labels=${encodeURIComponent(BRAKE_LABEL)}&state=all&per_page=100`, '--jq', '[.[] | select(.pull_request == null)] | length'], { encoding: 'utf8', timeout: 15_000 });
+  // The brake issue itself first: its labels are current at once, and an issue that cannot be read (deleted,
+  // transferred) reads as null, which refuses every merge. Then the label on any other issue, open or closed,
+  // never a pull request, and never the list's stale entry for #BRAKE_ISSUE (tools/merge-brake.mjs `braked`).
+  const own = spawnSync('gh', ['api', `repos/Laticent/lattice/issues/${BRAKE_ISSUE}`, '--jq', `[.number, ([.labels[].name] | index("${BRAKE_LABEL}") != null)] | @tsv`], { encoding: 'utf8', timeout: 15_000 });
+  const m = /^(\d+)\t(true|false)$/.exec((own.stdout || '').trim());
+  if (own.status !== 0 || !m || Number(m[1]) !== BRAKE_ISSUE) return null;
+  if (m[2] === 'true') return { on: true };
+  const r = spawnSync('gh', ['api', `repos/Laticent/lattice/issues?labels=${encodeURIComponent(BRAKE_LABEL)}&state=all&per_page=100`, '--jq', `[.[] | select(.pull_request == null and .number != ${BRAKE_ISSUE})] | length`], { encoding: 'utf8', timeout: 15_000 });
   const n = (r.stdout || '').trim();
   return r.status === 0 && /^\d+$/.test(n) ? { on: Number(n) > 0 } : null;
 }

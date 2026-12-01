@@ -152,8 +152,12 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
     `command-center` tag. A second session where the owner typed `/fleet` would merge too, through
     the same eligibility check.
 - **The merge brake** (owner's decision D1 A, 2026-12-01, event `7f7ac51f`). One switch holds every
-  merge: an open issue labeled `merge:stop` on GitHub (`tools/merge-brake.mjs`). While one exists, the
-  gate refuses every merge, the owner's own word included, and a brake it cannot read refuses too.
+  merge: the `merge:stop` label on the brake's own issue, [#3748](https://github.com/Laticent/lattice/issues/3748)
+  "Merge brake" (`tools/merge-brake.mjs`, `BRAKE_ISSUE`), or on any other issue. While it is on, the gate
+  refuses every merge, the owner's own word included, and a brake it cannot read refuses too. The gate
+  reads #3748 by its number first, because GitHub's list of issues by label lagged by seconds in both
+  directions in the owner's live test (2026-12-01); an issue read by number is current at once. Deleting
+  or transferring #3748 makes it unreadable, which refuses every merge.
   - **Only whole messages count.** The owner's `stop`, `halt` or `pause`, as the whole message, holds
     every merge in that session at once; the command center then runs
     `node tools/merge-brake.mjs stop`, so every session sees it. The owner's `go`, as the whole message,
@@ -171,9 +175,10 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   - **Why a label, not a file on main:** lifting a file would need a merge, which the brake refuses,
     and a label survives a command-center rotation with nothing to carry.
   - **What it does not stop:** the label is on GitHub, which every session reaches as the owner's
-    account, so a session could still remove it from the web page, replace an issue's whole label
-    list by number, or delete or transfer the brake issue, none of which names the label. A `go` typed
-    up to 15 minutes before a later stop can still lift that stop. Until agents act under their own identity (phase 2), the
+    account, so a session could still remove it from the web page, or replace #3748's whole label list
+    by number, neither of which names the label. A `go` typed up to 15 minutes before a later stop can
+    still lift that stop. A label set on an issue other than #3748 shows only once GitHub's list catches
+    up, a few seconds; `stop` always sets it on #3748. Until agents act under their own identity (phase 2), the
     gate catches only the shell spellings above.
   - **It also disarms what is already armed.** The gate fires only on a merge call, so a PR armed
     before the stop would still land from GitHub's queue. On a stop, the command center calls

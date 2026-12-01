@@ -27,6 +27,13 @@ import { fileURLToPath } from 'node:url';
 export const REPO = 'Laticent/lattice';
 export const BRAKE_LABEL = 'merge:stop';
 export const BRAKE_TITLE = 'Merge brake';
+/**
+ * The brake's own issue, made by the first live stop (2026-12-01, the owner's "yes brake test"). Read by its
+ * number, its labels are current at once; GitHub's list of issues by label lagged by seconds both ways in that
+ * test, so a stop read OFF and a go read ON. An issue that cannot be read (deleted, transferred) refuses every
+ * merge, so deleting it no longer lifts the brake.
+ */
+export const BRAKE_ISSUE = 3748;
 const LABEL_PATH = encodeURIComponent(BRAKE_LABEL);
 /** Set only by the merge gate when it runs `go` on the owner's word (owner-merge-gate.mjs BRAKE_GATE_ENV). */
 export const BRAKE_GATE_ENV = 'LATTICE_BRAKE_FROM_GATE';
@@ -41,27 +48,22 @@ function ghApi(method, apiPath, fields = []) {
 
 /** Issues carrying the label, open or closed (closing one must not lift the brake), never pull requests. */
 export function braked(api) {
+  const own = api('GET', `repos/${REPO}/issues/${BRAKE_ISSUE}`);
+  if (!own || own.number !== BRAKE_ISSUE || !Array.isArray(own.labels)) throw new Error(`the brake issue #${BRAKE_ISSUE} could not be read`);
   const list = api('GET', `repos/${REPO}/issues?labels=${LABEL_PATH}&state=all&per_page=100`);
   if (!Array.isArray(list)) throw new Error('the issue list was not a list');
-  return list.filter((i) => !i.pull_request);
+  const on = own.labels.some((l) => l?.name === BRAKE_LABEL) ? [{ number: BRAKE_ISSUE }] : [];
+  // The list can lag; it also finds the label on any other issue.
+  return [...on, ...list.filter((i) => !i.pull_request && i.number !== BRAKE_ISSUE)];
 }
 
-/** The open issue titled BRAKE_TITLE, made if missing, and the label, made if missing. */
-function brakeIssue(api) {
+/** Make the label if it is missing (422: it exists, the usual case). */
+function ensureLabel(api) {
   try {
-    api('POST', `repos/${REPO}/labels`, [`name=${BRAKE_LABEL}`, 'color=b60205', 'description=Every merge waits while an open issue has this label (tools/merge-brake.mjs)']);
+    api('POST', `repos/${REPO}/labels`, [`name=${BRAKE_LABEL}`, 'color=b60205', 'description=Every merge waits while an issue has this label (tools/merge-brake.mjs)']);
   } catch (e) {
-    // 422: the label already exists, which is the usual case.
     if (!/422|already_exists/i.test(e.message)) throw e;
   }
-  const open = api('GET', `repos/${REPO}/issues?state=open&per_page=100&sort=created&direction=asc`);
-  const found = (Array.isArray(open) ? open : []).find((i) => !i.pull_request && i.title === BRAKE_TITLE);
-  if (found) return found.number;
-  const made = api('POST', `repos/${REPO}/issues`, [
-    `title=${BRAKE_TITLE}`,
-    `body=While this issue has the \`${BRAKE_LABEL}\` label, the merge gate refuses every merge. The owner lifts it by typing "go" in the command center (tools/merge-brake.mjs).`,
-  ]);
-  return made.number;
 }
 
 /**
@@ -81,9 +83,10 @@ export function run(verb, { api = ghApi, out = console.log, err = console.error,
         out(`merge brake: already ON (#${on[0].number})`);
         return 0;
       }
-      const n = brakeIssue(api);
-      api('POST', `repos/${REPO}/issues/${n}/labels`, [`labels[]=${BRAKE_LABEL}`]);
-      out(`merge brake: ON (#${n}); every merge waits until the owner types "go"`);
+      ensureLabel(api);
+      api('POST', `repos/${REPO}/issues/${BRAKE_ISSUE}/labels`, [`labels[]=${BRAKE_LABEL}`]);
+      if (!braked(api).length) throw new Error(`the label did not read back on #${BRAKE_ISSUE}`);
+      out(`merge brake: ON (#${BRAKE_ISSUE}); every merge waits until the owner types "go"`);
       return 0;
     }
     if (verb === 'go') {
@@ -92,6 +95,7 @@ export function run(verb, { api = ghApi, out = console.log, err = console.error,
         return 2;
       }
       for (const i of braked(api)) api('DELETE', `repos/${REPO}/issues/${i.number}/labels/${LABEL_PATH}`);
+      // Confirmed on the brake issue itself (current at once); a lagging list entry for it is ignored.
       const left = braked(api);
       if (left.length) throw new Error(`the label is still on ${left.map((i) => `#${i.number}`).join(', ')}`);
       out('merge brake: OFF; merges may run again');
