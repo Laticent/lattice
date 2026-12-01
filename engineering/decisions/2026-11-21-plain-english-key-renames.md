@@ -231,7 +231,7 @@ was not sure of any name offered (`card-row-fill`, `card-row-align`, then `card-
 `spare-height` and `row-align`, then `card-placement` and `card-spacing`): "this requires more
 thought", then "we need to think more" (2026-11-22 00:09 UTC).
 
-**Closed 2026-12-01** (owner, in the command center: "close the cards question", event
+**Closed 2026-12-01** (owner, in the command center `session_01DPMMjJGtpsTwocwzBwapvt`: "close the cards question", event
 `347fd4f6-7401-48e4-bb7b-50d346213b3e`). No rename is needed: one `align:` key now places content on
 both axes and replaces the `cards:` register outright
 (`engineering/decisions/2026-11-06-unified-align.md`, built in #2988). The key's words move to
