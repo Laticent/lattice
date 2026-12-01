@@ -606,3 +606,29 @@ mask reads selector spelling (`isPaginationTarget`): the minified text the defau
 the source spelling is not, so a `-c` file of unminified CSS differs from the default render; logged as a
 followup.
 
+
+## 12. Custom-property rules wait for a reader (2026-12-01)
+
+Slice 1 of `2026-12-01-studio-styles-per-deck.md` (§3.4, §6). Three modules sat on every deck's floor without being
+used: the chart finishes (`section.chart-finish-*` rules that declare only `--finish-*`, and every section is stamped),
+table reflow (`.cell-stage:has(> table.lat-reflow-…)` keyed as `section .cell-stage`) and KaTeX (a bare
+`body{counter-reset}`). Moves 1 and 3 of §7 are done in the index instead of the CSS:
+
+- **A rule whose every declaration is a custom property counts only when read** (`cond` in the index): its selector's
+  tokens are met AND a needed module references one of its properties (parsed `var()` and custom-property values, not
+  a substring, so a comment is not a read), or the document's own CSS does (`style` attributes, `<style>` blocks, any
+  attribute holding `--`, the composed sheet the loader passes), or script does (`runtimeReadProps` in `tools/style-needs-lattice.js`).
+  `neededModules` iterates to a fixed point. `:root` blocks included: journey is no longer unconditional.
+- **`:has()` arguments are alternatives**, like `:is()`, unless they hold a state pseudo-class; `:is()` arms that differ
+  only in attribute values collapse to one, and past the 32-alternative cap the earlier alternatives collapse to the
+  tokens they share before an `:is()` is dropped.
+- **KaTeX's `body` rule** is emitted just ahead of the katex module by `tools/build-css.js`; source order is unchanged.
+
+Measured over the 410 example decks (token index, minified bytes): the floor regenerated on `main` would be 64 modules,
+472 KB; after, 52 modules, 203 KB (committed list on `main`: 289 KB). In the served index's own terms (`floor` ids
+only, the measure of `2026-12-01-studio-styles-per-deck.md` §3.4): 343,051 bytes (45 modules) at `773cd42`, 164,554 bytes
+(40 modules) after; the always-needed set falls from 83 KB to 42 KB. The index itself grows from 96 to 109 KB gzipped (the
+selectors behind the new alternatives). Share of decks: chart finishes 100% → 51%, table
+reflow 95% → 23%, KaTeX 100% → 4%. The next floor item is `tail:mermaid.styles` (59 KB, met on every deck by a
+generic alternative, §7 move 2). The audit's selector truth counts a custom-property rule as defined, not matched, like
+`@keyframes`; the computed-style gate decides whether its reads are caught.

@@ -74,3 +74,14 @@ describe('style subset through the default render path', { skip: skipUnlessCI(!b
     assert.ok([...full].some((r) => live.includes(r)), 'and the default render carries the same rule');
   });
 });
+
+describe("KaTeX's body rule sits ahead of the katex module", { skip: skipUnlessCI(!built, 'dist/styles-min is not built') }, () => {
+  test('the katex module has no body rule, the module before it ends with it', () => {
+    const modules = readModules(ROOT);
+    const k = modules.findIndex((m) => m.id === 'katex');
+    assert.ok(k > 0, 'a katex module');
+    assert.ok(!/(^|[}\s])body\s*\{/.test(modules[k].text), 'no bare body rule left in katex (it matched every document)');
+    assert.match(modules[k - 1].text, /body\s*\{\s*counter-reset:\s*katexEqnNo mmlEqnNo;?\s*\}\s*$/);
+  });
+});
+
