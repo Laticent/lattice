@@ -10,7 +10,7 @@ pagination: true
 
 `Typography concepts`
 
-Four ideas that make every slide easy to read
+Five ideas that make every slide easy to read
 
 ---
 
@@ -35,7 +35,7 @@ Four ideas that make every slide easy to read
 ---
 
 <!-- @meta{layout=content} -->
-`Separation`
+`Voices`
 ## The frame stays quiet so your content can speak
 
 - The header, footer and page number share one small, plain style
@@ -48,12 +48,12 @@ Four ideas that make every slide easy to read
 `Role`
 
 - 12
-  - text sizes, each with one job, so you never pick a size by eye
+  - text roles, each with one job and a set size
 
 ---
 
 <!-- @meta{layout=quote} -->
-> Measure is how many characters fit on a line. Hold reading prose to 45 to 75 of them.
+> Line length is how many characters fit on a line. Keep reading text to 45 to 75 of them.
 
 How we think about type
 
@@ -64,7 +64,7 @@ How we think about type
 ## Newsreader over Inter suits a report
 
 - Reports, government and academic decks
-- Switching to it moves nothing on the slide
+- Switching to it keeps every size
 - The header and footer keep their quiet style
 
 ---

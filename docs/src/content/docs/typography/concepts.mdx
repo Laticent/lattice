@@ -1,6 +1,6 @@
 ---
 title: How we think about type
-description: The ideas behind Lattice typography — hierarchy, tension, voices, separation, spacing, line length and scale — explained on live slides, and how to use each one on any page.
+description: The ideas behind Lattice typography (roles, hierarchy, tension, voices, spacing, line length and scale), shown on live slides, with how to use each on any page.
 ---
 
 import CraftLab from '../../../components/craft/CraftLab.astro';
@@ -59,14 +59,13 @@ venue: laptop
 - Fund the pilot in two more regions
 `;
 
-Lattice treats typography as a system, not a set of font choices. A handful of
-ideas decide how every slide looks, and none of them is specific to slides:
+Lattice treats typography as a system. A handful of ideas decide how every slide looks, and none of them is specific to slides:
 they work for a web page, a report or an app just as well. This page explains
 each one, shows it on a live slide, and ends with how to use it anywhere.
 
 ## Every piece of text has a job
 
-We start from **roles**, not sizes. Every piece of text does a job: a title, a
+We start from **roles**. Every piece of text does a job: a title, a
 point people read, a small label, a page number. The job decides how the text
 looks, so the same job looks the same everywhere. That's why you never pick a
 font size in Lattice: once you know what a piece of text is for, its size is
@@ -116,14 +115,15 @@ tells the reader where to start without a word.
 differ: at the same point size, one face's lowercase letters can stand much
 taller than another's. Readers see the letters, not the number. So when we
 compare two levels, we compare how tall their lowercase letters look, and we
-keep each level at least **a quarter taller** than the one below it. When you
-switch type sets in Lattice, each typeface is adjusted so its letters look the
-same height. That's why nothing on the slide grows or shrinks when you change
-the look.
+aim for each level to be at least **a quarter taller** than the one below it.
+
+When you switch type sets, every size stays the same. Lattice matches the body
+typefaces' letter height, and keeps each title typeface narrow enough that a
+title that fits in one set still fits in the others. The titles look a little
+different in each set; that's what a set is for.
 
 **Try it anywhere:** when you mix typefaces, line up a word from each and
-compare their lowercase letters. Make each level clearly taller, not just a
-bigger number.
+compare their lowercase letters. Make each level clearly taller by eye.
 
 ## Five ways text can differ
 
@@ -138,8 +138,8 @@ There are only five ways to make two pieces of text look different:
 | **Color** | clearly darker or lighter, or a different color |
 
 One difference on its own is easy to miss at a glance. **Two differences**
-make text read as a different kind of thing. Spacing between letters doesn't
-count: readers don't notice it as a difference.
+make text read as a different kind of thing. Letter spacing alone doesn't
+count; it's too subtle to tell two kinds of text apart at a glance.
 
 **Try it anywhere:** when two kinds of text must never be confused, count how
 many of the five they differ on. Aim for two or more.
@@ -165,8 +165,9 @@ readers would skip it as part of the frame.
 	hint="The header and footer are small and plain. The label above the title is italic, in the title's typeface, so it belongs to the title, not to the header beside it. Change the header text: the frame changes, but it never competes with the title."
 />
 
-Data has its own rules: **numbers line up** in columns, because every digit is
-the same width, and a chart's labels never outshout the slide's own text.
+Charts have their own rules: **numbers line up** in columns, because every
+digit is the same width, and a chart's labels never outshout the slide's own
+text.
 
 **Try it anywhere:** decide what your frame looks like (navigation, headers,
 footers, timestamps), give it one look, and keep everything else at least two
@@ -175,9 +176,9 @@ differences away from it.
 ## Spacing: what belongs together sits together
 
 **Space tells people what belongs together.** A label close to its title reads
-as part of it. A label halfway between two things belongs to neither. We keep
-the gap between a label and its title at **no more than a quarter** of the
-space above the label.
+as part of it. A label halfway between two things belongs to neither. We aim
+to keep the gap between a label and its title at **no more than a quarter** of
+the space above the label.
 
 **Try it anywhere:** keep the space inside a group clearly smaller than the
 space between groups.
@@ -206,16 +207,17 @@ wide monitor and on a phone. A percentage doesn't.
 
 The back row of a large room needs bigger text than someone at a laptop. But
 if only the body grows, titles stop standing out and the tension is gone. So
-we **scale the whole system together**: every level grows by the same amount,
-and the balance between them holds. In Lattice, you name the room with
-`venue:` and the rest follows.
+we **scale the whole system together**: every level grows, so the order
+between them holds, and the small labels grow a little more so they stay
+readable from the back. In Lattice, you name the room with `venue:` and the
+rest follows.
 
 <CraftLab
 	label="Change the room"
 	kind="none"
 	editMarkdown
 	markdown={LAB_SCALE}
-	hint="Change laptop to conference, then hall. Every level grows together. A bigger room fits fewer lines, so say less on each slide."
+	hint="Change laptop to conference, then hall. Every level grows, and the order holds. A bigger room fits fewer lines, so say less on each slide."
 />
 
 **Try it anywhere:** never enlarge one level on its own. On the web, scale the
@@ -223,22 +225,21 @@ root font size and size everything relative to it.
 
 ## Why we offer type sets, not a font picker
 
-Pairing typefaces is where most slides go wrong. When we tried mixing
-typefaces freely, more than half the combinations either made content look
-like the frame or broke the reading order. So instead of a font picker,
-Lattice offers a few **tested sets**. Each one keeps every idea on this page
-on every theme, in light and dark. You choose the feel; the set keeps the type
-working.
+Pairing typefaces is where most slides go wrong. When we tested 54
+combinations of typefaces, frame styles and label styles, 30 of them either
+made content look like the frame or broke the reading order. So instead of a
+font picker, Lattice offers a few **tested sets**. Each set is tested on every
+theme, in light and dark, so your content never looks like the frame and text
+keeps its contrast. You choose the feel; the set keeps the type working.
 
-**Try it anywhere:** offer a few pairings you've checked against this page,
-not every font. A title face and a body face that clearly differ in style,
+**Try it anywhere:** offer a few pairings you've checked against this page. A title face and a body face that clearly differ in style,
 such as a serif over a sans-serif, usually pair well.
 
 ## And always: enough contrast
 
 Text must stand out clearly from its background. Every Lattice theme is
-checked so all text meets the accessibility standard (WCAG AA) in light and
-dark mode. If you make your own theme,
+tested so its text meets WCAG AA, the contrast level accessibility guidelines
+ask for, in light and dark mode. If you make your own theme,
 [Contrast and readability](/craft/themes/contrast/) shows how to check it.
 
 ## Next
