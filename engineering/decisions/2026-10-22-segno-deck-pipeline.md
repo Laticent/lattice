@@ -1453,3 +1453,29 @@ disagreed in two places, measured on 20,000 seeded sources (front-matter.test.ts
   at `fmExec`; no Lattice deck is written with lone `\r` line ends.
 Everything else matches the engine: the BOM (which the engine drops at S0), `\r\n`, and the blank lines after the
 block, which the Studio strips with it so the body stays flush.
+
+**`/html` is the security reader's tokenizer, moved; one reader moves onto it (owner, 2026-12-01, "we do it the right
+way", on the #3718 decision card).** The HTML grammar and `scanHtml`'s reader moved out of lib/core
+(html-ref-grammar.js, deleted; html-ref-reader.js) into `@laticent/segno-languages/html` (html/grammar.ts,
+parser.generated.ts, reader.ts, index.ts). lib/core/html-ref.generated.js and lib/core/html-ref-reader.js are now
+CommonJS copies, written by `cjsCopy` and held byte for byte, as the CSS copies are. The parser is byte-identical to the
+one lib/core held. The reader gained one output, `comments` (each comment the tokenizer ends, `<!--` to past `>`). Its
+`tags` and `unsure` are unchanged, so the web-reference readers (HARD RULE #22) read exactly what they read before;
+remote-ref.js's `scanHtml` does not pass `comments` on.
+
+The D4 answer named three readers for `/html`. Only one reads HTML, so only one moved:
+- **lib/core/code-door-core.mjs `carriedOf` moved.** It keeps a slide's `<style>` elements and comments when a code
+  package redraws the slide. Its regex read three things HTML does not: a `<style>` inside an attribute value as an
+  element, a `<!--` inside a `<textarea>` as a comment, and it missed a style element closed by `</style >`.
+  test/unit/cli/code-door.test.js holds all three, and fails on the regex. A style element's end tag is read by the
+  tokenizer (`</style a=">">`; the checker's case, which an `indexOf('>')` cut short and which swallowed the next slide).
+  Where the reader reports `unsure`, what is carried can differ from what a browser builds, as with the regex (the
+  checker measured 133 such sections in 30,000 seeded ones, against 6,664 the regex read wrong). It imports the package
+  directly, as it already imports `@laticent/markup`. Cost: a bundle that imports `spliced` now carries the HTML parser
+  (7.9 KB → 29.4 KB minified, 2.8 KB → 7.9 KB gzipped); the Studio loads it lazily, with the code-package runner.
+- **lib/plugins/mermaid/mermaid.bake.js stays.** It rewrites ids in Mermaid's SVG output, which is XML. An HTML read
+  puts every `<style>` inside `<svg>` in foreign content and reports it `unsure`, so it would read worse than the
+  regex, which reads the one producer's well-formed output.
+- **lib/core/payload-elision.js stays.** Its `OPENER` reads a `data:` URL value in Markdown (`](`) as well as in HTML
+  and CSS, on purpose and narrowly (PR #3153, a checker's cases), at 25 ms on a 16 MB deck. An HTML reader cannot see a
+  Markdown destination.

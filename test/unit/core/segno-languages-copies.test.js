@@ -1,6 +1,6 @@
 /**
- * lib/core's CommonJS copies of @laticent/segno-languages/css are the package's code, byte for byte (owner, 2026-11-30,
- * #3596 D3 C). tools/build-segno-grammar.js writes each copy from its source: types stripped by esbuild, module lines
+ * lib/core's CommonJS copies of @laticent/segno-languages/css and /html are the package's code, byte for byte (owner,
+ * 2026-11-30, #3596 D3 C; /html by D4). tools/build-segno-grammar.js writes each copy from its source: types stripped by esbuild, module lines
  * rewritten (`cjsCopy`). This test holds two things, each on its own:
  *   - FRESH: each committed copy is what the build writes from the committed source today (build:check holds it too,
  *     through `segno-lib:check`; this keeps it in the unit tier, where a hand edit of a copy is caught first);
@@ -19,6 +19,8 @@ const ROOT = path.resolve(__dirname, '..', '..', '..');
 const COPIES = [
   { copy: G.CSS_GENERATED, source: G.CSS_PARSER, make: G.generatedCss },
   { copy: G.CSS_TOKENS, source: G.CSS_TOKENS_SOURCE, make: G.generatedCssTokens },
+  { copy: G.HTML_GENERATED, source: G.HTML_PARSER, make: G.generatedHtml },
+  { copy: G.HTML_READER, source: G.HTML_READER_SOURCE, make: G.generatedHtmlReader },
 ];
 const rel = (f) => path.relative(ROOT, f);
 
@@ -79,6 +81,20 @@ test('the copy exports exactly what the package entry exports', async () => {
   assert.deepEqual(mod.exports.cssImports(css), cjs.cssImports(css));
 });
 
+test('the HTML copies read what the package entry reads', async () => {
+  const { makeScanHtml } = require('../../../lib/core/html-ref-reader.js');
+  const scan = makeScanHtml(require('../../../lib/core/html-ref.generated.js'));
+  const r = await esbuild.build({
+    entryPoints: [path.join(ROOT, 'docs/src/lib/segno-markdown/html/index.ts')],
+    bundle: true, write: false, format: 'cjs', platform: 'neutral', tsconfigRaw: '{}', logLevel: 'silent',
+  });
+  const mod = { exports: {} };
+  new Function('module', 'exports', r.outputFiles[0].text)(mod, mod.exports);
+  for (const html of ['<p>a<!-- x --><style>b<!--c--></style><img src=x>', '<div title="<style>x</style>">', '<svg><style>.a{}</style></svg><!--z']) {
+    assert.deepEqual(mod.exports.scanHtml(html), scan(html), html);
+  }
+});
+
 // HARD RULE #34: the comparison can fail. One changed byte in a copy's code, an extra statement, or a dropped one is
 // each a difference.
 test('a changed copy is caught', () => {
@@ -89,6 +105,21 @@ test('a changed copy is caught', () => {
     text.replace('module.exports = {', 'globalThis.x = 1;\nmodule.exports = {'),
     text.replace('const isWs = ', 'const isWS = '),
     text.replace(/\nfunction cssCommaParts[\s\S]*?\n}\n/, '\n'),
+  ];
+  for (const m of mutants) {
+    assert.notEqual(m, text, 'the mutation applied');
+    assert.notEqual(firstDiff(copyCode(m), src), null);
+  }
+});
+
+// The same, for the HTML reader's copy (#3596 D4): a dropped comment, a changed test, a renamed binding.
+test('a changed HTML reader copy is caught', () => {
+  const text = fs.readFileSync(G.HTML_READER, 'utf8');
+  const src = sourceCode(fs.readFileSync(G.HTML_READER_SOURCE, 'utf8'));
+  const mutants = [
+    text.replace(/comments\.push\(\{ from: \w+, to: closed \}\);/, ''),
+    text.replace('if (t.name === "select") flag(', 'if (t.name === "option") flag('),
+    text.replace(/\bconst RAW_TEXT\b/, 'const RAW_TEXTS'),
   ];
   for (const m of mutants) {
     assert.notEqual(m, text, 'the mutation applied');
