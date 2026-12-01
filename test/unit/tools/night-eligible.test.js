@@ -7,7 +7,7 @@
  * forged or edited card, a card that names an older head, the night session's own PR,
  * a red main, a renamed path, visual and control-plane paths, a breaking fragment.
  */
-const { test, before } = require('node:test');
+const { test, before, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
@@ -330,6 +330,8 @@ test('a HIGH card merges in auto mode only when its ceiling names the owner or a
 
 test('the card tool renders a ceiling that reads back exactly (tools/agent-card.js)', async () => {
   const { renderCard } = require(path.join(__dirname, '..', '..', '..', 'tools', 'agent-card.js'));
+  const { loadPlainWords } = require(path.join(__dirname, '..', '..', '..', 'tools', 'fleet-meta.js'));
+  const words = { plainWords: loadPlainWords() };
   const card = {
     card: 'pre-merge', pr: 42, pick: { verdict: 'merge', why: 'green' },
     confidence: { level: 'high', limited_by: 'a real iPhone', graded_by: 'checker agent' },
@@ -337,10 +339,153 @@ test('the card tool renders a ceiling that reads back exactly (tools/agent-card.
     ceiling: { why: 'only a real iPhone shows the pinch', takes: 'one pinch on Safari', who: 'device: iPhone 15' },
     change: { what: 'x', why: 'y' }, proof: { ran: 'CI abcdef1' }, risk: { if_wrong: 'a', revert: 'b', left_behind: 'none' },
   };
-  const out = renderCard(card);
+  const out = renderCard(card, words);
   assert.deepEqual(out.errors || [], []);
   const { ceilingReason } = await import(path.join(__dirname, '..', '..', '..', 'tools', 'night-eligible.mjs'));
   assert.equal(ceilingReason(out.text), '');
-  const vh = renderCard({ ...card, confidence: { ...card.confidence, level: 'very high' } });
+  const vh = renderCard({ ...card, confidence: { ...card.confidence, level: 'very high' } }, words);
   assert.match((vh.errors || []).join(' '), /VERY HIGH card has no ceiling/);
+});
+
+// ── A small size-limit raise (owner, 2026-12-01, events c09dafb9 and 47ad5cdd: option "c") ──────────────────
+describe('a small size-limit raise', () => {
+  let raiseReasons;
+  let parseDeclarations;
+  before(async () => {
+    ({ raiseReasons, parseDeclarations } = await import(TOOL));
+  });
+  const ledger = (hard = 648876, extra = {}) => ({
+    _comment: 'c',
+    routes: { studio: { eagerJsGz: { soft: 571778, hard }, htmlRaw: { soft: 226628, hard: 249000 } }, home: { eagerJsGz: { soft: 300000, hard: 333824 } } },
+    ...extra,
+  });
+  const FILES = [
+    { filename: 'docs/route-budget.json', status: 'modified' },
+    { filename: 'docs/route-budget.history.md', status: 'modified' },
+  ];
+  const DECL = { filename: 'docs/route-budget.d/3636-gallery-caret-return.md', status: 'added', text: 'studio: +427\nThe caret hand-back and its guard sit on the shared overlay chunk.' };
+  // #3693 as it stood on 2026-11-30: +512 B on studio, for the open #3636, whose own file declared +427. With
+  // option "c" the declaration must cover the raise, so the covered fixture declares the full 512.
+  const raise = (over = {}) => ({
+    commitMessages: ['chore(route-budget): raise studio by 512 B\n\nraise-for: #3636\n\nClaude-Session: https://claude.ai/code/session_worker02'],
+    baseLedger: ledger(),
+    headLedger: ledger(648876 + 512),
+    mainLedger: ledger(),
+    feature: { number: 3636, state: 'open', merged: false, headRepo: 'Laticent/lattice', declarations: [{ ...DECL, text: DECL.text.replace('427', '512') }] },
+    recent: [],
+    now: '2026-11-30T20:00:00Z',
+    files: FILES,
+    ...over,
+  });
+  const no = (over) => raiseReasons(raise(over), 3693).join(' | ');
+
+  test('a #3693-style raise its open feature PR declares in full may merge', () => {
+    assert.deepEqual(raiseReasons(raise(), 3693), []);
+    assert.deepEqual(raiseReasons(raise({ files: [...FILES, { filename: '.changeset/raise.md', status: 'added' }] }), 3693), [], 'one changeset rides along');
+    // Failing arm: the same raise one byte larger than the declaration is refused.
+    assert.match(no({ headLedger: ledger(648876 + 513) }), /1 to 512 bytes up/);
+  });
+
+  test('under-covered: the feature PR declares less than the raise (#3693 itself: +427 against +512)', () => {
+    assert.match(no({ feature: { ...raise().feature, declarations: [DECL] } }), /declares 427 bytes for studio .* less than the 512-byte raise/);
+    assert.match(no({ feature: { ...raise().feature, declarations: [] } }), /declares 0 bytes for studio/);
+    const other = { filename: 'docs/route-budget.d/x.md', text: 'home: +900\nhome grew.' };
+    assert.match(no({ feature: { ...raise().feature, declarations: [other] } }), /declares 0 bytes for studio/, 'bytes for another route do not count');
+    const bare = { filename: 'docs/route-budget.d/x.md', text: 'studio: +900' };
+    assert.match(no({ feature: { ...raise().feature, declarations: [bare] } }), /declares 0 bytes/, 'a number with no reason counts for nothing');
+  });
+
+  test('no named feature PR, or more than one, or itself: no', () => {
+    assert.match(no({ commitMessages: ['chore: raise'], feature: null }), /names exactly one feature PR in its commit messages.*names none/);
+    assert.match(no({ commitMessages: ['raise-for: #3636', 'raise-for: #3692'], feature: null }), /names #3636, #3692/);
+    assert.match(no({ commitMessages: ['raise-for: #3693'], feature: { ...raise().feature, number: 3693 } }), /cannot name itself/);
+    assert.match(no({ feature: null }), /#3636 could not be read/);
+  });
+
+  test('a named PR that is closed or already merged: no', () => {
+    assert.match(no({ feature: { ...raise().feature, state: 'closed' } }), /#3636 is closed/);
+    assert.match(no({ feature: { ...raise().feature, state: 'closed', merged: true } }), /#3636 is merged/);
+    assert.match(no({ feature: { ...raise().feature, headRepo: 'someone/lattice' } }), /not Laticent\/lattice/);
+  });
+
+  test('a declaration only in the raise PR itself never counts: its route-budget.d file refuses the PR', () => {
+    const f = good({ files: [...FILES, { filename: 'docs/route-budget.d/3693-self.md', status: 'added' }], changedFiles: 3, commitMessages: raise().commitMessages, raise: raise() });
+    assert.match(reasons(f).join(' | '), /docs\/route-budget\.d\/3693-self\.md is outside the roots/);
+    assert.match(no({ files: [...FILES, { filename: 'docs/route-budget.d/3693-self.md', status: 'added' }] }), /touches only .* not docs\/route-budget\.d\/3693-self\.md/);
+    // Failing arm: without that file the same PR passes.
+    assert.deepEqual(reasons(good({ files: FILES, changedFiles: 2, commitMessages: raise().commitMessages, raise: raise() })), []);
+  });
+
+  test('a second raise on the route within 24 hours: no; one on another route, or older, is fine', () => {
+    const studioUp = { sha: '7c5b25ebf1e5690ad10ba2c902afa4fd8e1cb845', date: '2026-11-30T01:28:31Z', before: ledger(), after: ledger(649000) };
+    assert.match(no({ recent: [studioUp] }), /7c5b25e changed the studio budget on main .* one raise per route a day/);
+    const homeUp = { ...studioUp, after: { ...ledger(), routes: { ...ledger().routes, home: { eagerJsGz: { soft: 300000, hard: 334336 } } } } };
+    assert.deepEqual(raiseReasons(raise({ recent: [homeUp] }), 3693), []);
+    assert.deepEqual(raiseReasons(raise({ recent: [{ ...studioUp, date: '2026-11-29T19:59:59Z' }] }), 3693), [], 'just over 24 hours ago');
+  });
+
+  test('only the three files, one route, one ceiling, upward; anything else is no', () => {
+    assert.match(no({ files: [FILES[0]] }), /edits docs\/route-budget\.history\.md/);
+    assert.match(no({ files: [...FILES, { filename: 'tools/x.js', status: 'modified' }] }), /not tools\/x\.js/);
+    assert.match(no({ files: [...FILES, { filename: '.changeset/a.md', status: 'added' }, { filename: '.changeset/b.md', status: 'added' }] }), /at most one changeset/);
+    assert.match(no({ files: [FILES[0], { filename: 'docs/route-budget.history.md', status: 'renamed', previous: 'docs/old.md' }] }), /renamed from docs\/old\.md/);
+    const soft = ledger(648876 + 100);
+    soft.routes.studio.eagerJsGz.soft += 1;
+    assert.match(no({ headLedger: soft }), /changes one route's eagerJsGz ceiling and nothing else; this one changes routes\.studio\.eagerJsGz\.soft, routes\.studio\.eagerJsGz\.hard/);
+    const two = ledger(648876 + 100);
+    two.routes.home.eagerJsGz.hard += 100;
+    assert.match(no({ headLedger: two }), /nothing else/);
+    assert.match(no({ headLedger: ledger(648876 + 100, { _comment: 'changed' }) }), /_comment/);
+    assert.match(no({ headLedger: ledger(648876 - 100) }), /1 to 512 bytes up/, 'a cut is not a raise');
+    assert.match(no({ headLedger: ledger() }), /this one changes nothing/);
+    assert.match(no({ mainLedger: ledger(649000) }), /main changed the studio budget after this branch left it/);
+  });
+
+  test('a raise-shaped PR whose raise facts were not read is refused (fail closed)', () => {
+    assert.match(reasons(good({ files: FILES, changedFiles: 2 })).join(' | '), /raise facts were not read/);
+    // The docs/ paths stay refused for any PR that is not raise-shaped.
+    assert.match(reasons(good({ files: [{ filename: 'docs/route-budget.d/x.md' }] })).join(' | '), /outside the roots/);
+  });
+
+  test('a key holding a dot cannot hide a raise (checker, 2026-12-01)', () => {
+    const head = ledger(648876 + 100000);
+    head['routes.studio'] = { eagerJsGz: { soft: 571778, hard: 648876 + 100 }, htmlRaw: { soft: 226628, hard: 249000 } };
+    assert.match(no({ headLedger: head }), /changes one route's eagerJsGz ceiling and nothing else/);
+    const hidden = ledger(648876 + 100);
+    hidden.routes.home.eagerJsGz.hard += 1000000;
+    hidden['routes.home'] = ledger().routes.home;
+    assert.match(no({ headLedger: hidden }), /nothing else/);
+  });
+
+  test('only a declaration file the feature PR adds counts; one it edits is already spent on main (checker)', () => {
+    assert.match(no({ feature: { ...raise().feature, declarations: [{ ...raise().feature.declarations[0], status: 'modified' }] } }), /declares 0 bytes/);
+    assert.deepEqual(raiseReasons(raise({ feature: { ...raise().feature, declarations: [{ ...raise().feature.declarations[0], status: 'renamed' }] } }), 3693), []);
+  });
+
+  test('a declaration backs its bytes once: a raise already merged for the same PR spends them (checker)', () => {
+    const earlier = { sha: '37a2fb0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', date: '2026-11-29T18:00:00Z', before: ledger(648876 - 512), after: ledger(), raiseFor: [3636] };
+    assert.match(no({ recent: [earlier] }), /declares 512 bytes for studio .* 512 of them already raised on main for it, less than the 512-byte raise/);
+    // Failing arm: the same commit raised for another PR spends nothing of #3636's.
+    assert.deepEqual(raiseReasons(raise({ recent: [{ ...earlier, raiseFor: [3592] }] }), 3693), []);
+  });
+
+  test('raise-for is read from commit messages only, and never from a comment, a code fence or the PR body (checker)', async () => {
+    const { raiseFor } = await import(TOOL);
+    assert.deepEqual(raiseFor(['x\n\nraise-for: #12']), [12]);
+    assert.deepEqual(raiseFor(['<!--\nraise-for: #12\n-->']), []);
+    assert.deepEqual(raiseFor(['```\nraise-for: #12\n```']), []);
+    assert.deepEqual(raiseFor(['Raise-For: #12', '  raise-for: #12', '> raise-for: #12', 'raise-for: #12 and #13']), []);
+    assert.deepEqual(raiseFor(['raise-for: #12', 'raise-for: #12']), [12], 'the same line in two commits names one PR');
+    assert.match(no({ commitMessages: ['chore: raise'], body: 'raise-for: #3636' }), /names none/, 'a body line is not read');
+  });
+
+  test("parseDeclarations agrees with the docs build's on every declaration on main and on edge cases", async () => {
+    const fs = require('node:fs');
+    const docs = await import(path.join(__dirname, '..', '..', '..', 'docs', 'scripts', 'check-route-budget.mjs'));
+    const dir = path.join(__dirname, '..', '..', '..', 'docs', 'route-budget.d');
+    const texts = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+    texts.push('studio: +5', 'studio: +5\nwhy', '- `studio: +7`\nwhy', 'plan: https://github.com/a/b/pull/1#issuecomment-2\nallowance: studio +5 of 9\nstudio: +5', 'plan: none yet\nstudio: +5', 'studio: +1\nstudio: +2\nr');
+    assert.ok(texts.length > 10);
+    for (const t of texts) assert.deepEqual(parseDeclarations(t), docs.parseDeclarations(t), t.slice(0, 60));
+  });
 });

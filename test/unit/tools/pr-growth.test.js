@@ -153,7 +153,7 @@ test('the pre-merge card renders a GROWTH section within the phone width', () =>
       { kind: 'tests', added: 0, removed: 0, files: 0 },
     ] },
   };
-  const r = renderCard(card);
+  const r = renderCard(card, { plainWords: require('../../../tools/fleet-meta').loadPlainWords() });
   assert.equal(r.ok, true, r.errors.join('; '));
   const at = r.lines.indexOf('GROWTH — vs origin/main, from git');
   assert.ok(at > 0, 'GROWTH section present');

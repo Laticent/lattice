@@ -72,6 +72,13 @@ wasted energy.")
   sessions, each on its own subset, one commit per item. (2026-11-29, command center, after the
   renames went to overlapping sessions)
 
+- **A small size-limit raise merges like other non-visual work.** Up to 512 B on one route's
+  eager-JS ceiling, once a day per route, when the open feature PR it names (`raise-for: #N`) already
+  declares those bytes; a declaration on `main` alone could never cover a raise, since the raise lands
+  first. (2026-12-01, command center: "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`;
+  option "c", event `47ad5cdd-fd5c-4fe3-93ee-59477f611992`; `engineering/workflow/fleet.md` §Desks,
+  "Night mode".)
+
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")
@@ -89,12 +96,20 @@ wasted energy.")
   could raise it merges in auto mode like a VERY HIGH; any HIGH a session could raise is raised
   instead. (2026-11-30, command center: "narrow", event `8d25891d-614f-4be1-bc77-a3991481dd88`)
 
+- **Cards speak plain words.** `npm run card` refuses a 🚦 or ❓ card with shorthand from the shared
+  list, a short code it never explains, or capitals that are not a known acronym. (2026-12-01, command
+  center: "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`;
+  `engineering/workflow/pre-merge-card.md` §Plain words.)
+
 - **Shortcut words give one answer, printed by code.** Ten words in the command center (`/fleet`, `/meter`,
   `/progress`, `/queue`, `/confidence`, `/merge`, `/raise`, then `/checkpoint`, `/rotate`, `/archive`), each
   with the same output from the same sources every time; an unknown word answers "not a shortcut" and the
   list. (2026-11-30, command center: "Approve as is (Recommended)", events
   `440a6aa7-5d48-4fbc-949f-89af708d76d4` and `f39fd1e0-f584-4e0b-8187-6fba10b6f98c`;
   `engineering/workflow/communication.md` §Shortcut words.)
+- **A clean merge of main keeps the owner's approval.** Approving head H covers a merge of main into
+  H with the same diff and green CI; anything more asks again. (2026-12-01, command center: "approve
+  all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`)
 
 ## When unsure
 

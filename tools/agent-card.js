@@ -21,6 +21,7 @@
 const Ajv = require('ajv');
 const { growthLines, KINDS } = require('./pr-growth');
 const { bareGlyph, deskName, ledgerFromTags, parseTags } = require('./fleet-meta');
+const { plainWordsErrors } = require('./plain-words');
 
 const WIDTH = 38;
 const MAX_FIELD_LINES = 2;
@@ -1404,6 +1405,9 @@ function renderPlan(d, page, opts = {}) {
   for (const [i, r] of (d.risks || []).entries()) page.push(wrap(`- ${r}`, '  ', '    '), `risks[${i}]`, MAX_FIELD_LINES, 'risk');
 }
 
+/** The cards the owner decides from, held to the plain-words list. */
+const PLAIN_WORDS_CARDS = new Set(['pre-merge', 'decision']);
+
 const RENDERERS = {
   'pre-merge': renderPreMerge,
   standup: renderStandup,
@@ -1420,7 +1424,8 @@ const RENDERERS = {
  * @param {{desks?: object[], repo?: string, allowances?: object}} [opts] the project's
  *   values, from tools/fleet-meta.js (`loadDesks()`, `loadProject()`): `desks`, the desk
  *   registry, for a fleet item that names a `desk`; `repo`, where a PR link points;
- *   `allowances`, the budget metrics a 🗺️ plan may name, each `{ unit, keys }`. Passed in
+ *   `allowances`, the budget metrics a 🗺️ plan may name, each `{ unit, keys }`; `plainWords`,
+ *   the list the 🚦 and ❓ cards are held to (engineering/fleet/plain-words.json). Passed in
  *   so this module stays fs-free and holds no project constant.
  * @returns {{ok: boolean, errors: string[], lines: string[], text: string}}
  *   `text` is the fenced card, ready to post; it is empty when `ok` is false.
@@ -1437,6 +1442,11 @@ function renderCard(card, opts = {}) {
     card = withSessionTags(withTagMeters(withDeskTitles(card, opts.desks, errors), errors), errors);
     const linked = card.items.some((x) => x.pr || (x.children || []).some((k) => k.pr));
     if (linked && !opts.repo) errors.push('a PR link needs the project repo (npm run card reads engineering/fleet/project.json)');
+  }
+  // Plain words (tools/plain-words.js): the two cards the owner decides from refuse shorthand.
+  if (!errors.length && PLAIN_WORDS_CARDS.has(card.card)) {
+    if (!opts.plainWords) errors.push('no plain-words list was passed in (npm run card reads engineering/fleet/plain-words.json)');
+    else errors.push(...plainWordsErrors(card, opts.plainWords));
   }
   if (errors.length) return { ok: false, errors, lines: [], text: '' };
   const page = new Page();
