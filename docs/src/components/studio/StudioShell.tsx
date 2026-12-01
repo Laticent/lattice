@@ -174,7 +174,7 @@ const ChatDraftPreview = React.lazy(() => import('./ChatDraftPreview').then((m) 
 
 import { CARD_SPECTRA } from './card-spectrum-catalog';
 import { CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
-import { deckSignature, dropStaleSavedSlide, paintedSavedSlide, SAVED_SLIDE_HOLD_MS, SAVED_SLIDE_QUIET_MS, saveSavedSlide } from './saved-slide';
+import { deckSignature, dropStaleSavedSlide, paintedSavedSlide, SAVED_SLIDE_HOLD_MS, SAVED_SLIDE_QUIET_MS } from './saved-slide-core';
 import { applyVariant } from './slide-variants';
 import { SPECTRA } from './spectrum-catalog';
 import { SPECTRUM_EDGES } from './spectrum-edge-catalog';
@@ -5533,7 +5533,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const job = savedSlideSaveRef.current;
 		job.timer = window.setTimeout(() => {
 			const frame = previewBoxRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
-			if (frame && stillCurrent()) job.cancel = saveSavedSlide(frame, painted, stillCurrent).cancel;
+			if (!frame || !stillCurrent()) return;
+			// The copying and trimming load on demand (saved-slide.ts), so the startup bundle carries none of it. A cancel
+			// that lands while the module loads is honored: the job only starts if this one is still the current one.
+			let dropped = false;
+			job.cancel = () => {
+				dropped = true;
+			};
+			import('./saved-slide')
+				.then((m) => {
+					if (dropped || !stillCurrent()) return;
+					job.cancel = m.saveSavedSlide(frame, painted, stillCurrent).cancel;
+				})
+				.catch(() => {});
 		}, SAVED_SLIDE_QUIET_MS);
 	}, [cancelSavedSlide]);
 	// Delete Everything (and the page going away) cancels a save in flight; deleting a deck switches it, which the

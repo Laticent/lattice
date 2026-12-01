@@ -29,7 +29,9 @@ what July protected: one picture at a time, and only in the box the live slide w
 
 ## What ships
 
-`docs/src/components/studio/saved-slide.ts`, wired in `studio.astro` (head) and `StudioShell.tsx`.
+`docs/src/components/studio/saved-slide.ts` (the copying and trimming, loaded on demand after the first slide) and
+`saved-slide-core.ts` (the names, the fingerprint and the startup checks, about 1 KB of startup code), wired in
+`studio.astro` (head) and `StudioShell.tsx`.
 
 - **Save.** Once the live preview has been still for 1.5 s (`SAVED_SLIDE_QUIET_MS`), the Studio copies the slide on screen:
   its markup without scripts or stylesheet links, plus only the style rules of the preview sheet that can apply to
