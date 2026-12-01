@@ -66,7 +66,8 @@ const loadAreas = () => JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8')).areas
 /**
  * The project's own values (engineering/fleet/project.json): `repo` for PR links, and each
  * budget metric a plan may name, with its unit and its allowed keys read from the file the
- * config points at. The code holds no project constant.
+ * config points at. `deadline`, when set, is the owner's date /meter shows ({ at, label }). The code
+ * holds no project constant.
  */
 function loadProject(file = PROJECT_PATH) {
   const json = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -78,7 +79,12 @@ function loadProject(file = PROJECT_PATH) {
     if (!keys.length) throw new Error(`${file}: allowances.${metric} finds no keys at ${spec.keys.file} ${spec.keys.path}`);
     allowances[metric] = { unit: spec.unit, keys };
   }
-  return { repo: json.repo, allowances };
+  let deadline = null;
+  if (json.deadline !== undefined) {
+    if (!Number.isFinite(Date.parse(json.deadline?.at))) throw new Error(`${file}: "deadline.at" must be an ISO date and time`);
+    deadline = { at: json.deadline.at, label: typeof json.deadline.label === 'string' ? json.deadline.label : '' };
+  }
+  return { repo: json.repo, allowances, deadline };
 }
 
 let cached;

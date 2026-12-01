@@ -1,7 +1,7 @@
 ---
 name: meter
 description: >
-  The command center's /meter shortcut (also: meter, usage): the weekly usage meter in 4 fixed lines: usage %, reset time, burn per hour, projected % at reset; then the spend by line of work, by session and by activity. Printed by code from one
+  The command center's /meter shortcut (also: meter, usage): the weekly usage meter in 4 fixed lines: usage %, reset time, burn per hour, projected % at reset, plus the owner's deadline and the usage projected at it when engineering/fleet/project.json sets one; then the spend by line of work, by session and by activity. Printed by code from one
   snapshot, the same way every time. Use only in the command center, when the owner types
   the word.
 ---

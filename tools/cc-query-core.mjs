@@ -192,19 +192,48 @@ function prArgs(args) {
  */
 export function burnPerHour(samples, now, windowH = 6, since = null) {
   const t = Date.parse(now);
-  let recent = (samples || [])
-    .filter((s) => Number.isFinite(s.utilization) && t - Date.parse(s.at) <= windowH * 3600e3 && Date.parse(s.at) <= t)
+  // Every usable reading this week, oldest first, cut at the last drop (usage falls only at a reset).
+  let week = (samples || [])
+    .filter((s) => Number.isFinite(s.utilization) && Date.parse(s.at) <= t)
     .filter((s) => since === null || Date.parse(s.at) > since)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const drop = recent.findLastIndex((s, i) => i > 0 && s.utilization < recent[i - 1].utilization);
-  if (drop > 0) recent = recent.slice(drop);
-  if (recent.length < 2) return null;
-  const first = recent[0];
-  const last = recent[recent.length - 1];
+  const drop = week.findLastIndex((s, i) => i > 0 && s.utilization < week[i - 1].utilization);
+  if (drop > 0) week = week.slice(drop);
+  if (week.length < 2) return null;
+  const last = week[week.length - 1];
+  const recent = week.filter((s) => t - Date.parse(s.at) <= windowH * 3600e3);
+  let first = recent[0];
+  // The window holds no two readings MIN_SPAN_H apart (a quiet afternoon, or one reading and its
+  // near-duplicate): measure from the newest older reading instead (command center, 2026-12-01: "burn 0.0
+  // points/h" from readings 04:09 and 15:33).
+  if (!first || (Date.parse(last.at) - Date.parse(first.at)) / 3600e3 < MIN_SPAN_H) {
+    first = week.filter((s) => Date.parse(last.at) - Date.parse(s.at) >= MIN_SPAN_H * 3600e3).at(-1);
+  }
+  if (!first) return null;
   const hours = (Date.parse(last.at) - Date.parse(first.at)) / 3600e3;
   if (hours <= 0) return null;
   return { perHour: ((last.utilization - first.utilization) * 100) / hours, hours };
 }
+
+/**
+ * The owner's deadline, next to the reset (engineering/fleet/project.json `deadline`: { at, label }), and
+ * the usage projected at it when it falls before the reset. No line when no deadline is set, or it has
+ * passed. PURE.
+ */
+export function deadlineLines(deadline, { now, reset, used, burn }) {
+  const at = Date.parse(deadline?.at);
+  if (!Number.isFinite(at) || at <= now) return [];
+  const when = `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC (in ${span(at - now)})`;
+  const lines = [`deadline      ${when}${deadline.label ? `, ${deadline.label}` : ''}`];
+  if (used !== null && burn && (reset === null || at <= reset)) {
+    const projected = used + burn.perHour * ((at - now) / 3600e3);
+    lines.push(`at deadline   ${pct(projected)} projected${projected >= 100 ? ' — over the limit before the deadline' : ''}`);
+  }
+  return lines;
+}
+
+/** Two readings closer than this give no burn: their difference is mostly rounding. */
+const MIN_SPAN_H = 0.5;
 
 /**
  * The day of usage readings to keep (`.scratch/cc-usage.json`): the kept ones under a day old, plus
@@ -241,12 +270,13 @@ export function meter(snap) {
   const lines = [
     `weekly usage  ${known ? pct(u.utilization * 100) : stale ? 'unknown (the last reading is from before the reset)' : 'unknown'}`,
     `resets        ${reset ? `${new Date(reset).toISOString().slice(0, 16).replace('T', ' ')} UTC (in ${span(reset - now)})` : 'unknown'}`,
-    `burn          ${burn ? `${burn.perHour.toFixed(1)} points/h (last ${burn.hours.toFixed(1)} h)` : 'unknown (needs two readings in 6 h)'}`,
+    `burn          ${burn ? `${burn.perHour.toFixed(1)} points/h (last ${burn.hours.toFixed(1)} h)` : 'unknown (needs two readings 30 min apart)'}`,
   ];
   if (known && reset && burn) {
     const projected = u.utilization * 100 + burn.perHour * ((reset - now) / 3600e3);
     lines.push(`at reset      ${pct(projected)} projected${projected >= 100 ? ' — over the limit before the reset' : ''}`);
   } else lines.push('at reset      unknown');
+  lines.push(...deadlineLines(snap.deadline, { now, reset, used: known ? u.utilization * 100 : null, burn }));
   lines.push(...spendLines(snap.sessions));
   return { text: lines.join('\n'), calls: [] };
 }

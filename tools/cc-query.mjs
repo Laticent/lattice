@@ -35,6 +35,7 @@ import { filterAsked } from './merge-question.mjs';
 
 const require = createRequire(import.meta.url);
 const { MARKER } = require('./relay-core.js');
+const { loadProject } = require('./fleet-meta.js');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
@@ -209,6 +210,8 @@ async function main() {
   withAsked(snap, o);
   if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'turbo') await withTurbo(snap, o, reader);
   withSamples(snap, o);
+  // The owner's deadline, a project value like the repo URL (engineering/fleet/project.json).
+  if (!snap.deadline) snap.deadline = loadProject().deadline || null;
   console.log(render(answer(o.words.join(' '), snap)));
 }
 

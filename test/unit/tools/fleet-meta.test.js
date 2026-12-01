@@ -228,6 +228,28 @@ test('the project config gives the repo and each budget metric its keys, with no
   }
 });
 
+test("the project config's deadline, when set, is a real date, and a bad one is refused", () => {
+  const os = require('node:os');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const p = loadProject();
+  if (p.deadline) assert.ok(Number.isFinite(Date.parse(p.deadline.at)), 'the committed deadline parses');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'project-'));
+  const file = path.join(dir, 'engineering', 'fleet', 'project.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const write = (extra) => fs.writeFileSync(file, JSON.stringify({ repo: 'https://example.org/x', ...extra }));
+  try {
+    write({});
+    assert.equal(loadProject(file).deadline, null, 'no deadline set');
+    write({ deadline: { at: '2026-12-04T02:00:00Z', label: 'Friday' } });
+    assert.deepEqual(loadProject(file).deadline, { at: '2026-12-04T02:00:00Z', label: 'Friday' });
+    write({ deadline: { at: 'friday' } });
+    assert.throws(() => loadProject(file), /deadline\.at" must be an ISO date/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // The owner's decision (2026-11-29, in the command center): the 🚦 level, an open owner question
 // and a blocker are tags, so the board grades a session without reading its PR or transcript.
 test('parseTags reads the card, needs and blocked pointers, and refuses a malformed one', () => {

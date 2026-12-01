@@ -315,19 +315,44 @@ describe('/meter', () => {
     assert.equal(core.burnPerHour(samples, now, 6, since).perHour.toFixed(6), '2.000000');
     assert.equal(core.burnPerHour([samples[0], { at: '2026-11-30T12:00:00Z', utilization: 0.96 }], now, 6, since), null);
   });
-  test('burn needs two readings inside six hours', () => {
+  test('burn needs two readings at least 30 minutes apart; a quiet window falls back to the newest older one', () => {
     assert.equal(core.burnPerHour([{ at: '2026-11-30T15:00:00Z', utilization: 0.3 }], '2026-11-30T16:00:00Z'), null);
-    assert.equal(
-      core.burnPerHour(
-        [
-          { at: '2026-11-30T01:00:00Z', utilization: 0.1 },
-          { at: '2026-11-30T16:00:00Z', utilization: 0.3 },
-        ],
-        '2026-11-30T16:00:00Z',
-      ),
-      null,
-    );
+    // Nothing in the window but the latest: measure from the older reading (15 h at 20 points).
+    const quiet = [
+      { at: '2026-11-30T01:00:00Z', utilization: 0.1 },
+      { at: '2026-11-30T16:00:00Z', utilization: 0.3 },
+    ];
+    assert.equal(core.burnPerHour(quiet, '2026-11-30T16:00:00Z').perHour.toFixed(2), '1.33');
     assert.equal(core.burnPerHour(snap().usage.samples, snap().now).perHour.toFixed(2), '0.75');
+  });
+
+  test('the afternoon that printed "burn 0.0 points/h" (command center, 2026-12-01)', () => {
+    const now = '2026-12-01T15:34:00Z';
+    const samples = [
+      { at: '2026-12-01T02:24:00Z', utilization: 0.46 },
+      { at: '2026-12-01T03:19:00Z', utilization: 0.47 },
+      { at: '2026-12-01T03:38:00Z', utilization: 0.48 },
+      { at: '2026-12-01T04:09:00Z', utilization: 0.49 },
+      { at: '2026-12-01T15:33:00Z', utilization: 0.66 },
+      // read_at's near-duplicate of the latest reading
+      { at: '2026-12-01T15:33:30Z', utilization: 0.66 },
+    ];
+    const burn = core.burnPerHour(samples, now);
+    // 04:09 → 15:33:30 is 11.4 h at 17 points: about 1.5 points/h, never 0.0.
+    assert.equal(burn.perHour.toFixed(1), '1.5');
+    assert.ok(burn.hours > 11 && burn.hours < 12);
+    // Two readings only seconds apart never make a burn on their own.
+    assert.equal(core.burnPerHour(samples.slice(4), now), null);
+  });
+
+  test("/meter shows the owner's deadline next to the reset, with usage projected at it", () => {
+    const at = { at: '2026-12-04T02:00:00Z', label: "the owner's deadline" };
+    const lines = core.deadlineLines(at, { now: Date.parse('2026-12-01T16:00:00Z'), reset: Date.parse('2026-12-05T00:00:00Z'), used: 66, burn: { perHour: 0.5, hours: 11 } });
+    assert.deepEqual(lines, ["deadline      2026-12-04 02:00 UTC (in 2d 10h), the owner's deadline", 'at deadline   95% projected']);
+    assert.match(core.deadlineLines(at, { now: Date.parse('2026-12-01T16:00:00Z'), reset: null, used: 66, burn: { perHour: 1.5 } })[1], /over the limit before the deadline/);
+    assert.deepEqual(core.deadlineLines(null, { now: 0, reset: null, used: 1, burn: null }), [], 'no deadline set');
+    assert.deepEqual(core.deadlineLines({ at: '2026-11-01T00:00:00Z' }, { now: Date.parse('2026-12-01T00:00:00Z'), reset: null, used: 1, burn: null }), [], 'a past deadline');
+    assert.match(core.meter({ ...snap(), deadline: { at: '2099-01-01T00:00:00Z', label: 'far' } }).text, /^deadline {6}2099-01-01 00:00 UTC/m);
   });
 });
 
