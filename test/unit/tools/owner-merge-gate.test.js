@@ -523,10 +523,15 @@ describe('the safe-to-undo flow and the merge brake (owner, 2026-12-01: phase 1 
     assert.match(noHead.reason, /named no head/);
   });
 
-  test('red team (2026-12-01): a quote, a backslash or %xx never hides a brake command, and go lifts only in the command center', () => {
-    for (const c of ['env LATTICE_BRAKE_FROM_""GATE=1 node tools/merge""-brake.mjs go', 'gh issue edit 5 --remove-label merge":"stop', 'gh issue edit 5 --remove-label merge\\:stop', 'gh api -X DELETE repos/o/r/issues/5/labels/merg%65%3Astop', 'gh api -X DELETE repos/o/r/issues/5/labels/merge%3Ast%6Fp']) {
+  test('red team (2026-12-01): a quote, a backslash or %xx never hides a brake command, and go lifts only in the command center', async () => {
+    const gate = await import(HOOK);
+    for (const c of ["gh issue edit 3748 --remove-label $'merge\\x3astop'", "gh api -X PUT repos/o/r/pulls/1/$'\\x63'cr/auto_merge", 'env LATTICE_BRAKE_FROM_""GATE=1 node tools/merge""-brake.mjs go', 'gh issue edit 5 --remove-label merge":"stop', 'gh issue edit 5 --remove-label merge\\:stop', 'gh api -X DELETE repos/o/r/issues/5/labels/merg%65%3Astop', 'gh api -X DELETE repos/o/r/issues/5/labels/merge%3Ast%6Fp']) {
       assert.equal(brakeBash(c), 'refuse', c);
     }
+    // The confirming pass (2026-12-01): ANSI-C quoting, and %xx on the arm endpoint.
+    assert.equal(brakeBash("gh issue edit 3748 --remove-label $'merge\\x3astop'"), 'refuse');
+    assert.equal(gate.bashArm("gh api -X PUT repos/o/r/pulls/1/$'\\x63'cr/auto$'\\x5f'merge").kind, 'bare');
+    assert.equal(gate.bashArm('gh api -X PUT repos/o/r/pulls/1/%63cr/auto%5Fmerge').kind, 'bare');
     // A desk asked "reply go to proceed": that go lifts nothing.
     assert.match(brakeGo([assistant('Reply go to proceed'), human('go')]), /in the command center/);
     assert.equal(brakeGo([fleet, human('go')]), '');
@@ -997,7 +1002,7 @@ describe('the settings filter sends every brake command to the gate (checker, 20
   const routed = (input) => spawnSync('bash', ['-c', `${prefix} echo routed ;; *) echo skipped ;; esac`], { input: JSON.stringify({ tool_input: { command: input } }), encoding: 'utf8' }).stdout.trim();
 
   test('brake commands and label writes, in any case, reach the gate', () => {
-    for (const c of ['env LATTICE_BRAKE_FROM_""GATE=1 node tools/merge""-brake.mjs go', 'gh issue edit 5 --remove-label merge":"stop', 'gh api -X PUT repos/o/r/pulls/3800/c""cr/auto""_merge -f merge_method=squash', 'gh api -X DELETE repos/o/r/issues/5/labels/merg%65%3Astop', 'node tools/merge-brake.mjs go', 'gh api -X DELETE repos/o/r/issues/9/labels/MERGE:STOP', 'gh api -X DELETE repos/o/r/issues/9/labels/merge%3astop', 'gh label delete Merge:Stop --yes', 'LATTICE_BRAKE_FROM_GATE=1 node x.mjs']) {
+    for (const c of ["gh issue edit 3748 --remove-label $'merge\\x3astop'", 'env LATTICE_BRAKE_FROM_""GATE=1 node tools/merge""-brake.mjs go', 'gh issue edit 5 --remove-label merge":"stop', 'gh api -X PUT repos/o/r/pulls/3800/c""cr/auto""_merge -f merge_method=squash', 'gh api -X DELETE repos/o/r/issues/5/labels/merg%65%3Astop', 'node tools/merge-brake.mjs go', 'gh api -X DELETE repos/o/r/issues/9/labels/MERGE:STOP', 'gh api -X DELETE repos/o/r/issues/9/labels/merge%3astop', 'gh label delete Merge:Stop --yes', 'LATTICE_BRAKE_FROM_GATE=1 node x.mjs']) {
       assert.equal(routed(c), 'routed', c);
     }
   });

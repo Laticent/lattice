@@ -824,9 +824,12 @@ export function bashArm(command) {
   }
   // Quotes and backslashes split a word for the eye, not for the shell (`auto_""merge`, `auto\_merge`),
   // so read the text without them; a variable in a /ccr/ path (`…/ccr/$E`) may spell the endpoint.
-  const plain = c.replace(/["'\\]/g, '');
+  // GitHub decodes %xx, so decode it too (red team, 2026-12-01: `%63cr/auto%5Fmerge`).
+  const plain = decodePct(c.replace(/["'\\]/g, ''));
   const names = /auto_?merge/i.test(plain) || /\/ccr\/\S*\$/.test(plain);
   if (names && WRITE.test(plain)) return { kind: 'bare', prs: [] };
+  // ANSI-C quoting (`$'\x63'cr`) spells any byte; near a merge word it can only hide one (red team, 2026-12-01).
+  if (ANSI_C.test(c) && /merge|ccr|auto/i.test(c) && WRITE.test(plain)) return { kind: 'bare', prs: [] };
   // Only the gate sets the variable that lets arm-batch arm; a command that names it is a forge.
   if (c.includes(ARM_GATE_ENV)) return { kind: 'bare', prs: [] };
   return { kind: 'none', prs: [] };
@@ -991,6 +994,18 @@ function runBrakeGo() {
   }
 }
 
+/** ANSI-C quoting, `$'…'`, which spells any byte (`\x3a`) past a text match. */
+const ANSI_C = /\$'/;
+
+/** Text with %xx decoded as GitHub would; text that will not decode is kept (matching it stays safe). PURE. */
+function decodePct(text) {
+  try {
+    return decodeURIComponent(String(text).replace(/%(?![0-9a-f]{2})/gi, '%25'));
+  } catch {
+    return String(text);
+  }
+}
+
 /** `node tools/merge-brake.mjs <verb>`, exactly, as the whole command. */
 const BRAKE_TOOL = /^\s*node\s+(?:\.\/)?tools\/merge-brake\.mjs\s+(stop|go|status)\s*$/;
 
@@ -1010,12 +1025,8 @@ export function brakeBash(command) {
   if (m) return m[1];
   // The shell drops quotes and backslashes, and GitHub decodes %xx, so match the text they leave
   // (red team, 2026-12-01: `merge":"stop`, `LATTICE_BRAKE_FROM_""GATE`, `merg%65%3Astop`).
-  let c = raw.replace(/["'\\]/g, '');
-  try {
-    c = decodeURIComponent(c.replace(/%(?![0-9a-f]{2})/gi, '%25'));
-  } catch {
-    // keep the undecoded text: matching it is still the safe direction
-  }
+  if (ANSI_C.test(raw) && /merge|stop|brake/i.test(raw)) return 'refuse';
+  const c = decodePct(raw.replace(/["'\\]/g, ''));
   if (c.includes(BRAKE_GATE_ENV)) return 'refuse';
   if (/merge-brake/i.test(c) && /\bgo\b/i.test(c)) return 'refuse';
   // A write, a delete or a gh porcelain edit whose text names the label (any case: GitHub's labels are).
