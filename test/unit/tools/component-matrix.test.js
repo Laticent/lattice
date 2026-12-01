@@ -320,16 +320,19 @@ test('newFailures: the key is profile, size and cell, and only the last run coun
 	assert.equal(cr.cellCount(head), 3);
 });
 
-test('formatNewFailures: none, some, a cap, and pipes escaped', () => {
+test('formatNewFailures: none; one row per cell with its sizes and profiles; a cap; escapes', () => {
 	const ctx = { cells: 10, scope: 'local', head: 'abc1234', parent: 'def5678' };
 	assert.match(cr.formatNewFailures([], ctx), /^### Component matrix: no new failures\n\n10 cells, local scope, abc1234 compared with def5678\./);
-	const one = cr.formatNewFailures([{ profile: 'reference', family: 'wide', cell: 'kpi a|b', block: ['clipped'], was: 'pass' }], ctx);
-	assert.match(one, /1 new failure\n/);
-	assert.match(one, /\| kpi a\\\|b \| reference \| wide \| clipped \| pass \|/);
-	const slash = cr.formatNewFailures([{ profile: 'reference', family: 'wide', cell: 'a\\|b', block: ['x\ny'], was: 'pass' }], ctx);
-	assert.ok(slash.includes('| a\\\\\\|b | reference | wide | x y | pass |'), 'a backslash is escaped before the pipe, so it cannot cancel the pipe\'s escape');
-	const many = Array.from({ length: 5 }, (_, i) => ({ profile: 'p', family: 'wide', cell: `c${i}`, block: [], was: 'absent' }));
+	const f = (cell, profile, family, block, was = 'pass') => ({ cell, profile, family, block, was });
+	const grouped = cr.formatNewFailures([f('kpi a|b', 'reference', 'wide', ['clipped']), f('kpi a|b', 'max-room', 'square', ['escaped']), f('kpi a|b', 'reference', 'square', ['clipped'], 'flag'), f('map', 'max-room', 'tall', ['type-floor'], 'absent')], ctx);
+	assert.match(grouped, /^### Component matrix: 2 cells newly failing\n/);
+	assert.match(grouped, /4 cell × profile × size results\./);
+	assert.ok(grouped.includes('| kpi a\\|b | wide, square | 2 profiles, reference among them | clipped, escaped | pass, flag |'), grouped);
+	assert.ok(grouped.includes('| map | tall | max-room | type-floor | absent |'));
+	const slash = cr.formatNewFailures([f('a\\|b', 'reference', 'wide', ['x\ny'])], ctx);
+	assert.ok(slash.includes('| a\\\\\\|b | wide | reference | x y | pass |'), 'a backslash is escaped before the pipe, so it cannot cancel the pipe\'s escape');
+	const many = Array.from({ length: 5 }, (_, i) => f(`c${i}`, 'p', 'wide', []));
 	const capped = cr.formatNewFailures(many, { ...ctx, max: 2 });
 	assert.equal((capped.match(/^\| c\d/gm) || []).length, 2);
-	assert.match(capped, /3 more in the job's artifact/);
+	assert.match(capped, /3 more cells in the job's artifact/);
 });

@@ -1736,20 +1736,34 @@ function cellCount(report) {
   return report.runs.at(-1).results.reduce((n, b) => n + b.rows.length, 0);
 }
 
-/** The after-merge report: markdown for a PR comment and a job summary. At most `max` rows. Pure. */
+/**
+ * The after-merge report: markdown for a PR comment and a job summary. One row per cell, with the
+ * sizes it fails at and how many profiles, because one defect fails a cell on most of the 110
+ * profiles and a row per profile buries it. At most `max` rows. Pure.
+ */
 function formatNewFailures(found, { cells, scope, head, parent, max = 40 }) {
   const what = `${cells} cells, ${scope} scope, ${head} compared with ${parent}`;
   if (!found.length) return `### Component matrix: no new failures\n\n${what}.\n`;
   // A markdown table cell: backslashes first, so an escape in the text cannot undo the pipe's.
   const esc = (t) => String(t).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
-  const rows = found.slice(0, max).map((f) => `| ${esc(f.cell)} | ${esc(f.profile)} | ${esc(f.family)} | ${esc(f.block.join(', '))} | ${esc(f.was)} |`);
-  const more = found.length > max ? `\n${found.length - max} more in the job's artifact.\n` : '';
+  const byCell = new Map();
+  for (const f of found) {
+    const g = byCell.get(f.cell) || { cell: f.cell, families: new Set(), profiles: new Set(), why: new Set(), was: new Set() };
+    g.families.add(f.family); g.profiles.add(f.profile); g.was.add(f.was);
+    for (const b of f.block) g.why.add(b);
+    byCell.set(f.cell, g);
+  }
+  const groups = [...byCell.values()];
+  const profiles = (g) => (g.profiles.size === 1 ? [...g.profiles][0] : `${g.profiles.size} profiles${g.profiles.has('reference') ? ', reference among them' : ''}`);
+  const rows = groups.slice(0, max).map((g) => `| ${esc(g.cell)} | ${esc([...g.families].join(', '))} | ${esc(profiles(g))} | ${esc([...g.why].join(', '))} | ${esc([...g.was].join(', '))} |`);
+  const more = groups.length > max ? `\n${groups.length - max} more cells in the job's artifact.\n` : '';
+  const n = groups.length;
   return [
-    `### Component matrix: ${found.length} new failure${found.length === 1 ? '' : 's'}`,
+    `### Component matrix: ${n} cell${n === 1 ? '' : 's'} newly failing`,
     '',
-    `${what}. A cell is new when it fails here and passed, flagged or did not exist in the comparison. Report-only: nothing is blocked.`,
+    `${what}. ${found.length} cell × profile × size result${found.length === 1 ? '' : 's'}. A cell is new when it fails here and passed, flagged or did not exist in the comparison. Report-only: nothing is blocked.`,
     '',
-    '| cell | profile | size | why | before |',
+    '| cell | sizes | profiles | why | before |',
     '|---|---|---|---|---|',
     ...rows,
     more,
