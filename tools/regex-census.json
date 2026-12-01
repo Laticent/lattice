@@ -1674,6 +1674,7 @@
     "/^(?:(\\d{4})\\s*)?([A-Za-z]+)$/": "safe",
     "/^(?:(\\d{4})\\s*)?Q([1-4])$/i": "safe",
     "/^(?:-(?: *-){2,}|\\*(?: *\\*){2,}|_(?: *_){2,}) *$/": "safe",
+    "/^(?:-[a-z]+-)?(?:keyframes|font-face|page|property|counter-style|font-feature-values|font-palette-values|view-transition|position-try|viewport)$/": "safe",
     "/^(?:-webkit-|-moz-)?(?:(?:repeating-)?(?:linear|radial|conic)-gradient|image-set|cross-fade|image|element|paint)\\(/i": "safe",
     "/^(?:-{2,}>|=+>|-\\.+->)\\|([^|]*)\\|/": "safe",
     "/^(?::root)+$|^:where\\(\\s*:root\\s*\\)$|^:is\\(\\s*:root\\s*\\)$/i": "safe",

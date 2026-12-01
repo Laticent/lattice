@@ -32,3 +32,19 @@ test('nested @media and @supports rules are still read, and a scoped sheet passe
   assert.deepEqual(unscoped('section.xq .a{color:red} section.xq .b:is(.c,.d){color:blue}'), []);
   assert.equal(gateCss('section.xq .a{color:var(--fg)}', 'xq').ok, true);
 });
+
+test('every at-rule that holds rules is entered, by its real name, and an unknown one fails closed (the #3746 trio)', () => {
+  // Each wraps `section{visibility:hidden}`, and Chromium applied it to every slide past the old walk, which named an
+  // at-rule by splitting its head on whitespace and entered only a literal `@media` or `@supports`.
+  for (const at of ['@media(min-width:1px)', '@supports(display:grid)', '@layer foo', '@layer', '@container (min-width:0px)',
+    '@scope (body)', '@\\6d edia screen', '@MEDIA x', '@starting-style', '<!-- @supports selector(.xq)']) {
+    const css = `section.xq .a{color:var(--fg)} ${at} {section{visibility:hidden}}`;
+    assert.deepEqual(unscoped(css), ['section'], at);
+    assert.equal(gateCss(css, 'xq').ok, false, at);
+  }
+  assert.deepEqual(unscoped('section.xq .a{color:red} @unknown x {section{color:red}}'), ['@unknown x'], 'an unknown at-rule fails closed');
+  let deep = 'section{visibility:hidden}';
+  for (let i = 0; i < 40; i++) deep = `@media all{${deep}}`;
+  assert.equal(gateCss(`section.xq .a{color:red} ${deep}`, 'xq').ok, false, 'past the nesting cap it fails closed');
+  assert.equal(gateCss('section.xq .a{color:var(--fg)} @keyframes k{from{opacity:0}to{opacity:1}}', 'xq').ok, true, 'keyframes hold no selector');
+});

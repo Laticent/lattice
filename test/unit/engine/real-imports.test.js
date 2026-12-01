@@ -30,3 +30,9 @@ test('the base is inlined for a real @import lattice only, and a url import hois
   assert.equal(hoistImports('a{content:"@import url(x.css);"}'), 'a{content:"@import url(x.css);"}', 'text in a string stays where it is');
   assert.match(hoistImports('a{color:red}\n@import url(x.css);'), /^@import url\(x\.css\);/, 'a real one hoists');
 });
+
+test('a rejected look-alike cannot hide a real url import after it (the #3746 red team)', () => {
+  const out = hoistImports('@import "lattice";\nsection{content:"@import url(a)"}\n@import url("data:text/css,x");');
+  assert.match(out, /^@import url\("data:text\/css,x"\);/, 'the real one hoists');
+  assert.match(out, /content:"@import url\(a\)"/, 'the look-alike stays where it is');
+});

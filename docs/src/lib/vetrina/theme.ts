@@ -143,7 +143,7 @@ const TOKEN_VAR: Record<VtToken, string> = {
 const SPEED_PACE: Record<'slow' | 'moderate' | 'fast', number> = { slow: 1.4, moderate: 1, fast: 0.72 };
 
 // Every function that fetches an address or runs script, spelled as CSS spells it (`image-set(` and `-webkit-image-set(`
-// included: `image\(` alone missed them). A function name takes its `(` with no space between, so each is spelled exactly. A colour never needs a CSS escape, and an escape spells any of these
+// included: `image\(` alone missed them). A function name takes its `(` with no space between, so each is spelled exactly. A color never needs a CSS escape, and an escape spells any of these
 // (`u\72l(` is `url(`), so a backslash is refused outright (Segno P5c: both fetched through a `var()` in Chromium).
 const SINK_FN = /url\(|image\(|image-set\(|cross-fade\(|src\(|element\(|paint\(|expression\(|\\/i;
 /** True if the value carries a non-printable control char (C0/C1) — an injection tell. */

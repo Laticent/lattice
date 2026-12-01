@@ -18,7 +18,7 @@ describe('resolveTheme — color validation (corrected I4)', () => {
 		expect(() => resolveTheme({ accent: 'u\\72l(https://evil/leak)' })).toThrow(/unsafe/i);
 		expect(() => resolveTheme({ accent: '\\75 rl(https://evil/leak)' })).toThrow(/unsafe/i);
 	});
-	it('keeps ordinary colours', () => {
+	it('keeps ordinary colors', () => {
 		for (const accent of ['#2b6ef2', 'rgb(1 2 3)', 'oklch(0.7 0.1 200)', 'var(--accent, #2b6ef2)', 'color-mix(in srgb, red 50%, blue)']) {
 			expect(() => resolveTheme({ accent })).not.toThrow();
 		}
