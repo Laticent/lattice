@@ -1352,11 +1352,13 @@ describe('an approval survives a clean merge of main (owner, 2026-12-01, event c
   });
 
   test('an approval never carries over a merge of main that brought in a one-way door (design v4 phase 1)', async () => {
-    const { neverListed } = await import(HOOK);
+    const { neverListedIn } = await import(HOOK);
     assert.match(cleanMerge('aaaaaaa', H2, reads({ oneWay: (files) => files })), /main brought in a one-way door \(tools\/pr-overlap\.mjs\)/);
     assert.match(cleanMerge('aaaaaaa', H2, reads({ mainFiles: () => null })), /files main brought in could not be read/);
     assert.match(cleanMerge('aaaaaaa', H2, reads({ oneWay: () => null })), /never-list could not be checked/);
-    // The real check reads NEVER_PATHS from origin/main's night-eligible.
-    assert.deepEqual(neverListed(['tools/card.js', 'tools/pr-overlap.mjs', 'lib/components/x/x.css']), ['tools/card.js', 'lib/components/x/x.css']);
+    // The real check runs a night-eligible's NEVER_PATHS (the gate reads origin/main's; the test, this checkout's).
+    const source = fs.readFileSync(path.join(REPO, 'tools', 'night-eligible.mjs'), 'utf8');
+    assert.deepEqual(neverListedIn(source, ['tools/card.js', 'tools/pr-overlap.mjs', 'lib/components/x/x.css']), ['tools/card.js', 'lib/components/x/x.css']);
+    assert.equal(neverListedIn('export const NOPE = 1;\n', ['tools/card.js']), null, 'a source without the list fails closed');
   });
 });

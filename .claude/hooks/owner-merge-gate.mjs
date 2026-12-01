@@ -1260,13 +1260,18 @@ export const githubReads = {
  * The files on tools/night-eligible.mjs's never-list (NEVER_PATHS, any case), with the list as it is
  * on origin/main, or null when it cannot be read (fail closed).
  */
-export function neverListed(files) {
+function neverListed(files) {
   const src = spawnSync('git', ['show', 'origin/main:tools/night-eligible.mjs'], { cwd: repoRoot(), encoding: 'utf8', timeout: 5_000 });
   if (src.status !== 0 || !src.stdout) return null;
+  return neverListedIn(src.stdout, files);
+}
+
+/** The files `source` (a night-eligible.mjs) puts on its never-list, or null when it cannot run. Exported for its test. */
+export function neverListedIn(source, files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'never-'));
   try {
     const tool = path.join(dir, 'night-eligible.mjs');
-    fs.writeFileSync(tool, src.stdout);
+    fs.writeFileSync(tool, source);
     // The tool's path goes in the environment, not argv[1]: its own `import.meta.url === argv[1]` guard
     // would run its command line.
     const script = 'const m = await import(process.env.NEVER_TOOL); const re = m.NEVER_PATHS.map((r) => new RegExp(r.source, "i")); console.log(JSON.stringify(process.argv.slice(1).filter((f) => re.some((r) => r.test(f)))));';
