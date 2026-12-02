@@ -82,32 +82,32 @@
 	"image.light": {
 		"src": "lib/components/imagery/image/image.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "2bc11d6d96eae7408a9942028f1849cd299ffa86d378f174520a1f464c6cdd43"
+		"srcSha256": "58c8f182b1681eef4a2354727d6bebb419206cf993e458ec63e69b8239ac17c4"
 	},
 	"image.dark": {
 		"src": "lib/components/imagery/image/image.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "b9fd8f81c633266fea9ad810dd550c2c6cbccdef5890a9e0bc0aeeb852299b4b"
+		"srcSha256": "b03be0bc129ed1caefeb8fdaa72213af6423eb2d1b8235d4d690a092130d6b0c"
 	},
 	"inventory.light": {
 		"src": "lib/components/inventory/inventory/inventory.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "b2bd60fe91c29ab5a64dd8985fc2caffa22b0c7ded47949722aebb7ec4ceeb1b"
+		"srcSha256": "ce8273668ee59a303613fecc59eaad1fd6afd3e432eda713a110262ccf0b8a19"
 	},
 	"inventory.dark": {
 		"src": "lib/components/inventory/inventory/inventory.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "6b9e6610fc6ea96382aceed5d5db8d6a861004f3f9f5b227dd4b7a5eff19a775"
+		"srcSha256": "a6929325029ad19fc29c161eb98b337e9cc96082653f2eab8b0f8f592d1cefb5"
 	},
 	"kpi.light": {
 		"src": "lib/components/evidence/kpi/kpi.gallery.light.pdf",
 		"page": 2,
-		"srcSha256": "a902a654ba53968647090064fb8eb2ad7ee0cb39acd49506a853a2282c2ef743"
+		"srcSha256": "0408b7ff0fdd1121eaa399bb07432009b7c8ba0397fc5a81c0f230b03dadfd7a"
 	},
 	"kpi.dark": {
 		"src": "lib/components/evidence/kpi/kpi.gallery.dark.pdf",
 		"page": 2,
-		"srcSha256": "ded81e5ea1b0e05a7586d904ff92bf385b00baf64b712c978e9a8142f500e57c"
+		"srcSha256": "ee2dad9f01f51e97459bac1e52188e3130ea8db8a7ed3b4eb13b5c4832c3dd93"
 	},
 	"pricing.light": {
 		"src": "lib/components/comparison/pricing/pricing.gallery.light.pdf",
