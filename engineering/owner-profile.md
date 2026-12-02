@@ -105,6 +105,13 @@ wasted energy.")
 - **A clean merge of main keeps the owner's approval.** Approving head H covers a merge of main into
   H with the same diff and green CI; anything more asks again. (2026-12-01, command center: "approve
   all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`)
+- **The owner's first merge word works.** `merge 3755`, `merge #3755`, several PRs, or a pick in the
+  merge dialog counts, in any session. When nothing in that session showed the head, the gate binds the
+  merge to the PR's head on GitHub, and refuses only when the newest 🚦 card does not name that head.
+  Refusals that protect nothing are defects. (2026-12-02, command center, after three tries to merge
+  #3755: "the new work better be making this shit of shit process disappear", event
+  `3cf68293-23af-40f2-966a-4b4c255c7a72`, then "fix the merge gate", event
+  `1bf9e9f5-8bcb-495a-b2d6-52478d15ffea`; `engineering/workflow/merging.md` §Merging.)
 
 - **Safety is built in, and a level picks it.** A parser or gate that reads outside input is safe by
   default; a caller opts down, never up. Segno's CSS reader gets one `trust` option, `'untrusted'` by

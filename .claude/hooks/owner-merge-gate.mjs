@@ -11,14 +11,16 @@
  * (or inside a tool result), subagent reports as `peer`, hook feedback with none.
  *
  * The owner's latest word decides. It is either a `human` turn that is, as the whole message:
- *   - `merge #N` (or several PRs: `merge #N, #M`), bound to the head the newest digest row or
- *     merge-question option before it showed (`cardHead`); with none shown it is refused, or
+ *   - `merge #N` (or `merge N`, or several PRs: `merge #N, #M`, `merge N M`), bound to the head the
+ *     newest digest row or merge-question option before it showed (`cardHead`); with none shown, bound
+ *     when the call runs to the PR's head on GitHub, which its newest 🚦 card must name (`cardBound`;
+ *     owner, 2026-12-02, "fix the merge gate", event 1bf9e9f5), or
  *   - `all` / `all but #N`, answering a `🚦 Merge digest` that is the last text the session wrote
  *     before it (the marker is a line of its own, fenced or not), when that digest lists the PR as
  *     a row (`#N — head …`) (design v4 phase 1, owner's "A", event 88a9ec6d);
- * or the owner's answer to a question about merging (a real `AskUserQuestion` call, recorded
- * as `user_temporary`) whose chosen option, matched whole, reads "merge #N …" or "merge all …"
- * (owner's decision, 2026-11-27). Anything else is denied with the reason. A refusal or a
+ * or the owner's answer to a question about merging (a real `AskUserQuestion` call whose own input
+ * carried no answers, `isOwnerAnswer`) whose chosen option, matched whole, reads "merge #N …" or
+ * "merge all …" (owner's decision, 2026-11-27), bound like a typed word. Anything else is denied with the reason. A refusal or a
  * hedge ("do not merge #N", "hold all", "yes", an option that says hold) never parses, so it
  * can never read as an approval. A subagent's call, and an unreadable transcript, deny too.
  *
@@ -186,10 +188,23 @@ const isQueuedOwner = (r) =>
 const ROW_START = /^\s*(?:[-*]\s+)?(?:\[#(\d+)\]\([^)\s]*\)|#(\d+))(?=[\s,:—–-]|$)/;
 const ROW_HEAD = /\bhead\s+`?([0-9a-f]{7,40})`?(?![0-9a-z])/gi;
 const ROW_LEAD_HEAD = /^\s*[—–:,-]+\s*head\s+`?([0-9a-f]{7,40})`?(?![0-9a-z])/i;
-/** A row that holds its PR back ("held", "waits on #6"): listed, but not offered (checker, 2026-12-01). */
-// Only the command center's own markers, so a title such as "hold-to-zoom gesture" or "fix blocked-thread
-// hang" never reads as held (checker: a wider list refused real rows); "held-out" is not "held".
-const ROW_HELD = /\b(?:held(?!-)|waits? on)\b/i;
+/**
+ * A row that holds its PR back ("— held: CI red", "— waits on #6"): listed, but not offered (checker,
+ * 2026-12-01). Held is a status field: a field of the row, between dashes, that STARTS with the marker.
+ * A title that only contains the word never holds it: "#3746 — head 0e13f4a — … CSS readers held to the
+ * tokenizer" refused the owner's `merge #3746` twice (2026-12-02). Only the command center's own markers
+ * count, so "hold-to-zoom gesture" or "fix blocked-thread hang" never reads as held; "held-out" is not "held".
+ */
+const ROW_HELD = /^(?:held(?!-)|waits? on)\b/i;
+// Fields split on dashes, pipes, parentheses, commas and semicolons, so "(held: CI red)" or ", held" still
+// holds the row (grader, 2026-12-02). A stray "held" after a comma in a title then refuses, which is safe:
+// the owner is asked again. Only a word inside a field, as in "readers held to the tokenizer", is a title.
+// Fields also split on ASCII dashes (the row parser accepts them), any dash or pipe with or without spaces,
+// slashes, dots and arrows, colons and brackets; each field drops leading non-letters first, so "🔴 held",
+// "**held**" or "status: held" still hold (checker, 2026-12-02). The #3746 title keeps its colon field
+// "the remaining … readers held to the tokenizer", which starts with "the", so it is still offered.
+const rowHeld = (rest) =>
+  rest.split(/\s*[—–―‒−|·→/]\s*|\s+-{1,2}\s+|^\s*-{1,2}\s*|[(),;:[\]{}]/).some((f) => ROW_HELD.test(f.replace(/_/g, " ").trim().replace(/^[^\p{L}]+/u, "")));
 const rowOf = (line) => {
   const m = ROW_START.exec(line);
   // A title may hold the word "head" too (checker). The plain form puts the head right after the PR
@@ -197,7 +212,7 @@ const rowOf = (line) => {
   const lead = m && ROW_LEAD_HEAD.exec(line.slice(m[0].length));
   const heads = [...line.matchAll(ROW_HEAD)];
   if (!m || !heads.length) return null;
-  return { pr: Number(m[1] || m[2]), head: (lead || heads.at(-1))[1].toLowerCase(), held: ROW_HELD.test(line) };
+  return { pr: Number(m[1] || m[2]), head: (lead || heads.at(-1))[1].toLowerCase(), held: rowHeld(line.slice(m[0].length)) };
 };
 
 /** The digest's rows: the lines right after the marker, up to the first line that is not a row. */
@@ -282,34 +297,40 @@ function lastSaid(rows, before) {
   return -1;
 }
 
-/** The ids of the session's `AskUserQuestion` calls, so an answer can be tied to a real one. */
+/** The session's `AskUserQuestion` calls, id → the call's input, so an answer can be tied to a real one. */
 function askIds(rows) {
-  const ids = new Set();
+  const ids = new Map();
   for (const r of rows) {
     if (r?.type !== 'assistant' || !Array.isArray(r.message?.content)) continue;
-    for (const c of r.message.content) if (c?.type === 'tool_use' && c.name === 'AskUserQuestion' && c.id) ids.add(c.id);
+    for (const c of r.message.content) if (c?.type === 'tool_use' && c.name === 'AskUserQuestion' && c.id) ids.set(c.id, c.input || {});
   }
   return ids;
 }
 
+/** True when the session filled in the answers itself, in its own call: then no person answered. */
+function prefilled(input) {
+  const a = input?.answers;
+  return a !== undefined && a !== null && !(typeof a === 'object' && Object.keys(a).length === 0);
+}
+
 /**
  * True when `row` is the owner's own answer to a question (owner's decision, 2026-11-27): the
- * result of a real `AskUserQuestion` call, carrying its answers, that the harness records as a
- * permission the owner gave in person (`user_temporary`). A permission prompt the owner approved
- * for any other tool carries `user_temporary` too, so all three must hold.
+ * result of a real `AskUserQuestion` call of this session, carrying its answers, where the call
+ * itself carried none. The tool takes an `answers` input; a session that fills it answers its own
+ * question, so such a call never counts. The answers on any other call were collected from the
+ * person.
+ *
+ * It used to require the harness's permission record to read `user_temporary`. In a session whose
+ * permission mode accepts the dialog on its own, the record reads `config` though the owner picked
+ * the answer by hand, so the owner's pick never counted (2026-12-02, #3755: picked in the dialog,
+ * refused; owner's "fix the merge gate", event 1bf9e9f5).
  */
 export function isOwnerAnswer(row, asks) {
   const res = row?.toolUseResult;
-  return (
-    row?.type === 'user' &&
-    isToolResult(row) &&
-    row.permissionDecision?.source === 'user_temporary' &&
-    Boolean(res) &&
-    typeof res.answers === 'object' &&
-    res.answers !== null &&
-    Array.isArray(res.questions) &&
-    row.message.content.some((x) => x?.type === 'tool_result' && asks.has(x.tool_use_id))
-  );
+  if (row?.type !== 'user' || !isToolResult(row) || !res || typeof res.answers !== 'object' || res.answers === null || !Array.isArray(res.questions)) return false;
+  // Never a subagent's row, and never a refused call (followup 3668, owner's "Accept it", event 3d6c444d).
+  if (row.isSidechain || row.permissionDecision?.decision === 'deny') return false;
+  return row.message.content.some((x) => x?.type === 'tool_result' && asks.has(x.tool_use_id) && !prefilled(asks.get(x.tool_use_id)));
 }
 
 /** A word that holds a PR back, or carves one out: a chosen label or its description with one approves nothing. */
@@ -602,7 +623,8 @@ function answerWord(result, pr) {
     // Bound to the commit (owner's decision, 2026-11-30, "Bind to the commit"): main() refuses the
     // call if the PR's head on GitHub is no longer the one the owner was shown.
     const head = shownHead(result, pr);
-    if (!head) return { allow: false, reason: `the owner chose #${pr}, but the option shows no head, so the merge cannot be bound to what they saw; rebuild the question with tools/merge-question.mjs (it adds "head <sha>")` };
+    // No head in the option: bound when the call runs, to GitHub's head, which the newest card must name (cardBound).
+    if (!head) return { allow: true, head: null, card: true, reason: `the owner chose #${pr} in a question about merging` };
     return { allow: true, head, reason: `the owner chose #${pr} at ${head} in a question about merging` };
   }
   // A deliberate "None yet" is the owner's "not now": never invite a re-ask of it (checker F7).
@@ -627,7 +649,10 @@ function typedWord(rows, i, said, pr) {
     // digest row or merge-question option before the word that shows #N's head.
     const head = cardHead(rows, i, pr);
     if (head === '') return { allow: false, reason: `the newest merge digest names #${pr} but does not offer it (held, in a note after the rows, or with no head the gate can read); ask again, with a row such as "#${pr} — head <sha> — title"` };
-    if (!head) return { allow: false, reason: `the owner typed "merge #${pr}", but nothing before it shows #${pr}'s head, so the merge cannot be bound to the commit they saw; post a merge digest or ask the merge question first` };
+    // Nothing in this session showed the head (the owner saw it elsewhere, or not at all): bound when the
+    // call runs, to GitHub's head, which the newest 🚦 card must name (cardBound; owner, 2026-12-02,
+    // "fix the merge gate", event 1bf9e9f5). A head this session did show keeps that binding.
+    if (!head) return { allow: true, head: null, card: true, reason: `the owner typed "merge #${pr}"` };
     return { allow: true, head, reason: `the owner typed "merge #${pr}" after seeing it at ${head}` };
   }
   const all = ALL_FORM.exec(said);
@@ -680,7 +705,8 @@ function lapse(v, row, now) {
   // The harness stamps every row; one without a time cannot be dated, so it does not count (checker).
   const at = Date.parse(row?.timestamp);
   if (!Number.isFinite(at)) return { allow: false, reason: "the owner's approval has no time in the transcript, so its age cannot be checked; ask again" };
-  if (now - at <= APPROVAL_HOURS * 3600_000) return v;
+  // A card-bound word keeps its time: the card it binds to must already have been there (cardBound).
+  if (now - at <= APPROVAL_HOURS * 3600_000) return v.card ? { ...v, at } : v;
   return { allow: false, reason: `the owner's approval of this PR is more than ${APPROVAL_HOURS} hours old; ask again` };
 }
 
@@ -897,6 +923,100 @@ export function decideBash(command, { decideOne, subagent = false }) {
 }
 
 /**
+ * Bind an approval that showed no head (`card: true`) to the PR's head on GitHub at this moment, when
+ * its newest 🚦 card names that head; the card says what was graded, so a head it does not name would
+ * merge code nobody graded (owner, 2026-12-02, "fix the merge gate", event 1bf9e9f5, as the command
+ * center proposed it: "Keep one real safeguard"). Any other decision passes through unchanged.
+ * `readHead(pr)` is the head's full sha or null; `readCard(pr)` the newest card's text, null when there
+ * is none, undefined when the comments cannot be read. Returns the decision with `head` set. PURE.
+ */
+export function cardBound(pr, decision, readHead, readCard) {
+  if (!decision?.allow || !decision.card) return decision;
+  const now = readHead(pr);
+  if (!now) return { allow: false, reason: `could not read #${pr}'s head on GitHub, so the merge cannot be bound to a commit; try again` };
+  const short = now.slice(0, 7);
+  const card = readCard(pr);
+  if (card === undefined) return { allow: false, reason: `could not read #${pr}'s comments on GitHub, so its 🚦 card cannot be checked against head ${short}; try again` };
+  if (!card) return { allow: false, reason: `#${pr} has no 🚦 card, so nothing says what would merge at ${short}; post the card (npm run card), then the owner's word counts` };
+  // The card the owner's word answers is one that was there when they spoke. A card posted after it graded
+  // code they never saw: a session cannot push, re-card and merge on an old word (checker, 2026-12-02).
+  if (card.edited) return { allow: false, reason: `#${pr}'s newest 🚦 card was edited after it was posted, so it may not say what was graded; post the card again` };
+  if (!Number.isFinite(decision.at) || !Number.isFinite(card.at) || card.at > decision.at) {
+    return { allow: false, reason: `#${pr}'s newest 🚦 card was posted after the owner's word, so the word did not see it; ask again` };
+  }
+  if (!namesHead(card.body, now)) return { allow: false, reason: `#${pr}'s newest 🚦 card does not name its head ${short}: the PR changed after the card was graded; regrade the card on ${short}` };
+  return { ...decision, head: now, reason: `${decision.reason}; #${pr} at ${short}, the head its 🚦 card names` };
+}
+
+/**
+ * True when a card's text names `sha` (full, 40 hex): as a whole hex token of 7 or more characters that
+ * `sha` starts with, and every `head <sha>` the card states agrees. PURE.
+ */
+export function namesHead(body, sha) {
+  const text = String(body || '').toLowerCase();
+  const stated = [...text.matchAll(/\bhead\s+`?([0-9a-f]{7,40})(?![0-9a-z])/g)].map((m) => m[1]);
+  if (stated.some((h) => !sha.startsWith(h))) return false;
+  return [...text.matchAll(/(?<![0-9a-z])[0-9a-f]{7,40}(?![0-9a-z])/g)].some((m) => sha.startsWith(m[0]));
+}
+
+/**
+ * A merge bound to GitHub's head (`cardBound`) must name that head, so GitHub itself refuses a push that
+ * lands between this read and the merge (409); auto-merge binds no head, so it arms through arm-batch,
+ * which pins the head with `--expect`. The refusal, or '' when the call is bound. PURE.
+ */
+export function cardUnbound(decision, pr, tool, sha) {
+  if (!decision?.card || !decision.head) return '';
+  if (/enable_pr_auto_merge$/.test(tool)) return `arm #${pr} with \`node tools/arm-batch.mjs ${pr} --arm\`, which pins head ${decision.head.slice(0, 7)}; auto-merge binds no head`;
+  if (sha !== decision.head) return `merge #${pr} with sha "${decision.head}", the head its 🚦 card names, so GitHub refuses any later push`;
+  return '';
+}
+
+/** Logins whose cards count, as tools/merge-eligible.mjs reads them (OWNER_LOGINS there). */
+const CARD_LOGINS = ['saden1'];
+
+// Every card read in one hook run shares this budget, so the reads stay inside the hook's own timeout
+// (settings.json: 60 s on a merge call, 300 s on an arm of 8 PRs) however many pages or PRs there are.
+// A merge call's worst case: the brake (2 × 15 s), the head (15 s), then the cards (10 s), 55 s in all.
+const CARD_BUDGET_MS = 10_000;
+let cardDeadline = 0;
+
+/** One page of `pr`'s comments through `gh api`, each { body, login, created, updated }, or null. */
+function commentsPage(pr, page) {
+  cardDeadline ||= Date.now() + CARD_BUDGET_MS;
+  const left = Math.min(10_000, cardDeadline - Date.now());
+  if (left < 500) return null;
+  const r = spawnSync('gh', ['api', `repos/Laticent/lattice/issues/${pr}/comments?per_page=100&page=${page}`, '--jq', '[.[] | {body, login: .user.login, created: .created_at, updated: .updated_at}]'], { encoding: 'utf8', timeout: left, maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) return null;
+  try {
+    return JSON.parse(r.stdout);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The newest 🚦 card on `pr`: { body, at, edited }, null when there is none, undefined when the comments
+ * cannot be read. As tools/merge-eligible.mjs reads it: the newest card the owner's account posted, and
+ * an edited one is reported, never passed over for an older one (checker, 2026-12-02). The living
+ * handoff comment (`<!-- relay-handoff -->`, rewritten in place by `npm run card -- --living`) is a
+ * handoff, not the card, so it is skipped. `readPage` is injected for the test.
+ */
+export function githubCard(pr, readPage = commentsPage) {
+  const marker = new RegExp(`🚦 Pre-merge — #${pr}\\b`);
+  let last = null;
+  for (let page = 1; page <= 10; page++) {
+    const rows = readPage(pr, page);
+    if (!Array.isArray(rows)) return undefined;
+    for (const c of rows) {
+      if (typeof c?.body !== 'string' || !marker.test(c.body) || c.body.includes('<!-- relay-handoff -->') || !CARD_LOGINS.includes(c.login)) continue;
+      last = { body: c.body, at: Date.parse(c.created), edited: c.created !== c.updated };
+    }
+    if (rows.length < 100) return last;
+  }
+  return undefined;
+}
+
+/**
  * The head an approved arm binds to. The PR at the head the owner saw arms there. A PR that moved only
  * by a verified clean merge of main (`cleanMerge`: a merge commit of that head and a commit on main, the
  * PR's diff against main byte-identical, CI green) arms at its new head, which arm-batch then pins with
@@ -978,8 +1098,8 @@ function main() {
     const verdict = decideBash(ti.command, {
       subagent: Boolean(input.agent_id || input.agent_type),
       decideOne: (pr) => {
-        const r = decideWithBrake(rows, pr, eligibleCheck, Date.now(), githubBrake);
-        if (!r.allow || !r.head) return r;
+        const r = cardBound(pr, decideWithBrake(rows, pr, eligibleCheck, Date.now(), githubBrake), githubHead, githubCard);
+        if (!r.allow || !r.head || r.card) return r;
         return armHead(pr, r, githubHead, githubReads);
       },
     });
@@ -993,14 +1113,15 @@ function main() {
   if (!rows) return deny('the session transcript could not be read');
   // A subagent's merge call never counts: the owner's word is to this session.
   if (input.agent_id || input.agent_type) return deny("a subagent's merge call never counts; merge from the session itself");
-  const decision = decideWithBrake(rows, pr, eligibleCheck, Date.now(), githubBrake);
+  const decision = cardBound(pr, decideWithBrake(rows, pr, eligibleCheck, Date.now(), githubBrake), githubHead, githubCard);
   const { allow, reason, head } = decision;
   if (!allow) return deny(reason);
-  const unbound = flowUnbound(decision, pr, input.tool_name || '', ti.sha);
+  const unbound = flowUnbound(decision, pr, input.tool_name || '', ti.sha) || cardUnbound(decision, pr, input.tool_name || '', ti.sha);
   if (unbound) return deny(unbound);
   const held = armBlock(input.tool_name || '', pr, armCheck);
   if (held) return deny(held);
-  if (head) {
+  // A card-bound head was read from GitHub a moment ago: read it once (the hook's 60 s budget).
+  if (head && !decision.card) {
     const moved = headMoved(pr, head, githubHead, githubReads, { tool: input.tool_name || '', sha: ti.sha });
     if (moved) deny(moved);
   }

@@ -182,7 +182,8 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    question that would be misread before the owner sees it; the builder also refuses a PR whose
    current head the merge queue already ejected (exit 1: that PR needs a push first; exit 3: GitHub
    could not be read, so ask nothing yet), and the gate refuses a merge whose PR
-   moved past the head the owner picked. **One
+   moved past the head the owner picked. A typed `merge N` (any form, in any session) or a pick that
+   showed no head binds to the PR's head on GitHub, which its newest 🚦 card must name. **One
    question per PR per head**: the builder leaves out a PR it already asked about at the same head
    and card level, and exits 1 when none is left. If the owner answers with anything but a pick
    ("can it be raised?"), do it, report the outcome in one line, and never re-ask: the PR waits for

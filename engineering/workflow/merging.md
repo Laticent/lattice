@@ -33,7 +33,7 @@
     Write or Edit tool. A disarm (`DELETE`) and a read run;
   - on exactly `node tools/arm-batch.mjs <N…> --arm`, typed as its own command (at most 8 PRs), it
     checks the owner's word for every PR named, then runs arm-batch itself, as it is on
-    `origin/main`, each PR bound to the head the owner saw, and shows its report as the refusal
+    `origin/main`, each PR bound to its head (below), and shows its report as the refusal
     text: the typed command never runs. arm-batch run any other way (`timeout`, a node flag,
     `bash -c`) refuses `--arm`, since only the gate sets its variable.
 
@@ -50,17 +50,22 @@
   #N", "why is #N red?"), or at a stop or hold word with no PR in it ("stop", "hold everything").
   A moved head asks again (below). A message queued mid-turn can hold a PR, never approve one. The
   approving word is either a typed turn that is, **as the whole message**:
-  - `merge #N` (or `merge #N, #M`), bound to the head the newest merge digest row or
-    merge-question option before it showed for `#N`; with no head shown, it is refused, or
+  - `merge #N`, in any natural form (`merge 3755`, `merge #3755`, `merge 3755 3754`,
+    `merge #3755, #3754`), in any session, or
   - `all` / `all but #N`, answering a `🚦 Merge digest` that is the last thing the session
     said before it: a tool call or a relayed note between them is fine, any other text the
     session wrote (a question, a status line) voids it (owner, 2026-12-01, design v4 phase 1,
     event `88a9ec6d-11e0-45d3-9304-1edd1708eab5`; it replaces 2026-11-27's "however much
     text came between"). The marker is a line of its own, in a fenced block or not, and the
-    digest lists the PR as a row `#N — head <sha> …`. An older digest never counts once a newer one exists;
+    digest lists the PR as a row `#N — head <sha> …`. A row is held, and offers nothing, only when one of
+    its fields starts with `held` or `waits on` (`— held: CI red`, `(held)`, `🔴 held`, `status: held`).
+    Fields split on dashes, pipes, colons, commas, semicolons and brackets. The word inside a title never
+    holds it (2026-12-02: a title with "held to the tokenizer" refused `merge #3746` twice). An older digest never counts once a newer one exists;
   
-  or the owner's **answer to the merge question** (a real `AskUserQuestion` call, which the
-  transcript records as `user_temporary`; owner's decisions, 2026-11-27 and 2026-11-29). **No
+  or the owner's **answer to the merge question** (a real `AskUserQuestion` call of the session; it
+  counts unless the session filled in the call's `answers` input itself, the call was refused, or the
+  row is a subagent's, whatever permission mode accepted the dialog; owner's decisions, 2026-11-27,
+  2026-11-29, 2026-11-30 (followup 3668, "Accept it", event `3d6c444d`) and 2026-12-02). **No
   session writes it by hand: `node tools/merge-question.mjs '<json>'` builds it** from
   `[{number, head, title, level}]` and refuses to build one the gate would misread (it runs the gate's
   own parser on every option first). **It also refuses a PR whose current head the merge queue
@@ -101,13 +106,24 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   the question (`engineering/workflow/communication.md` §Merges). The hook does not yet refuse a merge
   question that shares a call: it checks only merge questions, and the gate reads approvals and heads
   only from the options picked in them.
-- **An answer is bound to the commit it showed** (owner, 2026-11-30: "Bind to the commit"). When the
-  owner's pick or `all` approves a PR, the gate takes the head that option's description (or the
-  digest row) showed and reads the PR's head on GitHub before it lets the merge call run. A moved
-  head, or a head it cannot read, refuses the call: ask about the new head, once. A pick from a
-  question whose option shows no head approves nothing. A typed `merge #N` names no head and is not
-  bound. The read and the merge call are seconds apart, and the call does not pin the sha; a push in
-  that window disarms an armed auto-merge (`.github/workflows/disarm-on-push.yml`).
+- **Every approval is bound to one commit** (owner, 2026-11-30: "Bind to the commit"; 2026-12-02:
+  "fix the merge gate", event `1bf9e9f5-8bcb-495a-b2d6-52478d15ffea` (see owner-profile), after the
+  owner needed three tries to merge #3755).
+  - **A head the session showed binds it.** When a digest row or the picked option showed the PR's
+    head, the gate reads the PR's head on GitHub before the call runs. A moved head (other than a
+    verified clean merge of `main`), or a head it cannot read, refuses: ask about the new head, once.
+  - **Otherwise the card binds it.** When nothing in this session showed the head (the owner saw it on
+    the command center's digest, on GitHub, or not at all), the gate reads the PR's head on GitHub
+    when the call runs and checks the PR's newest 🚦 card names it (`cardBound`). The card counts as
+    `tools/merge-eligible.mjs` counts one: posted by the owner's account, never edited, and here also
+    posted before the owner's word, so a session cannot push, re-card and merge on an older word. It
+    names the head as a whole sha, and any `head <sha>` it states must agree. The card says what was
+    graded, so this is the one check: a head the card does not name refuses in one line ("the PR
+    changed after the card was graded; regrade the card on <sha>"); so does a PR with no card, a card
+    newer than the word, or a head or comments it cannot read. arm-batch pins that head with `--expect` and reports
+    `armed at <sha>`; a direct `merge_pull_request` must pass it as `sha`, so GitHub refuses a later push.
+  - A merge call without a `sha` on a head the session showed is still seconds from the read; a push
+    in that window disarms an armed auto-merge (`.github/workflows/disarm-on-push.yml`).
 - **"all" does not cover a PR the owner wrote about after the digest** ("hold #3442"):
   that PR is asked again. A digest's rows end at the first line that is not a row.
 
