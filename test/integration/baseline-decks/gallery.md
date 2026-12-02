@@ -614,7 +614,7 @@ Shown whole, on a matte, with a placard — evidence handling for a whiteboard t
 
 ---
 
-<!-- @meta{layout=image, class=full-bleed no-pagination, footer="Image · auto becomes full-bleed (full-bleed + solid card) · image full-bleed"} -->
+<!-- @meta{layout=image, class=full-bleed no-pagination, footer="Image · auto becomes full-bleed (cover + solid card) · image full-bleed"} -->
 
 
 ## The venue cost roughly what the calibration tooling would have.

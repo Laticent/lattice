@@ -63,7 +63,7 @@ An extreme aspect would waste a card, so the resolver upgrades to **split** — 
 
 ## A panorama earns the full frame.
 
-When the photo already matches the canvas, **full-bleed** lets it go full-bleed — and the message rides a solid card, so legibility never depends on the photo.
+When the photo already matches the canvas, **full-bleed** lets it cover the slide, and the message rides a solid card, so legibility never depends on the photo.
 
 ![A lone figure on a wide shore at dusk](sample:photo-pano.svg)
 
