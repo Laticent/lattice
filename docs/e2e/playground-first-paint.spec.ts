@@ -1,5 +1,6 @@
 import { PG_SPLIT_BUCKET, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS, PG_SPLIT_RAIL, PG_SPLIT_SNAP_MIDPOINT } from '../src/components/playground/pg-split';
 import { holdEngine } from './engine-glob';
+import { stubMermaidRuntime } from './mermaid-stub';
 import { expect, test } from './studio-fixture';
 
 // ── The Playground must not ASSEMBLE IN VIEW (#1563) ──────────────────────────────────
@@ -34,9 +35,7 @@ test.use({ viewport: { width: 1194, height: 834 } });
 // Stub the heavy externals so the paint is not gated on the network (same set as
 // playground-paint.spec.ts).
 test.beforeEach(async ({ context }) => {
-	await context.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};' }),
-	);
+	await stubMermaidRuntime(context);
 	await context.route(/katex.*\.css($|\?)/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	await context.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });
