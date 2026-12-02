@@ -11,9 +11,9 @@ source: https://github.com/Laticent/lattice/pull/3775
 
 # Shipped CSS comments still call a Foundry finish "fabricated"
 
-#3775 renamed the Studio's Fabricate view to Foundry. Six comments in `lib/base/base.finish.css` and
-`lib/base/base.tokens.css` still say "a fabricated finish", meaning a finish made in that view. The word now reads as
+#3775 renamed the Studio's Fabricate view to Foundry. Thirteen comment lines in `lib/base/base.finish.css` (12) and
+`lib/base/base.tokens.css` (1) still name it: "a fabricated finish", "a mask Fabricate baked", meaning a finish made in that view. The word now reads as
 "falsified", the collision the rename removed. Fix: reword them to "a Foundry finish", run `npm run css:build` and
 `node tools/style-needs-common.js --write`, and send the owner the export sign-off renders (comment-only change).
 
-done when — `grep -n fabricat lib/base/base.finish.css lib/base/base.tokens.css` prints nothing, `node --test test/unit/tools/style-needs-common.test.js` passes, and the owner has seen the export renders.
+done when — `grep -n -i fabricat lib/base/base.finish.css lib/base/base.tokens.css` prints nothing, `node --test test/unit/tools/style-needs-common.test.js` passes, and the owner has seen the export renders.

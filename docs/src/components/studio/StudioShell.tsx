@@ -185,7 +185,7 @@ import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, readFoundryUsed, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
@@ -2101,7 +2101,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				let foundryUsed = false;
 				let diagramsUsed = false;
 				try {
-					foundryUsed = readFoundryUsed(localStorage);
+					foundryUsed = m.readFoundryUsed(localStorage);
 					diagramsUsed = localStorage.getItem(DIAGRAMS_USED_KEY) === '1';
 				} catch {}
 				const katexUrl = sourceHasMathOutsideCode(sourceRef.current) ? deriveKatexProviderUrl() : null;

@@ -7,6 +7,7 @@ import symbolFacesCore from '../../../../lib/fonts/symbol-faces.js';
 import textFacesCore from '../../../../lib/fonts/text-faces.js';
 import { drawnLibraryUrls } from '../../../../lib/plugins/drawn-library.mjs';
 import type { Warmable } from './lazy-panel';
+import { FOUNDRY_USED_KEY } from './studio-panels';
 
 // The Studio's idle warm-up queue. StudioShell loads this module with `import()` after mount, so
 // none of it rides the startup bundle.
@@ -170,4 +171,20 @@ export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, fou
 		: [composeWarm, presentWarm, readArticleWarm, ...(katexUrl && katexWarm ? [katexWarm] : []), ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
 	return warmPanels([clipNoticeWarm, hideOpsWarm, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...fonts]);
+}
+
+/** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a
+ *  browser that opened the view under its old name keeps its warm-up. */
+export const LEGACY_FOUNDRY_USED_KEY = 'lattice-studio-fabricate-used';
+
+/** Whether this browser has opened Foundry. Lives here, in the lazy warm-up chunk, because only the warm-up reads it:
+ *  it costs the Studio's eager JS nothing. Moves a value saved under the old key to the new one. */
+export function readFoundryUsed(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): boolean {
+	if (storage.getItem(FOUNDRY_USED_KEY) === '1') return true;
+	if (storage.getItem(LEGACY_FOUNDRY_USED_KEY) !== '1') return false;
+	try {
+		storage.setItem(FOUNDRY_USED_KEY, '1');
+		storage.removeItem(LEGACY_FOUNDRY_USED_KEY);
+	} catch {} // full or blocked storage: the old key still answers next time
+	return true;
 }

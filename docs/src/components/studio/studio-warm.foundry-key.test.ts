@@ -1,7 +1,8 @@
 // The view was renamed Fabricate → Foundry (2026-12-02). A browser that opened it under the old name saved
 // `lattice-studio-fabricate-used`; it must still count as having opened Foundry, and the value moves to the new key.
 import { describe, expect, it } from 'vitest';
-import { FOUNDRY_USED_KEY, LEGACY_FOUNDRY_USED_KEY, readFoundryUsed } from './studio-panels';
+import { FOUNDRY_USED_KEY } from './studio-panels';
+import { LEGACY_FOUNDRY_USED_KEY, readFoundryUsed } from './studio-warm';
 
 function store(init: Record<string, string>) {
 	const m = new Map(Object.entries(init));

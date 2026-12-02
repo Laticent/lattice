@@ -37,21 +37,6 @@ export const STUDIO_PANELS = [sharePanel, workspacePanel, slideSettingsPanel, ch
 /** Set by Foundry's first open (`StudioShell.tsx`); read by the idle warm-up (`studio-warm.ts`). */
 export const FOUNDRY_USED_KEY = 'lattice-studio-foundry-used';
 
-/** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a
- *  browser that opened the view under its old name keeps its warm-up. */
-export const LEGACY_FOUNDRY_USED_KEY = 'lattice-studio-fabricate-used';
-
-/** Whether this browser has opened Foundry. Moves a value saved under the old key to the new one. */
-export function readFoundryUsed(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): boolean {
-	if (storage.getItem(FOUNDRY_USED_KEY) === '1') return true;
-	if (storage.getItem(LEGACY_FOUNDRY_USED_KEY) !== '1') return false;
-	try {
-		storage.setItem(FOUNDRY_USED_KEY, '1');
-		storage.removeItem(LEGACY_FOUNDRY_USED_KEY);
-	} catch {} // full or blocked storage: the old key still answers next time
-	return true;
-}
-
 /** Set when a deck with a diagram is on screen (`StudioShell.tsx`); read by the idle warm-up, which
  *  then fetches the Mermaid bundle so a diagram this browser has not rendered since the last deploy
  *  still draws offline (`studio-warm.ts`). */
