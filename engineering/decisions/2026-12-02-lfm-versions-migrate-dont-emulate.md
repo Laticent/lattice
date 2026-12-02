@@ -1,6 +1,6 @@
 ---
-status: in-progress
-summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; no version changes what text means; and a second major ships only with the owner's consent. Ratified 2026-12-02.
+status: blocked
+summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; no version changes what text means; and a second major ships only with the owner's consent. Ratified 2026-12-02; blocked until #3554 brings EXTENDING-1.0 to main, then the spec wording lands.
 ---
 
 # LFM versions: migrate, don't emulate
@@ -98,7 +98,7 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
   every current deck, `migrate()` does nothing. If there are, the steps run in memory, the result is cached by content
   hash, and the deck renders with a notice ("upgraded in memory; Upgrade this deck to save it").
 - **On every render path.** `lib/engine` (canonical), the markdown-it integration and `lib/runtime` all gate the version
-  and call `migrate()` at the same point. Today only `lib/engine` checks the version (`lfmRefusalOf`), so the version
+  and call `migrate()` at the same point. Once #3554 lands, only `lib/engine` checks the version (`lfmRefusalOf`), so the version
   gate lands on the other two first. The migrated text must reach every rule that reads raw source
   (`state.env.markdown`), not only the parser.
 - **Not inside stock Marp.** Lattice has no Marp render path to hook (`engineering/marp-independence.md`); stock
@@ -154,6 +154,27 @@ merges. Each block is the exact wording; section numbers are EXTENDING-1.0's.
 > for the defect, never by a silent edit. A tool writes a version line only on a document it created or upgraded; an
 > ordinary save keeps the document's version.
 
+**LFM §3.4, replacing "A `meaning` read added to a component that already exists changes what an existing deck shows, so
+it is a registry **major**.":**
+
+> A `meaning` read is never added to a component that already exists: it would change what an existing deck shows
+> (EXTENDING §7). A new meaning gets a new spelling, a new component or a new variant, which is a registry minor.
+
+**LFM §2.1, the version line, appended:** "A version line that is not a version is refused (EXTENDING §6)."
+
+**`spec/diagnostics.md`, the `lfm-version` row:** an error in both cases. A line naming a major this tool does not read
+or upgrade is refused; a line that is not a version (`lfm: one`) is refused with a message naming the line. The code
+change lands in the same PR: `lfmRefusalOf` in `lib/core/lfm-version.js` refuses `malformed`, and lint's `lfm-version`
+finding becomes an error.
+
+**EXTENDING §3, on retired entries, appended:**
+
+> A retired entry's name is a tombstone: `spec/conformance/registry/tombstones.json` is generated from every registry's
+> retired entries, plus the core spellings a major removed, and no later entry may take a tombstoned name.
+
+**`.lattice` files (LATTICE-FILE-1.0):** a project file embeds a deck byte for byte, so an upgrade rewrites the embedded
+deck and its `lfm:` line and changes nothing else in the file.
+
 **LFM §9, appended:**
 
 > Every LFM version follows EXTENDING §7's two rules: no version changes what existing text means, and a major ships
@@ -167,8 +188,9 @@ but `notes`.
 
 ## 8. Cost and timing
 
-- Nothing ships before a second major exists, except what binds now: rules 3, 4 and 5 (tombstones, no meaning
-  changes, refusal of a malformed line) and the version gate on all three render paths.
+- Nothing ships before a second major exists, except what the spec PR brings: rules 3, 4 and 5 (tombstones, no
+  meaning changes, refusal of a malformed line), the code change for a malformed line, and the version gate on all
+  three render paths. Until it lands, `main` reads a malformed line as 1.0 with a warning.
 - The render-diff gate on a frozen corpus (rule 4) is the one new standing cost: a CI job at each minor.
 - Measured on a 200-slide pre-1.0 deck, today's fixes took 1,181 ms against a 60–110 ms render, and a no-op pass 90 ms.
   The tombstone detector and the content-hash cache exist so that no current deck pays that.
@@ -207,7 +229,8 @@ but `notes`.
 ## 12. Word processing and spreadsheets: majors, or sibling specs?
 
 **Recommendation: sibling specs under one umbrella, not LFM 2 and 3.** EXTENDING-1.0 is already that umbrella: it
-governs LFM, LTT, THEME, SEGNO and the `.lattice` file, each versioned on its own.
+governs LFM, the Diagnostic Protocol, LTT and the `.lattice` file, each versioned on its own, and THEME joins it on the
+owner's token-system answer.
 
 - **As LFM 2 and 3.** Every slide author pays an upgrade for concepts they never use; LFM's core grows to hold page
   flow, cells and formulas; and every reader must implement all of it or refuse the deck. Adding concepts is additive,
