@@ -43,9 +43,11 @@ engine instead of being left to chance. The full story —
 and what the name means — is at
 [lattice.style/story](https://lattice.style/story/).
 
-> **Documentation:** <https://laticent.github.io/lattice/> — intro,
-> getting started, authoring and theming guides, and the interactive
-> [component reference](https://laticent.github.io/lattice/components/)
+> **Documentation:** <https://lattice.style/> — intro,
+> [getting started](https://lattice.style/getting-started/),
+> [authoring](https://lattice.style/guides/authoring/) and
+> [theming](https://lattice.style/guides/themes/) guides, and the interactive
+> [component reference](https://lattice.style/components/)
 > (every component, themable in any palette). Built from `docs/`; see
 > [`docs/README.md`](docs/README.md).
 
@@ -66,7 +68,7 @@ and what the name means — is at
   (`a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
   `a11y-achromatopsia`) re-tune the categorical hues for the common
   color-vision deficiencies and are selectable in the picker. Preview them all in the
-  [component reference](https://laticent.github.io/lattice/components/).
+  [component reference](https://lattice.style/components/).
 - **More than fifty components.** Title, divider, content, diagram, cards-grid,
   compare-prose, quote, timeline-list, big-number, split-panel, verdict-grid, more.
   Each component has an authoring contract documented in [design/skill.md](design/skill.md).
@@ -264,7 +266,7 @@ npx lattice test/integration/baseline-decks/gallery.md gallery.pdf
 The gallery is committed to `test/integration/baseline-decks/` as the
 ground-truth fixture for what the renderer produces (the docs site serves
 the rendered PDF at
-[/gallery.pdf](https://laticent.github.io/lattice/gallery.pdf)).
+[/gallery.pdf](https://lattice.style/gallery.pdf)).
 Re-rendering it after an engine or palette change should produce visually
 equivalent output; it's the regression check for the project.
 
