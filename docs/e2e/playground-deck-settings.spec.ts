@@ -1,3 +1,4 @@
+import { stubMermaidRuntime } from './mermaid-stub';
 import { expect, test } from './studio-fixture';
 
 // The Playground's Deck settings sheet — the panel DeckConfigPanel draws and the
@@ -30,9 +31,7 @@ import { expect, test } from './studio-fixture';
 //    site palette.
 
 test.beforeEach(async ({ context }) => {
-	await context.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};' }),
-	);
+	await stubMermaidRuntime(context);
 	await context.route(/katex.*\.css($|\?)/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	await context.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });
@@ -187,7 +186,7 @@ for (const tag of ['@mobile', '@webkit-phone']) {
 		await page.getByText(/^Where the deck is seen —/).click({ force: true });
 		await expect(page.getByRole('listbox')).toHaveCount(0);
 		// …and the next tap on another picker opens exactly one list.
-		await page.locator('.deck-config').getByRole('combobox', { name: 'Choose slide size' }).click();
+		await page.locator('.deck-config').getByRole('combobox', { name: 'Choose size' }).click();
 		await expect(page.getByRole('listbox')).toHaveCount(1);
 	});
 }

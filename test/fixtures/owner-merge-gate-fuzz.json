@@ -1,36 +1,25 @@
 [
   {
     "kind": "typed",
-    "why": "an invisible mark inside the PR number hid a hold under auto mode",
+    "why": "an invisible mark inside the PR number hid a hold",
     "input": [
-      "auto on",
-      "hold #335⁠9"
+      "hold #335\u20609"
     ],
     "want": "false"
   },
   {
     "kind": "typed",
-    "why": "an invisible mark inside \"auto on\" did not arm it",
+    "why": "an invisible mark inside a whole-message stop must still stop",
     "input": [
-      "auto‌ on"
-    ],
-    "want": "true"
-  },
-  {
-    "kind": "typed",
-    "why": "an invisible mark inside \"auto off\" left auto mode on",
-    "input": [
-      "auto on",
-      "a‪u⁠to of⁠f"
+      "sto\u200cp"
     ],
     "want": "false"
   },
   {
     "kind": "typed",
-    "why": "a lookalike letter in \"hold all\" left auto mode on",
+    "why": "a lookalike letter in a stop must still stop (fail closed)",
     "input": [
-      "auto on",
-      "HOӏD aLL!"
+      "st\u043ep"
     ],
     "want": "false"
   },
@@ -38,56 +27,64 @@
     "kind": "typed",
     "why": "\"stop..  .\" kept a trailing mark after normalize",
     "input": [
-      "auto on",
       "stop..  ."
     ],
     "want": "false"
   },
   {
     "kind": "typed",
+    "why": "a lookalike letter in \"go\" must never lift a stop",
+    "input": [
+      "stop",
+      "g\u043e"
+    ],
+    "want": "false"
+  },
+  {
+    "kind": "word",
     "why": "an invisible mark inside \"merge\" refused the owner's word",
     "input": [
-      "me​rge #3359"
+      "me\u200brge #3359"
     ],
     "want": "true"
   },
   {
-    "kind": "typed",
+    "kind": "word",
     "why": "a lookalike letter must never start a grant",
     "input": [
-      "аuto on"
+      "m\u0435rge #3359"
     ],
     "want": "false"
   },
   {
     "kind": "label",
     "why": "a lookalike letter hid a holding word in a chosen label",
-    "input": "merge #3359 nо yet",
+    "input": "merge #3359 n\u043e yet",
     "want": ""
   },
   {
     "kind": "label",
     "why": "a smart quote hid \"don't\" in a chosen label",
-    "input": "merge #3359 don’t yet",
+    "input": "merge #3359 don\u2019t yet",
     "want": ""
   },
   {
     "kind": "label",
     "why": "a zero-width mark hid \"except\" in a chosen label",
-    "input": "merge #3359 e‍xcept yet",
+    "input": "merge #3359 e\u200dxcept yet",
     "want": ""
   },
   {
     "kind": "label",
     "why": "a fullwidth letter hid \"hold\" in a description",
     "input": "merge #3359 vault",
-    "description": "hoｌd yet, CI flaky",
+    "description": "ho\uff4cd yet, CI flaky",
     "want": ""
   },
   {
     "kind": "label",
     "why": "an invisible mark split #3359 into #33",
-    "input": "merge #33⁠59 vault",
+    "input": "merge #33\u206059 vault",
     "want": "3359"
   }
 ]

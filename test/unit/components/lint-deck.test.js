@@ -265,7 +265,7 @@ describe('deck linter', () => {
   test('the three spectrum keys take one word per axis; an unknown or a doubled word warns', () => {
     const fm = (line) => `---\ntheme: indaco\n${line}\n---\n\n## H.\n`;
     const rules = (line) => lintText(fm(line), { vocab }).filter((x) => /spectrum/.test(x.rule));
-    for (const line of ['spectrum: solid left band', 'spectrum: band LEFT duo', 'spectrum: off', 'spectrum: rainbow top regular',
+    for (const line of ['spectrum: solid left thick', 'spectrum: thick LEFT duo', 'spectrum: off', 'spectrum: rainbow top regular',
       'card-spectrum: rainbow top hairline', 'card-spectrum: off', 'trim-spectrum: mono', 'trim-spectrum: rainbow']) {
       assert.deepEqual(rules(line), [], line);
     }
@@ -356,7 +356,7 @@ describe('deck linter', () => {
   });
 
   test('per-slide accent tokens (spectrum-*, card-spectrum-*, trim-spectrum-*, rule-*, eyebrow-*) are known classes', () => {
-    for (const t of ['spectrum-duo', 'spectrum-left', 'no-spectrum', 'with-spectrum', 'spectrum-band', 'spectrum-hairline', 'spectrum-regular', 'spectrum-top', 'no-heading-rule', 'with-heading-rule', 'with-card-spectrum', 'card-spectrum-band', 'card-spectrum-solid', 'no-card-spectrum', 'card-spectrum-top', 'trim-spectrum-rainbow', 'trim-spectrum-mono', 'trim-spectrum-quiet', 'heading-rule-short', 'eyebrow-dot']) {
+    for (const t of ['spectrum-duo', 'spectrum-left', 'no-spectrum', 'with-spectrum', 'spectrum-thick', 'spectrum-hairline', 'spectrum-regular', 'spectrum-top', 'no-heading-rule', 'with-heading-rule', 'with-card-spectrum', 'card-spectrum-thick', 'card-spectrum-solid', 'no-card-spectrum', 'card-spectrum-top', 'trim-spectrum-rainbow', 'trim-spectrum-mono', 'trim-spectrum-quiet', 'heading-rule-short', 'eyebrow-dot']) {
       const src = `---\ntheme: indaco\n---\n\n<!-- @meta{class=${t}} -->\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-class').length, 0, t);
     }

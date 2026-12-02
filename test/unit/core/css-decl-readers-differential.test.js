@@ -29,7 +29,7 @@ const shipped = () => execFileSync('git', ['ls-files', '*.css'], { cwd: ROOT, en
 const fuzzed = (seed) => fuzzInputs(seed, 3000, 'http://127.0.0.1:9').filter((x) => x.kind === 'css').map((x) => [x.name, x.text]);
 
 describe('declaration channel: the rebuilt refusal readers against the walks they replaced', async () => {
-  const { maskCssComments } = await import('../../../lib/core/css-comments.mjs');
+  const { maskCssComments } = await import('../../../lib/core/css-comments.js');
   const door = await import('../../../lib/core/door-attr.mjs');
   const corpus = [...shipped(), ...fuzzed(7), ...fuzzed(11)];
   const refuses = (items) => items.some((a) => a.kind === 'var' || !scan.urlIsLocal(a.value));

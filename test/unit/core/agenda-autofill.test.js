@@ -186,11 +186,11 @@ test('agenda: circles styles every agenda that names no style, an authored one i
   assert.match(out, /<!-- _class: agenda circles agenda-pages -->\n\n## Filled\./);
 });
 
-test('a slide\'s own style wins over the deck\'s; agenda-ledger keeps the ledger; agenda-checks reads as checks', () => {
-  const src = withAgenda('agenda: circles', slide('agenda checks', '## A.\n\n1. x'), slide('agenda agenda-ledger', '## B.\n\n1. x'), slide('agenda agenda-checks', '## C.\n\n1. x'), ...DIVIDERS);
+test('a slide\'s own style wins over the deck\'s; agenda-contents keeps the ledger; agenda-checks reads as checks', () => {
+  const src = withAgenda('agenda: circles', slide('agenda checks', '## A.\n\n1. x'), slide('agenda agenda-contents', '## B.\n\n1. x'), slide('agenda agenda-checks', '## C.\n\n1. x'), ...DIVIDERS);
   const out = fillAutoAgenda(src);
   assert.match(out, /<!-- _class: agenda checks -->\n\n## A\./);
-  assert.match(out, /<!-- _class: agenda agenda-ledger -->\n\n## B\./);
+  assert.match(out, /<!-- _class: agenda agenda-contents -->\n\n## B\./);
   assert.match(out, /<!-- _class: agenda agenda-checks checks -->\n\n## C\./);
 });
 
@@ -204,7 +204,7 @@ test('agenda: no-pages fills the list without the page-number marker; a slide ca
 });
 
 test('an authored agenda never gets the page-number marker, whatever the deck says', () => {
-  const src = withAgenda('agenda: ledger pages', slide('agenda', '## A.\n\n1. Mine'), ...DIVIDERS);
+  const src = withAgenda('agenda: contents pages', slide('agenda', '## A.\n\n1. Mine'), ...DIVIDERS);
   assert.equal(fillAutoAgenda(src), src);
 });
 

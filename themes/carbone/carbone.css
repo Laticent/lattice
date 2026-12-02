@@ -242,7 +242,7 @@
    * ramp tracks the canvas it is actually painted on.
    * The anchor is not --brand-accent any more: at OKLab L 0.83 the electric lime
    * sits hard against the high pole, leaving --seq-700 1.24:1 from --seq-500 —
-   * `word-cloud spectrum` painted three weights in two readable colors, and the
+   * `word-cloud gradient` painted three weights in two readable colors, and the
    * weight-5 tier (`var(--accent)`, the lime itself) in a third that matched
    * --seq-500 exactly. #4AB15B is that lime's hue and chroma at L 0.68: the
    * spectrum reads as four distinct tiers, all clear of the graphite canvas. */

@@ -157,7 +157,7 @@ describe('gate — selector scoping', () => {
     assert.deepEqual(u.map(x => x.selector), ['ul']);
   });
   test('descends into @media but ignores @keyframes', () => {
-    const css = '@media print { ul { } } @keyframes x { from { opacity: 0 } }';
+    const css = '@media print { ul { } } @keyframes foo-x { from { opacity: 0 } }';
     const u = findUnscopedSelectors(css, 'foo');
     assert.equal(u.length, 1); // the bare `ul` inside @media; keyframe stops are not selectors
     assert.equal(u[0].selector, 'ul');

@@ -34,8 +34,8 @@ const SPECTRUM_TOKENS = SPECTRUM_REGISTER.AXES[0].tokens;
 
 describe('resolve-spectrum — the vocabulary', () => {
   test('each key lists its axes, default first', () => {
-    assert.deepEqual(SPECTRUM_AXES, { style: ['rainbow', 'solid', 'duo', 'mono', 'off'], edge: ['top', 'left', 'right', 'bottom'], weight: ['regular', 'hairline', 'band'] });
-    assert.deepEqual(CARD_SPECTRUM_AXES, { style: ['off', 'rainbow', 'solid', 'duo', 'mono'], edge: ['left', 'top', 'right', 'bottom'], weight: ['regular', 'hairline', 'band'] });
+    assert.deepEqual(SPECTRUM_AXES, { style: ['rainbow', 'solid', 'duo', 'mono', 'off'], edge: ['top', 'left', 'right', 'bottom'], weight: ['regular', 'hairline', 'thick'] });
+    assert.deepEqual(CARD_SPECTRUM_AXES, { style: ['off', 'rainbow', 'solid', 'duo', 'mono'], edge: ['left', 'top', 'right', 'bottom'], weight: ['regular', 'hairline', 'thick'] });
     assert.deepEqual(TRIM_SPECTRUM_AXES, { style: ['quiet', 'rainbow', 'solid', 'duo', 'mono'] });
   });
 
@@ -43,12 +43,12 @@ describe('resolve-spectrum — the vocabulary', () => {
     assert.deepEqual([...SPECTRUM_REGISTER.TOKENS], [
       'with-spectrum', 'spectrum-solid', 'spectrum-duo', 'spectrum-mono', 'no-spectrum',
       'spectrum-top', 'spectrum-left', 'spectrum-right', 'spectrum-bottom',
-      'spectrum-regular', 'spectrum-hairline', 'spectrum-band',
+      'spectrum-regular', 'spectrum-hairline', 'spectrum-thick',
     ]);
     assert.deepEqual([...CARD_SPECTRUM_REGISTER.TOKENS], [
       'no-card-spectrum', 'with-card-spectrum', 'card-spectrum-solid', 'card-spectrum-duo', 'card-spectrum-mono',
       'card-spectrum-left', 'card-spectrum-top', 'card-spectrum-right', 'card-spectrum-bottom',
-      'card-spectrum-regular', 'card-spectrum-hairline', 'card-spectrum-band',
+      'card-spectrum-regular', 'card-spectrum-hairline', 'card-spectrum-thick',
     ]);
     assert.deepEqual([...TRIM_SPECTRUM_REGISTER.TOKENS], ['trim-spectrum-quiet', 'trim-spectrum-rainbow', 'trim-spectrum-solid', 'trim-spectrum-duo', 'trim-spectrum-mono']);
     assert.ok(!SPECTRUM_KEY_TOKENS.some((t) => /-(off|on)$/.test(t)), 'no X-off / X-on class');
@@ -61,7 +61,7 @@ describe('resolve-spectrum — the vocabulary', () => {
       seen.set(t, spectrumTokenAxis(t));
     }
     assert.equal(spectrumTokenAxis('spectrum-left'), 'spectrum:edge');
-    assert.equal(spectrumTokenAxis('card-spectrum-band'), 'card-spectrum:weight');
+    assert.equal(spectrumTokenAxis('card-spectrum-thick'), 'card-spectrum:weight');
     assert.equal(spectrumTokenAxis('trim-spectrum-mono'), 'trim-spectrum:style');
     assert.equal(spectrumTokenAxis('with-card-spectrum'), 'card-spectrum:style');
     for (const t of ['spectrum-edge-left', 'spectrum-card-solid', 'with-spectrum-trim', 'cards-grid', '']) assert.equal(spectrumTokenAxis(t), '', `${t} is no spectrum class`);
@@ -69,7 +69,7 @@ describe('resolve-spectrum — the vocabulary', () => {
 
   test('isSpectrumStyleToken and spectrumStyleClass read the style axis of spectrum: only', () => {
     for (const t of SPECTRUM_TOKENS) assert.ok(isSpectrumStyleToken(t), t);
-    for (const t of ['spectrum-left', 'spectrum-band', 'card-spectrum-solid', 'trim-spectrum-solid']) assert.ok(!isSpectrumStyleToken(t), t);
+    for (const t of ['spectrum-left', 'spectrum-thick', 'card-spectrum-solid', 'trim-spectrum-solid']) assert.ok(!isSpectrumStyleToken(t), t);
     assert.equal(spectrumStyleClass('solid'), 'spectrum-solid');
     assert.equal(spectrumStyleClass(' Mono '), 'spectrum-mono');
     assert.equal(spectrumStyleClass('off'), 'no-spectrum');
@@ -82,8 +82,8 @@ describe('resolve-spectrum — deck tokens', () => {
   const tokens = (fm) => spectrumDeckTokens(fm);
 
   test('one word per axis, in any order; a default stamps nothing', () => {
-    assert.deepEqual(tokens('spectrum: solid left band'), ['spectrum-solid', 'spectrum-left', 'spectrum-band']);
-    assert.deepEqual(tokens('spectrum: band left solid'), ['spectrum-solid', 'spectrum-left', 'spectrum-band']);
+    assert.deepEqual(tokens('spectrum: solid left thick'), ['spectrum-solid', 'spectrum-left', 'spectrum-thick']);
+    assert.deepEqual(tokens('spectrum: thick left solid'), ['spectrum-solid', 'spectrum-left', 'spectrum-thick']);
     assert.deepEqual(tokens('spectrum: rainbow top regular'), []);
     assert.deepEqual(tokens('spectrum: off'), ['no-spectrum']);
     assert.deepEqual(tokens('card-spectrum: rainbow top hairline'), ['with-card-spectrum', 'card-spectrum-top', 'card-spectrum-hairline']);
@@ -94,7 +94,7 @@ describe('resolve-spectrum — deck tokens', () => {
   });
 
   test('no key follows another: a card line that names only an edge or a weight turns the stripe on in rainbow', () => {
-    assert.deepEqual(tokens('card-spectrum: top band'), ['with-card-spectrum', 'card-spectrum-top', 'card-spectrum-band']);
+    assert.deepEqual(tokens('card-spectrum: top thick'), ['with-card-spectrum', 'card-spectrum-top', 'card-spectrum-thick']);
     assert.deepEqual(tokens('spectrum: solid\ncard-spectrum: top'), ['spectrum-solid', 'with-card-spectrum', 'card-spectrum-top'], 'rainbow, not the edge\'s solid');
     assert.deepEqual(tokens('card-spectrum: off top'), ['card-spectrum-top'], 'an explicit off stays off');
     assert.deepEqual(tokens('spectrum: solid\ntrim-spectrum: quiet'), ['spectrum-solid'], 'the trim never takes the edge style');
@@ -118,14 +118,14 @@ describe('resolve-spectrum — deck tokens', () => {
     // brand: spectrum solid, card-spectrum solid, trim-spectrum solid.
     assert.equal(mergedSpectrumValue('preset: brand', 'spectrum'), 'solid');
     assert.equal(mergedSpectrumValue('preset: brand\nspectrum: left', 'spectrum'), 'solid left', 'the deck moved the stripe and kept the preset style');
-    assert.equal(mergedSpectrumValue('preset: brand\nspectrum: duo band', 'spectrum'), 'duo band', 'the deck style wins');
+    assert.equal(mergedSpectrumValue('preset: brand\nspectrum: duo thick', 'spectrum'), 'duo thick', 'the deck style wins');
     assert.deepEqual(tokens('preset: brand\nspectrum: left'), ['spectrum-solid', 'spectrum-left', 'card-spectrum-solid', 'trim-spectrum-solid']);
     assert.deepEqual(tokens('preset: minimal'), ['no-spectrum']);
     assert.deepEqual(tokens('preset: minimal\nspectrum: solid'), ['spectrum-solid']);
     // Control: no preset, the deck alone.
     assert.equal(mergedSpectrumValue('spectrum: left', 'spectrum'), 'left');
     assert.equal(mergedSpectrumValue('', 'spectrum'), '');
-    withPresetTable({ ...PRESETS, probe: { label: 'P', desc: '', values: { spectrum: 'mono right band' } } }, () => {
+    withPresetTable({ ...PRESETS, probe: { label: 'P', desc: '', values: { spectrum: 'mono right thick' } } }, () => {
       assert.equal(mergedSpectrumValue('preset: probe\nspectrum: hairline', 'spectrum'), 'mono right hairline');
     });
   });
@@ -306,9 +306,9 @@ describe('resolve-spectrum — the weight axis in CSS', () => {
 
   test('the slide-edge weight moves only --_bar-w, which the border and the room both read', () => {
     assert.match(elements, /section\.spectrum-hairline\s*\{\s*--_bar-w:\s*1px;\s*\}/);
-    assert.match(elements, /section\.spectrum-band\s*\{\s*--_bar-w:[^}]*1\.5 \* var\(--_sec-1cqi/);
+    assert.match(elements, /section\.spectrum-thick\s*\{\s*--_bar-w:[^}]*1\.5 \* var\(--_sec-1cqi/);
     assert.ok(!/section\.spectrum-regular\b/.test(elements), '`regular` is the default and the restore token: it draws nothing of its own');
-    for (const t of ['spectrum-hairline', 'spectrum-band']) {
+    for (const t of ['spectrum-hairline', 'spectrum-thick']) {
       const rules = [...elements.matchAll(new RegExp(`section\\.${t}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]);
       for (const r of rules) assert.deepEqual(r.split(';').map((d) => d.trim().split(':')[0]).filter(Boolean), ['--_bar-w'], `${t} sets the width and nothing else`);
     }
@@ -317,6 +317,6 @@ describe('resolve-spectrum — the weight axis in CSS', () => {
   test('the card weight feeds the rail width, and a preset --rail-w still wins', () => {
     assert.match(accent, /--sp-card-w:\s*var\(--rail-w, var\(--_card-rail-w, calc\(var\(--_sec-1cqi, 1cqi\) \* 0\.35\)\)\)/);
     assert.match(accent, /section\.card-spectrum-hairline\s*\{\s*--_card-rail-w:/);
-    assert.match(accent, /section\.card-spectrum-band\s*\{\s*--_card-rail-w:/);
+    assert.match(accent, /section\.card-spectrum-thick\s*\{\s*--_card-rail-w:/);
   });
 });

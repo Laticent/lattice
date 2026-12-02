@@ -9,7 +9,7 @@ import { expect, gotoStudio, openArchitect, openChatAtWidth, test } from './stud
 //     (engineering/decisions/2026-11-20-four-notes.md N6).
 //   · find_text and replace_text name fields as lib/deck-find.ts labels them.
 //   · chart_from_data's guide is read with read_guide.
-//   · a full-slide photo is `image` with `class=spotlight`; there is no `bleed` layout.
+//   · a full-slide photo is `image` with `class=full-bleed`; there is no `bleed` layout.
 //   · the deck canon names no `escalateTo` field, which the model never sees.
 //   · the language directive keeps `@meta{…}` records untranslated, not `_class` directives.
 //   · `glossary:` is built from `terms:`, which absorbs `acronyms:`.
@@ -70,7 +70,7 @@ test('the chat request carries the corrected tool descriptions and system prompt
 	expect(tool('chart_from_data')).not.toContain('(read_component)');
 
 	const system = bodies[0].messages.filter((m) => m.role === 'system').map((m) => text(m.content)).join('\n');
-	expect(system).toContain('`class=spotlight` behind the whole slide');
+	expect(system).toContain('`class=full-bleed` behind the whole slide');
 	expect(system).not.toContain('`bleed` behind the whole slide');
 	expect(system).toContain('`<!-- @meta{layout=list-steps, class=timeline} -->`');
 	expect(system).not.toContain('escalateTo');

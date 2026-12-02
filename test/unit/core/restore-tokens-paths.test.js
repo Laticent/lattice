@@ -22,7 +22,7 @@ const RESTORES = [
   ['with-spectrum', 'spectrum-solid'],
   ['spectrum-top', 'spectrum-left'],
   ['card-spectrum-left', 'card-spectrum-top'],
-  ['spectrum-regular', 'spectrum-band'],
+  ['spectrum-regular', 'spectrum-thick'],
   ['card-spectrum-regular', 'card-spectrum-hairline'],
   ['trim-spectrum-quiet', 'trim-spectrum-mono'],
   ['heading-rule-auto', 'heading-rule-accent'],
@@ -31,7 +31,7 @@ const RESTORES = [
 ];
 const DECK = [
   '---', 'theme: indaco',
-  'spectrum: solid left band', 'card-spectrum: rainbow top hairline', 'trim-spectrum: mono',
+  'spectrum: solid left thick', 'card-spectrum: rainbow top hairline', 'trim-spectrum: mono',
   'heading-rule: accent', 'eyebrow: dot', 'headline-align: center',
   '---', '', '## Follows the deck',
   ...RESTORES.flatMap(([own]) => ['', '---', '', `<!-- @meta{class=content ${own}} -->`, '', `## ${own}`]),

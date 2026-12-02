@@ -1095,7 +1095,7 @@ describe('component-manifest', () => {
         'no-progress', 'with-progress', 'no-logo', 'with-logo', // chrome
         'no-note', 'with-note', 'note-warn', // note
         'safe', // social
-        'table-plain', 'table-fill', 'state-cells', 'with-row-label', 'no-row-label', 'table-cards', 'table-pairs', 'table-lists', 'no-table-reflow', // table
+        'no-table-stripes', 'table-fill', 'state-cells', 'with-row-label', 'no-row-label', 'table-cards', 'table-pairs', 'table-lists', 'no-table-reflow', // table
         'wip', 'draft', 'tbd', 'confidential', 'redacted', 'archived', 'pinned', 'revised', // state
         'tone-pass', 'tone-warn', 'tone-fail', 'tone-skip', // tone
         'insight-key', 'insight-recommendation', 'insight-takeaway', 'insight-verdict',

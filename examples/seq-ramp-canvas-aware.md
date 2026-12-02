@@ -33,7 +33,7 @@ footer: "Canvas-relative stops · #1697"
 
 ---
 
-<!-- @meta{layout=word-cloud, class=spectrum, footer=The four loud tiers are ramp stops · light canvas} -->
+<!-- @meta{layout=word-cloud, class=gradient, footer=The four loud tiers are ramp stops · light canvas} -->
 
 
 ## Weight reads as heat on a light canvas.
@@ -54,7 +54,7 @@ footer: "Canvas-relative stops · #1697"
 
 ---
 
-<!-- @meta{layout=word-cloud, class=spectrum dark, footer="The same words, the same order, the opposite direction · dark canvas"} -->
+<!-- @meta{layout=word-cloud, class=gradient dark, footer="The same words, the same order, the opposite direction · dark canvas"} -->
 
 
 ## And the same heat on a dark one.
@@ -108,7 +108,7 @@ footer: "Canvas-relative stops · #1697"
 
 ## A brand hue is not a stop on a scale.
 
-`word-cloud spectrum`
+`word-cloud gradient`
 
 An accent's lightness is whatever the palette needed for an accent, so weight 4 out-shouted weight 5 on 20 of 38 palette × canvas pairs. The heaviest tier reads `--seq-900` now.
 

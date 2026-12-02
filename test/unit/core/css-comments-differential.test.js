@@ -1,5 +1,5 @@
 /**
- * Segno P5c, Family A: the canonical CSS comment walk (lib/core/css-comments.mjs `eachCssRun`) reads the one CSS
+ * Segno P5c, Family A: the canonical CSS comment walk (lib/core/css-comments.js `eachCssRun`) reads the one CSS
  * tokenizer (lib/core/css-tokens.js, a copy of @laticent/segno-languages/css), and the security gates that mask comments
  * with it see every fetch the tokenizer reads.
  *
@@ -16,7 +16,7 @@ const path = require('node:path');
 const { cssImports, cssUrls } = require('../../../lib/core/css-tokens.js');
 const { findCssExfil } = require('../../../lib/core/css-scan.js');
 const { gateCss } = require('../../../lib/layout/gate.js');
-const { maskCssComments } = require('../../../lib/core/css-comments.mjs');
+const { maskCssComments } = require('../../../lib/core/css-comments.js');
 const { prng } = require('../../fixtures/web-ref-fuzz.js');
 
 const ROOT = path.join(__dirname, '../../..');

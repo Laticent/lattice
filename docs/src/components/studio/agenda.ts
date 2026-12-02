@@ -9,7 +9,7 @@ export type AgendaAxis = 'style' | 'pages';
 export type AgendaWords = Partial<Record<AgendaAxis, string>>;
 
 export const AGENDA_AXES: readonly { axis: AgendaAxis; names: readonly string[] }[] = [
-	{ axis: 'style', names: ['ledger', 'circles', 'checks'] },
+	{ axis: 'style', names: ['contents', 'circles', 'checks'] },
 	{ axis: 'pages', names: ['pages', 'no-pages'] },
 ];
 
@@ -25,7 +25,7 @@ export const parseAgenda = (value: string): AgendaWords => parseAxisLine(AGENDA_
 export const agendaValue = (words: AgendaWords): string => axisLineValue(AGENDA_AXES, words, true);
 
 const LABELS: Record<string, string> = {
-	ledger: 'Ledger', circles: 'Circles', checks: 'Checks',
+	contents: 'Contents', circles: 'Circles', checks: 'Checks',
 	pages: 'Page numbers', 'no-pages': 'No page numbers',
 };
 export const agendaLabel = (word: string): string => LABELS[word] ?? word;

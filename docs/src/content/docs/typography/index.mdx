@@ -6,7 +6,7 @@ description: How Lattice sets the type on your slides, the two choices you make,
 import CraftLab from '../../../components/craft/CraftLab.astro';
 
 export const LAB_SETS = `---
-typography: ledger
+typography: editorial
 ---
 
 <!-- @meta{layout=content} -->
@@ -38,7 +38,7 @@ body text, on every slide and in every theme.
 You make two choices, both at the top of your deck:
 
 ```yaml
-typography: ledger    # the look of the type: classic, ledger, poster or festival
+typography: editorial # the look of the type: classic, editorial, condensed or festival
 venue: conference     # where you'll present: laptop, huddle, conference, hall
 ```
 
@@ -50,8 +50,8 @@ and one for body text. Each pair was tested on every theme, in light and dark.
 | Set | Feels | Good for |
 |---|---|---|
 | `classic` (default) | Elegant serif titles, clean body | Company and team decks |
-| `ledger` | Bookish, serious | Reports, government, academic |
-| `poster` | Bold, condensed titles | Launches, sales, brand |
+| `editorial` | Bookish, serious | Reports, government, academic |
+| `condensed` | Bold, condensed titles | Launches, sales, brand |
 | `festival` | Warm, friendly | Culture, nonprofits, donors |
 
 <CraftLab
@@ -59,7 +59,7 @@ and one for body text. Each pair was tested on every theme, in light and dark.
 	kind="none"
 	editMarkdown
 	markdown={LAB_SETS}
-	hint="Change ledger to classic, poster or festival. The typefaces change but the sizes don't, so a slide that fits in one look fits in the others."
+	hint="Change editorial to classic, condensed or festival. The typefaces change but the sizes don't, so a slide that fits in one look fits in the others."
 />
 
 Some things stay the same in every look, so your slides stay easy to read:

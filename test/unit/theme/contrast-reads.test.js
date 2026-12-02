@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { resolveVars } = require('../../../lib/theme/contrast.js');
-const { stripCssComments } = require('../../../lib/core/css-comments.mjs');
+const { stripCssComments } = require('../../../lib/core/css-comments.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 

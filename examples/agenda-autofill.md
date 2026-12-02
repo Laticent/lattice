@@ -86,4 +86,4 @@ Leave the list out, and the deck's dividers fill it in.
 
 ## Three styles, one source.
 
-The ledger reads as a contents page, `circles` as a track of stops, and `checks` as done, here and ahead.
+`contents` reads as a contents page, `circles` as a track of stops, and `checks` as done, here and ahead.

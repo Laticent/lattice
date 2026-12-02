@@ -16,7 +16,7 @@ const AGENDA_DASH = '<!-- @meta{layout=agenda} -->\n\n## What we cover\n\n- Pipe
 const CARDS_H1 = '<!-- @meta{layout=cards-grid} -->\n\n# Three outputs\n\n- Briefs\n  - one page\n- Logs\n  - every call';
 const CARDS_H2 = '<!-- @meta{layout=cards-grid} -->\n\n## Three outputs\n\n- Briefs\n  - one page\n- Logs\n  - every call';
 const KPI_FOREIGN = '<!-- @meta{layout=kpi, class=gallery} -->\n\n## Revenue held\n\n1. 4%\n   - growth';
-const KPI_OWN = '<!-- @meta{layout=kpi, class=spotlight} -->\n\n## Revenue held\n\n1. 4%\n   - growth';
+const KPI_OWN = '<!-- @meta{layout=kpi, class=lead} -->\n\n## Revenue held\n\n1. 4%\n   - growth';
 // A sublist under an agenda row is not part of agenda's design (list-depth-unsupported, a warning).
 const AGENDA_SUBLIST = '<!-- @meta{layout=agenda} -->\n\n## What we cover\n\n- Pipeline\n  - Two new entrants\n- Hiring';
 

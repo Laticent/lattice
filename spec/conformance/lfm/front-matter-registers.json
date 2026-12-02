@@ -1,7 +1,7 @@
 {
- "title": "Every register value in §2.3 is accepted, and a value outside the list is unknown-<key>",
- "spec": "LFM-1.1",
- "section": "2.3",
+ "title": "Every register value in §4.2 is accepted, and a value outside the list is unknown-<key>",
+ "spec": "LFM-1.0",
+ "section": "4.2",
  "rows": [
   {
    "name": "drawing: clean",
@@ -556,15 +556,15 @@
    }
   },
   {
-   "name": "spectrum: band",
-   "source": "---\nspectrum: band\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "spectrum: thick",
+   "source": "---\nspectrum: thick\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "spectrum: solid left band",
-   "source": "---\nspectrum: solid left band\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "spectrum: solid left thick",
+   "source": "---\nspectrum: solid left thick\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
@@ -844,8 +844,8 @@
    }
   },
   {
-   "name": "card-tag: plain",
-   "source": "---\ncard-tag: plain\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "card-tag: neutral",
+   "source": "---\ncard-tag: neutral\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
@@ -1106,8 +1106,8 @@
    }
   },
   {
-   "name": "agenda: ledger",
-   "source": "---\nagenda: ledger\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "agenda: contents",
+   "source": "---\nagenda: contents\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
@@ -1704,15 +1704,15 @@
    }
   },
   {
-   "name": "typography: ledger",
-   "source": "---\ntypography: ledger\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "typography: editorial",
+   "source": "---\ntypography: editorial\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "typography: poster",
-   "source": "---\ntypography: poster\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "typography: condensed",
+   "source": "---\ntypography: condensed\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }

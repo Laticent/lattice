@@ -96,6 +96,9 @@ const STEPS = [
   // (chart-values.js reads every number through it). Its generated notation parser is
   // committed source, so it is a PR-owned step of its own that runs first; the dist step only
   // verifies it is fresh and writes nothing outside dist/.
+  // The Studio's copy of each key's display name, from the `label` on its row in deck-settings.js:
+  // the Studio names its settings rows on first paint, and the whole table was 3.5 KB of eager JS.
+  { label: 'setting labels (docs/src/lib/setting-labels.generated.ts)', script: 'build-setting-labels.js' },
   { label: 'Segno notation parser (generated source)', script: 'build-segno-grammar.js' },
   { label: 'Segno library dist (ESM + .d.ts)', script: 'build-segno-lib.js', uncommitted: true },
   // Markup, balanced-HTML string walking: the engine's transformers and the code plugin require it for the

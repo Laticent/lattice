@@ -59,8 +59,8 @@ How we think about type
 
 ---
 
-<!-- @meta{layout=content, class=typography-ledger} -->
-`Ledger`
+<!-- @meta{layout=content, class=typography-editorial} -->
+`Editorial`
 ## Newsreader over Inter suits a report
 
 - Reports, government and academic decks
@@ -69,8 +69,8 @@ How we think about type
 
 ---
 
-<!-- @meta{layout=content, class=typography-poster} -->
-`Poster`
+<!-- @meta{layout=content, class=typography-condensed} -->
+`Condensed`
 ## Barlow Condensed over Inter sells a launch
 
 - Launches, sales and brand decks

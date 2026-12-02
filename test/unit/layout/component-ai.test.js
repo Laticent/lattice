@@ -508,10 +508,18 @@ describe('component-ai — scope-prefix safe fix (§6, self-verifying)', () => {
     assert.equal(r.css, css);
   });
   test('addScopePrefix descends into @container but never rewrites @keyframes stops', () => {
-    const r = addScopePrefix('@keyframes spin { from { opacity:0 } } ul { color:var(--text-body) }', 'x');
+    const r = addScopePrefix('@keyframes x-spin { from { opacity:0 } } ul { color:var(--text-body) }', 'x');
     // the keyframe `from` is left alone; the bare ul gets scoped
-    assert.match(r.css, /@keyframes spin \{ from \{ opacity:0 \} \}/);
+    assert.match(r.css, /@keyframes x-spin \{ from \{ opacity:0 \} \}/);
     assert.match(r.css, /section\.x ul/);
+  });
+  test('addScopePrefix leaves a scoped @scope alone and gives up on a shared name it cannot rename (#3746)', () => {
+    // `@scope (section.x)` already confines its rules; rewriting them to `section.x :scope` would match nothing.
+    const scoped = '@scope (section.x) { :scope { padding: var(--sp) } img { width: 100% } }';
+    assert.deepEqual(addScopePrefix(scoped, 'x'), { css: scoped, fixed: false });
+    // An unprefixed @keyframes name is shared by every slide; the fixer does not rename, so the draft stays refused.
+    const shared = '@keyframes spin { from { opacity:0 } } ul { color:var(--text-body) }';
+    assert.equal(addScopePrefix(shared, 'x').fixed, false);
   });
   test('a brace inside a content string can NOT corrupt the rewrite (string-aware)', () => {
     // `content:"}"` must not be mistaken for a rule close; the bare li still scopes.
@@ -565,7 +573,7 @@ describe('component-ai — scope-prefix safe fix (§6, self-verifying)', () => {
 
   /**
    * THE COMMENT-STRIP BYPASS, which was live in `gateCss` and is what moved the
-   * scanners onto `lib/core/css-comments.mjs`'s walk. Comments and strings are not
+   * scanners onto `lib/core/css-comments.js`'s walk. Comments and strings are not
    * independent layers: a naive `/\/\*[\s\S]*?\*\//` pairs the `/*` INSIDE a string
    * with the next real closer and blanks everything between — here, a remote
    * `@import` and a remote `url()` beacon, out of the gate that decides whether CSS

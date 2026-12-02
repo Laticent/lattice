@@ -5,7 +5,7 @@
  * (HARD RULE #1 — one source of truth). That is not an omission, it is the
  * whole design: under its former name `compare-table` this component owned a
  * near-duplicate of that block, and the engine had to exclude it from the
- * universal treatment to stop the two fighting — which is why `table-plain`
+ * universal treatment to stop the two fighting — which is why `no-table-stripes`
  * and `table-fill` were inert on the one component whose entire subject is a
  * table.
  *

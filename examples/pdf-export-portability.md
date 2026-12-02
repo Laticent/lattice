@@ -29,7 +29,7 @@ The deck stays vector — selectable text, embedded fonts, crisp at any zoom. On
 
 ---
 
-<!-- @meta{layout=image, class=spotlight, footer="full-bleed SVG panorama — the placement that broke on iOS"} -->
+<!-- @meta{layout=image, class=full-bleed, footer="full-bleed SVG panorama — the placement that broke on iOS"} -->
 
 
 ## A panorama earns the full frame.
@@ -38,7 +38,7 @@ On iOS, this full-bleed SVG used to draw only a top band over bare canvas. It no
 
 ![A lone figure on a wide shore at dusk](sample:photo-pano.svg)
 
-<!-- @note{The spotlight cover placement emits shading-pattern / transparency-group constructs in the vector PDF. Quartz partially renders them; poppler is fine — which is why CI never caught it.} -->
+<!-- @note{The full-bleed cover placement emits shading-pattern / transparency-group constructs in the vector PDF. Quartz partially renders them; poppler is fine — which is why CI never caught it.} -->
 
 ---
 

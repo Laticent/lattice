@@ -7,7 +7,9 @@
  * `Claude-Session:` trailer. The baton is free only when the PR's living handoff comment says
  * `baton: released` (under the holder's own name, and while the tip is still the `head:` it names), or
  * when a person typed "take over <branch>" in this session (`--override`, which only a person's words
- * license). No clock frees it: silence alone never does (the owner, 2026-11-23). Taking it is pushing:
+ * license), or when the holder's session is archived (`--sessions`: an archived session pushes nothing
+ * more, owner 2026-12-01). A branch parked at the merge gate stays parked until the merge queue ejects
+ * that head; then the command center may hand it on. No clock frees it: silence alone never does (the owner, 2026-11-23). Taking it is pushing:
  * `take` pushes an empty claim commit on top of the tip, without --force. A push lands only if it
  * fast-forwards, so of two sessions racing for a free baton exactly one claim lands, and the loser is
  * refused before it has done any work (a later lost race: `rescue` saves its commits). A relay line always
@@ -15,8 +17,12 @@
  * Design: engineering/decisions/2026-11-22-two-person-relay.md.
  *
  * Usage:
- *   npm run baton -- status  [branch] [--pr N]          who holds it, and rescues waiting
- *   npm run baton -- take    [branch] [--pr N] [--override]   check it is free, then push a claim commit
+ *   npm run baton -- status  [branch] [--pr N] [--sessions <file>]   who holds it, and rescues waiting
+ *   npm run baton -- take    [branch] [--pr N] [--sessions <file>] [--override]
+ *                                                       check it is free, then push a claim commit. --sessions
+ *                                                       is this session's own get_session (of the holder) or
+ *                                                       list_sessions output: a holder it shows archived has
+ *                                                       freed its lock (owner, 2026-12-01)
  *   npm run baton -- take    [branch] --relay '<relay line>' --event <file> --sessions <file> [--digest <file>]
  *                                                       the owner's "take over" or "release #N", relayed from
  *                                                       the command center: checked at its source (the files
@@ -47,6 +53,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const relay = require('./relay-core');
 const word = require('./relay-word');
+const fleet = require('./fleet-meta');
 
 const VERBS = new Set(['status', 'take', 'release', 'rescue']);
 
@@ -75,7 +82,9 @@ function parseArgs(argv) {
   if (o.override && o.verb !== 'take') throw new relay.RelayError('--override goes with take only', 64);
   if (o.gate && o.verb !== 'release') throw new relay.RelayError('--gate goes with release only', 64);
   if (o.pause && o.verb !== 'release') throw new relay.RelayError('--pause goes with release only', 64);
-  const relayed = o.relay || o.event || o.sessions || o.digest;
+  if (o.sessions && o.verb !== 'status' && o.verb !== 'take') throw new relay.RelayError('--sessions goes with status or take only', 64);
+  // --sessions alone is the archive check; with --relay it also serves the relayed word's check.
+  const relayed = o.relay || o.event || o.digest;
   if (relayed && o.verb !== 'take') throw new relay.RelayError('--relay goes with take only', 64);
   if (relayed && (!o.relay || !o.event || !o.sessions)) throw new relay.RelayError('--relay needs --event and --sessions: the raw output of your own get_event and list_sessions calls', 64);
   // --pr names a PR by number, and relay-core never checks its head is this branch: the owner's word
@@ -204,6 +213,23 @@ function claim(branch, me, head, { gitRun, env, out }) {
   return 0;
 }
 
+/**
+ * `(session) => true | false | null` from a file of this session's own get_session or list_sessions
+ * output: null when the file does not show that session, which keeps its lock (fail closed).
+ */
+function archivedFrom(file, readFile) {
+  let rows;
+  try {
+    rows = fleet.sessionRows(readFile(file));
+  } catch (e) {
+    throw new relay.RelayError(`--sessions ${file}: ${e.code || e.message}`, 64);
+  }
+  return (session) => {
+    const row = rows.find((r) => r?.id === session);
+    return row ? fleet.archived(row) : null;
+  };
+}
+
 function currentBranch() {
   const r = spawnSync('git', ['branch', '--show-current'], { encoding: 'utf8' });
   return r.stdout.trim();
@@ -250,7 +276,8 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
     const at = now;
     if (o.verb === 'rescue') return rescue(branch, me, { gitRun, fetch: o.fetch, out, api, now: at });
 
-    const baton = relay.readBaton({ branch, pr: o.pr, me, override: o.override, fetch: o.fetch, api, git });
+    const archived = o.sessions ? archivedFrom(o.sessions, readFile) : undefined;
+    const baton = relay.readBaton({ branch, pr: o.pr, me, override: o.override, fetch: o.fetch, api, git, archived });
     const { exists, head, pr, open, ready, comment, parsed } = baton;
     let v = baton.verdict;
     const where = `${branch}${pr ? ` (PR #${pr})` : ''}`;
@@ -309,6 +336,8 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
           if (r.status !== 0) throw new relay.RelayError(`no local ref origin/${branch}: cannot claim; run without --no-fetch`);
           tip = { sha: r.stdout.trim() };
         }
+        if (/is archived, so the lock freed itself/.test(v.reason)) out(`  Freed because ${v.holder} is archived. Name it in the living comment, and take its claim: tags (§Relay rule 7).`);
+        if (/so the command center may hand it on/.test(v.reason)) out('  The queue ejected the parked head: the owner\'s merge of it is spent. Park the PR first if it is ready (rule 7).');
         if (relayedWord) out(`  Override from the owner's relayed word (event ${relayedWord.eventId}). Name that event in the living comment.`);
         else if (o.override) out('  Override used: only valid because a person typed "take over" in this session. Say so in the living comment.');
         return claim(branch, me, tip, { gitRun, env, out });

@@ -42,9 +42,9 @@ test(`@crosswidth Logo controls write their words on the logo line at ${label} (
 
 	const source = async () => JSON.parse(await persistedSource(page)) as string;
 	// The persisted source, not the editor: at 390px the editor pane is swapped out while settings are open.
-	const position = page.getByRole('combobox', { name: 'Choose logo position' });
+	const position = page.getByRole('combobox', { name: 'Choose logo placement' });
 	await expect(position).toContainText('Top right');
-	await choose(page, 'Choose logo position', 'Bottom center');
+	await choose(page, 'Choose logo placement', 'Bottom center');
 	await expect.poll(() => source()).toContain('logo: "lattice bottom-center"');
 	await expect(page.getByText('Hides the footer text.')).toBeVisible();
 
@@ -55,7 +55,7 @@ test(`@crosswidth Logo controls write their words on the logo line at ${label} (
 	await expect.poll(() => source()).toContain('logo: "lattice bottom-center accent-ink lg"');
 
 	// Back to defaults: the words go and the file stays.
-	await choose(page, 'Choose logo position', 'Auto — Top right', true);
+	await choose(page, 'Choose logo placement', 'Auto — Top right', true);
 	await choose(page, 'Choose logo color', 'Auto — Watermark');
 	await choose(page, 'Choose logo size', 'Auto — Medium');
 	await expect.poll(() => source()).toMatch(/^logo: lattice$/m);

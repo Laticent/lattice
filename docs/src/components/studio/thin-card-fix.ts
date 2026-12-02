@@ -94,7 +94,7 @@ function measuredFor(h: Handles, slideIndex: number): PhotoVerdict | null {
  *   - the slide on screen already measured: the verdict's message and fix, on the first frame;
  *   - a fix already found for this photo (kept in the browser): that fix at once, upgraded if the measured read differs;
  *   - otherwise a disabled "Checking the photo…" pill while the verdict is read, replaced by the fix in the same row.
- * When the photo cannot be read, a spotlight's fix is a solid card, which always reads, with a short note saying why.
+ * When the photo cannot be read, a full-bleed's fix is a solid card, which always reads, with a short note saying why.
  * The row is one line from the first frame (the note truncates rather than wraps), so the tooltip opens at its final
  * size: an earlier row that started empty grew when the fix arrived, and CodeMirror then moved the tooltip.
  */
@@ -123,7 +123,7 @@ export function inkFixNode(message: string, h: Handles): HTMLElement {
 	const show = (v: { fix: Fix | null; src: 'live' | 'estimate' } | null) => {
 		row.textContent = '';
 		const chunkNow = photoTarget(h.source(), h.slideOf(), h.partOf()).chunk;
-		// No answer: a solid card, which always reads, where it does (a spotlight; a statement's scrim fades out under its words).
+		// No answer: a solid card, which always reads, where it does (a full-bleed; a statement's scrim fades out under its words).
 		const fix = v ? v.fix : cardPolicy(chunkNow, h.source()).solidReads ? 'solid' : null;
 		// A `_class` the Studio cannot edit takes no fix (the Coach hides its button there too): a button that does nothing on
 		// click is worse than none.

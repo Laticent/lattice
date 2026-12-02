@@ -15,7 +15,7 @@
  *              the crop is ≈ zero for any moderate shape. Text panel alongside.
  *   split      an extreme-aspect photo shown WHOLE — full-height column
  *              (landscape) / full-width band (portrait). Zero crop; fills the canvas.
- *   spotlight  full-bleed cover where the photo already MATCHES the canvas, with a
+ *   full-bleed  full-bleed cover where the photo already MATCHES the canvas, with a
  *              SOLID text card (legibility guaranteed).
  *   gallery    opt-in — contain on a matte with a placard (diagrams/screenshots).
  *   statement  opt-in — full-bleed + scrim + editorial title (a deliberate gamble).
@@ -386,8 +386,8 @@ section.image[data-img-composition="split"][data-orientation="square"] .image-te
  * card so it stays legible over any photo. Landscape: card bottom-left.
  * ═══════════════════════════════════════════════════════════════════ */
 
-section.image[data-img-composition="spotlight"] > .lattice-bg { inset: 0; }
-section.image[data-img-composition="spotlight"] .image-text {
+section.image[data-img-composition="full-bleed"] > .lattice-bg { inset: 0; }
+section.image[data-img-composition="full-bleed"] .image-text {
   position: absolute;
   left: var(--_card-ix); bottom: var(--_card-iy);
   width: min(46cqi, 50%);
@@ -399,29 +399,29 @@ section.image[data-img-composition="spotlight"] .image-text {
   box-shadow: var(--img-lift), var(--img-hairline);
   align-items: flex-start;
 }
-section.image[data-img-composition="spotlight"] .image-text::before {
+section.image[data-img-composition="full-bleed"] .image-text::before {
   content: "";
   position: absolute;
   left: 0; top: var(--_card-pad-y); bottom: var(--_card-pad-y);
   width: 0.4cqi;
   background: var(--accent);
 }
-section.image[data-img-composition="spotlight"] .image-text h2 {
+section.image[data-img-composition="full-bleed"] .image-text h2 {
   font-size: var(--fs-h3);
   color: var(--_card-heading-ink, var(--text-heading));
   text-shadow: var(--_card-shadow, none);
 }
-section.image[data-img-composition="spotlight"] .image-text p {
+section.image[data-img-composition="full-bleed"] .image-text p {
   max-width: 38ch;
   color: var(--_card-body-ink, var(--text-muted));
   text-shadow: var(--_card-shadow, none);
 }
-section.image[data-img-composition="spotlight"].mirror .image-text,
-section.image[data-img-composition="spotlight"]:has(> .lattice-bg-left) .image-text { left: auto; right: var(--_card-ix); }
+section.image[data-img-composition="full-bleed"].mirror .image-text,
+section.image[data-img-composition="full-bleed"]:has(> .lattice-bg-left) .image-text { left: auto; right: var(--_card-ix); }
 
 /* Portrait: the card spans the lower width so the tall photo carries the top. */
-section.image[data-img-composition="spotlight"][data-orientation="portrait"] .image-text,
-section.image[data-img-composition="spotlight"][data-orientation="square"] .image-text {
+section.image[data-img-composition="full-bleed"][data-orientation="portrait"] .image-text,
+section.image[data-img-composition="full-bleed"][data-orientation="square"] .image-text {
   left: var(--_card-ix); right: var(--_card-ix); bottom: var(--_card-iy);
   width: auto;
 }
@@ -556,7 +556,7 @@ section.image[data-img-composition="statement"][data-orientation="square"] .imag
 
 /* ════════════════════════════════════════════════════════════════════
  * CARD CONTROLS — the text card on the two full-bleed compositions,
- * `spotlight` and `statement`, where the photo fills the slide and the words
+ * `full-bleed` and `statement`, where the photo fills the slide and the words
  * float over it. Six axes, one class each, every class `image-card-<word>` where
  * the word is the one the deck's `image-card:` line takes; leave an axis unset and
  * the card keeps the look above. The other compositions place their text beside
@@ -567,7 +567,7 @@ section.image[data-img-composition="statement"][data-orientation="square"] .imag
  *              (default bottom-left; `mirror` still means bottom-right)
  *   backing    image-card-solid · -soft · -sheer · -clear, or any 5% step
  *              between (`image-card-5` … `image-card-95`): how much of what sits
- *              behind the words survives, spotlight's panel and statement's scrim.
+ *              behind the words survives, full-bleed's panel and statement's scrim.
  *              The four names are 100% · 80% · 55% · none.
  *   ink        image-card-light · image-card-dark — white or near-black words,
  *              and the backing flips to match (dark under light ink, light under dark)
@@ -598,46 +598,46 @@ section.image[data-img-composition="statement"][data-orientation="square"] .imag
  * density (`image-card-compact`). Both factors are 1 when unset, so the default card is
  * the base itself. The derived values are declared on the section, where all
  * three inputs live, and read by the card and its accent rule. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]) {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]) {
   --_card-ix: calc(var(--_card-ix0) * var(--_card-density, 1));
   --_card-iy: calc(var(--_card-iy0) * var(--_card-density, 1));
   --_card-pad-y: calc(var(--_card-pad-y0, 0cqi) * var(--_card-step, 1) * var(--_card-density, 1));
   --_card-pad-x: calc(var(--_card-pad-x0, 0cqi) * var(--_card-step, 1) * var(--_card-density, 1));
 }
-section.image[data-img-composition="spotlight"] { --_card-ix0: 5cqi; --_card-iy0: 6cqh; --_card-pad-y0: 4.4cqi; --_card-pad-x0: 4.6cqi; }
+section.image[data-img-composition="full-bleed"] { --_card-ix0: 5cqi; --_card-iy0: 6cqh; --_card-pad-y0: 4.4cqi; --_card-pad-x0: 4.6cqi; }
 section.image[data-img-composition="statement"] { --_card-ix0: 6cqi; --_card-iy0: 8cqh; }
-section.image[data-img-composition="spotlight"]:is([data-orientation="portrait"], [data-orientation="square"]) { --_card-iy0: 5cqh; --_card-pad-y0: 6cqi; --_card-pad-x0: 6cqi; }
+section.image[data-img-composition="full-bleed"]:is([data-orientation="portrait"], [data-orientation="square"]) { --_card-iy0: 5cqh; --_card-pad-y0: 6cqi; --_card-pad-x0: 6cqi; }
 section.image[data-img-composition="statement"]:is([data-orientation="portrait"], [data-orientation="square"]) { --_card-iy0: 6cqh; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]) .image-text {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]) .image-text {
   translate: var(--_card-tx, 0) var(--_card-ty, 0);
 }
 
 /* ── Placement · vertical (every orientation) ── */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):is(.image-card-top-left, .image-card-top, .image-card-top-right) .image-text {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):is(.image-card-top-left, .image-card-top, .image-card-top-right) .image-text {
   top: var(--_card-iy); bottom: auto; --_card-ty: 0;
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):is(.image-card-bottom-left, .image-card-bottom, .image-card-bottom-right) .image-text {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):is(.image-card-bottom-left, .image-card-bottom, .image-card-bottom-right) .image-text {
   top: auto; bottom: var(--_card-iy); --_card-ty: 0;
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-center .image-text {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-center .image-text {
   top: 50%; bottom: auto; --_card-ty: -50%;
 }
 
 /* ── Placement · horizontal (landscape). The two `:not()`s lift this above the
  * `:has(> .lattice-bg-left)` mirror rule, so an explicit corner beats `![bg left]`. ── */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top-left, .image-card-bottom-left) .image-text {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top-left, .image-card-bottom-left) .image-text {
   inset-inline-start: var(--_card-ix); inset-inline-end: auto; --_card-tx: 0;
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top-right, .image-card-bottom-right) .image-text {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top-right, .image-card-bottom-right) .image-text {
   inset-inline-start: auto; inset-inline-end: var(--_card-ix); --_card-tx: 0;
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-center, .image-card-bottom) .image-text {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-center, .image-card-bottom) .image-text {
   inset-inline-start: 50%; inset-inline-end: auto; --_card-tx: -50%;
 }
 /* The center shift is written from the START edge, so in a right-to-left document (where
  * `inset-inline-start` is the right) it runs the other way. Lattice renders no RTL deck yet
  * (conformance harness §12.5); this keeps the centered placements honest the day it does. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-center, .image-card-bottom) .image-text:dir(rtl) {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-center, .image-card-bottom) .image-text:dir(rtl) {
   --_card-tx: 50%;
 }
 /* A statement title on the center line reads as a centered title. */
@@ -669,12 +669,12 @@ section.image[data-img-composition="statement"].image-card-center .image-scrim {
 
 /* ── Shape · band ── `image-card-band` stretches the card across the slide's width on the top or
  * bottom placements: the heading takes the left column, everything else the right, so the strip stays
- * short and the middle of the photo stays clear. It keeps the card's inset, so spotlight's panel
+ * short and the middle of the photo stays clear. It keeps the card's inset, so full-bleed's panel
  * still floats with rounded corners. Portrait and square decks already span the width, so `band`
  * does nothing there; on any other placement it does nothing either. `image-card-float` restates
  * the default, so one slide can step out of a deck-wide band. Written before the Size block so
  * `image-card-sm`/`-lg` still step the type; the width they set loses on specificity. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text {
   inset-inline-start: var(--_card-ix); inset-inline-end: var(--_card-ix); --_card-tx: 0;
   width: auto;
   display: grid;
@@ -684,25 +684,25 @@ section.image:is([data-img-composition="spotlight"], [data-img-composition="stat
   align-items: center;
   text-align: start;
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text > h2 {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text > h2 {
   grid-column: 1; grid-row: 1 / span 20;
   padding: 0; max-width: none;
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text > :not(h2) {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text > :not(h2) {
   grid-column: 2; padding-top: 0; max-width: none;
 }
 /* A one-element body (the usual case) shares row 1 with the heading, so `align-items: center` lines
  * the two up whichever is taller. A longer body (a paragraph and a list) keeps the heading spanning
  * its rows instead, so the body's own rows stay as tall as their content. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text:not(:has(> :not(h2) ~ :not(h2))) > * {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text:not(:has(> :not(h2) ~ :not(h2))) > * {
   grid-row: 1;
 }
 /* No heading, or no body: one column, not a half-empty strip. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text:not(:has(> h2)),
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text:not(:has(> :not(h2))) {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text:not(:has(> h2)),
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text:not(:has(> :not(h2))) {
   grid-template-columns: minmax(0, 1fr);
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text:not(:has(> h2)) > :not(h2) {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text:not(:has(> h2)) > :not(h2) {
   grid-column: 1;
 }
 section.image[data-img-composition="statement"]:not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text h2 {
@@ -722,16 +722,16 @@ section.image[data-img-composition="statement"]:not([data-orientation="portrait"
  * `trim-spectrum:` style. The vertical divider reads the same style's -v fill, below. `heading-rule: none` drops them.
  *   · a stacked card (heading above body) gets a line in the heading's own bottom padding;
  *   · a band gets a vertical line down the gap between its two columns. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]) {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]) {
   --_divider-v: var(--spectrum-structure);
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).trim-spectrum-rainbow { --_divider-v: var(--sp-fill-rainbow-v); }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).trim-spectrum-solid { --_divider-v: var(--sp-fill-solid-v); }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).trim-spectrum-duo { --_divider-v: var(--sp-fill-duo-v); }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).trim-spectrum-mono { --_divider-v: var(--sp-fill-mono-v); }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).trim-spectrum-rainbow { --_divider-v: var(--sp-fill-rainbow-v); }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).trim-spectrum-solid { --_divider-v: var(--sp-fill-solid-v); }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).trim-spectrum-duo { --_divider-v: var(--sp-fill-duo-v); }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).trim-spectrum-mono { --_divider-v: var(--sp-fill-mono-v); }
 
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]) .image-text h2 { position: relative; --_line-gap: var(--sp-md); }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]) .image-text h2:has(+ *)::after {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]) .image-text h2 { position: relative; --_line-gap: var(--sp-md); }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]) .image-text h2:has(+ *)::after {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -740,12 +740,12 @@ section.image:is([data-img-composition="spotlight"], [data-img-composition="stat
   background: var(--spectrum-structure);
   pointer-events: none;
 }
-section.image[data-img-composition="spotlight"].image-card-sm .image-text h2 { --_line-gap: var(--sp-xs); }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text h2::after,
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).no-heading-rule .image-text h2::after {
+section.image[data-img-composition="full-bleed"].image-card-sm .image-text h2 { --_line-gap: var(--sp-xs); }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band .image-text h2::after,
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).no-heading-rule .image-text h2::after {
   content: none;
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band:not(.no-heading-rule) .image-text:has(> h2):has(> :not(h2))::after {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-bottom).image-card-band:not(.no-heading-rule) .image-text:has(> h2):has(> :not(h2))::after {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -758,44 +758,44 @@ section.image:is([data-img-composition="spotlight"], [data-img-composition="stat
 }
 
 /* ── Backing ── `image-card-solid` restates the default so a slide can return to it. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-solid { --_card-mix: 100%; --_card-alpha: 1; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-soft  { --_card-mix: 80%;  --_card-alpha: 0.8; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-sheer { --_card-mix: 55%;  --_card-alpha: 0.55; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-clear { --_card-mix: 0%;   --_card-alpha: 0; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-solid { --_card-mix: 100%; --_card-alpha: 1; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-soft  { --_card-mix: 80%;  --_card-alpha: 0.8; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-sheer { --_card-mix: 55%;  --_card-alpha: 0.55; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-clear { --_card-mix: 0%;   --_card-alpha: 0; }
 /* The levels between: `image-card-5` … `image-card-95`, every 5% the four names skip. The Studio slider
  * writes them; `image-card: 65%` is the same word on the deck line. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-5 { --_card-mix: 5%; --_card-alpha: 0.05; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-10 { --_card-mix: 10%; --_card-alpha: 0.1; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-15 { --_card-mix: 15%; --_card-alpha: 0.15; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-20 { --_card-mix: 20%; --_card-alpha: 0.2; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-25 { --_card-mix: 25%; --_card-alpha: 0.25; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-30 { --_card-mix: 30%; --_card-alpha: 0.3; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-35 { --_card-mix: 35%; --_card-alpha: 0.35; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-40 { --_card-mix: 40%; --_card-alpha: 0.4; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-45 { --_card-mix: 45%; --_card-alpha: 0.45; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-50 { --_card-mix: 50%; --_card-alpha: 0.5; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-60 { --_card-mix: 60%; --_card-alpha: 0.6; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-65 { --_card-mix: 65%; --_card-alpha: 0.65; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-70 { --_card-mix: 70%; --_card-alpha: 0.7; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-75 { --_card-mix: 75%; --_card-alpha: 0.75; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-85 { --_card-mix: 85%; --_card-alpha: 0.85; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-90 { --_card-mix: 90%; --_card-alpha: 0.9; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-95 { --_card-mix: 95%; --_card-alpha: 0.95; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-5 { --_card-mix: 5%; --_card-alpha: 0.05; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-10 { --_card-mix: 10%; --_card-alpha: 0.1; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-15 { --_card-mix: 15%; --_card-alpha: 0.15; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-20 { --_card-mix: 20%; --_card-alpha: 0.2; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-25 { --_card-mix: 25%; --_card-alpha: 0.25; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-30 { --_card-mix: 30%; --_card-alpha: 0.3; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-35 { --_card-mix: 35%; --_card-alpha: 0.35; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-40 { --_card-mix: 40%; --_card-alpha: 0.4; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-45 { --_card-mix: 45%; --_card-alpha: 0.45; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-50 { --_card-mix: 50%; --_card-alpha: 0.5; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-60 { --_card-mix: 60%; --_card-alpha: 0.6; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-65 { --_card-mix: 65%; --_card-alpha: 0.65; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-70 { --_card-mix: 70%; --_card-alpha: 0.7; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-75 { --_card-mix: 75%; --_card-alpha: 0.75; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-85 { --_card-mix: 85%; --_card-alpha: 0.85; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-90 { --_card-mix: 90%; --_card-alpha: 0.9; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-95 { --_card-mix: 95%; --_card-alpha: 0.95; }
 /* The hard lift is a shadow UNDER an opaque card; under a see-through one it
  * shows through as a gray slab. Only the solid card keeps it, and a clear card
  * drops the hairline too, since it has no edge left to draw. */
-section.image[data-img-composition="spotlight"]:is(.image-card-soft, .image-card-sheer, .image-card-5, .image-card-10, .image-card-15, .image-card-20, .image-card-25, .image-card-30, .image-card-35, .image-card-40, .image-card-45, .image-card-50, .image-card-60, .image-card-65, .image-card-70, .image-card-75, .image-card-85, .image-card-90, .image-card-95) .image-text { box-shadow: var(--img-hairline); }
-section.image[data-img-composition="spotlight"].image-card-clear .image-text { box-shadow: none; }
+section.image[data-img-composition="full-bleed"]:is(.image-card-soft, .image-card-sheer, .image-card-5, .image-card-10, .image-card-15, .image-card-20, .image-card-25, .image-card-30, .image-card-35, .image-card-40, .image-card-45, .image-card-50, .image-card-60, .image-card-65, .image-card-70, .image-card-75, .image-card-85, .image-card-90, .image-card-95) .image-text { box-shadow: var(--img-hairline); }
+section.image[data-img-composition="full-bleed"].image-card-clear .image-text { box-shadow: none; }
 
 /* ── Ink ── */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-light {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-light {
   --_card-fill: rgb(12 18 28);
   --_scrim-rgb: 8 14 24;
   --_card-heading-ink: rgb(255 255 255 / 0.98);
   --_card-body-ink: rgb(255 255 255 / 0.88);
   --_card-shadow: 0 0.12cqi 0 rgb(0 0 0 / 0.5);
 }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-dark {
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-dark {
   --_card-fill: rgb(250 249 246);
   --_scrim-rgb: 250 249 246;
   --_card-heading-ink: rgb(14 18 26);
@@ -806,25 +806,25 @@ section.image:is([data-img-composition="spotlight"], [data-img-composition="stat
  * vanishes on a dark scrim or a fixed-ink card. Inside these cards the chip
  * follows the ink instead (base.elements.css reads these three tokens). */
 section.image[data-img-composition="statement"] .image-text,
-section.image[data-img-composition="spotlight"]:is(.image-card-light, .image-card-dark) .image-text {
+section.image[data-img-composition="full-bleed"]:is(.image-card-light, .image-card-dark) .image-text {
   --code-inline-fg: var(--_card-heading-ink, rgba(255, 255, 255, 0.98));
   --code-inline-bg: color-mix(in srgb, var(--code-inline-fg) 14%, transparent);
   --code-inline-border: color-mix(in srgb, var(--code-inline-fg) 30%, transparent);
 }
-/* On spotlight's solid card the words sit on an opaque panel, so they need no
+/* On full-bleed's solid card the words sit on an opaque panel, so they need no
  * shadow; the shadow is for a backing the photo shows through. */
-section.image[data-img-composition="spotlight"]:not(.image-card-soft):not(.image-card-sheer):not(.image-card-clear):not(.image-card-5):not(.image-card-10):not(.image-card-15):not(.image-card-20):not(.image-card-25):not(.image-card-30):not(.image-card-35):not(.image-card-40):not(.image-card-45):not(.image-card-50):not(.image-card-60):not(.image-card-65):not(.image-card-70):not(.image-card-75):not(.image-card-85):not(.image-card-90):not(.image-card-95) { --_card-shadow: none; }
+section.image[data-img-composition="full-bleed"]:not(.image-card-soft):not(.image-card-sheer):not(.image-card-clear):not(.image-card-5):not(.image-card-10):not(.image-card-15):not(.image-card-20):not(.image-card-25):not(.image-card-30):not(.image-card-35):not(.image-card-40):not(.image-card-45):not(.image-card-50):not(.image-card-60):not(.image-card-65):not(.image-card-70):not(.image-card-75):not(.image-card-85):not(.image-card-90):not(.image-card-95) { --_card-shadow: none; }
 
 /* ── Size ── `image-card-md` restates the default. Width steps in landscape only (a
  * portrait card is already full width); padding and type step everywhere. */
-section.image[data-img-composition="spotlight"].image-card-sm { --_card-step: 0.66; }
-section.image[data-img-composition="spotlight"].image-card-sm .image-text h2 { font-size: var(--fs-h4); padding-bottom: var(--sp-xs); }
-section.image[data-img-composition="spotlight"].image-card-sm .image-text p { max-width: 30ch; }
-section.image[data-img-composition="spotlight"].image-card-lg { --_card-step: 1.22; }
-section.image[data-img-composition="spotlight"].image-card-lg .image-text h2 { font-size: var(--fs-h2); }
-section.image[data-img-composition="spotlight"].image-card-lg .image-text p { max-width: 44ch; }
-section.image[data-img-composition="spotlight"]:not([data-orientation="portrait"]):not([data-orientation="square"]).image-card-sm .image-text { width: min(32cqi, 40%); }
-section.image[data-img-composition="spotlight"]:not([data-orientation="portrait"]):not([data-orientation="square"]).image-card-lg .image-text { width: min(60cqi, 64%); }
+section.image[data-img-composition="full-bleed"].image-card-sm { --_card-step: 0.66; }
+section.image[data-img-composition="full-bleed"].image-card-sm .image-text h2 { font-size: var(--fs-h4); padding-bottom: var(--sp-xs); }
+section.image[data-img-composition="full-bleed"].image-card-sm .image-text p { max-width: 30ch; }
+section.image[data-img-composition="full-bleed"].image-card-lg { --_card-step: 1.22; }
+section.image[data-img-composition="full-bleed"].image-card-lg .image-text h2 { font-size: var(--fs-h2); }
+section.image[data-img-composition="full-bleed"].image-card-lg .image-text p { max-width: 44ch; }
+section.image[data-img-composition="full-bleed"]:not([data-orientation="portrait"]):not([data-orientation="square"]).image-card-sm .image-text { width: min(32cqi, 40%); }
+section.image[data-img-composition="full-bleed"]:not([data-orientation="portrait"]):not([data-orientation="square"]).image-card-lg .image-text { width: min(60cqi, 64%); }
 
 section.image[data-img-composition="statement"].image-card-sm .image-text h2 { font-size: var(--fs-h2); max-width: 18ch; }
 section.image[data-img-composition="statement"].image-card-sm .image-text p { font-size: var(--fs-body); max-width: 36ch; }
@@ -838,9 +838,9 @@ section.image[data-img-composition="statement"]:not([data-orientation="portrait"
  * inset to 70%, and the body to the snug line height. Composes with every size step. The
  * universal `compact` still tightens the `--sp-*` scale on an image slide, as on any slide, but
  * no longer the card. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-compact { --_card-density: 0.7; }
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-compact:not(.image-card-regular) .image-text p { line-height: var(--lh-snug); }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-compact { --_card-density: 0.7; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-compact:not(.image-card-regular) .image-text p { line-height: var(--lh-snug); }
 /* `image-card-regular` restates the default density, so one slide can step out of a deck-wide
  * `image-card: compact` (lib/core/resolve-image-card.js). Written after `.image-card-compact` at the same
  * specificity, so it wins when a slide carries both. */
-section.image:is([data-img-composition="spotlight"], [data-img-composition="statement"]).image-card-regular { --_card-density: 1; }
+section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]).image-card-regular { --_card-density: 1; }

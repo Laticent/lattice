@@ -139,7 +139,7 @@
   --fail-bg: light-dark(color-mix(in srgb, var(--fail) 10%, transparent), color-mix(in srgb, var(--fail) 12%, transparent));
   --warn-bg: light-dark(color-mix(in srgb, var(--warn) 10%, transparent), color-mix(in srgb, var(--warn) 12%, transparent));
 
-  /* The ramp anchor. Both arms are solved against `word-cloud spectrum`, the
+  /* The ramp anchor. Both arms are solved against `word-cloud gradient`, the
      only surface that paints the derived stops. On concrete's mid-gray LIGHT
      canvas the --seq-400 stop has to start dark enough not to wash into it, so
      #393937 stands. The dark arm does NOT: it was solved when the derivation was
@@ -160,7 +160,7 @@
   /* ── Spectrum — jet → mid-gray → oxblood pop ───────────────────────
    * The mid stop is concrete's brand gray. It used to equal --seq-500 by
    * coincidence, not by contract; #1640 re-solved the ramp anchor against
-   * `word-cloud spectrum` and the two are independent now. Decorative chrome —
+   * `word-cloud gradient` and the two are independent now. Decorative chrome —
    * do not re-link them. */
   --spectrum: linear-gradient(90deg, #0F0F0F 0%, #585855 55%, var(--brand-alt) 100%);
   --spectrum-vertical: linear-gradient(180deg, #0F0F0F 0%, #585855 55%, var(--brand-alt) 100%);

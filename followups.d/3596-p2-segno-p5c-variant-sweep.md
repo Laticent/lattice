@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-10-22-segno-deck-pipeline.md
 source: https://github.com/Laticent/lattice/pull/3729
-deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the census order in the pipeline note §P5c)
+deferred: blocked — the url( backstop and @property in drafts each change what the gates accept; both are the owner's call
 ---
 
 # Ten #22 holes closed in #3729; sweep the remaining CSS readers for their variants
@@ -35,14 +35,25 @@ deferred: off-path — the remaining #22 readers are Segno P5c's second PR (the 
        the class — a CSS reader that (a) misreads escapes, (b) edits text in one
                    pass, so a cut can join the two sides, (c) tracks one block kind of three, or
                    (d) reads a token boundary before `url(` that CSS does not.
-       next      — P5c's second PR holds each remaining Family A reader (layout/ai.js `nextOpen`,
-                   plugin-css.mjs `scopeSheet`, door-attr.mjs, themes.js, css-url.js, the docs
-                   color checks, css-scan's rule regexes) to the tokenizer with a seeded
-                   differential, checking exactly these four shapes.
-       also      — css-scan's `urlIsLocal` strips a quote pair from an UNQUOTED url's decoded
-                   value, so `u\72l(\"#f\")` reads as the fragment `#f` where the browser fetches
-                   the relative path `"#f"` from its own origin (same-origin, not off-device; found
-                   by the #3729 differential's corpus).
-       done when — every Family A row in the pipeline note reads "moved" or "kept, reviewed",
-                   each with its differential.
+       swept     — P5c PR 2 (#3746) held every remaining Family A reader to the tokenizer and Chromium:
+                   gateCss's rule walk moved (an escaped `\{` let a rule escape its class), the
+                   engine's import patterns act only on real rules, css-scan's urlIsLocal and
+                   vetrina's color check were fixed, and the rest were kept with reasons.
+       open      — one owner decision: a fail-closed backstop that refuses a sheet whose raw text
+                   (escapes decoded, comments included) holds more `url(` / `@import` /
+                   `image-set(` than the tokenizer reads. It would catch a future grammar slip
+                   whatever the grammar says, but as written it refuses 16 of 149 shipped sheets
+                   (prose comments that mention `url(`), so it needs those comments reworded or a
+                   scope of untrusted sheets only. Measured in #3746.
+       also done — #3746 rounds 2 to 4 closed the component gate's scope axes: nested rules, `partScoped`
+                   (the class outside every `(…)` but a scoped `:is()`/`:where()`, no sibling combinator after
+                   it), nested `@scope` roots, shared at-rule names and Unicode-space trims.
+       open (2)  — a second owner decision: `@property` in a Studio draft is refused outright, since no prefix
+                   proves a token name is the component's (`fs` would own `--fs-body`). That also drops smooth
+                   angle and gradient animation. Keep refusing it, or allow `--<name>-…` when no house token
+                   family starts with that prefix, with a test that keeps the family list complete.
+       stricter  — fails closed where Chromium does not leak (rare; logged, not owed): `:is(&) ~ .c` under
+                   `section.x .a`, and `@scope (& .a)` nested in a rule.
+       done when — the owner decides the backstop (adopt it, with reworded comments or an
+                   untrusted-only scope, or close it) and `@property` (keep refusing, or allow a free prefix).
 ```

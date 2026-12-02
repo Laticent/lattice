@@ -4,7 +4,7 @@
  * caller-supplied layout stylesheet (`lattice.js --css`).
  *
  * WHAT CHANGED, AND WHAT DELIBERATELY DID NOT. The comment strip moved from a naive
- * `replace(/\/\*[\s\S]*?\*\//g, '')` to the shared walk in lib/core/css-comments.mjs.
+ * `replace(/\/\*[\s\S]*?\*\//g, '')` to the shared walk in lib/core/css-comments.js.
  * The IMPORT GRAMMAR is untouched — bare and mismatched-quote forms still resolve here
  * and still do not in the engine store, because the two resolve into different domains
  * (a filesystem vs a registry) and five review rounds killed every attempt to unify

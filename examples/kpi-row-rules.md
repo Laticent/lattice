@@ -11,7 +11,7 @@ header: "Lattice · kpi row rules"
 
 # A rule between the rows, never around them.
 
-Five defects in one component, found by measuring rather than looking. The support rail bracketed itself with heavy outer edges, `compliance` drew a floor under its last row, its status pill declared a column it could never occupy, `spotlight` stranded the hairline that heads each number, and `trajectory` reserved a track its own recommended count never fills.
+Five defects in one component, found by measuring rather than looking. The support rail bracketed itself with heavy outer edges, `compliance` drew a floor under its last row, its status pill declared a column it could never occupy, `lead` stranded the hairline that heads each number, and `trajectory` reserved a track its own recommended count never fills.
 
 ---
 
@@ -69,10 +69,10 @@ Five defects in one component, found by measuring rather than looking. The suppo
 
 ---
 
-<!-- @meta{layout=kpi, class=spotlight, footer="spotlight — four metrics, the documented ceiling; rows 3 and 4 carry the lead"} -->
+<!-- @meta{layout=kpi, class=lead, footer="lead — four metrics, the documented ceiling; rows 3 and 4 carry the lead"} -->
 
 
-## spotlight promotes one number and rails the rest.
+## lead promotes one number and rails the rest.
 
 1. $2.4B
    - Total revenue
@@ -111,7 +111,7 @@ Five defects in one component, found by measuring rather than looking. The suppo
 ## What the measurements said, and what they did not.
 
 - **Compliance rows** declared a third column that resolved to 0px, so 65–67% of every row sat unused behind a rule that could never apply.
-- **Spotlight** supports stranded their own hairline 37.3px above the number it introduces. Briefing already fixed this, at one count, explicitly excluding spotlight.
+- **Lead** supports stranded their own hairline 37.3px above the number it introduces. Briefing already fixed this, at one count, explicitly excluding lead.
 - **Trajectory** reserved a fourth 270px track, 23% of the stage, that a three-metric slide never fills.
 - **One number was not a defect.** Trajectory's cards center their content 110.2px below a categorical stripe, which is a card edge rather than a rule heading a number — the same composition `ops` uses. Geometry alone could not tell those two apart.
 

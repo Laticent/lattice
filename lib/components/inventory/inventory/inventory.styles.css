@@ -6,7 +6,7 @@
  *
  * DEFAULT = ledger (bare `inventory`). The three variant looks are mutually
  * EXCLUSIVE structures (not incremental tweaks), so the default is scoped
- * `:not(.cards):not(.timeline):not(.editorial)` — otherwise its numbered-counter
+ * `:not(.cards):not(.timeline):not(.magazine)` — otherwise its numbered-counter
  * and row-rule declarations would leak onto the variant looks.
  *
  * Under Form (the default), the eyebrow + h2 LIFT into the masthead band and the
@@ -19,10 +19,10 @@
  * The stage centers the whole [rows + insight band] group. The ul sizes to its rows
  * (no `flex:1`) so the band is never pushed past the bounded stage's clip edge — a
  * `flex:1` list would eat the column and shove the band out of view. */
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage {
   display: flex; flex-direction: column; justify-content: safe center;
 }
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul {
   /* Bottom pad = the insight band's gap, parked on this no-bg ul so the band's
    * background doesn't extend up into the gap (HARD RULE #20). Row rhythm is tuned to
    * seat four rows + the band inside the bounded stage under Form, where the masthead
@@ -46,7 +46,7 @@ section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul 
   --inv-ord-w: calc(var(--fs-h3) * 1.2);
   --inv-ord-gap: var(--sp-sm);
 }
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li {
   counter-increment: r; position: relative; list-style: none;
   padding: var(--sp-3xs) 0 var(--sp-3xs) calc(var(--inv-ord-w) + var(--inv-ord-gap));
   font-size: var(--fs-body); color: var(--text-body);
@@ -60,7 +60,7 @@ section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul 
  * only match an interior boundary, so there is no outer edge to suppress and
  * nothing to keep in sync. Row padding is symmetric, so the hairline lands on the
  * same pixel it did as a bottom border. */
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li + li {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li + li {
   border-top: 1px solid var(--border);
 }
 /* THE ORDINAL HANGS OFF THE TITLE IT INDEXES, NOT OFF THE ROW BOX. It is still
@@ -95,18 +95,18 @@ section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul 
  * `:first-child` is what keeps a row from falling through both arms or landing in
  * neither. An author's `**bold**` is never the lead (W3), so it cannot print the
  * ordinal twice, as two strongs under one row once did. */
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li > .lat-label:first-child::before,
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li:not(:has(> .lat-label:first-child))::before {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li > .lat-label:first-child::before,
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li:not(:has(> .lat-label:first-child))::before {
   content: counter(r, decimal-leading-zero); position: absolute;
   width: var(--inv-ord-w);
   font-family: var(--font-label); font-size: var(--fs-h3); font-weight: 600; color: var(--accent);
 }
 /* The `.lat-label` starts at the row's CONTENT edge, so the ordinal reaches back
  * across the gutter the row reserved for it — one expression, same two tokens. */
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li > .lat-label:first-child::before {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li > .lat-label:first-child::before {
   top: calc(var(--sp-2xs) - var(--sp-3xs)); left: calc(-1 * (var(--inv-ord-w) + var(--inv-ord-gap)));
 }
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li:not(:has(> .lat-label:first-child))::before {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li:not(:has(> .lat-label:first-child))::before {
   top: var(--sp-2xs); left: 0;
 }
 /* `--lh-tight` because the title is DISPLAY type set as a block, and without it the
@@ -116,7 +116,7 @@ section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul 
  * start and the band was clipped mid-line (the Playground renders the skeleton, the
  * gallery never carried the band). The ordinal lives inside this `.lat-label` and shares
  * its line box, so it moves with the title. Every look's title takes the same value. */
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li > .lat-label {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li > .lat-label {
   display: block; font-family: var(--font-display); font-size: var(--fs-h3);
   font-weight: 700; color: var(--text-heading); padding-bottom: var(--sp-3xs);
   line-height: var(--lh-tight);
@@ -125,7 +125,7 @@ section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul 
  * above); it adds no offset of its own, so nothing moves. Scoped to the lead rather
  * than folded into the rule above so a mid-sentence bold, which that rule also
  * styles, does not become a positioning context it has no use for. */
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li > .lat-label:first-child {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li > .lat-label:first-child {
   position: relative;
 }
 /* THE DETAIL IS THE ROW'S NESTED LIST. A row is `- Lead` with its detail nested under it
@@ -141,7 +141,7 @@ section.inventory > .cell-stage > ul > li > :is(ul, ol) > li {
 }
 section.inventory > .cell-stage > ul > li > :is(ul, ol) > li::before,
 section.inventory > .cell-stage > ul > li > :is(ul, ol) > li::marker { content: none; }
-section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > blockquote {
+section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > blockquote {
   /* Top gap supplied by the ul's bottom-padding above (band has a background). */
   padding: var(--sp-xs) var(--sp-md);
   background: var(--accent); color: var(--on-accent); border-radius: var(--radius-md);
@@ -245,7 +245,7 @@ section.inventory.timeline > .cell-stage > ul > li > .lat-label {
  * holds the two-column split: the accent-ruled insight beside the ruled item
  * column. (Pre-Form this split also carried the title in the left rail; the
  * masthead now owns the title, and the split reads as insight ∥ items.) */
-section.inventory.editorial > .cell-stage {
+section.inventory.magazine > .cell-stage {
   display: grid; grid-template-columns: 1fr 1.25fr; column-gap: var(--sp-2xl); align-content: safe center;
 }
 /* `grid-row: 1` on BOTH, and it is load-bearing rather than tidy.
@@ -265,20 +265,20 @@ section.inventory.editorial > .cell-stage {
  * overflow at its cause. Found by the adversarial trio on #1234, which is also the answer to why
  * the split at `wide` looked like it helped: paginating a 4-item list into a 4-page run was
  * papering over a placement bug, not solving a density one. */
-section.inventory.editorial > .cell-stage > blockquote {
+section.inventory.magazine > .cell-stage > blockquote {
   grid-column: 1; grid-row: 1; align-self: center;
   font-family: var(--font-display); font-style: italic; font-size: var(--fs-message);
   color: var(--accent); border-left: 0.3cqi solid var(--accent); padding-left: var(--sp-md);
 }
-section.inventory.editorial > .cell-stage > ul {
+section.inventory.magazine > .cell-stage > ul {
   grid-column: 2; grid-row: 1; list-style: none; padding: 0;
   display: flex; flex-direction: column; justify-content: safe center; gap: var(--sp-md);
 }
-section.inventory.editorial > .cell-stage > ul > li {
+section.inventory.magazine > .cell-stage > ul > li {
   list-style: none; padding-left: var(--sp-md); border-left: 2px solid var(--border);
   font-size: var(--fs-body); color: var(--text-body);
 }
-section.inventory.editorial > .cell-stage > ul > li > .lat-label {
+section.inventory.magazine > .cell-stage > ul > li > .lat-label {
   display: block; font-family: var(--font-display); font-size: var(--fs-message);
   font-weight: 700; color: var(--text-heading); padding-bottom: var(--sp-3xs);
   line-height: var(--lh-tight);
@@ -291,7 +291,7 @@ section.inventory.editorial > .cell-stage > ul > li > .lat-label {
  * which is right — but it leaves the body pages holding an empty `1fr` where the
  * blockquote used to be, so two-thirds of the slide renders blank beside a short column
  * of rows. Seen on the real render the moment landscape splitting turned on: the
- * `editorial` gallery slide went from one CLIPPED page to three pages with an empty left
+ * `magazine` gallery slide went from one CLIPPED page to three pages with an empty left
  * half, which is trading one defect for another.
  *
  * One column on a body page; the items take the width. `:not(:has(> blockquote))` would
@@ -304,21 +304,21 @@ section.inventory.editorial > .cell-stage > ul > li > .lat-label {
  * nothing detecting a missed one" (#1193/#1194, the decorator-vocabulary follow-on). A
  * generic rule cannot know a component's grid, so any component whose stage reserves a
  * column for hoisted trailing material has this bug latent. */
-section.inventory.editorial.lat-split-native > .cell-stage {
+section.inventory.magazine.lat-split-native > .cell-stage {
   grid-template-columns: 1fr;
 }
-section.inventory.editorial.lat-split-native > .cell-stage > ul {
+section.inventory.magazine.lat-split-native > .cell-stage > ul {
   grid-column: 1;
 }
-/* …and RELEASE THE ROW PIN, or the one column stacks nothing. The base editorial rules pin
+/* …and RELEASE THE ROW PIN, or the one column stacks nothing. The base magazine rules pin
  * both the list and the insight to `grid-row: 1` (to defeat source-order auto-placement
  * across TWO columns); in one column that puts them in the same cell, on top of each
  * other. Measured at `size: square`, where a split body page is `wide`/`square` family and
  * the tall-family reflow below never fires: the insight's two lines printed straight
  * through the row's title and body. `auto` lets them stack in source order, the same
  * release the tall reflow gives the unsplit slide. */
-section.inventory.editorial.lat-split-native > .cell-stage > ul,
-section.inventory.editorial.lat-split-native > .cell-stage > blockquote {
+section.inventory.magazine.lat-split-native > .cell-stage > ul,
+section.inventory.magazine.lat-split-native > .cell-stage > blockquote {
   grid-row: auto;
 }
 
@@ -341,12 +341,12 @@ section.inventory.cards > .cell-stage {
  * declared `adapt.capacity.square` (sweet 4 / hard 6) assumes it. */
 section.inventory:where([data-family="tall"], [data-family="strip"]) .inv-pairs,
 section.inventory:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ul:not(.inv-rows),
-section.inventory.editorial:where([data-family="tall"], [data-family="strip"]) > .cell-stage {
+section.inventory.magazine:where([data-family="tall"], [data-family="strip"]) > .cell-stage {
   grid-template-columns: 1fr;
 }
-/* The editorial split is insight ∥ items with a `--sp-2xl` column gap; stacked,
+/* The magazine split is insight ∥ items with a `--sp-2xl` column gap; stacked,
  * that gap has to become a ROW gap or the two blocks collide. */
-section.inventory.editorial:where([data-family="tall"], [data-family="strip"]) > .cell-stage {
+section.inventory.magazine:where([data-family="tall"], [data-family="strip"]) > .cell-stage {
   row-gap: var(--sp-lg);
   align-content: start;
 }
@@ -362,8 +362,8 @@ section.inventory.editorial:where([data-family="tall"], [data-family="strip"]) >
  * `grid-row: auto` goes with it: the row pin exists only to defeat source-order auto-placement
  * ACROSS two columns, and in a single column auto-placement is exactly what stacking wants. Pin
  * both and the two blocks would land in one cell, on top of each other. */
-section.inventory.editorial:where([data-family="tall"], [data-family="strip"]) > .cell-stage > blockquote,
-section.inventory.editorial:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ul {
+section.inventory.magazine:where([data-family="tall"], [data-family="strip"]) > .cell-stage > blockquote,
+section.inventory.magazine:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ul {
   grid-column: 1; grid-row: auto;
 }
 
@@ -374,7 +374,7 @@ section.inventory.editorial:where([data-family="tall"], [data-family="strip"]) >
  * So on those surfaces a `size: portrait` inventory is ONE tall page carrying every row,
  * and the manifest promises that page `adapt.capacity.tall` sweet 5. Measured in the
  * Playground at 390px on the gallery's copy (four rows), the 844px portrait stage did not
- * hold three of the four looks: cards ran 22px past it, editorial 90px, and the timeline
+ * hold three of the four looks: cards ran 22px past it, magazine 90px, and the timeline
  * kept four side-by-side columns 200px wide, which wrapped its titles one word per line and
  * clipped its bodies. The rules below are the tall answer for each; none reaches a
  * landscape slide. */
@@ -416,17 +416,17 @@ section.inventory.cards[data-family="tall"] > .cell-stage > ul > li > .lat-label
  * at `--lh-snug`, and the gaps come down one rung. On a wide slide the larger title and the
  * open leading are what balance the sidebar; with no sidebar beside them they only cost
  * height: four items and a two-line insight measured 910px against the 844px stage. */
-section.inventory.editorial[data-family="tall"] > .cell-stage {
+section.inventory.magazine[data-family="tall"] > .cell-stage {
   row-gap: var(--sp-sm);
 }
-section.inventory.editorial[data-family="tall"] > .cell-stage > ul {
+section.inventory.magazine[data-family="tall"] > .cell-stage > ul {
   gap: var(--sp-xs);
 }
-section.inventory.editorial[data-family="tall"] > .cell-stage > ul > li,
-section.inventory.editorial[data-family="tall"] > .cell-stage > blockquote {
+section.inventory.magazine[data-family="tall"] > .cell-stage > ul > li,
+section.inventory.magazine[data-family="tall"] > .cell-stage > blockquote {
   line-height: var(--lh-snug);
 }
-section.inventory.editorial[data-family="tall"] > .cell-stage > ul > li > .lat-label {
+section.inventory.magazine[data-family="tall"] > .cell-stage > ul > li > .lat-label {
   font-size: var(--fs-h3);
 }
 
@@ -459,7 +459,7 @@ section.inventory.lat-split-native > .cell-stage:has(> .lat-split-rel) > blockqu
  * pill; the last has nothing to point at, so its stage was one item and one gap shorter
  * and the lone row, which centers in what the stage leaves it, landed lower on the final
  * page turn: 32–33px at portrait for the ledger and timeline, which main had too, and
- * 52px for editorial once its pages center (rule 3). A pill-sized spacer in the same flow
+ * 52px for magazine once its pages center (rule 3). A pill-sized spacer in the same flow
  * takes the same gap the pill takes, in a flex column or a grid alike, so every page lays
  * out the same box. The height is the pill's own box from the pill's own tokens: the pad
  * is `em`-based, so the font size is set first and the pad resolves against it. */
@@ -490,16 +490,16 @@ section.inventory.timeline.form.lat-split-native.lat-split-native.lat-split-nati
 /* 3. AN EDITORIAL PAGE CENTERS LIKE THE OTHER THREE LOOKS. The tall-family reflow above
  * packs the stacked split from the top (`align-content: start`), which is right for an
  * unsplit mobile slide holding the whole list. On a split page holding one row, the
- * ledger, cards and timeline pages all center, and editorial's top-packed row read as a
+ * ledger, cards and timeline pages all center, and magazine's top-packed row read as a
  * different layout from its neighbors in the same run. */
-section.inventory.editorial.lat-split-native.lat-split-native > .cell-stage {
+section.inventory.magazine.lat-split-native.lat-split-native > .cell-stage {
   align-content: safe center;
 }
 
 /* 4. THE TIMELINE'S INSIGHT FOLLOWS ITS LAST ROW ON A SPLIT PAGE. On a single slide the
  * timeline hoists the insight ABOVE the run (`order: -1`), as the line's heading. On a
  * split run it appears once, on the last page (rule 1), after the rows it concludes, so
- * it lands below the row where the ledger, cards and editorial runs close theirs. The
+ * it lands below the row where the ledger, cards and magazine runs close theirs. The
  * hidden copies on earlier pages hold the same slot, so the row's height does not
  * depend on which page it is on. */
 section.inventory.timeline.lat-split-native > .cell-stage > blockquote {
@@ -521,7 +521,7 @@ section.inventory.timeline.lat-split-native > .cell-stage > blockquote {
  * one column per entry, at any width, so a narrow box squeezed both. Below 24em of the content
  * area the cards go one to a row; below 34em, the shared text room a full-width 16:9 slide never
  * reaches at any venue (35.9em at hall), a timeline in a narrow pane runs down the page, the form a tall
- * deck gets. (`editorial` grids the content area itself, which a query on that area cannot
+ * deck gets. (`magazine` grids the content area itself, which a query on that area cannot
  * change; it keeps its family rule.) */
 @container lat-cards (width < 24em) {
   section.inventory.inventory.cards > .cell-stage > ul:not(.inv-rows):not(.lat-reflow-held) { grid-template-columns: 1fr; --lat-narrow: 1; }
@@ -546,9 +546,9 @@ section.inventory.timeline.lat-split-native > .cell-stage > blockquote {
    confidence, …"). The gutter goes and the ordinal runs in before the title (or, on a row
    with no title, before the text), so the body takes the row's full width. */
 @container lattice (width < 17em) {
-  section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li { padding-inline-start: 0; }
-  section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li > .lat-label:first-child::before,
-  section.inventory:not(.cards):not(.timeline):not(.editorial) > .cell-stage > ul > li:not(:has(> .lat-label:first-child))::before {
+  section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li { padding-inline-start: 0; }
+  section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li > .lat-label:first-child::before,
+  section.inventory:not(.cards):not(.timeline):not(.magazine) > .cell-stage > ul > li:not(:has(> .lat-label:first-child))::before {
     position: static; display: inline-block; width: auto; padding-inline-end: var(--inv-ord-gap);
   }
 }

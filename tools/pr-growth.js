@@ -13,7 +13,7 @@
  * comment, found by a real parser, never a regex:
  *   - JS / TS / JSX / TSX: the TypeScript parser (`typescript`, already a devDependency), so a `//`
  *     inside a string, a template literal or a regular expression is not a comment;
- *   - CSS: `maskCssComments` from lib/core/css-comments.mjs, the engine's own comment reader;
+ *   - CSS: `maskCssComments` from lib/core/css-comments.js, the engine's own comment reader;
  *   - shell and Python: a line whose first non-blank character is `#` (not a `#!` shebang); a `#`
  *     line inside a heredoc is counted as a comment, a known limit;
  *   - Astro, Svelte, Vue, HTML: `<!-- -->` comments, plus the script and style parts read as above.
@@ -76,7 +76,7 @@ function typescript() {
 let cssMask = null;
 function cssCommentMask() {
   // require(esm) is synchronous on Node 22; the module has no top-level await.
-  if (!cssMask) cssMask = require('../lib/core/css-comments.mjs').maskCssComments;
+  if (!cssMask) cssMask = require('../lib/core/css-comments.js').maskCssComments;
   return cssMask;
 }
 
