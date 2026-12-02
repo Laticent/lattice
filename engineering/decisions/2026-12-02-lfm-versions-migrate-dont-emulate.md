@@ -1,108 +1,168 @@
 ---
 status: proposed
-summary: How a Lattice engine treats a deck written for an older LFM major. The engine renders one version; a separate, append-only migration library upgrades every older one, at render time and on disk.
+summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; and a second major needs the owner's cost case.
 ---
 
 # LFM versions: migrate, don't emulate
 
-**The decision.** A Lattice engine renders exactly one LFM major: its own. Every older major reaches it through
-`@laticent/lfm-migrate`, a separate library of pure text-to-text steps (1→2, 2→3, …). The engine runs those steps in
-memory before it renders, and `lattice migrate` runs the same steps to rewrite the file. Old majors are supported
-forever by the library, never by the renderer. Owner, 2026-12-01 and 2026-12-02, in the 📜 Spec Desk session ("I'm very
-aligned with the good strategy you spelled out"). Status: proposed, for the owner's ratification after the adversarial
-trio.
+**The decision.** A Lattice engine renders one LFM major: its own. Every older major reaches it through
+`@laticent/lfm-migrate`, a separate library of upgrade steps, one per major boundary. A step rewrites only *tombstoned*
+spellings, which no later version may ever reuse, so it is safe on any deck. The engine runs the steps in memory when a
+deck contains a tombstoned spelling. The file changes only when the author asks for the upgrade. LFM 1 stays the default
+forever, and a second major needs the owner's explicit cost case.
+
+Provenance: owner, 2026-12-01 and 2026-12-02, 📜 Spec Desk session. Hardened by the adversarial trio (red team,
+inversion, checker) on 2026-12-02; §10 lists what each lens changed. Status: proposed, for the owner's ratification.
 
 ## 1. The problem
 
-LFM 1.0 (#3554) says what happens across minor versions: a reader reads every minor of a major it implements and ignores
-what it does not know (EXTENDING-1.0 §5, §6). It says a reader refuses a major it does not implement. It does not say
-which majors a 2.0 engine implements. That gap decides whether a user's deck survives our next breaking change.
+LFM 1.0 (#3554) says what happens across minor versions: a reader reads every minor of a major it implements and
+ignores what it does not know (EXTENDING-1.0 §5, §6). It says a reader refuses a major it does not implement. It does
+not say which majors a 2.0 engine implements, or what happens to a deck when a reader's interpretation changes. That gap
+decides whether a user's deck survives our next breaking change.
 
 The two failures to avoid:
 
-- **Accumulated compatibility.** Every old behavior stays inside the product, so each release carries every earlier
-  release's quirks, nothing old can be fixed, and the test matrix grows with every version.
+- **Accumulated compatibility.** Every old behavior stays inside the product, nothing old can be fixed, and the test
+  matrix grows with every release.
 - **Abandonment.** Support ends with no path forward, and a user's files stop working.
 
-## 2. The model: five rules
+This model does not make compatibility free. It moves the cost out of the renderer into a small library of text steps,
+each pinned by conformance cases, and it keeps that cost small by making majors rare (rule 6).
 
-1. **The engine renders one major.** Lattice N.x implements LFM N. It holds no code for reading LFM N-1 or older.
-2. **The migration library owns every older major, forever.** `@laticent/lfm-migrate` holds one step per major
-   boundary. A step, once released, is frozen: maintaining the library means adding the next step, never revising an old
-   one. A deck from any major ever shipped reaches the current one by running the steps in order.
-3. **Every step is safe on any deck.** A step changes nothing on a document that is already at or past its target
-   major, and running it twice equals running it once. So running every step on a deck of unknown version is always
-   correct.
-4. **A major never gives existing syntax a new meaning.** A major may remove a construct, rename one, or add one. It may
-   not keep a construct's spelling and change what it means, because then no tool can tell which meaning an unmarked deck
-   intends, and rule 3 cannot hold. (Bold is emphasis, #3572, was exactly such a change; it landed before 1.0 so no 1.x
-   reader ever saw the old meaning.)
-5. **Tools write `lfm:` only on text they know is current.** A deck with no `lfm:` line is LFM 1.0, forever. A tool sets
-   the line when it creates a deck, when it writes a deck out as Markdown, and after it migrates one. It never stamps a
-   deck it has not migrated, because the line is a claim that tells later tools to skip the upgrade.
+## 2. The rules
 
-## 3. The library
+1. **The renderer reads one major.** Lattice N.x has no renderer code for LFM N-1 or older. It calls `migrate()` first.
+2. **Upgrade steps exist only at a major boundary.** Inside a major, `migrate()` is the identity, by rule. Today's lint
+   fixes (`bold-lead`, `lattice migrate meta`, `lattice migrate notes`) are not upgrade steps. They stay author-invoked,
+   and never run at render time or on save: run silently, they would change what a legal 1.0 deck shows, and the notes
+   migration could publish a private comment.
+3. **A step rewrites only tombstoned spellings.** When a major removes or renames a construct, its old spelling becomes
+   a **tombstone**: listed in the registry (`spec/conformance/registry/tombstones.json`), never reused by any later
+   major, minor, plugin or host key. A step matches tombstones only. So a step leaves alone any text with no tombstoned
+   spelling in it, running it twice equals running it once, and running every step on a deck of unknown version is
+   safe. This is the property that makes rules 4 and 5 work; it binds every version, not just majors.
+4. **No version changes what existing text means.** No major, minor or registry change may keep a spelling and change
+   what it shows. That covers a component's reading of its own lists, not only the core grammar: #3572 (bold as
+   structure) and #3330 (`1.` and `-` per layout) were both reading changes made without a major. Allowed: rename
+   `cover:` to `cover-layout:` and tombstone `cover:`. Forbidden: keep `cover:` and make it mean something else. A
+   conformance render-diff on a frozen deck corpus runs at every minor and fails when a legal deck's render changes
+   without a tombstone.
+5. **The `lfm:` line gates refusal only.** Steps key on syntax, not on the line. The line tells a reader whether the
+   deck needs a *newer* reader than it is; an older major or no line at all routes through `migrate()`. A malformed line
+   (`lfm: two`) is refused at render with a message naming the line, never read as 1.0. A deck with no line is LFM 1.0,
+   forever (EXTENDING-1.0 §6, unchanged). Lint reports a tombstoned spelling in any deck as an error naming the upgrade,
+   so text pasted, merged or generated from an older version is visible, not silently converted.
+6. **LFM 1 is the default forever. A second major needs the owner's cost case.** The pre-1.0 churn (three breaking
+   changes in six months: `@meta`, the key renames, bold) is spent before 1.0. After it, the default is Go 1's promise:
+   a 1.x deck renders in every later Lattice. A major is the exception, and it ships only with the owner's written case
+   for why its gain beats the cost of a step, its tombstones and a migration for every user.
 
-- **Pure and standalone.** Text in, text out, plus a report: what each step changed, and a line map from old to new
-  lines. No file access, no DOM, no import from the engine. The same discipline as `lib/authoring/lint-core.js`.
-- **One function for every surface.** `migrate(text) → { text, report }`. The engine, the runtime, the CLI and the Studio
-  all call it, so no surface migrates differently (HARD RULE #1).
-- **Pinned by conformance cases.** Each step ships cases under `spec/conformance/`: an old document, the new text it must
-  become, and a render check that the migrated deck shows what the old one meant.
-- **Lint offers the steps as fixes.** Today's upgrades live as lint fixes (`lattice lint --fix --rule bold-lead`,
-  `lattice migrate meta`). Under this model the library owns the version steps and lint-core calls it to offer them, so
-  there is one source for each rewrite.
+## 3. Saving never changes a deck's version
 
-## 4. Where it runs: at render time and on disk
+- **An ordinary save keeps the deck's major.** Autosave, vault sync, download, share and save-to-repository write the
+  author's text as it is, with the `lfm:` line it had. A collaborator on an older engine keeps reading it.
+- **Only an explicit upgrade raises it.** "Upgrade this deck" in the Studio or `lattice upgrade <deck>` on the command
+  line runs the steps, writes the result, and sets the new `lfm:` line.
+- **The original is kept.** An upgrade keeps the old text: a vault revision in the Studio, `<deck>.md.orig` on the
+  command line. Its report lists every edit, and anything a step could not map is marked in the text, never dropped.
+- **Tools write the line only on text they know.** A new deck gets the current `lfm:` line at creation. An upgrade sets
+  the new one. Lint's "add the line" fix inserts `lfm: 1.0` into an unmarked deck, never a newer major, because the
+  line is a claim about the text.
+- **PDF, PowerPoint and player exports carry no line**: they hold rendered output, not LFM.
 
-The same `migrate()` runs in two modes.
+## 4. The library
 
-- **In memory, before every render.** The engine never renders an old major; it renders the migrated text. The CLI warns
-  ("rendered as LFM 2; run `lattice migrate` to save the upgrade"). The Studio shows the migrated deck and offers
-  "Upgrade this deck", which writes the file and can be undone.
-- **On disk, by request.** `lattice migrate <deck>` rewrites the file and sets `lfm:`.
-- **Under Marp.** A step is a plain text transform, so the markdown-it plugin runs it before parsing. The report's line
-  map keeps the editor's scroll sync and lint positions on the author's own lines.
+- **Standalone.** `@laticent/lfm-migrate` imports nothing from the engine. A step's signature is
+  `step(text, snapshot) → { text, report }`, where the snapshot is the frozen registry of the major it upgrades from
+  (`spec/conformance/registry/<major>.json`), shipped inside the step. So two hosts migrate a deck the same way whatever
+  plugins they load (HARD RULE #1).
+- **Bound by EXTENDING-1.0 §5.** A step keeps every unknown key, record field, note and fence it does not own.
+- **Reports and line maps.** The report lists each edit and each spelling it could not map, and carries a line map
+  (one old line may become several) so lint positions and quick fixes land on the author's own lines.
+- **Steps are append-only, and patchable.** A released step is never silently edited. A defect is fixed by a new patch
+  of that step, `1→2 @ 1.0.1`, with a conformance case for the defect. The patch is safe to re-run because the step
+  only reads tombstones.
+- **Pinned by conformance cases.** Each step ships, under `spec/conformance/`, old documents, the text they must
+  become, and a render check that the upgraded deck shows what the old one meant.
+- **Scope.** Core syntax and the core registry. A plugin's prefixed keys and fences pass through untouched unless the
+  plugin ships its own prefixed steps. Theme CSS and a deck's `<style>` blocks are out of scope: lint flags a selector
+  that names a tombstoned construct.
+- **Lint calls it.** Lint offers a step as a fix through the library, so there is one source for each rewrite.
 
-The trade-off, stated plainly: an old deck renders the way it migrates, not pixel-identical to the old engine.
-Everything a user already exported (PDF, PowerPoint, the player) is self-contained and never changes, and every old
-engine stays installable from npm.
+## 5. Where it runs
 
-## 5. A deck with no `lfm:` line
+- **At render time, only when needed.** A cheap detector looks for tombstoned spellings. If there are none, which is
+  every current deck, `migrate()` does nothing. If there are, the steps run in memory, the result is cached by content
+  hash, and the deck renders with a notice ("upgraded in memory; Upgrade this deck to save it").
+- **On every render path.** `lib/engine` (canonical), the markdown-it integration and `lib/runtime` all gate the version
+  and call `migrate()` at the same point. Today only `lib/engine` checks the version (`lfmRefusalOf`), so the version
+  gate lands on the other two first. The migrated text must reach every rule that reads raw source
+  (`state.env.markdown`), not only the parser.
+- **Not inside stock Marp.** Lattice has no Marp render path to hook (`engineering/marp-independence.md`); stock
+  Marp for VS Code runs its own parser. A deck the author also renders with stock Marp is upgraded on disk first.
+  Export-to-Marp writes the upgraded text.
 
-No detection by guessing. A deck with no line is LFM 1.0 (EXTENDING-1.0 §6, unchanged), and rule 3 makes running every
-step on it safe: a 1.0 deck is upgraded, and a newer deck that lost its line passes through unchanged. Rule 5 makes
-unmarked decks rarer over time. Lint suggests adding the line to a deck that has none.
+The honest trade-off: an old deck shows its upgraded text, which can differ from the old engine's pixels. Exports
+already made stay as they are; a player that loads web pictures on the author's consent can still show a changed
+picture. Keeping old engines installable is a release promise this model needs, and RELEASE.md does not make it yet.
 
-## 6. What the Studio writes
+## 6. Decks made before 1.0
 
-- **A new deck** gets `lfm:` (the current major) in its front matter at creation.
-- **Writing Markdown out** (download, share, save to a repository) adds the line if it is missing, after migrating.
-- **"Upgrade this deck"** writes the migrated text with the current line.
-- **PDF, PowerPoint and player exports** need no line: they carry rendered output, not LFM.
-
-All three Markdown writes go through one function, `writeDeck(text)`: migrate, then set the line. The CLI uses the same
-function.
+Bold was structure until #3572 (2026-11-30). A `v1.0.0` tag and release zip shipped on 2026-08-09, and the public Studio
+kept decks in browsers through November. Those decks have no `lfm:` line, so this model reads them as 1.0, and their
+bold leads now render as emphasis. That is a meaning change rule 4 forbids from now on, made once, before 1.0's npm
+release. The Studio shows a one-time notice on an unmarked deck with bold leads and offers the `bold-lead` fix, which
+the author confirms. (Owner's call: question 1, §9.)
 
 ## 7. What changes in the specs
 
-EXTENDING-1.0 §6 keeps "a reader MUST refuse a document of a major version it does not implement". It gains: a reader
-implements an older major when it migrates that document to its own major first, with a conforming migration library.
-LFM 1.0 §9 gains rule 4 as a constraint on every future major. The exact wording ships with the owner's ratification.
+- **EXTENDING-1.0 §6:** a reader *implements* an older major when it upgrades the document with a conforming migration
+  library first. A reader meeting an older major it cannot upgrade says so; "a newer reader is needed" is only for a
+  newer major. A malformed version line is refused.
+- **EXTENDING-1.0 §7:** add rule 4 (no version changes what existing text means) and rule 6 (a major needs a recorded
+  cost case). LFM 1.0 §9 points to them.
+- **EXTENDING-1.0, new section: a migration library conforms** when its steps match tombstones only, keep what they do
+  not own (§5), report what they cannot map, and pass the published conformance cases.
+- **`.lattice` files** embed a deck byte for byte. An upgrade rewrites the embedded deck and bumps nothing else.
+- **The command:** `lattice upgrade`, because `lattice migrate <arg>` already dispatches to `migrate meta` for any
+  argument but `notes`.
+
+The exact wording ships with the owner's ratification.
 
 ## 8. Cost and timing
 
-- One migration step per major, with its conformance cases. Majors are rare by design (EXTENDING-1.0 §7).
-- Nothing is needed before 2.0. The library is an issue for after 1.0; until a second major exists, the one function is
-  the identity plus today's 1.x fixes.
-- The rule that binds now is rule 4: every change before 2.0 must keep it.
+- Nothing ships before a second major exists, except what binds now: rules 3, 4 and 5 (tombstones, no meaning
+  changes, refusal of a malformed line) and the version gate on all three render paths.
+- The render-diff gate on a frozen corpus (rule 4) is the one new standing cost: a CI job at each minor.
+- Measured on a 200-slide pre-1.0 deck, today's fixes took 1,181 ms against a 60–110 ms render, and a no-op pass 90 ms.
+  The tombstone detector and the content-hash cache exist so that no current deck pays that.
 
-## 9. Options not taken
+## 9. Questions for the owner
 
-- **"Engine N renders every major below it."** Each old major's quirks stay live in the renderer forever, and the test
-  matrix grows with every release. This is the accumulated-compatibility failure in §1.
-- **A dated support window ("majors are supported for N years").** Easy to promise, but it ties cleanup to the calendar
-  instead of to a working upgrade path, and it still ends with files that stop opening. Under this model a document
-  never loses support; only the renderer's own reading is limited to one major.
-- **Migration inside the engine.** Keeps one package, but every old step then lives in engine code, imports engine
-  internals, and is maintained with it. A separate library can be frozen per step and tested on its own.
+1. **Pre-1.0 decks with bold leads.** Accept the meaning change, with a one-time Studio notice offering the fix
+   (recommended); or ship an automatic pre-1.0 step.
+2. **Rule 4 for minors.** Hold every minor and registry change to "no meaning change", gated by the render-diff
+   (recommended); or bind majors only.
+3. **Rule 6.** LFM 1 forever by default, a major only with your written cost case (recommended); or plan routine majors.
+
+## 10. What the trio changed
+
+- **Red team.** Today's fixes run on legal 1.0 decks rewrote bold, dropped a period and renamed Marp's `paginate:`,
+  so fixes and upgrade steps are now separate (rule 2) and steps match tombstones only (rule 3). A merged or pasted deck
+  holds mixed text, so the line gates refusal only and lint reports old spellings (rule 5). Any save upgraded the deck
+  and locked out older collaborators (§3). A step needs a frozen registry snapshot (§4). Render-time cost and the
+  missing version gate on two render paths (§5). Frozen steps with bugs and lost originals (§4, §3).
+- **Inversion.** Ordinary saves keep the major (§3). Retired spellings are tombstoned forever (rule 3). Plugins get a
+  rule (§4). The strongest rival, Go 1 with Rust-style editions, is folded in as rule 6 rather than rejected.
+- **Checker.** There is no Marp render path to hook (§5). Rule 4 belongs in EXTENDING §7 (§7). "Majors are rare" was a
+  wish, now a rule (rule 6). The npm promise is forward-looking (§5). `lattice migrate` collides (§7). The pre-1.0
+  claim was true only of npm (§6).
+
+## 11. Options not taken
+
+- **"Engine N renders every major below it."** Each old major's quirks stay live in the renderer forever.
+- **A dated support window.** Ties cleanup to the calendar instead of a working upgrade path, and still ends with files
+  that stop opening.
+- **Migration inside the engine.** Every old step would live in engine code and import its internals.
+- **Rewrite on every save.** Simple, but it locks out collaborators on older engines and makes a lossy step permanent.
