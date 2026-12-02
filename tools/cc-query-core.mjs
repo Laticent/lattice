@@ -23,6 +23,7 @@
  * @property {Record<string, object>} prs open (and recently merged) PRs by number: { title, state
  *   ("open"|"merged"|"closed"), draft, head, created_at, merged_at, ci ("success"|…),
  *   mergeable_state, card: { level, pick, graded_by, raise_it, body } | null, living: { body } | null,
+ *   holder: { sha, session, actor } | null (the tip's baton holder, tools/relay-core.js `tipHolder`),
  *   pushed_at }
  * @property {{ utilization: number|null, resets_at: string|null, read_at?: string, samples: {at:string, utilization:number}[] }} [usage]
  * @property {Record<string, { prsDone?: boolean, liveChildren?: number, batonsHeld?: number, logged?: boolean, callsLeft?: number }>} [facts]
@@ -35,7 +36,7 @@ import { cardField } from './night-eligible.mjs';
 
 const require = createRequire(import.meta.url);
 const { parseTags, archiveVerdict, isDeskSession } = require('./fleet-meta.js');
-const { parseLiving } = require('./relay-core.js');
+const { parseLiving, batonVerdict, trustedLiving } = require('./relay-core.js');
 const { meterBar } = require('./agent-card.js');
 
 // ── The words ──────────────────────────────────────────────────────────────────────────────
@@ -503,15 +504,31 @@ export function deriveFacts(snap, s) {
   const derived = {
     prsDone: known ? prs.every((n) => ['merged', 'closed'].includes(snap.prs[n].state)) : undefined,
     liveChildren: (snap.sessions || []).filter((c) => isLive(c) && c.parent_session_id === s.id).length,
-    batonsHeld: known
+    // A held baton is the baton's own verdict (tools/relay-core.js), never the living comment's text alone.
+    batonsHeld: known && prs.every((n) => snap.prs[n].state !== 'open' || snap.prs[n].holder)
       ? prs.filter((n) => {
           const pr = snap.prs[n];
-          const living = pr.living?.body ? parseLiving(pr.living.body) : null;
-          return pr.state === 'open' && living && !living.released && living.session === s.id;
+          return pr.state === 'open' && batonOf(snap, pr).holder === s.id;
         }).length
       : undefined,
   };
   return { ...derived, ...(snap.facts?.[s.id] || {}) };
+}
+
+/**
+ * The baton on an open PR as `npm run baton -- status` reads it, from no session's seat: `{state, holder}`
+ * with holder null unless the baton is held. A released baton at the tip, or a holder the snapshot shows
+ * archived, holds nothing (engineering/workflow/relay.md §Relay rule 3).
+ */
+export function batonOf(snap, pr) {
+  // An open PR whose holder was not read (missing or null: a tip GitHub's commit list did not hold) is
+  // unknown, never "no commits beyond main": callers check `pr.holder` first, and this throws if they do not.
+  if (pr.state === 'open' && !pr.holder) throw new Error('batonOf: the PR\'s holder was not read');
+  const head = pr.holder ? { sha: pr.head, session: pr.holder.session, actor: pr.holder.actor } : null;
+  const living = trustedLiving(pr.living?.body ? parseLiving(pr.living.body) : null, pr.living, head);
+  const row = head?.session ? (snap.sessions || []).find((x) => x.id === head.session) : null;
+  const v = batonVerdict({ head, living, me: null, holderArchived: Boolean(row && !isLive(row)) });
+  return { state: v.state, holder: v.state === 'held' ? v.holder : null };
 }
 
 /** fleet.md "When a session can be archived": the four checks, each pass or fail. */
