@@ -175,6 +175,7 @@ const ChatDraftPreview = React.lazy(() => import('./ChatDraftPreview').then((m) 
 
 import { CARD_SPECTRA } from './card-spectrum-catalog';
 import { CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
+import { deckSignature, dropStaleSavedSlide, paintedSavedSlide, SAVED_SLIDE_HOLD_MS, SAVED_SLIDE_QUIET_MS } from './saved-slide-core';
 import { applyVariant } from './slide-variants';
 import { SPECTRA } from './spectrum-catalog';
 import { SPECTRUM_EDGES } from './spectrum-edge-catalog';
@@ -1554,9 +1555,30 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// the live iframe revealing is imperceptible. Idempotent (the node is gone
 	// after the first call); a mount backstop below still clears it if the engine
 	// never signals a first render, so a broken engine can't trap the user behind it.
-	const dismissSsrShell = React.useCallback(() => {
+	const dismissSsrShell = React.useCallback((holdForLive?: HTMLIFrameElement | null) => {
 		const el = document.getElementById('studio-ssr-shell');
 		if (!el) return;
+		// A SHELL CARRYING THE SAVED SLIDE (saved-slide.ts) does not cross-fade. The live slide fades in over the app's own
+		// Nacre, so a shell fading out at the same time shows that Nacre through both half-transparent layers: a ghost of
+		// the placeholder over a slide that was already on screen. Instead the shell stays fully up until the live frame
+		// is fully opaque, then goes in one paint, which shows nothing because the copy and the live slide are the same
+		// picture. Bounded at SAVED_SLIDE_HOLD_MS so a live frame that never settles cannot keep the shell up.
+		const copy = paintedSavedSlide();
+		if (holdForLive && copy && copy.style.opacity === '1') {
+			// The frame's `opacity` is only a revealed flag: the fade runs on its display-sized slot (single-slide-render.ts
+			// `fadeInSlot`), so the live slide covers the app's Nacre once the slot's fade has finished, not before.
+			const t0 = performance.now();
+			let frames = 0;
+			const wait = () => {
+				if (!el.isConnected) return;
+				const slot = holdForLive.parentElement;
+				const settled = holdForLive.style.opacity === '1' && !!slot && getComputedStyle(slot).opacity === '1' && slot.getAnimations().every((a) => a.playState === 'finished');
+				if ((settled && ++frames >= 2) || performance.now() - t0 > SAVED_SLIDE_HOLD_MS) return el.remove();
+				requestAnimationFrame(wait);
+			};
+			requestAnimationFrame(wait);
+			return;
+		}
 		el.style.transition = 'opacity 220ms ease';
 		el.style.opacity = '0';
 		el.style.pointerEvents = 'none';
@@ -1764,7 +1786,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const onPreviewFirstRender = React.useCallback(() => {
 		crashCrumb('render', 'first preview paint');
 		markFirstSlideShown();
-		dismissSsrShell();
+		dismissSsrShell(previewBoxRef.current?.querySelector<HTMLIFrameElement>('iframe.live'));
 	}, [dismissSsrShell]);
 	// Saved LOCAL components from the same shared library (kind:'component') —
 	// authored + saved in the Fabricate Component Studio. They become insertable AND
@@ -5484,14 +5506,72 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const onLivePreviewRender = React.useCallback(() => rehoverRef.current?.(), []);
 	// The verdict listens to `onPaint`, not `onRender`: a full write commits before the frame shows the new document, and a
 	// read on the commit could still see the old slide (DeckPreview `firePaint`).
+	// THE SAVED SLIDE (saved-slide.ts, #3644): a copy of the slide on screen, which the next visit's shell paints before
+	// any module loads. Saved once the preview has been still for SAVED_SLIDE_QUIET_MS (typing repaints constantly,
+	// and each save trims the preview sheet), in idle slices; a newer paint cancels an unfinished save. The copy is tied
+	// to this deck's signature, so a copy saved from another version of the deck is dropped below instead of shown.
+	const savedSlideSig = React.useMemo(() => deckSignature(source, mode), [source, mode]);
+	const savedSlideMetaRef = React.useRef({ deckId: deck.id, slideIndex: activeSlide, sig: savedSlideSig });
+	savedSlideMetaRef.current = { deckId: deck.id, slideIndex: activeSlide, sig: savedSlideSig };
+	const savedSlideSaveRef = React.useRef<{ timer: number; cancel?: () => void }>({ timer: 0 });
+	const cancelSavedSlide = React.useCallback(() => {
+		const job = savedSlideSaveRef.current;
+		window.clearTimeout(job.timer);
+		job.cancel?.();
+		job.cancel = undefined;
+	}, []);
+	const scheduleSavedSlide = React.useCallback(() => {
+		cancelSavedSlide();
+		// What this paint shows, taken NOW: React updates the slide, the deck and the source before the frame paints them,
+		// so details read when the timer fires could name a slide the frame is not showing yet. The same details are
+		// asked again just before the write (`stillCurrent`): a slide change, a deck switch or an edit during the wait or
+		// the trim stores nothing, and a Delete Everything stores nothing for the rest of this page's life.
+		const painted = { ...savedSlideMetaRef.current };
+		const stillCurrent = () => {
+			const now = savedSlideMetaRef.current;
+			return !decksClearedRef.current && now.deckId === painted.deckId && now.slideIndex === painted.slideIndex && now.sig === painted.sig;
+		};
+		const job = savedSlideSaveRef.current;
+		job.timer = window.setTimeout(() => {
+			const frame = previewBoxRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
+			if (!frame || !stillCurrent()) return;
+			// The copying and trimming load on demand (saved-slide.ts), so the startup bundle carries none of it. A cancel
+			// that lands while the module loads is honored: the job only starts if this one is still the current one.
+			let dropped = false;
+			job.cancel = () => {
+				dropped = true;
+			};
+			import('./saved-slide')
+				.then((m) => {
+					if (dropped || !stillCurrent()) return;
+					job.cancel = m.saveSavedSlide(frame, painted, stillCurrent).cancel;
+				})
+				.catch(() => {});
+		}, SAVED_SLIDE_QUIET_MS);
+	}, [cancelSavedSlide]);
+	// Delete Everything (and the page going away) cancels a save in flight; deleting a deck switches it, which the
+	// write's own check refuses.
+	React.useEffect(() => {
+		window.addEventListener(DECKS_CLEARED_EVENT, cancelSavedSlide);
+		return () => {
+			window.removeEventListener(DECKS_CLEARED_EVENT, cancelSavedSlide);
+			cancelSavedSlide();
+		};
+	}, [cancelSavedSlide]);
+	// A copy the shell painted from another version of this deck (edited in another tab or on another device) fades back
+	// to the placeholder the moment the Studio knows the deck, instead of standing until the live slide replaces it.
+	React.useEffect(() => {
+		dropStaleSavedSlide(savedSlideSig);
+	}, [savedSlideSig]);
 	const onLivePreviewPaint = React.useCallback(() => {
 		for (const listener of previewPaintListeners.current) listener();
+		scheduleSavedSlide();
 		// Record the live preview's plugin drawings for the next reload's wait (code-packages/wait.ts), on every paint
 		// path (a full write, a patch, an adopted bake), not only the one onFrameLoad sees.
 		try {
 			window.dispatchEvent(new CustomEvent(PREVIEW_PAINTED, { detail: previewBoxRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument }));
 		} catch {}
-	}, []);
+	}, [scheduleSavedSlide]);
 	// The holder element itself, for the live pointer layer (which reads pointer moves on it).
 	const previewHolderElRef = React.useRef<HTMLDivElement | null>(null);
 	const previewHolderRef = React.useCallback((holder: HTMLDivElement | null) => {

@@ -1,0 +1,229 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { captureSavedSlide, deckSignature, dropStaleSavedSlide, fingerprint, forgetSavedSlide, paintSavedSlide, ruleApplies, SAVED_SLIDE_KEY, type SavedSlide, saveSavedSlide, storeSavedSlide, testableSelector, trimmedCss } from './saved-slide';
+
+// A document with one slide, the shape the preview frame holds.
+// Built in a frame: a document without a window gets no parsed style sheets here.
+function slideDoc(): Document {
+	const frame = document.createElement('iframe');
+	document.body.appendChild(frame);
+	const doc = frame.contentDocument as Document;
+	doc.body.innerHTML = '<article class="lattice"><section class="cards-grid"><p><code>Quarter 11</code></p><h2>Results</h2><ul><li>One</li></ul></section></article>';
+	return doc;
+}
+function sheetFor(doc: Document, css: string): CSSStyleSheet {
+	const style = doc.createElement('style');
+	style.textContent = css;
+	doc.head.appendChild(style);
+	return style.sheet as CSSStyleSheet;
+}
+
+describe('fingerprint and deckSignature', () => {
+	it('is stable for the same text and differs for a one-character change', () => {
+		expect(fingerprint('## Slide')).toBe(fingerprint('## Slide'));
+		expect(fingerprint('## Slide')).not.toBe(fingerprint('## Slidf'));
+	});
+	it('ties the deck signature to the deck text and the site mode', () => {
+		expect(deckSignature('## A', 'light')).toBe(deckSignature('## A', 'light'));
+		expect(deckSignature('## A', 'light')).not.toBe(deckSignature('## B', 'light'));
+		expect(deckSignature('## A', 'light')).not.toBe(deckSignature('## A', 'dark'));
+	});
+});
+
+describe('testableSelector', () => {
+	it('removes interaction states and pseudo-elements, keeping the element', () => {
+		expect(testableSelector('a:hover')).toBe('a');
+		expect(testableSelector('li::marker')).toBe('li');
+		expect(testableSelector('x > :focus-visible')).toBe('x > *');
+		expect(testableSelector('::before')).toBe('*');
+	});
+	it('keeps structural selectors and relative ones whole', () => {
+		expect(testableSelector('p:has(+ h2) > code')).toBe('p:has(+ h2) > code');
+		expect(testableSelector('section:where([data-family="tall"], [data-family="square"]) .chart')).toBe('section:where([data-family="tall"], [data-family="square"]) .chart');
+		expect(testableSelector('article.lattice > section.cards-grid > ul > li')).toBe('article.lattice > section.cards-grid > ul > li');
+	});
+});
+
+describe('ruleApplies', () => {
+	it('matches what is on the slide and nothing else', () => {
+		const doc = slideDoc();
+		expect(ruleApplies(doc, 'article.lattice > section.cards-grid > ul > li')).toBe(true);
+		expect(ruleApplies(doc, 'article.lattice > section.bar .chart-body')).toBe(false);
+		// A selector list inside :where must not be split at its commas: neither branch is on the slide.
+		expect(ruleApplies(doc, 'section.bar:where([data-family="tall"], [data-family="strip"]) svg')).toBe(false);
+	});
+	it('keeps a rule that excludes a state, which the static copy never has', () => {
+		expect(ruleApplies(slideDoc(), 'li:not(:hover)')).toBe(true);
+		expect(ruleApplies(slideDoc(), 'section:not(:disabled) h2')).toBe(true);
+	});
+	it('keeps a rule whose selector it cannot parse', () => {
+		expect(ruleApplies(slideDoc(), '&:unknown-thing(')).toBe(true);
+	});
+});
+
+describe('trimmedCss', () => {
+	it('keeps the rules the slide uses, groups with a used rule inside, and every other at-rule whole', async () => {
+		const doc = slideDoc();
+		const sheet = sheetFor(doc, ['section.cards-grid li { color: red; }', 'section.bar .chart { color: blue; }', '@media (min-width: 1px) { h2 { margin: 0; } .missing { color: green; } }', '@media print { .missing { color: green; } }', '@font-face { font-family: X; src: url(x.woff2); }'].join('\n'));
+		const css = await trimmedCss(doc, undefined, [sheet]);
+		expect(css).toContain('section.cards-grid li');
+		expect(css).not.toContain('section.bar');
+		expect(css).toMatch(/@media \(min-width: 1px\)\s*\{h2/);
+		expect(css).not.toContain('.missing');
+		expect(css).not.toContain('@media print');
+		expect(css).toContain('@font-face');
+	});
+	it('yields while it walks a large sheet', async () => {
+		const doc = slideDoc();
+		const sheet = sheetFor(doc, Array.from({ length: 1000 }, (_, i) => `.r${i} { color: red; }`).join('\n'));
+		let pauses = 0;
+		await trimmedCss(doc, async () => void pauses++, [sheet]);
+		expect(pauses).toBe(2);
+	});
+});
+
+describe('captureSavedSlide', () => {
+	it('copies the markup without scripts or stylesheet links, at the frame size', async () => {
+		const frame = document.createElement('iframe');
+		document.body.appendChild(frame);
+		const doc = frame.contentDocument as Document;
+		doc.open();
+		doc.write('<!doctype html><html><head><link rel="stylesheet" href="x.css"><script>1</script><style>h2{color:red}</style></head><body><article class="lattice"><section><h2>Results</h2></section></article></body></html>');
+		doc.close();
+		frame.style.width = '1280px';
+		frame.style.height = '720px';
+		const r = await captureSavedSlide(frame, { deckId: 'd', slideIndex: 3, sig: 's' });
+		expect(r).toMatchObject({ v: 1, deckId: 'd', slideIndex: 3, sig: 's', w: 1280, h: 720 });
+		expect(r?.html).toContain('<h2>Results</h2>');
+		expect(r?.html).toContain('h2{color:red}');
+		expect(r?.html).not.toContain('<script');
+		expect(r?.html).not.toContain('x.css');
+		frame.remove();
+	});
+	const frameWith = (html: string) => {
+		const frame = document.createElement('iframe');
+		document.body.appendChild(frame);
+		const doc = frame.contentDocument as Document;
+		doc.open();
+		doc.write(html);
+		doc.close();
+		return frame;
+	};
+	it('puts the trimmed rules where the stylesheet link was, so the cascade order is the live frame\'s', async () => {
+		const frame = frameWith('<!doctype html><html><head><style id="frame">a{}</style><link rel="stylesheet" href="x.css"><style id="theme">b{}</style></head><body><h2>T</h2></body></html>');
+		const r = await captureSavedSlide(frame, { deckId: 'd', slideIndex: 0, sig: 's' });
+		const head = r?.html.match(/<head>([\s\S]*)<\/head>/)?.[1] ?? '';
+		expect(head.indexOf('id="frame"')).toBeLessThan(head.indexOf('<style>'));
+		expect(head.indexOf('<style>')).toBeLessThan(head.indexOf('id="theme"'));
+		frame.remove();
+	});
+	it('saves a slide whose security policy merely names blob: as a source', async () => {
+		const frame = frameWith(`<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:"></head><body><h2>T</h2></body></html>`);
+		expect(await captureSavedSlide(frame, { deckId: 'd', slideIndex: 0, sig: 's' })).not.toBeNull();
+		frame.remove();
+	});
+	it('does not save a slide whose background is a session-only photo', async () => {
+		const frame = frameWith('<!doctype html><html><head></head><body><section style="background-image:url(blob:https://x/1)"><h2>T</h2></section></body></html>');
+		expect(await captureSavedSlide(frame, { deckId: 'd', slideIndex: 0, sig: 's' })).toBeNull();
+		frame.remove();
+	});
+	it('does not save a slide that shows a session-only photo', async () => {
+		const frame = frameWith('<!doctype html><html><head></head><body><img src="blob:https://x/1"><h2>T</h2></body></html>');
+		expect(await captureSavedSlide(frame, { deckId: 'd', slideIndex: 0, sig: 's' })).toBeNull();
+		frame.remove();
+	});
+});
+
+describe('saveSavedSlide', () => {
+	beforeEach(() => localStorage.clear());
+	it('stores nothing when the slide or deck changed before the write', async () => {
+		const frame = document.createElement('iframe');
+		document.body.appendChild(frame);
+		frame.contentDocument?.write('<h2>T</h2>');
+		frame.style.opacity = '1';
+		let current = true;
+		const stale = saveSavedSlide(frame, { deckId: 'd', slideIndex: 0, sig: 's' }, () => current);
+		current = false;
+		expect(await stale.done).toBe(false);
+		expect(localStorage.getItem(SAVED_SLIDE_KEY)).toBeNull();
+		expect(await saveSavedSlide(frame, { deckId: 'd', slideIndex: 0, sig: 's' }, () => true).done).toBe(true);
+		expect(localStorage.getItem(SAVED_SLIDE_KEY)).not.toBeNull();
+		frame.remove();
+	});
+});
+
+describe('storage', () => {
+	const record: SavedSlide = { v: 1, deckId: 'd1', slideIndex: 2, sig: 'abc', w: 1280, h: 720, bg: 'rgb(250, 247, 242)', html: '<!doctype html><html><body><h2>Two</h2></body></html>' };
+	beforeEach(() => localStorage.clear());
+	it('forgets the copy only when it came from the deck being deleted', () => {
+		storeSavedSlide(record);
+		forgetSavedSlide('other');
+		expect(localStorage.getItem(SAVED_SLIDE_KEY)).not.toBeNull();
+		forgetSavedSlide('d1');
+		expect(localStorage.getItem(SAVED_SLIDE_KEY)).toBeNull();
+	});
+	it('forgets it unconditionally on Delete Everything', () => {
+		storeSavedSlide(record);
+		forgetSavedSlide();
+		expect(localStorage.getItem(SAVED_SLIDE_KEY)).toBeNull();
+	});
+});
+
+describe('paintSavedSlide (the head part)', () => {
+	const record: SavedSlide = { v: 1, deckId: 'd1', slideIndex: 2, sig: 'abc', w: 1280, h: 720, bg: 'rgb(250, 247, 242)', html: '<!doctype html><html><body><h2>Two</h2></body></html>' };
+	const shell = () => {
+		document.body.innerHTML = '<div id="ssr-slidebox"></div>';
+		document.documentElement.setAttribute('data-ssr-rect', '1');
+		document.documentElement.style.setProperty('--sb-w', '640px');
+	};
+	beforeEach(() => {
+		localStorage.clear();
+		shell();
+	});
+	afterEach(() => {
+		document.documentElement.removeAttribute('data-ssr-rect');
+		document.documentElement.removeAttribute('data-ssr-saved-slide');
+		document.body.innerHTML = '';
+	});
+	const painted = () => document.querySelector<HTMLIFrameElement>('#ssr-slidebox iframe.ssr-saved-slide');
+
+	it('paints the copy for the deck and slide the Studio will open, scaled to the box and hidden until ready', () => {
+		storeSavedSlide(record);
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		const f = painted();
+		expect(f).not.toBeNull();
+		expect(f?.dataset.sig).toBe('abc');
+		expect(f?.style.opacity).toBe('0');
+		expect(f?.style.transform).toBe('scale(0.5)');
+		expect(f?.style.background).toBe('rgb(250, 247, 242)');
+		expect(document.documentElement.hasAttribute('data-ssr-saved-slide')).toBe(true);
+	});
+	it('paints nothing for another slide, another deck, or without the stored box', () => {
+		storeSavedSlide(record);
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 3 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(painted()).toBeNull();
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd2', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(painted()).toBeNull();
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		document.documentElement.removeAttribute('data-ssr-rect');
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(painted()).toBeNull();
+	});
+	it('runs from its own source text, as the page head runs it', () => {
+		storeSavedSlide(record);
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		new Function(`(${paintSavedSlide.toString()})(${JSON.stringify(SAVED_SLIDE_KEY)});`)();
+		expect(painted()).not.toBeNull();
+	});
+	it('drops a copy saved from another version of the deck, and keeps a current one', () => {
+		storeSavedSlide(record);
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(dropStaleSavedSlide('abc')).toBe(false);
+		expect(painted()?.style.opacity).toBe('0');
+		expect(dropStaleSavedSlide('changed')).toBe(true);
+		expect(document.documentElement.hasAttribute('data-ssr-saved-slide'), 'the shell keeps the raised layer without a copy').toBe(false);
+	});
+});
