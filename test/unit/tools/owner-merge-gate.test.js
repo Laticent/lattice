@@ -590,6 +590,20 @@ describe('the safe-to-undo flow and the merge brake (owner, 2026-12-01: phase 1 
     assert.equal(reads, 3);
   });
 
+  test('the brake also refuses a merge word bound to its card (2026-12-02, #3762 on top of #3741)', async () => {
+    const { cardBound } = await import(HOOK);
+    const HEAD = '5b6737b'.padEnd(40, 'a');
+    const card = () => ({ body: '🚦 Pre-merge — #3755 x\nfor head 5b6737b', at: Date.now() - 3600_000, edited: false });
+    const word = [human('merge 3755')];
+    const off = cardBound(3755, decideWithBrake(word, 3755, yes, Date.now(), () => ({ on: false })), () => HEAD, card);
+    assert.equal(off.allow, true);
+    assert.equal(off.head, HEAD);
+    const on = cardBound(3755, decideWithBrake(word, 3755, yes, Date.now(), () => ({ on: true })), () => HEAD, card);
+    assert.equal(on.allow, false);
+    assert.match(on.reason, /merge brake is on/);
+    assert.equal(cardBound(3755, decideWithBrake(word, 3755, yes, Date.now(), () => null), () => HEAD, card).allow, false, 'an unread brake refuses it too');
+  });
+
   test('brakeBash: only the tool changes the brake; a direct write to the label is refused; go needs the owner', () => {
     assert.equal(brakeBash('node tools/merge-brake.mjs stop'), 'stop');
     assert.equal(brakeBash('node ./tools/merge-brake.mjs go'), 'go');

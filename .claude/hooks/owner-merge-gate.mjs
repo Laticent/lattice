@@ -963,7 +963,8 @@ const CARD_LOGINS = ['saden1'];
 
 // Every card read in one hook run shares this budget, so the reads stay inside the hook's own timeout
 // (settings.json: 60 s on a merge call, 300 s on an arm of 8 PRs) however many pages or PRs there are.
-const CARD_BUDGET_MS = 30_000;
+// A merge call's worst case: the brake (2 × 15 s), the head (15 s), then the cards (10 s), 55 s in all.
+const CARD_BUDGET_MS = 10_000;
 let cardDeadline = 0;
 
 /** One page of `pr`'s comments through `gh api`, each { body, login, created, updated }, or null. */
