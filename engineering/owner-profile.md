@@ -116,6 +116,10 @@ wasted energy.")
   `'trusted'`; two levels, `author` kept for later; the count check counts `url(`, `@import` and
   `image-set(`; imports keep refusing only off-device and script findings.
 
+- **New browser tests use Playwright.** Puppeteer stays only where it already is, until #3759 moves the
+  tests and, with the owner's sign-off, the export. (2026-12-02, command center: "playwright for new tests",
+  event `68fa2a8d-b13d-49f2-a9ef-05f11bf89c08`; `engineering/testing.md` §Integration tier.)
+
 ## When unsure
 
 Leave it for the owner, with the question written so they can answer it in one word.
