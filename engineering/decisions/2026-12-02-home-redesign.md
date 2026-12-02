@@ -136,7 +136,8 @@ contract, checked in the build:
 
 - A `<fieldset>` with the `<legend>` "Who's in the room?" and a line saying the choice changes
   what shows below. Arrow keys move and select, the native radio behavior.
-- Each panel opens with its own heading, so a screen reader lands on the change.
+- Each panel opens with its own heading. Choosing a radio does not move focus or announce the
+  panel, so a screen reader user reads on to it; unchecked with a real screen reader.
 - Hidden panels use `display: none`, so their links leave the tab order.
 - The focus ring sits on the visible label (`input:focus-visible + label`), tested by keyboard.
 - Every slide frame has a title. A browser that restores a different choice on Back is fine:
@@ -396,9 +397,19 @@ list checked line by line; the route budget measured; a changeset.
   for it with D3, but a docs page is not one of the ledger's budgeted routes, so none was added.
 - **The "Edit this in the playground" handoff is gone** with the room cards; its helper
   (`docs/src/lib/landing-handoff.ts`) had no other caller and was deleted.
-- **The developer panel** prints the hero slide's six lines with ligatures off, so `<!--` shows
-  as typed.
+- **The developer panel** prints the hero slide's Markdown (ten lines) with ligatures off and
+  wrapped, so `<!--` shows as typed and nothing scrolls sideways on a phone.
 
-**Open:** the home `htmlRaw` soft target (119.0 KB) is now stale by 12.9 KB, and the build's
-budget gate asks for it to be lowered with `npm run route-budget:rebaseline`. The sandbox
-refused to run that command from this session, so the ratchet waits for the owner's word.
+**Budget ratchet:** the home `htmlRaw` soft target was left 12.9 KB loose, which the budget gate
+fails as stale. It was lowered to 107,411 bytes (ceiling 118,152) with `route-budget:rebaseline` on
+the owner's "lower it", in this PR, since on `main` the page is still over the new ceiling.
+
+**Independent review** (a `checker` on the diff, the owner's OK for a fifth agent): three claims
+were corrected before merge: the code panel's "six lines" (it is ten), the hero lead's "you review
+each change" (Auto mode applies at once; it now says changes wait for review "by default"), and
+"up to four people edit with you" (the cap is four in total).
+
+**Open:** every palette flip leaves nodes, listeners and heap behind, on `main` too; this page
+shrinks it but does not fix it (`followups.d/3765-p2-home-palette-flip-grows-heap.md`). The
+perf-torture landing cycle now churns only the palette after each room's first render, so it
+covers less than the old hero-tab remount did.

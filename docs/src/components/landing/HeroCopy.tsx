@@ -17,12 +17,12 @@ export function HeroCopy() {
 			</h1>
 			{/* Bounded to what ships: Review is the chat's default mode, where each change waits for
 			    Apply; Auto applies at once and every change can be undone from History
-			    (design/skills/studio.md, step 4). So "review" and "undo", never "nothing changes
-			    until you approve". */}
+			    (design/skills/studio.md, step 4). So the lead says changes wait for review "by default" and can be
+			    undone, never that every change is reviewed. */}
 			<p className="m-0 max-w-[46ch] text-[clamp(17px,1.5vw,20px)] text-foreground">
 				Write what you mean, the way you'd write a document. Lattice lays out every slide to a boardroom standard, and
-				an AI assistant drafts, tightens and checks when you ask. You review each change before it lands, and can undo
-				any of them.
+				an AI assistant drafts, tightens and checks when you ask. By default its changes wait for your review, and any
+				of them can be undone.
 			</p>
 		</div>
 	);

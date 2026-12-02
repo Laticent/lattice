@@ -5,10 +5,10 @@
 //
 // Phase 4 of the shadcn migration: the marketing sections are React + Tailwind +
 // shadcn. Astro owns the page shell (head, topbar, footer, the engine <script>);
-// React owns the content. Static sections (hero copy/CTAs, feature/why/next
+// React owns the content. Static sections (hero copy, the journeys picker, next-step
 // cards, section heads) render SERVER-SIDE with NO client: directive → zero JS.
-// Only the genuinely interactive bits hydrate: the hero Preview/Source Tabs
-// (HeroPreview), the Studio preview, the field-card live previews
+// Only the genuinely interactive bits hydrate: the hero's live slide
+// (HeroPreview), the Studio preview, the journeys' live room slides
 // (FieldCardsLive), the restyle carousel (RestyleShowcase), and the slide-jobs picker
 // and venue demo (LiveDemos.tsx: client:only shells that lazy-load their bodies). Each WRAPS the irreducible engine via the shared
 // <DeckPreview> bridge (src/components/DeckPreview.tsx → src/playground/single-slide-render.ts)
@@ -70,8 +70,8 @@ const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generat
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
 const titleCase = (s) => s.replace(/(^|-)(\w)/g, (_, sep, c) => (sep ? ' ' : '') + c.toUpperCase());
 
-// The hero's Source tab shows the REAL text that produced the Preview tab's
-// rendered slide — so "write this, get this" is literally true. The text is a
+// The "I build with code" journey prints the REAL text that produced the hero's
+// rendered slide, so "write this, get this" is literally true. The text is a
 // board decision authored for the home page (room-decks.ts HERO_SLIDE), not a
 // manifest sample: a sample describes its own layout, and the hero is the first
 // slide every visitor sees (positioning audit §12).
@@ -227,9 +227,7 @@ const exceptionHead = readFileSync(join(repoRoot, 'LICENSE-EXCEPTIONS'), 'utf8')
 const outputExceptionVersion = exceptionHead.match(/version\s+([\d.]+)/i)?.[1] ?? '';
 if (!outputExceptionVersion) throw new Error(`index.astro: no version in LICENSE-EXCEPTIONS' first line: ${exceptionHead}`);
 
-// The four next-step cards now live in sections.tsx with the rest of the landing
-// copy — card 4's body carries an inline link, and JSX can't appear in Astro
-// frontmatter.
+// The three next-step cards live in sections.tsx with the rest of the landing copy.
 const nextSteps = nextStepsFor(url);
 ---
 
@@ -252,7 +250,7 @@ const nextSteps = nextStepsFor(url);
 		/>
 		{/* Where an agent starts (#3522 E2-S01): the authoring entry, in the initial HTML. The
 		    llms.txt describedby tag every page carries is written by scripts/md-twins.mjs. The
-		    visible anchor in ByomSection is the hop that needs no convention. */}
+		    visible anchor in the "I build with code" journey is the hop that needs no convention. */}
 		{HOME_HEAD_LINKS.map((l) => <link rel={l.rel} type={l.type} href={url(l.href.slice(1))} title={l.title} />)}
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<!-- Set palette/mode before first paint to avoid a flash. Shares the
@@ -297,7 +295,7 @@ const nextSteps = nextStepsFor(url);
 							<div class="flex flex-col gap-3 p-[clamp(12px,2vw,18px)]">
 								<HeroAsk />
 								<HeroChange />
-								<div class="demo-slide">
+								<div>
 									<HeroPreview client:load data={heroData} />
 								</div>
 							</div>

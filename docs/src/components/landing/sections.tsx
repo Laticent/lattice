@@ -156,7 +156,7 @@ const ROOMS: Room[] = [
 		who: 'Government and the public sector',
 		outcome: 'Members see the recommendation and its evidence in one view.',
 		body: 'A policy recommendation with its evidence cited, a regulatory update, a risk matrix. It runs offline on your own machine, and every layout meets WCAG AA contrast.',
-		ask: 'Check this deck against the rules before the committee sees it.',
+		ask: 'Check every slide before the committee sees it.',
 		deck: { label: 'a full policy briefing', path: 'government-public/policy-briefing' },
 	},
 	{
@@ -280,17 +280,17 @@ export function Journeys({
 			))}
 			{/* The developer journey. It holds what the home page's main scroll no longer says
 			    (#3763: no Markdown, no install talk): the protected line "A text file in, a polished
-			    PDF out" (audit §9; it headed the hero until the owner's D1), the six Markdown lines
+			    PDF out" (audit §9; it headed the hero until the owner's D1), the Markdown text
 			    behind the hero's slide, the open formats and libraries, the licenses, and the agent
 			    entry that the discovery gate requires on this page (home-agent-entry.mjs). */}
 			<div className="journey-panel" data-journey={CODE}>
 				<div className="journey-head">
-					<p className="room-who">A text file in, a polished PDF out</p>
 					<h3 className="room-title">I build with code</h3>
+					<p className="room-who">A text file in, a polished PDF out</p>
 					<p className="journey-outcome">The same engine from the command line, your editor, or your own app.</p>
 				</div>
 				<div className="journey-slide journey-code">
-					<p className="journey-ask-label">The six lines behind the slide at the top of this page</p>
+					<p className="journey-ask-label">The text behind the slide at the top of this page</p>
 					<pre>
 						{/* Pre-highlighted server-side in index.astro; spans carry .ln-* classes. */}
 						<code
@@ -408,7 +408,7 @@ const STUDIO_ROWS: { label: string; body: React.ReactNode }[] = [
 		label: 'Write and check',
 		// The checks are the ones the command line runs (coach-core.ts runs lintCore + reviewCore);
 		// the editor underlines each finding where the fix goes.
-		body: 'Write like a document, beside a live preview of the finished slide. Each issue is named and underlined where to fix it. Share a link and up to four people edit with you.',
+		body: 'Write like a document, beside a live preview of the finished slide. Each issue is named and underlined where to fix it. Share a link and edit together, up to four people at once.',
 	},
 	{
 		label: 'Ask',
@@ -464,7 +464,7 @@ export function StudioCopy() {
 						saved in this browser, and you can export a copy any time: no account, nothing to install.
 					</p>
 
-					{/* Three beats, in the same voice as the how-it-works steps above them.
+					{/* Three beats, in the plain voice of the hero lead.
 					    Three rather than four: mobile pays for every row. */}
 					<dl className="m-0 flex flex-col gap-3">
 						{STUDIO_ROWS.map((r) => (
@@ -505,7 +505,7 @@ export function StudioActions({ studioHref, newDeckHref }: { studioHref: string;
 	);
 }
 
-// The section's trust footer, under the how-it-works steps (which carry the rule above both).
+// The section's trust footer, under the panel's rows and actions.
 //
 // It deliberately carries NO eyebrow and does not name the nav's `Preview`
 // badge. An earlier draft opened with "Why the nav says Preview" and "The Studio

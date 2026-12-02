@@ -40,6 +40,7 @@ function inDemo() {
 
 describe('HeroPreview island', () => {
 	afterEach(() => {
+		paints = true;
 		document.body.innerHTML = '';
 	});
 
@@ -60,7 +61,6 @@ describe('HeroPreview island', () => {
 		const fig = inDemo();
 		render(<HeroPreview data={DATA} />, { container: fig });
 		expect(fig.hasAttribute('data-painted')).toBe(false);
-		paints = true;
 	});
 
 	it('carries the lx-ui island scope class', () => {
