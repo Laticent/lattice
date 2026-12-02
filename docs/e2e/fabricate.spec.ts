@@ -222,6 +222,48 @@ test('CSS that reaches off the device is paused out of the preview, with a reaso
 	await expect(page.getByText('Gate clean')).toBeVisible();
 });
 
+test('a comment that spells url( pauses the preview and names its line; rewording it recovers', async ({ page }) => {
+	// The count check (lib/core/css-check.js, engineering/decisions/2026-12-02-segno-css-trust-levels.md): a `url(` the
+	// text spells and CSS does not read is refused at 'untrusted', comments included. On the real surface: the preview
+	// pauses, the finding names the line, and the author gets out by rewording the comment.
+	const clean = await exportedCss(page);
+	await page.getByRole('button', { name: 'CSS', exact: true }).click();
+	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	await expect(cssBox).toBeVisible();
+	await expect(page.getByText('Gate clean')).toBeVisible();
+
+	const line = clean.split('\n').length + 1;
+	await cssBox.fill(`${clean}\n/* see url( for the old icon */\n`);
+	await expect(paused(page)).toBeVisible();
+	await expect(page.getByText(/this line spells `url\(` where CSS does not read one/)).toBeVisible();
+	await expect(page.getByText(`L${line}`, { exact: true })).toBeVisible();
+
+	await cssBox.fill(`${clean}\n/* see the old icon */\n`);
+	await expect(paused(page)).toHaveCount(0);
+	await expect(page.getByText('Gate clean')).toBeVisible();
+});
+
+test('a component draft whose comment spells url( is held from Save, names its line, and recovers', async ({ page }) => {
+	// The count check on the Component tab: `gateCss` runs `checkCss` at 'untrusted', so a draft whose comment spells
+	// `url(` reports `css-count` on the comment's line and Save is held until the comment is reworded.
+	await page.getByRole('button', { name: 'Component', exact: true }).click();
+	const name = await page.getByRole('textbox', { name: 'Component name' }).inputValue();
+	const cssBox = page.locator('.cm-content[aria-label="Component CSS"]');
+	await expect(cssBox).toBeVisible();
+	const save = page.getByRole('button', { name: 'Save', exact: true });
+	const body = `section.${name} {\n  color: var(--text-body);\n}\n`;
+
+	await cssBox.fill(`${body}/* see url( for the old icon */\n`);
+	await expect(page.getByText('css-count:4', { exact: true })).toBeVisible();
+	await expect(page.getByText(/this line spells `url\(` where CSS does not read one/)).toBeVisible();
+	await expect(save).toBeDisabled();
+
+	await cssBox.fill(`${body}/* see the old icon */\n`);
+	await expect(page.getByText('css-count:4', { exact: true })).toHaveCount(0);
+	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
+	await expect(save).toBeEnabled();
+});
+
 /**
  * Click Save and wait for the confirmation.
  *
