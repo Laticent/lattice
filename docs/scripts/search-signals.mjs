@@ -86,5 +86,5 @@ export function siteSchemaProblems(html, origin) {
 export function catalogLinkProblems(html, routes) {
 	if (routes.length === 0) return ['found no component routes to check; the route filter in check-discovery.mjs matched nothing'];
 	const hrefs = new Set(selectAll('main a[href]', headOf(html)).map((a) => new URL(String(a.properties.href), 'https://x.invalid').pathname));
-	return routes.filter((r) => !hrefs.has(r)).map((r) => `/components/ has no <a href="${r}"> in its static HTML; a crawler cannot reach it without a script`);
+	return routes.filter((r) => !hrefs.has(r)).map((r) => `its card on /components/ is not a plain <a href="${r}"> in <main>; a card must be a real link`);
 }
