@@ -115,13 +115,13 @@ Executive KPI system — one base, five layout modifiers.
 
 ---
 
-<!-- @meta{layout=kpi, class=spotlight, footer="spotlight · kpi spotlight — One tile earns double width."} -->
+<!-- @meta{layout=kpi, class=lead, footer="lead · kpi lead — One tile earns double width."} -->
 
-## spotlight gives one tile double width.
+## lead gives one tile double width.
 
 1. 1
    - tile promoted
-   - the headline `{Spotlight}`
+   - the headline `{Lead}`
 2. 2
    - support tiles
    - beside it `{On plan}`
@@ -228,8 +228,8 @@ Executive KPI system — one base, five layout modifiers.
 
 ## When NOT to reach for kpi.
 
-- Reaching for attention or spotlight to carry a fifth metric
-  - `attention` highlights the metric that needs the room; `spotlight` monumentalizes one number. Both spend most of the stage on a single tile, so past four the hierarchy they exist to create collapses — split into two slides rather than crowding the hero.
+- Reaching for attention or lead to carry a fifth metric
+  - `attention` highlights the metric that needs the room; `lead` monumentalizes one number. Both spend most of the stage on a single tile, so past four the hierarchy they exist to create collapses — split into two slides rather than crowding the hero.
 - No targets, no trends
   - If the KPIs carry only current values, the slide is a stats row, not a kpi dashboard. Use stats and reclaim the room.
 

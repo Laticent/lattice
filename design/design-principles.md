@@ -3,17 +3,27 @@
 ## 1.1 Visual Hierarchy (strict, never violated)
 
 ```text
-Display title (48-72px)
-  > Slide heading (32-42px)
-    > Subheading / card title (18px)
-      > Body content (16px)  ← smallest readable text
-        > Eyebrow labels / captions (13px)  ← orientation only
-          > Page numbers (13px)  ← reference only
+Display title — --fs-h1 (48 pt)
+  > Slide heading — --fs-h2 (28 pt)
+    > Subheading / column header — --fs-h3 (23 pt)
+      > Reading text — --fs-body (16 pt)  ← the one reading size
+        > Code, chart keys — --fs-body-compact (13.5 pt)
+          > Chrome: header, footer, page number — --fs-meta (11.25 pt)  ← orientation only
 ```
 
-Every level must be visibly distinct from adjacent levels. If two levels look the same size, the hierarchy is broken.
+The eyebrow is content, not chrome: the heading face's italic at about 16 pt on a content
+slide (`max(--fs-meta, --chrome-fs × 1.45)`), half of `--fs-h1` on a title, dark divider or
+closing (`engineering/typography.md` § Type sets).
 
-Content text (16-20px) is the floor for readable text. Everything above it is bigger. Everything below it is not content — it's navigation or decoration.
+Sizes are pt at the 1280 × 720 slide; every one is a `--fs-*` token, and
+`engineering/typography.md` §1 is the binding table.
+
+Every level must be visibly distinct from adjacent levels. If two levels look the same size, the hierarchy is broken.
+Measure the step in x-height, not px: levels a reader compares on one slide (chrome to body, body to
+heading) stay at least 1.25× apart (`engineering/decisions/2026-11-09-type-hierarchy-study.md` §4,
+rule 5; `design/type-concepts.md` §Tension).
+
+`--fs-body` is the floor for readable text. Everything above it is bigger. Everything below it is not reading text: it is code, a label, navigation or decoration.
 
 ## 1.2 Spacing Scale
 
@@ -53,23 +63,26 @@ Accent colors for categories, levels, or themes extend this palette — they don
 
 - One font stack for all outputs (HTML, PDF, PPTX, images)
 - Fonts are self-hosted: each face is listed in `lib/fonts/text-faces.js` and ships as a woff2 under `assets/fonts/`. No font loads from a CDN, and `tools/check-fonts.js` fails the build on a `fonts.googleapis.com` or `fonts.gstatic.com` URL
-- Define explicit PPTX fallback if exact font unavailable (e.g., Cormorant Garamond → Georgia)
-- Display/heading font: serif or distinctive sans
-- Body font: clean sans-serif
-- Mono font (optional): for labels, code, badges
-- Slide-level body anchors at 24 pt (the projection-floor minimum)
-- Card / table / dense-list body is the compact tier (18 pt = 24 px)
-- Eyebrow / pagination / footer chrome is the meta tier (16 pt = ~21 px)
-- See `engineering/typography.md` for the full 11-token contract
+- PPTX and ODP exports embed the faces the deck draws; which cut ships is the fonts tier (`engineering/decisions/2026-10-26-fonts-policy.md`)
+- Pick sizes by role, never by feel: 12 `--fs-*` tokens, one per role (`engineering/typography.md` §1–§4)
+- Reading text has one size, `--fs-body` (16 pt): list rows, card bodies, table cells
+- A slide's one statement reads at `--fs-message` (21 pt); code at `--fs-body-compact` (13.5 pt)
+- Header, footer and page-number chrome sit at the meta tier, `--fs-meta` (11.25 pt); the eyebrow is content, a step above it (§1.1)
+- Write a line-length cap in `em`, never `cqi` (`engineering/typography.md` §8)
 
-### Font Pairing Suggestions
+### Font pairings — the `typography:` sets
 
-| Style           | Display Font       | Body Font     | Mono Font      |
-| --------------- | ------------------ | ------------- | -------------- |
-| Warm editorial  | Cormorant Garamond | Nunito Sans   | —              |
-| Modern refined  | Playfair Display   | Outfit        | JetBrains Mono |
-| Clean corporate | Libre Baskerville  | Source Sans 3 | —              |
-| Contemporary    | DM Serif Display   | DM Sans       | DM Mono        |
+Faces come in curated sets, chosen with the `typography:` front-matter key. Each set is
+audited against the nine rules of `engineering/decisions/2026-11-09-type-hierarchy-study.md` §4.
+
+| Set | Heading face | Body face | Use for |
+| --- | --- | --- | --- |
+| `classic` (default) | Playfair Display | Outfit | corporate, team |
+| `editorial` | Newsreader | Inter | reports, government, academic |
+| `condensed` | Barlow Condensed | Inter | launches, sales, brand |
+| `festival` | Fraunces | Inter | culture, nonprofit, donor decks |
+
+Full table, the eyebrow and chart voices: `lib/base/base.registers.docs.md` § `typography:`.
 
 ## 1.5 Content Limits
 

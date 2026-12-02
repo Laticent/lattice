@@ -161,14 +161,14 @@ export function readBehindCard(chunk: string, slideNumber: number, source = ''):
 }
 
 /**
- * Whether this slide has a thin spotlight card with no ink on the slide or the deck line. A
+ * Whether this slide has a thin full-bleed card with no ink on the slide or the deck line. A
  * composition the slide NAMES decides (a statement's ink is fixed, so it never needs one); an
  * unnamed one is resolved from the photo, so it is assumed here and the sampler, which reads the
  * composition the preview used, has the last word.
  */
 export function slideNeedsInk(chunk: string, source: string): boolean {
 	const tokens = getClassTokens(chunk);
-	return needsInk(tokens, deckImageCardClasses(source), compositionOf(tokens) ?? 'spotlight');
+	return needsInk(tokens, deckImageCardClasses(source), compositionOf(tokens) ?? 'full-bleed');
 }
 
 /** Whether the slide itself names an ink. */

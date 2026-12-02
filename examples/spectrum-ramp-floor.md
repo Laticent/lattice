@@ -11,13 +11,13 @@ header: "Spectrum ramp floor · #1527"
 
 # The quiet end of a ramp is still text.
 
-`Engine · word-cloud spectrum · 2026-08-24`
+`Engine · word-cloud gradient · 2026-08-24`
 
 A ramp encodes rank by lightness, so its lowest stop is the palest thing on the slide — fine for a swatch, a bug for a word.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=spectrum, footer="Even weights — every tier lands well above the threshold"} -->
+<!-- @meta{layout=word-cloud, class=gradient, footer="Even weights — every tier lands well above the threshold"} -->
 
 
 ## An even spread keeps every tier large.
@@ -33,7 +33,7 @@ A ramp encodes rank by lightness, so its lowest stop is the palest thing on the 
 
 ---
 
-<!-- @meta{layout=word-cloud, class=spectrum, footer="Clustered weights — the tier that used to fail"} -->
+<!-- @meta{layout=word-cloud, class=gradient, footer="Clustered weights — the tier that used to fail"} -->
 
 
 ## A clustered spread pushes a tier under 18.66px.
@@ -47,7 +47,7 @@ A ramp encodes rank by lightness, so its lowest stop is the palest thing on the 
 
 ---
 
-<!-- @meta{layout=word-cloud, class=spectrum dark, footer="The same clustered deck, dark canvas"} -->
+<!-- @meta{layout=word-cloud, class=gradient dark, footer="The same clustered deck, dark canvas"} -->
 
 
 ## Dark inverts the poles but not the problem.

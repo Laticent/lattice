@@ -1,6 +1,6 @@
 /* base.typography.css — the type voices, and the curated `typography:` sets that move them.
  *
- * WHAT A SET IS. One front-matter word (`typography: ledger`) picks the heading and body faces,
+ * WHAT A SET IS. One front-matter word (`typography: editorial`) picks the heading and body faces,
  * the eyebrow's voice and the chart's text voice, audited together. There is no free font knob:
  * the hierarchy study measured 54 free combinations and 30 broke its rules, so the axes stay
  * inside the sets (engineering/decisions/2026-11-09-type-voices.md § Decided;
@@ -54,20 +54,20 @@
   --chart-figure-face:    var(--font-body);
 }
 
-/* ledger — Newsreader + Inter. Reports, government, academic. Newsreader sets tabular figures
+/* editorial — Newsreader + Inter. Reports, government, academic. Newsreader sets tabular figures
  * by default, so the chart's data labels take the heading face. */
-section.typography-ledger {
+section.typography-editorial {
   --font-display: 'Newsreader', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji';
   --font-body:    'Inter', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
   --chart-figure-face: var(--font-display);
 }
 
-/* poster — Barlow Condensed + Inter. Launches, sales, brand. The condensed heading is set 1.1×
+/* condensed — Barlow Condensed + Inter. Launches, sales, brand. The condensed heading is set 1.1×
  * larger, which opens the heading-to-body step without costing width (the study's 1.2× clipped a
  * split cover at hall on a square slide, whose h1-sized cover heading is set in the BODY face); Barlow Condensed ships a
  * real italic for the eyebrow. Its figures are tabular only through `tnum`, which the PPTX and ODP
  * exports do not apply, so the chart's data labels stay in Inter. */
-section.typography-poster {
+section.typography-condensed {
   --font-display: 'Barlow Condensed', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', 'Arial Narrow', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
   --font-body:    'Inter', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 }

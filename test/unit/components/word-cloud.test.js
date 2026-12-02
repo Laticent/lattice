@@ -221,7 +221,7 @@ describe('word-cloud', () => {
   });
 
   test('colorForWord: heat-ramp maps weight bands to seq-N', () => {
-    const opts = VARIANT_OPTS.spectrum;
+    const opts = VARIANT_OPTS.gradient;
     // Tiers 5-2 are ramp stops, so the encoding is ordered by construction; only
     // the quiet floor sits off the ramp. A `var(--accent)` here would be the
     // pre-#1697 map, whose top tier was a brand hue of arbitrary lightness.
@@ -364,7 +364,7 @@ describe('word-cloud', () => {
   test('pickVariant: extracts modifier from class list', () => {
     assert.equal(pickVariant('word-cloud constellation'), 'constellation');
     assert.equal(pickVariant('word-cloud dense'),         'dense');
-    assert.equal(pickVariant('word-cloud spectrum'),      'spectrum');
+    assert.equal(pickVariant('word-cloud gradient'),      'gradient');
     assert.equal(pickVariant('word-cloud focal'),         'focal');
   });
 
@@ -398,9 +398,9 @@ describe('word-cloud', () => {
     assert.match(rank1[0], /--wc-color:var\(--accent\)/);
   });
 
-  test('buildCanvas: spectrum variant uses heat-ramp colors', () => {
+  test('buildCanvas: gradient variant uses heat-ramp colors', () => {
     const items = parseItems(UL_HTML);
-    const out = buildCanvas(items, 'spectrum');
+    const out = buildCanvas(items, 'gradient');
     assert.match(out, /--wc-color:var\(--seq-/);
   });
 

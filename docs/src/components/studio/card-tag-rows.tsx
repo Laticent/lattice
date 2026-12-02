@@ -25,7 +25,7 @@ export const CARD_TAG_ROWS: readonly CardTagRow[] = [
 		native: 'color',
 		help: (
 			<>
-				The label that names a card. <strong>Plain</strong> is a neutral pill; <strong>None</strong> is bare text. Written as <code>card-tag: plain</code>.
+				The label that names a card. <strong>Plain</strong> is a neutral pill; <strong>None</strong> is bare text. Written as <code>card-tag: neutral</code>.
 			</>
 		),
 	},
@@ -69,7 +69,7 @@ export const CARD_TAG_ROWS: readonly CardTagRow[] = [
 
 const OPTION_LABEL: Record<string, string> = {
 	color: "Component's color",
-	plain: 'Plain',
+	neutral: 'Neutral',
 	bare: 'Bare text',
 	small: 'Small',
 	regular: 'Regular',

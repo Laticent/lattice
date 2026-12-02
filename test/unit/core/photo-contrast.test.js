@@ -162,25 +162,25 @@ test('on a card lint flags, the inks go first and a pin is never offered', async
   assert.equal(judge(scene, { inkFirst: true }).fix, 'image-card-light');
   const noInk = { ...scene, pins: { dark: { ink: WHITE } } };
   assert.equal(judge(noInk, { inkFirst: true }).fix, null, 'no pin, even with nothing else');
-  assert.equal(judge(noInk, { inkFirst: true, solidReads: true }).fix, 'solid', 'a spotlight falls back to a solid card');
+  assert.equal(judge(noInk, { inkFirst: true, solidReads: true }).fix, 'solid', 'a full-bleed falls back to a solid card');
 });
 
 test('wantFix names the ink even when the theme ink happens to read; an estimate has no ratio', async () => {
   const { judge, inkScenes } = await load();
-  const reads = judge({ photo: DARK_PHOTO, ink: WHITE, pins: inkScenes('spotlight', 0, false) }, { inkFirst: true, wantFix: true });
+  const reads = judge({ photo: DARK_PHOTO, ink: WHITE, pins: inkScenes('full-bleed', 0, false) }, { inkFirst: true, wantFix: true });
   assert.equal(reads.low, false);
   assert.equal(reads.fix, 'image-card-light');
-  const est = judge({ photo: BRIGHT_PHOTO, ink: null, pins: inkScenes('spotlight', 0, true) }, { inkFirst: true, solidReads: true });
+  const est = judge({ photo: BRIGHT_PHOTO, ink: null, pins: inkScenes('full-bleed', 0, true) }, { inkFirst: true, solidReads: true });
   assert.equal(est.ratio, null);
   assert.equal(est.fix, 'image-card-dark');
 });
 
-test('inkScenes paints the stylesheet inks: the card under a spotlight, none under a statement', async () => {
+test('inkScenes paints the stylesheet inks: the card under a full-bleed, none under a statement', async () => {
   const { inkScenes } = await load();
   const { INK_FILL, INK_TEXT, INK_BODY } = await card();
-  const spot = inkScenes('spotlight', 30, true);
+  const spot = inkScenes('full-bleed', 30, true);
   assert.deepEqual(spot['image-card-light'], { card: [...INK_FILL.light, 0.3], ink: [INK_TEXT.light, INK_BODY.light] });
-  assert.equal(inkScenes('spotlight', 0, false)['image-card-dark'].card, null);
+  assert.equal(inkScenes('full-bleed', 0, false)['image-card-dark'].card, null);
   assert.equal(inkScenes('statement', 30, false)['image-card-dark'].card, null);
 });
 

@@ -259,7 +259,7 @@ const GLYPHS = {
 	/** Card tag color: the component's own fill, a neutral pill, or bare text. */
 	tagColor: {
 		color: chipOf(fill(AC, '2px 3px', '60% 32%')),
-		plain: chipOf(fill('color-mix(in srgb, var(--text-heading) 40%, var(--bg))', '2px 3px', '60% 32%')),
+		neutral: chipOf(fill('color-mix(in srgb, var(--text-heading) 40%, var(--bg))', '2px 3px', '60% 32%')),
 		bare: chipOf(fill(MUTED, '2px 5px', '60% 2px')),
 	},
 	/** Card tag placement: where the tag sits on its card (the chip is the card). */

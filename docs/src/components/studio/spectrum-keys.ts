@@ -21,12 +21,12 @@ export const SPECTRUM_KEY_AXES: Record<SpectrumKey, AxisTable<SpectrumAxis>> = {
 	spectrum: [
 		{ axis: 'style', names: ['rainbow', 'solid', 'duo', 'mono', 'off'] },
 		{ axis: 'edge', names: ['top', 'left', 'right', 'bottom'] },
-		{ axis: 'weight', names: ['regular', 'hairline', 'band'] },
+		{ axis: 'weight', names: ['regular', 'hairline', 'thick'] },
 	],
 	'card-spectrum': [
 		{ axis: 'style', names: ['off', 'rainbow', 'solid', 'duo', 'mono'] },
 		{ axis: 'edge', names: ['left', 'top', 'right', 'bottom'] },
-		{ axis: 'weight', names: ['regular', 'hairline', 'band'] },
+		{ axis: 'weight', names: ['regular', 'hairline', 'thick'] },
 	],
 	'trim-spectrum': [{ axis: 'style', names: ['quiet', 'rainbow', 'solid', 'duo', 'mono'] }],
 };
@@ -101,7 +101,7 @@ export function spectrumWordOf(key: SpectrumKey, axis: SpectrumAxis, token: stri
 const LABELS: Record<string, string> = {
 	rainbow: 'Rainbow', solid: 'Solid accent', duo: 'Duo', mono: 'Mono', off: 'None',
 	top: 'Top', left: 'Left', right: 'Right', bottom: 'Bottom',
-	regular: 'Regular', hairline: 'Hairline', band: 'Band',
+	regular: 'Regular', hairline: 'Hairline', thick: 'Thick',
 	quiet: 'Quiet',
 };
 export const spectrumLabel = (word: string): string => LABELS[word] ?? word;

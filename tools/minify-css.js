@@ -18,8 +18,8 @@
 const esbuild = require('esbuild');
 // The shared comment/string/url() walk. A comment regex can't tell `/*` inside a
 // string from a real opener, and fuses everything up to the next closer into one
-// "comment" (lib/core/css-comments.mjs states the defect once for all callers).
-const { eachCssRun } = require('../lib/core/css-comments.mjs');
+// "comment" (lib/core/css-comments.js states the defect once for all callers).
+const { eachCssRun } = require('../lib/core/css-comments.js');
 
 // Marp directive tokens that MUST survive minification.
 const DIRECTIVE_RE = /@(?:theme|size)\b/;

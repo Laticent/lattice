@@ -23,11 +23,11 @@ describe('model-facing strings (#3531)', () => {
   });
 
   test('the authoring rules name no layout that does not exist', async () => {
-    // `bleed` is a collage variant, not a layout; a full-slide photo is `image` with `class=spotlight`.
+    // `bleed` is a collage variant, not a layout; a full-slide photo is `image` with `class=full-bleed`.
     const { AUTHORING_RULES } = await import('../../../docs/src/lib/architect-knowledge.js');
     const photo = AUTHORING_RULES.find((r) => r.startsWith('A photo is'));
     assert.ok(photo, 'the photo rule is present');
-    assert.match(photo, /`class=spotlight` behind the whole slide/);
+    assert.match(photo, /`class=full-bleed` behind the whole slide/);
     assert.doesNotMatch(photo, /`bleed`/);
   });
 

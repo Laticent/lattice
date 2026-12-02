@@ -175,7 +175,7 @@
   },
   {
    "number": 3719,
-   "title": "feat(night-eligible): a small route-budget raise merges when",
+   "title": "feat(merge-eligible): a small route-budget raise merges when",
    "sha": "0e01a2ba3dbe01b8e11e89ff123fdcd2bc01ebf7",
    "head": "feat/budget-small-raise",
    "base": "main",
@@ -184,8 +184,8 @@
    "files": [
     "engineering/owner-profile.md",
     "engineering/workflow/fleet.md",
-    "test/unit/tools/night-eligible.test.js",
-    "tools/night-eligible.mjs"
+    "test/unit/tools/merge-eligible.test.js",
+    "tools/merge-eligible.mjs"
    ]
   },
   {
@@ -204,7 +204,7 @@
     "engineering/workflow/pre-merge-card.md",
     "test/unit/tools/agent-card.test.js",
     "test/unit/tools/card-fuzz.test.js",
-    "test/unit/tools/night-eligible.test.js",
+    "test/unit/tools/merge-eligible.test.js",
     "test/unit/tools/plain-words.test.js",
     "test/unit/tools/pr-growth.test.js",
     "tools/agent-card.js",

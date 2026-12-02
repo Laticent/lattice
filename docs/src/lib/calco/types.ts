@@ -43,7 +43,7 @@ export interface TextStyle {
 	nearColor?: string;
 	/**
 	 * `[ascent, descent]` in em: the line metrics the browser laid the run out with, when its face's `@font-face`
-	 * overrides the file's (`ascent-override` / `descent-override`; Newsreader in `typography: ledger`). Only the
+	 * overrides the file's (`ascent-override` / `descent-override`; Newsreader in `typography: editorial`). Only the
 	 * estimate of where the browser put the baseline uses them; the office app lays out with the file's own metrics.
 	 */
 	lineMetrics?: [number, number];

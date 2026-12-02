@@ -1943,7 +1943,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		() => [
 			...localComponents.map((c) => ({ name: c.name, bucket: 'local', description: 'Your saved component', skeleton: c.skeleton, css: c.css })),
 			// Catalog items carry their DECLARED variants (`variants`) — the component's own
-			// alternate forms (kpi › ops/spotlight, list › numbered/roman) — NOT `effectiveVariants`,
+			// alternate forms (kpi › ops/lead, list › numbered/roman) — NOT `effectiveVariants`,
 			// which also folds in universal config (dark, no-header, insight-*, tone-*) that belongs
 			// in slide settings, not "variants of the component".
 			...components,
@@ -7066,7 +7066,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<KeyGroup setting="agenda" find="agenda contents">
 					{(['style', 'pages'] as const).map((axis) => {
 						const meta = {
-							style: { label: 'Style', desc: 'How every agenda in the deck looks.', find: 'agenda contents ledger circles checks toc', help: <>The ledger reads as a contents page, circles as a track of stops, and checks as done, here and ahead. One slide keeps its own with <code>_class: agenda circles</code>, or <code>agenda-ledger</code> to stay on the ledger.</> },
+							style: { label: 'Style', desc: 'How every agenda in the deck looks.', find: 'agenda contents ledger circles checks toc', help: <>Contents reads as a contents page, circles as a track of stops, and checks as done, here and ahead. One slide keeps its own with <code>_class: agenda circles</code>, or <code>agenda-contents</code> to keep the contents style.</> },
 							pages: { label: 'Page numbers', desc: 'On agendas filled from the dividers.', find: 'agenda page numbers references contents', help: <>An agenda with a heading and no list fills itself from the deck&apos;s dividers, each item with the page its section starts on. An agenda you write yourself is never changed.</> },
 						}[axis];
 						return (
@@ -7076,7 +7076,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									value={agendaWordsNow[axis] && agendaOptions(axis).includes(agendaWordsNow[axis] as string) ? (agendaWordsNow[axis] as string) : AUTO_VALUE}
 									onValueChange={(v) => setAgendaWord(axis, v)}
 									className="w-full"
-									groups={withAutoHead([{ options: agendaOptions(axis).map((w) => ({ value: w, label: agendaLabel(w) })) }], { label: agendaLabel(axis === 'style' ? 'ledger' : 'pages') })}
+									groups={withAutoHead([{ options: agendaOptions(axis).map((w) => ({ value: w, label: agendaLabel(w) })) }], { label: agendaLabel(axis === 'style' ? 'contents' : 'pages') })}
 								/>
 							</Field>
 						);
@@ -7316,7 +7316,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						<Field setting="spectrum" axis="edge" desc="Which edge the stripe sits on." find="spectrum edge" help={<>Top by default. The slide's content stays where it is on every edge.</>}>
 							<CatalogSelect ariaLabel="Choose spectrum edge" className="w-full" {...autoField(spectrumWord('spectrum', 'edge'), spectrumAuto('spectrum', 'edge'), setSpectrumWord('spectrum', 'edge', 'Spectrum edge'), [{ options: catalogOptions(SPECTRUM_EDGES, glyphs('edge')) }])} />
 						</Field>
-						<Field setting="spectrum" axis="weight" desc="How thick the stripe is." find="spectrum weight" help={<>Regular by default; a one-pixel hairline, or a heavy band. The slide's content stays where it is.</>}>
+						<Field setting="spectrum" axis="weight" desc="How thick the stripe is." find="spectrum weight" help={<>Regular by default; a one-pixel hairline, or a thick stripe. The slide's content stays where it is.</>}>
 							<CatalogSelect ariaLabel="Choose spectrum weight" className="w-full" {...autoField(spectrumWord('spectrum', 'weight'), spectrumAuto('spectrum', 'weight'), setSpectrumWord('spectrum', 'weight', 'Spectrum weight'), [{ options: catalogOptions(SPECTRUM_WEIGHTS) }])} />
 						</Field>
 					</SettingsScope>
@@ -7329,7 +7329,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						<Field setting="card-spectrum" axis="edge" desc="Which edge of each card." find="card spectrum edge" help={<>Left by default.</>}>
 							<CatalogSelect ariaLabel="Choose card spectrum edge" className="w-full" {...autoField(spectrumWord('card-spectrum', 'edge'), spectrumAuto('card-spectrum', 'edge'), setSpectrumWord('card-spectrum', 'edge', 'Card spectrum edge'), [{ options: catalogOptions(CARD_SPECTRUM_EDGES, glyphs('edge')) }])} />
 						</Field>
-						<Field setting="card-spectrum" axis="weight" desc="How thick each card's stripe is." find="card spectrum weight" help={<>Regular by default; a hairline, or a heavy band.</>}>
+						<Field setting="card-spectrum" axis="weight" desc="How thick each card's stripe is." find="card spectrum weight" help={<>Regular by default; a hairline, or a thick stripe.</>}>
 							<CatalogSelect ariaLabel="Choose card spectrum weight" className="w-full" {...autoField(spectrumWord('card-spectrum', 'weight'), spectrumAuto('card-spectrum', 'weight'), setSpectrumWord('card-spectrum', 'weight', 'Card spectrum weight'), [{ options: catalogOptions(SPECTRUM_WEIGHTS) }])} />
 						</Field>
 					</SettingsScope>
@@ -7378,10 +7378,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// component, which an author reaches for while laying out photo slides.
 			value: 'image',
 			label: 'Image',
-			keywords: 'image photo picture spotlight statement card text placement opacity ink size compact',
+			keywords: 'image photo picture full-bleed statement card text placement opacity ink size compact',
 			body: () => (
 			<div>
-				<TabNote>The text card on every photo slide that floats its words over the picture (<code>image spotlight</code>, <code>image statement</code>). A slide can change any one of these in its own Image tab.</TabNote>
+				<TabNote>The text card on every photo slide that floats its words over the picture (<code>image full-bleed</code>, <code>image statement</code>). A slide can change any one of these in its own Image tab.</TabNote>
 				<KeyGroup setting="image-card" find="image card photo text">
 				{IMAGE_CARD_ROWS.map((row) => (
 					<Field key={row.axis} setting="image-card" axis={row.axis} desc={row.desc} find={`${row.label.toLowerCase()} ${row.find}`} help={row.help}>

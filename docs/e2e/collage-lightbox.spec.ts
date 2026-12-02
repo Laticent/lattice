@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
+import { stubMermaidRuntime } from './mermaid-stub';
 import { routeHolds } from './route-hold';
 import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
@@ -49,9 +50,7 @@ ${grid}
 // The engine paint is not the subject; stub the heavy externals the way the video spec does so
 // nothing is network-gated.
 test.beforeEach(async ({ context }) => {
-	await context.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};' }),
-	);
+	await stubMermaidRuntime(context);
 	await context.route(/katex.*\.css($|\?)/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	await context.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });

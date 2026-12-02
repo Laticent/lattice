@@ -1361,7 +1361,7 @@ const { MEASURE_ROUGH_INK_SRC, PAINT_ROUGH_INK_SRC } = require('./lib/core/rough
 // native on this repo's pinned engines (>=22.12) and the house idiom here (leading-is.js,
 // comment-directive.js, boundary-parser.js, lib/plugins' math grammar all do it).
 // See engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md.
-const { sanitizeStyleText } = require('./lib/core/sanitize-style-text.mjs');
+const { sanitizeStyleText } = require('./lib/core/sanitize-style-text.js');
 // The remote-subresource policy for the LIVE html this run writes — shared with the docs-site
 // preview frames so an author's preview and their reader's file cannot disagree (HARD RULE #1).
 const { subresourceCspMeta } = require('./lib/core/subresource-csp.mjs');

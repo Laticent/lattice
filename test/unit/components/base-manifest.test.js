@@ -84,7 +84,7 @@ describe('a variant is checked against its own component', () => {
     .filter((f) => f.rule === 'foreign-variant').map((f) => f.classToken);
   // `gallery` is image's, scene's and video's; on kpi it rendered as plain kpi with no finding.
   test('another layout\'s variant warns', () => assert.deepEqual(foreign('kpi gallery'), ['gallery']));
-  test('the component\'s own variant does not', () => assert.deepEqual(foreign('kpi spotlight'), []));
+  test('the component\'s own variant does not', () => assert.deepEqual(foreign('kpi lead'), []));
   test('a base word that a layout also lists does not', () => assert.deepEqual(foreign('content bleed'), []));
   test('a family modifier the layout opts into does not', () => assert.deepEqual(foreign('bar canvas'), []));
 });

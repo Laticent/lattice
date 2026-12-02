@@ -66,11 +66,11 @@ The bullet is the title, its body nests under it, and bold is only emphasis.
 
 ---
 
-<!-- @meta{layout=inventory, class=editorial} -->
+<!-- @meta{layout=inventory, class=magazine} -->
 
-`inventory editorial`
+`inventory magazine`
 
-## The editorial look rules the column.
+## The magazine look rules the column.
 
 - Signal intake
   - Weekly collection across conversations and market data.

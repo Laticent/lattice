@@ -9,7 +9,7 @@ const { render } = require('../../../lib/engine');
 
 const vocab = buildVocab();
 const deck = (fm, body = '## B.\n\n- One\n  - body\n- Two\n  - body\n') => `---\ntheme: indaco\n${fm}\n---\n\n# A\n\n---\n\n${body}`;
-const KEYS = [['tag', 'card-tag', 'plain band'], ['lift', 'card-lift', 'on'], ['corners', 'slide-corners', 'rounded'],
+const KEYS = [['tag', 'card-tag', 'bare band'], ['lift', 'card-lift', 'on'], ['corners', 'slide-corners', 'rounded'],
   ['rule', 'heading-rule', 'short'], ['headline', 'headline-align', 'left'], ['stamp', 'stamp-shape', 'seal']];
 
 test('each old key is a key-renamed error, and the fix renames it and keeps the value', () => {
@@ -34,7 +34,7 @@ test('three old classes on one slide are all fixed in one run', () => {
   const src = deck('', '<!-- @meta{layout=cards-grid, class=tag-plain corners-square rule-full} -->\n\n## B.\n\n- One\n  - body\n- Two\n  - body\n');
   const errors = lintText(src, { vocab }).filter((f) => f.rule === 'unknown-class');
   assert.deepEqual(errors.map((f) => f.classToken), ['tag-plain', 'corners-square', 'rule-full']);
-  assert.match(applyAllFixes(src, vocab), /class=card-tag-plain slide-corners-square heading-rule-full\}/);
+  assert.match(applyAllFixes(src, vocab), /class=card-tag-neutral slide-corners-square heading-rule-full\}/);
 });
 
 test('old classes in the deck-wide class: are errors too, and fixed together', () => {
