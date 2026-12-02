@@ -202,7 +202,7 @@ section:where([data-family]) :where(pre, code, kbd, samp, .katex, mjx-container)
    pixel, `band` the heavy edge a preset draws (about 19px on a 1280px slide). Only the DRAWN width moves: each
    side's padding gives up the border it carries (`--_bar-*`), while the room the slide holds stays
    `--_bar-room`, so the content box and the chrome hold still under every weight exactly as under every edge
-   (npm run check:edge-shift -- --weight band). (0,1,1) beats the bare `section` default above, wherever the
+   (npm run check:edge-shift -- --weight thick). (0,1,1) beats the bare `section` default above, wherever the
    @supports arm lands. */
 section.spectrum-hairline { --_bar-w: 1px; }
 section.spectrum-thick { --_bar-w: max(1px, calc(1.5 * var(--_sec-1cqi, 1cqi))); }

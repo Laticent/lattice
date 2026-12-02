@@ -546,7 +546,7 @@ touches the structural accents, so a stripe-off deck keeps its table rails and `
 |---|---|---|
 | `regular` | *(none)*; per slide `spectrum-regular` | `0.3125cqi` of the slide, 4px at 1280px. **The default**. |
 | `hairline` | `spectrum-hairline` | One pixel. |
-| `band` | `spectrum-thick` | `1.5cqi`, 19px at 1280px: the heavy edge a preset can carry. |
+| `thick` | `spectrum-thick` | `1.5cqi`, 19px at 1280px: the heavy edge a preset can carry. |
 
 **Back to the default on one slide — the restore classes.** A deck value writes no class when it is the
 default, so the default needs a class of its own for one slide to ask for it inside a deck that set
@@ -564,7 +564,7 @@ weight, light and dark. The state stamps and the overflow marker hang one bar wi
 edge, so they hold still across the edges and step in with a heavier weight, never sitting under the
 bar. The same goes for adding or removing the bar with `accent`, `tone-edge` or the `spectrum:` key.
 `npm run check:edge-shift` measures it across every component, its variants and the layout modifiers, at
-each weight (`--weight band`), and `--bars` lists any component that draws no bar under a placement.
+each weight (`--weight thick`), and `--bars` lists any component that draws no bar under a placement.
 
 **Full-bleed layouts draw the bar as an overlay.** `image`, `scene`, `split-panel`, `split-compare`, a
 `claim-bleed` media slide and `collage bleed` claim the whole slide and have no margin to give a border,
@@ -595,9 +595,9 @@ rainbow (`card-spectrum: top thick`), since a placed stripe that stayed off woul
 |---|---|---|
 | Style | `off`, `rainbow`, `solid`, `duo`, `mono` | `no-card-spectrum`, `with-card-spectrum` (rainbow), `card-spectrum-solid`, `card-spectrum-duo`, `card-spectrum-mono` |
 | Edge | `left`, `top`, `right`, `bottom` | `card-spectrum-left` (restore), `card-spectrum-top`, `card-spectrum-right`, `card-spectrum-bottom` |
-| Weight | `regular`, `hairline`, `band` | `card-spectrum-regular` (restore), `card-spectrum-hairline`, `card-spectrum-thick` |
+| Weight | `regular`, `hairline`, `thick` | `card-spectrum-regular` (restore), `card-spectrum-hairline`, `card-spectrum-thick` |
 
-`regular` is `0.35cqi` of the slide, `hairline` `0.12cqi`, `band` `0.78cqi` (10px at 1280px). A preset's
+`regular` is `0.35cqi` of the slide, `hairline` `0.12cqi`, `thick` `0.78cqi` (10px at 1280px). A preset's
 internal `--rail-w` hook still wins over all three. Kept opt-in on purpose: a stripe on *every* card by
 default would be the ransom-note look — turn it on where it earns its place.
 
@@ -1754,7 +1754,7 @@ agenda: circles no-pages
 
 | Axis | Words (default first) | What it does |
 |---|---|---|
-| style | `ledger` · `circles` · `checks` | Every agenda that names no style of its own draws in this one. `ledger` is a contents page, `circles` a track of stops, `checks` done, here and ahead. |
+| style | `contents` · `circles` · `checks` | Every agenda that names no style of its own draws in this one. `contents` is a contents page, `circles` a track of stops, `checks` done, here and ahead. |
 | pages | `pages` · `no-pages` | Whether an agenda the engine FILLED shows each section's page number, flush right. |
 
 **An agenda with no list fills itself** (`lib/core/agenda-autofill.js`): one numbered item per shown
@@ -1771,7 +1771,7 @@ reaches it, as a theme would; give the slide its own word to opt out. The settin
 the deck's style nor page numbers: a word written there would carry to every later slide.
 
 Per slide: `@meta{layout=agenda, class=circles}` or `agenda checks` sets one agenda's style, `agenda agenda-contents`
-keeps the ledger in a deck that chose another, and `agenda-no-pages` drops one filled agenda's page
+keeps the contents style in a deck that chose another, and `agenda-no-pages` drops one filled agenda's page
 numbers. Unlike the other axis registers, this one is applied to the agenda slides alone, at the source,
 rather than stamped on every slide: a deck-wide page-number word would reach the agendas an author wrote.
 The decision: `engineering/decisions/2026-11-08-agenda-styles-and-autofill.md`.

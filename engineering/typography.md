@@ -739,7 +739,7 @@ whole deck is also fine — but it is your choice; the engine never makes it.
 ## Type sets — the faces and voices (`typography:`)
 
 The `--fs-*` tokens set **how big** each role is. The `typography:` register sets **which face
-speaks each role**: one curated set — `classic` (the default), `ledger`, `poster`, `festival` —
+speaks each role**: one curated set — `classic` (the default), `editorial`, `condensed`, `festival` —
 bundles the heading and body faces, the eyebrow's voice and the chart's text voice. Author
 reference: `lib/base/base.registers.docs.md` § `typography:`. Record:
 `engineering/decisions/2026-11-09-type-voices.md` § Decided, and the nine rules each set keeps in
@@ -775,7 +775,7 @@ with a `size-adjust` is honored by all three. The standalone chart-SVG export
 
 **Baselines follow the face too.** Newsreader's own line metrics (ascent 0.735, descent 0.265 em) put
 its baseline 0.13 em higher in a line than Outfit's or the mono's, so a row that aligns the faces on one
-baseline grew: list-tabular's six rows ran past the frame under `ledger`. The manifest gives it
+baseline grew: list-tabular's six rows ran past the frame under `editorial`. The manifest gives it
 `ascent-override: 98%` and `descent-override: 26%` (`faceMetricsDecl`), Outfit's proportions. Engine and
 theme CSS set every line-height, so a line in one face keeps its height and only its baseline moves; a
 line that sets two faces on one baseline is where the height changes, which is the point. The PDF writer
@@ -817,7 +817,7 @@ Sans Mono, and drifted 2.10% from its CI golden. Chrome's own report showed it: 
 **Chosen for the type design, not for coverage.** The owner's rule (2026-11-29): a glyph that does not
 fit the design system is broken. So the fallback starts from faces the design already ships, cut fuller:
 
-- **Inter first.** It is the design's body face for `ledger`, `poster` and `festival`: a neutral
+- **Inter first.** It is the design's body face for `editorial`, `condensed` and `festival`: a neutral
   grotesque whose arrows, operators, currency and keyboard signs were drawn for UI text. Beside Outfit
   it reads as the same voice, and beside the display serifs it reads as the body face it already is. It
   carries the design's own `size-adjust` (87%), which holds Outfit's x-height (rule 5 above), so a sign

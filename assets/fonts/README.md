@@ -18,7 +18,7 @@ what an in-repo (pre-build) emulator run falls back to.
 | Newsreader | `typography: editorial` headings | `newsreader-{400,700}.woff2`, `newsreader-italic-{400,700}.woff2` | SIL OFL 1.1 |
 | Fraunces | `typography: festival` headings | `fraunces-{400,700}.woff2`, `fraunces-italic-{400,700}.woff2` | SIL OFL 1.1 |
 | Barlow Condensed | `typography: condensed` headings and data labels | `barlow-condensed-{400,600,700}.woff2`, `barlow-condensed-italic-{400,700}.woff2` | SIL OFL 1.1 |
-| Inter | body for `ledger`, `poster`, `festival` | `inter-{300,400,500,600,700}.woff2` | SIL OFL 1.1 |
+| Inter | body for `editorial`, `condensed`, `festival` | `inter-{300,400,500,600,700}.woff2` | SIL OFL 1.1 |
 | JetBrains Mono | code / mono | `jetbrains-{400,500,600}.woff2` | SIL OFL 1.1 |
 | Caveat | `sketch` headings | `caveat-{400,700}.woff2` | SIL OFL 1.1 |
 | Shantell Sans | `sketch` body / labels | `shantell-{400,500,700}.woff2` | SIL OFL 1.1 |
