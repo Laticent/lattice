@@ -111,6 +111,12 @@ wasted energy.")
   H with the same diff and green CI; anything more asks again. (2026-12-01, command center: "approve
   all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`)
 
+- **The home page leads with "Human-led, AI-assisted".** The person tells the story, Lattice
+  designs the deck, and AI helps when asked; visitors pick their room. That line replaced the
+  protected hero eyebrow "A text file in, a polished PDF out", which moved to the developer journey
+  (2026-12-02, command center: "approve all", event `1d6b5154-fc28-44b6-bf5f-1b83570483f2`;
+  `engineering/decisions/2026-12-02-home-redesign.md`).
+
 ## When unsure
 
 Leave it for the owner, with the question written so they can answer it in one word.

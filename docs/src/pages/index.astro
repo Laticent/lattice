@@ -20,23 +20,18 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import '../styles/landing.css';
 import SiteHeader from '../components/site/SiteHeader.astro';
-import { HeroActions, HeroBeforeAfter, HeroCopy } from '../components/landing/HeroCopy.tsx';
+import { HeroActions, HeroAsk, HeroChange, HeroCopy } from '../components/landing/HeroCopy.tsx';
 import HeroPreview from '../components/landing/HeroPreview.tsx';
 import {
-	ByomSection,
-	DriftDemo,
-	HowItWorks,
+	Journeys,
 	NextSteps,
 	nextStepsFor,
-	ProofStrip,
 	QualityLayers,
-	RoomCards,
 	SayMoreSection,
 	SectionHead,
 	StudioActions,
 	StudioCopy,
 	StudioTrust,
-	WhyCards,
 } from '../components/landing/sections.tsx';
 import FieldCardsLive from '../components/landing/FieldCardsLive.tsx';
 import { BRAND_SLIDE, HERO_SLIDE, ROOM_SLIDES, SLIDE_JOBS } from '../components/landing/room-decks';
@@ -163,7 +158,6 @@ const katexUrl = url(pg + 'katex/katex.min.css');
 const heroData = {
 	sample: HERO_SLIDE,
 	drawn: needsDrawn(HERO_SLIDE),
-	codeHtml: heroCodeHtml,
 	componentName: heroClass,
 	themeBase,
 	runtimeUrl,
@@ -253,7 +247,7 @@ const nextSteps = nextStepsFor(url);
 		{/* The description leads with Compose and names Markdown as Source (owner, 2026-11-28,
 		    PR 3618 "copy 2"): the page's first door is the Studio's writing page. */}
 		<PageMeta
-			title="Lattice — Write the words, get a boardroom-ready deck (PDF, PowerPoint)"
+			title="Lattice — You tell the story. Lattice designs the deck."
 			description="Write each slide in Compose, like a document, or in Source as Markdown. Pick a layout, and Lattice renders a polished PDF, PowerPoint, or web deck. Free, open source (AGPL-3.0-only)."
 		/>
 		{/* Where an agent starts (#3522 E2-S01): the authoring entry, in the initial HTML. The
@@ -282,70 +276,62 @@ const nextSteps = nextStepsFor(url);
 		<SiteHeader palettes={palettes} />
 
 		<main>
-			<!-- Hero — THREE grid children. Below lg the DOM order rules: copy → actions →
-			     before/after, so a phone keeps the buttons on the first screen (the fourth
-			     scoring round found the memo-plus-chart had pushed them to screen 2). At lg
-			     the copy and actions sit in column 1 and the before/after spans both rows of
-			     column 2, placed explicitly, so desktop is unchanged. -->
+			{/* Hero — THREE grid children. Below lg the DOM order rules: copy → actions → demo, so a
+			     phone keeps both buttons on the first screen. At lg the copy and actions sit in column 1
+			     and the Studio demo spans both rows of column 2. */}
 			<section class="py-[clamp(48px,7vw,96px)] pb-[clamp(40px,5vw,72px)]">
 				<div class="wrap grid grid-cols-1 items-center gap-x-[clamp(28px,4vw,56px)] gap-y-7 lg:grid-cols-[1.05fr_1fr]">
-					<!-- Static copy (zero JS). -->
 					<div class="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end"><HeroCopy /></div>
-					<!-- Interactive Preview/Source flip + live render (hydrates). -->
 					<div class="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
-						<HeroActions
-							studioHref={url('studio/')}
-							getStartedHref={url('getting-started/')}
-							galleryHref={url('gallery.pdf')}
-						/>
+						<HeroActions studioHref={url('studio/')} galleryHref={url('gallery.pdf')} />
 					</div>
+					{/* The Studio's chat, one scripted exchange (redesign note §3): the ask, the change card,
+					     then the live slide. Static chrome; only HeroPreview hydrates, and it sets
+					     data-painted here so the slide's entrance waits for its paint (landing.css). */}
 					<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-						<HeroBeforeAfter />
-						<p class="m-0 mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary">After · one slide</p>
-						<HeroPreview client:load data={heroData} />
-						<p class="m-0 mt-3 text-[13px] text-muted-foreground">
-							The memo's facts as six short lines of text; Lattice drew the chart. Click the <span class="font-semibold text-foreground">Source</span> tab to see the lines.
-						</p>
+						<figure class="hero-demo lx-ui m-0 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm" data-hero-demo>
+							<div class="flex items-center justify-between border-b border-border px-4 py-2.5" aria-hidden="true">
+								<span class="text-[13px] font-semibold text-[var(--text-heading)]">Lattice Studio</span>
+								<span class="text-[12.5px] text-muted-foreground">Chat · Review mode</span>
+							</div>
+							<div class="flex flex-col gap-3 p-[clamp(12px,2vw,18px)]">
+								<HeroAsk />
+								<HeroChange />
+								<div class="demo-slide">
+									<HeroPreview client:load data={heroData} />
+								</div>
+							</div>
+							<figcaption class="border-t border-border px-4 py-3 text-[13px] leading-[1.5] text-muted-foreground">
+								An example of the Studio's chat. It runs on your own AI account or a model on your device, and in Review
+								mode, the default, each change waits for your Apply. The slide is live, drawn by Lattice.
+							</figcaption>
+						</figure>
 					</div>
 				</div>
 			</section>
 
-			{/* Say more with less — the communication thesis, directly under the
-			     hero: what a deck is FOR (the people who decide understand you) before
-			     how it is made. Muted. Under the thesis, the vocabulary grouped by the job
-			     a slide does, one LIVE slide at a time (SlideJobs; owner's next-round
-			     brief, item 5): the line above the picker says what to do, and each panel
-			     says what to look at before the slide.
-			     See engineering/decisions/2026-10-28-home-positioning-audit.md §5. */}
+			{/* Who's in the room? — visitors pick their journey (#3763; redesign note §4): six rooms
+			     and "I build with code". Zero JS: radios and :has() in landing.css. FieldCardsLive fills
+			     the shown panel's live slide; hidden panels render when first chosen. */}
 			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
-					<SayMoreSection />
-					<div class="mt-[clamp(32px,4vw,56px)]">
-						<p class="m-0 mb-4 max-w-[62ch] text-[17px] leading-[1.6] text-foreground">
-							<span class="font-semibold text-[var(--text-heading)]">What does this slide need to do?</span> Pick a job to
-							see the layout built for it. The slide is rendered live from its text, not a picture.
-						</p>
-						{/* client:only: the shell (LiveDemos.tsx) loads the picker when it nears the
-						     viewport; the fallback holds its space until then. */}
-						<SlideJobsLive client:only="react" data={slideJobsData}>
-							<div slot="fallback" class="lx-ui min-w-0" aria-hidden="true">
-								<div class="h-10 w-full rounded-lg bg-[var(--bg-alt)]"></div>
-								<div class="mt-4 aspect-video w-full max-w-[720px] rounded-xl border border-border bg-card"></div>
-							</div>
-						</SlideJobsLive>
-					</div>
+					<SectionHead eyebrow="Pick your journey" title="Who’s in the room?">
+						Pick who your deck is for. Each choice shows a slide for that room, what you’d ask the AI there, and where to
+						start. Every figure on these sample slides is made up for illustration.
+					</SectionHead>
+					<Journeys url={url} layoutCount={manifests.length} outputExceptionVersion={outputExceptionVersion} codeHtml={heroCodeHtml} />
+					<p class="m-0 mt-8 max-w-[62ch] text-[15px] leading-[1.6] text-foreground">
+						<span class="font-semibold text-[var(--text-heading)]">We make our own decks with it.</span> The{' '}
+						<a class="font-semibold text-primary hover:underline" href={url('studio/')}>Studio's welcome deck</a> and
+						the{' '}<a class="font-semibold text-primary hover:underline" href={url('gallery.pdf')} target="_blank" rel="noopener">full
+						layout gallery</a> are Lattice decks.
+					</p>
 				</div>
+				<FieldCardsLive client:idle data={fieldCardsData} />
 			</section>
 
-			{/* The Studio — moved UP to directly after "Say more with less" (owner's
-			     next-round brief, item 1), with the three how-it-works steps folded in
-			     to its panel. It used to sit below the brand section, after a separate
-			     "How it works" band, so the visitor met the text-file model before the
-			     app; the owner reversed that, because most of the people who own how a
-			     company presents will write in the Studio. Each step names both doors
-			     (Compose or Markdown; the Studio or one command), so neither reads as the
-			     lesser; the steps sit inside the panel, under its headline and live slide.
-			     Plain background; the panel supplies its own inset bg-card. */}
+			{/* The Studio — right after the journeys (redesign note §5): how working in it feels, with
+			     the AI in its Ask row. Plain background; the panel supplies its own inset bg-card. */}
 			<section class="py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
 					{/* The inset panel is what makes this read as an OBJECT you can open
@@ -371,64 +357,37 @@ const nextSteps = nextStepsFor(url);
 								<StudioActions studioHref={url('studio/')} newDeckHref={url('studio/') + '?new=1'} />
 							</div>
 						</div>
-						{/* How it works, folded in under the panel's headline and proof: three
-						     steps that each name both doors. */}
-						<div class="mt-8 border-t border-border pt-8">
-							<HowItWorks />
-						</div>
 						<StudioTrust />
 					</div>
 				</div>
 			</section>
 
-			<!-- Every room — the audience by the room a deck is for, not the author's
-			     job title (positioning audit §6). The former "speaks your field"
-			     professions are the last card, "The review". -->
-			<section class="py-[clamp(48px,6vw,88px)]">
+			{/* Say more with less — the communication thesis and the slide-jobs picker, after the
+			     Studio (redesign note §5): what a deck is FOR, then one live slide per job.
+			     See engineering/decisions/2026-10-28-home-positioning-audit.md §5. */}
+			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
-					<SectionHead eyebrow="Every room where you need to be understood" title="Your room already has its layouts.">
-						Executives, sales and marketing teams, public servants, teachers, nonprofit staff, and engineers all make
-						the same kind of deck: one that has to land with people who have little time. Every figure on these sample slides
-						is made up for illustration.
-					</SectionHead>
-					<!-- Phone only: the swipe row shows one room at a time, so name all six above it.
-					     The second scoring round found five of six personas hidden off-screen. -->
-					<p class="m-0 mb-4 text-[13.5px] text-muted-foreground sm:hidden">
-						Swipe for all six: the boardroom, the pitch, the briefing, the lecture hall, the mission, and the review.
-					</p>
-					<RoomCards playgroundHref={url('playground/')} layoutCount={manifests.length} />
-					<!-- Dogfooding, the one proof the page can give without inventing a user: we
-					     make our own decks with it. Both links are decks that ship today. -->
-					<p class="m-0 mt-8 max-w-[62ch] text-[15px] leading-[1.6] text-foreground">
-						<span class="font-semibold text-[var(--text-heading)]">We make our own decks with it.</span> The{' '}
-						<a class="font-semibold text-primary hover:underline" href={url('studio/')}>Studio's welcome deck</a> and
-						the{' '}<a class="font-semibold text-primary hover:underline" href={url('gallery.pdf')} target="_blank" rel="noopener">full
-						layout gallery</a> are Lattice decks, each one plain text file.
-					</p>
-				</div>
-				<!-- Invisible controller: fills the room cards' live hosts, each as it nears the viewport, + wires "Edit this
-				     deck". client:load (not client:visible) because this island renders
-				     null — a zero-box element has nothing for client:visible's observer to
-				     intersect, so it would never hydrate. It does its OWN lazy render
-				     (an IntersectionObserver per host), so eager hydration is cheap. -->
-				<FieldCardsLive client:idle data={fieldCardsData} />
-			</section>
-
-			<!-- Proof — one receipt from /comparison, a slim band, directly after the rooms
-			     so the line that sets Lattice apart from AI deck generators lands BEFORE the
-			     page brings in an AI section. The "why decks drift" cards follow it: the
-			     contrast with AI generators, then the contrast with blank canvases. -->
-			<section class="border-y border-border bg-muted py-[clamp(40px,5vw,64px)]">
-				<div class="wrap">
-					<ProofStrip comparisonHref={url('comparison/')} />
+					<SayMoreSection />
+					<div class="mt-[clamp(32px,4vw,56px)]">
+						<p class="m-0 mb-4 max-w-[62ch] text-[17px] leading-[1.6] text-foreground">
+							<span class="font-semibold text-[var(--text-heading)]">What does this slide need to do?</span> Pick a job to
+							see the layout built for it. The slide is rendered live from its text, not a picture.
+						</p>
+						{/* client:only: the shell (LiveDemos.tsx) loads the picker when it nears the
+						     viewport; the fallback holds its space until then. */}
+						<SlideJobsLive client:only="react" data={slideJobsData}>
+							<div slot="fallback" class="lx-ui min-w-0" aria-hidden="true">
+								<div class="h-10 w-full rounded-lg bg-[var(--bg-alt)]"></div>
+								<div class="mt-4 aspect-video w-full max-w-[720px] rounded-xl border border-border bg-card"></div>
+							</div>
+						</SlideJobsLive>
+					</div>
 				</div>
 			</section>
 
-			<!-- Your brand, on every deck — the "why decks drift" argument and the brand
-			     carousel as ONE section. They were two in a row that made one point twice
-			     (third scoring round). The protected heading and line stay verbatim; the
-			     drift picture shows the blank-canvas problem instead of describing it, the
-			     carousel shows the fix, and the four cards say what else holds still. -->
+			{/* Your brand, on every deck: the protected heading and "You choose meaning; the engine owns
+			     the pixels." stay verbatim (audit §9), and the restyle carousel shows the claim. The drift
+			     picture and the why cards left in the redesign (note §6): the carousel already shows it. */}
 			<section class="py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
 					<SectionHead eyebrow="Your brand, on every deck" title="Every deck looks like it came from the same team — because it did.">
@@ -436,7 +395,6 @@ const nextSteps = nextStepsFor(url);
 						page 5 and the brand color wanders between two shades. Lattice removes the canvas. You choose meaning; the engine
 						owns the pixels.
 					</SectionHead>
-					<DriftDemo />
 					<div class="mt-[clamp(40px,5vw,64px)] mb-6 max-w-[62ch]">
 						<h3 class="m-0 mb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
 							Change one line. Restyle the whole deck.
@@ -448,9 +406,6 @@ const nextSteps = nextStepsFor(url);
 						</p>
 					</div>
 					<RestyleShowcase client:visible data={restyleData} />
-					<div class="mt-[clamp(40px,5vw,64px)]">
-						<WhyCards />
-					</div>
 				</div>
 			</section>
 
@@ -462,7 +417,7 @@ const nextSteps = nextStepsFor(url);
 			     the engine never shrinks it back, and a too-full slide is CUT OFF, which
 			     the linter says first. Every name, count and warning is the engine's,
 			     read at build time (engine-facts.ts) and pinned by its test. Plain, with
-			     a top rule: it sits between the plain brand section and the muted AI band. */}
+			     a top rule, between the plain brand section and next steps. */}
 			<section class="border-t border-border py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
 					<SectionHead eyebrow="Quality, built in" title="The standard is set before you write, and checked while you do.">
@@ -489,32 +444,12 @@ const nextSteps = nextStepsFor(url);
 				</div>
 			</section>
 
-			{/* Bring your own model — its own band, at h2 altitude. It was briefly
-			     absorbed into the Studio section as an h3 to hold the page's section
-			     count; that trade was wrong. The eyebrow exists to disclaim AT SKIM
-			     ALTITUDE (copy doc §5.5), and a skimmer scanning h2s never sees an h3 in
-			     another section's footer. Since the Studio moved up (next-round brief,
-			     item 1) it follows the quality section, whose Studio scores it answers:
-			     the model can draft, the engine and the checks stay deterministic. */}
-			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
-				<div class="wrap">
-					<ByomSection
-						featuresHref={url('features/') + '#ai-authoring'}
-						url={url}
-						layoutCount={manifests.length}
-						outputExceptionVersion={outputExceptionVersion}
-					/>
-				</div>
-			</section>
-
-			<!-- Next steps — plain with a top rule, not muted: the footer below is
-			     muted, and a muted band above it would run into it. The libraries and
-			     specs that sat above it moved to the "For builders" panel beside the AI
-			     section (positioning audit §7, §13). -->
+			{/* Next steps — plain with a top rule, not muted: the footer below is muted. Three doors:
+			     the Studio, a finished deck, the FAQ (redesign note §6). */}
 			<section class="border-t border-border py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
 					<SectionHead eyebrow="Where to go next" title="Pick a starting point.">
-						The Studio and the command line work today. A desktop app, Laticent, is on the way.
+						The Studio works today, in your browser. A desktop app, Laticent, is on the way.
 					</SectionHead>
 					<NextSteps links={nextSteps} />
 				</div>
@@ -537,6 +472,7 @@ const nextSteps = nextStepsFor(url);
 					<a href={url('components/')}>Components</a>
 					<a href={url('features/')}>Features</a>
 					<a href={url('comparison/')}>Comparison</a>
+					<a href={url('faq/')}>FAQ</a>
 					<a href={url('libraries/')}>Libraries</a>
 					<a href="https://github.com/Laticent/lattice">GitHub</a>
 				</nav>
@@ -544,17 +480,17 @@ const nextSteps = nextStepsFor(url);
 			</div>
 		</footer>
 
-		<!-- The Lattice render engine (window.LatticePlayground) is NOT loaded here
+		{/* The Lattice render engine (window.LatticePlayground) is NOT loaded here
 		     anymore — it's injected ON DEMAND by load-engine.ts the first time a
 		     live island needs to render (hero mount, field/restyle in view), so the
 		     static hero text paints without the ~554KB-gz bundle competing for the
-		     main thread. The engine URL is wired through the island data payloads. -->
-		<!-- Warm that same bundle into cache per the connection-first policy.
+		     main thread. The engine URL is wired through the island data payloads. */}
+		{/* Warm that same bundle into cache per the connection-first policy.
 		     allowEager: this is the funnel into the apps, so a fast link fetches it
 		     on idle (priming the jump to the Studio/Playground — and the hero CTA
 		     now points at the Studio, so the bundle this caches is the one that
 		     destination loads on mount); a slow link or
-		     Save-Data stays hands-off. See src/lib/prefetch-engine.ts. -->
+		     Save-Data stays hands-off. See src/lib/prefetch-engine.ts. */}
 		<EngineWarm allowEager />
 		{/* …and the rest of a first Playground visit: its baked first slide, its theme, and the
 		    page itself on hover. See PlaygroundWarm.astro. */}

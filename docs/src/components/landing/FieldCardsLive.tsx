@@ -1,12 +1,11 @@
 import * as React from 'react';
-import { seedPlaygroundSource } from '@/lib/landing-handoff';
 import { createSingleSlideRenderer } from '@/playground/single-slide-render';
 
-// Invisible controller island for the home page's live slide cards: the six
-// audience rooms. The cards themselves are static (server-rendered in <RoomCards>); this fills
-// each `data-live-card` host with a real, palette-reactive slide via the shared
-// engine bridge, each one lazily as it nears the viewport. It also wires
-// the "Edit this deck" handoff (seed the playground source key before nav).
+// Invisible controller island for the home page's live room slides: the six rooms of the
+// "Who's in the room?" journeys. The panels are static (server-rendered in <Journeys>); this
+// fills each `data-live-card` host with a real, palette-reactive slide via the shared engine
+// bridge, each one lazily as it nears the viewport. A panel that is not chosen is
+// `display: none`, so its host never intersects and renders only once a visitor picks it.
 //
 // Kept as a zero-DOM island (renders null) so the static card markup stays
 // server-rendered and only the live-render machinery ships JS — same boundary
@@ -85,21 +84,11 @@ export default function FieldCardsLive({ data }: { data: FieldCardsData }) {
 		});
 		mo.observe(root, { attributes: true, attributeFilter: ['data-palette', 'data-mode'] });
 
-		// "Edit this deck": seed the playground source before the <a> navigates.
-		const onClick = (e: MouseEvent) => {
-			const a = (e.target as HTMLElement)?.closest<HTMLElement>('[data-open-deck]');
-			if (!a) return;
-			const c = data.cards[a.getAttribute('data-open-deck') || ''];
-			if (c) seedPlaygroundSource(c.sample);
-		};
-		document.addEventListener('click', onClick);
-
 		return () => {
 			canceled = true;
 			io?.disconnect();
 			mo.disconnect();
 			clearTimeout(t);
-			document.removeEventListener('click', onClick);
 		};
 	}, [data]);
 

@@ -1,27 +1,26 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import HeroPreview, { type HeroData } from './HeroPreview';
 
-// Stub the shared single-slide renderer so the island never touches
-// window.LatticePlayground / fetch — these tests assert the React chrome
-// (Preview/Source tabs), not the (separately wrapped) engine render.
-vi.mock('@/playground/single-slide-render', () => ({
-	createSingleSlideRenderer: () => ({
-		ready: () => true,
-		whenReady: () => Promise.resolve(),
-		renderInto: vi.fn(() => Promise.resolve({ ok: true, slides: 1, error: null })),
-		onThemeChange: vi.fn(() => () => {}),
-		scaleFrame: vi.fn(),
-		prefetchTheme: vi.fn(),
-		dispose: vi.fn(),
-	}),
-}));
+// Stub the shared <DeckPreview> bridge so the island never touches the engine: these tests
+// assert the island's own job (one labeled host, and telling the demo figure when the slide
+// painted), not the separately tested render. `paints` decides whether the stub reports a paint.
+let paints = true;
+vi.mock('@/components/DeckPreview', async () => {
+	const React = await import('react');
+	return {
+		default: (props: { onPaint?: (p: { sample: string; extraCss: undefined }) => void; 'aria-label'?: string; className?: string }) => {
+			React.useEffect(() => {
+				if (paints) props.onPaint?.({ sample: '', extraCss: undefined });
+			}, [props.onPaint]);
+			return <figure aria-label={props['aria-label']} className={props.className} />;
+		},
+	};
+});
 
 const DATA: HeroData = {
 	sample: '<!-- @meta{layout=verdict-grid} -->\n# x',
 	drawn: false,
-	codeHtml: '<span class="ln-class">&lt;!-- _class: verdict-grid --&gt;</span>',
 	componentName: 'verdict-grid',
 	themeBase: '/themes/',
 	runtimeUrl: '/runtime.js',
@@ -32,20 +31,36 @@ const DATA: HeroData = {
 	katexUrl: '/katex.css',
 };
 
+function inDemo() {
+	const fig = document.createElement('figure');
+	fig.setAttribute('data-hero-demo', '');
+	document.body.appendChild(fig);
+	return fig;
+}
+
 describe('HeroPreview island', () => {
-	it('renders the Preview / Source tabs, Preview active by default', () => {
-		render(<HeroPreview data={DATA} />);
-		expect(screen.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true');
-		expect(screen.getByRole('tab', { name: 'Source' })).toHaveAttribute('aria-selected', 'false');
+	afterEach(() => {
+		document.body.innerHTML = '';
 	});
 
-	it('flips to the Source view, exposing the highlighted markdown', async () => {
-		const user = userEvent.setup();
+	it('renders one labeled live slide host, with no Preview/Source tabs', () => {
 		render(<HeroPreview data={DATA} />);
-		await user.click(screen.getByRole('tab', { name: 'Source' }));
-		expect(screen.getByRole('tab', { name: 'Source' })).toHaveAttribute('aria-selected', 'true');
-		// The pre-highlighted source HTML is mounted (escaped + class-tagged).
-		expect(document.querySelector('code .ln-class')).not.toBeNull();
+		expect(screen.getByLabelText('A verdict-grid slide rendered by Lattice')).not.toBeNull();
+		expect(screen.queryByRole('tab')).toBeNull();
+	});
+
+	it('marks the demo painted once the slide paints', async () => {
+		const fig = inDemo();
+		render(<HeroPreview data={DATA} />, { container: fig });
+		await waitFor(() => expect(fig.hasAttribute('data-painted')).toBe(true));
+	});
+
+	it('leaves the demo unmarked while the slide has not painted', () => {
+		paints = false;
+		const fig = inDemo();
+		render(<HeroPreview data={DATA} />, { container: fig });
+		expect(fig.hasAttribute('data-painted')).toBe(false);
+		paints = true;
 	});
 
 	it('carries the lx-ui island scope class', () => {

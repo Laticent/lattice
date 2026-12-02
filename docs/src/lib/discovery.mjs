@@ -192,7 +192,7 @@ export function llmsFullTxt({ site, version, parts }) {
 
 /**
  * Where an agent starts (#3522 E2-S01). `AGENT_ENTRY` is the target of the homepage's visible
- * anchor (ByomSection in components/landing/sections.tsx) and the first link llms.txt gives.
+ * anchor (the "I build with code" journey in components/landing/sections.tsx) and the first link llms.txt gives.
  *
  * `DESCRIBEDBY_LINK` names the llms.txt router from EVERY built page, the relation the llms.txt
  * proposal (llmstxt.org) recommends for "the llms.txt that covers this page". scripts/md-twins.mjs

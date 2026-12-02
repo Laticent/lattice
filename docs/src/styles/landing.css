@@ -434,33 +434,118 @@ html[data-device-tier='lite'] *::after {
 	100% { box-shadow: 0 0 0 9px transparent; }
 }
 
-/* Home-page room cards and drift picture (RoomCards / DriftDemo in
- * components/landing/sections.tsx). Plain classes rather than Tailwind utilities
- * for the same reason the old library cards used them: these elements repeat (six
- * cards, eight mini slides), every utility string repeats with them, and the home
- * page's raw HTML has a hard ceiling in docs/route-budget.json. Values match the
- * Tailwind bridge they replace (bg-card = --bg-alt, text-primary = --accent).
- * Spacing is padding and gap, never margin. */
+/* Home page: the hero's Studio demo and the "Who's in the room?" journeys (index.astro,
+ * components/landing/HeroCopy.tsx and sections.tsx; engineering/decisions/2026-12-02-home-redesign.md).
+ * Plain classes rather than Tailwind utilities where elements repeat (seven journey panels),
+ * because every utility string repeats with them and the home page's raw HTML has a hard
+ * ceiling in docs/route-budget.json. Spacing is padding and gap, never margin. */
+
+/* The hero demo's one entrance (Emil Kowalski's choreograph and review-animations values, MIT):
+ * the ask, then the change card 150 ms later, each about half a second on a fast-out curve,
+ * transform and opacity only, once per visit. The slide brings its own skeleton and fades in
+ * when the engine has drawn it; at that moment the drawn Apply presses (data-painted, set by
+ * HeroPreview). The headline never animates. Reduced motion: everything is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+	.hero-demo .demo-beat { animation: lx-demo-in 0.55s cubic-bezier(0.23, 1, 0.32, 1) both; }
+	.hero-demo .demo-ask { --demo-rise: 12px; }
+	.hero-demo .demo-card { --demo-rise: 8px; animation-delay: 0.15s; }
+	.hero-demo[data-painted] .demo-apply { animation: lx-demo-press 0.14s ease-out; }
+}
+@keyframes lx-demo-in {
+	from { opacity: 0; transform: translateY(var(--demo-rise, 8px)); }
+}
+@keyframes lx-demo-press {
+	50% { transform: scale(0.97); }
+}
+
+/* Journeys: seven radios and seven panels; the checked radio's panel shows. Where :has() is
+ * missing, every panel shows, in order, and the page still reads. */
+.journey-picker {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	min-width: 0;
+	border: 0;
+	padding: 0 0 clamp(20px, 3vw, 32px);
+}
+.journey-option[data-code] { padding-left: 12px; border-left: 1px solid var(--border); }
+.journey-choice {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 16px;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: var(--bg);
+	color: var(--text-heading);
+	font-size: 15px;
+	font-weight: 600;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+	transition: transform 0.12s ease-out;
+}
+.journey-input:checked + .journey-choice { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.journey-input:focus-visible + .journey-choice { outline: 2px solid var(--accent); outline-offset: 2px; }
+.journey-choice:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+	.journey-input:not(:checked) + .journey-choice:hover { border-color: var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.journey-choice { transition: none; }
+	.journey-choice:active { transform: none; }
+}
+
+.journey-panel {
+	display: grid;
+	grid-template-areas: "head" "slide" "rest";
+	gap: 18px clamp(24px, 3vw, 44px);
+	align-items: start;
+	padding-bottom: clamp(24px, 3vw, 40px);
+}
+@supports selector(:has(*)) {
+	.journey-panel { display: none; padding-bottom: 0; }
+	.journeys:has(#journey-boardroom:checked) [data-journey='boardroom'],
+	.journeys:has(#journey-pitch:checked) [data-journey='pitch'],
+	.journeys:has(#journey-briefing:checked) [data-journey='briefing'],
+	.journeys:has(#journey-lecture:checked) [data-journey='lecture'],
+	.journeys:has(#journey-mission:checked) [data-journey='mission'],
+	.journeys:has(#journey-review:checked) [data-journey='review'],
+	.journeys:has(#journey-code:checked) [data-journey='code'] { display: grid; }
+}
+@media (min-width: 1024px) {
+	.journey-panel { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "slide head" "slide rest"; }
+}
+.journey-head { grid-area: head; min-width: 0; }
+.journey-slide { grid-area: slide; min-width: 0; }
+.journey-rest { grid-area: rest; min-width: 0; }
 .room-title {
 	margin: 0;
 	padding-bottom: 4px;
-	/* The display face, matching what the card titles always rendered in: the old
-	 * `font-[family-name:var(--font-body)]` utility never applied over the h3 base. */
 	font-family: var(--font-display);
-	font-size: 18px;
+	font-size: clamp(24px, 2.6vw, 32px);
 	font-weight: 600;
-	line-height: 1.3;
+	line-height: 1.15;
 	letter-spacing: -0.01em;
 	color: var(--text-heading);
 }
-.room-who { margin: 0; padding-bottom: 8px; font-size: 13.5px; font-weight: 500; color: var(--text-muted); }
-.room-outcome { margin: 0; padding-bottom: 8px; font-size: 15.5px; font-weight: 600; line-height: 1.45; color: var(--text-heading); }
-.room-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 14px; }
+.room-who { margin: 0; padding-bottom: 10px; font-size: 14px; font-weight: 500; color: var(--text-muted); }
+.journey-outcome { margin: 0; font-size: clamp(18px, 1.6vw, 21px); font-weight: 600; line-height: 1.4; color: var(--text-heading); }
+.journey-body { margin: 0; padding-bottom: 16px; max-width: 62ch; font-size: 15.5px; line-height: 1.6; color: var(--text-body); }
+.journey-body a { font-weight: 600; color: var(--accent); }
+.journey-ask { max-width: 52ch; padding: 12px 16px; border-radius: 14px 14px 14px 4px; background: var(--bg); }
+.journey-ask-label { margin: 0; padding-bottom: 4px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+.journey-ask-text { margin: 0; font-size: 16px; font-weight: 600; color: var(--text-heading); }
+.journey-code { padding: 18px 20px; border-radius: 14px; background: var(--surface-inverse); }
+.journey-code .journey-ask-label { color: var(--on-dark-secondary, var(--on-dark-primary)); }
+.journey-code pre { margin: 0; overflow-x: auto; font-family: var(--font-mono); font-variant-ligatures: none; font-size: 12.5px; line-height: 1.65; color: var(--on-dark-primary); }
+.room-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; }
 .room-link {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 13.5px;
+	min-height: 32px;
+	font-size: 15px;
 	font-weight: 600;
 	color: var(--accent);
 	text-decoration: none;
@@ -468,71 +553,7 @@ html[data-device-tier='lite'] *::after {
 .room-link:hover,
 .room-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .room-link .ico-arrow { width: 14px; height: 14px; }
-
-.drift-mini {
-	position: relative;
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	aspect-ratio: 16 / 9;
-	overflow: hidden;
-	border: 1px solid var(--border);
-	border-radius: 3px;
-	padding: 12px 14px 14px;
-	box-shadow: 0 1px 2px color-mix(in srgb, var(--text-heading) 10%, transparent);
-}
-/* A left rule pushes the content in, the way a sidebar accent does on a real slide. */
-.drift-mini[data-rule='left'] { padding-left: 20px; }
-.drift-rule { --drift-rule: 3px; position: absolute; }
-.drift-rule[data-edge='top'] { top: 0; right: 0; left: 0; height: var(--drift-rule); }
-.drift-rule[data-edge='bottom'] { right: 0; bottom: 0; left: 0; height: var(--drift-rule); }
-.drift-rule[data-edge='left'] { top: 0; bottom: 0; left: 0; width: var(--drift-rule); }
-/* The logo: a drawn diamond (HARD RULE #29 — never a typed glyph). */
-.drift-logo {
-	--drift-logo: 9px;
-	position: absolute;
-	width: var(--drift-logo);
-	height: var(--drift-logo);
-	border: 1.5px solid var(--text-heading);
-	transform: rotate(45deg);
-}
-.drift-logo[data-at='tr'] { top: 9px; right: 10px; }
-.drift-logo[data-at='tl'] { top: 9px; left: 12px; }
-.drift-logo[data-at='bl'] { bottom: 9px; left: 10px; }
-/* The title clears the logo's corner so the two never touch. */
-.drift-mini:has(.drift-logo[data-at='tr']) .drift-title { padding-right: 18px; }
-.drift-mini:has(.drift-logo[data-at='tl']) .drift-title { padding-left: 16px; }
-.drift-mini:has(.drift-page[data-at='tr']) .drift-title { padding-right: 16px; }
-.drift-title { color: var(--text-heading); line-height: 1.15; }
-.drift-chart {
-	display: flex;
-	flex: 1;
-	align-items: flex-end;
-	gap: 5px;
-	min-height: 0;
-	width: 62%;
-	padding-bottom: 6px;
-}
-.drift-chart[data-align='center'] { align-self: center; }
-.drift-col { flex: 1; border-radius: 1px; }
-.drift-list { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
-.drift-list[data-align='center'] { align-items: center; }
-.drift-item { display: flex; align-items: center; gap: 6px; width: 78%; }
-.drift-list[data-align='center'] .drift-item { justify-content: center; }
-.drift-dot { flex: none; width: 5px; height: 5px; border-radius: 999px; }
-.drift-line { height: 5px; border-radius: 999px; background: var(--border); }
-.drift-page {
-	position: absolute;
-	font-family: var(--font-mono);
-	font-size: 9px;
-	line-height: 1;
-	color: var(--text-muted);
-}
-.drift-page[data-at='br'] { right: 10px; bottom: 8px; }
-.drift-page[data-at='bl'] { bottom: 8px; left: 12px; }
-.drift-page[data-at='tr'] { top: 8px; right: 10px; }
-/* At two columns on a phone a slide is about 170px wide, and a two-line title
- * ("Risks and next steps") leaves room for two list lines, not three. */
-@media (max-width: 639px) {
-	.drift-item:nth-child(3) { display: none; }
-}
+/* The developer journey's six lines: index.astro tags each line (.ln-class for the layout
+ * comment, .ln-h for the heading, .ln-dim for the rest). */
+.journey-code .ln-class { color: var(--on-dark-secondary); font-style: italic; }
+.journey-code .ln-h { font-weight: 600; }

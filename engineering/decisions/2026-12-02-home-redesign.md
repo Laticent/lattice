@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 summary: >
   One design proposal for the home page redesign (issue #3763). The page becomes one story: you tell it, Lattice
   designs it, AI helps when you ask, and you decide what stays. The hero leads with "Human-led, AI-assisted" and shows
@@ -11,7 +11,9 @@ summary: >
 
 # Home page redesign: you tell the story, Lattice designs it
 
-*2026-12-02 · proposal for the owner's one round · brief: issue #3763 · builds on
+*2026-12-02 · approved by the owner: "approve all" (command center, event
+`1d6b5154-fc28-44b6-bf5f-1b83570483f2`), D1–D4 as recommended, and "let's go and implement it" in
+the Home Redesign session · brief: issue #3763 · builds on
 `2026-10-28-home-positioning-audit.md`*
 
 ## 1. The answer first
@@ -373,3 +375,30 @@ One branch, one PR, one commit per item: (1) the hero and its demo, (2) the jour
 (3) the Studio rows, (4) the cuts and the new order, (5) the FAQ page, (6) this note's measured
 numbers. Screenshots at 1440, 820 and 390 px, light and dark; the break-ui checks; the protect
 list checked line by line; the route budget measured; a changeset.
+
+## 15. As built (2026-12-02)
+
+**Measured** (local `npm run build`, `check:route-budget`, before → after): home HTML 129.5 KB →
+**106.1 KB** (−23.4 KB; ceiling 130.9 KB); home startup JavaScript 309.3 KB → **303.8 KB**
+(−5.5 KB: the hero lost its Preview/Source tabs, and with them Radix tabs). Phone page height
+13,000 px → **8,602 px**; 7,814 px at 820 and 6,984 px at 1440. No sideways scroll at 390, 820 or
+1440. The hero's live slide paints in 0.9–1.5 s in the screenshot runs. "Open the Studio" ends at
+504 px on a 390 × 844 phone, inside the first screen.
+
+**Where the build differs from the proposal:**
+
+- **The slide's entrance.** The live slide shows the shared loading skeleton and fades in on its
+  own once drawn (single-slide-render keeps its frame transparent until then), so the CSS
+  animates only the ask and the change card. The paint sets `data-painted` on the figure, which
+  plays the drawn Apply's press. No fallback timer is needed.
+- **The FAQ is a docs page** (`docs/src/content/docs/faq.md`, in the Reference sidebar and the
+  home footer), not a new route in `route-budget.json`. The owner approved a size-budget entry
+  for it with D3, but a docs page is not one of the ledger's budgeted routes, so none was added.
+- **The "Edit this in the playground" handoff is gone** with the room cards; its helper
+  (`docs/src/lib/landing-handoff.ts`) had no other caller and was deleted.
+- **The developer panel** prints the hero slide's six lines with ligatures off, so `<!--` shows
+  as typed.
+
+**Open:** the home `htmlRaw` soft target (119.0 KB) is now stale by 12.9 KB, and the build's
+budget gate asks for it to be lowered with `npm run route-budget:rebaseline`. The sandbox
+refused to run that command from this session, so the ratchet waits for the owner's word.
