@@ -5,6 +5,7 @@
 /** key → its display name, and each axis's, for a key with axes. */
 export const SETTING_LABELS: Readonly<Record<string, { label: string; axes?: Readonly<Record<string, string>> }>> = {
 	"title": {"label":"Title"},
+	"lfm": {"label":"LFM Version"},
 	"theme": {"label":"Theme"},
 	"lang": {"label":"Language"},
 	"ai-lang": {"label":"AI Language"},
