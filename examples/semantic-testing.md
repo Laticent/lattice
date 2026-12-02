@@ -188,7 +188,7 @@ Do not claim the missions are independent. The Safety row needs System-level con
 <!-- @say{One five hundred dollar transfer raises a different question for each mission. Unit asks whether an unauthorized approver is rejected. Integration asks whether exactly one row is stored and one event sent. System asks whether the transfer settles under peak load and failover. Experience asks whether the customer knows the money moved. And Safety asks whether a retry or an operator could pay twice.} -->
 
 ---
-<!-- @meta{layout=inventory, class=editorial compact} -->
+<!-- @meta{layout=inventory, class=magazine compact} -->
 
 ## Five kinds of test double do five different jobs.
 

@@ -575,7 +575,7 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
     //
     // The false CLEAN: the walk used to return on any absolutely positioned element, so
     // laying the eyebrow straight through the numeral out of flow reported COLLISION none
-    // and exit 0. The engine positions readable content all over — `image`'s spotlight
+    // and exit 0. The engine positions readable content all over — `image`'s full-bleed
     // headline, `scene`'s text block, `pricing`'s corner tag.
     const overlaid = sweep(['--style',
       'section.divider.numbered p { position: absolute; top: 100px; left: 200px; font-size: 36px; }'], { max: '3' });

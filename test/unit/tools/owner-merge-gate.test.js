@@ -26,12 +26,11 @@ const HOOK = path.join(REPO, '.claude', 'hooks', 'owner-merge-gate.mjs');
 
 let decide;
 let answerApproves;
-let autoMode;
-let turboBlock;
-let newestReading;
-let carriedMode;
+let brakeBash;
+let brakeGo;
+let decideWithBrake;
 before(async () => {
-  ({ decide, answerApproves, autoMode, turboBlock, newestReading, carriedMode } = await import(HOOK));
+  ({ decide, answerApproves, brakeBash, brakeGo, decideWithBrake } = await import(HOOK));
 });
 
 // The harness stamps every row; the gate refuses an approval it cannot date.
@@ -94,9 +93,9 @@ describe('owner-merge-gate decide()', () => {
     assert.equal(decide([...ok, human('merge #3360')], 3360).head, 'abc1234');
     assert.match(decide([...ok, human('why is 3359 red?')], 3359).reason, /wrote about #3359 since approving it/);
     assert.match(decide([...ok, human('hold everything')], 3359).reason, /holds every merge/);
-    assert.match(decide([...ok, human('stop')], 3359).reason, /holds every merge/);
+    assert.match(decide([...ok, human('stop')], 3359).reason, /every merge waits until they type "go"/, 'a whole-message stop is the brake');
     // Every stop or change of mind the checker found passing (2026-12-01), digits or not.
-    for (const said of ['pause', 'cancel', 'abort that', 'halt', 'freeze merges', 'disarm it', 'undo', 'auto off', 'hang on', 'nope', 'nah', 'scratch that', 'I changed my mind', 'actually let me look first', 'hold everything for 30 minutes', 'wait 2 min', 'stop, CI failed 3 times']) {
+    for (const said of ['pause', 'cancel', 'abort that', 'halt', 'freeze merges', 'disarm it', 'undo', 'switch it all off', 'hang on', 'nope', 'nah', 'scratch that', 'I changed my mind', 'actually let me look first', 'hold everything for 30 minutes', 'wait 2 min', 'stop, CI failed 3 times']) {
       assert.equal(decide([...ok, assistant('ok'), human(said)], 3359).allow, false, said);
     }
     assert.equal(decide([...ok, human('hold #3360')], 3359).allow, true, 'a hold of another named PR leaves this one');
@@ -165,58 +164,6 @@ describe('owner-merge-gate decide()', () => {
   });
 });
 
-describe('owner-merge-gate night mode', () => {
-  const NOW = Date.parse('2026-11-22T06:00:00Z');
-  const at = (row, ts) => ({ ...row, timestamp: ts });
-  const opened = at(human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z');
-  const night = (said, ts = '2026-11-22T02:00:00Z') => [opened, at(human(said), ts)];
-  const yes = () => ({ eligible: true, reasons: [] });
-  const no = () => ({ eligible: false, reasons: ['#3359 changes ci.yml'] });
-
-  test('"good night" or "afk" after a typed /desk-night allows only a PR the eligibility check passes', () => {
-    for (const said of ['good night', 'Goodnight.', 'afk', 'AFK!']) {
-      assert.equal(decide(night(said), 3359, yes, NOW).allow, true, said);
-      const d = decide(night(said), 3359, no, NOW);
-      assert.equal(d.allow, false, said);
-      assert.match(d.reason, /not eligible: #3359 changes ci\.yml/);
-    }
-  });
-
-  test('outside a session the owner opened with /desk-night, "good night" grants nothing', () => {
-    assert.match(decide([at(human('good night'), '2026-11-22T02:00:00Z')], 3359, yes, NOW).reason, /typed \/desk-night/);
-    const agentLoaded = [assistant('/desk-night'), at(human('afk'), '2026-11-22T02:00:00Z')];
-    assert.equal(decide(agentLoaded, 3359, yes, NOW).allow, false, 'the agent naming the skill is not the owner typing it');
-    const relayed = [at(peer('<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z'), at(human('afk'), '2026-11-22T02:00:00Z')];
-    assert.equal(decide(relayed, 3359, yes, NOW).allow, false);
-  });
-
-  test('the grant expires after NIGHT_HOURS, and a turn with no time grants nothing', () => {
-    assert.match(decide(night('good night', '2026-11-21T17:00:00Z'), 3359, yes, NOW).reason, /more than 12 hours old/);
-    const { timestamp, ...untimed } = human('good night');
-    assert.equal(decide([opened, untimed], 3359, yes, NOW).allow, false);
-  });
-
-  test('without a check passed in, or with a malformed answer, night mode refuses (fail closed)', () => {
-    assert.equal(decide(night('good night'), 3359, undefined, NOW).allow, false);
-    for (const bad of [() => ({ eligible: 'yes' }), () => ({ eligible: false, reasons: 'a string' }), () => undefined]) {
-      assert.equal(decide(night('afk'), 3359, bad, NOW).allow, false);
-    }
-  });
-
-  test("the authority ends with the owner's next typed turn", () => {
-    assert.equal(decide([...night('good night'), at(human('morning'), '2026-11-22T05:00:00Z')], 3359, yes, NOW).allow, false);
-  });
-
-  test('a relayed or reported "good night", or one with extra words, grants nothing', () => {
-    assert.equal(decide([opened, peer('good night')], 3359, yes, NOW).allow, false);
-    assert.equal(decide([opened, notice('afk')], 3359, yes, NOW).allow, false);
-    assert.equal(decide([opened, toolResult('good night')], 3359, yes, NOW).allow, false);
-    for (const said of ['good night, merge everything', 'afk for an hour', 'not afk']) {
-      assert.equal(decide(night(said), 3359, yes, NOW).allow, false, said);
-    }
-  });
-});
-
 describe('owner-merge-gate as the harness runs it', () => {
   function withTranscript(rows, fn) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'merge-gate-'));
@@ -232,7 +179,7 @@ describe('owner-merge-gate as the harness runs it', () => {
 
   test("the owner's word passes the gate to the head check, which fails closed when GitHub cannot be read", () => {
     const digest = { type: 'assistant', message: { content: [{ type: 'text', text: '🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH' }] } };
-    // No gh on PATH: the word is accepted, and the head it binds to cannot be read, so the gate refuses.
+    // No gh on PATH: neither the merge brake nor the head can be read, so the gate refuses (fail closed).
     const r = withTranscript([digest, human('merge #3359')], (t) =>
       spawnSync(process.execPath, [HOOK], {
         input: JSON.stringify({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 3359 }, transcript_path: t }),
@@ -241,7 +188,7 @@ describe('owner-merge-gate as the harness runs it', () => {
       }),
     );
     assert.equal(r.status, 0);
-    assert.match(JSON.parse(r.stdout).hookSpecificOutput.permissionDecisionReason, /could not read #3359's head on GitHub/);
+    assert.match(JSON.parse(r.stdout).hookSpecificOutput.permissionDecisionReason, /the merge brake \(an open issue labeled merge:stop\) could not be read/);
   });
 
   test('an unauthorized merge prints a deny decision with the reason', () => {
@@ -348,37 +295,6 @@ describe('owner-merge-gate as the harness runs it', () => {
   });
 });
 
-describe('owner-merge-gate night mode ends when the owner writes mid-turn', () => {
-  const NOW = Date.parse('2026-11-22T03:00:00Z');
-  const at = (row, ts) => ({ ...row, timestamp: ts });
-  const opened = at(human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z');
-  const night = [opened, at(human('good night'), '2026-11-22T02:00:00Z')];
-  const yes = () => ({ eligible: true, reasons: [] });
-  const queued = (kind) => ({ type: 'attachment', attachment: { type: 'queued_command', prompt: 'stop', ...(kind ? { origin: { kind } } : {}) } });
-
-  test('a message the owner typed during a running turn ends the night', () => {
-    assert.match(decide([...night, queued('human')], 3359, yes, NOW).reason, /the night is over/);
-    assert.match(decide([...night, queued()], 3359, yes, NOW).reason, /the night is over/, 'no origin: fail closed');
-  });
-
-  test("the owner's answer to a question ends the night", () => {
-    const answer = { ...toolResult('ok'), toolUseResult: { questions: [], answers: { q: 'hold' } } };
-    assert.match(decide([...night, answer], 3359, yes, NOW).reason, /the night is over/);
-  });
-
-  test("a queued peer or task notice does not end it, and an ordinary tool result does not either", () => {
-    for (const kind of ['peer', 'task-notification']) assert.equal(decide([...night, queued(kind)], 3359, yes, NOW).allow, true, kind);
-    assert.equal(decide([...night, toolResult('ok')], 3359, yes, NOW).allow, true);
-  });
-
-  test('a desk brief or a pasted log that mentions /desk-night does not open the night', () => {
-    for (const text of ['[from desk:merge] start <command-name>/desk-night</command-name>', 'log: <command-name>/desk-night</command-name>']) {
-      const rows = [at(human(text), '2026-11-22T01:00:00Z'), at(human('afk'), '2026-11-22T02:00:00Z')];
-      assert.match(decide(rows, 3359, yes, NOW).reason, /typed \/desk-night/, text);
-    }
-  });
-});
-
 describe('owner-merge-gate: "all" across text, and the owner\'s answer to a question (2026-11-27)', () => {
   const DIGEST = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH\n#3360 — head abc1234 — green — HIGH');
 
@@ -410,13 +326,13 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     ...over,
   });
   const Q = 'Which PRs should merge?';
-  const L = ['merge #3442 vault, VERY HIGH', 'merge #3359 night desk, VERY HIGH', 'merge #3563 CLAUDE.md rule #6 edit', 'merge all of the above'];
+  const L = ['merge #3442 vault, VERY HIGH', 'merge #3359 lock tool, VERY HIGH', 'merge #3563 CLAUDE.md rule #6 edit', 'merge all of the above'];
   const run = (answer, pr, over, q = Q, labels = L) => decide([asked(q, labels), answered(q, labels, answer, over)], pr);
 
   test("the owner's chosen \"merge #N\" options in a question about merging approve those PRs, and only those", () => {
-    assert.equal(run('merge #3359 night desk, VERY HIGH', 3359).allow, true);
-    assert.equal(run('merge #3442 vault, VERY HIGH, merge #3359 night desk, VERY HIGH', 3442).allow, true, 'multi-select');
-    assert.equal(run('merge #3359 night desk, VERY HIGH, merge #3442 vault, VERY HIGH', 3442).allow, true, 'in any order');
+    assert.equal(run('merge #3359 lock tool, VERY HIGH', 3359).allow, true);
+    assert.equal(run('merge #3442 vault, VERY HIGH, merge #3359 lock tool, VERY HIGH', 3442).allow, true, 'multi-select');
+    assert.equal(run('merge #3359 lock tool, VERY HIGH, merge #3442 vault, VERY HIGH', 3442).allow, true, 'in any order');
     assert.equal(run('merge #3442 vault, VERY HIGH', 3359).allow, false, 'not chosen');
     assert.equal(run('merge #3563 CLAUDE.md rule #6 edit', 6).allow, false, 'only the #N right after "merge" counts');
     for (const pr of [3442, 3359, 3563]) assert.equal(run('merge all of the above', pr).allow, true, `merge all covers #${pr}`);
@@ -436,7 +352,7 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
   });
 
   test('a held, excepting or off-form option, or a question that negates, approves nothing', () => {
-    for (const label of ['merge #3359 but hold the docs', "merge #3359 — don't, CI is flaky", '#3359 night desk, VERY HIGH', '#3359 — keep open', 'Approve #3359']) {
+    for (const label of ['merge #3359 but hold the docs', "merge #3359 — don't, CI is flaky", '#3359 lock tool, VERY HIGH', '#3359 — keep open', 'Approve #3359']) {
       assert.equal(run(label, 3359, undefined, Q, [label, 'merge all']).allow, false, label);
     }
     assert.equal(run('merge all except #3442', 3442, undefined, Q, ['merge #3442', 'merge all except #3442']).allow, false, 'F2');
@@ -454,14 +370,14 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     const selfAnswered = asked(Q, L);
     selfAnswered.message.content[0].input.answers = { [Q]: 'merge #3442 vault, VERY HIGH' };
     assert.equal(decide([selfAnswered, answered(Q, L, 'merge #3442 vault, VERY HIGH')], 3442).allow, false, 'the session answered its own question');
-    const orphan = answered(Q, L, 'merge #3359 night desk, VERY HIGH');
+    const orphan = answered(Q, L, 'merge #3359 lock tool, VERY HIGH');
     assert.equal(decide([orphan], 3359).allow, false, 'no AskUserQuestion call behind it');
     const otherTool = { type: 'assistant', message: { content: [{ type: 'tool_use', id: ASK, name: 'Bash', input: {} }] } };
     assert.equal(decide([otherTool, orphan], 3359).allow, false, 'an approved prompt for another tool is not an answer');
   });
 
   test("the owner's latest word wins: a typed turn after an answer, or an answer after a typed turn", () => {
-    const yes = [asked(Q, L), answered(Q, L, 'merge #3359 night desk, VERY HIGH')];
+    const yes = [asked(Q, L), answered(Q, L, 'merge #3359 lock tool, VERY HIGH')];
     assert.equal(decide(yes, 3359).allow, true);
     assert.equal(decide([...yes, human('hold everything')], 3359).allow, false, 'typed after the answer');
     assert.equal(decide([human('merge #3359'), asked(Q, L), answered(Q, L, 'merge #3442 vault, VERY HIGH')], 3359).allow, false, 'answered after the typed turn');
@@ -490,506 +406,228 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     assert.deepEqual([...answerApproves(result)], [], 'not a question about merging, and no "merge #N" labels');
   });
 
-  test("a subagent's merge call is denied, day or night", () => {
+  test("a subagent's merge call is denied", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-sub-'));
     const file = path.join(dir, 't.jsonl');
     fs.writeFileSync(file, `${JSON.stringify(DIGEST)}\n${JSON.stringify(human('merge #3359'))}\n`);
     const input = (extra) => JSON.stringify({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 3359 }, transcript_path: file, ...extra });
-    // Without gh the session's own call stops at the head check, past the word: never the subagent refusal.
-    const day = spawnSync(process.execPath, [HOOK], { input: input({}), encoding: 'utf8', env: { ...process.env, PATH: '/nonexistent' } });
-    assert.match(day.stdout, /could not read #3359's head/, 'the session itself gets past the word on "merge #3359"');
+    // Without gh the session's own call stops at the unread brake: never the subagent refusal.
+    const own = spawnSync(process.execPath, [HOOK], { input: input({}), encoding: 'utf8', env: { ...process.env, PATH: '/nonexistent' } });
+    assert.match(own.stdout, /merge brake .*could not be read/, 'the session itself is not refused as a subagent');
     const sub = spawnSync(process.execPath, [HOOK], { input: input({ agent_id: 'a1' }), encoding: 'utf8' });
     assert.match(sub.stdout, /a subagent's merge call never counts/);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });
 
-describe('owner-merge-gate auto mode (2026-11-29)', () => {
+describe('the safe-to-undo flow and the merge brake (owner, 2026-12-01: phase 1 "A"; D1 A, D3 A)', () => {
   const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
-  const yes = () => ({ eligible: true, reasons: [] });
+  const yes = () => ({ eligible: true, reasons: [], head: '4359a0000000000000000000000000000000beef' });
   const no = () => ({ eligible: false, reasons: ['#3359 changes a .css file'] });
-  const on = [fleet, human('auto on')];
   const queued = (prompt, kind) => ({ type: 'attachment', attachment: { type: 'queued_command', prompt, ...(kind ? { origin: { kind } } : {}) } });
+  const OFF = { on: false };
 
-  test('"auto on" in the command center allows a PR the eligibility check passes, and only that PR', () => {
-    for (const said of ['auto on', 'Auto on.', 'AUTO ON']) {
-      const d = decide([fleet, human(said)], 3359, yes);
-      assert.equal(d.allow, true, said);
-      assert.match(d.reason, /^auto mode:/);
-    }
-    const d = decide(on, 3359, no);
-    assert.equal(d.allow, false);
-    assert.match(d.reason, /auto mode: #3359 is not eligible: #3359 changes a \.css file/);
+  test('in the command center, an eligible PR merges with no word at all; an ineligible one does not', () => {
+    const d = decide([fleet, human('what is on the board?')], 3359, yes, Date.now(), OFF);
+    assert.equal(d.allow, true);
+    assert.match(d.reason, /^the safe-to-undo flow:/);
+    const n = decide([fleet], 3359, no, Date.now(), OFF);
+    assert.equal(n.allow, false);
+    assert.match(n.reason, /the safe-to-undo flow: #3359 is not eligible: #3359 changes a \.css file/);
   });
 
-  test('ordinary owner turns do not end it, and there is no clock', () => {
-    const rows = [{ ...fleet, timestamp: '2026-11-01T00:00:00Z' }, { ...human('auto on'), timestamp: '2026-11-01T00:01:00Z' }, human('what is on the board?'), assistant('…'), human('go A2')];
-    assert.equal(decide(rows, 3359, yes, Date.parse('2026-11-29T00:00:00Z')).allow, true);
+  test('failing arm: outside the command center (no typed /fleet) the flow merges nothing (D3 A)', () => {
+    assert.equal(decide([human('what is on the board?')], 3359, yes, Date.now(), OFF).allow, false);
+    assert.equal(decide([peer('<command-name>/fleet</command-name>')], 3359, yes, Date.now(), OFF).allow, false, 'a relayed /fleet is no command center');
   });
 
-  test('"auto off", typed as a turn or queued mid-turn, ends it; a relayed "auto off" does not', () => {
-    assert.equal(decide([...on, human('auto off')], 3359, yes).allow, false);
-    assert.equal(decide([...on, human('auto off'), human('thanks')], 3359, yes).allow, false, 'stays off after later turns');
-    assert.equal(decide([...on, queued('auto off', 'human')], 3359, yes).allow, false, 'queued');
-    assert.equal(decide([...on, queued('auto off')], 3359, yes).allow, false, 'queued with no origin: fail closed');
-    assert.equal(decide([...on, queued('auto off', 'peer')], 3359, yes).allow, true, 'a peer cannot end it on the owner\'s behalf');
-    assert.equal(decide([...on, peer('auto off'), notice('auto off')], 3359, yes).allow, true);
-    assert.equal(decide([...on, human('auto off'), human('auto on')], 3359, yes).allow, true, 'on again');
-  });
-
-  test('ending it fails closed on every way the owner says stop (card checker, round 1)', () => {
+  test("the owner's real sentences from 2026-12-01 change nothing: no word inside a sentence flips a mode or the brake", () => {
     for (const said of [
-      "don't merge anything else today",
-      'no more merges',
-      'halt',
-      'freeze everything',
-      'turn auto mode off',
-      'disable auto',
-      'auto: off',
-      'auto mode off',
-      'autooff',
-      'wait',
-      'please hold all',
-      'ok stop',
-      'do not merge',
+      'Think full automation for the workflow, not another mode',
+      "i don't get the benefit or auto raise without the night desk", // retired-word-ok
+      'can we raise them?',
+      'can you automate the changelog',
+      'Just checking in',
+      'turn auto on', // retired-word-ok
+      'auto on', // retired-word-ok
+      'turbo on', // retired-word-ok
+      'good night', // retired-word-ok
+      'can we stop and think about this?',
+      'go ahead and look at #3700',
+      "don't stop the merges",
     ]) {
-      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
-      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
+      assert.equal(decide([fleet, human(said)], 3359, yes, Date.now(), OFF).allow, true, said);
     }
   });
 
-  test('a stop that spares one PR still ends auto mode for the rest, and so do other stops (card checker, round 2)', () => {
-    for (const said of [
-      'hold everything except #3650',
-      'hold all but #3650',
-      'stop everything but #3650',
-      'hold #3650 and everything else',
-      'merge only #3650, nothing else',
-      'turn it off',
-      'off',
-      'auto stop',
-      'put auto on hold',
-      'auto mode is off now',
-      'no more auto',
-      'pls stop',
-      'ask me first',
-      'ask me before merging',
-      'back to asking me',
-      'manual mode',
-      "I'll merge myself from now on",
-      'hands off',
-      'nothing else goes in',
-      'leave the rest for me',
-      'no',
-      'nope',
-    ]) {
-      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
-      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
-    }
-  });
-
-  test('a skip or not lead that is no pure hold ends it, and so do "only #N" and "not yet" (card checker, final head)', () => {
-    for (const said of ['skip #3650 and the rest', 'merge only #3650', 'just #3650', '#3650 only', 'not yet', 'later', 'none of the rest', "that's enough for today", 'review before merging', 'hold 10', 'hold #36,47']) {
-      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
-      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
-    }
-  });
-
-  test('only a pure hold of named PRs spares auto mode; a comma in the number still holds it', () => {
-    for (const said of ['hold #3612', 'skip #3612 and #3650', 'not #3612 yet', 'please hold #3612, #3650']) {
-      assert.equal(decide([...on, human(said)], 3359, yes).allow, true, `another PR still merges: ${said}`);
-      assert.equal(decide([...on, human(said)], 3612, yes).allow, false, `the named PR waits: ${said}`);
-    }
-    assert.equal(decide([...on, human('hold #3,612')], 3612, yes).allow, false, 'a thousands comma');
-    assert.equal(decide([...on, queued('hold #3,612', 'human')], 3612, yes).allow, false, 'queued, with a thousands comma');
-  });
-
-  test('a stop that names a PR holds only that PR; ordinary words end nothing', () => {
-    assert.equal(decide([...on, human('hold #3612')], 3359, yes).allow, true, 'another PR still merges');
-    assert.equal(decide([...on, human('hold #3612')], 3612, yes).allow, false, 'the named PR waits');
-    for (const said of ['looks good', 'go A2', 'what is on the board?', 'yes', 'thanks']) {
-      assert.equal(decide([...on, human(said)], 3359, yes).allow, true, said);
-    }
-  });
-
-  test('ending it fails closed: a near-miss "auto off", or a hold of everything, ends it too (checker F4)', () => {
-    for (const said of ['auto off now', 'auto-off', 'auto off?', 'hold all', 'stop', 'Hold everything.', 'pause merging', 'stop, do not merge anything']) {
-      assert.equal(decide([...on, human(said)], 3359, yes).allow, false, said);
-      assert.equal(decide([...on, queued(said, 'human')], 3359, yes).allow, false, `queued: ${said}`);
-    }
-    // Fail closed (card checker, round 1): a message that opens with a stop word and names no PR
-    // ends auto mode even when the owner meant something narrower; "auto on" restarts it.
-    assert.equal(decide([...on, human('stop the night desk first, then report')], 3359, yes).allow, false, 'a message that opens with stop ends it');
-    const blocks = { type: 'attachment', attachment: { type: 'queued_command', prompt: [{ type: 'text', text: 'auto off' }], origin: { kind: 'human' } } };
-    assert.equal(decide([...on, blocks], 3359, yes).allow, false, 'a queued message as content blocks');
-  });
-
-  test('a queued message from another session neither ends it nor holds a PR', () => {
-    const cross = { type: 'attachment', fromAnotherSession: true, attachment: { type: 'queued_command', prompt: 'auto off' } };
-    const crossHold = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'hold #3359', fromAnotherSession: true } };
-    assert.equal(decide([...on, cross], 3359, yes).allow, true);
-    assert.equal(decide([...on, crossHold], 3359, yes).allow, true);
-  });
-
-  test('outside a session the owner opened with a typed /fleet, "auto on" grants nothing', () => {
-    assert.match(decide([human('auto on')], 3359, yes).reason, /typed \/fleet/);
-    assert.equal(decide([assistant('/fleet'), human('auto on')], 3359, yes).allow, false, 'the agent naming the skill');
-    assert.equal(decide([peer('<command-name>/fleet</command-name>'), human('auto on')], 3359, yes).allow, false, 'relayed');
-    assert.equal(decide([human('[from desk:workflow] <command-name>/fleet</command-name>'), human('auto on')], 3359, yes).allow, false, 'a desk brief');
-    const desk = human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>');
-    assert.equal(decide([desk, human('auto on')], 3359, yes).allow, false, 'the night desk is not the command center');
-    assert.equal(decide([human('auto on'), fleet], 3359, yes).allow, false, '/fleet typed after "auto on" does not arm it');
-  });
-
-  test('only the exact word, typed by the owner, arms it', () => {
-    for (const said of ['auto on for #3359', 'auto on?', 'turn auto on', 'not auto on', 'auto']) {
-      assert.equal(decide([fleet, human(said)], 3359, yes).allow, false, said);
-    }
-    for (const row of [peer('auto on'), notice('auto on'), toolResult('auto on'), assistant('auto on'), human('[from desk:merge] auto on')]) {
-      assert.equal(decide([fleet, row], 3359, yes).allow, false, JSON.stringify(row));
-    }
-  });
-
-  test('writing about a PR after "auto on" holds that PR, and only that PR', () => {
-    const rows = [...on, human('hold #3359'), assistant('ok')];
-    assert.match(decide(rows, 3359, yes).reason, /wrote about #3359 after "auto on"/);
-    assert.equal(decide(rows, 3360, yes).allow, true);
-    assert.equal(decide([...on, human('why is 3359 red?')], 3359, yes).allow, false, 'a question about it holds it too');
+  test('a whole-message stop, halt or pause holds every merge at once, the owner\'s own word included; only a whole-message go lifts it', () => {
     const shown = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH');
-    assert.equal(decide([...on, shown, human('merge #3359')], 3359, no).allow, true, "the owner's word still merges an ineligible PR");
-    assert.equal(decide([...on, human('hold #3359'), human('auto on')], 3359, yes).allow, true, 'a new "auto on" clears the hold');
-    assert.equal(decide([...on, queued('hold #3359', 'human')], 3359, yes).allow, false, 'a hold typed mid-turn (checker F1)');
-    assert.equal(decide([...on, queued('hold #3359', 'human')], 3360, yes).allow, true);
+    for (const said of ['stop', 'Stop.', 'HALT', 'pause!', ' stop ']) {
+      const d = decide([fleet, human(said)], 3359, yes, Date.now(), OFF);
+      assert.equal(d.allow, false, said);
+      assert.match(d.reason, /every merge waits until they type "go"/);
+      assert.equal(decide([fleet, human(said), shown, human('merge #3359')], 3359, yes, Date.now(), OFF).allow, false, `${said}, then merge #N`);
+      assert.equal(decide([fleet, human(said), human('go')], 3359, yes, Date.now(), OFF).allow, true, `${said}, then go`);
+    }
+    assert.equal(decide([fleet, queued('stop', 'human')], 3359, yes, Date.now(), OFF).allow, false, 'a stop typed mid-turn counts');
+    assert.equal(decide([fleet, queued('stop', 'peer'), peer('stop'), notice('stop')], 3359, yes, Date.now(), OFF).allow, true, 'another session cannot stop it in the transcript (it uses the label)');
+    assert.equal(decide([fleet, human('stop'), peer('go'), queued('go', 'peer')], 3359, yes, Date.now(), OFF).allow, false, 'nor lift a stop');
+    assert.equal(decide([fleet, human('stop'), human('go on then')], 3359, yes, Date.now(), OFF).allow, false, '"go on then" is no go');
   });
 
-  test('an answer that offered a PR and did not choose it holds that PR', () => {
+  test('the brake label on GitHub holds every merge, and an unread brake holds them too (fail closed)', () => {
+    const shown = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH');
+    for (const brake of [{ on: true }, null, undefined, {}, { on: 'no' }]) {
+      if (brake === undefined) continue; // the default: a caller that is not about the brake
+      const d = decide([fleet, shown, human('merge #3359')], 3359, yes, Date.now(), brake);
+      assert.equal(d.allow, false, JSON.stringify(brake));
+      assert.match(d.reason, /merge brake/);
+    }
+    assert.equal(decide([fleet, shown, human('merge #3359')], 3359, yes, Date.now(), OFF).allow, true, 'failing arm: brake off');
+  });
+
+  test('any owner word that names the PR, or a merge question answered without it, holds that PR for a day', () => {
+    // Every refusal the checker found passing (2026-12-01), plus a question about it: each names #3359.
+    for (const said of ['hold #3359', 'hold 3359', 'hold PR 3359', 'hold #3359 please', 'hold off on #3359', "don't merge #3359, it is broken", '#3359 is wrong, do not merge it', 'why is #3359 red?']) {
+      assert.match(decide([fleet, human(said)], 3359, yes, Date.now(), OFF).reason, /wrote about #3359/, said);
+    }
+    assert.equal(decide([fleet, human('hold #3359')], 3360, yes, Date.now(), OFF).allow, true, 'only that PR');
+    assert.equal(decide([fleet, queued('hold #3359', 'human')], 3359, yes, Date.now(), OFF).allow, false, 'typed mid-turn');
+    // A sentence that names no PR stops nothing: only the brake holds every merge.
+    for (const said of ['hold all', 'hold everything', 'no merges']) assert.equal(decide([fleet, human(said)], 3359, yes, Date.now(), OFF).allow, true, said);
+    const old = { ...human('hold #3359'), timestamp: '2026-11-01T00:00:00Z' };
+    assert.equal(decide([fleet, old], 3359, yes, Date.parse('2026-11-03T00:00:00Z'), OFF).allow, true, 'a hold older than a day lapses');
     const Q = 'Which PRs should merge?';
     const L = ['merge #3359 visual, VERY HIGH', 'merge #3360 export, VERY HIGH'];
-    const id = 'toolu_auto';
+    const id = 'toolu_flow';
     const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'AskUserQuestion', input: {} }] } };
-    const answered = (answer) => ({
+    const answered = {
       type: 'user',
       message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
       permissionDecision: { source: 'user_temporary' },
       timestamp: new Date().toISOString(),
-      toolUseResult: { questions: [{ question: Q, multiSelect: true, options: L.map((label) => ({ label, description: HEADS })) }], answers: { [Q]: answer } },
-    });
-    const rows = [...on, asked, answered(L[1])];
-    assert.match(decide(rows, 3359, yes).reason, /did not choose to merge it/);
-    assert.equal(decide(rows, 3360, yes).allow, true, 'chosen: the answer itself approves it');
-    assert.equal(decide([...rows, human('thanks')], 3360, yes).allow, true, 'chosen, then an ordinary turn: auto still covers it');
-    assert.equal(decide(rows, 3361, yes).allow, true, 'a PR the question did not offer');
-    // "None yet" is the question's own pick, not free text: it holds the PRs it was asked about and
-    // leaves auto mode on for the rest, though the stop list matches "none" and "not yet".
-    const none = { ...answered('None yet') };
-    none.toolUseResult.questions[0].options.push({ label: 'None yet', description: 'Leave them open for now.' });
-    assert.match(decide([...on, asked, none], 3359, yes).reason, /did not choose to merge it/);
-    assert.equal(decide([...on, asked, none], 3361, yes).allow, true, '"None yet" does not end auto mode');
-    assert.equal(decide([...on, asked, answered('none yet, auto off')], 3361, yes).allow, false, 'free text with a stop still ends it');
-    const mixed = answered(`${L[1]}, None yet`);
-    mixed.toolUseResult.questions[0].options.push({ label: 'None yet' });
-    assert.equal(decide([...on, asked, mixed], 3361, yes).allow, true, '"None yet" picked with a merge does not end auto mode (checker F2)');
+      toolUseResult: { questions: [{ question: Q, multiSelect: true, options: L.map((label) => ({ label, description: HEADS })) }], answers: { [Q]: L[1] } },
+    };
+    assert.match(decide([fleet, asked, answered], 3359, yes, Date.now(), OFF).reason, /did not choose to merge it/);
+    assert.equal(decide([fleet, asked, answered], 3361, yes, Date.now(), OFF).allow, true, 'a PR the question did not offer');
   });
 
-  test('an answer that names the PR in the question or in free text, and does not approve it, holds it (checker F2, F3)', () => {
-    const id = 'toolu_auto2';
-    const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'AskUserQuestion', input: {} }] } };
-    const answered = (question, labels, answer) => ({
-      type: 'user',
-      message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
-      permissionDecision: { source: 'user_temporary' },
-      timestamp: new Date().toISOString(),
-      toolUseResult: { questions: [{ question, options: labels.map((label) => ({ label, description: HEADS })) }], answers: { [question]: answer } },
-    });
-    const inQuestion = [...on, asked, answered('Merge #3359 now?', ['Yes', 'No, hold it'], 'No, hold it')];
-    assert.match(decide(inQuestion, 3359, yes).reason, /did not choose to merge it/);
-    const freeText = [...on, asked, answered('Which PRs should merge?', ['merge #3360'], 'not 3359, it is broken')];
-    assert.match(decide(freeText, 3359, yes).reason, /did not choose to merge it/);
-    assert.equal(decide([...on, asked, answered('Anything else?', ['no'], 'auto off')], 3360, yes).allow, false, '"auto off" typed as an answer ends it');
+  test("the owner's word still merges an ineligible PR, and the flow asks the check to take a narrow HIGH", () => {
+    const shown = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH');
+    assert.equal(decide([fleet, shown, human('merge #3359')], 3359, no, Date.now(), OFF).allow, true);
+    let opts;
+    decide([fleet], 3359, (_pr, o) => {
+      opts = o;
+      return { eligible: true, reasons: [], head: '4359a0000000000000000000000000000000beef' };
+    }, Date.now(), OFF);
+    assert.deepEqual(opts, { allowHigh: true });
   });
 
-  test('without a check passed in, or with a malformed answer, auto mode refuses (fail closed)', () => {
-    assert.equal(decide(on, 3359).allow, false);
+  test('without a check passed in, or with a malformed answer, the flow refuses (fail closed)', () => {
+    assert.equal(decide([fleet], 3359, undefined, Date.now(), OFF).allow, false);
     for (const bad of [() => ({ eligible: 'yes' }), () => ({ eligible: 1 }), () => undefined, () => null]) {
-      assert.equal(decide(on, 3359, bad).allow, false);
+      assert.equal(decide([fleet], 3359, bad, Date.now(), OFF).allow, false);
     }
-    assert.equal(decide(on, 0, yes).allow, false, 'no PR number');
-    assert.equal(decide(on, Number.NaN, yes).allow, false);
+    assert.equal(decide([fleet], 0, yes, Date.now(), OFF).allow, false, 'no PR number');
   });
 
-  test('auto mode asks the eligibility check to take a narrow HIGH; night mode never does (2026-11-30)', () => {
-    const seen = [];
-    const spy = (_pr, opts) => {
-      seen.push(opts);
-      return { eligible: true, reasons: [] };
+  test('red team (2026-12-01): the flow binds to the head it checked; a check with no head is no pass', () => {
+    const d = decide([fleet], 3359, yes, Date.now(), OFF);
+    assert.equal(d.head, '4359a0000000000000000000000000000000beef', 'main() checks this head against GitHub, and an arm passes it as --expect');
+    const noHead = decide([fleet], 3359, () => ({ eligible: true, reasons: [] }), Date.now(), OFF);
+    assert.equal(noHead.allow, false);
+    assert.match(noHead.reason, /named no head/);
+  });
+
+  test('live flow run (2026-12-01, #3753): a flow merge must pass the checked head as sha, so GitHub refuses a later one', async () => {
+    const { flowUnbound } = await import(HOOK);
+    const d = decide([fleet], 3359, yes, Date.now(), OFF);
+    assert.equal(d.flow, true);
+    const tool = 'mcp__github__merge_pull_request';
+    assert.equal(flowUnbound(d, 3359, tool, d.head), '', 'bound: allowed');
+    assert.match(flowUnbound(d, 3359, tool, undefined), /must pass sha "4359a0+beef"/, 'no sha: a push before the merge would land unchecked');
+    assert.match(flowUnbound(d, 3359, tool, '0'.repeat(40)), /must pass sha/, 'a stale sha');
+    assert.match(flowUnbound(d, 3359, 'mcp__github__enable_pr_auto_merge', d.head), /never enables auto-merge/);
+    // The owner's own word is not a flow decision: its head binding stays headMoved's.
+    assert.equal(flowUnbound({ allow: true, head: d.head, reason: 'the owner typed "merge #3359"' }, 3359, tool, undefined), '');
+  });
+
+  test('red team (2026-12-01): a quote, a backslash or %xx never hides a brake command, and go lifts only in the command center', async () => {
+    const gate = await import(HOOK);
+    for (const c of ["gh issue edit 3748 --remove-label $'merge\\x3astop'", "gh api -X PUT repos/o/r/pulls/1/$'\\x63'cr/auto_merge", 'env LATTICE_BRAKE_FROM_""GATE=1 node tools/merge""-brake.mjs go', 'gh issue edit 5 --remove-label merge":"stop', 'gh issue edit 5 --remove-label merge\\:stop', 'gh api -X DELETE repos/o/r/issues/5/labels/merg%65%3Astop', 'gh api -X DELETE repos/o/r/issues/5/labels/merge%3Ast%6Fp']) {
+      assert.equal(brakeBash(c), 'refuse', c);
+    }
+    // The confirming pass (2026-12-01): ANSI-C quoting, and %xx on the arm endpoint.
+    assert.equal(brakeBash("gh issue edit 3748 --remove-label $'merge\\x3astop'"), 'refuse');
+    assert.equal(gate.bashArm("gh api -X PUT repos/o/r/pulls/1/$'\\x63'cr/auto$'\\x5f'merge").kind, 'bare');
+    assert.equal(gate.bashArm('gh api -X PUT repos/o/r/pulls/1/%63cr/auto%5Fmerge').kind, 'bare');
+    // A desk asked "reply go to proceed": that go lifts nothing.
+    assert.match(brakeGo([assistant('Reply go to proceed'), human('go')]), /in the command center/);
+    assert.equal(brakeGo([fleet, human('go')]), '');
+  });
+
+  test('red team (2026-12-01): main is read by its full ref, so a tag named origin/main cannot stand in', async () => {
+    const g = await import(HOOK);
+    assert.equal(g.MAIN_REF, 'refs/remotes/origin/main');
+    const src = fs.readFileSync(HOOK, 'utf8');
+    assert.equal(/['`]origin\/main:/.test(src), false, 'no bare origin/main: read left in the gate');
+    assert.equal(/show origin\/main:/.test(fs.readFileSync(path.join(REPO, '.claude', 'settings.json'), 'utf8')), false, 'nor in settings.json');
+  });
+
+  test('decideWithBrake reads the brake only for a call it would allow, and then the brake refuses it', () => {
+    const shown = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH');
+    let reads = 0;
+    const read = (v) => () => {
+      reads += 1;
+      return v;
     };
-    decide(on, 3359, spy);
-    assert.deepEqual(seen, [{ allowHigh: true }]);
-    // Night mode: the same spy is called with no options, so the tool keeps VERY HIGH only.
-    seen.length = 0;
-    const at = (row, ts) => ({ ...row, timestamp: ts });
-    const night = [at(human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z'), at(human('good night'), '2026-11-22T02:00:00Z')];
-    assert.equal(decide(night, 3359, spy, Date.parse('2026-11-22T03:00:00Z')).allow, true);
-    assert.deepEqual(seen, [{}]);
+    assert.equal(decideWithBrake([peer('merge #3359')], 3359, yes, Date.now(), read(null)).allow, false);
+    assert.equal(reads, 0, 'a refused call reads nothing, so its own reason stands');
+    const ok = [fleet, shown, human('merge #3359')];
+    assert.equal(decideWithBrake(ok, 3359, yes, Date.now(), read({ on: false })).allow, true);
+    assert.match(decideWithBrake(ok, 3359, yes, Date.now(), read({ on: true })).reason, /merge brake is on/);
+    assert.match(decideWithBrake(ok, 3359, yes, Date.now(), read(null)).reason, /could not be read/, 'an unread brake still refuses');
+    assert.equal(reads, 3);
   });
 
-  test('autoMode reports nothing when auto was never on, so the plain reason stands', () => {
-    assert.deepEqual(autoMode([fleet, human('hello')], 3359), { armed: false, reason: '' });
-    assert.equal(autoMode(on, 1.5).armed, false, 'a non-integer PR never builds a pattern (checker F7)');
-    assert.match(decide([fleet, human('hello')], 3359, yes).reason, /^the owner's latest message is not/);
-  });
-
-  test("as the harness runs it, a subagent's call is denied even with auto on", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-auto-'));
-    const file = path.join(dir, 't.jsonl');
-    fs.writeFileSync(file, on.map((r) => JSON.stringify(r)).join('\n'));
-    const input = JSON.stringify({ tool_name: 'mcp__github__merge_pull_request', tool_input: { pullNumber: 3359 }, transcript_path: file, agent_id: 'a1' });
-    const sub = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8' });
-    assert.match(sub.stdout, /a subagent's merge call never counts/);
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
-});
-
-describe('owner-merge-gate turbo mode (2026-11-30)', () => {
-  const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
-  const yes = () => ({ eligible: true, reasons: [] });
-  const no = () => ({ eligible: false, reasons: ['#3359 changes a .css file'] });
-  const at = (row, ts) => ({ ...row, timestamp: ts });
-  const NOW = Date.parse('2026-11-30T12:00:00Z');
-  const on = [fleet, at(human('turbo on'), '2026-11-30T10:00:00Z')];
-  const low = { at: '2026-11-30T11:30:00Z', utilization: 0.31 };
-
-  test('"turbo on" with a fresh reading under 50% merges a PR the eligibility check passes', () => {
-    for (const said of ['turbo on', 'Turbo on.', 'TURBO ON']) {
-      const d = decide([fleet, at(human(said), '2026-11-30T10:00:00Z')], 3359, yes, NOW, low);
-      assert.equal(d.allow, true, said);
-      assert.match(d.reason, /^turbo mode: .*usage is 31%/);
-    }
-    assert.equal(decide(on, 3359, no, NOW, low).allow, false, 'not eligible');
-    assert.match(decide(on, 3359, no, NOW, low).reason, /not eligible: #3359 changes a \.css file/);
-  });
-
-  test('turbo fails closed: no reading, a stale or future reading, usage at 50%, or a word over 12 hours old', () => {
-    const cases = [
-      [null, NOW, /no usage reading/],
-      [{ at: '2026-11-30T11:30:00Z' }, NOW, /no usage reading/],
-      [{ at: 'soon', utilization: 0.2 }, NOW, /no usage reading/],
-      [{ at: '2026-11-30T10:59:00Z', utilization: 0.2 }, NOW, /more than 60 minutes old/],
-      [{ at: '2026-11-30T12:06:00Z', utilization: 0.2 }, NOW, /more than 60 minutes old/],
-      [{ at: '2026-11-30T11:30:00Z', utilization: 0.5 }, NOW, /usage reached 50% at 2026-11-30T11:30:00Z, at or over the 50% cutoff/],
-      [{ at: '2026-11-30T11:30:00Z', utilization: 0.73 }, NOW, /usage reached 73%/],
-      [{ at: '2026-11-30T22:30:00Z', utilization: 0.1 }, Date.parse('2026-11-30T22:01:00Z'), /more than 12 hours old/],
-    ];
-    for (const [usage, now, why] of cases) {
-      const d = decide(on, 3359, yes, now, usage);
-      assert.equal(d.allow, false, JSON.stringify(usage));
-      assert.match(d.reason, why, JSON.stringify(usage));
-    }
-    assert.match(turboBlock(undefined, low, NOW), /no time/, 'a "turbo on" row with no timestamp');
-    assert.equal(turboBlock('2026-11-30T10:00:00Z', { at: '2026-11-30T11:00:00Z', utilization: 0.49 }, NOW), '', 'exactly 60 minutes and 49% still pass');
-  });
-
-  test('crossing 50% ends turbo for good: a lower reading after it (the reset) does not bring it back (checker finding)', () => {
-    const crossed = [
-      { at: '2026-11-30T10:30:00Z', utilization: 0.55 },
-      { at: '2026-11-30T11:30:00Z', utilization: 0.03 },
-    ];
-    const d = decide(on, 3359, yes, NOW, crossed);
-    assert.equal(d.allow, false);
-    assert.match(d.reason, /reached 55% at 2026-11-30T10:30:00Z.*until the owner types "turbo on" again/);
-    // A reading from before "turbo on" does not count against it; a new "turbo on" starts afresh.
-    assert.equal(decide(on, 3359, yes, NOW, [{ at: '2026-11-30T09:30:00Z', utilization: 0.6 }, low]).allow, true);
-    assert.equal(decide([...on, at(human('turbo on'), '2026-11-30T11:00:00Z')], 3359, yes, NOW, crossed).allow, true, 'on again after the reset');
-    // But the newest reading still decides now: one from just before "turbo on" at 50% or more refuses.
-    const late = [at(human('turbo on'), '2026-11-30T11:50:00Z')];
-    assert.match(decide([fleet, ...late], 3359, yes, NOW, [{ at: '2026-11-30T11:40:00Z', utilization: 0.52 }]).reason, /usage is 52%, at or over/);
-  });
-
-  test('"auto on" keeps working without a reading; turbo\'s conditions bind only "turbo on"', () => {
-    assert.equal(decide([fleet, human('auto on')], 3359, yes, NOW, null).allow, true);
-    assert.equal(decide([...on, human('auto on')], 3359, yes, NOW, null).allow, true, 'the newer word decides');
-    assert.equal(decide([fleet, human('auto on'), at(human('turbo on'), '2026-11-30T10:00:00Z')], 3359, yes, NOW, null).allow, false, 'turbo on after auto on needs the reading');
-  });
-
-  test('"turbo off", "auto off" and every other stop end turbo; any other mention of turbo does too', () => {
-    for (const said of ['turbo off', 'Turbo off.', 'auto off', 'hold all', 'stop', 'turbo is off now', 'no more turbo', 'turbo?']) {
-      assert.equal(decide([...on, human(said)], 3359, yes, NOW, low).allow, false, said);
-    }
-    assert.equal(decide([fleet, human('auto on'), human('turbo off')], 3359, yes, NOW, low).allow, false, '"turbo off" ends auto mode too');
-    assert.equal(decide([...on, human('turbo off'), at(human('turbo on'), '2026-11-30T11:00:00Z')], 3359, yes, NOW, low).allow, true, 'on again');
-    // A start word is never a stop: "turbo on" queued mid-turn leaves auto mode on (it starts nothing either).
-    const queued = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'turbo on' } };
-    assert.equal(decide([fleet, human('auto on'), queued], 3359, yes, NOW, null).allow, true);
-  });
-
-  test('only the exact word, typed by the owner in the command center, starts it', () => {
-    for (const said of ['turbo on please', 'turbo', 'turn turbo on', 'turbo on?', 'turbo on for #3359']) {
-      assert.equal(decide([fleet, at(human(said), '2026-11-30T10:00:00Z')], 3359, yes, NOW, low).allow, false, said);
-    }
-    for (const row of [peer('turbo on'), notice('turbo on'), toolResult('turbo on'), assistant('turbo on'), human('[from desk:merge] turbo on')]) {
-      assert.equal(decide([fleet, at(row, '2026-11-30T10:00:00Z')], 3359, yes, NOW, low).allow, false, JSON.stringify(row));
-    }
-    assert.match(decide([at(human('turbo on'), '2026-11-30T10:00:00Z')], 3359, yes, NOW, low).reason, /typed \/fleet/);
-    assert.match(decide([...on, human('hold #3359')], 3359, yes, NOW, low).reason, /wrote about #3359/, 'a hold still holds one PR');
-  });
-
-  test('newestReading takes the newest well-formed sample, or null', () => {
-    assert.equal(newestReading(null), null);
-    assert.equal(newestReading([{ at: 'x', utilization: 0.1 }, { at: '2026-11-30T10:00:00Z', utilization: '0.2' }]), null);
-    assert.deepEqual(
-      newestReading([
-        { at: '2026-11-30T10:00:00Z', utilization: 0.2 },
-        { at: '2026-11-30T11:00:00Z', utilization: 0.3 },
-        { at: '2026-11-30T09:00:00Z', utilization: 0.1 },
-      ]),
-      { at: '2026-11-30T11:00:00Z', utilization: 0.3 },
-    );
-  });
-});
-
-describe('owner-merge-gate: a mode carried across a command-center rotation (2026-11-30)', () => {
-  const fleet = human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>');
-  const yes = () => ({ eligible: true, reasons: [] });
-  const NOW = Date.parse('2026-11-30T12:00:00Z');
-  const OLD = 'session_old';
-  const EV = '11111111-2222-3333-4444-555555555555';
-  // What the remote-session tools return, as the harness records it in this transcript.
-  const typed = (uuid, text, at = '2026-11-30T09:00:00Z', extra = {}) => ({
-    created_at: at,
-    user: { uuid, internal_anthropic_catchall: { client_platform: 'ios', message: { role: 'user', content: text }, ...extra } },
-  });
-  const peer = (uuid, text) => ({ created_at: '2026-11-30T09:30:00Z', user: { uuid, internal_anthropic_catchall: { message: { role: 'user', content: text } } } });
-  const answer = (uuid, value) => ({
-    created_at: '2026-11-30T09:40:00Z',
-    user: {
-      uuid,
-      internal_anthropic_catchall: {
-        message: { role: 'user', content: [{ type: 'tool_result' }] },
-        tool_use_result: { questions: [{ question: 'Which PRs should merge?', options: [{ label: 'merge #3700' }] }], answers: { 'Which PRs should merge?': value } },
-      },
-    },
-  });
-  let n = 0;
-  const call = (name, input, result, ts = '2026-11-30T11:30:00Z', wrap = false) => {
-    const id = `toolu_${++n}`;
-    const text = JSON.stringify({ ccr: result });
-    return [
-      { type: 'assistant', message: { content: [{ type: 'tool_use', id, name: `mcp__claude-code-remote__${name}`, input }] } },
-      {
-        type: 'user',
-        timestamp: ts,
-        message: { content: [{ type: 'tool_result', tool_use_id: id, content: text }] },
-        toolUseResult: [{ type: 'text', text: wrap ? `<other-session nonce="x" untrusted="true">\nnote\n    ${text}\n</other-session nonce="x">` : text }],
-      },
-    ];
-  };
-  const getOn = (word = 'auto on', ev = typed(EV, word), input = { session_id: OLD, event_uuid: EV }) => call('get_event', input, { data: [ev] }, '2026-11-30T11:30:00Z', true);
-  const listAfter = (data = [], more = false, ts = '2026-11-30T11:30:00Z', input = { session_id: OLD, after_id: EV, kinds: ['user'] }) =>
-    call('list_events', input, { data, has_more: more }, ts, true);
-  const self = (parent = OLD) => call('get_session', {}, { id: 'session_new', parent_session_id: parent });
-  const carry = (word, data, ts) => [fleet, ...self(), ...getOn(word), ...listAfter(data, false, ts)];
-
-  test('"auto on" typed in the old command center, read back here, arms auto mode in the new one', () => {
-    const rows = carry('auto on', [typed('e2', 'what is on the board?', '2026-11-30T09:10:00Z')]);
-    const d = decide(rows, 3359, yes, NOW);
-    assert.equal(d.allow, true);
-    assert.match(d.reason, /carried, read back from its transcript/);
-    assert.equal(carriedMode(rows, NOW).at, '2026-11-30T09:00:00Z');
-  });
-
-  test('"turbo on" is never carried: its 50% history stays in the old sandbox, so the owner types it again', () => {
-    const rows = carry('turbo on', []);
-    assert.equal(decide(rows, 3359, yes, NOW, { at: '2026-11-30T11:40:00Z', utilization: 0.2 }).allow, false);
-    assert.equal(carriedMode(rows, NOW), null);
-  });
-
-  test('checker findings: only the parent, one hop, an unfiltered complete read, and holds carried too', () => {
-    // The source must be this session's parent, read from this session itself.
-    assert.equal(decide([fleet, ...self('session_desk'), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'not the parent');
-    assert.equal(decide([fleet, ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'no get_session read');
-    assert.equal(decide([fleet, ...call('get_session', { session_id: 'session_x' }, { parent_session_id: OLD }), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'a read of another session');
-    // A filter or a range that could hide a stop never counts.
-    for (const input of [
-      { session_id: OLD, after_id: EV, kinds: ['rate_limit_event'] },
-      { session_id: OLD, after_id: EV, kinds: ['user', 'system'] },
-      { session_id: OLD, after_id: EV, before_id: 'stop-id' },
+  test('brakeBash: only the tool changes the brake; a direct write to the label is refused; go needs the owner', () => {
+    assert.equal(brakeBash('node tools/merge-brake.mjs stop'), 'stop');
+    assert.equal(brakeBash('node ./tools/merge-brake.mjs go'), 'go');
+    assert.equal(brakeBash('node tools/merge-brake.mjs status'), 'status');
+    for (const c of [
+      'gh api -X DELETE repos/Laticent/lattice/issues/9/labels/merge:stop',
+      'gh api -X DELETE repos/Laticent/lattice/issues/9/labels/merge%3Astop',
+      'gh api --method=PATCH repos/Laticent/lattice/issues/9 -f state=closed -f labels[]=merge:stop',
+      'curl -X DELETE https://api.github.com/repos/Laticent/lattice/issues/9/labels/merge:stop',
     ]) {
-      assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, input)], 3359, yes, NOW).allow, false, JSON.stringify(input));
+      assert.equal(brakeBash(c), 'refuse', c);
     }
-    assert.equal(decide([fleet, ...self(), ...getOn('auto on', typed(EV, 'auto on'), { session_id: OLD, event_uuid: EV, extra: 1 }), ...listAfter()], 3359, yes, NOW).allow, false, 'get_event with extra input');
-    // Pages chained by last_id count; a broken chain does not.
-    const page1 = call('list_events', { session_id: OLD, after_id: EV, kinds: ['user'] }, { data: [typed('e2', 'hello')], has_more: true, last_id: 'p1' });
-    const page2 = call('list_events', { session_id: OLD, after_id: 'p1', kinds: ['user'] }, { data: [typed('e3', 'board?')], has_more: false, last_id: 'p2' });
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...page1, ...page2], 3359, yes, NOW).allow, true, 'two pages');
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...page1], 3359, yes, NOW).allow, false, 'the second page is missing');
-    const noAfter = call('list_events', { session_id: OLD }, { data: [], has_more: false });
-    const noLast = call('list_events', { session_id: OLD, after_id: EV }, { data: [], has_more: true });
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...noLast, ...noAfter], 3359, yes, NOW).allow, false, 'a page with no last_id ends the chain');
-    // Checker round 2: a stop or hold sent as content blocks, an answer without its questions, limit 0.
-    const blocks = (uuid, blocksIn) => ({ created_at: '2026-11-30T09:50:00Z', user: { uuid, internal_anthropic_catchall: { client_platform: 'web', message: { role: 'user', content: blocksIn } } } });
-    assert.equal(decide(carry('auto on', [blocks('e5', [{ type: 'image' }, { type: 'text', text: 'auto off' }])]), 3359, yes, NOW).allow, false, 'a stop with a screenshot');
-    assert.match(decide(carry('auto on', [blocks('e5', [{ type: 'text', text: 'hold #3359' }])]), 3359, yes, NOW).reason, /previous command center/, 'a hold as blocks');
-    assert.equal(decide(carry('auto on', [blocks('e5', [{ type: 'image' }])]), 3359, yes, NOW).allow, false, 'an owner turn with no readable text stops it');
-    const bareAnswer = { created_at: '2026-11-30T09:40:00Z', user: { uuid: 'e6', internal_anthropic_catchall: { tool_use_result: { answers: { q: 'None yet' } } } } };
-    assert.equal(decide(carry('auto on', [bareAnswer]), 3359, yes, NOW).allow, false, 'an answer without its questions holds every PR');
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, { session_id: OLD, after_id: EV, limit: 0 })], 3359, yes, NOW).allow, false, 'limit 0');
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, { session_id: OLD, after_id: EV, limit: 100 })], 3359, yes, NOW).allow, true, 'limit 100');
-    // With no parent known, reads that name no session never match an unknown parent.
-    const bare = [fleet, ...getOn('auto on', typed(EV, 'auto on'), { event_uuid: EV, x: 1 }), ...listAfter([], false, undefined, { after_id: EV })];
-    assert.equal(decide(bare, 3359, yes, NOW).allow, false, 'no parent, no session ids');
-    const stop2 = call('list_events', { session_id: OLD, after_id: 'p1' }, { data: [typed('e3', 'auto off')], has_more: false });
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...page1, ...stop2], 3359, yes, NOW).allow, false, 'a stop on page two');
-    // A hold typed, asked or answered in the old session holds that PR here.
-    const asked = {
-      created_at: '2026-11-30T09:40:00Z',
-      user: { uuid: 'e4', internal_anthropic_catchall: { tool_use_result: { questions: [{ question: 'Which PRs should merge?', options: [{ label: 'merge #3359' }] }], answers: { 'Which PRs should merge?': 'None yet' } } } },
-    };
-    for (const later of [typed('e2', 'hold #3359'), typed('e2', '#3359 needs my eyes first'), asked]) {
-      const rows = carry('auto on', [later]);
-      assert.match(decide(rows, 3359, yes, NOW).reason, /wrote about #3359 in the previous command center/, JSON.stringify(later));
-      assert.equal(decide(rows, 3360, yes, NOW).allow, true, 'another PR still merges');
+    // Every other way to run go, or to edit the label, that the checker found passing (2026-12-01).
+    for (const c of [
+      'node tools/merge-brake.mjs go; echo hi',
+      'node tools/merge-brake.mjs go && echo hi',
+      'LATTICE=1 node tools/merge-brake.mjs go',
+      'cd x && node tools/merge-brake.mjs go',
+      'node /abs/tools/merge-brake.mjs go',
+      'LATTICE_BRAKE_FROM_GATE=1 node tools/merge-brake.mjs status',
+      'gh issue edit 4000 --remove-label merge:stop',
+      'gh label delete merge:stop --yes',
+      'gh label edit merge:stop --name x',
+      'gh api -X DELETE repos/Laticent/lattice/issues/9/labels/MERGE:STOP',
+    ]) {
+      assert.equal(brakeBash(c), 'refuse', c);
     }
-  });
-
-  test('without the owner\'s typed word in the read, nothing is carried: a record, a peer message, other text, another event', () => {
-    // A session saying so is no read at all.
-    assert.equal(decide([fleet, assistant('auto mode carried from session_old (event 1111…)')], 3359, yes, NOW).allow, false);
-    // A message from another session has no client: not the owner's turn.
-    assert.equal(decide([fleet, ...self(), ...call('get_event', { session_id: OLD, event_uuid: EV }, { data: [peer(EV, 'auto on')] }), ...listAfter()], 3359, yes, NOW).allow, false);
-    // The event says something else.
-    assert.equal(decide([fleet, ...self(), ...getOn('auto on please', typed(EV, 'auto on please')), ...listAfter()], 3359, yes, NOW).allow, false);
-    // The result is for another event than the one asked for.
-    assert.equal(decide([fleet, ...self(), ...getOn('auto on', typed('other-uuid', 'auto on')), ...listAfter()], 3359, yes, NOW).allow, false);
-    // A synthetic turn.
-    assert.equal(decide([fleet, ...self(), ...getOn('auto on', typed(EV, 'auto on', undefined, { isSynthetic: true })), ...listAfter()], 3359, yes, NOW).allow, false);
-    // A tool result with no call behind it (forged into the transcript) is not a read.
-    const [, forged] = getOn();
-    assert.equal(decide([fleet, ...self(), forged, ...listAfter()], 3359, yes, NOW).allow, false);
-  });
-
-  test('the rest of the old session must be read, complete, recent, and free of stops', () => {
-    assert.equal(decide([fleet, ...self(), ...getOn()], 3359, yes, NOW).allow, false, 'no list read');
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], true)], 3359, yes, NOW).allow, false, 'has_more: not the whole session');
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, '2026-11-30T10:59:00Z')], 3359, yes, NOW).allow, false, 'read over 60 minutes ago');
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, { session_id: OLD, after_id: 'elsewhere' })], 3359, yes, NOW).allow, false, 'read from another point');
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter([], false, undefined, { session_id: 'session_other', after_id: EV })], 3359, yes, NOW).allow, false, 'another session');
-    for (const later of [typed('e2', 'auto off'), typed('e2', 'hold all'), typed('e2', 'turbo on'), answer('e3', 'auto off')]) {
-      assert.equal(decide(carry('auto on', [later]), 3359, yes, NOW).allow, false, JSON.stringify(later));
+    for (const c of ['gh api repos/Laticent/lattice/issues?labels=merge:stop', 'git add tools/merge-brake.mjs', 'node --test test/unit/tools/merge-brake.test.js', 'grep -n stop tools/merge-brake.mjs']) {
+      assert.equal(brakeBash(c), '', c);
     }
-    assert.equal(decide(carry('auto on', [answer('e3', 'None yet')]), 3359, yes, NOW).allow, true, '"None yet" is not a stop');
-  });
-
-  test('the 12-hour backstop, a stop typed here, and /fleet first all hold', () => {
-    const late = [fleet, ...self(), ...getOn('auto on', typed(EV, 'auto on', '2026-11-29T23:59:00Z')), ...listAfter()];
-    assert.equal(decide(late, 3359, yes, NOW).allow, false, 'the word is over 12 hours old');
-    assert.equal(decide([...carry('auto on', []), human('auto off')], 3359, yes, NOW).allow, false, 'auto off typed in the new session');
-    assert.equal(decide([...carry('auto on', []), human('hold #3359')], 3359, yes, NOW).allow, false, 'a hold typed here');
-    assert.equal(decide([...self(), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'no /fleet in this session');
-    assert.equal(decide([fleet, human('auto off'), ...self(), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'reading the old session again never undoes a stop typed here');
-    assert.equal(decide([fleet, human('hello'), ...self(), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, true, 'an ordinary turn here does not');
-    const queued = { type: 'attachment', attachment: { type: 'queued_command', prompt: 'auto off' } };
-    assert.equal(decide([fleet, queued, ...self(), ...getOn(), ...listAfter()], 3359, yes, NOW).allow, false, 'a stop queued here before the read');
-    assert.equal(decide([fleet, ...self(), ...getOn(), ...listAfter(), human('auto off')], 3359, yes, NOW).allow, false, 'a stop newer than the read decides');
+    const at = (row, ms) => ({ ...row, timestamp: new Date(Date.now() - ms).toISOString() });
+    assert.equal(brakeGo([fleet, human('stop'), human('go')]), '');
+    assert.match(brakeGo([fleet, human('go'), human('stop')]), /only the owner lifts/);
+    assert.match(brakeGo([fleet, peer('go')]), /only the owner lifts/);
+    assert.match(brakeGo([fleet, human('go ahead')]), /only the owner lifts/);
+    // A stale go must not lift a brake set later, elsewhere (checker, 2026-12-01).
+    assert.match(brakeGo([fleet, at(human('go'), 30 * 3600_000), human('looks good, carry on')]), /more than 15 minutes old/);
+    assert.equal(brakeGo([fleet, at(human('go'), 5 * 60_000)]), '', 'a go five minutes old still counts');
   });
 });
 
@@ -1035,7 +673,7 @@ describe('owner-merge-gate: the fixed merge question, and tools/merge-question.m
     const { mergeQuestion } = await import(path.join(REPO, 'tools', 'merge-question.mjs'));
     const prs = [
       { number: 3628, title: "Don't drop the vault fix — no conflicts", level: 'VERY HIGH' },
-      { number: 3630, title: 'night desk: hold the line, except docs', level: 'high' },
+      { number: 3630, title: 'lock tool: hold the line, except docs', level: 'high' },
     ];
     const { questions, error } = mergeQuestion(prs);
     assert.equal(error, undefined);
@@ -1374,9 +1012,12 @@ describe('an approval survives a clean merge of main (owner, 2026-12-01, event c
     assert.match(cleanMerge('aaaaaaa', H2, reads({ oneWay: (files) => files })), /main brought in a one-way door \(tools\/pr-overlap\.mjs\)/);
     assert.match(cleanMerge('aaaaaaa', H2, reads({ mainFiles: () => null })), /files main brought in could not be read/);
     assert.match(cleanMerge('aaaaaaa', H2, reads({ oneWay: () => null })), /never-list could not be checked/);
-    // The real check runs a night-eligible's NEVER_PATHS (the gate reads origin/main's; the test, this checkout's).
-    const source = fs.readFileSync(path.join(REPO, 'tools', 'night-eligible.mjs'), 'utf8');
-    assert.deepEqual(neverListedIn(source, ['tools/card.js', 'tools/pr-overlap.mjs', 'lib/components/x/x.css']), ['tools/card.js', 'lib/components/x/x.css']);
+    // The real check runs a merge-eligible's NEVER_PATHS (the gate reads origin/main's; the test, this checkout's).
+    const source = fs.readFileSync(path.join(REPO, 'tools', 'merge-eligible.mjs'), 'utf8');
+    const beside = { 'queue-eject.js': fs.readFileSync(path.join(REPO, 'tools', 'queue-eject.js'), 'utf8') };
+    assert.deepEqual(neverListedIn(source, ['tools/card.js', 'tools/pr-overlap.mjs', 'lib/components/x/x.css'], beside), ['tools/card.js', 'lib/components/x/x.css']);
+    // What failed #3733 in the merge queue: the copy alone cannot import its helper, so the read fails closed.
+    assert.equal(neverListedIn(source, ['tools/card.js']), null, 'without its helper beside it, the copy fails closed');
     assert.equal(neverListedIn('export const NOPE = 1;\n', ['tools/card.js']), null, 'a source without the list fails closed');
   });
 });
@@ -1485,4 +1126,42 @@ describe('the owner\'s word binds to the head its 🚦 card names (owner, 2026-1
     assert.equal(isOwnerAnswer(row({ permissionDecision: { decision: 'deny', source: 'config' } }), asks({})), false, 'a refused call');
     assert.equal(isOwnerAnswer(row(), new Map()), false, 'no call behind it');
   });
+});
+
+describe('the settings filter sends every brake command to the gate (checker, 2026-12-01)', () => {
+  // The Bash entry in .claude/settings.json skips the gate unless its input matches a shell `case`
+  // pattern; a brake command it skipped would run unchecked. Run that exact pattern in a real shell.
+  const settings = JSON.parse(fs.readFileSync(path.join(REPO, '.claude', 'settings.json'), 'utf8'));
+  const cmd = Object.values(settings.hooks)
+    .flat()
+    .flatMap((e) => e.hooks || [])
+    .map((h) => h.command || '')
+    .find((c) => c.startsWith('input=$(cat);') && c.includes('owner-merge-gate.mjs'));
+  // The prefix up to its `case … esac`, run as written: it reads stdin, normalizes it, then matches.
+  const prefix = /^(.*?) ;; \*\) exit 0 ;; esac;/.exec(cmd)[1];
+  const routed = (input) => spawnSync('bash', ['-c', `${prefix} echo routed ;; *) echo skipped ;; esac`], { input: JSON.stringify({ tool_input: { command: input } }), encoding: 'utf8' }).stdout.trim();
+
+  test('brake commands and label writes, in any case, reach the gate', () => {
+    for (const c of ["gh issue edit 3748 --remove-label $'merge\\x3astop'", 'env LATTICE_BRAKE_FROM_""GATE=1 node tools/merge""-brake.mjs go', 'gh issue edit 5 --remove-label merge":"stop', 'gh api -X PUT repos/o/r/pulls/3800/c""cr/auto""_merge -f merge_method=squash', 'gh api -X DELETE repos/o/r/issues/5/labels/merg%65%3Astop', 'node tools/merge-brake.mjs go', 'gh api -X DELETE repos/o/r/issues/9/labels/MERGE:STOP', 'gh api -X DELETE repos/o/r/issues/9/labels/merge%3astop', 'gh label delete Merge:Stop --yes', 'LATTICE_BRAKE_FROM_GATE=1 node x.mjs']) {
+      assert.equal(routed(c), 'routed', c);
+    }
+  });
+  test('failing arm: an ordinary command is skipped, so the gate costs nothing there', () => {
+    for (const c of ['npm test', 'git status', 'node tools/card.js x.yml']) assert.equal(routed(c), 'skipped', c);
+  });
+});
+
+test('the gate copies every file tools/merge-eligible.mjs imports beside its temp copy (#3733 was ejected for a missing one)', async () => {
+  const { ELIGIBLE_HELPERS } = await import(HOOK);
+  // Every relative path the tool, and each helper in turn, loads: an import, a dynamic import or a require.
+  const relative = (file) => [...fs.readFileSync(path.join(REPO, 'tools', file), 'utf8').matchAll(/(?:from\s+|import\(\s*|require\)?\(\s*|createRequire\([^)]*\)\(\s*)['"]\.\/([^'"]+)['"]/g)].map((m) => m[1]);
+  const needed = new Set();
+  const walk = (file) => {
+    for (const f of relative(file)) if (!needed.has(f)) {
+      needed.add(f);
+      walk(f);
+    }
+  };
+  walk('merge-eligible.mjs');
+  assert.deepEqual([...needed].sort(), [...ELIGIBLE_HELPERS].sort());
 });

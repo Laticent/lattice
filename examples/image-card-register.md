@@ -6,7 +6,7 @@ header: "Lattice · image-card register"
 image-card: top-right soft sm compact
 ---
 
-<!-- @meta{layout=image, class=spotlight} -->
+<!-- @meta{layout=image, class=full-bleed} -->
 
 ## One line styles every photo card.
 
@@ -26,7 +26,7 @@ Top right, at 80% strength, in the smaller type.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-bottom-left} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom-left} -->
 
 ## A slide moves one axis.
 
@@ -36,7 +36,7 @@ Top right, at 80% strength, in the smaller type.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-lg image-card-regular} -->
+<!-- @meta{layout=image, class=full-bleed image-card-lg image-card-regular} -->
 
 ## Or two.
 
@@ -54,7 +54,7 @@ This prose slide keeps its own bottom-left tint and its regular spacing: the dec
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-light image-card-solid} -->
+<!-- @meta{layout=image, class=full-bleed image-card-light image-card-solid} -->
 
 ## Ink and backing override per slide too.
 

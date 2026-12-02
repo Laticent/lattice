@@ -194,7 +194,7 @@
    * --accent's #82C8E5: that value sits high on a near-black canvas, and with
    * canvas-relative poles (#1697) --seq-600..900 climb toward WHITE there, so an
    * anchor parked up near the pole has nowhere left to travel — it left --seq-700
-   * 1.34:1 from --seq-500, and `word-cloud spectrum` paints those as two of its
+   * 1.34:1 from --seq-500, and `word-cloud gradient` paints those as two of its
    * four ramp tiers. #5DA3BF is that same hue and chroma at OKLab L 0.68, the
    * mid-range where every painted stop clears 3:1 on the canvas AND the tiers stay
    * apart from each other. The set spans 1.08-1.90:1 pre-fix; base.tokens.css

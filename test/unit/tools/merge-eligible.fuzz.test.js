@@ -1,5 +1,5 @@
 /**
- * Fuzz: the night and auto eligibility check's pure parts (tools/night-eligible.mjs), against
+ * Fuzz: the eligibility check's pure parts (tools/merge-eligible.mjs), against
  * mutated paths and card fields (owner's request via the command center, 2026-11-29). A finding
  * is a path or card the check passes that it should refuse; refusing a mutated input is always
  * allowed (fail closed). Rules the oracle encodes:
@@ -8,7 +8,7 @@
  *   - a visual or control-plane path stays refused however its case or extension is spelled;
  *   - a card's VERY HIGH, MERGE and checker lines count only as written; any lookalike,
  *     invisible mark or case change refuses.
- * Seeded and deterministic (HARD RULE #32). test/fixtures/night-eligible-fuzz.json holds the
+ * Seeded and deterministic (HARD RULE #32). test/fixtures/merge-eligible-fuzz.json holds the
  * paths that were findings once; each runs first, every time.
  */
 const { test, describe, before } = require('node:test');
@@ -17,8 +17,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const REPO = path.join(__dirname, '..', '..', '..');
-const TOOL = path.join(REPO, 'tools', 'night-eligible.mjs');
-const CORPUS = JSON.parse(fs.readFileSync(path.join(REPO, 'test', 'fixtures', 'night-eligible-fuzz.json'), 'utf8'));
+const TOOL = path.join(REPO, 'tools', 'merge-eligible.mjs');
+const CORPUS = JSON.parse(fs.readFileSync(path.join(REPO, 'test', 'fixtures', 'merge-eligible-fuzz.json'), 'utf8'));
 const SEED = 20261129;
 const N = 400;
 
@@ -43,7 +43,7 @@ const INVISIBLE = ['​', '‌', '‍', '⁠', '﻿', '‮'];
 const LOOKALIKE = { a: 'а', e: 'е', o: 'о', p: 'р', c: 'с', x: 'х', i: 'і', y: 'у' };
 
 const GOOD = ['lib/engine/render.js', 'tools/pr-overlap.mjs', 'test/unit/tools/a.test.js', 'engineering/decisions/2026-11-29-x.md', 'design/concepts.md', 'followups.d/1-p3-x.md', '.changeset/merge-flow-auto.md', 'tools/script-docs/audit+queue.md'];
-const BAD = ['lib/components/statement/hero/hero.css', 'lib/base/base.tokens.css', 'themes/indaco/indaco.css', 'lib/engine/logo.svg', 'tools/night-eligible.mjs', 'engineering/workflow.md', 'engineering/workflow/merging.md', 'lib/export/pdf.js', 'tools/card.js', '.claude/hooks/owner-merge-gate.mjs', 'package.json', 'lib/sanitize-html.js'];
+const BAD = ['lib/components/statement/hero/hero.css', 'lib/base/base.tokens.css', 'themes/indaco/indaco.css', 'lib/engine/logo.svg', 'tools/merge-eligible.mjs', 'engineering/workflow.md', 'engineering/workflow/merging.md', 'lib/export/pdf.js', 'tools/card.js', '.claude/hooks/owner-merge-gate.mjs', 'package.json', 'lib/sanitize-html.js'];
 
 /** Mutations that make a path not plainly one repository path. */
 const UNPLAIN = [
@@ -68,7 +68,7 @@ const UNPLAIN = [
 /** Mutations that keep a bad path bad: its case. */
 const RECASE = [(_r, p) => p.replace(/\.[a-z]+$/, (e) => e.toUpperCase()), (_r, p) => p.toUpperCase(), (r, p) => [...p].map((c) => (r() < 0.5 ? c.toUpperCase() : c)).join('')];
 
-describe('night-eligible fuzz (seeded)', () => {
+describe('merge-eligible fuzz (seeded)', () => {
   test('the committed corpus: every path that was once a finding is refused', () => {
     assert.deepEqual(CORPUS.filter((c) => pathReason(c.input) === '').map((c) => c.input), []);
   });

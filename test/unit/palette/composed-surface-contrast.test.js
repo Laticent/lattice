@@ -8,10 +8,10 @@
  * (`redline`'s ins/del band, `checklist`'s state rows, `kpi`'s status pill,
  * `policy-recommendation`'s stance badge), that band on a second own-hue card,
  * and the OKLab ramp stops the BASE derives from a palette's `--seq-500` anchor
- * (`word-cloud spectrum`'s word fills).
+ * (`word-cloud gradient`'s word fills).
  *
  * Born from #1640, when the palette winning the cascade was still a proposal. Five
- * brand palettes' redline runs and the word-cloud spectrum on onyx / concrete / the
+ * brand palettes' redline runs and the word-cloud gradient on onyx / concrete / the
  * four a11y palettes fell sub-threshold the moment it did (#1527, since landed — so
  * those are shipped readings now) — and every gate in the repo stayed green,
  * because contrast-audit checks each ink against `--bg` and never against the

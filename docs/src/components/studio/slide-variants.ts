@@ -44,7 +44,7 @@ export function humanizeVariant(token: string): string {
 
 /**
  * The looks a component offers: a leading **Default** (empty token) then one per
- * DECLARED variant — the component's own alternate forms (kpi › ops/spotlight),
+ * DECLARED variant — the component's own alternate forms (kpi › ops/lead),
  * NOT the universal config (dark / no-header / insight-*) that belongs in slide
  * settings. Each is tagged with any vocab exclusive axis it belongs to. Order is
  * preserved from the catalog; the caller windows the previews.
@@ -104,7 +104,7 @@ export function variantSample(skeleton: string, token: string): string {
  * decks legitimately stack `map world highlight robinson` (basemap + treatment +
  * projection) and `video companion qr`, and a blanket replace would silently delete two
  * of the author's three tokens. Blindly adding is the #1281 bug: `_class` grows
- * `kpi ops spotlight trajectory` and never shrinks. A toggle fixes "it keeps adding"
+ * `kpi ops lead trajectory` and never shrinks. A toggle fixes "it keeps adding"
  * without ever destroying a token the author can't get back by clicking again — and it
  * is exactly what #1281 asked for ("group what should be grouped and make them a
  * toggle"). Classifying a component in its manifest moves its variants from rule 3 up

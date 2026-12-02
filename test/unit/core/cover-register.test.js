@@ -9,7 +9,7 @@
  *   4. the CSS repaints a light cover and leaves the old `title light` meaning alone (source
  *      shape here; the computed values are the finish-canvas matrix's job, in real Chromium);
  *   5. the composition axis: seven words, each a variant of both cover components, a slide's own
- *      word or `cover-plain` evicting the deck's, and `stage` / `poster` growing down, never up.
+ *      word or `cover-centered` evicting the deck's, and `stage` / `poster` growing down, never up.
  */
 
 const test = require('node:test');
@@ -54,15 +54,15 @@ test('kernel: a composition word stamps cover-<word>, with or without a surface,
     assert.deepEqual(coverClasses(`light ${c}`), ['cover-light', `cover-${c}`]);
     assert.deepEqual(coverClasses(`${c} light`), ['cover-light', `cover-${c}`], 'axis order, not word order');
   }
-  assert.deepEqual(coverClasses('plain'), [], 'the default composition stamps nothing deck-wide');
-  assert.deepEqual(coverClasses('inverse plain'), []);
+  assert.deepEqual(coverClasses('centered'), [], 'the default composition stamps nothing deck-wide');
+  assert.deepEqual(coverClasses('inverse centered'), []);
   assert.deepEqual(coverClasses('poster stage'), ['cover-poster'], 'one word per axis: the first wins');
   assert.deepEqual(COVER_COMPOSITION_CLASSES, COMPOSITIONS.map((c) => `cover-${c}`));
 });
 
-test('kernel: a slide\'s own composition (or cover-plain) evicts the deck\'s on that axis only', () => {
+test('kernel: a slide\'s own composition (or cover-centered) evicts the deck\'s on that axis only', () => {
   assert.deepEqual(coverDeckTokens(['title'], ['cover-light', 'cover-poster']), ['cover-light', 'cover-poster']);
-  assert.deepEqual(coverDeckTokens(['closing', 'cover-plain'], ['cover-light', 'cover-poster']), ['cover-light']);
+  assert.deepEqual(coverDeckTokens(['closing', 'cover-centered'], ['cover-light', 'cover-poster']), ['cover-light']);
   assert.deepEqual(coverDeckTokens(['closing', 'cover-stage'], ['cover-poster']), []);
   assert.deepEqual(coverDeckTokens(['title', 'cover-inverse'], ['cover-light', 'cover-poster']), ['cover-poster']);
   assert.deepEqual(coverDeckTokens(['content'], ['cover-poster']), []);
@@ -79,11 +79,11 @@ test('manifests: title and closing declare exactly the seven compositions as var
   }
 });
 
-test('engine: `cover-layout: light poster` stamps both words on title and closing, and cover-plain opts one out', () => {
-  const [t, c, e] = classesOf(['cover-layout: light poster'], [TITLE(), CONTENT, CLOSING('cover-plain')]);
+test('engine: `cover-layout: light poster` stamps both words on title and closing, and cover-centered opts one out', () => {
+  const [t, c, e] = classesOf(['cover-layout: light poster'], [TITLE(), CONTENT, CLOSING('cover-centered')]);
   assert.ok(t.includes('cover-light') && t.includes('cover-poster'), t.join(' '));
   assert.ok(!c.some((x) => x.startsWith('cover-')), c.join(' '));
-  assert.ok(e.includes('cover-light') && e.includes('cover-plain') && !e.includes('cover-poster'), e.join(' '));
+  assert.ok(e.includes('cover-light') && e.includes('cover-centered') && !e.includes('cover-poster'), e.join(' '));
 });
 
 test('lint: a composition word is known on the register and as a slide class', () => {
@@ -91,7 +91,7 @@ test('lint: a composition word is known on the register and as a slide class', (
   assert.equal(unknown('light column').length, 0);
   assert.equal(unknown('collumn').length, 1);
   const unknownClass = (cls) => lintText(deck([], [TITLE(cls)])).filter((f) => f.rule === 'unknown-class' && f.message?.includes(cls));
-  for (const c of [...COVER_COMPOSITION_CLASSES, 'cover-plain']) assert.equal(unknownClass(c).length, 0, c);
+  for (const c of [...COVER_COMPOSITION_CLASSES, 'cover-centered']) assert.equal(unknownClass(c).length, 0, c);
 });
 
 test('css: every composition is scoped to its own component, and the size changes are role tokens', () => {

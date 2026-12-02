@@ -30,7 +30,7 @@ const STYLES = path.resolve(
   '../../../lib/components/inventory/inventory/inventory.styles.css',
 );
 // The ledger is the default look, scoped away from the three variant structures.
-const LEDGER = 'section.inventory:not(.cards):not(.timeline):not(.editorial)';
+const LEDGER = 'section.inventory:not(.cards):not(.timeline):not(.magazine)';
 
 describe('inventory ledger ordinal arms', () => {
   const css = fs.readFileSync(STYLES, 'utf8');

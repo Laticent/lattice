@@ -4,14 +4,14 @@
  * ── STYLE VARIANTS ─────────────────────────────────────────────────────
  * The agenda has three styles, each with a job the others cannot do
  * (engineering/decisions/2026-11-08-agenda-styles-and-autofill.md). The
- * DEFAULT (no style class) is `ledger`: a contents page with hand-leadered
+ * DEFAULT (no style class) is `contents`: a contents page with hand-leadered
  * rows + optional page references. Two opt-in styles swap the marker:
  *   - `circles`  — each section number sits in a drawn ring: a track of
  *                  stops rather than a contents page
  *   - `checks`   — checkbox rows; with `progress-N`, past items get a tick,
  *                  the current one an arrow, future ones an empty box
  * `rail` and `cards` were retired on 2026-11-08: a slide that still names
- * one renders as the ledger (the :not() chains below no longer exclude
+ * one renders as contents (the :not() chains below no longer exclude
  * them), and `lint:deck` says so (`agenda-retired-style`).
  * All three are palette-blind (every color is a token) and compose with the
  * `progress-N` "you are here" modifier and the universal modifiers
@@ -86,7 +86,7 @@ section.agenda:is(.progress-1, .progress-2, .progress-3, .progress-4, .progress-
   --ag-marker-ink: var(--text-secondary);
 }
 
-/* ── DEFAULT: LEDGER ─────────────────────────────────────────────────────
+/* ── DEFAULT: CONTENTS ─────────────────────────────────────────────────────
  * Contents page. Number · title · dotted leader · optional page ref (a
  * trailing inline `code`, e.g. `p.15`). Active row gets an arrow + accent
  * solid rule. Scoped with :not() so a style class (circles/checks)
@@ -257,7 +257,7 @@ section.agenda.checks.progress-6 ol:where(.cell-stage > *) > li:nth-child(6)::af
   -webkit-mask: var(--ag-arrow) no-repeat center / contain; mask: var(--ag-arrow) no-repeat center / contain;
 }
 
-/* circles + checks: the same right inset the ledger row carries, so a page reference ends at the same edge. */
+/* circles + checks: the same right inset the contents row carries, so a page reference ends at the same edge. */
 section.agenda.circles ol:where(.cell-stage > *) > li,
 section.agenda.checks ol:where(.cell-stage > *) > li { padding-inline-end: var(--sp-xs); }
 

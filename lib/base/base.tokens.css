@@ -1056,7 +1056,7 @@
    * because a stop that walks toward black on a near-black canvas walks toward
    * the BACKGROUND. The derivation used to be canvas-blind — 600-900 shaded
    * toward black either way — which left --seq-700/-500/-400, the three stops
-   * `word-cloud spectrum` paints as word fills, at 1.66-3.19:1 on eleven dark
+   * `word-cloud gradient` paints as word fills, at 1.66-3.19:1 on eleven dark
    * canvases (#1697). Flipping the poles keeps the ramp's MEANING fixed (a
    * higher stop is always the louder one) and lets its lightness follow the
    * canvas, which is the only way both can hold on two canvases.

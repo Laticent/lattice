@@ -23,7 +23,7 @@ Each composition reads on the dark panel and on the light canvas.
   - The first word picks the surface, the second the composition. Either may come alone, in either order.
 - Seven compositions
   - `masthead`, `ledger`, `column`, `label`, `stage`, `frame` and `poster`, on title and closing alike.
-- `cover-plain` on one slide
+- `cover-centered` on one slide
   - Keeps today's centered block on that cover inside a deck that sets a composition.
 
 ---

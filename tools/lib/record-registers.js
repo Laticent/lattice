@@ -53,7 +53,7 @@ const RESTORE = Object.freeze({
   'card-lift:off': 'card-lift-off',
   'slide-corners:square': 'slide-corners-square',
   'cover-layout:inverse': 'cover-inverse',
-  'cover-layout:plain': 'cover-plain',
+  'cover-layout:centered': 'cover-centered',
 });
 
 /**

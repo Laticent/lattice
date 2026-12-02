@@ -52,12 +52,12 @@ A portrait page takes one row at a time. The insight closes the run once, and ev
 
 ---
 
-<!-- @meta{layout=inventory, class=editorial, footer="Editorial · centered, pill-sized link."} -->
+<!-- @meta{layout=inventory, class=magazine, footer="Magazine · centered, pill-sized link."} -->
 
 
-`inventory editorial`
+`inventory magazine`
 
-## The editorial centers its row.
+## The magazine centers its row.
 
 - First entry
   - One-sentence description.

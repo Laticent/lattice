@@ -64,7 +64,7 @@ describe('calco layout', () => {
   });
 
   test("a face with an ascent/descent override: the browser baseline comes from the override, the box from the file's metrics", () => {
-    // Newsreader in `typography: ledger`: file metrics 0.735 / 0.265, @font-face override 0.98 / 0.26. At 28px the
+    // Newsreader in `typography: editorial`: file metrics 0.735 / 0.265, @font-face override 0.98 / 0.26. At 28px the
     // browser's glyph box is 1.24 em = 34.72px with the baseline 0.98 em = 27.44px below its top. Read with the file's
     // ratio the baseline lands at 34.72 × 0.735 = 25.5px, 0.07 em high.
     const file = { ascent: 0.735, descent: 0.265 };

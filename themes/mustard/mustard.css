@@ -159,7 +159,7 @@
    *   dark   --accent's dark arm is near-white, and with canvas-relative poles
    *          (#1697) --seq-600..900 climb toward WHITE on a dark canvas, so an
    *          anchor parked up there leaves --seq-700 within 1.5:1 of --seq-500
-   *          and `word-cloud spectrum`'s three tiers stop reading as three.
+   *          and `word-cloud gradient`'s three tiers stop reading as three.
    *          #BC912D is --accent's dark hue and chroma at OKLab L 0.68.
    * See base.tokens.css § Sequential ramp. */
   --seq-500: light-dark(#7B5A00, #BC912D);

@@ -67,7 +67,9 @@ describe('docs/src imports CommonJS lib/ files by default import only', () => {
 
 	it('imports no CJS file the dev-server shim refuses (one with its own require)', () => {
 		const offenders: string[] = [];
-		for (const file of sources(DOCS_SRC)) {
+		// docs/src, and every lib/ ES module it reaches: an ES door such as lib/core/sanitize-style-text.mjs loads its
+		// CommonJS body through the same shim, and a body the shim refuses takes the Studio down under `npm run dev`.
+		for (const file of [...sources(DOCS_SRC), ...reachableLibEsm()]) {
 			const src = fs.readFileSync(file, 'utf8');
 			for (const m of src.matchAll(IMPORT)) {
 				const target = path.resolve(path.dirname(file), m[2]);

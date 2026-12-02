@@ -504,7 +504,7 @@ describe('markdown-it-plugins', () => {
       ['with-spectrum', 'spectrum-solid'],
       ['spectrum-top', 'spectrum-left'],
       ['card-spectrum-left', 'card-spectrum-top'],
-      ['spectrum-regular', 'spectrum-band'],
+      ['spectrum-regular', 'spectrum-thick'],
       ['card-spectrum-regular', 'card-spectrum-hairline'],
       ['trim-spectrum-quiet', 'trim-spectrum-mono'],
       ['heading-rule-auto', 'heading-rule-accent'],
@@ -512,7 +512,7 @@ describe('markdown-it-plugins', () => {
       ['headline-align-auto', 'headline-align-center'],
     ];
     const md = ['---',
-      'spectrum: solid left band', 'card-spectrum: rainbow top hairline', 'trim-spectrum: mono',
+      'spectrum: solid left thick', 'card-spectrum: rainbow top hairline', 'trim-spectrum: mono',
       'heading-rule: accent', 'eyebrow: dot', 'headline-align: center',
       '---', '', '# Slide 1',
       ...restores.flatMap(([own]) => ['', '---', '', `<!-- @meta{class=content ${own}} -->`, `# ${own}`]),

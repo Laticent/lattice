@@ -1,3 +1,4 @@
+import { stubMermaidRuntime } from './mermaid-stub';
 import { expect, test } from './studio-fixture';
 
 // The Playground's Deck settings sheet — the panel DeckConfigPanel draws and the
@@ -30,9 +31,7 @@ import { expect, test } from './studio-fixture';
 //    site palette.
 
 test.beforeEach(async ({ context }) => {
-	await context.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};' }),
-	);
+	await stubMermaidRuntime(context);
 	await context.route(/katex.*\.css($|\?)/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	await context.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });

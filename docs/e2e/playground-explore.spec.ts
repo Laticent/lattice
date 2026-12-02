@@ -1,3 +1,4 @@
+import { stubMermaidRuntime } from './mermaid-stub';
 import { expect, test } from './studio-fixture';
 
 // The Explore surface after the 2026-07-06 simplification: mode toggle, the Step
@@ -5,9 +6,7 @@ import { expect, test } from './studio-fixture';
 // site (astro preview), desktop + mobile projects.
 
 test.beforeEach(async ({ context }) => {
-	await context.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};' }),
-	);
+	await stubMermaidRuntime(context);
 	await context.route(/katex.*\.css($|\?)/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	await context.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });
@@ -33,9 +32,9 @@ test('@crosswidth stepping walks the plan and the URL carries the position', asy
 	await expect(page).toHaveURL(/s=default/);
 	// The Step dropdown is a jump list in Explore.
 	await page.locator('#pg-step').click();
-	await page.getByRole('option', { name: 'spotlight' }).click();
-	await expect(page).toHaveURL(/s=variant%3Aspotlight|s=variant:spotlight/);
-	await expect(page.locator('#pg-step')).toContainText('spotlight');
+	await page.getByRole('option', { name: 'lead' }).click();
+	await expect(page).toHaveURL(/s=variant%3Alead|s=variant:lead/);
+	await expect(page.locator('#pg-step')).toContainText('lead');
 });
 
 test('@crosswidth a stale step key falls back to the title slide with a notice', async ({ page }) => {

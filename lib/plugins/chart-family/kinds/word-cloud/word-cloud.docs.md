@@ -26,7 +26,7 @@ Use for qualitative summaries — retrospective themes, survey verbatims. Word s
 - **default (no modifier).** The standard spiral pack — the plainest read for a moderate-sized cloud.
 - **`constellation`.** The words should scatter like a starfield rather than pack tightly — a lighter, more open composition.
 - **`dense`.** The corpus is large (15-20 items) and needs to pack tightly to fit without shrinking below legibility.
-- **`spectrum`.** Weight should also read as a color gradient, not just size — reinforces rank with a second visual channel. The four loud tiers are stops on the theme's sequential ramp (`--seq-900/700/500/400`), so they stay ordered on a light and a dark canvas alike; the quietest tier is `--text-muted`.
+- **`gradient`.** Weight should also read as a color gradient, not just size — reinforces rank with a second visual channel. The four loud tiers are stops on the theme's sequential ramp (`--seq-900/700/500/400`), so they stay ordered on a light and a dark canvas alike; the quietest tier is `--text-muted`.
 - **`focal`.** One single term dominates the theme and deserves an outsized size ceiling — every variant already centers the top-weight word at the spiral's origin; `focal` widens the size range so the leader dwarfs the rest, rather than changing where it sits.
 
 ### Common mistakes
@@ -119,14 +119,14 @@ The cloud packed tight.
 - palette `1`
 ```
 
-### `spectrum` — spectrum
+### `gradient` — gradient
 
 Words colored along a scale.
 
 ```markdown
-<!-- @meta{layout=word-cloud, class=spectrum} -->
+<!-- @meta{layout=word-cloud, class=gradient} -->
 
-## spectrum colors the words along a scale.
+## gradient colors the words along a scale.
 
 - component `5`
 - manifest `4`

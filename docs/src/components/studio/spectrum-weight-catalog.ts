@@ -1,5 +1,5 @@
 // The Studio spectrum-weight catalog — DISPLAY metadata for the weight axis that `spectrum:` and
-// `card-spectrum:` share (how thick the stripe is: regular / hairline / band). The engine's single
+// `card-spectrum:` share (how thick the stripe is: regular / hairline / thick). The engine's single
 // source of truth for the word set is SPECTRUM_AXES.weight (lib/core/resolve-spectrum.js), the same
 // list as CARD_SPECTRUM_AXES.weight. THIS file adds only the human layer the picker needs (label,
 // blurb, swatch); the rot-guard is spectrum-weight-catalog.test.ts.
@@ -31,8 +31,8 @@ export const SPECTRUM_WEIGHTS: SpectrumWeightEntry[] = [
 		swatch: { background: `${BAR} top / 100% 1px no-repeat, var(--bg)` },
 	},
 	{
-		name: 'band', label: 'Band',
-		blurb: 'A heavy band, about five times the usual width.',
+		name: 'thick', label: 'Thick',
+		blurb: 'A thick stripe, about five times the usual width.',
 		swatch: { background: `${BAR} top / 100% 7px no-repeat, var(--bg)` },
 	},
 ];

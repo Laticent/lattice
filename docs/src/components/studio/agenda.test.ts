@@ -17,7 +17,7 @@ describe('agenda (the `agenda:` register)', () => {
 
 	it('writes axis order and drops every default word, so an all-default agenda has no line', () => {
 		expect(agendaValue({ pages: 'no-pages', style: 'circles' })).toBe('circles no-pages');
-		expect(agendaValue({ style: 'ledger', pages: 'pages' })).toBe('');
+		expect(agendaValue({ style: 'contents', pages: 'pages' })).toBe('');
 	});
 
 	it('offers each axis its non-default words', () => {

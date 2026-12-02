@@ -4,7 +4,9 @@ Lattice has **12 font-size tokens** organized as three independent scales.
 Each token has a single, named role. Picking the right token is a
 one-step decision, not a "which size feels right" judgment call.
 
-This file is the canonical reference. The audit, methodology, and
+This file is the canonical reference. New to type in Lattice? Start with
+`design/typography.md` (the model on one screen) and `design/type-concepts.md`
+(hierarchy, tension, isolation and measure, with the numbers that check them). The audit, methodology, and
 migration history that produced this system live in
 `engineering/decisions/2026-05-19-typography-token-refactor.md`.
 
@@ -37,7 +39,7 @@ Five steps.
 
 | Token | cqi | pt | Role |
 |---|---|---|---|
-| `--fs-meta` | 1.17 | 11.25 | Chrome only — pagination, footer, eyebrow labels, micro-captions, pills. |
+| `--fs-meta` | 1.17 | 11.25 | Chrome only — pagination, footer, micro-captions, pills. The floor of the eyebrow, which is content and sits a step above (§ Type sets). |
 | `--fs-body-compact` | 1.40 | 13.5 | **Code, and labels that sit between meta and body.** `code` and `compare-code` panes (a line of code cannot wrap without changing what it says, so code keeps a column budget one step down — owner ruling 2026-09-29), chart keys and legends, a fixed card's fields (`contact`), and label boards whose cells are marks (`obligation-matrix`). **Not a reading role:** since 2026-09-29 table cells, glossary, list-tabular, actors, verdict-grid and every plain markdown table read at `--fs-body`. |
 | `--fs-body` | 1.67 | 16 | **The reading size.** Every component's reading text: list rows (all `list` variants but the display register `principles`), agenda rows, q-and-a questions and answers, card bodies, table cells (every plain markdown table, via `base.elements.css` § UNIVERSAL TABLE), glossary, list-tabular, actors, verdict-grid, roadmap rows. The cascade default (`section { font-size }`). One reading size per venue: `npm run audit:reading-size`. |
 | `--fs-message` | 2.1875 | 21 | **Display text: one statement per slide.** Paragraphs in statement / quote / divider / title / topic layouts, and the one lead sentence a slide carries (the split-panel claim, the premise lead, a scene or video caption, policy-recommendation's impact line). **Never reading text:** a list row or a table cell is `--fs-body` whatever the component (2026-09-29). **NOT `content`** — it left this tier for `--fs-body` (#1292). |
@@ -62,7 +64,7 @@ message/body/meta content tiers (same size, weight-differentiated).
 
 | Token | cqi | pt @ HD | Role |
 |---|---|---|---|
-| `--fs-hero` | 8.9583 | 86 | The ONE big number on a slide — big-number, kpi.spotlight/briefing primary, watermark backdrops. **Class-driven only — never bound to an h-element.** "This number IS the slide." Rows of comparable metrics (kpi.ops/compliance/trajectory, stats) use `--fs-h1` (48 pt), not hero. |
+| `--fs-hero` | 8.9583 | 86 | The ONE big number on a slide — big-number, kpi.lead/briefing primary, watermark backdrops. **Class-driven only — never bound to an h-element.** "This number IS the slide." Rows of comparable metrics (kpi.ops/compliance/trajectory, stats) use `--fs-h1` (48 pt), not hero. |
 
 ### 1.4 Three orientation categories (generated)
 
@@ -135,7 +137,8 @@ page 18).
 > block that needs to step forward): `--fs-emphasis` (30 pt).
 >
 > **Chrome and labels**: `--fs-meta` (11.25 pt). Pagination, footers,
-> eyebrow labels, micro-captions, pills.
+> micro-captions, pills. (The eyebrow is content: it sits a step above, in
+> the heading face's italic; § Type sets.)
 >
 > **Backdrop / KPI / watermark / extreme display**: `--fs-hero`,
 > selected by class.
@@ -190,7 +193,7 @@ the `typography:` set (§ Type sets below).
   (`<div class="hero">…</div>`), never bound to `<h1>`. h1 is the
   *title* of the slide; hero is *the slide is this one number*.
 - **Writing a measure in `cqi`.** A line-length cap is a count of
-  characters, so it belongs in `em` (§8). `max-width: 62cqi` is a
+  characters, so it belongs in `em` (§8). `max-width: 62.5cqi` is a
   fraction of the *slide*, and the two agree only while the type size
   holds still — which it doesn't, because the scale is curated per
   orientation (§1.4). The same declaration set ~22 characters on
@@ -271,7 +274,7 @@ slide width in iframe/VS Code previews, not the editor viewport — see
 `engineering/gotchas.md` "Section geometry AND body font … look wrong". The
 fallback keeps the canonical/print render identical.) The three documented between-token raw-cqi sites (§4) carry it
 too. Raising it scales **every role in lockstep** — titles (h1, h2), body,
-supporting headings (h3–h6), hero, chrome (pagination / footer / eyebrow)
+supporting headings (h3–h6), hero, chrome (pagination / footer) and the eyebrow
 — so the tuned proportions are preserved; only the magnitude moves.
 
 ### Every role scales, titles included (since 2026-09-29)
@@ -736,14 +739,14 @@ whole deck is also fine — but it is your choice; the engine never makes it.
 ## Type sets — the faces and voices (`typography:`)
 
 The `--fs-*` tokens set **how big** each role is. The `typography:` register sets **which face
-speaks each role**: one curated set — `classic` (the default), `ledger`, `poster`, `festival` —
+speaks each role**: one curated set — `classic` (the default), `editorial`, `condensed`, `festival` —
 bundles the heading and body faces, the eyebrow's voice and the chart's text voice. Author
 reference: `lib/base/base.registers.docs.md` § `typography:`. Record:
 `engineering/decisions/2026-11-09-type-voices.md` § Decided, and the nine rules each set keeps in
 `2026-11-09-type-hierarchy-study.md` §4.
 
-**Three voices.** Chrome (header, meta line, footer, page number) stays in mono capitals at
-`--chrome-fs`. The eyebrow is content: the heading face's italic, as written,
+**Three voices.** Chrome (header, meta line, footer, page number) stays in mono at `--chrome-fs`:
+the header and meta line in capitals, the footer and page number as written. The eyebrow is content: the heading face's italic, as written,
 `max(--fs-meta, --chrome-fs × 1.45)` on a content slide and `max(--fs-meta, --fs-h1 × 0.5)` on a
 title, dark divider or closing. The chart's ticks, category labels and keys take the body face with
 `tabular-nums lining-nums`; its data labels take `--chart-figure-face`, the heading face only
@@ -772,7 +775,7 @@ with a `size-adjust` is honored by all three. The standalone chart-SVG export
 
 **Baselines follow the face too.** Newsreader's own line metrics (ascent 0.735, descent 0.265 em) put
 its baseline 0.13 em higher in a line than Outfit's or the mono's, so a row that aligns the faces on one
-baseline grew: list-tabular's six rows ran past the frame under `ledger`. The manifest gives it
+baseline grew: list-tabular's six rows ran past the frame under `editorial`. The manifest gives it
 `ascent-override: 98%` and `descent-override: 26%` (`faceMetricsDecl`), Outfit's proportions. Engine and
 theme CSS set every line-height, so a line in one face keeps its height and only its baseline moves; a
 line that sets two faces on one baseline is where the height changes, which is the point. The PDF writer
@@ -814,7 +817,7 @@ Sans Mono, and drifted 2.10% from its CI golden. Chrome's own report showed it: 
 **Chosen for the type design, not for coverage.** The owner's rule (2026-11-29): a glyph that does not
 fit the design system is broken. So the fallback starts from faces the design already ships, cut fuller:
 
-- **Inter first.** It is the design's body face for `ledger`, `poster` and `festival`: a neutral
+- **Inter first.** It is the design's body face for `editorial`, `condensed` and `festival`: a neutral
   grotesque whose arrows, operators, currency and keyboard signs were drawn for UI text. Beside Outfit
   it reads as the same voice, and beside the display serifs it reads as the body face it already is. It
   carries the design's own `size-adjust` (87%), which holds Outfit's x-height (rule 5 above), so a sign

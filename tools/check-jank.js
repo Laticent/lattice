@@ -840,7 +840,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
     // positioned element, on the reasoning that "an absolutely positioned mark is what an
     // anchor IS". That reasoning covers the ANCHOR, which `skip` already excludes — it
     // never covered readable content, and the engine positions plenty: `image`'s whole
-    // spotlight headline block, `scene`'s `.scene-text`, `pricing`'s corner tag,
+    // full-bleed headline block, `scene`'s `.scene-text`, `pricing`'s corner tag,
     // `state-chart`'s `.state-index`. Laying the divider's eyebrow over its numeral out of
     // flow reported `COLLISION none … ok` on a strike 61px x 116.8px on both axes, and on
     // `image` the tool went further and blamed the operator: the heading grew 1 → 4 lines

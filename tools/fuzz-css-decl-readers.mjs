@@ -30,7 +30,7 @@ const oldFind = R('./tools/segno-legacy/find-address-strings.js').findAddressStr
 const oldDoor = R('./tools/segno-legacy/css-ref-targets.js').cssRefTargets;
 const scan = R('./lib/core/css-scan.js');
 const { decodeEntities } = R('./lib/core/remote-ref.js');
-const { maskCssComments } = await import(path.join(ROOT, 'lib/core/css-comments.mjs'));
+const { maskCssComments } = await import(path.join(ROOT, 'lib/core/css-comments.js'));
 const door = await import(path.join(ROOT, 'lib/core/door-attr.mjs'));
 
 const argv = process.argv.slice(2);
