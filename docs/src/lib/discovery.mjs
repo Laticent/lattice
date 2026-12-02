@@ -111,6 +111,7 @@ export const LLMS_LINKS = Object.freeze({
 		['/reference/front-matter/', 'Front matter', 'Every deck-level front-matter key'],
 		['/reference/cli/', 'CLI reference', 'The `lattice` command line: render, export, lint'],
 		['/guides/themes/', 'Themes', 'Palettes and color modes'],
+		['/faq/', 'Questions and answers', 'Where decks are kept, what exports, what the assistant can and cannot do, working together, licenses'],
 		['/spec/lfm/', 'LFM specification', 'The Lattice Flavored Markdown specification'],
 	],
 	Optional: [
@@ -240,7 +241,7 @@ export const OG_IMAGE = Object.freeze({
 	path: '/og/lattice.png',
 	width: 1200,
 	height: 630,
-	alt: 'Lattice: Markdown in, boardroom-ready decks out, beside three slides the engine rendered.',
+	alt: 'Lattice: You tell the story. Lattice designs the deck. Beside it, three slides the engine rendered.',
 });
 
 export const REPO_URL = 'https://github.com/Laticent/lattice';

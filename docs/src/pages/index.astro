@@ -240,11 +240,12 @@ const nextSteps = nextStepsFor(url);
 		    link with that download. Locally it cost the hero's first slide ~0.2 s and Lighthouse
 		    ~2 s of LCP; on the real CDN both were unchanged within noise (§7). Neutral there, a
 		    win locally, and one download fewer: the iframe fetches the runtime when it needs it. */}
-		{/* The description leads with Compose and names Markdown as Source (owner, 2026-11-28,
-		    PR 3618 "copy 2"): the page's first door is the Studio's writing page. */}
+		{/* The description is the hero's pitch in one sentence, outcome first and the assistant
+		    second (round 2, owner: no Markdown, AI as the second point). It replaces the 2026-11-28
+		    "copy 2" wording that led with Compose and named Markdown as Source. */}
 		<PageMeta
 			title="Lattice — You tell the story. Lattice designs the deck."
-			description="Write each slide in Compose, like a document, or in Source as Markdown. Pick a layout, and Lattice renders a polished PDF, PowerPoint, or web deck. Free, open source (AGPL-3.0-only)."
+			description="Write what you mean; Lattice designs every slide to a boardroom standard, so every deck your team sends matches. An optional AI assistant helps when you ask. Free and open source."
 		/>
 		{/* Where an agent starts (#3522 E2-S01): the authoring entry, in the initial HTML. The
 		    llms.txt describedby tag every page carries is written by scripts/md-twins.mjs. The
