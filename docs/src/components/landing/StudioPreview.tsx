@@ -29,7 +29,6 @@ export type StudioPreviewData = {
 	/** Which slide of the deck `sample` is, 1-based (index.astro picks it). */
 	slideNumber: number;
 	drawn: boolean;
-	deckTitle: string;
 	slideCount: number;
 	themeBase: string;
 	runtimeUrl: string;

@@ -10,7 +10,7 @@ import { expect, type Page, test } from '@playwright/test';
 //      made over the slide must zoom it (the "Fit the slide" control appears) and Fit returns it.
 //   2. A trackpad pinch (Ctrl + wheel) does the same at every width.
 // Tagged @parity: desktop, and the touch projects at 1440, 820 and 390 (playwright.config.ts).
-// The phone cue ("Tap to zoom" on the frame's button) is checked where the pointer is coarse.
+// The phone cue ("Expand" on the frame's button) is checked where the pointer is coarse.
 
 const FRAME_BUTTON = 'Expand the slide: Verdict grid';
 
@@ -59,12 +59,14 @@ test('@parity a trackpad pinch (Ctrl + wheel) zooms the expanded slide', async (
 	await expect(dialog.getByRole('button', { name: 'Fit the slide' })).toBeVisible();
 });
 
-test('@parity on a phone, the frame button says "Tap to zoom"', async ({ page }) => {
+test('@parity on a phone, the frame button says "Expand"', async ({ page }) => {
 	const { width } = page.viewportSize() ?? { width: 0 };
 	test.skip(!test.info().project.use.hasTouch || width > 640, 'the worded cue is for a touch phone only');
 	await page.goto('/');
 	const button = page.getByRole('button', { name: FRAME_BUTTON });
 	await button.scrollIntoViewIfNeeded();
 	const cue = await button.evaluate((el) => getComputedStyle(el, '::before').content);
-	expect(cue).toBe('"Tap to zoom"');
+	// The visible word sits inside the accessible name (WCAG 2.5.3, Label in Name).
+	expect(cue).toBe('"Expand"');
+	await expect(button).toHaveAccessibleName(/^Expand/);
 });

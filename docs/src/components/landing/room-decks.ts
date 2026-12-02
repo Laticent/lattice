@@ -183,7 +183,7 @@ export const SLIDE_JOBS: SlideJob[] = [
 		look: 'Every region’s buying flows into one desk, with each region’s share. The one at risk is marked.',
 		sample: `<!-- @meta{layout=hub-spoke, class=flow-in} -->
 
-\`Operating model · 2027 · share of purchasing\`
+\`Purchasing share · 2027\`
 
 ## Every region now buys through one shared desk.
 

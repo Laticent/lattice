@@ -97,7 +97,7 @@ export default function SlideExpandDialog({
 				</div>
 				<div className="flex min-h-8 items-center justify-between gap-3 text-[13px] text-muted-foreground">
 					<span>
-						<span className="pointer-coarse:hidden">Ctrl + scroll or pinch to zoom; drag to move.</span>
+						<span className="pointer-coarse:hidden">Ctrl + scroll or pinch to zoom.</span>
 						<span className="hidden pointer-coarse:inline">Pinch to zoom; drag to move.</span>
 					</span>
 					{zoomed ? (

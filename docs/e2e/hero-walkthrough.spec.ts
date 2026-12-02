@@ -46,7 +46,8 @@ test.describe('hero walkthrough @webkit-phone @crosswidth', () => {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.goto('/');
 		const win = page.locator('.wt-win');
-		const inView = await win.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight);
+		// The script releases the hold at 60% visible, so skip on the same threshold.
+		const inView = await win.evaluate((el) => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height >= 0.6; });
 		test.skip(inView, 'the sketch is on screen at load at this size; the hold only shows below the fold');
 		await expect(page.locator('.wt')).toHaveClass(/wt-hold/);
 		expect((await ANIMS(page))?.filter((s) => s !== 'paused')).toEqual([]);

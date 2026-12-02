@@ -655,11 +655,12 @@ html[data-device-tier='lite'] *::after {
  * events, so a pinch or a drag reaches the zoom surface, not the slide's own document. */
 .slide-zoom iframe { pointer-events: none; }
 /* On a phone, the expand button says what it does: a slide's text is too small to read in the
- * frame, so the cue to open it large is words, not only an icon. The aria-label still names it. */
+ * frame, so the cue to open it large is words, not only an icon. The word is "Expand" because the
+ * accessible name ("Expand the slide: X") must contain the visible label (WCAG 2.5.3). */
 @media (pointer: coarse) and (max-width: 640px) {
 	.live-frame-meta { display: none; }
 	.live-frame-expand { display: inline-flex; align-items: center; width: auto; gap: 6px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-heading); }
-	.live-frame-expand::before { content: "Tap to zoom"; }
+	.live-frame-expand::before { content: "Expand"; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.live-frame-expand { transition: none; }
@@ -770,14 +771,15 @@ html[data-device-tier='lite'] *::after {
 	.wt-pick::after { animation-name: wt-tap-pick; }
 	.wt-apply::after { animation-name: wt-tap-apply; }
 	.wt-type { animation-name: wt-type; animation-timing-function: steps(27, end); }
-	.wt-l { animation-name: wt-line; }
 	/* Live, as in the Studio: each line and its bar share one delay, so a bar rises the moment its
 	 * line is written, and the slide's title types with the editor's headline (owner, #3765). */
-	.wt-l2, .wt-b2 { animation-delay: 0.6s; } .wt-l3, .wt-b3 { animation-delay: 1.2s; } .wt-l4, .wt-b4 { animation-delay: 1.8s; } .wt-l5, .wt-b5 { animation-delay: 2.4s; } .wt-l6, .wt-b6 { animation-delay: 3s; }
+	/* One keyframe per row, not animation-delay: a delay shifts every iteration, so on the second
+	 * run rows 2-6 stayed drawn for up to 3 s while the story restarted (checker, #3765). */
+	.wt-l1 { animation-name: wt-line-1; } .wt-l2 { animation-name: wt-line-2; } .wt-l3 { animation-name: wt-line-3; } .wt-l4 { animation-name: wt-line-4; } .wt-l5 { animation-name: wt-line-5; } .wt-l6 { animation-name: wt-line-6; }
+	.wt-b.wt-b1 { animation-name: wt-rise-1; } .wt-b.wt-b2 { animation-name: wt-rise-2; } .wt-b.wt-b3 { animation-name: wt-rise-3; } .wt-b.wt-b4 { animation-name: wt-rise-4; } .wt-b.wt-b5 { animation-name: wt-rise-5; } .wt-b.wt-b6 { animation-name: wt-rise-6; }
+	.wt-ax .wt-b1 { animation-name: wt-ax-1; } .wt-ax .wt-b2 { animation-name: wt-ax-2; } .wt-ax .wt-b3 { animation-name: wt-ax-3; } .wt-ax .wt-b4 { animation-name: wt-ax-4; } .wt-ax .wt-b5 { animation-name: wt-ax-5; } .wt-ax .wt-b6 { animation-name: wt-ax-6; }
 	.wt-t1 { animation-name: wt-t1; animation-timing-function: steps(27, end); }
 	.wt-t2 { display: inline-block; animation-name: wt-t2; }
-	.wt-b { animation-name: wt-rise; }
-	.wt-ax span { animation-name: wt-ax; }
 	.wt-chat { animation-name: wt-chat; }
 	.wt-type2 { animation-name: wt-type2; animation-timing-function: steps(26, end); }
 	.wt-card { animation-name: wt-card; }
@@ -791,7 +793,7 @@ html[data-device-tier='lite'] *::after {
 	}
 }
 /* The story, as fractions of 12 s: 1 Choose 0–20%, 2 Write 20–70% (the slide keeps up as each line
- * lands: lines and bars at 36% plus 0.6 s each), 3 Assistant 70–100%. */
+ * lands: row N's line, bar and label start at 36% + 5% per row, one keyframe set per row), 3 Assistant 70–100%. */
 @keyframes wt-gal { 0%, 4% { opacity: 0; transform: translateY(6px); } 7%, 18% { opacity: 1; transform: none; } 21%, 100% { opacity: 0; transform: translateY(6px); } }
 @keyframes wt-q { 0%, 8% { clip-path: inset(0 100% 0 0); } 12%, 100% { clip-path: inset(0); } }
 @keyframes wt-pick { 0%, 13% { border-color: var(--border); } 14%, 100% { border-color: var(--accent); } }
@@ -801,11 +803,26 @@ html[data-device-tier='lite'] *::after {
 @keyframes wt-p1 { 0%, 3% { opacity: 1; } 5%, 100% { opacity: 0; } }
 @keyframes wt-p2 { 0%, 20% { opacity: 0; } 22%, 100% { opacity: 1; } }
 @keyframes wt-type { 0%, 22% { clip-path: inset(0 100% 0 0); } 34%, 100% { clip-path: inset(0); } }
-@keyframes wt-line { 0%, 36% { opacity: 0; transform: translateY(4px); } 38%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-line-1 { 0%, 36% { opacity: 0; transform: translateY(4px); } 38%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-1 { 0%, 36% { opacity: 0; transform: scaleY(0); } 39%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-1 { 0%, 36% { opacity: 0; } 38%, 100% { opacity: 1; } }
+@keyframes wt-line-2 { 0%, 41% { opacity: 0; transform: translateY(4px); } 43%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-2 { 0%, 41% { opacity: 0; transform: scaleY(0); } 44%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-2 { 0%, 41% { opacity: 0; } 43%, 100% { opacity: 1; } }
+@keyframes wt-line-3 { 0%, 46% { opacity: 0; transform: translateY(4px); } 48%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-3 { 0%, 46% { opacity: 0; transform: scaleY(0); } 49%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-3 { 0%, 46% { opacity: 0; } 48%, 100% { opacity: 1; } }
+@keyframes wt-line-4 { 0%, 51% { opacity: 0; transform: translateY(4px); } 53%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-4 { 0%, 51% { opacity: 0; transform: scaleY(0); } 54%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-4 { 0%, 51% { opacity: 0; } 53%, 100% { opacity: 1; } }
+@keyframes wt-line-5 { 0%, 56% { opacity: 0; transform: translateY(4px); } 58%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-5 { 0%, 56% { opacity: 0; transform: scaleY(0); } 59%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-5 { 0%, 56% { opacity: 0; } 58%, 100% { opacity: 1; } }
+@keyframes wt-line-6 { 0%, 61% { opacity: 0; transform: translateY(4px); } 63%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-6 { 0%, 61% { opacity: 0; transform: scaleY(0); } 64%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-6 { 0%, 61% { opacity: 0; } 63%, 100% { opacity: 1; } }
 @keyframes wt-t1 { 0%, 22% { opacity: 1; clip-path: inset(0 100% 0 0); } 34%, 89% { opacity: 1; clip-path: inset(0); } 92%, 100% { opacity: 0; clip-path: inset(0); } }
 @keyframes wt-t2 { 0%, 89% { opacity: 0; transform: translateY(3px); } 93%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-ax { 0%, 36% { opacity: 0; } 38%, 100% { opacity: 1; } }
-@keyframes wt-rise { 0%, 36% { opacity: 0; transform: scaleY(0); } 39%, 100% { opacity: 1; transform: none; } }
 @keyframes wt-chat { 0%, 70% { opacity: 0; transform: translateX(-12px); } 74%, 100% { opacity: 1; transform: none; } }
 @keyframes wt-type2 { 0%, 74% { clip-path: inset(0 100% 0 0); } 81%, 100% { clip-path: inset(0); } }
 @keyframes wt-card { 0%, 82% { opacity: 0; transform: translateY(6px); } 85%, 100% { opacity: 1; transform: none; } }

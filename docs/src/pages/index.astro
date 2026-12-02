@@ -193,7 +193,6 @@ const studioData = {
 	sample: studioSample,
 	slideNumber: STUDIO_SLIDE + 1,
 	drawn: needsDrawn(studioSample),
-	deckTitle: studioDeck.title,
 	slideCount: studioDeck.slides.length,
 	themeBase,
 	runtimeUrl,
@@ -291,7 +290,11 @@ const nextSteps = nextStepsFor(url);
 						<HeroActions newDeckHref={url('studio/') + '?new=1'} galleryHref={url('gallery.pdf')} />
 					</div>
 					{/* The walkthrough: a CSS line drawing of the Studio, four steps, AI last (round 2). */}
-					<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2"><HeroWalkthrough /></div>
+					<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2"><HeroWalkthrough />
+						{/* Hold the sketch on frame 0 from the first paint; the module script at the end of the body
+						     releases it once it is seen. Set here, inline, because that module runs deferred and the
+						     animation would already be under way (checker, #3765). */}
+						<script is:inline>document.querySelector('.wt')?.classList.add('wt-hold');</script></div>
 				</div>
 			</section>
 
@@ -467,7 +470,6 @@ const nextSteps = nextStepsFor(url);
 			const wt = document.querySelector<HTMLElement>('.wt');
 			const win = wt?.querySelector<HTMLElement>('.wt-win');
 			if (wt && win && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-				wt.classList.add('wt-hold');
 				const seen = new Promise<void>((resolve) => {
 					const io = new IntersectionObserver(
 						(entries) => {

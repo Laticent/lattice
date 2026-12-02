@@ -21,7 +21,6 @@ const DATA: StudioPreviewData = {
 	sample: '<!-- @meta{layout=title} -->\n\n# Markdown for the boardroom',
 	slideNumber: 3,
 	drawn: false,
-	deckTitle: 'Markdown for the boardroom',
 	slideCount: 7,
 	themeBase: '/themes/',
 	runtimeUrl: '/runtime.js',

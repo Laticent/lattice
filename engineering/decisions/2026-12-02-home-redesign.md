@@ -497,7 +497,7 @@ notes in #3763 stay one person's view, weighed where they hold.
   on a phone it sat below the fold. A small script holds it on frame 0 until the fonts are in and 60%
   of the window is on screen, then starts it from 0 (`e2e/hero-walkthrough.spec.ts`, WebKit phone).
 - **Expand zooms.** On a portrait phone the expand view was no wider than the frame. The dialog now
-  reuses the Studio's pinch zoom (`lib/preview-zoom.ts`) to 4x; the frame's button reads "Tap to zoom"
+  reuses the Studio's pinch zoom (`lib/preview-zoom.ts`) to 4x; the frame's button reads "Expand"
   on a touch phone; the close is a quiet 16px glyph (`e2e/slide-expand-zoom.spec.ts`, failing arm:
   without the iframe's `pointer-events: none` the pinch never reaches the zoom surface).
 - **Slides start sooner** (owner's pick of three; baking a first paint and leaving it were the others).
