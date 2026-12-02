@@ -30,7 +30,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 		await choose(page, 'Tag text', 'Center');
 		// The Studio writer quotes a value with a space; the engine unquotes it (resolve-card-tag.js
 		// reads through the top-level front-matter scalar), so either spelling is the same register.
-		await expect.poll(() => persistedSource(page)).toMatch(/\\ncard-tag: (\\"plain band center\\"|plain band center)\\n/);
+		await expect.poll(() => persistedSource(page)).toMatch(/\\ncard-tag: (\\"neutral band center\\"|neutral band center)\\n/);
 		// Every axis back to Auto removes the key rather than writing an empty value.
 		for (const label of ['Tag color', 'Tag placement', 'Tag text']) await choose(page, label, "Auto — Component's own");
 		await expect.poll(() => persistedSource(page)).not.toContain('tag:');
