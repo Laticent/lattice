@@ -647,6 +647,16 @@ html[data-device-tier='lite'] *::after {
 .live-frame-body { position: relative; padding: 12px; }
 .live-frame-zoom { position: absolute; inset: 12px; z-index: 2; cursor: zoom-in; }
 .live-frame-zoom-tile { inset: 0; }
+/* The expand dialog's zoom surface (SlideExpandDialog): the slide's iframe takes no pointer
+ * events, so a pinch or a drag reaches the zoom surface, not the slide's own document. */
+.slide-zoom iframe { pointer-events: none; }
+/* On a phone, the expand button says what it does: a slide's text is too small to read in the
+ * frame, so the cue to open it large is words, not only an icon. The aria-label still names it. */
+@media (pointer: coarse) and (max-width: 640px) {
+	.live-frame-meta { display: none; }
+	.live-frame-expand { display: inline-flex; align-items: center; width: auto; gap: 6px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-heading); }
+	.live-frame-expand::before { content: "Tap to zoom"; }
+}
 @media (prefers-reduced-motion: reduce) {
 	.live-frame-expand { transition: none; }
 	.live-frame-expand:active { transform: none; }
