@@ -51,3 +51,17 @@ test('every record field the engine reads is in the registry', async () => {
   const listed = (k) => Object.hasOwn(schema.properties, k) || Object.hasOwn(schema['x-lattice-record-fields'], kebab(k));
   assert.deepEqual([...Object.keys(META_FIELDS), ...CLASS_FIELDS, 'carry', 'pane', 'panes'].filter((k) => !listed(k)), []);
 });
+
+// EXTENDING §3: a retired name is reserved, and a name a major removes is a tombstone. Both lists only grow, and no
+// live key may take a reserved or tombstoned name. Failing arm: retire a key in lib/core/deck-settings.js without
+// adding it to reserved.json, or give a live row a reserved name, and this test names it.
+test('every retired front-matter key is reserved, and no live key takes a reserved or tombstoned name', () => {
+  const { DECK_SETTINGS } = require('../../../lib/core/deck-settings');
+  const reserved = JSON.parse(fs.readFileSync(path.join(ROOT, 'spec/conformance/registry/reserved.json'), 'utf8'));
+  const tombstones = JSON.parse(fs.readFileSync(path.join(ROOT, 'spec/conformance/registry/tombstones.json'), 'utf8'));
+  const held = new Set([...reserved.frontMatterKeys, ...tombstones.tombstones]);
+  const retired = DECK_SETTINGS.filter((s) => s.kind === 'retired').map((s) => s.key);
+  assert.deepEqual(retired.filter((k) => !held.has(k)), [], 'A retired key goes into spec/conformance/registry/reserved.json, which only grows.');
+  const live = DECK_SETTINGS.filter((s) => s.kind !== 'retired').map((s) => s.key);
+  assert.deepEqual(live.filter((k) => held.has(k)), [], 'A reserved or tombstoned name is never reused (EXTENDING §3).');
+});

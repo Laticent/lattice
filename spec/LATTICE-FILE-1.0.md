@@ -46,7 +46,8 @@ A `.lattice` file is a ZIP archive. Its media type is `application/vnd.lattice+z
 A writer MUST store `deck.md` byte for byte: no normalized line endings, no added or removed
 trailing newline. A reader returns those bytes as the deck. A writer SHOULD write the entries in the
 order above and sort each package's files by name, so one deck written twice produces the same
-bytes. A reader MUST ignore any other entry.
+bytes. A reader MUST ignore any other entry. An upgrade (EXTENDING §8) rewrites the embedded
+`deck.md` and its `lfm:` line, and changes nothing else in the file.
 
 ## 3. The manifest
 

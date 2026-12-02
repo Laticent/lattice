@@ -32,7 +32,7 @@ function lfmFindings(source) {
   return lintText(source).filter((f) => f.rule === 'lfm-version');
 }
 
-test('lint: an unknown major is an error, a non-version a warning, a 1.x line and no line are clean', () => {
+test('lint: an unknown major and a non-version are errors, a 1.x line and no line are clean', () => {
   const deck = (v) => `---\nlfm: ${v}\n---\n\n# Hi\n`;
   assert.deepEqual(lfmFindings(deck('1.0')), []);
   assert.deepEqual(lfmFindings(deck('1.4')), []);
@@ -43,7 +43,7 @@ test('lint: an unknown major is an error, a non-version a warning, a 1.x line an
   assert.equal(newer[0].slide, 0);
   const odd = lfmFindings(deck('one'));
   assert.equal(odd.length, 1);
-  assert.equal(odd[0].severity, 'warning');
+  assert.equal(odd[0].severity, 'error');
   // `lfm:` is a key the table knows, so it is never also `unknown-key`.
   assert.equal(lintText(deck('1.0')).filter((f) => f.rule === 'unknown-key' && f.classToken === 'lfm').length, 0);
 });
@@ -76,6 +76,13 @@ test('the engine renders a notice, not the deck, for another major, and escapes 
   const phish = render('---\nlfm: 2 [click](https://evil.example) **x**\n---\n\n# Hi\n');
   assert.doesNotMatch(phish.html, /<a [^>]*evil\.example/);
   assert.doesNotMatch(phish.html, /<strong>x<\/strong>/);
+  // A line that is not a version is refused too, never read as 1.0 (EXTENDING §6).
+  // Failing arm: let lfmRefusalOf return null for 'malformed' and this deck renders its heading.
+  const odd = render('---\nlfm: two\n---\n\n# Secret plan\n');
+  assert.deepEqual(odd.diagnostics.map((d) => d.id), ['lfm/version']);
+  // YAML's null states no version, as an empty line does.
+  for (const none of ['~', 'null']) assert.match(render(`---\nlfm: ${none}\n---\n\n# Hi\n`).html, /Hi<\/h1>/, none);
+  assert.doesNotMatch(odd.html, /Secret plan/);
   const fine = render('---\nlfm: 1.0.1\n---\n\n# Hi\n');
   assert.equal(fine.diagnostics, undefined);
   assert.match(fine.html, /Hi<\/h1>/);

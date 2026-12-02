@@ -1,6 +1,6 @@
 ---
-status: blocked
-summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; no version changes what text means; and a second major ships only with the owner's consent. Ratified 2026-12-02; blocked until #3554 brings EXTENDING-1.0 to main, then the spec wording lands.
+status: in-progress
+summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; no version changes what text means; and a second major ships only with the owner's consent. Ratified 2026-12-02; the spec wording and the malformed-line refusal landed; the upgrade library waits for a second major.
 ---
 
 # LFM versions: migrate, don't emulate
@@ -100,8 +100,8 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
   every current deck, `migrate()` does nothing. If there are, the steps run in memory, the result is cached by content
   hash, and the deck renders with a notice ("upgraded in memory; Upgrade this deck to save it").
 - **On every render path.** `lib/engine` (canonical), the markdown-it integration and `lib/runtime` all gate the version
-  and call `migrate()` at the same point. Once #3554 lands, only `lib/engine` checks the version (`lfmRefusalOf`), so the version
-  gate lands on the other two first. The migrated text must reach every rule that reads raw source
+  and call `migrate()` at the same point. `lib/engine`, the command line and `lib/runtime` all refuse another major or a malformed line (#3770); the
+  markdown-it plugins run only inside the engine, so the engine's gate covers them. The migrated text must reach every rule that reads raw source
   (`state.env.markdown`), not only the parser.
 - **Not inside stock Marp.** Lattice has no Marp render path to hook (`engineering/marp-independence.md`); stock
   Marp for VS Code runs its own parser. A deck the author also renders with stock Marp is upgraded on disk first.
@@ -122,7 +122,9 @@ general availability (owner, 2026-12-02, §9).
 
 ## 7. The spec wording (draft)
 
-The text below lands once #3554 (which brings EXTENDING-1.0 and LFM-1.0 to `main`) merges, in `spec/EXTENDING-1.0.md`,
+**Landed in the spec PR after #3554; the spec files are now canonical.** The landed text differs from these drafts in
+wording (the checker's fixes; reserved names limited to entries a registry marks `deprecated`). The text below
+lands once #3554 (which brings EXTENDING-1.0 and LFM-1.0 to `main`) merges, in `spec/EXTENDING-1.0.md`,
 `spec/LFM-1.0.md`, `spec/SEGNO-1.0.md`, `spec/diagnostics.md`, `spec/LATTICE-FILE-1.0.md`, `spec/README.md`, `RELEASE.md`
 and `lib/core/lfm-version.js`. Each block is the exact wording; section numbers are EXTENDING-1.0's.
 
@@ -204,9 +206,10 @@ but `notes`.
 
 ## 8. Cost and timing
 
-- Nothing ships before a second major exists, except what the spec PR brings: rules 3, 4 and 5 (tombstones, no
-  meaning changes, refusal of a malformed line), the code change for a malformed line, and the version gate on all
-  three render paths. Until it lands, #3554's reader reads a malformed line as 1.0 with a warning.
+- The spec PR brought rules 3, 4 and 5 into the specs, `reserved.json` and `tombstones.json`, and the refusal of a
+  malformed line, or of another major, on every render path: `lib/engine`, the command line and `lib/runtime` (a Marp
+  render and the VS Code preview). Still to build, filed in `followups.d/`: the render-check CI job on a frozen corpus
+  (a new CI job is the owner's call).
 - The render-diff gate on a frozen corpus (rule 4) is the one new standing cost: a CI job at each minor.
 - Measured on a 200-slide pre-1.0 deck, today's fixes took 1,181 ms against a 60–110 ms render, and a no-op pass 90 ms.
   The tombstone detector and the content-hash cache exist so that no current deck pays that.
