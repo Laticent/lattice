@@ -455,5 +455,33 @@ const nextSteps = nextStepsFor(url);
 		{/* …and the rest of a first Playground visit: its baked first slide, its theme, and the
 		    page itself on hover. See PlaygroundWarm.astro. */}
 		<PlaygroundWarm />
+		{/* The hero sketch starts when a visitor can see it (owner, #3765: "the animation starts before
+		     the slide is rendered"). Measured: it began at ~140 ms, the fonts landed at ~1 s, and on a
+		     phone the sketch sits below the fold, so its first beats played to no one. This holds it on
+		     its first frame until the fonts are in AND most of the window is on screen, then restarts it
+		     from 0. Without this script (or with reduced motion) the sketch behaves as before: CSS only. */}
+		<script>
+			const wt = document.querySelector<HTMLElement>('.wt');
+			const win = wt?.querySelector<HTMLElement>('.wt-win');
+			if (wt && win && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+				wt.classList.add('wt-hold');
+				const seen = new Promise<void>((resolve) => {
+					const io = new IntersectionObserver(
+						(entries) => {
+							if (entries.some((e) => e.isIntersecting)) {
+								io.disconnect();
+								resolve();
+							}
+						},
+						{ threshold: 0.6 },
+					);
+					io.observe(win);
+				});
+				Promise.all([document.fonts?.ready, seen]).then(() => {
+					for (const a of wt.getAnimations({ subtree: true })) a.currentTime = 0;
+					wt.classList.remove('wt-hold');
+				});
+			}
+		</script>
 	</body>
 </html>

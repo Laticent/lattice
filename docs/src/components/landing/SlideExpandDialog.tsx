@@ -1,6 +1,7 @@
+import { XIcon } from 'lucide-react';
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { attachPreviewZoom, type PreviewZoomHandle } from '@/lib/preview-zoom';
 import type { ExpandSlide } from './slide-expand-bus';
 
@@ -65,7 +66,17 @@ export default function SlideExpandDialog({
 			<DialogContent
 				className="max-w-[calc(100%-1rem)] gap-3 p-3 pt-13 sm:max-w-[min(92vw,1280px)] sm:p-5 sm:pt-12"
 				onCloseAutoFocus={(e) => e.preventDefault()}
+				showCloseButton={false}
 			>
+				{/* A quiet close (owner, #3765: "simple and discrete"): a 16px glyph with no box, a ring
+				    only for keyboard focus. The tap target stays 40px on a touch screen; only the glyph
+				    shows. The shared corner button draws a 44px boxed control with a ring on open. */}
+				<DialogClose
+					aria-label="Close"
+					className="absolute top-2 right-2 grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:text-[var(--text-heading)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] pointer-coarse:size-10 pointer-coarse:top-1 pointer-coarse:right-1"
+				>
+					<XIcon aria-hidden="true" className="size-4" />
+				</DialogClose>
 				<DialogTitle className="absolute top-3.5 left-4 m-0 max-w-[calc(100%-4rem)] truncate font-[family-name:var(--font-body)] text-[14px] font-semibold tracking-normal text-[var(--text-heading)] sm:left-5">
 					{slide.title}
 				</DialogTitle>

@@ -1,8 +1,8 @@
 // The hero's walkthrough (owner, #3765 round 2: "a wire frame animation of the Studio ... simulating
 // writing, simulating using AI ... faithful to how the Studio looks"). A line drawing of the real
 // Studio — top bar, the Compose editor with its layout pill, the preview, the slide strip, the
-// "New slide" gallery and the Chat panel — that plays one story in four steps, AI last:
-//   1 Choose a layout · 2 Write it like a memo · 3 Lattice designs it · 4 The assistant sharpens it, you approve.
+// "New slide" gallery and the Chat panel — that plays one story in three steps, AI last:
+//   1 Choose a layout · 2 Write; the slide updates as each line lands · 3 The assistant sharpens it, you approve.
 // CSS only (landing.css "Hero walkthrough"): transforms, opacity and clip-path on one 12 s timeline,
 // twice, then it rests on the finished frame. A pause toggle (a checkbox, no script) stops it;
 // reduced motion shows only the finished frame. The slide is drawn in CSS, not rendered, and the
@@ -32,7 +32,9 @@ const BARS: [number, number, 't' | 'u' | 'd'][] = [
 // The x-axis, short so six labels fit under six bars at a phone's width.
 const AXIS = ['2025', 'New', 'Price', 'Churn', 'FX', '2026'];
 
-const STEPS = ['Choose a layout', 'Write it like a memo', 'Lattice designs it', 'The assistant sharpens it. You approve.'];
+// Three steps, not four: Lattice designs AS you write (the Studio re-renders on each edit), so
+// "Lattice designs it" is not a step of its own; the slide keeps up inside step 2 (owner, #3765).
+const STEPS = ['Choose a layout', 'Write. The slide keeps up.', 'The assistant sharpens it. You approve.'];
 
 export function HeroWalkthrough() {
 	return (

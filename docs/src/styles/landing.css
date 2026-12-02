@@ -669,11 +669,12 @@ html[data-device-tier='lite'] *::after {
  * one timeline; staggered parts reuse one keyframe with a delay. The window sizes in container
  * units so the pointer's path scales with it. */
 .wt { --wt-ease: cubic-bezier(0.23, 1, 0.32, 1); }
-.wt-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; padding: 0 0 12px; margin: 0; list-style: none; }
+.wt-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; padding: 0 0 12px; margin: 0; list-style: none; }
 .wt-step { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--text-muted); }
 .wt-n { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 999px; font-size: 12px; }
-.wt-s4 { color: var(--text-heading); }
-.wt-s4 .wt-n { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+@media (max-width: 640px) { .wt-steps { grid-template-columns: minmax(0, 1fr); } }
+.wt-s3 { color: var(--text-heading); }
+.wt-s3 .wt-n { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .wt-win {
 	position: relative;
 	container-type: inline-size;
@@ -714,7 +715,8 @@ html[data-device-tier='lite'] *::after {
 .wt-pv { position: relative; display: grid; align-content: center; gap: 10px; min-width: 0; padding: 14px 12px 38px; }
 .wt-slide { aspect-ratio: 16 / 9; display: flex; flex-direction: column; gap: 6%; padding: 7% 8% 6%; border: 1px solid var(--border); background: var(--bg); }
 .wt-st { position: relative; margin: 0; font-family: var(--font-display); font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--text-heading); }
-.wt-t1 { position: absolute; inset: 0; opacity: 0; }
+/* Shrinks to its text (no right edge), so its typing reveal keeps pace with the editor's headline. */
+.wt-t1 { position: absolute; top: 0; left: 0; opacity: 0; }
 .wt-chart { position: relative; flex: 1; border-bottom: 1px solid var(--border); }
 .wt-b { position: absolute; width: 11%; transform-origin: bottom; }
 /* The axis labels share the bars' left offsets (.wt-b1..6) and appear with them. */
@@ -744,6 +746,9 @@ html[data-device-tier='lite'] *::after {
 	/* Two rules, not one: :is() cannot match a pseudo-element, so the tap rings (::after) need their own. */
 	.wt:has(.wt-pause:checked) :is(.wt-win *, .wt-step, .wt-step .wt-n),
 	.wt:has(.wt-pause:checked) .wt-win *::after { animation-play-state: paused; }
+	/* Held on the first frame until the sketch is on screen and the fonts are in (index.astro script). */
+	.wt-hold :is(.wt-win *, .wt-step, .wt-step .wt-n),
+	.wt-hold .wt-win *::after { animation-play-state: paused; }
 	.wt-p1 { animation-name: wt-p1; }
 	.wt-p2 { animation-name: wt-p2; }
 	.wt-gal { animation-name: wt-gal; }
@@ -755,25 +760,27 @@ html[data-device-tier='lite'] *::after {
 	.wt-apply::after { animation-name: wt-tap-apply; }
 	.wt-type { animation-name: wt-type; animation-timing-function: steps(27, end); }
 	.wt-l { animation-name: wt-line; }
-	.wt-l2 { animation-delay: 0.12s; } .wt-l3 { animation-delay: 0.24s; } .wt-l4 { animation-delay: 0.36s; } .wt-l5 { animation-delay: 0.48s; } .wt-l6 { animation-delay: 0.6s; }
-	.wt-t1 { animation-name: wt-t1; }
+	/* Live, as in the Studio: each line and its bar share one delay, so a bar rises the moment its
+	 * line is written, and the slide's title types with the editor's headline (owner, #3765). */
+	.wt-l2, .wt-b2 { animation-delay: 0.6s; } .wt-l3, .wt-b3 { animation-delay: 1.2s; } .wt-l4, .wt-b4 { animation-delay: 1.8s; } .wt-l5, .wt-b5 { animation-delay: 2.4s; } .wt-l6, .wt-b6 { animation-delay: 3s; }
+	.wt-t1 { animation-name: wt-t1; animation-timing-function: steps(27, end); }
 	.wt-t2 { display: inline-block; animation-name: wt-t2; }
 	.wt-b { animation-name: wt-rise; }
-	.wt-ax { animation-name: wt-ax; }
-	.wt-b2 { animation-delay: 0.14s; } .wt-b3 { animation-delay: 0.28s; } .wt-b4 { animation-delay: 0.42s; } .wt-b5 { animation-delay: 0.56s; } .wt-b6 { animation-delay: 0.7s; }
+	.wt-ax span { animation-name: wt-ax; }
 	.wt-chat { animation-name: wt-chat; }
 	.wt-type2 { animation-name: wt-type2; animation-timing-function: steps(26, end); }
 	.wt-card { animation-name: wt-card; }
 	.wt-apply { animation-name: wt-press; }
 	.wt-a1 { animation-name: wt-a1; }
 	.wt-a2 { animation-name: wt-a2; }
-	.wt-s1 { animation-name: wt-s1; } .wt-s2 { animation-name: wt-s2; } .wt-s3 { animation-name: wt-s3; } .wt-s4 { animation-name: wt-s4; }
-	.wt-s1 .wt-n { animation-name: wt-n1; } .wt-s2 .wt-n { animation-name: wt-n2; } .wt-s3 .wt-n { animation-name: wt-n3; } .wt-s4 .wt-n { animation-name: wt-n4; }
+	.wt-s1 { animation-name: wt-s1; } .wt-s2 { animation-name: wt-s2; } .wt-s3 { animation-name: wt-s3; }
+	.wt-s1 .wt-n { animation-name: wt-n1; } .wt-s2 .wt-n { animation-name: wt-n2; } .wt-s3 .wt-n { animation-name: wt-n3; }
 	@container (min-width: 461px) {
 		.wt-ptr { display: block; animation-name: wt-ptr; }
 	}
 }
-/* The story, as fractions of 12 s: 1 Choose 0–20%, 2 Write 20–50%, 3 Designs 50–70%, 4 Assistant 70–100%. */
+/* The story, as fractions of 12 s: 1 Choose 0–20%, 2 Write 20–70% (the slide keeps up as each line
+ * lands: lines and bars at 36% plus 0.6 s each), 3 Assistant 70–100%. */
 @keyframes wt-gal { 0%, 4% { opacity: 0; transform: translateY(6px); } 7%, 18% { opacity: 1; transform: none; } 21%, 100% { opacity: 0; transform: translateY(6px); } }
 @keyframes wt-q { 0%, 8% { clip-path: inset(0 100% 0 0); } 12%, 100% { clip-path: inset(0); } }
 @keyframes wt-pick { 0%, 13% { border-color: var(--border); } 14%, 100% { border-color: var(--accent); } }
@@ -782,12 +789,12 @@ html[data-device-tier='lite'] *::after {
 @keyframes wt-tap-apply { 0%, 87% { opacity: 0; transform: scale(0.9); } 88% { opacity: 1; transform: scale(1); } 92%, 100% { opacity: 0; transform: scale(1.2); } }
 @keyframes wt-p1 { 0%, 3% { opacity: 1; } 5%, 100% { opacity: 0; } }
 @keyframes wt-p2 { 0%, 20% { opacity: 0; } 22%, 100% { opacity: 1; } }
-@keyframes wt-type { 0%, 22% { clip-path: inset(0 100% 0 0); } 36%, 100% { clip-path: inset(0); } }
-@keyframes wt-line { 0%, 38% { opacity: 0; transform: translateY(4px); } 42%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-t1 { 0%, 46% { opacity: 0; } 50%, 89% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes wt-type { 0%, 22% { clip-path: inset(0 100% 0 0); } 34%, 100% { clip-path: inset(0); } }
+@keyframes wt-line { 0%, 36% { opacity: 0; transform: translateY(4px); } 38%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-t1 { 0%, 22% { opacity: 1; clip-path: inset(0 100% 0 0); } 34%, 89% { opacity: 1; clip-path: inset(0); } 92%, 100% { opacity: 0; clip-path: inset(0); } }
 @keyframes wt-t2 { 0%, 89% { opacity: 0; transform: translateY(3px); } 93%, 100% { opacity: 1; transform: none; } }
-@keyframes wt-ax { 0%, 52% { opacity: 0; } 58%, 100% { opacity: 1; } }
-@keyframes wt-rise { 0%, 52% { opacity: 0; transform: scaleY(0); } 58%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax { 0%, 36% { opacity: 0; } 38%, 100% { opacity: 1; } }
+@keyframes wt-rise { 0%, 36% { opacity: 0; transform: scaleY(0); } 39%, 100% { opacity: 1; transform: none; } }
 @keyframes wt-chat { 0%, 70% { opacity: 0; transform: translateX(-12px); } 74%, 100% { opacity: 1; transform: none; } }
 @keyframes wt-type2 { 0%, 74% { clip-path: inset(0 100% 0 0); } 81%, 100% { clip-path: inset(0); } }
 @keyframes wt-card { 0%, 82% { opacity: 0; transform: translateY(6px); } 85%, 100% { opacity: 1; transform: none; } }
@@ -795,13 +802,11 @@ html[data-device-tier='lite'] *::after {
 @keyframes wt-a1 { 0%, 89% { opacity: 1; } 90%, 100% { opacity: 0; } }
 @keyframes wt-a2 { 0%, 89% { opacity: 0; } 90%, 100% { opacity: 1; } }
 @keyframes wt-s1 { 0%, 19% { color: var(--text-heading); } 21%, 100% { color: var(--text-muted); } }
-@keyframes wt-s2 { 0%, 19% { color: var(--text-muted); } 21%, 49% { color: var(--text-heading); } 51%, 100% { color: var(--text-muted); } }
-@keyframes wt-s3 { 0%, 49% { color: var(--text-muted); } 51%, 69% { color: var(--text-heading); } 71%, 100% { color: var(--text-muted); } }
-@keyframes wt-s4 { 0%, 69% { color: var(--text-muted); } 71%, 100% { color: var(--text-heading); } }
+@keyframes wt-s2 { 0%, 19% { color: var(--text-muted); } 21%, 69% { color: var(--text-heading); } 71%, 100% { color: var(--text-muted); } }
+@keyframes wt-s3 { 0%, 69% { color: var(--text-muted); } 71%, 100% { color: var(--text-heading); } }
 @keyframes wt-n1 { 0%, 19% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } 21%, 100% { background: transparent; border-color: currentColor; color: inherit; } }
-@keyframes wt-n2 { 0%, 19% { background: transparent; } 21%, 49% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } 51%, 100% { background: transparent; } }
-@keyframes wt-n3 { 0%, 49% { background: transparent; } 51%, 69% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } 71%, 100% { background: transparent; } }
-@keyframes wt-n4 { 0%, 69% { background: transparent; border-color: currentColor; color: inherit; } 71%, 100% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } }
+@keyframes wt-n2 { 0%, 19% { background: transparent; } 21%, 69% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } 71%, 100% { background: transparent; } }
+@keyframes wt-n3 { 0%, 69% { background: transparent; border-color: currentColor; color: inherit; } 71%, 100% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } }
 /* The pointer: container units, so its path scales with the window (wide layouts only; a phone shows taps). */
 @keyframes wt-ptr {
 	0% { opacity: 0; transform: translate(60cqw, 30cqw); }
