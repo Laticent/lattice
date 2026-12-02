@@ -1,6 +1,6 @@
 /**
  * Has the merge queue already ejected a PR at its current head? Shared by the merge question
- * (tools/merge-question.mjs, through tools/night-eligible.mjs) and the relay baton (tools/baton.js), which
+ * (tools/merge-question.mjs, through tools/merge-eligible.mjs) and the relay baton (tools/baton.js), which
  * lets a branch parked at the merge gate be handed on once the queue ejected that head. CommonJS and
  * synchronous-capable, so the baton, a synchronous CLI, can read it without a second copy.
  */
@@ -82,7 +82,7 @@ function* queueFactsSteps(sha) {
   return { ciChecks, queueRuns };
 }
 
-/** `queueFactsSteps` driven by an async `api(path, token)`, as tools/night-eligible.mjs reads GitHub. */
+/** `queueFactsSteps` driven by an async `api(path, token)`, as tools/merge-eligible.mjs reads GitHub. */
 async function queueFacts(sha, token, api) {
   const steps = queueFactsSteps(sha);
   let step = steps.next();

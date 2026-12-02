@@ -35,9 +35,9 @@ CI measures the growth on pull requests. To check it locally, see the header of
 When a feature PR needs a route's eager-JS **ceiling** raised by 512 bytes or less, open the raise PR
 (the ledger, its history row, at most one changeset) with a line `raise-for: #N`, alone, in its commit
 message, naming the feature PR. The file that PR adds here must declare at least the raise for the route,
-less any raise already merged for it. Auto and night mode
-then merge the raise like any other green, VERY HIGH, non-visual PR, once a day per route. The rules:
-`engineering/workflow/fleet.md` §Desks, "Night mode".
+less any raise already merged for it. The safe-to-undo flow
+then merges the raise like any other green, VERY HIGH, non-visual PR, once a day per route. The rules:
+`engineering/workflow/fleet.md` §Desks, "What `tools/merge-eligible.mjs` checks".
 
 ## A plan allowance: raising the ceiling inside the feature PR
 

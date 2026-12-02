@@ -21,7 +21,7 @@
  *
  * It also refuses a PR whose CURRENT head the merge queue already ejected (owner, 2026-11-29, #3656): a
  * head that failed in the queue fails again, and each failure re-tests every entry behind it. The match is
- * `ejectedReason` in tools/queue-eject.js (re-exported by tools/night-eligible.mjs), which says what it
+ * `ejectedReason` in tools/queue-eject.js (re-exported by tools/merge-eligible.mjs), which says what it
  * matches on and why; the CLI reads GitHub
  * with GITHUB_TOKEN before it builds anything, and a read that fails refuses (exit 3).
  *
@@ -38,7 +38,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { answerApproves, HOLDING, MERGE_NONE, MERGE_QUESTION } from '../.claude/hooks/owner-merge-gate.mjs';
-import { ejectedReason, gh, proxyRerun, queueFacts } from './night-eligible.mjs';
+import { ejectedReason, gh, proxyRerun, queueFacts } from './merge-eligible.mjs';
 
 /** AskUserQuestion takes at most 4 options per question and 4 questions per call. */
 const MAX_OPTIONS = 4;
@@ -237,7 +237,7 @@ export async function ejected(prs, token, api = gh) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  // Node's fetch ignores HTTPS_PROXY: behind one, run again with NODE_USE_ENV_PROXY=1 (night-eligible's proxyRerun).
+  // Node's fetch ignores HTTPS_PROXY: behind one, run again with NODE_USE_ENV_PROXY=1 (merge-eligible's proxyRerun).
   const rerun = proxyRerun(process.env, process.execArgv, process.argv);
   if (rerun) {
     const { spawnSync } = await import('node:child_process');

@@ -48,8 +48,8 @@ floor. 3. **Cheapest path that meets the bar**; batch questions, never re-ask a 
 4. **Rebase on a conflict, never on drift** (#16). 5. **Run the gates yourself** before declaring done.
 6. **Docs + changeset in the same change** (#10). 7. **Open the PR, drive it green, then ASK to
 merge through the command center**: a human approves every merge, by my answer to its one merge question
-(`tools/merge-question.mjs`), my `auto on` there for eligible non-visual VERY HIGH PRs, or `desk:night` on
-my "good night" (`workflow/merging.md` §Merging, `workflow/fleet.md` §Desks); authorization covers one head, squash by default. Four bot PR classes auto-merge (backlog
+(`tools/merge-question.mjs`), or the safe-to-undo flow there for eligible non-visual VERY HIGH PRs; my whole-message
+`stop` holds every merge until my `go` (`workflow/merging.md` §Merging); authorization covers one head, squash by default. Four bot PR classes auto-merge (backlog
 mirror, release, patch/minor deps, nightly bless); none licenses auto-merging your work.
 
 **Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted
@@ -112,7 +112,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#22 — Untrusted content reaches a rendered document ONLY through a sanitizer**: markup through `sanitizeSlideHtml`, every `<style>` through `sanitizeStyleText`; four sink shapes, each gated; a new allowlist entry carries its justification. Read `engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9 before touching one.
 - **#23 — A verification claim names its surface and carries an artifact from it.** CI green, emulation and harnesses are not verification; "not installed" is not unreachable; a surface you cannot reach is marked UNVERIFIED, never "tested".
 - **#24 — Our `OPEN_ROUTER_KEY` stays OFF the site and OUT of tests.** *(gated)*
-- **#25 — Multi-agent orchestration is tiered, budgeted, and shaped.** Estimate a fan-out before launch; above ~10 agents across the session (a desk: 4 a day, the command center 2; turbo: 8 sessions a day, 6 per desk), my OK first, as options (speed, cost, risk), never a flat stop; 2+ sessions or 3+ PRs on a line of work need the one-question plan, at most 2 sessions at once; one checker per card; the raise loop stops at 2 rounds, other refine loops at ~3.
+- **#25 — Multi-agent orchestration is tiered, budgeted, and shaped.** Estimate a fan-out before launch; above ~10 agents across the session (a desk: 4 a day, the command center 2), my OK first, as options (speed, cost, risk), never a flat stop; 2+ sessions or 3+ PRs on a line of work need the one-question plan, at most 2 sessions at once; one checker per card; the raise loop stops at 2 rounds, other refine loops at ~3.
 - **#26 — Engine CSS admits no partial/isolated `@layer`.** *(gated; `engineering/cascade.md`)*
 - **#27 — Every agent runs on Opus, and roster cards and workflow stages declare it.** *(gated)*
 - **#28 — A merge ask carries a conforming pre-merge card, and the card lands on the PR, not only in chat.** A `checker` sets the level; the command center's one merge question is the ask; build it from `workflow/pre-merge-card.md` §Pre-merge card.
@@ -131,6 +131,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Working on… | Read first |
 |---|---|
 | Any session or desk, at start: how the owner decides | `engineering/owner-profile.md` |
+| The command center, at start: what it owns and the words it acts on | `engineering/roles/command-center.md` |
 | A new deck / theme / component / chart / finish / lens / notes | `design/skills/` |
 | The concept map · what a component/modifier/token is | `design/concepts.md` · `design/design-system.md` |
 | Branching, decks, merge, desks, relay (start a branch: `workflow/relay.md` §Relay + `npm run baton -- take`) | `engineering/workflow.md` |
