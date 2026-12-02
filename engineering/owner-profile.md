@@ -116,7 +116,10 @@ wasted energy.")
   default, each level a named set of checks, with single checks still switchable
   (`engineering/decisions/2026-12-02-segno-css-trust-levels.md`). (2026-12-02, command center: "a safe
   parser is a thing right? we want safety built in", event `11e259bc-69cb-4eeb-ae58-4712ba260d43`;
-  "option B", event `d68bfd38-0379-45ca-b9dd-2728f466bddf`.)
+  "option B", event `d68bfd38-0379-45ca-b9dd-2728f466bddf`.) Its four details, typed in session
+  `session_01DPMMjJEftCZaENkPdWms2n` on 2026-12-02 ("1. yes 2. yes 3. yes 4. yes"): `@property` only at
+  `'trusted'`; two levels, `author` kept for later; the count check counts `url(`, `@import` and
+  `image-set(`; imports keep refusing only off-device and script findings.
 
 ## When unsure
 

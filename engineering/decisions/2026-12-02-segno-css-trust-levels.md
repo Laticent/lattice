@@ -84,7 +84,7 @@ checkCss(css, {
 |---|---|---|
 | `gateCss` (lib/layout/gate.js): Studio drafts (Fabricate), imported components and plugin styles (`import-gate.ts`), `lattice packages add`, and each installed component again at every CLI render (`lattice.js`, `withInstalledComponents`) | hostile | `checkCss(css, { trust: 'untrusted', component })`, then Lattice's house rules on top (no hex, no margin, `--fs-*` sizes). Those are style rules, not trust checks, so they stay in `gateCss`. |
 | `gateThemeCss` (lib/theme/gate.js): author themes and hand-edited themes (Fabricate), theme imports, themes received in a live session, `lattice packages add`, the installed theme at every CLI render, and `tools/theme-conformance.js` | hostile | `checkCss(css, { trust: 'untrusted', component: null, allowImports })`. The token contract and the non-root-rule advisory stay in the theme gate. |
-| `lib/packages/import-gate.js` (`REFUSING_RULES`): not a reader; it decides which gate findings refuse an import: off-device and script findings, `theme-import` and `skeleton-remote` | hostile | **Unchanged by default.** Today a scope finding makes an imported sheet "worse but not dangerous" and does not refuse it. If imports ran the full `'untrusted'` set they would also refuse scope, shared names, `@page` and `@property`, so components that import cleanly today would be refused in the Studio, in `lattice packages add` and at render. Keeping today's behavior means filtering findings by `check` as it filters by rule now. Owner question 4. |
+| `lib/packages/import-gate.js` (`REFUSING_RULES`): not a reader; it decides which gate findings refuse an import: off-device and script findings, `theme-import` and `skeleton-remote` | hostile | **Unchanged by default.** Today a scope finding makes an imported sheet "worse but not dangerous" and does not refuse it. If imports ran the full `'untrusted'` set they would also refuse scope, shared names, `@page` and `@property`, so components that import cleanly today would be refused in the Studio, in `lattice packages add` and at render. Keeping today's behavior means filtering findings by `check` as it filters by rule now. Decided: unchanged (§ Decided with the owner, 4). |
 | Plugin CSS (`lattice.js`, `lib/cli/lint-deck.js`: `findCssExfil`, `pluginCssRefusal`) | hostile | the fetch and script rows of `'untrusted'`, as today. |
 | Shipped themes and components (`themes/`, `lib/components/`, `lib/plugins/`) | ours | `'trusted'`. No gate runs on them today; this names what they would pass if one did. |
 | `sanitizeStyleText` | any | unchanged: the sink guard, called at every `<style>` write. |
@@ -123,13 +123,15 @@ change that may slow things down):
   Fabricate path on chart-family stays at or under its #3746 time (28.5 ms); getting it under one
   frame would need a debounce or a worker, which is a separate change.
 
-## Open, for the owner
+## Decided with the owner
 
-These are listed with a recommendation in the command center message that carries this note:
+The owner answered all four in session `session_01DPMMjJEftCZaENkPdWms2n` on 2026-12-02 ("1. yes
+2. yes 3. yes 4. yes"):
 
-1. Is `@property` allowed at `'trusted'`? (Recommended: yes. Shipped sheets use it.)
-2. Do the level names stay `untrusted` / `trusted`, with `author` reserved for later?
-3. Does the count backstop count `url(`, `@import` and `image-set(` only, or every fetching function
-   (`image(`, `src(`, `cross-fade(`)?
-4. Do imports stay as they are (refuse only off-device and script findings), or take the full
-   `'untrusted'` set and refuse scope and shared-name findings too?
+1. **`@property` is allowed at `'trusted'`**, and refused at `'untrusted'`. Shipped sheets use it.
+2. **Two levels, `untrusted` and `trusted`.** The name `author` stays free for a later middle level.
+3. **The count backstop counts `url(`, `@import` and `image-set(` only.** The other fetching
+   functions are already refused by name, so counting them would only add false refusals.
+4. **Imports keep today's behavior.** An imported package is refused only for off-device and script
+   findings (and `theme-import`, `skeleton-remote`); scope and shared-name findings warn. The import
+   gate filters `checkCss` findings by `check`, as it filters by rule now.
