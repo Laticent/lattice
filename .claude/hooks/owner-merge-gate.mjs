@@ -199,7 +199,12 @@ const ROW_HELD = /^(?:held(?!-)|waits? on)\b/i;
 // Fields split on dashes, pipes, parentheses, commas and semicolons, so "(held: CI red)" or ", held" still
 // holds the row (grader, 2026-12-02). A stray "held" after a comma in a title then refuses, which is safe:
 // the owner is asked again. Only a word inside a field, as in "readers held to the tokenizer", is a title.
-const rowHeld = (rest) => rest.split(/\s+[—–|]\s+|^\s*[—–|]\s*|[(),;]/).some((f) => ROW_HELD.test(f.trim()));
+// Fields also split on ASCII dashes (the row parser accepts them), any dash or pipe with or without spaces,
+// slashes, dots and arrows, colons and brackets; each field drops leading non-letters first, so "🔴 held",
+// "**held**" or "status: held" still hold (checker, 2026-12-02). The #3746 title keeps its colon field
+// "the remaining … readers held to the tokenizer", which starts with "the", so it is still offered.
+const rowHeld = (rest) =>
+  rest.split(/\s*[—–―‒−|·→/]\s*|\s+-{1,2}\s+|^\s*-{1,2}\s*|[(),;:[\]{}]/).some((f) => ROW_HELD.test(f.replace(/_/g, " ").trim().replace(/^[^\p{L}]+/u, "")));
 const rowOf = (line) => {
   const m = ROW_START.exec(line);
   // A title may hold the word "head" too (checker). The plain form puts the head right after the PR

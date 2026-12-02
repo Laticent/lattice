@@ -1187,16 +1187,20 @@ test('a digest row is held only by a status field, never by a word in its title 
   const live = '#3746 — head 0e13f4a — Segno P5c PR 2: the remaining Family A CSS readers held to the tokenizer… — green — HIGH';
   assert.equal(digestHead(digest(live), 3746), '0e13f4a');
   assert.equal(decide([assistant(digest(live)), human('merge #3746')], 3746).head, '0e13f4a', 'the owner\'s merge word binds to it');
-  for (const title of ['waits on nothing, it was a title', 'hold-to-zoom gesture', 'held-out scenes']) {
+  for (const title of ['the thread that waits on IO', 'hold-to-zoom gesture', 'held-out scenes', 'test that held up']) {
     assert.equal(digestHead(digest(`#3746 — head 0e13f4a — fix: ${title} — green — HIGH`), 3746), '0e13f4a', title);
   }
+  // A field that starts with the marker holds it, after a colon too: "fix: waits on X" is asked again (the safe side).
+  assert.equal(digestHead(digest('#3746 — head 0e13f4a — fix: waits on nothing — green — HIGH'), 3746), null);
   // A status field that starts with the marker still holds it.
   for (const status of ['held: CI red', 'Held', 'waits on #3741', 'wait on #3741']) {
     assert.equal(digestHead(digest(`#3746 — head 0e13f4a — Segno P5c PR 2 — ${status}`), 3746), null, status);
   }
   assert.equal(digestHead(digest('#3746 — held — head 0e13f4a — title'), 3746), null, 'right after the number');
   // A hold written in parentheses or after a comma or semicolon still holds (grader, 2026-12-02).
-  for (const row of ['#5 — head abc1234 — fix X (held: CI red)', '#5 — head abc1234 — fix X, held', '#5 — head abc1234 — fix X; waits on #4']) {
+  // And with ASCII dashes, a marker behind an emoji or markdown, a colon field or brackets (checker, 2026-12-02).
+  const more = ['#5 - head abc1234 - fix X - held', '#5 — head abc1234 — fix X — 🔴 held', '#5 — head abc1234 — fix X — **held**', '#5 — head abc1234 — fix X — _held_', '#5 — head abc1234 — fix X — status: held', '#5 — head abc1234 — fix X [held: CI red]', '#5 — head abc1234 — fix X—held'];
+  for (const row of ['#5 — head abc1234 — fix X (held: CI red)', '#5 — head abc1234 — fix X, held', '#5 — head abc1234 — fix X; waits on #4', ...more]) {
     assert.equal(digestHead(digest(row), 5), null, row);
   }
 });
