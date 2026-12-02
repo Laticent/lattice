@@ -178,8 +178,9 @@ work out the burn.)
 
 - **Unknown word:** the answer is `not a shortcut: "<word>"`, then this list. Never an improvised answer.
 - **The owner's other words stay as they are:** approve / change, release all, auto on / auto off,
-  good night / afk. **A typed `merge #N` stays the owner's merge approval** (`engineering/workflow/merging.md`
-  §Merging); only `/merge` is the shortcut, and it never merges.
+  good night / afk. **A typed `merge #N` stays the owner's merge approval**, in any natural form
+  (`merge 3755`, `merge 3755 3754`) and in any session (`engineering/workflow/merging.md` §Merging);
+  only `/merge` is the shortcut, and it never merges.
 - **A merge ends as the merge question.** `/merge` and `/queue` print a `RUN node tools/merge-question.mjs
   '…'` line; the command center runs it and sends its questions exactly as built (§Merges). Nothing merges
   on the word alone.

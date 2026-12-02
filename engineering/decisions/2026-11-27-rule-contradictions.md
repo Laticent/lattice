@@ -199,6 +199,13 @@ did not retry or route around either refusal. Each needs the owner to apply it o
    - Check 2 accepts a question-tool answer: an `AskUserQuestion` `tool_result` whose
      `tool_result_meta[].permission_decision.source` is `"user_temporary"`. `"config"` and `"classifier"`
      are machines.
+     *Amended 2026-12-02:* `"config"` is not always a machine. In a session whose permission mode
+     accepts the dialog, the owner's own pick records `"config"`: the 2026-11-30 restart (followup 3668)
+     and #3755 on 2026-12-02. The merge gate no longer reads the source. It counts an answer unless the
+     session filled in the call's `answers` itself, the call was refused, or the row is a subagent's
+     (`isOwnerAnswer`; owner's "fix the merge gate", event `1bf9e9f5-8bcb-495a-b2d6-52478d15ffea`). The
+     relay check (b) below still names `user_temporary`; whether it should read the same way is the
+     owner's to decide.
    - Check 4 (the whole turn is the command) applies only to `release`.
    - "What a relay can carry" widens from `release` and ❓ answers to any instruction the owner gave,
      including scope changes and approved canonical-doc edits. "What a relay never carries" keeps the

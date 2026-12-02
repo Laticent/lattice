@@ -52,9 +52,20 @@ describe('owner-merge-gate decide()', () => {
     }
   });
 
-  test('a typed "merge #N" with no head shown before it is refused (design v4 phase 1, event 88a9ec6d)', () => {
-    assert.match(decide([human('merge #3359')], 3359).reason, /nothing before it shows #3359's head/);
-    assert.match(decide([DIGEST, human('merge #3361')], 3361).reason, /nothing before it shows #3361's head/);
+  test('a typed merge with no head shown in this session counts, bound later to the head its card names (owner, 2026-12-02, event 1bf9e9f5)', () => {
+    // Tonight's three tries at #3755: "merge 3755", then the dialog, then "merge #3755", each refused
+    // because nothing in that session had shown the head. Any natural form now counts, in any session.
+    for (const said of ['merge 3755', 'merge #3755', 'merge 3755 3754', 'merge #3755, #3754', 'merge 3754 and 3755', 'Merge 3755.']) {
+      const r = decide([human(said)], 3755);
+      assert.equal(r.allow, true, said);
+      assert.equal(r.card, true, `${said}: bound when the call runs, to the head the newest card names`);
+      assert.equal(r.head, null, said);
+    }
+    assert.equal(decide([DIGEST, human('merge #3361')], 3361).card, true, 'a digest that does not list the PR shows no head for it');
+    // A non-owner's words still never count: another session, a notice, a tool result.
+    for (const row of [peer('merge 3755'), notice('merge #3755'), toolResult('merge #3755'), assistant('merge #3755')]) {
+      assert.equal(decide([row], 3755).allow, false, JSON.stringify(row).slice(0, 80));
+    }
     // The newest one wins: a later digest that shows a new head binds the word to it.
     const newer = assistant('🚦 Merge digest\n#3359 — head 9999999 — green — HIGH');
     assert.equal(decide([DIGEST, newer, human('merge #3359')], 3359).head, '9999999');
@@ -67,8 +78,8 @@ describe('owner-merge-gate decide()', () => {
     assert.equal(decide([q, shownQ, human('merge #3359')], 3359).head, 'abcdef1');
     // A question the merge-question gate refused never reached the owner, so its head never counts (checker A1).
     const refused = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_q', is_error: true, content: 'refused' }] } };
-    assert.match(decide([q, refused, human('merge #3359')], 3359).reason, /nothing before it shows #3359's head/);
-    assert.match(decide([q, human('merge #3359')], 3359).reason, /nothing before it shows/, 'no result: not shown');
+    assert.equal(decide([q, refused, human('merge #3359')], 3359).card, true, 'a refused question showed the owner nothing: bound to the card instead');
+    assert.equal(decide([q, human('merge #3359')], 3359).card, true, 'no result: not shown, so bound to the card');
   });
 
   test("an approval stands per PR and head until the owner names the PR, says stop, or the head moves (design v4 phase 1)", () => {
@@ -437,7 +448,12 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, "Which PRs shouldn't merge?").allow, false, 'F4');
     assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, 'Which PRs should I close?').allow, false, 'not about merging');
     assert.equal(run('merge #3442 vault, VERY HIGH', 3442, undefined, 'Which PRs should merge now?').allow, false, 'not the fixed prefix');
-    assert.equal(run('merge #3442 vault, VERY HIGH', 3442, { permissionDecision: { source: 'config' } }).allow, false, 'not the owner in person');
+    // The owner's pick counts whatever the permission record says (2026-12-02, #3755: a session whose
+    // mode accepts the dialog on its own records "config"); a session that fills in the answers itself does not.
+    assert.equal(run('merge #3442 vault, VERY HIGH', 3442, { permissionDecision: { source: 'config' } }).allow, true, 'the owner picked it in a session that auto-accepts the dialog');
+    const selfAnswered = asked(Q, L);
+    selfAnswered.message.content[0].input.answers = { [Q]: 'merge #3442 vault, VERY HIGH' };
+    assert.equal(decide([selfAnswered, answered(Q, L, 'merge #3442 vault, VERY HIGH')], 3442).allow, false, 'the session answered its own question');
     const orphan = answered(Q, L, 'merge #3359 night desk, VERY HIGH');
     assert.equal(decide([orphan], 3359).allow, false, 'no AskUserQuestion call behind it');
     const otherTool = { type: 'assistant', message: { content: [{ type: 'tool_use', id: ASK, name: 'Bash', input: {} }] } };
@@ -1245,7 +1261,9 @@ describe('merge questions are checked before they are asked, and an answer is bo
     assert.equal(bound.allow, true);
     assert.equal(bound.head, 'abc1234');
     assert.equal(shownHead(answer('#3665').toolUseResult, 3665), null);
-    assert.match(decide([asked, answer('#3665 · card VERY HIGH')], 3665).reason, /shows no head/);
+    const unshown = decide([asked, answer('#3665 · card VERY HIGH')], 3665);
+    assert.equal(unshown.allow, true, 'an option with no head counts (2026-12-02)');
+    assert.equal(unshown.card, true, 'bound when the call runs, to the head the newest card names');
     assert.equal(headMoved(3665, 'abc1234', () => 'abc1234'.padEnd(40, '0')), '');
     assert.match(headMoved(3665, 'abc1234', () => 'fff0000'.padEnd(40, '0')), /moved after the owner chose it: they saw abc1234, the PR is now at fff0000/);
     assert.match(headMoved(3665, 'abc1234', () => null), /could not read/, 'an unreadable head refuses (fail closed)');
@@ -1360,5 +1378,111 @@ describe('an approval survives a clean merge of main (owner, 2026-12-01, event c
     const source = fs.readFileSync(path.join(REPO, 'tools', 'night-eligible.mjs'), 'utf8');
     assert.deepEqual(neverListedIn(source, ['tools/card.js', 'tools/pr-overlap.mjs', 'lib/components/x/x.css']), ['tools/card.js', 'lib/components/x/x.css']);
     assert.equal(neverListedIn('export const NOPE = 1;\n', ['tools/card.js']), null, 'a source without the list fails closed');
+  });
+});
+
+describe('the owner\'s word binds to the head its 🚦 card names (owner, 2026-12-02, "fix the merge gate", event 1bf9e9f5)', () => {
+  const HEAD = '5b6737b'.padEnd(40, 'a');
+  const BODY = '```\n🚦 Pre-merge — #3755 node race\n```\nThis card is for head 5b6737b.';
+  // A card posted an hour before the owner's word.
+  const CARD = { body: BODY, at: Date.now() - 3600_000 };
+  let cardBound;
+  let cardUnbound;
+  let namesHead;
+  let githubCard;
+  let isOwnerAnswer;
+  before(async () => {
+    ({ cardBound, cardUnbound, namesHead, githubCard, isOwnerAnswer } = await import(HOOK));
+  });
+
+  test('tonight\'s dialog pick, row as the harness wrote it (permission source "config"), arms', () => {
+    const ask = { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'toolu_01N93KTGcy78oFPu1zDgoCzU', name: 'AskUserQuestion', input: { questions: [{ header: 'Merge', multiSelect: true, question: 'Which PRs should merge?', options: [{ label: 'merge #3755 Node race fix, HIGH', description: '#3755 · head 5b6737b · card HIGH' }, { label: 'None yet', description: 'Leave #3755 open for now.' }] }] } }] } };
+    const answer = {
+      type: 'user',
+      timestamp: new Date().toISOString(),
+      permissionDecision: { decision: 'accept', reason_type: 'mode', source: 'config' },
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_01N93KTGcy78oFPu1zDgoCzU', content: 'Your questions have been answered: "Which PRs should merge?"="merge #3755 Node race fix, HIGH". You can now continue with these answers in mind.' }] },
+      toolUseResult: { answers: { 'Which PRs should merge?': 'merge #3755 Node race fix, HIGH' }, questions: ask.message.content[0].input.questions },
+    };
+    const r = decide([human('merge 3755'), ask, answer], 3755);
+    assert.equal(r.allow, true);
+    assert.equal(r.head, '5b6737b', 'the head the option showed');
+  });
+
+  test('a card that names the current head binds the merge to it; anything else refuses in one line', () => {
+    const word = decide([human('merge 3755')], 3755);
+    const bound = cardBound(3755, word, () => HEAD, () => CARD);
+    assert.equal(bound.allow, true);
+    assert.equal(bound.head, HEAD);
+    assert.match(bound.reason, /#3755 at 5b6737b, the head its 🚦 card names/);
+    // The PR moved after its card was graded.
+    const moved = cardBound(3755, word, () => 'f00ba12'.padEnd(40, 'b'), () => CARD);
+    assert.equal(moved.allow, false);
+    assert.match(moved.reason, /^#3755's newest 🚦 card does not name its head f00ba12: the PR changed after the card was graded; regrade the card on f00ba12$/);
+    assert.match(cardBound(3755, word, () => HEAD, () => null).reason, /has no 🚦 card/);
+    // A session cannot push, post a new card and merge on the owner's older word (checker, 2026-12-02).
+    const later = cardBound(3755, word, () => HEAD, () => ({ body: BODY, at: Date.now() + 60_000 }));
+    assert.equal(later.allow, false);
+    assert.match(later.reason, /posted after the owner's word/);
+    assert.equal(cardBound(3755, { ...word, at: undefined }, () => HEAD, () => CARD).allow, false, 'a word with no time binds nothing');
+    assert.match(cardBound(3755, word, () => HEAD, () => undefined).reason, /could not read #3755's comments/, 'fails closed');
+    assert.match(cardBound(3755, word, () => null, () => CARD).reason, /could not read #3755's head/, 'fails closed');
+    // A refusal, or an approval bound to a head the session showed, passes through unchanged.
+    const shown = { allow: true, head: 'abc1234', reason: 'shown' };
+    assert.equal(cardBound(3755, shown, () => { throw new Error('no read'); }, () => CARD), shown);
+    const no = { allow: false, reason: 'no' };
+    assert.equal(cardBound(3755, no, () => HEAD, () => CARD), no);
+  });
+
+  test('a card-bound merge call must pass that head as sha; auto-merge goes through arm-batch', () => {
+    const bound = cardBound(3755, decide([human('merge 3755')], 3755), () => HEAD, () => CARD);
+    const tool = 'mcp__github__merge_pull_request';
+    assert.equal(cardUnbound(bound, 3755, tool, HEAD), '');
+    assert.match(cardUnbound(bound, 3755, tool, undefined), /with sha "5b6737baa/);
+    assert.match(cardUnbound(bound, 3755, tool, 'f'.repeat(40)), /with sha/);
+    assert.match(cardUnbound(bound, 3755, 'mcp__github__enable_pr_auto_merge', HEAD), /arm-batch\.mjs 3755 --arm/);
+    assert.equal(cardUnbound({ allow: true, head: 'abc1234' }, 3755, tool, undefined), '', 'a shown head keeps headMoved\'s binding');
+  });
+
+  test('a card names a head only as a whole sha, and every head it states must agree', () => {
+    assert.equal(namesHead('for head 5b6737b.', HEAD), true);
+    assert.equal(namesHead('ran: CI on 5b6737b', HEAD), true);
+    assert.equal(namesHead(`head \`${HEAD}\``, HEAD), true);
+    assert.equal(namesHead('head aaaaaaa; was 5b6737b', HEAD), false, 'a stated head that disagrees');
+    assert.equal(namesHead('x0123abc5b6737b', HEAD), false, 'inside another hex string');
+    assert.equal(namesHead('5b6737', HEAD), false, 'shorter than 7');
+    assert.equal(namesHead('5b6737c', HEAD), false);
+  });
+
+  test('the newest card counts only from the owner\'s account, never edited, for this PR; an unreadable page refuses', () => {
+    const t = '2026-12-02T03:00:00Z';
+    const c = (body, over = {}) => ({ body, login: 'saden1', created: t, updated: t, ...over });
+    const one = (rows) => (pr, page) => (page === 1 ? rows : []);
+    assert.deepEqual(githubCard(3755, one([c(BODY)])), { body: BODY, at: Date.parse(t), edited: false });
+    assert.equal(githubCard(3755, one([c('🚦 Pre-merge — #37 other')])), null, '#37 is not #3755');
+    assert.equal(githubCard(3755, one([c(BODY, { login: 'someone' })])), null, 'not the owner\'s account');
+    // An edited newest card is reported, never passed over for an older one (checker, 2026-12-02).
+    const older = c(BODY.replace('5b6737b', 'aaaaaaa'));
+    const edited = githubCard(3755, one([older, c(BODY, { updated: '2026-12-02T04:00:00Z' })]));
+    assert.equal(edited.edited, true);
+    assert.match(cardBound(3755, decide([human('merge 3755')], 3755), () => 'aaaaaaa'.padEnd(40, '0'), () => ({ ...edited, at: Date.now() - 3600_000 })).reason, /was edited after it was posted/);
+    // The living handoff comment is a handoff, not the card.
+    assert.equal(githubCard(3755, one([c(BODY), c(`<!-- relay-handoff -->\n${BODY}`, { updated: '2026-12-02T05:00:00Z' })])).edited, false);
+    assert.equal(githubCard(3755, () => null), undefined, 'unreadable');
+    // Pages of 100 run on; a short page ends the read.
+    const full = Array.from({ length: 100 }, () => c('chat'));
+    const paged = (pr, page) => (page === 1 ? full : page === 2 ? [c(BODY)] : null);
+    assert.equal(githubCard(3755, paged).body, BODY);
+    assert.equal(githubCard(3755, (pr, page) => (page === 1 ? full : null)), undefined, 'a second page that fails refuses');
+  });
+
+  test('an answer counts unless the session answered itself, the call was refused, or a subagent asked', () => {
+    const asks = (input) => new Map([['toolu_x', input]]);
+    const row = (over = {}) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_x', content: 'ok' }] }, toolUseResult: { answers: { q: 'a' }, questions: [] }, ...over });
+    for (const answers of [undefined, null, {}, []]) assert.equal(isOwnerAnswer(row(), asks({ questions: [], answers })), true, JSON.stringify(answers));
+    for (const answers of [{ q: 'a' }, '', 'merge #3755']) assert.equal(isOwnerAnswer(row(), asks({ questions: [], answers })), false, JSON.stringify(answers));
+    assert.equal(isOwnerAnswer(row({ isSidechain: true }), asks({})), false, 'a subagent\'s row');
+    assert.equal(isOwnerAnswer(row({ permissionDecision: { decision: 'deny', source: 'config' } }), asks({})), false, 'a refused call');
+    assert.equal(isOwnerAnswer(row(), new Map()), false, 'no call behind it');
   });
 });
