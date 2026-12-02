@@ -1240,6 +1240,66 @@ async function memoTier() {
   return { summary };
 }
 
+// ── CSS-CHECK TIER (Segno's trust levels: `checkCss` and the two gates that call it) ─────────
+//
+// `checkCss` (lib/core/css-check.js, engineering/decisions/2026-12-02-segno-css-trust-levels.md) runs where CSS comes in:
+// the Studio's editor runs `gateCss` on every change to a draft, with no debounce, and the CLI re-gates every installed
+// package at every render. Each row times one call on a fresh string (an editor hands one per keystroke, so the one-sheet
+// memo in css-scan.js never hits across calls) over the sheets the decision note names: the largest shipped sheet
+// (chart-family, the Fabricate path, whose bar is 28.5 ms), a palette, the 168 tracked sheets, and a hostile set.
+//
+// IT GATES ON WORK, like the split tier: `findings` (the findings each row's call returns, summed) is the same on every
+// machine, so a moved count is a behavior change to re-bless with the PR saying why. `ms` and `p95` are the cost record.
+const CSS_CHECK_HOSTILE = {
+  ':is( x 20,000': `section.x ${':is('.repeat(20000)}a${')'.repeat(20000)} {}`,
+  'filler 1 MB': `section.x { color: var(--a) }\n${'section.x .a { padding: var(--s); }\n'.repeat(29000)}`,
+  'nesting budget': `section.x{${'& a, & b{'.repeat(6)}${'.c{}'.repeat(3000)}${'}'.repeat(7)}`,
+};
+async function cssCheckTier() {
+  const req = createRequire(import.meta.url);
+  let checkCss;
+  try {
+    ({ checkCss } = req(join(ROOT, 'lib/core/css-check.js')));
+  } catch {
+    console.log('\n=== CSS CHECK · not comparable (no lib/core/css-check.js in this tree) ===');
+    return { summary: [] };
+  }
+  const { gateCss } = req(join(ROOT, 'lib/layout/gate.js'));
+  const { gateThemeCss } = req(join(ROOT, 'lib/theme/gate.js'));
+  const { execFileSync } = await import('node:child_process');
+  const read = (f) => readFileSync(join(ROOT, f), 'utf8');
+  const chart = read('lib/plugins/chart-family/chart-family.styles.css');
+  const palette = read('themes/indaco/indaco.css');
+  const corpus = execFileSync('git', ['ls-files', 'themes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').map(read);
+  let k = 0;
+  // A different string each call, the same work: a trailing comment the checks skip and the count reads as nothing.
+  const fresh = (css) => `${css}\n/* ${k++} */`;
+  const rows = [
+    ['gateCss · chart-family', (c) => gateCss(c, 'chart-family').findings.length, [chart]],
+    ['untrusted · chart-family', (c) => checkCss(c, { component: 'chart-family' }).findings.length, [chart]],
+    ['trusted · chart-family', (c) => checkCss(c, { trust: 'trusted' }).findings.length, [chart]],
+    ['gateThemeCss · indaco', (c) => gateThemeCss(c).findings.length, [palette]],
+    [`untrusted · ${corpus.length} sheets`, (c) => checkCss(c, { component: null }).findings.length, corpus],
+    [`trusted · ${corpus.length} sheets`, (c) => checkCss(c, { trust: 'trusted' }).findings.length, corpus],
+  ];
+  for (const [name, css] of Object.entries(CSS_CHECK_HOSTILE)) {
+    rows.push([`untrusted · ${name}`, (c) => checkCss(c, { component: 'x' }).findings.length, [css]]);
+    rows.push([`trusted · ${name}`, (c) => checkCss(c, { trust: 'trusted' }).findings.length, [css]]);
+  }
+  const summary = [];
+  for (const [name, fn, sheets] of rows) {
+    const runs = sheets.length > 1 ? 5 : 15;
+    let findings = 0;
+    for (const c of sheets) findings += fn(fresh(c));
+    const t = timeRuns(runs, () => { for (const c of sheets) fn(fresh(c)); });
+    summary.push({ dataset: `css · ${name}`, findings, ms: t.ms, p95: t.p95 });
+  }
+  console.log('\n=== CSS CHECK · checkCss at each trust level, and the gates that call it ===');
+  console.log(`${'dataset'.padEnd(40)}${'findings'.padStart(10)}${'median ms'.padStart(11)}${'p95 ms'.padStart(9)}`);
+  for (const r of summary) console.log(`${r.dataset.padEnd(40)}${String(r.findings).padStart(10)}${r.ms.toFixed(2).padStart(11)}${r.p95.toFixed(2).padStart(9)}`);
+  return { summary };
+}
+
 // ── SQUADRA TIER (the lint-and-fix library: driver, hostile input, compile cost) ─────────
 //
 // Squadra M1a's HARD RULE #19 record (engineering/decisions/2026-10-26-squadra-lint-library/
@@ -2088,7 +2148,7 @@ function comparableMachine(base, here, probeNow) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, collageSummary = null, splitSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, collageSummary = null, splitSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2197,6 +2257,8 @@ function blessBaseline(summary, render, opts = {}) {
   // THE META-MEMO TIER BLESSES ITS WORK COUNT; `ms` is commentary.
   const memoOut = tierRows(memoSummary?.length ? memoSummary : null, 'memoDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   // THE SQUADRA TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the split tier.
+  // THE CSS-CHECK TIER BLESSES ITS WORK COUNT; `ms` and `p95` are the cost record, as in the split tier.
+  const cssCheckOut = tierRows(cssCheckSummary?.length ? cssCheckSummary : null, 'cssCheckDatasets', (s) => ({ findings: s.findings, ms: round2(s.ms), p95: round2(s.p95) }));
   const squadraOut = tierRows(squadraSummary?.length ? squadraSummary : null, 'squadraDatasets', (s) => ({
     passes: s.passes, applied: s.applied, findings: s.findings, ops: s.ops, ms: Math.round(s.ms * 1000) / 1000, p95: Math.round(s.p95 * 1000) / 1000,
   }));
@@ -2277,6 +2339,8 @@ function blessBaseline(summary, render, opts = {}) {
     ...(memoOut ? { memoDatasets: memoOut } : {}),
     // Squadra: the fix driver's passes and fixes, hostile-input ops, compile cost. Blessed on every bless.
     ...(squadraOut ? { squadraDatasets: squadraOut } : {}),
+    // checkCss at each trust level, and the gates that call it: findings gated, timings recorded. Blessed on every bless.
+    ...(cssCheckOut ? { cssCheckDatasets: cssCheckOut } : {}),
     // The inline-code dispatcher per span, as a paired ratio against the retired kernel.
     // Blessed on every bless.
     ...(inlineOut ? { inlineDatasets: inlineOut } : {}),
@@ -2294,6 +2358,7 @@ function blessBaseline(summary, render, opts = {}) {
   if (filoSummary?.length) wrote.push(`${filoSummary.length} filo`);
   if (memoSummary?.length) wrote.push(`${memoSummary.length} meta-memo`);
   if (squadraSummary?.length) wrote.push(`${squadraSummary.length} squadra`);
+  if (cssCheckSummary?.length) wrote.push(`${cssCheckSummary.length} css-check`);
   if (inlineSummary?.length) wrote.push(`${inlineSummary.length} inline`);
   console.log(`\nBlessed baseline → test/benchmark/baseline.json (${wrote.join(' + ')} datasets).`);
 }
@@ -2374,6 +2439,7 @@ function checkBaseline(summary, render, opts = {}) {
   const filoSummary = opts.filoSummary ?? null;
   const memoSummary = opts.memoSummary ?? null;
   const squadraSummary = opts.squadraSummary ?? null;
+  const cssCheckSummary = opts.cssCheckSummary ?? null;
   const inlineSummary = opts.inlineSummary ?? null;
   const inlineSkipped = opts.inlineSkipped ?? null;
   const confirming = opts.confirming ?? null;
@@ -2775,6 +2841,29 @@ function checkBaseline(summary, render, opts = {}) {
     }
   }
 
+  // THE CSS-CHECK TIER. Gates on WORK: the findings each row returns are deterministic, so a moved count is a behavior
+  // change of the checks, to re-bless with the PR saying why.
+  if (cssCheckSummary?.length) {
+    console.log('\n=== CSS CHECK \u00b7 findings vs committed baseline ===');
+    for (const s2 of cssCheckSummary) {
+      const b = base.cssCheckDatasets?.[s2.dataset];
+      if (!b) {
+        drift = true;
+        console.log(`${s2.dataset.padEnd(40)}  NEW (re-bless)`);
+        continue;
+      }
+      const moved = b.findings !== s2.findings;
+      if (moved) drift = true;
+      console.log(`${s2.dataset.padEnd(40)}  findings ${b.findings} \u2192 ${s2.findings}  ${moved ? 'MOVED (re-bless, and say why)' : 'ok'}`);
+    }
+    for (const name of Object.keys(base.cssCheckDatasets ?? {})) {
+      if (!cssCheckSummary.some((s2) => s2.dataset === name)) {
+        drift = true;
+        console.log(`${name.padEnd(40)}  MISSING (re-bless)`);
+      }
+    }
+  }
+
   // THE SQUADRA TIER. Gates on WORK: passes, fixes applied, findings and ops are deterministic, so a
   // moved count is a behavior change to re-bless with the PR saying why; more ops is a regression.
   if (squadraSummary?.length) {
@@ -3050,6 +3139,8 @@ async function main() {
   const memoT = await memoTier();
   // In-process (~3s), and blessed on its work counts: Squadra's HARD RULE #19 record.
   const squadra = await squadraTier();
+  // In-process (~10s), and blessed on its work counts: Segno's CSS trust levels' HARD RULE #19 record.
+  const cssCheck = await cssCheckTier();
   // Its own process (~5s), and blessed: the inline-code dispatcher's HARD RULE #19 record.
   const inline = await inlineSpanTier(inlineRuns);
   const exp = wantExport ? await exportTier() : null;
@@ -3059,7 +3150,7 @@ async function main() {
   const cli = wantCli ? await cliTier() : null;
   if (wantBless) {
     blessBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
   if (wantCheck && wantBless) {
@@ -3083,7 +3174,7 @@ async function main() {
     // Cost is paid only when something already looks red, so a green run is
     // unchanged. Noise is not correlated across passes; a real regression is.
     const pass1 = checkBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
     if (pass1.regressedDatasets.length) {
       // ONLY THE RENDER TIER IS RE-MEASURED. `renderTier()` is what pass 2 runs, and it is

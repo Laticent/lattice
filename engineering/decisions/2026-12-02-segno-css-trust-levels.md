@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 summary: Segno's CSS checks become one `trust` option, 'untrusted' by default; Lattice's gates become callers
 ---
 
@@ -20,7 +20,7 @@ Each makes the gates stricter for hostile CSS and costs something for trusted CS
 from #3746's working notes, its script not kept: UNVERIFIED until the build PR measures it again).
 A level answers both: the strict check runs where the input is hostile, and never where it is ours.
 
-This note is the design. The build is its own PR, after #3746 merges.
+This note is the design; § Built records the build (#3746 merged first, so every row below exists on `main`).
 
 ## The levels
 
@@ -63,7 +63,7 @@ const { checkCss } = require('<segno css entry>');
 checkCss(css, {
   trust: 'untrusted',          // 'untrusted' (default) | 'trusted'
   component: 'kpi-strip',      // the component the sheet styles, or null for an unscoped sheet
-  allowImports: (target) => …, // the @import allowlist (themes); absent: every import refused
+  allowImports: (imp) => …,    // the @import allowlist (themes): true allows; a string refuses with that message; absent: every import refused
   checks: { countBackstop: false }, // switch one check off, or on
 });
 // → { ok, findings: [{ check, rule, level, line, message }], relaxed: [], scope: 'on' | 'off' }
@@ -135,3 +135,42 @@ The owner answered all four in session `session_01DPMMjJEftCZaENkPdWms2n` on 202
 4. **Imports keep today's behavior.** An imported package is refused only for off-device and script
    findings (and `theme-import`, `skeleton-remote`); scope and shared-name findings warn. The import
    gate filters `checkCss` findings by `check`, as it filters by rule now.
+
+## Built
+
+**Where.** `checkCss` is `lib/core/css-check.js`, pure and `fs`-free, so both browser cores hold it. The scope walk moved
+verbatim from `lib/layout/gate.js` to `lib/core/css-scope.js` (plus a parameter for tokens the caller already made), so
+the theme gate can call `checkCss` without the component manifest schema. `gateCss` and `gateThemeCss` call it;
+`lib/packages/import-gate.js` is unchanged.
+
+**How the build reads four points the design left open.**
+
+- **The import gate filters by rule, as before.** Every rule it refuses belongs to the `fetch`, `script`, `badUrl` or
+  `import` check, and no rule of `countBackstop`, `caps` or the reach checks is on its list, so filtering by rule is the
+  owner's answer 4 exactly. Each finding now carries `check` beside `rule` for a later caller.
+- **The four reach checks need a component.** `scope`, `sharedNames`, `dashedAtRules` and `otherAtRules` ask whether a
+  sheet leaves `section.<component>`; with `component: null` (a theme) none of them runs and `scope` is `'off'`. `scope`
+  says whether the `scope` check itself ran.
+- **The work caps.** Two token caps hold at every level: 32 levels of `(`, `[` or a function, and 32 levels of `{`
+  (rule `css-depth`). The scope walk's per-sheet budget and its nesting cap hold wherever the walk runs; at `'trusted'`
+  it does not run, so there is no walk to bound.
+- **The count check points at a line**: the first `url(`, `@import` or `image-set(` in the text that CSS does not read.
+
+**Measured** (this machine, Node 22, median of 21 calls on a fresh string each; `npm run bench` holds the record in
+`test/benchmark/baseline.json` under `cssCheckDatasets`):
+
+| | `main` | this build |
+|---|---|---|
+| `gateCss` on chart-family.styles.css (the Fabricate path; bar 28.5 ms) | 28 to 35 ms | 24 to 31 ms |
+| `checkCss` `'trusted'` on the same sheet | none | 4 to 6 ms |
+| `gateThemeCss` on indaco | 3.0 ms | 2.6 ms |
+
+The build is faster than `main` because the comment mask and the escape decode, which each scanner made for itself,
+are now made once per sheet and shared (`prepareCss`, lib/core/css-scan.js). The CLI render with 0, 5 and 20 installed
+packages: `cli-packages-bench.mjs` in this folder, figures in the build PR.
+
+**Behavior** (`gate-differential.mjs` in this folder): over the 168 tracked sheets and 3,000 seeded hostile mutations,
+`gateCss` and `gateThemeCss` return the same findings as `main`, line for line, apart from the two new rules. At
+`'trusted'` none of the 168 sheets is refused. At `'untrusted'` the count check refuses 17 of them, every one for a
+comment or string that spells `url(` or `@import` (the "16 of 149" above, measured again); 8 are shipped themes, pinned
+by name in test/unit/palette/theme-gate.test.js.

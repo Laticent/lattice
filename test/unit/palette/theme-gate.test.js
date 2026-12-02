@@ -38,6 +38,14 @@ const readTheme = f => fs.readFileSync(themePath(THEMES_DIR, f), 'utf8');
 const REGISTRY = [...THEME_FILES.map(f => f.replace(/\.css$/, '')), BASE_THEME];
 
 const errors = r => r.findings.filter(f => f.level === 'error');
+/**
+ * The shipped themes whose COMMENTS spell `url(` or `@import`. The count check (lib/core/css-check.js) reads comments on
+ * purpose and refuses them at 'untrusted', the level this gate runs: the decision note
+ * (engineering/decisions/2026-12-02-segno-css-trust-levels.md) accepts that cost for hostile input, and shipped themes
+ * are 'trusted'. Pinned by name, so the cost stays measured rather than growing quietly.
+ */
+const COUNTED_BY_COMMENT = ['a11y-achromatopsia.css', 'a11y-base.css', 'a11y-deuteranopia.css', 'a11y-protanopia.css', 'a11y-tritanopia.css', 'cuoio.css', 'indaco.css', 'onyx.css'];
+const beyondCount = r => errors(r).filter(f => f.check !== 'countBackstop');
 const rules = r => errors(r).map(f => f.rule);
 
 /** A minimal self-contained theme: every contract token at `:root`, plus a header. */
@@ -47,19 +55,27 @@ function fullTheme(extra = '') {
 }
 
 describe('theme gate — the shipped corpus', () => {
-  test('all 33 shipped themes pass', () => {
+  test('all 33 shipped themes pass every check but the comment count', () => {
     // 33, up from 32: carbone grew a curated light face and took the house two-file shape, so the corpus gained `carbone-dark`.
     assert.equal(THEME_FILES.length, 33, 'the corpus is 33 themes; update this test if that changes');
     const failed = [];
     for (const f of THEME_FILES) {
       const r = gateThemeCss(readTheme(f), { knownThemes: REGISTRY });
-      if (!r.ok) failed.push([f, errors(r).map(e => `${e.rule}: ${e.message}`)]);
+      if (beyondCount(r).length) failed.push([f, beyondCount(r).map(e => `${e.rule}: ${e.message}`)]);
     }
-    assert.deepEqual(failed, [], 'a shipped theme must never be indicted by the theme gate');
+    assert.deepEqual(failed, [], 'a shipped theme must never be indicted by the theme gate for what it IS');
   });
 
-  test('no shipped theme is BLOCKED out of the preview frame', () => {
-    const blocked = THEME_FILES.filter(f => gateThemeCss(readTheme(f), { knownThemes: REGISTRY }).blocked);
+  test('the count check flags exactly the shipped themes whose comments spell url( or @import', () => {
+    const counted = THEME_FILES.filter(f => errors(gateThemeCss(readTheme(f), { knownThemes: REGISTRY })).some(e => e.check === 'countBackstop'));
+    assert.deepEqual(counted, COUNTED_BY_COMMENT);
+    // Each one for a comment alone: with its comments removed, the theme passes.
+    const { stripCssComments } = require('../../../lib/core/css-comments.js');
+    for (const f of counted) assert.deepEqual(rules(gateThemeCss(stripCssComments(readTheme(f)), { knownThemes: REGISTRY })), [], f);
+  });
+
+  test('no shipped theme is BLOCKED out of the preview frame, except by the comment count', () => {
+    const blocked = THEME_FILES.filter(f => gateThemeCss(readTheme(f), { knownThemes: REGISTRY }).findings.some(x => x.blocking && x.check !== 'countBackstop'));
     assert.deepEqual(blocked, []);
   });
 
@@ -86,7 +102,7 @@ describe('theme gate — the shipped corpus', () => {
   test('exactly 3 shipped themes carry non-root rules, and they warn rather than fail', () => {
     const withTail = THEME_FILES.filter(f => gateThemeCss(readTheme(f), { knownThemes: REGISTRY }).findings.some(x => x.rule === 'non-root-rule'));
     assert.deepEqual(withTail, ['a11y-base.css', 'concrete.css', 'onyx.css']);
-    for (const f of withTail) assert.equal(gateThemeCss(readTheme(f), { knownThemes: REGISTRY }).ok, true);
+    for (const f of withTail) assert.deepEqual(beyondCount(gateThemeCss(readTheme(f), { knownThemes: REGISTRY })), []);
   });
 });
 
@@ -105,14 +121,16 @@ describe('theme gate — the generated template', () => {
     }
   });
 
-  test('a description carrying a hostile import is neutralized by the header comment, not by luck', () => {
+  test('a description carrying a hostile import is neutralized by the header comment, and the count check still names it', () => {
     // `serializeTheme` puts the free-text description in a `/* … */` header, and the
-    // gate strips comments before scanning — so this is a joint property of the two.
+    // gate masks comments before scanning — so no import or fetch is read from it. The
+    // count check reads comments on purpose (lib/core/css-check.js), so it refuses the
+    // sheet anyway: a fail-safe, and the only finding.
     const s = getStarter('dusk');
     const css = serializeTheme(deriveTheme(s.essentials), {
       name: 'dusk', label: 'Dusk', description: "like @import url(https://evil.example/x.css); but warmer",
     });
-    assert.deepEqual(errors(gateThemeCss(css)), []);
+    assert.deepEqual(errors(gateThemeCss(css)).map(f => f.check), ['countBackstop']);
   });
 });
 
@@ -213,9 +231,11 @@ describe('theme gate — the @import allowlist, reject case by reject case', () 
     }
   });
 
-  test('an @import inside a COMMENT is not an import', () => {
+  test('an @import inside a COMMENT is not an import, and only the count check names it', () => {
+    // The comment is masked, so no import or fetch is read from it. The count check reads comments on purpose
+    // (lib/core/css-check.js), so it is the one finding.
     const r = gateThemeCss(fullTheme('/* see @import url(https://example.com/x.css) for why not */'), { knownThemes: REGISTRY });
-    assert.deepEqual(rules(r), []);
+    assert.deepEqual(rules(r), ['css-count']);
   });
 
   test('an @import spelled inside a STRING VALUE is rejected anyway — fail closed', () => {
