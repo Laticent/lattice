@@ -161,8 +161,8 @@ export const SLIDE_JOBS: SlideJob[] = [
 	{
 		job: 'Compare',
 		layout: 'slope',
-		look: 'Two regions swapped places, and the crossing lines show it before anyone reads a number.',
-		sample: `<!-- @meta{layout=slope} -->
+		look: 'Two regions swapped places: the crossing shows who overtook whom, and the color shows who rose and who fell.',
+		sample: `<!-- @meta{layout=slope, class="signal color-intensity-vivid"} -->
 
 ## The West overtook the North this year.
 
