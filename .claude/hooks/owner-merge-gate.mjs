@@ -196,7 +196,10 @@ const ROW_LEAD_HEAD = /^\s*[—–:,-]+\s*head\s+`?([0-9a-f]{7,40})`?(?![0-9a-z]
  * count, so "hold-to-zoom gesture" or "fix blocked-thread hang" never reads as held; "held-out" is not "held".
  */
 const ROW_HELD = /^(?:held(?!-)|waits? on)\b/i;
-const rowHeld = (rest) => rest.split(/\s+[—–|]\s+|^\s*[—–|]\s*/).some((f) => ROW_HELD.test(f.trim()));
+// Fields split on dashes, pipes, parentheses, commas and semicolons, so "(held: CI red)" or ", held" still
+// holds the row (grader, 2026-12-02). A stray "held" after a comma in a title then refuses, which is safe:
+// the owner is asked again. Only a word inside a field, as in "readers held to the tokenizer", is a title.
+const rowHeld = (rest) => rest.split(/\s+[—–|]\s+|^\s*[—–|]\s*|[(),;]/).some((f) => ROW_HELD.test(f.trim()));
 const rowOf = (line) => {
   const m = ROW_START.exec(line);
   // A title may hold the word "head" too (checker). The plain form puts the head right after the PR

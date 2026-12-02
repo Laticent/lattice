@@ -1195,4 +1195,8 @@ test('a digest row is held only by a status field, never by a word in its title 
     assert.equal(digestHead(digest(`#3746 — head 0e13f4a — Segno P5c PR 2 — ${status}`), 3746), null, status);
   }
   assert.equal(digestHead(digest('#3746 — held — head 0e13f4a — title'), 3746), null, 'right after the number');
+  // A hold written in parentheses or after a comma or semicolon still holds (grader, 2026-12-02).
+  for (const row of ['#5 — head abc1234 — fix X (held: CI red)', '#5 — head abc1234 — fix X, held', '#5 — head abc1234 — fix X; waits on #4']) {
+    assert.equal(digestHead(digest(row), 5), null, row);
+  }
 });
