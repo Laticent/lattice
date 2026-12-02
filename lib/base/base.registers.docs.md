@@ -1436,7 +1436,7 @@ components, so a slide can also name it in its record (`@meta{layout=title, clas
 
 | Deck value | Per-slide class | Effect |
 |---|---|---|
-| `plain` | `cover-centered` | Today's centered block. **Default**: a deck value of `plain` stamps nothing. On one slide it keeps the centered block inside a deck that sets a composition |
+| `centered` | `cover-centered` | The heading block centered on the slide. **Default**: a deck value of `centered` stamps nothing. On one slide it keeps the centered block inside a deck that sets a composition |
 | `masthead` | `cover-masthead` | A heavy rule over the heading, set left. The rule spans the heading's measure, so it does not change length with the words |
 | `ledger` | `cover-ledger` | Small capitals over a double rule, centered |
 | `column` | `cover-column` | An accent column at the right edge, the heading set left. The column runs between the header and footer bands, so it never sits under the footer or a top-right logo, and a long heading wraps short of it |
