@@ -76,6 +76,12 @@ produce the slides we expect, with the page count we expect.
   differ on macOS and Windows.
 - **No user.** Nobody types, taps or scrolls. Interaction is out of scope here.
 
+**Browser driver for new tests: Playwright** (owner, 2026-12-02, command center: "playwright for new
+tests", event `68fa2a8d-b13d-49f2-a9ef-05f11bf89c08`). A NEW test that drives a browser uses Playwright,
+launched on the same Chrome as the export (`executablePath`). Existing Puppeteer tests stay until #3759
+moves them, and the export path (`lattice.js`, `lib/export/`) keeps Puppeteer until #3759's export slice
+and the owner's sign-off. Do not add Puppeteer to a new file.
+
 ## System tier
 
 **What it is.** Three surfaces.
