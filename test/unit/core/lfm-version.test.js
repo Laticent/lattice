@@ -79,7 +79,9 @@ test('the engine renders a notice, not the deck, for another major, and escapes 
   // A line that is not a version is refused too, never read as 1.0 (EXTENDING §6).
   // Failing arm: let lfmRefusalOf return null for 'malformed' and this deck renders its heading.
   const odd = render('---\nlfm: two\n---\n\n# Secret plan\n');
-  assert.deepEqual(odd.diagnostics.map((d) => d.id), ['lfm/major']);
+  assert.deepEqual(odd.diagnostics.map((d) => d.id), ['lfm/version']);
+  // YAML's null states no version, as an empty line does.
+  for (const none of ['~', 'null']) assert.match(render(`---\nlfm: ${none}\n---\n\n# Hi\n`).html, /Hi<\/h1>/, none);
   assert.doesNotMatch(odd.html, /Secret plan/);
   const fine = render('---\nlfm: 1.0.1\n---\n\n# Hi\n');
   assert.equal(fine.diagnostics, undefined);

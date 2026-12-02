@@ -446,7 +446,7 @@ PACKAGES
 
 EXIT CODES
   0  Success
-  1  Usage error, missing file, palette not found, an LFM major version this Lattice does not read, or render failure
+  1  Usage error, missing file, palette not found, an LFM major version this Lattice does not read, an lfm: line that is not a version, or render failure
 
 COMPLETION
   lattice completion <bash|zsh|fish|powershell>

@@ -122,7 +122,9 @@ general availability (owner, 2026-12-02, §9).
 
 ## 7. The spec wording (draft)
 
-The text below lands once #3554 (which brings EXTENDING-1.0 and LFM-1.0 to `main`) merges, in `spec/EXTENDING-1.0.md`,
+**Landed in the spec PR after #3554; the spec files are now canonical.** The landed text differs from these drafts in
+wording (the checker's fixes; reserved names limited to entries a registry marks `deprecated`). The text below
+lands once #3554 (which brings EXTENDING-1.0 and LFM-1.0 to `main`) merges, in `spec/EXTENDING-1.0.md`,
 `spec/LFM-1.0.md`, `spec/SEGNO-1.0.md`, `spec/diagnostics.md`, `spec/LATTICE-FILE-1.0.md`, `spec/README.md`, `RELEASE.md`
 and `lib/core/lfm-version.js`. Each block is the exact wording; section numbers are EXTENDING-1.0's.
 
@@ -204,9 +206,10 @@ but `notes`.
 
 ## 8. Cost and timing
 
-- Nothing ships before a second major exists, except what the spec PR brings: rules 3, 4 and 5 (tombstones, no
-  meaning changes, refusal of a malformed line), the code change for a malformed line, and the version gate on all
-  three render paths. Until it lands, #3554's reader reads a malformed line as 1.0 with a warning.
+- The spec PR brought rules 3, 4 and 5 into the specs, `reserved.json` and `tombstones.json`, and the refusal of a
+  malformed line in `lib/engine` and the command line. Still to build, filed in `followups.d/`: the version gate on
+  the markdown-it and `lib/runtime` render paths, and the render-check CI job on a frozen corpus (a new CI job is
+  the owner's call).
 - The render-diff gate on a frozen corpus (rule 4) is the one new standing cost: a CI job at each minor.
 - Measured on a 200-slide pre-1.0 deck, today's fixes took 1,181 ms against a 60–110 ms render, and a no-op pass 90 ms.
   The tombstone detector and the content-hash cache exist so that no current deck pays that.

@@ -71,8 +71,9 @@ Adding an entry is a registry minor version. Retiring one (`deprecated`) is a re
 listed and a reader still knows it. Removing an entry from the list is a registry major, which ships with the spec's own major. A spec's own version
 moves only when its core or a profile's rules change, never because a registry grew.
 
-A retired entry's name is **reserved**: no later entry, plugin or host key may take it, and
-`spec/conformance/registry/reserved.json` lists it. A name a major removes, a core spelling or a registry entry, is a
+The name of an entry a registry marks `deprecated` is **reserved**: no later entry, plugin or host key may take it,
+and `spec/conformance/registry/reserved.json` lists it (front-matter keys today; a registry that adds `deprecated`
+to its other entries adds their names). A name a major removes, a core spelling or a registry entry, is a
 **tombstone**, listed in `spec/conformance/registry/tombstones.json`, and only a tombstone drives an upgrade (§8). Both
 files only grow; neither is regenerated from the live registries.
 
@@ -171,7 +172,7 @@ nothing of Lattice shows (LFM §7).
 
 **No version changes what existing text means.** No major, minor, patch or registry change may keep a spelling and
 change what a conforming reader shows for it. A construct is renamed or removed instead, and its old spelling is
-reserved or tombstoned (§3). A conformance render check on a frozen corpus of documents runs at every minor and fails
+reserved or tombstoned (§3). A conformance render check on a frozen corpus of documents MUST run at every minor and fail
 when a legal document's render changes without a tombstone.
 
 **A major ships only with the owner's consent,** on a written case for why its gain beats the cost of an upgrade for

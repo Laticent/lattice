@@ -174,8 +174,8 @@ library's API settle. Only `@laticent/lattice` makes the 1.0 promise.
 
 **Every published version stays installable.** A version of `@laticent/lattice` on npm
 is never unpublished; a version with a defect is deprecated (`npm deprecate`) with a
-message naming the fix. An old deck can always be rendered by the engine it was made
-with, beside the upgrade path (`engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`).
+message naming the fix. A deck made with a published engine can always be rendered by
+that engine, beside the upgrade path (`engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`).
 
 > **No contract-diff backstop (yet).** The bump trusts the changeset. A
 > structural break (e.g. a removed `exports` key) filed as `minor` would
