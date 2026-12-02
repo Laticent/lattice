@@ -111,6 +111,13 @@ wasted energy.")
   H with the same diff and green CI; anything more asks again. (2026-12-01, command center: "approve
   all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`)
 
+- **Safety is built in, and a level picks it.** A parser or gate that reads outside input is safe by
+  default; a caller opts down, never up. Segno's CSS reader gets one `trust` option, `'untrusted'` by
+  default, each level a named set of checks, with single checks still switchable
+  (`engineering/decisions/2026-12-02-segno-css-trust-levels.md`). (2026-12-02, command center: "a safe
+  parser is a thing right? we want safety built in", event `11e259bc-69cb-4eeb-ae58-4712ba260d43`;
+  "option B", event `d68bfd38-0379-45ca-b9dd-2728f466bddf`.)
+
 ## When unsure
 
 Leave it for the owner, with the question written so they can answer it in one word.
