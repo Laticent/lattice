@@ -1,0 +1,112 @@
+---
+title: Typography
+description: How Lattice sets the type on your slides, the two choices you make, and how to keep every slide easy to read.
+---
+
+import CraftLab from '../../../components/craft/CraftLab.astro';
+
+export const LAB_SETS = `---
+typography: editorial
+---
+
+<!-- @meta{layout=content} -->
+\`Quarterly review\`
+## Revenue doubled in two quarters
+
+- Enterprise renewals carried most of the growth
+- Churn fell for the third quarter running
+- The pipeline for next quarter is the largest on record
+`;
+
+export const LAB_VENUE = `---
+venue: laptop
+---
+
+<!-- @meta{layout=content} -->
+## Three things to decide today
+
+- Approve the hiring plan for the second half
+- Move the launch to March
+- Fund the pilot in two more regions
+`;
+
+You don't pick font sizes in Lattice. You write your slide, and Lattice sizes
+every piece of text by the job it does: the title, the text people read, the
+small labels. Titles always look like titles and body text always looks like
+body text, on every slide and in every theme.
+
+You make two choices, both at the top of your deck:
+
+```yaml
+typography: editorial # the look of the type: classic, editorial, condensed or festival
+venue: conference     # where you'll present: laptop, huddle, conference, hall
+```
+
+## Choose a look
+
+`typography:` picks a pair of typefaces that work together: one for titles
+and one for body text. Each pair was tested on every theme, in light and dark.
+
+| Set | Feels | Good for |
+|---|---|---|
+| `classic` (default) | Elegant serif titles, clean body | Company and team decks |
+| `editorial` | Bookish, serious | Reports, government, academic |
+| `condensed` | Bold, condensed titles | Launches, sales, brand |
+| `festival` | Warm, friendly | Culture, nonprofits, donors |
+
+<CraftLab
+	label="Try each look"
+	kind="none"
+	editMarkdown
+	markdown={LAB_SETS}
+	hint="Change editorial to classic, condensed or festival. The typefaces change but the sizes don't, so a slide that fits in one look fits in the others."
+/>
+
+Some things stay the same in every look, so your slides stay easy to read:
+
+- **Headers, footers and page numbers** use one quiet typeface, so they never
+  compete with your content.
+- **The small label above a title** is set in italic, so it reads as part of
+  the title.
+- **Numbers in charts** line up in neat columns.
+
+## Choose a venue
+
+`venue:` tells Lattice where people will see your slides, and it sizes all the
+text for the back row. Everything grows, and the small labels grow a little
+more so they stay readable from the back.
+
+| `venue:` | Who is watching |
+|---|---|
+| `laptop` (default) | One person reading on a screen, a PDF or a handout |
+| `huddle` | A few people around a TV |
+| `conference` | A meeting room with a large screen or projector |
+| `hall` | A large audience and a stage screen |
+
+<CraftLab
+	label="Change the room"
+	kind="none"
+	editMarkdown
+	markdown={LAB_VENUE}
+	hint="Change laptop to conference, then hall. All the text grows. A bigger room fits fewer lines, so say less on each slide."
+/>
+
+## Keep slides easy to read
+
+- **Say less instead of shrinking text.** If a slide doesn't fit, cut words or
+  split it into two slides. Lattice never shrinks your text to make it fit.
+- **Keep lines short.** Long lines are hard to follow. Lattice keeps paragraphs
+  at a comfortable width, so a paragraph that runs long becomes more lines, not
+  wider ones. Keep titles short too: a title reads best as one line.
+- **One idea per slide.** A slide with one clear title and a few short points
+  reads faster than a full one.
+- **Let the title make the point.** Write the title as the sentence you want
+  people to remember, such as "Revenue doubled in two quarters", not "Revenue".
+
+## Learn more
+
+- [How we think about type](/typography/concepts/): the ideas behind
+  Lattice typography, with live slides to try.
+- [Typography anywhere](/typography/anywhere/): use the same ideas on a web
+  page, a report or an app.
+- [Front matter](/reference/front-matter/): every setting at the top of a deck.
