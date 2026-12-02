@@ -2,6 +2,8 @@ import * as React from 'react';
 import { nextIndex, type Palette } from '@/lib/restyle-carousel';
 import { slideFrameStyle } from '@/lib/slide-frame';
 import { createSingleSlideRenderer } from '@/playground/single-slide-render';
+import { LiveFrame } from './LiveFrame';
+import { registerExpand } from './slide-expand-bus';
 
 // "Your brand, one line": one slide re-rendered live through every palette,
 // auto-advancing. The swatch rail + the active-name readout are React (shadcn-
@@ -155,6 +157,16 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 
 	const active = palettes[idx];
 
+	// The frame expands the slide in the palette showing when it was tapped.
+	React.useEffect(
+		() =>
+			registerExpand('restyle', () => {
+				const p = palettes[idxRef.current];
+				return p ? { title: `theme: ${p.name}`, sample: data.sample, drawn: data.drawn, paletteOverride: p.name } : null;
+			}),
+		[palettes, data.sample, data.drawn],
+	);
+
 	// Pause the auto-cycle while the pointer is over the live stage; resume on
 	// leave. Bound to the figure (which carries a role), so no static element
 	// gains interactivity. Keyboard users stop the cycle by focusing a swatch.
@@ -167,32 +179,32 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 
 	return (
 		<div className="lx-ui mx-auto max-w-[860px]">
-			{/* The front-matter strip. Its theme chip reserves the width of the longest line,
-			    "theme: a11y-achromatopsia" (25ch of text plus the chip's padding and border),
-			    so the chip never changes width as the cycle advances. */}
-			<div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-				<span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-					Deck settings
-				</span>
-				<code
-					className="min-w-[calc(25ch+18px)] rounded-md border border-border bg-card px-2 py-1 font-mono text-[13px] text-foreground"
-				>
-					theme: <span className="font-semibold text-primary">{active?.name ?? ''}</span>
-				</code>
-			</div>
-			<figure
-				ref={stageRef}
-				role="img"
+			{/* The shared LiveFrame. Its caption bar carries the deck setting that changes, so the
+			    reader sees the one line and the slide it restyles together; the setting reserves
+			    the width of the longest line, "theme: a11y-achromatopsia", so nothing moves as the
+			    cycle advances. The pointer over the frame pauses the cycle. */}
+			<LiveFrame
+				title={<span className="max-sm:sr-only">Deck settings</span>}
+				meta={
+					<code className="inline-block min-w-[26ch] text-right font-mono text-[12.5px] text-foreground">
+						theme: <span className="font-semibold text-primary">{active?.name ?? ''}</span>
+					</code>
+				}
+				expandId="restyle"
 				onMouseEnter={pause}
 				onMouseLeave={resume}
-				// The shared SLIDE FRAME (docs/src/lib/slide-frame.ts): no radius, border or
-				// background of its own, so the slide shows the deck's own corner. The edge is
-				// what separates it from the `bg-muted` band this section sits on.
-				data-slide-frame
-				style={slideFrameStyle('stage')}
-				className="live-host relative m-0 aspect-video w-full overflow-hidden"
-				aria-label="A slide re-rendered through the selected palette"
-			/>
+			>
+				<div
+					ref={stageRef}
+					role="img"
+					// The shared SLIDE FRAME (docs/src/lib/slide-frame.ts): no radius, border or
+					// background of its own, so the slide shows the deck's own corner.
+					data-slide-frame
+					style={slideFrameStyle('tile')}
+					className="live-host relative m-0 aspect-video w-full overflow-hidden"
+					aria-label="A slide re-rendered through the selected palette"
+				/>
+			</LiveFrame>
 			{/* The palette name sits on its OWN line under the swatches, never beside
 			    them. Beside them, a long name ("A11y Achromatopsia") took width from
 			    the swatch row, so the swatches re-wrapped as the cycle advanced and the

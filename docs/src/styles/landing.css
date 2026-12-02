@@ -57,6 +57,7 @@
 	--icon-sliders-horizontal: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cline x1='21' x2='14' y1='4' y2='4'/%3e%3cline x1='10' x2='3' y1='4' y2='4'/%3e%3cline x1='21' x2='12' y1='12' y2='12'/%3e%3cline x1='8' x2='3' y1='12' y2='12'/%3e%3cline x1='21' x2='16' y1='20' y2='20'/%3e%3cline x1='12' x2='3' y1='20' y2='20'/%3e%3cline x1='14' x2='14' y1='2' y2='6'/%3e%3cline x1='8' x2='8' y1='10' y2='14'/%3e%3cline x1='16' x2='16' y1='18' y2='22'/%3e%3c/svg%3e");
 	--icon-pencil: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/%3e%3cpath d='m15 5 4 4'/%3e%3c/svg%3e");
 	--icon-play: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='6 3 20 12 6 21 6 3'/%3e%3c/svg%3e");
+	--icon-maximize: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='15 3 21 3 21 9'/%3e%3cpolyline points='9 21 3 21 3 15'/%3e%3cline x1='21' x2='14' y1='3' y2='10'/%3e%3cline x1='3' x2='10' y1='21' y2='14'/%3e%3c/svg%3e");
 	--icon-x: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M18 6 6 18'/%3e%3cpath d='m6 6 12 12'/%3e%3c/svg%3e");
 	--icon-pause: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='14' y='4' width='4' height='16' rx='1'/%3e%3crect x='6' y='4' width='4' height='16' rx='1'/%3e%3c/svg%3e");
 	--icon-volume2: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/%3e%3cpath d='M15.54 8.46a5 5 0 0 1 0 7.07'/%3e%3cpath d='M19.07 4.93a10 10 0 0 1 0 14.14'/%3e%3c/svg%3e");
@@ -101,6 +102,7 @@
 .ico-chevron-right { --ico: var(--icon-chevron-right); }
 .ico-check { --ico: var(--icon-check); }
 .ico-x { --ico: var(--icon-x); }
+.ico-maximize { --ico: var(--icon-maximize); }
 .ico-settings { --ico: var(--icon-settings); }
 .ico-gallery { --ico: var(--icon-gallery); }
 .ico-plus { --ico: var(--icon-plus); }
@@ -595,4 +597,74 @@ html[data-device-tier='lite'] *::after {
 }
 @media (prefers-reduced-motion: reduce) {
 	.restyle-swatch { transition: none; }
+}
+
+/* LiveFrame (components/landing/LiveFrame.tsx): one frame for every live slide on the home page,
+ * the Studio preview's window made shared. A caption bar (what it is, one fact, the expand
+ * button), then the slide inset. The tap layer over the slide opens the same expanded view as
+ * the button, because a slide is an iframe whose clicks never reach the page. */
+.live-frame {
+	margin: 0;
+	min-width: 0;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: 14px;
+	background: var(--bg-alt);
+	box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--text-heading) 28%, transparent);
+}
+.live-frame-bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	padding: 4px 6px 4px 14px;
+	border-bottom: 1px solid var(--border);
+}
+.live-frame-title {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--text-heading);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.live-frame-meta {
+	flex: none;
+	font-family: var(--font-mono);
+	font-size: 11.5px;
+	color: var(--text-muted);
+}
+.live-frame-expand {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--text-muted);
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+	transition: transform 0.12s ease-out;
+}
+.live-frame-expand .ico { font-size: 16px; }
+.live-frame-expand:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.live-frame-expand:active { transform: scale(0.94); }
+@media (pointer: coarse) {
+	.live-frame-expand { width: 44px; height: 44px; }
+}
+@media (hover: hover) and (pointer: fine) {
+	.live-frame-expand:hover { background: color-mix(in srgb, var(--text-heading) 8%, transparent); color: var(--text-heading); }
+}
+.live-frame-body { position: relative; padding: 12px; }
+.live-frame-zoom { position: absolute; inset: 12px; z-index: 2; cursor: zoom-in; }
+.live-frame-zoom-tile { inset: 0; }
+@media (prefers-reduced-motion: reduce) {
+	.live-frame-expand { transition: none; }
+	.live-frame-expand:active { transform: none; }
 }

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { createSingleSlideRenderer } from '@/playground/single-slide-render';
+import { registerExpand } from './slide-expand-bus';
 
 // Invisible controller island for the home page's live room slides: the six rooms of the
 // "Who's in the room?" journeys. The panels are static (server-rendered in <Journeys>); this
@@ -12,7 +13,7 @@ import { createSingleSlideRenderer } from '@/playground/single-slide-render';
 // the playground uses (React orchestrates; the engine renders).
 
 export type FieldCardsData = {
-	cards: Record<string, { sample: string; drawn: boolean }>;
+	cards: Record<string, { sample: string; drawn: boolean; title: string }>;
 	themeBase: string;
 	runtimeUrl: string;
 	engineUrl: string;
@@ -84,8 +85,14 @@ export default function FieldCardsLive({ data }: { data: FieldCardsData }) {
 		});
 		mo.observe(root, { attributes: true, attributeFilter: ['data-palette', 'data-mode'] });
 
+		// Each room's frame expands its slide (LiveFrame `data-expand="room-<key>"`).
+		const unregister = Object.entries(data.cards).map(([key, c]) =>
+			registerExpand(`room-${key}`, () => ({ title: c.title, sample: c.sample, drawn: c.drawn })),
+		);
+
 		return () => {
 			canceled = true;
+			for (const u of unregister) u();
 			io?.disconnect();
 			mo.disconnect();
 			clearTimeout(t);

@@ -24,6 +24,7 @@ import { HeroActions, HeroAsk, HeroChange, HeroCopy } from '../components/landin
 import HeroPreview from '../components/landing/HeroPreview.tsx';
 import {
 	Journeys,
+	ROOM_EXPAND_TITLES,
 	NextSteps,
 	nextStepsFor,
 	QualityLayers,
@@ -39,6 +40,7 @@ import { scorecardHalves, typeSizeCount, venueFindings } from '../components/lan
 import RestyleShowcase from '../components/landing/RestyleShowcase.tsx';
 import { SlideJobsLive, VenueDemoLive } from '../components/landing/LiveDemos.tsx';
 import StudioPreview from '../components/landing/StudioPreview.tsx';
+import SlideExpand from '../components/landing/SlideExpand.tsx';
 import { DECKS } from '../components/studio/decks';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { joinBase } from '../lib/base-url.mjs';
@@ -142,7 +144,7 @@ const needsDrawn = (s) => sourceHasDrawnFence(s || '');
 // through the same engine runtime the hero + carousel use. The sources live in
 // room-decks.ts.
 const cardData = Object.fromEntries(
-	Object.entries(ROOM_SLIDES).map(([key, sample]) => [key, { sample, drawn: needsDrawn(sample) }]),
+	Object.entries(ROOM_SLIDES).map(([key, sample]) => [key, { sample, drawn: needsDrawn(sample), title: ROOM_EXPAND_TITLES[key] ?? key }]),
 );
 
 // Shared engine endpoints handed to every live island. `engineUrl` is the
@@ -237,6 +239,7 @@ const outputExceptionVersion = exceptionHead.match(/version\s+([\d.]+)/i)?.[1] ?
 if (!outputExceptionVersion) throw new Error(`index.astro: no version in LICENSE-EXCEPTIONS' first line: ${exceptionHead}`);
 
 // The three next-step cards live in sections.tsx with the rest of the landing copy.
+const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl };
 const nextSteps = nextStepsFor(url);
 ---
 
@@ -461,6 +464,9 @@ const nextSteps = nextStepsFor(url);
 					<NextSteps links={nextSteps} />
 				</div>
 			</section>
+			{/* Opens any LiveFrame's slide large (its button, or a tap on the slide). Only the
+			     click listener is startup JavaScript; the dialog loads on the first click. */}
+			<SlideExpand client:idle data={expandData} />
 		</main>
 
 		<footer class="foot">

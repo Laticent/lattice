@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AGENT_ENTRY } from '@/lib/discovery.mjs';
 import { librariesNav } from '@/lib/nav.mjs';
 import { slideFrameStyle } from '@/lib/slide-frame';
+import { LiveFrame } from './LiveFrame';
 
 // Static marketing sections — rendered to HTML server-side (NO client:
 // directive → zero JS). They use the bridged shadcn token utilities (bg-card,
@@ -118,6 +119,8 @@ export function SayMoreSection() {
 type Room = {
 	live: string;
 	choice: string;
+	/** The layout's plain name, for the frame's caption bar. */
+	layoutName: string;
 	room: string;
 	who: string;
 	outcome: string;
@@ -131,6 +134,7 @@ const ROOMS: Room[] = [
 	{
 		live: 'boardroom',
 		choice: 'Board and investors',
+		layoutName: 'Verdict grid',
 		room: 'The boardroom',
 		who: 'Executives, finance, founders',
 		outcome: 'The board reads the decision, not the decoration.',
@@ -141,6 +145,7 @@ const ROOMS: Room[] = [
 	{
 		live: 'pitch',
 		choice: 'Clients',
+		layoutName: 'Funnel',
 		room: 'The pitch',
 		who: 'Sales and marketing teams',
 		outcome: 'Every rep sends a deck that looks like the brand.',
@@ -151,6 +156,7 @@ const ROOMS: Room[] = [
 	{
 		live: 'briefing',
 		choice: 'Public sector',
+		layoutName: 'Policy recommendation',
 		room: 'The briefing',
 		who: 'Government and the public sector',
 		outcome: 'Members see the recommendation and its evidence in one view.',
@@ -161,6 +167,7 @@ const ROOMS: Room[] = [
 	{
 		live: 'lecture',
 		choice: 'Students',
+		layoutName: 'Math',
 		room: 'The lecture hall',
 		who: 'Faculty, researchers, students',
 		outcome: 'Students follow the argument one step at a time.',
@@ -171,6 +178,7 @@ const ROOMS: Room[] = [
 	{
 		live: 'mission',
 		choice: 'Donors',
+		layoutName: 'Stats',
 		room: 'The mission',
 		who: 'Nonprofits and foundations',
 		outcome: 'Donors see what their gift did.',
@@ -181,6 +189,7 @@ const ROOMS: Room[] = [
 	{
 		live: 'review',
 		choice: 'Specialists',
+		layoutName: 'Gantt chart',
 		room: 'The review',
 		who: 'Engineers, lawyers, analysts, project leads',
 		outcome: 'The team sees the plan, the risk, and the code on one page.',
@@ -189,6 +198,11 @@ const ROOMS: Room[] = [
 		deck: { label: 'a full project status review', path: 'general-team/project-status' },
 	},
 ];
+
+/** The expanded slide's title per room key, for FieldCardsLive (index.astro passes it in). */
+export const ROOM_EXPAND_TITLES: Record<string, string> = Object.fromEntries(
+	ROOMS.map((r) => [r.live, `${r.room} · ${r.layoutName}`]),
+);
 
 const CODE = 'code';
 
@@ -252,16 +266,19 @@ export function Journeys({
 						<p className="room-who">{r.who}</p>
 						<p className="journey-outcome">{r.outcome}</p>
 					</div>
-					{/* Live-preview host — filled by FieldCardsLive (data-live-card). A slide
-					    frame (docs/src/lib/slide-frame.ts): it never shapes the slide. */}
-					<div
-						className="journey-slide live-host relative aspect-video overflow-hidden"
-						data-slide-frame
-						style={slideFrameStyle('tile')}
-						data-live-card={r.live}
-						role="img"
-						aria-label={`A sample slide for ${r.room.toLowerCase()}`}
-					/>
+					{/* Live-preview host — filled by FieldCardsLive (data-live-card), which also
+					    registers it for expanding. A slide frame (docs/src/lib/slide-frame.ts): it
+					    never shapes the slide. */}
+					<LiveFrame className="journey-slide" title={r.layoutName} meta="live" expandId={`room-${r.live}`}>
+						<div
+							className="live-host relative aspect-video overflow-hidden"
+							data-slide-frame
+							style={slideFrameStyle('tile')}
+							data-live-card={r.live}
+							role="img"
+							aria-label={`A sample slide for ${r.room.toLowerCase()}`}
+						/>
+					</LiveFrame>
 					<div className="journey-rest">
 						<p className="journey-body">{r.body}</p>
 						<div className="journey-ask">

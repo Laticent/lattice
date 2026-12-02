@@ -429,3 +429,27 @@ covers less than the old hero-tab remount did.
 Swept after: no layout shift on load, no sideways overflow in any journey, no console errors
 (Chromium 390 and 1440, WebKit iPhone 15 Pro, light and dark); axe 0.
 
+## 16. One frame for every live slide, with expand (owner, 2026-12-02, in this PR)
+
+The owner liked the Studio preview's window and asked for the same framing on every live slide,
+with an expand control ("Add it to #3765 now"). Built:
+
+- **`LiveFrame`** (`docs/src/components/landing/LiveFrame.tsx`): a caption bar (what the slide is,
+  one fact in mono, the expand button) over the slide set inset. Used by the six journey slides, the
+  slide-jobs picker, the venue demo (each slide of the fix expands on its own), the restyle carousel
+  (the `theme:` setting moved into its caption bar) and the Studio preview. The hero demo stays the
+  Studio window it already is.
+- **Expand:** the caption-bar button, always visible (a phone has no hover; a keyboard needs a stop),
+  and a tap anywhere on the slide, through a tap layer hidden from assistive tech, since a slide is
+  an iframe whose clicks never reach the page. Islands register each slide in
+  `slide-expand-bus.ts`; `SlideExpand` listens for `[data-expand]` clicks and loads
+  `SlideExpandDialog` (the site's shared dialog, the slide drawn live through `DeckPreview`) on the
+  first one. Escape, a tap outside and Close dismiss it; focus returns to the frame's button.
+- **Cost, measured:** home HTML 113.9 KB at the ceiling's 118.2 KB (the icon is the shared CSS mask
+  set, not an SVG per frame); startup JavaScript 306.1 KB, 2.4 KB more than before the frames, for the
+  listener, and still 3.2 KB under `main`. The proposal's "no startup JavaScript" estimate was wrong
+  by those 2.4 KB.
+- **Checked:** WebKit (iPhone 15 Pro) and Chromium 1440, light and dark: eight frames, button and
+  tap both open the right slide (the carousel's in its current palette), Escape closes and focus
+  returns, no overflow, no errors; axe 0; `SlideExpand.test.tsx` (failing arm shown: no focus return).
+
