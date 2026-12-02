@@ -122,8 +122,9 @@ general availability (owner, 2026-12-02, §9).
 
 ## 7. The spec wording (draft)
 
-The text below lands in `spec/EXTENDING-1.0.md` and `spec/LFM-1.0.md` once #3554 (which brings both files to `main`)
-merges. Each block is the exact wording; section numbers are EXTENDING-1.0's.
+The text below lands once #3554 (which brings EXTENDING-1.0 and LFM-1.0 to `main`) merges, in `spec/EXTENDING-1.0.md`,
+`spec/LFM-1.0.md`, `spec/SEGNO-1.0.md`, `spec/diagnostics.md`, `spec/LATTICE-FILE-1.0.md`, `spec/README.md`, `RELEASE.md`
+and `lib/core/lfm-version.js`. Each block is the exact wording; section numbers are EXTENDING-1.0's.
 
 **EXTENDING §6, replacing its last paragraph:**
 
@@ -150,7 +151,8 @@ merges. Each block is the exact wording; section numbers are EXTENDING-1.0's.
 construct, each old spelling tombstoned". §1's "the core changes only in a new major" gains "and only by renaming or
 removing". LFM §9's copy of the table changes the same way.
 
-**EXTENDING §3, removing a retired entry:** a removed entry's name stays reserved; `tombstones.json` and the reserved
+**EXTENDING §3, removing a retired entry:** removing an entry is a registry major, which ships with an LFM major, so
+the removed name becomes a tombstone and the major's upgrade step rewrites it; a name only retired stays reserved; `tombstones.json` and the reserved
 names are append-only files, never regenerated from the live registry.
 
 **SEGNO-1.0 §8, replacing "A change that would alter or refuse a span 1.0 reads is a 2.0":** "No version alters a span
