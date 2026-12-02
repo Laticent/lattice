@@ -33,18 +33,18 @@ describe('spectrum-keys ↔ lib/core/resolve-spectrum.js', () => {
 describe('reading and writing one axis', () => {
 	it('merges a preset per axis, as the engine does', () => {
 		expect(mergeSpectrum('spectrum', 'left', 'solid')).toBe('solid left');
-		expect(mergeSpectrum('spectrum', 'duo band', 'solid')).toBe('duo band');
+		expect(mergeSpectrum('spectrum', 'duo thick', 'solid')).toBe('duo thick');
 		expect(mergeSpectrum('spectrum', undefined, null)).toBe('');
 	});
 
 	it('turning a placed card stripe off keeps the off word, and a trim style is written', () => {
-		expect(writeSpectrumWord('card-spectrum', 'rainbow top band', null, 'style', 'off')).toBe('off top band');
+		expect(writeSpectrumWord('card-spectrum', 'rainbow top thick', null, 'style', 'off')).toBe('off top thick');
 		expect(writeSpectrumWord('card-spectrum', 'rainbow', null, 'style', 'off')).toBe('');
 		expect(writeSpectrumWord('trim-spectrum', 'mono', null, 'style', 'solid')).toBe('solid');
 	});
 
 	it('a card line with an edge or a weight but no style renders the rainbow, exactly as the engine stamps it', () => {
-		for (const [own, want] of [['top band', 'rainbow top band'], ['off top', 'off top'], ['solid', 'solid'], ['', '']] as const) {
+		for (const [own, want] of [['top thick', 'rainbow top thick'], ['off top', 'off top'], ['solid', 'solid'], ['', '']] as const) {
 			expect(mergeSpectrum('card-spectrum', own, null)).toBe(want);
 			const engine = resolveSpectrum.spectrumDeckTokens(own ? `card-spectrum: ${own}` : '');
 			const studio = resolveSpectrum.CARD_SPECTRUM_REGISTER.classes(want).filter((t: string) => !['no-card-spectrum', 'card-spectrum-left', 'card-spectrum-regular'].includes(t));
@@ -58,17 +58,17 @@ describe('reading and writing one axis', () => {
 		expect(writeSpectrumWord('spectrum', 'left', 'solid', 'style', 'solid'), 'the preset gives solid').toBe('left');
 		expect(writeSpectrumWord('spectrum', 'left', 'solid', 'style', 'rainbow'), 'the default overrides a preset').toBe('rainbow left');
 		expect(writeSpectrumWord('spectrum', 'left', null, 'edge', null)).toBe('');
-		expect(parseSpectrum('card-spectrum', writeSpectrumWord('card-spectrum', '', null, 'weight', 'band'))).toEqual({ weight: 'band' });
+		expect(parseSpectrum('card-spectrum', writeSpectrumWord('card-spectrum', '', null, 'weight', 'thick'))).toEqual({ weight: 'thick' });
 	});
 
 	it('the deck panel writes one line and the row reads back what renders', () => {
 		let src = '---\ntheme: indaco\n---\n\n## A\n';
 		src = writeSpectrumAxis(src, 'spectrum', 'edge', 'left');
-		src = writeSpectrumAxis(src, 'spectrum', 'weight', 'band');
-		expect(src).toMatch(/^spectrum: "?left band"?$/m);
-		expect(registerValue(src, 'spectrum')).toBe('left band');
+		src = writeSpectrumAxis(src, 'spectrum', 'weight', 'thick');
+		expect(src).toMatch(/^spectrum: "?left thick"?$/m);
+		expect(registerValue(src, 'spectrum')).toBe('left thick');
 		src = applyPreset(src, 'brand');
-		expect(registerValue(src, 'spectrum'), 'brand gives the style, the deck the edge and weight').toBe('solid left band');
+		expect(registerValue(src, 'spectrum'), 'brand gives the style, the deck the edge and weight').toBe('solid left thick');
 		src = writeSpectrumAxis(src, 'spectrum', 'edge', null);
 		src = writeSpectrumAxis(src, 'spectrum', 'weight', null);
 		expect(src).not.toMatch(/^spectrum:/m);
@@ -81,6 +81,6 @@ describe('the preset change count', () => {
 		expect(presetChanges(deck('spectrum: top'))).toEqual([]);
 		expect(presetChanges(deck('preset: brand\nspectrum: solid top regular'))).toEqual([]);
 		expect(presetChanges(deck('preset: brand\nspectrum: left'))).toEqual(['spectrum']);
-		expect(presetChanges(deck('spectrum: band'))).toEqual(['spectrum']);
+		expect(presetChanges(deck('spectrum: thick'))).toEqual(['spectrum']);
 	});
 });

@@ -39,7 +39,7 @@
  *   word-cloud                 moderate, multi-cat, occasional 90°
  *   word-cloud constellation   sparse, accent + supporting cat, 0° only
  *   word-cloud dense           tight, full cat rotation, 0° + 90° mix
- *   word-cloud spectrum        moderate, heat-ramp by weight, 0° only
+ *   word-cloud gradient        moderate, heat-ramp by weight, 0° only
  *   word-cloud focal           tight, hero top tier + cat satellites
  *
  * Sibling implementations:

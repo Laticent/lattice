@@ -1,45 +1,40 @@
 #!/usr/bin/env node
 /**
- * May the night desk merge this PR while the owner is away? One answer, read from
- * GitHub, the same way every time.
+ * May this PR merge without the owner's word? One answer, read from GitHub, the same way every time.
  *
- * The owner hands the night desk merge authority by typing "good night" or "afk" in a
- * session they opened with `/desk-night` (.claude/hooks/owner-merge-gate.mjs). That word
- * covers only PRs that pass every rule below. The merge gate runs THIS tool itself, taken
- * from `origin/main` rather than the working tree, before each merge, so the rules hold
- * whatever the desk believes. The owner's choices, 2026-11-21, after a red team, an
- * inversion and a checker reviewed the first draft:
+ * The safe-to-undo flow (the owner's decisions, 2026-12-01: phase 1 "A", event 88a9ec6d; D1 A, D2 B,
+ * D3 A, event 7f7ac51f) replaced the old modes: in the command center, the merge gate
+ * (.claude/hooks/owner-merge-gate.mjs) lets the session's own merge of a PR through when THIS tool,
+ * taken from `origin/main` rather than the working tree, finds it eligible, and the merge brake is off.
+ * The rules, from the owner's choices of 2026-11-21 onward, each reviewed by a red team, an inversion
+ * and a checker:
  *   - VERY HIGH only: the newest 🚦 card, posted by the owner's account and never edited,
  *     reads VERY HIGH on its confidence line, picks MERGE, names a checker on its graded-by line, and
  *     names the PR's current head sha (a card that names an older head graded other code);
  *   - the owner's own work: the PR and the card come from an owner login, from this
- *     repository (no forks), and not from the night session itself;
+ *     repository (no forks), and not from the merging session itself;
  *   - green: the `ci` check from GitHub Actions succeeded on the head, GitHub reports the
  *     PR clean or merely behind `main`, and no nightly or golden-bless run on `main` is red;
  *   - not ejected: the merge queue has not already failed this head (`ejectedReason`, 2026-11-29);
- *   - non-visual and outside the control plane: every changed path, old and new, sits under
- *     an allowed root and matches no never-merge pattern (visual surfaces wait for the
- *     morning digest); no breaking record (a `**Breaking:**` line or a `major` changeset
- *     bump); no security, release or dependency label; not a release; no bot.
+ *   - safe to undo: every changed path, old and new, sits under an allowed root and matches no
+ *     never-merge pattern (control plane, security, export, visual: those wait for the owner); no
+ *     breaking record (a `**Breaking:**` line or a `major` changeset bump); no security, release or
+ *     dependency label; not a release; no bot. The owner kept today's roots (D2 B).
  * Anything unreadable, missing or over a size limit is a no.
  *
- * Auto mode uses the same answer by day (the owner's decision, 2026-11-29): after the owner
- * types "auto on" in the command center, the gate runs this tool before each of that
- * session's merges, with `--session` naming the command center.
- *
  * A narrow HIGH (the owner's decision, 2026-11-30, "narrow", event 8d25891d-614f-4be1-bc77-a3991481dd88):
- * with `--allow-high`, which only auto mode passes (never night mode), a HIGH card passes too when its
- * ceiling block shows why it cannot reach VERY HIGH, what that would take, and that only the owner or a
- * real device could do it (`ceilingReason`). Every other rule above still holds.
+ * with `--allow-high`, which the gate passes, a HIGH card passes too when its ceiling block shows why
+ * it cannot reach VERY HIGH, what that would take, and that only the owner or a real device could do
+ * it (`ceilingReason`). Every other rule above still holds.
  *
- * Usage: node tools/night-eligible.mjs <pr> --session <session_…> [--allow-high] [--json]
+ * Usage: node tools/merge-eligible.mjs <pr> --session <session_…> [--allow-high] [--json]
  *   exit 0 eligible · 1 not eligible (the reasons print) · 2 bad input · 3 GitHub could
  *   not be read (the gate treats every non-zero exit as "no", so it fails closed).
- * Needs GITHUB_TOKEN. Contract: engineering/workflow/fleet.md §Desks, "Night mode".
+ * Needs GITHUB_TOKEN. Contract: engineering/workflow/merging.md §Merging, "The safe-to-undo flow".
  *
  * Behind an HTTPS proxy (a cloud session) it re-runs itself once with NODE_USE_ENV_PROXY=1: Node's built-in fetch
  * ignores HTTPS_PROXY, so a direct run went to GitHub with the sandbox's placeholder token and got 401 on every PR
- * (2026-11-30), which stalled the night-desk and fleet pre-checks. Through the proxy the real credential is added.
+ * (2026-11-30), which stalled the fleet pre-checks. Through the proxy the real credential is added.
  * The merge gate (.claude/hooks/owner-merge-gate.mjs) already sets the variable itself, so it never re-runs.
  */
 
@@ -49,13 +44,19 @@ const REPO = 'Laticent/lattice';
 /** Logins whose PRs and cards count as the owner's. */
 export const OWNER_LOGINS = ['saden1'];
 
-/** A night merge may only touch files under these roots. */
+/** A merge without the owner may only touch files under these roots (the safe-to-undo list). */
 export const ALLOWED_ROOTS = [/^lib\//, /^tools\//, /^test\//, /^engineering\//, /^design\//, /^followups\.d\//, /^changelog\.d\//, /^\.changeset\/[^/]+\.md$/];
 
 /** ...and never these, even under an allowed root: control plane, gates, export, visual. */
 export const NEVER_PATHS = [
-  // the merge gate, the card, the checker and the gates the next night depends on
-  /^tools\/(night-eligible|merge-question)\.mjs$/,
+  // the merge gate, the card, the checker and the gates the next merge depends on
+  /^tools\/(merge-eligible|merge-question)\.mjs$/,
+  // the merge brake, the ejection check the gate copies beside this tool, and the retired-word check
+  /^tools\/(merge-brake|retired-words)\.mjs$/,
+  /^tools\/queue-eject\.js$/,
+  // the command center's role card: where its duties on a stop are written
+  /^engineering\/roles\//,
+  /^test\/unit\/tools\/(merge-brake|retired-words)\.test\.js$/,
   // A fixed never-list, explicit paths (owner, 2026-12-01, design v4 phase 1, event 88a9ec6d): the
   // arming tool and what it imports, which the gate runs from main; the lock tool and relay readers;
   // the usage reader; the merge order; the question tools; the hook runner config.
@@ -74,8 +75,8 @@ export const NEVER_PATHS = [
   /^tools\/check-commit-msg\.sh$/,
   /^tools\/flaky-test-baseline\.json$/,
   /^lib\/authoring\/lint-core\.js$/,
-  /^test\/unit\/tools\/(owner-merge-gate|night-eligible)(\.fuzz)?\.test\.js$/,
-  /^test\/fixtures\/(owner-merge-gate|night-eligible)-fuzz\.json$/,
+  /^test\/unit\/tools\/(owner-merge-gate|merge-eligible)(\.fuzz)?\.test\.js$/,
+  /^test\/fixtures\/(owner-merge-gate|merge-eligible)-fuzz\.json$/,
   /^engineering\/(workflow|orchestration|house-style|hard-rules|operating-mode|owner-profile)\.md$/,
   /^engineering\/workflow\//, // engineering/workflow.md's topic folder, any file or depth (tools/split-doc-workflow.json)
   /^\.changeset\/README\.md$/,
@@ -83,7 +84,7 @@ export const NEVER_PATHS = [
   /sanitize/i,
   // export and fonts
   /^lib\/(export|cli|fonts)\//,
-  // visual surfaces: these wait for the owner's eyes in the morning digest
+  // visual surfaces: these wait for the owner's eyes
   /^lib\/(components|base|plugins|finishes|tokens|theme|typography|layout|forms|motion|shared|exemplars|samples)\//,
   /\.css$/,
   /\.(png|jpe?g|webp|gif|svg|pdf|pptx|woff2?|ttf|otf)$/i,
@@ -92,7 +93,7 @@ export const NEVER_PATHS = [
 
 const NEVER_LABELS = /security|release|depend|breaking/i;
 /**
- * Workflows that test `main` itself and must not be red: a red base stops the night. Each
+ * Workflows that test `main` itself and must not be red: a red base stops every merge without the owner. Each
  * guard's newest completed run, read from its own workflow (a repo-wide run list holds only
  * hours of triage runs). CI is not one (owner's decision, 2026-11-27): ci.yml never runs on
  * `main`, and its merge-queue run goes red when one PR is ejected, while the queue merges only
@@ -135,10 +136,10 @@ const PLAIN = /^(?!\/)(?!.*\/\/)(?!(?:.*\/)?\.{1,2}(?:\/|$))[A-Za-z0-9._+@/-]+$/
 /** The never-merge list, case-blind: `HERO.CSS` is still CSS. */
 const NEVER_ANY_CASE = NEVER_PATHS.map((re) => new RegExp(re.source, 'i'));
 
-/** Pure: the reason a path may not merge tonight, or '' if it may. */
+/** Pure: the reason a path may not merge without the owner, or '' if it may. */
 export function pathReason(file) {
   if (typeof file !== 'string' || !PLAIN.test(file)) return `${JSON.stringify(file)} is not written as one plain repository path`;
-  if (!ALLOWED_ROOTS.some((re) => re.test(file))) return `${file} is outside the roots a night merge may touch`;
+  if (!ALLOWED_ROOTS.some((re) => re.test(file))) return `${file} is outside the roots on the safe-to-undo list`;
   if (NEVER_ANY_CASE.some((re) => re.test(file))) return `${file} is control-plane, security, export or visual, which waits for the owner`;
   return '';
 }
@@ -176,7 +177,7 @@ export const isRaiseShape = (files) => (files || []).some((f) => [f.filename, f.
 /**
  * The bytes per route an explanation file declares (`studio: +5123`), counted only when the file also gives
  * a reason. The same rule as docs/scripts/check-route-budget.mjs `parseDeclarations`, copied because the
- * merge gate runs this file alone; test/unit/tools/night-eligible.test.js holds the two to the same answers.
+ * merge gate runs this file alone; test/unit/tools/merge-eligible.test.js holds the two to the same answers.
  */
 export function parseDeclarations(text) {
   const out = {};
@@ -293,7 +294,7 @@ export function cardField(body, name) {
 }
 
 /**
- * Pure core: every reason the PR may not merge tonight; [] means it may.
+ * Pure core: every reason the PR may not merge without the owner; [] means it may.
  * @param {object} f facts read from GitHub
  */
 /**
@@ -328,7 +329,7 @@ export function reasons(f, { allowHigh = false } = {}) {
   const out = [];
   const { pr } = f;
   const short = (f.headSha || '').slice(0, 7);
-  if (!f.session || !/^session_[A-Za-z0-9]+$/.test(f.session)) out.push('the night session id is missing, so its own PRs cannot be told apart');
+  if (!f.session || !/^session_[A-Za-z0-9]+$/.test(f.session)) out.push('the merging session id is missing, so its own PRs cannot be told apart');
   if (f.state !== 'open') out.push(`#${pr} is ${f.state}`);
   if (f.draft) out.push(`#${pr} is a draft`);
   if (!['clean', 'behind'].includes(f.mergeableState)) out.push(`GitHub reports #${pr} ${f.mergeableState || 'unknown'}, not clean`);
@@ -337,7 +338,7 @@ export function reasons(f, { allowHigh = false } = {}) {
   if (/\brelease\b/i.test(f.headRef || '') || /\brelease\b/i.test(f.title || '')) out.push(`#${pr} is a release`);
   for (const l of f.labels || []) if (NEVER_LABELS.test(l)) out.push(`#${pr} is labeled ${l}`);
   if (f.session && (f.commitMessages || []).some((m) => m.includes(`/${f.session}`))) {
-    out.push(`#${pr} has commits from this night session (no self-approval)`);
+    out.push(`#${pr} has commits from the merging session (no self-approval)`);
   }
   // A head can carry several `ci` runs (a skipped draft run, a re-run): the newest one decides.
   const ci = (f.checks || [])
@@ -345,14 +346,14 @@ export function reasons(f, { allowHigh = false } = {}) {
     .sort((a, b) => String(b.startedAt || '').localeCompare(String(a.startedAt || '')))[0];
   if (!ci) out.push(`no \`ci\` check from GitHub Actions on head ${short}`);
   else if (ci.conclusion !== 'success') out.push(`\`ci\` on head ${short} is ${ci.conclusion || ci.status}`);
-  for (const red of f.redOnMain || []) out.push(`the latest ${red} run on main is red, so nothing merges tonight`);
+  for (const red of f.redOnMain || []) out.push(`the latest ${red} run on main is red, so nothing merges without the owner`);
   const ejected = ejectedReason(pr, f.headSha, f.checks, f.queueRuns);
   if (ejected) out.push(ejected);
   if (!Number.isInteger(f.changedFiles) || (f.files || []).length !== f.changedFiles) {
     out.push(`#${pr}'s file list could not be read in full`);
   }
   if ((f.commitMessages || []).length >= 250) out.push(`#${pr} has 250 or more commits, more than GitHub lists, so they could not all be read`);
-  if (f.changedFiles > MAX_FILES) out.push(`#${pr} changes ${f.changedFiles} files, over the night limit of ${MAX_FILES}`);
+  if (f.changedFiles > MAX_FILES) out.push(`#${pr} changes ${f.changedFiles} files, over the limit of ${MAX_FILES}`);
   // A size-limit raise is judged by its own rules (raiseReasons); its two docs/ files are the only paths
   // outside the roots it may touch, and every other path still answers to pathReason.
   const raise = isRaiseShape(f.files);
@@ -400,7 +401,7 @@ export function proxyRerun(env, execArgv, argv) {
 
 export async function gh(path, token, accept = 'application/vnd.github+json') {
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: accept, 'User-Agent': 'lattice-night-eligible' },
+    headers: { Authorization: `Bearer ${token}`, Accept: accept, 'User-Agent': 'lattice-merge-eligible' },
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) throw new Error(`GitHub ${path}: ${r.status}`);
@@ -538,25 +539,25 @@ async function main() {
     process.exit(code);
   };
   if (!Number.isInteger(pr) || pr < 1) {
-    console.error('usage: node tools/night-eligible.mjs <pr> --session <session_…> [--allow-high] [--json]');
+    console.error('usage: node tools/merge-eligible.mjs <pr> --session <session_…> [--allow-high] [--json]');
     process.exit(2);
   }
   const token = process.env.GITHUB_TOKEN;
   if (!token) {
-    console.error('night-eligible: GITHUB_TOKEN is not set, so GitHub cannot be read');
+    console.error('merge-eligible: GITHUB_TOKEN is not set, so GitHub cannot be read');
     say({ pr, eligible: false, reasons: ['GITHUB_TOKEN is not set'] }, 3);
   }
   let f;
   try {
     f = await facts(pr, session, token);
   } catch (err) {
-    console.error(`night-eligible: ${err.message}`);
+    console.error(`merge-eligible: ${err.message}`);
     say({ pr, eligible: false, reasons: [`GitHub could not be read: ${err.message}`] }, 3);
   }
   const why = reasons(f, { allowHigh });
   if (json) say({ pr, head: f.headSha, eligible: why.length === 0, reasons: why }, why.length ? 1 : 0);
   for (const r of why) console.log(`no: ${r}`);
-  if (!why.length) console.log(`yes: #${pr} at ${f.headSha.slice(0, 7)} may merge tonight`);
+  if (!why.length) console.log(`yes: #${pr} at ${f.headSha.slice(0, 7)} may merge without the owner's word`);
   process.exit(why.length ? 1 : 0);
 }
 

@@ -39,11 +39,11 @@ export function backdropDeckValue(strength?: string | null, mask?: string | null
 
 // ── card tag (the `card-tag:` register) ──────────────────────────────────────────────────────────
 // Mirrors lib/core/resolve-card-tag.js, which the docs build cannot import (CJS); a unit test pins
-// the lists to it. Four axes on ONE deck line (`card-tag: plain band center`), each overridden per
+// the lists to it. Four axes on ONE deck line (`card-tag: neutral band center`), each overridden per
 // slide by its own `card-tag-*` token; a slide token evicts the deck's on that axis only. `banner-tag`
 // is the band placement's older name and is left alone here (the drawer writes `card-tag-band`).
 export const CARD_TAG_AXES = {
-	color: ['color', 'plain', 'bare'],
+	color: ['color', 'neutral', 'bare'],
 	size: ['small', 'regular', 'large'],
 	placement: ['corner', 'foot', 'notch', 'band', 'inline'],
 	align: ['start', 'center', 'end'],

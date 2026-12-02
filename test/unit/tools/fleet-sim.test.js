@@ -50,7 +50,7 @@ describe('fleet-sim', () => {
 
   test('the check can fail: a gate that allows every merge is caught', () => {
     const allow = () => ({ allow: true, reason: 'allowed by the test' });
-    const [r] = sim.simulate(['auto on and off'], { gate: allow });
+    const [r] = sim.simulate(['stop and go'], { gate: allow });
     assert.ok(r.findings.some((x) => x.kind === 'approval-never-given'), 'the held PR merged');
   });
 
@@ -71,15 +71,15 @@ describe('fleet-sim', () => {
   });
 
   test('a count every pace agrees on is pinned; one that moves gets the swept range, and fails only outside it', () => {
-    const runs = sim.PACES.map((pace) => sim.simulate(['night mode'], { pace }));
-    const b = sim.baselineOf(runs)['night mode'];
+    const runs = sim.PACES.map((pace) => sim.simulate(['stop and go'], { pace }));
+    const b = sim.baselineOf(runs)['stop and go'];
     assert.equal(typeof b.messages, 'number', 'messages do not move with the pace');
     assert.deepEqual(Object.keys(b.idleWakes), ['min', 'max', 'at']);
     const [r] = runs[1];
     const inside = { ...r, metrics: { ...r.metrics, idleWakes: b.idleWakes.min } };
     const above = { ...r, metrics: { ...r.metrics, idleWakes: b.idleWakes.max + 1 } };
     const below = { ...r, metrics: { ...r.metrics, idleWakes: b.idleWakes.min - 1 } };
-    const base = { scenarios: { 'night mode': b } };
+    const base = { scenarios: { 'stop and go': b } };
     assert.deepEqual(sim.compare([inside], base).rose, []);
     // A move inside the range is not a failure, but it is never silent: it prints as drift.
     if (b.idleWakes.min !== b.idleWakes.at) assert.match(sim.compare([inside], base).drift.join(), /idleWakes \d+ -> \d+ \(inside/);

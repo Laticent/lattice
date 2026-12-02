@@ -29,7 +29,7 @@
  *   node tools/type-voice-audit.mjs [--theme cuoio] [--mode light|dark] [--typography <set>] [--style recipe.css]
  *                                   [--json] [--keep <dir>]
  *
- * `--typography` writes the deck's `typography:` key (classic, ledger, poster, festival —
+ * `--typography` writes the deck's `typography:` key (classic, editorial, condensed, festival —
  * lib/core/resolve-typography.js), so a shipped set is audited as an author would write it.
  * `--keep <dir>` leaves the probe deck and its HTML there instead of in a temp folder.
  *

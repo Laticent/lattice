@@ -48,11 +48,11 @@ A 10/10 page of type:
    | Set | Heading over body | For |
    |---|---|---|
    | `classic` (default, omit the key) | Playfair Display over Outfit | corporate, team |
-   | `ledger` | Newsreader over Inter | reports, government, academic |
-   | `poster` | Barlow Condensed over Inter | launches, sales, brand |
+   | `editorial` | Newsreader over Inter | reports, government, academic |
+   | `condensed` | Barlow Condensed over Inter | launches, sales, brand |
    | `festival` | Fraunces over Inter | culture, nonprofit, donor decks |
 
-   A `preset:` may already carry a set (`editorial` carries `ledger`, `brand` carries `poster`).
+   A `preset:` may already carry a set (`editorial` carries `editorial`, `brand` carries `condensed`).
    Full reference: `lib/base/base.registers.docs.md` § `typography:`.
 3. **Pick the venue from the room**, not the screen:
 
@@ -73,7 +73,7 @@ Example front matter and slide:
 ```md
 ---
 theme: indaco
-typography: ledger
+typography: editorial
 venue: conference
 ---
 
@@ -95,7 +95,7 @@ The eyebrow (`` `Finance` ``) speaks the heading face's italic. The `##` gets `-
 | Text overflows | — | Cut or split the slide. Never use `--fs-meta` or `--fs-body-compact` to fit prose. |
 | Two sizes of reading text on one deck | Role | Every row and cell reads at `--fs-body`. `npm run audit:reading-size` lists each component's role. |
 | A label reads as part of the footer | Collision | Content near chrome must change face, case or ink. The eyebrow already does. |
-| The title doesn't pull | Tension | Check the heading-to-body step in x-height (target 1.8×). A larger set heading (`poster`) opens it. |
+| The title doesn't pull | Tension | Check the heading-to-body step in x-height (target 1.8×). A larger set heading (`condensed`) opens it. |
 | A label floats between two things | Proximity | Keep the label-to-heading gap at most a quarter of the gap above it. |
 | Lines run the whole slide width | Measure | Prose holds 45–75 characters. Shorten the text, or use a layout with a narrower column. |
 | Numbers in a column don't line up | Voice | Data text needs tabular figures. Chart text already uses `tabular-nums lining-nums`. |

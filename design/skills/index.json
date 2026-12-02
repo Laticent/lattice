@@ -53,7 +53,7 @@
       "description": "Use when adding a new layout to the catalog: manifest, palette-blind CSS, optional transform, generated docs.",
       "kind": "make",
       "studio": false,
-      "tokens": 3772
+      "tokens": 3773
     },
     {
       "name": "deck",
@@ -170,7 +170,7 @@
       "description": "Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, isolation, contrast) with the numbers that check them.",
       "kind": "operate",
       "studio": true,
-      "tokens": 1762
+      "tokens": 1767
     }
   ]
 }

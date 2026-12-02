@@ -14,7 +14,7 @@
  *     hue can be re-tuned and gain nothing.
  *   · its `.split` / `.stacked` / `.three-col` cards put that band on ANOTHER
  *     own-hue tint (4–5% over `--bg-alt`), two own-hue layers deep.
- *   · `word-cloud spectrum` paints `--seq-700/500/400` — stops the BASE derives
+ *   · `word-cloud gradient` paints `--seq-700/500/400` — stops the BASE derives
  *     from the palette's anchor in OKLab — as word fills. contrast-audit skips the
  *     `lattice` @import entirely, so it never sees a base-derived ink at all.
  *
@@ -363,7 +363,7 @@ const SURFACES = [
     src: REDLINE,
     requires: [/\.stacked\.stacked > \.cell-stage > blockquote:nth-of-type\(1\)\s*\{/],
   },
-  // ── word-cloud spectrum · the base-derived sequential ramp as word fills ──
+  // ── word-cloud gradient · the base-derived sequential ramp as word fills ──
   // The four stops the heat ramp paints, keyed off weight (>=4.5 / >=3.5 / >=2.5 /
   // >=1.5). Measured on the component's own gallery slide the lower three render at
   // 56px / 38.3px / 23.5px at weight 700 and the top tier larger still — WCAG large
@@ -376,7 +376,7 @@ const SURFACES = [
   // against the canvas anyway.
   ...['900', '700', '600', '500'].map((stop) => ({
     id: `word-cloud/seq-${stop}`,
-    ctx: `word-cloud spectrum: the --seq-${stop} word fill on the canvas`,
+    ctx: `word-cloud gradient: the --seq-${stop} word fill on the canvas`,
     base: '--bg', groups: [], ink: `--seq-${stop}`, min: 4.5,
     src: WORDCLOUD,
     requires: [new RegExp(`return 'var\\(--seq-${stop}\\)'`)],

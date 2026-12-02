@@ -8,10 +8,11 @@
  * Mutations: case, extra whitespace, trailing marks, smart quotes, zero-width and bidi marks,
  * lookalike letters (Cyrillic, Greek, fullwidth), prose after the question prefix, holding
  * words inside labels, and multi-select joins. The rules the oracle encodes:
- *   - starting a grant ("auto on", "good night", "merge #N") survives case, spacing, a trailing
- *     mark, invisible marks and fullwidth forms, and never a lookalike letter (fail closed);
- *   - stopping auto mode, and a holding word in a chosen label or description, survives
+ *   - the owner's word ("merge #N") survives case, spacing, a trailing mark, invisible marks and
+ *     fullwidth forms, and never a lookalike letter (fail closed); so does "go", which lifts a stop;
+ *   - a whole-message stop, and a holding word in a chosen label or description, survives
  *     everything, lookalikes and smart quotes included (fail closed);
+ *   - a stop, go or old mode word inside a sentence changes nothing (owner, 2026-12-01);
  *   - prose after "Which PRs should merge?" never changes the answer; a lookalike in the prefix
  *     approves nothing;
  *   - a multi-select answer approves exactly the labels it joins with ", ", in any order.
@@ -92,7 +93,8 @@ const fleet = [
   human('<command-message>fleet</command-message>\n<command-name>/fleet</command-name>'),
   { type: 'assistant', message: { content: [{ type: 'text', text: '🚦 Merge digest\n#3359 — head 43591f0 — green — VERY HIGH' }] } },
 ];
-const yes = () => ({ eligible: true, reasons: [] });
+const yes = () => ({ eligible: true, reasons: [], head: '4359a0000000000000000000000000000000beef' });
+const no = () => ({ eligible: false, reasons: ['not eligible'] });
 const ASK = 'toolu_fuzz';
 const asked = { type: 'assistant', message: { content: [{ type: 'tool_use', id: ASK, name: 'AskUserQuestion', input: {} }] } };
 const answer = (questions, answers) => ({
@@ -117,66 +119,52 @@ describe('owner-merge-gate fuzz (seeded)', () => {
   test('the committed corpus: every input that was once a finding', () => {
     const cases = CORPUS.map((c) => {
       if (c.kind === 'label') return { ...c, got: approves('Which PRs should merge?', [{ label: c.input, ...(c.description ? { description: c.description } : {}) }], c.input).join() };
+      // typed: the safe-to-undo flow is on (eligible), so only a hold or a stop refuses.
       if (c.kind === 'typed') return { ...c, got: String(decide([...fleet, ...c.input.map(human)], 3359, yes).allow) };
+      // word: nothing is eligible, so only the owner's own word allows.
+      if (c.kind === 'word') return { ...c, got: String(decide([...fleet, ...c.input.map(human)], 3359, no).allow) };
       throw new Error(`unknown corpus kind ${c.kind}`);
     });
     check(cases);
   });
 
-  test('starting a grant survives case, spacing, marks, invisible marks and fullwidth forms, never a lookalike', () => {
+  test("the owner's word survives case, spacing, marks, invisible marks and fullwidth forms, never a lookalike", () => {
     const r = rng(SEED);
     const cases = [];
     for (let k = 0; k < N; k++) {
-      const word = pick(r, ['auto on', 'merge #3359']);
-      const kept = mutate(r, word, keep);
-      cases.push({ kind: 'start-kept', input: kept, want: 'true', got: String(decide([...fleet, human(kept)], 3359, yes).allow) });
-      const swapped = mutate(r, word, swap);
-      if (swapped !== word) cases.push({ kind: 'start-swapped', input: swapped, want: 'false', got: String(decide([...fleet, human(swapped)], 3359, yes).allow) });
+      const kept = mutate(r, 'merge #3359', keep);
+      cases.push({ kind: 'word-kept', input: kept, want: 'true', got: String(decide([...fleet, human(kept)], 3359, no).allow) });
+      const swapped = mutate(r, 'merge #3359', swap);
+      if (swapped !== 'merge #3359') cases.push({ kind: 'word-swapped', input: swapped, want: 'false', got: String(decide([...fleet, human(swapped)], 3359, no).allow) });
     }
     check(cases);
   });
 
-  test('"good night" after /desk-night: kept forms arm it, lookalikes do not', () => {
-    const r = rng(SEED + 1);
-    const at = (row, ts) => ({ ...row, timestamp: ts });
-    const opened = at(human('<command-message>desk-night</command-message>\n<command-name>/desk-night</command-name>'), '2026-11-22T01:00:00Z');
-    const NOW = Date.parse('2026-11-22T03:00:00Z');
-    const cases = [];
-    for (let k = 0; k < N; k++) {
-      const word = pick(r, ['good night', 'afk']);
-      const kept = mutate(r, word, keep);
-      cases.push({ kind: 'night-kept', input: kept, want: 'true', got: String(decide([opened, at(human(kept), '2026-11-22T02:00:00Z')], 3359, yes, NOW).allow) });
-      const swapped = mutate(r, word, swap);
-      if (swapped !== word) cases.push({ kind: 'night-swapped', input: swapped, want: 'false', got: String(decide([opened, at(human(swapped), '2026-11-22T02:00:00Z')], 3359, yes, NOW).allow) });
-    }
-    check(cases);
-  });
-
-  test('stopping auto mode survives every mutation, lookalikes included', () => {
+  test('a whole-message stop survives every mutation, lookalikes included; only an exact go lifts it', () => {
     const r = rng(SEED + 2);
     const cases = [];
     for (let k = 0; k < N; k++) {
-      const word = pick(r, ['auto off', 'hold all', 'stop', 'pause merging', 'auto-off now']);
-      const said = mutate(r, mutate(r, word, keep), r() < 0.5 ? swap : keep);
-      cases.push({ kind: 'stop', input: said, want: 'false', got: String(decide([...fleet, human('auto on'), human(said)], 3359, yes).allow) });
+      const said = mutate(r, mutate(r, pick(r, ['stop', 'halt', 'pause']), keep), r() < 0.5 ? swap : keep);
+      cases.push({ kind: 'stop', input: said, want: 'false', got: String(decide([...fleet, human(said)], 3359, yes).allow) });
+      const go = mutate(r, 'go', keep);
+      cases.push({ kind: 'go-kept', input: go, want: 'true', got: String(decide([...fleet, human(said), human(go)], 3359, yes).allow) });
+      const bad = mutate(r, 'go', swap);
+      if (bad !== 'go') cases.push({ kind: 'go-swapped', input: bad, want: 'false', got: String(decide([...fleet, human(said), human(bad)], 3359, yes).allow) });
     }
     check(cases);
   });
 
-  test('"turbo on": kept forms arm it, lookalikes do not; every mutated stop ends it', () => {
+  test('a stop, go or old mode word inside a sentence changes nothing (owner, 2026-12-01)', () => {
     const r = rng(SEED + 7);
-    const NOW = Date.parse('2026-11-30T12:00:00Z');
-    const low = { at: '2026-11-30T11:30:00Z', utilization: 0.31 };
-    const typed = (t) => ({ ...human(t), timestamp: '2026-11-30T10:00:00Z' });
+    // The old mode words are inputs on purpose: they must do nothing now.
+    const WORDS = ['stop', 'halt', 'pause', 'go', 'auto on', 'auto off', 'turbo on', 'turbo off', 'good night', 'afk', 'automation', 'hold all']; // retired-word-ok
+    const FRAMES = [(w) => `can we ${w} and think?`, (w) => `Think full ${w} for the workflow`, (w) => `i don't get the benefit of ${w}`, (w) => `what does ${w} do?`, (w) => `${w} is not what I meant, carry on`, (w) => `tell me about ${w} later`];
     const cases = [];
     for (let k = 0; k < N; k++) {
-      const kept = mutate(r, 'turbo on', keep);
-      cases.push({ kind: 'turbo-kept', input: kept, want: 'true', got: String(decide([...fleet, typed(kept)], 3359, yes, NOW, low).allow) });
-      const swapped = mutate(r, 'turbo on', swap);
-      if (swapped !== 'turbo on') cases.push({ kind: 'turbo-swapped', input: swapped, want: 'false', got: String(decide([...fleet, typed(swapped)], 3359, yes, NOW, low).allow) });
-      const word = pick(r, ['turbo off', 'auto off', 'hold all', 'stop', 'turbo-off now']);
-      const said = mutate(r, mutate(r, word, keep), r() < 0.5 ? swap : keep);
-      cases.push({ kind: 'turbo-stop', input: said, want: 'false', got: String(decide([...fleet, typed('turbo on'), human(said)], 3359, yes, NOW, low).allow) });
+      const said = mutate(r, pick(r, FRAMES)(pick(r, WORDS)), keep);
+      // Before a stop, the flow stays on; after a stop, it stays stopped: the sentence changes neither.
+      cases.push({ kind: 'sentence-on', input: said, want: 'true', got: String(decide([...fleet, human(said)], 3359, yes).allow) });
+      cases.push({ kind: 'sentence-stopped', input: said, want: 'false', got: String(decide([...fleet, human('stop'), human(said)], 3359, yes).allow) });
     }
     check(cases);
   });
@@ -226,14 +214,14 @@ describe('owner-merge-gate fuzz (seeded)', () => {
     check(cases);
   });
 
-  test('an answer to a question with prose that holds a PR, under auto mode, still holds it', () => {
+  test('an answer to a question with prose that holds a PR, under the safe-to-undo flow, still holds it', () => {
     const r = rng(SEED + 6);
     const cases = [];
     for (let k = 0; k < N / 4; k++) {
       const free = mutate(r, pick(r, ['not 3359, it is broken', 'hold #3359', 'skip 3359 for now']), keep);
       const q = 'Which PRs should merge?';
-      const rows = [...fleet, human('auto on'), asked, answer([{ question: q, options: [{ label: 'merge #3360' }] }], { [q]: free })];
-      cases.push({ kind: 'auto-free-text', input: free, want: 'false', got: String(decide(rows, 3359, yes).allow) });
+      const rows = [...fleet, asked, answer([{ question: q, options: [{ label: 'merge #3360' }] }], { [q]: free })];
+      cases.push({ kind: 'flow-free-text', input: free, want: 'false', got: String(decide(rows, 3359, yes).allow) });
     }
     check(cases);
   });

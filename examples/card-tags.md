@@ -125,9 +125,9 @@ Building is settled; the question is which layers earn our engineers.
 
 ---
 
-<!-- @meta{layout=decision, class=card-tag-plain card-tag-large} -->
+<!-- @meta{layout=decision, class=card-tag-neutral card-tag-large} -->
 
-## card-tag-plain and card-tag-large quiet the color and lift the size.
+## card-tag-neutral and card-tag-large quiet the color and lift the size.
 
 - Build
   - Owns the scoring policy, the calibration loop and the pager.

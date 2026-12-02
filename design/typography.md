@@ -25,7 +25,7 @@ This page is the entry point. Use it in this order:
  header: Q3 review   ────→  role: chrome         ────→  --chrome-fs, mono capitals
  `Finance`           ────→  role: eyebrow        ────→  heading face, italic
 
- typography: ledger  ────→  which faces speak the roles  (the type set)
+ typography: editorial  ─→  which faces speak the roles  (the type set)
  venue: conference   ────→  how big the whole ladder is  (one multiplier, every role in step)
 ```
 
@@ -70,8 +70,8 @@ axis at all, when the ink order inverts, or when a role misses AA contrast.
 | Set | Heading over body | For |
 |---|---|---|
 | `classic` (default) | Playfair Display over Outfit | corporate, team |
-| `ledger` | Newsreader over Inter | reports, government, academic |
-| `poster` | Barlow Condensed over Inter | launches, sales, brand |
+| `editorial` | Newsreader over Inter | reports, government, academic |
+| `condensed` | Barlow Condensed over Inter | launches, sales, brand |
 | `festival` | Fraunces over Inter | culture, nonprofit, donor decks |
 
 Every set speaks in **three voices**:
@@ -105,7 +105,7 @@ width, so the same cap allowed 22 characters on a landscape slide and 12 on a po
 get the reading size for free. Then make two choices in the front matter:
 
 ```yaml
-typography: ledger    # classic · ledger · poster · festival
+typography: editorial  # classic · editorial · condensed · festival
 venue: conference     # laptop · huddle · conference · hall · phone · tablet
 ```
 

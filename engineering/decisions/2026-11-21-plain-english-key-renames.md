@@ -253,7 +253,7 @@ retires it as a key.
 - **The `spectrum*` keys** are settled and being renamed by the Presets Wave 1 session
   (`session_015KSkL4sc6jW8B6fZsc5HR9`). These PRs do not touch them. Where a rename here edits the
   same files (`deck-settings.js`, `lint-core.js`, the base docs), this session tells that one first.
-- **Value words (Q8)**. The `cards:` name (Q7) is closed: `align:` replaced the key.
+- **Value words (Q8)** shipped later: §5. The `cards:` name (Q7) is closed: `align:` replaced the key.
 
 ## 4. How each rename ships
 
@@ -282,3 +282,37 @@ Each PR:
 7. Ships a demo deck where a rendered surface changes (HARD RULE #9). A pure rename whose rendered
    slides match byte for byte owes the identity evidence instead (`npm run identity:check`).
 7. Goes to the owner with a checker-graded 🚦 card. This session never merges.
+
+## 5. Value words (2026-12-02)
+
+Rule 3 applied to VALUES: a word two settings or class families used with different meanings. The command center
+listed the candidates from an inventory of 140 shared value words; the value-word session re-ran it, an adversarial trio
+(red-team, inversion, checker) tested every name, and the owner approved the final table ("go value words", command
+center event `65f0c73a-42f3-421c-a1fb-b07c91cad218`, 2026-12-02).
+
+| Where | Old | New | Why the new word |
+|---|---|---|---|
+| `typography:` | `ledger` | `editorial` | `report` already means "flag only" on `fit:`; the `editorial` preset carries this set, as `classic` does |
+| `typography:` | `poster` | `condensed` | Says what changes (Barlow Condensed); `poster` is also a `cover-layout:` word |
+| `agenda:` style | `ledger` | `contents` | `rows` is a layout; `circles` numbers its stops too, so `numbered` would not tell them apart |
+| `card-tag:` color | `plain` | `neutral` | |
+| `cover-layout:` | `plain` | `centered` | |
+| class | `table-plain` | `no-table-stripes` | Matches `no-table-reflow` |
+| `image:` / `video:` frame | `unframed` | `bare` | One register cannot take `none` on two axes (the factory gives a word to its first axis); `bare` is the icon, spark and avatar frame word |
+| `image:` / `video:` finish | `unfinished` | `none` | Matches `finish: none` |
+| `spectrum:` / `card-spectrum:` weight | `band` | `thick` | |
+| `image` / `scene` variant | `spotlight` | `full-bleed` | On a portrait deck tall photos take it, so `panorama` misdescribes it; `bleed` is a universal class |
+| `kpi` variant | `spotlight` | `lead` | `hero` is a `claim:` word; team-profile `lead` already means "the first item takes the big cell" |
+| `inventory` variant | `editorial` | `magazine` | Frees `editorial` for the preset and its type set |
+| `word-cloud` variant | `spectrum` | `gradient` | `spectrum:` is a key; the title and closing `spectrum` (the cover stripe) stays |
+
+Kept on purpose: `eyebrow: plain` (once the two others move, it is the only `plain`, and `eyebrow: none` would still print
+the label), and `framed`, `corners`, `natural`, `stage`, `canvas`, `edge` and `clean`, each clear in its own setting.
+
+**How it shipped** (the owner's method, 2026-12-02): a test deck using every old word, rendered light and dark first;
+one anchored find-and-replace sweep (each pattern tied to its context, never the bare word); the Studio reads the new
+words from the engine's own lists; the deck re-rendered and compared pixel for pixel (identical); lint and `--fix` in the
+same commit. Lint: value-only `KEY_RENAMES` rows for the front matter, `RENAMED_CLASSES` rows for the classes, and
+`RENAMED_VARIANTS` in `lib/authoring/lint-core.js` for a variant renamed per layout (`spotlight` goes two ways).
+Demo deck: `examples/value-word-renames.md`.
+

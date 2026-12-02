@@ -78,7 +78,7 @@ const SYMBOLS_ARROWS = [0x2b00, 0x2bff];
  * One slice per source, in priority order within its family: an earlier slice keeps a code point two sources share.
  *
  * WHY THESE FACES (engineering/typography.md § The symbols fallback). The fallback is part of the type design, not a
- * coverage patch. Inter comes first: it is already the design's body face for `ledger`, `poster` and `festival`, a
+ * coverage patch. Inter comes first: it is already the design's body face for `editorial`, `condensed` and `festival`, a
  * neutral grotesque whose arrows, operators and keyboard signs were drawn for UI text, and it sits beside Outfit and
  * the display serifs without a change of voice. It carries the design's own `size-adjust` (87%, Outfit's x-height).
  * Noto Sans Math and Noto Sans Symbols 2 / Symbols, drawn as Noto Sans's companions in the same grotesque idiom,

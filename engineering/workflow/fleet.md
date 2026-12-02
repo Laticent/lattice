@@ -242,7 +242,7 @@ the cards do not.
 board alone, without opening the session first.)*
 
 **Fleet simulator.** `node tools/fleet-sim.mjs` replays the fleet offline
-(10 to 100 PRs, desks, night and auto mode, an ejection, a moved head, a relay, a warm spare) against
+(10 to 100 PRs, desks, the safe-to-undo flow and the merge brake, an ejection, a moved head, a relay, a warm spare) against
 the real merge gate, merge-question builder, eligibility check, card renderer and tag check, and counts
 messages, wakes, idle wakes, owner questions and owner keystrokes per scenario.
 `test/unit/tools/fleet-sim.test.js` fails when the gate refuses or allows a merge the owner did not
@@ -289,7 +289,6 @@ disagreed with this table.
 | 💬 Feedback | `/desk-feedback` | outside reports: reproduce, route to the lane, draft replies for the owner |
 | 📈 Stress | `/desk-stress` | the upper limits of what still passes (deck size, images, chart points, session length) without breaking anything; a limits table, and a dropped limit is a regression |
 | 🔥 Torture | `/desk-torture` | driving the Studio to crash, leak or rot on purpose with `perf-torture`, and naming the culprit by its retainer chain or listener add-site |
-| 🌙 Night | `/desk-night` | acting for the owner while they are away: raising cards and merging VERY HIGH PRs the gate finds eligible, after the owner's "good night" or "afk" (below) |
 
 **Read your lane first, write back last** (owner's decision, 2026-11-21). A desk's
 first pass starts from the work already known in its lane, not only from live state:
@@ -312,16 +311,13 @@ follow-up into an issue or retires one that is done or stale; the other desks cl
 Before this rule, only the backlog desk read `followups.d/` (about 580 files), and only the
 deps and optimize desks read a gotcha file (`engineering/gotchas/ci.md`).
 
-**Night mode** (owner's decisions, 2026-11-21, after a red team, an inversion and a checker
-reviewed the first draft). The owner types `/desk-night` in a session, then exactly "good
-night" or "afk", as its own turn: typed while a turn is still running, it is only queued and
-arms nothing (seen live on 2026-11-27). Until their next typed turn there (a message queued
-mid-turn and an answer to a question count), or 12 hours, the merge gate
-(`.claude/hooks/owner-merge-gate.mjs`) allows that session's merge calls (never a subagent's)
-on a PR only when `tools/night-eligible.mjs`, taken from `origin/main` and run by the gate
-itself, finds on GitHub that:
+**What `tools/merge-eligible.mjs` checks** (owner's decisions, 2026-11-21 onward, after a red team,
+an inversion and a checker reviewed the first draft). The merge gate
+(`.claude/hooks/owner-merge-gate.mjs`) runs it, taken from `origin/main`, before every merge the
+safe-to-undo flow makes (`engineering/workflow/merging.md` §Merging, "The safe-to-undo flow"). A PR
+passes only when it finds on GitHub that:
 - **it is the owner's own work:** an owner login opened it from this repository (no forks), and
-  no commit carries the night session's `Claude-Session:` trailer (no self-approval);
+  no commit carries the merging session's `Claude-Session:` trailer (no self-approval);
 - **the card is real and current:** the newest 🚦 card was posted by an owner login and never
   edited, reads VERY HIGH on its confidence line, picks MERGE on its pick line (a VERY HIGH
   HOLD stays put), names a checker on its graded-by line, and names the PR's current head sha.
@@ -335,14 +331,14 @@ itself, finds on GitHub that:
   under `lib/`, `tools/`, `test/`, `engineering/`, `design/`, `followups.d/` or `changelog.d/`,
   or is a changeset file directly in `.changeset/` (owner's decision, 2026-11-27).
   None may be visual (components, base, plugins, finishes, tokens, any CSS, images), export,
-  fonts, a sanitizer, a `package.json`, or a gate the next night depends on (the card builder,
+  fonts, a sanitizer, a `package.json`, or a gate the next merge depends on (the card builder,
   the ownership check, the lint core, the flaky baseline, this file, `orchestration.md`,
   `house-style.md`, the gate and its tests, `.changeset/README.md`). It also carries no breaking
   record (a `**Breaking:**` line, or a changeset that bumps a package `major`), no release, and
   no `security`, `release`, `dependencies` or `breaking` label.
   The owner chose to leave the slide-drawing kernel (`lib/engine`, `lib/core`,
-  `lib/transformers`) and the build tools (`tools/build-*`) mergeable at night (2026-11-27),
-  knowing the 01:07 golden bless then re-records the reference PDFs to match.
+  `lib/transformers`) and the build tools (`tools/build-*`) mergeable without them (2026-11-27,
+  kept on 2026-12-01, D2 B), knowing the 01:07 golden bless then re-records the reference PDFs to match.
 - **or it is a small size-limit raise** (owner, 2026-12-01, "approve all", event
   `c09dafb9-b84e-4427-bcb0-e80209be3812`, then option "c", event
   `47ad5cdd-fd5c-4fe3-93ee-59477f611992`). A raise PR lands before the feature PR it is for, since that
@@ -356,30 +352,21 @@ itself, finds on GitHub that:
   budget in the last 24 hours; and `main` has not changed it since the raise branched. A declaration the raise PR writes itself never
   counts: a `docs/route-budget.d/` file in a raise PR refuses it. Every other rule above still holds.
   What it cannot see: the feature PR closing unmerged after the raise lands. The oracle pass flags that
-  (`tools/night-eligible.mjs`, `raiseReasons`).
+  (`tools/merge-eligible.mjs`, `raiseReasons`).
 
-Anything unreadable, missing, or over 300 files is a no. There is no cap on merges a night
-(owner's choice). **Visual PRs wait for the owner's eyes**: the desk puts the VERY HIGH ones in
-a morning `🚦 Merge digest` with their artifacts attached. **A new push turns auto-merge off**
-(`.github/workflows/disarm-on-push.yml`, owner-approved): an approval or a night check covers
+Anything unreadable, missing, or over 300 files is a no. **Visual PRs wait for the owner's eyes**:
+they come to the owner in the merge question with their artifacts. **A new push turns auto-merge off**
+(`.github/workflows/disarm-on-push.yml`, owner-approved): an approval or an eligibility check covers
 the head it saw, and GitHub's auto-merge does not, so the PR is asked about or checked again.
 It skips Dependabot and the two generated branches that re-arm themselves after a force-push
 (`chore/golden-bless`, `chore/backlog-sync`). It disarms a clean rebase too, which is stricter
 than the approval rule above: re-arm after one.
-**No questions while night mode is on** (owner's decision, 2026-11-29). From "good night" until
-the owner is back, no session asks the owner anything: the command center sends no merge
-question and no ❓ round, and the night desk never calls `AskUserQuestion`. What needs the owner
-goes in the morning report, which the command center turns into one question when they are back.
-The desk never regrades or posts a card; the PR's own session raises it. It reads
-`engineering/owner-profile.md` only for its own reversible choices.
 
 What no machine checks, stated plainly:
-- whether the owner is back in ANOTHER session (the desk watches the command center; the gate
-  sees only its own session);
 - whether the card's grader really ran (the gate reads the card's words, as #28 says of `npm
   run card`);
 - a session transcript edited from its own shell, which could already forge a typed `merge #N`
-  before night mode existed. The same holds for a session that repoints its local `origin/main`
+  before the safe-to-undo flow existed. The same holds for a session that repoints its local `origin/main`
   ref or edits the hook: reading the tool from `origin/main` stops an accidental edit, not a
   hostile one;
 - who wrote a card or a PR: every session posts through the owner's GitHub account, so "an owner
@@ -500,9 +487,7 @@ Four limits hold at every rung:
 
 **Budget: 4 new sessions or agents per lane per day, and 2 for the command center**
 (owner's decision, 2026-11-29, "plan-gated, tighter caps"; HARD RULE #25), per lane so a
-second or restarted desk does not get another 4. **Under turbo** (`engineering/workflow/merging.md`
-§Merging, "Turbo mode") the command center may start up to 8 new sessions a day and a desk up to 6
-agents a day; `turbo off` puts both back. A cap is a budget, not a wall: going over it is a
+second or restarted desk does not get another 4. A cap is a budget, not a wall: going over it is a
 decision put to the owner as options (faster, cheaper, safer, each with its cost), never a silent
 stop. A line of work runs at most 2 sessions at
 once, and one that needs 2+ sessions or 3+ PRs posts its one-question plan first (§🗺️ Plan
@@ -705,16 +690,10 @@ new session tagged `command-center` and `ui:pinned` (and untags itself in the sa
 each other"), moves both scheduled tasks ("Usage watch" and "Command center check-in", `/fleet`) to
 the new session with `create_trigger` (`persistent_session_id`) and `delete_trigger` on the old
 ones, and tells the owner one line: `new cc live — type /fleet` with the new session's link (the merge
-gate knows the command center by a typed `/fleet`, `engineering/workflow/merging.md` §Merging "Auto mode").
-Its brief names each active mode as `modes: <word> · <event id>`: the owner's `auto on` or
-`turbo on` event in the old session. The new command center carries `auto on` over by reading it
-back, never by taking the brief's word. After the owner's `/fleet`, it calls `get_session` with no id
-(its parent is the old command center), `get_event` on the parent's event, and `list_events` on the
-parent with `after_id` set to that event (`kinds: ["user"]` and `limit` only, then each next page
-from its `last_id`, until `has_more` is false). It repeats the `list_events` reads within the hour
-before any merge. Its first line states each mode and when it started (`auto on since 09:00Z,
-carried`), or `no mode carried` and why. `turbo on` is never carried, so that line asks the owner to
-type it again.
+gate knows the command center by a typed `/fleet`, `engineering/workflow/merging.md` §Merging "The
+safe-to-undo flow"). Nothing carries over: the flow needs no word, and the merge brake is a label on
+GitHub that every command center reads (`node tools/merge-brake.mjs status`). Its first line states
+the brake: `merge brake: OFF`, or `ON (#N)` and that every merge waits for the owner's `go`.
 
 **What a desk's worker is told, and a merge the owner authorized somewhere else**: every brief's
 lines, the `[from desk:` opener and the `#N merged at <sha>` rule are in

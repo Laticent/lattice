@@ -97,11 +97,11 @@ isn't there.
 
 **In Lattice.** When a type set swaps in a face with a different x-height, the face carries a
 `size-adjust` factor that holds the reader's x-height where it was: Inter 87%, Fraunces 92%, Barlow
-Condensed 110% (`engineering/typography.md` § Type sets). That is why `ledger` scores lowest of the
+Condensed 110% (`engineering/typography.md` § Type sets). That is why `editorial` scores lowest of the
 serif sets: Newsreader's small x-height (0.45) leaves its heading only 1.58× the body, under the 1.8
 target.
 
-**Good vs weak.** Good: `poster` sets its condensed heading 1.1× larger, which opens the
+**Good vs weak.** Good: `condensed` sets its condensed heading 1.1× larger, which opens the
 heading-to-body step without costing width. The study's 1.2× measured 2.28 but clipped a split cover
 at `hall`, so 1.1× ships. Weak: a heading one weight heavier than the body at the same size.
 
