@@ -56,7 +56,7 @@ export default function StudioPreview({ data }: { data: StudioPreviewData }) {
 			    not a decorative specimen (the title truncates; the count never moves), and the slide
 			    sits INSET, with its own corner and the shared slide frame. This frame was the model
 			    the owner asked every live slide on the page to share (#3765). */}
-			<LiveFrame title={data.deckTitle} meta={`${data.slideCount} slides`} expandId="studio">
+			<LiveFrame title="The welcome deck" meta={`${data.slideCount} slides`} expandId="studio">
 					<DeckPreview
 						options={options}
 						sample={data.sample}

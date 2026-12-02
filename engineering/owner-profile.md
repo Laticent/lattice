@@ -111,11 +111,14 @@ wasted energy.")
   H with the same diff and green CI; anything more asks again. (2026-12-01, command center: "approve
   all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`)
 
-- **The home page leads with "Human-led, AI-assisted".** The person tells the story, Lattice
-  designs the deck, and AI helps when asked; visitors pick their room. That line replaced the
-  protected hero eyebrow "A text file in, a polished PDF out", which moved to the developer journey
-  (2026-12-02, command center: "approve all", event `1d6b5154-fc28-44b6-bf5f-1b83570483f2`;
-  `engineering/decisions/2026-12-02-home-redesign.md`).
+- **The home page leads with the outcome; AI is the second point.** The person tells the story,
+  Lattice designs the deck to a boardroom standard, and the assistant helps when asked; visitors pick
+  their room. The pitch first said "Human-led, AI-assisted" (2026-12-02, command center: "approve
+  all", event `1d6b5154-fc28-44b6-bf5f-1b83570483f2`); the owner then set AI as the second point,
+  not the center, and asked for an expert-reviewed plan before building (2026-12-02, Home Redesign
+  session; `engineering/decisions/2026-12-02-home-redesign.md` §17). The bar for words a visitor
+  reads: a communications manager who trains partners to present, and a former Pulitzer-winning
+  journalist.
 
 ## When unsure
 

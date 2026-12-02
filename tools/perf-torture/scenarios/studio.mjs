@@ -278,7 +278,7 @@ export default {
 			// caught it: comments renamed, selector not, error eaten.)
 			setup: async (page) => { await craftWithSource(page); },
 		},
-		landing: { url: '/', ready: '[data-hero-demo]', settle: 2000 },
+		landing: { url: '/', ready: '.wt-win', settle: 2000 },
 		playground: { url: '/playground', ready: '#editor-host .cm-editor', settle: 2000 },
 		// The Studio, with the stand-in voice chosen before the app reads its settings: stub the network, store the
 		// choice, reload, then the same Craft posture as `studio`.

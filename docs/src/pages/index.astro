@@ -7,21 +7,19 @@
 // shadcn. Astro owns the page shell (head, topbar, footer, the engine <script>);
 // React owns the content. Static sections (hero copy, the journeys picker, next-step
 // cards, section heads) render SERVER-SIDE with NO client: directive → zero JS.
-// Only the genuinely interactive bits hydrate: the hero's live slide
-// (HeroPreview), the Studio preview, the journeys' live room slides
+// Only the genuinely interactive bits hydrate (the hero's walkthrough is CSS): the Studio preview, the journeys' live room slides
 // (FieldCardsLive), the restyle carousel (RestyleShowcase), and the slide-jobs picker
 // and venue demo (LiveDemos.tsx: client:only shells that lazy-load their bodies). Each WRAPS the irreducible engine via the shared
 // <DeckPreview> bridge (src/components/DeckPreview.tsx → src/playground/single-slide-render.ts)
 // — it never reimplements the engine render.
 // See engineering/decisions/2026-06-09-shadcn-migration.md §0.
-import { slideClassValue } from '../../../lib/core/class-entries.mjs';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import '../styles/landing.css';
 import SiteHeader from '../components/site/SiteHeader.astro';
-import { HeroActions, HeroAsk, HeroChange, HeroCopy } from '../components/landing/HeroCopy.tsx';
-import HeroPreview from '../components/landing/HeroPreview.tsx';
+import { HeroActions, HeroCopy } from '../components/landing/HeroCopy.tsx';
+import { HeroWalkthrough } from '../components/landing/HeroWalkthrough.tsx';
 import {
 	Journeys,
 	ROOM_EXPAND_TITLES,
@@ -77,8 +75,6 @@ const titleCase = (s) => s.replace(/(^|-)(\w)/g, (_, sep, c) => (sep ? ' ' : '')
 // board decision authored for the home page (room-decks.ts HERO_SLIDE), not a
 // manifest sample: a sample describes its own layout, and the hero is the first
 // slide every visitor sees (positioning audit §12).
-// The layout through the shared reader, so the hero reads the same written as a `_class` comment or a `@meta{…}` record.
-const heroClass = slideClassValue(HERO_SLIDE).trim().split(/\s+/)[0];
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const heroSource = HERO_SLIDE.trim();
 const heroCodeHtml = heroSource
@@ -166,16 +162,6 @@ const engineUrl = url(engineAsset());
 const dagreUrl = url(pg + 'lattice-dagre.js');
 const katexUrl = url(pg + 'katex/katex.min.css');
 
-const heroData = {
-	sample: HERO_SLIDE,
-	drawn: needsDrawn(HERO_SLIDE),
-	componentName: heroClass,
-	themeBase,
-	runtimeUrl,
-	engineUrl,
-	dagreUrl,
-	katexUrl,
-};
 const fieldCardsData = { cards: cardData, themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl };
 const restyleData = {
 	sample: BRAND_SLIDE,
@@ -293,95 +279,65 @@ const nextSteps = nextStepsFor(url);
 				<div class="wrap grid grid-cols-1 items-center gap-x-[clamp(28px,4vw,56px)] gap-y-7 lg:grid-cols-[1.05fr_1fr]">
 					<div class="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end"><HeroCopy /></div>
 					<div class="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
-						<HeroActions studioHref={url('studio/')} galleryHref={url('gallery.pdf')} />
+						<HeroActions newDeckHref={url('studio/') + '?new=1'} galleryHref={url('gallery.pdf')} />
 					</div>
-					{/* The Studio's chat, one scripted exchange (redesign note §3): the ask, the change card,
-					     then the live slide. Static chrome; only HeroPreview hydrates, and it sets
-					     data-painted here so the slide's entrance waits for its paint (landing.css). */}
-					<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-						<figure class="hero-demo lx-ui m-0 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm" data-hero-demo>
-							<div class="flex items-center justify-between border-b border-border px-4 py-2.5" aria-hidden="true">
-								<span class="text-[13px] font-semibold text-[var(--text-heading)]">Lattice Studio</span>
-								<span class="text-[12.5px] text-muted-foreground">Chat · Review mode</span>
-							</div>
-							<div class="flex flex-col gap-3 p-[clamp(12px,2vw,18px)]">
-								<HeroAsk />
-								<HeroChange />
-								<div>
-									<HeroPreview client:load data={heroData} />
-								</div>
-							</div>
-							<figcaption class="border-t border-border px-4 py-3 text-[13px] leading-[1.5] text-muted-foreground">
-								An example of the Studio's chat. It runs on your own AI account or a model on your device, and in Review
-								mode, the default, each change waits for your Apply. The slide is live, drawn by Lattice.
-							</figcaption>
-						</figure>
-					</div>
+					{/* The walkthrough: a CSS line drawing of the Studio, four steps, AI last (round 2). */}
+					<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2"><HeroWalkthrough /></div>
 				</div>
 			</section>
 
-			{/* Who's in the room? — visitors pick their journey (#3763; redesign note §4): six rooms
+			{/* Who's in the room? — visitors pick their audience (#3763; redesign note §4): six rooms
 			     and "I build with code". Zero JS: radios and :has() in landing.css. FieldCardsLive fills
 			     the shown panel's live slide; hidden panels render when first chosen. */}
 			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
-					<SectionHead eyebrow="Pick your journey" title="Who’s in the room?">
-						Pick who your deck is for. Each choice shows a slide for that room, what you’d ask the AI there, and where to
-						start. Every figure on these sample slides is made up for illustration.
+					<SectionHead title="Who’s in the room?">
+						Choose your audience to see a slide built for that room.
 					</SectionHead>
 					<Journeys url={url} layoutCount={manifests.length} outputExceptionVersion={outputExceptionVersion} codeHtml={heroCodeHtml} />
-					<p class="m-0 mt-8 max-w-[62ch] text-[15px] leading-[1.6] text-foreground">
-						<span class="font-semibold text-[var(--text-heading)]">We make our own decks with it.</span> The{' '}
-						<a class="font-semibold text-primary hover:underline" href={url('studio/')}>Studio's welcome deck</a> and
-						the{' '}<a class="font-semibold text-primary hover:underline" href={url('gallery.pdf')} target="_blank" rel="noopener">full
-						layout gallery</a> are Lattice decks.
+					<p class="m-0 mt-8 max-w-[62ch] text-[13.5px] leading-[1.6] text-muted-foreground">
+						Figures on the sample slides are illustrative. Apart from the sketch at the top, every slide on this page is
+						drawn live by the engine we ship; the Studio’s{' '}
+						<a class="font-semibold text-primary hover:underline" href={url('studio/')}>welcome deck</a> and the{' '}
+						<a class="font-semibold text-primary hover:underline" href={url('gallery.pdf')} target="_blank" rel="noopener">full layout gallery</a>{' '}
+						are Lattice decks too.
 					</p>
 				</div>
 				<FieldCardsLive client:idle data={fieldCardsData} />
 			</section>
 
-			{/* The Studio — right after the journeys (redesign note §5): how working in it feels, with
-			     the AI in its Ask row. Plain background; the panel supplies its own inset bg-card. */}
+			{/* Your brand, on every deck — third, after the rooms (round 2, sales review: consistency
+			     is why a team adopts Lattice). The protected heading and "You choose meaning; the engine
+			     owns the pixels." stay verbatim (audit §9); the restyle carousel shows the claim. */}
 			<section class="py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
-					{/* The inset panel is what makes this read as an OBJECT you can open
-					     rather than another prose band, and what separates it from the
-					     plain card sections around it. Astro owns the panel + grid;
-					     React owns the content — the same split the hero uses, and the
-					     reason the preview is a SIBLING island rather than a child. */}
-					<div class="rounded-2xl border border-border bg-card p-[clamp(20px,3vw,40px)] text-card-foreground shadow-sm">
-						{/* Same column ratio as the hero, so the page keeps one visual
-						     language and the eye recognizes "another open-it moment".
-						     THREE children, not two, so the CTA can follow the PROOF when
-						     the grid stacks: below lg the order reads prose → preview →
-						     buttons; at lg the prose and buttons sit in column 1 and the
-						     preview spans both rows in column 2. */}
-						<div class="grid grid-cols-1 items-start gap-x-[clamp(24px,3vw,44px)] gap-y-7 lg:grid-cols-[1.05fr_1fr]">
-							<div class="min-w-0 lg:col-start-1 lg:row-start-1"><StudioCopy /></div>
-							{/* client:visible — below the fold; the engine bundle it needs is
-							     already in flight from the hero's client:load preview. */}
-							<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-								<StudioPreview client:visible data={studioData} />
-							</div>
-							<div class="min-w-0 lg:col-start-1 lg:row-start-2">
-								<StudioActions studioHref={url('studio/')} newDeckHref={url('studio/') + '?new=1'} />
-							</div>
-						</div>
-						<StudioTrust />
+					<SectionHead eyebrow="Your brand, on every deck" title="Every deck looks like it came from the same team — because it did.">
+						Even with a template, every slide in a slide tool is a blank canvas, so the headline font on page 4 drifts from
+						page 5 and the brand color wanders between two shades. Lattice removes the canvas. You choose meaning; the engine
+						owns the pixels.
+					</SectionHead>
+					<div class="mt-[clamp(40px,5vw,64px)] mb-6 max-w-[62ch]">
+						<h3 class="m-0 pb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
+							Change one setting. Every deck follows.
+						</h3>
+						<p class="m-0 text-[17px] text-foreground">
+							Set your colors and logo once, and every deck your team makes comes out on brand, light or dark. Below, one
+							quarterly review cycles through every theme: the colors change; the words, numbers and layout don’t.
+						</p>
 					</div>
+					<RestyleShowcase client:visible data={restyleData} />
 				</div>
 			</section>
 
-			{/* Say more with less — the communication thesis and the slide-jobs picker, after the
-			     Studio (redesign note §5): what a deck is FOR, then one live slide per job.
-			     See engineering/decisions/2026-10-28-home-positioning-audit.md §5. */}
+			{/* Say more with less — the communication thesis and the slide-jobs picker: what a deck is
+			     FOR, then one live slide per job. See 2026-10-28-home-positioning-audit.md §5. */}
 			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
 					<SayMoreSection />
 					<div class="mt-[clamp(32px,4vw,56px)]">
 						<p class="m-0 mb-4 max-w-[62ch] text-[17px] leading-[1.6] text-foreground">
-							<span class="font-semibold text-[var(--text-heading)]">What does this slide need to do?</span> Pick a job to
-							see the layout built for it. The slide is rendered live from its text, not a picture.
+							<span class="font-semibold text-[var(--text-heading)]">What does this slide need to do?</span> Choose a job to
+							see the layout built for it. This slide is live, not a picture.
 						</p>
 						{/* client:only: the shell (LiveDemos.tsx) loads the picker when it nears the
 						     viewport; the fallback holds its space until then. */}
@@ -395,52 +351,40 @@ const nextSteps = nextStepsFor(url);
 				</div>
 			</section>
 
-			{/* Your brand, on every deck: the protected heading and "You choose meaning; the engine owns
-			     the pixels." stay verbatim (audit §9), and the restyle carousel shows the claim. The drift
-			     picture and the why cards left in the redesign (note §6): the carousel already shows it. */}
+			{/* The Studio — how working in it feels, with the assistant in its Ask row. Plain
+			     background; the panel supplies its own inset bg-card. Astro owns the panel and grid;
+			     React owns the content, so the preview is a SIBLING island, not a child. Three grid
+			     children: below lg the order reads prose, preview, buttons. */}
 			<section class="py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
-					<SectionHead eyebrow="Your brand, on every deck" title="Every deck looks like it came from the same team — because it did.">
-						Even with a template, every slide in a slide tool is a blank canvas, so the headline font on page 4 drifts from
-						page 5 and the brand color wanders between two shades. Lattice removes the canvas. You choose meaning; the engine
-						owns the pixels.
-					</SectionHead>
-					<div class="mt-[clamp(40px,5vw,64px)] mb-6 max-w-[62ch]">
-						<h3 class="m-0 pb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
-							Change one line. Restyle the whole deck.
-						</h3>
-						<p class="m-0 text-[17px] text-foreground">
-							Your brand is set up once: your colors and your logo. After that, every deck anyone on the team makes comes out
-							on brand, in light or dark. Below, one quarterly review moves through every palette: one setting changes, every
-							color follows, and the layout, words and numbers stay put.
-						</p>
+					<div class="rounded-2xl border border-border bg-card p-[clamp(20px,3vw,40px)] text-card-foreground shadow-sm">
+						<div class="grid grid-cols-1 items-start gap-x-[clamp(24px,3vw,44px)] gap-y-7 lg:grid-cols-[1.05fr_1fr]">
+							<div class="min-w-0 lg:col-start-1 lg:row-start-1"><StudioCopy /></div>
+							<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+								<StudioPreview client:visible data={studioData} />
+							</div>
+							<div class="min-w-0 lg:col-start-1 lg:row-start-2">
+								<StudioActions studioHref={url('studio/')} newDeckHref={url('studio/') + '?new=1'} />
+							</div>
+						</div>
+						<StudioTrust />
 					</div>
-					<RestyleShowcase client:visible data={restyleData} />
 				</div>
 			</section>
 
-			{/* Quality, in three layers — what PREVENTS drift (the type scale and the
-			     theme), what DETECTS a broken rule (the linter), and what ASSESSES the
-			     deck (the Studio's Deck read), each told as its own job (owner's
-			     next-round brief, item 4). Then the detecting layer at work on one real
-			     slide in four rooms (VenueDemo, item 3): a bigger room sets bigger type,
-			     the engine never shrinks it back, and a too-full slide is CUT OFF, which
-			     the linter says first. Every name, count and warning is the engine's,
-			     read at build time (engine-facts.ts) and pinned by its test. Plain, with
-			     a top rule, between the plain brand section and next steps. */}
+			{/* Quality — what PREVENTS drift, what DETECTS a broken rule, what ASSESSES the deck, then
+			     the detecting layer at work on one slide on four screens (VenueDemo). Every name, count
+			     and warning is the engine's, read at build time (engine-facts.ts) and pinned by its test. */}
 			<section class="border-t border-border py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
-					<SectionHead eyebrow="Quality, built in" title="The standard is set before you write, and checked while you do.">
-						Three layers keep every deck on standard, and each does a different job: one stops mistakes before they
-						happen, one catches the ones an author can still make, and one tells you how the deck reads.
-					</SectionHead>
-					<QualityLayers typeSizes={typeSizeCount()} craft={scorecard.craft} style={scorecard.style} profiles={scorecard.profiles} />
+					<SectionHead eyebrow="Quality, built in" title="The standard is set before you write, and checked while you do." />
+					<QualityLayers typeSizes={typeSizeCount()} profiles={scorecard.profiles} />
 					<div class="mt-[clamp(40px,5vw,64px)] mb-5 max-w-[62ch]">
 						<h3 class="m-0 pb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
-							The same slide, in four rooms.
+							The same slide, on four screens.
 						</h3>
 						<p class="m-0 text-[17px] text-foreground">
-							Pick where this five-number slide will be shown. A bigger room needs bigger type, so Lattice sets it larger,
+							Choose where this five-number slide will be shown. A bigger screen needs bigger type, so Lattice sets it larger,
 							and never shrinks it back to squeeze a slide in. Watch what the checks say when the slide is too full, and
 							what the fix looks like.
 						</p>
@@ -458,9 +402,7 @@ const nextSteps = nextStepsFor(url);
 			     the Studio, a finished deck, the FAQ (redesign note §6). */}
 			<section class="border-t border-border py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
-					<SectionHead eyebrow="Where to go next" title="Pick a starting point.">
-						The Studio works today, in your browser. A desktop app, Laticent, is on the way.
-					</SectionHead>
+					<SectionHead title="Where to start." />
 					<NextSteps links={nextSteps} />
 				</div>
 			</section>

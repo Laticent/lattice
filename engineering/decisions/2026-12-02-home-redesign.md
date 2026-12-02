@@ -453,3 +453,37 @@ with an expand control ("Add it to #3765 now"). Built:
   tap both open the right slide (the carousel's in its current palette), Escape closes and focus
   returns, no overflow, no errors; axe 0; `SlideExpand.test.tsx` (failing arm shown: no focus return).
 
+## 17. Round 2: the walkthrough, AI second, an expert copy pass (owner, 2026-12-02)
+
+The owner's phone read of the static hero demo ("I don't know how one reads this") set this round:
+an animated sketch of the Studio, AI as the second point of the pitch, and a plan reviewed by a
+sales-and-marketing lead and a copy editor before the build, to the bar of a communications
+manager who trains partners to present and a former Pulitzer-winning journalist. The cold reader's
+notes in #3763 stay one person's view, weighed where they hold.
+
+- **The hero walkthrough** (`HeroWalkthrough.tsx`, CSS in landing.css "Hero walkthrough"): a line
+  drawing of the real Studio (top bar, Compose with its layout pill, the preview, "New slide" and its
+  "Search N slides" gallery, the Chat panel) in four captioned steps, the assistant last: choose a
+  layout, write it like a memo, Lattice designs it, the assistant sharpens it and you approve. CSS
+  only: transform, opacity and clip-path on one 12 s timeline, twice, then the finished frame; a
+  Pause control (a checkbox) for moving content past 5 s; reduced motion shows the finished frame; the
+  pointer moves in container units on wide windows, and a phone gets tap rings on the targets. Its
+  numbers add up (12.0 + 3.1 + 0.8 − 1.2 − 0.1 = 14.6, 22%). It replaced the static chat demo and its
+  live slide, so `HeroPreview` and its test are gone.
+- **Who it is for, first:** the first line is now "For decks that go to the board, the client, the
+  committee." (both reviewers: "Human-led, AI-assisted" made AI the page's first word). This revises
+  D1; the owner's later instruction ("AI ... should be the second point") is the authority.
+- **AI second everywhere:** the lead's AI sentence comes after the outcome, bounded to Review mode
+  ("By default, nothing changes until you apply it"); the rooms' asks became one small "Ask the
+  assistant:" line under the links; the Studio's Ask row names "the assistant".
+- **Order:** hero, rooms, **your brand** (moved up: consistency is why a team adopts Lattice), say
+  more with less, the Studio, quality, next steps.
+- **Copy:** jargon out of the main scroll (verdict grid, palette, Contract, live, Markdown in a frame
+  label); repeats cut (the Studio intro's third "nothing to install", the quality intro, the next-steps
+  subhead); "rendered live" bounded to "apart from the sketch at the top"; the buttons read "Start a
+  deck, free" and "See a finished deck (PDF)".
+- **Checked:** the walkthrough frame by frame at 1440 and 390 px; axe 0 at three widths, both modes;
+  no layout shift or overflow (Chromium 390/1440, WebKit iPhone); expand still works; 35 browser specs
+  green on desktop, mobile, WebKit phone and Gecko. Home HTML 109.7 KiB (ceiling 115.4), startup
+  JavaScript 305.7 KB (under `main`).
+

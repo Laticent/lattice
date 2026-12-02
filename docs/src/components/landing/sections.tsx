@@ -11,7 +11,7 @@ import { LiveFrame } from './LiveFrame';
 // directive → zero JS). They use the bridged shadcn token utilities (bg-card,
 // text-foreground, text-muted-foreground, border, text-primary…), so a palette
 // or light/dark switch on <html> re-themes them for free. The interactive bits
-// (the hero's live slide, the restyle carousel, the journey slides) are separate
+// (the restyle carousel, the journey slides, the expand dialog) are separate
 // React islands that DO hydrate.
 //
 // Copy contract: marketing surfaces say "layout"; reference docs say
@@ -32,15 +32,17 @@ export function SectionHead({
 	title,
 	children,
 }: {
-	eyebrow: string;
+	eyebrow?: string;
 	title: React.ReactNode;
 	children?: React.ReactNode;
 }) {
 	return (
 		<div className="mb-10 max-w-[62ch]">
-			<div className="mb-3">
-				<Eyebrow>{eyebrow}</Eyebrow>
-			</div>
+			{eyebrow ? (
+				<div className="mb-3">
+					<Eyebrow>{eyebrow}</Eyebrow>
+				</div>
+			) : null}
 			<h2 className="m-0 pb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
 				{title}
 			</h2>
@@ -63,7 +65,7 @@ const SAY_MORE_BEATS: { lead: string; body: string }[] = [
 	},
 	{
 		lead: 'Show it instead of saying it.',
-		body: 'Choose a funnel, a timeline, a map, or a verdict grid, and your plain list is drawn as one. No drawing tool.',
+		body: 'Pick a funnel, a timeline or a map, and Lattice draws your list as one. No drawing tool.',
 	},
 	{
 		lead: 'Spend the hour on the argument.',
@@ -138,7 +140,7 @@ const ROOMS: Room[] = [
 		room: 'The boardroom',
 		who: 'Executives, finance, founders',
 		outcome: 'The board reads the decision, not the decoration.',
-		body: 'A verdict grid that scores the options, like this one; a decision slide that names the call; a waterfall that explains the change. Every page of the board pack matches.',
+		body: 'Score the options, name the call, explain the change: each has its own layout, and every page of the board pack matches.',
 		ask: 'Turn this paragraph into the decision slide.',
 		deck: { label: 'a full board update', path: 'corporate/board-update' },
 	},
@@ -149,7 +151,7 @@ const ROOMS: Room[] = [
 		room: 'The pitch',
 		who: 'Sales and marketing teams',
 		outcome: 'Every rep sends a deck that looks like the brand.',
-		body: 'A funnel that shows where the pipeline leaks, like this one, plus layouts for pricing tiers, customer logos, and quotes. Any deck exports to PowerPoint with text you can edit.',
+		body: 'Show where the pipeline leaks, then your pricing, customers and quotes. Any deck exports to PowerPoint with text you can edit.',
 		ask: 'Tighten every slide to one idea.',
 		deck: { label: 'a full sales deck', path: 'corporate/sales-deck' },
 	},
@@ -160,7 +162,7 @@ const ROOMS: Room[] = [
 		room: 'The briefing',
 		who: 'Government and the public sector',
 		outcome: 'Members see the recommendation and its evidence in one view.',
-		body: 'A policy recommendation with its evidence cited, a regulatory update, a risk matrix. It runs offline on your own machine, and every layout meets WCAG AA contrast.',
+		body: 'A recommendation with its evidence cited, a regulatory update, a risk matrix. Every layout meets WCAG AA contrast, and the engine runs offline on your own machine.',
 		ask: 'Check every slide before the committee sees it.',
 		deck: { label: 'a full policy briefing', path: 'government-public/policy-briefing' },
 	},
@@ -171,7 +173,7 @@ const ROOMS: Room[] = [
 		room: 'The lecture hall',
 		who: 'Faculty, researchers, students',
 		outcome: 'Students follow the argument one step at a time.',
-		body: 'Real math notation, plots, diagrams, and a glossary. Free and open source, so each lecture is yours to keep, share, and reuse next term.',
+		body: 'Math notation, plots, diagrams and a glossary. Free and open source, so each lecture is yours to keep, share and reuse next term.',
 		ask: 'Split this proof into steps, one per slide.',
 		deck: { label: 'a full lecture', path: 'academic/lecture' },
 	},
@@ -182,7 +184,7 @@ const ROOMS: Room[] = [
 		room: 'The mission',
 		who: 'Nonprofits and foundations',
 		outcome: 'Donors see what their gift did.',
-		body: 'Impact numbers like these, plus layouts for a map of the places you serve and the people who do the work. It’s free, so the donor report looks professional without a design budget.',
+		body: 'Impact numbers, a map of the places you serve, and the people who do the work. It’s free, so the donor report looks professional without a design budget.',
 		ask: 'Make these numbers a chart.',
 		deck: { label: 'a full annual impact report', path: 'nonprofit/impact-annual-report' },
 	},
@@ -192,9 +194,9 @@ const ROOMS: Room[] = [
 		layoutName: 'Gantt chart',
 		room: 'The review',
 		who: 'Engineers, lawyers, analysts, project leads',
-		outcome: 'The team sees the plan, the risk, and the code on one page.',
+		outcome: 'The team sees the plan, the risk and the code on one page.',
 		body: '', // filled in Journeys with the live layout count
-		ask: 'Find every “Q3” and make it “Q4”.',
+		ask: 'Find every ‘Q3’ and make it ‘Q4’.',
 		deck: { label: 'a full project status review', path: 'general-team/project-status' },
 	},
 ];
@@ -233,7 +235,7 @@ export function Journeys({
 		r.live === 'review'
 			? {
 					...r,
-					body: `Project timelines, flowcharts, code changes, stacked legal clauses, and radar charts, each drawn the way its field expects. ${layoutCount} layouts in all.`,
+					body: `Project timelines, flowcharts, code changes, stacked legal clauses and radar charts, each drawn the way its field expects. ${layoutCount} layouts in all.`,
 				}
 			: r,
 	);
@@ -269,7 +271,7 @@ export function Journeys({
 					{/* Live-preview host — filled by FieldCardsLive (data-live-card), which also
 					    registers it for expanding. A slide frame (docs/src/lib/slide-frame.ts): it
 					    never shapes the slide. */}
-					<LiveFrame className="journey-slide" title={r.layoutName} meta="live" expandId={`room-${r.live}`}>
+					<LiveFrame className="journey-slide" title={r.layoutName} expandId={`room-${r.live}`}>
 						<div
 							className="live-host relative aspect-video overflow-hidden"
 							data-slide-frame
@@ -281,16 +283,17 @@ export function Journeys({
 					</LiveFrame>
 					<div className="journey-rest">
 						<p className="journey-body">{r.body}</p>
-						<div className="journey-ask">
-							<p className="journey-ask-label">In the Studio, ask:</p>
-							<p className="journey-ask-text">“{r.ask}”</p>
-						</div>
 						<JourneyLinks
 							links={[
 								{ href: `${url('studio/')}?new=1`, label: 'Start a deck in the Studio' },
 								{ href: url(`examples/${r.deck.path.split('/').pop()}.pdf`), label: `See ${r.deck.label} (PDF)`, external: true },
 							]}
 						/>
+						{/* The assistant is the second point (owner, round 2): a small line under the
+						    doors, not a bubble before them. */}
+						<p className="journey-ask">
+							Ask the assistant: <q>{r.ask}</q>
+						</p>
 					</div>
 				</div>
 			))}
@@ -317,18 +320,19 @@ export function Journeys({
 				</div>
 				<div className="journey-rest">
 					<p className="journey-body">
-						Write Markdown and render a PDF, PowerPoint, PNG or web page with one command, on your laptop or in CI. The
-						deck format, the checks’ findings and narration timing are{' '}
-						<a href={url('spec/lfm/')}>published specs</a> (CC-BY-4.0). The engine is{' '}
+						Write Markdown and render a PDF, PowerPoint, PNG or web page with one command, on your laptop or in CI.
+					</p>
+					<p className="journey-body">
+						Open specs and licenses: the deck format, the checks’ findings and narration timing are{' '}
+						<a href={url('spec/lfm/')}>published</a> under CC-BY-4.0. The engine is{' '}
 						<a href={url('libraries/')}>{librariesNav(url).length} framework-free libraries</a> under AGPL-3.0-only, and
 						the <a href="https://github.com/Laticent/lattice/blob/main/LICENSE-EXCEPTIONS">Lattice Output Exception {outputExceptionVersion}</a>{' '}
 						lets you share the decks you render on terms of your choice. Coming from Marp or Slidev? You keep Markdown
 						and gain {layoutCount} named layouts and checks that know them.
 					</p>
-					<div className="journey-ask">
-						<p className="journey-ask-label">Ask your own AI agent:</p>
-						<p className="journey-ask-text">“Write a deck from this README.”</p>
-					</div>
+					<p className="journey-ask">
+						Ask your own AI agent: <q>Write a deck from this README.</q>
+					</p>
 					<div className="room-links">
 						<a className="room-link" href={url(AGENT_ENTRY.slice(1))} data-agent-entry="">
 							Instructions for your agent <ArrowRight aria-hidden="true" className="ico-arrow" />
@@ -337,7 +341,7 @@ export function Journeys({
 							Get started with the command line <ArrowRight aria-hidden="true" className="ico-arrow" />
 						</a>
 						<a className="room-link" href={url('comparison/#vs-marp')}>
-							The honest comparison <ArrowRight aria-hidden="true" className="ico-arrow" />
+							How Lattice compares <ArrowRight aria-hidden="true" className="ico-arrow" />
 						</a>
 					</div>
 				</div>
@@ -360,13 +364,10 @@ export function Journeys({
 // these cards is the DETECTS layer at work on a real slide.
 export function QualityLayers({
 	typeSizes,
-	craft,
-	style,
 	profiles,
-}: { typeSizes: number; craft: string[]; style: string[]; profiles: string[] }) {
-	// "A", "A and B", "A, B, and C": two items take no comma.
-	const list = (xs: string[]) =>
-		xs.length < 3 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')}, and ${xs[xs.length - 1]}`;
+}: { typeSizes: number; profiles: string[] }) {
+	// "general, teaching or mission": a deck is one kind, so "or", and no serial comma (the page's style).
+	const kinds = profiles.length < 2 ? profiles.join('') : `${profiles.slice(0, -1).join(', ')} or ${profiles[profiles.length - 1]}`;
 	const layers: { step: string; title: string; body: React.ReactNode }[] = [
 		{
 			step: 'Prevents',
@@ -381,7 +382,7 @@ export function QualityLayers({
 		{
 			step: 'Assesses',
 			title: 'The Studio scores how the deck reads.',
-			body: `Craft covers ${list(craft)}. Contract asks whether each slide follows its layout’s rules. Style covers ${list(style)}, judged against the kind of deck it is (${list(profiles)}).`,
+			body: `It grades structure, writing, brevity, framing, data and pacing against the kind of deck it is (${kinds.toLowerCase()}).`,
 		},
 	];
 	return (
@@ -424,18 +425,18 @@ const STUDIO_ROWS: { label: string; body: React.ReactNode }[] = [
 		label: 'Write and check',
 		// The checks are the ones the command line runs (coach-core.ts runs lintCore + reviewCore);
 		// the editor underlines each finding where the fix goes.
-		body: 'Write like a document, beside a live preview of the finished slide. Each issue is named and underlined where to fix it. Share a link and edit together, up to four people at once.',
+		body: 'Write like a document, beside a live preview of the finished slide. Lattice names each problem and underlines where to fix it. Share a link and edit together, up to four people at once.',
 	},
 	{
 		label: 'Ask',
 		// Each verb is a chat tool that ships (design/skills/studio.md §What the chat can do):
 		// edit_slides, replace_text, check_deck. Review is the default mode; Auto applies at once
 		// and History undoes it, so the row says "undo", never "nothing changes without you".
-		body: 'The chat drafts, tightens, finds and replaces, and checks, on your own AI account or a model on your device. In Review mode, the default, each change waits for your Apply, and any change can be undone. The AI suggests; Lattice designs: the same text and palette give the same design. Switch the AI off and nothing else changes.',
+		body: 'The assistant drafts, tightens, edits and checks, using your own AI account or a model on your device. By default each change waits for you to apply it, and you can undo any change. Lattice, not the assistant, does the design: the same words and theme always give the same slides. Turn the assistant off and everything else still works.',
 	},
 	{
 		label: 'Present and share',
-		body: 'Your notes and the next slide on your screen, the deck on theirs, and a rehearsal plan. Export a PDF, a PowerPoint, or a single web page that works offline.',
+		body: 'Your notes and next slide on your screen, the deck on theirs. Export a PDF, a PowerPoint or a single web page that works offline.',
 	},
 ];
 
@@ -476,8 +477,7 @@ export function StudioCopy() {
 					    components and finishes — decks live in the workspace, so the old
 					    wording named a real surface that holds something else. */}
 					<p className="m-0 mb-6 max-w-[46ch] text-[17px] leading-[1.6] text-foreground">
-						Write, check and present your deck in a browser tab, with the same engine that makes the PDF. Your decks are
-						saved in this browser, and you can export a copy any time: no account, nothing to install.
+						The Studio runs the same engine that makes the PDF. Decks save in this browser; export a copy any time.
 					</p>
 
 					{/* Three beats, in the plain voice of the hero lead.
@@ -538,8 +538,7 @@ export function StudioTrust() {
 			    click; an export is two (open Share, pick a format), so the earlier
 			    "everything you write exports … in one click" overstated it. */}
 			<p className="m-0 text-[15px] leading-[1.55] text-foreground">
-				Every slide on this page was rendered by what ships today. Your work is yours: export any deck, or save a
-				copy of everything you have written, in one click.
+				Your work is yours: export any deck, or save a copy of everything you’ve written, in one click.
 			</p>
 		</div>
 	);
@@ -560,7 +559,8 @@ export function WaitlistForm() {
 			className="mt-4 border-t border-border pt-4"
 		>
 			<p className="m-0 mb-2 text-[13.5px] text-foreground">
-				Or get <span className="font-semibold text-[var(--text-heading)]">Laticent</span>, the desktop app, when it lands.
+				Get an email when <span className="font-semibold text-[var(--text-heading)]">Laticent</span>, the desktop app,
+				ships.
 			</p>
 			<div className="flex gap-2">
 				<label htmlFor="bd-email" className="sr-only">
@@ -581,7 +581,7 @@ export function WaitlistForm() {
 					className="flex-none rounded-md bg-primary px-3.5 py-2 text-[13.5px] font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
 					style={{ color: 'var(--on-accent)' }}
 				>
-					Notify me
+					Email me
 				</button>
 			</div>
 		</form>

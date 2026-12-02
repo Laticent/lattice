@@ -30,9 +30,9 @@ const DATA: StudioPreviewData = {
 };
 
 describe('StudioPreview island', () => {
-	it('captions the figure with the deck it is showing', () => {
+	it('captions the figure as the welcome deck, with its slide count', () => {
 		render(<StudioPreview data={DATA} />);
-		expect(screen.getByText('Markdown for the boardroom')).toBeInTheDocument();
+		expect(screen.getByText('The welcome deck')).toBeInTheDocument();
 		expect(screen.getByText('7 slides')).toBeInTheDocument();
 	});
 
