@@ -15,10 +15,10 @@ import { iconPreviewTheme } from './icon-preview';
 // Editor fills a stable pane, so it does. An embedded `CodeField` does not, for two
 // measured reasons, both found by a checker on the change that added the ring:
 //   · three of its SEVEN call sites sit in a rounded, bordered box that already paints
-//     `focus-within:border-[var(--accent)]` (LayoutStudio x2, Fabricate's manifest
+//     `focus-within:border-[var(--accent)]` (LayoutStudio x2, Foundry's manifest
 //     field) — the ring put a second, SQUARE accent line 1px inside the rounded one.
 //     (Seven, not five: a first draft of this note counted only the single-line JSX
-//     mounts and missed Fabricate's Theme CSS field and FinishStudio's read-only one.
+//     mounts and missed Foundry's Theme CSS field and FinishStudio's read-only one.
 //     `grep -rn '<CodeField' docs/src --include=*.tsx` is the honest count. Three carry
 //     their own affordance, three carry none, and FinishStudio's is `readOnly`, so
 //     `EditorView.editable.of(false)` drops `contenteditable` and it is not a focus

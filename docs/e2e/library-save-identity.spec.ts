@@ -9,9 +9,9 @@ import { CHROME, expect, gotoStudio, liveToast, test } from './studio-fixture';
 // faculty is holding an id — and it was holding one in two situations where the author
 // had not said which record they meant.
 
-async function openFabricate(page: Parameters<typeof gotoStudio>[0], faculty: 'Component' | 'Finish') {
+async function openFoundry(page: Parameters<typeof gotoStudio>[0], faculty: 'Component' | 'Finish') {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: faculty, exact: true }).click();
 }
 
@@ -41,7 +41,7 @@ const save = (page: Parameters<typeof gotoStudio>[0]) => page.getByRole('button'
 test('@smoke saving two components in one sitting keeps both', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFabricate(page, 'Component');
+	await openFoundry(page, 'Component');
 
 	await draftComponent(page, 'alpha-card');
 	await save(page);
@@ -64,7 +64,7 @@ test('@smoke saving two components in one sitting keeps both', async ({ page }) 
 test('@smoke saving two finishes in one sitting keeps both', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFabricate(page, 'Finish');
+	await openFoundry(page, 'Finish');
 
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Alpha Wash');
 	await save(page);
@@ -94,7 +94,7 @@ test('@smoke saving two finishes in one sitting keeps both', async ({ page }) =>
 test('@smoke a reserved finish name cannot be taken twice', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFabricate(page, 'Finish');
+	await openFoundry(page, 'Finish');
 
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Ledger');
 	await save(page);
@@ -126,7 +126,7 @@ test('@smoke a reserved finish name cannot be taken twice', async ({ page }) => 
 test('@smoke reopening a reserved-name finish keeps its display name through a re-save', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFabricate(page, 'Finish');
+	await openFoundry(page, 'Finish');
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Ledger');
 	await save(page);
 	await expect(liveToast(page, /Saved "Ledger"/)).toBeVisible();
@@ -167,7 +167,7 @@ test('@smoke reopening a reserved-name finish keeps its display name through a r
 test('@smoke a component can be saved, edited and saved again', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFabricate(page, 'Component');
+	await openFoundry(page, 'Component');
 	await draftComponent(page, 'twice-card');
 	await save(page);
 	await expect(liveToast(page, /Saved .*twice-card/)).toBeVisible();
@@ -190,7 +190,7 @@ test('@smoke a component can be saved, edited and saved again', async ({ page })
 test('@smoke a finish can be saved, edited and saved again', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFabricate(page, 'Finish');
+	await openFoundry(page, 'Finish');
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Twice Wash');
 	await save(page);
 	await expect(liveToast(page, /Saved "Twice Wash"/)).toBeVisible();
@@ -217,7 +217,7 @@ test('@smoke a finish can be saved, edited and saved again', async ({ page }) =>
 test('@smoke a component can be renamed back to a name used earlier in the session', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFabricate(page, 'Component');
+	await openFoundry(page, 'Component');
 	await draftComponent(page, 'roundtrip-card');
 	await save(page);
 	await expect(liveToast(page, /Saved .*roundtrip-card/)).toBeVisible();

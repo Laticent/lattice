@@ -10,12 +10,12 @@
  * is that the next person does not rediscover them. See dist/engineering/capabilities.md.
  *
  * Not a harness and not jsdom: `astro preview` serving the actual built docs site, a real
- * Chromium, the real Fabricate → Component → "Component CSS" field (which is where
+ * Chromium, the real Foundry → Component → "Component CSS" field (which is where
  * `studioHighlight` actually renders — see the note below), driven through the real topbar
  * Theme MENU and the real dark-mode button.
  *
  * WHERE studioHighlight ACTUALLY RENDERS, because I got this wrong first and it matters:
- * `CodeField` (CodeField.tsx:69), reached at Craft → Fabricate → Component. That is the
+ * `CodeField` (CodeField.tsx:69), reached at Craft → Foundry → Component. That is the
  * surface this file drives.
  *
  * UPDATED BY #1715: the deck editor renders it TOO, and did not when this was written.
@@ -134,9 +134,9 @@ async function clickLabel(page, label, idx = 0) {
 
 /** THE THEME BUTTON IS AMBIGUOUS THREE WAYS, and getting it wrong is silent.
  *  `aria-label="Theme"` is carried by (a) the topbar palette MENU — the one we want,
- *  (b) Fabricate's own "Theme" TAB, and (c) the pre-paint skeleton's decoy, which opens
+ *  (b) Foundry's own "Theme" TAB, and (c) the pre-paint skeleton's decoy, which opens
  *  nothing. The first cut clicked each in turn until a menu appeared; that clicked
- *  Fabricate's tab on the way, which navigates OFF the Component panel and destroys the
+ *  Foundry's tab on the way, which navigates OFF the Component panel and destroys the
  *  CSS field being measured — the run then failed on the next palette with a misleading
  *  "decoy" message. So: pick by POSITION (the topbar sits at the top of the viewport),
  *  confirm a menu opened, and cache the coordinates once it has.
@@ -152,7 +152,7 @@ async function openThemeMenu(page) {
   const candidates = await page.evaluate(() =>
     [...document.querySelectorAll('[aria-label="Theme"]')]
       .map((el) => { const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })
-      .filter((c) => c.y > 0 && c.y < 120)          // topbar only — never Fabricate's tab
+      .filter((c) => c.y > 0 && c.y < 120)          // topbar only — never Foundry's tab
       .sort((a, b) => a.y - b.y));
   for (const c of candidates) {
     await page.mouse.click(c.x, c.y);
@@ -186,19 +186,19 @@ async function main() {
   // Craft exposes the real topbar Theme menu + mode button (Write mode hides both).
   if (!(await clickLabel(page, 'Craft — every panel'))) throw new Error('no Craft tab — the topbar never hydrated');
 
-  // Fabricate → Component → the CodeField that studioHighlight actually paints.
+  // Foundry → Component → the CodeField that studioHighlight actually paints.
   await page.keyboard.down('Control'); await page.keyboard.press('KeyK'); await page.keyboard.up('Control');
   await sleep(1300);
   const fab = await page.evaluate(() => {
-    const h = [...document.querySelectorAll('[cmdk-item],[role="option"]')].find((e) => /Fabricate/i.test(e.textContent || ''));
+    const h = [...document.querySelectorAll('[cmdk-item],[role="option"]')].find((e) => /Foundry/i.test(e.textContent || ''));
     if (!h) return null;
     const b = h.getBoundingClientRect();
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   });
-  if (!fab) throw new Error('no Fabricate entry in the command menu');
+  if (!fab) throw new Error('no Foundry entry in the command menu');
   await page.mouse.click(fab.x, fab.y);
   await sleep(3000);
-  if (!(await clickLabel(page, 'Component'))) throw new Error('no Component tab in Fabricate');
+  if (!(await clickLabel(page, 'Component'))) throw new Error('no Component tab in Foundry');
   await sleep(2000);
 
   const field = await page.$('[aria-label="Component CSS"]');

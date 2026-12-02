@@ -1,7 +1,7 @@
 // The Studio scene library — a thin wrapper over the SHARED Workbench asset store
 // (asset-store.js, IndexedDB `lattice-workbench`), the same shelf the theme +
 // component + finish libraries use. REUSE, DON'T REINVENT (HARD RULE #15): a MOTION
-// scene you fabricate + save in the Motion faculty lands beside your saved themes,
+// scene you make + save in the Foundry's Motion faculty lands beside your saved themes,
 // components, and finishes, survives a reload, and reloads for re-editing / placing
 // via the host `scene` component (Stage 5). Degrades gracefully when IndexedDB is
 // unavailable (private mode / SSR / jsdom) so a read never throws — it returns [].
@@ -148,7 +148,7 @@ async function toStoredScene(a: SceneAssetRecord): Promise<StoredScene> {
 }
 
 /**
- * Save a fabricated scene to the shared library. Re-saving the same name UPDATES in
+ * Save a Foundry scene to the shared library. Re-saving the same name UPDATES in
  * place (asset-store keys on kind+name) rather than piling up duplicates. The spec is
  * VALIDATED before it is stored (a scene the schema rejects can't silently land).
  * Resolves to the stored Studio scene; rejects on an invalid spec or an unavailable store.
@@ -220,7 +220,7 @@ export async function listStudioScenes(): Promise<StudioScene[]> {
 /**
  * Put an UNREADABLE record back exactly as it was — the restore half of the §7c fix.
  *
- * `saveStudioScene` validates, and must: it is the path a fabricated or AI-authored scene takes,
+ * `saveStudioScene` validates, and must: it is the path a Foundry-made or AI-authored scene takes,
  * and an invalid spec there is a bug to refuse. But a record that was already on the user's shelf
  * before a schema tightened is not a bug to refuse — it is their work, and a restore that silently
  * declined to put it back would re-open the same hole from the other end.

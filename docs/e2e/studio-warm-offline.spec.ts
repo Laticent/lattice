@@ -2,14 +2,14 @@ import { expect, type Page, test } from '@playwright/test';
 import { serveDist } from './serve-dist';
 import { CHROME, waitForStudioPaint } from './studio-fixture';
 
-// Compose, Present, the reading view and Fabricate open OFFLINE after an online visit that never
+// Compose, Present, the reading view and Foundry open OFFLINE after an online visit that never
 // opened them. They are React.lazy, and the service worker caches a /_astro/ chunk only once it has been
 // fetched (docs/public/sw.js has no precache list), so without the idle warm-up
-// (studio-warm.ts › startStudioWarmUp) an offline open shows the chunk-load card. Fabricate warms
+// (studio-warm.ts › startStudioWarmUp) an offline open shows the chunk-load card. Foundry warms
 // only for a browser that has opened it before, so the first test also pins that a visitor who
 // never has does not download it.
 // See engineering/decisions/2026-09-26-studio-panel-lazy-loading.md § Warming Present,
-// Fabricate and the reading view.
+// Foundry and the reading view.
 //
 // A real network cut, not context.setOffline() — see serve-dist.ts.
 test.use({ serviceWorkers: 'allow' });
@@ -35,7 +35,7 @@ async function warmOnline(
 	page: Page,
 	origin: string,
 	names: Array<string | RegExp>,
-	{ fabricateUsed = false, diagramsUsed = false, saveData = false, mathDeck = false, tier = 'full' as 'full' | 'lite' } = {},
+	{ foundryUsed = false, diagramsUsed = false, saveData = false, mathDeck = false, tier = 'full' as 'full' | 'lite' } = {},
 ): Promise<void> {
 	await page.addInitScript(
 		([used, diagrams, save, math, mathSource, perf]) => {
@@ -45,14 +45,14 @@ async function warmOnline(
 				// LITE device prefetches nothing on a guess (device-capability-tiers §4.2), and this runner draws in
 				// software, so unpinned it reads as LITE (HARD RULE #32: the runner's GPU never decides a result).
 				localStorage.setItem('lattice-device-tier-override', perf);
-				if (used) localStorage.setItem('lattice-studio-fabricate-used', '1');
+				if (used) localStorage.setItem('lattice-studio-foundry-used', '1');
 				if (diagrams) localStorage.setItem('lattice-studio-diagrams-used', '1');
 				// The starter deck's stored source (studio-store.ts SRC_PREFIX), as a JSON string.
 				if (math) localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(mathSource));
 			} catch {}
 			if (save) Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
 		},
-		[fabricateUsed, diagramsUsed, saveData, mathDeck, MATH_DECK, tier] as const,
+		[foundryUsed, diagramsUsed, saveData, mathDeck, MATH_DECK, tier] as const,
 	);
 	await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
 	await page.evaluate(() => navigator.serviceWorker.ready);
@@ -126,7 +126,7 @@ test('Present and the reading view open offline after a session that never opene
 		// Each surface's whole on-demand path, not just its own chunk: Present's narration and the
 		// reading view import player-core and player-prune once open.
 		await warmOnline(page, origin, ['PresentOverlay', 'ReadArticle', 'narration-projection', 'player-core\\.generated', 'player-prune\\.generated', KATEX], { mathDeck: true });
-		expect(hits.filter((p) => chunk('Fabricate').test(p)), 'Fabricate warmed for a browser that never opened it').toEqual([]);
+		expect(hits.filter((p) => chunk('Foundry').test(p)), 'Foundry warmed for a browser that never opened it').toEqual([]);
 		expect(hits.filter((p) => MERMAID.test(p)), 'Mermaid warmed for a browser that never showed a diagram').toEqual([]);
 
 		await goOffline(page, server);
@@ -149,16 +149,16 @@ test('Present and the reading view open offline after a session that never opene
 	}
 });
 
-test('Fabricate opens offline after a deploy-fresh session, for a browser that has used it', async ({ page }) => {
+test('Foundry opens offline after a deploy-fresh session, for a browser that has used it', async ({ page }) => {
 	test.setTimeout(180_000);
 	const { server, origin } = await serveDist();
 	try {
-		// Mermaid too: Fabricate's gallery carries a Diagram specimen.
-		await warmOnline(page, origin, ['Fabricate', 'gallery-gate', MERMAID], { fabricateUsed: true });
+		// Mermaid too: Foundry's gallery carries a Diagram specimen.
+		await warmOnline(page, origin, ['Foundry', 'gallery-gate', MERMAID], { foundryUsed: true });
 		await goOffline(page, server);
 
 		await page.getByRole('button', { name: 'Workspace launcher' }).click();
-		await page.getByRole('menuitem', { name: 'Fabricate' }).click();
+		await page.getByRole('menuitem', { name: 'Foundry' }).click();
 		await expect(page.getByRole('textbox', { name: 'Theme name' })).toBeVisible({ timeout: 30_000 });
 	} finally {
 		server.closeAllConnections();
@@ -210,7 +210,7 @@ test('under Save-Data the warm-up fetches the six panels but not Present or the 
 		// The last of the six panels, so the queue has reached the point where Present would start.
 		// Flagged as a diagram user, so skipping Mermaid is Save-Data's doing, not the flag's.
 		await warmOnline(page, origin, ['LensesPanel'], { saveData: true, diagramsUsed: true });
-		const surfaces = [...['ComposeView', 'PresentOverlay', 'ReadArticle', 'Fabricate'].map(chunk), KATEX, MERMAID];
+		const surfaces = [...['ComposeView', 'PresentOverlay', 'ReadArticle', 'Foundry'].map(chunk), KATEX, MERMAID];
 		expect(hits.filter((p) => surfaces.some((re) => re.test(p))), 'Save-Data warmed a surface no visitor downloaded before').toEqual([]);
 	} finally {
 		server.closeAllConnections();
@@ -218,15 +218,15 @@ test('under Save-Data the warm-up fetches the six panels but not Present or the 
 	}
 });
 
-test('on a LITE device the warm-up fetches the six panels but no surface, not even Fabricate for a browser that used it', async ({ page }) => {
+test('on a LITE device the warm-up fetches the six panels but no surface, not even Foundry for a browser that used it', async ({ page }) => {
 	test.setTimeout(180_000);
 	const { server, origin, hits } = await serveDist();
 	try {
 		// The last of the six panels, so the queue has reached the point where the surfaces would start. Flagged as a
-		// Fabricate and diagram user, so skipping both is LITE's doing (device-capability-tiers §4.2), not the flags'.
-		await warmOnline(page, origin, ['LensesPanel'], { tier: 'lite', fabricateUsed: true, diagramsUsed: true });
+		// Foundry and diagram user, so skipping both is LITE's doing (device-capability-tiers §4.2), not the flags'.
+		await warmOnline(page, origin, ['LensesPanel'], { tier: 'lite', foundryUsed: true, diagramsUsed: true });
 		expect(await page.evaluate(() => document.documentElement.getAttribute('data-device-tier'))).toBe('lite');
-		const surfaces = [...['ComposeView', 'PresentOverlay', 'ReadArticle', 'Fabricate'].map(chunk), KATEX, MERMAID];
+		const surfaces = [...['ComposeView', 'PresentOverlay', 'ReadArticle', 'Foundry'].map(chunk), KATEX, MERMAID];
 		expect(hits.filter((p) => surfaces.some((re) => re.test(p))), 'LITE warmed a surface on a guess').toEqual([]);
 	} finally {
 		server.closeAllConnections();
@@ -241,7 +241,7 @@ async function expectLoaded(page: Page, what: string): Promise<void> {
 }
 
 // The SWEEP. Every surface the Studio loads on demand, opened offline in one session that never
-// opened any of them online: the six panels, Editor, Compose, Present, Fabricate and the reading
+// opened any of them online: the six panels, Editor, Compose, Present, Foundry and the reading
 // view (the whole `React.lazy` / `lazyPanel` set in docs/src). The venue clip notice is the one
 // exception: opening it needs a slide that clips at a venue, so the sweep checks only that its
 // chunk is cached. The cases above prove each warm-up in isolation; this one is what would have
@@ -252,7 +252,7 @@ test('every on-demand Studio surface opens offline after a session that opened n
 	const { server, origin } = await serveDist();
 	try {
 		const panels = ['ShareSheet', 'WorkspaceSheet', 'SlideContext', 'ArchitectChat', 'Library', 'LensesPanel'];
-		await warmOnline(page, origin, [...panels, 'Editor', 'ClipNotice', 'ComposeView', 'PresentOverlay', 'ReadArticle', 'Fabricate'], { fabricateUsed: true });
+		await warmOnline(page, origin, [...panels, 'Editor', 'ClipNotice', 'ComposeView', 'PresentOverlay', 'ReadArticle', 'Foundry'], { foundryUsed: true });
 		await goOffline(page, server);
 		await expect(page.locator('.cm-editor').first(), 'the Editor did not load offline').toBeVisible({ timeout: 30_000 });
 
@@ -280,9 +280,9 @@ test('every on-demand Studio surface opens offline after a session that opened n
 		await page.keyboard.press('Escape');
 
 		await page.getByRole('button', { name: 'Workspace launcher' }).click();
-		await page.getByRole('menuitem', { name: 'Fabricate' }).click();
+		await page.getByRole('menuitem', { name: 'Foundry' }).click();
 		await expect(page.getByRole('textbox', { name: 'Theme name' })).toBeVisible({ timeout: 30_000 });
-		await expectLoaded(page, 'Fabricate');
+		await expectLoaded(page, 'Foundry');
 		await page.getByRole('button', { name: 'Back to Compose' }).click();
 
 		await page.getByRole('button', { name: CHROME.postureStops[0] }).click();

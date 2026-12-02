@@ -92,7 +92,7 @@ describe('finish-generate', () => {
 		}
 	});
 
-	it('a fabricated TEXTURE finish flips its texture to opaque on export (matching the presets)', () => {
+	it('a Foundry TEXTURE finish flips its texture to opaque on export (matching the presets)', () => {
 		// A grid texture, no wash/edge — the rich screen face mixes the lines into
 		// `transparent`; the export face (both @media print and .lattice-exporting) must
 		// mix them into var(--fin-canvas, var(--bg)) instead, so the pattern bakes opaque-clean.

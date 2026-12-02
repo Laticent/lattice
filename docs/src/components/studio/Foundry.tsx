@@ -12,7 +12,7 @@ import { useBreakpoint } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 // The REAL layout gate — the deterministic core the engine uses for components
 // (lib/layout/*, bundled). The Component tab's Name/Save/Export now live in this
-// shared header, so Fabricate owns the gate run that the body renders.
+// shared header, so Foundry owns the gate run that the body renders.
 import { BUCKETS, CSS_ONLY_SUBSTANCES, FORMS, FUNCTIONS, gateCss, NAME_RE, scaffoldFiles, skeletonInvokes, validateManifest } from '@/playground/layout-core.generated.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The REAL theme engine — same maths as the Node tooling + the WCAG gate
@@ -240,17 +240,17 @@ const tierOf = (ratio: number | null, ok: boolean) => ((ratio ?? 0) >= 7 ? 'AAA'
  * A saved record to REOPEN, tagged by kind.
  *
  * A tagged union rather than three optional props, because the three are mutually
- * exclusive by construction — Fabricate lands on ONE faculty — and the tag is what
+ * exclusive by construction — Foundry lands on ONE faculty — and the tag is what
  * tells the hydration effect which tab to switch to. Three nullable props would make
  * "two seeds at once" representable and leave the tab choice to be re-derived.
  */
-export type FabricateSeed =
+export type FoundrySeed =
 	| { kind: 'theme'; record: StudioTheme }
 	| { kind: 'component'; record: StudioComponent }
 	| { kind: 'finish'; record: StudioFinish }
 	| { kind: 'motion'; record: StudioScene };
 
-export function Fabricate({ options, catalog = [], seed, savedThemes = [], savedComponents = [], savedFinishes = [], savedScenes = [], onClose, onSaved, onOpenWorkspace, onInsert }: { options: SingleSlideOptions; catalog?: { name: string; bucket?: string; description?: string; tags?: string[] }[]; seed?: FabricateSeed | null; savedThemes?: { id: string; name: string }[]; savedComponents?: { id: string; name: string }[]; savedFinishes?: { id: string; name: string }[]; savedScenes?: { id: string; name: string }[]; onClose: () => void; onSaved?: () => void; onOpenWorkspace?: () => void; onInsert?: (markdown: string, name: string) => void }) {
+export function Foundry({ options, catalog = [], seed, savedThemes = [], savedComponents = [], savedFinishes = [], savedScenes = [], onClose, onSaved, onOpenWorkspace, onInsert }: { options: SingleSlideOptions; catalog?: { name: string; bucket?: string; description?: string; tags?: string[] }[]; seed?: FoundrySeed | null; savedThemes?: { id: string; name: string }[]; savedComponents?: { id: string; name: string }[]; savedFinishes?: { id: string; name: string }[]; savedScenes?: { id: string; name: string }[]; onClose: () => void; onSaved?: () => void; onOpenWorkspace?: () => void; onInsert?: (markdown: string, name: string) => void }) {
 	const [tab, setTab] = React.useState<'theme' | 'layout' | 'finish' | 'motion'>('theme');
 	// All ten essentials in state, seeded from the first curated starter.
 	const [core, setCore] = React.useState<Record<EssKey, string>>(() => ({ ...(STARTERS[0].essentials as Record<EssKey, string>) }));
@@ -441,7 +441,7 @@ export function Fabricate({ options, catalog = [], seed, savedThemes = [], saved
 	// `ThemeStore` handle here, and the gate's contract is that the registry is what
 	// is actually REGISTERED, not what the catalog lists. Claiming more would allow a
 	// palette-to-palette import that the engine then hoists and fetches. A theme
-	// fabricated here imports the base and nothing else, so nothing legitimate is lost.
+	// made in the Foundry imports the base and nothing else, so nothing legitimate is lost.
 	const themeFindings = React.useMemo<Finding[]>(
 		() => (handEdited ? (gateThemeCss(derived.css) as { findings: Finding[] }).findings : []),
 		[handEdited, derived.css],
@@ -829,7 +829,7 @@ export function Fabricate({ options, catalog = [], seed, savedThemes = [], saved
 	 * data — it is reading it as what it already was.
 	 *
 	 * Deliberately NOT re-derived from `seed.essentials`. No production caller has
-	 * ever persisted `overrides` or `rampStrategy` (`Fabricate.tsx`'s own Save did
+	 * ever persisted `overrides` or `rampStrategy` (`Foundry.tsx`'s own Save did
 	 * not, nor the zip import, nor the workspace backup), so no theme in any user's
 	 * library can be faithfully reproduced from its essentials — re-deriving would
 	 * hand the author a DIFFERENT theme from the one they saved and call it theirs.

@@ -11,7 +11,7 @@
 // The deck CHAT does not use the paperclip below: it takes photos and videos as well as documents, so it has its own
 // two-path control (`ChatAttach.tsx`: from this device, or from the Library) and uses this hook only for the document
 // state it returns (`docs`, `saved`, `toggleSaved`, `addFiles`) and the `chip`. The paperclip stays for the surfaces that
-// ground generation in a document and nothing else (Fabricate).
+// ground generation in a document and nothing else (Foundry).
 import { Check, Paperclip, Plus, Trash2, X } from 'lucide-react';
 import * as React from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -157,7 +157,7 @@ export function useReferenceDoc(onManage?: () => void) {
 					</button>
 				</PopoverTrigger>
 				{/* Default side flips up automatically near the screen bottom (the chat), so
-				    the same picker works in the chat and in the Fabricate bars. */}
+				    the same picker works in the chat and in the Foundry bars. */}
 				<PopoverContent align="start" className="w-72 p-0">
 					<Command>
 						<CommandInput placeholder="Search your docs…" className="text-[12.5px]" />

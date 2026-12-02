@@ -27,7 +27,7 @@ import vitePublicEsmDev from './src/plugins/vite-public-esm-dev.mjs';
 // scripts/inject-modulepreload.mjs reads this file after `astro build` to
 // resolve each app island's full transitive chunk list (walking only static
 // `imports`, never `dynamicImports` — those are intentionally lazy, e.g.
-// Fabricate's React.lazy tab) and hint the browser to fetch them in parallel
+// Foundry's React.lazy tab) and hint the browser to fetch them in parallel
 // instead of discovering them one BFS depth-level at a time via client:only's
 // dynamic import() chain. Deleted by that script once consumed — never ships.
 /** @returns {import('vite').Plugin} */

@@ -882,7 +882,7 @@ function transformersGenBackend() {
 // off-thread model the generation tier uses, applied to feature-extraction. This
 // is deliberate and load-bearing: a ~30MB onnxruntime-web WASM pipeline init on
 // the MAIN thread blocks the UI and, on a memory-constrained browser (mobile),
-// OOM-crashes the tab. That was the Fabricate "generate a component" freeze/crash
+// OOM-crashes the tab. That was the Foundry "generate a component" freeze/crash
 // (2026-07-19-dedup-embedder-hot-load.md); this is its structural fix, so semantic
 // dedup can be always-on without ever touching the main thread. There is NO
 // main-thread fallback (unlike generation, which needs *some* backend): every
@@ -1232,7 +1232,7 @@ export function createArchitectModel({ getSettings, defaultModel = DEFAULT_OR_MO
   //   • true  — await the worker load, then embed (e.g. the Drawing Board retrieval,
   //     which wants the vectors and can wait for the one-time download). Off-thread,
   //     so the UI never freezes while it loads.
-  //   • false — the latency-sensitive hot path (Fabricate's dedup nudge): embed NOW
+  //   • false — the latency-sensitive hot path (Foundry's dedup nudge): embed NOW
   //     only if the worker is already warm, otherwise kick a BACKGROUND warm and
   //     return null so the caller ranks lexically this time. The background warm is
   //     safe (it runs in the worker), so semantic dedup comes online for the next

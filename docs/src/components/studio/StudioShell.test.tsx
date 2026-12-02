@@ -3,14 +3,14 @@ import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CODE_APPROVALS_KEY } from '@/lib/code-packages/entry';
-import { loadFabricate, loadStudioPanels, waitForPanels } from '@/test/panels';
+import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import StudioShell, { approvalsMayHaveChanged } from './StudioShell';
 import { TOURS } from './tours';
 
-// The Studio's panels load on first open; load them up front so no test races a shell. Fabricate too
-// (`loadFabricate`): the file opens it. 30 s, over vitest's 10 s hook default: under 4-way CPU contention the
+// The Studio's panels load on first open; load them up front so no test races a shell. Foundry too
+// (`loadFoundry`): the file opens it. 30 s, over vitest's 10 s hook default: under 4-way CPU contention the
 // two loads took 5.3-5.9 s across 10 runs. A hang still fails, at 30 s.
-beforeAll(() => Promise.all([loadStudioPanels(), loadFabricate()]), 30_000);
+beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry()]), 30_000);
 
 // Most flows here exercise the FULL-density Studio against the original deck set
 // (the 6-slide "Q3 Board Review" active). Seed a returning-user state — the saved
@@ -54,7 +54,7 @@ function seedReturningUser() {
 // The live preview loads the real engine by polling `window.LatticePlayground`
 // on a timer that never resolves in jsdom and leaks past teardown. These tests
 // assert shell behavior (text, labels, navigation), not the rendered slide, so
-// stub DeckPreview to a static element — also covers its use in Present/Fabricate.
+// stub DeckPreview to a static element — also covers its use in Present/Foundry.
 vi.mock('@/components/DeckPreview', () => ({
 	default: ({ 'aria-label': label }: { 'aria-label'?: string }) => <div data-testid="deck-preview">{label}</div>,
 }));
@@ -254,7 +254,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// …and the menu is still one tap away on its own trigger, with its navigation doors.
 		// (Import deck… moved to the deck switcher, beside New deck — see the switcher test.)
 		await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
-		for (const door of ['Decks', 'Fabricate']) {
+		for (const door of ['Decks', 'Foundry']) {
 			expect(screen.getByRole('menuitem', { name: new RegExp(door.replace('…', '')) })).toBeInTheDocument();
 		}
 	});
@@ -787,15 +787,15 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		expect(before.filter((v) => v === null)).toEqual([]);
 	});
 
-	it('reaches Fabricate from the launcher (not a deck mode)', async () => {
+	it('reaches Foundry from the launcher (not a deck mode)', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
-		await user.click(await screen.findByText('Fabricate'));
+		await user.click(await screen.findByText('Foundry'));
 		// An EXPLICIT budget, not the 1000ms `asyncUtilTimeout` default. This file's `setup()`
-		// awaits no lazy boundary, so THIS is the first wait in the file to cross Fabricate's
+		// awaits no lazy boundary, so THIS is the first wait in the file to cross Foundry's
 		// `React.lazy` split (StudioShell.tsx:113) — it is waiting on Vite transforming a module,
 		// not on a state update, and under full-suite load that runs past 1000ms. Same reason
-		// `openFabricate` in studio.controls.test.tsx carries one; this file never got the
+		// `openFoundry` in studio.controls.test.tsx carries one; this file never got the
 		// treatment and stayed a 1-in-20 red in a full run (#1471). #1806 asks for exactly this
 		// narrow per-call fix rather than a global `asyncUtilTimeout` bump, which would slow every
 		// genuine failure in the suite to buy one test its grace.
@@ -1227,7 +1227,7 @@ describe('StudioShell — topbar information architecture', () => {
 	it('deck CRUD lives in the switcher: New deck AND Import deck… sit together, and the launcher offers neither', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
-		expect(await screen.findByRole('menuitem', { name: 'Fabricate' }).catch(() => screen.findByRole('menuitem', { name: /Fabricate/ }))).toBeInTheDocument();
+		expect(await screen.findByRole('menuitem', { name: 'Foundry' }).catch(() => screen.findByRole('menuitem', { name: /Foundry/ }))).toBeInTheDocument();
 		expect(screen.queryByRole('menuitem', { name: 'New deck' })).not.toBeInTheDocument();
 		// Import sat in the launcher until 2026-10, where people looking beside "New deck"
 		// concluded the Studio could not import a deck at all.
@@ -1379,7 +1379,7 @@ describe('StudioShell — topbar information architecture', () => {
 	it('mobile: running a command the drawer knows NOTHING about still leaves the drawer shut', async () => {
 		// The companion to the test above, and the harder half. The drawer's return can only
 		// be derived from surfaces it can name; the palette can reach ~31 commands, most of
-		// which land somewhere the drawer has never heard of (Present, Share, Fabricate, a
+		// which land somewhere the drawer has never heard of (Present, Share, Foundry, a
 		// deck switch, a guided tour). The red team drove four of them and got the drawer
 		// back on top of the result every time — over a LIVE tour in one case, whose "click
 		// anywhere to take over" tap the drawer's own modal overlay then swallowed. So

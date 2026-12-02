@@ -29,7 +29,7 @@ async function retype(page: Parameters<typeof gotoStudio>[0], label: string, tex
 /** Save one of each versioned kind through the app's own Save, so all three card shapes exist. */
 async function seedOneOfEach(page: Parameters<typeof gotoStudio>[0]) {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('textbox', { name: 'Theme name' }).fill('probe-theme');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(liveToast(page, /Saved .*Probe Theme/)).toBeVisible();

@@ -14,7 +14,7 @@
 // The Save gate tested the first and the collision guard compared the second, so every name
 // written in a non-Latin script — `报告`, `Отчёт`, `!!!` — passed the gate, matched nothing
 // in the guard, and stored as `custom`. Three such finishes became ONE record, each save
-// silently replacing the last under a "Saved" toast. `Fabricate`'s two tabs never had the
+// silently replacing the last under a "Saved" toast. `Foundry`'s two tabs never had the
 // hole: `NAME_RE` rejects those names outright.
 //
 // The durable property is not "reject non-Latin names" — it is that the value the guard

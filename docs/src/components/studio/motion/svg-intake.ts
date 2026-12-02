@@ -1,6 +1,6 @@
 // SVG INTAKE — the doorway a brought drawing passes before it earns a plan.
 //
-// This is the pure kernel of the Fabricate Motion faculty (design:
+// This is the pure kernel of the Foundry Motion faculty (design:
 // `engineering/decisions/2026-09-06-fabricate-motion-design.md`). It takes the bytes a person
 // pasted or dropped and returns three things: the ART we will store, the PARTS they can
 // choreograph, and a RECEIPT saying exactly what we did to their drawing on the way.

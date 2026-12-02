@@ -24,7 +24,7 @@ export async function loadStudioPanels(): Promise<void> {
 }
 
 /**
- * Load Fabricate before the Studio renders, for a file that opens it. Fabricate is its own
+ * Load Foundry before the Studio renders, for a file that opens it. Foundry is its own
  * `React.lazy` split (StudioShell.tsx), not one of the six panels, so `loadStudioPanels` leaves
  * it cold, and the first open in a file then transforms and loads the whole module inside the
  * test's `waitFor` for the Theme specimen. Under 4-way CPU contention that took longer than the
@@ -34,6 +34,6 @@ export async function loadStudioPanels(): Promise<void> {
  * only the render. A
  * returning user's Studio is warmed the same way (`studio-warm.ts`).
  */
-export async function loadFabricate(): Promise<void> {
-	await import('@/components/studio/Fabricate');
+export async function loadFoundry(): Promise<void> {
+	await import('@/components/studio/Foundry');
 }

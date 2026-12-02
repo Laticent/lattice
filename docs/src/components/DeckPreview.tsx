@@ -126,13 +126,13 @@ export type DeckPreviewProps = {
 	drawn: boolean;
 	/** Force a specific palette instead of the global `<html data-palette>`. */
 	paletteOverride?: string;
-	/** Render against a raw in-memory theme (Fabricate's live derived theme).
+	/** Render against a raw in-memory theme (Foundry's live derived theme).
 	 *  When set, `paletteOverride` should equal `extraTheme.name`. */
 	extraTheme?: { name: string; css: string };
 	/** Force a specific light/dark mode instead of the global `<html data-mode>`
-	 *  — lets a surface audition a theme in both modes (Fabricate's specimen). */
+	 *  — lets a surface audition a theme in both modes (Foundry's specimen). */
 	modeOverride?: 'light' | 'dark';
-	/** Raw author CSS appended after the theme — Fabricate's Layout Studio live
+	/** Raw author CSS appended after the theme — Foundry's Layout Studio live
 	 *  local-component styles. */
 	extraCss?: string;
 	/**
@@ -854,7 +854,7 @@ export function DeckPreview({
 	// next frame; a burst collapses to a single render of the LATEST state; a cheap patch
 	// fires next-frame-instant while a heavy render (a full write, or one over the
 	// scheduler's wall-clock backstop) coalesces so a slider drag / theme audition on a
-	// full-write host (Finish, Fabricate, Layout) can't strobe. First paint / eager hosts
+	// full-write host (Finish, Foundry, Layout) can't strobe. First paint / eager hosts
 	// flush immediately. See `engineering/decisions/2026-07-15-frame-aligned-preview-render.md`.
 	const paintedRef = React.useRef(false);
 	// Edits collapsed into the NEXT committed paint — stamped on the host at render time so

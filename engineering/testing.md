@@ -399,10 +399,10 @@ and that check is tracked in `followups.d/3241-p1-compose-long-press-selects-sr-
 **Trap.** Testing Library's `waitFor` and `findBy*` give up after `asyncUtilTimeout`, which
 `docs/vitest.setup.ts` sets to 3 s (the library's default is 1 s). Nothing in the test says so. A lazy React module that loads inside that window races it.
 
-**Example.** Fabricate is its own `React.lazy` split. Under 4 CPU burners its first open took
+**Example.** Foundry is its own `React.lazy` split. Under 4 CPU burners its first open took
 1485–1945 ms cold, and `studio.theme-depth` went red once in 64 runs.
 
-**Do instead.** Load the module in `beforeAll` (`loadFabricate()` in `docs/src/test/panels.ts`),
+**Do instead.** Load the module in `beforeAll` (`loadFoundry()` in `docs/src/test/panels.ts`),
 the way the Studio warms it for a returning user. No wait budget changed (#3233).
 
 ## A test that writes into the tree races the deck walkers

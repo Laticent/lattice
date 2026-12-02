@@ -79,7 +79,7 @@ test('saving a version records a checkpoint', async ({ page }) => {
  * THE DECK MOTION TAB — the register AND what it actually produces (HARD RULE #23).
  *
  * The Studio had ZERO coverage of what a deck's motion settings DO: the three controls were
- * asserted, the consequence never was. That is how the old Fabricate scene studio shipped an
+ * asserted, the consequence never was. That is how the old Foundry scene studio shipped an
  * engine badge naming a package deleted a week earlier — nothing on any tier looked.
  *
  * The deck below is deliberately NOT at the built-in defaults (`motion-style: rise`,

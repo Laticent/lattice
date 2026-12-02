@@ -89,7 +89,7 @@ export type SlideContextBodyProps = {
 	catalog: CatalogEntry[];
 	/** The active deck's id — keys the per-deck comments store. Comments tab hidden without it. */
 	deckId?: string;
-	/** The user's saved (Fabricated) finishes — folded into the finish picker with
+	/** The user's saved (Foundry) finishes — folded into the finish picker with
 	 *  their swatch previews, same as the deck Inspector. */
 	savedFinish?: SavedFinishMenuEntry[];
 	/** Commit a pure transform against the FRESHEST slide chunk (avoids stale drafts). */
@@ -335,7 +335,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	};
 	// A description must be accurate, so generation requires the CLOUD tier (the tiny
 	// on-device model isn't trusted for accessibility text). When no cloud model is
-	// connected, offer a one-tap Connect right here — the same affordance Fabricate
+	// connected, offer a one-tap Connect right here — the same affordance Foundry
 	// gives — instead of a dead-end "go to the Architect" message. `connectOpenRouter`
 	// begins the OAuth redirect and the app resumes it on return (resumePendingAuth).
 	const cloudReady = useArchitectStatus().openRouterReady;
@@ -957,7 +957,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 										</button></Tip>
 									) : (
 										// No cloud model yet — descriptions need the trusted cloud tier, so offer a
-										// one-tap Connect here (Fabricate's affordance) instead of a dead-end message.
+										// one-tap Connect here (Foundry's affordance) instead of a dead-end message.
 										<Tip label="Connect a cloud model (OpenRouter) to draft descriptions with AI"><button
 											type="button"
 											onClick={connectCloud}

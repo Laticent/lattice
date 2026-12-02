@@ -107,7 +107,7 @@ export function suspendScaleObservers(on: boolean): void {
 	for (const [host, refit] of scaleTargets) {
 		// Prune unmounted hosts on resume: the module-level Map would otherwise
 		// root every detached preview subtree forever (Studio's mobile pane
-		// swaps, Compose↔Fabricate) and refit dead iframes each resume.
+		// swaps, Compose↔Foundry) and refit dead iframes each resume.
 		if (host.isConnected) refit();
 		else scaleTargets.delete(host);
 	}
@@ -1325,7 +1325,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// no new iframe realm is minted per palette/mode toggle (the theme-toggle realm-churn leak,
 	// 2026-07-20-studio-audit-instrument-fix). @font-face is position-independent but kept up top
 	// to document intent; color-scheme is forced to the rendered mode so a theme's `light-dark()`
-	// pairs resolve as chosen; author-supplied `extraCss` (Fabricate Layout Studio's live component
+	// pairs resolve as chosen; author-supplied `extraCss` (Foundry Layout Studio's live component
 	// styles) is appended AFTER the theme, the same order the Workbench previews it.
 	/**
 	 * The FRAME half — everything that must sit BEFORE the engine sheet in the cascade.
@@ -1379,7 +1379,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		);
 	}
 
-	/** The AUTHOR half — everything that must sit AFTER the engine sheet. Fabricate's live
+	/** The AUTHOR half — everything that must sit AFTER the engine sheet. Foundry's live
 	 *  component styles, which have always been appended last so they can override the theme. */
 	function authorStyleContent(extraCss = ''): string {
 		return extraCss ? '/* studio-extra-css */\n' + extraCss : '';
@@ -1827,16 +1827,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		markdown: string,
 		drawn: boolean,
 		paletteOverride?: string,
-		// Opt-in: render against a RAW in-memory theme (e.g. Fabricate's live
+		// Opt-in: render against a RAW in-memory theme (e.g. Foundry's live
 		// derived theme) instead of fetching `<themeBase><name>.css`. Registered
 		// once per distinct name. Existing callers omit it → unchanged behavior.
 		extra?: { name: string; css: string },
 		// Opt-in: render in a SPECIFIC light/dark mode instead of the global
 		// `<html data-mode>` — lets a surface audition a theme in both modes (the
-		// Fabricate specimen toggle) without flipping the whole page. Existing
+		// Foundry specimen toggle) without flipping the whole page. Existing
 		// callers omit it → mode still follows data-mode.
 		modeOverride?: 'light' | 'dark',
-		// Opt-in: raw author CSS appended after the theme (Fabricate's Layout Studio
+		// Opt-in: raw author CSS appended after the theme (Foundry's Layout Studio
 		// previews a live local component's styles). Existing callers omit it.
 		extraCss?: string,
 		// Opt-in extras, as an object so future additions don't grow this positional list.
@@ -2618,7 +2618,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// host — see lib/core/swap-kind.mjs for why POSITION is not identity, and for
 				// the four ways comparing `slideIndex` alone said `in-place` for a navigation.
 				//
-				// A caller with no `slideIndex` (LayoutStudio, Fabricate, FieldCardsLive — they
+				// A caller with no `slideIndex` (LayoutStudio, Foundry, FieldCardsLive — they
 				// render one specimen, not a deck) gets a `null` key, which is an unknown, which
 				// is a reflow. That is the same conservative answer the old `'alone'` sentinel
 				// gave those callers; what it never gave was a correct answer for the deck ones.

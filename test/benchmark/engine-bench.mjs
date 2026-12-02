@@ -1246,7 +1246,7 @@ async function memoTier() {
 // the Studio's editor runs `gateCss` on every change to a draft, with no debounce, and the CLI re-gates every installed
 // package at every render. Each row times one call on a fresh string (an editor hands one per keystroke, so the one-sheet
 // memo in css-scan.js never hits across calls) over the sheets the decision note names: the largest shipped sheet
-// (chart-family, the Fabricate path, whose bar is 28.5 ms), a palette, the 168 tracked sheets, and a hostile set.
+// (chart-family, the Foundry path, whose bar is 28.5 ms), a palette, the 168 tracked sheets, and a hostile set.
 //
 // IT GATES ON WORK, like the split tier: `findings` (the findings each row's call returns, summed) is the same on every
 // machine, so a moved count is a behavior change to re-bless with the PR saying why. `ms` and `p95` are the cost record.

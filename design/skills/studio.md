@@ -94,7 +94,7 @@ when they would do something):
 - Check and fix: "Coach — check this deck", "Fix all issues", "Format code blocks"
 - Look: "Switch light / dark mode", "Slide settings — look, notes"
 - Elsewhere: "Reshape for a reader", "Library — saved themes & components",
-  "Fabricate — Theme & Component Studio", "Workspace settings",
+  "Foundry — Theme & Component Studio", "Workspace settings",
   "Read as an article", "Focus mode — just editor & preview",
   "Keyboard shortcuts", "Watch demo — the Studio drives itself", "Send feedback"
 

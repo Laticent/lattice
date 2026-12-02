@@ -6114,7 +6114,7 @@ const SANITIZE_CALL = /sanitizeSlideHtml\s*\(/;
 // and everything after it is parsed as MARKUP in the live, same-origin, un-sandboxed
 // frame, no matter how well the slide HTML beside it was sanitized. Measured in Chromium
 // 131: `</style>` alone runs script; closing the CSS comment with `*​/` alone does not.
-// A theme's `description` reaches this string model-populated (Fabricate seeds it from
+// A theme's `description` reaches this string model-populated (Foundry seeds it from
 // the reply), so the input is untrusted by construction.
 //
 // The gate therefore checks BOTH channels, and they are independent: a builder with no
@@ -11239,7 +11239,7 @@ const SANCTIONED_UNDO_STACKS = Object.freeze([
   },
   {
     file: 'docs/src/components/studio/CodeField.tsx',
-    why: 'Code fields in Fabricate, FinishStudio, LayoutStudio and CraftLab edit their own documents and ' +
+    why: 'Code fields in Foundry, FinishStudio, LayoutStudio and CraftLab edit their own documents and ' +
       'keep CodeMirror\'s history until Filo slice 7; the root keymap leaves them alone (a contenteditable ' +
       'owns its keys).',
   },
@@ -11517,7 +11517,7 @@ const LENTE_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'lente');
  * into the browser bundles that `lib/layout` and `lib/forms` feed.
  *
  * The temptation is real and already one import away: docs/src/components/studio/
- * Fabricate.tsx validates AI-authored manifests in the browser through a hand-written
+ * Foundry.tsx validates AI-authored manifests in the browser through a hand-written
  * validator, and "why not use the real one?" is the most natural follow-up this gate's
  * own existence invites. The honest answer is that the real one is 3 MB of dev
  * tooling. That answer needs a gate, not a comment — a boundary held only by prose
@@ -11552,7 +11552,7 @@ function checkAjvBoundary(errors, dirs = [LIB_DIR, path.join(ROOT, 'docs', 'src'
             '(tools/manifest-schemas.js). tools/ is not in package.json `files`, so an ajv import here ' +
             'ships a missing dependency to every consumer of the published package and inlines a 3 MB ' +
             'validator into the browser bundle. Validate manifests at BUILD time instead, or hand the ' +
-            'browser a narrow hand-written check as docs/src/components/studio/Fabricate.tsx does.',
+            'browser a narrow hand-written check as docs/src/components/studio/Foundry.tsx does.',
           );
         }
       }
@@ -12197,7 +12197,7 @@ function checkCatInkDeclared(errors, themesDir = THEMES_DIR) {
  * atelier's curated #006D70 became the mark #008386). The fallback therefore lives
  * at each consumer, which is order-independent and correct — but a per-site
  * convention with nothing enforcing it survives exactly as long as the next
- * author's memory. A theme built outside this repo (the Studio's Fabricate path,
+ * author's memory. A theme built outside this repo (the Studio's Foundry path,
  * lib/theme/derive.js) declares marks and no inks, so a bare `var(--cat-N-ink)`
  * there resolves to NOTHING and the property falls back to its inherited value:
  * that is the `.horizons` bug's exact shape, where every phase eyebrow collapsed
@@ -14427,7 +14427,7 @@ function checkMutedTierFloors(errors, themesDir = THEMES_DIR) {
       // surfaces a few lines apart in lib/theme/derive.js, and its committed worst is
       // 0.0384 — 0.0004 from muted's 0.0380, i.e. the same value to within noise. It was
       // measured nowhere: #1776 gave the STUDIO meter the row and left the build-time
-      // gate over themes/ measuring muted alone, which is a population a fabricated
+      // gate over themes/ measuring muted alone, which is a population a Foundry
       // theme never joins and a gate an author never sees, in opposite directions.
       const bodyForSep = catResolve(map, '--text-body', mode);
       for (const quiet of ['--text-muted', '--text-secondary']) {
@@ -14867,7 +14867,7 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
     + 'consumer theme that sets a generic --font. Ends on a literal, so the rim always resolves.' },
   // The BARE-READ arm's population. Each is a per-deck or per-slide knob an AUTHOR sets in
   // deck CSS; nothing in the repo writes them, and each read carries its own literal default.
-  { token: 'fin-edge-repeat', why: 'base.finish: a finish slot a deck or a Studio-fabricated finish sets.' },
+  { token: 'fin-edge-repeat', why: 'base.finish: a finish slot a deck or a Foundry-made finish sets.' },
   { token: 'footerleft-inset', why: 'footer-left cell: per-deck placement knob, defaults inline.' },
   { token: 'footerleft-w', why: 'footer-left cell: per-deck width knob, defaults inline.' },
   { token: 'pagination-inset', why: 'pagination-right cell: per-deck placement knob, defaults inline.' },
@@ -14915,7 +14915,7 @@ const SLIDE_BOUND_DOCS_EMITTERS = Object.freeze([
   // over every shipped recipe (portable-packages §3.6). Listed here because its output is
   // slide CSS assembled in template strings, which the engine-stylesheet arm cannot read.
   { file: 'lib/finishes/finish-generate.js',
-    why: 'generates the CSS text of every Studio-fabricated finish AND every shipped preset rule, applied to a slide section.' },
+    why: 'generates the CSS text of every Foundry-made finish AND every shipped preset rule, applied to a slide section.' },
 ]);
 
 function checkPhantomTokenReads(errors) {

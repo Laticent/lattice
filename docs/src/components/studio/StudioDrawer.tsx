@@ -197,7 +197,7 @@ export function StudioDrawer({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	/** What lies BEHIND this panel, named — the index's back chevron points there.
-	 *  "Deck" normally, "Fabricate" in that view (the header and this drawer render in
+	 *  "Deck" normally, "Foundry" in that view (the header and this drawer render in
 	 *  both). Passed rather than read from `PanelBackCtx` because this is a raw `Sheet`,
 	 *  and because the context resolves to THIS panel's name while it is the thing a
 	 *  child would return to. */

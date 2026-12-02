@@ -91,7 +91,7 @@ describe('theme-contrast', () => {
   //
   // A DIFFERENT PREDICATE from every other row: an OKLab distance between two
   // INKS, with no canvas in it. It exists because `checkMutedTierFloors` measures
-  // this only over `themes/` — a population a Studio-fabricated theme never joins
+  // this only over `themes/` — a population a Foundry-made theme never joins
   // — while this module is the meter the Studio actually shows.
   describe('separation rows', () => {
     const withInks = (over = {}) => ({

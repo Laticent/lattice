@@ -173,7 +173,7 @@ describe('DeckPreview — frame-aligned render (per-keystroke coalescing)', () =
 	});
 
 	it('a HEAVY (full-write) host coalesces on a trailing timer, not every frame — no drag strobe', async () => {
-		// A full-write host (FinishStudio slider / Fabricate theme / LayoutStudio CSS)
+		// A full-write host (FinishStudio slider / Foundry theme / LayoutStudio CSS)
 		// changes the render sig every edit → renderInto reports writePath 'write'.
 		renderInto.mockImplementation(() => Promise.resolve({ ok: true, slides: 1, error: null, writePath: 'write' }));
 		vi.useFakeTimers();

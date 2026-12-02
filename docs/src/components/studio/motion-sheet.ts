@@ -12,7 +12,7 @@
 //
 // THAT IS ABOUT THIS SHEET, NOT ABOUT CRAFTING. §7b offered three options and all three were about
 // disposal; `2026-09-06-fabricate-motion-craft.md` answered the question §7b did not ask — what a
-// Fabricate Motion tab is FOR — and the crafting faculty ships beside this file. Read "retired" here
+// Foundry Motion tab is FOR — and the crafting faculty ships beside this file. Read "retired" here
 // as "not what a deck's motion CONTROLS are", which is this module's job. The two surfaces answer
 // different questions: this one reports what the deck already animates; the faculty brings a new
 // drawing into existence and puts it on the Library shelf.

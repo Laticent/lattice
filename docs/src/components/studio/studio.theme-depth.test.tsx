@@ -5,7 +5,7 @@ import StudioShell from './StudioShell';
 
 // A DeckPreview stub that surfaces the theme-wiring props as data-attributes, so a
 // test can assert that selecting a saved theme threads it into the live preview
-// (and that Fabricate's specimen honors the light/dark mode override).
+// (and that Foundry's specimen honors the light/dark mode override).
 vi.mock('@/components/DeckPreview', () => ({
 	default: ({ 'aria-label': label, paletteOverride, extraTheme, modeOverride }: { 'aria-label'?: string; paletteOverride?: string; extraTheme?: { name: string }; modeOverride?: string }) => (
 		<div data-testid="deck-preview" data-label={label} data-palette-override={paletteOverride ?? ''} data-extra-theme={extraTheme?.name ?? ''} data-mode-override={modeOverride ?? ''}>
@@ -45,19 +45,19 @@ vi.mock('./theme-library', async (orig) => {
 	};
 });
 
-import { loadFabricate, loadStudioPanels } from '@/test/panels';
+import { loadFoundry, loadStudioPanels } from '@/test/panels';
 import { saveStudioTheme } from './theme-library';
 
-// The Studio's panels load on first open; load them up front so no test races a shell. Fabricate too
-// (`loadFabricate`): the file opens it. 30 s, over vitest's 10 s hook default: under 4-way CPU contention the
+// The Studio's panels load on first open; load them up front so no test races a shell. Foundry too
+// (`loadFoundry`): the file opens it. 30 s, over vitest's 10 s hook default: under 4-way CPU contention the
 // two loads took 5.3-5.9 s across 10 runs. A hang still fails, at 30 s.
-beforeAll(() => Promise.all([loadStudioPanels(), loadFabricate()]), 30_000);
+beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry()]), 30_000);
 
 const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 
 beforeEach(() => {
 	themeStore.length = 0;
-	// Fabricate is an advanced surface, hidden from the launcher for a fresh
+	// Foundry is an advanced surface, hidden from the launcher for a fresh
 	// newcomer. Seed onboarded:true so these depth tests can open it.
 	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
 });
@@ -67,24 +67,24 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-function openFabricate(user: ReturnType<typeof userEvent.setup>) {
+function openFoundry(user: ReturnType<typeof userEvent.setup>) {
 	return (async () => {
 		await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
-		await user.click(await screen.findByText('Fabricate'));
-		// Fabricate is code-split (React.lazy) out of the initial Studio island, so
+		await user.click(await screen.findByText('Foundry'));
+		// Foundry is code-split (React.lazy) out of the initial Studio island, so
 		// its subtree arrives a tick after the click via Suspense — wait for the
 		// Theme Studio specimen before the callers assert against it.
 		await waitFor(() => {
-			if (!document.querySelector('[data-label="Theme specimen"]')) throw new Error('Fabricate not loaded yet');
+			if (!document.querySelector('[data-label="Theme specimen"]')) throw new Error('Foundry not loaded yet');
 		});
 	})();
 }
 
-describe('Studio — Fabricate Theme Studio depth', () => {
+describe('Studio — Foundry Theme Studio depth', () => {
 	it('edits all ten essentials and auditions the derived theme in light AND dark', async () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
-		await openFabricate(user);
+		await openFoundry(user);
 
 		// All ten engine essentials are listed in the token tree (the three ink roles
 		// are unique to the essentials group vs the contract's Heading/Body/Muted).
@@ -103,7 +103,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 	it('overrides a contract token side and re-derives the live specimen', async () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
-		await openFabricate(user);
+		await openFoundry(user);
 
 		const specimen = document.querySelector('[data-label="Theme specimen"]') as HTMLElement;
 		const before = specimen.getAttribute('data-extra-theme');
@@ -124,7 +124,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 	it('edits the data-viz band on the live canvas — slide·chart·diagram previews + selectable strip', async () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
-		await openFabricate(user);
+		await openFoundry(user);
 
 		// The canvas shows all three live previews so a band edit shows everywhere.
 		expect(document.querySelector('[data-label="Theme specimen"]')).toBeTruthy();
@@ -152,7 +152,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 	it('requires a name before saving — no magic default (consistent with components)', async () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
-		await openFabricate(user);
+		await openFoundry(user);
 		// No pre-filled name, and Save is disabled until you name it — the name is a
 		// first-class slug, IDENTICAL to the component tab (#57).
 		const nameInput = screen.getByLabelText('Theme name') as HTMLInputElement;
@@ -165,7 +165,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 	it('saves a named theme to the library, then lets you pick it for the deck', async () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
-		await openFabricate(user);
+		await openFoundry(user);
 
 		// Name it and save → the real save path runs with the full ten-key essential
 		// set + a serialized CSS (proof it's the engine derivation, not a stub).
@@ -203,7 +203,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 	 *
 	 * These drive the STATE WIRING, which is what jsdom can carry: `CodeField`
 	 * renders its `<textarea>` fallback here (CodeMirror cannot lay out without real
-	 * geometry), so a real CodeMirror round trip belongs in `docs/e2e/fabricate.spec.ts`
+	 * geometry), so a real CodeMirror round trip belongs in `docs/e2e/foundry.spec.ts`
 	 * and is there. What is provable here is the part that decides whether an edit
 	 * survives at all: does the record feed Save, does the derivation stop feeding it,
 	 * and can anything re-derive over it without announcing itself (HARD RULE #23 —
@@ -218,7 +218,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 		it('opens on the derived stylesheet and hands Save the AUTHOR\'s bytes, not a re-derivation', async () => {
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			const nameInput = screen.getByLabelText('Theme name') as HTMLInputElement;
 			await user.clear(nameInput);
 			await user.type(nameInput, 'harbor');
@@ -250,7 +250,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 			// pickers they would show the palette the author walked away from.
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			await user.clear(screen.getByLabelText('Theme name'));
 			await user.type(screen.getByLabelText('Theme name'), 'harbor');
 			const box = await openCss(user);
@@ -277,7 +277,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 			// plus a guard behind it.
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			// Assert on the PLACEHOLDER, not on `disabled`: no model is connected under
 			// jsdom, so the bar is already disabled for an unrelated reason and a
 			// disabled-state assertion would pass without the guard existing at all.
@@ -295,7 +295,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 		it('going back to Fields ARMS before it discards, and only when there are edits', async () => {
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			await openCss(user);
 
 			// Untouched: leaving is free, no confirmation.
@@ -318,7 +318,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 			// by clicking around again, so the in-app exit does not eat one silently.
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			const box = await openCss(user);
 			const base = box.value;
 			fireEvent.change(box, { target: { value: `${base}\n:root { --brand-bright: #4b2fd6; }\n` } });
@@ -361,7 +361,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 		it('BITES: reopening a SAVED theme arms before it replaces the stored stylesheet', async () => {
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			await saveThemeNamed(user, 'harbor', (base) => `${base}\n/* SIGNATURE-KEEP-ME */\n:root { --brand-bright: #4b2fd6; }\n`);
 			expect(themeStore[0].css).toContain('SIGNATURE-KEEP-ME');
 
@@ -384,7 +384,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 		it('the id-pinned save UPDATES the record it was opened on rather than adding a second', async () => {
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			await saveThemeNamed(user, 'harbor', (base) => `${base}\n/* ONE */\n`);
 			expect(themeStore).toHaveLength(1);
 			const id = themeStore[0].id;
@@ -407,10 +407,10 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 			// and the picker resolves by name, leaving the older one unreachable.
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			await saveThemeNamed(user, 'harbor');
 			await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
-			await openFabricate(user);
+			await openFoundry(user);
 			await saveThemeNamed(user, 'lagoon');
 			expect(themeStore).toHaveLength(2);
 
@@ -428,7 +428,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 			// non-hex — blank specimen, empty tree, Save disabled, and no message.
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			await saveThemeNamed(user, 'harbor', (base) => base.replace(/--accent:\s*[^;]+;/, '--accent: oklch(50% 0.1 250);'));
 			for (const [k, v] of Object.entries(themeStore[0].essentials)) {
 				expect(v, `${k} must be a hex the pickers can hold`).toMatch(/^#[0-9a-fA-F]{6}$/);
@@ -450,7 +450,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 			// conformance error must NOT do this — see the next test.
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			const box = await openCss(user);
 			const specimen = document.querySelector('[data-label="Theme specimen"]') as HTMLElement;
 			expect(specimen.getAttribute('data-extra-theme')).toMatch(/^fab-/);
@@ -466,7 +466,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 		it('…but a merely non-conforming theme keeps rendering while you fix it', async () => {
 			const user = userEvent.setup();
 			render(<StudioShell options={options} />);
-			await openFabricate(user);
+			await openFoundry(user);
 			const box = await openCss(user);
 			const specimen = document.querySelector('[data-label="Theme specimen"]') as HTMLElement;
 
@@ -480,7 +480,7 @@ describe('Studio — Fabricate Theme Studio depth', () => {
 	it('removes a saved theme and reverts the deck to a built-in palette', async () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
-		await openFabricate(user);
+		await openFoundry(user);
 		const nameInput = screen.getByLabelText('Theme name') as HTMLInputElement;
 		await user.clear(nameInput);
 		await user.type(nameInput, 'ocean');

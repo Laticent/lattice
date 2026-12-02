@@ -24,7 +24,7 @@
  *
  * WHAT THIS FILE CANNOT SEE, stated because a checker asked and the answer is a real gap:
  * it reads `themes/*.manifest.json`, so it covers the themes we SHIP and nothing else. The
- * docs Studio registers a fabricated theme under its full user-given name
+ * docs Studio registers a Foundry theme under its full user-given name
  * (`docs/src/lib/deck-theme.ts` says so, with `noir-dark` as its own example), and that name
  * may end in `-dark` over a light palette, or be dark without the suffix. Neither case is
  * reachable from here and neither has a gate. It is a limit of deriving the treatment from a

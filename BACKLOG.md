@@ -46,7 +46,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 - [#1861](https://github.com/Laticent/lattice/issues/1861) fix(theming): `--cat-N-fill` overrides are silently inert on every textured theme — the documented paint path is falsified — high · theming
 - [#1862](https://github.com/Laticent/lattice/issues/1862) fix(a11y): the Mermaid pie legend swatch is never textured — texture makes the chart HARDER to read on the a11y palettes — high · theming
 - [#1864](https://github.com/Laticent/lattice/issues/1864) theming: the categorical fill ramp is not separable — ΔE 0.013 to NORMAL vision, against a 0.15 floor — high · theming
-- [#1865](https://github.com/Laticent/lattice/issues/1865) feat(theme): `derive.js` emits no `--cat-N-texture` — every AI / Studio / Fabricate theme silently loses the channel — high · theming
+- [#1865](https://github.com/Laticent/lattice/issues/1865) feat(theme): `derive.js` emits no `--cat-N-texture` — every AI / Studio / Foundry theme silently loses the channel — high · theming
 - [#1876](https://github.com/Laticent/lattice/issues/1876) studio: the Coach, Chat, Library and Views panels are unreachable between ~1024px and ~1180px — high · website
 - [#1892](https://github.com/Laticent/lattice/issues/1892) Let a component decline the coda: anchor, math and the canvas family host a band that does not belong to their composition — high · engine
 - [#1901](https://github.com/Laticent/lattice/issues/1901) Two trailing paragraphs abort the coda harvest entirely — the Key Insight prints as unstyled body text — high · engine

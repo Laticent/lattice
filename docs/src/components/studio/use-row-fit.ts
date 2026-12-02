@@ -18,7 +18,7 @@ import * as React from 'react';
  * caller builds from whatever decides which controls the row holds (an issue count, a selection), since a control
  * appearing changes what the row needs without changing the row's own box.
  *
- * Returns a CALLBACK REF, not a ref object: the row is unmounted whenever the editor pane is (Fabricate, the article
+ * Returns a CALLBACK REF, not a ref object: the row is unmounted whenever the editor pane is (Foundry, the article
  * view), and a ref object would leave the effect watching the old, detached row while the new one never got
  * `data-fit` and overflowed. Holding the element in state re-runs the effect for every new node.
  */

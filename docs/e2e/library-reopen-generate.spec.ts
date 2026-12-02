@@ -89,7 +89,7 @@ test('@smoke a generate after reopening a component does not overwrite the reope
 
 	// Save a component this spec owns.
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: 'Component', exact: true }).click();
 	await page.getByRole('textbox', { name: 'Component name' }).fill('quarter-callout');
 	await retype(page, 'Component skeleton', '<!-- @meta{class=quarter-callout} -->\n\n## Revenue is up 24%\n\nGrowth.');
@@ -141,7 +141,7 @@ test('@smoke Save clicked in the same tick a component generate lands still save
 	await gotoStudio(page);
 
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: 'Component', exact: true }).click();
 
 	// Arm the click before the generate: the first DOM change that shows the generated name clicks Save, once.

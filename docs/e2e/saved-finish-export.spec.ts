@@ -5,7 +5,7 @@ import type { BrowserContext, Page, TestInfo } from '@playwright/test';
 import JSZip from 'jszip';
 import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, shareExport, test } from './studio-fixture';
 
-// A finish saved in Fabricate must survive the Studio's own exports (backdrop-register.md §4.9).
+// A finish saved in Foundry must survive the Studio's own exports (backdrop-register.md §4.9).
 // It did not: the Studio scopes the engine stylesheet under `article.lattice >`, which lifts
 // the engine's export flip (`--fin-texture: var(--fin-texture-opaque, none)`) above the saved
 // finish's own export rule, and a saved finish declared no `-opaque` mirror for the flip to land
@@ -38,11 +38,11 @@ async function exportSlideTwo(page: Page): Promise<string> {
 	return png;
 }
 
-// Save a Fabricate finish named `name` wearing the Grid texture, optionally with the Spotlight
+// Save a Foundry finish named `name` wearing the Grid texture, optionally with the Spotlight
 // backdrop mask on, and return to Compose.
 async function saveGridFinish(page: Page, name: string, { spotlight = false } = {}): Promise<void> {
 	await page.getByRole('button', { name: 'Workspace launcher' }).click();
-	await page.getByRole('menuitem', { name: 'Fabricate' }).click();
+	await page.getByRole('menuitem', { name: 'Foundry' }).click();
 	await page.getByRole('button', { name: 'Finish', exact: true }).click();
 	await page.getByRole('textbox', { name: 'Finish name' }).fill(name);
 	await page.getByRole('combobox', { name: 'Texture type' }).click();
@@ -84,7 +84,7 @@ async function differingShare(page: Page, a: string, b: string): Promise<number>
 	}, [a, b] as const);
 }
 
-test('a finish saved in Fabricate is painted in the Studio image export', async ({ page }) => {
+test('a finish saved in Foundry is painted in the Studio image export', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
 	await saveGridFinish(page, 'probegrid');
@@ -127,7 +127,7 @@ test('a finish-override: regenerated finish is painted in the Studio image expor
 // mirror out, backdrop-register.md §4.8) and hides the finish outside one window, so it is the
 // saved finish most likely to export as nothing at all. At the default 38% radius the window is
 // painted but covers ~2.5% of the slide's pixels, under the bar, so the test opens it to 70%.
-test('a spotlight finish saved in Fabricate is painted in the Studio image export', async ({ page }) => {
+test('a spotlight finish saved in Foundry is painted in the Studio image export', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
 	await saveGridFinish(page, 'probespot', { spotlight: true });
@@ -184,7 +184,7 @@ async function printSlideTwo(page: Page, context: BrowserContext, testInfo: Test
 	return readFileSync(`${stem}.png`).toString('base64');
 }
 
-test('a finish saved in Fabricate is painted in the Studio print document', async ({ page, context }, testInfo) => {
+test('a finish saved in Foundry is painted in the Studio print document', async ({ page, context }, testInfo) => {
 	await page.addInitScript(() => { window.print = () => {}; });
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await gotoStudio(page);
@@ -200,7 +200,7 @@ test('a finish saved in Fabricate is painted in the Studio print document', asyn
 	expect(share).toBeGreaterThan(0.03);
 });
 
-// The frame keyline (gallery, and Fabricate's Inset frame) is drawn on top of the finish now
+// The frame keyline (gallery, and Foundry's Inset frame) is drawn on top of the finish now
 // (backdrop-register.md §4.10). As the section's inset shadow it painted UNDER every finish layer,
 // and an export face's wash ends on solid canvas, so no export had a frame. The oracle samples a
 // row across the left keyline of an exported gallery slide: the line's pixels must differ from

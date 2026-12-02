@@ -1384,7 +1384,7 @@ export function saveChatDraft(deckId: string, draft: string): void {
 // user boots where they left off and the surface never drifts. `'write'` = today's
 // Focus body (editor + preview), `'craft'` = the full desktop. (The `'read'`
 // newcomer home lands in a later milestone; the union widens then.)
-// `handleStyle` — how the Fabricate finish designer draws its on-canvas placement
+// `handleStyle` — how the Foundry finish designer draws its on-canvas placement
 // handles (wash hotspot / mark / spotlight). 'knob' is the familiar slider-thumb (the
 // default, most obviously grabbable); 'reticle' is a precise, see-through crosshair for
 // designers. A workspace preference, so the whole team's Studio reads the same way.
@@ -1577,7 +1577,7 @@ export function loadSettings(): StudioSettings {
 	return { ...DEFAULT_SETTINGS, ...saved, language, posture, intentSearch, crashReports, pdfWriter, imageModel, imageLook: asImageLook(saved.imageLook), editMode: asEditMode(saved.editMode) };
 }
 // Notify same-tab listeners a setting changed (the native `storage` event only fires in
-// OTHER tabs). The Fabricate designer listens so a handle-style switch in the Workspace
+// OTHER tabs). The Foundry designer listens so a handle-style switch in the Workspace
 // sheet reflects live without a remount.
 export const SETTINGS_EVENT = 'lattice:settings';
 export function saveSettings(partial: Partial<StudioSettings>): void {

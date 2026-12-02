@@ -12,7 +12,7 @@
 // `transform.js`, which the Studio also RUNS, and only after the user approves it at its
 // SHA-256, in a sandboxed frame (docs/src/lib/code-packages/; contract note §9).
 //
-// It lasts until the record is EDITED. The faculties (Fabricate, the Finish and Motion
+// It lasts until the record is EDITED. The faculties (Foundry, the Finish and Motion
 // studios) save what they model and pass no carry, so the first edit drops it: a
 // repo component edited in the Studio exports without its `docs.md` and the manifest
 // fields the faculty does not know. That is the safe direction — an export never

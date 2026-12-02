@@ -17,7 +17,7 @@ const SAVE_TOAST_MS = 30_000;
 // THE WAITING BATCH. One Save toast can wait at a time (notify's single action slot), so saves
 // that land while it waits join it instead of replacing it: a re-export under the SAME name
 // replaces that file (the author changed an option and exported again), and a DIFFERENT name
-// joins it ("3 files are ready"), so Fabricate's multi-file theme export offers every file,
+// joins it ("3 files are ready"), so Foundry's multi-file theme export offers every file,
 // not the last. One tap shares the whole batch. The batch starts over once its toast is gone —
 // tapped, timed out, or retired by the Share sheet (download.js `dismissPendingSave`).
 /** @type {Map<string, { file: File, onSaved?: () => void }>} */
