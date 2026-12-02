@@ -39,7 +39,7 @@ export const BRAND_SLIDE = `---
 logo: lattice
 ---
 
-<!-- @meta{layout=kpi} -->
+<!-- @meta{layout=kpi, class=trajectory} -->
 
 \`Quarterly review · Q3\`
 
@@ -57,7 +57,7 @@ logo: lattice
 `;
 
 export const ROOM_SLIDES: Record<string, string> = {
-	boardroom: `<!-- @meta{layout=verdict-grid} -->
+	boardroom: `<!-- @meta{layout=verdict-grid, class=with-card-spectrum} -->
 
 ## Partnering is the only route inside budget and on time.
 
@@ -117,7 +117,7 @@ $$ \\hat\\beta = (X^\\top X)^{-1} X^\\top y $$
 - $X$ — the data, $n$ rows by $p$ columns
 - $y$ — the outcomes, one per row
 `,
-	mission: `<!-- @meta{layout=stats} -->
+	mission: `<!-- @meta{layout=stats, class=with-card-spectrum} -->
 
 \`Annual report · 2026\`
 
@@ -180,25 +180,25 @@ export const SLIDE_JOBS: SlideJob[] = [
 	{
 		job: 'Explain',
 		layout: 'hub-spoke',
-		look: 'One team at the center, and the four groups that depend on it. The one at risk is marked.',
-		sample: `<!-- @meta{layout=hub-spoke} -->
+		look: 'Every region’s buying flows into one desk, with each region’s share. The one at risk is marked.',
+		sample: `<!-- @meta{layout=hub-spoke, class=flow-in} -->
 
-\`Operating model · 2027\`
+\`Operating model · 2027 · share of purchasing\`
 
 ## Every region now buys through one shared desk.
 
-- Shared buying desk
-  - North
-  - South
-  - West \`at-risk\`
-  - Central
+- Shared buying desk \`100%\`
+  - North \`34%\`
+  - South \`28%\`
+  - Central \`23%\`
+  - West \`15%\` \`at-risk\`
 `,
 	},
 	{
 		job: 'Quantify',
 		layout: 'big-number',
 		look: 'One number, and one line on what it means. Nothing else competes for the eye.',
-		sample: `<!-- @meta{layout=big-number} -->
+		sample: `<!-- @meta{layout=big-number, class=dark} -->
 
 \`Customer retention · 2026\`
 
@@ -209,8 +209,8 @@ export const SLIDE_JOBS: SlideJob[] = [
 	{
 		job: 'Sequence',
 		layout: 'list-steps',
-		look: 'Four steps, left to right, each with one sentence. The order is the message.',
-		sample: `<!-- @meta{layout=list-steps} -->
+		look: 'Four steps, top to bottom, each with one sentence. The order is the message.',
+		sample: `<!-- @meta{layout=list-steps, class=chevron} -->
 
 ## How the rollout reaches every office by June.
 
@@ -244,7 +244,7 @@ export const SLIDE_JOBS: SlideJob[] = [
 		job: 'Decide',
 		layout: 'decision',
 		look: 'The call, named at the top, and why each other option lost.',
-		sample: `<!-- @meta{layout=decision} -->
+		sample: `<!-- @meta{layout=decision, class=card-tag-band} -->
 
 ## We will partner, not build.
 
