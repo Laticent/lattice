@@ -413,3 +413,19 @@ each change" (Auto mode applies at once; it now says changes wait for review "by
 shrinks it but does not fix it (`followups.d/3765-p2-home-palette-flip-grows-heap.md`). The
 perf-torture landing cycle now churns only the palette after each room's first render, so it
 covers less than the old hero-tab remount did.
+
+**Owner's phone pass (2026-12-02, screen recording of the preview).** Fixed in this PR:
+- **Room decks open as PDFs on our site.** The six journey decks linked to GitHub's file viewer;
+  `docs/scripts/sync-portal.mjs` now stages them at `/examples/<name>.pdf`, as it does `gallery.pdf`.
+- **Palette swatches read as live in dark mode.** They used the light accents, near-black for ten
+  palettes, so on a dark page those looked switched off; the swatches now take each palette's
+  colors for the page's mode (the color-blind-safe palettes, light in both modes, show their white
+  page). Each swatch is a 34 px tap area, 44 px on touch, around the 26 px dot, with hover gated to a
+  real mouse.
+- **Headings get their space back.** An unlayered `h1, h2, h3 { margin: 0 }` in landing.css cancels
+  every heading's `mb-*` utility; the home page's headings use padding instead. The shared rule is
+  logged off-path: `followups.d/3765-p2-landing-heading-margin-reset.md`.
+
+Swept after: no layout shift on load, no sideways overflow in any journey, no console errors
+(Chromium 390 and 1440, WebKit iPhone 15 Pro, light and dark); axe 0.
+

@@ -40,7 +40,7 @@ export function SectionHead({
 			<div className="mb-3">
 				<Eyebrow>{eyebrow}</Eyebrow>
 			</div>
-			<h2 className="mb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
+			<h2 className="m-0 pb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
 				{title}
 			</h2>
 			{children && <p className="m-0 text-[17px] text-foreground">{children}</p>}
@@ -77,7 +77,7 @@ export function SayMoreSection() {
 				<div className="mb-3">
 					<Eyebrow>Say more with less</Eyebrow>
 				</div>
-				<h2 className="mb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
+				<h2 className="m-0 pb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
 					People decide in seconds. Give them a slide, not a paragraph.
 				</h2>
 				<p className="m-0 text-[17px] leading-[1.6] text-foreground">
@@ -126,7 +126,6 @@ type Room = {
 	deck: { label: string; path: string };
 };
 
-const EXEMPLAR_PDF = (path: string) => `https://github.com/Laticent/lattice/blob/main/exemplars/${path}.pdf`;
 
 const ROOMS: Room[] = [
 	{
@@ -272,7 +271,7 @@ export function Journeys({
 						<JourneyLinks
 							links={[
 								{ href: `${url('studio/')}?new=1`, label: 'Start a deck in the Studio' },
-								{ href: EXEMPLAR_PDF(r.deck.path), label: `See ${r.deck.label} (PDF)`, external: true },
+								{ href: url(`examples/${r.deck.path.split('/').pop()}.pdf`), label: `See ${r.deck.label} (PDF)`, external: true },
 							]}
 						/>
 					</div>
@@ -378,7 +377,7 @@ export function QualityLayers({
 							<p className="m-0 mb-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-primary">
 								{l.step}
 							</p>
-							<h3 className="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-[var(--text-heading)]">
+							<h3 className="m-0 pb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-[var(--text-heading)]">
 								{l.title}
 							</h3>
 							<p className="m-0 text-[15px] leading-[1.55] text-foreground">{l.body}</p>
@@ -450,7 +449,7 @@ export function StudioCopy() {
 					    "puts X in a window" is developer idiom for wrapping a library in a
 					    GUI. The engine-subordination that answers "yet another web slide
 					    app" is carried by the lead below, where it belongs. */}
-					<h2 className="mb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
+					<h2 className="m-0 pb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
 						The same deck, without installing anything.
 					</h2>
 					{/* No "renderer" — the page already owns one word for this and it is
@@ -614,7 +613,7 @@ export function NextSteps({ links }: { links: NextStep[] }) {
 						key={l.href + l.title}
 						className="flex flex-col rounded-xl border border-border bg-card p-[26px] text-card-foreground shadow-sm"
 					>
-						<h3 className="mb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
+						<h3 className="m-0 pb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
 							{l.title}
 						</h3>
 						<p className="m-0 mb-3.5 text-[15px] text-foreground">{l.body}</p>
@@ -633,7 +632,7 @@ export function NextSteps({ links }: { links: NextStep[] }) {
 						{...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
 						className="group block rounded-xl border border-border bg-card p-[26px] text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
 					>
-						<h3 className="mb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
+						<h3 className="m-0 pb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
 							{l.title}
 						</h3>
 						<p className="m-0 mb-3.5 text-[15px] text-foreground">{l.body}</p>

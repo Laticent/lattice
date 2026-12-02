@@ -557,3 +557,42 @@ html[data-device-tier='lite'] *::after {
  * comment, .ln-h for the heading, .ln-dim for the rest). */
 .journey-code .ln-class { color: var(--on-dark-secondary); font-style: italic; }
 .journey-code .ln-h { font-weight: 600; }
+
+/* The restyle carousel's palette swatches (RestyleShowcase.tsx). The button is the tap area,
+ * 34px with a mouse and 44px on touch (mobile-native), around a 26px dot. The dot takes the
+ * palette's colors for the page's mode: on a dark page the light accents of ten palettes are
+ * near-black and read as switched off. Hover is gated to a real mouse, so a tap never leaves a
+ * stuck hover on iOS. */
+.restyle-swatch-btn {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: none;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+@media (pointer: coarse) {
+	.restyle-swatch-btn { width: 44px; height: 44px; }
+}
+.restyle-swatch {
+	width: 26px;
+	height: 26px;
+	border: 2px solid var(--border);
+	border-radius: 999px;
+	background: var(--sw-l);
+	transition: transform 0.12s ease-out;
+}
+[data-mode='dark'] .restyle-swatch { background: var(--sw-d, var(--sw-l)); }
+.restyle-swatch-btn[aria-selected='true'] .restyle-swatch { border-color: var(--text-heading); transform: scale(1.2); }
+.restyle-swatch-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) {
+	.restyle-swatch-btn[aria-selected='false']:hover .restyle-swatch { transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.restyle-swatch { transition: none; }
+}

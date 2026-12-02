@@ -104,8 +104,9 @@ const A11Y_LABELS = {
 const paletteLabel = (name) => A11Y_LABELS[name] ?? titleCase(name);
 // Brand palettes first, then the four color-blind-safe ones as their own group, so the
 // swatch rail reads as two sets and the carousel cycles them in the order shown.
-const lightToken = (name, token) =>
-	tokensCss.match(new RegExp(`\\[data-palette="${name}"\\]\\[data-mode="light"\\]\\{[^}]*?--${token}:(#[0-9A-Fa-f]{3,8})`))?.[1];
+const modeToken = (name, mode, token) =>
+	tokensCss.match(new RegExp(`\\[data-palette="${name}"\\]\\[data-mode="${mode}"\\]\\{[^}]*?--${token}:(#[0-9A-Fa-f]{3,8})`))?.[1];
+const lightToken = (name, token) => modeToken(name, 'light', token);
 const paletteAccents = [...palettes.filter((n) => !n.startsWith('a11y-')), ...palettes.filter((n) => n.startsWith('a11y-'))].map(
 	(name) => {
 		const a11y = name.startsWith('a11y-');
@@ -115,10 +116,18 @@ const paletteAccents = [...palettes.filter((n) => !n.startsWith('a11y-')), ...pa
 		// swatches show their status colors instead, which set grayscale and blue-yellow apart.
 		// Red-green and red-blind share every light token, so those two swatches match. Built here,
 		// not in the island, because the home route sits at its eagerJsGz ceiling.
-		const c1 = lightToken(name, a11y ? 'pass' : 'chart-cat1');
-		const c2 = lightToken(name, a11y ? 'warn' : 'chart-cat2');
-		const fill = c1 && c2 ? `conic-gradient(${accent} 0 50%, ${c1} 50% 75%, ${c2} 75% 100%)` : accent;
-		return { name, label: paletteLabel(name), accent, fill, a11y };
+		// Dark mode gets the palette's DARK colors: the light accents of ten palettes are
+		// near-black, and on a dark page those swatches read as switched off (#3765, owner's
+		// phone recording, 2026-12-02).
+		// The color-blind-safe palettes stay light in dark mode (white page, black accent), so on a
+		// dark page their swatch shows that white page, not a black half that reads as off.
+		const swatch = (mode) => {
+			const a = (a11y && mode === 'dark' ? modeToken(name, mode, 'bg') : modeToken(name, mode, 'accent')) ?? accent;
+			const c1 = modeToken(name, mode, a11y ? 'pass' : 'chart-cat1');
+			const c2 = modeToken(name, mode, a11y ? 'warn' : 'chart-cat2');
+			return c1 && c2 ? `conic-gradient(${a} 0 50%, ${c1} 50% 75%, ${c2} 75% 100%)` : a;
+		};
+		return { name, label: paletteLabel(name), accent, fill: swatch('light'), fillDark: swatch('dark'), a11y };
 	},
 );
 
@@ -394,7 +403,7 @@ const nextSteps = nextStepsFor(url);
 						owns the pixels.
 					</SectionHead>
 					<div class="mt-[clamp(40px,5vw,64px)] mb-6 max-w-[62ch]">
-						<h3 class="m-0 mb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
+						<h3 class="m-0 pb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
 							Change one line. Restyle the whole deck.
 						</h3>
 						<p class="m-0 text-[17px] text-foreground">
@@ -424,7 +433,7 @@ const nextSteps = nextStepsFor(url);
 					</SectionHead>
 					<QualityLayers typeSizes={typeSizeCount()} craft={scorecard.craft} style={scorecard.style} profiles={scorecard.profiles} />
 					<div class="mt-[clamp(40px,5vw,64px)] mb-5 max-w-[62ch]">
-						<h3 class="m-0 mb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
+						<h3 class="m-0 pb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
 							The same slide, in four rooms.
 						</h3>
 						<p class="m-0 text-[17px] text-foreground">

@@ -200,7 +200,7 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 			    with its height reserved, nothing moves whatever the name's length. */}
 			<div className="mt-[18px] flex flex-col items-start gap-3">
 				<div
-					className="flex flex-wrap items-center gap-[9px]"
+					className="flex flex-wrap items-center gap-0.5"
 					role="tablist"
 					aria-label="Choose a palette"
 					onFocusCapture={stop}
@@ -223,13 +223,20 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 								aria-selected={i === idx}
 								title={p.label}
 								onClick={() => select(i)}
-								// `fill` is built in index.astro: three of the palette's own colors, because
-								// ten palettes share a near-black accent. A fixture without one shows the accent.
-								style={{ background: p.fill ?? p.accent }}
-								className={`size-[22px] cursor-pointer rounded-full border-2 transition-transform hover:scale-110 ${
-									i === idx ? 'scale-[1.2] border-[var(--text-heading)]' : 'border-border'
-								}`}
-							/>
+								// The button is the tap area (34px, 44px on touch); the dot inside is the
+								// swatch (landing.css). `fill` / `fillDark` are built in index.astro from three
+								// of the palette's own colors per mode, because ten palettes share a near-black
+								// light accent. A fixture without them shows the accent.
+								className="restyle-swatch-btn"
+								style={
+									{
+										'--sw-l': p.fill ?? p.accent,
+										'--sw-d': p.fillDark ?? p.fill ?? p.accent,
+									} as React.CSSProperties
+								}
+							>
+								<span aria-hidden="true" className="restyle-swatch" />
+							</button>
 						</React.Fragment>
 					))}
 				</div>
