@@ -55,7 +55,7 @@ test('kernel: a composition word stamps cover-<word>, with or without a surface,
     assert.deepEqual(coverClasses(`${c} light`), ['cover-light', `cover-${c}`], 'axis order, not word order');
   }
   assert.deepEqual(coverClasses('centered'), [], 'the default composition stamps nothing deck-wide');
-  assert.deepEqual(coverClasses('inverse plain'), []);
+  assert.deepEqual(coverClasses('inverse centered'), []);
   assert.deepEqual(coverClasses('poster stage'), ['cover-poster'], 'one word per axis: the first wins');
   assert.deepEqual(COVER_COMPOSITION_CLASSES, COMPOSITIONS.map((c) => `cover-${c}`));
 });
