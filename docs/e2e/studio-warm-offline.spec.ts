@@ -35,10 +35,10 @@ async function warmOnline(
 	page: Page,
 	origin: string,
 	names: Array<string | RegExp>,
-	{ foundryUsed = false, diagramsUsed = false, saveData = false, mathDeck = false, tier = 'full' as 'full' | 'lite' } = {},
+	{ foundryUsed = false, legacyFoundryUsed = false, diagramsUsed = false, saveData = false, mathDeck = false, tier = 'full' as 'full' | 'lite' } = {},
 ): Promise<void> {
 	await page.addInitScript(
-		([used, diagrams, save, math, mathSource, perf]) => {
+		([used, legacy, diagrams, save, math, mathSource, perf]) => {
 			try {
 				localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
 				// The device tier, set through Performance mode (the person's own setting). The warm-up is FULL behavior: a
@@ -46,13 +46,15 @@ async function warmOnline(
 				// software, so unpinned it reads as LITE (HARD RULE #32: the runner's GPU never decides a result).
 				localStorage.setItem('lattice-device-tier-override', perf);
 				if (used) localStorage.setItem('lattice-studio-foundry-used', '1');
+				// The key's name before the Fabricate → Foundry rename (2026-12-02): a browser that opened the view then.
+				if (legacy) localStorage.setItem('lattice-studio-fabricate-used', '1');
 				if (diagrams) localStorage.setItem('lattice-studio-diagrams-used', '1');
 				// The starter deck's stored source (studio-store.ts SRC_PREFIX), as a JSON string.
 				if (math) localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(mathSource));
 			} catch {}
 			if (save) Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
 		},
-		[foundryUsed, diagramsUsed, saveData, mathDeck, MATH_DECK, tier] as const,
+		[foundryUsed, legacyFoundryUsed, diagramsUsed, saveData, mathDeck, MATH_DECK, tier] as const,
 	);
 	await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
 	await page.evaluate(() => navigator.serviceWorker.ready);
@@ -155,6 +157,28 @@ test('Foundry opens offline after a deploy-fresh session, for a browser that has
 	try {
 		// Mermaid too: Foundry's gallery carries a Diagram specimen.
 		await warmOnline(page, origin, ['Foundry', 'gallery-gate', MERMAID], { foundryUsed: true });
+		await goOffline(page, server);
+
+		await page.getByRole('button', { name: 'Workspace launcher' }).click();
+		await page.getByRole('menuitem', { name: 'Foundry' }).click();
+		await expect(page.getByRole('textbox', { name: 'Theme name' })).toBeVisible({ timeout: 30_000 });
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+});
+
+// A browser that opened the view while it was still called Fabricate saved the OLD key. It still counts as having used
+// Foundry: the warm-up caches Foundry, the view opens offline, and the value moves to the new key.
+test('Foundry opens offline for a browser that used it under its old name (Fabricate)', async ({ page }) => {
+	test.setTimeout(180_000);
+	const { server, origin } = await serveDist();
+	try {
+		await warmOnline(page, origin, ['Foundry'], { legacyFoundryUsed: true });
+		expect(
+			await page.evaluate(() => [localStorage.getItem('lattice-studio-foundry-used'), localStorage.getItem('lattice-studio-fabricate-used')]),
+			'the old key moved to the new one',
+		).toEqual(['1', null]);
 		await goOffline(page, server);
 
 		await page.getByRole('button', { name: 'Workspace launcher' }).click();

@@ -13,6 +13,7 @@ import { REFINE_ACTIONS } from '@/components/studio/ai/refine.js';
 import { setSpendDeck } from '@/components/studio/ai/spend.js';
 import type { StripActions, StripVia } from '@/components/studio/strip-actions';
 import type { StripActionId, StripMenuState, StripShortcut } from '@/components/studio/strip-actions/model';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
 	DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
@@ -8505,7 +8506,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<DropdownMenuContent align="start" className="w-60">
 					<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Workspace</DropdownMenuLabel>
 					<DropdownMenuItem onSelect={() => setView('compose')}><Layers className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Decks</div><div className="text-[11px] text-muted-foreground">Your saved decks</div></div></DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => setView('foundry')}><PencilRuler className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Foundry</div><div className="text-[11px] text-muted-foreground">Theme &amp; Component Studio</div></div></DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => setView('foundry')}><PencilRuler className="size-4" /><div><div className="flex items-center gap-1.5 font-semibold text-[var(--text-heading)]"><span>Foundry</span><Badge variant="preview">Preview</Badge></div><div className="text-[11px] text-muted-foreground">Theme &amp; Component Studio</div></div></DropdownMenuItem>
 					{/* Deck CRUD — New deck AND Import deck… — lives in the deck switcher, so
 					    the launcher is app navigation only and the two adjacent menus never
 					    offer the same action twice. Import sat here until 2026-10, where people

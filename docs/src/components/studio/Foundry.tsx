@@ -2,6 +2,7 @@ import { ArrowUp, Check, ChevronDown, ChevronRight, Cloud, Download, Film, Info,
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { readComponentEffort, writeComponentEffort } from '@/components/studio/ai/spend.js';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -974,12 +975,20 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			{facTab('motion', 'Motion', Film)}
 		</div>
 	);
+	// Foundry works but is not polished yet, so it says so, the way the site header tags the Studio. Hidden below
+	// 1024px, where the bar has no room to spare (it squeezes the name field); the launcher still tags it there.
+	const previewTag = (
+		<Badge variant="preview" className="hidden lg:inline-flex" title="Foundry works, but it is not finished yet">
+			Preview
+		</Badge>
+	);
 	if (tab === 'motion') {
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
 				<div className="flex h-[44px] shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4">
 					<button type="button" onClick={closeFaculty} className={cn('shrink-0 rounded-md p-1', closeArmed ? 'bg-[var(--fail)] text-[var(--bg)]' : 'text-muted-foreground hover:text-foreground')} aria-label={closeArmed ? 'Leave and discard your edits' : 'Back to Compose'}><X className="size-4" /></button>
 					{facultyToggle}
+					{previewTag}
 					<div className="flex-1" />
 				</div>
 				<MotionStudio seed={seed?.kind === 'motion' ? seed.record : null} savedScenes={savedScenes} onSaved={onSaved} onInsert={onInsert} onOpenWorkspace={onOpenWorkspace} />
@@ -992,6 +1001,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				<div className="flex h-[44px] shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4">
 					<button type="button" onClick={closeFaculty} className={cn('shrink-0 rounded-md p-1', closeArmed ? 'bg-[var(--fail)] text-[var(--bg)]' : 'text-muted-foreground hover:text-foreground')} aria-label={closeArmed ? 'Leave and discard your CSS edits' : 'Back to Compose'} title={closeArmed ? 'Leave and discard your unsaved CSS edits?' : undefined}><X className="size-4" /></button>
 					{facultyToggle}
+					{previewTag}
 					<div className="flex-1" />
 				</div>
 				<FinishStudio options={options} seed={seed?.kind === 'finish' ? seed.record : null} savedFinishes={savedFinishes} onSaved={onSaved} onOpenWorkspace={onOpenWorkspace} />
@@ -1015,6 +1025,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 					<Text className="size-3.5" /><ChevronDown className={cn('size-3 transition-transform', descOpen && 'rotate-180')} />
 				</button></Tip>
 				{facultyToggle}
+				{previewTag}
 				<div className="flex-1" />
 				<Button variant="outline" size="sm" disabled={!canExport} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={exportArtifact}><Download className="size-4" /><span className="hidden sm:inline">Export</span></Button>
 				<Tip label={nameTakenBy && tab === 'theme' ? `“${themeSaveName}” is already a saved theme — pick another name.` : compNameTakenBy && tab === 'layout' ? `“.${compSaveName}” is already a saved component — pick another name.` : importedGap.length ? `This component was imported without its ${importedGap.join(', ')} — set ${importedGap.length === 1 ? 'it' : 'them'} in the Manifest panel to save.` : ''}>
