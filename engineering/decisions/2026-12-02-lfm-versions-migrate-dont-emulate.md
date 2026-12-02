@@ -1,6 +1,6 @@
 ---
-status: proposed
-summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; and a second major needs the owner's cost case.
+status: ratified
+summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; no version changes what text means; and a second major ships only with the owner's consent. Ratified 2026-12-02.
 ---
 
 # LFM versions: migrate, don't emulate
@@ -9,10 +9,11 @@ summary: How Lattice treats a deck written for an older LFM major. Upgrades are 
 `@laticent/lfm-migrate`, a separate library of upgrade steps, one per major boundary. A step rewrites only *tombstoned*
 spellings, which no later version may ever reuse, so it is safe on any deck. The engine runs the steps in memory when a
 deck contains a tombstoned spelling. The file changes only when the author asks for the upgrade. LFM 1 stays the default
-forever, and a second major needs the owner's explicit cost case.
+forever, and a second major ships only with the owner's consent.
 
 Provenance: owner, 2026-12-01 and 2026-12-02, 📜 Spec Desk session. Hardened by the adversarial trio (red team,
-inversion, checker) on 2026-12-02; §10 lists what each lens changed. Status: proposed, for the owner's ratification.
+inversion, checker) on 2026-12-02; §10 lists what each lens changed. **Ratified** by the owner on 2026-12-02, answering
+§9's three questions in the command center; §9 records the answers verbatim.
 
 ## 1. The problem
 
@@ -53,10 +54,11 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
    (`lfm: two`) is refused at render with a message naming the line, never read as 1.0. A deck with no line is LFM 1.0,
    forever (EXTENDING-1.0 §6, unchanged). Lint reports a tombstoned spelling in any deck as an error naming the upgrade,
    so text pasted, merged or generated from an older version is visible, not silently converted.
-6. **LFM 1 is the default forever. A second major needs the owner's cost case.** The pre-1.0 churn (three breaking
+6. **LFM 1 is the default forever. A second major ships only with the owner's consent.** The pre-1.0 churn (three breaking
    changes in six months: `@meta`, the key renames, bold) is spent before 1.0. After it, the default is Go 1's promise:
-   a 1.x deck renders in every later Lattice. A major is the exception, and it ships only with the owner's written case
-   for why its gain beats the cost of a step, its tombstones and a migration for every user.
+   a 1.x deck renders in every later Lattice. A major is the exception: it ships only with the owner's consent, on a
+   written case for why its gain beats the cost of a step, its tombstones and an upgrade for every user. New concepts
+   (word processing, spreadsheets) are additive, so by rule 4 they never need a major (§12).
 
 ## 3. Saving never changes a deck's version
 
@@ -111,24 +113,57 @@ picture. Keeping old engines installable is a release promise this model needs, 
 
 Bold was structure until #3572 (2026-11-30). A `v1.0.0` tag and release zip shipped on 2026-08-09, and the public Studio
 kept decks in browsers through November. Those decks have no `lfm:` line, so this model reads them as 1.0, and their
-bold leads now render as emphasis. That is a meaning change rule 4 forbids from now on, made once, before 1.0's npm
-release. The Studio shows a one-time notice on an unmarked deck with bold leads and offers the `bold-lead` fix, which
-the author confirms. (Owner's call: question 1, §9.)
+bold leads now render as emphasis. That is a meaning change rule 4 forbids from now on, made once, before general
+availability. Lattice has no outside users yet, so no upgrade step and no runtime notice ship for it: the `bold-lead`
+lint finding flags each bold lead and its fix rewrites it (`lattice lint --fix --rule bold-lead`). That is enough before
+general availability (owner, 2026-12-02, §9).
 
-## 7. What changes in the specs
+## 7. The spec wording (draft)
 
-- **EXTENDING-1.0 §6:** a reader *implements* an older major when it upgrades the document with a conforming migration
-  library first. A reader meeting an older major it cannot upgrade says so; "a newer reader is needed" is only for a
-  newer major. A malformed version line is refused.
-- **EXTENDING-1.0 §7:** add rule 4 (no version changes what existing text means) and rule 6 (a major needs a recorded
-  cost case). LFM 1.0 §9 points to them.
-- **EXTENDING-1.0, new section: a migration library conforms** when its steps match tombstones only, keep what they do
-  not own (§5), report what they cannot map, and pass the published conformance cases.
-- **`.lattice` files** embed a deck byte for byte. An upgrade rewrites the embedded deck and bumps nothing else.
-- **The command:** `lattice upgrade`, because `lattice migrate <arg>` already dispatches to `migrate meta` for any
-  argument but `notes`.
+The text below lands in `spec/EXTENDING-1.0.md` and `spec/LFM-1.0.md` once #3554 (which brings both files to `main`)
+merges. Each block is the exact wording; section numbers are EXTENDING-1.0's.
 
-The exact wording ships with the owner's ratification.
+**EXTENDING §6, replacing its last paragraph:**
+
+> A reader MUST read a document of any minor version of a major version it implements, applying rule 5 to whatever it
+> does not know. A reader *implements* an older major when it first upgrades the document with a conforming upgrade
+> library (§9) and reads the result. A reader MUST refuse a document of a newer major version, with a message that says
+> a newer reader is needed, rather than render it wrong; it MUST refuse a document of an older major it cannot upgrade,
+> with a message that names the upgrade. A version line that is not a version (`lfm: two`) MUST be refused, with a
+> message naming the line; it is never read as a default. A document that states no version is version 1.0, in every
+> later reader.
+
+**EXTENDING §7, two paragraphs after the table:**
+
+> **No version changes what existing text means.** No major, minor, patch or registry change may keep a spelling and
+> change what a conforming reader shows for it. A construct is renamed or removed instead: its old spelling becomes a
+> *tombstone*, listed in `spec/conformance/registry/tombstones.json`, and no later version, registry entry, plugin or
+> host key may use it again. A conformance render check on a frozen corpus of documents runs at every minor and fails
+> when a legal document's render changes without a tombstone.
+>
+> **A major ships only with the owner's consent,** on a written case for why its gain beats the cost of an upgrade for
+> every user. Adding a concept is a minor or a profile, never a major.
+
+**EXTENDING, new §9, "Upgrades":**
+
+> An upgrade library conforms when (1) each of its steps rewrites only tombstoned spellings, so a step leaves alone any
+> text that has none and running it twice equals running it once; (2) a step keeps every unknown key, record field,
+> note and fence it does not own (§5); (3) a step reports each edit and each spelling it could not map, and maps old
+> lines to new; (4) a step reads the frozen registry of the major it upgrades from, never a live one; and (5) it passes
+> the published upgrade cases in `spec/conformance/`. A released step is fixed by a new patch of that step with a case
+> for the defect, never by a silent edit. A tool writes a version line only on a document it created or upgraded; an
+> ordinary save keeps the document's version.
+
+**LFM §9, appended:**
+
+> Every LFM version follows EXTENDING §7's two rules: no version changes what existing text means, and a major ships
+> only with the owner's consent. A deck written for an older major is upgraded first (EXTENDING §9).
+
+**RELEASE.md, a release promise:** every published version of `@laticent/lattice` stays installable from npm; a version
+with a defect is deprecated, never unpublished.
+
+**The command:** `lattice upgrade`, since `lattice migrate <arg>` already dispatches to `migrate meta` for any argument
+but `notes`.
 
 ## 8. Cost and timing
 
@@ -138,13 +173,15 @@ The exact wording ships with the owner's ratification.
 - Measured on a 200-slide pre-1.0 deck, today's fixes took 1,181 ms against a 60–110 ms render, and a no-op pass 90 ms.
   The tombstone detector and the content-hash cache exist so that no current deck pays that.
 
-## 9. Questions for the owner
+## 9. The owner's answers (2026-12-02, command center)
 
-1. **Pre-1.0 decks with bold leads.** Accept the meaning change, with a one-time Studio notice offering the fix
-   (recommended); or ship an automatic pre-1.0 step.
-2. **Rule 4 for minors.** Hold every minor and registry change to "no meaning change", gated by the render-diff
-   (recommended); or bind majors only.
-3. **Rule 6.** LFM 1 forever by default, a major only with your written cost case (recommended); or plan routine majors.
+1. **Pre-1.0 decks with bold leads:** "we are not ga. the only people we serve now is me and my decks. a lint working and
+   ability to fix is sufficient". So no upgrade step and no runtime notice; the lint and its fix (§6).
+2. **Rule 4 for minors:** "Yes, render-checked (Recommended)". Rule 4 binds every version, gated by the render check.
+3. **A second major:** "only with my consent. it will evolve to 2 and 3 when we start adding concepts for word
+   processing, spreadsheet. Or maybe those should be separate specs under the same umbrella?" Rule 6 now says consent;
+   §12 answers the question.
+4. **Ratify:** "Yes, ratify (Recommended)".
 
 ## 10. What the trio changed
 
@@ -166,3 +203,22 @@ The exact wording ships with the owner's ratification.
   that stop opening.
 - **Migration inside the engine.** Every old step would live in engine code and import its internals.
 - **Rewrite on every save.** Simple, but it locks out collaborators on older engines and makes a lossy step permanent.
+
+## 12. Word processing and spreadsheets: majors, or sibling specs?
+
+**Recommendation: sibling specs under one umbrella, not LFM 2 and 3.** EXTENDING-1.0 is already that umbrella: it
+governs LFM, LTT, THEME, SEGNO and the `.lattice` file, each versioned on its own.
+
+- **As LFM 2 and 3.** Every slide author pays an upgrade for concepts they never use; LFM's core grows to hold page
+  flow, cells and formulas; and every reader must implement all of it or refuse the deck. Adding concepts is additive,
+  so by rule 4 it would not even need a major: it would be a minor bloating one spec.
+- **As sibling specs (recommended).** Factor the shared part out of LFM once: CommonMark + GFM, the slide record's
+  `@meta{…}` grammar, the four notes and the inline notation become a **core** every Laticent text format reuses. A
+  word-processing spec is a second profile on that core (page flow, sections, footnotes), with its own version. A
+  spreadsheet is a different data model (cells and formulas), so its spec is likely JSON-based, as LTT is, and a deck
+  or document embeds a sheet by reference or fence. The `.lattice` project file holds any mix. Cost: one refactor of
+  LFM into core plus the slides profile, which is a minor (it changes no deck), and a conformance suite per spec.
+- **What it buys.** A deck never upgrades because spreadsheets arrived; each format evolves at its own pace; and a
+  second implementation can support slides without supporting sheets.
+
+This is a direction, not a decision: the core split is planned when the first non-slide format starts.
