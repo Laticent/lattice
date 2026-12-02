@@ -1757,6 +1757,10 @@ jobs:
   # `ci` check run is completed before any re-run reads it), this job re-runs each failed run on the same head
   # whose `changes` job skipped: a run that built nothing. The re-run's gate carries the green verdict forward
   # and passes. It is its own job so that only it holds actions: write, and it is never fatal.
+  # NOT COVERED: a run cancelled while still pending. A PR opened and labeled ci:run within seconds starts two
+  # signalled runs in one concurrency group; GitHub keeps one pending run per group, so the first is cancelled
+  # before it starts and its gate fails on `changes=cancelled` (#3773, 2026-12-02). Its `changes` did not skip,
+  # so this job leaves it; if the PR then reads blocked, re-add ci:run.
   ci-clear-stale:
     needs: [changes, ci]
     # always(), not success(): the merge-queue-only tiers are skipped on every PR, and a job whose ancestors
