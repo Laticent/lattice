@@ -61,7 +61,7 @@ async function togglesTheGrammar(page: Page, phone: boolean): Promise<void> {
 	await expect(preview.locator('.lat-state')).toHaveCount(1);
 
 	await openDeckSettings(page, phone);
-	const toggle = page.getByRole('switch', { name: 'Inline pills and marks' });
+	const toggle = page.getByRole('switch', { name: 'Inline Code' });
 	// ON by default — no register in the deck, and the default has to be the running
 	// grammar or every existing deck changes.
 	await expect(toggle).toHaveAttribute('aria-checked', 'true');
@@ -159,7 +159,7 @@ for (const [label, width, height] of [
 		// takes whichever route exists and fails loudly when neither does.
 		await openSection(page, CHROME.deckTab.general);
 
-		const toggle = page.getByRole('switch', { name: 'Inline pills and marks' });
+		const toggle = page.getByRole('switch', { name: 'Inline Code' });
 		await expect(toggle).toBeVisible({ timeout: 15_000 });
 		// ON by default here too — a per-width default would be a register that means
 		// something different depending on the window you opened it in.

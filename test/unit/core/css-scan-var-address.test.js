@@ -85,7 +85,7 @@ test('the walk is linear on nested parentheses and strings (it was 29 s on 160 K
   // Counted, not timed (HARD RULE #32). Linear reads each character a handful of times. A reader that scans its block
   // stack for an open image-set() at each string, instead of keeping a count, read 4,000 times per character here.
   // The bound was 6 until Segno P5c moved the comment mask onto the CSS tokenizer, which reads each character about 2.25
-  // times where the hand-written walk read it once (the walk missed escapes; see css-comments.mjs): 6.5 here, still flat
+  // times where the hand-written walk read it once (the walk missed escapes; see css-comments.js): 6.5 here, still flat
   // in n. 8 keeps that headroom and still fails a quadratic reader by three orders of magnitude.
   const n = 16000;
   for (const css of [`${'('.repeat(n)}${'"a"'.repeat(n)}`, `a{b:${'image-set('.repeat(n / 10)}${'"a"'.repeat(n)}}`]) {

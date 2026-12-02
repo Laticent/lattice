@@ -547,6 +547,55 @@ test('@parity @crosswidth @webkit-phone closing the add-slide gallery from Compo
 	}
 });
 
+// The same close on a COLD gallery, the shipped site's first open: its code arrives only on the click, so a shell
+// stands in for it and the real gallery replaces it (studio/lazy-panel.tsx PanelLoader). The swap dropped the hand-back:
+// the real surface read focus from the page, and a shell closed before its code arrived went before its close could
+// run, so the caret never came back (the test above, red on the production build only, where the idle warm-up had not
+// fetched the chunk by the click; ui/persistent-surface.tsx). Holding the chunk makes the cold open every run, on any
+// build. Released while the shell is open, and released only after it closed: both end with the caret back.
+for (const release of ['while open', 'after the close'] as const) {
+	test(`@parity @crosswidth a cold add-slide gallery replaced by its code ${release} still gives the caret back`, async ({ page }) => {
+		let arrive = () => {};
+		const held = new Promise<void>((r) => {
+			arrive = r;
+		});
+		await page.route(/\/SlidePicker\.[\w-]+\.js$/, async (route) => {
+			await held;
+			await route.continue();
+		});
+		await page.reload();
+		await toCompose(page);
+		const fine = await page.evaluate(() => window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+		const press = (l: Locator) => (fine ? l.click() : l.tap());
+		const launcher = composeSlide(page, 1).getByRole('button', { name: 'Add slide below' });
+		await caretInto(page, 1);
+		await press(launcher);
+		// The gallery by its name, shell or panel: whichever is drawn is the one visible.
+		const gallery = page.getByRole('dialog', { name: 'New slide' }).filter({ visible: true });
+		await expect(gallery.locator('[data-panel-shell]'), 'the gallery opened warm: nothing was held').toBeAttached();
+		// Its slide-in over, so the press below lands on a control that has stopped moving (F10): this test is about the
+		// swap, and a press lost mid-slide left the shell open, then the release opened the real panel (1 run in ~260).
+		await gallery.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+		if (release === 'while open') {
+			arrive();
+			await expect(page.getByRole('button', { name: /^Insert Blank/i }).first()).toBeVisible();
+		}
+		await press(gallery.getByRole('button', { name: /^(Close|Back\b)/ }).first());
+		// The press closed it before the code arrives (a lost press would leave it open, and the release would open the panel).
+		await expect(page.locator('[data-slot="persistent-surface-box"][data-state="open"]')).toHaveCount(0);
+		arrive();
+		await expect(gallery).toBeHidden();
+		const handle = await launcher.elementHandle();
+		const at = () =>
+			page.evaluate((el) => {
+				const a = document.activeElement as HTMLElement | null;
+				return { onLauncher: a === el, inText: !!a?.isContentEditable };
+			}, handle);
+		if (fine) await expect.poll(async () => (await at()).inText, { message: 'a fine pointer should get its caret back in the editor' }).toBe(true);
+		else await expect.poll(at, { message: 'a tap close focuses the control that opened the gallery, not the editor' }).toEqual({ onLauncher: true, inText: false });
+	});
+}
+
 // The caret comes back to the SLIDE it left, however slow the machine. The gallery's search field takes the page's
 // selection, so the editor refocused on close holds no caret; the browser puts one at the start of the text, and
 // ProseMirror restores its own only when that reset arrives within 200 ms of the focus. A loaded 4-worker run went past

@@ -573,7 +573,7 @@ describe('component-ai — scope-prefix safe fix (§6, self-verifying)', () => {
 
   /**
    * THE COMMENT-STRIP BYPASS, which was live in `gateCss` and is what moved the
-   * scanners onto `lib/core/css-comments.mjs`'s walk. Comments and strings are not
+   * scanners onto `lib/core/css-comments.js`'s walk. Comments and strings are not
    * independent layers: a naive `/\/\*[\s\S]*?\*\//` pairs the `/*` INSIDE a string
    * with the next real closer and blanks everything between — here, a remote
    * `@import` and a remote `url()` beacon, out of the gate that decides whether CSS
