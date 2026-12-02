@@ -57,7 +57,9 @@
     session wrote (a question, a status line) voids it (owner, 2026-12-01, design v4 phase 1,
     event `88a9ec6d-11e0-45d3-9304-1edd1708eab5`; it replaces 2026-11-27's "however much
     text came between"). The marker is a line of its own, in a fenced block or not, and the
-    digest lists the PR as a row `#N — head <sha> …`. An older digest never counts once a newer one exists;
+    digest lists the PR as a row `#N — head <sha> …`. A row is held, and offers nothing, only when one of
+    its dash-separated fields starts with `held` or `waits on` (`— held: CI red`); the word inside a title
+    never holds it (2026-12-02: a title with "held to the tokenizer" refused `merge #3746` twice). An older digest never counts once a newer one exists;
   
   or the owner's **answer to the merge question** (a real `AskUserQuestion` call of the session; it
   counts unless the session filled in the call's `answers` input itself, the call was refused, or the

@@ -1179,3 +1179,20 @@ test('the gate copies every file tools/merge-eligible.mjs imports beside its tem
   walk('merge-eligible.mjs');
   assert.deepEqual([...needed].sort(), [...ELIGIBLE_HELPERS].sort());
 });
+
+test('a digest row is held only by a status field, never by a word in its title (2026-12-02, #3746 refused twice)', async () => {
+  const { digestHead } = await import(HOOK);
+  const digest = (row) => `🚦 Merge digest\n${row}`;
+  // The exact row the command center posted: "held" sits inside the title.
+  const live = '#3746 — head 0e13f4a — Segno P5c PR 2: the remaining Family A CSS readers held to the tokenizer… — green — HIGH';
+  assert.equal(digestHead(digest(live), 3746), '0e13f4a');
+  assert.equal(decide([assistant(digest(live)), human('merge #3746')], 3746).head, '0e13f4a', 'the owner\'s merge word binds to it');
+  for (const title of ['waits on nothing, it was a title', 'hold-to-zoom gesture', 'held-out scenes']) {
+    assert.equal(digestHead(digest(`#3746 — head 0e13f4a — fix: ${title} — green — HIGH`), 3746), '0e13f4a', title);
+  }
+  // A status field that starts with the marker still holds it.
+  for (const status of ['held: CI red', 'Held', 'waits on #3741', 'wait on #3741']) {
+    assert.equal(digestHead(digest(`#3746 — head 0e13f4a — Segno P5c PR 2 — ${status}`), 3746), null, status);
+  }
+  assert.equal(digestHead(digest('#3746 — held — head 0e13f4a — title'), 3746), null, 'right after the number');
+});

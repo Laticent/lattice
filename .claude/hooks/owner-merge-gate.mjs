@@ -188,10 +188,15 @@ const isQueuedOwner = (r) =>
 const ROW_START = /^\s*(?:[-*]\s+)?(?:\[#(\d+)\]\([^)\s]*\)|#(\d+))(?=[\s,:—–-]|$)/;
 const ROW_HEAD = /\bhead\s+`?([0-9a-f]{7,40})`?(?![0-9a-z])/gi;
 const ROW_LEAD_HEAD = /^\s*[—–:,-]+\s*head\s+`?([0-9a-f]{7,40})`?(?![0-9a-z])/i;
-/** A row that holds its PR back ("held", "waits on #6"): listed, but not offered (checker, 2026-12-01). */
-// Only the command center's own markers, so a title such as "hold-to-zoom gesture" or "fix blocked-thread
-// hang" never reads as held (checker: a wider list refused real rows); "held-out" is not "held".
-const ROW_HELD = /\b(?:held(?!-)|waits? on)\b/i;
+/**
+ * A row that holds its PR back ("— held: CI red", "— waits on #6"): listed, but not offered (checker,
+ * 2026-12-01). Held is a status field: a field of the row, between dashes, that STARTS with the marker.
+ * A title that only contains the word never holds it: "#3746 — head 0e13f4a — … CSS readers held to the
+ * tokenizer" refused the owner's `merge #3746` twice (2026-12-02). Only the command center's own markers
+ * count, so "hold-to-zoom gesture" or "fix blocked-thread hang" never reads as held; "held-out" is not "held".
+ */
+const ROW_HELD = /^(?:held(?!-)|waits? on)\b/i;
+const rowHeld = (rest) => rest.split(/\s+[—–|]\s+|^\s*[—–|]\s*/).some((f) => ROW_HELD.test(f.trim()));
 const rowOf = (line) => {
   const m = ROW_START.exec(line);
   // A title may hold the word "head" too (checker). The plain form puts the head right after the PR
@@ -199,7 +204,7 @@ const rowOf = (line) => {
   const lead = m && ROW_LEAD_HEAD.exec(line.slice(m[0].length));
   const heads = [...line.matchAll(ROW_HEAD)];
   if (!m || !heads.length) return null;
-  return { pr: Number(m[1] || m[2]), head: (lead || heads.at(-1))[1].toLowerCase(), held: ROW_HELD.test(line) };
+  return { pr: Number(m[1] || m[2]), head: (lead || heads.at(-1))[1].toLowerCase(), held: rowHeld(line.slice(m[0].length)) };
 };
 
 /** The digest's rows: the lines right after the marker, up to the first line that is not a row. */
