@@ -1026,3 +1026,18 @@ describe('the settings filter sends every brake command to the gate (checker, 20
     for (const c of ['npm test', 'git status', 'node tools/card.js x.yml']) assert.equal(routed(c), 'skipped', c);
   });
 });
+
+test('the gate copies every file tools/merge-eligible.mjs imports beside its temp copy (#3733 was ejected for a missing one)', async () => {
+  const { ELIGIBLE_HELPERS } = await import(HOOK);
+  // Every relative path the tool, and each helper in turn, loads: an import, a dynamic import or a require.
+  const relative = (file) => [...fs.readFileSync(path.join(REPO, 'tools', file), 'utf8').matchAll(/(?:from\s+|import\(\s*|require\)?\(\s*|createRequire\([^)]*\)\(\s*)['"]\.\/([^'"]+)['"]/g)].map((m) => m[1]);
+  const needed = new Set();
+  const walk = (file) => {
+    for (const f of relative(file)) if (!needed.has(f)) {
+      needed.add(f);
+      walk(f);
+    }
+  };
+  walk('merge-eligible.mjs');
+  assert.deepEqual([...needed].sort(), [...ELIGIBLE_HELPERS].sort());
+});

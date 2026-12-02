@@ -729,8 +729,16 @@ function webSession() {
 }
 
 /**
+ * The files tools/merge-eligible.mjs imports by a relative path, which the gate copies beside its temp
+ * copy of it (`eligibleCheck`, `neverListed`). A copy without one cannot load and reads every PR as
+ * ineligible: #3733 was ejected from the merge queue on exactly that. Its unit test pins this list to
+ * the tool's actual imports, the way ARM_BATCH_FILES is pinned.
+ */
+export const ELIGIBLE_HELPERS = ['queue-eject.js'];
+
+/**
  * Run tools/merge-eligible.mjs, as it is on origin/main, for one PR; anything but a clean
- * "yes" is a no (fail closed). It imports tools/queue-eject.js, which is copied beside it.
+ * "yes" is a no (fail closed). Its helpers (ELIGIBLE_HELPERS) are copied beside it.
  */
 function eligibleCheck(pr, { allowHigh = false } = {}) {
   const root = repoRoot();
@@ -739,8 +747,10 @@ function eligibleCheck(pr, { allowHigh = false } = {}) {
   if (src.status !== 0 || !src.stdout) return { eligible: false, reasons: ['tools/merge-eligible.mjs is not on origin/main'] };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligible-'));
   const tool = path.join(dir, 'merge-eligible.mjs');
-  const eject = show('queue-eject.js');
-  if (eject.status === 0 && eject.stdout) fs.writeFileSync(path.join(dir, 'queue-eject.js'), eject.stdout);
+  for (const f of ELIGIBLE_HELPERS) {
+    const h = show(f);
+    if (h.status === 0 && h.stdout) fs.writeFileSync(path.join(dir, f), h.stdout);
+  }
   fs.writeFileSync(tool, src.stdout);
   let r;
   try {
@@ -1190,8 +1200,12 @@ function neverListed(files) {
   const show = (f) => spawnSync('git', ['show', `${MAIN_REF}:tools/${f}`], { cwd: repoRoot(), encoding: 'utf8', timeout: 5_000 });
   const src = show('merge-eligible.mjs');
   if (src.status !== 0 || !src.stdout) return null;
-  const eject = show('queue-eject.js');
-  return neverListedIn(src.stdout, files, eject.status === 0 && eject.stdout ? { 'queue-eject.js': eject.stdout } : {});
+  const beside = {};
+  for (const f of ELIGIBLE_HELPERS) {
+    const h = show(f);
+    if (h.status === 0 && h.stdout) beside[f] = h.stdout;
+  }
+  return neverListedIn(src.stdout, files, beside);
 }
 
 /**
