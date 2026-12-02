@@ -1,0 +1,1 @@
+Throwaway probe for #3762: armed through the merge gate, then disarmed and closed. Never merged.
