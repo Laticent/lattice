@@ -726,7 +726,9 @@ html[data-device-tier='lite'] *::after {
 
 @media (prefers-reduced-motion: no-preference) {
 	.wt-win *, .wt-win *::after, .wt-step, .wt-step .wt-n { animation-duration: 12s; animation-iteration-count: 2; animation-timing-function: var(--wt-ease); animation-fill-mode: both; }
-	.wt:has(.wt-pause:checked) :is(.wt-win *, .wt-win *::after, .wt-step, .wt-step .wt-n) { animation-play-state: paused; }
+	/* Two rules, not one: :is() cannot match a pseudo-element, so the tap rings (::after) need their own. */
+	.wt:has(.wt-pause:checked) :is(.wt-win *, .wt-step, .wt-step .wt-n),
+	.wt:has(.wt-pause:checked) .wt-win *::after { animation-play-state: paused; }
 	.wt-p1 { animation-name: wt-p1; }
 	.wt-p2 { animation-name: wt-p2; }
 	.wt-gal { animation-name: wt-gal; }
