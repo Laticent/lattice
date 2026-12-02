@@ -58,7 +58,7 @@ export const WORDS = {
 /** What each word answers with, one line, for the unknown-word answer and the doc table. */
 export const SUMMARY = {
   fleet: 'the fleet board (its own skill, unchanged)',
-  meter: 'weekly usage, reset time, burn per hour, projected at reset',
+  meter: 'weekly usage, reset time, burn per hour, projected at reset; spend by line, session and activity',
   progress: 'one row per line of work: PRs merged out of planned, then the next step',
   queue: 'what waits on you: merge-ready PRs by level, open decisions, the merge question',
   confidence: 'one row per PR: card level, what limits it, current or stale, who can raise it',
@@ -191,19 +191,48 @@ function prArgs(args) {
  */
 export function burnPerHour(samples, now, windowH = 6, since = null) {
   const t = Date.parse(now);
-  let recent = (samples || [])
-    .filter((s) => Number.isFinite(s.utilization) && t - Date.parse(s.at) <= windowH * 3600e3 && Date.parse(s.at) <= t)
+  // Every usable reading this week, oldest first, cut at the last drop (usage falls only at a reset).
+  let week = (samples || [])
+    .filter((s) => Number.isFinite(s.utilization) && Date.parse(s.at) <= t)
     .filter((s) => since === null || Date.parse(s.at) > since)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const drop = recent.findLastIndex((s, i) => i > 0 && s.utilization < recent[i - 1].utilization);
-  if (drop > 0) recent = recent.slice(drop);
-  if (recent.length < 2) return null;
-  const first = recent[0];
-  const last = recent[recent.length - 1];
+  const drop = week.findLastIndex((s, i) => i > 0 && s.utilization < week[i - 1].utilization);
+  if (drop > 0) week = week.slice(drop);
+  if (week.length < 2) return null;
+  const last = week[week.length - 1];
+  const recent = week.filter((s) => t - Date.parse(s.at) <= windowH * 3600e3);
+  let first = recent[0];
+  // The window holds no two readings MIN_SPAN_H apart (a quiet afternoon, or one reading and its
+  // near-duplicate): measure from the newest older reading instead (command center, 2026-12-01: "burn 0.0
+  // points/h" from readings 04:09 and 15:33).
+  if (!first || (Date.parse(last.at) - Date.parse(first.at)) / 3600e3 < MIN_SPAN_H) {
+    first = week.filter((s) => Date.parse(last.at) - Date.parse(s.at) >= MIN_SPAN_H * 3600e3).at(-1);
+  }
+  if (!first) return null;
   const hours = (Date.parse(last.at) - Date.parse(first.at)) / 3600e3;
   if (hours <= 0) return null;
   return { perHour: ((last.utilization - first.utilization) * 100) / hours, hours };
 }
+
+/**
+ * The owner's deadline, next to the reset (engineering/fleet/project.json `deadline`: { at, label }), and
+ * the usage projected at it when it falls before the reset. No line when no deadline is set, or it has
+ * passed. PURE.
+ */
+export function deadlineLines(deadline, { now, reset, used, burn }) {
+  const at = Date.parse(deadline?.at);
+  if (!Number.isFinite(at) || at <= now) return [];
+  const when = `${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC (in ${span(at - now)})`;
+  const lines = [`deadline      ${when}${deadline.label ? `, ${deadline.label}` : ''}`];
+  if (used !== null && burn && (reset === null || at <= reset)) {
+    const projected = used + burn.perHour * ((at - now) / 3600e3);
+    lines.push(`at deadline   ${pct(projected)} projected${projected >= 100 ? ' — over the limit before the deadline' : ''}`);
+  }
+  return lines;
+}
+
+/** Two readings closer than this give no burn: their difference is mostly rounding. */
+const MIN_SPAN_H = 0.5;
 
 /**
  * The day of usage readings to keep (`.scratch/cc-usage.json`): the kept ones under a day old, plus
@@ -240,13 +269,86 @@ export function meter(snap) {
   const lines = [
     `weekly usage  ${known ? pct(u.utilization * 100) : stale ? 'unknown (the last reading is from before the reset)' : 'unknown'}`,
     `resets        ${reset ? `${new Date(reset).toISOString().slice(0, 16).replace('T', ' ')} UTC (in ${span(reset - now)})` : 'unknown'}`,
-    `burn          ${burn ? `${burn.perHour.toFixed(1)} points/h (last ${burn.hours.toFixed(1)} h)` : 'unknown (needs two readings in 6 h)'}`,
+    `burn          ${burn ? `${burn.perHour.toFixed(1)} points/h (last ${burn.hours.toFixed(1)} h)` : 'unknown (needs two readings 30 min apart)'}`,
   ];
   if (known && reset && burn) {
     const projected = u.utilization * 100 + burn.perHour * ((reset - now) / 3600e3);
     lines.push(`at reset      ${pct(projected)} projected${projected >= 100 ? ' — over the limit before the reset' : ''}`);
   } else lines.push('at reset      unknown');
+  lines.push(...deadlineLines(snap.deadline, { now, reset, used: known ? u.utilization * 100 : null, burn }));
+  lines.push(...spendLines(snap.sessions));
   return { text: lines.join('\n'), calls: [] };
+}
+
+/** A session's spend as its metadata reports it (`external_metadata.usage`), or null when it reports none. */
+export function spendOf(s) {
+  const u = s?.external_metadata?.usage;
+  if (!u || !Number.isFinite(u.cost_usd)) return null;
+  const tokens = ['input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens'].reduce((a, k) => a + (Number.isFinite(u[k]) ? u[k] : 0), 0);
+  return { cost: u.cost_usd, tokens };
+}
+
+/**
+ * What a session was doing, as an ESTIMATE from its tags and title: a raise, a rotation, a desk, or
+ * the command center, or the line's own work. Reading and agents are inside each session's cost and are not split out.
+ */
+export function activityOf(s) {
+  const t = tagsOf(s);
+  const title = nameOf(s);
+  if (/\braise\b|\braising\b/i.test(title)) return 'raises';
+  if (/\brotat/i.test(title) || (s.tags || []).some((x) => /^origin:rotat/.test(x))) return 'rotations';
+  if (t.commandCenter) return 'command center';
+  // A desk carries its lane tag and often its lines too; its title names it a desk ("⚡ Optimization Desk").
+  if (t.desk && (!t.line || /\bdesk\b/i.test(title))) return 'desks';
+  return 'line work';
+}
+
+const money = (x) => `$${x.toFixed(2)}`;
+const mtok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1e3)}k`);
+const SPEND_ROWS = 5;
+/** Columns a monospace view gives `s`: an emoji takes two, a variation selector none. */
+const cols = (s) => [...s].reduce((n, ch) => n + (/\p{Extended_Pictographic}/u.test(ch) ? 2 : /[\uFE0F\u200D]/.test(ch) ? 0 : 1), 0);
+const padCols = (s, width) => s + ' '.repeat(Math.max(0, width - cols(s)));
+
+/**
+ * /meter's second block: where the usage goes, by line of work and by session, from the sessions'
+ * own metadata (read, never woken), and by activity as an estimate. Empty when no session reports spend.
+ */
+export function spendLines(sessions) {
+  const rows = (sessions || []).map((s) => ({ s, spend: spendOf(s) })).filter((r) => r.spend);
+  if (!rows.length) return [];
+  const total = rows.reduce((a, r) => a + r.spend.cost, 0);
+  const tokens = rows.reduce((a, r) => a + r.spend.tokens, 0);
+  const out = ['', `spend         ${money(total)} · ${mtok(tokens)} tokens · ${rows.length} ${rows.length === 1 ? 'session' : 'sessions'} (session metadata)`];
+  const group = (key) => {
+    const m = new Map();
+    for (const r of rows) {
+      const k = key(r.s);
+      const g = m.get(k) || { cost: 0, tokens: 0, n: 0 };
+      g.cost += r.spend.cost;
+      g.tokens += r.spend.tokens;
+      g.n++;
+      m.set(k, g);
+    }
+    return [...m].sort((a, b) => b[1].cost - a[1].cost);
+  };
+  const row = (name, g) => `  ${padCols(clip(name, 24), 26)} ${money(g.cost).padStart(8)} ${mtok(g.tokens).padStart(6)}${g.n ? ` · ${g.n} ${g.n === 1 ? 'session' : 'sessions'}` : ''}`;
+  out.push('by line');
+  // A session with no line is still somewhere: the command center, or a desk by its lane.
+  const lineOf = (s) => {
+    const t = tagsOf(s);
+    return t.line || (t.commandCenter ? 'command center' : t.desk ? `desk:${t.desk}` : '(no line)');
+  };
+  const lines = group(lineOf);
+  for (const [name, g] of lines.slice(0, SPEND_ROWS)) out.push(row(name, g));
+  if (lines.length > SPEND_ROWS) out.push(`  … ${lines.length - SPEND_ROWS} more ${lines.length - SPEND_ROWS === 1 ? 'line' : 'lines'}`);
+  out.push('by session');
+  const top = [...rows].sort((a, b) => b.spend.cost - a.spend.cost);
+  for (const r of top.slice(0, SPEND_ROWS)) out.push(row(nameOf(r.s), { ...r.spend, n: 0 }));
+  if (top.length > SPEND_ROWS) out.push(`  … ${top.length - SPEND_ROWS} more ${top.length - SPEND_ROWS === 1 ? 'session' : 'sessions'}`);
+  out.push('by activity   estimate, from tags and titles; reading and agents sit inside each session');
+  for (const [name, g] of group(activityOf)) out.push(row(name, g));
+  return out;
 }
 
 // ── /progress ──────────────────────────────────────────────────────────────────────────────
