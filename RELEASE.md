@@ -172,6 +172,11 @@ with the bump its filename's category always picked (`removed` or a
 The libraries are `0.x`: under semver a `0.x` minor may break, which lets a
 library's API settle. Only `@laticent/lattice` makes the 1.0 promise.
 
+**Every published version stays installable.** A version of `@laticent/lattice` on npm
+is never unpublished; a version with a defect is deprecated (`npm deprecate`) with a
+message naming the fix. An old deck can always be rendered by the engine it was made
+with, beside the upgrade path (`engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`).
+
 > **No contract-diff backstop (yet).** The bump trusts the changeset. A
 > structural break (e.g. a removed `exports` key) filed as `minor` would
 > under-bump. If that ever bites, add a check that diffs `exports`/`themes`/

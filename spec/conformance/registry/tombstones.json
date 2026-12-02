@@ -1,0 +1,4 @@
+{
+  "$comment": "Names a major removed, core spellings or registry entries (EXTENDING-1.0 §3). Only a tombstone drives an upgrade (§8). This list only grows. Empty: LFM has had no second major.",
+  "tombstones": []
+}

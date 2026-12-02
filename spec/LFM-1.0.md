@@ -73,7 +73,7 @@ authoring tool can validate against it; a renderer still ignores one (below). Th
   read as LFM 1.0. A reader MUST read any 1.x deck, applying the unknown-key rule below to what it does not know, and
   MUST refuse a deck whose major version it does not implement, with a message that says this reader cannot read that
   version
-  ([EXTENDING §6](./EXTENDING-1.0.md)).
+  ([EXTENDING §6](./EXTENDING-1.0.md)). A version line that is not a version is refused, never read as 1.0.
 - **An unknown key** (one neither this spec nor its registries name) MUST NOT change the render. A tool that writes
   the deck back (an editor, an export, a migration) MUST keep it as it found it. An L2 tool SHOULD report it as
   `unknown-key`, a warning, because that is how a misspelled key (`finsh: halo`) is caught.
@@ -357,8 +357,8 @@ tail) does not declare it: its meaning has not changed.
 
 **Adding a read** is adding a declaration, which is a registry change (EXTENDING §3), never a
 spec change. A read on a component the registry adds in the same version is a registry minor. A
-`meaning` read added to a component that already exists changes what an existing deck shows, so
-it is a registry **major**. A read that is not declared is a defect in the component, not a
+`meaning` read is never added to a component that already exists: it would change what an existing deck shows
+(EXTENDING §7). A new meaning gets a new spelling, a new component or a new variant, which is a registry minor. A read that is not declared is a defect in the component, not a
 convention.
 
 **Which part reads what.** The rule above is core: a Core-only reader keeps every construct's
@@ -571,7 +571,10 @@ LFM follows [EXTENDING §7](./EXTENDING-1.0.md):
 
 - **Patch** (1.0.1) — wording that changes nothing a conforming reader does.
 - **Minor** (1.1) — an optional construct, a profile, or a rule within a profile, each with its degradation row (§7).
-- **Major** (2.0) — a change to the core, a removal, or an optional thing made required.
+- **Major** (2.0) — a construct renamed or removed, its old spelling tombstoned, or an optional thing made required.
+
+Every LFM version follows EXTENDING §7's two rules: no version changes what existing text means, and a major ships
+only with the owner's consent. A deck written for an older major is upgraded first ([EXTENDING §8](./EXTENDING-1.0.md)).
 
 A new component, modifier, register, record field or fence is a **registry** change, not a version of this document.
 The registries (`dist/docs/grammar.json`, `dist/docs/components.json`, `dist/schemas/front-matter.schema.json`) are

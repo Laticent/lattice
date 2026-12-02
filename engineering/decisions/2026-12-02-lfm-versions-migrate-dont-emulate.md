@@ -1,6 +1,6 @@
 ---
-status: blocked
-summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; no version changes what text means; and a second major ships only with the owner's consent. Ratified 2026-12-02; blocked until #3554 brings EXTENDING-1.0 to main, then the spec wording lands.
+status: in-progress
+summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; no version changes what text means; and a second major ships only with the owner's consent. Ratified 2026-12-02; the spec wording and the malformed-line refusal landed; the upgrade library waits for a second major.
 ---
 
 # LFM versions: migrate, don't emulate

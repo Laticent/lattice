@@ -9,7 +9,7 @@ tests: docs/src/lib/ltt/conformance/ spec/conformance/lattice-file/
 **Version:** 1.0 · **Status:** Draft, for the owner's sign-off · **Date:** 2026-11-27 · **Owner:** @saden1 ·
 **License:** CC-BY-4.0
 
-Every Lattice spec follows the seven rules on this page. Each spec cites this page and does not repeat it. A spec may
+Every Lattice spec follows the eight rules on this page. Each spec cites this page and does not repeat it. A spec may
 add a rule of its own; it may not weaken one of these. Design record:
 `engineering/decisions/2026-11-27-specs-1-0.md`.
 
@@ -22,8 +22,8 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 ## 1. Each spec has a closed core
 
-A spec's **core** is the part every reader of that spec implements. The core changes only in a new major version
-(§7). Anything a reader may skip is not core: it is a profile (§2) or a registry entry (§3).
+A spec's **core** is the part every reader of that spec implements. The core changes only in a new major version,
+and only by renaming or removing a construct (§7). Anything a reader may skip is not core: it is a profile (§2) or a registry entry (§3).
 
 ## 2. Profiles are parts a reader opts into
 
@@ -68,8 +68,13 @@ over one (§5). The names each spec's 1.0 registries list are held in `spec/conf
 fails when a built registry drops one.
 
 Adding an entry is a registry minor version. Retiring one (`deprecated`) is a registry minor too: the entry stays
-listed and a reader still knows it. Removing an entry from the list is a registry major. A spec's own version moves
-only when its core or a profile's rules change, never because a registry grew.
+listed and a reader still knows it. Removing an entry from the list is a registry major, which ships with the spec's own major. A spec's own version
+moves only when its core or a profile's rules change, never because a registry grew.
+
+A retired entry's name is **reserved**: no later entry, plugin or host key may take it, and
+`spec/conformance/registry/reserved.json` lists it. A name a major removes, a core spelling or a registry entry, is a
+**tombstone**, listed in `spec/conformance/registry/tombstones.json`, and only a tombstone drives an upgrade (§8). Both
+files only grow; neither is regenerated from the live registries.
 
 ## 4. Names outside the spec carry a prefix
 
@@ -143,8 +148,12 @@ version is read as LFM 1.0. A format whose version field is a whole number (the 
 counts majors only: the number is the major, and what a minor would add (§7) needs no new number.
 
 A reader MUST read a document of any minor version of a major version it implements, applying rule 5 to whatever it
-does not know. A reader MUST refuse a document of a major version it does not implement, with a message that says a
-newer reader is needed, rather than render it wrong.
+does not know. A reader *implements* an older major when it first upgrades the document with a conforming upgrade
+library (§8) and reads the result. A reader MUST refuse a document of a newer major version, with a message that says
+a newer reader is needed, rather than render it wrong; it MUST refuse a document of an older major it cannot upgrade,
+with a message that names the upgrade. A version line that is not a version (`lfm: two`) MUST be refused, with a
+message naming the line; it is never read as a default. A document that states no version is version 1.0, in every
+later reader.
 
 ## 7. What each version may change
 
@@ -152,7 +161,7 @@ newer reader is needed, rather than render it wrong.
 |---|---|
 | Patch (1.0.1) | wording that does not change what a conforming reader does |
 | Minor (1.1) | add an optional construct, a profile or a rule to a profile |
-| Major (2.0) | change the core, remove a construct, or make an optional construct required |
+| Major (2.0) | change the core by renaming or removing a construct, each old spelling tombstoned (§3); or make an optional construct required |
 
 A rule a minor version adds is binding (MUST) only for the constructs that minor adds. For a construct an earlier
 minor already had, a new rule is SHOULD or MAY, so a reader that conformed to the earlier minor still conforms.
@@ -160,8 +169,27 @@ minor already had, a new rule is SHOULD or MAY, so a reader that conformed to th
 Every construct a minor version adds to LFM still needs its row in the degradation table: what a reader that knows
 nothing of Lattice shows (LFM §7).
 
-## 8. Change log
+**No version changes what existing text means.** No major, minor, patch or registry change may keep a spelling and
+change what a conforming reader shows for it. A construct is renamed or removed instead, and its old spelling is
+reserved or tombstoned (§3). A conformance render check on a frozen corpus of documents runs at every minor and fails
+when a legal document's render changes without a tombstone.
+
+**A major ships only with the owner's consent,** on a written case for why its gain beats the cost of an upgrade for
+every user. Adding a concept is a minor or a profile, never a major.
+
+## 8. Upgrades
+
+An upgrade library conforms when (1) each of its steps rewrites only tombstoned spellings (§3), so a step leaves alone
+any text that has none and running it twice equals running it once; (2) a step keeps every unknown key, record field,
+note and fence it does not own (§5); (3) a step reports each edit and each spelling it could not map, and maps old lines
+to new; (4) a step reads the frozen registry of the major it upgrades from, never a live one; and (5) it passes the
+published upgrade cases in `spec/conformance/`. A released step is fixed by a new patch of that step with a case for the
+defect, never by a silent edit. A tool writes a version line only on a document it created or upgraded; an ordinary
+save keeps the document's version.
+
+## 9. Change log
 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 (draft) | 2026-11-27 | First version, from the specs-1-0 decision. LTT's version rule, generalized to every spec. |
+| 1.0 (draft) | 2026-12-02 | No version changes what text means; a major needs the owner's consent; §8 Upgrades; reserved names and tombstones (§3); a malformed version line is refused (§6). Decision record: `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |
