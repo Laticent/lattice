@@ -243,6 +243,27 @@ test('a comment that spells url( pauses the preview and names its line; rewordin
 	await expect(page.getByText('Gate clean')).toBeVisible();
 });
 
+test('a component draft whose comment spells url( is held from Save, names its line, and recovers', async ({ page }) => {
+	// The count check on the Component tab: `gateCss` runs `checkCss` at 'untrusted', so a draft whose comment spells
+	// `url(` reports `css-count` on the comment's line and Save is held until the comment is reworded.
+	await page.getByRole('button', { name: 'Component', exact: true }).click();
+	const name = await page.getByRole('textbox', { name: 'Component name' }).inputValue();
+	const cssBox = page.locator('.cm-content[aria-label="Component CSS"]');
+	await expect(cssBox).toBeVisible();
+	const save = page.getByRole('button', { name: 'Save', exact: true });
+	const body = `section.${name} {\n  color: var(--text-body);\n}\n`;
+
+	await cssBox.fill(`${body}/* see url( for the old icon */\n`);
+	await expect(page.getByText('css-count:4', { exact: true })).toBeVisible();
+	await expect(page.getByText(/this line spells `url\(` where CSS does not read one/)).toBeVisible();
+	await expect(save).toBeDisabled();
+
+	await cssBox.fill(`${body}/* see the old icon */\n`);
+	await expect(page.getByText('css-count:4', { exact: true })).toHaveCount(0);
+	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
+	await expect(save).toBeEnabled();
+});
+
 /**
  * Click Save and wait for the confirmation.
  *
