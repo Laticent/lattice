@@ -504,7 +504,7 @@
 :root {
   /* ── No :root default for --cat-N-ink, deliberately ──
    * Each palette declares all twelve (tools/derive-cat-ink.js). A theme built
-   * OUTSIDE this repo — lib/theme/derive.js, the Studio's Foundry path — declares
+   * OUTSIDE this repo — lib/theme/derive.js, the Studio's Fabricate path — declares
    * the mark cycle and no ink cycle, and would otherwise render every categorical
    * label in one color: measured 8 distinct row borders, 1 distinct row term.
    *

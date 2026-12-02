@@ -54,7 +54,7 @@ import type { Warmable } from './lazy-panel';
 // Compose, Present and the reading view warm for everyone EXCEPT under Save-Data: unlike the six
 // panels, no visitor downloaded them at startup before, so these are new bytes, and Save-Data is a
 // request not to spend them. Foundry warms only for a browser that has opened it before: a
-// visitor who never fabricates never pays for it, and one who does can still open it offline after
+// visitor who never opens the Foundry never pays for it, and one who does can still open it offline after
 // a deploy renames its chunks. Measured costs per surface, and the trade a failed warm-up makes:
 // engineering/decisions/2026-09-26-studio-panel-lazy-loading.md § Warming Present, Foundry and
 // the reading view.

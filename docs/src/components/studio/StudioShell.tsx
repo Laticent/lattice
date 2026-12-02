@@ -220,7 +220,7 @@ const warmPanels = heldWarmPanels(warmPanelsNow);
 // importing the plugin's folder (tools/structure.js holds that line).
 const sourceHasMathOutsideCode = MATH.queries?.sourceHasMathOutsideCode as (src: string) => boolean;
 
-// The Foundry studio (theme / component / finish fabrication) is a large,
+// The Foundry studio (theme / component / finish making) is a large,
 // self-contained subtree — FinishStudio, LayoutStudio, CodeField, the manifest
 // completion, and its own big lucide-icon set — reached only via the
 // `view === 'foundry'` tab. Code-split it so its ~chunk stays out of the
@@ -1233,7 +1233,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// does NOT leave Foundry — Escape returns you there with your in-progress theme/component
 	// work intact. Present renders its OWN preview (PresentOverlay), so opening it never
 	// disturbs the editor's in-flow preview; an earlier version unmounted Foundry to force a
-	// global iframe count of 1, which silently destroyed unsaved fabrication state (Foundry
+	// global iframe count of 1, which silently destroyed unsaved Foundry state (the view
 	// keeps it in un-persisted useState) — the adversarial trio flagged that as data loss, so
 	// Present now leaves Foundry mounted.
 	// Present is the heaviest thing the Studio opens (a second render surface, plus a

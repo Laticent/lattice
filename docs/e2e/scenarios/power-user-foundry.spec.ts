@@ -15,7 +15,7 @@ async function openFoundry(page: import('@playwright/test').Page): Promise<void>
 	await expect(page.getByRole('button', { name: 'Back to Compose' })).toBeVisible();
 }
 
-test('a fabricated component saves and inserts into the deck as a new slide', async ({ page }) => {
+test('a Foundry component saves and inserts into the deck as a new slide', async ({ page }) => {
 	await gotoStudio(page);
 	const n = await slideCount(page);
 

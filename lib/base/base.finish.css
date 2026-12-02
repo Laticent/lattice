@@ -293,7 +293,7 @@ section.finish {
   --backdrop-clear-bleed: calc(var(--_sec-1cqi, 1cqi) * 5);
   --backdrop-clear-blur: calc(var(--_sec-1cqi, 1cqi) * 2.5);
   --backdrop-clear-filter: blur(var(--backdrop-clear-blur));
-  /* The fill a clear layer paints; a Foundry finish's baked clearance names it too. */
+  /* The fill a clear layer paints; a fabricated finish's baked clearance names it too. */
   --backdrop-clear-fill: linear-gradient(var(--fin-canvas), var(--fin-canvas));
 }
 section.finish > .backdrop > .backdrop-mask::before {
@@ -301,7 +301,7 @@ section.finish > .backdrop > .backdrop-mask::before {
   position: absolute;
   inset: 0;
   padding: inherit;
-  /* The register's clear first, then a Foundry finish's baked one; `none` = off. */
+  /* The register's clear first, then a fabricated finish's baked one; `none` = off. */
   background-image: var(--backdrop-clear-scrim, var(--fin-backdrop-clear-scrim, none));
   background-origin: content-box;
   background-repeat: no-repeat;
@@ -321,7 +321,7 @@ section:is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="to
  * transparent, so the line shows; an export face's wash ends on solid canvas and covered it, so
  * every export (the CLI's PDF, the Studio's images, PDF and PPTX) lost the frame. This second
  * copy is a ring on the mask's `::after`, which paints after the mask's own layers (the veil,
- * the clear layer), so the keyline sits on top in every face, where Foundry's "EDGE z4" puts
+ * the clear layer), so the keyline sits on top in every face, where Fabricate's "EDGE z4" puts
  * it. ON PURPOSE the `backdrop:` register does not restrain it: a strength step, a spotlight and
  * `clear` dim or hide the finish's layers but leave the keyline crisp. It sits at the slide's
  * edge, outside the content, so it never muddles the words; restraint is for what is behind them. The same band as the shadow's keyline: 1.1 to 1.32 section-cqi in from the edge, outside
@@ -364,7 +364,7 @@ section.finish.clip-marked > .marker-rail {
     calc(0.8 * var(--_sec-1cqi, 1cqi)) 0 0 0 var(--fin-canvas);
 }
 
-/* LEGACY CLEARANCE ELLIPSE — kept ONLY for Foundry finishes saved before 2026-09-26, whose
+/* LEGACY CLEARANCE ELLIPSE — kept ONLY for fabricated finishes saved before 2026-09-26, whose
  * generated CSS names `var(--backdrop-clear-mask)`; they keep it until re-saved. New saves and
  * the `backdrop:` register use the content-box clear above. The original note follows.
  *
@@ -416,7 +416,7 @@ section.finish {
  * cases that were already right.
  *
  * Declared on `section` rather than `section.finish` so the token is never
- * undefined — a Foundry finish (lib/finishes/finish-generate.js) emits the same
+ * undefined — a fabricated finish (lib/finishes/finish-generate.js) emits the same
  * `var(--fin-canvas)` and may be applied before the base class lands.
  *
  * This is also why authors once had to add `no-finish` to inverse bookends by
@@ -439,7 +439,7 @@ section {
  * So the frame that paints the field names the ink that reads on it, beside the
  * canvas it already names, and the presets draw in `--field-accent`. The default is the
  * accent, so every slide that was already right renders byte-identical. Declared on
- * `section` for the reason `--fin-canvas` is: a Foundry finish (lib/finishes/finish-generate.js)
+ * `section` for the reason `--fin-canvas` is: a fabricated finish (lib/finishes/finish-generate.js)
  * reads it too, with `var(--accent)` as its fallback.
  *
  * NAMED FOR THE FIELD, NOT THE FINISH, because the finish is not the only decoration that
@@ -1020,7 +1020,7 @@ section.finish.lattice-exporting :is(.panel-left, .panel-right, .compare-left) {
  * `backdrop: 40 clear` (deck) or `_class: backdrop-40 backdrop-clear` (slide) — stamped by
  * lib/core/resolve-backdrop.js. Each class sets the `--backdrop-opacity` / `--backdrop-scrim` namespace the compositor above
  * reads BEFORE the finish's baked `--fin-backdrop-*`, so slide > deck > finish holds for a
- * built-in preset and a Foundry one alike. Inert on a slide without a finish: nothing
+ * built-in preset and a fabricated one alike. Inert on a slide without a finish: nothing
  * outside `section.finish > .backdrop` reads these. Values are fixed steps and anchors, never
  * author text (HARD RULE #22). (engineering/decisions/2026-09-26-backdrop-register.md.)
  *
@@ -1035,7 +1035,7 @@ section.finish.lattice-exporting :is(.panel-left, .panel-right, .compare-left) {
  * No drawing is seam-free in poppler; PDFium and Ghostscript draw neither. So the wedge
  * decides: `--backdrop-veil-weight` is 1 (the veil) for every register STEP — a deck's
  * `backdrop: 40` can sit over any finish, including one saved with an old baked mask this CSS
- * cannot see — and for a register mask class or a mask Foundry baked (which emits
+ * cannot see — and for a register mask class or a mask Fabricate baked (which emits
  * `--fin-backdrop-veil-weight: 1`). Only a finish's own baked strength with no mask keeps
  * plain opacity, exactly as before the register, so a deck that never names it exports the
  * same bytes. `open` forces 0: it removes every mask. `full` is 100%, where both are moot. */
@@ -1183,7 +1183,7 @@ section.finish.backdrop-clear-hero.big-number > .backdrop > .backdrop-mask::befo
   height: auto;
   padding-top: inherit;
 }
-/* SPOTLIGHT at one of nine anchors — the same two-face window Foundry bakes
+/* SPOTLIGHT at one of nine anchors — the same two-face window Fabricate bakes
  * (finish-generate.ts `spotlightMask`): transparent inside = finish shown, the canvas
  * outside = finish hidden; RICH feathers, OPAQUE is one hard stop for the vector PDF. Only
  * the centre moves, so the shape is written once and each anchor sets `--backdrop-spot-position`. */
@@ -1268,7 +1268,7 @@ section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-l
  * on the panel, so every `var(--fin-canvas)` in it resolves to the panel's field:
  *   1. STRENGTH, as the flat veil (the register's step, else the finish's baked strength). A
  *      background cannot take group opacity, and the veil is the same pixel math.
- *   2. The finish's BAKED mask (a Foundry spotlight), re-mixed for the panel by the generator.
+ *   2. The finish's BAKED mask (a Fabricate spotlight), re-mixed for the panel by the generator.
  *      The register's `open` blanks it through `--backdrop-scrim: none`.
  *   3. The texture and wash — `--fin-surface-layers`, which only a current generator emits. A
  *      finish written before surfaces existed leaves it undefined, and the panel keeps its field.
@@ -1321,7 +1321,7 @@ section:is(.backdrop-spot-tl, .backdrop-spot-t, .backdrop-spot-tr, .backdrop-spo
   --fin-surface-clear: none;
   --fin-surface-clear-filter: none;
 }
-/* `[class]` lifts these over a Foundry finish's own surface rule (0,4,1), which a deck loads later. */
+/* `[class]` lifts these over a Fabricate finish's own surface rule (0,4,1), which a deck loads later. */
 section.backdrop-open.finish[class] :is(.panel-left, .panel-right, .compare-left) {
   --fin-surface-clear: none;
   --fin-surface-clear-filter: none;
@@ -1334,7 +1334,7 @@ section.backdrop-open.finish[class] :is(.panel-left, .panel-right, .compare-left
  * layer, on screen and in every export. Unlike the opt-out below it leaves the section's own
  * `background-image` and `box-shadow` alone: print draws a tone slide's rail in that shadow
  * list, and `--fin-frame` stays a valid list entry for the same reason. The `[class]` lifts it
- * to (0,3,1) so it beats a Foundry finish's own (0,2,1) rule, which a deck loads later. */
+ * to (0,3,1) so it beats a Fabricate finish's own (0,2,1) rule, which a deck loads later. */
 section.print.finish[class] {
   --fin-wash: none;
   --fin-texture: none;

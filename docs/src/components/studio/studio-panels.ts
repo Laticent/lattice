@@ -45,8 +45,10 @@ export const LEGACY_FOUNDRY_USED_KEY = 'lattice-studio-fabricate-used';
 export function readFoundryUsed(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): boolean {
 	if (storage.getItem(FOUNDRY_USED_KEY) === '1') return true;
 	if (storage.getItem(LEGACY_FOUNDRY_USED_KEY) !== '1') return false;
-	storage.setItem(FOUNDRY_USED_KEY, '1');
-	storage.removeItem(LEGACY_FOUNDRY_USED_KEY);
+	try {
+		storage.setItem(FOUNDRY_USED_KEY, '1');
+		storage.removeItem(LEGACY_FOUNDRY_USED_KEY);
+	} catch {} // full or blocked storage: the old key still answers next time
 	return true;
 }
 

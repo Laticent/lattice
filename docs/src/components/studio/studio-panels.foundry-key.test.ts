@@ -25,3 +25,14 @@ describe('readFoundryUsed', () => {
 		expect(s.m.size).toBe(0);
 	});
 });
+
+describe('readFoundryUsed with full storage', () => {
+	it('still reads the old key when the move cannot be written', () => {
+		const s = store({ [LEGACY_FOUNDRY_USED_KEY]: '1' });
+		s.setItem = () => {
+			throw new Error('QuotaExceededError');
+		};
+		expect(readFoundryUsed(s)).toBe(true);
+		expect(s.m.get(LEGACY_FOUNDRY_USED_KEY)).toBe('1');
+	});
+});
