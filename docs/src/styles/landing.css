@@ -497,7 +497,9 @@ html[data-device-tier='lite'] *::after {
 	.journeys:has(#journey-code:checked) [data-journey='code'] { display: grid; }
 }
 @media (min-width: 1024px) {
-	.journey-panel { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "slide head" "slide rest"; }
+	/* auto then 1fr: the tall slide spans both rows, and without this the head row took half its
+	 * height, leaving a gap between the outcome line and the body. */
+	.journey-panel { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "slide head" "slide rest"; }
 }
 .journey-head { grid-area: head; min-width: 0; }
 .journey-slide { grid-area: slide; min-width: 0; }
@@ -705,6 +707,9 @@ html[data-device-tier='lite'] *::after {
 .wt-t1 { position: absolute; inset: 0; opacity: 0; }
 .wt-chart { position: relative; flex: 1; border-bottom: 1px solid var(--border); }
 .wt-b { position: absolute; width: 11%; transform-origin: bottom; }
+/* The axis labels share the bars' left offsets (.wt-b1..6) and appear with them. */
+.wt-ax { position: relative; height: 1.4em; font-size: 8.5px; line-height: 1.4; color: var(--text-muted); }
+.wt-ax span { position: absolute; top: 0; width: 11%; text-align: center; white-space: nowrap; }
 .wt-b1 { left: 3%; } .wt-b2 { left: 19%; } .wt-b3 { left: 35%; } .wt-b4 { left: 51%; } .wt-b5 { left: 67%; } .wt-b6 { left: 83%; }
 .wt-t { background: var(--accent); }
 .wt-u { background: var(--chart-cat2); }
@@ -744,6 +749,7 @@ html[data-device-tier='lite'] *::after {
 	.wt-t1 { animation-name: wt-t1; }
 	.wt-t2 { display: inline-block; animation-name: wt-t2; }
 	.wt-b { animation-name: wt-rise; }
+	.wt-ax { animation-name: wt-ax; }
 	.wt-b2 { animation-delay: 0.14s; } .wt-b3 { animation-delay: 0.28s; } .wt-b4 { animation-delay: 0.42s; } .wt-b5 { animation-delay: 0.56s; } .wt-b6 { animation-delay: 0.7s; }
 	.wt-chat { animation-name: wt-chat; }
 	.wt-type2 { animation-name: wt-type2; animation-timing-function: steps(26, end); }
@@ -770,6 +776,7 @@ html[data-device-tier='lite'] *::after {
 @keyframes wt-line { 0%, 38% { opacity: 0; transform: translateY(4px); } 42%, 100% { opacity: 1; transform: none; } }
 @keyframes wt-t1 { 0%, 46% { opacity: 0; } 50%, 89% { opacity: 1; } 92%, 100% { opacity: 0; } }
 @keyframes wt-t2 { 0%, 89% { opacity: 0; transform: translateY(3px); } 93%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax { 0%, 52% { opacity: 0; } 58%, 100% { opacity: 1; } }
 @keyframes wt-rise { 0%, 52% { opacity: 0; transform: scaleY(0); } 58%, 100% { opacity: 1; transform: none; } }
 @keyframes wt-chat { 0%, 70% { opacity: 0; transform: translateX(-12px); } 74%, 100% { opacity: 1; transform: none; } }
 @keyframes wt-type2 { 0%, 74% { clip-path: inset(0 100% 0 0); } 81%, 100% { clip-path: inset(0); } }

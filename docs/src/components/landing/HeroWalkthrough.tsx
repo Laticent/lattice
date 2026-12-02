@@ -29,6 +29,9 @@ const BARS: [number, number, 't' | 'u' | 'd'][] = [
 	[0, 91.3, 't'],
 ];
 
+// The x-axis, short so six labels fit under six bars at a phone's width.
+const AXIS = ['2025', 'New', 'Price', 'Churn', 'FX', '2026'];
+
 const STEPS = ['Choose a layout', 'Write it like a memo', 'Lattice designs it', 'The assistant sharpens it. You approve.'];
 
 export function HeroWalkthrough() {
@@ -108,6 +111,13 @@ export function HeroWalkthrough() {
 										className={`wt-b wt-b${i + 1} wt-${k}`}
 										style={{ bottom: `${b}%`, height: `${h}%` }}
 									/>
+								))}
+							</div>
+							<div className="wt-ax">
+								{AXIS.map((a, i) => (
+									<span key={a} className={`wt-b${i + 1}`}>
+										{a}
+									</span>
 								))}
 							</div>
 						</div>

@@ -181,9 +181,14 @@ const restyleData = {
 // which can rot independently. Same counts policy as `manifests.length` above:
 // exact where it is generated (copy doc §7.3).
 const studioDeck = DECKS[0];
-const studioSample = studioDeck.slides[0];
+// Slide 3, "Everything you need to ship, already designed.", not the cover: the cover's title
+// ("Markdown for the boardroom") is the one piece of jargon the round-2 copy pass took off
+// the rest of the page, and the stats slide shows the engine's own design at a glance.
+const STUDIO_SLIDE = 2;
+const studioSample = studioDeck.slides[STUDIO_SLIDE];
 const studioData = {
 	sample: studioSample,
+	slideNumber: STUDIO_SLIDE + 1,
 	drawn: needsDrawn(studioSample),
 	deckTitle: studioDeck.title,
 	slideCount: studioDeck.slides.length,
@@ -277,7 +282,7 @@ const nextSteps = nextStepsFor(url);
 			     phone keeps both buttons on the first screen. At lg the copy and actions sit in column 1
 			     and the Studio demo spans both rows of column 2. */}
 			<section class="py-[clamp(48px,7vw,96px)] pb-[clamp(40px,5vw,72px)]">
-				<div class="wrap grid grid-cols-1 items-center gap-x-[clamp(28px,4vw,56px)] gap-y-7 lg:grid-cols-[1.05fr_1fr]">
+				<div class="wrap grid grid-cols-1 items-center gap-x-[clamp(28px,4vw,56px)] gap-y-7 lg:grid-cols-[0.96fr_1.04fr]">
 					<div class="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end"><HeroCopy /></div>
 					<div class="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
 						<HeroActions newDeckHref={url('studio/') + '?new=1'} galleryHref={url('gallery.pdf')} />
@@ -318,11 +323,10 @@ const nextSteps = nextStepsFor(url);
 						owns the pixels.
 					</SectionHead>
 					<div class="mt-[clamp(40px,5vw,64px)] mb-6 max-w-[62ch]">
-						<h3 class="m-0 pb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
-							Change one setting. Every deck follows.
-						</h3>
+						{/* One headline per section: the protected line above is the claim, so this opens the lead in
+						     bold instead of stacking a second heading under it (owner's score review, #3765). */}
 						<p class="m-0 text-[17px] text-foreground">
-							Set your colors and logo once, and every deck your team makes comes out on brand, light or dark. Below, one
+							<strong class="font-semibold text-[var(--text-heading)]">Change one setting. Every deck follows.</strong> Set your colors and logo once, and every deck your team makes comes out on brand, light or dark. Below, one
 							quarterly review cycles through every theme: the colors change; the words, numbers and layout don’t.
 						</p>
 					</div>

@@ -26,6 +26,8 @@ import { registerExpand } from './slide-expand-bus';
 
 export type StudioPreviewData = {
 	sample: string;
+	/** Which slide of the deck `sample` is, 1-based (index.astro picks it). */
+	slideNumber: number;
 	drawn: boolean;
 	deckTitle: string;
 	slideCount: number;
@@ -47,8 +49,8 @@ export default function StudioPreview({ data }: { data: StudioPreviewData }) {
 
 	// The frame expands the slide (LiveFrame `data-expand="studio"`).
 	React.useEffect(
-		() => registerExpand('studio', () => ({ title: `${data.deckTitle} · slide 1`, sample: data.sample, drawn: data.drawn })),
-		[data.deckTitle, data.sample, data.drawn],
+		() => registerExpand('studio', () => ({ title: `The welcome deck · slide ${data.slideNumber}`, sample: data.sample, drawn: data.drawn })),
+		[data.slideNumber, data.sample, data.drawn],
 	);
 	return (
 		<div className="lx-ui min-w-0">
@@ -63,7 +65,7 @@ export default function StudioPreview({ data }: { data: StudioPreviewData }) {
 						drawn={data.drawn}
 						frame="tile"
 						className="live-host relative m-0 aspect-video w-full overflow-hidden"
-						aria-label={`The first slide of the ${data.deckTitle} deck, rendered by Lattice`}
+						aria-label={`Slide ${data.slideNumber} of the Studio's welcome deck, rendered by Lattice`}
 					/>
 			</LiveFrame>
 			<p className="m-0 mt-3 text-[13px] text-muted-foreground">

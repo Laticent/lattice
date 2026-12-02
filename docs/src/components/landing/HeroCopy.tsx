@@ -14,7 +14,8 @@ export function HeroCopy() {
 			    the "I build with code" journey (Journeys in sections.tsx). */}
 			<p className="m-0 mb-[14px] text-[17px] font-semibold text-primary">For decks that go to the board, the client, the committee.</p>
 			<h1 className="m-0 pb-[clamp(18px,2.2vw,28px)] font-[family-name:var(--font-display)] text-[clamp(38px,5.4vw,68px)] leading-[1.06] tracking-[-0.02em] text-[var(--text-heading)]">
-				You tell the story. Lattice designs the deck.
+				{/* One sentence per line on a wide screen, so the claim never breaks mid-sentence. */}
+				<span className="block">You tell the story.</span> <span className="block">Lattice designs the deck.</span>
 			</h1>
 			{/* The outcome first, AI second (owner, round 2). Bounded to what ships: Review is the
 			    chat's default mode, where each change waits for Apply; Auto applies at once

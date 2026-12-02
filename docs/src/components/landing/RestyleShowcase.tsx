@@ -222,9 +222,13 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 					{palettes.map((p, i) => (
 						<React.Fragment key={p.name}>
 							{/* The color-blind-safe palettes come last (index.astro orders them), and this
-							    label opens their run. */}
+							    label opens their run. On a phone it takes a line of its own, so the run is a
+							    labeled row instead of a label stranded mid-row (owner review, #3765). */}
 							{p.a11y && !palettes[i - 1]?.a11y && (
-								<span aria-hidden="true" className="ml-3 mr-1 text-[12.5px] font-medium text-muted-foreground">
+								<span
+									aria-hidden="true"
+									className="basis-full pt-2 pb-0.5 text-[12.5px] font-medium text-muted-foreground sm:ml-3 sm:mr-1 sm:basis-auto sm:p-0"
+								>
 									Color-blind safe
 								</span>
 							)}

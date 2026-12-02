@@ -432,7 +432,7 @@ const STUDIO_ROWS: { label: string; body: React.ReactNode }[] = [
 		// Each verb is a chat tool that ships (design/skills/studio.md §What the chat can do):
 		// edit_slides, replace_text, check_deck. Review is the default mode; Auto applies at once
 		// and History undoes it, so the row says "undo", never "nothing changes without you".
-		body: 'The assistant drafts, tightens, edits and checks, using your own AI account or a model on your device. By default each change waits for you to apply it, and you can undo any change. Lattice, not the assistant, does the design: the same words and theme always give the same slides. Turn the assistant off and everything else still works.',
+		body: 'The assistant drafts, tightens and checks, with your own AI account or a model on your device. By default each change waits for you to apply it, and any change can be undone. Lattice still does the design, and everything works with the assistant off.',
 	},
 	{
 		label: 'Present and share',
