@@ -3,6 +3,8 @@
 # Slices run in order; `after` names what a slice waits on. Slices in one wave run at
 # once, and the card refuses more than 2 sessions in one wave. A session runs its own
 # slices one after another.
+# Once a slice's PR exists, `number` and `state` (open, merged, closed) name it; npm run card
+# checks each claimed state against GitHub and refuses a stale or unreadable row.
 # budget.allowances names a budget metric from engineering/fleet/project.json and an
 # allowance per key. Lattice's metric is route-bytes: eager-JS bytes per route that the
 # line's PRs may spend above the ceilings, in docs/route-budget.d/ (README there).

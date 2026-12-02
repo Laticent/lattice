@@ -1418,13 +1418,35 @@ plain-Markdown copy of every article page at its path plus `.md` (a component pa
 `.docs.md`), points each copy's site links at the other pages' copies, and fails the build on a
 copy that leaks markup or still links an HTML page that has a copy.
 
+**A component page carries its agent contract in plain HTML.** `robots.txt` keeps the `.md`
+copies out of search, and a search-backed agent runs no script, so the page's static HTML is all
+it reads. The capacity, density and venue budgets, each slot's written form and each variant's
+slot change come from `agentContractFacts()` in `tools/build-component-docs.js`, the function that
+writes them into `<name>.docs.md`. `check-discovery.mjs` fails the build when a component page's
+visible text is missing any of them (`docs/scripts/component-contract.mjs`).
+
+**A sentence that defines a directive names it without comment syntax too.** Indexers and AI tools
+that strip HTML comments delete `<!-- @meta{layout=NAME} -->` even from inline code, so a defining
+sentence also writes the record as `@meta{layout=NAME}`. The authoring guide, getting started and
+the LFM spec intro do; `docs/scripts/directive-plain-words.test.mjs` strips their comments and fails
+when a defining sentence loses the name. The agent kits have the same exposure (#3736).
+
 **The agent pack lives at `/agents/`.** `docs/scripts/sync-portal.mjs` copies `dist/agent-kit/`
 (built by `tools/build-agent-kit.mjs`) there verbatim, and `/llms.txt` sends agents to
-`/agents/start.md` first, then `/agents/layouts.md`. The same tree is mirrored to the `dist-kits` branch, so edit the kit's
+`/agents/start.md` first, then `/agents/layouts.md`. `/llms-full.txt` joins the authoring contract into one
+file for a tool that reads one URL (`docs/scripts/llms-full.mjs`, after `md-twins.mjs`); its parts
+are `LLMS_FULL_PARTS` in `discovery.mjs`, with relative links made absolute outside code, and `check-discovery.mjs` fails a dead link or a part that is missing,
+out of order or truncated, or a file over 200 KB. The same tree is mirrored to the `dist-kits` branch, so edit the kit's
 generator, never the copies. The kit build fails on a link that leaves the kit, on Marp wording
 outside `render/lattice-export-to-marp.md`, and on a `start.md` over 990 o200k tokens
 (`START_TOKEN_MAX`: the owner's 1,500 on Claude's count, at the measured 1.51× ratio); `tools/agent-pack-eval.mjs`
 (nightly) has a model write decks from `start.md` alone. Why: `engineering/decisions/2026-11-17-agent-pack.md`.
+Every kit file that teaches the slide record also names it in plain words, so a reader that strips
+HTML comments (a Markdown preview, a chat upload, a RAG loader) still sees `@meta{layout=NAME}`:
+`withPlainRecord` in the generator adds one line where a file names it only inside comments, as a
+YAML comment in an example deck's front matter (a preview drops that, so each example deck also ships a
+byte-identical `.txt` twin that a preview shows as written), and `test/unit/tools/agent-kit-plain-record.test.js`
+fails a kit file, a `design/skills/` source or `AGENTS.md` that loses it (#3736).
 The link-preview card is `docs/public/og/lattice.png`, drawn by `node tools/make-og-card.js`
 (committed, like the PWA icons; re-run it after changing the lockup, the promise or the showcase
 slides it uses).

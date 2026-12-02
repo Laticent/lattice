@@ -53,6 +53,8 @@ describe('the plugin scaffold', () => {
         detect: Boolean(p.detect), hasHydrate: p.hydrate && !p.pass, hasPass: p.hydrate && p.pass, hasHighlight: Boolean(p.highlight), hasCodeRenderer: Boolean(p.codeRenderer), hasBake: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.bake.js`)), hasStyles: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`)),
         hasDispatch: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.dispatch.js`)),
         stylesSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`), 'utf8') : '',
+        hasGlobalStyles: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)),
+        globalSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`), 'utf8') : '',
       },
     }));
     // The inline kinds, services and data a shipped plugin contributes (inline-icons § 6a), read the

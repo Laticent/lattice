@@ -677,7 +677,7 @@ section.split-panel-cover:is([data-split-mods~="cat-1"], [data-split-mods~="cat-
 section.image[data-img-composition="gallery"] {
   --fin-canvas: var(--img-matte);
 }
-section.scene:is([data-img-composition="gallery"], [data-img-composition="spotlight"], [data-img-composition="statement"]) {
+section.scene:is([data-img-composition="gallery"], [data-img-composition="full-bleed"], [data-img-composition="statement"]) {
   --fin-canvas: var(--scene-matte);
 }
 

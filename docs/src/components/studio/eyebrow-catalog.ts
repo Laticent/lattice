@@ -1,5 +1,5 @@
 // The Studio eyebrow catalog — DISPLAY metadata for the `eyebrow:` register (the mono-caps
-// kicker decoration: plain / dot / bar / arrow / underline). Sibling of spectrum-catalog.ts,
+// kicker decoration: plain / dot / stroke / arrow / underline). Sibling of spectrum-catalog.ts,
 // an accent finish. The engine's single source of truth is EYEBROW_NAMES
 // (lib/core/resolve-eyebrow.js). THIS file adds only the human layer the picker needs; the
 // rot-guard is eyebrow-catalog.test.ts.
@@ -31,7 +31,7 @@ export const EYEBROWS: EyebrowEntry[] = [
 		swatch: { background: `radial-gradient(circle at 4px 50%, ${AC} 0 3px, transparent 3.5px) no-repeat, var(--bg)` },
 	},
 	{
-		name: 'bar', label: 'Bar',
+		name: 'stroke', label: 'Stroke',
 		blurb: 'A short vertical accent tick before the label.',
 		swatch: { background: `linear-gradient(${AC}, ${AC}) 2px 50% / 2.5px 60% no-repeat, var(--bg)` },
 	},

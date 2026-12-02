@@ -75,12 +75,12 @@ Four rows plus the trailing takeaway now fit every look, with the pull-quote mar
 
 ---
 
-<!-- @meta{layout=inventory, class=editorial, footer="Editorial · the same titles, tightened to match the other looks."} -->
+<!-- @meta{layout=inventory, class=magazine, footer="Magazine · the same titles, tightened to match the other looks."} -->
 
 
-`inventory editorial`
+`inventory magazine`
 
-## The editorial splits insight from items.
+## The magazine splits insight from items.
 
 - First entry
   - One-sentence description.

@@ -36,19 +36,19 @@ const classesOf = (fm, body) => {
 };
 
 test('kernel: words sort onto four axes; order and case do not matter', () => {
-  assert.deepEqual(cardTagClasses('plain large'), ['card-tag-plain', 'card-tag-large']);
-  assert.deepEqual(cardTagClasses('center band plain'), ['card-tag-plain', 'card-tag-band', 'card-tag-center']);
+  assert.deepEqual(cardTagClasses('neutral large'), ['card-tag-neutral', 'card-tag-large']);
+  assert.deepEqual(cardTagClasses('center band neutral'), ['card-tag-neutral', 'card-tag-band', 'card-tag-center']);
   assert.deepEqual(cardTagClasses('Foot, END small bare'), ['card-tag-bare', 'card-tag-small', 'card-tag-foot', 'card-tag-end']);
   assert.deepEqual(cardTagClasses('notch'), ['card-tag-notch']);
   assert.deepEqual(cardTagClasses('inline start'), ['card-tag-inline', 'card-tag-start']);
-  assert.deepEqual(cardTagClasses('Large, PLAIN'), ['card-tag-plain', 'card-tag-large']);
+  assert.deepEqual(cardTagClasses('Large, NEUTRAL'), ['card-tag-neutral', 'card-tag-large']);
   assert.deepEqual(cardTagClasses('small'), ['card-tag-small']);
   assert.deepEqual(cardTagClasses('bare'), ['card-tag-bare']);
 });
 
 test('kernel: unknown words stamp nothing; a second word on a filled axis is dropped', () => {
-  const p = parseCardTag('plain bare band foot huge');
-  assert.equal(p.color, 'plain');
+  const p = parseCardTag('neutral bare band foot huge');
+  assert.equal(p.color, 'neutral');
   assert.equal(p.placement, 'band');
   assert.deepEqual(p.duplicate, ['bare', 'foot']);
   assert.deepEqual(p.unknown, ['huge']);
@@ -69,35 +69,35 @@ test('kernel: every token sits on exactly one axis', () => {
 });
 
 test('engine: stamps the tokens on every slide, and nothing without the key', () => {
-  const on = classesOf(['card-tag: plain large']);
+  const on = classesOf(['card-tag: neutral large']);
   const off = classesOf([]);
   assert.ok(on.length >= 2);
-  for (const cls of on) assert.ok(cls.includes('card-tag-plain') && cls.includes('card-tag-large'), cls.join(' '));
+  for (const cls of on) assert.ok(cls.includes('card-tag-neutral') && cls.includes('card-tag-large'), cls.join(' '));
   for (const cls of off) assert.ok(!cls.some((c) => CARD_TAG_TOKENS.includes(c)), cls.join(' '));
 });
 
 test('engine: a slide\'s word evicts the deck\'s on its own axis only', () => {
   const body = `${DECISION}\n\n---\n\n<!-- @meta{layout=decision, class=card-tag-color} -->\n\n## Two\n\n- A\n  - b\n\n---\n\n<!-- @meta{class=card-tag-small} -->\n\n## Three\n\nProse.`;
-  const [one, two, three] = classesOf(['card-tag: plain large'], body);
-  assert.ok(one.includes('card-tag-plain') && one.includes('card-tag-large'), one.join(' '));
+  const [one, two, three] = classesOf(['card-tag: neutral large'], body);
+  assert.ok(one.includes('card-tag-neutral') && one.includes('card-tag-large'), one.join(' '));
   // color replaced, size kept
-  assert.ok(two.includes('card-tag-color') && !two.includes('card-tag-plain') && two.includes('card-tag-large'), two.join(' '));
+  assert.ok(two.includes('card-tag-color') && !two.includes('card-tag-neutral') && two.includes('card-tag-large'), two.join(' '));
   // size replaced, color kept
-  assert.ok(three.includes('card-tag-small') && !three.includes('card-tag-large') && three.includes('card-tag-plain'), three.join(' '));
+  assert.ok(three.includes('card-tag-small') && !three.includes('card-tag-large') && three.includes('card-tag-neutral'), three.join(' '));
 });
 
 test('engine: placement and alignment evict on their own axes too', () => {
   const body = `${DECISION}\n\n---\n\n<!-- @meta{layout=decision, class=card-tag-foot} -->\n\n## Two\n\n- A\n  - b\n\n---\n\n<!-- @meta{layout=decision, class=card-tag-end} -->\n\n## Three\n\n- A\n  - b`;
-  const [one, two, three] = classesOf(['card-tag: band center plain'], body);
-  assert.ok(['card-tag-band', 'card-tag-center', 'card-tag-plain'].every((c) => one.includes(c)), one.join(' '));
+  const [one, two, three] = classesOf(['card-tag: band center neutral'], body);
+  assert.ok(['card-tag-band', 'card-tag-center', 'card-tag-neutral'].every((c) => one.includes(c)), one.join(' '));
   assert.ok(two.includes('card-tag-foot') && !two.includes('card-tag-band') && two.includes('card-tag-center'), two.join(' '));
   assert.ok(three.includes('card-tag-end') && !three.includes('card-tag-center') && three.includes('card-tag-band'), three.join(' '));
 });
 
 test('engine: a slide\'s own banner-tag is its placement, so a deck placement word cannot undo it', () => {
   const body = `<!-- @meta{layout=decision, class=banner-tag} -->\n\n## One\n\n- A\n  - b\n\n---\n\n<!-- @meta{layout=decision} -->\n\n## Two\n\n- A\n  - b`;
-  const [one, two] = classesOf(['card-tag: corner plain'], body);
-  assert.ok(!one.includes('card-tag-corner') && one.includes('banner-tag') && one.includes('card-tag-plain'), one.join(' '));
+  const [one, two] = classesOf(['card-tag: corner neutral'], body);
+  assert.ok(!one.includes('card-tag-corner') && one.includes('banner-tag') && one.includes('card-tag-neutral'), one.join(' '));
   assert.ok(two.includes('card-tag-corner'), two.join(' '));
   const { slideCardTagAxes } = require(path.join(ROOT, 'lib/core/resolve-card-tag.js'));
   assert.deepEqual([...slideCardTagAxes(['decision', 'banner-tag', 'card-tag-large'])].sort(), ['placement', 'size']);
@@ -105,11 +105,11 @@ test('engine: a slide\'s own banner-tag is its placement, so a deck placement wo
 
 test('lint: an unknown word and a doubled axis warn; a clean value is silent', () => {
   const found = (fm) => lintText(deck(fm)).filter((f) => f.rule === 'unknown-card-tag');
-  assert.equal(found(['card-tag: plain large']).length, 0);
+  assert.equal(found(['card-tag: neutral large']).length, 0);
   assert.equal(found(['card-tag: "bare small" # quiet']).length, 0);
-  assert.equal(found(['card-tag: band center plain large']).length, 0, 'placement and alignment are shipped words');
+  assert.equal(found(['card-tag: band center neutral large']).length, 0, 'placement and alignment are shipped words');
   assert.equal(found(['card-tag: huge']).length, 1);
-  assert.equal(found(['card-tag: plain bare']).length, 1);
+  assert.equal(found(['card-tag: neutral bare']).length, 1);
   const twoPlaces = found(['card-tag: foot notch']);
   assert.equal(twoPlaces.length, 1);
   assert.match(twoPlaces[0].message, /two placement values/);
@@ -119,7 +119,7 @@ test('lint: an unknown word and a doubled axis warn; a clean value is silent', (
 test('lint: `card-tag-*` classes are a closed vocabulary', () => {
   const unknown = (cls) => lintText(`---\ntheme: indaco\n---\n\n<!-- @meta{class=decision ${cls}} -->\n\n## A\n\n- B\n  - c\n`)
     .filter((f) => f.rule === 'unknown-class').map((f) => f.classToken);
-  assert.deepEqual(unknown('card-tag-plain card-tag-large'), []);
+  assert.deepEqual(unknown('card-tag-neutral card-tag-large'), []);
   assert.deepEqual(unknown('card-tag-color card-tag-regular'), []);
   assert.deepEqual(unknown('card-tag-foot card-tag-center'), []);
   assert.deepEqual(unknown('tag-side'), ['tag-side']);
@@ -132,8 +132,8 @@ test('css: the register re-points tokens only, and sets the pair on the tag itse
   assert.match(css, /section\.card-tag-large\s*\{\s*--card-tag-scale:\s*1\.2;\s*\}/);
   // The pair is declared on the tag (pseudo-element / lifted label), not on the card, so it
   // beats decision's per-card pair by being the element's own value.
-  const plain = css.match(/((?:section\.card-tag-plain[^{,]*,\s*)+section\.card-tag-plain[^{]*)\{([^}]*)\}/);
-  assert.ok(plain, 'a card-tag-plain rule exists');
+  const plain = css.match(/((?:section\.card-tag-neutral[^{,]*,\s*)+section\.card-tag-neutral[^{]*)\{([^}]*)\}/);
+  assert.ok(plain, 'a card-tag-neutral rule exists');
   assert.match(plain[1], /li::before/);
   assert.match(plain[1], /li > \.lat-label:first-child/);
   assert.match(plain[2], /--card-tag-fill:\s*var\(--bg\)/);
@@ -152,12 +152,12 @@ test('lint: a comment-only value is silent (tag: and backdrop: alike)', () => {
 test('lint: two words on one axis on a slide conflict; one word per axis is clean', () => {
   const conflicts = (cls) => lintText(`---\ntheme: indaco\n---\n\n<!-- @meta{class=cards-grid ${cls}} -->\n\n## A\n\n1. B\n   - c\n`)
     .filter((f) => f.rule === 'conflicting-variants').map((f) => f.classToken);
-  assert.deepEqual(conflicts('card-tag-plain card-tag-bare'), ['card-tag-bare']);
+  assert.deepEqual(conflicts('card-tag-neutral card-tag-bare'), ['card-tag-bare']);
   assert.deepEqual(conflicts('card-tag-small card-tag-large'), ['card-tag-large']);
-  assert.deepEqual(conflicts('card-tag-plain card-tag-large'), []);
+  assert.deepEqual(conflicts('card-tag-neutral card-tag-large'), []);
   assert.deepEqual(conflicts('card-tag-foot card-tag-notch'), ['card-tag-notch']);
   assert.deepEqual(conflicts('card-tag-start card-tag-end'), ['card-tag-end']);
-  assert.deepEqual(conflicts('card-tag-band card-tag-center card-tag-plain card-tag-small'), []);
+  assert.deepEqual(conflicts('card-tag-band card-tag-center card-tag-neutral card-tag-small'), []);
 });
 
 test('css: every placement and alignment word has a rule on every tagged layout', () => {
@@ -222,15 +222,15 @@ function renderRuntimeBaked(deckSource, markup) {
 test('runtime: stamps the tokens from a baked block, and evicts per axis', async () => {
   const markup = '<section class="content"><h2>One</h2></section>'
     + '<section class="content card-tag-bare card-tag-foot"><h2>Two</h2></section>';
-  const on = await renderRuntimeBaked(deck(['card-tag: plain large band center']), markup);
+  const on = await renderRuntimeBaked(deck(['card-tag: neutral large band center']), markup);
   const off = await renderRuntimeBaked(deck([]), markup);
   const [a, b] = [...on.querySelectorAll('section')].map((s) => s.className.split(/\s+/));
-  assert.ok(a.includes('card-tag-plain') && a.includes('card-tag-large'), a.join(' '));
-  assert.ok(b.includes('card-tag-bare') && !b.includes('card-tag-plain') && b.includes('card-tag-large'), b.join(' '));
+  assert.ok(a.includes('card-tag-neutral') && a.includes('card-tag-large'), a.join(' '));
+  assert.ok(b.includes('card-tag-bare') && !b.includes('card-tag-neutral') && b.includes('card-tag-large'), b.join(' '));
   assert.ok(a.includes('card-tag-band') && a.includes('card-tag-center'), a.join(' '));
   assert.ok(b.includes('card-tag-foot') && !b.includes('card-tag-band') && b.includes('card-tag-center'), b.join(' '));
   const offCls = [...off.querySelectorAll('section')].map((s) => s.className).join(' | ');
-  assert.ok(!/tag-(plain|large)/.test(offCls), `control: ${offCls}`);
+  assert.ok(!/tag-(neutral|large)/.test(offCls), `control: ${offCls}`);
 });
 
 /* ── tag-budget: a label fits one line of its tag, for the cards in its row ─────────── */
@@ -321,8 +321,8 @@ test('engine: banner-tag draws through the band placement rules', () => {
 });
 
 test('kernel and lint agree on a YAML flow list', () => {
-  assert.deepEqual(cardTagClasses('[plain, large]'), ['card-tag-plain', 'card-tag-large']);
-  const found = lintText(deck(['tag: [plain, large]'])).filter((f) => f.rule === 'unknown-card-tag');
+  assert.deepEqual(cardTagClasses('[neutral, large]'), ['card-tag-neutral', 'card-tag-large']);
+  const found = lintText(deck(['tag: [neutral, large]'])).filter((f) => f.rule === 'unknown-card-tag');
   assert.deepEqual(found, []);
 });
 

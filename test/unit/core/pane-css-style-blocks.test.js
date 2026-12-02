@@ -16,7 +16,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { widenStyleBlocks, widenForPanes, rawTextClose } = require('../../../lib/core/pane-css.js');
-const { sanitizeStyleText } = require('../../../lib/core/sanitize-style-text.mjs');
+const { sanitizeStyleText } = require('../../../lib/core/sanitize-style-text.js');
 const { rawTextEnd, RAW_TEXT } = require('../../../lib/core/html-ref-reader.js');
 const { scanHtml } = require('../../../lib/core/remote-ref.js');
 const legacy = require('../../../tools/segno-legacy/pane-css-style-blocks.js');

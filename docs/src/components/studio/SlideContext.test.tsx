@@ -45,7 +45,7 @@ const lintVocab = {
 	semiUniversalVariants: ['compact', 'accent'],
 	finishNames: ['atrium', 'meridian'],
 	stampShapes: { boardroom: ['tab', 'notch', 'bracket', 'seal', 'pill'], range: ['ribbon', 'dot'] },
-	toneStyles: ['tone-stripe', 'tone-edge', 'tone-glow'],
+	statusShapes: ['tone-stripe', 'tone-edge', 'tone-glow'],
 };
 const catalog = [{ name: 'kpi', effectiveVariants: ['compact', 'accent'] }];
 
@@ -229,7 +229,7 @@ describe('SlideContextBody controls', () => {
 			}
 		};
 		const deck = '---\nfinish: atrium\nmotion: on\n---\n\n';
-		setup('<!-- @meta{layout=image, class=spotlight} -->\n\n# Hi', `${deck}<!-- @meta{layout=image, class=spotlight} -->\n\n# Hi`);
+		setup('<!-- @meta{layout=image, class=full-bleed} -->\n\n# Hi', `${deck}<!-- @meta{layout=image, class=full-bleed} -->\n\n# Hi`);
 		await walk();
 		cleanup();
 		setup('<!-- @meta{layout=bar, class=confidential tone-pass} -->\n\n# Hi', `${deck}<!-- @meta{layout=bar, class=confidential tone-pass} -->\n\n# Hi`);

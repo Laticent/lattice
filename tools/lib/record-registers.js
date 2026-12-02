@@ -24,7 +24,7 @@ const eyebrow = require('../../lib/core/resolve-eyebrow');
 const spectrum = require('../../lib/core/resolve-spectrum');
 const lift = require('../../lib/core/resolve-card-lift');
 const stamp = require('../../lib/core/resolve-stamp-shape');
-const tone = require('../../lib/core/resolve-tone-style');
+const statusShape = require('../../lib/core/resolve-status-shape');
 const corners = require('../../lib/core/resolve-slide-corners');
 const cover = require('../../lib/core/resolve-cover-layout');
 
@@ -39,7 +39,7 @@ const SOURCES = [
     .map((r) => [r.key, r.NAMES, (v) => r.classes(v).join(' '), r.TOKENS]),
   ['card-lift', lift.CARD_LIFT_NAMES, lift.cardLiftClass, lift.CARD_LIFT_TOKENS],
   ['stamp-shape', stamp.STAMP_SHAPE_NAMES, stamp.stampShapeClass, stamp.STAMP_SHAPE_TOKENS],
-  ['tone', tone.TONE_STYLE_NAMES, tone.toneStyleClass, tone.TONE_STYLE_TOKENS],
+  ['status-shape', statusShape.STATUS_SHAPE_NAMES, statusShape.statusShapeClass, statusShape.STATUS_SHAPE_TOKENS],
   ['slide-corners', corners.SLIDE_CORNERS_NAMES, corners.slideCornersClass, corners.SLIDE_CORNERS_TOKENS],
   ['cover-layout', cover.COVER_NAMES, (v) => cover.coverClasses(v).join(' '), cover.COVER_TOKENS],
 ];
@@ -53,7 +53,7 @@ const RESTORE = Object.freeze({
   'card-lift:off': 'card-lift-off',
   'slide-corners:square': 'slide-corners-square',
   'cover-layout:inverse': 'cover-inverse',
-  'cover-layout:plain': 'cover-plain',
+  'cover-layout:centered': 'cover-centered',
 });
 
 /**

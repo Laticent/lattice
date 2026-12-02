@@ -21,7 +21,7 @@ source: https://github.com/Laticent/lattice/pull/2887
          · comparison pricing: row text runs into the card's right border ("Checks accumulate up the ladder").
          · obligation-matrix `lanes` in dark mode loses the per-regime stripe and label color (legal gallery too, plus
            legal rails/eyebrows). (Its `pills` item, discs with no status words, is fixed by the checks work, #2972.)
-         · kpi spotlight: support-tile pills are outline-only with no mark and tight left padding.
+         · kpi lead: support-tile pills are outline-only with no mark and tight left padding.
          · journey curve: sentiment gridlines stop halfway across the plot.
          · piechart donut: the center is empty although the slide says it carries the total.
          · heatmap 10x12 stress: values sit at the top of each cell; histogram 12-band stress: labels touch the bar tops.

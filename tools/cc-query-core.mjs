@@ -7,7 +7,7 @@
  *
  * No gh, no fs, no clock: the CLI reads GitHub and the command center passes the session and
  * usage data as one JSON snapshot (the shape is `Snapshot` below), so a test drives every word
- * offline. The pieces it reuses: the 🚦 card reader (`cardField`, tools/night-eligible.mjs), the
+ * offline. The pieces it reuses: the 🚦 card reader (`cardField`, tools/merge-eligible.mjs), the
  * living comment reader (`parseLiving`, tools/relay-core.js), the session tags and the archive
  * verdict (`parseTags`, `archiveVerdict`, tools/fleet-meta.js) and the meter bar (`meterBar`,
  * tools/agent-card.js). A word that acts never acts itself: it prints the exact calls under
@@ -23,6 +23,7 @@
  * @property {Record<string, object>} prs open (and recently merged) PRs by number: { title, state
  *   ("open"|"merged"|"closed"), draft, head, created_at, merged_at, ci ("success"|…),
  *   mergeable_state, card: { level, pick, graded_by, raise_it, body } | null, living: { body } | null,
+ *   holder: { sha, session, actor } | null (the tip's baton holder, tools/relay-core.js `tipHolder`),
  *   pushed_at }
  * @property {{ utilization: number|null, resets_at: string|null, read_at?: string, samples: {at:string, utilization:number}[] }} [usage]
  * @property {Record<string, { prsDone?: boolean, liveChildren?: number, batonsHeld?: number, logged?: boolean, callsLeft?: number }>} [facts]
@@ -31,11 +32,11 @@
  * @property {{ started: number, cap: number }} [budget] new sessions started today and the day's cap
  */
 import { createRequire } from 'node:module';
-import { cardField } from './night-eligible.mjs';
+import { cardField } from './merge-eligible.mjs';
 
 const require = createRequire(import.meta.url);
 const { parseTags, archiveVerdict, isDeskSession } = require('./fleet-meta.js');
-const { parseLiving } = require('./relay-core.js');
+const { parseLiving, batonVerdict, trustedLiving } = require('./relay-core.js');
 const { meterBar } = require('./agent-card.js');
 
 // ── The words ──────────────────────────────────────────────────────────────────────────────
@@ -52,7 +53,6 @@ export const WORDS = {
   checkpoint: ['checkpoint'],
   rotate: ['rotate'],
   archive: ['archive'],
-  turbo: ['turbo'],
 };
 
 /** What each word answers with, one line, for the unknown-word answer and the doc table. */
@@ -67,11 +67,10 @@ export const SUMMARY = {
   checkpoint: 'per session: last push, living comment current or not; "go" asks for checkpoints',
   rotate: 'per session: context, break-even calls, verdict; "go" asks for rotations',
   archive: 'per session: the four archive checks; "go" archives those that pass all four',
-  turbo: 'turbo or auto on or off and since when, usage against 50%, merges under it, the next parallel batch',
 };
 
 /** The owner's other words, which keep working as they are and are not shortcuts. */
-export const OTHER_WORDS = ['approve / change', 'release all', 'auto on / auto off', 'turbo on / turbo off', 'good night / afk'];
+export const OTHER_WORDS = ['approve / change', 'release all', 'stop / go (each as the whole message)'];
 
 /** The word an input names (slash or not, any case, aliases folded), or null. */
 export function resolveWord(input) {
@@ -238,7 +237,7 @@ const MIN_SPAN_H = 0.5;
 /**
  * The day of usage readings to keep (`.scratch/cc-usage.json`): the kept ones under a day old, plus
  * this one, stamped with when it was measured (`usage.read_at`, its event's created_at), never when
- * /meter ran, since the merge gate trusts a reading for turbo only while it is fresh. A reading with
+ * /meter ran, so a reading is dated by when it was taken. A reading with
  * no such time, or one in the future, is shown but not kept. PURE.
  */
 export function keptSamples(kept, usage, nowIso) {
@@ -605,15 +604,31 @@ export function deriveFacts(snap, s) {
   const derived = {
     prsDone: known ? prs.every((n) => ['merged', 'closed'].includes(snap.prs[n].state)) : undefined,
     liveChildren: (snap.sessions || []).filter((c) => isLive(c) && c.parent_session_id === s.id).length,
-    batonsHeld: known
+    // A held baton is the baton's own verdict (tools/relay-core.js), never the living comment's text alone.
+    batonsHeld: known && prs.every((n) => snap.prs[n].state !== 'open' || snap.prs[n].holder)
       ? prs.filter((n) => {
           const pr = snap.prs[n];
-          const living = pr.living?.body ? parseLiving(pr.living.body) : null;
-          return pr.state === 'open' && living && !living.released && living.session === s.id;
+          return pr.state === 'open' && batonOf(snap, pr).holder === s.id;
         }).length
       : undefined,
   };
   return { ...derived, ...(snap.facts?.[s.id] || {}) };
+}
+
+/**
+ * The baton on an open PR as `npm run baton -- status` reads it, from no session's seat: `{state, holder}`
+ * with holder null unless the baton is held. A released baton at the tip, or a holder the snapshot shows
+ * archived, holds nothing (engineering/workflow/relay.md §Relay rule 3).
+ */
+export function batonOf(snap, pr) {
+  // An open PR whose holder was not read (missing or null: a tip GitHub's commit list did not hold) is
+  // unknown, never "no commits beyond main": callers check `pr.holder` first, and this throws if they do not.
+  if (pr.state === 'open' && !pr.holder) throw new Error('batonOf: the PR\'s holder was not read');
+  const head = pr.holder ? { sha: pr.head, session: pr.holder.session, actor: pr.holder.actor } : null;
+  const living = trustedLiving(pr.living?.body ? parseLiving(pr.living.body) : null, pr.living, head);
+  const row = head?.session ? (snap.sessions || []).find((x) => x.id === head.session) : null;
+  const v = batonVerdict({ head, living, me: null, holderArchived: Boolean(row && !isLive(row)) });
+  return { state: v.state, holder: v.state === 'held' ? v.holder : null };
 }
 
 /** fleet.md "When a session can be archived": the four checks, each pass or fail. */
@@ -653,57 +668,6 @@ export function archive(snap, args = []) {
 
 // ── Dispatch ───────────────────────────────────────────────────────────────────────────────
 
-// ── /turbo ─────────────────────────────────────────────────────────────────────────────────
-
-/** Turbo's usage cutoff, as the merge gate reads it (.claude/hooks/owner-merge-gate.mjs TURBO_CUTOFF). */
-export const TURBO_CUTOFF_PCT = 50;
-
-/**
- * /turbo: the mode the merge gate reads from this session's transcript (`snap.mode`, filled by the
- * CLI with the gate's own autoMode and turboBlock), usage against the cutoff, merges since it
- * started, and the next batch that may merge in parallel (`snap.batch`, from npm run conflicts).
- * `/turbo on` and `/turbo off` only print the word: the gate counts only the owner's typed turn.
- */
-export function turbo(snap, args = []) {
-  const arg = args.join(' ').toLowerCase().trim();
-  if (arg === 'on' || arg === 'off') {
-    return { text: `Type exactly this, as its own message:\n  turbo ${arg}\nThe merge gate counts only your typed turn; this word cannot switch it ${arg}.`, calls: [] };
-  }
-  if (arg) return { text: 'turbo takes nothing, "on" or "off".', calls: [] };
-  const m = snap.mode || {};
-  const u = snap.usage || {};
-  const hhmm = (t) => (Number.isFinite(Date.parse(t)) ? `${new Date(t).toISOString().slice(11, 16)}Z` : '?');
-  const lines = [];
-  if (m.turbo) lines.push(`turbo     on since ${hhmm(m.at)}${m.carried ? ' (carried)' : ''}`);
-  else if (m.armed) lines.push(`turbo     off; auto is on since ${hhmm(m.at)}${m.carried ? ' (carried)' : ''}`);
-  else lines.push(`turbo     off${m.unknown ? ' (the transcript could not be read)' : ''}`);
-  const used = Number.isFinite(u.utilization) ? Math.round(u.utilization * 100) : null;
-  lines.push(`usage     ${used === null ? 'unknown' : `${used}%`} of the ${TURBO_CUTOFF_PCT}% cutoff`);
-  if (m.turbo) lines.push(`merges    ${m.block ? `stopped: ${m.block}` : 'run'}`);
-  const merged = Array.isArray(snap.merged) ? snap.merged : null;
-  if (m.armed) lines.push(`merged    ${merged === null ? 'unknown' : merged.length ? `${merged.length} since it started: ${merged.map((n) => `#${n}`).join(' ')}` : 'none since it started'}`);
-  const batch = Array.isArray(snap.batch) ? snap.batch : null;
-  lines.push(`next      ${batch === null ? 'unknown (npm run conflicts could not run)' : batch.length > 1 ? `${batch.map((n) => `#${n}`).join(' ')} share no files; they may merge in any order` : batch.length ? `#${batch[0]}` : 'none ready'}`);
-  return { text: lines.join('\n'), calls: [] };
-}
-
-/** The next parallel batch: ready PRs that share no files (npm run conflicts' order), one per cluster. PURE. */
-export function nextBatch(order, ready) {
-  if (!order) return null;
-  const ok = new Set(ready);
-  const out = (order.independent || []).filter((n) => ok.has(n));
-  for (const c of order.clusters || []) {
-    const first = (c.order || []).find((n) => ok.has(n));
-    if (first !== undefined) out.push(first);
-  }
-  return out;
-}
-
-/** The PRs ready to ask about, oldest first (what /queue offers). */
-export function readyPrs(snap) {
-  return cardsOf(snap).filter((r) => r.pr.state === 'open' && !notReady(r.pr, r.card)).map((r) => r.n);
-}
-
 const HANDLERS = {
   fleet: () => ({ text: 'fleet: run the /fleet skill; the board is built by `npm run card` from its YAML, unchanged.', calls: [] }),
   meter,
@@ -715,7 +679,6 @@ const HANDLERS = {
   checkpoint,
   rotate,
   archive,
-  turbo,
 };
 
 /**

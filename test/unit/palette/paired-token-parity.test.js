@@ -10,7 +10,7 @@
  * value that nobody chose. It was invisible while the base won the export cascade, which
  * quietly lent its own dark arm back; #1527 flipped that, so a flat override now ships.
  * Two P1 regressions were found that way rather than by anyone reading a
- * palette: `word-cloud spectrum` fell from 14.50:1 to 1.16:1 on ardesia's dark canvas,
+ * palette: `word-cloud gradient` fell from 14.50:1 to 1.16:1 on ardesia's dark canvas,
  * and `redline`'s struck clause to 1.25:1 on a11y-achromatopsia's dark slides.
  *
  * The check resolves BOTH sides through the merged map rather than comparing the

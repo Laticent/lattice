@@ -46,7 +46,20 @@ const statusSpy = vi.hoisted(() => vi.fn((): Record<string, unknown> => ({ ready
 // their own slide via the real sliceSlide, and so setSource actually changes the source
 // (triggering a re-lint), the way the real edit would.
 const applySpy = vi.hoisted(() => vi.fn((src: string, _edit: unknown) => `${src}\n<!-- edited -->`));
-vi.mock('./architect', () => ({
+// The shell applies a fix through the edit kernel directly (#3644); the spy stands in for it there.
+vi.mock('./ai/architect-edits.js', async (importOriginal) => ({ ...(await importOriginal<object>()), applyEdit: applySpy }));
+// The shell reads a fix's estimate from ai-cost (#3644).
+vi.mock('./ai-cost', () => ({ estTokens: () => 0, estimateUsd: (_text: string, price: { promptPerM: number | null } | null) => (price?.promptPerM == null ? null : 0.004) }));
+vi.mock('./architect', async () => {
+	const React = await import('react');
+	return {
+	ArchitectStatusProbe: ({ onStatus }: { onStatus: (s: unknown) => void }) => {
+		// The real hook returns a stable state object; the spy returns a fresh one per call, so key on its content.
+		const s = statusSpy();
+		const key = JSON.stringify(s);
+		React.useEffect(() => onStatus(s), [key, onStatus]);
+		return null;
+	},
 	requestFindingFix: fixSpy,
 	applyDeckEdit: applySpy,
 	useArchitectStatus: statusSpy,
@@ -67,7 +80,8 @@ vi.mock('./architect', () => ({
 	summonWebLLM: vi.fn(async () => false),
 	loadUniversalModel: vi.fn(async () => false),
 	architectAccount: vi.fn(async () => null),
-}));
+	};
+});
 
 const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 

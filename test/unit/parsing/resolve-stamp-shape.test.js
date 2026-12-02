@@ -55,7 +55,7 @@ describe('resolve-stamp-shape', () => {
     // green — a derived-vs-source compare would move in lockstep and prove nothing.
     assert.deepEqual([...STAMP_SHAPE_NAMES], [
       'tab', 'notch', 'bracket', 'seal', 'pill', // boardroom: the curated five, in order
-      'ribbon', 'flag', 'underline', 'dot', 'mark', 'veil', 'bar', 'pin', // range: the rest
+      'ribbon', 'flag', 'underline', 'dot', 'mark', 'veil', 'stroke', 'pin', // range: the rest
     ]);
     // …and the boardroom subset itself leads with exactly those five.
     assert.deepEqual([...STAMP_SHAPES.boardroom], ['tab', 'notch', 'bracket', 'seal', 'pill']);
@@ -67,7 +67,7 @@ describe('resolve-stamp-shape', () => {
     assert.deepEqual([...STAMP_SHAPE_TOKENS], [
       'stamp-shape-tab', 'stamp-shape-notch', 'stamp-shape-bracket', 'stamp-shape-seal', 'stamp-shape-pill',
       'stamp-shape-ribbon', 'stamp-shape-flag', 'stamp-shape-underline', 'stamp-shape-dot', 'stamp-shape-mark',
-      'stamp-shape-veil', 'stamp-shape-bar', 'stamp-shape-pin',
+      'stamp-shape-veil', 'stamp-shape-stroke', 'stamp-shape-pin',
     ]);
   });
 

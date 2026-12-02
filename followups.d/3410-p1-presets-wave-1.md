@@ -5,7 +5,7 @@ recorded: 2026-11-22
 area: theming
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §5–§8
-deferred: blocked — waits on #3410 (the spectrum keys, which supply `spectrum: solid left band`) merging first
+deferred: blocked — waits on #3410 (the spectrum keys, which supply `spectrum: solid left thick`) merging first
 source: https://github.com/Laticent/lattice/pull/3410 — the coordinator's Wave 1 brief, 2026-11-21
 ---
 
@@ -20,7 +20,7 @@ script writing CSS. External (user-made) presets come later.
 Steps, in order:
 1. After #3410 merges, cut a fresh branch from `main` (do not stack on the old one; HARD RULE #17) and
    carry `185f3a3e`'s plumbing over, converted to the per-preset folders.
-2. Build the five presets. Strategy House and Earnings use `spectrum: solid left band`; the cover
+2. Build the five presets. Strategy House and Earnings use `spectrum: solid left thick`; the cover
    compositions come from `cover:`; the chart finish uses `chart-finish: tone ink|accent` (#3349, merged; `marks:` split into `chart-finish:` and `color-intensity:` in #3510).
 3. Ask the owner the three open gaps from the study, with visuals: G2 (heading size and weight, they want
    a scalable mechanism), G3 (Museum's accent hue), G4 (cover sizes). G1 is solved by #3410's weight axis.

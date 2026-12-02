@@ -79,7 +79,7 @@
     {
       "file": "merging.md",
       "title": "Workflow — merging",
-      "when": "The merge ask, the merge queue, night mode's merge rules",
+      "when": "The merge ask, the merge queue, the safe-to-undo flow and the merge brake",
       "sections": [
         "Merging"
       ]

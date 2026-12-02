@@ -266,9 +266,9 @@ test('a build that finishes on a head the PR has moved past passes for its SHA b
   assert.equal(r.superseded, true);
 });
 
-test('night-eligible refuses a head pushed after a green run with no new signal', async () => {
+test('merge-eligible refuses a head pushed after a green run with no new signal', async () => {
   // The failing arm the brief asks for: if the unsignalled head is built anyway (the gate passes), this goes red.
-  const { reasons } = await import(path.join(ROOT, 'tools', 'night-eligible.mjs'));
+  const { reasons } = await import(path.join(ROOT, 'tools', 'merge-eligible.mjs'));
   const r = gate({ action: 'synchronize', results: UNSIGNALLED });
   const conclusion = r.code === 0 ? 'success' : 'failure';
   // check-runs are read per head SHA: the earlier green run sits on the previous head and is not in this list.

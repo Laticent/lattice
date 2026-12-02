@@ -8,7 +8,8 @@ import './asset-render-hook';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import { paletteLabel } from '@/components/site/PaletteSelectItems';
-import { sliceSlide } from '@/components/studio/ai/architect-edits.js';
+import { applyEdit as applyDeckEdit, sliceSlide } from '@/components/studio/ai/architect-edits.js';
+import { REFINE_ACTIONS } from '@/components/studio/ai/refine.js';
 import { setSpendDeck } from '@/components/studio/ai/spend.js';
 import type { StripActions, StripVia } from '@/components/studio/strip-actions';
 import type { StripActionId, StripMenuState, StripShortcut } from '@/components/studio/strip-actions/model';
@@ -60,7 +61,7 @@ import { slideFrameShadow } from '@/lib/slide-frame';
 import type { SparkFitReport } from '@/lib/spark-fit';
 import { type Breakpoint, hasFinePointer, readBreakpoint, readLandscapePhone, useBreakpoint, useLandscapePhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
-import { hashString } from '@/playground/deck-preview';
+import { hashString } from '@/playground/deck-preview-attrs.js';
 import { applyReadAloudDebugParam } from '@/playground/readaloud-overlay-prefs';
 import { type SingleSlideOptions, suspendScaleObservers } from '@/playground/single-slide-render';
 import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
@@ -73,18 +74,20 @@ import { activeDrawing, DRAWINGS } from '../../lib/drawing-catalog';
 import { frontMatterBlock, getFrontMatter, getFrontMatterName, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterTerms, stripFrontMatter, type TermEntry, writeFrontMatterLine } from '../../lib/front-matter';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
 import { attachPreviewZoom, type PreviewZoomHandle } from '../../lib/preview-zoom';
+import { settingLabel } from '../../lib/setting-label';
 import { canEditClass, getClassTokens } from '../../lib/slide-directives';
 import { hoverCodeCopyAt, tapCodeCopyAt } from '../../playground/code-copy-host.js';
 import { hoverCollageAt, tapCollageAt } from '../../playground/collage-host.js';
 import { tapVideoAt } from '../../playground/video-overlay.js';
 import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda } from './agenda';
+import { estimateUsd } from './ai-cost';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL, readAlign, writeAlign } from './align-catalog';
-import { applyDeckEdit, connectOpenRouter, estimateUsd, type Finding, REFINE_ACTIONS, type RefineActionId, refineSelection, requestFindingFix, resumePendingAuth, useArchitectStatus } from './architect';
+import type { ArchitectStatus, Finding, RefineActionId } from './architect';
+import { seedStatus } from './architect-seed';
 import { AutoIcon, autoHeadLabel } from './auto-mark';
 import { AUTO_VALUE, autoSelected, type CatalogGroup, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CommandPalette } from './CommandPalette';
 import type { ComposeHandle, EmptyState, LayoutRequest, PaneRequest } from './ComposeView';
-import { CrashReportSheet } from './CrashReportSheet';
 import { CARD_TAG_ROWS, cardTagOptionLabel } from './card-tag-rows';
 import type { ChatApplyOpts, ChatDraft } from './change-card-types';
 import { activeChartFinish, CHART_FINISHES, DEFAULT_CHART_FINISH } from './chart-finish-catalog';
@@ -92,9 +95,10 @@ import { chartFinishValue, deckChartFinish } from './chart-finish-value';
 import { onCheckpointsChanged, onCheckpointWriteError } from './checkpoint-store';
 import { ActivityRail, type AssistantPaneId, BAR_CONTROL, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_FIT_LEVELS, EDIT_MODE_LABEL, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, isAssistantPane, isSettingsPane, PANE_NAME, PANE_RAIL_LABEL, PostureDial, type SettingsPaneId, SlideCount, SlideNavigator, type StudioPaneId } from './chrome-parts';
 import { activeClaim, CLAIMS } from './claim-catalog';
-import { applyProfileToSource, assessDeck, type CoachAssessment, type CoachCard, type DeckScorecard, pacing, rankFindings, structureCheck, theAsk, topFixes, weakestSlide } from './coach/coach-core';
-import { FindingCard, type FindingFixState } from './coach/FindingCard';
+import type { CoachAssessment, CoachCard, DeckScorecard } from './coach/coach-core';
+import type { FindingFixState } from './coach/FindingCard';
 import { PHOTO_RULE, usePhotoContrast } from './coach/photo-contrast-watch';
+import { rankFindings } from './coach/rank';
 import { listStudioComponents, type StudioComponent } from './component-library';
 import { BACKDROP_MASKS, BACKDROP_STRENGTHS, backdropDeckValue, CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
 import { useDeckFileDrop } from './deck-drop';
@@ -103,6 +107,7 @@ import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAu
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { DOCK, idealDockLayout } from './dock-layout';
+import { DRAWER_LABEL } from './drawer-label';
 import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
 import type { CompletionVocab } from './editor-complete';
@@ -126,7 +131,7 @@ import { LANG_AUTO, LanguageSelect } from './LanguageSelect';
 import { LatticeMark } from './LatticeMark';
 import type { TagChange } from './LensesPanel';
 import type { LatticeImport } from './lattice-file';
-import { PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
+import { lazyPanel, PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
 import { ARCHETYPES as LENS_ARCHETYPES } from './lens-archetypes';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { LESSONS } from './lessons/catalog';
@@ -137,25 +142,25 @@ import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
 import { liveColor } from './live/live-model';
 import { type LiveLook, type LiveRecords, NO_RECORDS } from './live/live-store';
 import { storedLiveName, useLiveSession } from './live/use-live-session';
-import { LOGO_PLACEMENT_HIDES, type LogoFinishAxis, logoFinishLabel, logoFinishOptions, logoFinishValue, logoFinishWords, parseLogoFinish } from './logo-finish';
+import { LoadFailedShell } from './load-failed-shell';
+import { LOGO_PLACEMENT_HIDES, type LogoAxis, logoLineValue, logoWordLabel, logoWordOptions, logoWordsOf, parseLogoWords, splitLogoLine } from './logo-words';
 import { MotionTargets } from './MotionTargets';
 import { type DiagramError, extractDiagrams } from './mermaid-check';
 import { readTargets, setSlideMotionOff } from './motion-sheet';
 import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
 import { takeNewcomerBake } from './newcomer-bake';
-import { DEFAULT_STAMP_SHAPE, DEFAULT_TONE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
+import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { PresetPicker } from './PresetPicker';
 import { mayHavePaneSlides } from './pane-probe';
-import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlideSettingsShell, WorkspaceShell } from './panel-shells';
+import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlidePickerShell, SlideSettingsShell, WorkspaceShell } from './panel-shells';
 import type { Fix } from './photo-verdict';
 import { deleteStudioPlugin, listStudioPlugins, type StudioPluginRecord } from './plugin-library';
 import { PreviewPool } from './preview-pool';
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from './preview-rect';
 import { type ProgressTrackAxis, parseProgressTrack, progressTrackLabel, progressTrackOptions, progressTrackValue } from './progress-track';
 import { ReshapePicker } from './ReshapePicker';
-import { type ComponentEntry, SlidePicker } from './SlidePicker';
+import type { ComponentEntry } from './SlidePicker';
 import { SlideRail } from './SlideRail';
-import { DRAWER_LABEL, StudioDrawer } from './StudioDrawer';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
 import { SettingsDock } from './settings-dock';
@@ -178,7 +183,7 @@ import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, DIAGRAMS_USED_KEY, FABRICATE_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FABRICATE_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
@@ -326,7 +331,7 @@ type DeckTab = 'look' | 'chrome' | 'content' | 'general' | 'brand' | 'image' | '
 // without touching the list would render a section unreachable in grouped view. The pill
 // strip is derived from `deckSections` at its call site instead.
 
-// The head value for a register with NO named baseline (`stamp-shape:`, `tone:`): absent means
+// The head value for a register with NO named baseline (`stamp-shape:`, `status-shape:`): absent means
 // "the engine's own default shape", which is not a value the register can spell. Radix
 // Select rejects an empty value, so the head needs a non-empty sentinel.
 /** The profile choices offered in the Coach, mirroring lib/authoring/deck-profiles.js.
@@ -424,6 +429,16 @@ const PREVIEW_MIN = PREVIEW_CHROME.splitPreviewMin;
 // Theme constants + the grouped picker live in ThemePicker.tsx (every shipped
 // theme, incl. the AA color-blind-safe set). BUILTIN_PALETTES = anything we can
 // drive through `data-palette`.
+
+// The model layer (architect.ts: the AI actions, fuse.js, the reference docs) loads on demand (#3644). Its handlers
+// import it; the live status comes from a probe the shell mounts once Coach, chat or a selection needs it.
+const architect = () => import('./architect');
+const architectStatusPanel = lazyPanel('AI status', () => import('./architect').then((m) => m.ArchitectStatusProbe));
+
+// The Coach loads on demand (#3644): its first assessment already waits for the first slide, and the rest runs from
+// the Coach panel's own controls. `FindingCard` renders only inside that panel; it is fetched with the first assessment.
+const coachCore = () => import('./coach/coach-core');
+const findingCardPanel = lazyPanel('Coach finding', () => import('./coach/FindingCard').then((m) => m.FindingCard));
 
 // The two Coach quick reads COMPUTED FROM `findings` (`topFixes` / `weakestSlide`) — the
 // only cards a fresh assessment round can make stale. The other three (`structure`, `ask`,
@@ -1928,7 +1943,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		() => [
 			...localComponents.map((c) => ({ name: c.name, bucket: 'local', description: 'Your saved component', skeleton: c.skeleton, css: c.css })),
 			// Catalog items carry their DECLARED variants (`variants`) — the component's own
-			// alternate forms (kpi › ops/spotlight, list › numbered/roman) — NOT `effectiveVariants`,
+			// alternate forms (kpi › ops/lead, list › numbered/roman) — NOT `effectiveVariants`,
 			// which also folds in universal config (dark, no-header, insight-*, tone-*) that belongs
 			// in slide settings, not "variants of the component".
 			...components,
@@ -2035,7 +2050,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		};
 		void firstSlideShown.then(warmEditors).catch(() => {});
 	}, []);
-	// The six panels, once the first slide is on screen and the user has paused (`first-slide.ts`), then
+	// The Studio panels, once the first slide is on screen and the user has paused (`first-slide.ts`), then
 	// `lazy-panel.tsx` › warmPanels' idle scheduling. Scheduled from here, as #2402 shipped it, so their
 	// offline guarantee depends on no extra download. It used to start at mount, which put the warm-up in
 	// the seconds around the first slide (Studio performance audit, PR #2868).
@@ -2051,7 +2066,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, []);
 	// Then Compose, Present, the reading view and (if used before) Fabricate. That queue lives in
 	// its own chunk (`studio-warm.ts`) so none of it rides the startup bundle. If that chunk fails
-	// to load, those surfaces are not warmed this session; the six panels above still are.
+	// to load, those surfaces are not warmed this session; the panel queue above still is.
 	React.useEffect(() => {
 		let cancel: (() => void) | undefined;
 		let dead = false;
@@ -2755,7 +2770,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		return writeFrontMatterLine(s, 'progress-track', progressTrackValue(next) || null);
 	};
 	const setRailWord = (axis: ProgressTrackAxis, v: string) =>
-		settingsWrite('Section rail', (s) => writeRail(s, { [axis]: v === AUTO_VALUE ? undefined : v }));
+		settingsWrite('Progress Track', (s) => writeRail(s, { [axis]: v === AUTO_VALUE ? undefined : v }));
 	// The DECK's own color mode — a deck-wide `class: dark` / `class: light` pin (the
 	// same `dark`/`light` canvas tokens the per-slide `_class:` uses). 'auto' = no pin,
 	// so the deck follows the website light/dark (the topbar Sun/Moon). Light/Dark are
@@ -2811,7 +2826,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// prominent/topbar picker is the WEBSITE theme; this Inspector control is the
 	// deck's — 'automatic' (no `theme:`) means the deck adopts the website theme.
 	const setDeckTheme = (name: string | null) =>
-		settingsWrite(name ? `Deck theme → ${name}` : 'Deck theme → Automatic', (s) => {
+		settingsWrite(name ? `Theme → ${name}` : 'Theme → Automatic', (s) => {
 			let out = s;
 			// Preserve dark encoded in an OUTGOING `-dark` theme name (import edge) as a
 			// `color-mode: dark` pin before we replace the theme, unless the deck already pins
@@ -2854,7 +2869,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// value inherits `motion:`, so ON removes the key rather than writing `on`. Read the way
 	// the engine reads it: comment stripped, and CASE-SENSITIVE (`OFF` ships motion there).
 	const playerMotion = getFrontMatterName(source, 'player-motion') !== 'off';
-	const togglePlayerMotion = () => settingsWrite(playerMotion ? 'Exported player: still charts' : 'Exported player: motion', (s) => writeFrontMatterLine(s, 'player-motion', playerMotion ? 'off' : null));
+	const togglePlayerMotion = () => settingsWrite(playerMotion ? 'Player Motion → still charts' : 'Player Motion → motion', (s) => writeFrontMatterLine(s, 'player-motion', playerMotion ? 'off' : null));
 	const motionStyle = getFrontMatter(source, 'motion-style') || 'build';
 	const setMotionStyleFM = (value: string) => settingsWrite(`Motion style → ${value}`, (s) => writeFrontMatterLine(s, 'motion-style', value === 'build' ? null : value));
 	const motionSpeed = getFrontMatter(source, 'motion-speed') || 'auto';
@@ -2927,14 +2942,18 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const withoutOld = writeFrontMatterLine(s, 'guards', null);
 		return writeFrontMatterLine(withoutOld, 'fit', value === 'pack' ? null : value);
 	});
-	// Deck-wide stamp SHAPE (`stamp-shape:`) and tone SHAPE (`tone:`). These are the DECK
+	// Deck-wide stamp SHAPE (`stamp-shape:`) and status SHAPE (`status-shape:`). These are the DECK
 	// halves of two axes whose per-slide overrides the slide Inspector has offered all
 	// along — the asymmetry the audit found. An absent key means the engine's own default
 	// shape (`tab`, `rail`), which the Auto head names; choosing it removes the key.
 	const stampShapeFM = getFrontMatter(source, 'stamp-shape') || '';
 	const setStampShapeFM = (value: string) => settingsWrite(`Stamp shape → ${value}`, (s) => writeFrontMatterLine(s, 'stamp-shape', value === DEFAULT_STAMP_SHAPE ? null : value));
-	const toneStyleFM = getFrontMatter(source, 'tone') || '';
-	const setToneStyleFM = (value: string) => settingsWrite(`Tone shape → ${value}`, (s) => writeFrontMatterLine(s, 'tone', value === DEFAULT_TONE ? null : value));
+	const statusShapeFM = getFrontMatter(source, 'status-shape') || '';
+	// Writing it also drops a `tone:` line, the retired spelling the engine no longer reads (lint `key-renamed`).
+	const setStatusShapeFM = (value: string) => settingsWrite(`Tone shape → ${value}`, (s) => {
+		const withoutOld = writeFrontMatterLine(s, 'tone', null);
+		return writeFrontMatterLine(withoutOld, 'status-shape', value === DEFAULT_STATUS_SHAPE ? null : value);
+	});
 	// Pace (`pace:`) — how long a self-presenting deck holds on a new slide before it
 	// speaks. lib/core/resolve-pace.mjs; `natural` is the default, so it clears the key.
 	const pace = getFrontMatter(source, 'pace') || DEFAULT_PACE;
@@ -2964,22 +2983,26 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// over a preview with no pills in it. Fixing it belongs in `getFrontMatter`, where it
 	// fixes all three at once, rather than in one register's read. Tracked: #2087.
 	const inlineCodeRich = !/^literal$/i.test((getFrontMatter(source, 'inline-code') || '').trim());
-	const toggleInlineCode = () => settingsWrite(inlineCodeRich ? 'Inline pills and marks off' : 'Inline pills and marks on', (s) => writeFrontMatterLine(s, 'inline-code', inlineCodeRich ? 'literal' : null));
+	const toggleInlineCode = () => settingsWrite(inlineCodeRich ? 'Inline Code off' : 'Inline Code on', (s) => writeFrontMatterLine(s, 'inline-code', inlineCodeRich ? 'literal' : null));
 	const glossaryOn = /^(auto|on|true|yes)$/i.test((getFrontMatter(source, 'glossary') || '').trim());
-	const toggleGlossary = () => settingsWrite(glossaryOn ? 'Auto-glossary off' : 'Auto-glossary on', (s) => writeFrontMatterLine(s, 'glossary', glossaryOn ? null : 'auto'));
+	const toggleGlossary = () => settingsWrite(glossaryOn ? 'Glossary off' : 'Glossary on', (s) => writeFrontMatterLine(s, 'glossary', glossaryOn ? null : 'auto'));
 	// The deck LOGO and its four placement modifiers. Read by plugins.js + lib/runtime,
 	// rendered by the masthead logo tile. `logo:` is a path or URL; the modifiers only
 	// mean anything once it is set, so the Inspector hides them until then.
-	const logo = getFrontMatter(source, 'logo') || '';
-	const setLogo = (v: string) => settingsWrite('Logo', (s) => writeFrontMatterLine(s, 'logo', v.trim() || null));
-	// ONE line styles it (`logo-finish:`, lib/core/resolve-logo-finish.js): placement, color, size, scope.
-	// A default word is left out and the key goes once every axis is default, like `image-card:`.
-	const logoWords = parseLogoFinish(getFrontMatter(source, 'logo-finish') || '');
-	// Read the CURRENT source inside the write, not the render's copy: two quick picks must both land.
-	const setLogoWord = (axis: LogoFinishAxis, v: string) =>
+	// ONE `logo:` line carries the file AND its words (lib/core/resolve-logo.js): placement, color, plate,
+	// size, scope. The Logo row edits the file and keeps the words; a word pick keeps the file. A default
+	// word is left out and the key goes once there is neither a file nor a word, like `image-card:`.
+	const logoLine = splitLogoLine(getFrontMatter(source, 'logo') || '');
+	const logo = logoLine.file;
+	// Read the CURRENT source inside each write, not the render's copy: two quick picks must both land.
+	const setLogo = (v: string) =>
+		settingsWrite('Logo', (s) => writeFrontMatterLine(s, 'logo', logoLineValue(v, parseLogoWords(splitLogoLine(getFrontMatter(s, 'logo') || '').words)) || null));
+	const logoWords = parseLogoWords(logoLine.words);
+	const setLogoWord = (axis: LogoAxis, v: string) =>
 		settingsWrite('Logo style', (s) => {
-			const next = { ...parseLogoFinish(getFrontMatter(s, 'logo-finish') || ''), [axis]: v === AUTO_VALUE ? undefined : v };
-			return writeFrontMatterLine(s, 'logo-finish', logoFinishValue(next) || null);
+			const line = splitLogoLine(getFrontMatter(s, 'logo') || '');
+			const next = { ...parseLogoWords(line.words), [axis]: v === AUTO_VALUE ? undefined : v };
+			return writeFrontMatterLine(s, 'logo', logoLineValue(line.file, next) || null);
 		});
 	// The masthead META line (`meta:`) — the small line in the status bay.
 	const metaLine = getFrontMatter(source, 'meta') || '';
@@ -2993,7 +3016,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// source the slide Inspector's per-slide pickers read, so the deck default and the
 	// per-slide override can never offer different shapes.
 	const stampVocab = (lintVocab as { stampShapes?: { boardroom: string[]; range: string[] } } | null)?.stampShapes ?? { boardroom: [], range: [] };
-	const toneVocab = (lintVocab as { toneStyles?: string[] } | null)?.toneStyles ?? [];
+	const statusShapeVocab = (lintVocab as { statusShapes?: string[] } | null)?.statusShapes ?? [];
 	// The Content tab's switches own their tokens in the same key, for the same reason.
 	const OWNED_CLASS = new Set(['no-progress', ...CONTENT_SWITCH_TOKENS]);
 	const deckClass = (getFrontMatter(source, 'class') || '').split(/\s+/).filter((t) => t && !OWNED_CLASS.has(t)).join(' ');
@@ -3025,7 +3048,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// hand-typed value we don't recognize shows verbatim. No aliases.
 	const debugValue = getFrontMatter(source, 'debug');
 	// Through settingsWrite like every other Deck row, so the pane's reset sees it (found by the checker).
-	const setDebug = (value: string | null) => settingsWrite(value ? `Debug overlay → ${value}` : 'Debug overlay off', (s) => writeFrontMatterLine(s, 'debug', value));
+	const setDebug = (value: string | null) => settingsWrite(value ? `Debug → ${value}` : 'Debug off', (s) => writeFrontMatterLine(s, 'debug', value));
 	// Off is the absence of the key, which the picker's Auto head stands for.
 	const DEBUG_OPTIONS: Array<{ value: string; label: string }> = [
 		{ value: 'on-hover', label: 'On hover' },
@@ -3241,7 +3264,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The AI-output override (`ai-lang:`) — what the AI writes in when it should differ from
 	// the document language. Auto clears it, and `deckOutputLang` then falls back to `lang:`.
 	const deckAiLang = getFrontMatter(source, 'ai-lang') || '';
-	const setDeckAiLang = (value: string) => settingsWrite(value === LANG_AUTO ? 'AI language → same as deck' : `AI language → ${langDisplay(value)}`, (s) => writeFrontMatterLine(s, 'ai-lang', value === LANG_AUTO ? null : value));
+	const setDeckAiLang = (value: string) => settingsWrite(value === LANG_AUTO ? 'AI Language → same as deck' : `AI Language → ${langDisplay(value)}`, (s) => writeFrontMatterLine(s, 'ai-lang', value === LANG_AUTO ? null : value));
 	const setDeckSize = (value: string) => settingsWrite(`Size → ${value}`, (s) => writeFrontMatterLine(s, 'size', value === DEFAULT_SIZE ? null : value));
 	// Venue — the room the deck is shown in (`venue:`, lib/core/resolve-venue.js). A fixed setting,
 	// like desktop zoom: every slide renders at its size and none is shrunk to fit (venue.ts).
@@ -3254,7 +3277,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const deckType = deckTypography(source);
 	const setDeckType = (value: string) => settingsWrite(`Typography → ${TYPOGRAPHY_OPTIONS.find((o) => o.value === value)?.label ?? value}`, (s) => withTypography(s, value));
 	// The retired `paginate:` line goes too: the engine ignores it, and lint calls it an error (`key-renamed`).
-	const togglePageNumbers = () => settingsWrite(pageNumbers ? 'Page numbers off' : 'Page numbers on', (s) => {
+	const togglePageNumbers = () => settingsWrite(pageNumbers ? 'Pagination off' : 'Pagination on', (s) => {
 		const withoutOld = writeFrontMatterLine(s, 'paginate', null);
 		return writeFrontMatterLine(withoutOld, 'pagination', pageNumbers ? 'false' : null);
 	});
@@ -3280,7 +3303,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const next = { ...deckImage, [axis]: v === AUTO_VALUE ? undefined : v };
 		settingsWrite('Image card', (s) => writeFrontMatterLine(s, 'image-card', imageCardDeckValue(next)));
 	};
-	const toggleLift = () => settingsWrite(lift ? 'Card lift off' : 'Card lift on', (s) => writeRegister(s, 'card-lift', lift ? 'off' : 'on'));
+	const toggleLift = () => settingsWrite(lift ? 'Card Lift off' : 'Card Lift on', (s) => writeRegister(s, 'card-lift', lift ? 'off' : 'on'));
 	// Write the declared text (trimmed); a blank field clears the directive so the
 	// band turns off — no separate toggle, the presence of text IS the switch.
 	// The deck's SHELF NAME — `title:` front matter. This is the only way to CREATE the
@@ -3304,7 +3327,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setTerms = (entries: [string, TermEntry][]) => settingsWrite('Terms', (s) => setFrontMatterTerms(s, entries, ['acronyms', 'lexicon']));
 	// Rail OFF → `progress-track: … off`; ON → drop the word. Either way the legacy `class: no-progress`
 	// goes, so the deck says it in one place (non-destructive to any other author classes).
-	const toggleDeckRail = () => settingsWrite(deckRail ? 'Section rail off' : 'Section rail on', (s) => writeRail(removeClassTokens(s, 'no-progress'), { show: deckRail ? 'off' : undefined }));
+	const toggleDeckRail = () => settingsWrite(deckRail ? 'Progress Track off' : 'Progress Track on', (s) => writeRail(removeClassTokens(s, 'no-progress'), { show: deckRail ? 'off' : undefined }));
 
 	function loadDeck(d: StudioDeck) {
 		if (d.id !== deck.id && !live.mayLeaveDeck()) return;
@@ -4192,8 +4215,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, []);
 
 	// ── Architect (AI) ───────────────────────────────────────────────────────
-	const ai = useArchitectStatus();
 	const [hasSelection, setHasSelection] = React.useState(false);
+	const [ai, setAi] = React.useState<ArchitectStatus>(seedStatus);
+	const aiStatusWanted = useLatch(coachOpen || chatOpen || hasSelection);
 	const [refineBusy, setRefineBusy] = React.useState(false);
 	// Deck-wide deterministic findings (the real lint-core list the editor underlines)
 	// — surfaced in the Coach panel so each can be fixed with AI. A proposed fix is a
@@ -4256,7 +4280,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// On return from the OpenRouter OAuth redirect (?code=), finish the exchange.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on load, which is when the sign-in returns; setActiveAssistant is stable.
 	React.useEffect(() => {
-		resumePendingAuth().then((r) => {
+		// Only a return from the redirect carries a result; any other load skips the model layer entirely.
+		if (!/[?&](?:code|error)=/.test(window.location.search)) return;
+		architect().then((m) => m.resumePendingAuth()).then((r) => {
 			if (r?.status === 'connected') {
 				notify('OpenRouter connected — the Architect can now edit your deck.');
 				// A message was waiting for this connection: reopen the chat, which answers it (the answer-after-connect mark in studio-store.ts).
@@ -4268,7 +4294,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					label: r.retry === 'reload' ? 'Reload' : 'Try again',
 					onClick: () => {
 						if (r.retry === 'reload') location.reload();
-						else connectOpenRouter().catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
+						else architect().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
 					},
 				});
 		});
@@ -4321,7 +4347,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			setRefineBusy(true);
 			notify(`${label}…`);
 			try {
-				const out = await refineSelection(action, sel.text, deckOutputLang(source));
+				const out = await (await architect()).refineSelection(action, sel.text, deckOutputLang(source));
 				if (out.status === 'offline') {
 					notify('Connect a model in Workspace → AI to refine a selection.');
 					setWorkspaceOpen(true);
@@ -4362,7 +4388,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// on a phone (Studio performance audit, PR #2868). After that the promise is settled and costs nothing.
 		const id = setTimeout(() => {
 			firstSlideShown
-				.then(() => (live ? assessDeck(source, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes) : null))
+				.then(() => (live ? Promise.all([coachCore(), findingCardPanel.load()]).then(([c]) => c.assessDeck(source, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes)) : null))
 				.then((a: CoachAssessment | null) => {
 				if (!a || !live) return;
 				setScorecard(a.scorecard);
@@ -4495,7 +4521,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					return rest;
 				});
 			try {
-				const out = await requestFindingFix(src, finding, components);
+				const out = await (await architect()).requestFindingFix(src, finding, components);
 				stopFixTimer(key);
 				if (out.status === 'offline') {
 					notify('Connect a model in Workspace → AI to fix a finding.');
@@ -6255,6 +6281,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// engineering/decisions/2026-11-09-studio-react-mount-profile.md §3 row 3, §4 lever 1.
 	const insertMounted = useLatch(insertOpen);
 	const paneMounted = useLatch(!!paneReq);
+	const changeInsertOpen = (open: boolean) => {
+		setInsertOpen(open);
+		if (!open) setInsertTarget(null);
+	};
+	const changePaneOpen = (open: boolean) => {
+		if (!open) setPaneReq(null);
+	};
 	const feedbackMounted = useLatch(feedbackOpen);
 	const historyMounted = useLatch(historyOpen);
 	const drawerMounted = useLatch(moreOpen);
@@ -6397,6 +6430,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// A measured photo finding and lint's `thin-card-no-ink` on the same slide say one thing with one fix: show the measured
 	// one, as the editor does.
 	photoSlideRef.current = photoFindings[0]?.slide ?? null;
+	// The finding cards' module arrives with the first assessment, before any finding is published (see coachCore).
+	const findingCardState = React.useSyncExternalStore(findingCardPanel.subscribe, findingCardPanel.getState, findingCardPanel.getState);
+	const FindingCard = findingCardState.status === 'fulfilled' ? findingCardState.value : null;
 	const rankedFindings = rankFindings(photoFindings.length ? findings.filter((f) => !(f.rule === 'thin-card-no-ink' && f.slide === photoFindings[0].slide)) : findings);
 	const shownFindings = rankFindings([...rankedFindings.slice(0, 6), ...photoFindings]);
 	// A finding is DRAFTABLE when it has no active fix (idle) or a previously-stale one to
@@ -6452,11 +6488,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// of step. Both narrowings were caught by studio.coach-card-race.test.tsx (#1840), which
 		// parks the round and injects findings directly.
 		if (!assessing && !deckHasContent && !findings.length && FINDINGS_DERIVED_CHIPS.has(id)) card = unassessedCard(id);
-		else if (id === 'top') card = topFixes(findings);
-		else if (id === 'weak') card = weakestSlide(findings);
-		else if (id === 'ask') card = await theAsk(source);
-		else if (id === 'structure') card = await structureCheck(source);
-		else card = await pacing(source, talkMinutes ?? undefined);
+		else {
+			const c = await coachCore();
+			if (id === 'top') card = c.topFixes(findings);
+			else if (id === 'weak') card = c.weakestSlide(findings);
+			else if (id === 'ask') card = await c.theAsk(source);
+			else if (id === 'structure') card = await c.structureCheck(source);
+			else card = await c.pacing(source, talkMinutes ?? undefined);
+		}
 		if (chipRunRef.current !== token) return;
 		setCoachCard({ id, card });
 	};
@@ -6534,7 +6573,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									<button
 										type="button"
 										onClick={() => {
-											void applyProfileToSource(source, profileOverride).then((next) => {
+											void coachCore().then((c) => c.applyProfileToSource(source, profileOverride)).then((next) => {
 												// `withProfile` is idempotent, so re-declaring the profile the deck ALREADY
 												// declares returns a byte-identical string. That is a correct no-op, not a
 												// failure — and it is the most likely way to reach this branch, since the
@@ -6631,7 +6670,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 											if (v > 0) {
 												setTalkMinutes(v);
 												((t) =>
-													pacing(source, v).then((card) => {
+													coachCore().then((c) => c.pacing(source, v)).then((card) => {
 														if (chipRunRef.current !== t) return;
 														setCoachCard({ id: 'pacing', card });
 													}))(++chipRunRef.current);
@@ -6675,6 +6714,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							)}
 						</div>
 					)}
+					{FindingCard && (
 					<ul className="mt-2 list-none space-y-2 pl-0">
 						{displayFindings.map(({ f, key }) => (
 							<FindingCard
@@ -6692,6 +6732,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							/>
 						))}
 					</ul>
+					)}
 					{rankedFindings.length > 6 && <p className="mt-2 text-[11px] text-muted-foreground">+{rankedFindings.length - 6} more — the editor underlines them all.</p>}
 				</ArchCard>
 			)}
@@ -6763,7 +6804,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const diagrams = extractDiagrams(draft);
 			const [a, errs] = await Promise.all([
 				// A one-off lane: every draft the agent writes gets its own answer, and none replaces the Coach's pass.
-				assessDeck(draft, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes, null),
+				coachCore().then((c) => c.assessDeck(draft, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride ?? undefined, editorPalettes, null)),
 				diagrams.length ? import('./mermaid-parse').then((m) => m.checkDiagrams(diagrams, options?.runtimeUrl ?? '')).catch(() => undefined) : Promise.resolve(undefined),
 			]);
 			return { findings: a?.findings ?? [], ...(errs ? { diagrams: errs } : {}) };
@@ -6855,7 +6896,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The six controls the BASIC tier shows, as elements rather than inline JSX, so the Basic
 	// list and their home sections render the SAME control — one source for each (HARD RULE #15).
 	const themeField = (
-		<Field label="Theme" desc="This deck's color palette." find="palette colors brand" help={<>Pinning a theme saves it <strong>with the deck</strong>, so it survives a change to the website theme and travels into every export. <strong>Auto</strong> (the link icon) follows the website theme instead.</>}>
+		<Field setting="theme" desc="This deck's color palette." find="theme palette colors brand" help={<>Pinning a theme saves it <strong>with the deck</strong>, so it survives a change to the website theme and travels into every export. <strong>Auto</strong> (the link icon) follows the website theme instead.</>}>
 			<CatalogSelect
 				ariaLabel="Choose deck theme"
 				swatchShape="round"
@@ -6889,7 +6930,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		</>
 	);
 	const colorModeField = (
-		<Field label="Color mode" desc="Light, dark, or follow something." help={<>The mode the deck opens in <strong>everywhere</strong> it's rendered. <strong>Light</strong> / <strong>Dark</strong> pin it. <strong>System</strong> follows the viewer's OS. <strong>Match site</strong> adopts the host — the website toggle here, the OS in a shared file. <strong>Theme default</strong> uses the theme's own mode. <strong>Print</strong> is ink on white, for paper.</>}>
+		<Field setting="color-mode" desc="Light, dark, or follow something." find="color mode" help={<>The mode the deck opens in <strong>everywhere</strong> it's rendered. <strong>Light</strong> / <strong>Dark</strong> pin it. <strong>System</strong> follows the viewer's OS. <strong>Match site</strong> adopts the host — the website toggle here, the OS in a shared file. <strong>Theme default</strong> uses the theme's own mode. <strong>Print</strong> is ink on white, for paper.</>}>
 			<CatalogSelect
 				ariaLabel="Choose deck color mode"
 				className="w-full"
@@ -6900,7 +6941,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		</Field>
 	);
 	const sizeField = (
-		<Field label="Size" desc="Slide shape and dimensions." find="aspect ratio widescreen portrait square 16:9 4:3" help={<>16:9 is the default landscape. The portrait and square formats are for social and mobile — they change what fits on a slide, so check a dense slide after switching.</>}>
+		<Field setting="size" desc="Slide shape and dimensions." find="size aspect ratio widescreen portrait square 16:9 4:3" help={<>16:9 is the default landscape. The portrait and square formats are for social and mobile — they change what fits on a slide, so check a dense slide after switching.</>}>
 			<CatalogSelect
 				ariaLabel="Choose deck size"
 				className="w-full"
@@ -6911,7 +6952,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		</Field>
 	);
 	const venueField = (
-		<Field label="Venue" desc="Where it is seen." find="venue room projector hall conference huddle laptop phone tablet social scale" help={<>The type size for where the deck is seen. A 16:9 deck is sized for a room: Laptop 1x, Huddle 1.15x, Conference 1.3x, Hall 1.5x. A square, portrait or story deck is read in a hand, so it defaults to Phone, and its steps are set for its shape. A fixed setting, like zoom — a slide too full for it clips and is flagged, never shrunk.</>}>
+		<Field setting="venue" desc="Where it is seen." find="venue room projector hall conference huddle laptop phone tablet social scale" help={<>The type size for where the deck is seen. A 16:9 deck is sized for a room: Laptop 1x, Huddle 1.15x, Conference 1.3x, Hall 1.5x. A square, portrait or story deck is read in a hand, so it defaults to Phone, and its steps are set for its shape. A fixed setting, like zoom — a slide too full for it clips and is flagged, never shrunk.</>}>
 			<CatalogSelect
 				ariaLabel="Choose deck venue"
 				className="w-full"
@@ -6922,7 +6963,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		</Field>
 	);
 	const typographyField = (
-		<Field label="Typography" desc="The type set: faces, eyebrow and chart text." find="type typography font fonts face typeface serif sans heading body eyebrow ledger poster festival classic" help={<>A curated set chooses the heading and body faces, the eyebrow&apos;s voice and the chart&apos;s text together, so the layers stay apart. Classic is the default; a preset picks one, and this choice wins. <code>drawing: sketch</code> keeps its own hand type.</>}>
+		<Field setting="typography" desc="The type set: faces, eyebrow and chart text." find="typography type font fonts face typeface serif sans heading body eyebrow ledger poster festival classic" help={<>A curated set chooses the heading and body faces, the eyebrow&apos;s voice and the chart&apos;s text together, so the layers stay apart. Classic is the default; a preset picks one, and this choice wins. <code>drawing: sketch</code> keeps its own hand type.</>}>
 			<CatalogSelect
 				ariaLabel="Choose deck typography"
 				className="w-full"
@@ -6932,10 +6973,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		</Field>
 	);
 	const pageNumbersField = (
-		<Field label="Page numbers" desc="Number every slide." find="pagination paginate"><Toggle label="Page numbers" on={pageNumbers} onClick={togglePageNumbers} /></Field>
+		<Field setting="pagination" desc="Number every slide." find="page numbers pagination paginate"><Toggle label={settingLabel('pagination')} on={pageNumbers} onClick={togglePageNumbers} /></Field>
 	);
 	const logoField = (
-		<TextRow label="Logo" desc="A path or URL to your mark." find="brand mark image" help={<>Drawn into the masthead of every slide. Point it at a file beside the deck (<code>./brand/mark.svg</code>) or a full URL. A local file is dropped from an in-browser export, which has no filesystem to copy it from — use a URL if the deck is going to be shared as a bundle.</>} value={logo} placeholder="e.g. ./brand/mark.svg" onCommit={setLogo} />
+		<TextRow setting="logo" desc="A path or URL to your mark." find="logo brand mark image" help={<>Drawn into the masthead of every slide. Point it at a file beside the deck (<code>./brand/mark.svg</code>) or a full URL. A local file is dropped from an in-browser export, which has no filesystem to copy it from — use a URL if the deck is going to be shared as a bundle.</>} value={logo} placeholder="e.g. ./brand/mark.svg" onCommit={setLogo} />
 	);
 	const deckSections: { value: DeckTab; label: string; keywords: string; body: () => React.ReactNode }[] = [
 		{
@@ -6956,12 +6997,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				{sizeField}
 				{venueField}
 				{typographyField}
-				<Field label="Mode" desc="Crisp, or hand-drawn." find="drawing sketch clean hand drawn" help={<>The rendering hand: <strong>Clean</strong> is the default; <strong>Sketch</strong> draws headings, boxes and rules by hand. Separate from Finish — the two combine.</>}>
+				<Field setting="drawing" desc="Crisp, or hand-drawn." find="mode drawing sketch clean hand drawn" help={<>The rendering hand: <strong>Clean</strong> is the default; <strong>Sketch</strong> draws headings, boxes and rules by hand. Separate from Finish — the two combine.</>}>
 					{/* How the slides are DRAWN (clean / sketch / sketch-headings) — a separate axis
 					    from Finish (the backdrop). The two compose. Front-matter key `drawing:`. */}
-					<CatalogSelect ariaLabel="Choose mode" className="w-full" {...autoField(activeDrawing(drawing).name, 'clean', setDrawing, [{ options: catalogOptions(DRAWINGS) }])} />
+					<CatalogSelect ariaLabel={`Choose ${settingLabel('drawing').toLowerCase()}`} className="w-full" {...autoField(activeDrawing(drawing).name, 'clean', setDrawing, [{ options: catalogOptions(DRAWINGS) }])} />
 				</Field>
-				<Field label="Finish" desc="A backdrop behind every slide." find="background texture gradient grain wash" help={<>A palette-blind layer stack — a soft gradient, wash or grain — painted behind the content. It follows whatever palette the deck is on, so it never fights the theme. Tune one in Fabricate to save your own.</>}>
+				<Field setting="finish" desc="A backdrop behind every slide." find="finish background texture gradient grain wash" help={<>A palette-blind layer stack — a soft gradient, wash or grain — painted behind the content. It follows whatever palette the deck is on, so it never fights the theme. Tune one in Fabricate to save your own.</>}>
 					<CatalogSelect
 						ariaLabel="Choose finish"
 						className="w-full"
@@ -6978,10 +7019,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					/>
 				</Field>
 				{finish !== 'none' && (
-					<>
+					<KeyGroup setting="backdrop" find="backdrop restraint dim fade opacity mask clear spotlight window">
 						{/* The deck `backdrop:` register — ONE line, two halves, so two rows of one
 						    control each (a pair of selects does not fit the half-row control column). */}
-						<Field label="Backdrop strength" desc="How strongly the finish shows." find="backdrop restraint dim fade opacity" help={<>Dims the finish on every slide without changing it. <strong>Finish's own</strong> keeps whatever the finish was designed with. Written as <code>backdrop: 40</code>; a slide can override it in its own settings.</>}>
+						<Field setting="backdrop" axis="strength" desc="How strongly the finish shows." find="backdrop strength backdrop restraint dim fade opacity" help={<>Dims the finish on every slide without changing it. <strong>Finish's own</strong> keeps whatever the finish was designed with. Written as <code>backdrop: 40</code>; a slide can override it in its own settings.</>}>
 							<CatalogSelect
 								ariaLabel="Backdrop strength"
 								value={deckBd.strength ?? AUTO_VALUE}
@@ -6990,7 +7031,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								groups={withAutoHead([{ options: BACKDROP_STRENGTHS.map((n) => ({ value: n, label: n === 'full' ? '100%' : `${n}%` })) }], { label: "Finish's own" })}
 							/>
 						</Field>
-						<Field label="Backdrop mask" desc="Where the finish shows." find="backdrop clear spotlight window mask" help={<><strong>Clear behind</strong> keeps the words on clean canvas, so the finish reads at the margins. A <strong>Window</strong> shows it in one spot only. <strong>No mask</strong> discards a finish's own clearance. Written as <code>backdrop: clear</code>.</>}>
+						<Field setting="backdrop" axis="mask" desc="Where the finish shows." find="backdrop mask backdrop clear spotlight window mask" help={<><strong>Clear behind</strong> keeps the words on clean canvas, so the finish reads at the margins. A <strong>Window</strong> shows it in one spot only. <strong>No mask</strong> discards a finish's own clearance. Written as <code>backdrop: clear</code>.</>}>
 							<CatalogSelect
 								ariaLabel="Backdrop mask"
 								value={deckBd.mask ?? AUTO_VALUE}
@@ -6999,7 +7040,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								groups={withAutoHead([{ options: BACKDROP_MASKS.map((m) => ({ value: m, label: m === 'clear' ? 'Clear behind' : m === 'open' ? 'No mask' : m === 'clear-footer' ? 'Clear the footer' : m === 'clear-hero' ? 'Clear footer and hero' : `Window ${m.slice(5).toUpperCase()}` })) }], { label: "Finish's own" })}
 							/>
 						</Field>
-					</>
+					</KeyGroup>
 				)}
 				{savedFinishes.length > 0 && (
 					<SettingsBlock terms="manage saved finishes backdrop delete" className="mt-2 space-y-0.5">
@@ -7015,37 +7056,37 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				)}
 				{/* Card lift — the opt-in "Struck" elevation. A deck-wide surface toggle
 				    alongside Finish; per-slide `_class: card-lift-on`/`card-lift-off` override. */}
-				<Field label="Card lift" desc="A soft shadow under card surfaces." find="shadow elevation struck" help={<>The "Struck" elevation — a zero-blur shadow that lifts cards, KPI tiles and stats off the slide. It reads in both light and dark and survives the PDF export. A slide opts out with <code>_class: card-lift-off</code>.</>}><Toggle label="Card lift" on={lift} onClick={toggleLift} /></Field>
+				<Field setting="card-lift" desc="A soft shadow under card surfaces." find="card lift shadow elevation struck" help={<>The "Struck" elevation — a zero-blur shadow that lifts cards, KPI tiles and stats off the slide. It reads in both light and dark and survives the PDF export. A slide opts out with <code>_class: card-lift-off</code>.</>}><Toggle label="Card lift" on={lift} onClick={toggleLift} /></Field>
 				{/* Chart finish — how every chart spends its color. Deck-wide here; a slide
 				    overrides it from its own settings (`_class: chart-finish-*`). */}
-				<Field label="Marks" desc="How every chart spends its color." find="chart finish pigment etch tone color charts" help={<>How every chart on the deck spends its color. <strong>Pigment</strong> (the default) puts it in the body: full-strength, flat color. <strong>Etch</strong> puts it in the line: a whisper of color under a doubled edge. <strong>Tone</strong> puts it in value: one hue in stepped shades. Every mark keeps an ink edge, and the a11y themes keep their patterns, under every finish. A slide overrides it with <code>_class: chart-finish-*</code>.</>}>
-					<CatalogSelect ariaLabel="Choose marks" className="w-full" {...autoField(activeChartFinish(marks).name, DEFAULT_CHART_FINISH, setMarks, [{ options: catalogOptions(CHART_FINISHES) }])} />
+				<Field setting="chart-finish" desc="How every chart spends its color." find="marks chart finish pigment etch tone color charts" help={<>How every chart on the deck spends its color. <strong>Pigment</strong> (the default) puts it in the body: full-strength, flat color. <strong>Etch</strong> puts it in the line: a whisper of color under a doubled edge. <strong>Tone</strong> puts it in value: one hue in stepped shades. Every mark keeps an ink edge, and the a11y themes keep their patterns, under every finish. A slide overrides it with <code>_class: chart-finish-*</code>.</>}>
+					<CatalogSelect ariaLabel={`Choose ${settingLabel('chart-finish').toLowerCase()}`} className="w-full" {...autoField(activeChartFinish(marks).name, DEFAULT_CHART_FINISH, setMarks, [{ options: catalogOptions(CHART_FINISHES) }])} />
 				</Field>
 				{/* The deck `agenda:` register — ONE line, two axes, so two rows (the Card tags pattern). */}
-				<SubGroup label="Agenda">
+				<KeyGroup setting="agenda" find="agenda contents">
 					{(['style', 'pages'] as const).map((axis) => {
 						const meta = {
-							style: { label: 'Style', desc: 'How every agenda in the deck looks.', find: 'agenda contents ledger circles checks toc', help: <>The ledger reads as a contents page, circles as a track of stops, and checks as done, here and ahead. One slide keeps its own with <code>_class: agenda circles</code>, or <code>agenda-ledger</code> to stay on the ledger.</> },
+							style: { label: 'Style', desc: 'How every agenda in the deck looks.', find: 'agenda contents ledger circles checks toc', help: <>Contents reads as a contents page, circles as a track of stops, and checks as done, here and ahead. One slide keeps its own with <code>_class: agenda circles</code>, or <code>agenda-contents</code> to keep the contents style.</> },
 							pages: { label: 'Page numbers', desc: 'On agendas filled from the dividers.', find: 'agenda page numbers references contents', help: <>An agenda with a heading and no list fills itself from the deck&apos;s dividers, each item with the page its section starts on. An agenda you write yourself is never changed.</> },
 						}[axis];
 						return (
-							<Field key={axis} label={meta.label} desc={meta.desc} find={meta.find} help={meta.help}>
+							<Field key={axis} setting="agenda" axis={axis} desc={meta.desc} find={`${meta.label.toLowerCase()} ${meta.find}`} help={meta.help}>
 								<CatalogSelect
 									ariaLabel={`Choose agenda ${axis === 'style' ? 'style' : 'page numbers'}`}
 									value={agendaWordsNow[axis] && agendaOptions(axis).includes(agendaWordsNow[axis] as string) ? (agendaWordsNow[axis] as string) : AUTO_VALUE}
 									onValueChange={(v) => setAgendaWord(axis, v)}
 									className="w-full"
-									groups={withAutoHead([{ options: agendaOptions(axis).map((w) => ({ value: w, label: agendaLabel(w) })) }], { label: agendaLabel(axis === 'style' ? 'ledger' : 'pages') })}
+									groups={withAutoHead([{ options: agendaOptions(axis).map((w) => ({ value: w, label: agendaLabel(w) })) }], { label: agendaLabel(axis === 'style' ? 'contents' : 'pages') })}
 								/>
 							</Field>
 						);
 					})}
-				</SubGroup>
+				</KeyGroup>
 				{/* The deck `card-tag:` register — ONE line, four axes, so four rows of one select each
 				    (the Backdrop pattern). Auto on every axis removes the key. */}
-				<SubGroup label="Card tags">
+				<KeyGroup setting="card-tag" find="card tags label badge">
 					{CARD_TAG_ROWS.map((row) => (
-						<Field key={row.axis} label={row.label} desc={row.desc} find={row.find} help={row.help}>
+						<Field key={row.axis} setting="card-tag" axis={row.axis} desc={row.desc} find={`${row.label.toLowerCase()} ${row.find}`} help={row.help}>
 							<CatalogSelect
 								ariaLabel={row.label}
 								value={deckTag[row.axis] ?? AUTO_VALUE}
@@ -7055,21 +7096,23 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							/>
 						</Field>
 					))}
-				</SubGroup>
+				</KeyGroup>
 				<SubGroup label="Frame and fit">
-					<Field label="Corners" desc="Square or rounded slide corners." help={<>Rounds the <strong>slide surface itself</strong> — a lighter, more screen-native frame. Square is the default. A slide opts back out with <code>_class: slide-corners-square</code>.</>}>
-						<CatalogSelect ariaLabel="Choose corners" className="w-full" {...autoField(activeSlideCorners(corners).name, activeSlideCorners(presetBaseline(source, 'slide-corners')).name, setCorners, [{ options: catalogOptions(SLIDE_CORNERS, glyphs('slide-corners')) }])} />
+					<Field setting="slide-corners" desc="Square or rounded slide corners." find="corners" help={<>Rounds the <strong>slide surface itself</strong> — a lighter, more screen-native frame. Square is the default. A slide opts back out with <code>_class: slide-corners-square</code>.</>}>
+						<CatalogSelect ariaLabel={`Choose ${settingLabel('slide-corners').toLowerCase()}`} className="w-full" {...autoField(activeSlideCorners(corners).name, activeSlideCorners(presetBaseline(source, 'slide-corners')).name, setCorners, [{ options: catalogOptions(SLIDE_CORNERS, glyphs('slide-corners')) }])} />
 					</Field>
-					<Field label="Claim" desc="How much frame content sits inside." help={<>How much of the slide the content claims. <strong>Framed</strong> is the standard margin. <strong>Quiet</strong> pulls the frame back for dense or serial slides, <strong>Hero</strong> pushes it out for a statement, and <strong>Bleed</strong> runs content to the edges with no frame at all.</>}>
+					<Field setting="claim" desc="How much frame content sits inside." find="claim" help={<>How much of the slide the content claims. <strong>Framed</strong> is the standard margin. <strong>Quiet</strong> pulls the frame back for dense or serial slides, <strong>Hero</strong> pushes it out for a statement, and <strong>Bleed</strong> runs content to the edges with no frame at all.</>}>
 						<CatalogSelect ariaLabel="Choose claim" className="w-full" {...autoField(activeClaim(claim).name, 'framed', setClaim, [{ options: catalogOptions(CLAIMS) }])} />
 					</Field>
-					<Field label="Align up and down" desc="Where content sits between the title and the floor." find="align vertical top middle bottom spread fill cards rows center" help={<><strong>Auto</strong> lets each layout choose. Written as <code>align: bottom</code>; a slide overrides it with <code>_class: align-top</code>.</>}>
-						<CatalogSelect ariaLabel="Choose vertical alignment" value={deckAlign.v?.name ?? AUTO_VALUE} onValueChange={setAlignAxis('v')} className="w-full" groups={withAutoHead([{ options: catalogOptions(ALIGN_VERTICAL, glyphs('alignV')) }], { label: "Layout's own" }, { title: 'Each layout decides (no up-and-down word in align:).' })} />
-					</Field>
-					<Field label="Align side to side" desc="Where content sits between the edges." find="align horizontal left center right full" help={<><strong>Auto</strong> lets each layout choose. <code>align: center</code> alone centers both ways; a slide overrides it with <code>_class: align-right</code>.</>}>
-						<CatalogSelect ariaLabel="Choose horizontal alignment" value={deckAlign.h?.name ?? AUTO_VALUE} onValueChange={setAlignAxis('h')} className="w-full" groups={withAutoHead([{ options: catalogOptions(ALIGN_HORIZONTAL, glyphs('alignH')) }], { label: "Layout's own" }, { title: 'Each layout decides (no side-to-side word in align:).' })} />
-					</Field>
-					<Field label="Fit" desc="What the engine may do to make a slide fit." find="fit guards trim overflow heal report split cut strict loose measure pack" help={<><strong>Measure and split</strong> (the default) measures each slide: one that fits stays one page, and one that overflows splits into as many items a page as fit. It never changes the type size — a venue is a fixed setting. <strong>Split by count</strong> splits by a set number of items a page, without measuring. <strong>Split by count and trim</strong> also lets the engine cut the tail of text that does not fit. <strong>Report only</strong> changes nothing: a slide that does not fit is clipped and flagged. A slide overrides it with <code>_class: fit-report</code>, <code>fit-heal</code> or <code>fit-trim</code>.</>}>
+					<KeyGroup setting="align" find="align alignment">
+						<Field setting="align" axis="vertical" desc="Where content sits between the title and the floor." find="align up and down align vertical top middle bottom spread fill cards rows center" help={<><strong>Auto</strong> lets each layout choose. Written as <code>align: bottom</code>; a slide overrides it with <code>_class: align-top</code>.</>}>
+							<CatalogSelect ariaLabel="Choose vertical alignment" value={deckAlign.v?.name ?? AUTO_VALUE} onValueChange={setAlignAxis('v')} className="w-full" groups={withAutoHead([{ options: catalogOptions(ALIGN_VERTICAL, glyphs('alignV')) }], { label: "Layout's own" }, { title: 'Each layout decides (no up-and-down word in align:).' })} />
+						</Field>
+						<Field setting="align" axis="horizontal" desc="Where content sits between the edges." find="align side to side align horizontal left center right full" help={<><strong>Auto</strong> lets each layout choose. <code>align: center</code> alone centers both ways; a slide overrides it with <code>_class: align-right</code>.</>}>
+							<CatalogSelect ariaLabel="Choose horizontal alignment" value={deckAlign.h?.name ?? AUTO_VALUE} onValueChange={setAlignAxis('h')} className="w-full" groups={withAutoHead([{ options: catalogOptions(ALIGN_HORIZONTAL, glyphs('alignH')) }], { label: "Layout's own" }, { title: 'Each layout decides (no side-to-side word in align:).' })} />
+						</Field>
+					</KeyGroup>
+					<Field setting="fit" desc="What the engine may do to make a slide fit." find="fit guards trim overflow heal report split cut strict loose measure pack" help={<><strong>Measure and split</strong> (the default) measures each slide: one that fits stays one page, and one that overflows splits into as many items a page as fit. It never changes the type size — a venue is a fixed setting. <strong>Split by count</strong> splits by a set number of items a page, without measuring. <strong>Split by count and trim</strong> also lets the engine cut the tail of text that does not fit. <strong>Report only</strong> changes nothing: a slide that does not fit is clipped and flagged. A slide overrides it with <code>_class: fit-report</code>, <code>fit-heal</code> or <code>fit-trim</code>.</>}>
 						<CatalogSelect ariaLabel="Choose how slides fit" className="w-full" {...autoField(fit, 'pack', setFit, [{ options: catalogOptions(FIT, glyphs('fit')) }])} />
 					</Field>
 				</SubGroup>
@@ -7083,22 +7126,22 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			body: () => (
 			<div>
 				<TabNote>The furniture that repeats on every slide — running header and footer, page numbers, the section rail, and your logo.</TabNote>
-				<TextRow label="Header" desc="The line along the top. Blank hides it." find="running title chrome" help={<>A deck title or client name, repeated on every slide. Any slide can hide it on its own with <code>_class: no-header</code>.</>} value={headerText} placeholder={`e.g. ${deckTitle}`} onCommit={setHeaderText} />
-				<TextRow label="Footer" desc="The line along the bottom. Blank hides it." find="running confidential chrome" help={<>A confidentiality or source line, repeated on every slide. Any slide can hide it on its own with <code>_class: no-footer</code>.</>} value={footerText} placeholder="e.g. Confidential" onCommit={setFooterText} />
+				<TextRow setting="header" desc="The line along the top. Blank hides it." find="header running title chrome" help={<>A deck title or client name, repeated on every slide. Any slide can hide it on its own with <code>_class: no-header</code>.</>} value={headerText} placeholder={`e.g. ${deckTitle}`} onCommit={setHeaderText} />
+				<TextRow setting="footer" desc="The line along the bottom. Blank hides it." find="footer running confidential chrome" help={<>A confidentiality or source line, repeated on every slide. Any slide can hide it on its own with <code>_class: no-footer</code>.</>} value={footerText} placeholder="e.g. Confidential" onCommit={setFooterText} />
 				{pageNumbersField}
-				<Field label="Section rail" desc="Where you are, one mark per section." find="progress no-progress progress-track" help={<>One mark per section, the current one lit; dividers show it larger. Drawn on its own from three sections and fifteen slides.</>}><Toggle label="Section rail" on={deckRail} onClick={toggleDeckRail} /></Field>
+				<Field setting="progress-track" desc="Where you are, one mark per section." find="section rail progress no-progress progress-track" help={<>One mark per section, the current one lit; dividers show it larger. Drawn on its own from three sections and fifteen slides.</>}><Toggle label={settingLabel('progress-track')} on={deckRail} onClick={toggleDeckRail} /></Field>
 				{deckRail && (
 					// A SCOPE for the same reason as the logo's: `Position` and `Style` do not say "rail".
-					<SettingsScope label="Section rail" keywords="progress dots bar progress-track" className="mt-1 space-y-0.5 border-l-2 border-border pl-2.5">
+					<SettingsScope label={settingLabel('progress-track')} keywords="section rail progress dots line bar progress-track" className={KEY_AXES}>
 						{(['placement', 'style'] as const).map((axis) => {
 							const meta = {
 								placement: { label: 'Position', desc: railWords.placement === 'center' ? 'A long footer line shortens.' : railWords.placement === 'edge' ? 'Upright, mid-height.' : 'Beside the page number.', help: <>One slide can move its own with <code>_class: progress-track-edge</code>.</> },
-								style: { label: 'Style', desc: railWords.style === 'bar' ? 'One segment per section.' : 'One dot per section.', help: <>The current section is lit in either.</> },
+								style: { label: 'Style', desc: railWords.style === 'line' ? 'One segment per section.' : 'One dot per section.', help: <>The current section is lit in either.</> },
 							}[axis];
 							return (
-								<Field key={axis} label={meta.label} desc={meta.desc} help={meta.help}>
+								<Field key={axis} setting="progress-track" axis={axis} desc={meta.desc} find={meta.label.toLowerCase()} help={meta.help}>
 									<CatalogSelect
-										ariaLabel={`Choose section rail ${axis === 'placement' ? 'position' : 'style'}`}
+										ariaLabel={`Choose ${settingLabel('progress-track').toLowerCase()} ${settingLabel('progress-track', axis).toLowerCase()}`}
 										value={railWords[axis] && progressTrackOptions(axis).includes(railWords[axis] as string) ? (railWords[axis] as string) : AUTO_VALUE}
 										onValueChange={(v) => setRailWord(axis, v)}
 										className="w-full"
@@ -7119,26 +7162,26 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					// A SCOPE, not a bare marked div: these rows are `Position`, `Color`, `Size` and
 					// `Show on`, and not one of them says "logo" — so searching the word that is the
 					// entire reason they exist must keep all four.
-					<SettingsScope label="Logo" keywords="brand mark image" className="mt-1 space-y-0.5 border-l-2 border-border pl-2.5">
+					<SettingsScope label={settingLabel('logo')} keywords="brand mark image" className={KEY_AXES}>
 						{(['placement', 'color', 'size', 'scope'] as const).map((axis) => {
 							const meta = {
-								placement: { label: 'Position', desc: logoWords.placement ? (LOGO_PLACEMENT_HIDES[logoWords.placement] ?? '') : 'Top right, beside the header.', help: <>Which of the six berths the logo sits in: a corner, or the top or bottom center. Whatever chrome lives in that band stands down so the mark never overlaps it — the brand wins. Written as one word on the <code>logo-finish:</code> line.</> },
-								color: { label: 'Color', desc: 'Auto, or a palette color.', help: <><strong>Auto</strong> keeps the faint watermark that flips on dark slides. A palette color recolors the mark from the theme and follows light and dark on its own; the blends mix two roles evenly. <strong>Original colors</strong> keeps the file's own colors with nothing behind them; the plate is a separate word in <code>logo-finish:</code>.</> },
+								placement: { label: 'Position', desc: logoWords.placement ? (LOGO_PLACEMENT_HIDES[logoWords.placement] ?? '') : 'Top right, beside the header.', help: <>Which of the six berths the logo sits in: a corner, or the top or bottom center. Whatever chrome lives in that band stands down so the mark never overlaps it — the brand wins. Written as one word on the <code>logo:</code> line.</> },
+								color: { label: 'Color', desc: 'Auto, or a palette color.', help: <><strong>Auto</strong> keeps the faint watermark that flips on dark slides. A palette color recolors the mark from the theme and follows light and dark on its own; the blends mix two roles evenly. <strong>Original colors</strong> keeps the file's own colors with nothing behind them; the plate is a separate word on the <code>logo:</code> line.</> },
 								size: { label: 'Size', desc: 'Small, medium or large.', help: <>Scales the mark — medium is the default size.</> },
 								scope: { label: 'Show on', desc: 'Every slide, or just the cover.', help: <>The title slide only means the deck's first slide and any slide using the <code>title</code> layout. One slide can hide the logo with <code>_class: no-logo</code>.</> },
 							}[axis];
 							return (
-								<Field key={axis} label={meta.label} desc={meta.desc} help={meta.help}>
+								<Field key={axis} setting="logo" axis={axis} desc={meta.desc} find={meta.label.toLowerCase()} help={meta.help}>
 									<CatalogSelect
-										ariaLabel={`Choose logo ${axis === 'placement' ? 'position' : axis === 'scope' ? 'scope' : axis}`}
-										value={logoWords[axis] && (axis === 'placement' || logoWords[axis] !== logoFinishWords(axis)[0]) ? (logoWords[axis] as string) : AUTO_VALUE}
+										ariaLabel={`Choose ${settingLabel('logo').toLowerCase()} ${settingLabel('logo', axis).toLowerCase()}`}
+										value={logoWords[axis] && (axis === 'placement' || logoWords[axis] !== logoWordsOf(axis)[0]) ? (logoWords[axis] as string) : AUTO_VALUE}
 										onValueChange={(v) => setLogoWord(axis, v)}
 										className="w-full"
 										// Placement's Auto is the ABSENCE of a word (top right, beside the header),
 										// which no listed word gives: naming `top-right` also clears the header.
 										groups={withAutoHead(
-											[{ options: logoFinishOptions(axis).map((w) => ({ value: w, label: axis === 'placement' && w === 'top-right' ? 'Top right, header clear' : logoFinishLabel(w), icon: logoGlyph(axis, w) })) }],
-											{ label: axis === 'placement' ? 'Top right' : axis === 'color' ? 'Watermark' : logoFinishLabel(logoFinishWords(axis)[0]) },
+											[{ options: logoWordOptions(axis).map((w) => ({ value: w, label: axis === 'placement' && w === 'top-right' ? 'Top right, header clear' : logoWordLabel(w), icon: logoGlyph(axis, w) })) }],
+											{ label: axis === 'placement' ? 'Top right' : axis === 'color' ? 'Watermark' : logoWordLabel(logoWordsOf(axis)[0]) },
 										)}
 									/>
 								</Field>
@@ -7146,7 +7189,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						})}
 					</SettingsScope>
 				)}
-				<TextRow label="Meta line" desc="Small print in the masthead bay." help={<>The status line beside the heading — a date, a document number, a review stage. Distinct from the footer: it belongs to the masthead, so it sits with the title rather than at the foot of the slide.</>} value={metaLine} placeholder="e.g. Q3 FY26 · Board review" onCommit={setMetaLine} />
+				<TextRow setting="meta" desc="Small print in the masthead bay." find="meta line" help={<>The status line beside the heading — a date, a document number, a review stage. Distinct from the footer: it belongs to the masthead, so it sits with the title rather than at the foot of the slide.</>} value={metaLine} placeholder="e.g. Q3 FY26 · Board review" onCommit={setMetaLine} />
 			</div>
 			),
 		},
@@ -7186,14 +7229,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			<div>
 				<TabNote>What this deck is and how it's put together — set once, mostly at the start.</TabNote>
 				<TextRow
-					label="Deck name"
+					setting="title"
 					desc="What this deck is called."
+					find="deck name"
 					help={<>Used in the deck switcher, in Share, and as the export filename. {deckNameOverride.trim() ? <>Clear the field to go back to following the cover heading.</> : <>Right now it follows the cover heading (“{deckTitle}”) — type a name here only when the shelf name isn't what belongs on the title slide.</>}</>}
 					value={deckNameOverride}
 					placeholder="Follows the cover heading"
 					onCommit={setDeckName}
 				/>
-				<Field label="Language" desc="The deck's language." help={<>Two things at once: the document language carried into every export and read-aloud, and the language the AI writes content in (unless <strong>AI writes in</strong> below says otherwise). <strong>Auto</strong> (the link icon) inherits the workspace default. English only for now.</>}>
+				<Field setting="lang" desc="The deck's language." find="language" help={<>Two things at once: the document language carried into every export and read-aloud, and the language the AI writes content in (unless <strong>AI writes in</strong> below says otherwise). <strong>Auto</strong> (the link icon) inherits the workspace default. English only for now.</>}>
 					<LanguageSelect
 						value={deckLang || LANG_AUTO}
 						ariaLabel="Choose deck language"
@@ -7203,22 +7247,22 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						onValueChange={setDeckLang}
 					/>
 				</Field>
-				<Field label="AI writes in" desc="The language of AI-written content." find="ai-lang output language spelling" help={<>The language the AI drafts and rewrites this deck in, when it should differ from the deck's own — say a US deck whose client copy is in British spelling. <strong>Auto</strong> (the link icon) follows the deck language above.</>}>
+				<Field setting="ai-lang" desc="The language of AI-written content." find="ai writes in ai-lang output language spelling" help={<>The language the AI drafts and rewrites this deck in, when it should differ from the deck's own — say a US deck whose client copy is in British spelling. <strong>Auto</strong> (the link icon) follows the deck language above.</>}>
 					<LanguageSelect
 						value={deckAiLang || LANG_AUTO}
-						ariaLabel="Choose AI output language"
+						ariaLabel={`Choose ${settingLabel('ai-lang')}`}
 						includeAuto
 						autoLabel={`Automatic — ${langDisplay(deckLang || workspaceLang)}`}
 						resolvedAuto={langDisplay(deckLang || workspaceLang)}
 						onValueChange={setDeckAiLang}
 					/>
 				</Field>
-				<Field label="New slide on" desc="Headings, or --- dividers." find="split divider break" help={<>How the markdown body divides into slides. <strong>Headings</strong> (the default) starts a slide at each <code>##</code>, so the deck needs no separators — a <code>---</code> still works. <strong>Dividers</strong> splits only on <code>---</code>.</>}>
+				<Field setting="split" desc="Headings, or --- dividers." find="new slide on split divider break" help={<>How the markdown body divides into slides. <strong>Headings</strong> (the default) starts a slide at each <code>##</code>, so the deck needs no separators — a <code>---</code> still works. <strong>Dividers</strong> splits only on <code>---</code>.</>}>
 					<CatalogSelect ariaLabel="Choose how slides split" className="w-full" {...autoField(slideSplit, 'headings', setSlideSplit, [{ options: [{ value: 'headings', label: 'Each ## heading', icon: optionGlyph('split', 'headings') }, { value: 'rule', label: '--- dividers only', icon: optionGlyph('split', 'rule') }] }])} />
 				</Field>
-				<Field label="Inline pills and marks" desc={'Draw {LABEL} pills and [x] marks in inline code.'} help={<>On by default: <code>{'`{STABLE, c2}`'}</code> draws a pill and <code>{'`[x]`'}</code> draws a state disc, anywhere inline code goes. Turn it off and <strong>every</strong> single-backtick span stays literal text — the switch to reach for when a deck written elsewhere says <code>[x]</code> or <code>{'{LABEL}'}</code> in its prose and you want none of it interpreted. For a single span, escape it instead: <code>{'`\\[x]`'}</code>.</>}><Toggle label="Inline pills and marks" on={inlineCodeRich} onClick={toggleInlineCode} /></Field>
-				<Field label="Auto-glossary" desc="Append a glossary slide." help={<>Builds a reference appendix from the <strong>definitions</strong> in your deck’s terms (Speech ▸ Terms). It shows in the live preview — but only once at least one term carries a definition, so nothing appears until then.</>}><Toggle label="Auto-glossary" on={glossaryOn} onClick={toggleGlossary} /></Field>
-				<TextRow label="Default slide class" desc="A modifier applied to every slide." help={<>Space-separated modifiers stamped on every slide — e.g. <code>safe</code>. Color belongs to <strong>Color mode</strong>, which supersedes a <code>dark</code>/<code>light</code> token here, and a component name is ignored outright. The Section rail toggle and the Content tab own their tokens in this key, so those are not shown here.</>} value={deckClass} placeholder="e.g. safe" onCommit={setDeckClass} />
+				<Field setting="inline-code" desc={'Draw {LABEL} pills and [x] marks in inline code.'} find="inline pills and marks" help={<>On by default: <code>{'`{STABLE, c2}`'}</code> draws a pill and <code>{'`[x]`'}</code> draws a state disc, anywhere inline code goes. Turn it off and <strong>every</strong> single-backtick span stays literal text — the switch to reach for when a deck written elsewhere says <code>[x]</code> or <code>{'{LABEL}'}</code> in its prose and you want none of it interpreted. For a single span, escape it instead: <code>{'`\\[x]`'}</code>.</>}><Toggle label={settingLabel('inline-code')} on={inlineCodeRich} onClick={toggleInlineCode} /></Field>
+				<Field setting="glossary" desc="Append a glossary slide." find="auto-glossary" help={<>Builds a reference appendix from the <strong>definitions</strong> in your deck’s terms (Speech ▸ Terms). It shows in the live preview — but only once at least one term carries a definition, so nothing appears until then.</>}><Toggle label="Auto-glossary" on={glossaryOn} onClick={toggleGlossary} /></Field>
+				<TextRow setting="class" desc="A modifier applied to every slide." find="default slide class" help={<>Space-separated modifiers stamped on every slide — e.g. <code>safe</code>. Color belongs to <strong>Color Mode</strong>, which supersedes a <code>dark</code>/<code>light</code> token here, and a component name is ignored outright. The Section rail toggle and the Content tab own their tokens in this key, so those are not shown here.</>} value={deckClass} placeholder="e.g. safe" onCommit={setDeckClass} />
 				{/* Developer — the two preview-only authoring aids. They used to be a footer
 				    disclosure hanging below the tab strip; they are facts about this deck like
 				    everything else here, so they live in General's own "more" instead. */}
@@ -7227,12 +7271,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    `SubGroup` already disappears under search when nothing inside it matched — so
 					    this shows exactly when a developer row it frames is on screen. */}
 					<p className="mb-2 text-[11px] leading-snug text-muted-foreground">Aids while you write. Preview-only — none of this appears in the export.</p>
-					<Field label="Inline validation" desc="Flag unknown components as you type." find="developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off — the editor stops flagging components.' : 'Inline validation on — unknown components are flagged again.'); return !v; }); }} /></Field>
+					<Field label="Inline validation" desc="Flag unknown components as you type." find="inline validation developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off — the editor stops flagging components.' : 'Inline validation on — unknown components are flagged again.'); return !v; }); }} /></Field>
 					{/* Debug overlay — outlines every box by layout mode and labels the
 					    structural ones on hover; `always` pins them. A deck setting (`debug:`
 					    front matter), preview-only, stripped from every export.
 					    engineering/decisions/2026-07-01-debug-bounding-boxes.md */}
-					<Field label="Debug overlay" desc="Outline every layout box." find="developer boxes grid flex" help={<>Outlines each box by layout mode (grid / flex / flow) and labels the structural ones. <strong>Verbose</strong> adds the class and box levers. Stripped from every export, so it can safely ride in the deck.</>}>
+					<Field setting="debug" desc="Outline every layout box." find="debug overlay developer boxes grid flex" help={<>Outlines each box by layout mode (grid / flex / flow) and labels the structural ones. <strong>Verbose</strong> adds the class and box levers. Stripped from every export, so it can safely ride in the deck.</>}>
 						<CatalogSelect
 							ariaLabel="Debug overlay"
 							className="w-full"
@@ -7264,47 +7308,47 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<TabNote>Where your accent shows. Set the theme accent to a client's brand color and everything here follows it, white-labeling the deck.</TabNote>
 				{/* The three spectrum keys, one row per axis (lib/core/resolve-spectrum.js). Set the theme accent
 				    to a client's brand and Solid follows. */}
-				<Field label="Spectrum" desc="The stripe along the slide edge." find="spectrum rainbow brand bar" help={<>The colored stripe on each slide's edge (a divider shows it as a left rail). <strong>Rainbow</strong> is the default; <strong>Solid accent</strong> repaints it in the theme accent — set that accent to a client's brand color to white-label the deck. Written as one line, <code>spectrum:</code>, one word per row below.</>}>
+				<Field setting="spectrum" desc="The stripe along the slide edge." find="spectrum spectrum rainbow brand bar" help={<>The colored stripe on each slide's edge (a divider shows it as a left rail). <strong>Rainbow</strong> is the default; <strong>Solid accent</strong> repaints it in the theme accent — set that accent to a client's brand color to white-label the deck. Written as one line, <code>spectrum:</code>, one word per row below.</>}>
 					<CatalogSelect ariaLabel="Choose spectrum style" className="w-full" {...autoField(spectrumStyle, spectrumAuto('spectrum', 'style'), setSpectrumWord('spectrum', 'style', 'Spectrum'), [{ options: catalogOptions(SPECTRA) }])} />
 				</Field>
 				{spectrumStyle !== 'off' && (
-					<SettingsScope label="Spectrum" keywords="spectrum stripe edge weight bar" className="mt-1 space-y-0.5 border-l-2 border-border pl-2.5">
-						<Field label="Spectrum edge" desc="Which edge the stripe sits on." help={<>Top by default. The slide's content stays where it is on every edge.</>}>
+					<SettingsScope label={settingLabel('spectrum')} keywords="spectrum stripe edge weight bar" className={KEY_AXES}>
+						<Field setting="spectrum" axis="edge" desc="Which edge the stripe sits on." find="spectrum edge" help={<>Top by default. The slide's content stays where it is on every edge.</>}>
 							<CatalogSelect ariaLabel="Choose spectrum edge" className="w-full" {...autoField(spectrumWord('spectrum', 'edge'), spectrumAuto('spectrum', 'edge'), setSpectrumWord('spectrum', 'edge', 'Spectrum edge'), [{ options: catalogOptions(SPECTRUM_EDGES, glyphs('edge')) }])} />
 						</Field>
-						<Field label="Spectrum weight" desc="How thick the stripe is." help={<>Regular by default; a one-pixel hairline, or a heavy band. The slide's content stays where it is.</>}>
+						<Field setting="spectrum" axis="weight" desc="How thick the stripe is." find="spectrum weight" help={<>Regular by default; a one-pixel hairline, or a thick stripe. The slide's content stays where it is.</>}>
 							<CatalogSelect ariaLabel="Choose spectrum weight" className="w-full" {...autoField(spectrumWord('spectrum', 'weight'), spectrumAuto('spectrum', 'weight'), setSpectrumWord('spectrum', 'weight', 'Spectrum weight'), [{ options: catalogOptions(SPECTRUM_WEIGHTS) }])} />
 						</Field>
 					</SettingsScope>
 				)}
-				<Field label="Card spectrum" desc="A stripe on each card." find="card rail spectrum" help={<>Its own style, never copied from the slide edge. Off by default; Rainbow, Solid, Duo or Mono turns it on. Written as one line, <code>card-spectrum:</code>.</>}>
+				<Field setting="card-spectrum" desc="A stripe on each card." find="card spectrum card rail spectrum" help={<>Its own style, never copied from the slide edge. Off by default; Rainbow, Solid, Duo or Mono turns it on. Written as one line, <code>card-spectrum:</code>.</>}>
 					<CatalogSelect ariaLabel="Choose card spectrum" className="w-full" {...autoField(cardSpectrumStyle, spectrumAuto('card-spectrum', 'style'), setSpectrumWord('card-spectrum', 'style', 'Card spectrum'), [{ options: catalogOptions(CARD_SPECTRA) }])} />
 				</Field>
 				{cardSpectrumStyle !== 'off' && (
-					<SettingsScope label="Card spectrum" keywords="card rail spectrum edge weight" className="mt-1 space-y-0.5 border-l-2 border-border pl-2.5">
-						<Field label="Card spectrum edge" desc="Which edge of each card." help={<>Left by default.</>}>
+					<SettingsScope label={settingLabel('card-spectrum')} keywords="card rail spectrum edge weight" className={KEY_AXES}>
+						<Field setting="card-spectrum" axis="edge" desc="Which edge of each card." find="card spectrum edge" help={<>Left by default.</>}>
 							<CatalogSelect ariaLabel="Choose card spectrum edge" className="w-full" {...autoField(spectrumWord('card-spectrum', 'edge'), spectrumAuto('card-spectrum', 'edge'), setSpectrumWord('card-spectrum', 'edge', 'Card spectrum edge'), [{ options: catalogOptions(CARD_SPECTRUM_EDGES, glyphs('edge')) }])} />
 						</Field>
-						<Field label="Card spectrum weight" desc="How thick each card's stripe is." help={<>Regular by default; a hairline, or a heavy band.</>}>
+						<Field setting="card-spectrum" axis="weight" desc="How thick each card's stripe is." find="card spectrum weight" help={<>Regular by default; a hairline, or a thick stripe.</>}>
 							<CatalogSelect ariaLabel="Choose card spectrum weight" className="w-full" {...autoField(spectrumWord('card-spectrum', 'weight'), spectrumAuto('card-spectrum', 'weight'), setSpectrumWord('card-spectrum', 'weight', 'Card spectrum weight'), [{ options: catalogOptions(SPECTRUM_WEIGHTS) }])} />
 						</Field>
 					</SettingsScope>
 				)}
-				<Field label="Trim spectrum" desc="Accent on in-content details." find="structural trim" help={<>The style of table rails, the timeline spine, code strips and <code>hr</code>, never copied from the slide edge. <strong>Quiet</strong> (the default) keeps those an accent-tinted hairline. Written as <code>trim-spectrum:</code>.</>}>
+				<Field setting="trim-spectrum" desc="Accent on in-content details." find="trim spectrum structural trim" help={<>The style of table rails, the timeline spine, code strips and <code>hr</code>, never copied from the slide edge. <strong>Quiet</strong> (the default) keeps those an accent-tinted hairline. Written as <code>trim-spectrum:</code>.</>}>
 					<CatalogSelect ariaLabel="Choose trim spectrum" className="w-full" {...autoField(spectrumWord('trim-spectrum', 'style'), spectrumAuto('trim-spectrum', 'style'), setSpectrumWord('trim-spectrum', 'style', 'Trim spectrum'), [{ options: catalogOptions(TRIM_SPECTRA) }])} />
 				</Field>
-				<Field label="Heading rule" desc="The underline under a heading." help={<>A full hairline, a short rule, an accent segment, or none. <strong>Auto</strong> draws one only where the masthead already does.</>}>
+				<Field setting="heading-rule" desc="The underline under a heading." find="heading rule" help={<>A full hairline, a short rule, an accent segment, or none. <strong>Auto</strong> draws one only where the masthead already does.</>}>
 					<CatalogSelect ariaLabel="Choose heading rule" className="w-full" {...autoField(activeHeadingRule(headingRule).name, activeHeadingRule(presetBaseline(source, 'heading-rule')).name, setHeadingRule, [{ options: catalogOptions(HEADING_RULES) }])} />
 				</Field>
-				<Field label="Eyebrow" desc="The mark on the kicker line." help={<>The kicker is the small line above a heading, set in the type set's italic (Look → Typography). This is the mark that leads it — a dot, bar, arrow, underline, or plain.</>}>
+				<Field setting="eyebrow" desc="The mark on the kicker line." find="eyebrow" help={<>The kicker is the small line above a heading, set in the type set's italic (Look → Typography). This is the mark that leads it — a dot, stroke, arrow, underline, or plain.</>}>
 					<CatalogSelect ariaLabel="Choose eyebrow" className="w-full" {...autoField(activeEyebrow(eyebrow).name, activeEyebrow(presetBaseline(source, 'eyebrow')).name, setEyebrow, [{ options: catalogOptions(EYEBROWS) }])} />
 				</Field>
-				<Field label="Headline alignment" desc="Auto, or pin left / center / right." help={<>Aligns the whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps each component's own default.</>}>
+				<Field setting="headline-align" desc="Auto, or pin left / center / right." find="headline alignment" help={<>Aligns the whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps each component's own default.</>}>
 					<CatalogSelect ariaLabel="Choose headline alignment" className="w-full" {...autoField(activeHeadlineAlign(headline).name, activeHeadlineAlign(presetBaseline(source, 'headline-align')).name, setHeadline, [{ options: catalogOptions(HEADLINE_ALIGNS, glyphs('align')) }])} />
 				</Field>
-				{(stampVocab.boardroom.length > 0 || stampVocab.range.length > 0 || toneVocab.length > 0) && <SubGroup label="Badges">
+				{(stampVocab.boardroom.length > 0 || stampVocab.range.length > 0 || statusShapeVocab.length > 0) && <SubGroup label="Badges">
 					{(stampVocab.boardroom.length > 0 || stampVocab.range.length > 0) && (
-						<Field label="Stamp shape" desc="The shape a state badge renders in." help={<>Sets the default shape for every state badge in the deck — the Draft / Confidential markers a slide carries. <strong>Boardroom</strong> holds the restrained set; <strong>More</strong> is the wider range. A slide overrides it in its own settings.</>}>
+						<Field setting="stamp-shape" desc="The shape a state badge renders in." find="stamp shape" help={<>Sets the default shape for every state badge in the deck — the Draft / Confidential markers a slide carries. <strong>Boardroom</strong> holds the restrained set; <strong>More</strong> is the wider range. A slide overrides it in its own settings.</>}>
 							<CatalogSelect
 								ariaLabel="Choose stamp shape"
 								className="w-full"
@@ -7315,12 +7359,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							/>
 						</Field>
 					)}
-					{toneVocab.length > 0 && (
-						<Field label="Tone shape" desc="How a review tone shows." help={<>Sets the default shape for pass / warn / fail tones across the deck — a side <strong>rail</strong>, a full <strong>edge</strong>, or a soft <strong>glow</strong>. A slide overrides it in its own settings.</>}>
+					{statusShapeVocab.length > 0 && (
+						<Field setting="status-shape" desc="How a review tone shows." find="tone shape" help={<>Sets the default shape for pass / warn / fail tones across the deck — a side <strong>rail</strong>, a full <strong>edge</strong>, or a soft <strong>glow</strong>. A slide overrides it in its own settings.</>}>
 							<CatalogSelect
-								ariaLabel="Choose tone shape"
+								ariaLabel={`Choose ${settingLabel('status-shape').toLowerCase()}`}
 								className="w-full"
-								{...autoField(toneStyleFM, DEFAULT_TONE, setToneStyleFM, [{ options: toneVocab.map((t) => { const n = t.replace('tone-', ''); return { value: n, label: cap(n), icon: optionGlyph('tone', n) }; }) }])}
+								{...autoField(statusShapeFM, DEFAULT_STATUS_SHAPE, setStatusShapeFM, [{ options: statusShapeVocab.map((t) => { const n = t.replace('tone-', ''); return { value: n, label: cap(n), icon: optionGlyph('status-shape', n) }; }) }])}
 							/>
 						</Field>
 					)}
@@ -7334,12 +7378,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// component, which an author reaches for while laying out photo slides.
 			value: 'image',
 			label: 'Image',
-			keywords: 'image photo picture spotlight statement card text placement opacity ink size compact',
+			keywords: 'image photo picture full-bleed statement card text placement opacity ink size compact',
 			body: () => (
 			<div>
-				<TabNote>The text card on every photo slide that floats its words over the picture (<code>image spotlight</code>, <code>image statement</code>). A slide can change any one of these in its own Image tab.</TabNote>
+				<TabNote>The text card on every photo slide that floats its words over the picture (<code>image full-bleed</code>, <code>image statement</code>). A slide can change any one of these in its own Image tab.</TabNote>
+				<KeyGroup setting="image-card" find="image card photo text">
 				{IMAGE_CARD_ROWS.map((row) => (
-					<Field key={row.axis} label={row.label} desc={row.desc} find={row.find} help={row.help}>
+					<Field key={row.axis} setting="image-card" axis={row.axis} desc={row.desc} find={`${row.label.toLowerCase()} ${row.find}`} help={row.help}>
 						{row.axis === 'backing' ? (
 							<CardBackingControl
 								ariaLabel={row.label}
@@ -7364,6 +7409,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						)}
 					</Field>
 				))}
+				</KeyGroup>
 			</div>
 			),
 		},
@@ -7374,19 +7420,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			body: () => (
 			<div>
 				<TabNote>How charts animate on the live surfaces (Studio, Present) — they play once when a slide is shown. Preview-only: it changes nothing in the exported PDF or PPTX, and any slide can override it.</TabNote>
-				<Field label="Play" desc="Animate charts in this deck." help={<>Off keeps every chart static. A single slide can still force motion on or off in its own settings.</>}>
+				<Field setting="motion" desc="Animate charts in this deck." find="play" help={<>Off keeps every chart static. A single slide can still force motion on or off in its own settings.</>}>
 					<Toggle label="Chart motion" on={motionPlay} onClick={toggleMotionPlay} />
 				</Field>
 				{/* Only meaningful once motion is on: with it off, the exported player is still anyway. */}
 				{motionPlay && (
-					<Field label="In the exported player" desc="Ship the motion, or still charts." find="player-motion export offline file" help={<>The offline player file you send carries the chart motion by default. Turn this off to send still charts, which keeps the file smaller. Motion stays on when you present.</>}>
-						<Toggle label="Motion in the exported player" on={playerMotion} onClick={togglePlayerMotion} />
+					<Field setting="player-motion" desc="Ship the motion, or still charts." find="in the exported player player-motion export offline file" help={<>The offline player file you send carries the chart motion by default. Turn this off to send still charts, which keeps the file smaller. Motion stays on when you present.</>}>
+						<Toggle label={settingLabel('player-motion')} on={playerMotion} onClick={togglePlayerMotion} />
 					</Field>
 				)}
-				<Field label="Style" desc="How a chart moves in." help={<><strong>Build</strong> reveals in reading order, <strong>Together</strong> fades everything in at once, <strong>Rise</strong> lifts marks into place.</>}>
+				<Field setting="motion-style" desc="How a chart moves in." find="style" help={<><strong>Build</strong> reveals in reading order, <strong>Together</strong> fades everything in at once, <strong>Rise</strong> lifts marks into place.</>}>
 					<CatalogSelect ariaLabel="Choose motion style" className="w-full" {...autoField(activeMotionStyle(motionStyle).name, 'build', setMotionStyleFM, [{ options: catalogOptions(MOTION_STYLE_ENTRIES) }])} />
 				</Field>
-				<Field label="Speed" desc="How fast the build runs." help={<><strong>Auto</strong> paces to the chart's size, so a big chart doesn't crawl and a small one doesn't flash past.</>}>
+				<Field setting="motion-speed" desc="How fast the build runs." find="speed" help={<><strong>Auto</strong> paces to the chart's size, so a big chart doesn't crawl and a small one doesn't flash past.</>}>
 					<CatalogSelect ariaLabel="Choose motion speed" className="w-full" {...autoField(activeMotionSpeed(motionSpeed).name, 'auto', setMotionSpeedFM, [{ options: catalogOptions(MOTION_SPEED_ENTRIES, glyphs('speed')) }])} />
 				</Field>
 				{/* The three controls above state the deck's INTENT; this states the CONSEQUENCE —
@@ -7414,10 +7460,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			body: () => (
 			<div>
 				<TabNote>Teach read-aloud how to say tricky words, names, symbols and acronyms. The slide keeps them as written; only the voice and its captions change.</TabNote>
-				<Field label="Pace" desc="How long a slide holds before speaking." help={<>The rhythm a self-presenting deck keeps. <strong>Brisk</strong> for a demo or an audience that knows the material, <strong>Natural</strong> for boardroom delivery, <strong>Deliberate</strong> for a technical audience or one reading in a second language.</>}>
+				<Field setting="pace" desc="How long a slide holds before speaking." find="pace" help={<>The rhythm a self-presenting deck keeps. <strong>Brisk</strong> for a demo or an audience that knows the material, <strong>Natural</strong> for boardroom delivery, <strong>Deliberate</strong> for a technical audience or one reading in a second language.</>}>
 					<CatalogSelect ariaLabel="Choose pace" className="w-full" {...autoField(pace, DEFAULT_PACE, setPace, [{ options: PACE_NAMES.map((n: string) => ({ value: n, label: cap(n), icon: optionGlyph('pace', n) })) }])} />
 				</Field>
-				<Field label="Delivery" desc="How much the Guide gestures as it speaks." find="guide gesture cursor ink focus restrained expressive somber narration" help={<>How the narrated Guide points at what it is saying. <strong>Restrained</strong> highlights each part the narration names, with no cursor — for a boardroom, or a board member reading the file alone. <strong>Expressive</strong> leads with the cursor and draws ink — for a sales room, a talk or a lesson. <strong>Somber</strong> shows no cursor and gestures once, on the slide's key point — for bad news. Saved with the deck as <code>delivery:</code>, so it plays the same wherever it is opened.</>}>
+				<Field setting="delivery" desc="How much the Guide gestures as it speaks." find="delivery guide gesture cursor ink focus restrained expressive somber narration" help={<>How the narrated Guide points at what it is saying. <strong>Restrained</strong> highlights each part the narration names, with no cursor — for a boardroom, or a board member reading the file alone. <strong>Expressive</strong> leads with the cursor and draws ink — for a sales room, a talk or a lesson. <strong>Somber</strong> shows no cursor and gestures once, on the slide's key point — for bad news. Saved with the deck as <code>delivery:</code>, so it plays the same wherever it is opened.</>}>
 					<CatalogSelect ariaLabel="Choose delivery" className="w-full" {...autoField(delivery, DEFAULT_DELIVERY, setDelivery, [{ options: DELIVERY_NAMES.map((n: string) => ({ value: n, label: cap(n), icon: optionGlyph('delivery', n) })) }])} />
 				</Field>
 				<InspGroup icon={<BookMarked className="size-3.5" />} label="Terms" desc="How a word, name, acronym or symbol is said, what it stands for, and a glossary definition. The slide keeps the word as written." last>
@@ -7799,7 +7845,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				    It shares the strip door's accessible name, so e2e opens the gallery through `openAddSlide` in
 				    docs/e2e/studio-fixture.ts, never by open-coded name. Drawn only when the preview is collapsed,
 				    the editor pane has the whole width, so the wider label costs this no-wrap row nothing. */}
-				{newSlideShown && split.collapsed === 'b' && <NewSlideButton variant="header" onChoose={opAddSlide} confirmation={addedNote} />}
+				{newSlideShown && split.collapsed === 'b' && <NewSlideButton variant="header" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} />}
 				{/* ALWAYS RENDERED, inert when the slide's component offers no looks. It used to be
 				    gated on `reshapeVariants.length > 0`, which made this toolbar's control set a
 				    function of the ACTIVE SLIDE — the row's shape changed as you arrowed through the
@@ -7922,7 +7968,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    phone never carries two live doors. It steps aside while an editor holds focus, which on
 			    a phone is when the keyboard is up: CodeMirror marks itself `.cm-focused`, ProseMirror
 			    `.ProseMirror-focused`. */}
-			{newSlideShown && mobile && effPane === 'edit' && <NewSlideButton variant="fab" onChoose={opAddSlide} confirmation={addedNote} className="absolute right-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 group-has-[.cm-focused,.ProseMirror-focused]/editpane:hidden" />}
+			{newSlideShown && mobile && effPane === 'edit' && <NewSlideButton variant="fab" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} className="absolute right-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 group-has-[.cm-focused,.ProseMirror-focused]/editpane:hidden" />}
 		</section>
 	);
 
@@ -8227,7 +8273,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* The one add door, floating over the preview's bottom-right corner just above the strip stack, like Gmail's
 			    Compose: the owner's call, so it stands out at every width (2026-10-27-slide-structure-strip.md §5). The strip
 			    row is display:none in the iPhone-landscape cinema morph, and the door goes with it. */}
-			{newSlideShown && !landscapePhone && (!mobile || effPane === 'preview') && <NewSlideButton variant="fab" onChoose={opAddSlide} confirmation={addedNote} className="absolute right-4 bottom-[calc(100%+16px)] z-20" />}
+			{newSlideShown && !landscapePhone && (!mobile || effPane === 'preview') && <NewSlideButton variant="fab" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} className="absolute right-4 bottom-[calc(100%+16px)] z-20" />}
 			</div>
 			{!previewChromeless && (
 			<div className="flex items-center gap-3 border-t border-border px-4 py-1.5 font-mono text-[11px] text-muted-foreground">
@@ -9043,10 +9089,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<Tip label="Workspace settings"><Button variant="ghost" size="icon-sm" aria-label="Workspace settings" onClick={() => setWorkspaceOpen(true)}><SettingsCog className="size-[18px]" /></Button></Tip>
 				)}
 				{mobile && (
-					<Button variant="ghost" size="icon-sm" aria-label="Menu" onClick={() => setMoreOpen(true)}><MenuIcon className="size-[18px]" /></Button>
+					<Button variant="ghost" size="icon-sm" aria-label="Menu" onPointerDown={() => void drawerPanel.load()} onClick={() => setMoreOpen(true)}><MenuIcon className="size-[18px]" /></Button>
 				)}
 				{mobile && drawerMounted && (
-					<StudioDrawer
+					<PanelLoader panel={drawerPanel} shell={(body) => <LoadFailedShell open={moreOpen} onOpenChange={setMoreOpen} title="Menu">{body}</LoadFailedShell>}>
+						{(Drawer) => (
+					<Drawer
 						open={moreOpen}
 						hostLabel={hostLabel}
 						onOpenChange={setMoreOpen}
@@ -9069,6 +9117,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						savedThemes={savedMenu}
 						onApplyPalette={applyPalette}
 					/>
+						)}
+					</PanelLoader>
 				)}
 				{!mobile && overflowMenu}</>)}
 
@@ -9454,7 +9504,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `lattice:open-crash-report` event. */}
-			{crashReports.length > 0 && <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}
+			{aiStatusWanted && <PanelLoader panel={architectStatusPanel} shell={() => null}>{(Probe) => <Probe onStatus={setAi} />}</PanelLoader>}
+			{crashReports.length > 0 && <PanelLoader panel={crashReportPanel} shell={(body) => <LoadFailedShell open={crashOpen} onOpenChange={setCrashOpen} title="Crash report">{body}</LoadFailedShell>}>{(CrashReportSheet) => <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}</PanelLoader>}
 			{workspaceMounted && (
 				<PanelLoader panel={workspacePanel} sheet open={workspaceOpen} shell={(body) => <WorkspaceShell open={workspaceOpen} onOpenChange={setWorkspaceOpen}>{body}</WorkspaceShell>}>
 					{(WorkspaceSheet) => <WorkspaceSheet open={workspaceOpen} onOpenChange={setWorkspaceOpen} />}
@@ -9564,7 +9615,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					/>
 				</React.Suspense>
 			)}
-			{insertMounted && <SlidePicker open={insertOpen} onOpenChange={(o) => { setInsertOpen(o); if (!o) setInsertTarget(null); }} placement={deckBlank ? 'as slide 1' : insertTarget ? `${insertTarget.side} ${insertTarget.name}` : undefined} items={insertComponents} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} recent={recentComponents} onInsert={onInsertComponent} />}
+			{insertMounted && (
+				<PanelLoader panel={slidePickerPanel} sheet open={insertOpen} shell={body => <SlidePickerShell open={insertOpen} onOpenChange={changeInsertOpen}>{body}</SlidePickerShell>}>
+					{SlidePicker => <SlidePicker open={insertOpen} onOpenChange={changeInsertOpen} placement={deckBlank ? 'as slide 1' : insertTarget ? `${insertTarget.side} ${insertTarget.name}` : undefined} items={insertComponents} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} recent={recentComponents} onInsert={onInsertComponent} />}
+				</PanelLoader>
+			)}
 			{layoutMounted && (
 				<React.Suspense fallback={null}>
 					<LayoutMenuHost
@@ -9580,7 +9635,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					/>
 				</React.Suspense>
 			)}
-			{paneMounted && <SlidePicker open={!!paneReq} onOpenChange={(v) => !v && setPaneReq(null)} items={paneItems} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} onInsert={onPanePick} pane={paneReq ? { where: paneReq.where, current: paneReq.current, fit: paneReq.fit } : undefined} />}
+			{paneMounted && (
+				<PanelLoader panel={slidePickerPanel} sheet open={!!paneReq} shell={body => <SlidePickerShell open={!!paneReq} onOpenChange={changePaneOpen} pane={paneReq?.where}>{body}</SlidePickerShell>}>
+					{SlidePicker => <SlidePicker open={!!paneReq} onOpenChange={changePaneOpen} items={paneItems} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} onInsert={onPanePick} pane={paneReq ? { where: paneReq.where, current: paneReq.current, fit: paneReq.fit } : undefined} />}
+				</PanelLoader>
+			)}
 			{/* Hidden file input for "Import deck…". NO `accept`, on every device: iOS grays out
 			    whatever an `accept` list does not name and has no type for `.lattice`, and the
 			    device sniff that dropped the list only on iOS failed on a real iPhone (2026-11-20).
@@ -9717,6 +9776,32 @@ function TabNote({ children }: { children: React.ReactNode }) {
 // has no open state to get wrong. The `SettingsScope` keeps the group findable by its own name
 // and empties it cleanly when a search filters every row away.
 // engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md.
+// A key that takes one word per axis and has no value of its own (`card-tag:`, `align:`,
+// `backdrop:`, `image-card:`, `agenda:`): ONE row names the key, and its axis rows sit indented
+// under it, each named by its axis alone ("Card Tags" → Color, Size, Placement, Text). A key that
+// does have its own value (`spectrum:`, `progress-track:`, `logo:`) keeps that control as the first
+// row and indents its axes the same way, so every key with axes reads in one shape (§D3).
+function KeyGroup({ setting, find, children }: { setting: string; find?: string; children: React.ReactNode }) {
+	const label = settingLabel(setting);
+	const id = React.useId();
+	return (
+		<SettingsScope label={label} keywords={find} className="my-2">
+			<div className={FIELD_ROW}>
+				<span id={id} className={FIELD_LABEL}>
+					{label}
+				</span>
+			</div>
+			{/* A labeled group, so a screen reader names the key before each axis row ("Card Tags, Color"). */}
+			<fieldset aria-labelledby={id} className={KEY_GROUP_AXES}>
+				{children}
+			</fieldset>
+		</SettingsScope>
+	);
+}
+/** The indented column a key's axis rows sit in: shared by `KeyGroup` and the keys that open with their own control. */
+const KEY_AXES = 'mt-1 space-y-0.5 border-l-2 border-border pl-2.5';
+/** The same column as a `<fieldset>`: min-w-0 undoes a fieldset's min-content width, so a long option never widens the panel. */
+const KEY_GROUP_AXES = `${KEY_AXES} min-w-0`;
 function SubGroup({ label, children }: { label: string; children: React.ReactNode }) {
 	return (
 		<SettingsScope label={label}>
@@ -9746,14 +9831,17 @@ function SubGroup({ label, children }: { label: string; children: React.ReactNod
 // span; `descId` names the help line so the field can `aria-describedby` it. Both are
 // opt-in, so the dropdown/toggle rows — whose controls carry their own `aria-label` —
 // render exactly the markup they did before.
-function Field({ label, desc, help, find, htmlFor, descId, after, children }: { label: string; desc?: string; help?: React.ReactNode; find?: string; htmlFor?: string; descId?: string; /** An action under the description — the Preset row's Reset. */ after?: React.ReactNode; children: React.ReactNode }) {
+function Field({ label: given, setting, axis, desc, help, find, htmlFor, descId, after, children }: { label?: string; /** The front-matter key this row writes: its label comes from the label table. */ setting?: string; /** The axis of `setting` this row writes, for a key that takes one word per axis. */ axis?: string; desc?: string; help?: React.ReactNode; find?: string; htmlFor?: string; descId?: string; /** An action under the description — the Preset row's Reset. */ after?: React.ReactNode; children: React.ReactNode }) {
 	// `label` + `desc` are what a person actually types; `find` carries the synonym the
 	// row's own words don't spell (a "Page numbers" row is looked for as "pagination").
 	// `help` is deliberately NOT searched: it is a paragraph of prose per row, so folding
 	// it in would match nearly every row on nearly every word.
+	const label = given ?? settingLabel(setting as string, axis);
 	const hit = useSettingsHit(label, desc, find);
 	// Live: which row has focus is shown to the people following us, and a row the person we follow is in wears a ring.
-	const row = useFollowRow(label, 'deck');
+	// A key's row follows by its key (and axis), not its label: two keys share axis names (Edge,
+	// Weight), and a translated label must not change what a follower's ring points at.
+	const row = useFollowRow(setting ? [setting, axis].filter(Boolean).join(' ') : label, 'deck');
 	if (!hit) return null;
 	return (
 		<div {...hit} {...row.props} data-follow-ghost={row.ghost ?? undefined} className={cn('my-2', row.ghost && FOLLOW_GHOST)}>
@@ -9776,7 +9864,11 @@ function Field({ label, desc, help, find, htmlFor, descId, after, children }: { 
 				    without widening its row. */}
 				<span className={FIELD_LABEL}>
 					{htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}
-					{help && <HelpTip label={`More about ${label}`}>{help}</HelpTip>}
+					{/* A word joiner keeps the ⓘ with the label's last word, so a long label breaks
+					    between its words at phone width instead of leaving the ⓘ alone on a line.
+					    An axis row's help names its key too ("More about Spectrum Edge"): two keys
+					    share axis names, and a screen reader lists every ⓘ by that name. */}
+					{help && <span className="whitespace-nowrap">{'\u2060'}<HelpTip label={`More about ${setting && axis ? `${settingLabel(setting)} ${label}` : label}`}>{help}</HelpTip></span>}
 				</span>
 				<span className={SETTING_CONTROL_COL}>{children}</span>
 			</div>
@@ -9802,7 +9894,7 @@ function Toggle({ on, onClick, label }: { on?: boolean; onClick?: () => void; la
 // empty commit clears the setting.
 //
 // The geometry is `Field`'s, not its own — see the note there.
-function TextRow({ label, desc, help, find, value, placeholder, onCommit }: { label: string; desc?: string; help?: React.ReactNode; find?: string; value: string; placeholder?: string; onCommit: (v: string) => void }) {
+function TextRow({ label, setting, desc, help, find, value, placeholder, onCommit }: { label?: string; /** The front-matter key this row writes (its label comes from the label table). */ setting?: string; desc?: string; help?: React.ReactNode; find?: string; value: string; placeholder?: string; onCommit: (v: string) => void }) {
 	const [draft, setDraft] = React.useState(value);
 	// A real <label htmlFor> (not a bare span) so tapping the label focuses the field,
 	// and aria-describedby so a screen reader announces the help line (incl. "Blank
@@ -9814,7 +9906,7 @@ function TextRow({ label, desc, help, find, value, placeholder, onCommit }: { la
 	// never fights the author mid-keystroke.
 	React.useEffect(() => { setDraft(value); }, [value]);
 	return (
-		<Field label={label} desc={desc} help={help} find={find} htmlFor={id} descId={desc ? descId : undefined}>
+		<Field label={label} setting={setting} desc={desc} help={help} find={find} htmlFor={id} descId={desc ? descId : undefined}>
 			<Input
 				id={id}
 				aria-describedby={desc ? descId : undefined}

@@ -7,6 +7,8 @@ studio: false
 
 # Skill — Bring outside content into Lattice
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Get someone's existing material — a Markdown doc, a Marp deck, a PowerPoint
 > — into a Lattice deck that lints clean and argues like a Lattice deck.
 

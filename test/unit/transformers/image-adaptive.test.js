@@ -63,9 +63,9 @@ test('a load error falls to the Clean floor', () => {
 
 test('skips an already-resolved section (idempotent)', () => {
   const s = makeSection();
-  s._attrs['data-img-composition'] = 'spotlight';
+  s._attrs['data-img-composition'] = 'full-bleed';
   imageAdaptive.applyToDom(rootOf([s]));
-  assert.equal(s._attrs['data-img-composition'], 'spotlight'); // untouched
+  assert.equal(s._attrs['data-img-composition'], 'full-bleed'); // untouched
 });
 
 // ── A late size fades; nothing waits on the probe (followup 2412-p2) ─────────

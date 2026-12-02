@@ -1,7 +1,7 @@
 {
   "name": "@laticent/segno-languages",
   "version": "0.1.0",
-  "description": "Standard languages for Lattice decks, one subpath each. ./css is one CSS tokenizer, for a whole stylesheet and for an island, with the readers built on it. ./markdown is the deck model for Lattice-flavored Markdown: one CommonMark block pass and inline pass (markdown-it's rules, matched token for token) writing flat tapes, with slides, slide boundaries, front matter, directive, fence and leaf ranges and each leaf's inline structure read off them, and an incremental re-parse that re-reads only the edited slide. Zero dependencies, no DOM, no Node.",
+  "description": "Standard languages for Lattice decks, one subpath each. ./css is one CSS tokenizer, for a whole stylesheet and for an island, with the readers built on it. ./front-matter is where a deck's front matter ends, read as the engine reads it. ./html is the HTML tokens a web-reference scan needs: tags, raw text and comments, read as the WHATWG tokenizer reads them. ./markdown is the deck model for Lattice-flavored Markdown: one CommonMark block pass and inline pass (markdown-it's rules, matched token for token) writing flat tapes, with slides, slide boundaries, front matter, directive, fence and leaf ranges and each leaf's inline structure read off them, and an incremental re-parse that re-reads only the edited slide. Zero dependencies, no DOM, no Node.",
   "license": "Apache-2.0",
   "author": "Sharmarke Aden (Laticent) <sharmarke.aden@gmail.com>",
   "repository": {
@@ -29,16 +29,32 @@
       "types": "./dist/css/index.d.ts",
       "default": "./dist/css.mjs"
     },
+    "./front-matter": {
+      "@laticent/source": "./front-matter/index.ts",
+      "types": "./dist/front-matter/index.d.ts",
+      "default": "./dist/front-matter.mjs"
+    },
+    "./html": {
+      "@laticent/source": "./html/index.ts",
+      "types": "./dist/html/index.d.ts",
+      "default": "./dist/html.mjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "*.ts",
     "css/*.ts",
+    "front-matter/*.ts",
+    "html/*.ts",
     "!*.test.ts",
     "!css/*.test.ts",
     "!css/grammar.ts",
     "!dist/css/grammar.d.ts",
+    "!front-matter/grammar.ts",
+    "!dist/front-matter/grammar.d.ts",
+    "!html/grammar.ts",
+    "!dist/html/grammar.d.ts",
     "README.md",
     "LICENSE",
     "NOTICE",

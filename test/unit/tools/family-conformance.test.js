@@ -139,8 +139,8 @@ describe('tools: descopeFamily — the wide-baseline selector', () => {
   test('strips the house `:where([data-family=…])` idiom, including a multi-family list', () => {
     // The real selector from inventory's family reflow, and the shape most components use.
     assert.equal(
-      descopeFamily('section.inventory.editorial:where([data-family="tall"], [data-family="strip"]) > .cell-stage'),
-      'section.inventory.editorial > .cell-stage',
+      descopeFamily('section.inventory.magazine:where([data-family="tall"], [data-family="strip"]) > .cell-stage'),
+      'section.inventory.magazine > .cell-stage',
     );
   });
 

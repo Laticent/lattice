@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Write a slide's four notes, and review comments
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > A slide carries four notes, each named for where it shows up. Write each for its
 > own reader, and keep a reviewer's remarks out of all four.
 

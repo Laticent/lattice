@@ -13,7 +13,7 @@ describe('firstSpotClass — the prefix read equals the whole-deck read', () => 
 		['front matter with a comment and no slide class', '---\ntheme: x\n<!-- @meta{class=fake} -->\n---\n\n# A\n'],
 		['front matter never closed', '---\ntheme: x\n<!-- @meta{class=fake} -->\n'],
 		['a byte-order mark and CRLF', '﻿---\r\ntheme: x\r\n---\r\n\r\n<!-- @meta{layout=kpi} -->\r\n'],
-		['a record', '<!-- @meta{layout=kpi, class=spotlight} -->\n\n## A\n'],
+		['a record', '<!-- @meta{layout=kpi, class=lead} -->\n\n## A\n'],
 		['a fenced example before the real class', '```\n<!-- @meta{class=secret} -->\n```\n\n<!-- @meta{class=real} -->\n'],
 		['a class past three comments that set nothing', '<!-- a -->\n<!-- b {x} -->\n<!-- class note -->\n<!-- d -->\n\n<!-- @meta{class=late} -->\n'],
 	])('%s', (_label, src) => {

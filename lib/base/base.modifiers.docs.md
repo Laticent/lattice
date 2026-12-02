@@ -9,7 +9,7 @@ Every class word a slide accepts without a component declaring it, by group, and
 | Kind | The test |
 |---|---|
 | component | The first word of the slide's class (`@meta{layout=…}`): a key of the component catalog (`kpi`, `cards-grid`). |
-| variant | In this component's own `variants`; legal only after that component (`kpi spotlight`). |
+| variant | In this component's own `variants`; legal only after that component (`kpi lead`). |
 | modifier | In a group of this manifest; it acts on a surface, and is offered where the component has that surface (`dark`, `heading-rule-accent`). |
 | switch | A modifier spelled `no-X` or `with-X`, X a name in lib/core/switches.mjs (`no-footer`, `with-period`). |
 | register | A front-matter key (`spectrum:`, `card-tag:`); it stamps the words of the groups it names below on every slide. |
@@ -75,7 +75,7 @@ The `typography:` register's set, per slide. Not offered: a deck speaks in one t
 
 Acts on: the slide. Not offered. Pick one.
 
-- `typography-classic` · `typography-ledger` · `typography-poster` · `typography-festival`
+- `typography-classic` · `typography-editorial` · `typography-condensed` · `typography-festival`
 
 ### Drawing — `drawing`
 
@@ -131,7 +131,7 @@ The eyebrow label's treatment.
 
 Acts on: eyebrow. Pick one.
 
-- `eyebrow-plain` · `eyebrow-dot` · `eyebrow-bar` · `eyebrow-arrow` · `eyebrow-underline`
+- `eyebrow-plain` · `eyebrow-dot` · `eyebrow-stroke` · `eyebrow-arrow` · `eyebrow-underline`
 
 ### Inline code — `inline-code`
 
@@ -165,7 +165,7 @@ Acts on: table.
 
 - one of `with-row-label` · `no-row-label`
 - one of `table-cards` · `table-pairs` · `table-lists` · `no-table-reflow`
-- and `table-plain` · `table-fill` · `state-cells`
+- and `no-table-stripes` · `table-fill` · `state-cells`
 
 ### State stamp — `state`
 
@@ -189,7 +189,7 @@ The shape a state stamp draws in.
 
 Acts on: the slide. Pick one.
 
-- `stamp-shape-tab` · `stamp-shape-notch` · `stamp-shape-bracket` · `stamp-shape-seal` · `stamp-shape-pill` · `stamp-shape-ribbon` · `stamp-shape-flag` · `stamp-shape-underline` · `stamp-shape-dot` · `stamp-shape-mark` · `stamp-shape-veil` · `stamp-shape-bar` · `stamp-shape-pin`
+- `stamp-shape-tab` · `stamp-shape-notch` · `stamp-shape-bracket` · `stamp-shape-seal` · `stamp-shape-pill` · `stamp-shape-ribbon` · `stamp-shape-flag` · `stamp-shape-underline` · `stamp-shape-dot` · `stamp-shape-mark` · `stamp-shape-veil` · `stamp-shape-stroke` · `stamp-shape-pin`
 
 ### Tone shape — `tone-style`
 
@@ -247,7 +247,7 @@ The tag on a card: color, size, placement, alignment.
 
 Acts on: the slide.
 
-- one of `card-tag-color` · `card-tag-plain` · `card-tag-bare`
+- one of `card-tag-color` · `card-tag-neutral` · `card-tag-bare`
 - one of `card-tag-small` · `card-tag-regular` · `card-tag-large`
 - one of `card-tag-corner` · `card-tag-foot` · `card-tag-notch` · `card-tag-band` · `card-tag-inline`
 - one of `card-tag-start` · `card-tag-center` · `card-tag-end`
@@ -287,8 +287,8 @@ The `image:` register the `image` plugin declares.
 Acts on: the slide.
 
 - one of `image-md` · `image-sm` · `image-lg`
-- one of `image-unframed` · `image-mat` · `image-keyline` · `image-float` · `image-device` · `image-corners`
-- one of `image-unfinished` · `image-nimbus` · `image-nimbus-20` · `image-nimbus-40` · `image-nimbus-60` · `image-nimbus-80` · `image-nimbus-full` · `image-halo` · `image-halo-20` · `image-halo-40` · `image-halo-60` · `image-halo-80` · `image-halo-full` · `image-meridian` · `image-meridian-20` · `image-meridian-40` · `image-meridian-60` · `image-meridian-80` · `image-meridian-full`
+- one of `image-bare` · `image-mat` · `image-keyline` · `image-float` · `image-device` · `image-corners`
+- one of `image-none` · `image-nimbus` · `image-nimbus-20` · `image-nimbus-40` · `image-nimbus-60` · `image-nimbus-80` · `image-nimbus-full` · `image-halo` · `image-halo-20` · `image-halo-40` · `image-halo-60` · `image-halo-80` · `image-halo-full` · `image-meridian` · `image-meridian-20` · `image-meridian-40` · `image-meridian-60` · `image-meridian-80` · `image-meridian-full`
 - one of `image-natural` · `image-duotone` · `image-duotone-20` · `image-duotone-40` · `image-duotone-60` · `image-duotone-80` · `image-duotone-full` · `image-grayscale` · `image-grayscale-20` · `image-grayscale-40` · `image-grayscale-60` · `image-grayscale-80` · `image-grayscale-full`
 
 ### Sparks — `spark`
@@ -308,8 +308,8 @@ The `video:` register the `video` plugin declares.
 Acts on: the slide.
 
 - one of `video-md` · `video-sm` · `video-lg`
-- one of `video-unframed` · `video-mat` · `video-keyline` · `video-float` · `video-device` · `video-corners`
-- one of `video-unfinished` · `video-nimbus` · `video-nimbus-20` · `video-nimbus-40` · `video-nimbus-60` · `video-nimbus-80` · `video-nimbus-full` · `video-halo` · `video-halo-20` · `video-halo-40` · `video-halo-60` · `video-halo-80` · `video-halo-full` · `video-meridian` · `video-meridian-20` · `video-meridian-40` · `video-meridian-60` · `video-meridian-80` · `video-meridian-full`
+- one of `video-bare` · `video-mat` · `video-keyline` · `video-float` · `video-device` · `video-corners`
+- one of `video-none` · `video-nimbus` · `video-nimbus-20` · `video-nimbus-40` · `video-nimbus-60` · `video-nimbus-80` · `video-nimbus-full` · `video-halo` · `video-halo-20` · `video-halo-40` · `video-halo-60` · `video-halo-80` · `video-halo-full` · `video-meridian` · `video-meridian-20` · `video-meridian-40` · `video-meridian-60` · `video-meridian-80` · `video-meridian-full`
 - one of `video-natural` · `video-duotone` · `video-duotone-20` · `video-duotone-40` · `video-duotone-60` · `video-duotone-80` · `video-duotone-full` · `video-grayscale` · `video-grayscale-20` · `video-grayscale-40` · `video-grayscale-60` · `video-grayscale-80` · `video-grayscale-full`
 
 ### Logo — `logo`
@@ -331,7 +331,7 @@ The section rail's position and style, for one slide.
 Acts on: the slide.
 
 - one of `progress-track-right` · `progress-track-center` · `progress-track-edge`
-- one of `progress-track-dots` · `progress-track-bar`
+- one of `progress-track-dots` · `progress-track-line`
 - one of `progress-track-on` · `progress-track-off`
 
 ### Agenda — `agenda`
@@ -340,7 +340,7 @@ One agenda's style and page numbers. Not offered: the words act on an agenda onl
 
 Acts on: the slide. Not offered.
 
-- one of `agenda-ledger` · `agenda-circles` · `agenda-checks`
+- one of `agenda-contents` · `agenda-circles` · `agenda-checks`
 - one of `agenda-pages` · `agenda-no-pages`
 
 ### Card spectrum — `card-spectrum`
@@ -351,7 +351,7 @@ Acts on: card-rail.
 
 - one of `no-card-spectrum` · `with-card-spectrum` · `card-spectrum-solid` · `card-spectrum-duo` · `card-spectrum-mono`
 - one of `card-spectrum-left` · `card-spectrum-top` · `card-spectrum-right` · `card-spectrum-bottom`
-- one of `card-spectrum-regular` · `card-spectrum-hairline` · `card-spectrum-band`
+- one of `card-spectrum-regular` · `card-spectrum-hairline` · `card-spectrum-thick`
 
 ### Spectrum — `spectrum`
 
@@ -361,7 +361,7 @@ Acts on: the slide.
 
 - one of `with-spectrum` · `spectrum-solid` · `spectrum-duo` · `spectrum-mono` · `no-spectrum`
 - one of `spectrum-top` · `spectrum-left` · `spectrum-right` · `spectrum-bottom`
-- one of `spectrum-regular` · `spectrum-hairline` · `spectrum-band`
+- one of `spectrum-regular` · `spectrum-hairline` · `spectrum-thick`
 
 ### Trim spectrum — `trim-spectrum`
 
@@ -478,7 +478,7 @@ A register is a front-matter key. It stamps its value as class words on every sl
 | `eyebrow:` | `eyebrow` |  |
 | `headline-align:` | `headline-align` |  |
 | `stamp-shape:` | `stamp-shape` |  |
-| `tone:` | `tone-style` |  |
+| `status-shape:` | `tone-style` |  |
 | `motion:` | `motion` |  |
 | `motion-style:` | `motion` |  |
 | `motion-speed:` | `motion` |  |
@@ -487,7 +487,7 @@ A register is a front-matter key. It stamps its value as class words on every sl
 | `agenda:` | `agenda` |  |
 | `chart-finish:` | `chart-finish`, `chart-finish-source` |  |
 | `color-intensity:` | `color-intensity` |  |
-| `logo-finish:` | `logo` |  |
+| `logo:` | `logo` |  |
 | `progress-track:` | `progress-track` |  |
 | `theme:` | — | Loads a stylesheet; it stamps no class word. |
 | `size:` | — | Sets the canvas box; the engine reads it, no class word. |

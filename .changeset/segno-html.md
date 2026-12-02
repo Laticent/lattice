@@ -1,0 +1,5 @@
+---
+"@laticent/segno-languages": minor
+---
+
+`@laticent/segno-languages` now publishes `./html`: `scanHtml` reads HTML the way a browser's tokenizer does, returning each start tag with its attributes, each raw-text element's text, each comment, and the spots where a browser could read the markup differently. When a code package redraws a slide, Lattice now uses it to keep the slide's style blocks and notes. Before, a pattern did that job, and it got three cases wrong: it carried a `<style>` written inside an attribute as a style block, carried a `<!--` inside a `<textarea>` as a note, and dropped a style block closed by `</style >`. It also reads a style block's end tag the way HTML does, so `</style a=">">` closes it, and a `<noscript>` body is text, as it is on a page that runs scripts. Where the reader is unsure (inside `<svg>` or `<math>` markup it doesn't model, in a `<select>`, or after a comment that never ends), what it keeps can still differ from what a browser builds, as it could with the old pattern. The engine's web-address checks read the same tags as before.

@@ -106,7 +106,54 @@ function derivedRuntimeTokens(index, root = ROOT) {
       for (const q of text.matchAll(/className\s*=\s*['"]([^'"]+)['"]/g)) for (const w of q[1].split(/\s+/)) if (w) c.add(w.toLowerCase());
     }
   }
+  // Bleed ink (lib/core/bleed-ink.mjs, run by the runtime's bleed-ink transformer) writes a color-mode class it computes
+  // from the photo, a returned string the call patterns above cannot see: `bleed-auto-ink.md` lost `section.color-light`'s
+  // `color-scheme` in the live frame (the loader gate, 2026-12-01). Asked of the module itself, for both inks.
+  const bleedInk = path.join(root, 'lib/core/bleed-ink.mjs');
+  if (fs.existsSync(bleedInk)) {
+    const { modeForInk } = require(bleedInk);
+    for (const ink of ['light', 'dark']) c.add(modeForInk(ink));
+  }
   return { c: [...c].filter((x) => vocab.c.has(x)).sort(), a: [...a].filter((x) => vocab.a.has(x)).sort() };
+}
+
+/**
+ * Every custom property SCRIPT reads after the scan, found in the source. `tools/style-needs.js` keys a rule that declares
+ * only custom properties on the properties' readers as well as its selector; a reader in script is invisible to the CSS, so
+ * a rule declaring one of these stays keyed on its selector alone. Three sources:
+ *  - `getPropertyValue('--x')` anywhere in lib/ and docs/src outside vendor code (a template literal `--cat-${i}` yields the
+ *    prefix `--cat-`): script that reads a computed token, wherever it runs;
+ *  - `var(--x)` in the code that writes into a slide AFTER the scan: lib/runtime and the Playground host, the directories
+ *    `derivedRuntimeTokens` reads. Engine and kernel code is not read: its markup is the HTML the loader scans, and the scan
+ *    reads `var()` in every attribute (`fill="var(--x)"`), so its reads are the document's own. A runtime redraw re-runs a
+ *    kernel the engine already ran, so it writes the names the scan saw;
+ *  - the palette tokens the Mermaid hydrator reads by name (`'--' + name`), from the theme map's own list.
+ * Like `derivedRuntimeTokens`, a regex: a name built any other way is invisible to it, and the live-frame comparison
+ * (docs/e2e/playground-style-loader.spec.ts) is the check on that.
+ *
+ * @returns {string[]} names, and prefixes ending in `-`, sorted
+ */
+function runtimeReadProps(root = ROOT) {
+  const out = new Set();
+  // `generated`: skipped in lib/ (bundles of code read here from source), read in the Playground host, whose generated copies
+  // (`player-core.generated.js`, ...) are code that writes into the frame.
+  const walk = (dir, re, generated) => {
+    for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, f.name);
+      if (f.isDirectory()) {
+        if (!['node_modules', 'dist', 'vendor'].includes(f.name)) walk(p, re, generated);
+      } else if (/\.(m?js|cjs|ts|tsx)$/.test(f.name) && !/\.test\./.test(f.name) && (generated || !/\.generated\./.test(f.name))) {
+        for (const m of fs.readFileSync(p, 'utf8').matchAll(re)) out.add(m[1].toLowerCase());
+      }
+    }
+  };
+  const READ = /getPropertyValue\(\s*['"`](--[\w-]+)/g;
+  const READ_OR_WRITE = /(?:getPropertyValue\(\s*['"`]|var\(\s*)(--[\w-]+)/g;
+  for (const d of ['lib', 'docs/src']) if (fs.existsSync(path.join(root, d))) walk(path.join(root, d), READ);
+  for (const d of ['lib/runtime', 'docs/src/playground', 'docs/src/components/playground', 'docs/src/lib/anima']) if (fs.existsSync(path.join(root, d))) walk(path.join(root, d), READ_OR_WRITE, true);
+  const { diagramThemeTokens } = require(path.join(root, 'lib/plugins/mermaid/shared/mermaid-theme-map.js'));
+  for (const name of diagramThemeTokens()) out.add(`--${name}`.toLowerCase());
+  return [...out].sort();
 }
 
 /**
@@ -184,7 +231,7 @@ function readModules(root = ROOT) {
  */
 function buildLatticeIndex({ verified = true, root = ROOT, commonList } = {}) {
   const modules = readModules(root);
-  const index = buildIndex(modules, { selectors: verified });
+  const index = buildIndex(modules, { selectors: verified, readProps: runtimeReadProps(root) });
   const min = JSON.parse(fs.readFileSync(path.join(root, 'dist/styles-min/manifest.json'), 'utf8'));
   if (min.modules.length !== modules.length || min.modules.some((m, i) => m.id !== modules[i].id)) {
     throw new Error('style-needs-lattice: dist/styles and dist/styles-min list different modules; run `npm run css:build`');
@@ -214,4 +261,4 @@ function buildLatticeIndex({ verified = true, root = ROOT, commonList } = {}) {
 }
 
 module.exports = {
-  impliesFor, RUNTIME_TOKENS, runtimeTokensFor, derivedRuntimeTokens, readModules, buildLatticeIndex };
+  impliesFor, RUNTIME_TOKENS, runtimeTokensFor, derivedRuntimeTokens, runtimeReadProps, readModules, buildLatticeIndex };

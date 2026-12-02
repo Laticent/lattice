@@ -31,6 +31,7 @@ vi.mock('../lib/render-engine', () => ({
 		return { html: '<div class="lattice"><section><h1>Hi</h1></section></div>', css: '.x{}', width: 1280, height: 720 };
 	}),
 }));
+vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
 vi.mock('../lib/theme-fetch', () => ({
 	createThemeFetcher: () => ({
 		ensure: () => {

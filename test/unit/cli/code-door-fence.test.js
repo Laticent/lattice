@@ -438,6 +438,12 @@ describe('the gate for a plugin’s one script', () => {
     assert.match(refusePluginCode(plugin({}, { embedded: false })), /declares `embedded`/, 'even false: the key is the repository\'s alone');
   });
 
+  test('refuses document-level styles: declared or only carried, they are this repository\'s alone', () => {
+    assert.match(refusePluginCode(plugin({}, { contributes: { fences: { gantt: { body: 'text' } }, globalStyles: true } })), /contributes globalStyles, and a plugin that arrives as data may carry only/);
+    const carried = plugin({ roles: { 'render.js': 'gantt-plugin.render.js', 'global.css': 'gantt-plugin.global.css' }, files: { 'gantt-plugin.render.js': code, 'gantt-plugin.global.css': 'body{margin:0}' } });
+    assert.match(refusePluginCode(carried), /carries a global\.css, document-level styles that only a plugin in this repository may hold/);
+  });
+
   test('refuses `draw`: only a plugin in this repository chooses what runs in the preview draw frame', () => {
     assert.match(refusePluginCode(plugin({}, { draw: { frame: { library: 'inline' } } })), /declares `draw`, which only a plugin in this repository may hold/);
   });

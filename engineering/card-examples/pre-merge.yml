@@ -6,7 +6,7 @@ title: decision card
 pick:
   # verdict is merge or hold
   verdict: hold
-  why: "wait for D1; the linter will ride this PR"
+  why: "wait for the linter decision; it will ride this PR"
 confidence:
   # level is low, medium, high or very high
   level: high
@@ -19,7 +19,7 @@ raised: "2 rounds to HIGH; stopped: a taste call for the owner"
 change:
   what: "❓ decision card; all four cards share one 38-column layout"
   why: open items were buried; cards scrolled sideways on phones
-  how: BOTTOM LINE first, stacked fields, CAPS for key values
+  how: the bottom line first, stacked fields, capitals for key values
 proof:
   ran: "lint, build:check, unit tests; CI green on 7f272de; merges cleanly"
   read_by: '2 blind readers: 6.6 to 8.5 of 10'

@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Use Lattice Studio
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Know where everything is in the Studio, which key does what, where your
 > decks actually live, and what to ask the chat for — so an author never hunts
 > for a control or loses a deck.

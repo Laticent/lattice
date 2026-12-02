@@ -86,7 +86,7 @@ test('every value a preset sets is one its register accepts, and every default i
   assert.ok(ACCEPTS['color-intensity']('vivid') && !ACCEPTS['color-intensity']('tone'));
   assert.ok(ACCEPTS.backdrop('40 clear') && !ACCEPTS.backdrop('loud'));
   assert.ok(ACCEPTS.theme('cuoio') && !ACCEPTS.theme('nope'));
-  assert.ok(ACCEPTS.spectrum('solid left band') && !ACCEPTS.spectrum('on') && !ACCEPTS.spectrum('left right'));
+  assert.ok(ACCEPTS.spectrum('solid left thick') && !ACCEPTS.spectrum('on') && !ACCEPTS.spectrum('left right'));
 });
 
 test('an absent preset key reads as the preset value; an explicit key wins', () => {
@@ -118,10 +118,10 @@ test('the engine stamps a preset on every slide, and an explicit key overrides i
   assert.equal(brand.length, 2);
   for (const cls of none) {
     // THE CONTROL: none of these tokens ships on a deck with no preset.
-    for (const t of ['spectrum-solid', 'card-spectrum-solid', 'trim-spectrum-solid', 'heading-rule-accent', 'eyebrow-dot', 'card-lift-on', 'typography-poster']) assert.ok(!cls.has(t), t);
+    for (const t of ['spectrum-solid', 'card-spectrum-solid', 'trim-spectrum-solid', 'heading-rule-accent', 'eyebrow-dot', 'card-lift-on', 'typography-condensed']) assert.ok(!cls.has(t), t);
   }
   for (const cls of brand) {
-    for (const t of ['spectrum-solid', 'card-spectrum-solid', 'trim-spectrum-solid', 'heading-rule-accent', 'eyebrow-dot', 'card-lift-on', 'typography-poster']) assert.ok(cls.has(t), t);
+    for (const t of ['spectrum-solid', 'card-spectrum-solid', 'trim-spectrum-solid', 'heading-rule-accent', 'eyebrow-dot', 'card-lift-on', 'typography-condensed']) assert.ok(cls.has(t), t);
   }
   for (const cls of override) {
     assert.ok(cls.has('no-heading-rule'));
@@ -170,10 +170,10 @@ test('a preset renders its backdrop and alignment, and an explicit finish: none 
 });
 
 test('the engine stamps the set class a preset carries, and an explicit typography: wins', () => {
-  for (const cls of sectionClasses(render(['preset: editorial']))) assert.ok(cls.has('typography-ledger'));
+  for (const cls of sectionClasses(render(['preset: editorial']))) assert.ok(cls.has('typography-editorial'));
   for (const cls of sectionClasses(render(['preset: editorial', 'typography: festival']))) {
     assert.ok(cls.has('typography-festival'));
-    assert.ok(!cls.has('typography-ledger'));
+    assert.ok(!cls.has('typography-editorial'));
   }
   // classic stamps nothing, so `typography: classic` undoes a preset's set.
   for (const cls of sectionClasses(render(['preset: brand', 'typography: classic']))) assert.ok(![...cls].some((t) => t.startsWith('typography-')));

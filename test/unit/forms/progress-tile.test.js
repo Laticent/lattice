@@ -106,13 +106,13 @@ describe('progress Tile — when the rail is drawn (railWanted)', () => {
     assert.equal((progress.applyToHtml(html).match(/class="tile-progress/g) || []).length, 12);
   });
 
-  test('past eight sections the rail and the marker draw as a bar, unless the deck asks for dots', () => {
+  test('past eight sections the rail and the marker draw as a line, unless the deck asks for dots', () => {
     const nine = Array.from({ length: 9 }, (_, i) => [sec(`divider ${ON}`, `<h2>S${i}</h2>`), sec(`content form ${ON}`)]).flat();
     const out = progress.applyToHtml(deckHtml(nine));
-    assert.match(out, /class="tile-progress bar-auto"/);
-    assert.match(out, /class="divider-marker bar-auto"/);
+    assert.match(out, /class="tile-progress line-auto"/);
+    assert.match(out, /class="divider-marker line-auto"/);
     const dots = progress.applyToHtml(deckHtml(nine).replaceAll(ON, `${ON} progress-track-dots`));
-    assert.doesNotMatch(dots, /bar-auto/);
+    assert.doesNotMatch(dots, /line-auto/);
   });
 });
 
@@ -355,9 +355,9 @@ describe('progress Tile — checker findings, pinned', () => {
     assert.ok(d.querySelector('section.agenda .tile-progress'), 'DOM arm');
   });
 
-  test('past eight sections the agenda legend draws as a bar too', () => {
+  test('past eight sections the agenda legend draws as a line too', () => {
     const html = deckHtml([AG(Array.from({ length: 9 }, (_, i) => `I${i}`)), ...Array.from({ length: 9 }, (_, i) => div(i))]);
-    assert.match(progress.applyToHtml(html), /class="agenda-rail bar-auto"/);
+    assert.match(progress.applyToHtml(html), /class="agenda-rail line-auto"/);
   });
 
   test('both arms place the legend alike: whitespace after a page reference, a list in a comment', () => {

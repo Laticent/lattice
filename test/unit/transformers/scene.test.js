@@ -29,10 +29,10 @@ const section = (poster, cls = 'scene', attrs = '') =>
 
 describe('scene composition resolution (mirrors image)', () => {
   test('resolves bucket × orientation from the poster aspect (landscape)', () => {
-    // wide → clean, tall → split, pano → spotlight (RESOLVE_LANDSCAPE).
+    // wide → clean, tall → split, pano → full-bleed (RESOLVE_LANDSCAPE).
     assert.match(scene.applyToRenderedHtml(section(POSTER.wide)), /data-img-composition="clean"/);
     assert.match(scene.applyToRenderedHtml(section(POSTER.tall)), /data-img-composition="split"/);
-    assert.match(scene.applyToRenderedHtml(section(POSTER.pano)), /data-img-composition="spotlight"/);
+    assert.match(scene.applyToRenderedHtml(section(POSTER.pano)), /data-img-composition="full-bleed"/);
   });
 
   test('stamps the aspect bucket it read', () => {
@@ -41,7 +41,7 @@ describe('scene composition resolution (mirrors image)', () => {
   });
 
   test('orientation selects the portrait table', () => {
-    // pano + portrait → split (RESOLVE_PORTRAIT), not spotlight.
+    // pano + portrait → split (RESOLVE_PORTRAIT), not full-bleed.
     const out = scene.applyToRenderedHtml(section(POSTER.pano, 'scene', ' data-orientation="portrait"'));
     assert.match(out, /data-img-composition="split"/);
   });
@@ -103,7 +103,7 @@ describe('scene aspect parser hardening (H1 / L2)', () => {
     const poster = '<svg width="100%" height="100%" viewBox="0 0 360 150"><rect/></svg>';
     const out = scene.applyToRenderedHtml(section(poster));
     assert.match(out, /data-img-bucket="pano"/);
-    assert.match(out, /data-img-composition="spotlight"/);
+    assert.match(out, /data-img-composition="full-bleed"/);
   });
 
   test('unitless / px width+height are still honored', () => {
@@ -197,7 +197,7 @@ const rootOf = (sections) => ({ querySelectorAll: (sel) => (sel === 'section.sce
 
 describe('scene applyToDom (runtime path)', () => {
   test('resolves + stamps + wraps like the string path', () => {
-    for (const [k, expBucket, expComp] of [['wide', 'wide', 'clean'], ['tall', 'tall', 'split'], ['pano', 'pano', 'spotlight']]) {
+    for (const [k, expBucket, expComp] of [['wide', 'wide', 'clean'], ['tall', 'tall', 'split'], ['pano', 'pano', 'full-bleed']]) {
       const sec = makeScene('<h2>T</h2>' + POSTER[k] + '<p>B</p>');
       scene.applyToDom(rootOf([sec]));
       assert.equal(sec._attrs['data-img-bucket'], expBucket, `${k} bucket`);
@@ -234,7 +234,7 @@ describe('scene applyToDom (runtime path)', () => {
     const forced = makeScene('<h2>T</h2>' + POSTER.wide + '<p>B</p>', 'scene gallery');
     scene.applyToDom(rootOf([forced]));
     assert.equal(forced._attrs['data-img-composition'], 'gallery');
-    // pano + portrait → split (RESOLVE_PORTRAIT), not spotlight
+    // pano + portrait → split (RESOLVE_PORTRAIT), not full-bleed
     const portrait = makeScene('<h2>T</h2>' + POSTER.pano + '<p>B</p>', 'scene', 'portrait');
     scene.applyToDom(rootOf([portrait]));
     assert.equal(portrait._attrs['data-img-composition'], 'split');
@@ -246,7 +246,7 @@ describe('scene applyToDom (runtime path)', () => {
     assert.equal(mir._attrs['data-img-composition'], 'clean'); // resolved from aspect, mirror ignored as a composition
     const legacy = makeScene('<h2>T</h2>' + POSTER.wide + '<p>B</p>', 'scene full');
     scene.applyToDom(rootOf([legacy]));
-    assert.equal(legacy._attrs['data-img-composition'], 'spotlight'); // full → spotlight
+    assert.equal(legacy._attrs['data-img-composition'], 'full-bleed'); // full → full-bleed
   });
 
   test('idempotent — an already-stamped section is skipped', () => {

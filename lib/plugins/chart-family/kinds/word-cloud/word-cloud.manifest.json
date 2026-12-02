@@ -115,7 +115,7 @@
   "variants": [
     "constellation",
     "dense",
-    "spectrum",
+    "gradient",
     "focal"
   ],
   "variantAxes": [
@@ -125,7 +125,7 @@
       "members": [
         "constellation",
         "dense",
-        "spectrum",
+        "gradient",
         "focal"
       ]
     }
@@ -141,10 +141,10 @@
       "summary": "The cloud packed tight.",
       "sample": "<!-- @meta{layout=word-cloud, class=dense} -->\n\n## dense packs the cloud tight.\n\n- component `5`\n- manifest `5`\n- function `4`\n- form `4`\n- substance `4`\n- gallery `3`\n- folder `3`\n- variant `3`\n- universal `2`\n- cascade `2`\n- scaffolder `2`\n- bundler `1`\n- transform `1`\n- selector `1`\n- palette `1`\n"
     },
-    "spectrum": {
-      "label": "spectrum",
+    "gradient": {
+      "label": "gradient",
       "summary": "Words colored along a scale.",
-      "sample": "<!-- @meta{layout=word-cloud, class=spectrum} -->\n\n## spectrum colors the words along a scale.\n\n- component `5`\n- manifest `4`\n- function `4`\n- form `3`\n- substance `3`\n- gallery `2`\n- variant `2`\n- universal `1`\n"
+      "sample": "<!-- @meta{layout=word-cloud, class=gradient} -->\n\n## gradient colors the words along a scale.\n\n- component `5`\n- manifest `4`\n- function `4`\n- form `3`\n- substance `3`\n- gallery `2`\n- variant `2`\n- universal `1`\n"
     },
     "focal": {
       "label": "focal",
@@ -176,7 +176,7 @@
       "useWhen": "The corpus is large (15-20 items) and needs to pack tightly to fit without shrinking below legibility."
     },
     {
-      "variant": "spectrum",
+      "variant": "gradient",
       "useWhen": "Weight should also read as a color gradient, not just size — reinforces rank with a second visual channel. The four loud tiers are stops on the theme's sequential ramp (`--seq-900/700/500/400`), so they stay ordered on a light and a dark canvas alike; the quietest tier is `--text-muted`."
     },
     {

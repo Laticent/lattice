@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { cardPolicy } from './photo-verdict';
 import { addCardInk, applyFixAt, photoDiagnostic } from './thin-card-fix';
 
-const DECK = '---\ntitle: T\n---\n\n<!-- @meta{layout=image, class=spotlight image-card-clear} -->\n\n## One\n\n![A lake](sample:photo-wide.svg)\n\n---\n\n<!-- @meta{layout=image, class=spotlight image-card-clear} -->\n\n## Two\n\n![A lake](sample:photo-wide.svg)\n';
+const DECK = '---\ntitle: T\n---\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear} -->\n\n## One\n\n![A lake](sample:photo-wide.svg)\n\n---\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear} -->\n\n## Two\n\n![A lake](sample:photo-wide.svg)\n';
 
 describe('addCardInk', () => {
 	it('writes the ink on the named slide only', () => {
 		const out = addCardInk(DECK, 1, 'light') as string;
-		expect(out).toContain('@meta{layout=image, class=spotlight image-card-clear image-card-light}');
+		expect(out).toContain('@meta{layout=image, class=full-bleed image-card-clear image-card-light}');
 		expect(out.match(/image-card-light/g)).toHaveLength(1);
 		expect(out.indexOf('image-card-light')).toBeGreaterThan(out.indexOf('## One'));
 	});
@@ -50,38 +50,38 @@ describe('cardPolicy: ink first exactly where lint flags the card', () => {
 		const s = src(cls);
 		return cardPolicy(s.split('---\n\n')[1], s, resolved);
 	};
-	it('a named thin spotlight with no ink is ink-first', () => {
-		expect(policy('image spotlight image-card-clear').inkFirst).toBe(true);
+	it('a named thin full-bleed with no ink is ink-first', () => {
+		expect(policy('image full-bleed image-card-clear').inkFirst).toBe(true);
 	});
-	it('an unnamed composition the engine resolves to spotlight is NOT: lint cannot see it, so a pin may come first', () => {
-		expect(policy('image image-card-30', 'spotlight').inkFirst).toBe(false);
+	it('an unnamed composition the engine resolves to full-bleed is NOT: lint cannot see it, so a pin may come first', () => {
+		expect(policy('image image-card-30', 'full-bleed').inkFirst).toBe(false);
 	});
-	it('a solid card is offered only where it reads: a spotlight', () => {
+	it('a solid card is offered only where it reads: a full-bleed', () => {
 		expect(policy('image statement image-card-clear', 'statement').solidReads).toBe(false);
-		expect(policy('image spotlight image-card-clear', 'spotlight').solidReads).toBe(true);
+		expect(policy('image full-bleed image-card-clear', 'full-bleed').solidReads).toBe(true);
 	});
 });
 
 // One `---` slide split on its headings is two engine slides, each with its own class and photo (PR #3239).
-const SPLIT = '---\ntitle: T\n---\n\n<!-- @meta{layout=image, class=spotlight image-card-clear} -->\n## One\n\n![A lake](sample:photo-wide.svg)\n\n<!-- @meta{layout=image, class=spotlight image-card-clear} -->\n## Two\n\n![A field](sample:photo-tall.svg)\n';
+const SPLIT = '---\ntitle: T\n---\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear} -->\n## One\n\n![A lake](sample:photo-wide.svg)\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear} -->\n## Two\n\n![A field](sample:photo-tall.svg)\n';
 
 describe('a `---` slide split on its headings: the fix and the underline are the heading part\'s', () => {
 	const verdict = { low: true, ratio: 1.2, floor: 4.5, fix: 'image-card-light', fixRatio: 9.3, message: 'm', label: 'Set card ink light', src: 'live' } as const;
 	it('writes the ink into the second part\'s class, and leaves the first part\'s alone', () => {
 		const out = applyFixAt(SPLIT, 0, 'image-card-light', 1) as string;
 		const second = out.slice(out.indexOf('## One'));
-		expect(second).toContain('<!-- @meta{layout=image, class=spotlight image-card-clear image-card-light} -->\n## Two');
+		expect(second).toContain('<!-- @meta{layout=image, class=full-bleed image-card-clear image-card-light} -->\n## Two');
 		expect(out.match(/image-card-light/g)).toHaveLength(1);
 	});
 	it('writes the first part\'s ink into the first part, though a later part also has a class', () => {
 		const out = applyFixAt(SPLIT, 0, 'image-card-light', 0) as string;
-		expect(out).toContain('<!-- @meta{layout=image, class=spotlight image-card-clear image-card-light} -->\n## One');
+		expect(out).toContain('<!-- @meta{layout=image, class=full-bleed image-card-clear image-card-light} -->\n## One');
 		expect(out.match(/image-card-light/g)).toHaveLength(1);
 	});
 	it('keeps a class the part only inherits: the running class is written with the ink, never replaced by it', () => {
-		const deck = '---\ntitle: T\n---\n\n<!-- @meta{layout=image, class=spotlight image-card-clear, carry} -->\n## One\n\n![A lake](sample:photo-wide.svg)\n\n## Two\n\n![A field](sample:photo-tall.svg)\n';
+		const deck = '---\ntitle: T\n---\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear, carry} -->\n## One\n\n![A lake](sample:photo-wide.svg)\n\n## Two\n\n![A field](sample:photo-tall.svg)\n';
 		const out = applyFixAt(deck, 0, 'image-card-light', 1) as string;
-		expect(out.slice(out.indexOf('![A lake]'))).toMatch(/<!-- @meta\{layout=image, class=spotlight image-card-clear image-card-light\} -->\s*## Two/);
+		expect(out.slice(out.indexOf('![A lake]'))).toMatch(/<!-- @meta\{layout=image, class=full-bleed image-card-clear image-card-light\} -->\s*## Two/);
 	});
 	it('underlines the photo of the part that was measured', () => {
 		const doc = Text.of(SPLIT.split('\n'));
@@ -93,9 +93,9 @@ describe('a `---` slide split on its headings: the fix and the underline are the
 	it('reads what the part inherits at its own place, though an identical part earlier in the deck inherits nothing', () => {
 		// The checker on #3239: the part was found by its text, so the earlier copy answered, and the ink replaced the layout.
 		const twin = '## Two\n\n![B](sample:photo-tall.svg)';
-		const deck = `---\ntitle: T\n---\n\n${twin}\n\n---\n\n<!-- @meta{layout=image, class=spotlight image-card-clear, carry} -->\n## One\n\n![A](sample:photo-wide.svg)\n\n${twin}\n`;
+		const deck = `---\ntitle: T\n---\n\n${twin}\n\n---\n\n<!-- @meta{layout=image, class=full-bleed image-card-clear, carry} -->\n## One\n\n![A](sample:photo-wide.svg)\n\n${twin}\n`;
 		const out = applyFixAt(deck, 1, 'image-card-light', 1) as string;
-		expect(out.slice(out.indexOf('## One'))).toMatch(/<!-- @meta\{layout=image, class=spotlight image-card-clear image-card-light\} -->\s*## Two/);
+		expect(out.slice(out.indexOf('## One'))).toMatch(/<!-- @meta\{layout=image, class=full-bleed image-card-clear image-card-light\} -->\s*## Two/);
 		// The first copy is untouched.
 		expect(out.indexOf('image-card-light')).toBeGreaterThan(out.indexOf('## One'));
 	});

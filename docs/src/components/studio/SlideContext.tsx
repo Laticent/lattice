@@ -43,7 +43,7 @@ import { CardBackingControl } from './image-card-backing';
 import { IMAGE_CARD_DEFAULT_LABEL, IMAGE_CARD_ROWS, imageCardOptionLabel } from './image-card-rows';
 import { followBus, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
-import { DEFAULT_STAMP_SHAPE, DEFAULT_TONE, glyphs, imageGlyph, optionGlyph, tagGlyph } from './option-glyphs';
+import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, optionGlyph, tagGlyph } from './option-glyphs';
 import type { SlideBaseline } from './panel-shells';
 import { SlideComments } from './SlideComments';
 
@@ -52,7 +52,7 @@ const { NO_PAGINATION } = chromeGenerated as { NO_PAGINATION: readonly string[] 
 import { activeCardSpectrum, CARD_SPECTRA } from './card-spectrum-catalog';
 import { activeCardSpectrumEdge, CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
 import { getSlideNote, type NoteName, setSlideNote } from './slide-notes';
-import { BACKDROP_MASKS, backdropProvenance, CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setBackdrop, setCanvas, setCardTag, setEyebrow, setFinish, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampShape, setToneStyle, spectrumAxisProvenance, stampShapeProvenance, toneStyleProvenance } from './slide-provenance';
+import { BACKDROP_MASKS, backdropProvenance, CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setBackdrop, setCanvas, setCardTag, setEyebrow, setFinish, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampShape, setStatusShape, spectrumAxisProvenance, stampShapeProvenance, statusShapeProvenance } from './slide-provenance';
 import { activeSpectrum, SPECTRA } from './spectrum-catalog';
 import { activeSpectrumEdge, SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { activeSpectrumWeight, SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
@@ -69,7 +69,7 @@ type LintVocab = {
 	/** Stamp SHAPE vocabulary — the curated boardroom subset + the wider range. */
 	stampShapes?: { boardroom: string[]; range: string[] };
 	/** Tone SHAPE vocabulary — the `tone-<style>` tokens (stripe / edge / glow). */
-	toneStyles?: string[];
+	statusShapes?: string[];
 } | null;
 
 export type SlideContextBodyProps = {
@@ -473,7 +473,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		() => Object.fromEntries(IMAGE_CARD_ROWS.map((r) => [r.axis, imageCardProvenance(chunk, source, r.axis)])) as Record<ImageCardAxis, ReturnType<typeof imageCardProvenance>>,
 		[chunk, source],
 	);
-	// A thin spotlight card needs an ink or the theme's own ink is read against the photo. The photo
+	// A thin full-bleed card needs an ink or the theme's own ink is read against the photo. The photo
 	// is read AHEAD, when an image slide opens or its card moves (the effect below), so that each
 	// step of the Card backing slider decides the ink synchronously and writes it WITH the backing in
 	// one edit: one Undo step, and an ink only for the opacity the card has at that step
@@ -493,9 +493,9 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const behindRef = React.useRef<{ slide: number; rgb: number[] } | null>(null);
 	const autoInkRef = React.useRef<{ slide: number; ink: 'light' | 'dark' } | null>(null);
 	// What the card's box and photo depend on: where it sits, how big, and which photo.
-	// The composition is part of it: switching a slide between spotlight and statement changes what the
+	// The composition is part of it: switching a slide between full-bleed and statement changes what the
 	// card needs, and the read belongs to the composition it was taken under.
-	const cardKey = `${tokens.filter((t) => /^(at-|card-(sm|md|lg)$|band$|compact$|mirror$|spotlight$|statement$|clean$|split$|gallery$|full$|contain$|museum$)/.test(t)).join(' ')}|${/!\[bg[^\]]*\]\([^)]*\)/.exec(chunk)?.[0] ?? ''}`;
+	const cardKey = `${tokens.filter((t) => /^(at-|card-(sm|md|lg)$|band$|compact$|mirror$|full-bleed$|statement$|clean$|split$|gallery$|full$|contain$|museum$)/.test(t)).join(' ')}|${/!\[bg[^\]]*\]\([^)]*\)/.exec(chunk)?.[0] ?? ''}`;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-read when the slide or its card geometry changes, not on every keystroke.
 	React.useEffect(() => {
 		behindRef.current = null;
@@ -695,7 +695,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const toneAxis = axes.tone ?? groups.tone ?? [];
 	const stateGroup = groups.state ?? [];
 
-	// Marker SHAPE pickers — the deck `stamp-shape:` / `tone:` register's per-slide override.
+	// Marker SHAPE pickers — the deck `stamp-shape:` / `status-shape:` registers' per-slide override.
 	// Orthogonal to WHICH marker shows (the chips above): these pick the shape it renders
 	// in. Provenance-aware, so an inherited deck default reads as "Auto — <name>" and a
 	// per-slide pick overrides it. The boardroom subset leads; the wider range follows.
@@ -713,15 +713,15 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	);
 	const onStampShape = (v: string) => onMutate((c) => setStampShape(c, v === INHERIT ? null : v));
 
-	const toneStyleTokens = vocab.toneStyles ?? [];
-	const toneStyle = React.useMemo(() => toneStyleProvenance(chunk, source, toneStyleTokens), [chunk, source, toneStyleTokens]);
-	const toneInherits = (toneStyle.inheritable && toneStyle.deckValue) || DEFAULT_TONE;
-	const toneStyleValue = inheritValue(toneStyle.state === 'on' ? toneStyle.value : null, toneInherits);
-	const toneStyleGroups = inheritGroups(
-		[{ options: toneStyleTokens.map((t) => { const n = t.replace('tone-', ''); return { label: cap(n), value: n, icon: optionGlyph('tone', n) }; }) }],
-		{ value: toneInherits },
+	const statusShapeTokens = vocab.statusShapes ?? [];
+	const statusShape = React.useMemo(() => statusShapeProvenance(chunk, source, statusShapeTokens), [chunk, source, statusShapeTokens]);
+	const statusShapeInherits = (statusShape.inheritable && statusShape.deckValue) || DEFAULT_STATUS_SHAPE;
+	const statusShapeValue = inheritValue(statusShape.state === 'on' ? statusShape.value : null, statusShapeInherits);
+	const statusShapeGroups = inheritGroups(
+		[{ options: statusShapeTokens.map((t) => { const n = t.replace('tone-', ''); return { label: cap(n), value: n, icon: optionGlyph('status-shape', n) }; }) }],
+		{ value: statusShapeInherits },
 	);
-	const onToneStyle = (v: string) => onMutate((c) => setToneStyle(c, v === INHERIT ? null : v, toneStyleTokens));
+	const onStatusShape = (v: string) => onMutate((c) => setStatusShape(c, v === INHERIT ? null : v, statusShapeTokens));
 
 	const cur = (members: readonly string[]): string | null => tokens.find((t) => members.includes(t)) ?? null;
 
@@ -874,10 +874,10 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		...(editable && showsImageCard ? [{
 			value: 'image',
 			label: 'Image',
-			keywords: 'image photo picture spotlight statement card text placement opacity ink size compact',
+			keywords: 'image photo picture full-bleed statement card text placement opacity ink size compact',
 			body: () => (
 						<div className="py-1">
-							<TabIntro>The text card over the photo. It moves on <code>spotlight</code> and <code>statement</code>, the two layouts that float the words over the picture. Auto follows the deck's Image settings.</TabIntro>
+							<TabIntro>The text card over the photo. It moves on <code>full-bleed</code> and <code>statement</code>, the two layouts that float the words over the picture. Auto follows the deck's Image settings.</TabIntro>
 							{IMAGE_CARD_ROWS.map((row) => {
 								const p = imageCard[row.axis];
 								if (row.axis === 'backing') {
@@ -1094,9 +1094,9 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 										<SettingsScope label="Tone" keywords="review status pass warn fail" className="my-2">
 											<GroupHead label="Tone" desc="Colors the slide by review status — pass, warn, or fail." />
 											<ChipRow ariaLabel="Tone" value={cur(toneAxis)} onChange={(v) => groupSet(toneAxis, v)} options={toneAxis.map((t) => ({ label: cap(t.replace('tone-', '')), value: t, tone: TONE_SWATCH[t] }))} />
-											{toneStyleTokens.length > 0 && (
-												<Row label="Shape" hint={toneStyle.state === 'inherited' ? 'from deck' : undefined} desc="A stripe, a full edge, or a glow." help={<>How the tone shows on the slide. The deck sets the default in Deck settings ▸ Accent.</>}>
-													<Picker ariaLabel="Tone style" value={toneStyleValue} onChange={onToneStyle} groups={toneStyleGroups} />
+											{statusShapeTokens.length > 0 && (
+												<Row label="Shape" hint={statusShape.state === 'inherited' ? 'from deck' : undefined} desc="A stripe, a full edge, or a glow." help={<>How the tone shows on the slide. The deck sets the default in Deck settings ▸ Accent.</>}>
+													<Picker ariaLabel="Tone style" value={statusShapeValue} onChange={onStatusShape} groups={statusShapeGroups} />
 												</Row>
 											)}
 										</SettingsScope>

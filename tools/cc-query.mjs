@@ -23,18 +23,15 @@
  * Exit: 0 printed (an unknown word included: its answer is the list) · 2 bad arguments or snapshot ·
  * 3 GitHub could not be read.
  */
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import os from 'node:os';
 import path from 'node:path';
-import { autoMode, turboBlock } from '../.claude/hooks/owner-merge-gate.mjs';
-import { answer, inMergeQueue, keptSamples, nextBatch, notReady, readCard, readyPrs, render, resolveWord } from './cc-query-core.mjs';
+import { answer, inMergeQueue, keptSamples, notReady, readCard, render } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 
 const require = createRequire(import.meta.url);
-const { MARKER } = require('./relay-core.js');
+const { MARKER, tipHolder } = require('./relay-core.js');
 const { loadProject } = require('./fleet-meta.js');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -42,7 +39,7 @@ const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
 const USAGE = path.join(ROOT, '.scratch', 'cc-usage.json');
 /** tools/merge-question.mjs's record of what the owner was already asked, at which head and level. */
 const ASKED = path.join(ROOT, '.scratch', 'merge-asked.json');
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2; // 2: each PR carries its tip `holder` (2026-12-01)
 const CONCURRENCY = 6;
 
 function parseArgs(argv) {
@@ -73,6 +70,13 @@ const writeJson = (file, value) => {
   fs.writeFileSync(file, JSON.stringify(value));
 };
 
+/** The login the reader acts as: only its living comment counts, as in `npm run baton` (relay-core `livingComment`). */
+const logins = new WeakMap();
+const loginOf = (reader) => {
+  if (!logins.has(reader)) logins.set(reader, reader.get('user').then((u) => u.login));
+  return logins.get(reader);
+};
+
 /** One PR's facts in the snapshot's `prs` shape, from GitHub. */
 async function prFacts(reader, repo, n) {
   const p = await reader.get(`repos/${repo}/pulls/${n}`);
@@ -87,12 +91,14 @@ async function prFacts(reader, repo, n) {
     mergeable_state: p.mergeable_state,
   };
   if (base.state !== 'open') return { ...base, card: null, living: null };
-  const [comments, runs] = await Promise.all([
+  const [comments, runs, commits, login] = await Promise.all([
     reader.pages(`repos/${repo}/issues/${n}/comments`),
     reader.get(`repos/${repo}/commits/${p.head.sha}/check-runs?check_name=ci&per_page=100`),
+    reader.pages(`repos/${repo}/pulls/${n}/commits`),
+    loginOf(reader),
   ]);
   const card = comments.filter((c) => new RegExp(`🚦 Pre-merge — #${n}\\b`).test(c.body || '')).pop();
-  const living = comments.find((c) => (c.body || '').startsWith(MARKER));
+  const living = comments.find((c) => (c.body || '').startsWith(MARKER) && c.user?.login === login);
   const ci = (runs.check_runs || [])
     .filter((r) => r.app?.slug === 'github-actions')
     .sort((a, b) => String(b.started_at || '').localeCompare(String(a.started_at || '')))[0];
@@ -103,6 +109,8 @@ async function prFacts(reader, repo, n) {
     pushed_at: ci?.started_at || null,
     card: card ? { body: card.body } : null,
     living: living ? { body: living.body } : null,
+    // The baton's holder, as `npm run baton` reads it: /archive judges a held baton by the verdict, not the comment's text.
+    holder: tipHolder(commits, p.head.sha),
   };
 }
 
@@ -149,41 +157,6 @@ function withAsked(snap, o) {
   }
 }
 
-/**
- * /turbo's facts. The mode comes from the merge gate's own code (autoMode, turboBlock) over this
- * session's transcript, so the word shows exactly what the gate would decide; merges since the mode
- * started, from GitHub; and the next batch that may merge in parallel, from `npm run conflicts --json`.
- */
-async function withTurbo(snap, o, reader) {
-  const id = process.env.CLAUDE_CODE_SESSION_ID || '';
-  const file = process.env.CC_TRANSCRIPT || path.join(os.homedir(), '.claude', 'projects', ROOT.replace(/[^A-Za-z0-9]/g, '-'), `${id}.jsonl`);
-  const now = Date.parse(snap.now);
-  let rows = null;
-  try {
-    rows = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  } catch {
-    snap.mode = { unknown: true };
-  }
-  if (rows) {
-    // A PR number no one writes: the mode for the fleet, not one PR's holds.
-    const m = autoMode(rows, 999999999, now);
-    snap.mode = { armed: m.armed, turbo: Boolean(m.turbo), at: m.at, carried: Boolean(m.carried) };
-    if (m.turbo) snap.mode.block = turboBlock(m.at, readJson(USAGE, []), now);
-  }
-  if (o.github && snap.mode.armed && Number.isFinite(Date.parse(snap.mode.at))) {
-    const closed = await reader.get(`repos/${o.repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`);
-    snap.merged = (closed || []).filter((p) => p.merged_at && p.merged_at >= new Date(Date.parse(snap.mode.at)).toISOString()).map((p) => p.number).sort((a, b) => a - b);
-  }
-  if (o.github) {
-    try {
-      const out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'pr-overlap.mjs'), '--json', '--repo', o.repo], { encoding: 'utf8', timeout: 120_000 });
-      snap.batch = nextBatch(JSON.parse(out).order, readyPrs(snap));
-    } catch {
-      snap.batch = null;
-    }
-  }
-}
-
 /** Keep a day of usage readings, so the burn can be worked out from two of them. */
 function withSamples(snap, o) {
   const u = snap.usage;
@@ -208,7 +181,6 @@ async function main() {
   const reader = createReader();
   if (o.github) await fillPrs(snap, o, reader);
   withAsked(snap, o);
-  if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'turbo') await withTurbo(snap, o, reader);
   withSamples(snap, o);
   // The owner's deadline, a project value like the repo URL (engineering/fleet/project.json).
   if (!snap.deadline) snap.deadline = loadProject().deadline || null;

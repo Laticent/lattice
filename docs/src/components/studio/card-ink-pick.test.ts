@@ -3,47 +3,47 @@ import { getClassTokens } from '../../lib/slide-directives';
 import { applyBacking, applyLateRead, compositionOf, headingOf, photoAt, photoRefOf, slideHasInk, slideNeedsInk  } from './card-ink-pick';
 import { photoMatches, sameSlide } from './card-ink-sampler';
 
-describe('thin spotlight card: when the backing slider should pick an ink', () => {
+describe('thin full-bleed card: when the backing slider should pick an ink', () => {
 	const deck = (fm: string) => `---\ntitle: T\n${fm}---\n\n`;
 	const slide = (cls: string) => `<!-- @meta{class=${cls}} -->\n\n## A photo.\n\nWords.\n\n![A lake](sample:photo-wide.svg)\n`;
 
 	it('asks for an ink only for a thin card with none, from the slide or the deck', () => {
-		expect(slideNeedsInk(slide('image spotlight image-card-35'), deck(''))).toBe(true);
-		expect(slideNeedsInk(slide('image spotlight image-card-35 image-card-dark'), deck(''))).toBe(false);
-		expect(slideNeedsInk(slide('image spotlight image-card-65'), deck(''))).toBe(false);
-		expect(slideNeedsInk(slide('image spotlight'), deck('image-card: 35%\n'))).toBe(true);
-		expect(slideNeedsInk(slide('image spotlight'), deck('image-card: 35% dark\n'))).toBe(false);
-		expect(slideHasInk(slide('image spotlight image-card-light'))).toBe(true);
-		expect(slideHasInk(slide('image spotlight'))).toBe(false);
+		expect(slideNeedsInk(slide('image full-bleed image-card-35'), deck(''))).toBe(true);
+		expect(slideNeedsInk(slide('image full-bleed image-card-35 image-card-dark'), deck(''))).toBe(false);
+		expect(slideNeedsInk(slide('image full-bleed image-card-65'), deck(''))).toBe(false);
+		expect(slideNeedsInk(slide('image full-bleed'), deck('image-card: 35%\n'))).toBe(true);
+		expect(slideNeedsInk(slide('image full-bleed'), deck('image-card: 35% dark\n'))).toBe(false);
+		expect(slideHasInk(slide('image full-bleed image-card-light'))).toBe(true);
+		expect(slideHasInk(slide('image full-bleed'))).toBe(false);
 	});
 
 	const DARK = [20, 30, 50];
 	const PALE = [240, 235, 220];
 
 	it('heading: the slide\'s own first heading, for the preview identity check', () => {
-		expect(headingOf(slide('image spotlight'))).toBe('A photo.');
+		expect(headingOf(slide('image full-bleed'))).toBe('A photo.');
 		expect(headingOf('<!-- @meta{layout=image} -->\n\nno heading')).toBeNull();
 	});
 
 	it('a thin step writes the backing AND the ink the photo needs, in one edit', () => {
-		const edit = applyBacking(slide('image spotlight'), deck(''), '35%', DARK, null);
+		const edit = applyBacking(slide('image full-bleed'), deck(''), '35%', DARK, null);
 		expect(getClassTokens(edit.chunk)).toEqual(expect.arrayContaining(['image-card-35', 'image-card-light']));
 		expect(edit.picked).toBe('light');
-		const pale = applyBacking(slide('image spotlight'), deck(''), '35%', PALE, null);
+		const pale = applyBacking(slide('image full-bleed'), deck(''), '35%', PALE, null);
 		expect(pale.picked).toBe('dark');
 		expect(getClassTokens(pale.chunk)).toContain('image-card-dark');
 	});
 
 	it('writes no ink without the photo, for a thick step, or when an ink is already named', () => {
-		expect(applyBacking(slide('image spotlight'), deck(''), '35%', null, null).picked).toBeNull();
-		expect(getClassTokens(applyBacking(slide('image spotlight'), deck(''), '35%', null, null).chunk)).not.toContain('image-card-light');
-		expect(applyBacking(slide('image spotlight'), deck(''), '65%', DARK, null).picked).toBeNull();
-		expect(applyBacking(slide('image spotlight image-card-dark'), deck(''), '35%', DARK, null).picked).toBeNull();
-		expect(applyBacking(slide('image spotlight'), deck('image-card: light\n'), '35%', DARK, null).picked).toBeNull();
+		expect(applyBacking(slide('image full-bleed'), deck(''), '35%', null, null).picked).toBeNull();
+		expect(getClassTokens(applyBacking(slide('image full-bleed'), deck(''), '35%', null, null).chunk)).not.toContain('image-card-light');
+		expect(applyBacking(slide('image full-bleed'), deck(''), '65%', DARK, null).picked).toBeNull();
+		expect(applyBacking(slide('image full-bleed image-card-dark'), deck(''), '35%', DARK, null).picked).toBeNull();
+		expect(applyBacking(slide('image full-bleed'), deck('image-card: light\n'), '35%', DARK, null).picked).toBeNull();
 	});
 
 	it('takes its own pick back out when the card is no longer thin, and only then', () => {
-		const thin = applyBacking(slide('image spotlight'), deck(''), '35%', DARK, null);
+		const thin = applyBacking(slide('image full-bleed'), deck(''), '35%', DARK, null);
 		const thick = applyBacking(thin.chunk, deck(''), '70%', DARK, 'light');
 		expect(thick.removed).toBe(true);
 		expect(getClassTokens(thick.chunk)).toContain('image-card-70');
@@ -51,24 +51,24 @@ describe('thin spotlight card: when the backing slider should pick an ink', () =
 		// Still thin at 50%: the ink stays.
 		expect(applyBacking(thin.chunk, deck(''), '50%', DARK, 'light').removed).toBe(false);
 		// An ink the author set is not the session's pick, so it survives going thick.
-		const own = applyBacking(slide('image spotlight image-card-35 image-card-dark'), deck(''), '70%', DARK, 'light');
+		const own = applyBacking(slide('image full-bleed image-card-35 image-card-dark'), deck(''), '70%', DARK, 'light');
 		expect(own.removed).toBe(false);
 		expect(getClassTokens(own.chunk)).toContain('image-card-dark');
 		// And with no pick on record nothing is removed.
-		expect(applyBacking(slide('image spotlight image-card-35 image-card-light'), deck(''), '70%', DARK, null).removed).toBe(false);
+		expect(applyBacking(slide('image full-bleed image-card-35 image-card-light'), deck(''), '70%', DARK, null).removed).toBe(false);
 	});
 
 	it('a late read is judged against the slide as it is NOW', () => {
-		expect(applyLateRead(slide('image spotlight image-card-35'), deck(''), DARK).picked).toBe('light');
-		expect(applyLateRead(slide('image spotlight image-card-70'), deck(''), DARK).picked).toBeNull();
-		const named = slide('image spotlight image-card-35 image-card-dark');
+		expect(applyLateRead(slide('image full-bleed image-card-35'), deck(''), DARK).picked).toBe('light');
+		expect(applyLateRead(slide('image full-bleed image-card-70'), deck(''), DARK).picked).toBeNull();
+		const named = slide('image full-bleed image-card-35 image-card-dark');
 		expect(applyLateRead(named, deck(''), DARK).chunk).toBe(named);
 	});
 
 	it('the preview identity check: the same slide passes, another slide does not', () => {
 		expect(sameSlide('A photo.', 'A photo.')).toBe(true);
 		expect(sameSlide('**A photo.**', 'A photo.')).toBe(true);
-		expect(sameSlide('Slide 1: a plain spotlight card.', 'Slide 2: a plain statement.')).toBe(false);
+		expect(sameSlide('Slide 1: a plain full-bleed card.', 'Slide 2: a plain statement.')).toBe(false);
 		expect(sameSlide(null, 'Anything')).toBe(true);
 		expect(sameSlide('Anything', '')).toBe(true);
 	});
@@ -76,7 +76,7 @@ describe('thin spotlight card: when the backing slider should pick an ink', () =
 	it('composition: read the way the engine reads it, so a statement never gets an ink', async () => {
 		const engine = await import('../../../../lib/core/image-aspect.js');
 		const lists = [
-			['image', 'spotlight'], ['image', 'statement'], ['image', 'statement', 'spotlight'], ['image', 'spotlight', 'statement'],
+			['image', 'full-bleed'], ['image', 'statement'], ['image', 'statement', 'full-bleed'], ['image', 'full-bleed', 'statement'],
 			['image', 'full'], ['image', 'contain'], ['image', 'full', 'statement'], ['image', 'clean', 'image-card-35'], ['image'], ['content'],
 		];
 		for (const tokens of lists) expect(compositionOf(tokens), tokens.join(' ')).toBe(engine.compositionFromClass(tokens.join(' ')));
@@ -93,20 +93,20 @@ describe('thin spotlight card: when the backing slider should pick an ink', () =
 		// On this photo white reads better at 55% and near-black at 5%: the better ink changes as it thins.
 		const MID = [0, 120, 240];
 		// (55% is the register's name `sheer`; the Studio writes the name for the four named levels.)
-		const at55 = applyBacking(slide('image spotlight'), deck(''), 'sheer', MID, null);
+		const at55 = applyBacking(slide('image full-bleed'), deck(''), 'sheer', MID, null);
 		expect(at55.picked).toBe('light');
 		const at5 = applyBacking(at55.chunk, deck(''), '5%', MID, 'light');
 		expect(at5.picked).toBe('dark');
 		expect(getClassTokens(at5.chunk)).toContain('image-card-dark');
 		expect(getClassTokens(at5.chunk)).not.toContain('image-card-light');
 		// An ink the author set is not ours to change, however thin.
-		const own = applyBacking(slide('image spotlight image-card-sheer image-card-light'), deck(''), '5%', MID, null);
+		const own = applyBacking(slide('image full-bleed image-card-sheer image-card-light'), deck(''), '5%', MID, null);
 		expect(own.picked).toBeNull();
 		expect(getClassTokens(own.chunk)).toContain('image-card-light');
 	});
 
 	it('photo reference: the slide\'s photo as written', () => {
-		expect(photoRefOf(slide('image spotlight'))).toBe('sample:photo-wide.svg');
+		expect(photoRefOf(slide('image full-bleed'))).toBe('sample:photo-wide.svg');
 		expect(photoRefOf('## No photo\n')).toBeNull();
 	});
 
@@ -162,7 +162,7 @@ describe('thin spotlight card: when the backing slider should pick an ink', () =
 
 	it('the updater is a pure function of its chunk, so a re-run on a fresher source still removes the pick', () => {
 		// settingsWrite runs the updater on the current source and again on a fresher one; both runs get the same `auto`.
-		const thin = applyBacking(slide('image spotlight'), deck(''), '35%', DARK, null);
+		const thin = applyBacking(slide('image full-bleed'), deck(''), '35%', DARK, null);
 		const prev = thin.chunk;
 		const fresher = prev.replace('## A photo.', '## A photo, edited.');
 		const first = applyBacking(prev, deck(''), '70%', DARK, 'light');

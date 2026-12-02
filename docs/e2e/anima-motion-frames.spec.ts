@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { stubMermaidRuntime } from './mermaid-stub';
 import { expect, test } from './studio-fixture';
 
 // ── Live chart motion, on the REAL Playground ─────────────────────────────────────────
@@ -80,9 +81,7 @@ const ANIME_UMD = readFileSync(
 test.beforeEach(async ({ context, page }) => {
 	// Same external stubs as playground-paint.spec.ts — the engine paint here must not be
 	// gated on the network.
-	await context.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};' }),
-	);
+	await stubMermaidRuntime(context);
 	await context.route(/katex.*\.css($|\?)/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	await context.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	// One-shot seed: `addInitScript` re-runs on every document load and the Playground

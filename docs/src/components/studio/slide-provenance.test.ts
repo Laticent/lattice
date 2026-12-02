@@ -26,13 +26,13 @@ import {
 	setRule,
 	setSpectrumAxis,
 	setStampShape,
-	setToneStyle,
+	setStatusShape,
 	spectrumAxisProvenance,
 	stampShapeProvenance,
-	toneStyleProvenance,
+	statusShapeProvenance,
 } from './slide-provenance';
 
-const TONE_STYLES = ['tone-stripe', 'tone-edge', 'tone-glow'];
+const STATUS_SHAPES = ['tone-stripe', 'tone-edge', 'tone-glow'];
 
 const deck = (fm: string, body: string) => `---\n${fm}\n---\n\n${body}`;
 
@@ -171,28 +171,28 @@ describe('stamp-style provenance + override', () => {
 
 describe('tone-style provenance + override', () => {
 	it('off (the default rail) when neither slide nor deck sets a shape', () => {
-		expect(toneStyleProvenance('<!-- @meta{layout=kpi, class=tone-pass} -->', '# deck', TONE_STYLES).state).toBe('off');
+		expect(statusShapeProvenance('<!-- @meta{layout=kpi, class=tone-pass} -->', '# deck', STATUS_SHAPES).state).toBe('off');
 	});
-	it('inherited from the deck `tone:` register', () => {
-		const src = deck('tone: edge', '<!-- @meta{layout=kpi} -->');
-		expect(toneStyleProvenance('<!-- @meta{layout=kpi} -->', src, TONE_STYLES)).toMatchObject({ state: 'inherited', value: 'edge', inheritable: true });
+	it('inherited from the deck `status-shape:` register', () => {
+		const src = deck('status-shape: edge', '<!-- @meta{layout=kpi} -->');
+		expect(statusShapeProvenance('<!-- @meta{layout=kpi} -->', src, STATUS_SHAPES)).toMatchObject({ state: 'inherited', value: 'edge', inheritable: true });
 	});
 	it('on when the slide overrides with its own tone-* shape', () => {
-		const src = deck('tone: edge', '<!-- @meta{layout=kpi, class=tone-glow} -->');
-		expect(toneStyleProvenance('<!-- @meta{layout=kpi, class=tone-glow} -->', src, TONE_STYLES)).toMatchObject({ state: 'on', value: 'glow', deckValue: 'edge' });
+		const src = deck('status-shape: edge', '<!-- @meta{layout=kpi, class=tone-glow} -->');
+		expect(statusShapeProvenance('<!-- @meta{layout=kpi, class=tone-glow} -->', src, STATUS_SHAPES)).toMatchObject({ state: 'on', value: 'glow', deckValue: 'edge' });
 	});
 	it('a SEMANTIC tone (tone-pass) is not read as a tone STYLE — the axes are orthogonal', () => {
 		// tone-pass sets the color; the shape stays at its default (off).
-		expect(toneStyleProvenance('<!-- @meta{layout=kpi, class=tone-pass} -->', '', TONE_STYLES).state).toBe('off');
+		expect(statusShapeProvenance('<!-- @meta{layout=kpi, class=tone-pass} -->', '', STATUS_SHAPES).state).toBe('off');
 	});
-	it('setToneStyle clears only the KNOWN style tokens, never a semantic tone', () => {
+	it('setStatusShape clears only the KNOWN style tokens, never a semantic tone', () => {
 		let chunk = '<!-- @meta{layout=kpi, class=tone-pass tone-edge} -->';
-		chunk = setToneStyle(chunk, 'glow', TONE_STYLES);
+		chunk = setStatusShape(chunk, 'glow', STATUS_SHAPES);
 		const tokens = getClassTokens(chunk);
 		expect(tokens).toContain('tone-pass'); // semantic tone untouched
 		expect(tokens).toContain('tone-glow');
 		expect(tokens).not.toContain('tone-edge');
-		expect(getClassTokens(setToneStyle(chunk, null, TONE_STYLES))).toEqual(['kpi', 'tone-pass']);
+		expect(getClassTokens(setStatusShape(chunk, null, STATUS_SHAPES))).toEqual(['kpi', 'tone-pass']);
 	});
 });
 
@@ -211,10 +211,10 @@ describe('spectrum provenance + override (the stripe on the slide edge)', () => 
 		expect(spectrumProvenance('<!-- @meta{layout=kpi} -->', '# deck').state).toBe('off');
 	});
 	it('inherited from the deck `spectrum:` style word, whatever else the line says', () => {
-		const src = deck('spectrum: left solid band', '<!-- @meta{layout=kpi} -->');
+		const src = deck('spectrum: left solid thick', '<!-- @meta{layout=kpi} -->');
 		expect(spectrumProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'inherited', value: 'solid', deckValue: 'solid', inheritable: true });
 		expect(spectrumEdgeProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'inherited', value: 'left' });
-		expect(spectrumWeightProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'inherited', value: 'band' });
+		expect(spectrumWeightProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'inherited', value: 'thick' });
 	});
 	it('a deck `spectrum: rainbow` is the default, not an inherited override; the old `on` is no word at all', () => {
 		for (const v of ['rainbow', 'on']) {
@@ -233,10 +233,10 @@ describe('spectrum provenance + override (the stripe on the slide edge)', () => 
 	});
 	it('a slide axis leaves the other axes alone', () => {
 		let chunk = '<!-- @meta{layout=kpi, class=spectrum-solid spectrum-left} -->';
-		chunk = setSpectrumWeight(chunk, 'band');
-		expect(getClassTokens(chunk)).toEqual(['kpi', 'spectrum-solid', 'spectrum-left', 'spectrum-band']);
+		chunk = setSpectrumWeight(chunk, 'thick');
+		expect(getClassTokens(chunk)).toEqual(['kpi', 'spectrum-solid', 'spectrum-left', 'spectrum-thick']);
 		chunk = setSpectrumEdge(chunk, null);
-		expect(getClassTokens(chunk)).toEqual(['kpi', 'spectrum-solid', 'spectrum-band']);
+		expect(getClassTokens(chunk)).toEqual(['kpi', 'spectrum-solid', 'spectrum-thick']);
 	});
 	it('setSpectrum writes off/solid, never stacks, and null clears to inherit/rainbow', () => {
 		let chunk = '<!-- @meta{layout=kpi, class=spectrum-solid} -->';
@@ -255,7 +255,7 @@ describe('spectrum provenance + override (the stripe on the slide edge)', () => 
 describe('restore tokens (each register default as a per-slide choice)', () => {
 	const cases = [
 		['spectrum: left', setSpectrumEdge, spectrumEdgeProvenance, 'top', 'spectrum-top'],
-		['spectrum: band', setSpectrumWeight, spectrumWeightProvenance, 'regular', 'spectrum-regular'],
+		['spectrum: thick', setSpectrumWeight, spectrumWeightProvenance, 'regular', 'spectrum-regular'],
 		['heading-rule: accent', setRule, ruleProvenance, 'auto', 'heading-rule-auto'],
 		['eyebrow: dot', setEyebrow, eyebrowProvenance, 'plain', 'eyebrow-plain'],
 		['headline-align: center', setHeadline, headlineProvenance, 'auto', 'headline-align-auto'],
@@ -346,11 +346,11 @@ describe('card-tag provenance (the `card-tag:` register)', () => {
 
 	it('reads the deck line per axis, overrides one axis per slide, and writes the line back', async () => {
 		const { cardTagProvenance, setCardTag, deckCardTag, cardTagDeckValue } = await import('./slide-provenance');
-		const src = deck('card-tag: plain band center  # quiet', '## A');
-		expect(deckCardTag(src)).toEqual({ color: 'plain', placement: 'band', align: 'center' });
+		const src = deck('card-tag: neutral band center  # quiet', '## A');
+		expect(deckCardTag(src)).toEqual({ color: 'neutral', placement: 'band', align: 'center' });
 		const chunk = '<!-- @meta{layout=decision, class=card-tag-foot} -->\n\n## A';
 		expect(cardTagProvenance(chunk, src, 'placement')).toMatchObject({ state: 'on', value: 'foot', deckValue: 'band' });
-		expect(cardTagProvenance(chunk, src, 'color')).toMatchObject({ state: 'inherited', value: 'plain' });
+		expect(cardTagProvenance(chunk, src, 'color')).toMatchObject({ state: 'inherited', value: 'neutral' });
 		expect(cardTagProvenance(chunk, src, 'size')).toMatchObject({ state: 'off' });
 		const set = setCardTag(chunk, 'placement', 'notch');
 		expect(getClassTokens(set)).toEqual(['decision', 'card-tag-notch']);
@@ -379,15 +379,15 @@ describe('image-card provenance (the `image-card:` register)', () => {
 		const { imageCardProvenance, setImageCard, deckImageCard, imageCardDeckValue } = await import('./slide-provenance');
 		const src = deck('image-card: top-right soft compact  # quiet', '## A');
 		expect(deckImageCard(src)).toEqual({ placement: 'top-right', backing: 'soft', density: 'compact' });
-		const chunk = '<!-- @meta{layout=image, class=spotlight image-card-bottom-left image-card-regular} -->\n\n## A';
+		const chunk = '<!-- @meta{layout=image, class=full-bleed image-card-bottom-left image-card-regular} -->\n\n## A';
 		expect(imageCardProvenance(chunk, src, 'placement')).toMatchObject({ state: 'on', value: 'bottom-left', deckValue: 'top-right' });
 		expect(imageCardProvenance(chunk, src, 'density')).toMatchObject({ state: 'on', value: 'regular', deckValue: 'compact' });
 		expect(imageCardProvenance(chunk, src, 'backing')).toMatchObject({ state: 'inherited', value: 'soft' });
 		expect(imageCardProvenance(chunk, src, 'ink')).toMatchObject({ state: 'off' });
 		const set = setImageCard(chunk, 'placement', 'center');
-		expect(getClassTokens(set)).toEqual(['image', 'spotlight', 'image-card-regular', 'image-card-center']);
-		expect(getClassTokens(setImageCard(set, 'placement', null))).toEqual(['image', 'spotlight', 'image-card-regular']);
-		expect(getClassTokens(setImageCard(set, 'density', 'compact'))).toEqual(['image', 'spotlight', 'image-card-center', 'image-card-compact']);
+		expect(getClassTokens(set)).toEqual(['image', 'full-bleed', 'image-card-regular', 'image-card-center']);
+		expect(getClassTokens(setImageCard(set, 'placement', null))).toEqual(['image', 'full-bleed', 'image-card-regular']);
+		expect(getClassTokens(setImageCard(set, 'density', 'compact'))).toEqual(['image', 'full-bleed', 'image-card-center', 'image-card-compact']);
 		expect(imageCardDeckValue({})).toBeNull();
 		expect(imageCardDeckValue({ size: 'sm', placement: 'top', ink: undefined })).toBe('top sm');
 	});

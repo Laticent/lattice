@@ -9,7 +9,7 @@ export const LAB_ACCENTS = `---
 theme: cuoio
 spectrum: duo
 heading-rule: short
-eyebrow: bar
+eyebrow: stroke
 ---
 
 <!-- @meta{layout=cards-grid} -->
@@ -127,9 +127,10 @@ down (`top`, `middle`, `bottom`, `spread`, `fill`) and side to side (`left`,
 are on unless `pagination: false` says otherwise; one slide opts out with the
 `no-pagination` class, and title, divider and closing slides drop theirs on
 their own. `meta:` fills the small status line in the masthead, such as a
-date or a review stage. `logo:` draws your logo, and one line styles it:
-`logo-finish: bottom-center accent-ink lg title` takes up to one word each for
-the placement, the color, the size and the scope, and the editor completes them.
+date or a review stage. `logo:` draws your logo, and the same line styles it:
+`logo: brand.svg bottom-center accent-ink lg title` takes the file, then up to one
+word each for the placement, the color, the size and the scope, in any order, and
+the editor completes them.
 A placement word hides the header, footer or page number in that band, because
 the brand wins; a color word recolors the mark from the theme and follows light
 and dark. Any slide can hide the logo with `<!-- @meta{class=no-logo} -->`. The Studio's
@@ -150,13 +151,13 @@ These are where a deck gets its character, and each one is a single word:
 
 | Key | Decorates |
 |---|---|
-| `spectrum:` | The stripe on the slide edge, one word for each of its style (`rainbow`, `solid`, `duo`, `mono` or `off`), edge (`top`, `left`, `right` or `bottom`) and weight (`regular`, `hairline` or `band`): `spectrum: solid left band`. The style also colors every accent that follows it, such as table rails and code strips. |
+| `spectrum:` | The stripe on the slide edge, one word for each of its style (`rainbow`, `solid`, `duo`, `mono` or `off`), edge (`top`, `left`, `right` or `bottom`) and weight (`regular`, `hairline` or `thick`): `spectrum: solid left thick`. The style also colors every accent that follows it, such as table rails and code strips. |
 | `card-spectrum:` | A stripe on each card, with the same three parts: `card-spectrum: rainbow top`. Off by default, and it never copies the slide edge. |
 | `trim-spectrum:` | The style of table rails, code strips and rules: `quiet` (the default), `rainbow`, `solid`, `duo` or `mono`. It never copies the slide edge. |
 | `heading-rule:` | The line under each heading. |
 | `eyebrow:` | The mark on the **eyebrow**: a line holding only inline code, just above the heading, like `` `Q3 review` ``. |
 | `headline-align:` | How the heading lines up: left, center, right. |
-| `stamp-shape:` · `tone:` | The shape of a status stamp, and of a review tone. |
+| `stamp-shape:` · `status-shape:` | The shape of a status stamp, and of a review tone. |
 
 ### Motion — for live surfaces only
 

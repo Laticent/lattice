@@ -204,3 +204,25 @@ test('a panel whose code fails to load shows the reload card inside its own fram
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+// The ⌘K palette and the phone's Menu draw no shell while they load, so a failed load used to leave the tap doing
+// nothing. LoadFailedShell (docs/src/components/studio/load-failed-shell.tsx) now shows the same reload card (#3645).
+test('the ⌘K palette whose code fails to load shows the reload card', async ({ page }) => {
+	await page.route(chunkRe('CommandPaletteBody'), (route) => route.fulfill({ status: 404, body: '' }));
+	await gotoStudio(page);
+	await page.getByRole('button', { name: /command palette/i }).first().click();
+	const alert = topDialog(page).getByRole('alert');
+	await expect(alert).toContainText(/couldn't load part of the app/i);
+	await expect(alert.getByRole('button', { name: /reload/i })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the phone Menu whose code fails to load shows the reload card @mobile @webkit-phone', async ({ page }) => {
+	await page.route(chunkRe('StudioDrawer'), (route) => route.fulfill({ status: 404, body: '' }));
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	const alert = topDialog(page).getByRole('alert');
+	await expect(alert).toContainText(/couldn't load part of the app/i);
+	await expect(alert.getByRole('button', { name: /reload/i })).toBeVisible();
+});

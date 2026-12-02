@@ -261,6 +261,11 @@ async function readExports(folder, name, manifest) {
     out.hasStyles = true;
     out.stylesSource = fs.readFileSync(stylesPath, 'utf8');
   }
+  const globalPath = path.join(dir, `${name}.global.css`);
+  if (fs.existsSync(globalPath)) {
+    out.hasGlobalStyles = true;
+    out.globalSource = fs.readFileSync(globalPath, 'utf8');
+  }
   return out;
 }
 
@@ -919,8 +924,10 @@ module.exports = { SOURCE_HOOKS };
  */
 function renderStyles(ordered) {
   const files = ordered.filter((p) => p.manifest.contributes.styles).map((p) => `lib/plugins/${p.folder}/${p.manifest.name}.styles.css`);
+  // Document-level sheets (contributes.globalStyles), keyed by plugin name so build-css can match a vendored copy to its plugin.
+  const globals = Object.fromEntries(ordered.filter((p) => p.manifest.contributes.globalStyles).map((p) => [p.manifest.name, `lib/plugins/${p.folder}/${p.manifest.name}.global.css`]));
   return `${HEADER('The plugins\' stylesheets, in dependency order, for tools/build-css.js.')}
-module.exports = { PLUGIN_STYLE_SOURCES: Object.freeze(${JSON.stringify(files)}) };
+module.exports = { PLUGIN_STYLE_SOURCES: Object.freeze(${JSON.stringify(files)}), PLUGIN_GLOBAL_SOURCES: Object.freeze(${JSON.stringify(globals)}) };
 `;
 }
 

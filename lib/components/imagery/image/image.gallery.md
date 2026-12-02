@@ -48,9 +48,9 @@ A portrait photo wants its full height. We give it a column and let the argument
 
 ---
 
-<!-- @meta{layout=image, class=spotlight, footer="spotlight · image spotlight — A panorama owns the frame."} -->
+<!-- @meta{layout=image, class=full-bleed, footer="full-bleed · image full-bleed — A panorama owns the frame."} -->
 
-## spotlight lets a panorama own the frame.
+## full-bleed lets a panorama own the frame.
 
 When the photo already matches the canvas, let it carry the slide — the message rides in a solid card so it never fights the image.
 
@@ -92,7 +92,7 @@ Text leads from the right; image anchors from the left.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-top-left, footer="Top left · image image-card-top-left — The text card sits in the top-left corner."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-top-left, footer="Top left · image image-card-top-left — The text card sits in the top-left corner."} -->
 
 ## image-card-top-left lifts the card to the top left.
 
@@ -114,7 +114,7 @@ The scrim follows the words to the top edge.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-top-right, footer="Top right · image image-card-top-right — The text card sits in the top-right corner."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-top-right, footer="Top right · image image-card-top-right — The text card sits in the top-right corner."} -->
 
 ## image-card-top-right parks the card top right.
 
@@ -136,7 +136,7 @@ A radial scrim darkens only the middle.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-bottom-left, footer="Bottom left · image image-card-bottom-left — The text card sits in the bottom-left corner — the default."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom-left, footer="Bottom left · image image-card-bottom-left — The text card sits in the bottom-left corner — the default."} -->
 
 ## Bottom left is the default corner.
 
@@ -147,7 +147,7 @@ Name it to return a slide to bottom left inside a deck that moved it.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-bottom, footer="Bottom center · image image-card-bottom — The text card sits centered along the bottom."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom, footer="Bottom center · image image-card-bottom — The text card sits centered along the bottom."} -->
 
 ## image-card-bottom centers the card low.
 
@@ -169,7 +169,7 @@ The scrim flips to darken the right side.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-solid, footer="Solid backing · image image-card-solid — The card or scrim at full strength — the default."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-solid, footer="Solid backing · image image-card-solid — The card or scrim at full strength — the default."} -->
 
 ## image-card-solid keeps the card opaque.
 
@@ -180,7 +180,7 @@ Full legibility over any photo. This is the default.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-soft, footer="Soft backing · image image-card-soft — The card or scrim at 80%, so the photo glows through."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-soft, footer="Soft backing · image image-card-soft — The card or scrim at 80%, so the photo glows through."} -->
 
 ## image-card-soft lets the photo glow through.
 
@@ -191,7 +191,7 @@ The panel drops to 80% and loses its lift shadow.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-sheer image-card-light, footer="Sheer backing · image image-card-sheer — The card or scrim at 55%, a tint more than a panel."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-sheer image-card-light, footer="Sheer backing · image image-card-sheer — The card or scrim at 55%, a tint more than a panel."} -->
 
 ## image-card-sheer turns the card into a tint.
 
@@ -213,7 +213,7 @@ Only for a photo with a calm, dark patch where the words land.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-light, footer="Light ink · image image-card-light — White words on a dark backing."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-light, footer="Light ink · image image-card-light — White words on a dark backing."} -->
 
 ## image-card-light sets white words on a dark card.
 
@@ -235,7 +235,7 @@ For a bright photo: the scrim turns light and the title goes dark.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-sm image-card-top-right, footer="Small card · image image-card-sm — A narrower card with smaller type, so the photo breathes."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-sm image-card-top-right, footer="Small card · image image-card-sm — A narrower card with smaller type, so the photo breathes."} -->
 
 ## image-card-sm keeps the card discreet.
 
@@ -246,7 +246,7 @@ Smaller type and a narrower card leave the photo the slide.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-md, footer="Medium card · image image-card-md — The default card width and type."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-md, footer="Medium card · image image-card-md — The default card width and type."} -->
 
 ## image-card-md is the default size.
 
@@ -257,7 +257,7 @@ Name it to return a slide to the default inside a deck that resized it.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-lg, footer="Large card · image image-card-lg — A wider card with larger type, for a message that leads."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-lg, footer="Large card · image image-card-lg — A wider card with larger type, for a message that leads."} -->
 
 ## image-card-lg lets the message lead.
 
@@ -268,7 +268,7 @@ Wider card, bigger heading, room for a longer line.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-regular, footer="Regular density · image image-card-regular — The default card spacing, so one slide can step out of a deck-wide compact."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-regular, footer="Regular density · image image-card-regular — The default card spacing, so one slide can step out of a deck-wide compact."} -->
 
 ## image-card-regular keeps the default spacing.
 
@@ -279,7 +279,7 @@ In a deck that sets `image-card: compact`, this slide keeps the roomier card.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-compact, footer="Compact card · image image-card-compact — Tightens the card's padding and pulls it closer to the slide edge, at any size."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-compact, footer="Compact card · image image-card-compact — Tightens the card's padding and pulls it closer to the slide edge, at any size."} -->
 
 ## image-card-compact tightens the card.
 
@@ -290,7 +290,7 @@ Less padding and a smaller inset from the edge, so the photo keeps more of the f
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-bottom image-card-band, footer="Full-width band · image image-card-band — Stretches the card across the slide along the top or bottom edge, so the middle of the photo stays clear."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom image-card-band, footer="Full-width band · image image-card-band — Stretches the card across the slide along the top or bottom edge, so the middle of the photo stays clear."} -->
 
 ## image-card-band keeps the middle of the photo clear.
 
@@ -301,7 +301,7 @@ The heading takes the left column and the text the right, in one short strip alo
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-bottom image-card-float, footer="Floating card · image image-card-float — The default floating card, so one slide can step out of a deck-wide band."} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom image-card-float, footer="Floating card · image image-card-float — The default floating card, so one slide can step out of a deck-wide band."} -->
 
 ## image-card-float keeps the card a card.
 
@@ -352,7 +352,7 @@ Two-thirds of trials that reach the first generated report convert to paid; the 
 - Decorative stock photo
   - A generic photograph of 'people in a meeting' next to a content slide is filler. Use `content` and trust the prose; reserve image for visuals that argue for themselves.
 - Image too small to read
-  - A diagram or screenshot small enough to fit inside a half-canvas text slot is unreadable from the back of the room. Reach for `image gallery` (contains it whole) or `image spotlight`, or move the diagram to its own `diagram` slide.
+  - A diagram or screenshot small enough to fit inside a half-canvas text slot is unreadable from the back of the room. Reach for `image gallery` (contains it whole) or `image full-bleed`, or move the diagram to its own `diagram` slide.
 - Image with five paragraphs of caption
   - If the prose dominates and the image is a sidebar, you have a `content` slide that happens to have a photo. Either trust the image (drop the prose) or trust the prose (drop the image).
 
