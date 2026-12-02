@@ -29,9 +29,6 @@ const BARS: [number, number, 't' | 'u' | 'd'][] = [
 	[0, 91.3, 't'],
 ];
 
-// The x-axis, short so six labels fit under six bars at a phone's width.
-const AXIS = ['2025', 'New', 'Price', 'Churn', 'FX', '2026'];
-
 // Three steps, not four: Lattice designs AS you write (the Studio re-renders on each edit), so
 // "Lattice designs it" is not a step of its own; the slide keeps up inside step 2 (owner, #3765).
 const STEPS = ['Choose a layout', 'Write. The slide keeps up.', 'The assistant sharpens it. You approve.'];
@@ -116,7 +113,8 @@ export function HeroWalkthrough() {
 								))}
 							</div>
 							<div className="wt-ax">
-								{AXIS.map((a, i) => (
+								{/* The axis is the list's own labels, as the waterfall kind prints them. */}
+								{LINES.map(([a], i) => (
 									<span key={a} className={`wt-b${i + 1}`}>
 										{a}
 									</span>

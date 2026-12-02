@@ -516,3 +516,9 @@ notes in #3763 stay one person's view, weighed where they hold.
 - **Polish:** a 0.96 : 1.04 hero split with one sentence per H1 line; the Studio frame shows the
   welcome deck's stats slide, not its jargon cover; one headline in the brand section; a shorter
   Ask row; the color-blind swatches in their own row on a phone.
+- **The sketch shows Compose, faithfully.** It demonstrates Compose, the Studio's default editor, not
+  Source: no Markdown syntax on the home page. Checked against a screenshot of the real Studio with the
+  same waterfall in Compose: each list line now has Compose's drawn accent dash, each value sits in a
+  bordered code pill, rises are the pass hue and falls the fail hue as the waterfall kind draws them, and
+  the axis prints the list's own labels. The source text is the real waterfall syntax (signed values in
+  code spans; `$12.0M` and `$14.6M` bare, so they are levels).

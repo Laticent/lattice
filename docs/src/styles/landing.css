@@ -701,6 +701,11 @@ html[data-device-tier='lite'] *::after {
 .wt-type, .wt-type2 { display: inline-block; }
 .wt-lines { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
 .wt-l code { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+/* As Compose draws a list (checked against the real Studio, #3765): a short accent dash, drawn, not typed
+ * (HARD RULE #29), then the label, then the value in a bordered code pill. */
+.wt-l { display: flex; align-items: center; gap: 6px; }
+.wt-l::before { content: ""; flex: none; width: 10px; height: 1.5px; background: var(--accent); }
+.wt-l code { padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-body); }
 .wt-gal, .wt-chat { position: absolute; inset: 0; z-index: 2; display: grid; align-content: start; gap: 8px; padding: 12px; background: var(--bg); }
 .wt-gal { grid-template-columns: repeat(2, minmax(0, 1fr)); opacity: 0; }
 .wt-search { grid-column: 1 / -1; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); }
@@ -720,12 +725,14 @@ html[data-device-tier='lite'] *::after {
 .wt-chart { position: relative; flex: 1; border-bottom: 1px solid var(--border); }
 .wt-b { position: absolute; width: 11%; transform-origin: bottom; }
 /* The axis labels share the bars' left offsets (.wt-b1..6) and appear with them. */
-.wt-ax { position: relative; height: 1.4em; font-size: 8.5px; line-height: 1.4; color: var(--text-muted); }
-.wt-ax span { position: absolute; top: 0; width: 11%; text-align: center; white-space: nowrap; }
+.wt-ax { position: relative; height: 2.5em; font-size: 8px; line-height: 1.2; color: var(--text-muted); }
+/* 15% wide and nudged left so a two-word label centers under its 11% bar and wraps as the real chart's does. */
+.wt-ax span { position: absolute; top: 0; width: 15%; transform: translateX(-13%); text-align: center; }
 .wt-b1 { left: 3%; } .wt-b2 { left: 19%; } .wt-b3 { left: 35%; } .wt-b4 { left: 51%; } .wt-b5 { left: 67%; } .wt-b6 { left: 83%; }
 .wt-t { background: var(--accent); }
-.wt-u { background: var(--chart-cat2); }
-.wt-d { background: var(--fail); }
+/* As the waterfall kind draws them: a rise in the pass hue, a fall in the fail hue, totals in the accent. */
+.wt-u { background: var(--pass-mark); }
+.wt-d { background: var(--fail-mark); }
 .wt-new { position: absolute; right: 12px; bottom: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .wt-ptr { position: absolute; top: 0; left: 0; display: none; width: 14px; height: 20px; background: var(--text-heading); clip-path: polygon(0 0, 0 100%, 30% 72%, 52% 100%, 66% 92%, 45% 66%, 85% 66%); }
 .wt-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
