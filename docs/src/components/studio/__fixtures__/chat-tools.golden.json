@@ -242,7 +242,7 @@
 			"type": "function",
 			"function": {
 				"name": "read_guide",
-				"description": "Read a Lattice authoring guide. Topics: accessibility-review, chart-from-data, deck, diagram, edit-deck, finish, fix-findings, lens, math, restyle-deck, speaker-notes, studio, theme, editorial, principles, universals. Long guides return a section list; call again with `section`.",
+				"description": "Read a Lattice authoring guide. Topics: accessibility-review, chart-from-data, deck, diagram, edit-deck, finish, fix-findings, lens, math, restyle-deck, speaker-notes, studio, theme, typography, editorial, principles, universals. Long guides return a section list; call again with `section`.",
 				"parameters": {
 					"type": "object",
 					"properties": {
@@ -262,6 +262,7 @@
 								"speaker-notes",
 								"studio",
 								"theme",
+								"typography",
 								"editorial",
 								"principles",
 								"universals"

@@ -21,7 +21,8 @@
  *
  * It also refuses a PR whose CURRENT head the merge queue already ejected (owner, 2026-11-29, #3656): a
  * head that failed in the queue fails again, and each failure re-tests every entry behind it. The match is
- * `ejectedReason` in tools/merge-eligible.mjs, which says what it matches on and why; the CLI reads GitHub
+ * `ejectedReason` in tools/queue-eject.js (re-exported by tools/merge-eligible.mjs), which says what it
+ * matches on and why; the CLI reads GitHub
  * with GITHUB_TOKEN before it builds anything, and a read that fails refuses (exit 3).
  *
  * Usage: node tools/merge-question.mjs [--ledger <file>] [--dry-run] '<json>'   (or the JSON on stdin)

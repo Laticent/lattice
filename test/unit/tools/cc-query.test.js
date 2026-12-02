@@ -325,6 +325,23 @@ describe('/checkpoint and /archive', () => {
     delete s.prs['3650'];
     assert.equal(core.deriveFacts(s, by('session_W3')).prsDone, undefined); // unread is not done
   });
+  test('a held baton is the baton\'s verdict, not the living comment\'s text (2026-12-01)', () => {
+    const s = snap();
+    const by = (id) => s.sessions.find((x) => x.id === id);
+    // #3700's comment still names W1, but W2 pushed the tip: W2 holds it, W1 does not
+    assert.equal(core.deriveFacts(s, by('session_W2')).batonsHeld, 1);
+    s.sessions.find((x) => x.id === 'session_W1').tags.push('pr:3700');
+    assert.equal(core.deriveFacts(s, by('session_W1')).batonsHeld, 1, 'only #3690, which W1 really holds');
+    // the tip holder archived: the lock freed itself, so it holds nothing
+    by('session_W2').session_status = 'SESSION_STATUS_ARCHIVED';
+    assert.deepEqual(core.batonOf(s, s.prs['3700']), { state: 'free', holder: null });
+    // a holder GitHub was not read for is unknown, which fails the check
+    // a tip GitHub's commit list did not hold (tipHolder: null) is unread too, never "free"
+    s.prs['3690'].holder = null;
+    assert.equal(core.deriveFacts(s, by('session_W1')).batonsHeld, undefined);
+    delete s.prs['3690'].holder;
+    assert.equal(core.deriveFacts(s, by('session_W1')).batonsHeld, undefined);
+  });
   test('archive never touches the command center or a desk', () => {
     const r = core.answer('archive go', snap());
     assert.ok(!r.calls.some((c) => /session_CC|session_DESK/.test(c)));

@@ -25,7 +25,16 @@ import { sanitizeStyleText } from '../../../lib/core/sanitize-style-text.mjs';
 import { neededModules, scanDocument } from '../../../lib/core/style-needs-scan.mjs';
 
 type Alt = [string[], string[], string[], string[]];
-type IndexEntry = { id: string; always: boolean; alts: Alt[]; requires: number[]; defines?: string[]; sel?: (string[] | null)[] };
+type IndexEntry = {
+	id: string;
+	always: boolean;
+	alts: Alt[];
+	requires: number[];
+	defines?: string[];
+	sel?: (string[] | null)[];
+	/** Custom-property rules: needed when one of `alts` is met AND a reader is (a module in `by`, or the document text naming one of `props`). */
+	cond?: { alts: Alt[]; sel?: (string[] | null)[]; props: string[]; by: number[] };
+};
 type Needs = {
 	version: number;
 	/** The floor modules as ONE file (`/*@lat-module N*\/` before each), built at sync time. Optional. */

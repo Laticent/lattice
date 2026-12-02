@@ -224,9 +224,9 @@ test('an action message raised inside a CLICKED affordance’s exit window survi
 	// Every Inspector write raises an Undo through the `action` kind (`settingsWrite`
 	// → `showUndo` → `notifyAction`). Two different toggles, so the second message is
 	// distinguishable from the first by text rather than by counting.
-	await page.getByRole('switch', { name: 'Inline pills and marks' }).click();
+	await page.getByRole('switch', { name: 'Inline Code' }).click();
 	const undo = pills(page).first();
-	await expect(undo).toContainText('Inline pills and marks off');
+	await expect(undo).toContainText('Inline Code off');
 
 	await armExitReply(page, 'button[role="switch"][aria-label="Auto-glossary"]');
 
@@ -245,7 +245,7 @@ test('an action message raised inside a CLICKED affordance’s exit window survi
 	expect((await exitReplyFired(page))?.clicked, 'the observer found no Auto-glossary switch to click').toBe(true);
 
 	await expect(exitingPill(page)).toHaveCount(0);
-	await expect(pills(page).filter({ hasText: 'Auto-glossary on' })).toHaveCount(1);
+	await expect(pills(page).filter({ hasText: 'Glossary on' })).toHaveCount(1);
 });
 
 // TRAP 3, on the real surface (notify.ts; ci-flake-audit §3). The OTHER edge of the exit window: a message raised just

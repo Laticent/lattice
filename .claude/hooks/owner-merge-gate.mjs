@@ -138,7 +138,8 @@ const LOOKALIKES = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: '
  * a grant reads `clean` text only, so a lookalike never starts one.
  */
 export const skeleton = (text) => clean(text).replace(/[\u0370-\u03ff\u0400-\u04ff]/g, (c) => LOOKALIKES[c.toLowerCase()] ?? c);
-export const normalize = (text) => clean(text).replace(/\s+/g, ' ').replace(/[.!\s]+$/, '').trim();
+// A trailing comma reads as the end of a list ("merge #3725, #3729,", the owner, 2026-12-01).
+export const normalize = (text) => clean(text).replace(/\s+/g, ' ').replace(/[.,!\s]+$/, '').trim();
 
 function textOf(row) {
   const c = row?.message?.content;
@@ -175,34 +176,54 @@ const isQueuedOwner = (r) =>
  * line of its own (it may sit inside a fenced block, after other text); the rows are the
  * lines after it. A marker inside a sentence is not a digest.
  */
-export function digestLists(text, pr) {
-  const lines = text.split('\n');
-  const at = lines.findIndex((l) => l.trim() === DIGEST_MARKER);
-  if (at < 0) return false;
-  // The rows are the lines right after the marker, and they end at the first line that is
-  // not a row: a "held" list or a note after the digest is not part of it.
-  for (const l of lines.slice(at + 1)) {
-    const m = /^\s*#(\d+)\s+—\s+head\s/.exec(l);
-    if (!m) return false;
-    if (Number(m[1]) === pr) return true;
-  }
-  return false;
-}
+/**
+ * A digest row: it starts with the PR, as `#N` or a Markdown link `[#N](url)`, after an optional list
+ * bullet, and names its head somewhere as `head <sha>` (backticks allowed). The plain form
+ * `#N — head <sha> — …` and the command center's `- [#N](url) title, **LEVEL**, head \`sha\`` both read
+ * (command center, 2026-12-01: the gate read neither the link nor the backticks, and bound #3725 to an
+ * older digest's head).
+ */
+const ROW_START = /^\s*(?:[-*]\s+)?(?:\[#(\d+)\]\([^)\s]*\)|#(\d+))(?=[\s,:—–-]|$)/;
+const ROW_HEAD = /\bhead\s+`?([0-9a-f]{7,40})`?(?![0-9a-z])/gi;
+const ROW_LEAD_HEAD = /^\s*[—–:,-]+\s*head\s+`?([0-9a-f]{7,40})`?(?![0-9a-z])/i;
+/** A row that holds its PR back ("held", "waits on #6"): listed, but not offered (checker, 2026-12-01). */
+// Only the command center's own markers, so a title such as "hold-to-zoom gesture" or "fix blocked-thread
+// hang" never reads as held (checker: a wider list refused real rows); "held-out" is not "held".
+const ROW_HELD = /\b(?:held(?!-)|waits? on)\b/i;
+const rowOf = (line) => {
+  const m = ROW_START.exec(line);
+  // A title may hold the word "head" too (checker). The plain form puts the head right after the PR
+  // (`#N — head <sha> — title`), so that one binds; otherwise the title comes first and the LAST binds.
+  const lead = m && ROW_LEAD_HEAD.exec(line.slice(m[0].length));
+  const heads = [...line.matchAll(ROW_HEAD)];
+  if (!m || !heads.length) return null;
+  return { pr: Number(m[1] || m[2]), head: (lead || heads.at(-1))[1].toLowerCase(), held: ROW_HELD.test(line) };
+};
 
-/** The head a digest row shows for `pr` (`#N — head <sha> …`), or null when the digest does not list it. */
-export function digestHead(text, pr) {
-  // Only the digest's own rows, the lines right after the marker, as digestLists reads them.
+/** The digest's rows: the lines right after the marker, up to the first line that is not a row. */
+function digestRows(text) {
   const lines = text.split('\n');
   const at = lines.findIndex((l) => l.trim() === DIGEST_MARKER);
   if (at < 0) return null;
-  for (const l of lines.slice(at + 1)) {
-    const row = /^\s*#(\d+)\s+—\s+head\s/.exec(l);
-    if (!row) return null;
-    if (Number(row[1]) !== pr) continue;
-    const m = /^\s*#\d+\s+—\s+head\s+([0-9a-f]{7,40})\b/i.exec(l);
-    return m ? m[1].toLowerCase() : null;
+  const rows = [];
+  let i = at + 1;
+  for (; i < lines.length; i++) {
+    const r = rowOf(lines[i]);
+    if (!r) break;
+    rows.push(r);
   }
-  return null;
+  return { rows, rest: lines.slice(i) };
+}
+
+export function digestLists(text, pr) {
+  // The rows end at the first line that is not a row: a "held" list or a note after it is not part.
+  return Boolean(digestRows(text)?.rows.some((r) => r.pr === pr && !r.held));
+}
+
+/** The head a digest row offers for `pr`, or null when the digest does not list it or holds it. */
+export function digestHead(text, pr) {
+  const row = digestRows(text)?.rows.find((r) => r.pr === pr);
+  return row && !row.held ? row.head : null;
 }
 
 const hasDigest = (text) => text.split('\n').some((l) => l.trim() === DIGEST_MARKER);
@@ -223,8 +244,12 @@ export function cardHead(rows, before, pr) {
   for (let i = Math.min(before, rows.length) - 1; i >= 0; i--) {
     const r = rows[i];
     if (r?.type !== 'assistant') continue;
-    const fromDigest = digestHead(textOf(r), pr);
+    const text = textOf(r);
+    const fromDigest = digestHead(text, pr);
     if (fromDigest) return fromDigest;
+    // The newest digest names #N but shows no head the gate can read: stop here, never fall back to an
+    // older digest's head (command center, 2026-12-01). '' tells the caller why.
+    if (hasDigest(text) && new RegExp(`#${pr}(?!\\d)`).test(text)) return '';
     for (const c of Array.isArray(r.message?.content) ? r.message.content : []) {
       if (c?.type !== 'tool_use' || c.name !== 'AskUserQuestion' || !shown.has(c.id)) continue;
       for (const q of c.input?.questions || []) {
@@ -248,9 +273,7 @@ export function digestTail(text) {
   const lines = text.split('\n');
   const at = lines.findIndex((l) => l.trim() === DIGEST_MARKER);
   if (at < 0) return false;
-  let i = at + 1;
-  while (i < lines.length && /^\s*#\d+\s+—\s+head\s/.test(lines[i])) i++;
-  return lines.slice(i).some((l) => l.trim() && l.trim() !== '```');
+  return digestRows(text).rest.some((l) => l.trim() && l.trim() !== '```');
 }
 
 /** The newest assistant row before `before` that says something in text (a tool call alone does not). */
@@ -603,6 +626,7 @@ function typedWord(rows, i, said, pr) {
     // Bound to the commit the owner saw (design v4 phase 1, owner's "A", event 88a9ec6d): the newest
     // digest row or merge-question option before the word that shows #N's head.
     const head = cardHead(rows, i, pr);
+    if (head === '') return { allow: false, reason: `the newest merge digest names #${pr} but does not offer it (held, in a note after the rows, or with no head the gate can read); ask again, with a row such as "#${pr} — head <sha> — title"` };
     if (!head) return { allow: false, reason: `the owner typed "merge #${pr}", but nothing before it shows #${pr}'s head, so the merge cannot be bound to the commit they saw; post a merge digest or ask the merge question first` };
     return { allow: true, head, reason: `the owner typed "merge #${pr}" after seeing it at ${head}` };
   }
@@ -887,9 +911,31 @@ export function armHead(pr, approved, read, reads, log = (s) => process.stderr.w
 function armBatch(approved) {
   const expect = approved.filter((a) => a.head).flatMap((a) => ['--expect', `${a.pr}@${a.head}`]);
   const r = runArmBatch([...approved.map((a) => String(a.pr)), '--arm', ...expect], { timeout: 90_000, env: { [ARM_GATE_ENV]: '1' } });
-  if (r.error) return `nothing armed: ${r.error}`;
-  const out = `${r.stdout.trim()}${r.stderr.trim() ? `\n${r.stderr.trim()}` : ''}`;
-  return `the merge gate ran arm-batch (as on origin/main) for the owner's approved PRs; the typed command did not run. Exit ${r.status}.\n${out}`;
+  if (r.error) return armReport('unread', r.error);
+  return armReport(r.status, `${r.stdout.trim()}${r.stderr.trim() ? `\n${r.stderr.trim()}` : ''}`);
+}
+
+/**
+ * The gate's report after it arms, worded by outcome first. The harness shows any refusal as a
+ * "hook error", and the gate must refuse the typed command (it arms in its place), so the first
+ * words say what happened and whether anything is wrong (command center, 2026-12-01, after the
+ * first real arm: success "reads like a failure at a glance"). PURE.
+ */
+export function armReport(status, out) {
+  const tail = 'The gate ran arm-batch from origin/main in place of the typed command.';
+  // `unread`: arm-batch could not be read from origin/main, so nothing ran (checker: a null status is a
+  // timeout or kill, after which some PRs may already be armed).
+  if (status === 'unread') return `ARM FAILED, nothing armed: ${out}`;
+  if (status === null) return `ARM FAILED (timed out or killed): some PRs may already be armed; check GitHub before running it again. ${tail}\n${out}`;
+  if (status === 0 && /^armed: nothing\b/m.test(out)) return `NOTHING ARMED, not an error: no PR was free to arm (the report says which are held, already armed or queued, or closed). ${tail}\n${out}`;
+  if (status === 0) return `ARMED, not an error. ${tail}\n${out}`;
+  if (status === 4) {
+    const rows = out.slice(out.search(/^armed:/m)).split('\n').filter((l) => /^\s+#\d+/.test(l));
+    const armed = rows.filter((l) => !/NOT ARMED:/.test(l));
+    if (!armed.length) return `NOTHING ARMED: every arm was skipped or failed; see the NOT ARMED lines. ${tail}\n${out}`;
+    return `PARTLY ARMED: see the NOT ARMED lines. ${tail}\n${out}`;
+  }
+  return `ARM FAILED (exit ${status}), check the report. ${tail}\n${out}`;
 }
 
 function main() {
@@ -1150,7 +1196,7 @@ function neverListed(files) {
 
 /**
  * The files `source` (a merge-eligible.mjs) puts on its never-list, or null when it cannot run.
- * `beside` holds the files it imports, by name. Exported for its test.
+ * `beside` holds the files it imports, by name (tools/queue-eject.js since #3733). Exported for its test.
  */
 export function neverListedIn(source, files, beside = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'never-'));

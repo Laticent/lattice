@@ -74,3 +74,29 @@ describe('style subset through the default render path', { skip: skipUnlessCI(!b
     assert.ok([...full].some((r) => live.includes(r)), 'and the default render carries the same rule');
   });
 });
+
+describe("the extensions' global module comes before every core rule", { skip: skipUnlessCI(!built, 'dist/styles-min is not built') }, () => {
+  test('it is the first module with a rule; KaTeX keeps none of its own document-level rules', () => {
+    const { documentRules } = require('../../../lib/plugins/global-styles');
+    const modules = readModules(ROOT);
+    const g = modules.findIndex((m) => m.id === 'extensions-global');
+    assert.ok(g > 0, 'an extensions-global module');
+    const hasRule = (t) => /\{/.test(t.replace(/\/\*[\s\S]*?\*\//g, ''));
+    assert.deepEqual(modules.slice(0, g).filter((m) => hasRule(m.text)).map((m) => m.id), [], 'no module before it holds a rule, so every core rule comes after it and wins a tie');
+    assert.match(modules[g].text, /body\{counter-reset:katexEqnNo mmlEqnNo\}/);
+    const k = modules.findIndex((m) => m.id === 'katex');
+    assert.deepEqual(documentRules(modules[k].text), [], 'no body rule left in katex (it matched every document)');
+  });
+
+  test('so a later core rule of the same specificity beats a global one', () => {
+    // The cascade the order buys, on the contract's own shape: the global body rule first, a core body rule after.
+    const { JSDOM } = require('jsdom');
+    const sheet = (css) => new JSDOM(`<style>${css}</style><body></body>`).window;
+    const global = 'body{counter-reset:katexEqnNo mmlEqnNo}';
+    const w = sheet(`${global}\nbody{counter-reset:core}`);
+    assert.equal(w.getComputedStyle(w.document.body).getPropertyValue('counter-reset'), 'core');
+    const flipped = sheet(`body{counter-reset:core}\n${global}`);
+    assert.notEqual(flipped.getComputedStyle(flipped.document.body).getPropertyValue('counter-reset'), 'core', 'failing arm: placed after, the global rule would win');
+  });
+});
+

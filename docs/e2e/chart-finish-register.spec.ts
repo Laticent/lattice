@@ -20,7 +20,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 	test(`the picker reads the finish and leaves the intensity key alone when a finish is chosen${tag}`, async ({ page }) => {
 		await setEditorContent(page, deck('chart-finish: tone', 'color-intensity: vivid'));
 		await openInspector(page);
-		const picker = page.getByRole('combobox', { name: 'Choose marks' }).filter({ visible: true }).first();
+		const picker = page.getByRole('combobox', { name: 'Choose chart finish' }).filter({ visible: true }).first();
 		await picker.scrollIntoViewIfNeeded();
 		await expect(picker).toContainText('Tone');
 		await picker.click();
@@ -37,7 +37,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 	test(`a two-word value shows its finish, and tone keeps its source${tag}`, async ({ page }) => {
 		await setEditorContent(page, deck('chart-finish: ink tone'));
 		await openInspector(page);
-		const picker = page.getByRole('combobox', { name: 'Choose marks' }).filter({ visible: true }).first();
+		const picker = page.getByRole('combobox', { name: 'Choose chart finish' }).filter({ visible: true }).first();
 		await picker.scrollIntoViewIfNeeded();
 		await expect(picker).toContainText('Tone');
 		await picker.click();
@@ -49,7 +49,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 	test(`a deck on the retired marks: key shows the default finish${tag}`, async ({ page }) => {
 		await setEditorContent(page, deck('marks: tone'));
 		await openInspector(page);
-		const picker = page.getByRole('combobox', { name: 'Choose marks' }).filter({ visible: true }).first();
+		const picker = page.getByRole('combobox', { name: 'Choose chart finish' }).filter({ visible: true }).first();
 		await picker.scrollIntoViewIfNeeded();
 		// The engine reads nothing from `marks:`, so the picker shows what renders.
 		await expect(picker).toContainText('Pigment');

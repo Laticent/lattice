@@ -31,14 +31,14 @@ import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 
 const require = createRequire(import.meta.url);
-const { MARKER } = require('./relay-core.js');
+const { MARKER, tipHolder } = require('./relay-core.js');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
 const USAGE = path.join(ROOT, '.scratch', 'cc-usage.json');
 /** tools/merge-question.mjs's record of what the owner was already asked, at which head and level. */
 const ASKED = path.join(ROOT, '.scratch', 'merge-asked.json');
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2; // 2: each PR carries its tip `holder` (2026-12-01)
 const CONCURRENCY = 6;
 
 function parseArgs(argv) {
@@ -69,6 +69,13 @@ const writeJson = (file, value) => {
   fs.writeFileSync(file, JSON.stringify(value));
 };
 
+/** The login the reader acts as: only its living comment counts, as in `npm run baton` (relay-core `livingComment`). */
+const logins = new WeakMap();
+const loginOf = (reader) => {
+  if (!logins.has(reader)) logins.set(reader, reader.get('user').then((u) => u.login));
+  return logins.get(reader);
+};
+
 /** One PR's facts in the snapshot's `prs` shape, from GitHub. */
 async function prFacts(reader, repo, n) {
   const p = await reader.get(`repos/${repo}/pulls/${n}`);
@@ -83,12 +90,14 @@ async function prFacts(reader, repo, n) {
     mergeable_state: p.mergeable_state,
   };
   if (base.state !== 'open') return { ...base, card: null, living: null };
-  const [comments, runs] = await Promise.all([
+  const [comments, runs, commits, login] = await Promise.all([
     reader.pages(`repos/${repo}/issues/${n}/comments`),
     reader.get(`repos/${repo}/commits/${p.head.sha}/check-runs?check_name=ci&per_page=100`),
+    reader.pages(`repos/${repo}/pulls/${n}/commits`),
+    loginOf(reader),
   ]);
   const card = comments.filter((c) => new RegExp(`🚦 Pre-merge — #${n}\\b`).test(c.body || '')).pop();
-  const living = comments.find((c) => (c.body || '').startsWith(MARKER));
+  const living = comments.find((c) => (c.body || '').startsWith(MARKER) && c.user?.login === login);
   const ci = (runs.check_runs || [])
     .filter((r) => r.app?.slug === 'github-actions')
     .sort((a, b) => String(b.started_at || '').localeCompare(String(a.started_at || '')))[0];
@@ -99,6 +108,8 @@ async function prFacts(reader, repo, n) {
     pushed_at: ci?.started_at || null,
     card: card ? { body: card.body } : null,
     living: living ? { body: living.body } : null,
+    // The baton's holder, as `npm run baton` reads it: /archive judges a held baton by the verdict, not the comment's text.
+    holder: tipHolder(commits, p.head.sha),
   };
 }
 

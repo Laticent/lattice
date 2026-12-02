@@ -42,8 +42,8 @@ npx lattice test/integration/baseline-decks/gallery.md gallery.png    # → gall
 ## Render your own deck
 
 A deck is a Markdown file with a small front-matter block selecting a
-palette. Each slide is separated by `---`, and a `<!-- @meta{layout=…} -->`
-record picks the layout.
+palette. Each slide is separated by `---`, and a `@meta{layout=…}` record picks the layout. You
+write the record inside an HTML comment: `<!-- @meta{layout=…} -->`.
 
 ```markdown
 ---

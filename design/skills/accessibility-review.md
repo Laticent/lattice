@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Review a deck for accessibility
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Walk a finished deck the way a screen-reader user, a color-blind reader, the back
 > row and a viewer who turned motion off will meet it, and fix what fails them.
 

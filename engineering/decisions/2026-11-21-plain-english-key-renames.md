@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: The owner's naming rules and rename decisions for deck front-matter keys, their class tokens and Studio labels before GA. Old names are removed, not aliased; lint flags them and --fix migrates. marks: splits into chart-finish: and color-intensity:; cards: stays open. One PR per rename, lowest risk first.
+summary: The owner's naming rules and rename decisions for deck front-matter keys, their class tokens and Studio labels before GA. Old names are removed, not aliased; lint flags them and --fix migrates. marks: splits into chart-finish: and color-intensity:; cards: is closed, replaced by align: (decided 2026-11-06, built in #2988). One PR per rename, lowest risk first.
 ---
 
 # Plain-English key renames before GA (2026-11-21)
@@ -8,15 +8,17 @@ summary: The owner's naming rules and rename decisions for deck front-matter key
 **Decided.** The owner answered each naming question in the command-center session
 (`session_015KSkL7uv5r7CPSaDnS9F2c`), through its question dialogs between 23:30 and 23:42 UTC, and
 said "go renames" at 23:49 UTC on 2026-11-21. Two later answers came the same way at 00:09 UTC on
-2026-11-22 (the Q4 key name, Q7 still open), and one, §4 step 1, in both sessions. This note
+2026-11-22 (the Q4 key name, Q7 left open, then closed on 2026-12-01), and one, §4 step 1, in both sessions. This note
 records those answers so each rename PR can point here instead of at a chat transcript. Nothing in
 this note is built yet; each rename ships as its own PR (§4).
 
 ## 1. The rules
 
 1. **The thing first, then the attribute.** `card-tag`, not `tag-card`; `heading-rule`, not `rule`.
-2. **A Studio label equals its key.** The panel shows `card-lift`, not "Lift cards". A terse key gets a
-   tooltip, never a different label.
+2. **A Studio label equals its key.** The panel shows the key's display name, Card Lift for
+   `card-lift`, never a different word such as "Lift cards". The name lives on the key's own row
+   in `lib/core/deck-settings.js` (`label`); a terse key expands there (AI Language for `ai-lang`).
+   Revised by the owner on 2026-12-01 (see §D3).
 3. **One word means one thing everywhere.** A word that names a key does not also name an
    unrelated value or class somewhere else.
 4. **A key with several axes takes one word per axis, in any order.** `cover: light column`, the way
@@ -77,6 +79,43 @@ change in plain terms.
 `debug`, `backdrop`, the `image-card` rows, `paginate`, `meta`, `callout`, the motion keys, and
 every key renamed here. Terse keys get a tooltip. This PR goes **last**, because the labels follow
 the final keys.
+
+**How it shipped (2026-12-01).** The owner revised rule 2 for the Studio while D3 was being built
+(Rename Desk session, about 13:40Z, then "go" on the proposal at 13:51Z): the front-matter key stays as
+it is (`card-lift`), and the Studio shows a **display name** for it (Card Lift). So the label equals
+its key in the sense that it is derived from it, one name per key, never a different word.
+
+- **Each label lives on its key's own row** in `lib/core/deck-settings.js`: `label`, plus
+  `axisLabels` for a key with axes. So adding, renaming or retiring a key carries its label in the
+  same edit, and a label cannot go stale (the owner asked, 2026-12-01; a separate label file was
+  tried first and dropped for that reason). `settingLabel(key, axis)` reads the row and throws on a
+  gap: there is no title-case fallback. `test/unit/core/deck-settings-labels.test.js` fails both ways,
+  on a live key with no label and on a retired row that keeps one. Terse keys expand: `ai-lang` is AI
+  Language, `lang` is Language. English first; a translation would map these words.
+- **Everything reads it:** the Studio's settings rows (`Field setting="card-lift"`), their help marks,
+  and the `studio:` paths in `deck-settings.prose.js` (written as `Look → {label}`, filled by
+  `withProse`).
+- **One shape for a key with axes.** The key's label shows once and each axis row is named by its
+  axis alone, indented under it (Card Tags → Color, Size, Placement, Text). A key with its own value
+  keeps that control as the first row (Spectrum, Progress Track, Logo); a key without one gets a plain
+  label row (Card Tags, Align, Backdrop, Agenda, Image Card).
+- **Old labels stay searchable:** each row's search words keep its old plain-words label, so
+  "section rail" still finds Progress Track. Old *key* names (`progress-rail:`) are not added to the
+  search words: they live in lint-core's `KEY_RENAMES`, which loads lazily, and the Studio's eager
+  bundle should not pull it in for this; lint's `--fix` already rewrites an old key. Live follow tracks a row by its key and axis, not its
+  label, so two keys that share an axis name (Edge) never ring each other's row; an axis row's help
+  mark names its key too (More about Spectrum Edge), and a key without its own control is a labeled
+  group, so a screen reader hears "Card Tags, Color". A settings change names its row by the key's
+  display name (Pagination on), so the Live "changed" line and the row a follower sees agree.
+- **Out of scope:** the Inline validation row is a workspace preference of the editor, not the deck's
+  `validate:` key, so it keeps its own name; the Content tab's switches are `class:` words, not keys; the Slide panel's rows
+  set slide modifiers; the object editors (Avatar, Icon, Image, Print) name a component's fields. The
+  title-case helpers in the Studio (`cap`, `titleCase`) name values (a stamp shape, a finish), not
+  keys, so they stay. The playground's deck panel reads the same names.
+- **A control's spoken name contains its row's name** (WCAG 2.5.3, Label in Name), so a voice user
+  who says "click Pagination" reaches it: Pagination's switch is "Pagination", Progress Track's selects
+  are "Choose progress track placement" and "style", Logo's are "Choose logo placement" and "show on".
+  The command center relayed this ask on 2026-12-01 and it shipped in the same PR.
 
 ### Q1. `progress-rail:` → `progress-track:`; `tone: rail` → `stripe`
 
@@ -185,13 +224,21 @@ Values: `boardroom` → `clean`, `sketch` stays, `sketch-clean` → `sketch-head
 `logo:` takes the file plus the axis words, in any order (rule 4): `logo: brand.svg top-left sm`.
 The `logo-finish:` key goes away. 4 repo decks set it today.
 
-### Q7. `cards:` stays as it is — name OPEN
+### Q7. `cards:` — CLOSED: replaced by `align:`
 
-`cards:` sets what a card or tile row does with spare height, like flexbox `align-content`. The owner
+`cards:` set what a card or tile row does with spare height, like flexbox `align-content`. The owner
 was not sure of any name offered (`card-row-fill`, `card-row-align`, then `card-rows`,
 `spare-height` and `row-align`, then `card-placement` and `card-spacing`): "this requires more
-thought", then "we need to think more" (2026-11-22 00:09 UTC). **OPEN: no rename until a name is
-chosen.**
+thought", then "we need to think more" (2026-11-22 00:09 UTC).
+
+**Closed 2026-12-01** (owner, in the command center `session_01DPMMjJGtpsTwocwzBwapvt`: "close the cards question", event
+`347fd4f6-7401-48e4-bb7b-50d346213b3e`). No rename is needed: one `align:` key now places content on
+both axes and replaces the `cards:` register outright
+(`engineering/decisions/2026-11-06-unified-align.md`, built in #2988). The key's words move to
+`align:` (`cards: spread` → `align: spread`), the old classes map to `align-*` classes
+(`cards-stretch` → `align-fill`, `cards-spread` → `align-spread`, `cards-center` → `align-middle`,
+`cards-top` → `align-top`), and lint answers a `cards:` key with "Use `align:`"
+(`lib/authoring/lint-core.js`).
 
 ### Q8. Repeated value words wait
 
@@ -206,7 +253,7 @@ retires it as a key.
 - **The `spectrum*` keys** are settled and being renamed by the Presets Wave 1 session
   (`session_015KSkL4sc6jW8B6fZsc5HR9`). These PRs do not touch them. Where a rename here edits the
   same files (`deck-settings.js`, `lint-core.js`, the base docs), this session tells that one first.
-- **Value words (Q8)** and the **`cards:` name (Q7)**.
+- **Value words (Q8)**. The `cards:` name (Q7) is closed: `align:` replaced the key.
 
 ## 4. How each rename ships
 

@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Put math on a slide
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Typeset an equation so the room reads what it establishes, with every symbol
 > defined on the slide and nothing set in ASCII.
 

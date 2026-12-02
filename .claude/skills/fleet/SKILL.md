@@ -192,7 +192,8 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    card, never again to keep `all` working. For the PRs chosen, run **`node tools/arm-batch.mjs <N…>
    --arm`**, as its own command (never one arm per PR in answer order). The merge gate checks your
    owner's word for each PR, runs it from `origin/main` and shows its report as the refusal text
-   (that is success: read "armed:"). It reads every head fresh, prints the
+   (the harness labels it a hook error; its first words say what happened: `ARMED, not an error`,
+   `NOTHING ARMED`, `PARTLY ARMED` or `ARM FAILED`). It reads every head fresh, prints the
    order, arms (squash) only the PRs that share no file with one already armed or ahead of them, and
    lists what it holds, with why. A moved head is skipped and asked again. Re-run it after each `#N
    merged` and at the check-in to arm what it frees (the owner's approval stands until they name the
@@ -228,7 +229,9 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    event itself); a 🧱 line back means the check failed, so ask the owner to type it again here.
 
 **Conduct, every turn** (`workflow/communication.md` §Cost rules and §Merges). Say nothing to the
-owner about a notification that needs nothing from them. About 2 minutes after `create_session`,
+owner about a notification that needs nothing from them. Ask the owner each question once: no recap
+list, no "still open" line; `/queue` holds what waits, and a re-ask opens with `changed: <what>`
+(§Questions to the owner, "Asked once"). About 2 minutes after `create_session`,
 confirm with `list_events(kinds: ["user"])` that the worker has its brief (a warm-spare start drops
 it); if not, `send_message` it, and only then call it started. At a checkpoint where this session's
 `context_usage.used_tokens` and calls left pass the break-even in `workflow/relay.md` §Relay, "Session

@@ -147,6 +147,11 @@
    },
    "living": {
     "body": "<!-- relay-handoff -->\n```\nbaton: held\nholder: John Luke Picard · session_W1\nsince: 2026-11-30T10:00:00Z\ncheckpoint: 2026-11-30T15:00:00Z\nhead: d8b3613\nnext: wait for merge\n```\n"
+   },
+   "holder": {
+    "sha": "d8b36138a420",
+    "session": "session_W1",
+    "actor": "John Luke Picard"
    }
   },
   "3700": {
@@ -163,6 +168,11 @@
    },
    "living": {
     "body": "<!-- relay-handoff -->\n```\nbaton: held\nholder: John Luke Picard · session_W1\nsince: 2026-11-30T10:00:00Z\ncheckpoint: 2026-11-30T15:00:00Z\nhead: 9999999\nnext: wait for merge\n```\n"
+   },
+   "holder": {
+    "sha": "aaaa111ffff",
+    "session": "session_W2",
+    "actor": "John Luke Picard"
    }
   },
   "3701": {

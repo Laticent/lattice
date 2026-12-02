@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Create a lens
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Define a reader lens (Lente): a saved, author-approved *subset* of one deck's
 > slides, projected at a chosen altitude (bottom-line / story / evidence / the-ask)
 > without editing the source.

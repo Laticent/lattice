@@ -53,9 +53,22 @@ their tools are documented.
    center.
 2. **Self-contained.** The owner may see only the dialog. Write it in plain words, with no codes, each
    option with its cost, one recommendation, and the default if the owner says nothing.
-3. **Asked once.** A follow-up ("can it be raised?", "what's the confidence?") is answered, never met
-   by asking again. A ❓ decision card left only on a PR is not a question: send it to the command
-   center as well (`engineering/workflow/decision-card.md` §❓ Decision card).
+3. **Asked once.** Every question to the owner (a decision, a budget, a merge, a plan) is asked
+   exactly once, by any session (owner, 2026-12-01, event `59c998c3-1c5b-4d3a-b0b1-a70d5b4dd3c8`:
+   "You only ask me the same question once!"). No recap list the owner did not ask for, no "still
+   open" reminder, no asking it again in a later message: pending items live in `/queue`, which lists
+   merge-ready PRs and every session waiting on the owner, and the owner asks there for the list. When
+   the owner asks for open items, the ❓ decision card answers (`decision-card.md`). A question is asked again only
+   when its facts changed (a new head, a new card level, new options), and the re-ask opens with one
+   line, `changed: <what>`. A follow-up ("can it be raised?", "what's the confidence?") is answered,
+   never met by asking again. A ❓ decision card left only on a PR is not a question: send it to the
+   command center as well (`engineering/workflow/decision-card.md` §❓ Decision card).
+   *Gate:* `.claude/hooks/ask-once.mjs` (rule in `tools/ask-once.mjs`) denies an `AskUserQuestion`
+   dialog that repeats an earlier one the owner saw, options and descriptions included, and blocks a
+   reply once when a line ending in `?` repeats an earlier reply's, unless a `changed:` line says what
+   is new. A `>` quote, a fenced block, and a list right after the owner asks for open items or to be
+   asked again are not repeats. It reads only this session's transcript, so it cannot see a question
+   another session asked; when it cannot read it, it lets the question through and says so.
 4. **Batched.** Questions that are ready together go in one dialog, up to 4. A merge question never
    shares a dialog with other questions (§Merges).
 
