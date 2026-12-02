@@ -19,8 +19,8 @@ vi.mock('@/playground/single-slide-render', () => ({
 
 const DATA: StudioPreviewData = {
 	sample: '<!-- @meta{layout=title} -->\n\n# Markdown for the boardroom',
+	slideNumber: 3,
 	drawn: false,
-	deckTitle: 'Markdown for the boardroom',
 	slideCount: 7,
 	themeBase: '/themes/',
 	runtimeUrl: '/runtime.js',
@@ -30,9 +30,9 @@ const DATA: StudioPreviewData = {
 };
 
 describe('StudioPreview island', () => {
-	it('captions the figure with the deck it is showing', () => {
+	it('captions the figure as the welcome deck, with its slide count', () => {
 		render(<StudioPreview data={DATA} />);
-		expect(screen.getByText('Markdown for the boardroom')).toBeInTheDocument();
+		expect(screen.getByText('The welcome deck')).toBeInTheDocument();
 		expect(screen.getByText('7 slides')).toBeInTheDocument();
 	});
 
@@ -41,7 +41,7 @@ describe('StudioPreview island', () => {
 		// The label has to say WHICH deck — "a slide rendered by Lattice" would be
 		// indistinguishable from the hero's figure two sections up.
 		expect(
-			screen.getByLabelText('The first slide of the Markdown for the boardroom deck, rendered by Lattice'),
+			screen.getByLabelText("Slide 3 of the Studio's welcome deck, rendered by Lattice"),
 		).toBeInTheDocument();
 	});
 

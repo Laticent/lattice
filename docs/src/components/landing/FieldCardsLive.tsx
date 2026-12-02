@@ -1,19 +1,19 @@
 import * as React from 'react';
-import { seedPlaygroundSource } from '@/lib/landing-handoff';
 import { createSingleSlideRenderer } from '@/playground/single-slide-render';
+import { registerExpand } from './slide-expand-bus';
 
-// Invisible controller island for the home page's live slide cards: the six
-// audience rooms. The cards themselves are static (server-rendered in <RoomCards>); this fills
-// each `data-live-card` host with a real, palette-reactive slide via the shared
-// engine bridge, each one lazily as it nears the viewport. It also wires
-// the "Edit this deck" handoff (seed the playground source key before nav).
+// Invisible controller island for the home page's live room slides: the six rooms of the
+// "Who's in the room?" journeys. The panels are static (server-rendered in <Journeys>); this
+// fills each `data-live-card` host with a real, palette-reactive slide via the shared engine
+// bridge, each one lazily as it nears the viewport. A panel that is not chosen is
+// `display: none`, so its host never intersects and renders only once a visitor picks it.
 //
 // Kept as a zero-DOM island (renders null) so the static card markup stays
 // server-rendered and only the live-render machinery ships JS — same boundary
 // the playground uses (React orchestrates; the engine renders).
 
 export type FieldCardsData = {
-	cards: Record<string, { sample: string; drawn: boolean }>;
+	cards: Record<string, { sample: string; drawn: boolean; title: string }>;
 	themeBase: string;
 	runtimeUrl: string;
 	engineUrl: string;
@@ -56,7 +56,7 @@ export default function FieldCardsLive({ data }: { data: FieldCardsData }) {
 			});
 		};
 
-		// Lazy PER HOST: each card renders as IT nears the viewport (rootMargin 300px).
+		// Lazy PER HOST: each card renders as IT nears the viewport (rootMargin 1000px, about a screen early).
 		// When a live slide sat directly under the hero, one observer on the first
 		// host's section started all seven slide frames at page load — seven
 		// font sets and runtimes at once, which kept the landing from ever reaching
@@ -69,7 +69,7 @@ export default function FieldCardsLive({ data }: { data: FieldCardsData }) {
 					for (const h of near) io?.unobserve(h);
 					if (near.length) renderSome(near);
 				},
-				{ rootMargin: '300px' },
+				{ rootMargin: '1000px' },
 			);
 			for (const h of hosts) io.observe(h);
 		} else {
@@ -85,21 +85,17 @@ export default function FieldCardsLive({ data }: { data: FieldCardsData }) {
 		});
 		mo.observe(root, { attributes: true, attributeFilter: ['data-palette', 'data-mode'] });
 
-		// "Edit this deck": seed the playground source before the <a> navigates.
-		const onClick = (e: MouseEvent) => {
-			const a = (e.target as HTMLElement)?.closest<HTMLElement>('[data-open-deck]');
-			if (!a) return;
-			const c = data.cards[a.getAttribute('data-open-deck') || ''];
-			if (c) seedPlaygroundSource(c.sample);
-		};
-		document.addEventListener('click', onClick);
+		// Each room's frame expands its slide (LiveFrame `data-expand="room-<key>"`).
+		const unregister = Object.entries(data.cards).map(([key, c]) =>
+			registerExpand(`room-${key}`, () => ({ title: c.title, sample: c.sample, drawn: c.drawn })),
+		);
 
 		return () => {
 			canceled = true;
+			for (const u of unregister) u();
 			io?.disconnect();
 			mo.disconnect();
 			clearTimeout(t);
-			document.removeEventListener('click', onClick);
 		};
 	}, [data]);
 

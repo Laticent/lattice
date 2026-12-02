@@ -25,6 +25,7 @@ public/components.html
 public/components.md
 public/agents/
 public/gallery.pdf
+public/examples/
 # engine + palette stylesheets + runtime, staged for the playground at build
 # time into a content-hashed dir (scripts/sync-playground-assets.mjs)
 public/playground/v/

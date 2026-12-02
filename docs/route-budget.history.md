@@ -6,6 +6,14 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-02 — measured on the built tree at 4f83b6b1
+
+Home redesign (#3763, #3765): the room cards, proof strip, model section, drift picture and why cards left the page
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| home | htmlRaw | 121872 | 107411 | -14461 | 118152 |
+
 ### 2026-12-01 — measured on the built tree at 21f255df
 
 Studio lintCoreGz only, reset on the owner's OK (command center session_01DPMMjEkHzLo61q4Jvme2aL, 2026-12-01 04:18 UTC, "1 Standard reset (Recommended)"). The plain-English key renames add KEY_RENAMES rows and their migration fixes to lint-core: Q5 (#3639) used the last headroom, and Q6 (#3637, the logo-finish: fold into logo:) sits 0.7 KB past the old ceiling, with Q3, Q2 and D3 still to come. The soft target moves to main's measurement and the ceiling to 10% above it, the standing rule.

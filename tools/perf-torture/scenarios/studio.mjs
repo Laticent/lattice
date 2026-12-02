@@ -163,10 +163,9 @@ async function NARRATION(page) {
 	}
 }
 async function LANDING_CYCLE(page) {
-	// flip the hero Preview/Source tab (remounts the hero iframe — the leak lever) + flip palette
-	// (MutationObserver on <html> re-renders ALL landing islands at once).
-	await page.evaluate(() => { for (const t of document.querySelectorAll('[aria-label="Hero view"] [role="tab"]')) if (/source/i.test(t.textContent)) { t.click(); break; } }); await wait(page, 400);
-	await page.evaluate(() => { for (const t of document.querySelectorAll('[aria-label="Hero view"] [role="tab"]')) if (/preview/i.test(t.textContent)) { t.click(); break; } }); await wait(page, 400);
+	// pick the next "Who's in the room?" journey (shows its panel; FieldCardsLive renders a room's slide the first
+	// time) + flip palette (MutationObserver on <html> re-renders ALL landing islands at once, the leak lever).
+	await page.evaluate(() => { const rs = [...document.querySelectorAll('input[name="journey"]')]; const i = rs.findIndex((r) => r.checked); rs[(i + 1) % rs.length]?.click(); }); await wait(page, 400);
 	await page.evaluate(() => { const r = document.documentElement; r.setAttribute('data-palette', r.getAttribute('data-palette') === 'cuoio' ? 'indaco' : 'cuoio'); }); await wait(page, 500);
 }
 async function PG_SLIDE(page) {
@@ -279,7 +278,7 @@ export default {
 			// caught it: comments renamed, selector not, error eaten.)
 			setup: async (page) => { await craftWithSource(page); },
 		},
-		landing: { url: '/', ready: '[role="tablist"][aria-label="Hero view"]', settle: 2000 },
+		landing: { url: '/', ready: '.wt-win', settle: 2000 },
 		playground: { url: '/playground', ready: '#editor-host .cm-editor', settle: 2000 },
 		// The Studio, with the stand-in voice chosen before the app reads its settings: stub the network, store the
 		// choice, reload, then the same Craft posture as `studio`.

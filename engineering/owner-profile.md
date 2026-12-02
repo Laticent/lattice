@@ -113,6 +113,15 @@ wasted energy.")
   `3cf68293-23af-40f2-966a-4b4c255c7a72`, then "fix the merge gate", event
   `1bf9e9f5-8bcb-495a-b2d6-52478d15ffea`; `engineering/workflow/merging.md` §Merging.)
 
+- **The home page leads with the outcome; AI is the second point.** The person tells the story,
+  Lattice designs the deck to a boardroom standard, and the assistant helps when asked; visitors pick
+  their room. The pitch first said "Human-led, AI-assisted" (2026-12-02, command center: "approve
+  all", event `1d6b5154-fc28-44b6-bf5f-1b83570483f2`); the owner then set AI as the second point,
+  not the center, and asked for an expert-reviewed plan before building (2026-12-02, Home Redesign
+  session; `engineering/decisions/2026-12-02-home-redesign.md` §17). The bar for words a visitor
+  reads: a communications manager who trains partners to present, and a former Pulitzer-winning
+  journalist.
+
 - **Safety is built in, and a level picks it.** A parser or gate that reads outside input is safe by
   default; a caller opts down, never up. Segno's CSS reader gets one `trust` option, `'untrusted'` by
   default, each level a named set of checks, with single checks still switchable
