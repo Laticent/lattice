@@ -14,7 +14,7 @@ source: https://github.com/Laticent/lattice/pull/3004
 why now   — `ios-safari-photo` timed out on the iPad, "timed out after 30000 ms waiting for the Coach photo
             finding on slide 2" (run 41547424678, job 125627180710, at 84b789c), the same wait main's
             nightly failed on the iPhone in run 41044755916. The screenshot shows the Coach listing slide 2's generic
-            `THIN-CARD-NO-INK` finding ("A spotlight card at 0% lets the photo show through…"), never replaced
+            `THIN-CARD-NO-INK` finding ("A full-bleed card at 0% lets the photo show through…"), never replaced
             by the measured verdict ("The text on this photo reads at 1.5:1 (needs 4.5:1)…") that every passing
             run shows within the 30 s. Slide 1's measured verdict did arrive in the same run. So the photo
             measurement for slide 2 did not finish, or its result never reached the Coach, on that run.

@@ -116,14 +116,14 @@ Short rows and tiles hug their text and sit where the deck's `align:` says. `fil
 
 ---
 
-<!-- @meta{layout=kpi, class=spotlight, footer="kpi spotlight · default (middle). The promoted tile no longer runs the full height."} -->
+<!-- @meta{layout=kpi, class=lead, footer="kpi lead · default (middle). The promoted tile no longer runs the full height."} -->
 
 
 ## One tile earns the width.
 
 1. 1
    - tile promoted
-   - `{the headline}` `{spotlight}`
+   - `{the headline}` `{lead}`
 2. 2
    - support tiles
    - `{beside it}` `{on plan}`

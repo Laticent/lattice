@@ -15,7 +15,7 @@
  *
  * Three source invariants keep that from coming back:
  *
- *   1. the briefing and spotlight row COUNTS are keyed on the metrics actually authored,
+ *   1. the briefing and lead row COUNTS are keyed on the metrics actually authored,
  *      via `:has()`, rather than hard-coded at three. THIS is the fix — the corpus goes
  *      27 clipped slides to 9 on it alone;
  *   2. no ROW track is `minmax(0, …)` — a row that can shrink to zero overprints its
@@ -101,7 +101,7 @@ describe('components: the kpi ledger divides its stage', () => {
     );
   });
 
-  test('briefing and spotlight size their row count to the metrics authored', () => {
+  test('briefing and lead size their row count to the metrics authored', () => {
     // Both variants place the hero with `grid-row: 1 / -1`, so the explicit row count IS the
     // number of support rows opposite it. Hard-coding three made a 3-metric slide — 68 of the
     // 81 bare-kpi slides in the corpus — reserve a row for a metric nobody wrote.
@@ -115,8 +115,8 @@ describe('components: the kpi ledger divides its stage', () => {
       );
     }
     assert.ok(
-      css.includes('section.kpi.spotlight > .cell-stage > ol:has('),
-      'spotlight is count-aware too',
+      css.includes('section.kpi.lead > .cell-stage > ol:has('),
+      'lead is count-aware too',
     );
   });
 });

@@ -8,7 +8,7 @@ import { ensureAssetUrlsFor, studioSamplesBase } from './media-urls';
 // color over the part of the frame the card's placement covers, and the fix found for it, kept in the browser so a reload
 // does not ask again. An estimate, but it does not need the preview, which on a phone's Source tab can be showing another
 // slide. Best effort by design: a photo the browser cannot load or read (a relative path, a cross-origin web image) has
-// no answer, and the editor tooltip then says so and offers a solid card, which always reads on a spotlight.
+// no answer, and the editor tooltip then says so and offers a solid card, which always reads on a full-bleed.
 
 const SAMPLE_PX = 24;
 const LOAD_MS = 4000;

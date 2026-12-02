@@ -4,16 +4,16 @@ import { type CardBox, cachedFix, keepFix, photoUrl, placementOf } from './photo
 
 describe('placementOf', () => {
 	it('takes the slide class, then the deck word, then bottom-left', () => {
-		expect(placementOf(['image', 'spotlight', 'image-card-top-right'], ['image-card-bottom-left'])).toBe('image-card-top-right');
-		expect(placementOf(['image', 'spotlight'], ['image-card-top'])).toBe('image-card-top');
-		expect(placementOf(['image', 'spotlight'], [])).toBe('image-card-bottom-left');
+		expect(placementOf(['image', 'full-bleed', 'image-card-top-right'], ['image-card-bottom-left'])).toBe('image-card-top-right');
+		expect(placementOf(['image', 'full-bleed'], ['image-card-top'])).toBe('image-card-top');
+		expect(placementOf(['image', 'full-bleed'], [])).toBe('image-card-bottom-left');
 	});
 });
 
 describe('the estimate, from the kernel (photo-contrast.mjs judge + inkScenes)', () => {
 	// The off-screen estimate is the same judge the measured read uses, on the stylesheet's own ink scenes.
 	const est = (photo: number[], backing: number, body = false) =>
-		judge({ photo, ink: null, pins: inkScenes('spotlight', backing, body) }, { inkFirst: true, solidReads: true }).fix;
+		judge({ photo, ink: null, pins: inkScenes('full-bleed', backing, body) }, { inkFirst: true, solidReads: true }).fix;
 	it('names the ink that reads on a dark or a light photo', () => {
 		expect(est([20, 24, 32], 0)).toBe('image-card-light');
 		expect(est([240, 238, 230], 0)).toBe('image-card-dark');

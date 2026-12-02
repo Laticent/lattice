@@ -81,6 +81,7 @@ const DEMONSTRATES_THE_GRAMMAR = new Map([
  * on purpose: it is the author asking for the pill. A deck earns a line by carrying one.
  */
 const USES_A_COMPONENT_PILL = new Map([
+  ['examples/value-word-renames.md', 'kpi lead: each metric carries its delta as a pill'],
   ['lib/components/inventory/cards-stack/cards-stack.gallery.md', 'cards-stack: a `{status}` pill on each card title'],
   ['examples/matrix-grid-rendering-jank.md', 'a cards-stack slide whose title row carries a `{fixed}` pill'],
   ['examples/prose-density.md', 'cards-grid: the word and line budgets, each a pill on its card title'],

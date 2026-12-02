@@ -78,8 +78,8 @@ audited against the nine rules of `engineering/decisions/2026-11-09-type-hierarc
 | Set | Heading face | Body face | Use for |
 | --- | --- | --- | --- |
 | `classic` (default) | Playfair Display | Outfit | corporate, team |
-| `ledger` | Newsreader | Inter | reports, government, academic |
-| `poster` | Barlow Condensed | Inter | launches, sales, brand |
+| `editorial` | Newsreader | Inter | reports, government, academic |
+| `condensed` | Barlow Condensed | Inter | launches, sales, brand |
 | `festival` | Fraunces | Inter | culture, nonprofit, donor decks |
 
 Full table, the eyebrow and chart voices: `lib/base/base.registers.docs.md` § `typography:`.

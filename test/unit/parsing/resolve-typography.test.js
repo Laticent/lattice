@@ -18,14 +18,14 @@ const { TEXT_FACES } = require('../../../lib/fonts/text-faces');
 const ROOT = path.join(__dirname, '..', '..', '..');
 
 test('the four curated sets, classic first and the default', () => {
-  assert.deepEqual([...TYPOGRAPHY_NAMES], ['classic', 'ledger', 'poster', 'festival']);
+  assert.deepEqual([...TYPOGRAPHY_NAMES], ['classic', 'editorial', 'condensed', 'festival']);
   assert.equal(TYPOGRAPHY_DEFAULT, 'classic');
-  assert.deepEqual([...TYPOGRAPHY_TOKENS], ['typography-classic', 'typography-ledger', 'typography-poster', 'typography-festival']);
+  assert.deepEqual([...TYPOGRAPHY_TOKENS], ['typography-classic', 'typography-editorial', 'typography-condensed', 'typography-festival']);
 });
 
 test('a set maps to its class token; classic, unknown and empty map to none', () => {
-  assert.equal(typographyClass('ledger'), 'typography-ledger');
-  assert.equal(typographyClass(' Poster '), 'typography-poster');
+  assert.equal(typographyClass('editorial'), 'typography-editorial');
+  assert.equal(typographyClass(' Condensed '), 'typography-condensed');
   assert.equal(typographyClass('classic'), '');
   assert.equal(typographyClass('ledgr'), '');
   assert.equal(typographyClass(''), '');
@@ -37,11 +37,11 @@ test('a set maps to its class token; classic, unknown and empty map to none', ()
 
 test('presets carry a set and an explicit typography: wins', () => {
   assert.equal(presetEffective('classic', 'typography'), 'classic');
-  assert.equal(presetEffective('editorial', 'typography'), 'ledger');
-  assert.equal(presetEffective('brand', 'typography'), 'poster');
+  assert.equal(presetEffective('editorial', 'typography'), 'editorial');
+  assert.equal(presetEffective('brand', 'typography'), 'condensed');
   // minimal's own set (Inter throughout) is not one of the first four, so it keeps classic.
   assert.equal(presetEffective('minimal', 'typography'), 'classic');
-  assert.equal(frontMatterName('preset: editorial', 'typography'), 'ledger');
+  assert.equal(frontMatterName('preset: editorial', 'typography'), 'editorial');
   assert.equal(frontMatterName('preset: editorial\ntypography: festival', 'typography'), 'festival');
 });
 
@@ -90,7 +90,7 @@ test('the size factor follows the FACE: each set face carries its size-adjust, a
 test("each set face's baseline sits where the default faces' does, so a row that aligns them on one baseline does not grow", () => {
   // half (ascent − descent), in em at the drawn size: where the baseline sits in a line of any height. Newsreader's
   // own metrics gave 0.235 against 0.36 for the mono and 0.37 for Outfit, and list-tabular's six baseline-aligned
-  // rows grew past the frame under `typography: ledger`. Real metrics from the woff2 (OS/2 typo, USE_TYPO_METRICS).
+  // rows grew past the frame under `typography: editorial`. Real metrics from the woff2 (OS/2 typo, USE_TYPO_METRICS).
   const own = { Inter: [0.969, 0.241], Fraunces: [0.978, 0.255], 'Barlow Condensed': [1.0, 0.2], Newsreader: [0.735, 0.265] };
   for (const [family, [a, d]] of Object.entries(own)) {
     const f = TEXT_FACES.find((x) => x.family === family);
@@ -106,7 +106,7 @@ const deck = (fm) => `---\nmarp: true\ntheme: indaco\n${fm}---\n\n# Title\n\nBod
 const rules = (fm) => lintText(deck(fm)).filter((f) => /typography|unknown-key/.test(f.rule));
 
 test('lint: an unknown set, a `type:` key and a style block that re-points a set face', () => {
-  assert.deepEqual(rules('typography: ledger\n'), []);
+  assert.deepEqual(rules('typography: editorial\n'), []);
   const unknown = rules('typography: ledgr\n');
   assert.equal(unknown.length, 1);
   assert.equal(unknown[0].rule, 'unknown-typography');
@@ -126,6 +126,6 @@ test('an export inlines a set face only when the deck (or a slide) names that se
   assert.deepEqual([...SET_ONLY_FAMILIES].sort(), ['Barlow Condensed', 'Fraunces', 'Inter', 'Newsreader']);
   assert.deepEqual(setFamiliesFor('', '# Hi'), []);
   assert.deepEqual(setFamiliesFor('classic', '# Hi'), []);
-  assert.deepEqual(setFamiliesFor('Ledger', '# Hi').sort(), ['Inter', 'Newsreader']);
-  assert.deepEqual(setFamiliesFor('', '<!-- _class: bar typography-poster -->').sort(), ['Barlow Condensed', 'Inter']);
+  assert.deepEqual(setFamiliesFor('Editorial', '# Hi').sort(), ['Inter', 'Newsreader']);
+  assert.deepEqual(setFamiliesFor('', '<!-- _class: bar typography-condensed -->').sort(), ['Barlow Condensed', 'Inter']);
 });

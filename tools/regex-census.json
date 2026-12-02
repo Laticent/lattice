@@ -1316,7 +1316,7 @@
     "/\\bstatus\\b/": "safe",
     "/\\btype\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))/i": "safe",
     "/\\btype\\s*=\\s*[\"'][^\"']*json/i": "safe",
-    "/\\btypography-(ledger|poster|festival)\\b/g": "safe",
+    "/\\btypography-(editorial|condensed|festival)\\b/g": "safe",
     "/\\burl\\s*\\(/i": "safe",
     "/\\bvar\\(/i": "safe",
     "/\\bviewBox=/i": "safe",

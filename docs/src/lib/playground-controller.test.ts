@@ -31,7 +31,7 @@ const CATALOG: Catalog = {
 	kpi: {
 		skeleton: '',
 		sample: '<!-- @meta{layout=kpi} -->\n\n1. 4\n',
-		variants: [{ key: 'spotlight', label: 'spotlight', caption: '', sample: '<!-- @meta{layout=kpi, class=spotlight} -->\n' }],
+		variants: [{ key: 'lead', label: 'lead', caption: '', sample: '<!-- @meta{layout=kpi, class=lead} -->\n' }],
 	},
 };
 
@@ -121,12 +121,12 @@ describe('resolveStartupView — the mode precedence rule (invariant I2)', () =>
 
 describe('classTokenLine — the variant-sync discriminator', () => {
 	test('extracts and normalizes the first class token line', () => {
-		expect(classTokenLine('<!-- @meta{layout=kpi, class=spotlight} -->\n\nbody')).toBe('kpi spotlight');
+		expect(classTokenLine('<!-- @meta{layout=kpi, class=lead} -->\n\nbody')).toBe('kpi lead');
 	});
 
-	test('a slide record reads as the comment it replaces (`@meta{layout=kpi, class=spotlight}`)', () => {
-		expect(classTokenLine('<!-- @meta{layout=kpi, class=spotlight} -->\n\nbody')).toBe('kpi spotlight');
-		expect(detectComponent(CATALOG, '<!-- @meta{layout=kpi, class=spotlight} -->')).toEqual({ name: 'kpi', variant: 'spotlight' });
+	test('a slide record reads as the comment it replaces (`@meta{layout=kpi, class=lead}`)', () => {
+		expect(classTokenLine('<!-- @meta{layout=kpi, class=lead} -->\n\nbody')).toBe('kpi lead');
+		expect(detectComponent(CATALOG, '<!-- @meta{layout=kpi, class=lead} -->')).toEqual({ name: 'kpi', variant: 'lead' });
 	});
 
 	test('no class line reads as empty (the detached state)', () => {
@@ -134,8 +134,8 @@ describe('classTokenLine — the variant-sync discriminator', () => {
 	});
 
 	test('body edits do not change the discriminator; class edits do', () => {
-		const a = '<!-- @meta{layout=kpi, class=spotlight} -->\n\nfirst body';
-		const b = '<!-- @meta{layout=kpi, class=spotlight} -->\n\nsecond body, totally different';
+		const a = '<!-- @meta{layout=kpi, class=lead} -->\n\nfirst body';
+		const b = '<!-- @meta{layout=kpi, class=lead} -->\n\nsecond body, totally different';
 		const c = '<!-- @meta{layout=kpi} -->\n\nfirst body';
 		expect(classTokenLine(a)).toBe(classTokenLine(b));
 		expect(classTokenLine(a)).not.toBe(classTokenLine(c));
@@ -144,7 +144,7 @@ describe('classTokenLine — the variant-sync discriminator', () => {
 
 describe('detectComponent still anchors the draft state', () => {
 	test('detects component + variant from the first class line', () => {
-		expect(detectComponent(CATALOG, '<!-- @meta{layout=kpi, class=spotlight} -->')).toEqual({ name: 'kpi', variant: 'spotlight' });
+		expect(detectComponent(CATALOG, '<!-- @meta{layout=kpi, class=lead} -->')).toEqual({ name: 'kpi', variant: 'lead' });
 	});
 
 	test('returns null for a draft with no recognized component (the clear case)', () => {

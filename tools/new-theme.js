@@ -92,7 +92,7 @@ function checklistBlock(name) {
  *                          light-dark() pair above.
  *   8. Semantic signals  — --pass / --fail / --warn. Usually inherit.
  *   9. Sequential ramp   — --seq-500, the anchor lattice.css derives the other
- *                          nine stops from (word-cloud spectrum, heat/intensity
+ *                          nine stops from (word-cloud gradient, heat/intensity
  *                          ramps). It is a light-dark() PAIR and only the LIGHT
  *                          arm tracks your brand automatically (it reads
  *                          var(--brand-accent)); the DARK arm is still indaco's

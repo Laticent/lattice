@@ -8,7 +8,7 @@
  *      with the same message and the same button;
  *   2. the Coach's button fixes it, and the preview never leaves that slide while the fix lands (the jump to the last slide
  *      this PR fixed); both warnings then clear;
- *   3. a thin spotlight card: the Coach's message and button equal the editor tooltip's;
+ *   3. a thin full-bleed card: the Coach's message and button equal the editor tooltip's;
  *   4. leaving a flagged slide drops its finding at once, not a second later with its button hidden.
  *
  * Every number it reads is from the page: the preview frame's slide, the Coach's text, the editor's tooltip. The file
@@ -22,7 +22,7 @@ async function latticePhotoProbe() {
 		'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAABsCAIAAACzYCrFAAAA1klEQVR42u3SMQ0AAAgEsfcvEwEMKMADYWxSBZfLdMFZJMBAGAgDYSAwEAbCQBgIDISBMBAGAgNhIAyEgcBAGAgDYSAMBAbCQBgIA4GBMBAGwkBgIAyEgTAQGAgDYSAMhIHAQBgIA2EgMBAGwkAYCAyEgTAQBgIDYSAMhIHAQBgIA2EgDAQGwkAYCAOBgTAQBsJAYCAMhIEwEBgIA2EgDISBwEAYCANhIDAQBsJAGAgMhIEwEAYCA2EgDISBMBAYCANhIAwEBsJAGAgDgYEwEAbCQGAgPi0bG28SdoIc2AAAAABJRU5ErkJggg==';
 	const SLIDES = [
 		['<!-- @meta{layout=image, class="statement image-card-clear"} -->', '## A quiet harbor.', 'The words sit straight on a bright photo.', `![A bright harbor](${BRIGHT})`],
-		['<!-- @meta{layout=image, class="spotlight image-card-clear"} -->', '## A dark photo.', 'The theme ink sits on a dark picture.', '![A dark lake](sample:photo-wide.svg)'],
+		['<!-- @meta{layout=image, class="full-bleed image-card-clear"} -->', '## A dark photo.', 'The theme ink sits on a dark picture.', '![A dark lake](sample:photo-wide.svg)'],
 		['## Next steps', 'A plain slide after the photos.'],
 	];
 	// No front matter: a select-all-and-insert in WebKit can leave a blank first line, and front matter that does not start the
@@ -32,7 +32,7 @@ async function latticePhotoProbe() {
 	// Slide 1's record once the Coach's fix lands: the same match the desktop spec makes.
 	const SLIDE1_FIXED = /@meta\{layout=image, class=statement image-card-clear image-card-dark\}/;
 	// Slide 2's record as seeded: the fix on slide 1 leaves it as it was, so the editor's warning sits on this line.
-	const SLIDE2_RECORD = '@meta{layout=image, class="spotlight image-card-clear"}';
+	const SLIDE2_RECORD = '@meta{layout=image, class="full-bleed image-card-clear"}';
 
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], ok: false };
 	const step = (name, pass, detail) => {
@@ -255,7 +255,7 @@ async function latticePhotoProbe() {
 		const where = () => {
 			if (!live.isConnected) live = [...document.querySelectorAll('.cm-line')].find((l) => l.textContent.includes(text))?.querySelector('.cm-lintRange-warning') ?? live;
 			const box = live.getBoundingClientRect();
-			// The range's FIRST ROW, not the middle of its box. A range that wraps (the spotlight's class comment on a phone,
+			// The range's FIRST ROW, not the middle of its box. A range that wraps (the full-bleed's class comment on a phone,
 			// the photo's data: line everywhere) has a box whose middle can fall in the gap between two rows, and CodeMirror
 			// opens no hover tooltip for a pointer above the character it maps to (HoverPlugin.startHover).
 			const row = [...live.getClientRects()].find((r) => r.width > 0 && r.height > 0) ?? box;
@@ -367,7 +367,7 @@ async function latticePhotoProbe() {
 		}, 20000, 'the editor warning to clear').then(() => true, () => false);
 		step('slide 1: the editor warning clears too', cleared, cleared ? '' : photoLine() ? 'still underlined after 20 s' : 'the photo line was not in the page for 20 s');
 
-		// 3. A thin spotlight card: the Coach and the editor tooltip agree word for word.
+		// 3. A thin full-bleed card: the Coach and the editor tooltip agree word for word.
 		await caretTo('A dark photo.', HEADINGS[1]);
 		await openCoach();
 		const finding2 = await until(coachFinding, 30000, 'the Coach photo finding on slide 2');

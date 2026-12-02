@@ -79,7 +79,7 @@ content:
 - `inventory` — the default: numbered rows with hairline rules and an accent insight band
 - `inventory cards` — an equal grid of cards with the insight as a centered pull-quote
 - `inventory timeline` — a horizontal numbered run with the insight above
-- `inventory editorial` — a magazine split: the insight beside a ruled item column
+- `inventory magazine` — a magazine split: the insight beside a ruled item column
 
 Write the list once, then swap `<!-- @meta{layout=inventory} -->` for
 `inventory cards` (and so on) to try each. The variants are looks of the one

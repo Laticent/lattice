@@ -32,7 +32,7 @@ Inventory — parallel sets of related items.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 ---
@@ -106,7 +106,7 @@ Inventory — parallel sets of related items.
 - Bodies stay clauses
   - Fourteen words soft, twenty-two hard.
 - Looks reskin the list
-  - cards, timeline, editorial change form, not content.
+  - cards, timeline, magazine change form, not content.
 
 ---
 

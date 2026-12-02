@@ -118,8 +118,8 @@ backdrops), each its own front-matter key, palette-blind, defaulting to today's 
 
 | Register (human) | Key | What it sets |
 |---|---|---|
-| **Spectrum** | `spectrum:` | the stripe on the slide edge, one word per axis: style (`rainbow`/`solid`/`duo`/`mono`/`off`), edge (`top`/`left`/`right`/`bottom`), weight (`regular`/`hairline`/`band`) |
-| **Card spectrum** | `card-spectrum:` | a stripe on card surfaces with its own style, never the slide edge's, one word per axis: style (`off`/`rainbow`/`solid`/`duo`/`mono`), edge (`left`/`top`/`right`/`bottom`), weight (`regular`/`hairline`/`band`) |
+| **Spectrum** | `spectrum:` | the stripe on the slide edge, one word per axis: style (`rainbow`/`solid`/`duo`/`mono`/`off`), edge (`top`/`left`/`right`/`bottom`), weight (`regular`/`hairline`/`thick`) |
+| **Card spectrum** | `card-spectrum:` | a stripe on card surfaces with its own style, never the slide edge's, one word per axis: style (`off`/`rainbow`/`solid`/`duo`/`mono`), edge (`left`/`top`/`right`/`bottom`), weight (`regular`/`hairline`/`thick`) |
 | **Trim spectrum** | `trim-spectrum:` | the style of the structural accents (`quiet`/`rainbow`/`solid`/`duo`/`mono`), never the slide edge's — quiet = an accent-tint hairline by default |
 | **Corners** | `slide-corners:` | whether the slide's own surface is square or rounded (`square`/`rounded`) — square is the default; the engine sets how round, and clips with `clip-path` so the brand bar follows |
 | **Heading rule** | `heading-rule:` | the heading underline (`auto`/`full`/`short`/`accent`/`none`) |
@@ -462,7 +462,7 @@ running frame: `no-note` keeps a concluding paragraph as body copy instead of
 promoting it to a footnote, and `note-warn` marks the slide's callout as an alarm
 — the drawn warning triangle in the warn token, so a caveat needs no typed `⚠`
 (HARD RULE #29). The **Table** switches sit over the universal table treatment:
-`table-plain` drops the zebra, `table-fill` spreads the rows into the leftover
+`no-table-stripes` drops the zebra, `table-fill` spreads the rows into the leftover
 stage height, and `state-cells` opts the cells into the universal state-marker
 decoding (the six markers `[x]` `[-]` `[!]` `[?]` `[ ]` `[/]` → the color-blind-safe status disc) that
 `obligation-matrix` and `matrix-grid` get by layout. The
@@ -547,7 +547,7 @@ slide it changes:
 | slide | `dark`, `light`, `silent`, `no-*`, state stamps, `tone-*`, brand bar, tints, frame, `scale-*` | every component |
 | heading | `heading-rule-*`, `headline-align-*`, `with-period` / `no-period` | a slot selects an h1–h6, or the sample writes one |
 | eyebrow | `eyebrow-*` | the sample opens a block with a lone inline-code line |
-| table | `table-plain`, `table-fill`, `state-cells`, `with-row-label` | a slot selects a table, or the sample writes one |
+| table | `no-table-stripes`, `table-fill`, `state-cells`, `with-row-label` | a slot selects a table, or the sample writes one |
 | card-row | `cards-*` | the manifest declares a `cards` composition |
 | card-surface | `card-lift-on`, `card-lift-off` | the stylesheet reads `--elevation-card` |
 | card-rail | `card-spectrum-*` | named in the card-rail paint rule |
