@@ -204,8 +204,8 @@ did not retry or route around either refusal. Each needs the owner to apply it o
      and #3755 on 2026-12-02. The merge gate no longer reads the source. It counts an answer unless the
      session filled in the call's `answers` itself, the call was refused, or the row is a subagent's
      (`isOwnerAnswer`; owner's "fix the merge gate", event `1bf9e9f5-8bcb-495a-b2d6-52478d15ffea`). The
-     relay check (b) below still names `user_temporary`; whether it should read the same way is the
-     owner's to decide.
+     relay check (b) below reads the same way (owner, 2026-12-02, "3762: yes, keep, yes", event
+     `ef4247fe-31f1-4707-808e-9a43496e677c`).
    - Check 4 (the whole turn is the command) applies only to `release`.
    - "What a relay can carry" widens from `release` and ❓ answers to any instruction the owner gave,
      including scope changes and approved canonical-doc edits. "What a relay never carries" keeps the
@@ -222,7 +222,8 @@ did not retry or route around either refusal. Each needs the owner to apply it o
         exact option.
      2. **One `get_event`, three tests.** (a) The event belongs to the session tagged `command-center`.
         (b) A person made it: a typed turn with `client_platform` set, or a question-tool answer with
-        source `user_temporary`. (c) Its words or selection match the relay. Any mismatch voids the
+        source `user_temporary` or `config` (amended 2026-12-02, above: a `config` answer counts unless
+        the call carried the answers itself, or was refused). (c) Its words or selection match the relay. Any mismatch voids the
         relay, and the receiver reports it to the command center.
      3. **A GitHub comment is never proof on its own**, because agents post as the owner's account. Only
         the `get_event` read is.
