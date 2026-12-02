@@ -166,4 +166,11 @@ test('a selector nested past 32 levels of ( fails closed, and a sheet past the w
   const kids = Array.from({ length: 300 }, (_, i) => `.b${i}{color:var(--fg)}`).join(' ');
   const findings = gateCss(`${parent} { ${kids} }`, 'xq').findings.filter((f) => f.rule === 'scope');
   assert.ok(findings.length >= 1 && /too large for the gate/.test(findings[findings.length - 1].message), JSON.stringify(findings.slice(-1)));
+  // A budget spent inside an `@scope` root check must still fail the sheet: it passed with no finding while Chromium hid
+  // every other slide (the #3746 checker, round 5).
+  const scopes = Array.from({ length: 80 }, () => '@scope (.k) { img { color: var(--fg) } }').join(' ');
+  const css = `${parent} { ${scopes} @scope (~ section) { :scope { visibility: hidden } } } @scope (body) { section { visibility: hidden } }`;
+  const g = gateCss(css, 'xq');
+  assert.equal(g.ok, false);
+  assert.ok(g.findings.some((f) => /too large for the gate/.test(f.message)));
 });
