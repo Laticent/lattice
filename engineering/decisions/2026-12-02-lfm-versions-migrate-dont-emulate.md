@@ -100,8 +100,8 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
   every current deck, `migrate()` does nothing. If there are, the steps run in memory, the result is cached by content
   hash, and the deck renders with a notice ("upgraded in memory; Upgrade this deck to save it").
 - **On every render path.** `lib/engine` (canonical), the markdown-it integration and `lib/runtime` all gate the version
-  and call `migrate()` at the same point. Once #3554 lands, only `lib/engine` checks the version (`lfmRefusalOf`), so the version
-  gate lands on the other two first. The migrated text must reach every rule that reads raw source
+  and call `migrate()` at the same point. `lib/engine`, the command line and `lib/runtime` all refuse another major or a malformed line (#3770); the
+  markdown-it plugins run only inside the engine, so the engine's gate covers them. The migrated text must reach every rule that reads raw source
   (`state.env.markdown`), not only the parser.
 - **Not inside stock Marp.** Lattice has no Marp render path to hook (`engineering/marp-independence.md`); stock
   Marp for VS Code runs its own parser. A deck the author also renders with stock Marp is upgraded on disk first.
@@ -207,9 +207,9 @@ but `notes`.
 ## 8. Cost and timing
 
 - The spec PR brought rules 3, 4 and 5 into the specs, `reserved.json` and `tombstones.json`, and the refusal of a
-  malformed line in `lib/engine` and the command line. Still to build, filed in `followups.d/`: the version gate on
-  the markdown-it and `lib/runtime` render paths, and the render-check CI job on a frozen corpus (a new CI job is
-  the owner's call).
+  malformed line, or of another major, on every render path: `lib/engine`, the command line and `lib/runtime` (a Marp
+  render and the VS Code preview). Still to build, filed in `followups.d/`: the render-check CI job on a frozen corpus
+  (a new CI job is the owner's call).
 - The render-diff gate on a frozen corpus (rule 4) is the one new standing cost: a CI job at each minor.
 - Measured on a 200-slide pre-1.0 deck, today's fixes took 1,181 ms against a 60–110 ms render, and a no-op pass 90 ms.
   The tombstone detector and the content-hash cache exist so that no current deck pays that.
