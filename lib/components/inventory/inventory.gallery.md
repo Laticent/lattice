@@ -106,7 +106,7 @@ Inventory — parallel sets of related items.
 - Bodies stay clauses
   - Fourteen words soft, twenty-two hard.
 - Looks reskin the list
-  - cards, timeline, editorial change form, not content.
+  - cards, timeline, magazine change form, not content.
 
 ---
 

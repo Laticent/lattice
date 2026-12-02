@@ -462,7 +462,7 @@ running frame: `no-note` keeps a concluding paragraph as body copy instead of
 promoting it to a footnote, and `note-warn` marks the slide's callout as an alarm
 — the drawn warning triangle in the warn token, so a caveat needs no typed `⚠`
 (HARD RULE #29). The **Table** switches sit over the universal table treatment:
-`table-plain` drops the zebra, `table-fill` spreads the rows into the leftover
+`no-table-stripes` drops the zebra, `table-fill` spreads the rows into the leftover
 stage height, and `state-cells` opts the cells into the universal state-marker
 decoding (the six markers `[x]` `[-]` `[!]` `[?]` `[ ]` `[/]` → the color-blind-safe status disc) that
 `obligation-matrix` and `matrix-grid` get by layout. The
@@ -547,7 +547,7 @@ slide it changes:
 | slide | `dark`, `light`, `silent`, `no-*`, state stamps, `tone-*`, brand bar, tints, frame, `scale-*` | every component |
 | heading | `heading-rule-*`, `headline-align-*`, `with-period` / `no-period` | a slot selects an h1–h6, or the sample writes one |
 | eyebrow | `eyebrow-*` | the sample opens a block with a lone inline-code line |
-| table | `table-plain`, `table-fill`, `state-cells`, `with-row-label` | a slot selects a table, or the sample writes one |
+| table | `no-table-stripes`, `table-fill`, `state-cells`, `with-row-label` | a slot selects a table, or the sample writes one |
 | card-row | `cards-*` | the manifest declares a `cards` composition |
 | card-surface | `card-lift-on`, `card-lift-off` | the stylesheet reads `--elevation-card` |
 | card-rail | `card-spectrum-*` | named in the card-rail paint rule |

@@ -24,8 +24,8 @@ async function choose(page: Page, label: string, option: string): Promise<void> 
 for (const tag of ['', ' @webkit-tablet']) {
 	test(`deck settings: the Card tags rows write one \`tag:\` line from four selects${tag}`, async ({ page }) => {
 		await openInspector(page);
-		await choose(page, 'Tag color', 'Plain');
-		await expect.poll(() => persistedSource(page)).toContain('\\ncard-tag: plain\\n');
+		await choose(page, 'Tag color', 'Neutral');
+		await expect.poll(() => persistedSource(page)).toContain('\\ncard-tag: neutral\\n');
 		await choose(page, 'Tag placement', 'Band');
 		await choose(page, 'Tag text', 'Center');
 		// The Studio writer quotes a value with a space; the engine unquotes it (resolve-card-tag.js
@@ -71,13 +71,13 @@ for (const [label, width, height] of [
 	['mobile', 390, 844],
 ] as const) {
 	test(`@crosswidth the deck Card tags rows at ${label} (${width}px)`, async ({ page }, info) => {
-		await setEditorContent(page, DECK.replace('title: Tags', 'title: Tags\ncard-tag: plain band center'));
+		await setEditorContent(page, DECK.replace('title: Tags', 'title: Tags\ncard-tag: neutral band center'));
 		await page.setViewportSize({ width, height });
 		await openDeckSettingsAt(page, width);
 		const placement = page.getByRole('combobox', { name: 'Tag placement' }).filter({ visible: true }).first();
 		await placement.scrollIntoViewIfNeeded();
 		await expect(placement).toContainText('Band');
-		await expect(page.getByRole('combobox', { name: 'Tag color' }).filter({ visible: true }).first()).toContainText('Plain');
+		await expect(page.getByRole('combobox', { name: 'Tag color' }).filter({ visible: true }).first()).toContainText('Neutral');
 		await expect(page.getByRole('combobox', { name: 'Tag text' }).filter({ visible: true }).first()).toContainText('Center');
 		await page.screenshot({ path: info.outputPath(`card-tag-deck-${label}.png`) });
 	});

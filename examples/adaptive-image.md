@@ -58,12 +58,12 @@ An extreme aspect would waste a card, so the resolver upgrades to **split** — 
 
 ---
 
-<!-- @meta{layout=image, footer="panorama becomes spotlight — full-bleed, with a SOLID card"} -->
+<!-- @meta{layout=image, footer="a panorama becomes full-bleed, with a SOLID card"} -->
 
 
 ## A panorama earns the full frame.
 
-When the photo already matches the canvas, **spotlight** lets it go full-bleed — and the message rides a solid card, so legibility never depends on the photo.
+When the photo already matches the canvas, **full-bleed** lets it go full-bleed — and the message rides a solid card, so legibility never depends on the photo.
 
 ![A lone figure on a wide shore at dusk](sample:photo-pano.svg)
 
@@ -91,12 +91,12 @@ Two treatments stay opt-in because they can't be safe for a photo we can't see. 
 
 ---
 
-<!-- @meta{layout=image, class=spotlight, footer=override · image spotlight forces cover on a tall photo} -->
+<!-- @meta{layout=image, class=full-bleed, footer=override · image full-bleed forces cover on a tall photo} -->
 
 
 ## And when you want the crop, you just say so.
 
-The resolver protects an author who doesn't think about it. Name a composition and it yields — `image spotlight` forces a full-bleed cover on this tall photo, accepting the crop.
+The resolver protects an author who doesn't think about it. Name a composition and it yields — `image full-bleed` forces a full-bleed cover on this tall photo, accepting the crop.
 
 ![A figure before violet hills and a pale sun](sample:photo-tall.svg)
 

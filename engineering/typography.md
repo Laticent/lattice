@@ -62,7 +62,7 @@ message/body/meta content tiers (same size, weight-differentiated).
 
 | Token | cqi | pt @ HD | Role |
 |---|---|---|---|
-| `--fs-hero` | 8.9583 | 86 | The ONE big number on a slide — big-number, kpi.spotlight/briefing primary, watermark backdrops. **Class-driven only — never bound to an h-element.** "This number IS the slide." Rows of comparable metrics (kpi.ops/compliance/trajectory, stats) use `--fs-h1` (48 pt), not hero. |
+| `--fs-hero` | 8.9583 | 86 | The ONE big number on a slide — big-number, kpi.lead/briefing primary, watermark backdrops. **Class-driven only — never bound to an h-element.** "This number IS the slide." Rows of comparable metrics (kpi.ops/compliance/trajectory, stats) use `--fs-h1` (48 pt), not hero. |
 
 ### 1.4 Three orientation categories (generated)
 

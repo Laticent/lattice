@@ -114,3 +114,8 @@ wasted energy.")
 ## When unsure
 
 Leave it for the owner, with the question written so they can answer it in one word.
+- **A rename ships the master's way.** Render a test deck that uses every old word first; sweep the code and docs once
+  with anchored find-and-replace; let the UI read the new words from the engine's lists; look at the UI; re-render and
+  require pixel-identical slides; lint plus `--fix` and a changeset in the same commit. About 30 minutes, not a
+  multi-PR crawl. (2026-12-02, command center event `c65e8b96-00fa-4fb8-bdb9-a40e1ff5f365`: "this is how a real
+  master level engineer would do it.")

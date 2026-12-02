@@ -229,7 +229,7 @@ describe('SlideContextBody controls', () => {
 			}
 		};
 		const deck = '---\nfinish: atrium\nmotion: on\n---\n\n';
-		setup('<!-- @meta{layout=image, class=spotlight} -->\n\n# Hi', `${deck}<!-- @meta{layout=image, class=spotlight} -->\n\n# Hi`);
+		setup('<!-- @meta{layout=image, class=full-bleed} -->\n\n# Hi', `${deck}<!-- @meta{layout=image, class=full-bleed} -->\n\n# Hi`);
 		await walk();
 		cleanup();
 		setup('<!-- @meta{layout=bar, class=confidential tone-pass} -->\n\n# Hi', `${deck}<!-- @meta{layout=bar, class=confidential tone-pass} -->\n\n# Hi`);

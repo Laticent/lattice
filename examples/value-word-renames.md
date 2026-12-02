@@ -3,16 +3,16 @@ marp: true
 theme: indaco
 pagination: true
 header: "Lattice · Value-word renames"
-typography: ledger
-agenda: ledger pages
-card-tag: plain
-image: unframed unfinished
-video: unframed unfinished
-spectrum: rainbow top band
-card-spectrum: rainbow left band
+typography: editorial
+agenda: contents pages
+card-tag: neutral
+image: bare none
+video: bare none
+spectrum: rainbow top thick
+card-spectrum: rainbow left thick
 ---
 
-<!-- @meta{layout=title, class=cover-plain} -->
+<!-- @meta{layout=title, class=cover-centered} -->
 
 # Every renamed value word, on one deck.
 
@@ -22,7 +22,7 @@ Each slide wears one word that changes its name; the pixels must not move.
 
 ---
 
-<!-- @meta{layout=agenda, class=agenda-ledger} -->
+<!-- @meta{layout=agenda, class=agenda-contents} -->
 
 ## What this deck covers.
 
@@ -33,7 +33,7 @@ Each slide wears one word that changes its name; the pixels must not move.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=typography-poster} -->
+<!-- @meta{layout=cards-grid, class=typography-condensed} -->
 
 ## The condensed type set, on one slide.
 
@@ -48,7 +48,7 @@ Each slide wears one word that changes its name; the pixels must not move.
 
 ---
 
-<!-- @meta{layout=cards-grid, class=card-tag-plain} -->
+<!-- @meta{layout=cards-grid, class=card-tag-neutral} -->
 
 ## A neutral tag keeps the number and drops the brand color.
 
@@ -63,7 +63,7 @@ Each slide wears one word that changes its name; the pixels must not move.
 
 ---
 
-<!-- @meta{layout=table, class=table-plain} -->
+<!-- @meta{layout=table, class=no-table-stripes} -->
 
 ## Without stripes, the hairlines carry the rhythm.
 
@@ -75,7 +75,7 @@ Each slide wears one word that changes its name; the pixels must not move.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-unframed image-unfinished no-pagination} -->
+<!-- @meta{layout=image, class=full-bleed image-bare image-none no-pagination} -->
 
 ## A full-bleed photo carries the slide.
 
@@ -85,7 +85,7 @@ When the photo matches the canvas, it fills the frame and the message rides in a
 
 ---
 
-<!-- @meta{layout=scene, class=spotlight spectrum-band} -->
+<!-- @meta{layout=scene, class=full-bleed spectrum-thick} -->
 
 ## A wide scene owns the frame.
 
@@ -95,7 +95,7 @@ When the scene already matches the canvas, let it own the frame.
 
 ---
 
-<!-- @meta{layout=kpi, class=spotlight} -->
+<!-- @meta{layout=kpi, class=lead} -->
 
 ## Revenue led the quarter; the rest held plan.
 
@@ -111,7 +111,7 @@ When the scene already matches the canvas, let it own the frame.
 
 ---
 
-<!-- @meta{layout=inventory, class=editorial} -->
+<!-- @meta{layout=inventory, class=magazine} -->
 
 ## Four parts set as a magazine column.
 
@@ -128,7 +128,7 @@ When the scene already matches the canvas, let it own the frame.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=spectrum} -->
+<!-- @meta{layout=word-cloud, class=gradient} -->
 
 ## The words color along a scale.
 
@@ -143,6 +143,6 @@ When the scene already matches the canvas, let it own the frame.
 
 ---
 
-<!-- @meta{layout=closing, class=cover-plain} -->
+<!-- @meta{layout=closing, class=cover-centered} -->
 
 # The names change; the slides do not.

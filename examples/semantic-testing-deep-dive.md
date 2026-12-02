@@ -217,7 +217,7 @@ Categories overlap by design. One test run can contribute evidence to several mi
 <!-- @say{One transfer gives evidence to all five missions, and each has its own limit. Authorization and amount rules are Unit evidence, with dependencies controlled. One stored row and one event are Integration evidence, with local or virtual resources. Settlement under load and failover is System evidence, if parity and data are representative. Whether the customer knows the money moved needs representative users. And no duplicate charge across retries is judged on the whole operation.} -->
 
 ---
-<!-- @meta{layout=inventory, class=editorial compact} -->
+<!-- @meta{layout=inventory, class=magazine compact} -->
 
 ## Five kinds of test double do five different jobs.
 

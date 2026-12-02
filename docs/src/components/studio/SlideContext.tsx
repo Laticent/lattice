@@ -473,7 +473,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		() => Object.fromEntries(IMAGE_CARD_ROWS.map((r) => [r.axis, imageCardProvenance(chunk, source, r.axis)])) as Record<ImageCardAxis, ReturnType<typeof imageCardProvenance>>,
 		[chunk, source],
 	);
-	// A thin spotlight card needs an ink or the theme's own ink is read against the photo. The photo
+	// A thin full-bleed card needs an ink or the theme's own ink is read against the photo. The photo
 	// is read AHEAD, when an image slide opens or its card moves (the effect below), so that each
 	// step of the Card backing slider decides the ink synchronously and writes it WITH the backing in
 	// one edit: one Undo step, and an ink only for the opacity the card has at that step
@@ -493,9 +493,9 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const behindRef = React.useRef<{ slide: number; rgb: number[] } | null>(null);
 	const autoInkRef = React.useRef<{ slide: number; ink: 'light' | 'dark' } | null>(null);
 	// What the card's box and photo depend on: where it sits, how big, and which photo.
-	// The composition is part of it: switching a slide between spotlight and statement changes what the
+	// The composition is part of it: switching a slide between full-bleed and statement changes what the
 	// card needs, and the read belongs to the composition it was taken under.
-	const cardKey = `${tokens.filter((t) => /^(at-|card-(sm|md|lg)$|band$|compact$|mirror$|spotlight$|statement$|clean$|split$|gallery$|full$|contain$|museum$)/.test(t)).join(' ')}|${/!\[bg[^\]]*\]\([^)]*\)/.exec(chunk)?.[0] ?? ''}`;
+	const cardKey = `${tokens.filter((t) => /^(at-|card-(sm|md|lg)$|band$|compact$|mirror$|full-bleed$|statement$|clean$|split$|gallery$|full$|contain$|museum$)/.test(t)).join(' ')}|${/!\[bg[^\]]*\]\([^)]*\)/.exec(chunk)?.[0] ?? ''}`;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-read when the slide or its card geometry changes, not on every keystroke.
 	React.useEffect(() => {
 		behindRef.current = null;
@@ -874,10 +874,10 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		...(editable && showsImageCard ? [{
 			value: 'image',
 			label: 'Image',
-			keywords: 'image photo picture spotlight statement card text placement opacity ink size compact',
+			keywords: 'image photo picture full-bleed statement card text placement opacity ink size compact',
 			body: () => (
 						<div className="py-1">
-							<TabIntro>The text card over the photo. It moves on <code>spotlight</code> and <code>statement</code>, the two layouts that float the words over the picture. Auto follows the deck's Image settings.</TabIntro>
+							<TabIntro>The text card over the photo. It moves on <code>full-bleed</code> and <code>statement</code>, the two layouts that float the words over the picture. Auto follows the deck's Image settings.</TabIntro>
 							{IMAGE_CARD_ROWS.map((row) => {
 								const p = imageCard[row.axis];
 								if (row.axis === 'backing') {

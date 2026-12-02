@@ -53,14 +53,14 @@ export function cardPolicy(chunk: string, source: string, composition?: string |
 	const tokens = getClassTokens(chunk);
 	const deck = deckImageCardClasses(source);
 	const named = compositionOf(tokens);
-	const comp = composition ?? named ?? 'spotlight';
+	const comp = composition ?? named ?? 'full-bleed';
 	return {
 		composition: comp,
 		backing: effectiveCard(tokens, deck).backing,
 		// Lint's own question, on the composition the slide NAMES: ink first exactly where `thin-card-no-ink` shows, never on a
-		// card lint cannot see (an unnamed composition the engine resolves to spotlight from the photo's shape).
+		// card lint cannot see (an unnamed composition the engine resolves to full-bleed from the photo's shape).
 		inkFirst: needsInk(tokens, deck, named ?? undefined),
-		solidReads: comp === 'spotlight',
+		solidReads: comp === 'full-bleed',
 		body: hasBodyText(chunk),
 	};
 }
@@ -147,7 +147,7 @@ function readPinned(section: HTMLElement, card: HTMLElement, pin: Pin, statement
 
 /**
  * The verdict for the slide on screen, measured on the painted page, or null when it cannot be measured or is not a slide
- * whose text sits on the photo: a spotlight card, or a statement's words on its scrim (`clean`, `split` and `gallery` set
+ * whose text sits on the photo: a full-bleed card, or a statement's words on its scrim (`clean`, `split` and `gallery` set
  * text beside the picture). A statement is judged against its scrim at its strongest (see `strongestScrim`), so it is
  * flagged only when its words fail even there, which `image-card-clear` (no scrim at all) makes exact.
  */
@@ -158,7 +158,7 @@ async function readLive(chunk: string, source: string, slideNumber: number, at?:
 		const sections = doc.querySelectorAll<HTMLElement>('section');
 		const section = sections[slideNumber - 1] ?? sections[0];
 		const composition = section?.getAttribute('data-img-composition');
-		if (!section || (composition !== 'spotlight' && composition !== 'statement')) return null;
+		if (!section || (composition !== 'full-bleed' && composition !== 'statement')) return null;
 		const statement = composition === 'statement';
 		// A statement's backing is the `.image-scrim` gradient, not a fill on the text box; without the node there is nothing to model.
 		const scrim = statement ? section.querySelector<HTMLElement>('.image-scrim') : null;
@@ -212,7 +212,7 @@ async function readEstimate(chunk: string, source: string, at?: number): Promise
 		const url = await photoUrl(ref).catch(() => null);
 		const mean = url ? await estimateMean(url, card.placement) : null;
 		if (!mean) return null;
-		const scenes = inkScenes(policy.composition as 'spotlight' | 'statement', policy.backing, policy.body);
+		const scenes = inkScenes(policy.composition as 'full-bleed' | 'statement', policy.backing, policy.body);
 		const v = judge({ photo: mean, ink: null, pins: scenes }, { inkFirst: true, solidReads: policy.solidReads });
 		fix = v.fix as Fix | null;
 		fixRatio = v.fixRatio;

@@ -32,11 +32,11 @@
   ],
   "searchTerms": ["photo", "picture", "image", "visual", "illustration"],
   "description": "Image as the slide's anchor, with optional text alongside — composition adapts to the asset and the deck.",
-  "purpose": "Use when a visual carries meaning on its own. You hand it any rectangle; the layout reads the asset's aspect at build time and, with the deck orientation, RESOLVES the composition for you — no modifier needed. The default is `clean` (a floated card shaped to the photo, ≈ zero crop); extreme aspects auto-pick `split` (shown whole) or `spotlight` (full-bleed cover). Name a composition to override: `clean` · `split` · `spotlight` · `gallery` (contain-on-matte, for diagrams) · `statement` (full-bleed + scrim + title). `mirror` flips the image side. On `spotlight` and `statement`, the text card takes its own `image-card-*` classes: placement (`image-card-top-right` and six more), backing (`image-card-solid`/`soft`/`sheer`/`clear`, or any 5% step such as `image-card-65`), ink (`image-card-light`/`dark`), size (`image-card-sm`/`md`/`lg`), density (`image-card-compact`) and shape (`image-card-band` stretches the card across the top or bottom edge); the deck front-matter `image-card:` sets them for every image slide in one line. Legacy `full`/`contain`/`museum` still work (→ spotlight/gallery/gallery).",
+  "purpose": "Use when a visual carries meaning on its own. You hand it any rectangle; the layout reads the asset's aspect at build time and, with the deck orientation, RESOLVES the composition for you — no modifier needed. The default is `clean` (a floated card shaped to the photo, ≈ zero crop); extreme aspects auto-pick `split` (shown whole) or `full-bleed` (full-bleed cover). Name a composition to override: `clean` · `split` · `full-bleed` · `gallery` (contain-on-matte, for diagrams) · `statement` (full-bleed + scrim + title). `mirror` flips the image side. On `full-bleed` and `statement`, the text card takes its own `image-card-*` classes: placement (`image-card-top-right` and six more), backing (`image-card-solid`/`soft`/`sheer`/`clear`, or any 5% step such as `image-card-65`), ink (`image-card-light`/`dark`), size (`image-card-sm`/`md`/`lg`), density (`image-card-compact`) and shape (`image-card-band` stretches the card across the top or bottom edge); the deck front-matter `image-card:` sets them for every image slide in one line. Legacy `full`/`contain`/`museum` still work (→ full-bleed/gallery/gallery).",
   "variants": [
     "clean",
     "split",
-    "spotlight",
+    "full-bleed",
     "gallery",
     "statement",
     "mirror",
@@ -81,7 +81,7 @@
       "description": "Optional caption or body text."
     }
   },
-  "skeleton": "<!-- @meta{layout=image} -->\n\n## Text leads; the image earns its place.\n\nSwap the picture below for your own photo, and name it — any aspect. The layout reads its shape and resolves the composition for you (a floated card, a full-height column, a full-bleed cover). Name a composition (`image spotlight`, `image gallery`, …) only to override.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n",
+  "skeleton": "<!-- @meta{layout=image} -->\n\n## Text leads; the image earns its place.\n\nSwap the picture below for your own photo, and name it — any aspect. The layout reads its shape and resolves the composition for you (a floated card, a full-height column, a full-bleed cover). Name a composition (`image full-bleed`, `image gallery`, …) only to override.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n",
   "anatomyBlock": "image-canvas",
   "sample": "<!-- @meta{layout=image} -->\n\n## The image layout reads the asset’s shape.\n\nTwo-thirds of trials that reach the first generated report convert to paid; the ones that stall at workspace setup almost never do. Hand the layout any photo — it resolves the composition from the asset's shape.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n",
   "whenToUse": [
@@ -91,7 +91,7 @@
     },
     {
       "title": "Let the layout resolve it — override only with intent",
-      "body": "Drop in any aspect and the layout reads it: a moderate photo gets the `clean` floated card, a tall/wide one gets `split` (shown whole), a canvas-matching one gets `spotlight` (full-bleed). Override only when you mean it: `image gallery` to contain a diagram zero-crop, `image statement` for a scrim-and-title hero, `image spotlight` to force a full-bleed cover (accepting the crop)."
+      "body": "Drop in any aspect and the layout reads it: a moderate photo gets the `clean` floated card, a tall/wide one gets `split` (shown whole), a canvas-matching one gets `full-bleed` (full-bleed). Override only when you mean it: `image gallery` to contain a diagram zero-crop, `image statement` for a scrim-and-title hero, `image full-bleed` to force a full-bleed cover (accepting the crop)."
     },
     {
       "title": "Caption earns its line",
@@ -105,7 +105,7 @@
     },
     {
       "title": "Image too small to read",
-      "body": "A diagram or screenshot small enough to fit inside a half-canvas text slot is unreadable from the back of the room. Reach for `image gallery` (contains it whole) or `image spotlight`, or move the diagram to its own `diagram` slide."
+      "body": "A diagram or screenshot small enough to fit inside a half-canvas text slot is unreadable from the back of the room. Reach for `image gallery` (contains it whole) or `image full-bleed`, or move the diagram to its own `diagram` slide."
     },
     {
       "title": "Image with five paragraphs of caption",
@@ -141,10 +141,10 @@
       "summary": "A portrait gets its full column.",
       "sample": "<!-- @meta{layout=image, class=split} -->\n\n## split gives a portrait its full column.\n\nA portrait photo wants its full height. We give it a column and let the argument run alongside.\n\n![A figure before violet hills and a pale sun](sample:photo-tall.svg)\n"
     },
-    "spotlight": {
-      "label": "spotlight",
+    "full-bleed": {
+      "label": "full-bleed",
       "summary": "A panorama owns the frame.",
-      "sample": "<!-- @meta{layout=image, class=spotlight} -->\n\n## spotlight lets a panorama own the frame.\n\nWhen the photo already matches the canvas, let it carry the slide — the message rides in a solid card so it never fights the image.\n\n![A lone figure on a wide shore at dusk](sample:photo-pano.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed} -->\n\n## full-bleed lets a panorama own the frame.\n\nWhen the photo already matches the canvas, let it carry the slide — the message rides in a solid card so it never fights the image.\n\n![A lone figure on a wide shore at dusk](sample:photo-pano.svg)\n"
     },
     "gallery": {
       "label": "gallery",
@@ -164,7 +164,7 @@
     "image-card-top-left": {
       "label": "Top left",
       "summary": "The text card sits in the top-left corner.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-top-left} -->\n\n## image-card-top-left lifts the card to the top left.\n\nMove the card to wherever the photo is quiet, so the subject keeps the frame.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-top-left} -->\n\n## image-card-top-left lifts the card to the top left.\n\nMove the card to wherever the photo is quiet, so the subject keeps the frame.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-top": {
       "label": "Top center",
@@ -174,7 +174,7 @@
     "image-card-top-right": {
       "label": "Top right",
       "summary": "The text card sits in the top-right corner.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-top-right} -->\n\n## image-card-top-right parks the card top right.\n\nThe subject sits low and left, so the words take the open sky.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-top-right} -->\n\n## image-card-top-right parks the card top right.\n\nThe subject sits low and left, so the words take the open sky.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-center": {
       "label": "Center",
@@ -184,12 +184,12 @@
     "image-card-bottom-left": {
       "label": "Bottom left",
       "summary": "The text card sits in the bottom-left corner — the default.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-bottom-left} -->\n\n## Bottom left is the default corner.\n\nName it to return a slide to bottom left inside a deck that moved it.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-bottom-left} -->\n\n## Bottom left is the default corner.\n\nName it to return a slide to bottom left inside a deck that moved it.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-bottom": {
       "label": "Bottom center",
       "summary": "The text card sits centered along the bottom.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-bottom} -->\n\n## image-card-bottom centers the card low.\n\nA caption band under the subject, centered on the slide.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-bottom} -->\n\n## image-card-bottom centers the card low.\n\nA caption band under the subject, centered on the slide.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-bottom-right": {
       "label": "Bottom right",
@@ -199,17 +199,17 @@
     "image-card-solid": {
       "label": "Solid backing",
       "summary": "The card or scrim at full strength — the default.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-solid} -->\n\n## image-card-solid keeps the card opaque.\n\nFull legibility over any photo. This is the default.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-solid} -->\n\n## image-card-solid keeps the card opaque.\n\nFull legibility over any photo. This is the default.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-soft": {
       "label": "Soft backing",
       "summary": "The card or scrim at 80%, so the photo glows through.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-soft} -->\n\n## image-card-soft lets the photo glow through.\n\nThe panel drops to 80% and loses its lift shadow.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-soft} -->\n\n## image-card-soft lets the photo glow through.\n\nThe panel drops to 80% and loses its lift shadow.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-sheer": {
       "label": "Sheer backing",
       "summary": "The card or scrim at 55%, a tint more than a panel.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-sheer image-card-light} -->\n\n## image-card-sheer turns the card into a tint.\n\nAt 55% the photo reads through; pair it with an ink that suits the photo.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-sheer image-card-light} -->\n\n## image-card-sheer turns the card into a tint.\n\nAt 55% the photo reads through; pair it with an ink that suits the photo.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-clear": {
       "label": "Clear backing",
@@ -219,7 +219,7 @@
     "image-card-light": {
       "label": "Light ink",
       "summary": "White words on a dark backing.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-light} -->\n\n## image-card-light sets white words on a dark card.\n\nThe card turns dark to match, whatever the deck palette.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-light} -->\n\n## image-card-light sets white words on a dark card.\n\nThe card turns dark to match, whatever the deck palette.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-dark": {
       "label": "Dark ink",
@@ -229,37 +229,37 @@
     "image-card-sm": {
       "label": "Small card",
       "summary": "A narrower card with smaller type, so the photo breathes.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-sm image-card-top-right} -->\n\n## image-card-sm keeps the card discreet.\n\nSmaller type and a narrower card leave the photo the slide.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-sm image-card-top-right} -->\n\n## image-card-sm keeps the card discreet.\n\nSmaller type and a narrower card leave the photo the slide.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-md": {
       "label": "Medium card",
       "summary": "The default card width and type.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-md} -->\n\n## image-card-md is the default size.\n\nName it to return a slide to the default inside a deck that resized it.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-md} -->\n\n## image-card-md is the default size.\n\nName it to return a slide to the default inside a deck that resized it.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-lg": {
       "label": "Large card",
       "summary": "A wider card with larger type, for a message that leads.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-lg} -->\n\n## image-card-lg lets the message lead.\n\nWider card, bigger heading, room for a longer line.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-lg} -->\n\n## image-card-lg lets the message lead.\n\nWider card, bigger heading, room for a longer line.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-regular": {
       "label": "Regular density",
       "summary": "The default card spacing, so one slide can step out of a deck-wide compact.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-regular} -->\n\n## image-card-regular keeps the default spacing.\n\nIn a deck that sets `image-card: compact`, this slide keeps the roomier card.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-regular} -->\n\n## image-card-regular keeps the default spacing.\n\nIn a deck that sets `image-card: compact`, this slide keeps the roomier card.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-compact": {
       "label": "Compact card",
       "summary": "Tightens the card's padding and pulls it closer to the slide edge, at any size.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-compact} -->\n\n## image-card-compact tightens the card.\n\nLess padding and a smaller inset from the edge, so the photo keeps more of the frame.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-compact} -->\n\n## image-card-compact tightens the card.\n\nLess padding and a smaller inset from the edge, so the photo keeps more of the frame.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-band": {
       "label": "Full-width band",
       "summary": "Stretches the card across the slide along the top or bottom edge, so the middle of the photo stays clear.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-bottom image-card-band} -->\n\n## image-card-band keeps the middle of the photo clear.\n\nThe heading takes the left column and the text the right, in one short strip along the edge.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-bottom image-card-band} -->\n\n## image-card-band keeps the middle of the photo clear.\n\nThe heading takes the left column and the text the right, in one short strip along the edge.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     },
     "image-card-float": {
       "label": "Floating card",
       "summary": "The default floating card, so one slide can step out of a deck-wide band.",
-      "sample": "<!-- @meta{layout=image, class=spotlight image-card-bottom image-card-float} -->\n\n## image-card-float keeps the card a card.\n\nIn a deck that sets `image-card: bottom band`, this slide keeps the floating card.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
+      "sample": "<!-- @meta{layout=image, class=full-bleed image-card-bottom image-card-float} -->\n\n## image-card-float keeps the card a card.\n\nIn a deck that sets `image-card: bottom band`, this slide keeps the floating card.\n\n![A figure by a lake under a low sun](sample:photo-wide.svg)\n"
     }
   },
   "commonMistakes": [
@@ -268,12 +268,12 @@
       "fix": "The photo is the slide's ONE lone picture: `![A name](path \"A longer description\")` alone on its line, or `@image{path, title=\"…\"}`. The slide places it on its panel, and `mirror` moves it to the left. A second lone picture, or a `![bg]` or record already on the slide, keeps the other picture in the text, and an `http:` address is not placed (use `https:`). `lint:deck --fix` rewrites an old `![bg …]` line into the picture and the slide's class."
     },
     {
-      "mistake": "Naming a composition class (`image spotlight`, `image gallery`, …) reflexively instead of leaving it unset.",
-      "fix": "The composition RESOLVES from the photo's own aspect ratio plus the deck orientation — an explicit class always wins over the resolver, so naming one out of habit can force a crop (e.g. `spotlight`'s full-bleed cover) that the auto-picked `clean`/`split` composition would have avoided."
+      "mistake": "Naming a composition class (`image full-bleed`, `image gallery`, …) reflexively instead of leaving it unset.",
+      "fix": "The composition RESOLVES from the photo's own aspect ratio plus the deck orientation — an explicit class always wins over the resolver, so naming one out of habit can force a crop (e.g. `full-bleed`'s full-bleed cover) that the auto-picked `clean`/`split` composition would have avoided."
     },
     {
       "mistake": "Adding a card control (`image-card-*`) to a `clean`, `split` or `gallery` slide.",
-      "fix": "Those compositions set the text beside the photo, not over it, so there is no card to move. The card controls act only on `spotlight` and `statement` — name one of those first: `image spotlight image-card-top-right image-card-sm`."
+      "fix": "Those compositions set the text beside the photo, not over it, so there is no card to move. The card controls act only on `full-bleed` and `statement` — name one of those first: `image full-bleed image-card-top-right image-card-sm`."
     }
   ],
   "variantDecisionRule": [
@@ -286,7 +286,7 @@
       "useWhen": "The photo has an extreme aspect — a tall portrait or a full panorama — and must be shown whole, uncropped, in its own column or band."
     },
     {
-      "variant": "spotlight",
+      "variant": "full-bleed",
       "useWhen": "The photo already matches the canvas's own aspect and can carry the whole slide full-bleed, with a solid text card guaranteeing legibility over it."
     },
     {
@@ -303,23 +303,23 @@
     },
     {
       "variant": "image-card-top-left",
-      "useWhen": "On `spotlight` or `statement`, the photo's subject sits where the card would land — move the card to the quiet part of the frame with one of `image-card-top-left` · `image-card-top` · `image-card-top-right` · `image-card-center` · `image-card-bottom-left` · `image-card-bottom` · `image-card-bottom-right`."
+      "useWhen": "On `full-bleed` or `statement`, the photo's subject sits where the card would land — move the card to the quiet part of the frame with one of `image-card-top-left` · `image-card-top` · `image-card-top-right` · `image-card-center` · `image-card-bottom-left` · `image-card-bottom` · `image-card-bottom-right`."
     },
     {
       "variant": "image-card-soft",
-      "useWhen": "On `spotlight` or `statement`, the backing hides too much photo — thin it with `image-card-soft` (80%) or `image-card-sheer` (55%), set an exact level with a 5% step (`image-card-65` is 65%; the deck line writes `65%`), or drop it with `image-card-clear` when the photo is calm where the words land. A thin spotlight card (under 60%) needs a matching `image-card-light` or `image-card-dark`, or the theme's own ink is read against the photo; lint warns (`thin-card-no-ink`), and in the Studio the Card backing slider picks one from the photo for you."
+      "useWhen": "On `full-bleed` or `statement`, the backing hides too much photo — thin it with `image-card-soft` (80%) or `image-card-sheer` (55%), set an exact level with a 5% step (`image-card-65` is 65%; the deck line writes `65%`), or drop it with `image-card-clear` when the photo is calm where the words land. A thin full-bleed card (under 60%) needs a matching `image-card-light` or `image-card-dark`, or the theme's own ink is read against the photo; lint warns (`thin-card-no-ink`), and in the Studio the Card backing slider picks one from the photo for you."
     },
     {
       "variant": "image-card-dark",
-      "useWhen": "On `spotlight` or `statement`, the photo is bright where the words land — `image-card-dark` sets dark words on a light backing; `image-card-light` sets white words on a dark one."
+      "useWhen": "On `full-bleed` or `statement`, the photo is bright where the words land — `image-card-dark` sets dark words on a light backing; `image-card-light` sets white words on a dark one."
     },
     {
       "variant": "image-card-sm",
-      "useWhen": "On `spotlight` or `statement`, the card competes with the photo — `image-card-sm` shrinks the card and its type so the photo carries the slide; `image-card-lg` does the opposite. Add `image-card-compact` to tighten the card's padding and pull it closer to the slide edge at any size."
+      "useWhen": "On `full-bleed` or `statement`, the card competes with the photo — `image-card-sm` shrinks the card and its type so the photo carries the slide; `image-card-lg` does the opposite. Add `image-card-compact` to tighten the card's padding and pull it closer to the slide edge at any size."
     },
     {
       "variant": "image-card-band",
-      "useWhen": "On `spotlight` or `statement`, the card covers something you want to see above or below it — add `image-card-band` to `image-card-top` or `image-card-bottom` to stretch the card across the slide in one short strip (heading left, text right) and leave the middle of the photo clear, with a hairline in the gap between the two columns. On a corner or center placement `image-card-band` does nothing; `image-card-float` steps one slide out of a deck-wide band."
+      "useWhen": "On `full-bleed` or `statement`, the card covers something you want to see above or below it — add `image-card-band` to `image-card-top` or `image-card-bottom` to stretch the card across the slide in one short strip (heading left, text right) and leave the middle of the photo clear, with a hairline in the gap between the two columns. On a corner or center placement `image-card-band` does nothing; `image-card-float` steps one slide out of a deck-wide band."
     }
   ],
   "showcase": {
@@ -440,7 +440,7 @@
       "members": [
         "clean",
         "split",
-        "spotlight",
+        "full-bleed",
         "gallery",
         "statement"
       ]

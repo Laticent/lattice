@@ -614,7 +614,7 @@ Shown whole, on a matte, with a placard — evidence handling for a whiteboard t
 
 ---
 
-<!-- @meta{layout=image, class=spotlight no-pagination, footer="Image · auto becomes spotlight (full-bleed + solid card) · image spotlight"} -->
+<!-- @meta{layout=image, class=full-bleed no-pagination, footer="Image · auto becomes full-bleed (full-bleed + solid card) · image full-bleed"} -->
 
 
 ## The venue cost roughly what the calibration tooling would have.
@@ -672,7 +672,7 @@ Ownership of the weights, the CSV retirement date, and who carries the pager —
 
 ---
 
-<!-- @meta{layout=image, class=spotlight dark no-pagination, footer="Image · spotlight, dark · image spotlight dark"} -->
+<!-- @meta{layout=image, class=full-bleed dark no-pagination, footer="Image · full-bleed, dark · image full-bleed dark"} -->
 
 
 ## By dinner, the mandate had survived its first sunset.

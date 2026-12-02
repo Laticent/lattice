@@ -205,9 +205,9 @@ section:where([data-family]) :where(pre, code, kbd, samp, .katex, mjx-container)
    (npm run check:edge-shift -- --weight band). (0,1,1) beats the bare `section` default above, wherever the
    @supports arm lands. */
 section.spectrum-hairline { --_bar-w: 1px; }
-section.spectrum-band { --_bar-w: max(1px, calc(1.5 * var(--_sec-1cqi, 1cqi))); }
+section.spectrum-thick { --_bar-w: max(1px, calc(1.5 * var(--_sec-1cqi, 1cqi))); }
 @supports (width: round(down, 1px, 1px)) {
-  section.spectrum-band { --_bar-w: max(1px, round(down, calc(1.5 * var(--_sec-1cqi, 1cqi)), 1px)); }
+  section.spectrum-thick { --_bar-w: max(1px, round(down, calc(1.5 * var(--_sec-1cqi, 1cqi)), 1px)); }
 }
 
 /* NOTE — there is deliberately NO `section > * { z-index: … }` rule here. Content is the
@@ -437,7 +437,7 @@ section:where(:not(.glossary):not(.matrix-grid):not(.math.derivation.form):not(.
  * always paints over it — the row wash is the bottom-most layer.
  * The wash is a TOKEN, not a literal, so it is switchable from CSS at any level a
  * custom property reaches: a theme's `:root`, a deck's `style:` block, a slide.
- * `table-plain` sets it transparent; see base.variants.css. */
+ * `no-table-stripes` sets it transparent; see base.variants.css. */
 section:where(:not(.glossary):not(.matrix-grid):not(.math.derivation.form):not(.obligation-matrix):not(.roadmap):not(.statute-stack.lane)) > table tbody tr:nth-child(odd),
 section:where(:not(.glossary):not(.matrix-grid):not(.math.derivation.form):not(.obligation-matrix):not(.roadmap):not(.statute-stack.lane)) > :where(.cell-stage) > table tbody tr:nth-child(odd) {
   background:var(--table-zebra, color-mix(in srgb, var(--accent) 4%, transparent));

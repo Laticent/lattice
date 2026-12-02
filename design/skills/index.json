@@ -53,7 +53,7 @@
       "description": "Use when adding a new layout to the catalog: manifest, palette-blind CSS, optional transform, generated docs.",
       "kind": "make",
       "studio": false,
-      "tokens": 3772
+      "tokens": 3773
     },
     {
       "name": "deck",
