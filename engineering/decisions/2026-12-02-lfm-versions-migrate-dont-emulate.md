@@ -39,8 +39,10 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
    and never run at render time or on save: run silently, they would change what a legal 1.0 deck shows, and the notes
    migration could publish a private comment.
 3. **A step rewrites only tombstoned spellings.** When a major removes or renames a construct, its old spelling becomes
-   a **tombstone**: listed in the registry (`spec/conformance/registry/tombstones.json`), never reused by any later
-   major, minor, plugin or host key. A step matches tombstones only. So a step leaves alone any text with no tombstoned
+   a **tombstone**: listed in `spec/conformance/registry/tombstones.json`, which only grows, and never reused by any
+   later major, minor, plugin or host key. A step matches tombstones only. (A registry name retired inside a major, such
+   as `paginate:`, is *reserved* instead: no later entry may take it, and its own lint rule and fix handle it. It is not
+   a tombstone, so it never triggers an upgrade.) So a step leaves alone any text with no tombstoned
    spelling in it, running it twice equals running it once, and running every step on a deck of unknown version is
    safe. This is the property that makes rules 4 and 5 work; it binds every version, not just majors.
 4. **No version changes what existing text means.** No major, minor or registry change may keep a spelling and change
@@ -54,8 +56,8 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
    (`lfm: two`) is refused at render with a message naming the line, never read as 1.0. A deck with no line is LFM 1.0,
    forever (EXTENDING-1.0 §6, unchanged). Lint reports a tombstoned spelling in any deck as an error naming the upgrade,
    so text pasted, merged or generated from an older version is visible, not silently converted.
-6. **LFM 1 is the default forever. A second major ships only with the owner's consent.** The pre-1.0 churn (three breaking
-   changes in six months: `@meta`, the key renames, bold) is spent before 1.0. After it, the default is Go 1's promise:
+6. **LFM 1 is the default forever. A second major ships only with the owner's consent.** The pre-1.0 churn (four breaking
+   changes in six months: `@meta`, the four notes, the key renames, bold) is spent before 1.0. After it, the default is Go 1's promise:
    a 1.x deck renders in every later Lattice. A major is the exception: it ships only with the owner's consent, on a
    written case for why its gain beats the cost of a step, its tombstones and an upgrade for every user. New concepts
    (word processing, spreadsheets) are additive, so by rule 4 they never need a major (§12).
@@ -127,7 +129,7 @@ merges. Each block is the exact wording; section numbers are EXTENDING-1.0's.
 
 > A reader MUST read a document of any minor version of a major version it implements, applying rule 5 to whatever it
 > does not know. A reader *implements* an older major when it first upgrades the document with a conforming upgrade
-> library (§9) and reads the result. A reader MUST refuse a document of a newer major version, with a message that says
+> library (§8) and reads the result. A reader MUST refuse a document of a newer major version, with a message that says
 > a newer reader is needed, rather than render it wrong; it MUST refuse a document of an older major it cannot upgrade,
 > with a message that names the upgrade. A version line that is not a version (`lfm: two`) MUST be refused, with a
 > message naming the line; it is never read as a default. A document that states no version is version 1.0, in every
@@ -144,7 +146,18 @@ merges. Each block is the exact wording; section numbers are EXTENDING-1.0's.
 > **A major ships only with the owner's consent,** on a written case for why its gain beats the cost of an upgrade for
 > every user. Adding a concept is a minor or a profile, never a major.
 
-**EXTENDING, new §9, "Upgrades":**
+**EXTENDING §1 and §7's table, the major row:** "change the core" becomes "change the core by renaming or removing a
+construct, each old spelling tombstoned". §1's "the core changes only in a new major" gains "and only by renaming or
+removing". LFM §9's copy of the table changes the same way.
+
+**EXTENDING §3, removing a retired entry:** a removed entry's name stays reserved; `tombstones.json` and the reserved
+names are append-only files, never regenerated from the live registry.
+
+**SEGNO-1.0 §8, replacing "A change that would alter or refuse a span 1.0 reads is a 2.0":** "No version alters a span
+1.0 reads. Refusing one is a 2.0, which ships only with the owner's consent (EXTENDING §7)."
+
+**EXTENDING, new §8, "Upgrades"** (the change log becomes §9; the intro and `spec/README.md` say "eight rules"; the
+change log gains a row for this change):
 
 > An upgrade library conforms when (1) each of its steps rewrites only tombstoned spellings, so a step leaves alone any
 > text that has none and running it twice equals running it once; (2) a step keeps every unknown key, record field,
@@ -169,8 +182,9 @@ finding becomes an error.
 
 **EXTENDING §3, on retired entries, appended:**
 
-> A retired entry's name is a tombstone: `spec/conformance/registry/tombstones.json` is generated from every registry's
-> retired entries, plus the core spellings a major removed, and no later entry may take a tombstoned name.
+> A retired entry's name is reserved: no later entry may take it, and `spec/conformance/registry/reserved.json` lists
+> it. A core spelling a major removed is a tombstone, listed in `spec/conformance/registry/tombstones.json`, and only a
+> tombstone drives an upgrade (§8). Both files only grow.
 
 **`.lattice` files (LATTICE-FILE-1.0):** a project file embeds a deck byte for byte, so an upgrade rewrites the embedded
 deck and its `lfm:` line and changes nothing else in the file.
@@ -178,7 +192,7 @@ deck and its `lfm:` line and changes nothing else in the file.
 **LFM §9, appended:**
 
 > Every LFM version follows EXTENDING §7's two rules: no version changes what existing text means, and a major ships
-> only with the owner's consent. A deck written for an older major is upgraded first (EXTENDING §9).
+> only with the owner's consent. A deck written for an older major is upgraded first (EXTENDING §8).
 
 **RELEASE.md, a release promise:** every published version of `@laticent/lattice` stays installable from npm; a version
 with a defect is deprecated, never unpublished.
@@ -190,7 +204,7 @@ but `notes`.
 
 - Nothing ships before a second major exists, except what the spec PR brings: rules 3, 4 and 5 (tombstones, no
   meaning changes, refusal of a malformed line), the code change for a malformed line, and the version gate on all
-  three render paths. Until it lands, `main` reads a malformed line as 1.0 with a warning.
+  three render paths. Until it lands, #3554's reader reads a malformed line as 1.0 with a warning.
 - The render-diff gate on a frozen corpus (rule 4) is the one new standing cost: a CI job at each minor.
 - Measured on a 200-slide pre-1.0 deck, today's fixes took 1,181 ms against a 60–110 ms render, and a no-op pass 90 ms.
   The tombstone detector and the content-hash cache exist so that no current deck pays that.
@@ -239,8 +253,10 @@ owner's token-system answer.
   `@meta{…}` grammar, the four notes and the inline notation become a **core** every Laticent text format reuses. A
   word-processing spec is a second profile on that core (page flow, sections, footnotes), with its own version. A
   spreadsheet is a different data model (cells and formulas), so its spec is likely JSON-based, as LTT is, and a deck
-  or document embeds a sheet by reference or fence. The `.lattice` project file holds any mix. Cost: one refactor of
-  LFM into core plus the slides profile, which is a minor (it changes no deck), and a conformance suite per spec.
+  or document embeds a sheet by reference or fence. The `.lattice` project file holds any mix. Cost: the shared core is
+  a new sibling spec that LFM 1.x cites, which is additive and needs no major, and a conformance suite per spec.
+  (Moving constructs out of LFM's own core would be a major, even one no deck notices; citing a sibling core avoids it.)
+  SEGNO already works this way: a separately versioned spec outside LFM.
 - **What it buys.** A deck never upgrades because spreadsheets arrived; each format evolves at its own pace; and a
   second implementation can support slides without supporting sheets.
 
