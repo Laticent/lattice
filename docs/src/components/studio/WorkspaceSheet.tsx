@@ -338,7 +338,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 	// Which posture the Studio opens on. Writing it here makes the stop an explicit
 	// CHOICE rather than something inferred from whether this browser has been used.
 	const [posture, setPostureState] = React.useState<Posture>(() => loadSettings().posture);
-	// How the Fabricate finish designer draws its on-canvas placement handles.
+	// How the Foundry finish designer draws its on-canvas placement handles.
 	const [handleStyle, setHandleStyle] = React.useState<HandleStyle>(() => loadSettings().handleStyle);
 	// Share → PDF page-image format (lossless PNG / fast JPEG).
 	const [pdfPages, setPdfPages] = React.useState<PdfPages>(() => loadSettings().pdfPages);
@@ -441,7 +441,7 @@ export function WorkspaceSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 
 	// SAVED MOTION SCENES — a way OUT, which is what §7c requires of a retirement path.
 	//
-	// The Fabricate Motion tab that made these is gone: it authored a standalone Zdog scene, an
+	// The Foundry Motion tab that made these is gone: it authored a standalone Zdog scene, an
 	// engine that no longer paints, and its output was never placeable in a deck. The records are
 	// NOT deleted — they ride in every workspace backup, unreadable ones included — but a shelf
 	// with no door is how the original defect started, so this is the door. Counted through the raw

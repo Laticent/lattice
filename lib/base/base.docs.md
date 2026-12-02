@@ -1705,7 +1705,7 @@ takes the light mark. The suffix is a convention, and
 `role: variant-dark` are named `*-dark`, and nothing else is.
 
 **That gate reaches SHIPPED manifests only, and one surface is outside it.**
-The docs Studio registers a FABRICATED theme under whatever full name the user
+The docs Studio registers a Foundry theme under whatever full name the user
 gave it (`docs/src/lib/deck-theme.ts`), and that name may legitimately end in
 `-dark` without the palette being dark — or be a genuinely dark palette named
 without the suffix. Either way the mark is derived from the name rather than

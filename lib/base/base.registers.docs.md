@@ -348,7 +348,7 @@ PDF does not). Patterns are therefore uniform and faint (thin opaque lines with
 ### Restraining a finish — `backdrop:`
 
 A finish can overpower the words on a slide. `backdrop:` pulls **any** finish back, built-in
-or fabricated, without changing the finish itself. It takes up to two words, one per axis:
+or made in the Foundry, without changing the finish itself. It takes up to two words, one per axis:
 
 | Axis | Deck value | Per-slide class | Effect |
 |---|---|---|---|
@@ -374,10 +374,10 @@ deck's `clear` and replaces only its strength. A slide's token on one axis evict
 token on that axis and leaves the other alone.
 
 **Most specific wins:** a slide class, then the deck's `backdrop:`, then the value a
-fabricated finish baked in Fabricate (and `finish-override:` still tunes that baked value).
+Foundry finish baked in (and `finish-override:` still tunes that baked value).
 `backdrop:` is inert on a slide without a finish; `no-finish` is still how a slide drops the
 finish entirely. The values are fixed steps and anchors on purpose: a class cannot carry a
-free number without an inline style. Bake an exact value into a finish in Fabricate instead.
+free number without an inline style. Bake an exact value into a finish in Foundry instead.
 An unknown word, or a second word on one axis, is flagged as `unknown-backdrop`. The old
 multi-line `backdrop:` map form is retired and earns `retired-backdrop-key`. Kernel:
 `lib/core/resolve-backdrop.js`; CSS: `lib/base/base.finish.css` § BACKDROP REGISTER; record:
@@ -1574,7 +1574,7 @@ Two implementation notes worth knowing before you touch either:
 
 **Every surface that shows a slide follows the engine's corner, because none of them draws
 one.** The exported player, the Playground, the Studio (editor preview, Present, thumbnails,
-pickers, Fabricate) and the docs site all frame a slide with ONE kernel,
+pickers, Foundry) and the docs site all frame a slide with ONE kernel,
 `lib/core/slide-frame.mjs`: the host box sets no radius, border or background, and adds only a
 lift shadow. Before this, each surface picked its own corner (12px, 6px, `rounded-xl`, 14px),
 which rounded square decks and, in the player's no-JS view, cut the slide's edge at every

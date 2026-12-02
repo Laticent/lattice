@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { loadFabricate, loadStudioPanels, waitForPanels } from '@/test/panels';
+import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { SEL } from './lessons/lesson-kit';
 import StudioShell from './StudioShell';
 
 // The Studio's panels load on first open; load them up front so no test races a shell.
 // An explicit budget over vitest's 10 s hook default: this is the file's first cold import of all six panel chunks, and
 // under load (three copies of this file at once on 4 cores) it ran past 10 s once in 21 runs. A hang still fails, at 30 s.
-beforeAll(() => Promise.all([loadStudioPanels(), loadFabricate()]), 30_000);
+beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry()]), 30_000);
 
 // Stub the live preview (its engine poller leaks a post-teardown timer in jsdom).
 // The stub also SURFACES `deckId`, because that string is what the preview's diagram-hold
@@ -101,7 +101,7 @@ async function editorReady() {
 	// this file. Measured on a 4-core box: 420ms cold / 46ms warm idle, but 1070-1424ms cold
 	// under 2x CPU oversubscription — over the default on all three runs. #1806 characterizes
 	// this class and asks for exactly this narrow per-call fix rather than a global bump; note
-	// its "the only one waiting on a React.lazy boundary" is the Fabricate wait, which stays
+	// its "the only one waiting on a React.lazy boundary" is the Foundry wait, which stays
 	// under 600ms because it resolves a much smaller module than this one does.
 	await screen.findByLabelText('Deck source', undefined, { timeout: 15000 });
 }
@@ -113,15 +113,15 @@ async function setup() {
 	return user;
 }
 
-/** Open the Fabricate pane and wait for it to actually be there. Fabricate is a SECOND
+/** Open the Foundry pane and wait for it to actually be there. Foundry is a SECOND
  *  `React.lazy` boundary (StudioShell.tsx:113) with the same order dependence as the Editor:
  *  the first test in this file to open it pays the cold import, so a synchronous read of a
  *  control inside it — `getByRole('button', { name: /Component/ })` — failed on whichever test
  *  vitest happened to run first, and passed for every later one. Explicit budget for the same
  *  reason `editorReady` carries one. */
-async function openFabricate(user: ReturnType<typeof userEvent.setup>) {
+async function openFoundry(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
-	await user.click(await screen.findByText('Fabricate'));
+	await user.click(await screen.findByText('Foundry'));
 	await screen.findByRole('button', { name: /Component/ }, { timeout: 15000 });
 }
 
@@ -634,7 +634,7 @@ describe('Studio — every top-bar control responds', () => {
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).toMatch(/UNIQUE-MARKER-XYZ/));
 	});
 
-	it('⌘K runs a command (Fabricate) and a theme', async () => {
+	it('⌘K runs a command (Foundry) and a theme', async () => {
 		const user = await setup();
 		// AT DESKTOP ⌘K IS NO LONGER A DIALOG (#1707). The header's search pill expands in
 		// place into a combobox and drops its list beneath itself, so there is no
@@ -649,8 +649,8 @@ describe('Studio — every top-bar control responds', () => {
 		// dialog back at desktop, that is a decision, and it should fail here first.
 		expect(await screen.findByPlaceholderText(/Search or run a command/i)).toBeInTheDocument();
 		expect(screen.queryByRole('dialog', { name: /Studio commands/i })).toBeNull();
-		await user.click(within(await screen.findByRole('listbox')).getByText(/Fabricate/));
-		// The same cold Fabricate import `openFabricate` waits out, so its budget: the 1000 ms default ran out once under load.
+		await user.click(within(await screen.findByRole('listbox')).getByText(/Foundry/));
+		// The same cold Foundry import `openFoundry` waits out, so its budget: the 1000 ms default ran out once under load.
 		expect(await screen.findByPlaceholderText(/Describe a look/i, undefined, { timeout: 15000 })).toBeInTheDocument();
 		// Re-open and pick a theme command.
 		await user.keyboard('{Meta>}k{/Meta}');
@@ -729,10 +729,10 @@ describe('Studio — Architect + editor controls respond', () => {
 	});
 });
 
-describe('Studio — Fabricate + Present dock respond', () => {
-	it('Fabricate switches Theme/Component tabs and exports', async () => {
+describe('Studio — Foundry + Present dock respond', () => {
+	it('Foundry switches Theme/Component tabs and exports', async () => {
 		const user = await setup();
-		await openFabricate(user);
+		await openFoundry(user);
 		expect(await screen.findByPlaceholderText(/Describe a look/i)).toBeInTheDocument();
 		// The shared header Export (theme tab) confirms via toast.
 		await user.click(screen.getByRole('button', { name: /Export/ }));
@@ -746,7 +746,7 @@ describe('Studio — Fabricate + Present dock respond', () => {
 
 	it('Component tab: the shared header Save + Export ride the real gate', async () => {
 		const user = await setup();
-		await openFabricate(user);
+		await openFoundry(user);
 		await user.click(screen.getByRole('button', { name: /Component/ }));
 		// The starter is gate-clean → the SAME header Save the theme tab uses is enabled.
 		expect(await screen.findByText(/Gate — all clear/)).toBeInTheDocument();
@@ -759,7 +759,7 @@ describe('Studio — Fabricate + Present dock respond', () => {
 
 	it('Component tab: the Manifest JSON view two-way syncs and guards invalid JSON', async () => {
 		const user = await setup();
-		await openFabricate(user);
+		await openFoundry(user);
 		await user.click(screen.getByRole('button', { name: /Component/ }));
 		// Switch the manifest panel to the raw-JSON view.
 		await user.click(screen.getByRole('button', { name: 'JSON' }));
@@ -776,9 +776,9 @@ describe('Studio — Fabricate + Present dock respond', () => {
 		expect(await screen.findByRole('option', { name: 'comparison', selected: true })).toBeInTheDocument();
 	});
 
-	it('Fabricate derives a REAL token contract + palette audit from the engine', async () => {
+	it('Foundry derives a REAL token contract + palette audit from the engine', async () => {
 		const user = await setup();
-		await openFabricate(user);
+		await openFoundry(user);
 		// The token tree lists the real derived contract (12 roles) + the ten
 		// essentials (the three ink roles are unique to the essentials group) —
 		// proof the theme engine ran, not a mock.

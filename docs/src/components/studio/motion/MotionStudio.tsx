@@ -1,6 +1,6 @@
-// FABRICATE → MOTION. A faculty that CRAFTS a motion asset: a drawing, plus a plan for how it reveals.
+// FOUNDRY → MOTION. A faculty that CRAFTS a motion asset: a drawing, plus a plan for how it reveals.
 //
-// This is what makes Motion a Fabricate tab rather than a control panel. Its three siblings each
+// This is what makes Motion a Foundry tab rather than a control panel. Its three siblings each
 // bring a named, previewable, reusable thing into existence — a theme, a component, a finish — and a
 // motion asset is the same shape. Adjusting how an EXISTING chart animates is a different job and
 // lives in the deck Inspector (`2026-09-06-fabricate-motion-sheet.md`).

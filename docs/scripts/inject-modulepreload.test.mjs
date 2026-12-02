@@ -105,13 +105,13 @@ describe('resolveTransitiveDeps', () => {
 
 		it('leaves every OTHER dynamic import lazy — the allowlist is not a blanket switch', () => {
 			const graph = {
-				entry: chunk({ imports: [], dynamicImports: ['lint-kernel', 'fabricate-lazy-tab'] }),
+				entry: chunk({ imports: [], dynamicImports: ['lint-kernel', 'foundry-lazy-tab'] }),
 				'lint-kernel': chunk({ facadeModuleId: '/repo/docs/src/playground/authoring-core.generated.js', imports: [] }),
-				'fabricate-lazy-tab': chunk({ facadeModuleId: '/repo/docs/src/components/studio/Fabricate.tsx', imports: [] }),
+				'foundry-lazy-tab': chunk({ facadeModuleId: '/repo/docs/src/components/studio/Foundry.tsx', imports: [] }),
 			};
 			const { jsChunks } = resolveTransitiveDeps(graph, 'entry', ['src/playground/authoring-core.generated.js']);
 			expect(jsChunks).toContain('lint-kernel');
-			expect(jsChunks).not.toContain('fabricate-lazy-tab');
+			expect(jsChunks).not.toContain('foundry-lazy-tab');
 		});
 
 		it('is a no-op when no suffixes are passed (default), matching prior behavior', () => {

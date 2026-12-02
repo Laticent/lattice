@@ -2,14 +2,14 @@
 marp: true
 theme: indaco
 pagination: true
-header: "Lattice · Fabricate Motion"
+header: "Lattice · Foundry Motion"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
 # A drawing, and the order it arrives in
 
-`Fabricate · Motion · craft`
+`Foundry · Motion · craft`
 
 Describe a drawing or bring one, and Lattice finds its parts. You give each one a beat, and it plays — on screen. On paper the finished drawing holds. **Every drawing and every plan below came out of the faculty** — the art, its ids and the fence beneath it are what Insert wrote. The frame around them is this deck's: the title, the divider, the closing, and each scene slide's gallery class and footer.
 
@@ -316,6 +316,6 @@ Every plan the faculty writes sets a hero of 1, so the frame the PDF freezes is 
 
 ## Craft it once. Place it anywhere.
 
-`Fabricate · Motion`
+`Foundry · Motion`
 
 A saved motion is a drawing plus its running order, in one record, on your Library shelf. Insert writes the slide; the drawing travels inside the deck, so a deck you forward carries its own art.

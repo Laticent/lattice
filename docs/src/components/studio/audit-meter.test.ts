@@ -1,5 +1,5 @@
 /**
- * Unit: the Fabricate WCAG meter's row reduction.
+ * Unit: the Foundry WCAG meter's row reduction.
  *
  * BITE-TEST, not a smoke test. The defect this exists for is silent by construction:
  * the panel caps at 6 rows, so growing the audit contract pushed a FAILING row off

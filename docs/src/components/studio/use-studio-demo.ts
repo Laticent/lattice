@@ -36,7 +36,7 @@ export type StudioDemoBindings = {
 	 *  drop into a not-yet-mounted editor. */
 	editorReady: () => boolean;
 	goToSlide: (index: number) => void;
-	setView: (view: 'compose' | 'fabricate') => void;
+	setView: (view: 'compose' | 'foundry') => void;
 	setArchitectOpen: (open: boolean) => void;
 	setInspectorOpen: (open: boolean) => void;
 	applyPalette: (name: string) => void;

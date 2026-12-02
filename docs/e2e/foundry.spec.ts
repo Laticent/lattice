@@ -1,18 +1,18 @@
 import fs from 'node:fs';
 import { expect, gotoStudio, test } from './studio-fixture';
 
-// Fabricate — the Theme / Component studio. Deterministic surfaces: the derived
+// Foundry — the Theme / Component studio. Deterministic surfaces: the derived
 // contract + palette audit recompute from the theme colors, the light/dark specimen
 // toggles, and the Component tab's gate reports palette-blind/scoped status.
 
 test.beforeEach(async ({ page }) => {
 	await gotoStudio(page);
 	await page.getByRole('button', { name: 'Workspace launcher' }).click();
-	await page.getByRole('menuitem', { name: 'Fabricate' }).click();
+	await page.getByRole('menuitem', { name: 'Foundry' }).click();
 	await expect(page.getByRole('button', { name: 'Back to Compose' })).toBeVisible();
 });
 
-test('fabricate opens on the Theme tab with the derived contract and palette audit', async ({ page }) => {
+test('the Foundry opens on the Theme tab with the derived contract and palette audit', async ({ page }) => {
 	await expect(page.getByRole('textbox', { name: 'Theme name' })).toBeVisible();
 	await expect(page.getByText(/Contract . \d+ roles/)).toBeVisible();
 	await expect(page.getByText(/Palette audit/)).toBeVisible();
@@ -64,7 +64,7 @@ test('returning to Compose restores the editor', async ({ page }) => {
  *
  * `lib/theme/contrast.js` grew a second predicate — an OKLab distance between two
  * INKS rather than a WCAG ratio against a canvas — because `checkMutedTierFloors`
- * measures that only over `themes/`, and a theme fabricated here never joins that
+ * measures that only over `themes/`, and a theme made in the Foundry never joins that
  * population. The unit tests prove the predicate; only this proves the AUTHOR sees
  * it, which is the whole point of the change (#1715 §9).
  *
@@ -280,7 +280,7 @@ async function saveAsset(page: import('@playwright/test').Page) {
 	await expect(page.getByText(/Saved/).first()).toBeVisible();
 	// WAIT FOR THE SAVE TO LAND, not for a toast. On a second save the first save's "Saved"
 	// toast is still up, so the line above passes at once, before this save has cleared the
-	// unsaved-edits flag (Fabricate.tsx `setHandDirty(false)` runs after the store write). A
+	// unsaved-edits flag (Foundry.tsx `setHandDirty(false)` runs after the store write). A
 	// "Back to Compose" taken in that gap arms "Leave and discard your CSS edits" instead of
 	// leaving, and the next step waits for a Library button that never comes: the studio-smoke
 	// failure on #3348. The CSS view says "Edit the stylesheet directly" only while nothing is

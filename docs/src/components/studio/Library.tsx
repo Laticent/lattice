@@ -170,7 +170,7 @@ export function refusedDetail(refused: NonNullable<ImportRefusal>[]): string {
  * Measured on the real Studio: carried whole, two refusals filled ten lines — the
  * rationale is the long half and it repeats verbatim per item, so three refusals
  * read as a wall rather than a list. The rationale is not lost, it is just not in a
- * transient pill: it is the same text the gate shows in Fabricate, where a reader
+ * transient pill: it is the same text the gate shows in Foundry, where a reader
  * can act on it.
  */
 function finding(why: string): string {
@@ -262,8 +262,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	onApplyTheme: (name: string) => void;
 	onApplyFinish: (name: string) => void;
 	onInsert: (skeleton: string, name: string) => void;
-	/** Reopen a saved asset in Fabricate for editing — one per kind. Optional so a host
-	 *  that has no Fabricate mount (there is only one) simply does not show the control.
+	/** Reopen a saved asset in Foundry for editing — one per kind. Optional so a host
+	 *  that has no Foundry mount (there is only one) simply does not show the control.
 	 *
 	 *  ALL THREE VERSIONED KINDS CARRY ONE. Themes had this alone for two releases, and
 	 *  the asymmetry was not a considered scope line: a saved component or finish could
@@ -1078,7 +1078,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		// not a drawing. Inserting it wrote a heading over an empty poster and reported success, which
 		// is the silent-wrongness class this faculty exists to avoid. Edit already refuses honestly.
 		if (!m.art) {
-			notify(`“${m.label}” was saved by the old Motion tab and has no drawing, so there is nothing to place. Open it in Fabricate to bring one.`);
+			notify(`“${m.label}” was saved by the old Motion tab and has no drawing, so there is nothing to place. Open it in Foundry to bring one.`);
 			return;
 		}
 		const { slideSkeleton } = await import('./motion/skeleton');
@@ -1181,7 +1181,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="mt-2.5 flex items-center gap-1.5">
 							<button type="button" onClick={() => { onApplyTheme(t.name); notify(`Applied ${t.label}.`); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Check className="size-3.5" />Apply</button>
 							{/* Icon-only, like Share: the row is already tight at mobile. This is
-							    the ONLY way back into a saved theme — Fabricate had no seed at all,
+							    the ONLY way back into a saved theme — Foundry had no seed at all,
 							    so a theme could be made and never reopened. */}
 							{onEditTheme && <button type="button" onClick={() => { onEditTheme(t); onOpenChange(false); }} aria-label={`Edit ${t.label}`} className="flex items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground"><Pencil className="size-3.5" /></button>}
 							<button type="button" disabled={!!busy} onClick={() => shareTheme(t)} aria-label={`Share ${t.label}`} className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground disabled:opacity-50"><Share2 className="size-3.5" /><span className={shareLabel}>Share</span></button>
@@ -1409,7 +1409,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="grid h-full place-items-center">
 							{/* A zip import can take a few seconds (the plugin sandbox starts); an empty shelf that says nothing reads as a failed import. */}
 							<PanelEmpty icon={<FileBox />} title={busy ?? 'No saved assets yet'}>
-								{busy ? 'This can take a few seconds.' : <>Fabricate a theme or a component, or <button type="button" className="font-semibold text-[var(--accent)]" onClick={() => importRef.current?.click()}>import files, photos or a package</button>.</>}
+								{busy ? 'This can take a few seconds.' : <>Foundry a theme or a component, or <button type="button" className="font-semibold text-[var(--accent)]" onClick={() => importRef.current?.click()}>import files, photos or a package</button>.</>}
 							</PanelEmpty>
 						</div>
 					) : (

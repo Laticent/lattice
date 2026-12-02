@@ -6,7 +6,7 @@ import type { CatalogGroup } from './CatalogSelect';
 
 // The Studio theme picker — every shipped theme, grouped, shared by the topbar
 // menu and the Inspector. The groups mirror how the deck author thinks about
-// them: the curated core, your own Fabricated themes, the AA color-blind-safe
+// them: the curated core, your own Foundry themes, the AA color-blind-safe
 // set (a real accessibility investment, not optional), then the rest of the
 // shipped palettes. REUSE (#15): `paletteLabel` is the same label formatter the
 // site-wide PaletteControls use; the engine fetches any of these by name.
@@ -14,7 +14,7 @@ import type { CatalogGroup } from './CatalogSelect';
 // The palette-name lists live in the dependency-free ./palettes module (so the
 // pre-paint seed script in studio.astro can import the SAME source without pulling in
 // this React component). Imported for local use here AND re-exported so existing
-// importers (StudioShell, PaletteControls, …) are unaffected. A Fabricated theme is
+// importers (StudioShell, PaletteControls, …) are unaffected. A Foundry theme is
 // NOT here — it has no on-disk CSS and renders via extraTheme.
 // PALETTE_DOTS comes from the same module now: both the grouping and each palette's
 // swatch are generated from themes/*.manifest.json, so the pair cannot drift. They
@@ -44,7 +44,7 @@ function ThemeItem({ name, label, color, active, onPick }: { name: string; label
 
 /**
  * The grouped theme list, rendered inside any `<DropdownMenuContent>`: Curated →
- * your Fabricated themes (if any) → the AA color-blind-safe set → the rest.
+ * your Foundry themes (if any) → the AA color-blind-safe set → the rest.
  */
 export function ThemeMenuItems({ palette, onPick, saved }: { palette: string; onPick: (name: string) => void; saved: SavedTheme[] }) {
 	return (

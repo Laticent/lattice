@@ -198,7 +198,7 @@ const EAGER_LANGUAGES = [
 // read alike today.
 // Exported for `syntax-highlight-parity.test.ts`, which pins every row to a token that is AA
 // against the canvas. Nothing else imports it — the export exists so the gate can see it, the
-// same reason Fabricate's audit reduction was extracted.
+// same reason Foundry's audit reduction was extracted.
 export const latticeHighlight = HighlightStyle.define([
 	{ tag: t.heading, color: 'var(--text-heading)', fontWeight: '700' },
 	{ tag: [t.strong], color: 'var(--text-heading)', fontWeight: '700' },

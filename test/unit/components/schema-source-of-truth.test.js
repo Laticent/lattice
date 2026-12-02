@@ -150,7 +150,7 @@ test('FIXTURE PIN: the core vocabularies and name pattern', () => {
 
 test('every in-tree component carries searchTerms (optional in the schema, required in the catalog)', () => {
   // The schema leaves `searchTerms` optional so a component an author makes in the
-  // Studio (Fabricate's gate reads the same schema) is not rejected for lacking it.
+  // Studio (Foundry's gate reads the same schema) is not rejected for lacking it.
   // Every component WE ship owes them: without them the gallery's meaning search
   // cannot find it by everyday words (engineering/decisions/2026-11-23-search-by-meaning.md).
   const fs = require('node:fs');

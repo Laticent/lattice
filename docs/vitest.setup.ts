@@ -21,7 +21,7 @@ import { claimForCurrentTest, orphanedFrom, releaseTest, stopIfOrphaned } from '
 //   and uninstrumented, that same wait FAILED 2 of 3 contended runs.
 //
 // 996ms of a 1000ms budget is not a tail event; it is a wait sitting on its ceiling. Note
-// what it is NOT: the same React.lazy Fabricate chunk, waited on as the FIRST test of a
+// what it is NOT: the same React.lazy Foundry chunk, waited on as the FIRST test of a
 // fresh file, costs 224-527ms across 72 samples in those same runs (p50 368ms). #1806
 // measured that one and concluded 3.1-3.7x headroom. The marginal site is the 23rd test in
 // a worker that has already rendered StudioShell 22 times — same chunk, twice the cost.

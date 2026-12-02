@@ -2,7 +2,7 @@
 // through — so an engine-loading gate is ONE edit, not N.
 //
 // WHY THIS EXISTS. Every docs render surface (single-slide-render.ts,
-// playground-engine.ts, the Studio's Fabricate faculties, share-export.ts
+// playground-engine.ts, the Studio's Foundry faculties, share-export.ts
 // — the Workbench studios and the Studio's Share/export pipeline) used to call
 // `window.LatticePlayground.render(...)` directly. That stopped being enough
 // once KaTeX needed to load lazily (~78.5KB gz, was 13.5% of the engine bundle

@@ -764,7 +764,7 @@ color:
 | | **Theme** | **Form** |
 |---|---|---|
 | Owned by | designer | designer |
-| Authored in | theme tooling | the Studio's Fabricate tab (a future Frame studio, AI-assisted) |
+| Authored in | theme tooling | the Studio's Foundry tab (a future Frame studio, AI-assisted) |
 | Author action | *selects* a theme | *selects* a Frame (`form: <name>`) |
 | Supplies | color tokens | structure (the coordinate frame + Cells) |
 | Consumer is blind to it | layouts are palette-blind | Tiles are frame-blind |
@@ -779,7 +779,7 @@ its Cells.
 > `title` slide composes as the `title` Frame; anything with no Frame of its own
 > composes as `standard`. (The `form:` toggle this paragraph used to cite never
 > selected a Frame at all: it took `off` / `standard`, not a Frame id, and it is
-> retired — see the note at the top.) A **Frame studio** in the Studio's Fabricate
+> retired — see the note at the top.) A **Frame studio** in the Studio's Foundry
 > tab and **AI-assisted Frame generation** are future work, not built.
 
 **The containment contract is the guardrail that makes this safe.** Because

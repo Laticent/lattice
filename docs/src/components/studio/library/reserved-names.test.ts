@@ -16,7 +16,7 @@ describe('reserved-names — the shipped sets', () => {
 	});
 });
 
-// The checker's blocking finding on the first cut: Fabricate's duplicate-name guard ran on
+// The checker's blocking finding on the first cut: Foundry's duplicate-name guard ran on
 // the TYPED name, so a second theme typed "indaco" found no clash and overwrote the first
 // `indaco-custom`. The guard now asks about the name the store will use.
 describe('reserved-names — the duplicate guard sees the name the store will use', () => {

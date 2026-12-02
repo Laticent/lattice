@@ -2,6 +2,7 @@ import { ArrowUp, Check, ChevronDown, ChevronRight, Cloud, Download, Film, Info,
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { readComponentEffort, writeComponentEffort } from '@/components/studio/ai/spend.js';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -12,7 +13,7 @@ import { useBreakpoint } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 // The REAL layout gate — the deterministic core the engine uses for components
 // (lib/layout/*, bundled). The Component tab's Name/Save/Export now live in this
-// shared header, so Fabricate owns the gate run that the body renders.
+// shared header, so Foundry owns the gate run that the body renders.
 import { BUCKETS, CSS_ONLY_SUBSTANCES, FORMS, FUNCTIONS, gateCss, NAME_RE, scaffoldFiles, skeletonInvokes, validateManifest } from '@/playground/layout-core.generated.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The REAL theme engine — same maths as the Node tooling + the WCAG gate
@@ -240,17 +241,17 @@ const tierOf = (ratio: number | null, ok: boolean) => ((ratio ?? 0) >= 7 ? 'AAA'
  * A saved record to REOPEN, tagged by kind.
  *
  * A tagged union rather than three optional props, because the three are mutually
- * exclusive by construction — Fabricate lands on ONE faculty — and the tag is what
+ * exclusive by construction — Foundry lands on ONE faculty — and the tag is what
  * tells the hydration effect which tab to switch to. Three nullable props would make
  * "two seeds at once" representable and leave the tab choice to be re-derived.
  */
-export type FabricateSeed =
+export type FoundrySeed =
 	| { kind: 'theme'; record: StudioTheme }
 	| { kind: 'component'; record: StudioComponent }
 	| { kind: 'finish'; record: StudioFinish }
 	| { kind: 'motion'; record: StudioScene };
 
-export function Fabricate({ options, catalog = [], seed, savedThemes = [], savedComponents = [], savedFinishes = [], savedScenes = [], onClose, onSaved, onOpenWorkspace, onInsert }: { options: SingleSlideOptions; catalog?: { name: string; bucket?: string; description?: string; tags?: string[] }[]; seed?: FabricateSeed | null; savedThemes?: { id: string; name: string }[]; savedComponents?: { id: string; name: string }[]; savedFinishes?: { id: string; name: string }[]; savedScenes?: { id: string; name: string }[]; onClose: () => void; onSaved?: () => void; onOpenWorkspace?: () => void; onInsert?: (markdown: string, name: string) => void }) {
+export function Foundry({ options, catalog = [], seed, savedThemes = [], savedComponents = [], savedFinishes = [], savedScenes = [], onClose, onSaved, onOpenWorkspace, onInsert }: { options: SingleSlideOptions; catalog?: { name: string; bucket?: string; description?: string; tags?: string[] }[]; seed?: FoundrySeed | null; savedThemes?: { id: string; name: string }[]; savedComponents?: { id: string; name: string }[]; savedFinishes?: { id: string; name: string }[]; savedScenes?: { id: string; name: string }[]; onClose: () => void; onSaved?: () => void; onOpenWorkspace?: () => void; onInsert?: (markdown: string, name: string) => void }) {
 	const [tab, setTab] = React.useState<'theme' | 'layout' | 'finish' | 'motion'>('theme');
 	// All ten essentials in state, seeded from the first curated starter.
 	const [core, setCore] = React.useState<Record<EssKey, string>>(() => ({ ...(STARTERS[0].essentials as Record<EssKey, string>) }));
@@ -441,7 +442,7 @@ export function Fabricate({ options, catalog = [], seed, savedThemes = [], saved
 	// `ThemeStore` handle here, and the gate's contract is that the registry is what
 	// is actually REGISTERED, not what the catalog lists. Claiming more would allow a
 	// palette-to-palette import that the engine then hoists and fetches. A theme
-	// fabricated here imports the base and nothing else, so nothing legitimate is lost.
+	// made in the Foundry imports the base and nothing else, so nothing legitimate is lost.
 	const themeFindings = React.useMemo<Finding[]>(
 		() => (handEdited ? (gateThemeCss(derived.css) as { findings: Finding[] }).findings : []),
 		[handEdited, derived.css],
@@ -829,7 +830,7 @@ export function Fabricate({ options, catalog = [], seed, savedThemes = [], saved
 	 * data — it is reading it as what it already was.
 	 *
 	 * Deliberately NOT re-derived from `seed.essentials`. No production caller has
-	 * ever persisted `overrides` or `rampStrategy` (`Fabricate.tsx`'s own Save did
+	 * ever persisted `overrides` or `rampStrategy` (`Foundry.tsx`'s own Save did
 	 * not, nor the zip import, nor the workspace backup), so no theme in any user's
 	 * library can be faithfully reproduced from its essentials — re-deriving would
 	 * hand the author a DIFFERENT theme from the one they saved and call it theirs.
@@ -974,12 +975,20 @@ export function Fabricate({ options, catalog = [], seed, savedThemes = [], saved
 			{facTab('motion', 'Motion', Film)}
 		</div>
 	);
+	// Foundry works but is not polished yet, so it says so, the way the site header tags the Studio. Hidden below
+	// 1024px, where the bar has no room to spare (it squeezes the name field); the launcher still tags it there.
+	const previewTag = (
+		<Badge variant="preview" className="hidden lg:inline-flex" title="Foundry works, but it is not finished yet">
+			Preview
+		</Badge>
+	);
 	if (tab === 'motion') {
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
 				<div className="flex h-[44px] shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4">
 					<button type="button" onClick={closeFaculty} className={cn('shrink-0 rounded-md p-1', closeArmed ? 'bg-[var(--fail)] text-[var(--bg)]' : 'text-muted-foreground hover:text-foreground')} aria-label={closeArmed ? 'Leave and discard your edits' : 'Back to Compose'}><X className="size-4" /></button>
 					{facultyToggle}
+					{previewTag}
 					<div className="flex-1" />
 				</div>
 				<MotionStudio seed={seed?.kind === 'motion' ? seed.record : null} savedScenes={savedScenes} onSaved={onSaved} onInsert={onInsert} onOpenWorkspace={onOpenWorkspace} />
@@ -992,6 +1001,7 @@ export function Fabricate({ options, catalog = [], seed, savedThemes = [], saved
 				<div className="flex h-[44px] shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4">
 					<button type="button" onClick={closeFaculty} className={cn('shrink-0 rounded-md p-1', closeArmed ? 'bg-[var(--fail)] text-[var(--bg)]' : 'text-muted-foreground hover:text-foreground')} aria-label={closeArmed ? 'Leave and discard your CSS edits' : 'Back to Compose'} title={closeArmed ? 'Leave and discard your unsaved CSS edits?' : undefined}><X className="size-4" /></button>
 					{facultyToggle}
+					{previewTag}
 					<div className="flex-1" />
 				</div>
 				<FinishStudio options={options} seed={seed?.kind === 'finish' ? seed.record : null} savedFinishes={savedFinishes} onSaved={onSaved} onOpenWorkspace={onOpenWorkspace} />
@@ -1015,6 +1025,7 @@ export function Fabricate({ options, catalog = [], seed, savedThemes = [], saved
 					<Text className="size-3.5" /><ChevronDown className={cn('size-3 transition-transform', descOpen && 'rotate-180')} />
 				</button></Tip>
 				{facultyToggle}
+				{previewTag}
 				<div className="flex-1" />
 				<Button variant="outline" size="sm" disabled={!canExport} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={exportArtifact}><Download className="size-4" /><span className="hidden sm:inline">Export</span></Button>
 				<Tip label={nameTakenBy && tab === 'theme' ? `“${themeSaveName}” is already a saved theme — pick another name.` : compNameTakenBy && tab === 'layout' ? `“.${compSaveName}” is already a saved component — pick another name.` : importedGap.length ? `This component was imported without its ${importedGap.join(', ')} — set ${importedGap.length === 1 ? 'it' : 'them'} in the Manifest panel to save.` : ''}>

@@ -30,7 +30,7 @@ export function fingerprint(text: string): string {
 }
 
 /** The deck fingerprint the copy is tied to: the deck's text and the site's light or dark mode, both known on the
- *  Studio's first render. Not the preview's palette: a saved (Fabricated) palette resolves only after the Studio's
+ *  Studio's first render. Not the preview's palette: a saved (Foundry) palette resolves only after the Studio's
  *  themes load, so a fingerprint over it read differently in the first commit and dropped a good copy. A palette
  *  changed in another tab shows its old colors until the live slide. */
 export function deckSignature(source: string, mode = ''): string {

@@ -45,7 +45,7 @@ describe('Announce', () => {
 
 // A CALLER-SIDE hazard, pinned here because the component cannot defend against it:
 // mounting `<Announce>` inside the branch that the message arrives with re-creates
-// the region, which is the silent-insert failure. The Fabricate theme gate was
+// the region, which is the silent-insert failure. The Foundry theme gate was
 // written that way first — its region lived inside the `findings.length` branch, and
 // `blocked` can only become true as findings go 0 → N.
 describe('the caller must keep the node across the change', () => {

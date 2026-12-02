@@ -31,11 +31,11 @@ async function failingModel(page: Page, status: number, message: string) {
 	});
 }
 
-async function openFabricate(page: Page, tab: 'Theme' | 'Component') {
+async function openFoundry(page: Page, tab: 'Theme' | 'Component') {
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
-	// Theme is Fabricate's default tab; a bare "Theme" button also names the topbar theme
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
+	// Theme is Foundry's default tab; a bare "Theme" button also names the topbar theme
 	// picker, so only the Component tab is clicked.
 	if (tab === 'Component') await page.getByRole('button', { name: tab, exact: true }).click();
 }
@@ -43,7 +43,7 @@ async function openFabricate(page: Page, tab: 'Theme' | 'Component') {
 test('@smoke a 402 on "Describe a look" says the account is out of credits', async ({ page }) => {
 	test.slow();
 	await failingModel(page, 402, 'Insufficient credits');
-	await openFabricate(page, 'Theme');
+	await openFoundry(page, 'Theme');
 	const prompt = page.getByPlaceholder(/^Describe a look/);
 	await prompt.fill('warm editorial, deep navy accent');
 	await prompt.press('Enter');
@@ -54,7 +54,7 @@ test('@smoke a 402 on "Describe a look" says the account is out of credits', asy
 test('a 429 on "Describe a component" says the key is being rate-limited', async ({ page }) => {
 	test.slow();
 	await failingModel(page, 429, 'Rate limit exceeded');
-	await openFabricate(page, 'Component');
+	await openFoundry(page, 'Component');
 	const prompt = page.getByRole('textbox', { name: /describe a component/i });
 	await prompt.fill('three pricing tiers side by side');
 	await prompt.press('Enter');

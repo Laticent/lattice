@@ -13,6 +13,7 @@ import { REFINE_ACTIONS } from '@/components/studio/ai/refine.js';
 import { setSpendDeck } from '@/components/studio/ai/spend.js';
 import type { StripActions, StripVia } from '@/components/studio/strip-actions';
 import type { StripActionId, StripMenuState, StripShortcut } from '@/components/studio/strip-actions/model';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
 	DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
@@ -112,9 +113,9 @@ import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
 import type { CompletionVocab } from './editor-complete';
 import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
-import type { FabricateSeed } from './Fabricate';
 import { finishSelectGroups, finishSwatchFor, type SavedFinishMenuEntry } from './FinishPicker';
 import { FocusedPreview } from './FocusedPreview';
+import type { FoundrySeed } from './Foundry';
 import { activeFinish } from './finish-catalog';
 import { coerceRecipe, generateSwatch as finishSwatch, generateFinishCss, mergeFinishOverride } from './finish-generate';
 import { deleteStudioFinish, listStudioFinishes, type StudioFinish } from './finish-library';
@@ -184,7 +185,7 @@ import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
-import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FABRICATE_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
+import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
@@ -220,25 +221,25 @@ const warmPanels = heldWarmPanels(warmPanelsNow);
 // importing the plugin's folder (tools/structure.js holds that line).
 const sourceHasMathOutsideCode = MATH.queries?.sourceHasMathOutsideCode as (src: string) => boolean;
 
-// The Fabricate studio (theme / component / finish fabrication) is a large,
+// The Foundry studio (theme / component / finish making) is a large,
 // self-contained subtree — FinishStudio, LayoutStudio, CodeField, the manifest
 // completion, and its own big lucide-icon set — reached only via the
-// `view === 'fabricate'` tab. Code-split it so its ~chunk stays out of the
+// `view === 'foundry'` tab. Code-split it so its ~chunk stays out of the
 // initial Studio island payload (the heaviest thing a mobile user waits on) and
 // loads on first open. It's already mount-on-view, so this is a drop-in.
-// The first open also records that this browser uses Fabricate, which is what lets the idle
+// The first open also records that this browser uses Foundry, which is what lets the idle
 // warm-up fetch it on later visits (`studio-warm.ts`).
-const Fabricate = React.lazy(() => {
+const Foundry = React.lazy(() => {
 	try {
-		localStorage.setItem(FABRICATE_USED_KEY, '1');
+		localStorage.setItem(FOUNDRY_USED_KEY, '1');
 	} catch {}
-	return import('./Fabricate').then((m) => ({ default: m.Fabricate }));
+	return import('./Foundry').then((m) => ({ default: m.Foundry }));
 });
 
 // Read · Article — the deck as prose, in the TOP-LEVEL DOM so a reader-mode extractor
 // (Firefox's shake-to-summarize, Safari Reader, the Edge/Chrome reading modes) can
 // actually see it; every other slide surface here is inside a srcdoc iframe, which those
-// tools never look into. Code-split for the same reason Fabricate is: it pulls the engine
+// tools never look into. Code-split for the same reason Foundry is: it pulls the engine
 // render and the player-core bundle, and the /studio route has no eager budget to spare.
 // The clip notice and its split helper load the first time a slide clips at a venue (ClipNotice.tsx).
 // The Plugins tab pulls the plugin grammar and the admission kernel (lib/plugins/host-grammar.mjs);
@@ -266,7 +267,7 @@ const IconGrid = React.lazy(() => import('./IconGrid').then((m) => ({ default: m
 // after the load event, vs blocking it before). A React.lazy over a forwardRef component
 // still forwards `ref` (React 19), so `editorRef` reaches its useImperativeHandle; the
 // module is cached after first load, so toggling Source⟷Compose never re-suspends.
-// Mirrors the Fabricate lazy split above. See
+// Mirrors the Foundry lazy split above. See
 // engineering/decisions/2026-07-19-defer-editor-hydration.md.
 const Editor = React.lazy(() => import('./Editor').then((m) => ({ default: m.Editor })));
 
@@ -277,7 +278,7 @@ const Editor = React.lazy(() => import('./Editor').then((m) => ({ default: m.Edi
 // paints without waiting on ProseMirror, and the chunk streams in behind ComposeSkeleton, the
 // same placeholder the pre-paint shell draws. On a phone it waits for the first slide, as the
 // Editor does (`holdEditor`). Already conditionally rendered, so this is the same drop-in the
-// Fabricate and Editor splits were. A React.lazy over a
+// Foundry and Editor splits were. A React.lazy over a
 // forwardRef component still forwards `ref` in React 19, so `composeRef` reaches its
 // useImperativeHandle. See engineering/decisions/2026-08-17-studio-dynamic-loading-audit.md §9.4.
 const ComposeView = React.lazy(() => import('./ComposeView').then((m) => ({ default: m.ComposeView })));
@@ -894,7 +895,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// WITHOUT writing the saved `posture` — so reaching a Craft tool never persists
 	// Craft (the decision doc's "reachability ≠ arrangement" rule). It recedes when the
 	// summoned panels all close, on Esc, on a dial move, and suspend/restores across
-	// Fabricate — exactly like `quietened`. The two are opposite directions, so arming
+	// Foundry — exactly like `quietened`. The two are opposite directions, so arming
 	// one clears the other; hence revealCraft wins the `effectiveStop` precedence.
 	const [revealCraft, setRevealCraft] = React.useState(false);
 	const revealCraftRef = React.useRef(revealCraft);
@@ -1022,7 +1023,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const liveOpen = activeAssistant === 'live';
 	const inspectorOpen = activeSettings !== null;
 	const inspectorScope: 'slide' | 'deck' = activeSettings ?? 'slide';
-	// Whether any Craft-only panel is docked — read by the `[view]`-only Fabricate
+	// Whether any Craft-only panel is docked — read by the `[view]`-only Foundry
 	// restore (which can't list panel state as a dep) to avoid re-revealing Craft with
 	// nothing open.
 	const panelsOpenRef = React.useRef(false);
@@ -1077,7 +1078,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setInspectorScope = React.useCallback((s: 'slide' | 'deck') => setActiveSettings(s), [setActiveSettings]);
 	const [historyOpen, setHistoryOpen] = React.useState(false); // Version-history sheet (an action, not a deck setting — lives outside the inspector)
 	const [deckMenuOpen, setDeckMenuOpen] = React.useState(false); // deck switcher — controlled so the demo can open it
-	const [view, setView] = React.useState<'compose' | 'fabricate' | 'article'>('compose');
+	const [view, setView] = React.useState<'compose' | 'foundry' | 'article'>('compose');
 	// The editor pane's editing MODE: the rich Compose surface (Option B continuous note) or
 	// the Markdown Source (CodeMirror). Both read/write the same `source`, so flipping never
 	// loses work and the preview tracks either. (2026-07-17 Compose.) Compose is the default
@@ -1229,13 +1230,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// NEXT open lands on the default filter, not Docs.
 	React.useEffect(() => { if (!libraryOpen) setLibInitialFilter(undefined); }, [libraryOpen]);
 	const [presentOpen, setPresentOpen] = React.useState(false);
-	// Present OVERLAYS the current view (its z-100 backdrop fully covers Fabricate), so it
-	// does NOT leave Fabricate — Escape returns you there with your in-progress theme/component
+	// Present OVERLAYS the current view (its z-100 backdrop fully covers Foundry), so it
+	// does NOT leave Foundry — Escape returns you there with your in-progress theme/component
 	// work intact. Present renders its OWN preview (PresentOverlay), so opening it never
-	// disturbs the editor's in-flow preview; an earlier version unmounted Fabricate to force a
-	// global iframe count of 1, which silently destroyed unsaved fabrication state (Fabricate
+	// disturbs the editor's in-flow preview; an earlier version unmounted Foundry to force a
+	// global iframe count of 1, which silently destroyed unsaved Foundry state (the view
 	// keeps it in un-persisted useState) — the adversarial trio flagged that as data loss, so
-	// Present now leaves Fabricate mounted.
+	// Present now leaves Foundry mounted.
 	// Present is the heaviest thing the Studio opens (a second render surface, plus a
 	// popup window when the Stage is used) — the crumb is what tells a later
 	// crash report that the heap climb started here.
@@ -1497,38 +1498,38 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// writing surface. Reset whenever we leave the edit pane so preview never starts collapsed.
 	const [chromeCollapsed, setChromeCollapsed] = React.useState(false);
 	// Saved themes from the SHARED Workbench library (asset-store, IndexedDB) — a
-	// theme derived + saved in Fabricate lands here and becomes selectable. Loaded
+	// theme derived + saved in Foundry lands here and becomes selectable. Loaded
 	// async (the store is IndexedDB); refreshed after a save/delete.
 	const [savedThemes, setSavedThemes] = React.useState<StudioTheme[]>([]);
-	// The saved theme Fabricate opens ON, so a theme can be reopened and edited
+	// The saved theme Foundry opens ON, so a theme can be reopened and edited
 	// rather than only made once. Until this existed there was no path back into a
-	// saved theme at all: <Fabricate> took no seed, so the CSS a user saved was
+	// saved theme at all: <Foundry> took no seed, so the CSS a user saved was
 	// unreachable from the UI that produced it.
-	const [fabricateSeed, setFabricateSeed] = React.useState<FabricateSeed | null>(null);
+	const [foundrySeed, setFoundrySeed] = React.useState<FoundrySeed | null>(null);
 	// A plain function, not a `useCallback`: `setLibraryOpen` and `setView` are not
 	// bare state setters here, and every other prop Library takes is an inline arrow
 	// anyway — a memo that has to list them buys nothing and can go stale.
 	//
 	// ONE OPENER PER KIND, all three the same three steps. They stayed one function
 	// while only themes could be reopened; splitting them is what lets the seed carry
-	// its KIND, which is what tells Fabricate which faculty to land on.
-	const openInFabricate = (next: FabricateSeed) => {
-		setFabricateSeed(next);
+	// its KIND, which is what tells Foundry which faculty to land on.
+	const openInFoundry = (next: FoundrySeed) => {
+		setFoundrySeed(next);
 		setLibraryOpen(false);
-		setView('fabricate');
+		setView('foundry');
 	};
-	const editTheme = (t: StudioTheme) => openInFabricate({ kind: 'theme', record: t });
-	const editComponent = (c: StudioComponent) => openInFabricate({ kind: 'component', record: c });
-	const editFinish = (f: StudioFinish) => openInFabricate({ kind: 'finish', record: f });
-	const editMotion = (m: StudioScene) => openInFabricate({ kind: 'motion', record: m });
-	// CLEARED ON EVERY EXIT, not just Fabricate's own Close. `view` moves from
-	// 'fabricate' through at least six other paths (the launcher's Decks item, the
+	const editTheme = (t: StudioTheme) => openInFoundry({ kind: 'theme', record: t });
+	const editComponent = (c: StudioComponent) => openInFoundry({ kind: 'component', record: c });
+	const editFinish = (f: StudioFinish) => openInFoundry({ kind: 'finish', record: f });
+	const editMotion = (m: StudioScene) => openInFoundry({ kind: 'motion', record: m });
+	// CLEARED ON EVERY EXIT, not just Foundry's own Close. `view` moves from
+	// 'foundry' through at least six other paths (the launcher's Decks item, the
 	// mode buttons, a share/present entry), and a seed left standing means the NEXT
-	// visit to Fabricate silently opens on someone else's saved theme — id-pinned, so
+	// visit to Foundry silently opens on someone else's saved theme — id-pinned, so
 	// naming it something new renames and overwrites the original. One effect on the
 	// view is the only place that catches all of them.
 	React.useEffect(() => {
-		if (view !== 'fabricate') setFabricateSeed(null);
+		if (view !== 'foundry') setFoundrySeed(null);
 	}, [view]);
 	// Current palette read through a ref so refreshThemes (a stable callback) can
 	// self-heal without re-subscribing on every palette flip.
@@ -1789,7 +1790,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		dismissSsrShell(previewBoxRef.current?.querySelector<HTMLIFrameElement>('iframe.live'));
 	}, [dismissSsrShell]);
 	// Saved LOCAL components from the same shared library (kind:'component') —
-	// authored + saved in the Fabricate Component Studio. They become insertable AND
+	// authored + saved in the Foundry Component Studio. They become insertable AND
 	// render styled (their CSS is injected where the deck uses them).
 	const [localComponents, setLocalComponents] = React.useState<StudioComponent[]>([]);
 	// Zip plugins (plugin-library.ts): kept in this browser only, run by the same door once approved.
@@ -1921,7 +1922,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		}
 		return samplesListRef.current;
 	}, [themeBaseForSamples]);
-	// Saved (Fabricated) FINISHES from the same shared library (kind:'finish') — a
+	// Saved (Foundry) FINISHES from the same shared library (kind:'finish') — a
 	// finish designed + saved in the Finish faculty lands here, becomes pickable in
 	// the Inspector Finish menu, and renders in the deck preview (its CSS injected +
 	// its class applied — the consumption loop). Loaded async; refreshed on save/delete.
@@ -2086,7 +2087,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			cancelWarm?.();
 		};
 	}, []);
-	// Then Compose, Present, the reading view and (if used before) Fabricate. That queue lives in
+	// Then Compose, Present, the reading view and (if used before) Foundry. That queue lives in
 	// its own chunk (`studio-warm.ts`) so none of it rides the startup bundle. If that chunk fails
 	// to load, those surfaces are not warmed this session; the panel queue above still is.
 	React.useEffect(() => {
@@ -2097,16 +2098,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			import('./studio-warm')
 			.then((m) => {
 				if (dead) return;
-				let fabricateUsed = false;
+				let foundryUsed = false;
 				let diagramsUsed = false;
 				try {
-					fabricateUsed = localStorage.getItem(FABRICATE_USED_KEY) === '1';
+					foundryUsed = m.readFoundryUsed(localStorage, FOUNDRY_USED_KEY);
 					diagramsUsed = localStorage.getItem(DIAGRAMS_USED_KEY) === '1';
 				} catch {}
 				const katexUrl = sourceHasMathOutsideCode(sourceRef.current) ? deriveKatexProviderUrl() : null;
-				// Fabricate's gallery carries a Diagram specimen, so opening Fabricate counts too.
-				const diagramRuntimeUrl = (diagramsUsed || fabricateUsed) && options?.runtimeUrl ? options.runtimeUrl : null;
-				cancel = m.startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, fabricateUsed, themeBase: options?.themeBase ?? null, firstSlide: firstSlideShown, quiet: whenQuiet });
+				// Foundry's gallery carries a Diagram specimen, so opening Foundry counts too.
+				const diagramRuntimeUrl = (diagramsUsed || foundryUsed) && options?.runtimeUrl ? options.runtimeUrl : null;
+				cancel = m.startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, foundryUsed, themeBase: options?.themeBase ?? null, firstSlide: firstSlideShown, quiet: whenQuiet });
 			})
 			.catch(() => {}),
 		);
@@ -3103,7 +3104,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// gain the prefix here; saved finishes already carry it).
 	const editorFinishClasses = React.useMemo(() => [...builtinFinishNames.map((b) => `finish-${b}`), ...savedFinishTokens], [builtinFinishNames, savedFinishTokens]);
 	// The `theme:` front-matter VALUE vocabulary — the built-in palettes + the user's
-	// saved (Fabricated) themes, so the editor completes a deck's own theme name.
+	// saved (Foundry) themes, so the editor completes a deck's own theme name.
 	const editorPalettes = React.useMemo(() => [...BUILTIN_PALETTES, ...renderThemes.map((t) => t.name)], [renderThemes]);
 	// FIX ALL AND ITS COUNT IN COMPOSE. The Source editor lints inside CodeMirror and owns both there; Compose
 	// has no such pass, so before Compose became the default the button did nothing in it and the count fell back
@@ -3727,7 +3728,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// is rendered/exported so a saved theme is honored, not just previewed.
 	const activeTheme = React.useMemo(() => (RESERVED_THEME_NAMES.has(palette) ? undefined : savedThemes.find((t) => t.name === palette)), [savedThemes, palette]);
 	const extraTheme = activeTheme ? { name: activeTheme.name, css: activeTheme.css } : undefined;
-	// Saved (Fabricated) themes shaped for the grouped picker.
+	// Saved (Foundry) themes shaped for the grouped picker.
 	// A record saved under a shipped name before saves were guarded is left out: picking
 	// it would select the shipped theme, so the entry would do nothing it says.
 	const savedMenu = React.useMemo(() => savedThemes.filter((t) => !RESERVED_THEME_NAMES.has(t.name)).map((t) => ({ id: t.id, name: t.name, label: t.label, accent: t.essentials?.accent })), [savedThemes]);
@@ -3933,7 +3934,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		applyPalette,
 		toggleMode,
 		// Present overlays the current view (see openPresent) — it does not force compose, so a
-		// tour opening Present never discards Fabricate state; close returns to the prior view.
+		// tour opening Present never discards Foundry state; close returns to the prior view.
 		setPresentOpen: (o: boolean) => setPresentOpen(o),
 		setShareOpen,
 		setDeckMenuOpen,
@@ -4140,13 +4141,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 
 	// ── Resizable/collapsible editor|preview split (2026-07-02 decision) ─────
 	// Active on every non-mobile Compose branch (desktop, tablet, focus) — on
-	// mobile the Edit/Preview pane swap owns visibility, and in Fabricate the
+	// mobile the Edit/Preview pane swap owns visibility, and in Foundry the
 	// Compose grid isn't rendered; state is retained across both.
 	const splitUsable = !mobile && view === 'compose';
 	// What lies BEHIND every phone panel, named for its back chevron. Two answers, because
 	// the header and the ⋯ menu render in BOTH views — a flat "Deck" would be a lie inside
-	// Fabricate, which is the same class of mistake as the "‹ Studio" this replaces.
-	const hostLabel = view === 'fabricate' ? 'Fabricate' : view === 'article' ? 'Reading view' : 'Deck';
+	// Foundry, which is the same class of mistake as the "‹ Studio" this replaces.
+	const hostLabel = view === 'foundry' ? 'Foundry' : view === 'article' ? 'Reading view' : 'Deck';
 	// react-resizable-panels split state via the shared hook (2026-07-19 migration).
 	// Same surface the hand-rolled useSplit had ({ collapsed, dragging, expand,
 	// collapse, reset }) so the ~20 downstream call sites are unchanged. The single-
@@ -4706,12 +4707,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				setShortcutsOpen(true);
 			} else if ((e.metaKey || e.ctrlKey) && e.key === '.') {
 				e.preventDefault();
-				// Not while Fabricate is up — a full-screen surface with no compose body
+				// Not while Foundry is up — a full-screen surface with no compose body
 				// behind it. Toggling quiet there would silently arm a state you never see
 				// and desync the suspend/restore (M4 red-team finding 2).
 				// ⌘. quiets to Write — the opposite of a Craft reveal, so drop any reveal first.
 				// If we're dismissing a TRANSIENT reveal, close its summoned panel(s) too (see Esc).
-				if (viewRef.current !== 'fabricate') { if (revealCraftRef.current) { setActiveAssistant(null); setActiveSettings(null); } setRevealCraft(false); setQuietened((v) => !v); }
+				if (viewRef.current !== 'foundry') { if (revealCraftRef.current) { setActiveAssistant(null); setActiveSettings(null); } setRevealCraft(false); setQuietened((v) => !v); }
 			} else if (e.key === 'Escape' && !e.defaultPrevented && closeFocusedPaneRef.current()) {
 				// Esc inside a DOCKED pane closes that pane (2026-11-15-one-side-pane.md) and hands focus
 				// back to the rail button that opens it. Only when focus is in the pane and not in a text
@@ -4725,30 +4726,30 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				// hidden and pop back on the next Craft visit (adversarial-trio R4). A panel opened at
 				// a PERSISTENT Craft stop (revealCraft already false) is untouched — its orthogonal
 				// preservation across a Craft↔Write dip is the documented, intended behavior.
-				if (viewRef.current !== 'fabricate') { if (revealCraftRef.current) { setActiveAssistant(null); setActiveSettings(null); } setRevealCraft((v) => (v ? false : v)); setQuietened((v) => (v ? false : v)); }
+				if (viewRef.current !== 'foundry') { if (revealCraftRef.current) { setActiveAssistant(null); setActiveSettings(null); } setRevealCraft((v) => (v ? false : v)); setQuietened((v) => (v ? false : v)); }
 			}
 		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
 	}, [setActiveAssistant, setActiveSettings]);
-	// Fabricate is its own full-screen surface; never sit quietened OR craft-revealed
-	// behind it, but SUSPEND-and-RESTORE either transient so exiting Fabricate returns
+	// Foundry is its own full-screen surface; never sit quietened OR craft-revealed
+	// behind it, but SUSPEND-and-RESTORE either transient so exiting Foundry returns
 	// you to the exact surface you left — not a posture you didn't choose (R5). Present
 	// is an overlay (it doesn't swap the compose body), so it needs no such dance. A
-	// summoned panel's open state persists across Fabricate, so restoring the reveal
+	// summoned panel's open state persists across Foundry, so restoring the reveal
 	// stays consistent with the panel the recede effect keys on.
 	const suspendedQuietRef = React.useRef(false);
 	const suspendedRevealRef = React.useRef(false);
 	React.useEffect(() => {
-		if (view === 'fabricate') {
+		if (view === 'foundry') {
 			suspendedQuietRef.current = quietenedRef.current;
 			suspendedRevealRef.current = revealCraftRef.current;
 			if (quietenedRef.current) setQuietened(false);
 			if (revealCraftRef.current) setRevealCraft(false);
 		} else {
 			if (suspendedQuietRef.current) { suspendedQuietRef.current = false; setQuietened(true); }
-			// Only re-reveal Craft if the summoned panel actually survived Fabricate — a
-			// breakpoint flip mid-Fabricate can reset the panels, and restoring a reveal
+			// Only re-reveal Craft if the summoned panel actually survived Foundry — a
+			// breakpoint flip mid-Foundry can reset the panels, and restoring a reveal
 			// with nothing open would flash Craft for one frame before the recede clears it.
 			if (suspendedRevealRef.current) { suspendedRevealRef.current = false; if (panelsOpenRef.current) setRevealCraft(true); }
 		}
@@ -4756,13 +4757,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Assistive-tech stop announcement. Held in state that starts EMPTY and updates
 	// only on a real change (a React island mounts after load, so a pre-filled live
 	// region can announce on some SR/browser pairs — M4 red-team finding 3), and never
-	// while Fabricate is up (its full-screen surface isn't a compose stop — finding 1).
+	// while Foundry is up (its full-screen surface isn't a compose stop — finding 1).
 	const [stopAnnounce, setStopAnnounce] = React.useState('');
 	const announceMountRef = React.useRef(false);
 	React.useEffect(() => {
 		if (!announceMountRef.current) { announceMountRef.current = true; return; }
-		// Every FULL-VIEW branch, not just Fabricate: a posture announcement describes a compose
-		// stop, and neither Fabricate nor the Reading view is one. Naming the views that ARE the
+		// Every FULL-VIEW branch, not just Foundry: a posture announcement describes a compose
+		// stop, and neither Foundry nor the Reading view is one. Naming the views that ARE the
 		// deck, rather than excluding them one at a time, is what stops the next branch from
 		// inheriting the bug — this one already did.
 		if (view === 'compose') setStopAnnounce(POSTURE_ANNOUNCE[effectiveStop]);
@@ -4806,7 +4807,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const modeOverride = pinnedMode(r) ?? (look ? r.mode : undefined);
 		if (r.fromDeck) {
 			// The deck names its own theme — pin the preview to it. A deck theme that
-			// names a saved (Fabricated) library theme needs its CSS registered, so
+			// names a saved (Foundry) library theme needs its CSS registered, so
 			// pass it as extraTheme; a built-in is fetched by name (extraTheme none).
 			// A shipped name always resolves to the shipped theme. A record saved under one
 			// before saves were guarded (library/reserved-names.ts) must not re-skin it.
@@ -5354,7 +5355,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// THE ROOT KEYMAP (§3.5). Bubble phase, so an editor that handles the chord itself (a code field
 	// with its own history, the live binding) has already claimed it.
 	React.useEffect(() => {
-		const keysAreFilos = () => !presentOpenRef.current && viewRef.current !== 'fabricate';
+		const keysAreFilos = () => !presentOpenRef.current && viewRef.current !== 'foundry';
 		const onKey = (e: KeyboardEvent) => {
 			if (e.defaultPrevented || e.isComposing) return;
 			const verb = undoChord(e);
@@ -5790,13 +5791,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// for a modified chord, for a focused input/contenteditable, and for a focused
 	// item inside an open menu or dialog.
 	//
-	// Present and Fabricate are excluded: Present binds its OWN window handler
+	// Present and Foundry are excluded: Present binds its OWN window handler
 	// (with Space, Escape and the overview keys on top), so leaving this one live
-	// would move the deck twice per press, and Fabricate is a full-screen surface
+	// would move the deck twice per press, and Foundry is a full-screen surface
 	// with no deck on show.
 	React.useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
-			if (presentOpenRef.current || viewRef.current === 'fabricate') return;
+			if (presentOpenRef.current || viewRef.current === 'foundry') return;
 			// SOMETHING ALREADY ANSWERED THIS KEY. A widget that owns the arrows for its
 			// own focus movement — every Radix roving-focus group: the Inspector's pill
 			// tabs, its Auto/Light/Dark and M/L/XL radio segments, the Library's column —
@@ -5903,7 +5904,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const editorDrawn = React.useMemo(() => hasDrawnFence(editorSample), [editorSample]);
 	// Whether the editor preview should render (else it parks — iframe kept warm, per-keystroke
 	// renders deferred): on-screen in the desktop/tablet pane (not collapsed), the Read
-	// full-bleed, or the active mobile preview pane — never in Fabricate or while Present is up.
+	// full-bleed, or the active mobile preview pane — never in Foundry or while Present is up.
 	const editorSlotVisible = view === 'compose' && !presentOpen && (mobile ? effPane === 'preview' : effectiveStop === 'read' || split.collapsed !== 'b');
 	// WHILE PRESENT IS UP the editor's preview is not only parked but `display: none` (the FocusedPreview below): a parked
 	// frame still holds its drawing layers, and on a 4K deck WebKit sizes those by the slide's own 3840x2160 box times the
@@ -7082,7 +7083,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    from Finish (the backdrop). The two compose. Front-matter key `drawing:`. */}
 					<CatalogSelect ariaLabel={`Choose ${settingLabel('drawing').toLowerCase()}`} className="w-full" {...autoField(activeDrawing(drawing).name, 'clean', setDrawing, [{ options: catalogOptions(DRAWINGS) }])} />
 				</Field>
-				<Field setting="finish" desc="A backdrop behind every slide." find="finish background texture gradient grain wash" help={<>A palette-blind layer stack — a soft gradient, wash or grain — painted behind the content. It follows whatever palette the deck is on, so it never fights the theme. Tune one in Fabricate to save your own.</>}>
+				<Field setting="finish" desc="A backdrop behind every slide." find="finish background texture gradient grain wash" help={<>A palette-blind layer stack — a soft gradient, wash or grain — painted behind the content. It follows whatever palette the deck is on, so it never fights the theme. Tune one in Foundry to save your own.</>}>
 					<CatalogSelect
 						ariaLabel="Choose finish"
 						className="w-full"
@@ -8505,7 +8506,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<DropdownMenuContent align="start" className="w-60">
 					<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Workspace</DropdownMenuLabel>
 					<DropdownMenuItem onSelect={() => setView('compose')}><Layers className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Decks</div><div className="text-[11px] text-muted-foreground">Your saved decks</div></div></DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => setView('fabricate')}><PencilRuler className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Fabricate</div><div className="text-[11px] text-muted-foreground">Theme &amp; Component Studio</div></div></DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => setView('foundry')}><PencilRuler className="size-4" /><div><div className="flex items-center gap-1.5 font-semibold text-[var(--text-heading)]"><span>Foundry</span><Badge variant="preview">Preview</Badge></div><div className="text-[11px] text-muted-foreground">Theme &amp; Component Studio</div></div></DropdownMenuItem>
 					{/* Deck CRUD — New deck AND Import deck… — lives in the deck switcher, so
 					    the launcher is app navigation only and the two adjacent menus never
 					    offer the same action twice. Import sat here until 2026-10, where people
@@ -8768,7 +8769,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		...(/^\s{0,3}(?:```|~~~)/m.test(source) ? [{ id: 'format-code', group: 'actions', label: 'Format code blocks', icon: Braces, keywords: ['format', 'prettier', 'pretty print', 'indent', 'code'], run: () => runFormatCode(editorRef.current, notify) } satisfies StudioCommand] : []),
 		{ id: 'toggle-mode', group: 'actions', label: 'Switch light / dark mode', icon: SunMoon, keywords: ['dark', 'light', 'night', 'mode'], run: toggleMode },
 		{ id: 'slide-settings', group: 'actions', label: 'Slide settings — look, notes', icon: FileSliders, keywords: ['speaker notes', 'notes', 'slide options'], run: () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); } },
-		{ id: 'fabricate', group: 'actions', label: 'Fabricate — Theme & Component Studio', icon: PencilRuler, run: () => setView('fabricate') },
+		{ id: 'foundry', group: 'actions', label: 'Foundry — Theme & Component Studio', icon: PencilRuler, run: () => setView('foundry') },
 		// Read-only: the article is a way to read the deck, so it is offered on the reading surface
 		// alone — the same place its bar button lives.
 		...(effectiveStop === 'read' ? [{ id: 'read-article', group: 'actions', label: 'Read as an article', icon: FileText, run: () => setView('article') } satisfies StudioCommand] : []),
@@ -8844,7 +8845,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// NOT "‹ Studio", which is what this shipped as for one commit and was wrong in a
 		// way worth naming: it says you are LEAVING the Studio, and you never do. Every
 		// one of these panels is inside it. The three real destinations are the deck, the
-		// Fabricate view, and this menu — and `hostLabel` is the first two.
+		// Foundry view, and this menu — and `hostLabel` is the first two.
 		<PanelNav
 			back={drawerPendingReturn ? DRAWER_LABEL : hostLabel}
 			// Tapping the deck means "put me on the deck". Without this it meant "go back
@@ -8873,7 +8874,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* Announce a stop change to assistive tech — the surface can change from a
 			    keystroke (⌘.) or the "Edit this slide" reveal, which would otherwise be
 			    silent (M3/M4 a11y). `stopAnnounce` starts empty and is updated only on a
-			    real change (never on mount, never behind Fabricate) by the effect above. */}
+			    real change (never on mount, never behind Foundry) by the effect above. */}
 			<div role="status" aria-live="polite" className="sr-only">{stopAnnounce}</div>
 			{/* What the last undo or redo did ("Undid: Theme → Cuoio"), for assistive tech (Filo note §3.4). */}
 			<Announce message={undoSay} />
@@ -9210,7 +9211,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 
 			{/* ── Body ─────────────────────────────────────────────────── */}
 			{view === 'article' ? (
-				/* A full view branch, so it carries its own `main` for the same reason Fabricate
+				/* A full view branch, so it carries its own `main` for the same reason Foundry
 				   does (the ADR's §10-R-M1 miss). This one matters twice over: the whole point of
 				   the view is that a text extractor reading the TOP-LEVEL document finds the deck
 				   here, so the landmark and the heading spine are the deliverable, not chrome. */
@@ -9228,8 +9229,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						/>
 					</React.Suspense>
 				</main>
-			) : view === 'fabricate' ? (
-				/* Fabricate is a full view branch, so it needs its OWN `main` — the ADR's first
+			) : view === 'foundry' ? (
+				/* Foundry is a full view branch, so it needs its OWN `main` — the ADR's first
 				   draft missed exactly this branch (§10-R-M1). `React.Suspense` renders no DOM
 				   node, so the landmark goes inside it, around the view. */
 				<main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col">
@@ -9240,8 +9241,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
 					    the heading would be page content sitting in no landmark. */}
 					<h1 className="sr-only">Lattice Studio</h1>
-					<React.Suspense fallback={<div className="grid flex-1 place-items-center text-[13px] text-muted-foreground">Loading the Fabricate studio…</div>}>
-						<Fabricate options={options} catalog={components} seed={fabricateSeed} savedThemes={savedThemes} savedComponents={localComponents} savedFinishes={savedFinishes} savedScenes={savedScenes} onClose={() => { setFabricateSeed(null); setView('compose'); }} onSaved={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); }} onInsert={(skeleton) => applyDeckOp(addAfterAt(sourceRef.current, hereAt, skeleton), { label: 'Insert slide' })} onOpenWorkspace={() => setWorkspaceOpen(true)} />
+					<React.Suspense fallback={<div className="grid flex-1 place-items-center text-[13px] text-muted-foreground">Loading the Foundry studio…</div>}>
+						<Foundry options={options} catalog={components} seed={foundrySeed} savedThemes={savedThemes} savedComponents={localComponents} savedFinishes={savedFinishes} savedScenes={savedScenes} onClose={() => { setFoundrySeed(null); setView('compose'); }} onSaved={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); }} onInsert={(skeleton) => applyDeckOp(addAfterAt(sourceRef.current, hereAt, skeleton), { label: 'Insert slide' })} onOpenWorkspace={() => setWorkspaceOpen(true)} />
 					</React.Suspense>
 				</main>
 			) : landscapePhone ? (
@@ -9634,7 +9635,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* Compact (tablet/mobile): Library is the right Sheet. Desktop-Craft renders it
 			    docked in the assistant slot instead (above), so the sheet is compact-only.
 			    Gated on the compose view like its Architect/Lenses sheet peers, so it never
-			    floats over the full-screen Fabricate surface. */}
+			    floats over the full-screen Foundry surface. */}
 			{compact && view === 'compose' && libraryMounted && (
 				<PanelDrillBack to={drillTo('library')}><PanelLoader panel={libraryPanel} sheet open={libraryOpen} shell={(body) => <LibraryShell open={libraryOpen} onOpenChange={setLibraryOpen}>{body}</LibraryShell>}>
 					{(Library) => (

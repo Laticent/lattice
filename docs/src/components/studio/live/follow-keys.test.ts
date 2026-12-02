@@ -118,7 +118,7 @@ describe('settings rows that can be marked', () => {
 	it('keep the widest view Live sends within the limit, so no key is dropped for size', () => {
 		const widest = {
 			panel: 'library',
-			view: 'fabricate',
+			view: 'foundry',
 			presenting: false,
 			asking: true,
 			inspector: 'slide',

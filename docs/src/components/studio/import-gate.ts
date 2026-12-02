@@ -4,7 +4,7 @@
 // ── WHY THIS IS SCOPED TO THE IMPORT, AND NOT TO THE STORE ───────────────────
 //
 // The first cut of this guard lived in `saveStudioTheme`, on the reasoning that the
-// import, the workspace restore and Fabricate's own Save all meet there, so one
+// import, the workspace restore and Foundry's own Save all meet there, so one
 // guard covers all three. That reasoning is right for a NON-DESTRUCTIVE action —
 // it is why version history sits in `putAsset` — and wrong for a REFUSAL, because a
 // refusal's false positives destroy work rather than merely pausing a preview.
@@ -16,7 +16,7 @@
 //       selector trips it too.
 //   `@import 'indaco'; :root{…}`        → blocked. A composing theme is rejected
 //       unless the caller passes a registry, and 18 of the 32 SHIPPED themes are
-//       blocked under the default. Fabricate's CSS view lets an author type exactly
+//       blocked under the default. Foundry's CSS view lets an author type exactly
 //       this, and the theme gate models it as a first-class case (`composes`).
 //
 // Before the guard, either of those saved and previewed blank — recoverable, and the
@@ -28,7 +28,7 @@
 //
 // So the refusal applies where the threat model actually says it should: a file from
 // someone else, where the AUTHOR and the VICTIM can be different people. Your own
-// hand-edit is your own risk, and the live findings in Fabricate already tell you what
+// hand-edit is your own risk, and the live findings in Foundry already tell you what
 // is wrong with it. The Library `.zip`, a `.lattice`'s packages and a workspace backup
 // are all files, so all three run these gates, and all three run them PER ITEM: a
 // refused item is skipped and named, and the rest of the file still comes in. That is
@@ -124,7 +124,7 @@ export async function refuseImportedPluginStyles(css: string, name: string): Pro
  * is the same hole in the same file: hostile component CSS reaches the same
  * same-origin preview `<style>` (`single-slide-render.ts`) and every export, and the
  * intended workflow — import, then insert the skeleton — is what fires it. `gateCss`
- * already runs on component CSS in Fabricate for live findings, so this is the same
+ * already runs on component CSS in Foundry for live findings, so this is the same
  * "guards a preview, not the library" gap, closed on the same path.
  *
  * The skeleton (`gallery.md`) is the other half of that workflow: Insert makes it the

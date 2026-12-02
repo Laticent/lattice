@@ -65,7 +65,7 @@ finish-override:
     intensity: 4        # any layer is overridable
 \`\`\`
 
-The Fabricate designer bakes the backdrop into the finish; \`finish-override:\` deep-merges over it and regenerates the finish CSS — in the Studio preview and every export.
+The Foundry designer bakes the backdrop into the finish; \`finish-override:\` deep-merges over it and regenerates the finish CSS — in the Studio preview and every export.
 `;
 
 let dir;
@@ -106,6 +106,6 @@ test('NOTE: a heading-less code slide keeps its block on one page and its note o
   const run = pages.filter((p) => p.slide === '2');
   assert.deepEqual(run.map((p) => p.role), ['body', 'closing']);
   assert.match(run[0].text, /any layer is overridable/);
-  assert.doesNotMatch(run[0].text, /Fabricate designer/);
-  assert.match(run[1].text, /Fabricate designer/);
+  assert.doesNotMatch(run[0].text, /Foundry designer/);
+  assert.match(run[1].text, /Foundry designer/);
 });

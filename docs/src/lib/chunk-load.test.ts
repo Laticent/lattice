@@ -11,10 +11,10 @@ describe('isChunkLoadError', () => {
 	// Verbatim shapes, per engine, captured from real rejections — not copied from docs.
 	// iOS Safari's wording matters most: the tab-restore path that motivated this is a phone.
 	const REAL_MESSAGES = [
-		['Chromium / Vite', 'Failed to fetch dynamically imported module: https://lattice.style/_astro/Fabricate.D1x2y3.js'],
+		['Chromium / Vite', 'Failed to fetch dynamically imported module: https://lattice.style/_astro/Foundry.D1x2y3.js'],
 		['Firefox', 'error loading dynamically imported module: https://lattice.style/_astro/Editor.abc.js'],
 		['Safari / WebKit (iOS)', 'Importing a module script failed.'],
-		['Safari, older phrasing', 'Unable to load module script: /_astro/Fabricate.D1x2y3.js'],
+		['Safari, older phrasing', 'Unable to load module script: /_astro/Foundry.D1x2y3.js'],
 		['Vite CSS preload', 'Unable to preload CSS for /_astro/studio.abc.css'],
 		['WebKit behind a captive portal (200 + text/html)', "'text/html' is not a valid JavaScript MIME type."],
 	] as const;
