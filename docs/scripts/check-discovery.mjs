@@ -18,12 +18,12 @@
 //   5. Every page (404 included, redirect stubs and playground frames not) names the llms.txt
 //      router with exactly one DESCRIBEDBY_TAG, which md-twins.mjs writes. And the homepage's initial HTML carries the agent entry (#3522 E2-S01): one visible anchor
 //      to AGENT_ENTRY and each HOME_AGENT_LINKS tag, every target a built file.
-//   7. Search signals (search-signals.mjs): each indexable page's canonical names the page itself;
-//      no two indexable pages share a <title> or a description; the homepage carries a schema.org
-//      WebSite record; /components/ links every component page with a plain <a href>.
 //   6. Every component page's static HTML carries its agent contract (#3522 E2-S06): the
 //      capacity, density and venue budgets, each slot's written form and each variant's slot
 //      change, as tools/build-component-docs.js writes them into <name>.docs.md.
+//   7. Search signals (search-signals.mjs): each indexable page's canonical names the page itself;
+//      no two indexable pages share a <title> or a description; the homepage carries a schema.org
+//      WebSite record; /components/ links every component page from its cards (<main>) with a plain <a href>.
 //
 // Not checked: redirect stubs (Astro writes them with their own noindex + canonical), the
 // 404 page, and the baked playground frames under /playground/v/, which are not routes.

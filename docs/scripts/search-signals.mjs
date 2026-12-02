@@ -78,8 +78,13 @@ export function siteSchemaProblems(html, origin) {
 	return problems;
 }
 
-/** [] when the catalog page carries a plain <a href> to every component route. */
+/**
+ * [] when the catalog's cards, in <main>, carry a plain <a href> to every component route. The left
+ * nav links each page too; scoping to <main> keeps a card that turned into a click handler from
+ * passing on the nav's link. An empty route list is a problem: a check over nothing proves nothing.
+ */
 export function catalogLinkProblems(html, routes) {
-	const hrefs = new Set(selectAll('a[href]', headOf(html)).map((a) => new URL(String(a.properties.href), 'https://x.invalid').pathname));
+	if (routes.length === 0) return ['found no component routes to check; the route filter in check-discovery.mjs matched nothing'];
+	const hrefs = new Set(selectAll('main a[href]', headOf(html)).map((a) => new URL(String(a.properties.href), 'https://x.invalid').pathname));
 	return routes.filter((r) => !hrefs.has(r)).map((r) => `/components/ has no <a href="${r}"> in its static HTML; a crawler cannot reach it without a script`);
 }

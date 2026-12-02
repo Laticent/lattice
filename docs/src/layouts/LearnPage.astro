@@ -29,7 +29,7 @@ const ownLicense = d.kind === 'library' ? d.facts.find((f) => f.k === 'License')
 const license = ownLicense ? `${d.name}: ${ownLicense} · Lattice: AGPL-3.0` : undefined;
 // Its own description, not the live page's (`${promise} ${intro}`): two pages with one
 // description read to a search engine as one page twice (check-discovery fails a repeat).
-const learnDescription = `${plainText(d.useWhen)} Learn ${d.name} step by step: the problem it solves, how to use it, and what it doesn't do.`;
+const learnDescription = `${plainText(d.useWhen)} How to use it, step by step.`;
 ---
 
 <CatalogLayout title={`${d.name} — learn the ${k.label.toLowerCase()} · Lattice`} description={learnDescription} license={license}>

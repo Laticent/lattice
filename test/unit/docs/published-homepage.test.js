@@ -1,4 +1,5 @@
-// Every package we publish names its page on lattice.style as its npm homepage, and the README
+// Every public package (not `private`; a superset of tools/release-packages.js PUBLISH_SET, so a
+// library that joins the release already complies) names its page on lattice.style as its npm homepage, and the README
 // links the docs on lattice.style, not the retired laticent.github.io/lattice/ host (which only
 // 301s). An npm "Homepage" link and a README link are the two external links we control; each one
 // that lands on a redirect or on GitHub instead of the site is a link the site does not get.

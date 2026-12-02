@@ -47,11 +47,18 @@ describe('siteSchemaProblems', () => {
 describe('catalogLinkProblems', () => {
 	const routes = ['/components/anchor/title/', '/components/chart/bar/'];
 	it('passes a catalog whose cards are plain links', () => {
-		const html = '<body><a href="/components/anchor/title/">title</a><a href="/components/chart/bar/">bar</a></body>';
+		const html = '<body><main><a href="/components/anchor/title/">title</a><a href="/components/chart/bar/">bar</a></main></body>';
 		expect(catalogLinkProblems(html, routes)).toEqual([]);
 	});
+	it('fails a card that is not a link even when the nav links its page', () => {
+		const html = '<body><nav><a href="/components/chart/bar/">bar</a></nav><main><a href="/components/anchor/title/">t</a><div onclick="go()">bar</div></main></body>';
+		expect(catalogLinkProblems(html, routes)).toHaveLength(1);
+	});
+	it('fails when there are no routes to check', () => {
+		expect(catalogLinkProblems('<main></main>', [])).toHaveLength(1);
+	});
 	it('fails a card that is only a click handler, and a link inside a <template>', () => {
-		const html = '<body><a href="/components/anchor/title/">t</a><div data-href="/components/chart/bar/" onclick="open()">bar</div><template><a href="/components/chart/bar/">bar</a></template></body>';
+		const html = '<body><main><a href="/components/anchor/title/">t</a><div data-href="/components/chart/bar/" onclick="open()">bar</div><template><a href="/components/chart/bar/">bar</a></template></main></body>';
 		expect(catalogLinkProblems(html, routes)).toHaveLength(1);
 	});
 });
