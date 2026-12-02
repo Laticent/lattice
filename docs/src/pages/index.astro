@@ -277,7 +277,7 @@ const nextSteps = nextStepsFor(url);
 	<body>
 		<SiteHeader palettes={palettes} />
 
-		<main>
+		<main data-engine={engineUrl}>
 			{/* Hero — THREE grid children. Below lg the DOM order rules: copy → actions → demo, so a
 			     phone keeps both buttons on the first screen. At lg the copy and actions sit in column 1
 			     and the Studio demo spans both rows of column 2. */}
@@ -330,7 +330,7 @@ const nextSteps = nextStepsFor(url);
 							quarterly review cycles through every theme: the colors change; the words, numbers and layout don’t.
 						</p>
 					</div>
-					<RestyleShowcase client:visible data={restyleData} />
+					<RestyleShowcase client:visible={{ rootMargin: '1000px' }} data={restyleData} />
 				</div>
 			</section>
 
@@ -366,7 +366,7 @@ const nextSteps = nextStepsFor(url);
 						<div class="grid grid-cols-1 items-start gap-x-[clamp(24px,3vw,44px)] gap-y-7 lg:grid-cols-[1.05fr_1fr]">
 							<div class="min-w-0 lg:col-start-1 lg:row-start-1"><StudioCopy /></div>
 							<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-								<StudioPreview client:visible data={studioData} />
+								<StudioPreview client:visible={{ rootMargin: '1000px' }} data={studioData} />
 							</div>
 							<div class="min-w-0 lg:col-start-1 lg:row-start-2">
 								<StudioActions studioHref={url('studio/')} newDeckHref={url('studio/') + '?new=1'} />
@@ -461,6 +461,7 @@ const nextSteps = nextStepsFor(url);
 		     its first frame until the fonts are in AND most of the window is on screen, then restarts it
 		     from 0. Without this script (or with reduced motion) the sketch behaves as before: CSS only. */}
 		<script>
+			import { ensureEngine } from '../lib/load-engine';
 			const wt = document.querySelector<HTMLElement>('.wt');
 			const win = wt?.querySelector<HTMLElement>('.wt-win');
 			if (wt && win && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
@@ -481,6 +482,15 @@ const nextSteps = nextStepsFor(url);
 					for (const a of wt.getAnimations({ subtree: true })) a.currentTime = 0;
 					wt.classList.remove('wt-hold');
 				});
+			}
+			// Start the engine once the page is idle (owner, #3765: "start rendering sooner"), so a
+			// frame a visitor scrolls to draws without first waiting for the engine. ensureEngine is
+			// the one loader every frame shares, so this is the same download, only earlier.
+			const engine = document.querySelector('main')?.dataset.engine;
+			if (engine) {
+				const warm = () => void ensureEngine(engine).catch(() => {});
+				if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 3000 });
+				else setTimeout(warm, 1500);
 			}
 		</script>
 	</body>

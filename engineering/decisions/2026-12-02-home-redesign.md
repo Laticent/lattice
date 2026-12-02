@@ -487,3 +487,32 @@ notes in #3763 stay one person's view, weighed where they hold.
   green on desktop, mobile, WebKit phone and Gecko. Home HTML 109.7 KiB (ceiling 115.4), startup
   JavaScript 305.7 KB (under `main`).
 
+
+## 18. Round 3: the owner's score review (2026-12-02, in this PR)
+
+- **The sketch renders as you type.** Lattice re-renders on each edit, so "Lattice designs it" is no
+  longer a step of its own: the slide's title types with the editor's headline and each bar rises as
+  its line lands. Three steps: Choose a layout · Write. The slide keeps up. · The assistant sharpens it.
+- **It starts when seen.** Measured before: the sketch began at ~140 ms, the fonts landed at ~1 s, and
+  on a phone it sat below the fold. A small script holds it on frame 0 until the fonts are in and 60%
+  of the window is on screen, then starts it from 0 (`e2e/hero-walkthrough.spec.ts`, WebKit phone).
+- **Expand zooms.** On a portrait phone the expand view was no wider than the frame. The dialog now
+  reuses the Studio's pinch zoom (`lib/preview-zoom.ts`) to 4x; the frame's button reads "Tap to zoom"
+  on a touch phone; the close is a quiet 16px glyph (`e2e/slide-expand-zoom.spec.ts`, failing arm:
+  without the iframe's `pointer-events: none` the pinch never reaches the zoom surface).
+- **Slides start sooner** (owner's pick of three; baking a first paint and leaving it were the others).
+  Every frame starts about a screen (1000px) before it scrolls in, and the engine loads at idle.
+  Evidence (Chromium, local `build:e2e` preview, medians of 5):
+
+  | Measure | Before | After |
+  |---|---|---|
+  | Desktop, first live slide after load | 1,079 ms | 1,048 ms |
+  | Phone, jump to the brand frame, slide drawn after | 1,264 ms | 1,053 ms |
+  | Phone, jump to the audience frame, slide drawn after | 834 ms | 671 ms |
+  | Phone, reader-paced scroll, total time a frame sat on screen blank (3 runs) | 176, 144, 144 ms | 0, 0, 0 ms |
+
+  The Studio's own speedups (#3752 saved copy, #3734, #3710, #3692) do not carry here: they paint a
+  copy saved on an earlier visit, and a first-time visitor has none.
+- **Polish:** a 0.96 : 1.04 hero split with one sentence per H1 line; the Studio frame shows the
+  welcome deck's stats slide, not its jargon cover; one headline in the brand section; a shorter
+  Ask row; the color-blind swatches in their own row on a phone.

@@ -121,7 +121,7 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 						begin();
 					}
 				},
-				{ rootMargin: '200px' },
+				{ rootMargin: '1000px' },
 			);
 			io.observe(host);
 		} else {

@@ -56,7 +56,7 @@ export default function FieldCardsLive({ data }: { data: FieldCardsData }) {
 			});
 		};
 
-		// Lazy PER HOST: each card renders as IT nears the viewport (rootMargin 300px).
+		// Lazy PER HOST: each card renders as IT nears the viewport (rootMargin 1000px, about a screen early).
 		// When a live slide sat directly under the hero, one observer on the first
 		// host's section started all seven slide frames at page load — seven
 		// font sets and runtimes at once, which kept the landing from ever reaching
@@ -69,7 +69,7 @@ export default function FieldCardsLive({ data }: { data: FieldCardsData }) {
 					for (const h of near) io?.unobserve(h);
 					if (near.length) renderSome(near);
 				},
-				{ rootMargin: '300px' },
+				{ rootMargin: '1000px' },
 			);
 			for (const h of hosts) io.observe(h);
 		} else {
