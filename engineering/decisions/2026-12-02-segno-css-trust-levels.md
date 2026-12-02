@@ -154,23 +154,28 @@ the theme gate can call `checkCss` without the component manifest schema. `gateC
 - **The work caps.** Two token caps hold at every level: 32 levels of `(`, `[` or a function, and 32 levels of `{`
   (rule `css-depth`). The scope walk's per-sheet budget and its nesting cap hold wherever the walk runs; at `'trusted'`
   it does not run, so there is no walk to bound.
-- **The count check points at a line**: the first `url(`, `@import` or `image-set(` in the text that CSS does not read.
+- **The count check compares positions, not totals, and points at a line**: the first `url(`, `@import` or
+  `image-set(` that the text spells and CSS does not read, or that CSS reads and the text does not spell (`<!--url(`).
+  A compare of totals let one of each cancel out (the #3769 red team).
+- **The bench** is a tier of `test/benchmark/engine-bench.mjs` (`cssCheckDatasets` in `test/benchmark/baseline.json`,
+  gated on findings), not `css-readers-bench.mjs`, which compares frozen readers and keeps no baseline.
 
-**Measured** (this machine, Node 22, median of 21 calls on a fresh string each; `npm run bench` holds the record in
-`test/benchmark/baseline.json` under `cssCheckDatasets`):
+**Measured** on the build machine (Node 22, 4 cores), `main` and this build interleaved round by round, because one
+arm run after the other read 3 to 15% apart on identical work:
 
 | | `main` | this build |
 |---|---|---|
-| `gateCss` on chart-family.styles.css (the Fabricate path; bar 28.5 ms) | 28 to 35 ms | 24 to 31 ms |
-| `checkCss` `'trusted'` on the same sheet | none | 4 to 6 ms |
-| `gateThemeCss` on indaco | 3.0 ms | 2.6 ms |
+| `gateCss` on chart-family.styles.css, the Fabricate path (bar: 28.5 ms); median of 6 rounds of 31 calls | 31 ms (26 to 34) | 25 ms (23 to 32) |
+| `checkCss` `'trusted'` on the same sheet (bench median) | none | 6.9 ms |
+| CLI render to `.html`, 0 / 5 / 20 installed packages (median of 7, `cli-packages-bench.mjs`) | 1885 / 2481 / 2509 ms | 2004 / 2312 / 2456 ms |
 
-The build is faster than `main` because the comment mask and the escape decode, which each scanner made for itself,
-are now made once per sheet and shared (`prepareCss`, lib/core/css-scan.js). The CLI render with 0, 5 and 20 installed
-packages: `cli-packages-bench.mjs` in this folder, figures in the build PR.
+The 0-package arm runs no gate; loading the package gate differs by 0 to 4 ms between the trees, so its gap is the
+machine. The build is faster because the comment mask and the escape decode, which each scanner made for itself, are
+made once per sheet and shared: `gateCss` makes one `prepareCss` reading and hands it to `checkCss` and its three house
+rules.
 
 **Behavior** (`gate-differential.mjs` in this folder): over the 168 tracked sheets and 3,000 seeded hostile mutations,
-`gateCss` and `gateThemeCss` return the same findings as `main`, line for line, apart from the two new rules. At
+`gateCss` and `gateThemeCss` return the same findings as `main`, in the same order and line for line, apart from the two new rules. At
 `'trusted'` none of the 168 sheets is refused. At `'untrusted'` the count check refuses 17 of them, every one for a
 comment or string that spells `url(` or `@import` (the "16 of 149" above, measured again); 8 are shipped themes, pinned
 by name in test/unit/palette/theme-gate.test.js.

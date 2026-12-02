@@ -9,7 +9,7 @@
  *   node engineering/decisions/2026-12-02-segno-css-trust-levels/cli-packages-bench.mjs [tree ...]
  *
  * Each `tree` is a checkout holding lattice.js (default: this one); pass the base branch's to compare. Prints the median
- * of RUNS renders per tree and package count, as a markdown table. The deck renders to `.html`: no browser, so the
+ * of RUNS renders per tree and package count, as a markdown table; the trees take turns each round. The deck renders to `.html`: no browser, so the
  * figure is the engine and the gates, not Chromium.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -50,21 +50,25 @@ const deck = path.join(deckDir, 'deck.md');
 fs.writeFileSync(deck, '---\ntheme: indaco\n---\n\n# One slide\n\nA paragraph.\n\n---\n\n<!-- @meta{class=bench-pkg-0} -->\n\n## Two\n');
 
 const homes = Object.fromEntries(COUNTS.map((n) => [n, store(n)]));
-const rows = [];
-for (const tree of TREES) {
+// Interleaved: each round renders every tree and count once, so machine drift lands on every arm alike.
+const times = new Map();
+const key = (tree, n) => `${tree}\u0000${n}`;
+for (let k = 0; k < RUNS + 1; k++) {
   for (const n of COUNTS) {
-    const ms = [];
-    for (let k = 0; k < RUNS + 1; k++) {
+    for (const tree of TREES) {
       const t0 = process.hrtime.bigint();
       const r = spawnSync(process.execPath, [path.join(tree, 'lattice.js'), deck, path.join(deckDir, 'out.html')], { encoding: 'utf8', env: { ...process.env, LATTICE_HOME: homes[n] } });
       const t = Number(process.hrtime.bigint() - t0) / 1e6;
       if (r.status !== 0) throw new Error(`${tree} with ${n} packages failed: ${r.stderr.slice(0, 400)}`);
-      if (k > 0) ms.push(t); // the first run warms the disk cache
+      if (k > 0) times.set(key(tree, n), [...(times.get(key(tree, n)) ?? []), t]); // round 0 warms the disk cache
     }
-    ms.sort((a, b) => a - b);
-    rows.push({ tree, n, ms: ms[ms.length >> 1] });
   }
 }
+const rows = [...times].map(([k, ms]) => {
+  const [tree, n] = k.split('\u0000');
+  ms.sort((a, b) => a - b);
+  return { tree, n: Number(n), ms: ms[ms.length >> 1] };
+});
 console.log(`| Tree | 0 packages ms | 5 packages ms | 20 packages ms |\n|---|---|---|---|`);
 for (const tree of TREES) {
   const at = (n) => Math.round(rows.find((r) => r.tree === tree && r.n === n).ms);

@@ -45,6 +45,7 @@ describe('checkCss — the options', () => {
     assert.throws(() => checkCss('a{}', { component: null, checks: { caps: false } }), /hold at every level/);
     assert.throws(() => checkCss('a{}', { component: null, checks: { sinkGuard: false } }), /hold at every level/);
     assert.throws(() => checkCss('a{}', { component: 'Bad Name' }), /component must be/);
+    for (const c of [false, true, ['x'], { toString: () => 'x' }]) assert.throws(() => checkCss('a{}', { component: c }), /component must be/, String(c));
     assert.throws(() => checkCss('a{}', { component: null, allowImports: 'lattice' }), /allowImports must be a function/);
   });
 
@@ -94,6 +95,19 @@ describe('checkCss — each check, at each level', () => {
   });
 });
 
+describe('checkCss — a prepared reading', () => {
+  test('a reading of another sheet is refused, not trusted', () => {
+    const { checkPrepared } = require('../../../lib/core/css-check.js');
+    const { prepareCss, findCssExfil, findCssImports } = require('../../../lib/core/css-scan.js');
+    const evil = 'section.x { background: url(//evil.example/a) }';
+    const other = prepareCss('section.x { color: red }');
+    assert.throws(() => checkPrepared(evil, other, { component: 'x' }), /different sheet/);
+    assert.throws(() => findCssExfil(evil, other), /different sheet/);
+    assert.throws(() => findCssImports(evil, other), /different sheet/);
+    assert.equal(checkPrepared(evil, prepareCss(evil), { component: 'x' }).ok, false);
+  });
+});
+
 describe('checkCss — the import allowlist', () => {
   const css = "@import 'ardesia';\n@import url(//evil.example/x.css);";
   test('no allowlist refuses every import', () => {
@@ -125,6 +139,8 @@ describe('checkCss — the count backstop', () => {
       '@IMP\\6fRT "lattice";',
       'a { b: myurl(x) }',
       'a { b: url (x) }',
+      'a {} @import-x;',
+      'a {} @imports;',
     ]) assert.deepEqual(count(css), [], css);
   });
   test('a url(, @import or image-set( that CSS does not read is refused', () => {
@@ -138,11 +154,19 @@ describe('checkCss — the count backstop', () => {
       'a { b: url(url(x)) }',
       'a { b: url\\(x) }',
       'a { b: my-image-set(x) }',
+      'a {} <!--url(#x)-->',
     ]) assert.equal(count(css).length, 1, css);
+  });
+  test('compared by position: one CSS reads that the text scan misses cannot pay for one hidden in a comment', () => {
+    // The #3769 red team: a total-count compare balanced `<!--url(#a)` (read, not spelled) against `/* url( */`.
+    const [f] = count('section.x { --k: <!--url(#a); color: red }\n/* see url( here */');
+    assert.ok(f, 'the pair must not cancel');
+    assert.equal(f.line, 1);
+    assert.match(f.message, /CSS reads a `url\(` on this line that is not spelled as one/);
   });
   test('the finding says what to change, on the line that holds it', () => {
     const [f] = count('a {}\n\n/* url( */');
-    assert.match(f.message, /holds 1 `url\(`, but CSS reads 0: .*Reword the comment or string on this line so it does not spell `url\(`/);
+    assert.match(f.message, /this line spells `url\(` where CSS does not read one: .*Reword it so it does not spell `url\(`/);
     assert.equal(f.line, 3);
     assert.equal(count('a {}\nb { content: "\\75rl(" }')[0].line, 2, 'an escaped one, in a string');
   });
@@ -160,6 +184,12 @@ describe('checkCss — the work caps hold at every level', () => {
       assert.equal(checkCss(`${'a{'.repeat(32)}${'}'.repeat(32)}`, opts).ok, true);
     });
   }
+  test('bare braces past the cap are refused with a component too (the walk sees only blocks with a head)', () => {
+    const deep = `${'{'.repeat(40)}${'}'.repeat(40)}`;
+    for (const css of [`section.x{${deep}}`, `@keyframes x-a{${deep}}`]) {
+      assert.deepEqual(checkCss(css, { component: 'x' }).findings.map((f) => f.rule), ['css-depth'], css);
+    }
+  });
   test('with a component, the scope walk reports the brace cap as a cap', () => {
     const r = checkCss(`section.x{${'& a{'.repeat(33)}${'}'.repeat(34)}`, { component: 'x' });
     assert.ok(r.findings.length > 0 && r.findings.every((f) => f.check === 'caps'), JSON.stringify(checksOf(r)));

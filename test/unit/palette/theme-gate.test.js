@@ -132,6 +132,11 @@ describe('theme gate — the generated template', () => {
     });
     assert.deepEqual(errors(gateThemeCss(css)).map(f => f.check), ['countBackstop']);
   });
+
+  test('a fetch is reported before a rejected import, as before the trust levels (the first finding is the message an import shows)', () => {
+    const r = gateThemeCss("@import 'nope';\na { b: url(//evil.example/x) }");
+    assert.deepEqual(errors(r).map(f => f.rule), ['css-url-remote', 'theme-import']);
+  });
 });
 
 describe('theme gate — the @import allowlist, reject case by reject case', () => {

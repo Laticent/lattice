@@ -3,7 +3,8 @@
  * gate-differential — `gateCss` and `gateThemeCss` on this tree against the same gates in another tree (the base branch),
  * over every tracked sheet under themes/ and lib/ plus a seeded corpus of hostile mutations. The build PR for
  * `checkCss` claims the gates refuse what they refused before, plus the count check: this prints every finding that
- * differs once the two new rules (`css-count`, `css-depth`) and the new `check` field are set aside.
+ * differs once the two new rules (`css-count`, `css-depth`) and the new `check` field are set aside. Findings are
+ * compared IN ORDER: the first one is the message an import refusal shows.
  *
  *   git archive origin/main lib | tar -x -C /tmp/base && ln -s "$PWD/node_modules" /tmp/base/node_modules
  *   node engineering/decisions/2026-12-02-segno-css-trust-levels/gate-differential.mjs /tmp/base [seeds]
@@ -43,7 +44,7 @@ function* corpus() {
     yield [`seed ${i}`, css];
   }
 }
-const norm = (fs_) => fs_.filter((f) => f.rule !== 'css-count' && f.rule !== 'css-depth').map(({ check, ...f }) => JSON.stringify(f)).sort();
+const norm = (fs_) => fs_.filter((f) => f.rule !== 'css-count' && f.rule !== 'css-depth').map(({ check, ...f }) => JSON.stringify(f));
 const nameOf = (f) => (/\/([a-z][a-z0-9-]*)\.styles\.css$/.exec(f) ?? [])[1] ?? 'x';
 let n = 0;
 const diffs = [];
