@@ -21,7 +21,8 @@ on:
     # check keep working. `workflow_dispatch` loses the PR base and reports under another event;
     # `issue_comment` runs the default branch's ci.yml and attaches no check to the PR head; a label set
     # by GITHUB_TOKEN triggers nothing. Any other label also starts a run: the gate then carries the
-    # head's newest `ci` verdict forward, so labeling a built PR never turns it red.
+    # head's newest `ci` verdict forward, so labeling a built PR never turns it red. Any run that built
+    # nothing carries it the same way, and a green build re-runs the stale failed run on its head.
     types: [opened, synchronize, reopened, ready_for_review, labeled]
   # The merge queue runs CI on the PR tentatively rebased onto current main
   # (plus any PRs ahead of it). THIS aggregate `ci` check is the required gate
@@ -1395,6 +1396,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       pull-requests: write # post the CI-green beacon comment that wakes a subscribed session
+    outputs:
+      superseded: ${{ steps.gate.outputs.superseded }}
     steps:
       - name: Verify gate
         id: gate
@@ -1467,20 +1470,25 @@ jobs:
           # AN UNSIGNALLED HEAD FAILS (#3656 slice 8). On a ready PR `changes` skips exactly when the run
           # carries no build signal (its `if:` is the signal), so every tier skipped and this run tested
           # nothing. GitHub counts a skipped required check as passing, so the gate must not skip: it fails.
-          # The one exception is an unrelated label on a head that is already built: the head's newest
-          # completed `ci` verdict stands, so labeling a green PR never turns it red. A force-push back to
-          # an old head is a `synchronize`, which fails here first, so the newest verdict is never stale.
+          # The one exception is a head that is already built: its newest completed `ci` verdict stands,
+          # whatever the event (an unrelated label, a push back to a built SHA, or a re-run). The verdict is
+          # read per SHA, so a push to a NEW head has none and fails. A force-push back to a SHA that was built
+          # green now reads green on that build, made against an older main; that is accepted, because the
+          # merge queue rebuilds every PR on current main before it merges (it used to fail here first). Owner, 2026-12-02, "Go with A" (event
+          # 55c9f46d): a push's failed run could be filed as the NEWER check suite than the ci:run build that
+          # followed it, so GitHub read the PR as blocked though its build was green (#3751, #3762). The green
+          # build re-runs that failed run (the `ci-clear-stale` job below), and the re-run passes here.
           if [ "${{ github.event_name }}" = "pull_request" ] && [ "$changes" = "skipped" ]; then
             sha="${{ github.event.pull_request.head.sha }}"
+            verdict=$(gh api "repos/${{ github.repository }}/commits/${sha}/check-runs?check_name=ci&filter=all&per_page=100" \
+              --jq '[.check_runs[] | select(.status == "completed" and .app.slug == "github-actions")] | sort_by(.started_at) | last | .conclusion // "none"' 2>/dev/null) || verdict="unreadable"
+            if [ "$verdict" = "success" ]; then
+              echo "a head that is already built: its newest ci verdict (success) stands"
+              echo "carried=true" >> "$GITHUB_OUTPUT"
+              echo "CI gate passed."
+              exit 0
+            fi
             if [ "${{ github.event.action }}" = "labeled" ]; then
-              verdict=$(gh api "repos/${{ github.repository }}/commits/${sha}/check-runs?check_name=ci&filter=all&per_page=100" \
-                --jq '[.check_runs[] | select(.status == "completed" and .app.slug == "github-actions")] | sort_by(.started_at) | last | .conclusion // "none"' 2>/dev/null) || verdict="unreadable"
-              if [ "$verdict" = "success" ]; then
-                echo "an unrelated label on a head that is already built: its newest ci verdict (success) stands"
-                echo "carried=true" >> "$GITHUB_OUTPUT"
-                echo "CI gate passed."
-                exit 0
-              fi
               echo "::error::head not built: no passing ci verdict on ${sha} (newest: ${verdict}). Add the ci:run label to build it."
               exit 1
             fi
@@ -1741,3 +1749,37 @@ jobs:
             await github.rest.issues.createComment({
               ...context.repo, issue_number: context.issue.number, body,
             });
+
+  # ── A stale head-not-built run never blocks a green PR (owner, 2026-12-02, "Go with A", event 55c9f46d) ──
+  # A push starts a run that builds nothing, and its gate fails "head not built". The ci:run build that follows
+  # goes green, but GitHub can file the push's run as the NEWER check suite, read its failure, and hold the PR
+  # "blocked" (#3751, #3762). So once a real build's `ci` has passed and FINISHED (this job needs it, so the green
+  # `ci` check run is completed before any re-run reads it), this job re-runs each failed run on the same head
+  # whose `changes` job skipped: a run that built nothing. The re-run's gate carries the green verdict forward
+  # and passes. It is its own job so that only it holds actions: write, and it is never fatal.
+  ci-clear-stale:
+    needs: [changes, ci]
+    # always(), not success(): the merge-queue-only tiers are skipped on every PR, and a job whose ancestors
+    # skipped is skipped too unless its condition starts with always() (checker, 2026-12-02).
+    if: always() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.ci.result == 'success' && needs.ci.outputs.superseded != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # re-run a stale head-not-built run on this head, and nothing else
+    steps:
+      - name: Clear a stale head-not-built run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="${{ github.repository }}"
+          stale=$(gh api "repos/${repo}/actions/runs?head_sha=${{ github.event.pull_request.head.sha }}&status=failure&per_page=100" \
+            --jq '[.workflow_runs[] | select(.path == ".github/workflows/ci.yml" and .id != ${{ github.run_id }}) | .id] | .[]' 2>/dev/null) || {
+            echo "::warning::could not list this head's runs; re-add ci:run if the PR reads blocked with a green build"; exit 0; }
+          for id in $stale; do
+            skipped=$(gh api "repos/${repo}/actions/runs/${id}/jobs?per_page=100" --jq '[.jobs[] | select(.name == "changes") | .conclusion] | first // ""' 2>/dev/null) || skipped=""
+            if [ "$skipped" = "skipped" ]; then
+              gh api -X POST "repos/${repo}/actions/runs/${id}/rerun-failed-jobs" >/dev/null 2>&1 \
+                && echo "re-ran stale run ${id} (it built nothing; it now carries this green verdict)" \
+                || echo "::warning::could not re-run stale run ${id}; re-add ci:run if the PR reads blocked"
+            fi
+          done

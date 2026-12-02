@@ -299,15 +299,84 @@ test('the carried verdict is the newest COMPLETED ci run from GitHub Actions, re
   assert.match(none.text, /newest: none/);
 });
 
-test('a failing leg cancels its siblings in the merge queue only, and no job holds actions: write', () => {
+test('a failing leg cancels its siblings in the merge queue only, and only the stale-run job holds actions: write', () => {
   // Owner, 2026-11-29 (#3656, "Drop them and compare"): GitHub's built-in fail-fast per matrix, no cancel jobs.
+  // Owner, 2026-12-02 ("Go with A", event 55c9f46d): one small job may hold it, to re-run a stale run.
   for (const job of ['unit', 'integration']) {
     assert.equal(ci.jobs[job].strategy['fail-fast'], "${{ github.event_name == 'merge_group' }}", job);
   }
   assert.equal(ci.permissions.actions, undefined);
-  for (const [name, job] of Object.entries(ci.jobs)) assert.notEqual(job.permissions?.actions, 'write', name);
+  for (const [name, job] of Object.entries(ci.jobs)) if (name !== 'ci-clear-stale') assert.notEqual(job.permissions?.actions, 'write', name);
+  assert.deepEqual(ci.jobs['ci-clear-stale'].permissions, { actions: 'write' });
+  assert.deepEqual(ci.jobs.ci.permissions, { 'pull-requests': 'write' });
   // fail-fast leaves cancelled legs beside the failed one; the gate still names the failure.
   const r = gate({ event: 'merge_group', results: { unit: 'failure', integration: 'cancelled' } });
   assert.equal(r.code, 1);
   assert.match(r.text, /tier unit did not pass \(failure\)/);
+});
+
+// ── A stale head-not-built run never blocks a green PR (owner, 2026-12-02, "Go with A", event 55c9f46d) ──
+// #3751 and #3762: a push's failed run was filed as the newer check suite than the ci:run build after it.
+
+test('any run that built nothing carries the head\'s finished green ci forward: a push, a re-run, a label', () => {
+  for (const action of ['synchronize', 'labeled', 'opened']) {
+    const r = gate({ action, results: UNSIGNALLED, verdict: 'success' });
+    assert.equal(r.code, 0, action);
+    assert.equal(r.carried, true, action);
+  }
+  // A head with no green verdict still fails, with the push wording on a push.
+  const push = gate({ action: 'synchronize', results: UNSIGNALLED, verdict: 'none' });
+  assert.equal(push.code, 1);
+  assert.match(push.text, /head not built: a push does not run CI/);
+  assert.equal(gate({ action: 'synchronize', results: UNSIGNALLED, verdict: 'failure' }).code, 1);
+});
+
+/** Run the cleanup step with a stub gh: `runs` are this head's failed runs, `changes` maps run id to its `changes` conclusion. */
+function cleanup({ runs = [], changes = {}, listFails = false }) {
+  const s = ci.jobs['ci-clear-stale'].steps.find((x) => x.name === 'Clear a stale head-not-built run');
+  const values = { 'github.repository': 'Laticent/lattice', 'github.event.pull_request.head.sha': RUN_SHA, 'github.run_id': '900' };
+  const script = s.run.replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_m, expr) => {
+    if (!(expr in values)) throw new Error(`the step reads ${expr}, which this test does not fill in`);
+    return values[expr];
+  });
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-clean-'));
+  fs.writeFileSync(path.join(bin, 'runs.json'), JSON.stringify({ workflow_runs: runs }));
+  for (const [id, c] of Object.entries(changes)) fs.writeFileSync(path.join(bin, `jobs-${id}.json`), JSON.stringify({ jobs: [{ name: 'changes', conclusion: c }, { name: 'ci', conclusion: 'failure' }] }));
+  const log = path.join(bin, 'reruns');
+  fs.writeFileSync(log, '');
+  fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/bash
+args="$*"
+jqf() { while [ "$1" != "--jq" ]; do shift; done; echo "$2"; }
+case "$args" in
+  *rerun-failed-jobs*) echo "$args" | grep -o 'runs/[0-9]*' >> "${log}" ;;
+  *actions/runs\?head_sha*) ${listFails ? 'exit 1' : `jq -r "$(jqf "$@")" "${path.join(bin, 'runs.json')}"`} ;;
+  *actions/runs/*/jobs*) id=$(echo "$args" | sed -E 's#.*actions/runs/([0-9]+)/jobs.*#\\1#'); jq -r "$(jqf "$@")" "${bin}/jobs-$id.json" ;;
+esac
+`, { mode: 0o755 });
+  const out = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  const reran = fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean);
+  fs.rmSync(bin, { recursive: true, force: true });
+  return { code: out.status, text: out.stdout + out.stderr, reran };
+}
+
+test('a green build re-runs only the failed runs on its head that built nothing, and is never fatal', () => {
+  const run = (id, p = '.github/workflows/ci.yml') => ({ id, path: p });
+  const r = cleanup({ runs: [run(901), run(902), run(900), run(903, '.github/workflows/other.yml')], changes: { 901: 'skipped', 902: 'success', 900: 'skipped' } });
+  assert.equal(r.code, 0, r.text);
+  // 901 built nothing: re-run. 902 failed for real: left alone. 900 is this run. 903 is another workflow.
+  assert.deepEqual(r.reran, ['runs/901']);
+  const unread = cleanup({ listFails: true });
+  assert.equal(unread.code, 0, 'a list that fails never turns a green build red');
+  assert.match(unread.text, /could not list this head's runs/);
+});
+
+test('the cleanup is its own job after ci FINISHES, on a real build of the PR\'s current head only', () => {
+  // After `ci` completes, so its green check run is finished before any re-run reads it (checker, 2026-12-02:
+  // inside the ci job, a re-run could start first, see only the stale failure, and fail again).
+  const job = ci.jobs['ci-clear-stale'];
+  assert.deepEqual(job.needs, ['changes', 'ci']);
+  // always(): the merge-queue-only tiers skip on every PR, and a plain success() would skip this job with them.
+  assert.equal(job.if, "always() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.ci.result == 'success' && needs.ci.outputs.superseded != 'true'");
+  assert.equal(ci.jobs.ci.outputs.superseded, '${{ steps.gate.outputs.superseded }}');
+  assert.ok(!ci.jobs.ci.steps.some((x) => x.name === 'Clear a stale head-not-built run'), 'not inside the ci job');
 });
