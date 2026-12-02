@@ -2101,7 +2101,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				let foundryUsed = false;
 				let diagramsUsed = false;
 				try {
-					foundryUsed = m.readFoundryUsed(localStorage);
+					foundryUsed = m.readFoundryUsed(localStorage, FOUNDRY_USED_KEY);
 					diagramsUsed = localStorage.getItem(DIAGRAMS_USED_KEY) === '1';
 				} catch {}
 				const katexUrl = sourceHasMathOutsideCode(sourceRef.current) ? deriveKatexProviderUrl() : null;

@@ -13,16 +13,16 @@ describe('readFoundryUsed', () => {
 	it('reads a value saved under the old Fabricate key and moves it to the Foundry key', () => {
 		const s = store({ [LEGACY_FOUNDRY_USED_KEY]: '1' });
 		expect(LEGACY_FOUNDRY_USED_KEY).toBe('lattice-studio-fabricate-used');
-		expect(readFoundryUsed(s)).toBe(true);
+		expect(readFoundryUsed(s, FOUNDRY_USED_KEY)).toBe(true);
 		expect(s.m.get(FOUNDRY_USED_KEY)).toBe('1');
 		expect(s.m.has(LEGACY_FOUNDRY_USED_KEY)).toBe(false);
 	});
 	it('reads the new key', () => {
-		expect(readFoundryUsed(store({ [FOUNDRY_USED_KEY]: '1' }))).toBe(true);
+		expect(readFoundryUsed(store({ [FOUNDRY_USED_KEY]: '1' }), FOUNDRY_USED_KEY)).toBe(true);
 	});
 	it('is false when neither key is set, and writes nothing', () => {
 		const s = store({});
-		expect(readFoundryUsed(s)).toBe(false);
+		expect(readFoundryUsed(s, FOUNDRY_USED_KEY)).toBe(false);
 		expect(s.m.size).toBe(0);
 	});
 });
@@ -33,7 +33,7 @@ describe('readFoundryUsed with full storage', () => {
 		s.setItem = () => {
 			throw new Error('QuotaExceededError');
 		};
-		expect(readFoundryUsed(s)).toBe(true);
+		expect(readFoundryUsed(s, FOUNDRY_USED_KEY)).toBe(true);
 		expect(s.m.get(LEGACY_FOUNDRY_USED_KEY)).toBe('1');
 	});
 });
