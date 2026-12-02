@@ -633,7 +633,9 @@ same run, with `get_session` called immediately before `archive_session`:
 3. Every PR it owns is merged or closed on GitHub, or (a rotated worker) handed to a new holder, and
    no 🚦 card of its waits on the owner. **It holds no baton**: for each of its open PRs,
    `npm run baton -- status <branch>` does not name it as the holder of an unreleased baton
-   (`batonsHeld: 0`). A rotated worker that forgot to release stays until it does (`engineering/workflow/relay.md` §Relay rule 7).
+   (`batonsHeld: 0`). `/archive` reads the baton's own verdict (the tip's `Claude-Session:` holder from
+   GitHub's commit list, and a release only under that holder's name), never the living comment's text, so a
+   comment that still names an earlier holder does not keep the wrong session. A rotated worker that forgot to release stays until it does (`engineering/workflow/relay.md` §Relay rule 7).
 4. Nothing is local: `external_metadata.unpushed_work` is present and `false`, and
    `current_branches` is present. `true` or a missing field keeps the session and puts it on
    the owner's list (a line in the command center's next report, the morning report when the

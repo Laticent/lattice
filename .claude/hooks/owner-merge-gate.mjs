@@ -976,6 +976,9 @@ function nightCheck(pr, { allowHigh = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'night-'));
   const tool = path.join(dir, 'night-eligible.mjs');
   fs.writeFileSync(tool, src.stdout);
+  // It imports ./queue-eject.js (#3733); without it beside the copy, the import fails and every PR reads ineligible.
+  const eject = spawnSync('git', ['show', 'origin/main:tools/queue-eject.js'], { cwd: root, encoding: 'utf8', timeout: 10_000 });
+  if (eject.status === 0 && eject.stdout) fs.writeFileSync(path.join(dir, 'queue-eject.js'), eject.stdout);
   let r;
   try {
     r = spawnSync(
@@ -1309,15 +1312,20 @@ export const githubReads = {
 function neverListed(files) {
   const src = spawnSync('git', ['show', 'origin/main:tools/night-eligible.mjs'], { cwd: repoRoot(), encoding: 'utf8', timeout: 5_000 });
   if (src.status !== 0 || !src.stdout) return null;
-  return neverListedIn(src.stdout, files);
+  const eject = spawnSync('git', ['show', 'origin/main:tools/queue-eject.js'], { cwd: repoRoot(), encoding: 'utf8', timeout: 5_000 });
+  return neverListedIn(src.stdout, files, eject.status === 0 && eject.stdout ? { 'queue-eject.js': eject.stdout } : {});
 }
 
-/** The files `source` (a night-eligible.mjs) puts on its never-list, or null when it cannot run. Exported for its test. */
-export function neverListedIn(source, files) {
+/**
+ * The files `source` (a night-eligible.mjs) puts on its never-list, or null when it cannot run.
+ * `beside` holds the files it imports, by name (tools/queue-eject.js since #3733). Exported for its test.
+ */
+export function neverListedIn(source, files, beside = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'never-'));
   try {
     const tool = path.join(dir, 'night-eligible.mjs');
     fs.writeFileSync(tool, source);
+    for (const [name, text] of Object.entries(beside)) fs.writeFileSync(path.join(dir, name), text);
     // The tool's path goes in the environment, not argv[1]: its own `import.meta.url === argv[1]` guard
     // would run its command line.
     const script = 'const m = await import(process.env.NEVER_TOOL); const re = m.NEVER_PATHS.map((r) => new RegExp(r.source, "i")); console.log(JSON.stringify(process.argv.slice(1).filter((f) => re.some((r) => r.test(f)))));';
