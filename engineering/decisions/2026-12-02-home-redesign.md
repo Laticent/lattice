@@ -501,16 +501,21 @@ notes in #3763 stay one person's view, weighed where they hold.
   on a touch phone; the close is a quiet 16px glyph (`e2e/slide-expand-zoom.spec.ts`, failing arm:
   without the iframe's `pointer-events: none` the pinch never reaches the zoom surface).
 - **Slides start sooner** (owner's pick of three; baking a first paint and leaving it were the others).
-  Every frame starts about a screen (1000px) before it scrolls in, and the engine loads at idle.
+  Every frame starts about a screen (1000px) before it scrolls in. The engine was already fetched
+  eagerly on this page (`components/site/EngineWarm.astro`, `allowEager`); a second warm-up through
+  `ensureEngine` was tried and removed: importing the loader into a home script regrouped shared chunks
+  and cost the Studio 1.8 KB of startup JavaScript for nothing the existing warm-up did not already do.
   Evidence (Chromium, local `build:e2e` preview, medians of 5):
 
   | Measure | Before | After |
   |---|---|---|
-  | Desktop, first live slide after load | 1,079 ms | 1,048 ms |
-  | Phone, jump to the brand frame, slide drawn after | 1,264 ms | 1,053 ms |
-  | Phone, jump to the audience frame, slide drawn after | 834 ms | 671 ms |
+  | Desktop, first live slide after load | 1,079 ms | 924 ms |
+  | Phone, jump to the brand frame, slide drawn after | 1,264 ms | 1,241 ms |
+  | Phone, jump to the audience frame, slide drawn after | 834 ms | 693 ms |
   | Phone, reader-paced scroll, total time a frame sat on screen blank (3 runs) | 176, 144, 144 ms | 0, 0, 0 ms |
 
+  A jump gives the early start no lead, so those rows move little; the scroll row is the one a reader
+  sees.
   The Studio's own speedups (#3752 saved copy, #3734, #3710, #3692) do not carry here: they paint a
   copy saved on an earlier visit, and a first-time visitor has none.
 - **Polish:** a 0.96 : 1.04 hero split with one sentence per H1 line; the Studio frame shows the
