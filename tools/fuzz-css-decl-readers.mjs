@@ -50,7 +50,8 @@ const sheetDoc = (css) => `<!doctype html><style>${css}</style>${CONSUMERS}<p cl
 const esc = (v) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const declDoc = (d) => `<!doctype html>${CONSUMERS}<div style="${esc(d)}">x<span>y</span>${READERS}</div><svg width="9" height="9"><rect width="9" height="9" style="${esc(d)}"/></svg>`;
 
-const refuses = (items) => items.some((a) => a.kind === 'var' || !scan.urlIsLocal(a.value));
+// `true`: the legacy reader keeps a target's quotes, and its gate stripped any matched pair, as `quoted` does.
+const refuses = (items) => items.some((a) => a.kind === 'var' || !scan.urlIsLocal(a.value, true));
 // The whole gate: the address reader plus its keyword rules. The old gate is the same rules with the old reader.
 const keywordRefuses = (css) => scan.findCssExfil(css).some((f) => f.rule !== 'css-url-remote' && f.rule !== 'css-var-address');
 const gateNew = (css) => scan.findCssExfil(css).length > 0;
