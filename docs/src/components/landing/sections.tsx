@@ -308,16 +308,23 @@ export function Journeys({
 					<p className="room-who">A text file in, a polished PDF out</p>
 					<p className="journey-outcome">The same engine from the command line, your editor, or your own app.</p>
 				</div>
-				<div className="journey-slide journey-code">
-					<p className="journey-ask-label">The text behind the slide at the top of this page</p>
-					<pre>
-						{/* Pre-highlighted server-side in index.astro; spans carry .ln-* classes. */}
-						<code
-							// biome-ignore lint/security/noDangerouslySetInnerHtml: source is escaped + highlighted server-side in index.astro.
-							dangerouslySetInnerHTML={{ __html: codeHtml }}
-						/>
-					</pre>
-				</div>
+				{/* The source in the same frame as every slide on the page (owner, #3765: a bare block on a
+				    dark page blended in beside framed slides). No expand: the text is already full size. */}
+				<figure className="journey-slide journey-code live-frame">
+					<figcaption className="live-frame-bar">
+						<span className="live-frame-title">The slide at the top, as text</span>
+						<span className="live-frame-meta">Markdown</span>
+					</figcaption>
+					<div className="live-frame-body">
+						<pre>
+							{/* Pre-highlighted server-side in index.astro; spans carry .ln-* classes. */}
+							<code
+								// biome-ignore lint/security/noDangerouslySetInnerHtml: source is escaped + highlighted server-side in index.astro.
+								dangerouslySetInnerHTML={{ __html: codeHtml }}
+							/>
+						</pre>
+					</div>
+				</figure>
 				<div className="journey-rest">
 					<p className="journey-body">
 						Write Markdown and render a PDF, PowerPoint, PNG or web page with one command, on your laptop or in CI.

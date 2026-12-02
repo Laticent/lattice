@@ -83,7 +83,10 @@ const heroCodeHtml = heroSource
 		let cls = 'ln-dim';
 		if (/^<!--\s*(?:_class|@meta\{)/.test(line)) cls = 'ln-class';
 		else if (/^#{1,6}\s/.test(line)) cls = 'ln-h';
-		return `<span class="${cls}">${escapeHtml(line) || ' '}</span>`;
+		// A list line's leading dash is the chart's row marker; it takes the accent, as Compose draws it.
+		const list = /^- /.test(line);
+		const text = list ? `<span class="ln-dash">-</span> ${escapeHtml(line.slice(2))}` : escapeHtml(line) || ' ';
+		return `<span class="${cls}">${text}</span>`;
 	})
 	.join('\n');
 

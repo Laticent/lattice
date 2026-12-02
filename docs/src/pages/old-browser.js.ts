@@ -31,7 +31,7 @@ export function GET(): Response {
 		slide: {
 			light: url('old-browser/hero-light.jpg'),
 			dark: url('old-browser/hero-dark.jpg'),
-			alt: "A Lattice slide: a waterfall chart showing revenue rising from $12.0M last year to $14.6M this year, titled 'New customers drove the growth. Churn is the biggest drag.'",
+			alt: "A Lattice slide: a waterfall chart showing revenue rising from $12.0M last year to $14.6M this year, titled 'New customers drove most of the growth.'",
 			caption: 'Lattice made this slide from a title and six lines of plain text.',
 		},
 	};

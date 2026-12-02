@@ -19,7 +19,7 @@
 // reconcile: 12.0 + 3.1 + 0.8 - 1.2 - 0.1 = 14.6.
 export const HERO_SLIDE = `<!-- @meta{layout=waterfall} -->
 
-## New customers drove the growth. Churn is the biggest drag.
+## New customers drove most of the growth.
 
 - Last year \`$12.0M\`
 - New customers \`+$3.1M\`
