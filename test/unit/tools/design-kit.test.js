@@ -1,0 +1,66 @@
+/**
+ * The design kit (tools/build-design-kit.mjs): its committed skills are current, its starter
+ * tokens.css carries the whole role contract the design-tokens skill names, and every skill
+ * the kit builds is a topic the Studio chat offers. engineering/decisions/2026-12-02-design-kit.md.
+ *
+ * The Studio-side half (the chat serves each SKILL.md verbatim) is
+ * docs/src/components/studio/architect-agent.test.ts § the design kit on the reading shelf.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '../../..');
+const load = () => import(path.join(ROOT, 'tools/build-design-kit.mjs'));
+
+test('the committed kit skills and index match what the sources assemble to', async () => {
+  const { assembleKit, committedOutputs } = await load();
+  const out = committedOutputs(assembleKit());
+  for (const [abs, body] of Object.entries(out)) {
+    const rel = path.relative(ROOT, abs);
+    assert.ok(fs.existsSync(abs), `${rel} is missing: run node tools/build-design-kit.mjs`);
+    assert.equal(fs.readFileSync(abs, 'utf8'), body, `${rel} is stale: run node tools/build-design-kit.mjs`);
+  }
+});
+
+test('every skill carries name, description and the Apache-2.0 license, and the groups are complete', async () => {
+  const { assembleKit, parseFrontMatter } = await load();
+  const { skills } = assembleKit();
+  const names = skills.map((s) => s.name);
+  for (const want of ['design-taste', 'design-tokens', 'design-type', 'design-color', 'design-space', 'design-voice', 'review-screen', 'review-break-it', 'review-jank', 'review-a11y', 'review-learn-taste']) {
+    assert.ok(names.includes(want), `missing ${want}`);
+  }
+  for (const s of skills) {
+    const { meta } = parseFrontMatter(s.text);
+    assert.equal(meta.name, s.name);
+    assert.equal(meta.license, 'Apache-2.0');
+    assert.ok(meta.description.length <= 200, `${s.name} description over 200 chars`);
+    assert.doesNotMatch(s.text, /<!--\s*kit:/, `${s.name} has an unresolved directive`);
+  }
+});
+
+test('the starter tokens.css defines every token the design-tokens and design-color skills name', async () => {
+  const { assembleKit } = await load();
+  const { skills, starter } = assembleKit();
+  const defined = new Set([...starter.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]));
+  for (const name of ['design-tokens', 'design-color']) {
+    const text = skills.find((s) => s.name === name).text;
+    const counter = new Set(['--gray-700', '--blue', '--dark-bg', '--blue-500']);
+    for (const m of text.matchAll(/`(--[a-z0-9-]+)`/g)) {
+      let t = m[1];
+      if (counter.has(t) || t.startsWith('--fs-') || t.startsWith('--sp-') || t.startsWith('--z-')) continue;
+      if (t.includes('-N-')) t = t.replace('-N-', '-1-');
+      if (t.endsWith('-*')) continue;
+      assert.ok(defined.has(t), `${name} names ${m[1]}, which the starter tokens.css does not define`);
+    }
+  }
+});
+
+test('the build fails on a directive it cannot resolve', async () => {
+  const { resolveDirectives, sectionOf } = await load();
+  assert.throws(() => resolveDirectives('<!-- kit:nope -->', 'x'), /unknown directive/);
+  assert.throws(() => resolveDirectives('<!-- kit:include design/type-concepts.md#No Such Heading -->', 'x'), /no heading/);
+  assert.equal(sectionOf('# A\none\n## B\ntwo\n# C\nthree', 'A', 't'), 'one\n## B\ntwo');
+});

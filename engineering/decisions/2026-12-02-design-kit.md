@@ -59,5 +59,8 @@ from the kit's `SKILL.md`. The Architect's name stays as is (#3776 renames it).
 
 ## License
 
-Apache-2.0, as the owner decided (2026-12-02, "Apache for the kit"), with the `NOTICE` and copyright
-lines the `@laticent` libraries use.
+The Foundations and Review skills, `tokens.css` and the plugin manifest: Apache-2.0, as the owner
+decided (2026-12-02, "Apache for the kit"), with the `LICENSE` text and `NOTICE` lines the `@laticent`
+libraries use. The `lattice-*` deck skills keep the repository's AGPL-3.0-only, as the agent kit ships
+them, until the owner says whether "Apache for the kit" covers them too: relicensing them is a
+one-line change in `tools/build-design-kit.mjs` (`DECK_LICENSE_ID`).

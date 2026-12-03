@@ -63,6 +63,7 @@
     "!**/*.gallery.md",
     "!dist/marp-kit/",
     "!dist/agent-kit/",
+    "!dist/design-kit/",
     "!dist/engineering/"
   ],
   "scripts": {

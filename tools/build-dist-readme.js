@@ -98,6 +98,14 @@ const GROUPS = [
       + 'to author a deck; every folder has its own README.',
     consume: 'Copy `dist/agent-kit/` wholesale; see its own `README.md`. Not in the npm package: take it from a repo build, the release zip, or the `dist-kits` branch.',
   },
+  {
+    prefix: 'design-kit/',
+    purpose:
+      'The Laticent design kit: Lattice\'s design language as Claude Code skills. Foundations '
+      + '(taste, tokens, type, color, space, voice) for any web app, review loops, the Lattice deck '
+      + 'skills, a starter `tokens.css` and a plugin manifest (engineering/decisions/2026-12-02-design-kit.md).',
+    consume: 'Copy `dist/design-kit/skills/*` into `~/.claude/skills/`; see its own `README.md`. Not in the npm package: take it from a repo build or the `dist-kits` branch.',
+  },
 ];
 
 // Keyed by dist-relative POSIX path. `consume` is the public entry point or
