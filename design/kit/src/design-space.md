@@ -1,40 +1,44 @@
 ---
 name: design-space
-description: Use when laying out any component or page: one spacing scale, space with padding and gap and never margin, cards and alignment, and named z-planes instead of z-index numbers.
+description: Use when laying out anything on any medium: one 8-unit spacing scale, the container owns the space between its children, cards, alignment, and named depth planes instead of ad hoc stacking.
 ---
 
 # Space and depth
 
 ## Space
 
-- **One scale.** Space comes from `--sp-*` tokens. Never an arbitrary value.
+- **One scale, on an 8-unit base**: 8, 16, 24, 32, 48, 64 (and 2, 4 for hairline gaps). Never an
+  arbitrary value. Each medium sets the unit (rem on the web: see `web-layout`).
 
-| Token | At a 16px base | Use |
+| Step | Units | Use |
 |---|---|---|
-| `--sp-xs` | 8px | inside compact cards |
-| `--sp-sm` | 16px | between related elements |
-| `--sp-md` | 24px | between sections of one view |
-| `--sp-lg` | 32px | between major blocks |
-| `--sp-xl` | 48px | edge padding of a page or panel |
-| `--sp-2xl` | 64px | breathing room around a hero |
+| xs | 8 | inside compact cards |
+| sm | 16 | between related elements |
+| md | 24 | between sections of one view |
+| lg | 32 | between major blocks |
+| xl | 48 | edge padding of a page or panel |
+| 2xl | 64 | breathing room around a hero |
 
-- **No `margin`. Space with `padding` and `gap`.** The parent owns the space between its children
-  (`display: flex | grid; gap: var(--sp-sm)`). Margins collapse, leak out of components and double up
-  where two components meet.
-- **Cards:** 10–16px radius, a `--border` hairline, 16–24px padding, an optional shadow at blur
-  8–16px and 3–6% opacity. A card never touches the edge of its container.
+- **The container owns the space.** A parent sets the gap between its children and the padding at its
+  edges. A child never pushes its neighbors away, so a component dropped anywhere keeps its spacing.
+- **Related things sit closer than unrelated things.** Space shows grouping before any line or box.
+- **Cards:** a 10–16 unit radius, a `--border` hairline, 16–24 units of padding, an optional soft
+  shadow. A card never touches the edge of its container.
 - **Alignment is consistent.** Pick left or centered for a view and keep it. Asymmetry only when the
   layout calls for it (a split panel, an image beside text).
 
-## Depth: named z-planes
+## Depth: named planes
 
-Never write a bare `z-index` number. Each layer is a named plane, and a new layer joins the list
-with a reason. Lattice's planes, lowest first:
+Never stack by an ad hoc number. Each layer is a named plane, and a new layer joins the list with a
+reason. Lowest first:
 
-<!-- kit:z-planes -->
+1. **Below**: decoration behind content (backgrounds, watermarks).
+2. **Content**: the work itself.
+3. **Chrome**: headers, navigation, footers that hold their place.
+4. **Transient**: menus, popovers, dialogs, in that order.
+5. **Alerts**: toasts and signals about the surface.
+6. **Marks**: anything stamped on top (a tooltip, a "draft" stamp).
 
-For a web app, keep the shape: background, decoration behind content, content, chrome (headers,
-nav), alarms, stamps on top, the viewer's own overlays last. Leave gaps between planes so a new one
-fits without renumbering.
+Leave gaps between planes so a new one fits without renumbering. The web planes are in `web-layout`.
 
 Sources: `design/design-principles.md`, `design/forms.md`, `lib/base/base.tokens.css`.

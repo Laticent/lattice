@@ -1,30 +1,36 @@
 ---
 name: design-type
-description: Use when choosing or checking type in any interface: twelve role-named sizes from one scale, the step and measure numbers that keep a hierarchy readable, and a checklist of common mistakes.
+description: Use when choosing or checking type on any medium: twelve role-named sizes, their ratios to body on wide, square and narrow frames, and the step and measure numbers that keep a hierarchy readable.
 ---
 
 # Type: twelve roles, one scale
 
+The system fixes the roles and the ratios between them. Each medium sets the unit (rem on the web,
+pt in print, a fraction of the frame on a slide): see the adapter.
+
 ## The rules
 
-- **Size by role, never by hand.** Every run of text takes one of twelve role tokens
-  (`--fs-body`, `--fs-h2`, …). A literal `font-size: 13px` in a component is a defect.
-- **One reading size.** `--fs-body` is the floor for prose. Below it is code, a label, navigation or
-  decoration, never something a person must read as text.
+- **Size by role, never by hand.** Every run of text takes one of twelve roles. A hand-set size in a
+  component is a defect.
+- **One reading size.** Body is the floor for prose. Below it is code, a label, navigation or
+  decoration, never something a person must read as text. Never set reading text below 12px on a
+  screen or 9pt in print.
 - **Aliases are locked.** `h6 = meta`, `h5 = body`, `h4 = message`. Do not invent a size between rungs.
 - **Steps a reader compares are at least 1.25× apart, measured in x-height.** Chrome to body, body to
-  heading. Two roles closer than that read as the same role.
+  heading. Closer than that, two roles read as one.
 - **Two roles on one view differ on two axes or more**: size, weight, case, face, color.
-- **Lines run 45–75 characters.** Cap measure in `ch` or `em`, never in px.
-- **Scale the ladder, never a rung.** For a small screen or a far room, multiply the whole scale.
+- **Lines run 45–75 characters.** Set measure in characters, never in a fixed width.
+- **The ladder adapts to the frame, as a whole.** On a narrow frame the display roles compress (a
+  title that is 3× body on a wide frame is about 2× on a phone) while body holds. Never shrink one role
+  on its own.
 - **Fit by cutting.** Never shrink a role to make text fit.
 
-## The scale
+## The ratios
 
-Ratios are Lattice's landscape scale relative to `--fs-body`; px are at a 16px body. On screens, keep
-`--fs-meta` at 12px or more.
+Each role as a multiple of body, from Lattice's curated scales. Wide is a landscape frame, narrow a
+portrait or phone frame.
 
-<!-- kit:type-scale -->
+<!-- kit:type-ratios -->
 
 ## The checklist
 

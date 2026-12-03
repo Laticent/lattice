@@ -19,7 +19,7 @@ const componentDocs = import.meta.glob<string>(['../../../../lib/components/*/*/
   import: 'default',
 });
 const skillDocs = import.meta.glob<string>('../../../../design/skills/*.md', { query: '?raw', import: 'default' });
-// The design kit's assembled Foundations and Review skills, one SKILL.md per folder. These are the
+// The design kit's assembled skills, one SKILL.md per folder (GUIDE_TOPICS offers the core and review ones). These are the
 // committed files tools/build-design-kit.mjs writes and the published kit ships, so the chat and
 // the kit cannot serve different text (test/unit/tools/design-kit.test.js).
 const kitDocs = import.meta.glob<string>('../../../../design/kit/skills/*/SKILL.md', { query: '?raw', import: 'default' });

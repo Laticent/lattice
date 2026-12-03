@@ -1,6 +1,6 @@
 ---
 name: review-a11y
-description: "Use when reviewing any interface for accessibility: contrast in both modes, color never the only signal, text alternatives, reading and focus order, keyboard paths, type size, zoom and motion."
+description: "Use when reviewing any surface for accessibility: contrast in both modes, color never the only signal, text alternatives, reading and focus order, keyboard paths, type size, zoom and motion."
 license: Apache-2.0
 ---
 
@@ -18,7 +18,7 @@ A screen-reader user, a keyboard user and a color-blind viewer get the same prod
   in a color-vision palette or a simulator.
 - **Text alternatives.** Every meaningful image has alt text that says what it shows and why it is
   there; a decorative one has `alt=""`. A chart has its numbers in text or a table.
-- **Reading order.** The DOM order matches the visual order. Headings form an outline with no skipped
+- **Reading order.** The reading order (on the web, the DOM order; in a PDF, the tag order) matches the visual order. Headings form an outline with no skipped
   levels.
 - **Keyboard.** Every action works with the keyboard alone, in a sensible order, with a visible focus
   ring. Nothing traps focus. Escape closes what it opened.

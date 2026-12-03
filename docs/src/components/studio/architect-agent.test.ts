@@ -953,11 +953,13 @@ describe('the design kit on the reading shelf', () => {
 	// design/kit/skills/<name>/SKILL.md (tools/build-design-kit.mjs); the chat reads those same
 	// files. This fails when a kit skill is missing from the chat's topics or its shelf, or when
 	// what the chat reads differs from the kit's SKILL.md body.
-	it('offers every kit skill as a read_guide topic and serves its SKILL.md verbatim', async () => {
+	it('offers every core and review kit skill as a read_guide topic and serves its SKILL.md verbatim', async () => {
 		const names = designKitIndex.skills.map((s) => s.name);
-		expect(names.length).toBeGreaterThanOrEqual(11);
+		expect(names.length).toBeGreaterThanOrEqual(14);
 		expect([...agentLibraryInventory().kit].sort()).toEqual([...names].sort());
-		for (const row of designKitIndex.skills) {
+		// The web adapter is for web apps, not decks: the chat does not offer it.
+		for (const row of designKitIndex.skills.filter((s) => !s.studio)) expect(GUIDE_TOPICS[row.name], row.name).toBeUndefined();
+		for (const row of designKitIndex.skills.filter((s) => s.studio)) {
 			expect(GUIDE_TOPICS[row.name], row.name).toBeTruthy();
 			expect(row.description.endsWith(GUIDE_TOPICS[row.name]), row.name).toBe(true);
 			const onDisk = readFileSync(join(REPO_ROOT, row.file), 'utf8');

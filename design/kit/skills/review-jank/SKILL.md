@@ -13,15 +13,16 @@ around it varies.** It looks fine in one screenshot and wobbles across many.
 
 ## The four failure modes
 
-- **Drift.** An anchor (a header, a mark, a toolbar) moves as content grows: 22% down with a one-line
-  title, 14% with three. Measure its position across content lengths; it should not change.
+- **Drift.** An anchor (a header, a toolbar, a page number) moves as content grows: a toolbar that
+  sits lower when the title wraps to two lines. Measure its position across content lengths; it
+  should not change.
 - **Collision.** An anchor reaches readable content. The trap: one box is `position: absolute`, the
   other flows, so neither overflows and no overflow check fires. Test for overlap, not overflow.
 - **Crowding.** Content stays inside the frame but eats all its padding. Measure the gap left, not
   only whether it fits.
-- **Re-solve.** Nothing changed but the font: with `font-display: swap` the page lays out on the
-  fallback face, paints, then jumps when the real face lands. Hold the reveal until fonts settle
-  (`document.fonts.ready`), or reserve the space.
+- **Re-solve.** Nothing changed but the font, an image or late data: the view lays out, paints, then
+  jumps when the real thing lands. Reserve the space, or hold the reveal until it settles (on the
+  web: `font-display`, `document.fonts.ready`, image `aspect-ratio`).
 
 ## The method
 

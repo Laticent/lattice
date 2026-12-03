@@ -1,6 +1,6 @@
 ---
 name: review-screen
-description: "Use before calling any screen, page or component done: look at it rendered at every size and mode you ship, score it on the 10/10 rubric, fix what falls short, and look again."
+description: "Use before calling any screen, slide, page or component done: look at it rendered at every size and mode you ship, score it on the 10/10 rubric, fix what falls short, and look again."
 license: Apache-2.0
 ---
 
@@ -10,8 +10,8 @@ license: Apache-2.0
 
 ## The loop
 
-1. **Render it for real.** Screenshot the actual surface, not a mock. Desktop 1440px, tablet 820px,
-   phone 390px; light and dark.
+1. **Render it for real.** Capture the actual surface, not a mock, at every size and mode you ship.
+   On the web: 1440, 820 and 390px wide, light and dark, and at 200% zoom.
 2. **Look at every screenshot.** Read every word at real size. Do not review from the code.
 3. **Score it** on the seven axes of `design-taste`: styling, aesthetics, readability, docs ↔ render,
    design-system compliance, consistency, redundancy. Write ✓, ⚠ or ✗ per axis with the reason.
@@ -22,8 +22,8 @@ license: Apache-2.0
 ## What to check on every screen
 
 - Hierarchy survives a blur; one reading size; no text below it that a person must read.
-- Every color, size, space and layer is a token. No literal hex, px font size, `margin` or bare
-  `z-index`.
+- Every color, size, space and layer is a token. No literal color, hand-set size, one-off spacing
+  or ad hoc layer number.
 - Text clears 4.5:1 on its worst surface, in both modes.
 - Nothing touches an edge; padding is even; alignment is consistent.
 - Nothing overflows, clips, wraps one word alone, or shifts while loading.

@@ -3,69 +3,101 @@
   "skills": [
     {
       "name": "design-color",
-      "group": "Foundations",
+      "group": "Core",
+      "studio": true,
       "file": "design/kit/skills/design-color/SKILL.md",
       "description": "Use when picking colors or checking contrast: the WCAG floors per token tier, paired inks on fills, categorical data colors in fill, mark and ink tiers, and color-blind-safe charts."
     },
     {
       "name": "design-space",
-      "group": "Foundations",
+      "group": "Core",
+      "studio": true,
       "file": "design/kit/skills/design-space/SKILL.md",
-      "description": "Use when laying out any component or page: one spacing scale, space with padding and gap and never margin, cards and alignment, and named z-planes instead of z-index numbers."
+      "description": "Use when laying out anything on any medium: one 8-unit spacing scale, the container owns the space between its children, cards, alignment, and named depth planes instead of ad hoc stacking."
     },
     {
       "name": "design-taste",
-      "group": "Foundations",
+      "group": "Core",
+      "studio": true,
       "file": "design/kit/skills/design-taste/SKILL.md",
-      "description": "Use before designing or judging any screen, page or component: the Laticent taste in rules, and the 10/10 bar a human-facing surface must clear before it ships."
+      "description": "Use before designing or judging anything a person sees (a screen, a slide, a page, a print piece): the Laticent taste in rules, and the 10/10 bar a surface must clear before it ships."
     },
     {
       "name": "design-tokens",
-      "group": "Foundations",
+      "group": "Core",
+      "studio": true,
       "file": "design/kit/skills/design-tokens/SKILL.md",
-      "description": "Use when setting up or extending a web app's design tokens: role-based names, palette-blind components, light and dark through light-dark(), color-vision palettes, and the starter tokens.css."
+      "description": "Use when setting up or extending a design system's tokens on any medium: role-based names, palette-blind components, light and dark as one token, paired inks, and color-vision palettes."
     },
     {
       "name": "design-type",
-      "group": "Foundations",
+      "group": "Core",
+      "studio": true,
       "file": "design/kit/skills/design-type/SKILL.md",
-      "description": "Use when choosing or checking type in any interface: twelve role-named sizes from one scale, the step and measure numbers that keep a hierarchy readable, and a checklist of common mistakes."
+      "description": "Use when choosing or checking type on any medium: twelve role-named sizes, their ratios to body on wide, square and narrow frames, and the step and measure numbers that keep a hierarchy readable."
     },
     {
       "name": "design-voice",
-      "group": "Foundations",
+      "group": "Core",
+      "studio": true,
       "file": "design/kit/skills/design-voice/SKILL.md",
       "description": "Use when writing any words a person reads in a product or its docs: headings that state the claim, active voice with named actors, concrete nouns, plain short sentences, American spelling."
     },
     {
       "name": "review-a11y",
       "group": "Review",
+      "studio": true,
       "file": "design/kit/skills/review-a11y/SKILL.md",
-      "description": "Use when reviewing any interface for accessibility: contrast in both modes, color never the only signal, text alternatives, reading and focus order, keyboard paths, type size, zoom and motion."
+      "description": "Use when reviewing any surface for accessibility: contrast in both modes, color never the only signal, text alternatives, reading and focus order, keyboard paths, type size, zoom and motion."
     },
     {
       "name": "review-break-it",
       "group": "Review",
+      "studio": true,
       "file": "design/kit/skills/review-break-it/SKILL.md",
       "description": "Use after a component looks right with friendly content: feed it the worst real content (long words, empty values, huge numbers, many items, other scripts) and fix every way it breaks."
     },
     {
       "name": "review-jank",
       "group": "Review",
+      "studio": true,
       "file": "design/kit/skills/review-jank/SKILL.md",
       "description": "Use when anything on a screen should hold still but might move: anchors that drift as content grows, boxes that collide, content that crowds its frame, and text that re-flows when a font loads."
     },
     {
       "name": "review-learn-taste",
       "group": "Review",
+      "studio": true,
       "file": "design/kit/skills/review-learn-taste/SKILL.md",
       "description": "Use when a person corrects your design, wording or process: turn the correction into a short written rule with its date and the person's words, so the same note never has to be given twice."
     },
     {
       "name": "review-screen",
       "group": "Review",
+      "studio": true,
       "file": "design/kit/skills/review-screen/SKILL.md",
-      "description": "Use before calling any screen, page or component done: look at it rendered at every size and mode you ship, score it on the 10/10 rubric, fix what falls short, and look again."
+      "description": "Use before calling any screen, slide, page or component done: look at it rendered at every size and mode you ship, score it on the 10/10 rubric, fix what falls short, and look again."
+    },
+    {
+      "name": "web-layout",
+      "group": "Web",
+      "studio": false,
+      "file": "design/kit/skills/web-layout/SKILL.md",
+      "description": "Use when laying out a web app: rem spacing tokens, padding and gap instead of margin, container queries, reflow at 320px and 200% zoom, 44px touch targets, and named z-index planes."
+    },
+    {
+      "name": "web-tokens",
+      "group": "Web",
+      "studio": false,
+      "file": "design/kit/skills/web-tokens/SKILL.md",
+      "description": "Use when putting design tokens into a web app: CSS custom properties, light and dark with color-scheme and light-dark(), the starter tokens.css, and no color literals in components."
+    },
+    {
+      "name": "web-type",
+      "group": "Web",
+      "studio": false,
+      "file": "design/kit/skills/web-type/SKILL.md",
+      "description": "Use when setting type in a web app: the twelve roles as rem and clamp() tokens, why body stays 1rem, fluid display sizes that still scale with browser zoom and the user's text size, and measure in ch."
     }
   ]
 }

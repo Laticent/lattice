@@ -7,7 +7,7 @@ name: Publish kits
 #   dist/marp-kit/  → dist-kits:marp/     the Marp kit (VS Code / marp-cli)
 #   dist/agent-kit/ → dist-kits:agent/    the LLM agent kit (authoring, components,
 #                                        skills, review, reference)
-#   dist/design-kit/ → dist-kits:design/  the Laticent design kit (Claude Code skills)
+#   dist/design-kit/ → dist-kits:design/  the Laticent design kit (design-system skills)
 #
 # plus a root README and a root .vscode/settings.json fallback, both staged from
 # tools/kit-branch/root/ so they are reviewable on `main` rather than buried in a
@@ -191,8 +191,8 @@ jobs:
           mkdir -p marp agent design
           cp -r "$GITHUB_WORKSPACE"/dist/marp-kit/. marp/
           cp -r "$GITHUB_WORKSPACE"/dist/agent-kit/. agent/
-          # The Laticent design kit: design skills, review loops and the Lattice deck skills
-          # as a Claude Code plugin (engineering/decisions/2026-12-02-design-kit.md).
+          # The Laticent design kit: the design system's core, review loops and web adapter as
+          # a Claude Code plugin (engineering/decisions/2026-12-02-design-kit.md).
           cp -r "$GITHUB_WORKSPACE"/dist/design-kit/. design/
           # The contributor indexes (capabilities, codemap, decisions, gotchas) are generated,
           # never committed to main, so this branch is where github.com shows them.

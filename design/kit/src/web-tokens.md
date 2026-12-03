@@ -1,0 +1,35 @@
+---
+name: web-tokens
+description: Use when putting design tokens into a web app: CSS custom properties, light and dark with color-scheme and light-dark(), the starter tokens.css, and no color literals in components.
+---
+
+# Web tokens: custom properties
+
+The web adapter for `design-tokens`.
+
+## The rules
+
+- **Every token is a CSS custom property on `:root`.** Components read `var(--text-body)`, never a
+  hex, `rgb()` or named color. Only the theme file holds values.
+- **Light and dark are one declaration**: `--text-body: light-dark(#1C2B3D, #D6E0EB);`. Set
+  `color-scheme` on `:root`: `light dark` follows the OS, `light` or `dark` pins it. No `.dark` class
+  that rewrites every token, no second stylesheet.
+- **A user toggle sets `color-scheme`**, not a class tree: `:root[data-theme="dark"] { color-scheme: dark }`.
+- **A fill and its ink travel together**: `background: var(--accent); color: var(--on-accent);`.
+- **Theme by swapping one file.** A new palette redefines the color tokens; components do not change.
+- **Gate it.** A lint rule or test that fails on a color literal in component CSS keeps the rule true.
+
+## Start here
+
+This kit ships `tokens.css`: the full color contract with the indaco palette (light and dark), the
+fluid type roles (`web-type`), the spacing scale and the z-index planes (`web-layout`). Copy it, re-hue
+the `--brand-*` and `--scheme-dark-*` inputs, and re-check every text pair at 4.5:1 in both modes
+(`design-color`).
+
+```css
+@import "tokens.css";
+.card { background: var(--bg-alt); color: var(--text-body); border: 1px solid var(--border); }
+.button-primary { background: var(--accent); color: var(--on-accent); }
+```
+
+Sources: `design/theming.md`, `themes/indaco/indaco.css`.

@@ -101,9 +101,9 @@ const GROUPS = [
   {
     prefix: 'design-kit/',
     purpose:
-      'The Laticent design kit: Lattice\'s design language as Claude Code skills. Foundations '
-      + '(taste, tokens, type, color, space, voice) for any web app, review loops, the Lattice deck '
-      + 'skills, a starter `tokens.css` and a plugin manifest (engineering/decisions/2026-12-02-design-kit.md).',
+      'The Laticent design kit: Lattice\'s design system as Claude Code skills. A medium-neutral core '
+      + '(taste, tokens, type, color, space, voice), review loops, and a web adapter (rem + clamp() type, '
+      + 'a starter `tokens.css`) (engineering/decisions/2026-12-02-design-kit.md).',
     consume: 'Copy `dist/design-kit/skills/*` into `~/.claude/skills/`; see its own `README.md`. Not in the npm package: take it from a repo build or the `dist-kits` branch.',
   },
 ];

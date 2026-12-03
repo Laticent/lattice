@@ -8,20 +8,26 @@
  * so the numbers in a skill cannot drift from the engine:
  *
  *   <!-- kit:include <path>#<heading> -->   that heading's section, verbatim, heading line dropped
- *   <!-- kit:type-scale -->                 the 12 --fs-* roles, from lib/typography/scale.js
- *   <!-- kit:z-planes -->                   the --z-* planes, from lib/base/base.tokens.css
+ *   <!-- kit:type-ratios -->                the 12 roles × body on wide, square and narrow frames,
+ *                                           from lib/typography/scale.js
+ *   <!-- kit:web-type -->                   the web translation: rem + clamp() per role, generated
+ *                                           from the same scale (narrow → min, wide → max)
+ *   <!-- kit:web-space -->                  the --sp-* scale in rem, from lib/base/base.tokens.css
+ *   <!-- kit:web-z -->                      the web z-index planes (WEB_Z_PLANES below)
  *   <!-- kit:counterexamples --a --b -->    tokens the skill names as WRONG names; prints nothing
  *
  * Outputs:
  *
- *   design/kit/skills/<name>/SKILL.md   COMMITTED. The assembled Foundations and Review skills. The
- *                                       Studio chat reads these files (agent-library.ts), so the chat
- *                                       and the kit serve the same text.
- *   design/kit/index.json               COMMITTED. One row per skill: the Studio's read_guide topics.
+ *   design/kit/skills/<name>/SKILL.md   COMMITTED. The assembled skills: the medium-neutral core
+ *                                       (design-*), the review loops (review-*) and the web adapter
+ *                                       (web-*). The Studio chat reads the core and review files
+ *                                       (agent-library.ts), so the chat and the kit serve the same text.
+ *   design/kit/index.json               COMMITTED. One row per skill; `studio` marks the chat's topics.
  *   dist/design-kit/                    The plugin, published to dist-kits:design/ by
- *                                       .github/workflows/publish-kits.yml: .claude-plugin/,
- *                                       skills/ (Foundations, Review, and design/skills/ as lattice-*),
- *                                       tokens.css, LICENSE (Apache-2.0), NOTICE, README.md.
+ *                                       .github/workflows/publish-kits.yml: .claude-plugin/, skills/,
+ *                                       tokens.css (the web starter), LICENSE (Apache-2.0), NOTICE,
+ *                                       README.md. Lattice's deck skills are NOT here: they are the
+ *                                       slides adapter and ship in the agent kit (dist-kits:agent/).
  *
  * It fails on an unresolved directive, a cited path that does not exist, a `--token` no
  * stylesheet defines, or a description over 200 characters (claude.ai's cap for a skill).
@@ -42,16 +48,34 @@ const SRC_DIR = path.join(ROOT, 'design', 'kit', 'src');
 const SKILLS_OUT = path.join(ROOT, 'design', 'kit', 'skills');
 const INDEX_OUT = path.join(ROOT, 'design', 'kit', 'index.json');
 const DIST = path.join(ROOT, 'dist', 'design-kit');
-const DECK_SKILLS = path.join(ROOT, 'design', 'skills');
 const STARTER_THEME = 'themes/indaco/indaco.css';
 const LICENSE_SRC = 'docs/src/lib/ltt/LICENSE'; // the Apache-2.0 text every @laticent library ships
 const LICENSE_ID = 'Apache-2.0';
-// The Lattice deck skills keep the repository's license, as the agent kit ships them, until the
-// owner decides whether "Apache for the kit" covers them too (decision note § License).
-const DECK_LICENSE_ID = 'AGPL-3.0-only';
 const DESCRIPTION_MAX = 200;
 
-export const GROUPS = { design: 'Foundations', review: 'Review' };
+export const GROUPS = { design: 'Core', review: 'Review', web: 'Web' };
+
+// The web translation's frame bounds: the narrow scale holds at a 360px phone, the wide scale at
+// 1280px (Lattice's HD reference width), and clamp() interpolates between them.
+export const WEB_NARROW_PX = 360;
+export const WEB_WIDE_PX = 1280;
+// The web reading floor: no role below 12px at the user's default size (design-type).
+const WEB_MIN_REM = 0.75;
+// Roles whose narrow and wide ratios differ by less than this stay one fixed rem size.
+const FLUID_EPSILON = 0.05;
+
+// Web z-index planes, lowest first. A convention, not a Lattice number: gaps of 100 so a new plane
+// fits between two without renumbering.
+export const WEB_Z_PLANES = [
+  ['below', -1, 'decoration behind content: backgrounds, watermarks'],
+  ['content', 0, 'the page itself'],
+  ['raised', 100, 'sticky headers, floating action buttons'],
+  ['dropdown', 200, 'menus, popovers, autocomplete'],
+  ['overlay', 300, 'the scrim behind a dialog'],
+  ['dialog', 400, 'dialogs and sheets'],
+  ['toast', 500, 'toasts and alerts'],
+  ['tooltip', 600, 'tooltips, always on top'],
+];
 
 /** Read repo text with a BOM stripped and CRLF folded, so `^---` and heading anchors hold. */
 const lf = (text) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -91,32 +115,64 @@ export function sectionOf(text, heading, where) {
   return lines.slice(start + 1, end).join('\n').trim();
 }
 
-/** The 12 type roles as a table: ratio to body on the landscape scale, and px at a 16px body. */
-export function typeScaleTable() {
-  const { ROLES, SCALES } = require(path.join(ROOT, 'lib/typography/scale.js'));
-  const scale = SCALES.landscape;
-  const body = scale.body;
-  const rows = [...ROLES].sort((a, b) => scale[b] - scale[a]).map((role) => {
-    const ratio = scale[role] / body;
-    return `| \`--fs-${role}\` | ${ratio.toFixed(2)} | ${(ratio * 16).toFixed(1)}px |`;
-  });
-  return ['| Role token | × body | At a 16px body |', '|---|---|---|', ...rows].join('\n');
+const r3 = (n) => Math.round(n * 1000) / 1000;
+
+function scaleModule() {
+  return require(path.join(ROOT, 'lib/typography/scale.js'));
 }
 
-/** The --z-* planes as a table, lowest first, each with the first clause of its comment. */
-export function zPlanesTable() {
+/** Each role as a multiple of body, on the wide (landscape), square and narrow (portrait) frames. */
+export function typeRatios() {
+  const { ROLES, SCALES } = scaleModule();
+  const ratio = (frame, role) => SCALES[frame][role] / SCALES[frame].body;
+  return [...ROLES]
+    .map((role) => ({ role, wide: ratio('landscape', role), square: ratio('square', role), narrow: ratio('portrait', role) }))
+    .sort((a, b) => b.wide - a.wide);
+}
+
+export function typeRatiosTable() {
+  const rows = typeRatios().map((r) => `| ${r.role} | ${r.wide.toFixed(2)} | ${r.square.toFixed(2)} | ${r.narrow.toFixed(2)} |`);
+  return ['| Role | Wide frame | Square frame | Narrow frame |', '|---|---|---|---|', ...rows].join('\n');
+}
+
+/**
+ * The web translation of the type scale. Body is pinned at 1rem: the user's own default size.
+ * Every other role's min is its narrow ratio and its max its wide ratio (both floored at 0.75rem);
+ * clamp() interpolates linearly from WEB_NARROW_PX to WEB_WIDE_PX with a rem term in the preferred
+ * value, so browser zoom and the user's text-size setting still scale it.
+ */
+export function webType() {
+  return typeRatios().map(({ role, wide, narrow }) => {
+    const max = r3(Math.max(WEB_MIN_REM, role === 'body' || role === 'h5' ? 1 : wide));
+    const min = r3(Math.max(WEB_MIN_REM, role === 'body' || role === 'h5' ? 1 : Math.min(narrow, wide)));
+    if (max - min < FLUID_EPSILON) return { role, min: max, max, css: `${max}rem` };
+    const slope = ((max - min) * 16) / (WEB_WIDE_PX - WEB_NARROW_PX); // px per px of viewport
+    const vw = r3(slope * 100);
+    const base = r3((min * 16 - slope * WEB_NARROW_PX) / 16);
+    return { role, min, max, css: `clamp(${min}rem, ${base}rem + ${vw}vw, ${max}rem)` };
+  });
+}
+
+export function webTypeTable() {
+  const rows = webType().map((r) => `| \`--fs-${r.role}\` | ${r.min}rem | ${r.max}rem | \`${r.css}\` |`);
+  return [`| Token | At ${WEB_NARROW_PX}px | At ${WEB_WIDE_PX}px+ | CSS |`, '|---|---|---|---|', ...rows].join('\n');
+}
+
+/** The --sp-* scale in rem: Lattice's coefficients at its 1280px reference (1cqi = 12.8px), over 16px. */
+export function webSpace() {
   const css = read('lib/base/base.tokens.css');
   const rows = [];
-  for (const m of css.matchAll(/^\s*--z-([a-z-]+):\s*(-?\d+);\s*\/\*\s*([^\n]*)/gm)) {
-    const closed = m[3].includes('*/');
-    let what = m[3].replace(/\*\/.*$/, '').split(/[.:;(—]/)[0].trim();
-    // A comment that runs onto the next line is cut at its last whole item, never mid-list.
-    if (!closed && what === m[3].trim() && what.includes(',')) what = what.slice(0, what.lastIndexOf(',')).trim();
-    rows.push({ name: m[1], z: Number(m[2]), what });
-  }
-  if (rows.length < 5) throw new Error('lib/base/base.tokens.css: fewer than 5 --z-* planes found');
-  rows.sort((a, b) => a.z - b.z);
-  return ['| Plane | z | What sits there |', '|---|---|---|', ...rows.map((r) => `| \`--z-${r.name}\` | ${r.z} | ${r.what} |`)].join('\n');
+  for (const m of css.matchAll(/^\s*--sp-([0-9a-z]+):\s*calc\(\s*([\d.]+)\s*\*/gm)) rows.push({ name: m[1], rem: r3((Number(m[2]) * 12.8) / 16) });
+  if (rows.length < 6) throw new Error('lib/base/base.tokens.css: fewer than 6 --sp-* steps found');
+  return rows.sort((a, b) => a.rem - b.rem);
+}
+
+export function webSpaceTable() {
+  return ['| Token | rem | At 16px |', '|---|---|---|', ...webSpace().map((r) => `| \`--sp-${r.name}\` | ${r.rem}rem | ${r3(r.rem * 16)}px |`)].join('\n');
+}
+
+export function webZTable() {
+  return ['| Token | z-index | What sits there |', '|---|---|---|', ...WEB_Z_PLANES.map(([n, z, w]) => `| \`--z-${n}\` | ${z} | ${w} |`)].join('\n');
 }
 
 /** Every custom property any shipped stylesheet defines, plus the --fs-* roles the scale emits. */
@@ -132,8 +188,10 @@ function definedTokens(starterCss) {
 /** Resolve one source's directives; return the assembled body. */
 export function resolveDirectives(body, name) {
   return body.replace(/<!--\s*kit:([a-z-]+)(?:\s+([^>]*?))?\s*-->/g, (_, kind, arg) => {
-    if (kind === 'type-scale') return typeScaleTable();
-    if (kind === 'z-planes') return zPlanesTable();
+    if (kind === 'type-ratios') return typeRatiosTable();
+    if (kind === 'web-type') return webTypeTable();
+    if (kind === 'web-space') return webSpaceTable();
+    if (kind === 'web-z') return webZTable();
     if (kind === 'counterexamples') return '';
     if (kind === 'include') {
       const [file, heading] = String(arg).split('#');
@@ -159,18 +217,18 @@ function validate(name, meta, body, tokens, counter) {
     if (t.includes('-N-') || t.endsWith('-*') || counter.has(t)) continue; // a pattern (--cat-N-fill) or a named wrong example
     if (!tokens.has(t)) problems.push(`names undefined token ${t}`);
   }
-  for (const m of body.matchAll(/`((?:design|review)-[a-z0-9-]+)`/g)) {
+  for (const m of body.matchAll(/`((?:design|review|web)-[a-z0-9-]+)`/g)) {
     if (!fs.existsSync(path.join(SRC_DIR, `${m[1]}.md`))) problems.push(`points to unknown skill ${m[1]}`);
   }
   if (problems.length) throw new Error(`design/kit/src/${name}.md:\n  ${problems.join('\n  ')}`);
 }
 
-function skillFile(meta, body, from, license = LICENSE_ID) {
+function skillFile(meta, body, from) {
   return [
     '---',
     `name: ${meta.name}`,
     `description: ${JSON.stringify(meta.description)}`,
-    `license: ${license}`,
+    `license: ${LICENSE_ID}`,
     '---',
     '',
     `<!-- Generated by tools/build-design-kit.mjs from ${from}. Edit that file, not this one. -->`,
@@ -200,16 +258,32 @@ export function starterTokens() {
   const missing = [];
   for (const [, v] of decls) for (const r of v.matchAll(/var\((--[a-z0-9-]+)/g)) if (!decls.has(r[1])) missing.push(r[1]);
   if (missing.length) throw new Error(`${STARTER_THEME}: the starter reads tokens it does not carry: ${[...new Set(missing)].join(', ')}`);
-  const body = [...decls].map(([k, v]) => `  ${k}: ${v};`).join('\n');
+  const color = [...decls].map(([k, v]) => `  ${k}: ${v};`).join('\n');
+  const type = webType().map((r) => `  --fs-${r.role}: ${r.css};`).join('\n');
+  const space = webSpace().map((r) => `  --sp-${r.name}: ${r.rem}rem;`).join('\n');
+  const z = WEB_Z_PLANES.map(([n, v]) => `  --z-${n}: ${v};`).join('\n');
   return [
-    '/* Laticent starter tokens — the role contract with the indaco palette, light and dark.',
-    ` * Generated by tools/build-design-kit.mjs from ${STARTER_THEME}. Licensed ${LICENSE_ID}.`,
-    ' * Components read only var(--role). Re-hue the --brand-* and --scheme-dark-* inputs,',
-    ' * then re-check every text pair at 4.5:1 in both modes (skills/design-color). */',
+    '/* Laticent web starter tokens. Generated by tools/build-design-kit.mjs. Licensed Apache-2.0.',
+    ` * Color: the role contract with the indaco palette (${STARTER_THEME}), light and dark.`,
+    ' * Type: rem + clamp() from Lattice\'s type scale (skills/web-type). Space: rem (skills/web-layout).',
+    ' * Components read only var(--role). Re-hue the --brand-* and --scheme-dark-* inputs, then',
+    ' * re-check every text pair at 4.5:1 in both modes (skills/design-color). */',
     '',
     ':root {',
     '  color-scheme: light dark; /* follow the OS; pin with `light` or `dark` */',
-    body,
+    '',
+    '  /* Color */',
+    color,
+    '',
+    `  /* Type: body is 1rem (the user's size); display roles grow from ${WEB_NARROW_PX}px to ${WEB_WIDE_PX}px. */`,
+    type,
+    '  --measure: 65ch; /* reading line length: 45–75 characters */',
+    '',
+    '  /* Space */',
+    space,
+    '',
+    '  /* Depth: z-index planes */',
+    z,
     '}',
     '',
   ].join('\n');
@@ -234,25 +308,9 @@ export function assembleKit() {
   return { skills, starter };
 }
 
-/** The Lattice deck skills, as lattice-<name>, labeled Lattice-only. */
-function deckSkills() {
-  return fs
-    .readdirSync(DECK_SKILLS)
-    .filter((f) => f.endsWith('.md') && f !== 'README.md')
-    .sort()
-    .map((f) => {
-      const { meta, body } = parseFrontMatter(lf(fs.readFileSync(path.join(DECK_SKILLS, f), 'utf8')));
-      const name = `lattice-${meta.name}`;
-      // "Lattice decks only." labels the group; it is dropped when the 200-character cap needs the room.
-      const labeled = `Lattice decks only. ${meta.description}`;
-      const description = labeled.length <= DESCRIPTION_MAX ? labeled : meta.description;
-      if (description.length > DESCRIPTION_MAX) throw new Error(`design/skills/${f}: description is ${description.length} chars (max ${DESCRIPTION_MAX})`);
-      return { name, group: 'Lattice', description, text: skillFile({ name, description }, body, `design/skills/${f}`, DECK_LICENSE_ID) };
-    });
-}
-
 function indexJson(skills) {
-  const rows = skills.map(({ name, group, description }) => ({ name, group, file: `design/kit/skills/${name}/SKILL.md`, description }));
+  // The Studio chat helps write decks, so it offers the core and the review loops, not the web adapter.
+  const rows = skills.map(({ name, group, description }) => ({ name, group, studio: group !== 'Web', file: `design/kit/skills/${name}/SKILL.md`, description }));
   return `${JSON.stringify({ $generated: 'tools/build-design-kit.mjs: edit design/kit/src/, not this file', skills: rows }, null, 2)}\n`;
 }
 
@@ -270,59 +328,60 @@ function notice() {
   ].join('\n');
 }
 
-function readme(kit, deck) {
+function readme(kit) {
   const row = (s) => `| \`${s.name}\` | ${s.description.replace(/\|/g, '\\|')} |`;
-  const table = (list) => ['| Skill | Use when |', '|---|---|', ...list.map(row)].join('\n');
+  const table = (group) => ['| Skill | Use when |', '|---|---|', ...kit.filter((s) => s.group === group).map(row)].join('\n');
   return [
     '# Laticent design kit',
     '',
-    "Lattice's design language as Claude Code skills: the taste, the token system, type, color,",
-    'space and voice that make a Lattice deck look boardroom-ready, written for any web app; the',
-    'review loops that hold a surface to that bar; and the Lattice deck skills themselves.',
+    "Lattice's design system as Claude Code skills. The system is medium-neutral; each medium gets an",
+    'adapter that says how the system maps onto it.',
     '',
-    'Each skill is a `SKILL.md` an agent loads only when its description matches the task, so the',
-    'kit costs about 100 tokens a skill until one is used.',
+    '- **Core** (`design-*`): taste, token roles, type, color, space and depth, voice. True on any medium.',
+    '- **Review** (`review-*`): the loops that hold a surface to the bar. Any medium.',
+    '- **Web adapter** (`web-*`): the core translated for a web app: rem and `clamp()` type, rem space,',
+    '  CSS custom properties, `light-dark()`, z-index planes, zoom and reflow. Plus `tokens.css`.',
+    '- **Slides adapter:** Lattice itself. Its deck skills ship in the agent kit (`../agent/`).',
+    '- **Print adapter:** not built yet.',
+    '',
+    'Each skill is a `SKILL.md` an agent loads only when its description matches the task, so the kit',
+    'costs about 100 tokens a skill until one is used.',
     '',
     '## Install',
     '',
-    'Copy the skills you want into `~/.claude/skills/` (everywhere) or `.claude/skills/` (one project):',
+    'Copy the skills into `~/.claude/skills/` (everywhere) or `.claude/skills/` (one project), and',
+    "`tokens.css` into your app as the start of its theme:",
     '',
     '```sh',
     'cp -r skills/* ~/.claude/skills/',
     '```',
     '',
-    'Copy `tokens.css` into your app as the start of its theme.',
-    '',
     '`.claude-plugin/` holds the manifest pair for installing the kit as a marketplace plugin. These',
     'files publish to the `dist-kits` branch under `design/`, not to a repository root, so the copy',
     'above is the route that works today.',
     '',
-    '## Foundations: portable to any web app',
+    '## Core',
     '',
-    table(kit.filter((s) => s.group === 'Foundations')),
+    table('Core'),
     '',
-    '## Review loops',
+    '## Review',
     '',
-    table(kit.filter((s) => s.group === 'Review')),
+    table('Review'),
     '',
-    '## Lattice decks only',
+    '## Web adapter',
     '',
-    'These teach the Lattice slide engine. They name Lattice files and syntax, and keep the Lattice',
-    "repository's license (AGPL-3.0-only, with the Lattice Output Exception), as the agent kit ships them.",
-    '',
-    table(deck),
+    table('Web'),
     '',
     '## License',
     '',
-    `The Foundations and Review skills and \`tokens.css\`: ${LICENSE_ID} (\`LICENSE\`, \`NOTICE\`). The \`lattice-*\``,
-    'skills: AGPL-3.0-only, as above. Generated from the Lattice repository by',
+    `${LICENSE_ID}: see \`LICENSE\` and \`NOTICE\`. Generated from the Lattice repository by`,
     '`tools/build-design-kit.mjs`; edit the sources there, not these files.',
     '',
   ].join('\n');
 }
 
 function pluginManifests() {
-  const description = "Lattice's design language for any web app: taste, role-based tokens, type, color, space, voice, and the review loops that hold a screen to 10/10.";
+  const description = "Lattice's design system: medium-neutral taste, tokens, type, color, space and voice, the review loops that hold a surface to 10/10, and a web adapter.";
   const manifest = { name: 'laticent-design', description, version: '1.0.0', author: { name: 'Laticent' }, homepage: 'https://lattice.style', license: LICENSE_ID };
   const marketplace = { name: 'laticent-design', owner: { name: 'Laticent' }, plugins: [{ name: 'laticent-design', source: './', description }] };
   return { manifest, marketplace };
@@ -364,17 +423,16 @@ function main(argv) {
   for (const d of stray) fs.rmSync(path.join(SKILLS_OUT, d), { recursive: true, force: true });
   for (const [abs, body] of Object.entries(committed)) writeFile(abs, body);
 
-  const deck = deckSkills();
   const { manifest, marketplace } = pluginManifests();
   fs.rmSync(DIST, { recursive: true, force: true });
-  for (const s of [...kit.skills, ...deck]) writeFile(path.join(DIST, 'skills', s.name, 'SKILL.md'), s.text);
+  for (const s of kit.skills) writeFile(path.join(DIST, 'skills', s.name, 'SKILL.md'), s.text);
   writeFile(path.join(DIST, '.claude-plugin', 'plugin.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   writeFile(path.join(DIST, '.claude-plugin', 'marketplace.json'), `${JSON.stringify(marketplace, null, 2)}\n`);
   writeFile(path.join(DIST, 'tokens.css'), kit.starter);
   writeFile(path.join(DIST, 'LICENSE'), read(LICENSE_SRC));
   writeFile(path.join(DIST, 'NOTICE'), notice());
-  writeFile(path.join(DIST, 'README.md'), readme(kit.skills, deck));
-  console.log(`[build-design-kit] ${kit.skills.length} design + ${deck.length} Lattice skills → dist/design-kit/`);
+  writeFile(path.join(DIST, 'README.md'), readme(kit.skills));
+  console.log(`[build-design-kit] ${kit.skills.length} skills → dist/design-kit/`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

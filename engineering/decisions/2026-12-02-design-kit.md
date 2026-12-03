@@ -1,66 +1,76 @@
 ---
 status: in-progress
-summary: Publish Lattice's design language as Claude Code skills - six portable Foundations, five Review loops and the Lattice deck skills - assembled by tools/build-design-kit.mjs from the canonical docs and code, published to dist-kits:design/, and read by the Studio chat from the same files.
+summary: Publish Lattice's design system as Claude Code skills - a medium-neutral core, review loops and a web adapter whose rem and clamp() type is generated from Lattice's own scales - assembled by tools/build-design-kit.mjs, published to dist-kits:design/, and read by the Studio chat from the same files.
 ---
 
-# The Laticent design kit — Lattice's design language as Claude Code skills
+# The Laticent design kit: Lattice's design system as Claude Code skills
 
-**Status:** building (2026-12-02). Owner asks: publish Lattice's taste, token system and review
-loops as small skills, in the shape of emilkowalski/skills, so they help the Studio chat and any web
-app the owner or others build.
+**Status:** building (2026-12-02, reshaped 2026-12-03). The owner asked for Lattice's taste, token
+system and review loops as small skills, in the shape of emilkowalski/skills, to help the Studio chat
+and any web app the owner or others build.
 
-## What is portable, and what is not
+## The model: a medium-neutral system, one adapter per medium
 
-Portable (**Foundations**): the taste and the 10/10 bar; role-based tokens with palette-blind
-components, light/dark and color-vision palettes; the 12-role type scale and the type concepts with
-their numbers; contrast and categorical data colors; space with `padding`/`gap` (no `margin`) and
-named z-planes; the house voice. Portable (**Review loops**): the 10/10 screen review, break-it with
-worst-case content, jank and layout stability, accessibility, and learn-taste (turn a correction into
-a written rule, as `engineering/owner-profile.md` does by hand).
+The owner's correction (2026-12-03): "this isn't about lattice. This is about design systems. Think
+design system for the webapp vs presentations vs Illustrator." And: on the web, type is "rem and clamp
+so that it works with zoom", so not everything translates as-is.
 
-Not portable: anything about slides, `@meta`, Marp, `cqi` container units, layouts, decks. Those stay
-in the **Lattice** group: the existing `design/skills/` deck skills, shipped as `lattice-*` and labeled
-Lattice-specific.
+Three layers:
+
+1. **Carries over unchanged (core):** role names and their order, hierarchy rules (one reading size,
+   1.25× steps, two axes of difference), measure in characters, contrast floors, paired inks, token
+   roles, palette-blind components, the spacing scale's proportions, depth as named planes, the voice.
+2. **Same intent, translated per medium (adapters):** the unit (rem, pt, a fraction of the frame), how
+   the scale adapts to the frame (web: `clamp()` between a phone and a desktop width; print: fixed),
+   light and dark (web: `light-dark()` + `color-scheme`).
+3. **Only one medium has it:** web zoom and reflow, touch targets, focus, font loading, stacking
+   contexts; print bleed and CMYK; slide projection distance and frame overflow.
+
+Lattice already curates the key semantic: its narrow (portrait) scale compresses the display roles
+while body holds (h1 is 2.99× body on a wide frame, 2.08× on a narrow one). The web adapter generates
+its `clamp()` tokens from exactly those two scales, with body pinned at `1rem`.
 
 ## Skills
 
 | Group | Skills |
 |---|---|
-| Foundations | `design-taste` · `design-tokens` · `design-type` · `design-color` · `design-space` · `design-voice` |
+| Core | `design-taste` · `design-tokens` · `design-type` · `design-color` · `design-space` · `design-voice` |
 | Review | `review-screen` · `review-break-it` · `review-jank` · `review-a11y` · `review-learn-taste` |
-| Lattice | the 19 `design/skills/*.md`, as `lattice-<name>` |
+| Web adapter | `web-type` · `web-tokens` · `web-layout`, plus `tokens.css` |
 
-Each skill is a `SKILL.md` with `name`, `description` and `license: Apache-2.0` front matter, short and
-rule-dense.
+The slides adapter is Lattice itself: its 19 deck skills ship in the agent kit (`dist-kits:agent/`), not
+here, so nothing is published twice. A print adapter is not built yet.
 
 ## One source of truth
 
-- **Sources:** `design/kit/src/<name>.md`. Rule-dense prose that cites its canonical doc per rule, plus
-  directives the build resolves: `<!-- kit:include <path>#<heading> -->` pulls a section verbatim
-  from a canonical doc; `<!-- kit:type-scale -->` and `<!-- kit:z-planes -->` print tables from the
-  code (`lib/typography/scale.js`, `lib/base/base.tokens.css`). Numbers therefore never drift.
-- **Build:** `tools/build-design-kit.mjs` (a step of `npm run build`, checked by `build:check`)
-  assembles the sources into committed `design/kit/skills/<name>/SKILL.md` plus `design/kit/index.json`,
-  and writes the plugin to `dist/design-kit/`: `.claude-plugin/plugin.json`, `skills/` (Foundations,
-  Review, and the Lattice skills copied from `design/skills/`), `tokens.css` (a starter, from the indaco
-  palette's token names), `LICENSE` (Apache-2.0) and `NOTICE`. It fails on an unresolved include or a
-  cited path that does not exist.
+- **Sources:** `design/kit/src/<name>.md`, short and rule-dense, citing their canonical docs. Directives
+  the build resolves: `kit:include <path>#<heading>` (a canonical section verbatim), `kit:type-ratios`
+  (from `lib/typography/scale.js`), `kit:web-type` (rem + `clamp()` from the same scales), `kit:web-space`
+  (the `--sp-*` coefficients from `lib/base/base.tokens.css`, in rem), `kit:web-z` (the web z-index planes).
+- **Build:** `tools/build-design-kit.mjs`, a step of `npm run build` gated by `build:check`. It writes the
+  committed `design/kit/skills/<name>/SKILL.md` and `design/kit/index.json`, and `dist/design-kit/`
+  (plugin manifests, skills, `tokens.css`, `LICENSE`, `NOTICE`, `README.md`). It fails on an unresolved
+  directive, a missing cited file, an undefined token, or a description over 200 characters.
 - **Publish:** `.github/workflows/publish-kits.yml` copies `dist/design-kit/` to `dist-kits:design/`
-  beside `agent/` and `marp/`, and its path filter gains `design/kit/**` and the build tool. This is a
-  CI change, so it is the owner's call (SECOND FILTER).
+  (owner consent: command-center event e5133d31, 2026-12-02).
+
+## Measured: what browser zoom does to the web type
+
+Chromium, `tokens.css` on a specimen page, 1440px window, zoom emulated as a narrower viewport at a
+higher pixel ratio. Body, compact and meta scale exactly (200% at 200% zoom). Fluid roles grow by less,
+because zoom narrows the viewport: h2–h4 about 190%, h1 163%, hero 151% at 200% zoom; at 300% zoom h1
+220%, hero 194%. No horizontal scroll at 320px or at 200% zoom. A 20px user default lifts body to 20px
+and every role with it. `web-type` states these numbers.
 
 ## How the Studio chat reads it
 
-The chat's `read_guide` tool already serves `design/skills/*` lazily (`agent-library.ts`). It gains the
-Foundations and Review skills from `design/kit/skills/*/SKILL.md`, the same committed files the kit
-ships, offered as topics from `design/kit/index.json`. No prompt cost until the model asks. A unit test
-fails when a kit skill is missing from the Studio's topics, or when the text the Studio serves differs
-from the kit's `SKILL.md`. The Architect's name stays as is (#3776 renames it).
+The chat's `read_guide` serves `design/kit/skills/*/SKILL.md`, the files the kit ships. It offers the
+core and review skills (`studio: true` in the index); the web adapter is not a deck topic. Listing the 11
+topics adds about 400 tokens to each cloud-tier prompt; a body loads only when asked for. Tests fail if
+a kit skill is missing from the chat's topics or shelf, or if the chat serves text that differs from the
+kit's. The Architect's name stays (#3776 renames it).
 
 ## License
 
-The Foundations and Review skills, `tokens.css` and the plugin manifest: Apache-2.0, as the owner
-decided (2026-12-02, "Apache for the kit"), with the `LICENSE` text and `NOTICE` lines the `@laticent`
-libraries use. The `lattice-*` deck skills keep the repository's AGPL-3.0-only, as the agent kit ships
-them, until the owner says whether "Apache for the kit" covers them too: relicensing them is a
-one-line change in `tools/build-design-kit.mjs` (`DECK_LICENSE_ID`).
+Apache-2.0 for the whole kit, as the owner decided (2026-12-02, "Apache for the kit"), with the `LICENSE`
+text and `NOTICE` lines the `@laticent` libraries use.

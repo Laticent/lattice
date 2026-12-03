@@ -29,7 +29,7 @@ test('every skill carries name, description and the Apache-2.0 license, and the 
   const { assembleKit, parseFrontMatter } = await load();
   const { skills } = assembleKit();
   const names = skills.map((s) => s.name);
-  for (const want of ['design-taste', 'design-tokens', 'design-type', 'design-color', 'design-space', 'design-voice', 'review-screen', 'review-break-it', 'review-jank', 'review-a11y', 'review-learn-taste']) {
+  for (const want of ['design-taste', 'design-tokens', 'design-type', 'design-color', 'design-space', 'design-voice', 'review-screen', 'review-break-it', 'review-jank', 'review-a11y', 'review-learn-taste', 'web-type', 'web-tokens', 'web-layout']) {
     assert.ok(names.includes(want), `missing ${want}`);
   }
   for (const s of skills) {
@@ -45,12 +45,12 @@ test('the starter tokens.css defines every token the design-tokens and design-co
   const { assembleKit } = await load();
   const { skills, starter } = assembleKit();
   const defined = new Set([...starter.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]));
-  for (const name of ['design-tokens', 'design-color']) {
+  for (const name of ['design-tokens', 'design-color', 'web-type', 'web-tokens', 'web-layout']) {
     const text = skills.find((s) => s.name === name).text;
     const counter = new Set(['--gray-700', '--blue', '--dark-bg', '--blue-500']);
     for (const m of text.matchAll(/`(--[a-z0-9-]+)`/g)) {
       let t = m[1];
-      if (counter.has(t) || t.startsWith('--fs-') || t.startsWith('--sp-') || t.startsWith('--z-')) continue;
+      if (counter.has(t)) continue;
       if (t.includes('-N-')) t = t.replace('-N-', '-1-');
       if (t.endsWith('-*')) continue;
       assert.ok(defined.has(t), `${name} names ${m[1]}, which the starter tokens.css does not define`);
@@ -63,4 +63,22 @@ test('the build fails on a directive it cannot resolve', async () => {
   assert.throws(() => resolveDirectives('<!-- kit:nope -->', 'x'), /unknown directive/);
   assert.throws(() => resolveDirectives('<!-- kit:include design/type-concepts.md#No Such Heading -->', 'x'), /no heading/);
   assert.equal(sectionOf('# A\none\n## B\ntwo\n# C\nthree', 'A', 't'), 'one\n## B\ntwo');
+});
+
+test('the web type tokens: body is a fixed 1rem, every fluid role carries a rem term and stays within 2.5x', async () => {
+  const { webType } = await load();
+  const rows = webType();
+  assert.equal(rows.find((r) => r.role === 'body').css, '1rem');
+  for (const r of rows) {
+    assert.ok(r.min >= 0.75, `${r.role} below 0.75rem`);
+    if (r.css.startsWith('clamp(')) {
+      assert.match(r.css, /^clamp\([\d.]+rem, [\d.]+rem \+ [\d.]+vw, [\d.]+rem\)$/, r.role);
+      assert.ok(r.max / r.min <= 2.5, `${r.role} max/min over 2.5`);
+    }
+  }
+});
+
+test('the kit carries no Lattice deck skills: those are the slides adapter, in the agent kit', async () => {
+  const { assembleKit } = await load();
+  for (const s of assembleKit().skills) assert.doesNotMatch(s.name, /^lattice-/);
 });
