@@ -1,7 +1,7 @@
 /**
  * The owner's word, relayed from the command center, checked at its source (HARD RULE #31).
  *
- * The owner types `take over <branch>` (or `release #N`) once, in the command center, and the command
+ * The owner types `take over <branch>` (or `release #N`; for a PR parked at the merge gate, `finish|raise|go #N`) once, in the command center, and the command
  * center relays it to the session it concerns as
  *   `[owner, via command center <session id> event <event uuid>] <the owner's words, verbatim>`.
  * The relay line alone is another session's message, and another session's word never authorizes a
@@ -24,7 +24,11 @@
 const RELAY_LINE = /^\[owner, via command center (session_[A-Za-z0-9]+) event ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\] ([\s\S]+)$/;
 const PR_LIST = String.raw`#?\d+(?:\s*(?:,|and|&)?\s*#?\d+)*`;
 const TAKE_FORM = /^take over\s+(\S+)$/i;
-const RELEASE_FORM = new RegExp(String.raw`^release\s+(${PR_LIST})$`, 'i');
+// A go-ahead that NAMES the PR frees it too (owner, 2026-12-03, #3727 P5, event 3da19ec1: "finish 3727"
+// was refused). The number is required, so a bare "go", "yes" or "finish" never frees anything, and the
+// three new verbs free a PR only while it is PARKED at the merge gate (`parked`): anywhere else "raise #N"
+// is a routine order to a working holder, never a takeover (inversion, #3727).
+const RELEASE_FORM = new RegExp(String.raw`^(release|finish|raise|go)\s+(${PR_LIST})$`, 'i');
 const RELEASE_ALL = /^release all$/i;
 const DIGEST_MARK = '🔓 Release digest';
 const ARCHIVED = 'SESSION_STATUS_ARCHIVED';
@@ -105,7 +109,7 @@ function assistantText(ev) {
  *   there is none
  * @returns {{ok: true, words: string, ccSession: string, eventId: string, at: number}|{ok: false, problems: string[]}}
  */
-function checkRelay({ line, event, sessions, digest = null, branch, pr, tipAt, sinceAt = null }) {
+function checkRelay({ line, event, sessions, digest = null, branch, pr, tipAt, sinceAt = null, parked = false }) {
   const relay = parseRelayLine(line);
   if (!relay) return { ok: false, problems: ['not a relay line: expected "[owner, via command center session_<id> event <uuid>] <words>"'] };
   const problems = [];
@@ -134,7 +138,8 @@ function checkRelay({ line, event, sessions, digest = null, branch, pr, tipAt, s
       const named = target === branch || (pr && target === `#${pr}`);
       if (!named) problems.push(`"${turn.text}" names ${take[1]}, not ${branch}${pr ? ` or #${pr}` : ''}`);
     } else if (release) {
-      if (!pr || !prNumbers(release[1]).includes(pr)) problems.push(`"${turn.text}" does not name ${pr ? `#${pr}` : 'this branch\'s PR (it has none)'}`);
+      if (!pr || !prNumbers(release[2]).includes(pr)) problems.push(`"${turn.text}" does not name ${pr ? `#${pr}` : 'this branch\'s PR (it has none)'}`);
+      else if (release[1].toLowerCase() !== 'release' && !parked) problems.push(`"${turn.text}" frees only a PR parked at the merge gate, and #${pr} is not parked; elsewhere the owner types "release #${pr}"`);
     } else if (RELEASE_ALL.test(turn.text)) {
       // 6. `release all` answers the digest right before it, and that digest lists this PR.
       const before = Array.isArray(digest?.data) ? digest.data.map(assistantText).filter(Boolean) : null;
@@ -143,7 +148,7 @@ function checkRelay({ line, event, sessions, digest = null, branch, pr, tipAt, s
       else if (!last.startsWith(DIGEST_MARK)) problems.push(`the command center's last message before "release all" is not a ${DIGEST_MARK}`);
       else if (!pr || !new RegExp(String.raw`#${pr}\b`).test(last)) problems.push(`the release digest does not list ${pr ? `#${pr}` : 'this branch\'s PR'}`);
     } else {
-      problems.push(`"${turn.text}" is not, as the whole turn, "take over <branch>", "release #N" or "release all"`);
+      problems.push(`"${turn.text}" is not, as the whole turn, "take over <branch>", "release #N" (or "finish", "raise", "go #N") or "release all"`);
     }
     // 5. It is newer than what it frees.
     if (tipAt !== null && tipAt !== undefined && !(turn.at > tipAt)) problems.push('the owner typed it before the branch tip was committed: an old word cannot free a newer claim');

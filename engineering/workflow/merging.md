@@ -52,11 +52,12 @@
   approving word is either a typed turn that is, **as the whole message**:
   - `merge #N`, in any natural form (`merge 3755`, `merge #3755`, `merge 3755 3754`,
     `merge #3755, #3754`), in any session, or
-  - `all` / `all but #N`, answering a `🚦 Merge digest` that is the last thing the session
-    said before it: a tool call or a relayed note between them is fine, any other text the
-    session wrote (a question, a status line) voids it (owner, 2026-12-01, design v4 phase 1,
-    event `88a9ec6d-11e0-45d3-9304-1edd1708eab5`; it replaces 2026-11-27's "however much
-    text came between"). The marker is a line of its own, in a fenced block or not, and the
+  - `all` / `all but #N`, answering the NEWEST `🚦 Merge digest` the session posted, even when
+    status lines follow it (owner, 2026-12-03, #3727 P4, event `3da19ec1`; it replaces
+    2026-12-01's "the last thing the session said"). Each PR stays bound to the head its row
+    showed. A question the session asked after the digest's rows (a line ending in `?`, or a
+    question dialog) voids `all`, since `all` may answer that question, and so does an owner
+    message about the PR since the digest. The marker is a line of its own, in a fenced block or not, and the
     digest lists the PR as a row `#N — head <sha> …`. A row is held, and offers nothing, only when one of
     its fields starts with `held` or `waits on` (`— held: CI red`, `(held)`, `🔴 held`, `status: held`).
     Fields split on dashes, pipes, colons, commas, semicolons and brackets. The word inside a title never

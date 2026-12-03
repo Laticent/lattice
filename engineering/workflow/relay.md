@@ -447,7 +447,9 @@ is the check.
      `.claude/hooks/owner-merge-gate.mjs` refuses `[from desk:` too.
   4. **The whole turn is the command, and the relay quotes it in full.** Its text, trimmed, equals the
      relayed words and is exactly `take over <branch>` (or `take over #N`), `release #N` (more numbers
-     allowed, comma or space separated) or `release all`, naming this branch or its PR; never a sentence
+     allowed, comma or space separated; `finish #N`, `raise #N` and `go #N` count the same, the `#`
+     optional, owner 2026-12-03, #3727 P5) or `release all`, naming this branch or its PR; a bare `go`,
+     `yes` or `finish` names nothing and frees nothing; never a sentence
      that contains one: "don't release #12 yet" contains `release #12`. A ❓ answer must match the relayed
      words in full.
   5. **It is new.** The event is later than the branch tip's commit and the living comment's `since:`, so
@@ -461,7 +463,8 @@ is the check.
   the tool's reasons, and the command center asks the owner to type the word again. The receiving session
   cannot read a quote from the other person's account, so that one is asked again too (rule 6). If the owner answers a ❓ card in both places and the answers differ, the newer one wins and the
   session says so.
-- **What a relay can carry.** (1) `take over <branch>` or `release #N` (one or more PRs): frees each
+- **What a relay can carry.** (1) `take over <branch>` or `release #N` (one or more PRs; for a PR parked at the
+  merge gate, `finish #N`, `raise #N` or `go #N` too): frees each
   one's baton for `take --relay`. Before the owner types it, the command center posts a list starting `🔓 Release digest`,
   one line per PR with its branch, its holder session and why that holder cannot release (stopped,
   crashed, out of credits), so the owner frees nothing blind. `release all` answers that digest only.

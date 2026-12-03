@@ -24,7 +24,7 @@
  *                                                       list_sessions output: a holder it shows archived has
  *                                                       freed its lock (owner, 2026-12-01)
  *   npm run baton -- take    [branch] --relay '<relay line>' --event <file> --sessions <file> [--digest <file>]
- *                                                       the owner's "take over" or "release #N", relayed from
+ *                                                       the owner's "take over" or "release #N" (parked: finish|raise|go #N), relayed from
  *                                                       the command center: checked at its source (the files
  *                                                       hold this session's own get_event, list_sessions and,
  *                                                       for "release all", list_events output), then --override
@@ -263,6 +263,8 @@ function checkRelayed(o, { branch, pr, head, parsed, readFile }) {
     // No commits beyond main: nothing older to protect. A tip with no readable time fails closed (NaN).
     tipAt: head ? (Number.isFinite(head.committedAt) ? head.committedAt : Number.NaN) : null,
     sinceAt: parsed?.since ? Date.parse(parsed.since) : null,
+    // finish|raise|go #N free only a PR parked at the merge gate (relay-word.js RELEASE_FORM).
+    parked: Boolean(parsed?.gate),
   });
 }
 

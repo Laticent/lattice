@@ -253,6 +253,19 @@ describe('readHead (real git, throwaway origin)', () => {
     assert.equal(r.head.session, ME);
   });
 
+  test('merging a baton claim in without a trailer names the claimer (#3727 P3, real git)', () => {
+    // An old holder's work, then a claim by a new session on the remote, merged into local work with --no-edit.
+    commit(`work by an old holder\n\n${trailer(THEM)}`);
+    git('push', '-q', 'origin', 'claude/relay');
+    git('checkout', '-q', '-b', 'claim');
+    git('commit', '-q', '--allow-empty', '-m', `chore(relay): take the baton\n\nClaims it.\n\n${trailer('session_NEW1', 'John Luke Picard')}`);
+    git('checkout', '-q', 'claude/relay');
+    commit('local work, no trailer');
+    git('merge', '-q', '--no-ff', '--no-edit', 'claim');
+    git('push', '-q', 'origin', 'claude/relay');
+    assert.equal(relay.readHead('claude/relay', { fetch: true }).head.session, 'session_NEW1');
+  });
+
   test('a branch the remote does not have reads as not existing, never as yours', () => {
     assert.deepEqual(relay.readHead('claude/nowhere', { fetch: true }), { exists: false, head: null });
   });

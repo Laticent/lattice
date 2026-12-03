@@ -278,13 +278,12 @@ function livingComment(api, pr, login) {
   return c ? { id: c.id, body: c.body, updatedAt: Date.parse(c.updated_at), url: c.html_url } : null;
 }
 
-/** The holder: the newest of `commits` (newest first, `{message}`) whose trailers name a session. */
 /** A baton claim (tools/baton.js `claim`): an empty commit whose subject is exactly this. */
 const CLAIM_SUBJECT = 'chore(relay): take the baton';
 const isClaim = (message) => String(message || '').split(/\r?\n/)[0].trim() === CLAIM_SUBJECT;
 
 /**
- * The newest session on a first-parent line. Each commit may carry `side`, the message of its second
+ * The holder: the newest session on a first-parent line (`commits`, newest first). Each commit may carry `side`, the message of its second
  * parent when it is a merge. A merge with no trailer of its own whose side parent is a baton CLAIM
  * names that claim's session: `baton take` pushes the claim and then tells the taker to merge it into
  * their local work, so the claim is the newest act on the line (#3727, 2026-12-03: two `--no-edit`
