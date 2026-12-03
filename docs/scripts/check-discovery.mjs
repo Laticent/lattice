@@ -21,6 +21,9 @@
 //   6. Every component page's static HTML carries its agent contract (#3522 E2-S06): the
 //      capacity, density and venue budgets, each slot's written form and each variant's slot
 //      change, as tools/build-component-docs.js writes them into <name>.docs.md.
+//   7. Search signals (search-signals.mjs): each indexable page's canonical names the page itself;
+//      no two indexable pages share a <title> or a description; the homepage carries a schema.org
+//      WebSite record; /components/ links every component page from its cards (<main>) with a plain <a href>.
 //
 // Not checked: redirect stubs (Astro writes them with their own noindex + canonical), the
 // 404 page, and the baked playground frames under /playground/v/, which are not routes.
@@ -36,6 +39,7 @@ import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFull
 import { contentSources, hasHistory, makeLastmod } from '../src/lib/lastmod.mjs';
 import { componentContractProblems } from './component-contract.mjs';
 import { describedbyProblems, homeAgentEntryProblems } from './home-agent-entry.mjs';
+import { catalogLinkProblems, duplicateSnippetProblems, selfCanonicalProblems, siteSchemaProblems } from './search-signals.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(HERE, '..', 'dist');
@@ -86,6 +90,7 @@ function describedbyProblem(route, html) {
 
 // ── 1 + 3: every route's own signals ─────────────────────────────────────────
 const indexable = new Set();
+const indexableHtml = new Map();
 let checked = 0;
 for (const file of walk(DIST)) {
 	const route = routeOf(file);
@@ -102,6 +107,7 @@ for (const file of walk(DIST)) {
 	if (!noindex && !want) fail(`${route} is excluded by discovery.mjs but carries no <meta name="robots" content="noindex">`);
 	if (!want) continue;
 	indexable.add(route);
+	indexableHtml.set(route, html);
 	// Exactly one of each: a missing tag is a gap, and a second one is two pages' worth of
 	// metadata disagreeing about which is true (a crawler picks one, and not reliably ours).
 	for (const [label, re] of ONE_EACH) {
@@ -243,6 +249,17 @@ if (fs.existsSync(home)) {
 		}
 		for (const problem of componentContractProblems(fs.readFileSync(file, 'utf8'), agentContractFacts(m))) fail(`${route}: ${problem}`);
 	}
+}
+
+// ── 7: search signals, on the HTML as served ────────────────────────────────────────────
+{
+	const origin = siteOriginFromSitemap ?? 'https://lattice.style';
+	for (const [route, html] of indexableHtml) for (const p of selfCanonicalProblems(html, route, origin)) fail(p);
+	for (const p of duplicateSnippetProblems(indexableHtml)) fail(p);
+	if (indexableHtml.has('/')) for (const p of siteSchemaProblems(indexableHtml.get('/'), origin)) fail(`index.html: ${p}`);
+	const componentRoutes = [...indexable].filter((r) => /^\/components\/[^/]+\/[^/]+\/$/.test(r));
+	if (indexableHtml.has('/components/')) for (const p of catalogLinkProblems(indexableHtml.get('/components/'), componentRoutes)) fail(p);
+	else fail('/components/ was not built as an indexable page');
 }
 
 for (const w of warnings) console.warn(`check-discovery: warning: ${w}`);

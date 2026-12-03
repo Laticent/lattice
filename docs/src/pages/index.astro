@@ -44,6 +44,7 @@ import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { joinBase } from '../lib/base-url.mjs';
 import ResourceHints from '../components/site/ResourceHints.astro';
 import PageMeta from '../components/site/PageMeta.astro';
+import SiteSchema from '../components/site/SiteSchema.astro';
 import { HOME_HEAD_LINKS } from '../lib/discovery.mjs';
 import EngineWarm from '../components/site/EngineWarm.astro';
 import PlaygroundWarm from '../components/site/PlaygroundWarm.astro';
@@ -254,6 +255,7 @@ const nextSteps = nextStepsFor(url);
 			title="Lattice — You tell the story. Lattice designs the deck."
 			description="Write what you mean; Lattice designs every slide to a boardroom standard, so every deck your team sends matches. An optional AI assistant helps when you ask. Free and open source."
 		/>
+		<SiteSchema />
 		{/* Where an agent starts (#3522 E2-S01): the authoring entry, in the initial HTML. The
 		    llms.txt describedby tag every page carries is written by scripts/md-twins.mjs. The
 		    visible anchor in the "I build with code" journey is the hop that needs no convention. */}
