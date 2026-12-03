@@ -203,6 +203,31 @@
   --heatmap-step5: 92%;
   --heatmap-step5-ink: light-dark(#A7A7A7, #545454);
   /* ── end heatmap ramp ── */
+  /* ── RAMPS — curated by tools/curate-chart-solids.js ──
+   * Five steps each, a color and the ink on it (engineering/decisions/2026-11-27-token-system-1-0.md §8.2).
+   * --seq-N: the heatmap's five stops, low to high. --div-N: 1 and 5 the two ends (categories 1 and 7),
+   * 3 the middle. Solved once; hand-tune a step if you like, the palette gates hold it (cat-ramps.test.js). */
+  --seq-1: light-dark(#C2C2C2, #222222);
+  --on-seq-1: light-dark(#3A3A3A, #BFBFBF);
+  --seq-2: light-dark(#9D9D9D, #484848);
+  --on-seq-2: light-dark(#333333, #BFBFBF);
+  --seq-3: light-dark(#7B7B7B, #717171);
+  --on-seq-3: light-dark(#0B0B0B, #FAFAFA);
+  --seq-4: light-dark(#5A5A5A, #9D9D9D);
+  --on-seq-4: light-dark(#D4D4D4, #333333);
+  --seq-5: light-dark(#3B3B3B, #CCCCCC);
+  --on-seq-5: light-dark(#A7A7A7, #545454);
+  --div-1: light-dark(#2E2E2E, #C4C4C4);
+  --on-div-1: light-dark(#FFFFFF, #000000);
+  --div-2: light-dark(#848484, #595959);
+  --on-div-2: light-dark(#000000, #FFFFFF);
+  --div-3: light-dark(#E6E6E6, #040404);
+  --on-div-3: light-dark(#000000, #FFFFFF);
+  --div-4: light-dark(#9C9C9C, #4B4B4B);
+  --on-div-4: light-dark(#000000, #FFFFFF);
+  --div-5: light-dark(#585858, #A5A5A5);
+  --on-div-5: light-dark(#FFFFFF, #000000);
+  /* ── end ramps ── */
 }
 
 /* The status trio is declared ONCE, at plain `:root` above — #1527's cascade flip

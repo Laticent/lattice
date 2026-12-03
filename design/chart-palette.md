@@ -22,7 +22,7 @@ axis each — that is the whole of "different yet similar."
 ## The shared spine — what every curation does
 
 1. **Two spectrums, same hooks.** Every theme curates the same two token sets
-   through the same `:root` hooks: `--chart-cat1..8` (categorical) and the base
+   through the same `:root` hooks: `--chart-cat1..12` (categorical) and the base
    status solids `--pass` `--warn` `--fail` `--info` `--mute` (semantic). A theme sets only the
    slots it wants to flavor; the `var()` indirection means the theme always
    wins, and unset slots inherit the default.

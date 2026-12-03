@@ -592,3 +592,38 @@ no origin, no `isSynthetic` and no tool result. It also carries `"text_not_typed
 for. Accepted as the owner's own turn, with the field recorded here. What it unlocks now is only T1 (the name list),
 which touches no file the in-flight PRs touch; everything else waits for them (§9.5), within §9.7's two PRs and 12
 agents.
+
+### 9.9 T4 as built (2026-12-03, #3562)
+
+The choices T4 made, so the sign-off round can check them against the values.
+
+- **A category's hue is its chart solid's.** Slots 1 to 8 keep `--chart-catN` unchanged; the pale (`--cat-N-fill`) and text
+  (`--cat-N-mark`) arms that strayed more than 10° turn to the solid's hue at their own lightness and chroma, then move
+  lightness only as far as their old contrast against their ink (and a mark's against the slide) needs. The hue is read
+  off the solid's more chromatic face, because a quiet palette's deep light solid can sit at C 0.022 and still read as
+  olive (ardesia). Measured after: every colored tier within 10.1° of its solid in all 15 cycle palettes, both faces.
+  A tier counts as colored from C 0.015: cuoio's pale fills sit at C 0.02 to 0.03 and still read as
+  tints, and at 0.03 its plum category kept a blue-gray fill.
+  Charts were kept and the cycles moved, because bars are the most-seen category color and the chart orders were
+  curated (carbone's most-distinct-first order, #3360).
+- **What it costs.** The old cycles rotated freely; the chart orders are less spread. 88 of the 130 saturated-tier
+  adjacent readings (13 palettes, 2 faces, 5 neighbor pairs among slots 1 to 6) fell, most staying above the floor,
+  and three sit under the saturated adjacency floor, each at the chart order's own distance (magnolia-dark 2^3 at
+  0.0758, where its forest and steel bars are 0.072 apart). `cat-adjacency-floor.test.js` is re-blessed with the reason.
+- **Slots 9 to 12** are seeded once. A brand palette keeps the slot's old hue if its solid stands at least as far from
+  every solid before it as the palette's closest pair among 1 to 8, else takes the hue whose solid stands farthest; a
+  gray slot (onyx) takes the gray lightness farthest from the grays before it, inside the band whose dark-face mirrors
+  stay apart; the a11y palettes keep their own cycle. Twelve deep solids under white at 7:1 share a narrow band, so in
+  carbone and magnolia the new slots sit closer than the old closest pair. The gate is a just-noticeable floor (0.02
+  OKLab) plus a raise-only table, not a promise that 12 is as distinct as 6.
+- **`--seq-N` is the heatmap's stop N** (the pole mixed into the heatmap's neutral, `rampFor`), so T5 can point the
+  heatmap at it and paint the same pixels. `--on-seq-N` is the stop's committed ink.
+- **`--div-N`** runs from category 1 to the category farthest from it in OKLab (through an a11y palette's own
+  condition), through the heatmap's neutral. Every step takes the heading ink, light or dark, that needs the smaller
+  lightness move to clear 4.55:1. In achromatopsia the two ends differ only in lightness; that palette's diverging
+  reading rests on the labels.
+- **The Studio's generator** emits the same: twelve chart solids on the twelve cycle hues (it had spaced 8 and 12
+  separately) and both ramps, from the shared `lib/theme/chart-solids.js`.
+- **Found for T6:** `--chart-catN-ink` and `--cat-N-ink` are one job (the category's hue as text on the slide), and with
+  one hue per slot they now hold near-equal values. names.md maps `--chart-catN-ink` to `--on-cat-N` (ink on the
+  strong color), which is not what it is: it is text on the page. T6 folds the two into one text token.

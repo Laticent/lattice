@@ -257,7 +257,8 @@ describe('theme-parse — the generator half', () => {
     // The optional syntax roles derivation also solves (derive.js OPTIONAL_TOKENS) are outside the
     // required contract too, and written in the syntax block, ahead of the extras.
     const { OPTIONAL_TOKENS } = require('../../../lib/theme/derive.js');
-    assert.deepEqual(view.tokens.filter((t) => !t.contract).map((t) => t.name), [...OPTIONAL_TOKENS.syntax, ...Object.keys(extras)]);
+    // So are chart slots 9-12 and the two ramps (token system T4), each in its own block, in the order written.
+    assert.deepEqual(view.tokens.filter((t) => !t.contract).map((t) => t.name), [...OPTIONAL_TOKENS.syntax, ...OPTIONAL_TOKENS.chart, ...OPTIONAL_TOKENS.ramps, ...Object.keys(extras)]);
     assert.equal(view.tokens.length, Object.keys(map).length + Object.keys(extras).length);
   });
 

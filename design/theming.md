@@ -278,6 +278,11 @@ contrast contract** (#1022,
 4. **④ on-canvas ink** — `--cat-N-ink` vs `--bg` **and** `--bg-alt` ≥ 4.5:1 (WCAG AA),
    on all three canvases: light, dark, and the print band.
 5. **anti-collapse** — fill ≠ mark (equal fill/mark was the collapse bug).
+6. **one hue** — a category's pale (`--cat-N-fill`), text (`--cat-N-mark`, `--cat-N-ink`) and strong
+   (`--chart-catN`, `--chart-catN-ink`) tiers are ONE hue, the hue of its strong solid, within 12° on both
+   faces. A gray tier has no hue to disagree with. `tools/curate-chart-solids.js` re-hues a tier that strays
+   (keeping its lightness and chroma, moving lightness only as far as its contrast needs), and
+   `test/unit/palette/cat-ramps.test.js` gates it.
 
 `checkCatContrast` in `tools/check-ownership.js` gates **four of these** — ① (mark
 vs `--bg`), ③ (ink vs fill), ④ (on-canvas ink vs both slide surfaces), and the
@@ -381,7 +386,7 @@ character by setting the override hooks at `:root`, each a
 
 | Hook | Overrides |
 |---|---|
-| `--chart-cat1` … `--chart-cat8` | the 8 categorical hues |
+| `--chart-cat1` … `--chart-cat12` | the 12 STRONG category solids: a bar, a line, a box under white `--on-mark` (7:1 light, 4.5:1 dark), 3:1 off the slide. Slots 9–12 were seeded once by `tools/curate-chart-solids.js` and are curated like 1–8 |
 | `--chart-neutral-mark` | the solid for a mark with no category or status (a deferred node, a neutral bar) |
 | `--pass` / `--warn` / `--fail` / `--info` / `--mute` | the 5 status INKS — base tokens every theme curates, not chart-only hooks; `--info` and `--mute` are also their own fills |
 | `--pass-mark` / `--warn-mark` / `--fail-mark` | the light-face status FILLS (the dark face uses the ink); see `base.tokens.css` § STATUS, IN TWO JOBS |
@@ -390,6 +395,20 @@ character by setting the override hooks at `:root`, each a
 
 The `var()` indirection means a theme always wins, and it need only set the
 slots it wants to flavor.
+
+### The two ramps (`--seq-N`, `--div-N`)
+
+Every base palette declares two five-step ramps, each step a real color and the ink that reads on it, so
+nothing mixes at render time (`engineering/decisions/2026-11-27-token-system-1-0.md` §8.2):
+
+| Tokens | What it is |
+|---|---|
+| `--seq-1` … `--seq-5`, `--on-seq-1` … `--on-seq-5` | the sequential ramp, low to high: the heatmap's five stops exactly as it paints them, and the ink solved for each |
+| `--div-1` … `--div-5`, `--on-div-1` … `--on-div-5` | the diverging scale: 1 and 5 are two of the palette's own category solids (the first, and the one farthest from it, seen through an a11y palette's own condition), 3 is the heatmap's neutral, 2 and 4 the halfway mixes |
+
+`node tools/curate-chart-solids.js` writes them once into a marked `RAMPS` block; it leaves a palette that already
+has one alone unless you pass `--ramps`, so a hand-tuned step stays tuned. `cat-ramps.test.js` holds every step's
+ink at 4.5:1, the sequential steps climbing away from the slide, and the diverging middle nearest the slide.
 
 **The per-theme curation rationale — the shared "port categoricals, reuse
 status" recipe, and how each curated theme expresses it on its own
