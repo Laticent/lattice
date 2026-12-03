@@ -15,7 +15,7 @@
    * hue". That keeps the ramp monotonic ABOVE the neutral in both light and
    * dark: a low value can never sink darker than an empty region the way a
    * mix-toward-`--bg` ramp does on a dark canvas. */
-  --map-base: color-mix(in oklab, var(--muted-mark) 16%, var(--bg));
+  --map-base: var(--div-3, light-dark(#E6E7EA, #020203)); /* the theme's ramp neutral: 16% of --muted-mark over --bg, solved once (T5) */
   /* THE RAMP'S HUE AND INK: a sequential ramp rides one hue, the first category unless a palette names another with
    * --ramp-hue / --ramp-ink. Carbone does: its chart cycle leads with blue so a chart's "no status" does not read as
    * on track (#3360 D2), and its ramps keep the green they were tuned for. The finishes' ramp rules read these too. */
@@ -32,7 +32,7 @@
   /* Also define --map-base on the SVG itself (not just .map-figure): Read·Article
    * re-hosts the bare .map-svg outside .map-figure, so the choropleth/neutral
    * regions need the base anchor on an ancestor that survives the re-host. */
-  --map-base: color-mix(in oklab, var(--muted-mark) 16%, var(--bg));
+  --map-base: var(--div-3, light-dark(#E6E7EA, #020203)); /* the theme's ramp neutral: 16% of --muted-mark over --bg, solved once (T5) */
   --chart-ramp-hue: var(--ramp-hue, var(--chart-cat-1-hue, light-dark(#0053B3, #2B73D6)));
   --chart-ramp-ink: var(--ramp-ink, var(--chart-cat-1-ink, light-dark(#0053B3, #2B73D6)));
   min-width: 0;

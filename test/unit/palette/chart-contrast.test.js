@@ -89,8 +89,12 @@ describe('chart palette — curated theme assessment', () => {
         const rgb = resolve(vars[`chart-cat${i}`], vars, mode);
         if (rgb) cats.push({ i, rgb, fill: resolve(vars[`chart-cat-${i}-fill`], vars, mode) });
       }
+      // A status's pale tier is the theme's `--X-bg`, a see-through wash (token system T5, #3562; the base gives
+      // `--info-bg` and `--mute-bg` the same 10% wash). It is scored as rendered: composited over the slide.
+      const WASH = (k) => `color-mix(in srgb, var(--${k}) 10%, transparent)`;
+      const overSlide = (k) => String(vars[`${k}-bg`] ?? WASH(k)).replace(/\btransparent\b/g, 'var(--bg)');
       const states = ['pass', 'warn', 'fail', 'info', 'mute']
-        .map(k => ({ k, rgb: resolve(vars[k], vars, mode), fill: resolve(vars[`state-${k}-fill`], vars, mode) }))
+        .map(k => ({ k, rgb: resolve(vars[k], vars, mode), fill: resolve(overSlide(k), vars, mode) }))
         .filter(s => s.rgb);
 
       test(`${theme}/${mode}: every chart hue + fill resolves`, () => {

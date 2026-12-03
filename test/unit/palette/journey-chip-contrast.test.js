@@ -150,7 +150,9 @@ describe('journey mood badges clear AA on the surface they sit on', () => {
   test('the weighted chip recipe matches SURFACES.weighted', () => {
     const chip = /section\.journey\.weighted\s+\.journey-task\s*\{([^}]*)\}/.exec(CSS);
     assert.ok(chip, 'could not find the weighted chip rule');
-    assert.match(chip[1], /background:\s*color-mix\(in oklab,\s*var\(--mood-bg\)\s*28%,\s*var\(--bg-alt\)\)/,
+    // Token system T5 (#3562): a 28% see-through wash of the mood over `--bg-alt`, which composites to exactly the
+    // 28/72 sRGB mix SURFACES.weighted scores.
+    assert.match(chip[1], /background-color:\s*var\(--bg-alt\);\s*background-image:\s*linear-gradient\(color-mix\(in srgb,\s*var\(--mood-bg\)\s*28%,\s*transparent\)\s*0 0\)/,
       'the weighted chip mix changed — the 28%/72% blend in SURFACES.weighted is stale');
   });
 

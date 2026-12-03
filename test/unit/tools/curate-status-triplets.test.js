@@ -40,12 +40,13 @@ test('the kanban surfaces the solver models are the mixes the kanban CSS paints'
   const css = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\s+/g, ' ');
   const kanban = css('lib/plugins/chart-family/kinds/kanban/kanban.styles.css');
   const family = css('lib/plugins/chart-family/chart-family.styles.css');
-  const asCss = (mix, st) => mix.replace('var(--cstx-hue)', `var(--state-${st}-hue)`).replace('var(--cstx-wash)', 'var(--status-fill)').replace('var(--cstx-lift)', KANBAN.lift);
-  assert.ok(kanban.includes(`background: light-dark( var(--bg-alt), ${KANBAN.lift})`), 'the plain card and its dark lift');
-  assert.ok(kanban.includes(`background: light-dark( ${KANBAN.keyline.light}, ${KANBAN.keyline.dark})`), 'the keyline card');
-  assert.ok(kanban.includes(`background: light-dark( ${asCss(KANBAN.card.light)}, ${asCss(KANBAN.card.dark)})`), 'the washed card');
-  for (const [mix, st] of [[KANBAN.wash, 'pass'], [KANBAN.mute, 'mute']]) {
-    assert.ok(family.includes(`--state-${st}-fill: light-dark(${asCss(mix.light, st)}, ${asCss(mix.dark, st)})`), `the --state-${st}-fill wash`);
+  // Token system T5 (#3562): every card layer is a see-through wash over `--bg-alt`, as longhands (#1528).
+  assert.ok(kanban.includes('background-color:var(--bg-alt); background-image:linear-gradient(light-dark(transparent, color-mix(in srgb, white 8%, transparent)) 0 0);'), 'the plain card and its dark lift');
+  assert.ok(KANBAN.lift === 'color-mix(in srgb, var(--bg-alt) 92%, white)', 'the solver models the 8% lift');
+  assert.ok(kanban.includes('background-image:linear-gradient(light-dark(color-mix(in srgb, var(--border) 8%, transparent), color-mix(in srgb, var(--border) 20%, transparent)) 0 0);'), 'the keyline card');
+  assert.ok(kanban.includes('background-image:linear-gradient(color-mix(in srgb, var(--status-fill) 60%, transparent) 0 0), linear-gradient(light-dark(transparent, color-mix(in srgb, white 8%, transparent)) 0 0);'), 'the washed card');
+  for (const st of ['pass', 'warn', 'fail', 'info', 'mute']) {
+    assert.ok(family.includes(`--state-${st}-fill: var(--${st}-bg);`), `the --state-${st}-fill wash is the theme's --${st}-bg`);
   }
 });
 

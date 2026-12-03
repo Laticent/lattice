@@ -4964,6 +4964,24 @@ const SANCTIONED_FALLBACK_READS = [
       'status" does not read as on track; its ramps keep the 6.53:1 light top step they were tuned for). Held by ' +
       'chart-finish-reach --check.',
   })),
+  ...Array.from({ length: 8 }, (_, i) => ({
+    token: `chart-cat${i + 1}-ink`,
+    fallback: `cat-${i + 1}-ink`,
+    why:
+      'a category\'s hue as TEXT on the slide. A palette that curates a chart cycle commits it (tools/derive-chart-cat-ink.js, ' +
+      'AA on --bg and --bg-alt); one that does not (a Studio theme, an outside one) lands on --cat-N-ink, the same job by the ' +
+      'same solver against the same two surfaces (tools/derive-cat-ink.js, lib/theme/derive.js), and since token system T4 ' +
+      '(#3562) the same hue (cat-ramps.test.js, one hue per slot). So the fallback carries the read\'s full 4.5:1 contract. ' +
+      'It replaced a color-mix toward the heading ink (T5). T6 folds the two names into one.',
+  })),
+  ...Array.from({ length: 5 }, (_, i) => ({
+    token: `on-seq-${i + 1}`,
+    fallback: `heatmap-step${i + 1}-ink`,
+    why:
+      'the ink on a sequential step. Without it the read lands on --heatmap-stepN-ink, the ink the same palette solved ' +
+      'against the same cell (tools/derive-chart-cat-ink.js, AA on its own fill), so the contract holds; --seq-N equals ' +
+      'that cell on every shipped palette (cat-ramps.test.js).',
+  })),
   {
     token: 'risk-critical-step-ink',
     fallback: 'fail-on-mark',
@@ -14090,6 +14108,9 @@ function checkCommittedPdfs(errors) {
 const KNOWN_CONTRACT_DROPS = [
   // (a) mandated by checkCatInkFallback — 4.5:1 → 3:1, same slot.
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
+  // …and the chart cycle's text ink inherits that one drop: it falls back to --cat-N-ink, whose own mandated fallback
+  // is the mark (token system T5, #3562; SANCTIONED_FALLBACK_READS records the first hop).
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--chart-cat${n}-ink → --cat-${n}-mark`),
   // (b) → --accent, unaudited. Text tier.
   '--code-inline-fg → --accent',
   // '--ink → --accent' was here until #1715. It was not merely a floor drop: `--ink` was
@@ -14106,17 +14127,17 @@ const KNOWN_CONTRACT_DROPS = [
   // no-fallback read of a tier the ink ramp holds to AAA. One row drained, not excused.
   '--panel-label-ink → --accent',
   '--phase-ink → --accent',
-  '--row-ink → --accent',
+  // '--row-ink → --accent' was here until token system T5 (#3562): the matrix-grid cell now reads `--cat-on-fill`,
+  // the ink a theme curates for text on every category fill, gated at 4.5:1 (checkCatContrast, layer 3).
   '--tier-ink → --accent',
   // (b) → --accent, unaudited. Graphical tier — a 3:1 shape onto an unfloored hue.
   '--cat-4-mark → --accent',
   '--cat-7-mark → --accent',
   '--lane-jur → --accent',
   '--panel-mark → --accent',
-  // A text token onto a SURFACE. journey's mood swatch label falls back to the
-  // swatch's own background, which is the one value guaranteed NOT to contrast
-  // with it. Distinct from (b) and the sharpest single row in the list.
-  '--mood-ink → --mood-bg',
+  // '--mood-ink → --mood-bg' was here: a text token onto a SURFACE, journey's mood badge falling back to the
+  // swatch's own background, the one value guaranteed NOT to contrast with it. Token system T5 (#3562) points the
+  // fallback at --text-body instead. One row drained, not excused.
   // (c) THREE-LINK CHAINS, where the read lands two hops away on --accent:
   // `var(--cat-N-ink, var(--cat-N-mark, var(--accent)))` in math.styles.css. The
   // pairwise view shows only ink→mark (4.5→3, family (a) above); the read-to-final

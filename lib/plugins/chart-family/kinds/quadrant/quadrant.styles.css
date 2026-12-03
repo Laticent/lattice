@@ -240,13 +240,15 @@ section.form.quadrant:not(.claim-hero):not(.claim-bleed):where(:not(.radar)) .qu
    * closer surface: taking the curated ink raw here puts 77 of 240 palette × mode
    * × slot combinations below AA, worst 3.33:1 (`concrete` light slot 5). Worse
    * than the 12-of-216 the older graphical ink managed, not better. The mix stays
-   * until the cycle grows an on-fill ink solved against the tint itself.
+   * until the cycle grows an on-fill ink solved against the tint itself. IT HAS: the region tint is the theme's
+   * `--cat-N-fill` (token system T5, #3562), and `--cat-on-fill` is the ink a theme curates for text on every one of
+   * them, gated at 4.5:1 (checkCatContrast, layer 3). So the label reads that, and the mix below is history.
    *
    * 65% is measured, not guessed: it is the largest hue share that clears AA in
    * EVERY theme (worst case `concrete` light at 4.99:1). More hue is prettier
    * and illegible somewhere. `check-viz-render.js` now gates this, so the floor
    * cannot silently move again. */
-  fill: color-mix(in oklab, var(--cell-ink, var(--quadrant-label-ink)) 65%, var(--text-heading));
+  fill: var(--cat-on-fill, var(--text-heading));
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;

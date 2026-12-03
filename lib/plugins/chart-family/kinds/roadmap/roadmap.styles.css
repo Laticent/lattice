@@ -226,7 +226,7 @@
 :is(section.roadmap, figure.roadmap) td:first-child {
   font-weight:700;
   color:var(--text-heading);
-  background:color-mix(in srgb, var(--phase-accent, var(--accent)) 6%, var(--bg-alt));
+  background-color:var(--bg-alt); background-image:linear-gradient(color-mix(in srgb, var(--phase-accent, var(--accent)) 6%, transparent) 0 0); /* a wash over the alternate page (T5) */
   border-left:var(--chart-fill-accent) solid var(--phase-accent, var(--accent));
 }
 /* Empty cells render as a muted dash. */
@@ -416,7 +416,7 @@
 /* Horizons row left rail picks up the state color (overrides the
    default phase-accent rail when a state class is present). */
 :is(section.roadmap, figure.roadmap).horizons .horizon-rows > li.cell-state {
-  border-left-color:color-mix(in srgb, var(--state-ink) 60%, var(--border));
+  border-left-color:color-mix(in srgb, var(--state-ink) 60%, transparent);
 }
 
 /* Heavy treatment (`.status` modifier): full ribbon + tinted ground +
@@ -655,7 +655,7 @@
   flex-direction:column;
   gap:2px; /* sanctioned: hairline-scale gap in the horizon row */
   padding-left:var(--sp-sm);
-  border-left:2px solid color-mix(in srgb, var(--phase-accent, var(--accent)) 40%, var(--border));
+  border-left:2px solid color-mix(in srgb, var(--phase-accent, var(--accent)) 40%, transparent);
 }
 :is(section.roadmap, figure.roadmap).horizons .row-label {
   font-family:var(--font-label);
@@ -888,7 +888,7 @@
   border-collapse:separate;
 }
 :is(section.roadmap, figure.roadmap).swimlane tbody tr > td:first-child {
-  background:color-mix(in srgb, var(--phase-accent, var(--accent)) 14%, var(--bg-alt));
+  background-color:var(--bg-alt); background-image:linear-gradient(color-mix(in srgb, var(--phase-accent, var(--accent)) 14%, transparent) 0 0); /* a wash over the alternate page (T5) */
   border-left:var(--chart-accent-lg) solid var(--phase-accent, var(--accent));
   border-top:var(--chart-hairline) solid var(--border);
   border-bottom:var(--chart-hairline) solid var(--border);
@@ -913,7 +913,7 @@
   position:absolute;
   left:0; top:25%; bottom:25%;
   width:3px; /* sanctioned: phase-accent edge rule — a hairline, resolution-stable by design */
-  background:color-mix(in srgb, var(--phase-accent, var(--accent)) 60%, var(--border));
+  background:color-mix(in srgb, var(--phase-accent, var(--accent)) 60%, transparent);
   border-radius:2px;
 }
 :is(section.roadmap, figure.roadmap).swimlane tbody tr > td:last-child {

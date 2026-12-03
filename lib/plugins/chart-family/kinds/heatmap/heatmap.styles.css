@@ -34,7 +34,7 @@
    * measured value, so the one cell meaning "no data" read as the strongest
    * reading on the slide — and the low end of the ramp sank into it. Exactly the
    * failure this docblock claims not to have, which is how it was caught. */
-  --heatmap-base: color-mix(in oklab, var(--muted-mark) 16%, var(--bg));
+  --heatmap-base: var(--div-3, light-dark(#E6E7EA, #020203)); /* the theme's ramp neutral: 16% of --muted-mark over --bg, solved once (T5) */
   /* THE RAMP'S HUE AND INK: a sequential ramp rides one hue, the first category unless a palette names another with
    * --ramp-hue / --ramp-ink. Carbone does: its chart cycle leads with blue so a chart's "no status" does not read as
    * on track (#3360 D2), and its ramps keep the green they were tuned for. The finishes' ramp rules read these too. */
@@ -56,7 +56,7 @@
  * ancestor that survives the re-host. `map` carries the same duplicate for the
  * same reason. */
 :is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-svg {
-  --heatmap-base: color-mix(in oklab, var(--muted-mark) 16%, var(--bg));
+  --heatmap-base: var(--div-3, light-dark(#E6E7EA, #020203)); /* the theme's ramp neutral: 16% of --muted-mark over --bg, solved once (T5) */
   --chart-ramp-hue: var(--ramp-hue, var(--chart-cat-1-hue, light-dark(#0053B3, #2B73D6)));
   --chart-ramp-ink: var(--ramp-ink, var(--chart-cat-1-ink, light-dark(#0053B3, #2B73D6)));
   --heatmap-pole: light-dark(var(--chart-ramp-hue), color-mix(in oklab, var(--chart-ramp-hue) 50%, white));
@@ -79,7 +79,7 @@
  * `data-ramp` per cell and the stop rules below turn that into --mix: low →
  * faint hue over the base, high → saturated. Low→high on the ramp. */
 :is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell {
-  fill: color-mix(in oklab, var(--heatmap-pole) var(--mix), var(--heatmap-base));
+  /* The fill is the stop's: `--seq-N`, the theme's sequential ramp (the stop rules below). */
   /* A hairline in the canvas color, NOT a gap in the grid. At a 1.2-unit cell
    * gap the slide's own background shows through, and on a dark canvas that
    * reads as a black lattice laid over the data. Stroking each cell with the
@@ -92,7 +92,9 @@
  * inherit the ramp's bottom stop — it takes the bare anchor and says "nothing
  * measured here" rather than "measured, and lowest". */
 :is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell--empty {
-  fill: var(--heatmap-base);
+  /* The theme's ramp neutral: `--div-3`, the diverging scale's middle, is this same anchor (16% of the muted mark
+   * over the page, solved once into the theme by tools/curate-chart-solids.js). */
+  fill: var(--div-3, light-dark(#E6E7EA, #020203));
   /* Distinguishable from a low-but-real cell by more than lightness alone,
    * because lightness is exactly what the ramp spends. A dotted edge survives
    * grayscale, print and every CVD palette. */
@@ -154,15 +156,20 @@
  * is, and `derive-chart-cat-ink.js --check` gates those. A theme that wants the
  * guarantee gets generated into, or derives through lib/theme/derive.js.
  *
+ * THE FILL AND THE INK ARE THE THEME'S RAMP. Each stop paints `--seq-N` under `--on-seq-N`: the theme's sequential
+ * ramp, solved once (tools/curate-chart-solids.js) as exactly the color this stop used to mix, so the switch moved no
+ * pixel on a shipped palette (token system T5, #3562). `--mix` stays: the etch and tone finishes still grade the ramp
+ * from it. A theme with no ramp falls back to the engine's own blue ramp.
+ *
  * FIVE RULES, ONE PER STOP, because `attr()` cannot be used in a custom property
  * value in any shipped engine — `--mix: attr(data-ramp)` parses and resolves to
  * nothing. Five is small enough that writing them out costs less than the
  * indirection would. */
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="1"] { --mix: var(--heatmap-step1, 18%); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="2"] { --mix: var(--heatmap-step2, 36.5%); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="3"] { --mix: var(--heatmap-step3, 55%); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="4"] { --mix: var(--heatmap-step4, 73.5%); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="5"] { --mix: var(--heatmap-step5, 92%); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="1"] { --mix: var(--heatmap-step1, 18%); fill: var(--seq-1, light-dark(#BFCDE2, #141922)); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="2"] { --mix: var(--heatmap-step2, 36.5%); fill: var(--seq-2, light-dark(#98B2D9, #2E384A)); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="3"] { --mix: var(--heatmap-step3, 55%); fill: var(--seq-3, light-dark(#7197CF, #4A5B76)); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="4"] { --mix: var(--heatmap-step4, 73.5%); fill: var(--seq-4, light-dark(#4A7CC4, #6881A5)); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-cell[data-ramp="5"] { --mix: var(--heatmap-step5, 92%); fill: var(--seq-5, light-dark(#1F60B8, #88A8D8)); }
 
 /* The value printed INSIDE a cell. Its ink is chosen per STOP, not per canvas
  * and not per cell: the stop is the only thing that knows which fill is under
@@ -181,11 +188,11 @@
   font-weight: 600;
 }
 
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="1"] { fill: var(--heatmap-step1-ink, var(--text-body)); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="2"] { fill: var(--heatmap-step2-ink, var(--text-body)); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="3"] { fill: var(--heatmap-step3-ink, var(--text-body)); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="4"] { fill: var(--heatmap-step4-ink, var(--text-body)); }
-:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="5"] { fill: var(--heatmap-step5-ink, light-dark(#FFFFFF, #0A1628)); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="1"] { fill: var(--on-seq-1, var(--heatmap-step1-ink, var(--text-body))); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="2"] { fill: var(--on-seq-2, var(--heatmap-step2-ink, var(--text-body))); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="3"] { fill: var(--on-seq-3, var(--heatmap-step3-ink, var(--text-body))); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="4"] { fill: var(--on-seq-4, var(--heatmap-step4-ink, var(--text-body))); }
+:is(section.heatmap:where(:not(.journey)), figure.chart-frame) .heatmap-value[data-ramp="5"] { fill: var(--on-seq-5, var(--heatmap-step5-ink, light-dark(#FFFFFF, #0A1628))); }
 
 /* ── Figure ─────────────────────────────────────────────────────────────────
  * The figure just centers the SVG in the chart body, like every other SVG

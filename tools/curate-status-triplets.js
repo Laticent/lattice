@@ -151,14 +151,15 @@ function parseArgs(argv) {
 
 /** The theme's own colors, its slides and its paper / night: what the triplet is anchored on. */
 // The kanban card, as lib/plugins/chart-family/kinds/kanban/kanban.styles.css paints it (`.kanban-card` and the washed
-// `[data-s]` rule), over `--state-X-fill` from chart-family.styles.css. Keep these mixes in step with those two files;
-// test/unit/tools/curate-status-triplets.test.js fails when they drift.
+// `[data-s]` rule). Since token system T5 (#3562) every layer is a see-through wash over `--bg-alt`: the dark lift is
+// white at 8%, the keyline card `--border` at 8% / 20%, and the washed card the theme's own `--X-bg`, at 60%, laid over the
+// (lifted) card. A wash composited over a ground is exactly an sRGB mix into it, so that is how they are modeled. Keep
+// these in step with the kanban CSS; test/unit/tools/curate-status-triplets.test.js fails when they drift.
 const KANBAN = {
-  lift: 'color-mix(in oklab, var(--bg-alt) 88%, white)',
-  keyline: { light: 'color-mix(in oklab, var(--bg-alt) 92%, var(--border))', dark: 'color-mix(in oklab, var(--bg-alt) 80%, var(--border))' },
-  wash: { light: 'color-mix(in oklab, var(--cstx-hue) 24%, var(--bg))', dark: 'color-mix(in oklab, var(--cstx-hue) 50%, black)' },
-  mute: { light: 'color-mix(in oklab, var(--cstx-hue) 22%, var(--bg))', dark: 'color-mix(in oklab, var(--cstx-hue) 46%, black)' },
-  card: { light: 'color-mix(in oklab, var(--cstx-wash) 55%, var(--bg-alt))', dark: 'color-mix(in oklab, var(--cstx-wash) 26%, var(--cstx-lift))' },
+  lift: 'color-mix(in srgb, var(--bg-alt) 92%, white)',
+  keyline: { light: 'color-mix(in srgb, var(--bg-alt) 92%, var(--border))', dark: 'color-mix(in srgb, var(--bg-alt) 80%, var(--border))' },
+  /** The status's pale tier: the theme's `--X-bg`, else the engine base's 10% wash (info and mute). */
+  wash: (V, st) => String(V[`${st}-bg`] ?? `color-mix(in srgb, var(--${st}) 10%, transparent)`),
 };
 
 function themeFacts(theme, V = mergedVars(theme)) {
@@ -191,10 +192,14 @@ function themeFacts(theme, V = mergedVars(theme)) {
     const a = Number(m[4]), b = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
     return `#${[1, 2, 3].map((i, k) => Math.round(Number(m[i]) * a + b[k] * (1 - a)).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
   };
-  const kanbanCard = (st, fill, dark) => {
+  // The washed card no longer depends on the candidate fill (its tint is the theme's `--X-bg`, not a mix of the
+  // fill), so `fill` is kept only for the call shape.
+  const kanbanCard = (st, _fill, dark) => {
     const k = dark ? 'dark' : 'light';
-    const W = { ...V, 'cstx-hue': fill, 'cstx-lift': KANBAN.lift, 'cstx-wash': (st === 'mute' ? KANBAN.mute : KANBAN.wash)[k] };
-    const v = hex(resolveTokenExpr(KANBAN.card[k], W, dark));
+    const card = dark ? KANBAN.lift : 'var(--bg-alt)';
+    // The card lays the tint at 60% (kanban.styles.css): a 60% wash of the wash, composited over the card.
+    const tint = KANBAN.wash(V, st).replace(/\btransparent\b/g, card);
+    const v = hex(resolveTokenExpr(`color-mix(in srgb, ${tint} 60%, ${card})`, V, dark));
     if (!v) throw new Error(`${theme}: the washed kanban card for ${st} does not resolve on the ${k} face`);
     return v;
   };

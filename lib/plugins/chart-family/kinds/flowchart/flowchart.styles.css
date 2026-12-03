@@ -16,8 +16,9 @@ section.flowchart {
   --fc-stroke-mark: var(--diagram-stroke);
   /* The neutral tile lifts OFF the canvas on both schemes; mixed toward black on dark it
    * sank below the canvas and read as a hole. (The family's never-into---bg rule is about
-   * warm hues going brown; this is the grey mark.) */
-  --fc-tile-fill: light-dark(color-mix(in oklab, var(--muted-mark) 14%, var(--bg)), color-mix(in oklab, var(--muted-mark) 24%, var(--bg)));
+   * warm hues going brown; this is the grey mark.) A see-through wash of the mark, so it lifts off whatever is under it
+   * without the family computing a color of its own (token system T5, #3562). */
+  --fc-tile-fill: light-dark(color-mix(in srgb, var(--muted-mark) 14%, transparent), color-mix(in srgb, var(--muted-mark) 24%, transparent));
 }
 
 section.flowchart.chart-frame .chart-body {
@@ -228,12 +229,13 @@ section.flowchart .fc-name {
 }
 
 /* The status table: one tone per word, the chart family's (gantt's) mapping. */
-section:is(.flowchart, .state-chart) :is(.fc-node, .fc-node-group, .fc-shape, .fc-key-swatch):is([data-s="on-track"], [data-s="done"]) { --fc-hue: var(--state-pass-hue); --fc-hue-mark: var(--state-pass-edge); }
-section:is(.flowchart, .state-chart) :is(.fc-node, .fc-node-group, .fc-shape, .fc-key-swatch):is([data-s="at-risk"], [data-s="warn"]) { --fc-hue: var(--state-warn-hue); --fc-hue-mark: var(--state-warn-edge); }
-section:is(.flowchart, .state-chart) :is(.fc-node, .fc-node-group, .fc-shape, .fc-key-swatch):is([data-s="blocked"], [data-s="fail"]) { --fc-hue: var(--state-fail-hue); --fc-hue-mark: var(--state-fail-edge); }
-section:is(.flowchart, .state-chart) :is(.fc-node, .fc-node-group, .fc-shape, .fc-key-swatch):is([data-s="live"], [data-s="pilot"], [data-s="decision"]) { --fc-hue: var(--state-info-hue); --fc-hue-mark: var(--state-info-edge); }
+section:is(.flowchart, .state-chart) :is(.fc-node, .fc-node-group, .fc-shape, .fc-key-swatch):is([data-s="on-track"], [data-s="done"]) { --fc-hue: var(--state-pass-hue); --fc-hue-mark: var(--state-pass-edge); --fc-hue-bg: var(--state-pass-fill); }
+section:is(.flowchart, .state-chart) :is(.fc-node, .fc-node-group, .fc-shape, .fc-key-swatch):is([data-s="at-risk"], [data-s="warn"]) { --fc-hue: var(--state-warn-hue); --fc-hue-mark: var(--state-warn-edge); --fc-hue-bg: var(--state-warn-fill); }
+section:is(.flowchart, .state-chart) :is(.fc-node, .fc-node-group, .fc-shape, .fc-key-swatch):is([data-s="blocked"], [data-s="fail"]) { --fc-hue: var(--state-fail-hue); --fc-hue-mark: var(--state-fail-edge); --fc-hue-bg: var(--state-fail-fill); }
+section:is(.flowchart, .state-chart) :is(.fc-node, .fc-node-group, .fc-shape, .fc-key-swatch):is([data-s="live"], [data-s="pilot"], [data-s="decision"]) { --fc-hue: var(--state-info-hue); --fc-hue-mark: var(--state-info-edge); --fc-hue-bg: var(--state-info-fill); }
 section:is(.flowchart, .state-chart) :is(.fc-node, .fc-shape, .fc-key-swatch)[data-s]:not([data-s="deferred"]) {
-  --fc-status-fill: light-dark(color-mix(in oklab, var(--fc-hue) 22%, var(--bg)), color-mix(in oklab, var(--fc-hue) 46%, black));
+  /* The status's pale tier, the theme's own (`--pass-bg` …, via the family's `--state-X-fill`). */
+  --fc-status-fill: var(--fc-hue-bg, var(--state-mute-fill));
 }
 section.flowchart .fc-shape[data-s]:not([data-s="deferred"]) { fill: var(--fc-status-fill); stroke: var(--fc-hue-mark); }
 section.flowchart .fc-node[data-s]:not([data-s="deferred"]) { background: var(--fc-status-fill); border-color: var(--fc-hue-mark); }

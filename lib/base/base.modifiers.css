@@ -1086,6 +1086,8 @@ section.print {
   --chart-cat3: var(--print-chart-3); --chart-cat4: var(--print-chart-4);
   --chart-cat5: var(--print-chart-5); --chart-cat6: var(--print-chart-6);
   --chart-cat7: var(--print-chart-7); --chart-cat8: var(--print-chart-8);
+  --chart-cat9: var(--print-chart-9); --chart-cat10: var(--print-chart-10);
+  --chart-cat11: var(--print-chart-11); --chart-cat12: var(--print-chart-12);
   /* A palette's ramp hue and ink (--ramp-hue / --ramp-ink, carbone) resolve on :root, so they would carry the screen
    * color past the remap above; reset them so a printed ramp falls back to the first category's print gray, as before. */
   --ramp-hue: initial;
@@ -1100,6 +1102,8 @@ section.print {
   --chart-cat3-ink: var(--print-chart-3); --chart-cat4-ink: var(--print-chart-4);
   --chart-cat5-ink: var(--print-chart-5); --chart-cat6-ink: var(--print-chart-6);
   --chart-cat7-ink: var(--print-chart-7); --chart-cat8-ink: var(--print-chart-8);
+  --chart-cat9-ink: var(--print-chart-9); --chart-cat10-ink: var(--print-chart-10);
+  --chart-cat11-ink: var(--print-chart-11); --chart-cat12-ink: var(--print-chart-12);
   /* …and the heatmap's ramp, for the third time and the same reason. This one is
    * worse than the two above if it is missed: those seeds paint text on the
    * CANVAS, where inheriting a full-hue value is ugly; this one paints text ON THE
@@ -1119,6 +1123,13 @@ section.print {
   --heatmap-step3: var(--print-heatmap-step3); --heatmap-step3-ink: var(--print-heatmap-step3-ink);
   --heatmap-step4: var(--print-heatmap-step4); --heatmap-step4-ink: var(--print-heatmap-step4-ink);
   --heatmap-step5: var(--print-heatmap-step5); --heatmap-step5-ink: var(--print-heatmap-step5-ink);
+  /* …and the two ramps the heatmap now reads (token system T5), from the same generated band. */
+  --seq-1: var(--print-seq-1); --on-seq-1: var(--print-on-seq-1); --seq-2: var(--print-seq-2); --on-seq-2: var(--print-on-seq-2);
+  --seq-3: var(--print-seq-3); --on-seq-3: var(--print-on-seq-3); --seq-4: var(--print-seq-4); --on-seq-4: var(--print-on-seq-4);
+  --seq-5: var(--print-seq-5); --on-seq-5: var(--print-on-seq-5);
+  --div-1: var(--print-div-1); --on-div-1: var(--print-on-div-1); --div-2: var(--print-div-2); --on-div-2: var(--print-on-div-2);
+  --div-3: var(--print-div-3); --on-div-3: var(--print-on-div-3); --div-4: var(--print-div-4); --on-div-4: var(--print-on-div-4);
+  --div-5: var(--print-div-5); --on-div-5: var(--print-on-div-5);
   --info: var(--print-info);
   --mute: var(--print-mute);
   --on-mark: var(--print-on-mark);

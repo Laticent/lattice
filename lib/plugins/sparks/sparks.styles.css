@@ -63,9 +63,10 @@ section .lat-spark {
    * that names no color is `c1`, the deck's first chart hue (owner's call, 2026-09-28: a
    * colorless spark matches the first series of any chart beside it). */
   --spark-hue:var(--chart-cat1);
-  --spark-ink:var(--chart-cat1-ink, color-mix(in oklab, var(--spark-hue) 65%, var(--text-heading)));
+  --spark-ink:var(--chart-cat1-ink, var(--cat-1-ink, var(--cat-1-mark)));
+  --spark-pale:var(--cat-1-fill);
   color:var(--spark-ink);
-  --spark-tile:light-dark(color-mix(in oklab, var(--spark-hue) 24%, var(--bg)), color-mix(in oklab, var(--spark-hue) 40%, black));
+  --spark-tile:var(--spark-pale);
   --spark-edge:var(--spark-ink);
   --spark-body:currentColor;
   --spark-body-edge:none;
@@ -129,9 +130,9 @@ section .lat-spark > svg > * { vector-effect:non-scaling-stroke; }
  * dark canvas (75%, not 55%), where a 55% mix sinks into the ground. */
 :is(section.spark-tone .lat-spark:not([data-look]), section .lat-spark[data-type][data-look='tone']) {
   color:var(--spark-ink);
-  --spark-tile:color-mix(in oklab, var(--spark-hue) 12%, var(--bg));
-  --spark-edge:color-mix(in oklab, var(--spark-hue) 55%, var(--bg));
-  --spark-body:light-dark(color-mix(in oklab, var(--spark-hue) 55%, var(--bg)), color-mix(in oklab, var(--spark-hue) 75%, var(--bg)));
+  --spark-tile:color-mix(in srgb, var(--spark-hue) 12%, transparent);
+  --spark-edge:color-mix(in srgb, var(--spark-hue) 55%, transparent);
+  --spark-body:light-dark(color-mix(in srgb, var(--spark-hue) 55%, transparent), color-mix(in srgb, var(--spark-hue) 75%, transparent));
   --spark-area:color-mix(in oklab, var(--spark-hue) 32%, transparent);
   --spark-track:color-mix(in oklab, var(--spark-hue) 22%, transparent);
 }
@@ -172,26 +173,24 @@ section .lat-spark-dot {
 /* "Now" is the accent in every spark on a slide, whatever the line's color. */
 section .lat-spark-dot.s-end { --spark-dot:calc(var(--spark-stroke) * 3.8); background:var(--accent); }
 
-/* A color slot spends the CHART cycle's hue and its curated ink (`--chart-catN`,
- * `--chart-catN-ink`, declared per theme), not the pill cycle's two tiers: a pill slot's fill and
- * mark are separately curated and do not share a hue (indaco slot 2 is a tan fill with a maroon
- * mark in light, a rust fill with a pale-pink mark in dark), so a look built on them changed color
- * from look to look. The chart hue is one hue in both modes, and it is the hue a chart beside the
- * spark paints the same slot (the host rule above holds the recipe, and `c1` is the default).
- * Slots 9–12 have no chart hue and use the pill mark for both: a
- * spark's ink draws strokes, never text, so the mark's 3:1 graphical floor is its contract. */
-section .lat-spark[data-c='c1']   { --spark-hue:var(--chart-cat1); --spark-ink:var(--chart-cat1-ink, color-mix(in oklab, var(--spark-hue) 65%, var(--text-heading))); }
-section .lat-spark[data-c='c2']   { --spark-hue:var(--chart-cat2); --spark-ink:var(--chart-cat2-ink, color-mix(in oklab, var(--spark-hue) 65%, var(--text-heading))); }
-section .lat-spark[data-c='c3']   { --spark-hue:var(--chart-cat3); --spark-ink:var(--chart-cat3-ink, color-mix(in oklab, var(--spark-hue) 65%, var(--text-heading))); }
-section .lat-spark[data-c='c4']   { --spark-hue:var(--chart-cat4); --spark-ink:var(--chart-cat4-ink, color-mix(in oklab, var(--spark-hue) 65%, var(--text-heading))); }
-section .lat-spark[data-c='c5']   { --spark-hue:var(--chart-cat5); --spark-ink:var(--chart-cat5-ink, color-mix(in oklab, var(--spark-hue) 65%, var(--text-heading))); }
-section .lat-spark[data-c='c6']   { --spark-hue:var(--chart-cat6); --spark-ink:var(--chart-cat6-ink, color-mix(in oklab, var(--spark-hue) 65%, var(--text-heading))); }
-section .lat-spark[data-c='c7']   { --spark-hue:var(--chart-cat7); --spark-ink:var(--chart-cat7-ink, color-mix(in oklab, var(--spark-hue) 65%, var(--text-heading))); }
-section .lat-spark[data-c='c8']   { --spark-hue:var(--chart-cat8); --spark-ink:var(--chart-cat8-ink, color-mix(in oklab, var(--spark-hue) 65%, var(--text-heading))); }
-section .lat-spark[data-c='c9']  { --spark-hue:var(--cat-9-mark); --spark-ink:var(--cat-9-mark); }
-section .lat-spark[data-c='c10'] { --spark-hue:var(--cat-10-mark); --spark-ink:var(--cat-10-mark); }
-section .lat-spark[data-c='c11'] { --spark-hue:var(--cat-11-mark); --spark-ink:var(--cat-11-mark); }
-section .lat-spark[data-c='c12'] { --spark-hue:var(--cat-12-mark); --spark-ink:var(--cat-12-mark); }
+/* A color slot spends its category's three theme colors: the solid (`--chart-catN`), the text ink
+ * (`--chart-catN-ink`) and the pale tier (`--cat-N-fill`). Since the token system's T4 (#3562) these
+ * are one hue in every theme, and the hue a chart beside the spark paints the same slot (`c1` is the
+ * default). Slots 9-12 draw in the category's text tier (`--cat-N-mark`, the same hue) until the chart
+ * family reads slots 9-12 (a spark's ink draws strokes, never text, so the mark's 3:1 graphical floor is
+ * its contract). Nothing here mixes a color of its own. */
+section .lat-spark[data-c='c1']   { --spark-hue:var(--chart-cat1); --spark-ink:var(--chart-cat1-ink, var(--cat-1-ink, var(--cat-1-mark))); --spark-pale:var(--cat-1-fill); }
+section .lat-spark[data-c='c2']   { --spark-hue:var(--chart-cat2); --spark-ink:var(--chart-cat2-ink, var(--cat-2-ink, var(--cat-2-mark))); --spark-pale:var(--cat-2-fill); }
+section .lat-spark[data-c='c3']   { --spark-hue:var(--chart-cat3); --spark-ink:var(--chart-cat3-ink, var(--cat-3-ink, var(--cat-3-mark))); --spark-pale:var(--cat-3-fill); }
+section .lat-spark[data-c='c4']   { --spark-hue:var(--chart-cat4); --spark-ink:var(--chart-cat4-ink, var(--cat-4-ink, var(--cat-4-mark))); --spark-pale:var(--cat-4-fill); }
+section .lat-spark[data-c='c5']   { --spark-hue:var(--chart-cat5); --spark-ink:var(--chart-cat5-ink, var(--cat-5-ink, var(--cat-5-mark))); --spark-pale:var(--cat-5-fill); }
+section .lat-spark[data-c='c6']   { --spark-hue:var(--chart-cat6); --spark-ink:var(--chart-cat6-ink, var(--cat-6-ink, var(--cat-6-mark))); --spark-pale:var(--cat-6-fill); }
+section .lat-spark[data-c='c7']   { --spark-hue:var(--chart-cat7); --spark-ink:var(--chart-cat7-ink, var(--cat-7-ink, var(--cat-7-mark))); --spark-pale:var(--cat-7-fill); }
+section .lat-spark[data-c='c8']   { --spark-hue:var(--chart-cat8); --spark-ink:var(--chart-cat8-ink, var(--cat-8-ink, var(--cat-8-mark))); --spark-pale:var(--cat-8-fill); }
+section .lat-spark[data-c='c9']   { --spark-hue:var(--cat-9-mark); --spark-ink:var(--cat-9-mark); --spark-pale:var(--cat-9-fill); }
+section .lat-spark[data-c='c10']  { --spark-hue:var(--cat-10-mark); --spark-ink:var(--cat-10-mark); --spark-pale:var(--cat-10-fill); }
+section .lat-spark[data-c='c11']  { --spark-hue:var(--cat-11-mark); --spark-ink:var(--cat-11-mark); --spark-pale:var(--cat-11-fill); }
+section .lat-spark[data-c='c12']  { --spark-hue:var(--cat-12-mark); --spark-ink:var(--cat-12-mark); --spark-pale:var(--cat-12-fill); }
 
 /* ── Sketch — the tile and the marks, drawn by hand ─────────────────
  * A spark (sparks.inline.js) is enrolled as a rough-ink structure (`kind: 'spark'`,

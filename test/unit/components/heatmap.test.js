@@ -251,10 +251,15 @@ describe('heatmap — the quantized ramp', () => {
     for (let n = 1; n <= RAMP_STEPS; n += 1) {
       const cellRule = new RegExp(
         `\\.heatmap-cell\\[data-ramp="${n}"\\][^{]*\\{[^}]*--mix:\\s*var\\(--heatmap-step${n}(?![\\w-])`);
+      // Token system T5 (#3562): the cell PAINTS the theme's `--seq-N` and the value its `--on-seq-N`, which fall back
+      // to the stop's own ink. `--mix` stays for the etch and tone finishes. Same pairing, one more name in it.
+      const cellFill = new RegExp(
+        `\\.heatmap-cell\\[data-ramp="${n}"\\][^{]*\\{[^}]*fill:\\s*var\\(--seq-${n}(?![\\w-])`);
       const valueRule = new RegExp(
-        `\\.heatmap-value\\[data-ramp="${n}"\\][^{]*\\{[^}]*fill:\\s*var\\(--heatmap-step${n}-ink(?![\\w-])`);
+        `\\.heatmap-value\\[data-ramp="${n}"\\][^{]*\\{[^}]*fill:\\s*var\\(--on-seq-${n},\\s*var\\(--heatmap-step${n}-ink(?![\\w-])`);
       assert.match(css, cellRule, `step ${n}'s cell rule does not read --heatmap-step${n}`);
-      assert.match(css, valueRule, `step ${n}'s value rule does not read --heatmap-step${n}-ink`);
+      assert.match(css, cellFill, `step ${n}'s cell rule does not paint --seq-${n}`);
+      assert.match(css, valueRule, `step ${n}'s value rule does not read --on-seq-${n} over --heatmap-step${n}-ink`);
     }
 
     // THE CSS FALLBACK NUMBERS describe the ramp for a theme with no generated
@@ -304,29 +309,27 @@ describe('heatmap — the quantized ramp', () => {
     // 1.98:1): a gate re-asking the producer the question the producer answered.
     // The knob is real — the stylesheet's own docblock records the anchor having
     // been changed once already — so the mirror gets a pin like the rest.
-    const anchorPct = css.match(/--heatmap-base:\s*color-mix\(in oklab, var\(--muted-mark\) ([\d.]+)%/);
-    assert.ok(anchorPct, 'could not find --heatmap-base in the stylesheet');
-    const ANCHOR = Number(anchorPct[1]);
-    // Split on `;`, not a `--heatmap-base:[^;]+;` scrape (js/polynomial-redos, #1958 §3): each
-    // declaration is one `;`-delimited segment, and a segment naming the token carries its value.
+    // Since token system T5 (#3562) the stylesheet no longer mixes the anchor: it reads the theme's ramp neutral,
+    // `--div-3`, which tools/curate-chart-solids.js solves from `heatmapAnchor` in the generator. So the generator's
+    // own copy is the knob, and the pin holds every other copy to it, and the stylesheet to reading the token.
     for (const decl of css.split(';').filter((seg) => seg.includes('--heatmap-base:'))) {
-      assert.ok(decl.includes(`var(--muted-mark) ${ANCHOR}%`),
-        `a second --heatmap-base declaration uses a different anchor than ${ANCHOR}% — the two canvases would diverge`);
+      assert.ok(/--heatmap-base:\s*var\(--div-3[,)]/.test(decl), `--heatmap-base no longer reads the theme's --div-3: ${decl.trim()}`);
     }
     const genSrc = fs.readFileSync(path.join(__dirname, '../../../tools/derive-chart-cat-ink.js'), 'utf8');
     const genAnchors = genSrc.match(/color-mix\(in oklab, \$\{muted\} ([\d.]+)%, \$\{bg\}\)/g) || [];
+    const ANCHOR = genAnchors.length ? Number(genAnchors[0].match(/\} ([\d.]+)%/)[1]) : NaN;
     assert.ok(genAnchors.length >= 3,
       `expected the generator to build the anchor in the theme solve, the print solve and the print check — found ${genAnchors.length}`);
     for (const a of genAnchors) {
       assert.ok(a.includes(`\${muted} ${ANCHOR}%`),
-        `the generator mixes the anchor at a different percentage than the stylesheet's ${ANCHOR}%: ${a}`);
+        `the generator mixes the anchor at two different percentages (${ANCHOR}% first): ${a}`);
     }
     const deriveAnchors = derive.match(/mix\((?:e\.bg|darkBgDeeper), mutedMark(?:Light|Dark), ([\d.]+)\)/g) || [];
     assert.equal(deriveAnchors.length, 2, "expected derive.js to build the anchor for both canvases");
     for (const a of deriveAnchors) {
       const pct = Number(a.match(/, ([\d.]+)\)$/)[1]) * 100;
       assert.ok(Math.abs(pct - ANCHOR) < 1e-9,
-        `derive.js mixes the Studio anchor at ${pct}% against the stylesheet's ${ANCHOR}%`);
+        `derive.js mixes the Studio anchor at ${pct}% against the generator's ${ANCHOR}%`);
     }
   });
 });

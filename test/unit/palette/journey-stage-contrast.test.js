@@ -169,8 +169,10 @@ describe('journey stage labels clear AA on the stage ribbon they sit on', () => 
     // Pinned, because the whole judgment below is "canvas-derived ink for a
     // canvas-derived fill". Push this mix toward --surface-inverse and the right ink
     // changes with it — the assertion should be re-argued, not silently re-passed.
+    // Token system T5 (#3562): a 32% see-through wash of the inverse surface over the slide, where it was 30% of it
+    // mixed into --bg-alt. Still canvas-derived, so the canvas-derived ink below still belongs on it.
     assert.equal(componentRoot()['journey-stage-bg'],
-      'color-mix(in oklab, var(--bg-alt) 70%, var(--surface-inverse))',
+      'color-mix(in srgb, var(--surface-inverse) 32%, transparent)',
       'the stage fill recipe changed — re-derive which ink tier belongs on it (#1702)');
   });
 
@@ -186,7 +188,8 @@ describe('journey stage labels clear AA on the stage ribbon they sit on', () => 
       const vars = { ...tokenMap(paletteSource(name)), ...root };
       if (!vars['bg-alt'] || !vars['surface-inverse']) continue;
       for (const dark of [false, true]) {
-        const bg = resolve(vars, bgExpr, dark);
+        // The ribbon is a see-through wash over the slide: composited, it is the same sRGB mix into --bg.
+        const bg = resolve(vars, bgExpr.replace(/,\s*transparent\)$/, ', var(--bg))'), dark);
         if (!bg) continue;
         const fg = flatten(inkExpr, vars, dark, bg);
         if (!fg) continue;

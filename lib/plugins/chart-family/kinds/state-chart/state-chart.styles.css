@@ -45,7 +45,7 @@ section.state-chart {
   /* The paints the shared key (flowchart.styles.css, "The key") reads. */
   --fc-line-mark: var(--state-edge);
   --fc-stroke-mark: var(--state-node-stroke);
-  --fc-tile-fill: light-dark(color-mix(in oklab, var(--muted-mark) 14%, var(--bg)), color-mix(in oklab, var(--muted-mark) 24%, var(--bg)));
+  --fc-tile-fill: light-dark(color-mix(in srgb, var(--muted-mark) 14%, transparent), color-mix(in srgb, var(--muted-mark) 24%, transparent));
 }
 
 section.state-chart.chart-frame .chart-body {
@@ -538,7 +538,7 @@ section.state-chart .state-node-row[data-s] {
   border-left: var(--chart-fill-accent) solid var(--fill-hue);
 }
 section.state-chart .state-node-row[data-s="deferred"] {
-  background: color-mix(in oklab, var(--muted-mark) 18%, var(--bg));
+  background: color-mix(in srgb, var(--muted-mark) 18%, transparent);
   border-style: dashed;
   border-left-style: solid;
 }
