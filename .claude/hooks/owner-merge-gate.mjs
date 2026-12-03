@@ -685,8 +685,9 @@ function typedWord(rows, i, said, pr) {
     const dl = text.split('\n');
     const mk = dl.findIndex((l) => l.trim() === DIGEST_MARKER);
     const notes = [...dl.slice(0, Math.max(0, mk)), ...digestRows(text).rest].filter((l) => !rowOf(l));
-    // A note that names PR numbers warns only about those; one with no number (a branch, a title) warns about all.
-    const noted = notes.find((l) => WARNS.test(l) && (!/#\d/.test(numbersOf(l)) || new RegExp(`#?\\b${pr}\\b`).test(numbersOf(l))));
+    // Any warning note holds every PR: a note can name one PR by number and another by branch or title
+    // ("#3360 is red, and so is oracle-ledger"), so scoping it to its numbers lets one through (red-team, #3727).
+    const noted = notes.find((l) => WARNS.test(l));
     if (noted) return { allow: false, reason: `the merge digest itself warns ("${noted.trim().slice(0, 60)}"), so "all" may not hold; post the digest again` };
     const warned = rows.slice(at + 1, i).find((r) => r?.type === 'assistant' && WARNS.test(textOf(r)));
     if (warned) return { allow: false, reason: `the session warned after the merge digest ("${textOf(warned).trim().slice(0, 60)}"), so "all" may not hold; post the digest again` };

@@ -142,8 +142,9 @@ describe('owner-merge-gate decide()', () => {
     assert.equal(decide([mention, human('all')], 3359).allow, false, 'a marker inside a sentence is not a digest');
     const held = assistant('🚦 Merge digest\n#3360 — head abc1234 — green — HIGH\n#3359 HOLD — red, not asking');
     assert.equal(decide([held, human('all')], 3359).allow, false, 'not a digest row');
-    // A held line after the rows is a note, not a question: "all" still answers the digest (owner, #3727 P4).
-    assert.equal(decide([held, human('all')], 3360).allow, true);
+    // "#3359 HOLD — red" is not a row (no head), so it is a warning note in the digest's own message,
+    // and any warning note holds every PR (red-team, #3727): "all" refuses #3360 too.
+    assert.equal(decide([held, human('all')], 3360).allow, false);
   });
 
   test('a relayed message, a subagent report or a tool result never authorizes', () => {
@@ -358,7 +359,9 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     assert.equal(decide([assistant(`${rows3359}\n\nNote: oracle-ledger is red, do not merge it.`), human('all')], 3359).allow, false, 'a warning after the rows');
     assert.equal(decide([assistant(`Note: oracle-ledger is red, do not merge it.\n${rows3359}`), human('all')], 3359).allow, false, 'a warning before the marker');
     assert.equal(decide([assistant(`${rows3359}\n#3360 — head abc1234 — green — HIGH\n\nNote: #3360 is red, do not merge it.`), human('all')], 3360).allow, false, 'a note naming #3360 holds it');
-    assert.equal(decide([assistant(`${rows3359}\n#3360 — head abc1234 — green — HIGH\n\nNote: #3360 is red, do not merge it.`), human('all')], 3359).allow, true, 'and leaves #3359 covered');
+    assert.equal(decide([assistant(`${rows3359}\n#3360 — head abc1234 — green — HIGH\n\nNote: #3360 is red, and so is oracle-ledger.`), human('all')], 3359).allow, false, 'a note naming one PR by number and one by name holds all');
+    // A held row under "Held:" speaks only for its own PR.
+    assert.equal(decide([assistant(`${rows3359}\n\nHeld:\n#3360 — head abc1234 — CI red`), human('all')], 3359).allow, true, 'a held row leaves #3359 covered');
   });
 
   // The shape the harness writes for a real AskUserQuestion answer (this session's transcript, 2026-11-27).
