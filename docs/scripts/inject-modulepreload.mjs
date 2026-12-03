@@ -17,7 +17,7 @@
 // see that plugin's comment for why Astro's own manifest can't be reused).
 // This script reads it, resolves each entry's TRANSITIVE STATIC-import chunk
 // set (never following dynamicImports by default — those are intentionally
-// lazy, e.g. Fabricate's React.lazy tab; eagerly preloading them would defeat
+// lazy, e.g. Foundry's React.lazy tab; eagerly preloading them would defeat
 // their own code-splitting) PLUS any explicitly allowlisted "eager in
 // practice" dynamic imports (see ENTRIES' `eagerDynamicImportSuffixes`; no
 // entry uses one today — the Studio's lint core was the last, and it now

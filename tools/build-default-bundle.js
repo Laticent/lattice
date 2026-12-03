@@ -97,7 +97,7 @@ function resolvedPalette(name, chain = []) {
   if (chain.includes(name)) throw new Error(`palette import cycle: ${[...chain, name].join(' -> ')}`);
   const file = path.join(ROOT, 'themes', name, `${name}.css`);
   if (!fs.existsSync(file)) throw new Error(`${[...chain].pop() || name} imports '${name}', which is not a shipped theme (no themes/${name}/${name}.css)`);
-  const { stripCssComments } = require('../lib/core/css-comments.mjs');
+  const { stripCssComments } = require('../lib/core/css-comments.js');
   const css = stripCssComments(fs.readFileSync(file, 'utf8'));
   return css
     .replace(IMPORT_LINE_RE, (_m, _q, dep) => (dep === 'lattice' ? '' : resolvedPalette(dep, [...chain, name])))

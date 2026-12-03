@@ -5,6 +5,10 @@ summary: On a real iPhone the Studio preview repeatedly showed a broken loading 
 
 # Studio preview — one skeleton, no seam
 
+> **Narrowed 2026-12-01 (#3644).** The owner's rule "shell first, nothing moves, everything fades in as it is ready" lets
+> a returning author's saved slide fade in over the Nacre, inside the shell's own box, one picture at a time. What this
+> record protects, never two pictures in two boxes at once, still holds. See `2026-12-01-studio-saved-slide-first.md`.
+
 **Date:** 2026-07-21 · **Status:** SHIPPED
 
 ## Symptom

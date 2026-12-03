@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { loadFabricate, loadStudioPanels, waitForPanels } from '@/test/panels';
+import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { SEL } from './lessons/lesson-kit';
 import StudioShell from './StudioShell';
 
 // The Studio's panels load on first open; load them up front so no test races a shell.
 // An explicit budget over vitest's 10 s hook default: this is the file's first cold import of all six panel chunks, and
 // under load (three copies of this file at once on 4 cores) it ran past 10 s once in 21 runs. A hang still fails, at 30 s.
-beforeAll(() => Promise.all([loadStudioPanels(), loadFabricate()]), 30_000);
+beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry()]), 30_000);
 
 // Stub the live preview (its engine poller leaks a post-teardown timer in jsdom).
 // The stub also SURFACES `deckId`, because that string is what the preview's diagram-hold
@@ -101,7 +101,7 @@ async function editorReady() {
 	// this file. Measured on a 4-core box: 420ms cold / 46ms warm idle, but 1070-1424ms cold
 	// under 2x CPU oversubscription — over the default on all three runs. #1806 characterizes
 	// this class and asks for exactly this narrow per-call fix rather than a global bump; note
-	// its "the only one waiting on a React.lazy boundary" is the Fabricate wait, which stays
+	// its "the only one waiting on a React.lazy boundary" is the Foundry wait, which stays
 	// under 600ms because it resolves a much smaller module than this one does.
 	await screen.findByLabelText('Deck source', undefined, { timeout: 15000 });
 }
@@ -113,15 +113,15 @@ async function setup() {
 	return user;
 }
 
-/** Open the Fabricate pane and wait for it to actually be there. Fabricate is a SECOND
+/** Open the Foundry pane and wait for it to actually be there. Foundry is a SECOND
  *  `React.lazy` boundary (StudioShell.tsx:113) with the same order dependence as the Editor:
  *  the first test in this file to open it pays the cold import, so a synchronous read of a
  *  control inside it — `getByRole('button', { name: /Component/ })` — failed on whichever test
  *  vitest happened to run first, and passed for every later one. Explicit budget for the same
  *  reason `editorReady` carries one. */
-async function openFabricate(user: ReturnType<typeof userEvent.setup>) {
+async function openFoundry(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
-	await user.click(await screen.findByText('Fabricate'));
+	await user.click(await screen.findByText('Foundry'));
 	await screen.findByRole('button', { name: /Component/ }, { timeout: 15000 });
 }
 
@@ -233,7 +233,7 @@ describe('Studio — every top-bar control responds', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Deck name' });
+		const field = await screen.findByRole('textbox', { name: 'Title' });
 		await user.click(field);
 		await user.type(field, 'Board pack — Q4 FY26 (final)');
 		await user.tab(); // blur commits
@@ -242,7 +242,7 @@ describe('Studio — every top-bar control responds', () => {
 		expect(await screen.findByRole('button', { name: /Board pack — Q4 FY26 \(final\)/ })).toBeInTheDocument();
 
 		// Blank CLEARS it — the key is removed and heading derivation resumes.
-		await user.clear(screen.getByRole('textbox', { name: 'Deck name' }));
+		await user.clear(screen.getByRole('textbox', { name: 'Title' }));
 		await user.tab();
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).not.toContain('title:'));
 		expect(await screen.findByRole('button', { name: /Q4/ })).toBeInTheDocument();
@@ -261,7 +261,7 @@ describe('Studio — every top-bar control responds', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Deck name' });
+		const field = await screen.findByRole('textbox', { name: 'Title' });
 		await user.click(field);
 		await user.type(field, 'Board pack');
 		await user.tab();
@@ -286,7 +286,7 @@ describe('Studio — every top-bar control responds', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Deck name' });
+		const field = await screen.findByRole('textbox', { name: 'Title' });
 		await user.click(field);
 		await user.type(field, 'Board pack');
 		await user.tab();
@@ -634,7 +634,7 @@ describe('Studio — every top-bar control responds', () => {
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).toMatch(/UNIQUE-MARKER-XYZ/));
 	});
 
-	it('⌘K runs a command (Fabricate) and a theme', async () => {
+	it('⌘K runs a command (Foundry) and a theme', async () => {
 		const user = await setup();
 		// AT DESKTOP ⌘K IS NO LONGER A DIALOG (#1707). The header's search pill expands in
 		// place into a combobox and drops its list beneath itself, so there is no
@@ -649,8 +649,8 @@ describe('Studio — every top-bar control responds', () => {
 		// dialog back at desktop, that is a decision, and it should fail here first.
 		expect(await screen.findByPlaceholderText(/Search or run a command/i)).toBeInTheDocument();
 		expect(screen.queryByRole('dialog', { name: /Studio commands/i })).toBeNull();
-		await user.click(within(await screen.findByRole('listbox')).getByText(/Fabricate/));
-		// The same cold Fabricate import `openFabricate` waits out, so its budget: the 1000 ms default ran out once under load.
+		await user.click(within(await screen.findByRole('listbox')).getByText(/Foundry/));
+		// The same cold Foundry import `openFoundry` waits out, so its budget: the 1000 ms default ran out once under load.
 		expect(await screen.findByPlaceholderText(/Describe a look/i, undefined, { timeout: 15000 })).toBeInTheDocument();
 		// Re-open and pick a theme command.
 		await user.keyboard('{Meta>}k{/Meta}');
@@ -729,10 +729,10 @@ describe('Studio — Architect + editor controls respond', () => {
 	});
 });
 
-describe('Studio — Fabricate + Present dock respond', () => {
-	it('Fabricate switches Theme/Component tabs and exports', async () => {
+describe('Studio — Foundry + Present dock respond', () => {
+	it('Foundry switches Theme/Component tabs and exports', async () => {
 		const user = await setup();
-		await openFabricate(user);
+		await openFoundry(user);
 		expect(await screen.findByPlaceholderText(/Describe a look/i)).toBeInTheDocument();
 		// The shared header Export (theme tab) confirms via toast.
 		await user.click(screen.getByRole('button', { name: /Export/ }));
@@ -746,7 +746,7 @@ describe('Studio — Fabricate + Present dock respond', () => {
 
 	it('Component tab: the shared header Save + Export ride the real gate', async () => {
 		const user = await setup();
-		await openFabricate(user);
+		await openFoundry(user);
 		await user.click(screen.getByRole('button', { name: /Component/ }));
 		// The starter is gate-clean → the SAME header Save the theme tab uses is enabled.
 		expect(await screen.findByText(/Gate — all clear/)).toBeInTheDocument();
@@ -759,7 +759,7 @@ describe('Studio — Fabricate + Present dock respond', () => {
 
 	it('Component tab: the Manifest JSON view two-way syncs and guards invalid JSON', async () => {
 		const user = await setup();
-		await openFabricate(user);
+		await openFoundry(user);
 		await user.click(screen.getByRole('button', { name: /Component/ }));
 		// Switch the manifest panel to the raw-JSON view.
 		await user.click(screen.getByRole('button', { name: 'JSON' }));
@@ -776,9 +776,9 @@ describe('Studio — Fabricate + Present dock respond', () => {
 		expect(await screen.findByRole('option', { name: 'comparison', selected: true })).toBeInTheDocument();
 	});
 
-	it('Fabricate derives a REAL token contract + palette audit from the engine', async () => {
+	it('Foundry derives a REAL token contract + palette audit from the engine', async () => {
 		const user = await setup();
-		await openFabricate(user);
+		await openFoundry(user);
 		// The token tree lists the real derived contract (12 roles) + the ten
 		// essentials (the three ink roles are unique to the essentials group) —
 		// proof the theme engine ran, not a mock.
@@ -945,14 +945,14 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
-		const sw = await screen.findByRole('switch', { name: 'Page numbers' });
+		const sw = await screen.findByRole('switch', { name: 'Pagination' });
 		// On by default (no front-matter); turning it off writes `pagination: false`.
 		expect(sw).toBeChecked();
 		await user.click(sw);
 		expect(sw).not.toBeChecked();
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/pagination:\s*false/);
 		// Turning it back on removes the directive again.
-		await user.click(screen.getByRole('switch', { name: 'Page numbers' }));
+		await user.click(screen.getByRole('switch', { name: 'Pagination' }));
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/paginat/);
 	});
 
@@ -972,12 +972,12 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
-		const sw = await screen.findByRole('switch', { name: 'Page numbers' });
+		const sw = await screen.findByRole('switch', { name: 'Pagination' });
 		await user.click(sw);
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/pagination:\s*false/);
 		// The change surfaces a one-click Undo, labeled by what changed.
 		const undo = await findToastUndo();
-		expect(screen.getByText('Page numbers off')).toBeInTheDocument();
+		expect(screen.getByText('Pagination off')).toBeInTheDocument();
 		// One click reverts the source to before the change and dismisses the toast.
 		await user.click(undo);
 		await waitFor(() => expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/paginat/));
@@ -990,7 +990,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
-		await user.click(await screen.findByRole('switch', { name: 'Page numbers' }));
+		await user.click(await screen.findByRole('switch', { name: 'Pagination' }));
 		expect(await findToastUndo()).toBeInTheDocument();
 		// Edit the source AFTER the settings change — the pending Undo must bow out so it
 		// can never revert (clobber) this edit. A whole-document restore would lose it.
@@ -1029,7 +1029,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'Chrome');
-		const sw = await screen.findByRole('switch', { name: 'Section rail' });
+		const sw = await screen.findByRole('switch', { name: 'Progress Track' });
 		// Rail is ON by default (no `progress-track:` line) — so the switch reads checked.
 		expect(sw).toBeChecked();
 		// Turning it OFF writes the `off` word on the rail's one line (lib/core/resolve-progress-track.js).
@@ -1038,7 +1038,7 @@ describe('Studio — Inspector controls respond', () => {
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/progress-track:\s*off/);
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/no-progress/);
 		// Turning it back ON drops the word, and with it the now-empty key.
-		await user.click(screen.getByRole('switch', { name: 'Section rail' }));
+		await user.click(screen.getByRole('switch', { name: 'Progress Track' }));
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/progress-track/);
 	});
 
@@ -1118,7 +1118,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await pasteRichDeck(user);
 		await clickSection(user, 'Chrome');
-		await user.click(await screen.findByRole('switch', { name: 'Section rail' }));
+		await user.click(await screen.findByRole('switch', { name: 'Progress Track' }));
 		expect(screen.getByLabelText('Deck source').textContent).toContain('progress-track: off');
 		expectFrontMatterIntact('Section rail');
 	});
@@ -1133,7 +1133,7 @@ describe('Studio — Inspector controls respond', () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: /Deck name/ });
+		const field = await screen.findByRole('textbox', { name: /^Title$/ });
 		const label = document.querySelector(`label[for="${field.id}"]`);
 		expect(label).not.toBeNull();
 
@@ -1228,18 +1228,18 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('Marks writes and clears the `chart-finish:` key', async () => {
 		const user = await setup();
 		await openDeckTab(user, 'Look');
-		await pick(user, 'Choose marks', /^Tone/);
+		await pick(user, 'Choose chart finish', /^Tone/);
 		await waitFor(() => expect(source()).toMatch(/chart-finish: tone/));
-		await pick(user, 'Choose marks', 'Auto — Pigment'); // the default → no key, never `chart-finish: pigment`
+		await pick(user, 'Choose chart finish', 'Auto — Pigment'); // the default → no key, never `chart-finish: pigment`
 		await waitFor(() => expect(source()).not.toMatch(/chart-finish:/));
 	});
 
 	it('Corners writes and clears the `slide-corners:` register', async () => {
 		const user = await setup();
 		await openDeckTab(user, 'Look');
-		await pick(user, 'Choose corners', 'Rounded');
+		await pick(user, 'Choose slide corners', 'Rounded');
 		await waitFor(() => expect(source()).toMatch(/slide-corners: rounded/));
-		await pick(user, 'Choose corners', 'Auto — Square'); // back to the baseline → no key
+		await pick(user, 'Choose slide corners', 'Auto — Square'); // back to the baseline → no key
 		await waitFor(() => expect(source()).not.toMatch(/slide-corners:/));
 	});
 
@@ -1249,7 +1249,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('every deck picker leads with one `Auto — <resolved>` head and never repeats what it resolves to', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		const PINNABLE = ['Choose deck theme', 'Choose deck language', 'Choose AI output language'];
+		const PINNABLE = ['Choose deck theme', 'Choose deck language', 'Choose AI Language'];
 		const seen: string[] = [];
 		for (const tab of ['Look', 'Chrome', 'General', 'Accent', 'Image', 'Motion', 'Speech']) {
 			await clickSection(user, tab);
@@ -1285,7 +1285,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await openDeckTab(user, 'Chrome');
 		// The four modifiers are meaningless without a logo, so an empty deck must not
 		// open this tab on four dead rows.
-		expect(screen.queryByRole('combobox', { name: 'Choose logo scope' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('combobox', { name: 'Choose logo show on' })).not.toBeInTheDocument();
 		const field = await screen.findByRole('textbox', { name: 'Logo' });
 		// `paste`, not `type`: every keystroke re-renders the whole Inspector, so typing a
 		// 16-character path is ~16 full renders and made this the slowest case in the file —
@@ -1296,9 +1296,9 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await waitFor(() => expect(source()).toMatch(/logo: \.\/brand\/mark\.svg/));
 		// …and now they appear.
 		// All four controls write their words on the ONE `logo:` line, after the file, a default word left out.
-		await pick(user, 'Choose logo scope', 'Title slide only');
+		await pick(user, 'Choose logo show on', 'Title slide only');
 		await waitFor(() => expect(source()).toMatch(/logo: "?\.\/brand\/mark\.svg title"?(?![A-Za-z])/));
-		await pick(user, 'Choose logo position', 'Bottom center');
+		await pick(user, 'Choose logo placement', 'Bottom center');
 		await pick(user, 'Choose logo color', 'Accent + ink');
 		await waitFor(() => expect(source()).toMatch(/logo: "\.\/brand\/mark\.svg bottom-center accent-ink title"/));
 		// The file row shows the file alone, and editing it keeps the words.
@@ -1314,12 +1314,12 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('the Meta line writes `meta:`, and clearing the field removes the key', async () => {
 		const user = await setup();
 		await openDeckTab(user, 'Chrome');
-		const field = await screen.findByRole('textbox', { name: 'Meta line' });
+		const field = await screen.findByRole('textbox', { name: 'Meta' });
 		await user.click(field);
 		await user.paste('Q3 FY26 · Board review');
 		await user.tab();
 		await waitFor(() => expect(source()).toMatch(/meta: "Q3 FY26 · Board review"/));
-		await user.clear(screen.getByRole('textbox', { name: 'Meta line' }));
+		await user.clear(screen.getByRole('textbox', { name: 'Meta' }));
 		await user.tab();
 		await waitFor(() => expect(source()).not.toMatch(/meta:/));
 	});
@@ -1350,7 +1350,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		// taken it with it.
 		const user = await setup();
 		await openDeckTab(user, 'Chrome');
-		expect(await screen.findByRole('switch', { name: 'Section rail' })).toBeTruthy();
+		expect(await screen.findByRole('switch', { name: 'Progress Track' })).toBeTruthy();
 	});
 
 	it('the Default slide class field never shows or eats the Section rail token', async () => {
@@ -1361,10 +1361,10 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await user.paste('---\nclass: no-progress\n---\n\n# Deck\n');
 		await openDeckTab(user, 'Chrome');
 		// The old spelling still reads as OFF.
-		expect(await screen.findByRole('switch', { name: 'Section rail' })).not.toBeChecked();
+		expect(await screen.findByRole('switch', { name: 'Progress Track' })).not.toBeChecked();
 
 		await clickSection(user, 'General');
-		const field = await screen.findByRole('textbox', { name: 'Default slide class' });
+		const field = await screen.findByRole('textbox', { name: 'Class' });
 		expect((field as HTMLInputElement).value).toBe(''); // the rail's token is not shown
 		await user.click(field);
 		await user.type(field, 'no-note');
@@ -1375,7 +1375,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 
 		// Flipping the rail back on clears the old spelling, and writes nothing: on is the default.
 		await clickSection(user, 'Chrome');
-		await user.click(await screen.findByRole('switch', { name: 'Section rail' }));
+		await user.click(await screen.findByRole('switch', { name: 'Progress Track' }));
 		await waitFor(() => expect(source()).not.toMatch(/no-progress/));
 		expect(source()).toMatch(/class: no-note/);
 		expect(source()).not.toMatch(/progress-track/);
@@ -1423,9 +1423,9 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await user.click(await screen.findByRole('button', { name: 'Search deck settings' }));
-		// Nothing in the Chrome tab is CALLED "pagination" — the row is "Page numbers".
-		await user.type(screen.getByRole('textbox', { name: 'Search deck settings' }), 'pagination');
-		expect(await screen.findByLabelText('Page numbers')).toBeInTheDocument();
+		// Nothing in the Chrome tab is CALLED "page numbers" any more — the row is Pagination, and its old name is a search word.
+		await user.type(screen.getByRole('textbox', { name: 'Search deck settings' }), 'page numbers');
+		expect(await screen.findByLabelText('Pagination')).toBeInTheDocument();
 	});
 
 	it('matching a SECTION shows it entire, not the rows that repeat the word', async () => {
@@ -1477,12 +1477,12 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		expect(await screen.findByText('Frame and fit')).toBeInTheDocument();
 		expect(screen.getByText('Frame and fit').closest('details')).toBeNull();
-		expect(screen.getByLabelText('Choose corners')).toBeVisible();
+		expect(screen.getByLabelText('Choose slide corners')).toBeVisible();
 		expect(screen.queryByText('More look settings')).toBeNull();
 		await user.click(screen.getByRole('button', { name: 'Search deck settings' }));
 		await user.type(screen.getByRole('textbox', { name: 'Search deck settings' }), 'claim');
 		expect(await screen.findByLabelText('Choose claim')).toBeVisible();
-		expect(screen.queryByLabelText('Choose corners')).toBeNull();
+		expect(screen.queryByLabelText('Choose slide corners')).toBeNull();
 	});
 
 	it('the one search field serves whichever scope is open, and a query never crosses', async () => {

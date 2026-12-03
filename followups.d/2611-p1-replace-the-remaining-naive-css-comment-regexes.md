@@ -4,13 +4,13 @@ priority: P1
 recorded: 2026-10-08
 area: engine
 severity: low
-swimlane: lib/core/css-comments.mjs
+swimlane: lib/core/css-comments.js
 source: https://github.com/Laticent/lattice/pull/2611
 ---
 
 # Replace the remaining naive CSS-comment regexes
 
-why now   — lib/core/css-comments.mjs says no caller should strip comments with
+why now   — lib/core/css-comments.js says no caller should strip comments with
             /\/\*[\s\S]*?\*\//, because it reads "/*" inside a string or an
             unquoted url() as an opener; #2611 fixed minify-css, rootSpecificity
             and isRootIsh, and the tier 1 checker on #2611 found these still on it

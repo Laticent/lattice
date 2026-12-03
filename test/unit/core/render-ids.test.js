@@ -228,7 +228,7 @@ test('engine: a squatting deck gets zero duplicate ids, on every render', () => 
 
 // A DECK CAN CARRY THE SAME DRAWING TWICE, and that is the case the engine's own id minting cannot
 // help with — the ids come in with the markup. It is how PR #2081 shipped five duplicates into
-// `examples/motion-asset.md`: the Fabricate Motion faculty namespaced a drawing's ids by hashing its
+// `examples/motion-asset.md`: the Foundry Motion faculty namespaced a drawing's ids by hashing its
 // content, so a second insert of one drawing hashed identically. The gate that would have caught it
 // existed and only ever ran against `gallery.md`.
 //

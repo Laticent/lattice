@@ -48,7 +48,7 @@ import { pageSettler } from './barriers';
  *   · TWELVE routes of ~88. The component reference alone is 61 pages built from one
  *     template, and this scans one of them.
  *   · The FIRST PAINT of each route only — no route is driven. Nothing here opens a
- *     Sheet, a Popover, a Command palette, the Studio's panels or its Fabricate flow,
+ *     Sheet, a Popover, a Command palette, the Studio's panels or its Foundry flow,
  *     so every dialog, menu and transient surface on the site is unscanned. That is
  *     where most of the site's remaining `text-muted-foreground/70`-style alpha-diluted
  *     ink lives (30 occurrences at last count, 26 of them in the Studio).

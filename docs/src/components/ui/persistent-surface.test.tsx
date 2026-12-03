@@ -134,6 +134,87 @@ describe('PersistentSurface', () => {
 		}
 	});
 
+	// A lazy panel's shell is a surface of its own, and the real panel replaces it (studio/lazy-panel.tsx PanelLoader). On a
+	// cold open from Compose (the shipped site's first open of the gallery) the swap dropped the caret: the new surface read
+	// focus from the page, and the shell, unmounted mid-close, never ran its close (compose-stress.spec.ts on the production build).
+	describe('a surface replaced by another (a lazy shell, then the real panel)', () => {
+		const real = window.matchMedia;
+		const fine = () => {
+			window.matchMedia = ((q: string) => ({ matches: q.includes('pointer: fine'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+		};
+		function Swapped({ open, live, onOpenChange }: { open: boolean; live: boolean; onOpenChange: (v: boolean) => void }) {
+			const surface = (
+				<PersistentSurface open={open} onOpenChange={onOpenChange}>
+					<DialogTitle>Add a slide</DialogTitle>
+					<DialogClose>done</DialogClose>
+				</PersistentSurface>
+			);
+			// Two positions, as the shell and the panel are: React mounts the second fresh.
+			return (
+				<>
+					<textarea data-testid="editor" />
+					{live ? null : surface}
+					{live ? <div>{surface}</div> : null}
+				</>
+			);
+		}
+		function Host() {
+			const [open, setOpen] = React.useState(false);
+			const [live, setLive] = React.useState(false);
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						gallery
+					</button>
+					<button type="button" data-testid="swap" onClick={() => setLive(true)}>
+						swap
+					</button>
+					<Swapped open={open} live={live} onOpenChange={setOpen} />
+				</>
+			);
+		}
+
+		it('the surface that opens in its place gives the caret back on close', async () => {
+			fine();
+			try {
+				// StrictMode, as the Studio island mounts (StudioIsland.tsx): dev runs the new surface's open twice.
+				render(
+					<React.StrictMode>
+						<Host />
+					</React.StrictMode>,
+				);
+				const editor = screen.getByTestId('editor');
+				editor.focus();
+				fireEvent.click(screen.getByText('gallery'));
+				expect(dialog()?.contains(document.activeElement)).toBe(true);
+				// The shell goes with focus inside it, as the real panel arrives (fired from code: the page is inert).
+				act(() => screen.getByTestId('swap').click());
+				expect(dialog()?.contains(document.activeElement), 'the real panel takes focus').toBe(true);
+				fireEvent.click(screen.getByText('done'));
+				await waitFor(() => expect(document.activeElement, 'the caret went to the page, not the editor').toBe(editor));
+			} finally {
+				window.matchMedia = real;
+			}
+		});
+
+		it('a surface unmounted while it closes still gives the caret back', async () => {
+			fine();
+			try {
+				render(<Host />);
+				const editor = screen.getByTestId('editor');
+				editor.focus();
+				fireEvent.click(screen.getByText('gallery'));
+				fireEvent.click(screen.getByText('done'));
+				// Still drawn for its exit motion when the real panel replaces it, closed.
+				expect(dialog()?.hasAttribute('data-hidden')).toBe(false);
+				act(() => screen.getByTestId('swap').click());
+				await waitFor(() => expect(document.activeElement, 'the caret went to the page, not the editor').toBe(editor));
+			} finally {
+				window.matchMedia = real;
+			}
+		});
+	});
+
 	it('closes on Escape, but a Radix layer opened from inside takes Escape first', () => {
 		function WithMenu() {
 			const [open, setOpen] = React.useState(true);

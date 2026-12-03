@@ -7,7 +7,7 @@ import { startStudioWarmUp, WARM_FONT_FILES, warmable } from './studio-warm';
 // handed. What each surface actually loads, and that it opens offline, is
 // docs/e2e/studio-warm-offline.spec.ts on the built site.
 
-function queueFor(inputs: { katexUrl?: string | null; diagramRuntimeUrl?: string | null; fabricateUsed?: boolean; themeBase?: string | null; firstSlide?: Promise<unknown>; lite?: boolean }): ReadonlyArray<Warmable> {
+function queueFor(inputs: { katexUrl?: string | null; diagramRuntimeUrl?: string | null; foundryUsed?: boolean; themeBase?: string | null; firstSlide?: Promise<unknown>; lite?: boolean }): ReadonlyArray<Warmable> {
 	let queue: ReadonlyArray<Warmable> = [];
 	startStudioWarmUp({
 		warmPanels: (q) => {
@@ -16,7 +16,7 @@ function queueFor(inputs: { katexUrl?: string | null; diagramRuntimeUrl?: string
 		},
 		katexUrl: inputs.katexUrl ?? null,
 		diagramRuntimeUrl: inputs.diagramRuntimeUrl ?? null,
-		fabricateUsed: inputs.fabricateUsed ?? false,
+		foundryUsed: inputs.foundryUsed ?? false,
 		themeBase: inputs.themeBase ?? null,
 		lite: () => inputs.lite ?? false,
 		...(inputs.firstSlide ? { firstSlide: inputs.firstSlide } : {}),
@@ -31,12 +31,12 @@ afterEach(() => {
 });
 
 describe('startStudioWarmUp', () => {
-	it('warms the clip notice, Hide/Show, Compose, Present and the reading view; not Fabricate for a browser that never opened it', () => {
+	it('warms the clip notice, Hide/Show, Compose, Present and the reading view; not Foundry for a browser that never opened it', () => {
 		expect(queueFor({})).toHaveLength(5);
 	});
 
-	it('adds Fabricate once this browser has opened it', () => {
-		expect(queueFor({ fabricateUsed: true })).toHaveLength(6);
+	it('adds Foundry once this browser has opened it', () => {
+		expect(queueFor({ foundryUsed: true })).toHaveLength(6);
 	});
 
 	it('adds the KaTeX provider for a deck with math, and fetches it without running it', async () => {
@@ -59,15 +59,15 @@ describe('startStudioWarmUp', () => {
 		expect(fetch).toHaveBeenCalledWith('/playground/v/abc/mermaid.min.js');
 	});
 
-	it('under Save-Data keeps only the 1.7KB clip notice and Hide/Show\'s few hundred bytes, plus Fabricate for a browser that asked for it', () => {
+	it('under Save-Data keeps only the 1.7KB clip notice and Hide/Show\'s few hundred bytes, plus Foundry for a browser that asked for it', () => {
 		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
 		expect(queueFor({ katexUrl: '/k.js', diagramRuntimeUrl: '/lattice-runtime.js' })).toHaveLength(2);
-		expect(queueFor({ fabricateUsed: true })).toHaveLength(3);
+		expect(queueFor({ foundryUsed: true })).toHaveLength(3);
 	});
 
-	it('on a LITE device keeps only the clip notice and Hide/Show: no surfaces, no Fabricate, no fonts (device-capability-tiers §4)', () => {
-		expect(queueFor({ lite: true, katexUrl: '/k.js', diagramRuntimeUrl: '/lattice-runtime.js', fabricateUsed: true, themeBase: '/themes/' })).toHaveLength(2);
-		expect(queueFor({ lite: false, fabricateUsed: true, themeBase: '/themes/' }).length).toBeGreaterThan(6);
+	it('on a LITE device keeps only the clip notice and Hide/Show: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
+		expect(queueFor({ lite: true, katexUrl: '/k.js', diagramRuntimeUrl: '/lattice-runtime.js', foundryUsed: true, themeBase: '/themes/' })).toHaveLength(2);
+		expect(queueFor({ lite: false, foundryUsed: true, themeBase: '/themes/' }).length).toBeGreaterThan(6);
 	});
 });
 
@@ -134,7 +134,7 @@ describe('startStudioWarmUp — fonts', () => {
 			},
 			katexUrl: null,
 			diagramRuntimeUrl: null,
-			fabricateUsed: false,
+			foundryUsed: false,
 			themeBase: '/playground/v/f4/themes/',
 			quiet,
 			lite: () => false,
@@ -175,8 +175,8 @@ describe('startStudioWarmUp — fonts', () => {
 
 	it('queues the theme step after every other warm-up and before the fonts, since it waits for a quiet moment', async () => {
 		const fetch = fetchStub();
-		const queue = queueFor({ themeBase: '/playground/v/s2/themes/', katexUrl: '/k.js', fabricateUsed: true });
-		// clip, hide, compose, present, read, KaTeX, Fabricate, then the theme, then one step per font.
+		const queue = queueFor({ themeBase: '/playground/v/s2/themes/', katexUrl: '/k.js', foundryUsed: true });
+		// clip, hide, compose, present, read, KaTeX, Foundry, then the theme, then one step per font.
 		expect(queue).toHaveLength(8 + WARM_FONT_FILES.length);
 		await queue[7].load();
 		expect(fetch.mock.calls.map(([u]) => u)).toContain(`/playground/v/s2/themes/${PREPARED_THEME_FILE}`);

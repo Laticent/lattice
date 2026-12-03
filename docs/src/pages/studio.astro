@@ -7,7 +7,7 @@
 // wired live:
 // a real CodeMirror editor, a live engine preview (DeckPreview), the Architect,
 // the deck Inspector, Share / Workspace / Present overlays, the ⌘K palette, and
-// the Fabricate studio. It is ADDITIVE — it does not touch the shipped Drawing
+// the Foundry studio. It is ADDITIVE — it does not touch the shipped Drawing
 // Board / Playground; the engine is loaded on demand exactly as those do.
 //
 // THE EDITOR PANE'S MODE (2026-11-10-compose-first.md). The seed below sets `data-ssr-src` from the stored
@@ -39,6 +39,7 @@ import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { DECKS, deckSource } from '../components/studio/decks';
 import { SIZE_RATIO, deckRatio } from '../components/studio/slide-size';
 import { builtinDeckCaptions } from '../components/studio/deck-captions';
+import { SAVED_SLIDE_KEY, paintSavedSlide } from '../components/studio/saved-slide';
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_BUCKET, STUDIO_SPLIT_COLLAPSE_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from '../components/studio/preview-rect';
 import { BOOT_POSTURE, LEGACY_ONBOARDED_POSTURE, POSTURE_ALIASES, POSTURES } from '../components/studio/studio-store';
 import { BUILTIN_PALETTES } from '../components/studio/palettes';
@@ -375,6 +376,12 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    geometry reimplementation here, so it can't drift from the app's split/stop/ratio layout. */
 :root[data-ssr-rect] #studio-ssr-shell .ssr-stage{display:block;padding:0;container-type:normal;}
 :root[data-ssr-rect] #studio-ssr-shell .ssr-slidebox{position:absolute;left:var(--sb-l);top:var(--sb-t);width:var(--sb-w);height:var(--sb-h);max-width:none;max-height:none;aspect-ratio:auto;}
+/* A SHELL CARRYING THE SAVED SLIDE (saved-slide.ts) stays above the app's panes until it leaves. On a phone the preview
+   pane is its own layer (z-index 10), which covers this shell once the app mounts: harmless while both draw the same
+   Nacre, but over a saved slide it put the Nacre back for half a second (slide, placeholder, slide). The chrome bands are
+   already at opacity 0 and the shell takes no pointer events, so only the slide box shows; the app's dialogs and menus
+   (z-index 50) still open above it. */
+:root[data-ssr-saved-slide] #studio-ssr-shell{z-index:11;}
 /* Stage 1 of the hand-off is done from JS, not from a rule here. See revealAppChrome in
    StudioShell, and the note above this constant. */`;
 
@@ -540,7 +547,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<CrashSentinel />
 		{/* The preview runtime is prefetched by studio-boot.ts once the island's code has landed, not
 		    here: from the HTML it shared the throttled link with that code (the slide needs it last). */}
-		<PageMeta title="Lattice Studio — one workspace" description="The Lattice Studio: compose, present, and fabricate decks in one workspace. A live prototype of the app redesign." />
+		<PageMeta title="Lattice Studio — one workspace" description="The Lattice Studio: compose and present decks, and build their look in the Foundry, in one workspace. A live prototype of the app redesign." />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<style is:global>
 			html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -1097,6 +1104,9 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						<span class="nacre-loader__vig"></span>
 					</span>
 				</div>
+				{/* The saved slide (#3644): the slide this browser showed last, painted in the shell's own box before any
+				    module loads and faded in over the placeholder. It leaves with the shell. saved-slide.ts says why. */}
+				<script is:inline set:html={`(${paintSavedSlide.toString()})(${JSON.stringify(SAVED_SLIDE_KEY)});`}></script>
 			</div>
 		</div>
 		<!-- The engine and theme URLs for the island's first module (studio-boot.ts), which starts both

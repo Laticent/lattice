@@ -116,7 +116,7 @@ export type SlidePickerProps = {
 	/** Deck front-matter, prepended to each preview for theme/size parity. */
 	frontMatter?: string;
 	paletteOverride?: string;
-	/** A derived/in-memory theme (Fabricate) — when set, paletteOverride should equal its name. */
+	/** A derived/in-memory theme (Foundry) — when set, paletteOverride should equal its name. */
 	extraTheme?: { name: string; css: string };
 	modeOverride?: 'light' | 'dark';
 	/** Names of recently-inserted components, newest first — pinned as a Recent band. */

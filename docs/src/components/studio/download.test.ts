@@ -184,7 +184,7 @@ describe('saves that land while a Save toast waits', () => {
 		h.done();
 	});
 
-	it('different files join one batch, and one tap shares them all (Fabricate\'s multi-file export)', async () => {
+	it('different files join one batch, and one tap shares them all (Foundry\'s multi-file export)', async () => {
 		const h = await harness();
 		for (const n of ['theme.css', 'theme.json', 'README.md']) downloadText(n, 'x');
 		await vi.waitFor(() => expect(h.raises).toHaveLength(3));

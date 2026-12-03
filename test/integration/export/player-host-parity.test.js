@@ -87,8 +87,10 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // Re-blessed 2026-11-30 (#3670, the symbols fallback): the player chrome's and Read article's font stacks name
 // 'Lattice Symbols', 'Lattice Symbols Mono' and 'Noto Color Emoji' before the system fonts (110,988 -> +675 = 111,663
 // bytes; CSS text only). Measured on #3670 merged with main 9615a0e3. Both hosts produce it.
-const GOLDEN_SHA = '96c791d504cc3b300aabadf33479c7f72bbd3263d6c6070dcb91287298040046';
-const GOLDEN_BYTES = 111663;
+// Re-blessed 2026-12-02 (#3756, the value-word renames): the inlined engine CSS names the new classes (`full-bleed`,
+// `lead`, `thick`, …), 111,663 -> +6 = 111,669 bytes; selector text only, no declaration changed. Both hosts produce it.
+const GOLDEN_SHA = '28be63712ac47589c75ab8cfc148edd4d3d66234375b258197dd03c71678de44';
+const GOLDEN_BYTES = 111669;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 

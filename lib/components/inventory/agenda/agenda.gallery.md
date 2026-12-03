@@ -23,7 +23,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -37,7 +37,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -51,7 +51,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -65,7 +65,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -79,7 +79,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -93,7 +93,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -107,7 +107,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -115,7 +115,7 @@ Auto-numbered table of contents for the deck.
 
 <!-- @meta{layout=agenda, class=circles progress-3, footer="Style · circles · agenda circles — Numbers become rings; current fills."} -->
 
-## circles swaps the numbers for filled dots.
+## circles sets each number in a drawn ring.
 
 1. The three marker styles share one anatomy
 2. Numbers are the default
@@ -162,7 +162,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -176,7 +176,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -190,7 +190,7 @@ Auto-numbered table of contents for the deck.
 2. Page references ride as inline code `p.5`
 3. Six stops is the soft ceiling `p.9`
 4. The progress variants mark the current stop `p.14`
-5. Markers come as ledger, circles or checks `p.18`
+5. Markers come as contents, circles or checks `p.18`
 6. Past six stops, split the agenda `p.22`
 
 
@@ -203,7 +203,7 @@ Auto-numbered table of contents for the deck.
 - Sub-bullets per section
   - The agenda is a wayfinder, not a treatment. If a section needs decomposition, that belongs on a section divider when the section opens — not here.
 - Typing the section numbers
-  - Do not write `01`, `02` into the items: the ledger numbers itself. Either list marker works (`1.` or `-`, the list contract renders both the same), so pick the one you type fastest and let the layout count.
+  - Do not write `01`, `02` into the items: the list numbers itself. Either list marker works (`1.` or `-`, the list contract renders both the same), so pick the one you type fastest and let the layout count.
 
 ---
 

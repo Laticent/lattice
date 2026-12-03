@@ -16,7 +16,7 @@ import type { Warmable } from './lazy-panel';
 // first cut imported `studio-panels` here and moved 3.2KB gz INTO startup to save 1.9KB. So
 // StudioShell hands over what it already holds (`WarmUpInputs`); only type imports appear here.
 //
-// It fetches Compose, Present, the reading view and Fabricate (StudioShell warms the six panels
+// It fetches Compose, Present, the reading view and Foundry (StudioShell warms the six panels
 // itself, at mount, so their warm-up never depends on this chunk arriving), because the service
 // worker caches a chunk only once it has been fetched (`docs/public/sw.js` has no precache
 // list): without the warm-up, a user who goes offline before opening one gets the chunk-load card
@@ -28,9 +28,9 @@ import type { Warmable } from './lazy-panel';
 // name those imports once and export the warm functions used here.
 //
 // Mermaid (856KB gz, more than Compose, Present and the reading view together) warms only for a
-// browser that has shown a diagram or opened Fabricate, and never under Save-Data. Fetched, not run,
+// browser that has shown a diagram or opened Foundry, and never under Save-Data. Fetched, not run,
 // like KaTeX. A deck on screen with a diagram loads the bundle anyway (the diagram check), so what
-// this adds is a diagram met LATER: another deck opened offline, or Fabricate's Diagram specimen.
+// this adds is a diagram met LATER: another deck opened offline, or Foundry's Diagram specimen.
 //
 // The FONTS the preview frame has not loaded yet (#3076) go last. Since #3074 the frame waits only for the faces its
 // visible slide uses, so the first emoji, the first code block, `finish: sketch` or a new weight fetched its file on
@@ -53,10 +53,10 @@ import type { Warmable } from './lazy-panel';
 //
 // Compose, Present and the reading view warm for everyone EXCEPT under Save-Data: unlike the six
 // panels, no visitor downloaded them at startup before, so these are new bytes, and Save-Data is a
-// request not to spend them. Fabricate warms only for a browser that has opened it before: a
-// visitor who never fabricates never pays for it, and one who does can still open it offline after
+// request not to spend them. Foundry warms only for a browser that has opened it before: a
+// visitor who never opens the Foundry never pays for it, and one who does can still open it offline after
 // a deploy renames its chunks. Measured costs per surface, and the trade a failed warm-up makes:
-// engineering/decisions/2026-09-26-studio-panel-lazy-loading.md § Warming Present, Fabricate and
+// engineering/decisions/2026-09-26-studio-panel-lazy-loading.md § Warming Present, Foundry and
 // the reading view.
 
 /**
@@ -86,7 +86,7 @@ const hideOpsWarm = warmable(() => import('./hide-ops'));
 const composeWarm = warmable(() => import('./ComposeView'));
 const presentWarm = warmable(() => Promise.all([import('./PresentOverlay'), import('./narration-projection').then((m) => m.warmNarrationProjection())]));
 const readArticleWarm = warmable(() => Promise.all([import('./ReadArticle'), import('./article-projection').then((m) => m.warmArticleProjection())]));
-const fabricateWarm = warmable(() => Promise.all([import('./Fabricate'), import('./library/gallery-gate')]));
+const foundryWarm = warmable(() => Promise.all([import('./Foundry'), import('./library/gallery-gate')]));
 let katexWarm: Warmable | null = null;
 let fontWarms: { base: string; queue: Warmable[] } | null = null;
 
@@ -151,11 +151,11 @@ export type WarmUpInputs = {
 	warmPanels: (queue: ReadonlyArray<Warmable>) => () => void;
 	/** The KaTeX provider's URL when the deck on screen has math, else null. */
 	katexUrl: string | null;
-	/** The runtime's URL when this browser has shown a diagram or opened Fabricate, else null: the
+	/** The runtime's URL when this browser has shown a diagram or opened Foundry, else null: the
 	 *  diagram library (the Mermaid plugin's payload) is staged beside it, and this warms that file. */
 	diagramRuntimeUrl: string | null;
-	/** Whether Fabricate has been opened in this browser (`FABRICATE_USED_KEY`). */
-	fabricateUsed: boolean;
+	/** Whether Foundry has been opened in this browser (`FOUNDRY_USED_KEY`). */
+	foundryUsed: boolean;
 	/** The page's `…/playground/v/<hash>/themes/` URL, under which the frame loads `fonts/<file>.woff2`; null skips the fonts. */
 	themeBase?: string | null;
 	/** Resolves once the first slide is on screen (`first-slide.ts` › firstSlideShown). Passed in, not imported: a
@@ -177,10 +177,10 @@ function startTier(): void {
 	} catch {}
 }
 
-export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, fabricateUsed, themeBase = null, firstSlide = Promise.resolve(), quiet = () => Promise.resolve(), lite: isLite = isLiteDevice }: WarmUpInputs): () => void {
+export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, foundryUsed, themeBase = null, firstSlide = Promise.resolve(), quiet = () => Promise.resolve(), lite: isLite = isLiteDevice }: WarmUpInputs): () => void {
 	startTier();
-	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Fabricate
-	// and the font faces load when first opened. That is Save-Data's list plus Fabricate, which Save-Data keeps for a browser
+	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Foundry
+	// and the font faces load when first opened. That is Save-Data's list plus Foundry, which Save-Data keeps for a browser
 	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice and hide-ops
 	// stay: they are small, and a first edit needs them.
 	const lite = isLite();
@@ -197,5 +197,22 @@ export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, fab
 	// would hold back every warm-up queued behind it while the author keeps typing.
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
-	return warmPanels([clipNoticeWarm, hideOpsWarm, ...surfaces, ...(fabricateUsed && !lite ? [fabricateWarm] : []), ...theme, ...fonts]);
+	return warmPanels([clipNoticeWarm, hideOpsWarm, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
+}
+
+/** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a
+ *  browser that opened the view under its old name keeps its warm-up. */
+export const LEGACY_FOUNDRY_USED_KEY = 'lattice-studio-fabricate-used';
+
+/** Whether this browser has opened Foundry. Lives here, in the lazy warm-up chunk, because only the warm-up reads it:
+ *  it costs the Studio's eager JS nothing. `key` is `FOUNDRY_USED_KEY`, passed in: importing studio-panels here
+ *  reshuffled the shared chunks and grew the Studio's eager JS by about 1.7KB. Moves a value saved under the old key to the new one. */
+export function readFoundryUsed(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, key: string): boolean {
+	if (storage.getItem(key) === '1') return true;
+	if (storage.getItem(LEGACY_FOUNDRY_USED_KEY) !== '1') return false;
+	try {
+		storage.setItem(key, '1');
+		storage.removeItem(LEGACY_FOUNDRY_USED_KEY);
+	} catch {} // full or blocked storage: the old key still answers next time
+	return true;
 }

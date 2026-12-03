@@ -7,7 +7,7 @@ import { activeFinish, FINISHES, type FinishEntry } from './finish-catalog';
 // the DropdownMenu-based FinishMenuItems it used to also export is retired now that
 // both surfaces render the same Select.
 
-// A saved (Fabricated) finish, shaped for the picker. Its `name` is NOT in the
+// A saved (Foundry) finish, shaped for the picker. Its `name` is NOT in the
 // engine FINISH_REGISTER, so it renders via injected CSS + an applied class (the
 // consumption loop in StudioShell), not the `finish:` register.
 export type SavedFinishMenuEntry = { id: string; name: string; label: string; swatch?: { background: string; backgroundSize?: string } };

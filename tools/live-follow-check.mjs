@@ -6,7 +6,7 @@
  * `tools/live-session-check.mjs`). The guest follows the host, then the host:
  *   1. opens the Deck settings panel and a section        -> the guest's panel and section open
  *   2. focuses a settings row                              -> the guest's row wears a ring with the host's name
- *   3. (below, step 6) the guest changes a row                 -> the host's Live panel says "in Deck · Chrome" and "changed Section rail"
+ *   3. (below, step 6) the guest changes a row                 -> the host's Live panel says "in Deck · Chrome" and "changed Progress Track"
  *   4. opens Present, steps a slide, closes Present        -> the guest's Present opens, follows, and closes
  *   5. opens workspace settings (Setup)                    -> the guest's panel says "in Setup", and nothing opens
  * It also checks that a guest who is typing is not moved (they get a "Go"), and that a guest who closes the
@@ -132,7 +132,7 @@ if (desktop) {
 await shot('1-deck-chrome');
 
 // 2. A row with focus.
-await host.getByRole('switch', { name: 'Section rail' }).focus();
+await host.getByRole('switch', { name: 'Progress Track' }).focus();
 if (desktop) {
 	const ring = await until(guest, () => !!document.querySelector('[data-follow-ghost="Sharmarke"]'), null);
 	check(ring, 'the guest\'s row wears a ring with the host\'s name');
@@ -182,13 +182,13 @@ if (desktop) {
 	}
 	await guest.waitForSelector('[aria-label="Deck settings sections"]', { timeout: 15000 });
 	await guest.locator('[aria-label="Deck settings sections"] [role="tab"]', { hasText: 'Chrome' }).first().click();
-	await guest.getByRole('switch', { name: 'Section rail' }).click();
+	await guest.getByRole('switch', { name: 'Progress Track' }).click();
 	const hostSeesPlace = await until(host, () => /in Deck · Chrome/.test(document.body.innerText), null);
 	check(hostSeesPlace, 'the host\'s Live panel says Amina is in Deck · Chrome');
-	const hostSeesChange = await until(host, () => /changed Section rail/.test(document.body.innerText), null);
-	check(hostSeesChange, 'the host\'s Live panel says Amina changed Section rail');
+	const hostSeesChange = await until(host, () => /changed Progress Track/.test(document.body.innerText), null);
+	check(hostSeesChange, 'the host\'s Live panel says Amina changed Progress Track');
 	await shot('6-changed');
-	await guest.getByRole('switch', { name: 'Section rail' }).click();
+	await guest.getByRole('switch', { name: 'Progress Track' }).click();
 }
 
 // 7. The typing gate: a follower who is typing is not moved to the leader's slide; they get a Go.

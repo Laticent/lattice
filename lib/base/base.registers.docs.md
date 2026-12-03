@@ -51,7 +51,7 @@ model, see `design/concepts.md`.
 | [`align:`](#the-align-front-matter-register-where-content-sits) | Where content sits, up and down and side to side | *(the component's)* |
 | [`card-tag:`](#the-card-tag-front-matter-register-card-tags) | The look of every card tag: its color, size, placement on the card and text alignment | *(the component's)* |
 | [`image-card:`](#the-image-card-front-matter-register-the-text-card-on-a-photo) | The text card on every image slide that floats its words over the photo: placement, backing, ink, size, density, shape | *(bottom-left, solid, md)* |
-| [`cover-layout:`](#the-cover-layout-front-matter-register-the-front-and-back-cover) | The title and closing slides: their surface (the dark inverse panel or the deck's light canvas) and their composition (`masthead`, `ledger`, `column`, `label`, `stage`, `frame`, `poster`) | `inverse plain` |
+| [`cover-layout:`](#the-cover-layout-front-matter-register-the-front-and-back-cover) | The title and closing slides: their surface (the dark inverse panel or the deck's light canvas) and their composition (`masthead`, `ledger`, `column`, `label`, `stage`, `frame`, `poster`) | `inverse centered` |
 | [`slide-corners:`](#the-slides-corner--slide-corners) | Whether the slide's own surface is square or rounded | `square` |
 | [`fit:`](#the-fit-front-matter-register-what-the-engine-may-do-to-make-a-slide-fit) | What the engine may do to make a slide fit (was `guards:`) | `pack` |
 | [`callout:`](#the-callout-front-matter-register-chart-callouts) | Whether the callout plugin's callouts are drawn | `on` |
@@ -89,8 +89,8 @@ are its overrides.
 | `preset:` value | Sets | Look |
 |---|---|---|
 | `classic` | *(nothing — every register at its default)* | The house default, named. **The default** (omit the key). |
-| `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: stroke` · `trim-spectrum: mono` · `card-lift: on` · `typography: ledger` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
-| `brand` | `finish: strata` · `headline-align: center` · `spectrum: solid` · `card-spectrum: solid` · `trim-spectrum: solid` · `heading-rule: accent` · `eyebrow: dot` · `card-lift: on` · `typography: poster` | Centered, the accent everywhere, corner marks, Barlow Condensed over Inter — set the theme accent to a client's color to white-label. |
+| `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: stroke` · `trim-spectrum: mono` · `card-lift: on` · `typography: editorial` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
+| `brand` | `finish: strata` · `headline-align: center` · `spectrum: solid` · `card-spectrum: solid` · `trim-spectrum: solid` · `heading-rule: accent` · `eyebrow: dot` · `card-lift: on` · `typography: condensed` | Centered, the accent everywhere, corner marks, Barlow Condensed over Inter — set the theme accent to a client's color to white-label. |
 | `minimal` | `headline-align: left` · `spectrum: off` · `heading-rule: none` · `slide-corners: rounded` | Left-aligned, no bar, no rule, rounded corners. Classic type until its own Inter-only set ships. |
 
 Each preset differs on **every** slide, the title slide included. That is why alignment and
@@ -348,7 +348,7 @@ PDF does not). Patterns are therefore uniform and faint (thin opaque lines with
 ### Restraining a finish — `backdrop:`
 
 A finish can overpower the words on a slide. `backdrop:` pulls **any** finish back, built-in
-or fabricated, without changing the finish itself. It takes up to two words, one per axis:
+or made in the Foundry, without changing the finish itself. It takes up to two words, one per axis:
 
 | Axis | Deck value | Per-slide class | Effect |
 |---|---|---|---|
@@ -374,10 +374,10 @@ deck's `clear` and replaces only its strength. A slide's token on one axis evict
 token on that axis and leaves the other alone.
 
 **Most specific wins:** a slide class, then the deck's `backdrop:`, then the value a
-fabricated finish baked in Fabricate (and `finish-override:` still tunes that baked value).
+Foundry finish baked in (and `finish-override:` still tunes that baked value).
 `backdrop:` is inert on a slide without a finish; `no-finish` is still how a slide drops the
 finish entirely. The values are fixed steps and anchors on purpose: a class cannot carry a
-free number without an inline style. Bake an exact value into a finish in Fabricate instead.
+free number without an inline style. Bake an exact value into a finish in Foundry instead.
 An unknown word, or a second word on one axis, is flagged as `unknown-backdrop`. The old
 multi-line `backdrop:` map form is retired and earns `retired-backdrop-key`. Kernel:
 `lib/core/resolve-backdrop.js`; CSS: `lib/base/base.finish.css` § BACKDROP REGISTER; record:
@@ -486,7 +486,7 @@ The SPECTRUM is the accent gradient. Three keys set where it shows, each named f
 (`lib/core/resolve-spectrum.js`; `engineering/decisions/2026-11-21-spectrum-keys.md`):
 
 ```yaml
-spectrum: solid left band        # the stripe on the slide edge
+spectrum: solid left thick        # the stripe on the slide edge
 card-spectrum: solid top         # the stripe on each card
 trim-spectrum: mono              # the accent on tables, timelines and --- rules
 ```
@@ -546,7 +546,7 @@ touches the structural accents, so a stripe-off deck keeps its table rails and `
 |---|---|---|
 | `regular` | *(none)*; per slide `spectrum-regular` | `0.3125cqi` of the slide, 4px at 1280px. **The default**. |
 | `hairline` | `spectrum-hairline` | One pixel. |
-| `band` | `spectrum-band` | `1.5cqi`, 19px at 1280px: the heavy edge a preset can carry. |
+| `thick` | `spectrum-thick` | `1.5cqi`, 19px at 1280px: the heavy edge a preset can carry. |
 
 **Back to the default on one slide — the restore classes.** A deck value writes no class when it is the
 default, so the default needs a class of its own for one slide to ask for it inside a deck that set
@@ -564,7 +564,7 @@ weight, light and dark. The state stamps and the overflow marker hang one bar wi
 edge, so they hold still across the edges and step in with a heavier weight, never sitting under the
 bar. The same goes for adding or removing the bar with `accent`, `tone-edge` or the `spectrum:` key.
 `npm run check:edge-shift` measures it across every component, its variants and the layout modifiers, at
-each weight (`--weight band`), and `--bars` lists any component that draws no bar under a placement.
+each weight (`--weight thick`), and `--bars` lists any component that draws no bar under a placement.
 
 **Full-bleed layouts draw the bar as an overlay.** `image`, `scene`, `split-panel`, `split-compare`, a
 `claim-bleed` media slide and `collage bleed` claim the whole slide and have no margin to give a border,
@@ -589,15 +589,15 @@ can shift content by half a pixel on a canvas whose bar is not a whole number of
 A stripe on card surfaces (the `cards-grid` / `cards-stack` `.card`, and the `stats` / `pricing` /
 `verdict-grid` tiles), off by default. It has the same three axes as `spectrum:` and its own style: it
 never copies the slide edge. A line that names an edge or a weight but no style turns the stripe on in
-rainbow (`card-spectrum: top band`), since a placed stripe that stayed off would draw nothing.
+rainbow (`card-spectrum: top thick`), since a placed stripe that stayed off would draw nothing.
 
 | Axis | Words (default first) | Class on a slide |
 |---|---|---|
 | Style | `off`, `rainbow`, `solid`, `duo`, `mono` | `no-card-spectrum`, `with-card-spectrum` (rainbow), `card-spectrum-solid`, `card-spectrum-duo`, `card-spectrum-mono` |
 | Edge | `left`, `top`, `right`, `bottom` | `card-spectrum-left` (restore), `card-spectrum-top`, `card-spectrum-right`, `card-spectrum-bottom` |
-| Weight | `regular`, `hairline`, `band` | `card-spectrum-regular` (restore), `card-spectrum-hairline`, `card-spectrum-band` |
+| Weight | `regular`, `hairline`, `thick` | `card-spectrum-regular` (restore), `card-spectrum-hairline`, `card-spectrum-thick` |
 
-`regular` is `0.35cqi` of the slide, `hairline` `0.12cqi`, `band` `0.78cqi` (10px at 1280px). A preset's
+`regular` is `0.35cqi` of the slide, `hairline` `0.12cqi`, `thick` `0.78cqi` (10px at 1280px). A preset's
 internal `--rail-w` hook still wins over all three. Kept opt-in on purpose: a stripe on *every* card by
 default would be the ransom-note look — turn it on where it earns its place.
 
@@ -889,8 +889,8 @@ e.g. `@meta{layout=cards-grid, class=flat}`). The `card-lift-on` class swaps the
 `--elevation-berth` tokens from their `none` / `0` default to the shadow **and** its berth
 padding, so the two turn on together — a flat card gets neither the shadow nor the extra
 padding. Ruled tables (`glossary`, `list-tabular`) and full-height rails (`split-panel`'s
-left panel) never lift, even when `lift` is on. Toggle it from the **Deck Setting** drawer
-(a **Card lift** switch alongside Auto-glossary / Page numbers) or by hand in the front
+left panel) never lift, even when `lift` is on. Set it from the Studio's deck settings
+(the Card Lift row, under Look) or by hand in the front
 matter. See `engineering/decisions/2026-07-12-struck-elevation.md`.
 
 ## The `typography:` front-matter register (the type set)
@@ -904,14 +904,14 @@ into chrome or broke the hierarchy, so the choices stay inside audited sets
 | `typography:` value | Token | Heading + body | Chart data labels | Suits |
 |---|---|---|---|---|
 | `classic` | *(none)* | Playfair Display + Outfit | Outfit (Playfair has no tabular figures) | **The default** (omit the key); corporate, team |
-| `ledger` | `typography-ledger` | Newsreader + Inter | Newsreader | reports, government, academic |
-| `poster` | `typography-poster` | Barlow Condensed + Inter | Inter (Barlow's figures align only through `tnum`, which PPTX and ODP drop) | launches, sales, brand |
+| `editorial` | `typography-editorial` | Newsreader + Inter | Newsreader | reports, government, academic |
+| `condensed` | `typography-condensed` | Barlow Condensed + Inter | Inter (Barlow's figures align only through `tnum`, which PPTX and ODP drop) | launches, sales, brand |
 | `festival` | `typography-festival` | Fraunces + Inter | Inter (Fraunces has no tabular figures) | culture, nonprofit, donor decks |
 
 What every set shares:
 
-- **Chrome stays mono capitals.** The header, meta line, footer and page number keep their
-  voice, so they read as the frame.
+- **Chrome stays mono.** The header, meta line, footer and page number keep one voice (the
+  header and meta line in capitals, the footer and page number as written), so they read as the frame.
 - **The eyebrow is content.** It speaks in the heading face's italic, as written, a step larger
   than the chrome (and never smaller than the label role), so it belongs to the heading and
   reads apart from the header beside it. On a title, dark divider or closing it is half the
@@ -927,11 +927,11 @@ What every set shares:
 ```yaml
 ---
 theme: indaco
-typography: ledger
+typography: editorial
 ---
 ```
 
-A preset carries a set — `editorial` → `ledger`, `brand` → `poster` — and an explicit
+A preset carries a set — `editorial` → `editorial`, `brand` → `condensed` — and an explicit
 `typography:` wins. `drawing: sketch` owns its own hand type and wins over any set. The faces ship
 in `dist/fonts/` like every engine face: a browser fetches a set's faces only when a slide draws them, and an
 export inlines only the faces of the sets the deck names (`lattice.js` filters by the deck),
@@ -1257,7 +1257,7 @@ how they look. It takes up to four words, one per axis, in any order:
 | Axis | Deck value | Per-slide class | Effect |
 |---|---|---|---|
 | Color | `color` | `card-tag-color` | The component's own pair: the accent, or decision's categorical cycle. **The default** (omit the key) |
-| Color | `plain` | `card-tag-plain` | A neutral pill: page fill, body ink, a hairline edge. For a deck where color is already busy |
+| Color | `plain` | `card-tag-neutral` | A neutral pill: page fill, body ink, a hairline edge. For a deck where color is already busy |
 | Color | `bare` | `card-tag-bare` | No box. The label stays, as bare text in the secondary ink. It never hides the words |
 | Size | `small` `regular` `large` | `card-tag-small` … | The tag at 0.85×, 1× or 1.2×. Its padding and the space above the card body follow |
 | Placement | `corner` | `card-tag-corner` | Flush into the card's top-left corner. **The default** on every tagged layout except list-steps |
@@ -1287,13 +1287,13 @@ does.
 
 ```markdown
 ---
-card-tag: plain large band
+card-tag: neutral large band
 ---
 
 <!-- @meta{layout=decision, class=card-tag-color card-tag-foot} -->
 ```
 
-The deck line stamps `card-tag-plain card-tag-large card-tag-band` on every slide. The decision slide above
+The deck line stamps `card-tag-neutral card-tag-large card-tag-band` on every slide. The decision slide above
 returns to its categorical colors, moves its tags to the bottom corner and keeps the large size:
 a slide's word on one axis replaces the deck's word on that axis and leaves the others alone.
 
@@ -1343,8 +1343,8 @@ An unknown word, or a second word on one axis, is `unknown-card-tag`. Kernel:
 
 ## The `image-card:` front-matter register (the text card on a photo)
 
-The `spotlight` and `statement` compositions of the `image` component float the slide's words
-over a full-bleed photo: spotlight in a card, statement on a scrim. `image-card:` sets how that
+The `full-bleed` and `statement` compositions of the `image` component float the slide's words
+over a full-bleed photo: full-bleed in a card, statement on a scrim. `image-card:` sets how that
 card looks on every image slide, so a deck of photos keeps one treatment without a class on
 each slide. It takes up to six words, one per axis, in any order:
 
@@ -1355,8 +1355,8 @@ image-card: top-right soft sm compact
 | Axis | Deck value | Per-slide class | Effect |
 |---|---|---|---|
 | Placement | `top-left` `top` `top-right` `center` `bottom-left` `bottom` `bottom-right` | `image-card-top-left` `image-card-top` `image-card-top-right` `image-card-center` `image-card-bottom-left` `image-card-bottom` `image-card-bottom-right` | Where the card sits. **Default `bottom-left`**. A portrait deck keeps the card full width, so only the vertical part applies |
-| Backing | `solid` `soft` `sheer` `clear`, or a level `5%` … `95%` in 5% steps | `image-card-solid` … · `image-card-5` … `image-card-95` | The card's opacity, 0–100%: how much of what sits behind the words survives, spotlight's panel and statement's scrim. The four names are 100%, 80%, 55% and none; the levels fill the gaps (`image-card: 65%`; `55%` and `80%` are written `sheer` and `soft`). A thin backing needs a matching ink. **Default `solid`** |
-| Ink | `light` `dark` | `image-card-light` `image-card-dark` | White or near-black words; the backing flips to match. Unset, spotlight uses the deck's own ink on a `--bg` card and statement uses white on a dark scrim |
+| Backing | `solid` `soft` `sheer` `clear`, or a level `5%` … `95%` in 5% steps | `image-card-solid` … · `image-card-5` … `image-card-95` | The card's opacity, 0–100%: how much of what sits behind the words survives, full-bleed's panel and statement's scrim. The four names are 100%, 80%, 55% and none; the levels fill the gaps (`image-card: 65%`; `55%` and `80%` are written `sheer` and `soft`). A thin backing needs a matching ink. **Default `solid`** |
+| Ink | `light` `dark` | `image-card-light` `image-card-dark` | White or near-black words; the backing flips to match. Unset, full-bleed uses the deck's own ink on a `--bg` card and statement uses white on a dark scrim |
 | Size | `sm` `md` `lg` | `image-card-sm` `image-card-md` `image-card-lg` | The card's width, padding and type, stepped together. **Default `md`** |
 | Density | `regular` `compact` | `image-card-regular` `image-card-compact` | `compact` tightens the card's padding and its inset from the slide edge to 70%. **Default `regular`** |
 | Shape | `float` `band` | `image-card-float` `image-card-band` | `band` stretches the card across the slide along the top or bottom edge, heading left and text right, so the middle of the photo stays clear. It needs a `top` or `bottom` placement and does nothing on a corner, on `center`, or in a portrait or square deck (which already span the width). **Default `float`** |
@@ -1373,7 +1373,7 @@ the photo (`clean`, `split`, `gallery`) they paint nothing.
 `card-o65`, `ink-light`, `card-sm`, `card-regular`, `compact`, `band`, `card-float`), so a deck
 line `image-card: compact` also tightened the whole slide's spacing. It no longer does. The old
 classes paint nothing on the card: `lint:deck` reports each as `image-card-renamed`, an error
-that names the new class, and `lint:deck --fix` rewrites it. A `compact` on a `spotlight` or
+that names the new class, and `lint:deck --fix` rewrites it. A `compact` on a `full-bleed` or
 `statement` slide is a warning instead, because it still tightens the slide (info on an image slide
 that names no composition, since lint cannot see whether the photo gets a card); the fix adds
 `image-card-compact` beside it so the slide renders as before
@@ -1381,14 +1381,14 @@ that names no composition, since lint cannot see whether the photo gets a card);
 
 **A slide overrides one axis at a time.** A slide's own class on an axis replaces the deck's word
 on that axis and keeps the rest: in a deck with `image-card: top-right soft`, a slide with
-`@meta{layout=image, class=spotlight image-card-bottom-left}` gets a soft card in the bottom-left corner.
+`@meta{layout=image, class=full-bleed image-card-bottom-left}` gets a soft card in the bottom-left corner.
 `image-card-regular` is the slide-side way out of a deck-wide `compact`, and `image-card-float` the
 way out of a deck-wide `band`; the deck value `regular` stamps nothing, because
 leaving the axis out already means it.
 
 Not `image:`: that key is Marp's Open Graph image URL, which Lattice accepts and ignores.
 
-**Thin cards and ink.** A spotlight card under 60% opaque lets the photo show through, so the theme's own ink is read against the photo, which no theme can promise anything about. `image-card-light` (white words on a near-black card) and `image-card-dark` (near-black words on a near-white card) swap the card's fill and ink together and restore a contrast floor. Lint warns when a thin spotlight card has neither on the slide or the deck line (`thin-card-no-ink`). In the Studio, dragging the slide's Card backing slider below 60% with no ink set samples the photo behind the card, in the real preview, and writes whichever of the two reads better; it never overwrites an ink you set, and Card ink → Auto removes it. A photo the browser cannot read (a cross-origin image) gets no automatic ink, and the lint warning is what tells you. A statement's ink is fixed white on a dark scrim, so it never needs one.
+**Thin cards and ink.** A full-bleed card under 60% opaque lets the photo show through, so the theme's own ink is read against the photo, which no theme can promise anything about. `image-card-light` (white words on a near-black card) and `image-card-dark` (near-black words on a near-white card) swap the card's fill and ink together and restore a contrast floor. Lint warns when a thin full-bleed card has neither on the slide or the deck line (`thin-card-no-ink`). In the Studio, dragging the slide's Card backing slider below 60% with no ink set samples the photo behind the card, in the real preview, and writes whichever of the two reads better; it never overwrites an ink you set, and Card ink → Auto removes it. A photo the browser cannot read (a cross-origin image) gets no automatic ink, and the lint warning is what tells you. A statement's ink is fixed white on a dark scrim, so it never needs one.
 
 **Dividers.** The card draws two hairlines that take no space: a line under the heading of a stacked card, and a vertical line between a `band`'s two columns. Both paint `--spectrum-structure`, the token every structural rule reads, so they follow the deck's `trim-spectrum:` (a quiet accent tint by default; a style such as `duo` or `rainbow` colors them) and a slide's own `trim-spectrum-*` class. `heading-rule: none` drops them.
 
@@ -1436,7 +1436,7 @@ components, so a slide can also name it in its record (`@meta{layout=title, clas
 
 | Deck value | Per-slide class | Effect |
 |---|---|---|
-| `plain` | `cover-plain` | Today's centered block. **Default**: a deck value of `plain` stamps nothing. On one slide it keeps the centered block inside a deck that sets a composition |
+| `centered` | `cover-centered` | The heading block centered on the slide. **Default**: a deck value of `centered` stamps nothing. On one slide it keeps the centered block inside a deck that sets a composition |
 | `masthead` | `cover-masthead` | A heavy rule over the heading, set left. The rule spans the heading's measure, so it does not change length with the words |
 | `ledger` | `cover-ledger` | Small capitals over a double rule, centered |
 | `column` | `cover-column` | An accent column at the right edge, the heading set left. The column runs between the header and footer bands, so it never sits under the footer or a top-right logo, and a long heading wraps short of it |
@@ -1457,7 +1457,7 @@ fewer as `venue:` scales the display size up.** At laptop that is three lines of
 characters, with the eyebrow and a subtitle. A longer heading never meets a band silently. It holds
 the top of the content box and grows down, never into the top band or under a logo. The footer
 band is a keep-out: a heading long enough to reach it is reported as overflow (the export's
-overflow line, the Studio ring), never drawn into the footer. Shorten it, or add `cover-plain` to
+overflow line, the Studio ring), never drawn into the footer. Shorten it, or add `cover-centered` to
 that slide.
 
 The register is `lib/core/resolve-cover-layout.js`. It has no Studio control on purpose: presets set it
@@ -1574,7 +1574,7 @@ Two implementation notes worth knowing before you touch either:
 
 **Every surface that shows a slide follows the engine's corner, because none of them draws
 one.** The exported player, the Playground, the Studio (editor preview, Present, thumbnails,
-pickers, Fabricate) and the docs site all frame a slide with ONE kernel,
+pickers, Foundry) and the docs site all frame a slide with ONE kernel,
 `lib/core/slide-frame.mjs`: the host box sets no radius, border or background, and adds only a
 lift shadow. Before this, each surface picked its own corner (12px, 6px, `rounded-xl`, 14px),
 which rounded square decks and, in the player's no-JS view, cut the slide's edge at every
@@ -1687,7 +1687,7 @@ follow-up.
 The section rail is the small row of marks that says which section of the deck a slide is in:
 one mark per `divider`, the current one lit. `progress-track:` places and styles it on ONE line, up
 to one word per axis — the `logo:` words' shape (`lib/core/resolve-progress-track.js`), completed word
-by word in the Studio editor and set from the Deck Inspector (**Chrome → Section rail**).
+by word in the Studio editor and set from the Deck Inspector (**Chrome → Progress Track**).
 
 ```yaml
 progress-track: edge line
@@ -1754,7 +1754,7 @@ agenda: circles no-pages
 
 | Axis | Words (default first) | What it does |
 |---|---|---|
-| style | `ledger` · `circles` · `checks` | Every agenda that names no style of its own draws in this one. `ledger` is a contents page, `circles` a track of stops, `checks` done, here and ahead. |
+| style | `contents` · `circles` · `checks` | Every agenda that names no style of its own draws in this one. `contents` is a contents page, `circles` a track of stops, `checks` done, here and ahead. |
 | pages | `pages` · `no-pages` | Whether an agenda the engine FILLED shows each section's page number, flush right. |
 
 **An agenda with no list fills itself** (`lib/core/agenda-autofill.js`): one numbered item per shown
@@ -1770,8 +1770,8 @@ reaches it, as a theme would; give the slide its own word to opt out. The settin
 `@meta` record, so an agenda named by a running `<!-- @meta{layout=agenda, carry} -->` is filled but takes neither
 the deck's style nor page numbers: a word written there would carry to every later slide.
 
-Per slide: `@meta{layout=agenda, class=circles}` or `agenda checks` sets one agenda's style, `agenda agenda-ledger`
-keeps the ledger in a deck that chose another, and `agenda-no-pages` drops one filled agenda's page
+Per slide: `@meta{layout=agenda, class=circles}` or `agenda checks` sets one agenda's style, `agenda agenda-contents`
+keeps the contents style in a deck that chose another, and `agenda-no-pages` drops one filled agenda's page
 numbers. Unlike the other axis registers, this one is applied to the agenda slides alone, at the source,
 rather than stamped on every slide: a deck-wide page-number word would reach the agendas an author wrote.
 The decision: `engineering/decisions/2026-11-08-agenda-styles-and-autofill.md`.

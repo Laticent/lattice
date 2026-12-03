@@ -3,8 +3,7 @@
 Every session and desk reads this at start. It records the owner's own decisions, each dated with
 its source, so an agent can act the way the owner would without asking again. It is NOT license to
 answer the owner's questions for them: anything on a ❓ card, any irreversible step, and anything
-the rules reserve stays with the owner. The night desk (`/desk-night`) uses it only for its own
-reversible choices.
+the rules reserve stays with the owner.
 
 **Keep it current.** The session that records a new owner decision updates this file in the same
 PR, as it would a changeset. No agent maintains it on its own.
@@ -77,23 +76,19 @@ wasted energy.")
   declares those bytes; a declaration on `main` alone could never cover a raise, since the raise lands
   first. (2026-12-01, command center: "approve all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`;
   option "c", event `47ad5cdd-fd5c-4fe3-93ee-59477f611992`; `engineering/workflow/fleet.md` §Desks,
-  "Night mode".)
+  "What `tools/merge-eligible.mjs` checks".)
 
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")
-- **Turbo mode cuts waiting, never checking.** Exactly `turbo on` in the command center starts auto mode,
-  parallel merges of PRs that share no files, one raise round of about an hour, batched look and export
-  sign-offs, and higher caps (8 new sessions a day, 6 agents per desk); `turbo off` or weekly usage at 50%
-  ends it. Gates, tests, flake rules, sign-offs, fence approvals and card ceilings never change. `/turbo`
-  shows its state. (2026-11-30, command center: "Approve as is (Recommended)", event
-  `141fed0e-d9d0-4224-9319-258ad1be9014`)
-- **A rotation keeps the owner's mode.** A new command center carries `auto on` over from the old one
-  and says so in its first line (`turbo on` is typed again); the merge gate checks the owner's typed word in the old
-  session itself, never a session's record of it. (2026-11-30, command center, event
-  `46923542-0fe3-4e1f-a8ea-bedce5c4c416`: "seems like a workflow jank")
-- **Auto merges a narrow HIGH.** A non-visual HIGH whose card says only the owner or a real device
-  could raise it merges in auto mode like a VERY HIGH; any HIGH a session could raise is raised
+- **No mode words: what is safe to undo merges on its own, and stop is one whole message.** The merge
+  modes are retired: a word inside an ordinary sentence switched them off ("absolute jank"). In the command
+  center, an eligible PR merges with no word at all; `stop`, `halt` or `pause` as the whole message holds
+  every merge, and only `go` as the whole message lifts it. The brake is a GitHub label, so a rotation
+  carries nothing. (2026-12-01, command center: phase 1 "A", event `88a9ec6d-11e0-45d3-9304-1edd1708eab5`;
+  "D1 A, D2 B, D3 A", event `7f7ac51f-1f8a-45fa-80bd-02152b400e43`)
+- **A narrow HIGH merges without the owner.** A non-visual HIGH whose card says only the owner or a real device
+  could raise it merges in the safe-to-undo flow like a VERY HIGH; any HIGH a session could raise is raised
   instead. (2026-11-30, command center: "narrow", event `8d25891d-614f-4be1-bc77-a3991481dd88`)
 
 - **Cards speak plain words.** `npm run card` refuses a 🚦 or ❓ card with shorthand from the shared
@@ -110,7 +105,42 @@ wasted energy.")
 - **A clean merge of main keeps the owner's approval.** Approving head H covers a merge of main into
   H with the same diff and green CI; anything more asks again. (2026-12-01, command center: "approve
   all", event `c09dafb9-b84e-4427-bcb0-e80209be3812`)
+- **The owner's first merge word works.** `merge 3755`, `merge #3755`, several PRs, or a pick in the
+  merge dialog counts, in any session. When nothing in that session showed the head, the gate binds the
+  merge to the PR's head on GitHub, and refuses only when the newest 🚦 card does not name that head.
+  Refusals that protect nothing are defects. (2026-12-02, command center, after three tries to merge
+  #3755: "the new work better be making this shit of shit process disappear", event
+  `3cf68293-23af-40f2-966a-4b4c255c7a72`, then "fix the merge gate", event
+  `1bf9e9f5-8bcb-495a-b2d6-52478d15ffea`; `engineering/workflow/merging.md` §Merging.)
+
+- **The home page leads with the outcome; AI is the second point.** The person tells the story,
+  Lattice designs the deck to a boardroom standard, and the assistant helps when asked; visitors pick
+  their room. The pitch first said "Human-led, AI-assisted" (2026-12-02, command center: "approve
+  all", event `1d6b5154-fc28-44b6-bf5f-1b83570483f2`); the owner then set AI as the second point,
+  not the center, and asked for an expert-reviewed plan before building (2026-12-02, Home Redesign
+  session; `engineering/decisions/2026-12-02-home-redesign.md` §17). The bar for words a visitor
+  reads: a communications manager who trains partners to present, and a former Pulitzer-winning
+  journalist.
+
+- **Safety is built in, and a level picks it.** A parser or gate that reads outside input is safe by
+  default; a caller opts down, never up. Segno's CSS reader gets one `trust` option, `'untrusted'` by
+  default, each level a named set of checks, with single checks still switchable
+  (`engineering/decisions/2026-12-02-segno-css-trust-levels.md`). (2026-12-02, command center: "a safe
+  parser is a thing right? we want safety built in", event `11e259bc-69cb-4eeb-ae58-4712ba260d43`;
+  "option B", event `d68bfd38-0379-45ca-b9dd-2728f466bddf`.) Its four details, typed in session
+  `session_01DPMMjJEftCZaENkPdWms2n` on 2026-12-02 ("1. yes 2. yes 3. yes 4. yes"): `@property` only at
+  `'trusted'`; two levels, `author` kept for later; the count check counts `url(`, `@import` and
+  `image-set(`; imports keep refusing only off-device and script findings.
+
+- **New browser tests use Playwright.** Puppeteer stays only where it already is, until #3759 moves the
+  tests and, with the owner's sign-off, the export. (2026-12-02, command center: "playwright for new tests",
+  event `68fa2a8d-b13d-49f2-a9ef-05f11bf89c08`; `engineering/testing.md` §Integration tier.)
 
 ## When unsure
 
 Leave it for the owner, with the question written so they can answer it in one word.
+- **A rename ships the master's way.** Render a test deck that uses every old word first; sweep the code and docs once
+  with anchored find-and-replace; let the UI read the new words from the engine's lists; look at the UI; re-render and
+  require pixel-identical slides; lint plus `--fix` and a changeset in the same commit. About 30 minutes, not a
+  multi-PR crawl. (2026-12-02, command center event `c65e8b96-00fa-4fb8-bdb9-a40e1ff5f365`: "this is how a real
+  master level engineer would do it.")

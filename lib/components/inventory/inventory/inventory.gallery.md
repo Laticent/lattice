@@ -28,7 +28,7 @@ A parallel set of related items of similar weight — one content shape, four in
 - Bodies stay clauses
   - Fourteen words soft, twenty-two hard.
 - Looks reskin the list
-  - cards, timeline, editorial change form, not content.
+  - cards, timeline, magazine change form, not content.
 
 
 ---
@@ -46,7 +46,7 @@ A parallel set of related items of similar weight — one content shape, four in
 - Bodies stay clauses
   - Fourteen words soft, twenty-two hard.
 - Looks reskin the list
-  - cards, timeline, editorial change form, not content.
+  - cards, timeline, magazine change form, not content.
 
 
 ---
@@ -64,16 +64,16 @@ A parallel set of related items of similar weight — one content shape, four in
 - Bodies stay clauses
   - Fourteen words soft, twenty-two hard.
 - Looks reskin the list
-  - cards, timeline, editorial change form, not content.
+  - cards, timeline, magazine change form, not content.
 
 
 ---
 
-<!-- @meta{layout=inventory, class=editorial, footer="Editorial · inventory editorial — A magazine split with a sidebar takeaway."} -->
+<!-- @meta{layout=inventory, class=magazine, footer="Magazine · inventory magazine — A magazine split with a sidebar takeaway."} -->
 
-`inventory editorial`
+`inventory magazine`
 
-## editorial sets the parts as a column.
+## magazine sets the parts as a column.
 
 - One part per row
   - A name and one clause of body.
@@ -121,7 +121,7 @@ A parallel set of related items of similar weight — one content shape, four in
 - Bodies stay clauses
   - Fourteen words soft, twenty-two hard.
 - Looks reskin the list
-  - cards, timeline, editorial change form, not content.
+  - cards, timeline, magazine change form, not content.
 
 
 ---
@@ -139,7 +139,7 @@ A parallel set of related items of similar weight — one content shape, four in
 - Bodies stay clauses
   - Fourteen words soft, twenty-two hard.
 - Looks reskin the list
-  - cards, timeline, editorial change form, not content.
+  - cards, timeline, magazine change form, not content.
 
 
 ---
@@ -157,7 +157,7 @@ A parallel set of related items of similar weight — one content shape, four in
 - Bodies stay clauses
   - Fourteen words soft, twenty-two hard.
 - Looks reskin the list
-  - cards, timeline, editorial change form, not content.
+  - cards, timeline, magazine change form, not content.
 
 
 ---

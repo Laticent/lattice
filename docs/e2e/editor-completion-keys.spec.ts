@@ -243,7 +243,7 @@ test('an image reference completes Lattice’s sample art, from the list the sit
 test('the Theme CSS field completes CSS properties and the token names @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await gotoStudioPage(page);
 	await page.getByRole('button', { name: 'Workspace launcher' }).click();
-	await page.getByRole('menuitem', { name: 'Fabricate' }).click();
+	await page.getByRole('menuitem', { name: 'Foundry' }).click();
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
 	const field = page.locator('.cm-content[aria-label="Theme CSS"]');
 	await expect(field).toBeVisible();
@@ -268,7 +268,7 @@ test('the Theme CSS field completes CSS properties and the token names @crosswid
 test('typing fast into a CSS field loses no characters @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await gotoStudioPage(page);
 	await page.getByRole('button', { name: 'Workspace launcher' }).click();
-	await page.getByRole('menuitem', { name: 'Fabricate' }).click();
+	await page.getByRole('menuitem', { name: 'Foundry' }).click();
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
 	const field = page.locator('.cm-content[aria-label="Theme CSS"]');
 	await field.click();

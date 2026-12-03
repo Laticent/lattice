@@ -196,7 +196,7 @@ describe('patchSlideBody stamps the swap kind the runtime acts on', () => {
 	});
 
 	it('a render with no slideIndex stamps reflow — a specimen has no deck to compare', async () => {
-		// LayoutStudio, Fabricate and FieldCardsLive render one specimen without deck context.
+		// LayoutStudio, Foundry and FieldCardsLive render one specimen without deck context.
 		const r = createSingleSlideRenderer(opts);
 		const host = mountHost();
 		await r.renderInto(host, DECK, false);

@@ -3,7 +3,9 @@ import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { VenueFinding } from './engine-facts';
+import { LiveFrame } from './LiveFrame';
 import { VENUE_ONE, VENUE_SPLIT, VENUE_SPLIT_SLIDES, venueDeck } from './room-decks';
+import { registerExpand } from './slide-expand-bus';
 
 // The venue demo: ONE five-number slide in the four rooms a 16:9 deck is shown in
 // (lib/core/resolve-venue.js). A bigger room sets bigger type, and the engine never
@@ -33,7 +35,6 @@ export type VenueDemoData = {
 	katexUrl: string;
 };
 
-const LABEL = 'font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground';
 
 export default function VenueDemo({ data }: { data: VenueDemoData }) {
 	// Opens on the first room the slide FAILS in, so the failure and the fix are on screen
@@ -49,6 +50,34 @@ export default function VenueDemo({ data }: { data: VenueDemoData }) {
 		}),
 		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl, data.katexUrl],
 	);
+	// Every frame here expands its slide: the one-slide version, and each slide of the fix.
+	React.useEffect(() => {
+		const off: (() => void)[] = [];
+		for (const v of data.venues) {
+			off.push(
+				registerExpand(`venue-${v.venue}-one`, () => ({
+					title: `Before · one slide · ${v.label}`,
+					sample: venueDeck(v.venue, VENUE_ONE),
+					drawn: false,
+				})),
+			);
+			VENUE_SPLIT_SLIDES.forEach((b, i) => {
+				off.push(
+					registerExpand(`venue-${v.venue}-split-${i}`, () => ({
+						title: `After · slide ${i + 1} of ${VENUE_SPLIT_SLIDES.length} · ${v.label}`,
+						sample: venueDeck(v.venue, VENUE_SPLIT),
+						drawn: false,
+						slideIndex: i,
+						slideCount: VENUE_SPLIT_SLIDES.length,
+						slideMarkdown: venueDeck(v.venue, b),
+					})),
+				);
+			});
+		}
+		return () => {
+			for (const u of off) u();
+		};
+	}, [data.venues]);
 	return (
 		<div className="lx-ui min-w-0">
 			<Tabs value={venue} onValueChange={setVenue}>
@@ -78,18 +107,17 @@ export default function VenueDemo({ data }: { data: VenueDemoData }) {
 											? `${v.label}, for ${v.who}: the type is larger, so the five tiles no longer fit side by side. Look at the edges: tiles are cut off, and Lattice marks the slide as too full.`
 											: `${v.label}, for ${v.who}: all five numbers fit at this type size.`}
 									</p>
-									<p className={`m-0 mb-2 ${LABEL}`}>
-										Before · one slide
-									</p>
-									<DeckPreview
-										options={options}
-										sample={oneDeck}
-										drawn={false}
-										active={active}
-										frame="stage"
-										className="live-host relative m-0 aspect-video w-full overflow-hidden"
-										aria-label={`The five-number slide as it renders on ${v.label.toLowerCase()}`}
-									/>
+									<LiveFrame title="Before · one slide" meta={v.label.toLowerCase()} expandId={`venue-${v.venue}-one`}>
+										<DeckPreview
+											options={options}
+											sample={oneDeck}
+											drawn={false}
+											active={active}
+											frame="tile"
+											className="live-host relative m-0 aspect-video w-full overflow-hidden"
+											aria-label={`The five-number slide as it renders on ${v.label.toLowerCase()}`}
+										/>
+									</LiveFrame>
 									<LintVerdict findings={v.one} />
 								</div>
 								<div className="min-w-0">
@@ -99,24 +127,36 @@ export default function VenueDemo({ data }: { data: VenueDemoData }) {
 												Your fix: the same five numbers on two slides that fit at this size. On a 16:9 deck, Lattice
 												never splits a slide for you.
 											</p>
-											<p className={`m-0 mb-2 ${LABEL}`}>After · two slides</p>
-											<div className="grid grid-cols-2 gap-2.5">
-												{splitSlides.map((s, i) => (
-													<DeckPreview
-														key={s}
-														options={options}
-														sample={splitDeck}
-														slideIndex={i}
-														slideCount={splitSlides.length}
-														slideMarkdown={s}
-														drawn={false}
-														active={active}
-														frame="tile"
-														className="live-host relative m-0 aspect-video w-full overflow-hidden"
-														aria-label={`The fix, slide ${i + 1} of ${splitSlides.length}, on ${v.label.toLowerCase()}`}
-													/>
-												))}
-											</div>
+											<LiveFrame
+												title="After · two slides"
+												meta={v.label.toLowerCase()}
+												expandId={`venue-${v.venue}-split-0`}
+												zoom={false}
+											>
+												<div className="grid grid-cols-2 gap-2.5">
+													{splitSlides.map((s, i) => (
+														<div key={s} className="relative min-w-0">
+															<DeckPreview
+																options={options}
+																sample={splitDeck}
+																slideIndex={i}
+																slideCount={splitSlides.length}
+																slideMarkdown={s}
+																drawn={false}
+																active={active}
+																frame="tile"
+																className="live-host relative m-0 aspect-video w-full overflow-hidden"
+																aria-label={`The fix, slide ${i + 1} of ${splitSlides.length}, on ${v.label.toLowerCase()}`}
+															/>
+															<span
+																className="live-frame-zoom live-frame-zoom-tile"
+																data-expand={`venue-${v.venue}-split-${i}`}
+																aria-hidden="true"
+															/>
+														</div>
+													))}
+												</div>
+											</LiveFrame>
 											<LintVerdict findings={v.split} />
 										</>
 									) : (

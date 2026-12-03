@@ -446,7 +446,7 @@ PACKAGES
 
 EXIT CODES
   0  Success
-  1  Usage error, missing file, palette not found, or render failure
+  1  Usage error, missing file, palette not found, an LFM major version this Lattice does not read, an lfm: line that is not a version, or render failure
 
 COMPLETION
   lattice completion <bash|zsh|fish|powershell>
@@ -1203,6 +1203,17 @@ const WANT_PRINT = flags.print || (OUT_FORMAT === 'imageset' && IMAGE_SET_OPTS.m
 // `.html` sidecar, or `a.pdf --player`'s `a.html`), so when the player is on its rule wins and the PDF or PowerPoint
 // renders at the deck's size too; `--size hd` lowers both.
 const FM_BLOCK = (mdRaw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
+// LFM 1.0 §2.1: a reader refuses a deck of a major version it does not read, or a version line that is not a version,
+// rather than render it wrong (EXTENDING §6).
+// lib/core/lfm-version.js is the one reader; lint reports the same line as `lfm-version`.
+{
+  const { readLfmVersion, lfmVersionMessage } = require('./lib/core/lfm-version');
+  const lfm = readLfmVersion(frontMatterValue(FM_BLOCK, 'lfm'));
+  if (!lfm.ok) {
+    console.error(`error: ${lfmVersionMessage(lfm)}`);
+    process.exit(1);
+  }
+}
 const EXPORT_CANVAS = require('./lib/core/export-canvas').exportCanvas({
   deckSize: frontMatterValue(FM_BLOCK, 'size'),
   requested: flags.size,
@@ -1351,7 +1362,7 @@ const { MEASURE_ROUGH_INK_SRC, PAINT_ROUGH_INK_SRC } = require('./lib/core/rough
 // native on this repo's pinned engines (>=22.12) and the house idiom here (leading-is.js,
 // comment-directive.js, boundary-parser.js, lib/plugins' math grammar all do it).
 // See engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md.
-const { sanitizeStyleText } = require('./lib/core/sanitize-style-text.mjs');
+const { sanitizeStyleText } = require('./lib/core/sanitize-style-text.js');
 // The remote-subresource policy for the LIVE html this run writes — shared with the docs-site
 // preview frames so an author's preview and their reader's file cannot disagree (HARD RULE #1).
 const { subresourceCspMeta } = require('./lib/core/subresource-csp.mjs');

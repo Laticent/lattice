@@ -4591,7 +4591,7 @@
     "`thin-card-no-ink`",
     "warning",
     "—",
-    "An `image spotlight` card under 60% opaque with no `ink-light` or `ink-dark` on the slide or the deck's `image-card:` line, so the theme's own ink is read against the photo and can vanish. Raise the backing or name an ink; the Studio's Card backing slider picks one from the photo."
+    "An `image full-bleed` card under 60% opaque with no `ink-light` or `ink-dark` on the slide or the deck's `image-card:` line, so the theme's own ink is read against the photo and can vanish. Raise the backing or name an ink; the Studio's Card backing slider picks one from the photo."
    ],
    [
     "`unknown-color-mode`",

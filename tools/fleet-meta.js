@@ -67,7 +67,8 @@ const loadAreas = () => JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8')).areas
 /**
  * The project's own values (engineering/fleet/project.json): `repo` for PR links, and each
  * budget metric a plan may name, with its unit and its allowed keys read from the file the
- * config points at. The code holds no project constant.
+ * config points at. `deadline`, when set, is the owner's date /meter shows ({ at, label }). The code
+ * holds no project constant.
  */
 function loadProject(file = PROJECT_PATH) {
   const json = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -79,7 +80,12 @@ function loadProject(file = PROJECT_PATH) {
     if (!keys.length) throw new Error(`${file}: allowances.${metric} finds no keys at ${spec.keys.file} ${spec.keys.path}`);
     allowances[metric] = { unit: spec.unit, keys };
   }
-  return { repo: json.repo, allowances };
+  let deadline = null;
+  if (json.deadline !== undefined) {
+    if (!Number.isFinite(Date.parse(json.deadline?.at))) throw new Error(`${file}: "deadline.at" must be an ISO date and time`);
+    deadline = { at: json.deadline.at, label: typeof json.deadline.label === 'string' ? json.deadline.label : '' };
+  }
+  return { repo: json.repo, allowances, deadline };
 }
 
 /**
@@ -282,7 +288,8 @@ const MAX_PARALLEL = 2; // owner, 2026-11-29: at most 2 parallel sessions per li
 const PLAN_AT_SESSIONS = 2; // a line with 2+ sessions …
 const PLAN_AT_PRS = 3; // … or 3+ PRs needs an approved 🗺️ plan first (workflow/fleet.md §🗺️ Plan gate)
 
-const archived = (s) => /ARCHIVED/.test(s.session_status || '') || s.status === 'archived';
+/** Is this `get_session` / `list_sessions` row archived? Also read by the relay baton (tools/baton.js). */
+const archived = (s) => /ARCHIVED/.test(s?.session_status || '') || s?.status === 'archived';
 const working = (s) => /WORKING/.test(s.status_bucket || '') || /RUNNING/.test(s.session_status || '');
 
 /**
@@ -376,12 +383,13 @@ function sessionRows(text) {
   const end = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
   if (from === -1 || end < from) throw new Error('no JSON found');
   const json = JSON.parse(text.slice(from, end + 1));
-  const rows = Array.isArray(json) ? json : (json.ccr?.data ?? json.data ?? json.sessions);
+  // A single get_session record is one row.
+  const rows = Array.isArray(json) ? json : (json.ccr?.data ?? json.data ?? json.sessions ?? (typeof json.id === 'string' ? [json] : undefined));
   if (!Array.isArray(rows)) throw new Error('no session rows found (expected data: [...])');
   return rows;
 }
 
-module.exports = { archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, PLAIN_WORDS_PATH, loadPlainWords, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
+module.exports = { archived, archiveVerdict, isDeskSession, REGISTRY_PATH, PROJECT_PATH, PLAIN_WORDS_PATH, loadPlainWords, TITLE_CASE, loadAreas, loadProject, titleProblems, bareGlyph, validateRegistry, loadDesks, deskByLane, deskName, parseTags, ledgerFromTags, checkFleet, sessionRows };
 
 // `npm run fleet:tags -- <file>`: check a saved list_sessions page. Exit 0 with no findings, 1 with some, 2 on bad input.
 if (require.main === module) {

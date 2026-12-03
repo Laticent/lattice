@@ -2575,7 +2575,7 @@ section > .marker-rail {
      not on the padding box a bar border shrinks: it holds still under every `spectrum:` edge and never
      sits inside a bottom bar (check:edge-shift). Its height gives up the same bar width below, so it
      still ends where the footer's strip ends. Its HEIGHT is the inset less the bar's ROOM (`--_bar-room`),
-     not its drawn weight: under a `band` (`spectrum:` weight) the strip keeps its full height and type and
+     not its drawn weight: under a `thick` (`spectrum:` weight) the strip keeps its full height and type and
      rises with the band, rather than shrinking to the few pixels a heavy bar leaves of the inset. */
   bottom: calc(var(--_bar-w) - var(--_bar-b, 0px));
   left: calc(50% + (var(--_bar-r, 0px) - var(--_bar-l, 0px)) / 2);
@@ -4270,7 +4270,7 @@ section.form.lat-split-native > .lat-split-rel {
   /* `align-self` right-aligns the pill only in a flex COLUMN stage, where it is the cross
      axis. In a GRID stage it is the block axis, and the inline axis falls to the default
      `justify-self: stretch`, so the pill became a full-width bordered bar under its row —
-     measured on `inventory editorial` at `size: portrait`, whose stage is a one-column grid.
+     measured on `inventory magazine` at `size: portrait`, whose stage is a one-column grid.
      `justify-self: end` is the grid half of the same instruction and is ignored by flex. */
   justify-self: end;
   display: inline-flex;

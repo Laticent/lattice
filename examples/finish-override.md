@@ -121,7 +121,7 @@ finish-override:
     intensity: 4        # any layer is overridable
 ```
 
-The Fabricate designer bakes the backdrop into the finish; `finish-override:` deep-merges over it and regenerates the finish CSS — in the Studio preview and every export.
+The Foundry designer bakes the backdrop into the finish; `finish-override:` deep-merges over it and regenerates the finish CSS — in the Studio preview and every export.
 
 ---
 
@@ -131,4 +131,4 @@ The Fabricate designer bakes the backdrop into the finish; `finish-override:` de
 
 ## Restraint, baked in.
 
-Tune the backdrop in Fabricate; override it per deck with one `finish-override:` map.
+Tune the backdrop in Foundry; override it per deck with one `finish-override:` map.

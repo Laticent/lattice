@@ -111,6 +111,7 @@ export const LLMS_LINKS = Object.freeze({
 		['/reference/front-matter/', 'Front matter', 'Every deck-level front-matter key'],
 		['/reference/cli/', 'CLI reference', 'The `lattice` command line: render, export, lint'],
 		['/guides/themes/', 'Themes', 'Palettes and color modes'],
+		['/faq/', 'Questions and answers', 'Where decks are kept, what exports, what the assistant can and cannot do, working together, licenses'],
 		['/spec/lfm/', 'LFM specification', 'The Lattice Flavored Markdown specification'],
 	],
 	Optional: [
@@ -192,7 +193,7 @@ export function llmsFullTxt({ site, version, parts }) {
 
 /**
  * Where an agent starts (#3522 E2-S01). `AGENT_ENTRY` is the target of the homepage's visible
- * anchor (ByomSection in components/landing/sections.tsx) and the first link llms.txt gives.
+ * anchor (the "I build with code" journey in components/landing/sections.tsx) and the first link llms.txt gives.
  *
  * `DESCRIBEDBY_LINK` names the llms.txt router from EVERY built page, the relation the llms.txt
  * proposal (llmstxt.org) recommends for "the llms.txt that covers this page". scripts/md-twins.mjs
@@ -240,7 +241,7 @@ export const OG_IMAGE = Object.freeze({
 	path: '/og/lattice.png',
 	width: 1200,
 	height: 630,
-	alt: 'Lattice: Markdown in, boardroom-ready decks out, beside three slides the engine rendered.',
+	alt: 'Lattice: You tell the story. Lattice designs the deck. Beside it, three slides the engine rendered.',
 });
 
 export const REPO_URL = 'https://github.com/Laticent/lattice';

@@ -259,7 +259,7 @@ describe('makeStudioCompletion', () => {
 			modifierGroups: [
 				{ name: 'mood', label: 'Canvas', tokens: ['dark', 'light'], exclusive: true },
 				{ name: 'insight', label: 'Insight label', tokens: ['insight-key', 'insight-why'], exclusive: true },
-				{ name: 'table', label: 'Table', tokens: ['table-plain', 'table-fill'] },
+				{ name: 'table', label: 'Table', tokens: ['no-table-stripes', 'table-fill'] },
 				{ name: 'decoration', label: 'Decoration', tokens: ['tint-corner'], follows: { 'tint-corner': ['at-tl', 'at-br'] } },
 				{ name: 'aliases', label: 'Aliases', tokens: ['mirror'], offer: false },
 			],
@@ -281,7 +281,7 @@ describe('makeStudioCompletion', () => {
 			const got = done('<!-- _class: map ');
 			expect(got).not.toContain('table-fill');
 			expect(got).not.toContain('insight-key');
-			expect(got).toContain('table-plain');
+			expect(got).toContain('no-table-stripes');
 			expect(got).not.toContain('mirror');
 		});
 
@@ -410,12 +410,12 @@ describe('front-matter registers — keys and values', () => {
 
 	it('the spectrum keys complete one word per axis, and only the new words', () => {
 		const first = done('---\nspectrum: ');
-		for (const w of ['rainbow', 'solid', 'left', 'band', 'hairline']) expect(first).toContain(w);
+		for (const w of ['rainbow', 'solid', 'left', 'thick', 'hairline']) expect(first).toContain(w);
 		expect(first).not.toContain('on');
 		const next = done('---\nspectrum: solid ');
 		expect(next).not.toContain('duo'); // the style axis is filled
 		expect(next).toContain('left');
-		expect(next).toContain('band');
+		expect(next).toContain('thick');
 		expect(done('---\ncard-spectrum: ')).toContain('rainbow');
 		expect(done('---\ncard-spectrum: ')).not.toContain('auto');
 		expect(done('---\ncard-spectrum: ')).not.toContain('match');
@@ -439,7 +439,7 @@ describe('front-matter registers — keys and values', () => {
 	});
 
 	it('tag: keeps completing after its first word too', () => {
-		const next = done('---\ncard-tag: plain ');
+		const next = done('---\ncard-tag: neutral ');
 		expect(next).not.toContain('none');
 		expect(next).toContain('large');
 	});
@@ -1032,8 +1032,8 @@ describe('positionCompletionInfo', () => {
 describe('card-tag: completes one word per axis under its renamed key', () => {
 	it('after a color word, offers the other axes and not a second color', async () => {
 		const { nextAxisWords } = await import('./editor-complete');
-		const words = ['color', 'plain', 'bare', 'small', 'large', 'corner', 'band', 'start', 'end'];
-		const next = nextAxisWords('card-tag', 'plain ', words);
+		const words = ['color', 'neutral', 'bare', 'small', 'large', 'corner', 'band', 'start', 'end'];
+		const next = nextAxisWords('card-tag', 'neutral ', words);
 		expect(next).not.toContain('color');
 		expect(next).not.toContain('bare');
 		expect(next).toEqual(expect.arrayContaining(['small', 'band', 'start']));

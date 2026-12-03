@@ -142,7 +142,7 @@ export const CHROME = {
 	 *  `sh-brand`, deliberately: it is the same destination on every surface of the site. */
 	brandHome: 'Lattice — home',
 	/** The workspace launcher in the top bar — the wordmark + chevron that opens Decks /
-	 *  Fabricate / Import. It used to be the brand mark too; `brandHome` is the mark now. */
+	 *  Foundry / Import. It used to be the brand mark too; `brandHome` is the mark now. */
 	workspaceLauncher: 'Lattice — workspace launcher',
 	/** The workspace-settings sheet trigger. */
 	workspaceSettings: 'Workspace settings',

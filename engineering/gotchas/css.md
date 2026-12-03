@@ -8,7 +8,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Symptom:** `node tools/contrast-audit.js` reports 0 failures,
   `tools/check-slide-contrast.js` reports the run comfortably above AA, `npm test`
   is green — and the rendered slide is hard to read. Most visible on `redline`'s
-  struck clause and on `word-cloud spectrum`'s mid-weight words.
+  struck clause and on `word-cloud gradient`'s mid-weight words.
 - **Cause:** two blind spots, either sufficient on its own.
   1. **The background moves with the ink.** `contrast-audit` scores each ink
      against `--bg` / `--bg-alt`, the opaque canvases a palette declares. Several

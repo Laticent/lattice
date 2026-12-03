@@ -143,9 +143,13 @@ function parseLiving(body) {
  *   (see trustedLiving), or null when the PR has none (or there is no PR yet)
  * @param {string|null} o.me this session's `session_<id>`
  * @param {boolean} [o.override] a person typed "take over <branch>" in this session
+ * @param {boolean} [o.holderArchived] the holder's session is archived, as this session's own
+ *   `get_session` or `list_sessions` output shows it (owner, 2026-12-01, phase 1 of the fleet workflow
+ *   design): an archived session pushes nothing more, so its lock frees itself. Not a clock: a session
+ *   that is merely quiet keeps its lock (the owner, 2026-11-23).
  * @returns {{state: 'yours'|'free'|'held', reason: string, holder: string|null, actor: string|null}}
  */
-function batonVerdict({ head, living, me, override = false }) {
+function batonVerdict({ head, living, me, override = false, holderArchived = false }) {
   const holder = head ? head.session : null;
   const actor = head ? head.actor : null;
   const v = (state, reason) => ({ state, reason, holder, actor });
@@ -155,6 +159,7 @@ function batonVerdict({ head, living, me, override = false }) {
   const released = Boolean(living?.released && living.head && head.sha.startsWith(living.head));
   if (me && holder === me && !released) return v('yours', 'your session holds it (the newest commit with a session trailer)');
   if (released) return v('free', `the living comment says baton: released at ${living.head}, still the tip`);
+  if (holderArchived && holder && holder !== me) return v('free', `its holder ${holder} is archived, so the lock freed itself`);
   if (override) return v('free', 'a person typed "take over" in this session (the override)');
   if (!holder) return v('held', 'no commit on the branch carries a Claude-Session trailer (a person\'s work): ask the owner, who can say "take over"');
   return v('held', `held by ${actor ? `${actor} · ` : ''}${holder}; it frees only when its holder releases it or the owner types "take over"`);
@@ -276,6 +281,20 @@ function holderOf(commits) {
   return { actor: null, session: null };
 }
 
+/**
+ * The holder of a PR's tip from GitHub's commit list (`pulls/<N>/commits`: `{sha, parents, commit:
+ * {message}}`, the commits beyond the base), for a reader with no checkout. It walks first parents
+ * from the tip, as `readHead`'s `git log --first-parent` does, so a merged-in side branch never names
+ * the holder. `{sha, session, actor}`; null when the tip is not in the list (fail closed: unread).
+ */
+function tipHolder(commits, tipSha) {
+  const bySha = new Map((commits || []).map((c) => [c.sha, c]));
+  if (!bySha.has(tipSha)) return null;
+  const line = [];
+  for (let c = bySha.get(tipSha); c && line.length <= bySha.size; c = bySha.get(c.parents?.[0]?.sha)) line.push({ message: c.commit?.message || '' });
+  return { sha: tipSha, ...holderOf(line) };
+}
+
 /** The real git: fetch the branch and main, then read the tip and the holder beyond main. */
 function readHead(branch, { fetch }) {
   const { spawnSync } = require('node:child_process');
@@ -309,18 +328,48 @@ function readHead(branch, { fetch }) {
 }
 
 /**
+ * Has the merge queue already ejected PR `pr` at `sha`? The reason, or '' (tools/queue-eject.js).
+ * A read that fails counts as not ejected, so the merge-gate park stays: the safe direction.
+ */
+function ejectedAt(api, pr, sha) {
+  const eject = require('./queue-eject.js');
+  try {
+    const { ciChecks, queueRuns } = eject.queueFactsSync(sha, (p) => api('GET', `repos/${REPO}/${p}`));
+    const why = eject.ejectedReason(pr, sha, ciChecks, queueRuns);
+    // ejectedReason also explains a head it cannot date ("…whether the merge queue already ejected it cannot
+    // be told"): that is not an ejection, so only its own ejection sentence counts.
+    if (!why.startsWith('the merge queue already ejected')) return '';
+    // A group can fail because of the PR ahead of it, and GitHub then keeps this PR queued and runs it
+    // again: lifting the park then would let a taker abort a merge the owner approved. So the PR must
+    // also have left the queue: its newest queue event on the timeline is a removal.
+    const timeline = api('GET', `repos/${REPO}/issues/${pr}/timeline?per_page=100`, { paginate: true });
+    const last = timeline.filter((e) => e?.event === 'added_to_merge_queue' || e?.event === 'removed_from_merge_queue').pop();
+    return last?.event === 'removed_from_merge_queue' ? why : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
  * Everything the baton commands need, read once: the tip and holder (git), GitHub's push time for
  * the tip, the PR and its living comment, and the verdict. Shared by `npm run baton` and
- * `npm run card -- --living` so they can never disagree.
+ * `npm run card -- --living` so they can never disagree. `archived(session)` says whether a session is
+ * archived, from this session's own `get_session` or `list_sessions` output (true, false, or null when
+ * the output does not show it, which keeps the lock: fail closed).
  */
-function readBaton({ branch, pr = null, me, override = false, fetch = true, api = ghApi, git = readHead }) {
+function readBaton({ branch, pr = null, me, override = false, fetch = true, api = ghApi, git = readHead, archived = () => null }) {
   const { exists, head } = git(branch, { fetch });
   const pull = pr ? api('GET', `repos/${REPO}/pulls/${pr}`) : exists ? prForBranch(api, branch) : null;
   const number = pull?.number ?? pr ?? null;
   const comment = number ? livingComment(api, number, authLogin(api)) : null;
   const parsed = comment ? parseLiving(comment.body) : null;
   const living = trustedLiving(parsed, comment, head);
-  const verdict = applyGate(batonVerdict({ head, living, me, override }), { gate: living?.gate, head, me, override });
+  const holderArchived = Boolean(head?.session && head.session !== me && archived(head.session) === true);
+  const base = batonVerdict({ head, living, me, override, holderArchived });
+  // Read the queue only when the park is all that holds the branch: GitHub calls cost, and most reads never need it.
+  const parked = Boolean(living?.gate && head?.sha.startsWith(living.gate) && base.state === 'free' && !override && base.holder !== me);
+  const ejected = parked && number ? ejectedAt(api, number, head.sha) : '';
+  const verdict = applyGate(base, { gate: living?.gate, head, me, override, ejected });
   const open = Boolean(pull && pull.state !== 'closed');
   const ready = open && pull.draft === false;
   return { exists, head, pr: number, open, ready, comment, parsed, verdict };
@@ -346,10 +395,14 @@ function trustedLiving(parsed, comment, head) {
  * A branch parked at the merge gate (its 🚦 card is for this exact tip) is not takeable even with a free
  * baton: any push voids the card the owner is deciding on. Only a person's words reopen it (`override`).
  * The session that parked it is not locked out: it can still release again or refresh its handoff.
+ * Once the merge queue ejected that tip (`ejected`, a reason from tools/queue-eject.js), the owner's merge
+ * of it is spent and the head cannot merge again until a push changes it, so the park no longer protects
+ * anything: the command center may hand the branch to another session (owner, 2026-12-01).
  */
-function applyGate(verdict, { gate, head, me, override = false }) {
+function applyGate(verdict, { gate, head, me, override = false, ejected = '' }) {
   if (!gate || !head?.sha.startsWith(gate) || verdict.state === 'held' || override) return verdict;
   if (me && verdict.holder === me) return verdict;
+  if (ejected) return { ...verdict, reason: `${verdict.reason}; it was parked at the merge gate at ${gate}, but ${ejected.replace(/; push a change.*$/, '')}, so the command center may hand it on` };
   return { ...verdict, state: 'held', reason: `parked at the merge gate at ${gate} (its 🚦 card is for this head); only the owner reopens it` };
 }
 
@@ -429,7 +482,7 @@ function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env,
 module.exports = {
   ROSTER_PATH, loadRoster, resolveActor, sessionId, signature, HOW_TO_SET,
   MARKER, REPO, RelayError, parseTrailers, parseLiving, batonVerdict, setLivingLine, livingHeader, ago, rescueRef, parseRescueRefs, trustedLiving,
-  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readBaton, applyGate,
+  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readBaton, applyGate, ejectedAt, tipHolder,
   FOOTER, nextStep, buildLivingBody, postLiving,
 };
 

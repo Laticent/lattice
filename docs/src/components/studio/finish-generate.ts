@@ -4,7 +4,7 @@
 // right-panel designer tunes a recipe; that module disposes it into CSS, the same
 // model-proposes / code-disposes split the Theme and Component studios use.
 //
-// A fabricated finish emits BOTH faces: the RICH screen face under `section.finish.finish-<slug>`
+// A Foundry finish emits BOTH faces: the RICH screen face under `section.finish.finish-<slug>`
 // (full-bleed fades to `transparent`) and the OPAQUE export face under `@media print` and
 // `.lattice-exporting` (fades end on the canvas; only the bottom full-bleed layer on the SOLID
 // canvas). No mask-image, no url(), no hex, no margin; only clamped numbers and a sanitized glyph
@@ -91,7 +91,7 @@ export const coerceRecipe = generator.coerceRecipe as (input: unknown) => Finish
 export const recipeSlots = generator.recipeSlots as (r: FinishRecipe, face?: FinishFace) => string[];
 /** Sanitize arbitrary text to a class slug fragment (`[a-z0-9-]`), or 'custom'. */
 export const safeFinishSlug = generator.safeFinishSlug as (name: string) => string;
-/** A fabricated finish's full CSS: the rich rule plus its print and `.lattice-exporting` faces. */
+/** A Foundry finish's full CSS: the rich rule plus its print and `.lattice-exporting` faces. */
 export const generateFinishCss = generator.generateFinishCss as (slug: string, recipe: FinishRecipe) => string;
 /** Apply a deck's `finish-override:` partial recipe to a finish's recipe, then coerce. */
 export const mergeFinishOverride = generator.mergeFinishOverride as (recipe: FinishRecipe, override: Record<string, Record<string, string>>) => FinishRecipe;

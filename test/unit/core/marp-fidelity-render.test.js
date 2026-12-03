@@ -370,7 +370,7 @@ const PROBES = {
   },
 
   // THE GATE HALF, which the shapes probe only claimed to cover. `table-fill`
-  // and `table-plain` are geometry/zebra switches that say nothing about column
+  // and `no-table-stripes` are geometry/zebra switches that say nothing about column
   // one; the token walker once matched them because `\btable\b` matches INSIDE
   // `table-fill`, so the engine stamped a slide the mirror's `section.table`
   // selector never selects. Reverting the gate to that regex turned NO test red

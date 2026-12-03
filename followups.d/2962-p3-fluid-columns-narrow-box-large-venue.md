@@ -26,7 +26,7 @@ fill probe (each split run's pages; two neighboring pages count as waste when th
 page under the 90% limit) found 19 runs and 32 extra pages after PR #2988's planner fixes. They are
 layouts, not the planner: `cycle` and `team-profile bench` cram two or four members across at this box
 (the planner's pages fail the readability check, so a page holds one); `regulatory-update`'s rows overflow
-in pairs; `policy-recommendation`, `math`, `inventory editorial` and the `list-steps` timeline expose no
+in pairs; `policy-recommendation`, `math`, `inventory magazine` and the `list-steps` timeline expose no
 list or table members, so nothing measures them and they split one a page as on main. Making each of
 these reflow natively in a narrow box (one column, a stacked row) lets the packer put several on a
 page. Probe: `.scratch/fill.js` in the PR #2988 session; `LATTICE_FIT_DEBUG=1` prints each slide's plan.

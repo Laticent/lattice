@@ -66,7 +66,7 @@ async function mockModel(page: Parameters<typeof gotoStudio>[0], content: string
 async function openMotion(page: Parameters<typeof gotoStudio>[0]) {
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: 'Motion', exact: true }).first().click();
 	await expect(page.getByRole('heading', { name: 'Start a drawing' })).toBeVisible();
 }

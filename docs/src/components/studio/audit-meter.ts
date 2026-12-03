@@ -1,8 +1,8 @@
 /**
- * The Fabricate WCAG meter's row reduction — one row per audit ROLE, worst ratio
+ * The Foundry WCAG meter's row reduction — one row per audit ROLE, worst ratio
  * across both canvas modes, capped to a curated few.
  *
- * WHY IT LIVES HERE RATHER THAN INLINE IN `Fabricate.tsx`. It used to be a `useMemo`
+ * WHY IT LIVES HERE RATHER THAN INLINE IN `Foundry.tsx`. It used to be a `useMemo`
  * in the component, in pure audit order, capped at 6 — and a cap over an unordered
  * list is a trapdoor. When #1457 added a `categorical-ink` row per slot to
  * `lib/theme/contrast.js`'s contract, the new role landed at position 4 and pushed

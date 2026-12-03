@@ -15,7 +15,7 @@ Found while verifying #2388 through the Studio's image export; not caused by it.
 ```text
   P2 · [no ticket] Deck-embedded finish CSS is dropped in the Studio.
        why now   — a deck that carries its own `section.finish.finish-<slug> { … }` rules
-                   (the shape Fabricate's export writes, and what examples/finish-override.md
+                   (the shape Foundry's export writes, and what examples/finish-override.md
                    ships, with a comment claiming it keeps the finishes "where the saved
                    finishes are not installed") renders the finish in the CLI PDF but shows
                    NOTHING in the Studio preview or its Images (.zip) export.

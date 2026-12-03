@@ -80,7 +80,7 @@
     "ops",
     "compliance",
     "trajectory",
-    "spotlight"
+    "lead"
   ],
   "variantAxes": [
     {
@@ -90,7 +90,7 @@
         "ops",
         "compliance",
         "trajectory",
-        "spotlight"
+        "lead"
       ]
     }
   ],
@@ -139,7 +139,7 @@
     },
     {
       "title": "Pick the modifier from the audience",
-      "body": "Board / investor reviews use the bare briefing default. SRE / SLO reviews use `ops`. Auditor / regulator packs use `compliance`. Year-over-year growth stories use `trajectory`. A single hero metric with body copy uses `spotlight`."
+      "body": "Board / investor reviews use the bare briefing default. SRE / SLO reviews use `ops`. Auditor / regulator packs use `compliance`. Year-over-year growth stories use `trajectory`. A single hero metric with body copy uses `lead`."
     },
     {
       "title": "One contract across all five",
@@ -156,8 +156,8 @@
       "body": "Three is the allowance at a wide @size; a fourth needs everything terse — one status pill, no eyebrow, a one-line title. A fifth fits at no label length: the export clips it and names the page. Split across slides, or use `stats`, which drops the targets and pills and holds more rows."
     },
     {
-      "title": "Reaching for attention or spotlight to carry a fifth metric",
-      "body": "`attention` highlights the metric that needs the room; `spotlight` monumentalizes one number. Both spend most of the stage on a single tile, so past four the hierarchy they exist to create collapses — split into two slides rather than crowding the hero."
+      "title": "Reaching for attention or lead to carry a fifth metric",
+      "body": "`attention` highlights the metric that needs the room; `lead` monumentalizes one number. Both spend most of the stage on a single tile, so past four the hierarchy they exist to create collapses — split into two slides rather than crowding the hero."
     },
     {
       "title": "No targets, no trends",
@@ -207,10 +207,10 @@
       "summary": "Pairs each tile with its delta.",
       "sample": "<!-- @meta{layout=kpi, class=trajectory} -->\n\n`kpi trajectory`\n\n## trajectory pairs each tile with its delta.\n\n1. +9%\n   - the delta leads\n   - vs plan `{Up}`\n2. 4\n   - tiles still rule\n   - per row `{On plan}`\n3. −2\n   - down is shown\n   - not spun `{Honest}`\n"
     },
-    "spotlight": {
-      "label": "spotlight",
+    "lead": {
+      "label": "lead",
       "summary": "One tile earns double width.",
-      "sample": "<!-- @meta{layout=kpi, class=spotlight} -->\n\n## spotlight gives one tile double width.\n\n1. 1\n   - tile promoted\n   - the headline `{Spotlight}`\n2. 2\n   - support tiles\n   - beside it `{On plan}`\n3. 0\n   - competing heroes\n   - one only `{Rule}`\n"
+      "sample": "<!-- @meta{layout=kpi, class=lead} -->\n\n## lead gives one tile double width.\n\n1. 1\n   - tile promoted\n   - the headline `{Lead}`\n2. 2\n   - support tiles\n   - beside it `{On plan}`\n3. 0\n   - competing heroes\n   - one only `{Rule}`\n"
     }
   },
   "commonMistakes": [
@@ -245,7 +245,7 @@
       "useWhen": "Investor or period-over-period stories — four cards emphasizing the delta (up/down), not just the current value."
     },
     {
-      "variant": "spotlight",
+      "variant": "lead",
       "useWhen": "A single hero metric with supporting body copy — monumentalizes one number rather than balancing several equally."
     }
   ],

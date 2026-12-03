@@ -846,17 +846,17 @@ is just the author-facing spelling.
 
 | `class=` word | Property | Effect |
 | --- | --- | --- |
-| `table-plain` | `--table-zebra: transparent` | Turns row striping off; the hairlines carry the rhythm alone. |
+| `no-table-stripes` | `--table-zebra: transparent` | Turns row striping off; the hairlines carry the rhythm alone. |
 | `table-fill` | `--table-grow: 1` (+ `--table-valign: middle`) | The table takes the leftover stage height and its rows spread to use it, centered in their band. |
 
-They are independent, not an axis — `table-plain table-fill` is a legitimate
+They are independent, not an axis — `no-table-stripes table-fill` is a legitimate
 pair. Neither reaches a component that owns its own table. The `table`
 component is not one of those: it styles no table element, so both switches
 work on it, and `table-fill` is how you ask a `table` slide for the filling,
 band-reading geometry instead of its hug-and-center default.
 
 ```markdown
-<!-- @meta{class=table-plain table-fill} -->
+<!-- @meta{class=no-table-stripes table-fill} -->
 ```
 
 ### A third switch — `state-cells`, for status in cells
@@ -1285,7 +1285,7 @@ register it belongs to. Each is documented in
 | `drawing:` | `sketch-headings` |
 | `finish:` | `finish-atrium` · `finish-gallery` · `finish-halo` · `finish-ledger` · `finish-loom` · `finish-meridian` · `finish-nimbus` · `no-finish` · `finish-savile` · `finish-strata` |
 | `stamp-shape:` | `stamp-shape-bracket` · `stamp-shape-dot` · `stamp-shape-flag` · `stamp-shape-mark` · `stamp-shape-notch` · `stamp-shape-pill` · `stamp-shape-pin` · `stamp-shape-ribbon` · `stamp-shape-seal` · `stamp-shape-stroke` · `stamp-shape-tab` · `stamp-shape-underline` · `stamp-shape-veil` |
-| `spectrum:` | `with-card-spectrum` · `no-card-spectrum` · `card-spectrum-duo` · `card-spectrum-bottom` · `card-spectrum-left` · `card-spectrum-right` · `card-spectrum-top` · `card-spectrum-mono` · `card-spectrum-solid` · `spectrum-duo` · `spectrum-bottom` · `spectrum-left` · `no-spectrum` · `with-spectrum` · `spectrum-right` · `spectrum-top` · `spectrum-mono` · `spectrum-solid` · `spectrum-regular` · `spectrum-hairline` · `spectrum-band` · `card-spectrum-regular` · `card-spectrum-hairline` · `card-spectrum-band` · `trim-spectrum-quiet` · `trim-spectrum-rainbow` · `trim-spectrum-solid` · `trim-spectrum-duo` · `trim-spectrum-mono` |
+| `spectrum:` | `with-card-spectrum` · `no-card-spectrum` · `card-spectrum-duo` · `card-spectrum-bottom` · `card-spectrum-left` · `card-spectrum-right` · `card-spectrum-top` · `card-spectrum-mono` · `card-spectrum-solid` · `spectrum-duo` · `spectrum-bottom` · `spectrum-left` · `no-spectrum` · `with-spectrum` · `spectrum-right` · `spectrum-top` · `spectrum-mono` · `spectrum-solid` · `spectrum-regular` · `spectrum-hairline` · `spectrum-thick` · `card-spectrum-regular` · `card-spectrum-hairline` · `card-spectrum-thick` · `trim-spectrum-quiet` · `trim-spectrum-rainbow` · `trim-spectrum-solid` · `trim-spectrum-duo` · `trim-spectrum-mono` |
 | `heading-rule:` | `heading-rule-accent` · `heading-rule-auto` · `heading-rule-full` · `no-heading-rule` · `with-heading-rule` · `heading-rule-short` |
 | `eyebrow:` | `eyebrow-arrow` · `eyebrow-dot` · `eyebrow-plain` · `eyebrow-stroke` · `eyebrow-underline` |
 | `headline-align:` | `headline-align-auto` · `headline-align-center` · `headline-align-left` · `headline-align-right` |
@@ -1705,7 +1705,7 @@ takes the light mark. The suffix is a convention, and
 `role: variant-dark` are named `*-dark`, and nothing else is.
 
 **That gate reaches SHIPPED manifests only, and one surface is outside it.**
-The docs Studio registers a FABRICATED theme under whatever full name the user
+The docs Studio registers a Foundry theme under whatever full name the user
 gave it (`docs/src/lib/deck-theme.ts`), and that name may legitimately end in
 `-dark` without the palette being dark — or be a genuinely dark palette named
 without the suffix. Either way the mark is derived from the name rather than
@@ -1811,7 +1811,7 @@ pill has its author write one; it never paints its own.
 single-backtick span in the deck literal — pills, marks and all, including any in the
 deck's own `header:` / `footer:`. One slide at a time is
 `<!-- @meta{class=inline-code-literal} -->`. See [`base.registers.docs.md`](base.registers.docs.md) § `inline-code:`;
-the Studio carries it as **Deck settings · General · Inline pills and marks**.
+the Studio carries it as **Deck settings · General · Inline Code**.
 
 ## Inline sparks — `~{12 14 17}`
 

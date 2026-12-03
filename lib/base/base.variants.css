@@ -745,17 +745,17 @@ section.insight-why          { --insight-label: 'WHY IT MATTERS'; }
  *                   because a stretched row with its text pinned to the top reads
  *                   as a gap rather than as a band.
  *
- * Independent flags, not an axis: `table-plain table-fill` is a legitimate pair
+ * Independent flags, not an axis: `no-table-stripes table-fill` is a legitimate pair
  * (an unstriped table that still fills the slide). Neither reaches a component
  * that owns its own table — those are excluded from the treatment entirely, so
- * a `table-plain` on a `glossary` or `roadmap` slide is inert by construction.
+ * a `no-table-stripes` on a `glossary` or `roadmap` slide is inert by construction.
  *
  * The `table` COMPONENT is not one of them, and that is the point of it: it
  * styles no table element, so it rides this treatment and both switches work on
  * it. `table-fill` on a `table` slide is the supported way back to the filling,
  * band-reading geometry that component used to hardcode under its old name.
  * See engineering/decisions/2026-09-20-table-component.md. */
-section.table-plain { --table-zebra: transparent; }
+section.no-table-stripes { --table-zebra: transparent; }
 section.table-fill  { --table-grow: 1; --table-valign: middle; }
 
 /* The FIRST-COLUMN switch, and the one of the four that is resolved PER TABLE

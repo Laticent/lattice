@@ -1,7 +1,9 @@
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { LiveFrame } from './LiveFrame';
 import { SLIDE_JOBS } from './room-decks';
+import { registerExpand } from './slide-expand-bus';
 
 // "What does this slide need to do?" — the visual vocabulary, grouped by the job a slide
 // does, inside "Say more with less". Six jobs, ONE live slide at a time: six live slides in
@@ -47,6 +49,19 @@ export default function SlideJobs({ data }: { data: SlideJobsData }) {
 		}),
 		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl, data.katexUrl],
 	);
+	// Each job's frame expands its slide (LiveFrame `data-expand="job-<i>"`).
+	React.useEffect(() => {
+		const off = JOBS.map((j, i) =>
+			registerExpand(`job-${i}`, () => ({
+				title: `${j.job} · ${LAYOUT_NAMES[j.layout] ?? j.layout}`,
+				sample: j.sample,
+				drawn: data.drawn[i] ?? false,
+			})),
+		);
+		return () => {
+			for (const u of off) u();
+		};
+	}, [data.drawn]);
 	return (
 		<div className="lx-ui min-w-0">
 			<Tabs value={job} onValueChange={setJob}>
@@ -73,15 +88,17 @@ export default function SlideJobs({ data }: { data: SlideJobsData }) {
 						<p className="m-0 text-[15px] leading-[1.55] text-foreground lg:pt-2">
 							<span className="font-semibold text-[var(--text-heading)]">{LAYOUT_NAMES[j.layout] ?? j.layout}.</span> {j.look}
 						</p>
-						<DeckPreview
-							options={options}
-							sample={j.sample}
-							drawn={data.drawn[i] ?? false}
-							active={job === j.job}
-							frame="stage"
-							className="live-host relative m-0 aspect-video w-full overflow-hidden"
-							aria-label={`A ${j.layout} slide for the job "${j.job}", rendered by Lattice`}
-						/>
+						<LiveFrame title={LAYOUT_NAMES[j.layout] ?? j.layout} meta={j.job.toLowerCase()} expandId={`job-${i}`}>
+							<DeckPreview
+								options={options}
+								sample={j.sample}
+								drawn={data.drawn[i] ?? false}
+								active={job === j.job}
+								frame="tile"
+								className="live-host relative m-0 aspect-video w-full overflow-hidden"
+								aria-label={`A ${j.layout} slide for the job "${j.job}", rendered by Lattice`}
+							/>
+						</LiveFrame>
 					</TabsContent>
 				))}
 			</Tabs>

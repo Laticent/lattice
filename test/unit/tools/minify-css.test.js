@@ -1,6 +1,6 @@
 /**
  * tools/minify-css.js — the directive comments it lifts out of the source must be the
- * source's real comments, read by the shared walk in lib/core/css-comments.mjs.
+ * source's real comments, read by the shared walk in lib/core/css-comments.js.
  */
 'use strict';
 

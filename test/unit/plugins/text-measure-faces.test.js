@@ -2,7 +2,7 @@
  * THE TEXT MEASURER READS THE FACE THE SLIDE PAINTS IN.
  *
  * Chart text paints in `--font-body` (lib/core/resolve-typography.js `articleTypographyCss`): Outfit by default, and
- * Inter under the ledger, poster and festival type sets. The phone kernel measures labels from a per-glyph table
+ * Inter under the editorial, condensed and festival type sets. The phone kernel measures labels from a per-glyph table
  * (shared/text-measure.js) and held only Outfit and the sketch hand, so an Inter deck was billed about 10% narrow on
  * a label and up to 4x narrow on a glyph (`·`): the kernel wrapped too late and set names over each other. The sketch
  * finish paints it in the hand, about 17% wider, and a pie's key set a name under its value. The phone dispatch now
@@ -33,16 +33,16 @@ describe('the text measurer reads the slide\'s body face', () => {
     assert.equal(bodyFaceOf([]), 'clean');
     assert.equal(bodyFaceOf(['bar', 'form']), 'clean');
     for (const cls of INTER_SETS) assert.equal(bodyFaceOf(['bar', cls]), 'inter', cls);
-    assert.equal(bodyFaceOf(['bar', 'typography-ledger', 'typography-classic']), 'clean');
+    assert.equal(bodyFaceOf(['bar', 'typography-editorial', 'typography-classic']), 'clean');
     assert.equal(bodyFaceOf(undefined), 'clean');
   });
 
   test('the sketch finish measures in the hand, unless the slide keeps the clean body', () => {
     // base.sketch.css re-points --font-body to the hand on `section.sketch:not(.sketch-headings)`.
     assert.equal(bodyFaceOf(['piechart', 'sketch']), 'hand');
-    assert.equal(bodyFaceOf(['piechart', 'sketch', 'typography-ledger']), 'hand');
+    assert.equal(bodyFaceOf(['piechart', 'sketch', 'typography-editorial']), 'hand');
     assert.equal(bodyFaceOf(['piechart', 'sketch', 'sketch-headings']), 'clean');
-    assert.equal(bodyFaceOf(['piechart', 'sketch', 'sketch-headings', 'typography-poster']), 'inter');
+    assert.equal(bodyFaceOf(['piechart', 'sketch', 'sketch-headings', 'typography-condensed']), 'inter');
     // A key name measured in the hand is wider than in Outfit: the red team's pie set "merchandising" under "40%".
     const name = 'Wholesale merchandising';
     assert.ok(withBodyFace('hand', () => textWidth(name, 36, { weight: 600 })) > textWidth(name, 36, { weight: 600 }) * 1.1);

@@ -147,7 +147,7 @@
   --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
 
   /* The ramp anchor — a real gray ramp rather than base's `var(--accent)`, which
-     on onyx is pure black/white. Both arms are set by `word-cloud spectrum`, the
+     on onyx is pure black/white. Both arms are set by `word-cloud gradient`, the
      only surface that paints the derived stops, and both are MID-RANGE on their
      own canvas: the ramp's poles follow the canvas now (#1697), so --seq-700
      climbs toward WHITE on onyx's black one. The old #D3D3D3 dark arm was

@@ -230,7 +230,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
     under test AND a fresh dependency resolution.
   - **`React.lazy` memoizes on a module-scope object.** The Studio code-splits its
     heaviest panes ([StudioShell.tsx:113](../docs/src/components/studio/StudioShell.tsx)
-    `Fabricate`, `:127` `Editor`, `:137` `ComposeView`). Only the FIRST case in a
+    `Foundry`, `:127` `Editor`, `:137` `ComposeView`). Only the FIRST case in a
     file to mount one pays the cold Vite transform and sees the Suspense fallback;
     every later case finds it resolved. So a synchronous `getByLabelText('Deck
     source')` or `getByRole('button', { name: /Component/ })` passes or fails on
@@ -273,13 +273,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   The helpers below work because every later read finds the pane already resolved — so the
   budget only has to live on the ONE wait that crosses the split first. A file whose
   `setup()` merely renders (`StudioShell.test.tsx`) has no such wait, which makes whichever
-  assertion happens to touch Fabricate or the Editor first the one paying the cold transform
+  assertion happens to touch Foundry or the Editor first the one paying the cold transform
   on the 1000 ms default. That file was a third member of the #1471 flake pool, named in
   neither that card nor #1324, and surfaced once in 20 full runs — so when you budget one of
   these, check whether the file has a helper doing it for you or whether the raw assertion is
   the boundary.
 - **Mitigation:** Wait for the pane in the shared setup helper (`editorReady`,
-  `openFabricate` in
+  `openFoundry` in
   [studio.controls.test.tsx](../docs/src/components/studio/studio.controls.test.tsx)),
   with an **explicit** per-call budget rather than Testing Library's 1000 ms
   `asyncUtilTimeout` default. That wait is not waiting on a state update — it is
@@ -287,7 +287,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   idle but 1070–1424 ms cold under 2x CPU oversubscription**, i.e. over the
   default on every contended run. #1806 characterizes this class and asks for
   exactly this narrow per-call fix instead of a global bump; note its "the only
-  one waiting on a `React.lazy` boundary" refers to the *Fabricate* wait, which
+  one waiting on a `React.lazy` boundary" refers to the *Foundry* wait, which
   stays under 600 ms because it resolves a much smaller module than the Editor.
 - **Worth knowing:** a mocked dependency's cache also makes call-COUNT assertions
   lie in the other direction. A repeat `import()` of an already-resolved module is

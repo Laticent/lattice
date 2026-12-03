@@ -58,7 +58,7 @@ title: Photo copies
 
 ---
 
-<!-- @meta{class=image spotlight} -->
+<!-- @meta{class=image full-bleed} -->
 
 ## A real photo
 

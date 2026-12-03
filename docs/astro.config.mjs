@@ -27,7 +27,7 @@ import vitePublicEsmDev from './src/plugins/vite-public-esm-dev.mjs';
 // scripts/inject-modulepreload.mjs reads this file after `astro build` to
 // resolve each app island's full transitive chunk list (walking only static
 // `imports`, never `dynamicImports` — those are intentionally lazy, e.g.
-// Fabricate's React.lazy tab) and hint the browser to fetch them in parallel
+// Foundry's React.lazy tab) and hint the browser to fetch them in parallel
 // instead of discovering them one BFS depth-level at a time via client:only's
 // dynamic import() chain. Deleted by that script once consumed — never ships.
 /** @returns {import('vite').Plugin} */
@@ -348,6 +348,16 @@ export default defineConfig({
 					],
 				},
 				{
+					// Type is first-class, like themes: the model, the concepts and the portable version.
+					// The binding contract stays engineering/typography.md; these pages link to it, not restate it.
+					label: 'Typography',
+					items: [
+						{ label: 'Overview', slug: 'typography' },
+						{ label: 'How we think about type', slug: 'typography/concepts' },
+						{ label: 'Typography anywhere', slug: 'typography/anywhere' },
+					],
+				},
+				{
 					// Elements that sit INSIDE a line of text: state marks, pills, sparks and avatars.
 					// One group because they are one syntax family (inline code, one dispatcher
 					// in lib/core/inline-code-directives.js, one `\` escape), and a new inline
@@ -391,6 +401,7 @@ export default defineConfig({
 						{ label: 'Status and labels cheat sheet', slug: 'guides/status/cheat-sheet' },
 						{ label: 'Sparks cheat sheet', slug: 'guides/inline/sparks-cheat-sheet' },
 						{ label: 'Avatars cheat sheet', slug: 'guides/inline/avatars-cheat-sheet' },
+						{ label: 'Questions and answers', slug: 'faq' },
 						{ label: 'Privacy', slug: 'privacy' },
 					],
 				},

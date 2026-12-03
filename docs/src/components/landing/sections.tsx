@@ -5,13 +5,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AGENT_ENTRY } from '@/lib/discovery.mjs';
 import { librariesNav } from '@/lib/nav.mjs';
 import { slideFrameStyle } from '@/lib/slide-frame';
+import { LiveFrame } from './LiveFrame';
 
 // Static marketing sections — rendered to HTML server-side (NO client:
 // directive → zero JS). They use the bridged shadcn token utilities (bg-card,
 // text-foreground, text-muted-foreground, border, text-primary…), so a palette
 // or light/dark switch on <html> re-themes them for free. The interactive bits
-// (hero Preview/Source tabs, the restyle carousel, the live card previews) are
-// separate React islands that DO hydrate.
+// (the restyle carousel, the journey slides, the expand dialog) are separate
+// React islands that DO hydrate.
 //
 // Copy contract: marketing surfaces say "layout"; reference docs say
 // "component". Code-styled names (`big-number`) appear only where the copy
@@ -31,62 +32,22 @@ export function SectionHead({
 	title,
 	children,
 }: {
-	eyebrow: string;
+	eyebrow?: string;
 	title: React.ReactNode;
 	children?: React.ReactNode;
 }) {
 	return (
 		<div className="mb-10 max-w-[62ch]">
-			<div className="mb-3">
-				<Eyebrow>{eyebrow}</Eyebrow>
-			</div>
-			<h2 className="mb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
+			{eyebrow ? (
+				<div className="mb-3">
+					<Eyebrow>{eyebrow}</Eyebrow>
+				</div>
+			) : null}
+			<h2 className="m-0 pb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
 				{title}
 			</h2>
 			{children && <p className="m-0 text-[17px] text-foreground">{children}</p>}
 		</div>
-	);
-}
-
-// ── "How it works" steps ────────────────────────────────────────────────────
-// Three steps, folded INTO the Studio section (owner's next-round brief, item 1): it was
-// a band of its own between "Say more with less" and the rooms, and the Studio now sits
-// there. Each step names both doors, the Studio and the command line, so neither reads
-// as the lesser one: Compose is a first-class way to write, not a fallback for people
-// who cannot write Markdown.
-const HOW_STEPS: { verb: string; body: React.ReactNode }[] = [
-	{ verb: 'Write', body: 'in Compose, like a document, or in Source, as a few lines of Markdown.' },
-	{
-		verb: 'Pick a layout',
-		body: (
-			<>
-				by what the slide needs to do (a big number, a timeline, a verdict grid), from the slide’s menu in Compose
-				or by name in Source.
-			</>
-		),
-	},
-	{ verb: 'Export', body: 'a PDF, a PowerPoint, or a web page, from the Studio or with one command.' },
-];
-
-export function HowItWorks() {
-	return (
-		// biome-ignore lint/a11y/noRedundantRoles: list-style:none makes WebKit drop the implicit list role — the explicit role restores "list, 3 items" for VoiceOver.
-		<ol role="list" aria-label="How it works" className="m-0 grid list-none grid-cols-1 gap-[18px] p-0 sm:grid-cols-3">
-			{HOW_STEPS.map((s, i) => (
-				<li key={s.verb} className="flex items-start gap-3.5">
-					<span
-						aria-hidden="true"
-						className="mt-0.5 inline-flex size-7 flex-none items-center justify-center rounded-full bg-primary font-mono text-[13px] font-bold"
-						style={{ color: 'var(--on-accent)' }}
-					>
-						{i + 1}
-					</span>
-					<p className="m-0 text-[15px] leading-[1.55] text-foreground">
-						<strong className="font-semibold text-[var(--text-heading)]">{s.verb}</strong> — {s.body}
-					</p>
-				</li>
-			))}
-		</ol>
 	);
 }
 
@@ -104,7 +65,7 @@ const SAY_MORE_BEATS: { lead: string; body: string }[] = [
 	},
 	{
 		lead: 'Show it instead of saying it.',
-		body: 'Choose a funnel, a timeline, a map, or a verdict grid, and your plain list is drawn as one. No drawing tool.',
+		body: 'Pick a funnel, a timeline or a map, and Lattice draws your list as one. No drawing tool.',
 	},
 	{
 		lead: 'Spend the hour on the argument.',
@@ -119,7 +80,7 @@ export function SayMoreSection() {
 				<div className="mb-3">
 					<Eyebrow>Say more with less</Eyebrow>
 				</div>
-				<h2 className="mb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
+				<h2 className="m-0 pb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
 					People decide in seconds. Give them a slide, not a paragraph.
 				</h2>
 				<p className="m-0 text-[17px] leading-[1.6] text-foreground">
@@ -139,449 +100,259 @@ export function SayMoreSection() {
 	);
 }
 
-// ── "Every room" cards ──────────────────────────────────────────────────────
-// The audience, organized by the ROOM a deck is for rather than the author's job
-// title: a sales lead and a CFO make different decks for different rooms, and
-// both should find theirs. Each card names who presents there, real layouts that
-// exist today, and one fact the site already proves (offline, WCAG AA, one brand
-// file, free) — no new claims. The former "speaks your field" professions live on
-// as "The review" and as examples inside the other rooms.
-// Each card carries a live-preview HOST (`data-live-card`) that the LiveCards
-// island fills with a real slide, plus an "Edit this" link (its data-open-deck
-// handoff seeds the playground via landing-handoff.ts). The slide sources live in
-// room-decks.ts. See engineering/decisions/2026-10-28-home-positioning-audit.md §6.
-// `deck` is a full worked deck from exemplars/ for that room: a whole deck, not one
-// slide, committed with its PDF (the nightly bless renders it). The site does not
-// serve those PDFs, so the link opens GitHub's PDF preview of `main`.
-// `outcome` is what the room's audience gets, in their words, before any layout is
-// named: the third scoring round found the cards described layouts, not results.
-type RoomCard = {
+// ── "Who's in the room?" — pick your journey ───────────────────────────────
+// The audience by the ROOM a deck is for, not the author's job title (positioning audit §6),
+// as a chooser right under the hero (#3763: "let visitors pick their journey"; redesign note
+// §4). Six rooms plus "I build with code", which sits apart because a developer is not the
+// audience in the room.
+//
+// Zero JS: seven radios and seven panels, server-rendered; landing.css shows the panel whose
+// radio is checked (`:has()`), and every panel shows, in order, where `:has()` is missing.
+// A room panel names its room, who presents there and the outcome, holds the room's live slide
+// (a `data-live-card` host that FieldCardsLive fills once the panel is shown), what to ask the
+// Studio's chat there, and two doors. Every ask maps to a chat tool that ships
+// (design/skills/studio.md §What the chat can do). The links go to the Studio, where the chat
+// lives, not the Playground, which has none.
+//
+// Repeated parts use the plain classes in landing.css, not Tailwind strings, because seven
+// panels repeat every utility and the home page's raw HTML has a hard ceiling
+// (docs/route-budget.json).
+
+type Room = {
 	live: string;
+	choice: string;
+	/** The layout's plain name, for the frame's caption bar. */
+	layoutName: string;
 	room: string;
 	who: string;
 	outcome: string;
 	body: React.ReactNode;
+	ask: string;
 	deck: { label: string; path: string };
 };
 
-const EXEMPLAR_PDF = (path: string) => `https://github.com/Laticent/lattice/blob/main/exemplars/${path}.pdf`;
 
-const ROOM_CARDS: RoomCard[] = [
+const ROOMS: Room[] = [
 	{
 		live: 'boardroom',
+		choice: 'Board and investors',
+		layoutName: 'Verdict grid',
 		room: 'The boardroom',
 		who: 'Executives, finance, founders',
 		outcome: 'The board reads the decision, not the decoration.',
-		body: 'A verdict grid that scores the options, like this one; a decision slide that names the call; a waterfall that explains the change. Every page of the board pack matches.',
+		body: 'Score the options, name the call, explain the change: each has its own layout, and every page of the board pack matches.',
+		ask: 'Turn this paragraph into the decision slide.',
 		deck: { label: 'a full board update', path: 'corporate/board-update' },
 	},
 	{
 		live: 'pitch',
+		choice: 'Clients',
+		layoutName: 'Funnel',
 		room: 'The pitch',
 		who: 'Sales and marketing teams',
 		outcome: 'Every rep sends a deck that looks like the brand.',
-		body: 'A funnel that shows where the pipeline leaks, like this one, plus layouts for pricing tiers, customer logos, and quotes. The brand lives in one file, so every rep’s deck matches, and any deck exports to PowerPoint with text you can edit.',
+		body: 'Show where the pipeline leaks, then your pricing, customers and quotes. Any deck exports to PowerPoint with text you can edit.',
+		ask: 'Tighten every slide to one idea.',
 		deck: { label: 'a full sales deck', path: 'corporate/sales-deck' },
 	},
 	{
 		live: 'briefing',
+		choice: 'Public sector',
+		layoutName: 'Policy recommendation',
 		room: 'The briefing',
 		who: 'Government and the public sector',
 		outcome: 'Members see the recommendation and its evidence in one view.',
-		body: 'A policy recommendation with its evidence cited, a regulatory update, a risk matrix. It runs offline on your own machine, and every layout meets WCAG AA contrast.',
+		body: 'A recommendation with its evidence cited, a regulatory update, a risk matrix. Every layout meets WCAG AA contrast, and the engine runs offline on your own machine.',
+		ask: 'Check every slide before the committee sees it.',
 		deck: { label: 'a full policy briefing', path: 'government-public/policy-briefing' },
 	},
 	{
 		live: 'lecture',
+		choice: 'Students',
+		layoutName: 'Math',
 		room: 'The lecture hall',
 		who: 'Faculty, researchers, students',
 		outcome: 'Students follow the argument one step at a time.',
-		body: 'Real math notation, plots, diagrams, and a glossary. Free and open source. Each lecture is a text file you can keep, share, and reuse next term.',
+		body: 'Math notation, plots, diagrams and a glossary. Free and open source, so each lecture is yours to keep, share and reuse next term.',
+		ask: 'Split this proof into steps, one per slide.',
 		deck: { label: 'a full lecture', path: 'academic/lecture' },
 	},
 	{
 		live: 'mission',
+		choice: 'Donors',
+		layoutName: 'Stats',
 		room: 'The mission',
 		who: 'Nonprofits and foundations',
 		outcome: 'Donors see what their gift did.',
-		body: 'Impact numbers like these, plus layouts for a map of the countries or states you serve and the people who do the work. It’s free, so the donor report looks professional without a design budget.',
+		body: 'Impact numbers, a map of the places you serve, and the people who do the work. It’s free, so the donor report looks professional without a design budget.',
+		ask: 'Make these numbers a chart.',
 		deck: { label: 'a full annual impact report', path: 'nonprofit/impact-annual-report' },
 	},
 	{
 		live: 'review',
+		choice: 'Specialists',
+		layoutName: 'Gantt chart',
 		room: 'The review',
 		who: 'Engineers, lawyers, analysts, project leads',
-		outcome: 'The team sees the plan, the risk, and the code on one page.',
-		body: '', // filled below with the live layout count
+		outcome: 'The team sees the plan, the risk and the code on one page.',
+		body: '', // filled in Journeys with the live layout count
+		ask: 'Find every ‘Q3’ and make it ‘Q4’.',
 		deck: { label: 'a full project status review', path: 'general-team/project-status' },
 	},
 ];
 
-export function RoomCards({ playgroundHref, layoutCount }: { playgroundHref: string; layoutCount: number }) {
-	const cards = ROOM_CARDS.map((c) =>
-		c.live === 'review'
+/** The expanded slide's title per room key, for FieldCardsLive (index.astro passes it in). */
+export const ROOM_EXPAND_TITLES: Record<string, string> = Object.fromEntries(
+	ROOMS.map((r) => [r.live, `${r.room} · ${r.layoutName}`]),
+);
+
+const CODE = 'code';
+
+function JourneyLinks({ links }: { links: { href: string; label: string; external?: boolean }[] }) {
+	return (
+		<div className="room-links">
+			{links.map((l) => (
+				<a
+					key={l.href}
+					className="room-link"
+					href={l.href}
+					{...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
+				>
+					{l.label} <ArrowRight aria-hidden="true" className="ico-arrow" />
+				</a>
+			))}
+		</div>
+	);
+}
+
+export function Journeys({
+	url,
+	layoutCount,
+	outputExceptionVersion,
+	codeHtml,
+}: { url: (p: string) => string; layoutCount: number; outputExceptionVersion: string; codeHtml: string }) {
+	const rooms = ROOMS.map((r) =>
+		r.live === 'review'
 			? {
-					...c,
-					body: (
-						<>
-							Project timelines, flowcharts and diagrams, code changes, stacked legal clauses, and radar charts, each drawn
-							the way its field expects. {layoutCount} layouts in all, written the same way.
-						</>
-					),
+					...r,
+					body: `Project timelines, flowcharts, code changes, stacked legal clauses and radar charts, each drawn the way its field expects. ${layoutCount} layouts in all.`,
 				}
-			: c,
+			: r,
 	);
 	return (
-		// Below `sm` the six cards are a horizontal swipe row (scroll-snap), each 84%
-		// wide so the next one peeks in. Stacked, they were about six phone screens of
-		// scroll before the next section; both scoring reviews flagged the length. The
-		// row bleeds to the screen edge by cancelling `.wrap`'s 24px gutter, and its own
-		// overflow keeps the page itself from ever scrolling sideways.
-		// No tabIndex on the row: every card holds a focusable "Edit" link, and tabbing
-		// to it scrolls that card into view, so the keyboard reaches all six.
-		<div className="grid grid-cols-1 gap-[18px] max-sm:-mx-[24px] max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:overflow-x-auto max-sm:scroll-px-[24px] max-sm:px-[24px] max-sm:pb-3 sm:grid-cols-2 lg:grid-cols-3">
-			{cards.map((c) => (
-				<Card key={c.live} className="gap-0 overflow-hidden py-6 max-sm:w-[84%] max-sm:flex-none max-sm:snap-start">
-					<CardContent className="flex flex-col">
-						{/* Live-preview host — filled by FieldCardsLive (data-live-card). A slide
-						    frame (docs/src/lib/slide-frame.ts): it never shapes the slide. */}
+		<div className="journeys lx-ui">
+			<fieldset className="journey-picker">
+				<legend className="sr-only">Who’s in the room? Your choice changes the example below.</legend>
+				{[...rooms.map((r) => ({ key: r.live, label: r.choice })), { key: CODE, label: 'I build with code' }].map(
+					(c, i) => (
+						<span key={c.key} className="journey-option" data-code={c.key === CODE ? '' : undefined}>
+							<input
+								type="radio"
+								name="journey"
+								id={`journey-${c.key}`}
+								value={c.key}
+								defaultChecked={i === 0}
+								className="journey-input sr-only"
+							/>
+							<label htmlFor={`journey-${c.key}`} className="journey-choice">
+								{c.label}
+							</label>
+						</span>
+					),
+				)}
+			</fieldset>
+			{rooms.map((r) => (
+				<div key={r.live} className="journey-panel" data-journey={r.live}>
+					<div className="journey-head">
+						<h3 className="room-title">{r.room}</h3>
+						<p className="room-who">{r.who}</p>
+						<p className="journey-outcome">{r.outcome}</p>
+					</div>
+					{/* Live-preview host — filled by FieldCardsLive (data-live-card), which also
+					    registers it for expanding. A slide frame (docs/src/lib/slide-frame.ts): it
+					    never shapes the slide. */}
+					<LiveFrame className="journey-slide" title={r.layoutName} expandId={`room-${r.live}`}>
 						<div
-							className="live-host relative mb-[18px] aspect-video overflow-hidden"
+							className="live-host relative aspect-video overflow-hidden"
 							data-slide-frame
 							style={slideFrameStyle('tile')}
-							data-live-card={c.live}
+							data-live-card={r.live}
+							role="img"
+							aria-label={`A sample slide for ${r.room.toLowerCase()}`}
 						/>
-						<h3 className="room-title">{c.room}</h3>
-						<p className="room-who">{c.who}</p>
-						<p className="room-outcome">{c.outcome}</p>
-						<p className="m-0 text-[15px] text-foreground">{c.body}</p>
-						<div className="room-links">
-							{/* Names the Playground where it is genuinely the right tool: each card
-							    holds ONE slide, and "paste a slide, watch it render" is a slide verb. */}
-							<a className="room-link" href={playgroundHref} data-open-deck={c.live}>
-								Edit this in the playground <ArrowRight aria-hidden="true" className="ico-arrow" />
-							</a>
-							<a className="room-link" href={EXEMPLAR_PDF(c.deck.path)} target="_blank" rel="noopener">
-								See {c.deck.label} (PDF) <ArrowRight aria-hidden="true" className="ico-arrow" />
-							</a>
-						</div>
-					</CardContent>
-				</Card>
+					</LiveFrame>
+					<div className="journey-rest">
+						<p className="journey-body">{r.body}</p>
+						<JourneyLinks
+							links={[
+								{ href: `${url('studio/')}?new=1`, label: 'Start a deck in the Studio' },
+								{ href: url(`examples/${r.deck.path.split('/').pop()}.pdf`), label: `See ${r.deck.label} (PDF)`, external: true },
+							]}
+						/>
+						{/* The assistant is the second point (owner, round 2): a small line under the
+						    doors, not a bubble before them. */}
+						<p className="journey-ask">
+							Ask the assistant: <q>{r.ask}</q>
+						</p>
+					</div>
+				</div>
 			))}
-		</div>
-	);
-}
-
-// ── Drift picture ───────────────────────────────────────────────────────────
-// The blank-canvas problem SHOWN, not described: four slides four people made on
-// blank canvases, beside the same four slides from one Lattice palette. Both scoring
-// reviewers in the third round found the contrast with blank-canvas tools told in
-// prose only, and the 2026-11 polish pass found the first drawing too polite: both
-// rows read as the same beige cards. So the drifted row now drifts the way real
-// decks do, loud enough to see in a second: the title face, size and alignment, the
-// brand color (a second hue, a washed-out tint), the rule's weight and edge, the
-// logo's corner, the background, and the page number all wander. The aligned row
-// holds every one of them still.
-// An illustration, drawn in CSS from the page's own tokens so it follows the palette
-// and light/dark like everything else; no hex (HARD RULE #3's spirit on a docs
-// surface), no typed glyphs (#29): the logo is a drawn diamond.
-type Corner = 'tl' | 'tr' | 'bl' | 'br' | 'none';
-type MiniSlide = {
-	title: string;
-	/** The page number, so the row reads as one deck: pages 4 to 7. */
-	page: number;
-	font: string;
-	size: string;
-	align: 'left' | 'center' | 'right';
-	weight: string;
-	upper?: boolean;
-	/** The brand rule: its color, which edge it sits on, and how thick it is. */
-	rule: { color: string; edge: 'top' | 'left' | 'bottom' | 'none'; px: number };
-	bg: string;
-	/** The color the body marks are drawn in. */
-	ink: string;
-	body: 'chart' | 'list';
-	bodyAlign: 'start' | 'center';
-	logo: Corner;
-	logoPx: number;
-	pageAt: Corner;
-};
-
-// Two of the wrong colors are the palette's own second and fifth chart hues, so the
-// drift is a different hue in every palette, never one fixed off-brand color.
-const DRIFTED: MiniSlide[] = [
-	{
-		title: 'Q3 revenue',
-		page: 4,
-		font: 'var(--font-display)',
-		size: '15px',
-		align: 'left',
-		weight: '700',
-		rule: { color: 'var(--accent)', edge: 'top', px: 3 },
-		bg: 'var(--bg)',
-		ink: 'var(--accent)',
-		body: 'chart',
-		bodyAlign: 'start',
-		logo: 'tr',
-		logoPx: 9,
-		pageAt: 'br',
-	},
-	{
-		title: 'Pipeline update',
-		page: 5,
-		font: 'var(--font-body)',
-		size: '10.5px',
-		align: 'center',
-		weight: '600',
-		upper: true,
-		rule: { color: 'var(--chart-cat2)', edge: 'top', px: 8 },
-		bg: 'var(--bg-alt)',
-		ink: 'var(--chart-cat2)',
-		body: 'chart',
-		bodyAlign: 'center',
-		logo: 'bl',
-		logoPx: 13,
-		pageAt: 'none',
-	},
-	{
-		title: 'Hiring Plan',
-		page: 6,
-		font: 'ui-serif, Georgia, serif',
-		size: '18px',
-		align: 'left',
-		weight: '400',
-		rule: { color: 'var(--chart-cat5)', edge: 'left', px: 5 },
-		bg: 'var(--accent-soft)',
-		ink: 'var(--text-muted)',
-		body: 'list',
-		bodyAlign: 'start',
-		logo: 'tl',
-		logoPx: 7,
-		pageAt: 'bl',
-	},
-	{
-		title: 'risks & next steps',
-		page: 7,
-		font: 'ui-monospace, monospace',
-		size: '11.5px',
-		align: 'right',
-		weight: '500',
-		rule: { color: 'color-mix(in srgb, var(--accent) 35%, var(--bg))', edge: 'bottom', px: 2 },
-		bg: 'var(--bg)',
-		ink: 'color-mix(in srgb, var(--accent) 45%, var(--bg))',
-		body: 'list',
-		bodyAlign: 'center',
-		logo: 'none',
-		logoPx: 0,
-		pageAt: 'tr',
-	},
-];
-const ALIGNED: MiniSlide[] = DRIFTED.map((m, i) => ({
-	...m,
-	title: ['Q3 revenue', 'Pipeline update', 'Hiring plan', 'Risks and next steps'][i],
-	font: 'var(--font-display)',
-	size: '14px',
-	align: 'left',
-	weight: '700',
-	upper: false,
-	rule: { color: 'var(--accent)', edge: 'top', px: 3 },
-	bg: 'var(--bg)',
-	ink: 'var(--accent)',
-	bodyAlign: 'start',
-	logo: 'tr',
-	logoPx: 9,
-	pageAt: 'br',
-}));
-
-// The chart's four bar heights, as a share of the body box. The same data on both
-// rows: only the drawing drifts, never the numbers.
-const MINI_BARS = [38, 56, 47, 82];
-
-function MiniBody({ m }: { m: MiniSlide }) {
-	if (m.body === 'chart') {
-		return (
-			<span aria-hidden="true" className="drift-chart" data-align={m.bodyAlign}>
-				{MINI_BARS.map((h, i) => (
-					<span
-						key={h}
-						className="drift-col"
-						// The last bar is the one the title is about, so it carries the full ink;
-						// the others are a tint of it, as a real chart slide would draw them.
-						style={{
-							height: `${h}%`,
-							background: i === MINI_BARS.length - 1 ? m.ink : `color-mix(in srgb, ${m.ink} 45%, transparent)`,
-						}}
-					/>
-				))}
-			</span>
-		);
-	}
-	return (
-		<span aria-hidden="true" className="drift-list" data-align={m.bodyAlign}>
-			{[72, 58, 64].map((w) => (
-				<span key={w} className="drift-item">
-					<span className="drift-dot" style={{ background: m.ink }} />
-					<span className="drift-line" style={{ width: `${w}%` }} />
-				</span>
-			))}
-		</span>
-	);
-}
-
-// Each row is introduced before it is shown: its label, then one line naming what to
-// look at, then the pictures (owner, 2026-11-28: "introduce, then look at the row").
-function MiniSlideRow({ slides, label, caption }: { slides: MiniSlide[]; label: string; caption: string }) {
-	return (
-		<div className="min-w-0">
-			<p className="m-0 mb-1 font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-				{label}
-			</p>
-			<p className="m-0 mb-3 text-[14px] text-foreground">{caption}</p>
-			<ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 sm:grid-cols-4">
-				{slides.map((m) => (
-					<li key={m.page} className="drift-mini" style={{ background: m.bg }} data-rule={m.rule.edge}>
-						{m.rule.edge !== 'none' && (
-							<span
-								aria-hidden="true"
-								className="drift-rule"
-								data-edge={m.rule.edge}
-								style={{ background: m.rule.color, ['--drift-rule' as string]: `${m.rule.px}px` }}
+			{/* The developer journey. It holds what the home page's main scroll no longer says
+			    (#3763: no Markdown, no install talk): the protected line "A text file in, a polished
+			    PDF out" (audit §9; it headed the hero until the owner's D1), the Markdown text
+			    behind the hero's slide, the open formats and libraries, the licenses, and the agent
+			    entry that the discovery gate requires on this page (home-agent-entry.mjs). */}
+			<div className="journey-panel" data-journey={CODE}>
+				<div className="journey-head">
+					<h3 className="room-title">I build with code</h3>
+					<p className="room-who">A text file in, a polished PDF out</p>
+					<p className="journey-outcome">The same engine from the command line, your editor, or your own app.</p>
+				</div>
+				{/* The source in the same frame as every slide on the page (owner, #3765: a bare block on a
+				    dark page blended in beside framed slides). No expand: the text is already full size. */}
+				<figure className="journey-slide journey-code live-frame">
+					<figcaption className="live-frame-bar">
+						<span className="live-frame-title">The slide at the top, as text</span>
+						<span className="live-frame-meta">Markdown</span>
+					</figcaption>
+					<div className="live-frame-body">
+						<pre>
+							{/* Pre-highlighted server-side in index.astro; spans carry .ln-* classes. */}
+							<code
+								// biome-ignore lint/security/noDangerouslySetInnerHtml: source is escaped + highlighted server-side in index.astro.
+								dangerouslySetInnerHTML={{ __html: codeHtml }}
 							/>
-						)}
-						{m.logo !== 'none' && (
-							<span
-								aria-hidden="true"
-								className="drift-logo"
-								data-at={m.logo}
-								style={{ ['--drift-logo' as string]: `${m.logoPx}px` }}
-							/>
-						)}
-						<span
-							className="drift-title"
-							style={{
-								fontFamily: m.font,
-								fontSize: m.size,
-								fontWeight: m.weight,
-								textAlign: m.align,
-								textTransform: m.upper ? 'uppercase' : undefined,
-							}}
-						>
-							{m.title}
-						</span>
-						<MiniBody m={m} />
-						{m.pageAt !== 'none' && (
-							<span aria-hidden="true" className="drift-page" data-at={m.pageAt}>
-								{m.page}
-							</span>
-						)}
-					</li>
-				))}
-			</ul>
-		</div>
-	);
-}
-
-export function DriftDemo() {
-	return (
-		<figure
-			className="lx-ui m-0 flex flex-col gap-7 rounded-xl border border-border bg-muted p-[clamp(16px,2.5vw,28px)]"
-			aria-label="An illustration: the same four slides made on blank canvases, then in Lattice"
-		>
-			<MiniSlideRow
-				slides={DRIFTED}
-				label="Four people, four blank canvases"
-				caption="Each author picks the title font, the brand color, the logo's corner and the page number, so no two slides match."
-			/>
-			<MiniSlideRow
-				slides={ALIGNED}
-				label="The same four slides, made in Lattice"
-				caption="Your palette, your logo, your layouts: Lattice applies them the same way on every slide, whoever writes it."
-			/>
-		</figure>
-	);
-}
-
-// ── "Why" cards (no live preview) ───────────────────────────────────────────
-type WhyCard = { id: string; title: React.ReactNode; body: React.ReactNode };
-
-const WHY_CARDS: WhyCard[] = [
-	{
-		id: 'git-diff',
-		title: 'Every change is visible.',
-		body: 'A deck is a text file, so a revision shows exactly which words changed, line by line, instead of leaving you to hunt for the box that moved three pixels.',
-	},
-	{
-		id: 'mermaid',
-		title: 'Diagrams match the deck.',
-		body: 'Flowcharts and sequence diagrams take the deck’s colors and type automatically, so a diagram never needs styling of its own.',
-	},
-	{
-		id: 'vocabulary',
-		title: 'Layouts you ask for by name.',
-		body: (
-			<>
-				You ask for a verdict grid, a derivation, a stack of legal clauses: the name says what the slide does, so
-				you find the right one without browsing a gallery.
-			</>
-		),
-	},
-	{
-		id: 'no-service',
-		title: 'No account, and nothing reported back.',
-		body: 'Lattice runs on your own machine, or in your own build, and reports nothing back. Your deck leaves it only when you share a live link or use an AI feature on your own account.',
-	},
-];
-
-export function WhyCards() {
-	return (
-		// Four cards, two by two, closing the "Your brand, on every deck" section. The
-		// brand-colors card became that section's carousel and the contrast card lives
-		// in the briefing room card: the scoring reviews counted the repeats (audit §14).
-		<div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2">
-			{WHY_CARDS.map((c) => (
-				<Card
-					key={c.id}
-					className="gap-0 py-0"
-				>
-					<CardContent className="px-6 py-[26px]">
-						<h3 className="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-[var(--text-heading)]">
-							{c.title}
-						</h3>
-						<p className="m-0 text-[15px] text-foreground">{c.body}</p>
-					</CardContent>
-				</Card>
-			))}
-		</div>
-	);
-}
-
-// ── Proof strip ─────────────────────────────────────────────────────────────
-// The headline is a protected line (copy-positioning doc §10): promote verbatim,
-// never rewrite. The body is the DETERMINISTIC-RENDERING argument, bounded to what
-// the engine does (owner's next-round brief, item 2): the design rules are applied
-// the same way, so the same text and palette give the same design, and no model
-// picks the layout. It claims nothing about whether a deck's facts are right, how
-// well anything reasons, or identical pixels on machines we do not control. It
-// replaced a third-party fact-checking figure (a blog post's "20% of claims right"):
-// a claim about other tools' accuracy that this page could neither re-measure nor
-// bound. The sourced treatment of AI tools stays on /comparison, one click away.
-export function ProofStrip({ comparisonHref }: { comparisonHref: string }) {
-	return (
-		<div className="mx-auto max-w-[62ch] text-center">
-			<h2 className="mb-4 font-[family-name:var(--font-display)] text-[clamp(26px,3vw,38px)] leading-[1.12] tracking-[-0.02em] text-[var(--text-heading)]">
-				The artsy deck wins the demo. The deterministic deck wins the boardroom.
-			</h2>
-			<p className="m-0 mb-5 text-[16.5px] leading-[1.6] text-foreground">
-				An AI deck generator asks a model to design each slide, so the same request can come back laid out a different
-				way. Lattice applies the same design rules to every slide: the same text and the same palette give the same
-				design, every time, and the renderer never asks a model to guess the layout. What the slide says is still yours to check.
-			</p>
-			<a
-				className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline"
-				href={comparisonHref}
-			>
-				Read the comparison — including where Lattice loses <ArrowRight aria-hidden="true" className="size-4" />
-			</a>
+						</pre>
+					</div>
+				</figure>
+				<div className="journey-rest">
+					<p className="journey-body">
+						Write Markdown and render a PDF, PowerPoint, PNG or web page with one command, on your laptop or in CI.
+					</p>
+					<p className="journey-body">
+						Open specs and licenses: the deck format, the checks’ findings and narration timing are{' '}
+						<a href={url('spec/lfm/')}>published</a> under CC-BY-4.0. The engine is{' '}
+						<a href={url('libraries/')}>{librariesNav(url).length} framework-free libraries</a> under AGPL-3.0-only, and
+						the <a href="https://github.com/Laticent/lattice/blob/main/LICENSE-EXCEPTIONS">Lattice Output Exception {outputExceptionVersion}</a>{' '}
+						lets you share the decks you render on terms of your choice. Coming from Marp or Slidev? You keep Markdown
+						and gain {layoutCount} named layouts and checks that know them.
+					</p>
+					<p className="journey-ask">
+						Ask your own AI agent: <q>Write a deck from this README.</q>
+					</p>
+					<div className="room-links">
+						<a className="room-link" href={url(AGENT_ENTRY.slice(1))} data-agent-entry="">
+							Instructions for your agent <ArrowRight aria-hidden="true" className="ico-arrow" />
+						</a>
+						<a className="room-link" href={url('getting-started/')}>
+							Get started with the command line <ArrowRight aria-hidden="true" className="ico-arrow" />
+						</a>
+						<a className="room-link" href={url('comparison/#vs-marp')}>
+							How Lattice compares <ArrowRight aria-hidden="true" className="ico-arrow" />
+						</a>
+					</div>
+				</div>
+			</div>
 		</div>
 	);
 }
@@ -600,34 +371,25 @@ export function ProofStrip({ comparisonHref }: { comparisonHref: string }) {
 // these cards is the DETECTS layer at work on a real slide.
 export function QualityLayers({
 	typeSizes,
-	craft,
-	style,
 	profiles,
-}: { typeSizes: number; craft: string[]; style: string[]; profiles: string[] }) {
-	// "A", "A and B", "A, B, and C": two items take no comma.
-	const list = (xs: string[]) =>
-		xs.length < 3 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')}, and ${xs[xs.length - 1]}`;
+}: { typeSizes: number; profiles: string[] }) {
+	// "general, teaching or mission": a deck is one kind, so "or", and no serial comma (the page's style).
+	const kinds = profiles.length < 2 ? profiles.join('') : `${profiles.slice(0, -1).join(', ')} or ${profiles[profiles.length - 1]}`;
 	const layers: { step: string; title: string; body: React.ReactNode }[] = [
 		{
 			step: 'Prevents',
 			title: 'The look cannot drift.',
-			body: `Type comes in ${typeSizes} fixed sizes, each with one job, and every layout takes its colors from your theme. Nobody picks a font size slide by slide.`,
+			body: `Type comes in ${typeSizes} fixed sizes, and every color comes from your theme.`,
 		},
 		{
 			step: 'Detects',
 			title: 'Lattice flags a problem slide before anyone sees it.',
-			body: 'It reads every slide as you write in the Studio, or when you run the check from the command line, and names the problem and the fix: a slide too full for the room, or a layout given the wrong kind of content.',
+			body: 'It names the problem and the fix: a slide too full for the room, or a layout given the wrong content.',
 		},
 		{
 			step: 'Assesses',
 			title: 'The Studio scores how the deck reads.',
-			body: (
-				<>
-					Two scores. Craft covers {list(craft)}. Contract asks whether each slide follows its layout’s rules, and is
-					scored from what the checks found. Style covers {list(style)}, judged against the kind of deck it is (
-					{list(profiles)}).
-				</>
-			),
+			body: `It grades structure, writing, brevity, framing, data and pacing against the kind of deck it is (${kinds.toLowerCase()}).`,
 		},
 	];
 	return (
@@ -640,7 +402,7 @@ export function QualityLayers({
 							<p className="m-0 mb-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-primary">
 								{l.step}
 							</p>
-							<h3 className="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-[var(--text-heading)]">
+							<h3 className="m-0 pb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-[var(--text-heading)]">
 								{l.title}
 							</h3>
 							<p className="m-0 text-[15px] leading-[1.55] text-foreground">{l.body}</p>
@@ -653,66 +415,35 @@ export function QualityLayers({
 }
 
 // ── The Studio section ──────────────────────────────────────────────────────
-// The page's "what is behind the browser door" answer, directly after "Say more
-// with less" (owner's next-round brief, item 1). It used to sit well below the
-// rooms, AFTER a separate "How it works" band, so the visitor read the text-file
-// model before learning there is an app. The owner reversed that: most of the
-// people who own how a company presents will write in the Studio, so it is the
-// second thing they see, and the three how-it-works steps now live inside it,
-// each naming both doors (Compose or Markdown; the Studio or one command).
+// Where the visitor sees how working in the Studio feels, right after they picked their room
+// (redesign note §5). Three rows, never four: a phone pays for every row (owner pick, PR 2964
+// D2). The Ask row is the page's one plain account of the AI: it drafts and fixes on the
+// author's own account or an on-device model, Review mode (the default) holds each change for
+// Apply, any change can be undone, and Lattice itself never picks a layout. That last line
+// does the job the "Bring your own model" eyebrow did before it left with its section, bounded
+// as the owner set it (2026-11-28, "copy 1": the same text and palette give the same design).
 //
-// It ABSORBS the former ByomSection. Every asset of that section survives
-// verbatim — the `Bring your own model` eyebrow (red-teamed in the copy doc
-// §5.5 precisely to disclaim at skim altitude), the `Let your AI assistant draft` (formerly `Point your copilot at
-// Lattice.` heading words, the whole body paragraph, and the `How AI authoring
-// works →` link and its #ai-authoring target. It loses only its h2 altitude and
-// its own band. The page therefore carries ONE AI conversation instead of two in
-// two registers, and it is the one wearing the disclaiming eyebrow.
-//
-// These three exports are ALL server-rendered, zero JS. They do not compose the
-// section: `index.astro` owns the panel and the grid, and places `StudioCopy`,
-// the `StudioPreview` island, and `StudioActions` into it as siblings. That
-// split is forced — a `client:` island passed as `children` to a server-rendered
-// React component throws an invalid-hook-call during SSR — and it is the same
-// shape the hero already uses (HeroCopy beside HeroPreview). It also means the
-// live preview can be deferred or dropped without touching this module.
-// See engineering/decisions/2026-07-30-landing-studio-promotion.md §3.2, §6.1
-// and its "Deviations" section.
+// These exports are ALL server-rendered, zero JS. `index.astro` owns the panel and the grid,
+// and places `StudioCopy`, the `StudioPreview` island and `StudioActions` into it as siblings:
+// a `client:` island passed as `children` to a server-rendered React component throws during
+// SSR. See engineering/decisions/2026-07-30-landing-studio-promotion.md §3.2.
 const STUDIO_ROWS: { label: string; body: React.ReactNode }[] = [
-	// Written as what the reader DOES and GETS, not as a parts list. An earlier
-	// draft named five engine-internal nouns here ("inline lint", "scorecard",
-	// "renderer", "the real render", "self-contained webpage") — two of which the
-	// Studio's own UI never shows a user, which made the rows both jargon-heavy
-	// and off-label.
-	// Compose and live editing ride in this row rather than a fourth one (owner pick,
-	// PR 2964 D2): both are proven on the real Studio (compose-panes, live-session-check),
-	// and a fourth row costs phones a screen.
 	{
-		label: 'Edit',
-		body: 'Write in Compose, which works like a document, or in Source, the same deck as Markdown, beside a live preview of the finished slide. Share a link and up to four people edit with you live, with a voice call if you want one.',
+		label: 'Write and check',
+		// The checks are the ones the command line runs (coach-core.ts runs lintCore + reviewCore);
+		// the editor underlines each finding where the fix goes.
+		body: 'Write like a document, beside a live preview of the finished slide. Lattice names each problem and underlines where to fix it. Share a link and edit together, up to four people at once.',
 	},
 	{
-		label: 'Review',
-		// The load-bearing row — what makes "web slide app" impossible to say about
-		// the Studio. Its claim is now scoped to what is actually true, because the
-		// first draft overclaimed in two places:
-		//   • the CHECKS are genuinely shared — coach-core.ts runs lintCore +
-		//     reviewCore out of authoring-core.generated.js, the same files
-		//     tools/lint-deck.js requires;
-		//   • the SCORE is not. `scoreDeck` has no CLI caller at all, so "the same
-		//     review the command line runs — a scorecard" was false. The score is
-		//     the Studio's own, and its panel is titled "Deck read".
-		//   • the deterministic per-finding fix surfaces in the EDITOR's inline
-		//     diagnostics (editor-diagnostics.js appends "Fix: …"), not in the
-		//     review list — whose fix affordance is AI-gated, i.e. the opposite of
-		//     deterministic. So the fix is credited to the editor, where it is.
-		body: 'The same deterministic checks the command line runs, plus craft and style scores. Every issue is named, and the editor underlines where to fix it.',
+		label: 'Ask',
+		// Each verb is a chat tool that ships (design/skills/studio.md §What the chat can do):
+		// edit_slides, replace_text, check_deck. Review is the default mode; Auto applies at once
+		// and History undoes it, so the row says "undo", never "nothing changes without you".
+		body: 'The assistant drafts, tightens and checks, with your own AI account or a model on your device. By default each change waits for you to apply it, and any change can be undone. Lattice still does the design, and everything works with the assistant off.',
 	},
 	{
-		label: 'Present & ship',
-		// Split from one 21-word sentence carrying six list items. Formats stay in
-		// the plain register the "How it works" band already uses two sections up.
-		body: 'The deck on your second screen, your notes and the next slide on yours, and a rehearsal plan. Export a PDF, a PowerPoint, or a single web page that works offline.',
+		label: 'Present and share',
+		body: 'Your notes and next slide on your screen, the deck on theirs. Export a PDF, a PowerPoint or a single web page that works offline.',
 	},
 ];
 
@@ -743,7 +474,7 @@ export function StudioCopy() {
 					    "puts X in a window" is developer idiom for wrapping a library in a
 					    GUI. The engine-subordination that answers "yet another web slide
 					    app" is carried by the lead below, where it belongs. */}
-					<h2 className="mb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
+					<h2 className="m-0 pb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
 						The same deck, without installing anything.
 					</h2>
 					{/* No "renderer" — the page already owns one word for this and it is
@@ -753,11 +484,10 @@ export function StudioCopy() {
 					    components and finishes — decks live in the workspace, so the old
 					    wording named a real surface that holds something else. */}
 					<p className="m-0 mb-6 max-w-[46ch] text-[17px] leading-[1.6] text-foreground">
-						Write, check and present your deck in a browser tab, with the same engine that makes the PDF. Your decks are
-						saved in this browser, and you can export a copy any time: no account, nothing to install.
+						The Studio runs the same engine that makes the PDF. Decks save in this browser; export a copy any time.
 					</p>
 
-					{/* Three beats, in the same voice as the how-it-works steps above them.
+					{/* Three beats, in the plain voice of the hero lead.
 					    Three rather than four: mobile pays for every row. */}
 					<dl className="m-0 flex flex-col gap-3">
 						{STUDIO_ROWS.map((r) => (
@@ -798,7 +528,7 @@ export function StudioActions({ studioHref, newDeckHref }: { studioHref: string;
 	);
 }
 
-// The section's trust footer, under the how-it-works steps (which carry the rule above both).
+// The section's trust footer, under the panel's rows and actions.
 //
 // It deliberately carries NO eyebrow and does not name the nav's `Preview`
 // badge. An earlier draft opened with "Why the nav says Preview" and "The Studio
@@ -815,173 +545,7 @@ export function StudioTrust() {
 			    click; an export is two (open Share, pick a format), so the earlier
 			    "everything you write exports … in one click" overstated it. */}
 			<p className="m-0 text-[15px] leading-[1.55] text-foreground">
-				Every slide on this page was rendered by what ships today. Your work is yours: export any deck, or save a
-				copy of everything you have written, in one click.
-			</p>
-		</div>
-	);
-}
-
-// ── "Bring your own model" — its own band again ─────────────────────────────
-// This was briefly absorbed into the Studio section as an h3 in a two-column
-// footer, which held the page's section count. That trade was wrong: the eyebrow
-// exists to disclaim AT SKIM ALTITUDE (copy doc §5.5, red-teamed into being
-// precisely so an AI-burned skeptic does not file Lattice with the deck
-// generators), and a skimmer scanning h2s never sees an h3 in someone else's
-// panel. Worse, sat beside a screenshot of an editor it stopped reading as "the
-// engine is agent-addressable" and started reading as "our web app has AI chat"
-// — the exact adjacency §3 exists to prevent.
-//
-// Its heading changed in the 2026-11-28 prose round (owner's pick: "Let your AI assistant draft.
-// Lattice still designs.", stating the split in the heading); the eyebrow is unchanged. It sits
-// immediately AFTER the Studio section so the page still holds one AI
-// conversation rather than two in two registers.
-export function ByomSection({
-	featuresHref,
-	url,
-	layoutCount,
-	outputExceptionVersion,
-}: { featuresHref: string; url: (p: string) => string; layoutCount: number; outputExceptionVersion: string }) {
-	return (
-		<div className="grid grid-cols-1 items-start gap-x-[clamp(24px,3vw,44px)] gap-y-10 lg:grid-cols-[1.15fr_1fr]">
-			<div className="min-w-0 max-w-[62ch]">
-				<div className="mb-3">
-					<Eyebrow>Bring your own model</Eyebrow>
-				</div>
-				<h2 className="mb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
-					Let your AI assistant draft. Lattice still designs.
-				</h2>
-				<p className="m-0 mb-5 text-[17px] leading-[1.6] text-foreground">
-					Lattice itself never guesses, but an AI assistant can still draft the words. Lattice publishes its layouts and
-					its writing rules in a form assistants can read, so Claude, Cursor, or any other can draft a valid deck, and
-					Lattice renders only what is in the file: the design was finished long before the assistant arrived.
-				</p>
-				{/* The one new sentence. "The split holds", not "the same rule holds" —
-				    the paragraph above describes a split (the model drafts, the engine
-				    renders), it never states a rule. */}
-				<p className="m-0 mb-5 text-[17px] leading-[1.6] text-foreground">
-					The split holds in the Studio too: chat and fixes are optional, and they run on your own account. Connect
-					OpenRouter in one click, or download a model that runs on your device. Switch the AI off entirely and
-					nothing else changes.
-				</p>
-				{/* Two links, two readers (#3522 E2-S01). The first is for the AGENT: one
-				    server-rendered anchor from the homepage to the authoring entry point the
-				    llms.txt router opens with, so an agent that has never heard of llms.txt is
-				    one hop from the instructions. The second is the human explainer. The
-				    discovery gate (check-discovery.mjs) fails the build if the first one
-				    leaves the built index.html. */}
-				<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-					<a
-						className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline"
-						href={url(AGENT_ENTRY.slice(1))}
-						data-agent-entry=""
-					>
-						Instructions for your agent <ArrowRight aria-hidden="true" className="size-4" />
-					</a>
-					<a
-						className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline"
-						href={featuresHref}
-					>
-						How AI authoring works <ArrowRight aria-hidden="true" className="size-4" />
-					</a>
-				</div>
-			</div>
-			<BuildersPanel url={url} layoutCount={layoutCount} outputExceptionVersion={outputExceptionVersion} />
-		</div>
-	);
-}
-
-// ── For builders ────────────────────────────────────────────────────────────
-// The technical visitor's band, beside the AI section ("Let your AI assistant draft.") — the other
-// half of the same audience. When the Libraries and Specs sections left the home
-// scroll, a single sentence under Next steps replaced them, and both scoring
-// reviews (2026-10-28) marked the developer visitor down for it: a technical
-// buyer, often the gatekeeper for government and corporate adoption, lost the
-// reasons to trust the engine. Three proof points, each with its link, and the
-// AGPL line in plain words, because a procurement reader stops at the license
-// name. The library count comes from nav.mjs, so it updates itself.
-function BuildersPanel({
-	url,
-	layoutCount,
-	outputExceptionVersion,
-}: { url: (p: string) => string; layoutCount: number; outputExceptionVersion: string }) {
-	const points: { lead: string; body: React.ReactNode }[] = [
-		{
-			lead: 'Open formats.',
-			body: (
-				<>
-					The deck format, the linter's findings, and narration timing are{' '}
-					<a className="font-semibold text-primary hover:underline" href={url('spec/lfm/')}>
-						published specs
-					</a>{' '}
-					(CC-BY-4.0) that another tool can implement.
-				</>
-			),
-		},
-		{
-			lead: 'Parts you can reuse.',
-			body: (
-				<>
-					The engine is{' '}
-					<a className="font-semibold text-primary hover:underline" href={url('libraries/')}>
-						{librariesNav(url).length} framework-free libraries
-					</a>
-					, each usable without Lattice under the same AGPL-3.0-only license.
-				</>
-			),
-		},
-		{
-			lead: 'Coming from Marp or Slidev?',
-			body: (
-				<>
-					You keep writing Markdown, and gain {layoutCount} named layouts, a linter that knows them, and design rules the
-					engine applies the same way every time: the same file and palette give the same design.{' '}
-					<a className="font-semibold text-primary hover:underline" href={url('comparison/#vs-marp')}>
-						The honest comparison
-					</a>
-					.
-				</>
-			),
-		},
-		{
-			lead: 'Runs in your build.',
-			body: (
-				<>
-					One command renders the PDF, PowerPoint, PNG, or HTML on your laptop or in CI.{' '}
-					<a className="font-semibold text-primary hover:underline" href={url('getting-started/')}>
-						Get started
-					</a>
-					.
-				</>
-			),
-		},
-	];
-	return (
-		<div className="min-w-0 rounded-xl border border-border bg-card p-[clamp(20px,2.5vw,32px)] text-card-foreground shadow-sm">
-			<div className="mb-3">
-				<Eyebrow>For builders</Eyebrow>
-			</div>
-			<dl className="m-0 flex flex-col gap-3.5">
-				{points.map((p) => (
-					<div key={p.lead}>
-						<dt className="inline text-[15px] font-semibold text-[var(--text-heading)]">{p.lead}</dt>{' '}
-						<dd className="m-0 inline text-[15px] leading-[1.55] text-foreground">{p.body}</dd>
-					</div>
-				))}
-			</dl>
-			<p className="m-0 mt-5 border-t border-border pt-4 text-[13.5px] leading-[1.55] text-muted-foreground">
-				The engine is open source under{' '}
-				<a className="font-semibold text-primary hover:underline" href="https://github.com/Laticent/lattice/blob/main/LICENSE">
-					AGPL-3.0-only
-				</a>
-				, and the specs are CC-BY-4.0. The{' '}
-				<a
-					className="font-semibold text-primary hover:underline"
-					href="https://github.com/Laticent/lattice/blob/main/LICENSE-EXCEPTIONS"
-				>
-					Lattice Output Exception {outputExceptionVersion}
-				</a>{' '}
-				lets you share the decks you render on terms of your choice.
+				Your work is yours: export any deck, or save a copy of everything you’ve written, in one click.
 			</p>
 		</div>
 	);
@@ -1002,7 +566,8 @@ export function WaitlistForm() {
 			className="mt-4 border-t border-border pt-4"
 		>
 			<p className="m-0 mb-2 text-[13.5px] text-foreground">
-				Or get <span className="font-semibold text-[var(--text-heading)]">Laticent</span>, the desktop app, when it lands.
+				Get an email when <span className="font-semibold text-[var(--text-heading)]">Laticent</span>, the desktop app,
+				ships.
 			</p>
 			<div className="flex gap-2">
 				<label htmlFor="bd-email" className="sr-only">
@@ -1023,7 +588,7 @@ export function WaitlistForm() {
 					className="flex-none rounded-md bg-primary px-3.5 py-2 text-[13.5px] font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
 					style={{ color: 'var(--on-accent)' }}
 				>
-					Notify me
+					Email me
 				</button>
 			</div>
 		</form>
@@ -1031,80 +596,48 @@ export function WaitlistForm() {
 }
 
 // ── Next-step cards ─────────────────────────────────────────────────────────
-// Most cards are a single whole-card link. A card flagged `form` instead holds
-// an inline CTA link plus the waitlist form — a form can't nest inside the
-// card's <a>, so that card renders as a <div>.
-// `body` is a ReactNode, not a string, so a card can carry an inline link — the
-// Studio card needs to name the playground mid-sentence without spending its
-// own CTA on it.
-type NextStep = { href: string; title: string; body: React.ReactNode; cta: string; form?: boolean };
+// Three doors (redesign note §6): the Studio, a finished deck, and the FAQ, where the
+// questions the home page no longer answers in passing now live (storage, exports, the AI,
+// licenses). The developer door is the "I build with code" journey near the top; the layouts
+// show in "Say more with less". The Laticent waitlist rides on the Studio card. The base-aware
+// `url` helper is passed in so the module stays free of `import.meta.env`.
+type NextStep = { href: string; title: string; body: React.ReactNode; cta: string; form?: boolean; external?: boolean };
 
-/**
- * The four next-step cards. This lives here rather than in `index.astro`
- * because card 4's body carries an inline link, and JSX cannot appear in Astro
- * frontmatter — which is also the more consistent home, since every other block
- * of landing copy (HOW_STEPS, ROOM_CARDS, WHY_CARDS) is already in this file.
- *
- * Card 1 is the developer door. The libraries and specs used to hold two full
- * sections of the home scroll; they are real assets for developers and they
- * spent a general visitor's attention, so they live in the "For builders" panel
- * beside the AI section, the header's Libraries menu, and the footer
- * (2026-10-28-home-positioning-audit.md §7, §13).
- * The base-aware `url` helper is passed in so the module stays free of
- * `import.meta.env`.
- */
 export function nextStepsFor(url: (p: string) => string): NextStep[] {
 	return [
 		{
 			href: url('studio/'),
-			// First: the business visitor's door, titled for what they get, not for a
-			// constraint (the second scoring round asked to lead with it). It keeps the
-			// two-door split: the Studio for a whole deck, the playground for a quick
-			// paste-and-render.
-			title: 'Make your first deck in your browser',
-			body: (
-				<>
-					The Studio runs the whole deck in your browser — nothing to install. For a quick paste-and-render there's{' '}
-					<a className="font-semibold text-primary hover:underline" href={url('playground/')}>
-						the playground
-					</a>
-					.
-				</>
-			),
+			title: 'Make your first deck',
+			body: 'The Studio runs in your browser, with nothing to install and no account.',
 			cta: 'Open the Studio',
 			form: true,
 		},
 		{
-			href: url('getting-started/'),
-			title: 'For developers',
-			body: 'Install the command line, render your first deck in minutes, and build decks in CI.',
-			cta: 'Getting started',
+			href: url('gallery.pdf'),
+			title: 'See a finished deck',
+			body: 'Every layout in one Lattice deck, as a PDF.',
+			cta: 'Open the gallery',
+			external: true,
 		},
 		{
-			href: url('guides/authoring/'),
-			title: 'Author decks',
-			body: "See every layout, what it's for, and the Markdown that feeds it.",
-			cta: 'Authoring guide',
-		},
-		{
-			href: url('components/'),
-			title: 'Browse the layouts',
-			body: 'Every layout, with a live preview you can edit, in every palette.',
-			cta: 'Layout reference',
+			href: url('faq/'),
+			title: 'Questions?',
+			body: 'Where your decks are kept, what you can export, what the AI can and can’t do, and the licenses.',
+			cta: 'Read the FAQ',
 		},
 	];
 }
 
 export function NextSteps({ links }: { links: NextStep[] }) {
 	return (
-		<div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
+		<div className="grid grid-cols-1 gap-[18px] md:grid-cols-3">
 			{links.map((l) =>
 				l.form ? (
 					<div
 						key={l.href + l.title}
 						className="flex flex-col rounded-xl border border-border bg-card p-[26px] text-card-foreground shadow-sm"
 					>
-						<h3 className="mb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
+						<h3 className="m-0 pb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
 							{l.title}
 						</h3>
 						<p className="m-0 mb-3.5 text-[15px] text-foreground">{l.body}</p>
@@ -1120,9 +653,10 @@ export function NextSteps({ links }: { links: NextStep[] }) {
 					<a
 						key={l.href + l.title}
 						href={l.href}
+						{...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
 						className="group block rounded-xl border border-border bg-card p-[26px] text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
 					>
-						<h3 className="mb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
+						<h3 className="m-0 pb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
 							{l.title}
 						</h3>
 						<p className="m-0 mb-3.5 text-[15px] text-foreground">{l.body}</p>

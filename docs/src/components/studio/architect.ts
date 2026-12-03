@@ -24,8 +24,8 @@ import { type ContentPart, type GroundMsg, groundMessages, type MsgContent, type
 import { deckOutputLang, languageDirective } from './studio-language';
 import { loadInstructions, loadOnDeviceInstructions, loadSettings } from './studio-store';
 
-// The Fabricate cores are loaded ON DEMAND (2026-08-17 loading audit §6, §9.2).
-// `Fabricate.tsx` is already behind React.lazy, but this module is reached EAGERLY
+// The Foundry cores are loaded ON DEMAND (2026-08-17 loading audit §6, §9.2).
+// `Foundry.tsx` is already behind React.lazy, but this module is reached EAGERLY
 // from StudioShell, so importing its cores statically pulled ~177KB of source
 // (layout-core 126.7KB + theme-core 49.8KB) onto the cold path anyway — the lazy
 // boundary existed and these two imports walked straight past it. Every consumer
@@ -45,7 +45,7 @@ function loadThemeCore(): Promise<ThemeCore> {
 	return themeCoreLoad;
 }
 
-// Re-export so UI surfaces (Fabricate, the deck chat) import the doc type + reader
+// Re-export so UI surfaces (Foundry, the deck chat) import the doc type + reader
 // from one place alongside the generate functions they feed it to.
 export type { ReferenceDoc } from './reference-doc';
 export { REF_DOC_ACCEPT, readReferenceDoc } from './reference-doc';

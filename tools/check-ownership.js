@@ -6114,7 +6114,7 @@ const SANITIZE_CALL = /sanitizeSlideHtml\s*\(/;
 // and everything after it is parsed as MARKUP in the live, same-origin, un-sandboxed
 // frame, no matter how well the slide HTML beside it was sanitized. Measured in Chromium
 // 131: `</style>` alone runs script; closing the CSS comment with `*​/` alone does not.
-// A theme's `description` reaches this string model-populated (Fabricate seeds it from
+// A theme's `description` reaches this string model-populated (Foundry seeds it from
 // the reply), so the input is untrusted by construction.
 //
 // The gate therefore checks BOTH channels, and they are independent: a builder with no
@@ -9030,7 +9030,7 @@ const SANCTIONED_SPINE_READERS = Object.freeze([
   { file: 'lib/core/door-attr.mjs', shape: 'url-reader', count: 1, why: 'A SECOND WALL: the door keeps an inline style declaration only when this pattern finds no `url(` (it misses an escaped `u\\72l(`); the wall that decides is `cssRefTargets`, which reads every address with the shared reader before this runs (`doorFilterAttr`).' },
   { file: 'lib/core/rough-ink-dom.js', shape: 'url-reader', count: 2, why: 'FAILS CLOSED: rough ink skips any element whose fill or background holds a url().' },
   { file: 'docs/src/lib/anima/schema.ts', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: an animation color holding `url(` or `image(` is refused outright.' },
-  { file: 'docs/src/lib/vetrina/theme.ts', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: a walkthrough theme value holding `url(`, `image(` or `expression(` is refused outright.' },
+  { file: 'docs/src/lib/vetrina/theme.ts', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: a walkthrough theme value holding any fetching function (`url(`, `image(`, `image-set(`, `cross-fade(`, `src(`, `element(`, `paint(`) or `expression(`, or any backslash (an escape spells any of them), is refused outright (Segno P5c PR 2).' },
   { file: 'lib/core/url-scheme.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED (2026-11-05): `cssUrlVerdict` refuses any value with a backslash before its pattern reads it, so an escaped `u\\72l(` or scheme is refused by the reader itself, whatever its caller checks. Kept, reviewed in Segno P5c: a token read would accept more (a `url(` inside a string), so moving it loosens a #22 check for no accuracy. Beside `realDeclValueIsSafe`, which every caller pairs it with, it fails closed against the CSS tokenizer (test/unit/core/slide-value-readers-differential.test.js). test/unit/core/url-scheme.test.js.' },
   { file: 'lib/core/decl-value-safe.js', shape: 'url-reader', count: 3, why: 'FAILS CLOSED: `realDeclValueIsSafe` (moved out of lib/engine/slides.js so the placed-picture rule shares it) admits a `backgroundImage` directive only in three plain url() shapes; anything else is dropped with a diagnostic. Kept, reviewed in Segno P5c (an anchored refusal; a token read would accept more), and held to the CSS tokenizer by test/unit/core/slide-value-readers-differential.test.js, which found an open `[` block it let through.' },
   { file: 'lib/core/css-scan.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: the theme gate classifies an `@import` target as a theme name, a data: url or `other`, and refuses `other`; its address reads are the shared reader (P2).' },
@@ -11239,7 +11239,7 @@ const SANCTIONED_UNDO_STACKS = Object.freeze([
   },
   {
     file: 'docs/src/components/studio/CodeField.tsx',
-    why: 'Code fields in Fabricate, FinishStudio, LayoutStudio and CraftLab edit their own documents and ' +
+    why: 'Code fields in Foundry, FinishStudio, LayoutStudio and CraftLab edit their own documents and ' +
       'keep CodeMirror\'s history until Filo slice 7; the root keymap leaves them alone (a contenteditable ' +
       'owns its keys).',
   },
@@ -11517,7 +11517,7 @@ const LENTE_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'lente');
  * into the browser bundles that `lib/layout` and `lib/forms` feed.
  *
  * The temptation is real and already one import away: docs/src/components/studio/
- * Fabricate.tsx validates AI-authored manifests in the browser through a hand-written
+ * Foundry.tsx validates AI-authored manifests in the browser through a hand-written
  * validator, and "why not use the real one?" is the most natural follow-up this gate's
  * own existence invites. The honest answer is that the real one is 3 MB of dev
  * tooling. That answer needs a gate, not a comment — a boundary held only by prose
@@ -11552,7 +11552,7 @@ function checkAjvBoundary(errors, dirs = [LIB_DIR, path.join(ROOT, 'docs', 'src'
             '(tools/manifest-schemas.js). tools/ is not in package.json `files`, so an ajv import here ' +
             'ships a missing dependency to every consumer of the published package and inlines a 3 MB ' +
             'validator into the browser bundle. Validate manifests at BUILD time instead, or hand the ' +
-            'browser a narrow hand-written check as docs/src/components/studio/Fabricate.tsx does.',
+            'browser a narrow hand-written check as docs/src/components/studio/Foundry.tsx does.',
           );
         }
       }
@@ -12197,7 +12197,7 @@ function checkCatInkDeclared(errors, themesDir = THEMES_DIR) {
  * atelier's curated #006D70 became the mark #008386). The fallback therefore lives
  * at each consumer, which is order-independent and correct — but a per-site
  * convention with nothing enforcing it survives exactly as long as the next
- * author's memory. A theme built outside this repo (the Studio's Fabricate path,
+ * author's memory. A theme built outside this repo (the Studio's Foundry path,
  * lib/theme/derive.js) declares marks and no inks, so a bare `var(--cat-N-ink)`
  * there resolves to NOTHING and the property falls back to its inherited value:
  * that is the `.horizons` bug's exact shape, where every phase eyebrow collapsed
@@ -14427,7 +14427,7 @@ function checkMutedTierFloors(errors, themesDir = THEMES_DIR) {
       // surfaces a few lines apart in lib/theme/derive.js, and its committed worst is
       // 0.0384 — 0.0004 from muted's 0.0380, i.e. the same value to within noise. It was
       // measured nowhere: #1776 gave the STUDIO meter the row and left the build-time
-      // gate over themes/ measuring muted alone, which is a population a fabricated
+      // gate over themes/ measuring muted alone, which is a population a Foundry
       // theme never joins and a gate an author never sees, in opposite directions.
       const bodyForSep = catResolve(map, '--text-body', mode);
       for (const quiet of ['--text-muted', '--text-secondary']) {
@@ -14867,7 +14867,7 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
     + 'consumer theme that sets a generic --font. Ends on a literal, so the rim always resolves.' },
   // The BARE-READ arm's population. Each is a per-deck or per-slide knob an AUTHOR sets in
   // deck CSS; nothing in the repo writes them, and each read carries its own literal default.
-  { token: 'fin-edge-repeat', why: 'base.finish: a finish slot a deck or a Studio-fabricated finish sets.' },
+  { token: 'fin-edge-repeat', why: 'base.finish: a finish slot a deck or a Foundry-made finish sets.' },
   { token: 'footerleft-inset', why: 'footer-left cell: per-deck placement knob, defaults inline.' },
   { token: 'footerleft-w', why: 'footer-left cell: per-deck width knob, defaults inline.' },
   { token: 'pagination-inset', why: 'pagination-right cell: per-deck placement knob, defaults inline.' },
@@ -14915,7 +14915,7 @@ const SLIDE_BOUND_DOCS_EMITTERS = Object.freeze([
   // over every shipped recipe (portable-packages §3.6). Listed here because its output is
   // slide CSS assembled in template strings, which the engine-stylesheet arm cannot read.
   { file: 'lib/finishes/finish-generate.js',
-    why: 'generates the CSS text of every Studio-fabricated finish AND every shipped preset rule, applied to a slide section.' },
+    why: 'generates the CSS text of every Foundry-made finish AND every shipped preset rule, applied to a slide section.' },
 ]);
 
 function checkPhantomTokenReads(errors) {

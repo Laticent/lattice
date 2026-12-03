@@ -1,9 +1,9 @@
 {
- "title": "Every register in §2.3 takes its listed values, and a key no reader knows is reported",
- "spec": "LFM-1.1",
- "section": "2.3",
+ "title": "Every register in §4.2 takes its listed values, and a key no reader knows is reported",
+ "spec": "LFM-1.0",
+ "section": "2.1",
  "rows": [
-  { "name": "spectrum: one word per axis, in any order", "source": "---\nspectrum: band left solid\n---\n\n## A\n\nText.\n", "L2": { "findings": [] } },
+  { "name": "spectrum: one word per axis, in any order", "source": "---\nspectrum: thick left solid\n---\n\n## A\n\nText.\n", "L2": { "findings": [] } },
   { "name": "spectrum: an unknown word", "source": "---\nspectrum: plaid\n---\n\n## A\n\nText.\n", "L2": { "findings": [{ "rule": "unknown-spectrum", "severity": "warning", "slide": 0 }] } },
   { "name": "card-spectrum: one word per axis", "source": "---\ncard-spectrum: solid top hairline\n---\n\n## A\n\nText.\n", "L2": { "findings": [] } },
   { "name": "card-spectrum: an unknown word", "source": "---\ncard-spectrum: middle\n---\n\n## A\n\nText.\n", "L2": { "findings": [{ "rule": "unknown-card-spectrum", "severity": "warning", "slide": 0 }] } },

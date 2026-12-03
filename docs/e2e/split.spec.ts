@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { stubMermaidRuntime } from './mermaid-stub';
 import { expect, gotoStudio, openInspector, test } from './studio-fixture';
 
 // The resizable/collapsible editor|preview split, now on react-resizable-panels
@@ -92,12 +93,7 @@ async function gotoPlayground(page: Page): Promise<void> {
 // so the in-iframe FIT agent isn't gated on the network. Registered on the
 // CONTEXT so a second page (the new-tab persistence check) inherits them.
 test.beforeEach(async ({ context }) => {
-	await context.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({
-			contentType: 'text/javascript',
-			body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};',
-		}),
-	);
+	await stubMermaidRuntime(context);
 	await context.route(/katex.*\.css($|\?)/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	await context.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });

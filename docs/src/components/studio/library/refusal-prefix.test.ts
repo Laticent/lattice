@@ -18,7 +18,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deleteAsset, listAssets, putAsset, REFUSAL_PREFIX } from './asset-store.js';
 
-/** The faculties' branch, verbatim in shape — see `Fabricate.tsx` / `FinishStudio.tsx`. */
+/** The faculties' branch, verbatim in shape — see `Foundry.tsx` / `FinishStudio.tsx`. */
 const facultyMessage = (why: string | undefined) =>
 	why?.startsWith(REFUSAL_PREFIX) ? why : 'Could not save — your browser may block storage (private mode?).';
 
