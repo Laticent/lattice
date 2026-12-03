@@ -66,6 +66,26 @@ describe('tipHolder (a PR\'s commit list, for a reader with no checkout)', () =>
     // failing arm: from the side branch's own tip, its session is the holder
     assert.equal(relay.tipHolder(commits, 'r1').session, 'session_RS09');
   });
+  test('a trailer-less merge of a baton claim names the claimer; a merged rescue still does not', () => {
+    const claim = `chore(relay): take the baton\n\nClaims b at a1.\n\n${trailer('session_ME01', 'John Luke Picard')}`;
+    const commits = [
+      c('a1', ['base'], `old work\n\n${trailer('session_OLD9', 'James Tiberius Kirk')}`),
+      c('k1', ['a1'], claim),
+      c('m0', ['a1', 'main1'], "Merge remote-tracking branch 'origin/main' into b"),
+      c('m1', ['m0', 'k1'], "Merge remote-tracking branch 'origin/b' into b"),
+      c('r1', ['base'], `rescued\n\n${trailer('session_RS09')}`),
+      c('m2', ['a1', 'r1'], 'Merge relay-rescue (no trailer)'),
+      c('rk', ['base'], `chore(relay): take the baton-ish\n\n${trailer('session_RS09')}`),
+      c('m3', ['a1', 'rk'], 'Merge a look-alike'),
+    ];
+    // #3727 on 2026-12-03: the taker merged its own claim into local work with --no-edit.
+    assert.equal(relay.tipHolder(commits, 'm1').session, 'session_ME01');
+    // failing arm: without the claim on the side parent the walk falls back to the old session
+    assert.equal(relay.tipHolder(commits, 'm0').session, 'session_OLD9');
+    // a rescue ref, or a subject that only starts like a claim, never names the holder
+    assert.equal(relay.tipHolder(commits, 'm2').session, 'session_OLD9');
+    assert.equal(relay.tipHolder(commits, 'm3').session, 'session_OLD9');
+  });
   test('a tip not in the list is unread (null), and a line with no trailer names no one', () => {
     assert.equal(relay.tipHolder([], 'w1'), null);
     assert.deepEqual(relay.tipHolder([c('x', ['base'], 'plain')], 'x'), { sha: 'x', actor: null, session: null });
