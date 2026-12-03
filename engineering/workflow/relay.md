@@ -448,7 +448,8 @@ is the check.
   4. **The whole turn is the command, and the relay quotes it in full.** Its text, trimmed, equals the
      relayed words and is exactly `take over <branch>` (or `take over #N`), `release #N` (more numbers
      allowed, comma or space separated; `finish #N`, `raise #N` and `go #N` count the same, the `#`
-     optional, owner 2026-12-03, #3727 P5) or `release all`, naming this branch or its PR; a bare `go`,
+     optional, but only for a PR whose tip holder parked it at the merge gate at its current tip; owner
+     2026-12-03, #3727 P5) or `release all`, naming this branch or its PR; a bare `go`,
      `yes` or `finish` names nothing and frees nothing; never a sentence
      that contains one: "don't release #12 yet" contains `release #12`. A ❓ answer must match the relayed
      words in full.

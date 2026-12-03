@@ -349,6 +349,10 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
       assert.equal(decide([d, human('all')], 3359).allow, false, lead);
     }
     assert.equal(decide([assistant('Here it is.\n🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH'), human('all')], 3359).allow, true, 'a plain lead line is fine');
+    // Round 3: the red-team's plain-word warnings, each refused.
+    for (const w of ['oracle-ledger did not pass its checks after the rebase.', 'two checks errored; leave it out.', 'Skip oracle-ledger for now, it is not ready.', 'timed out in CI. Wait on it.', 'is unsafe to land.', 'Do NOT land oracle-ledger.', 'CI ❌']) {
+      assert.equal(decide([DIGEST, assistant(w), human('all')], 3359).allow, false, w);
+    }
   });
 
   // The shape the harness writes for a real AskUserQuestion answer (this session's transcript, 2026-11-27).

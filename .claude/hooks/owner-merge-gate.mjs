@@ -679,7 +679,7 @@ function typedWord(rows, i, said, pr) {
     // row no longer tells the whole story, so "all" does not cover it (inversion, #3727).
     // A warning names a PR by branch or title as often as by number ("oracle-ledger went red; do not
     // merge it"): any warning word after the digest is doubt, and refuses for every PR (red-team, #3727).
-    const WARNS = /\b(?:red|fail(?:ed|ing|s|ure)?|broke|broken|break(?:s|ing)?|hold|holding|do not merge|don'?t merge|revert(?:ed)?|block(?:ed|s|ing)?|eject(?:ed)?|conflict(?:s|ed)?|regress(?:ed|ion)?|flak(?:y|e))\b/i;
+    const WARNS = /\b(?:red|fail(?:ed|ing|s|ure)?|broke|broken|break(?:s|ing)?|hold|holding|do not merge|don'?t merge|do not land|don'?t land|revert(?:ed)?|block(?:ed|s|ing)?|eject(?:ed)?|conflict(?:s|ed)?|regress(?:ed|ion)?|flak(?:y|e)|not ready|not safe|unsafe|leave (?:it|them|that|this) out|skip|wait on|did not pass|didn'?t pass|not pass|errored|error|timed out|timeout|not green)\b|(?:❌|🔴|⚠\uFE0F?|⛔)/iu;
     const warned = rows.slice(at + 1, i).find((r) => r?.type === 'assistant' && WARNS.test(textOf(r)));
     if (warned) return { allow: false, reason: `the session warned after the merge digest ("${textOf(warned).trim().slice(0, 60)}"), so "all" may not hold; post the digest again` };
     const told = rows.slice(at + 1, i).some((r) => r?.type === 'assistant' && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))));
