@@ -17,10 +17,12 @@ The web adapter for `design-space`.
 
 ## Reflow and size
 
-- **Works at 320px wide and at 200% zoom** with no horizontal scroll (WCAG 1.4.10). Test both.
+- **Reflows at 320px wide** with no horizontal scroll (WCAG 1.4.10; 320px is 400% zoom on a 1280px
+  window), and **works at 200% zoom** (WCAG 1.4.4). Test both.
 - **Size components by their container**: `container-type: inline-size` and `@container`, so a card
   adapts to its slot, not to the window. Use viewport breakpoints only for the page frame.
-- **Touch targets are at least 44 × 44px** (`min-block-size: 2.75rem`), with space between them.
+- **Touch targets are at least 44 × 44px** (`min-block-size: 2.75rem; min-inline-size: 2.75rem`),
+  with space between them.
 - **Never fix a height on text.** Let blocks grow; cap width with `--measure`.
 - **Reserve space for what loads late**: `aspect-ratio` on images and embeds, a skeleton the same size
   as the content.

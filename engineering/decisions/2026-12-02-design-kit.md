@@ -56,11 +56,17 @@ here, so nothing is published twice. A print adapter is not built yet.
 
 ## Measured: what browser zoom does to the web type
 
-Chromium, `tokens.css` on a specimen page, 1440px window, zoom emulated as a narrower viewport at a
-higher pixel ratio. Body, compact and meta scale exactly (200% at 200% zoom). Fluid roles grow by less,
-because zoom narrows the viewport: h2–h4 about 190%, h1 163%, hero 151% at 200% zoom; at 300% zoom h1
-220%, hero 194%. No horizontal scroll at 320px or at 200% zoom. A 20px user default lifts body to 20px
-and every role with it. `web-type` states these numbers.
+Computed from the tokens and confirmed in Chromium with `tokens.css` on a specimen page: 1440px window,
+zoom EMULATED as a narrower viewport at a higher pixel ratio, not real browser zoom (#23). Body, compact
+and meta scale exactly (200% at 200% zoom). Fluid roles grow by less, because zoom narrows the viewport:
+h2–h4 about 190%, h1 163%, hero 151% at 200% zoom; at 300% zoom h1 220%, hero 194%. No horizontal
+scroll at 320px or at 200% zoom. A 20px user default lifts body to 20px and every role with it.
+
+WCAG 1.4.4 covers all text, headings included, and auditors disagree on whether fluid headings that
+reach 200% only at a higher zoom pass. `web-type` says so and gives both choices: fluid (the default;
+titles compress on phones) or strict (each display role fixed at its 1280px rem; every role zooms
+exactly). A maker-checker review of the reshape caught the first draft's claim that 1.4.4 protects only
+reading text.
 
 ## How the Studio chat reads it
 

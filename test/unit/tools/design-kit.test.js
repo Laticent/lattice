@@ -1,10 +1,11 @@
 /**
  * The design kit (tools/build-design-kit.mjs): its committed skills are current, its starter
- * tokens.css carries the whole role contract the design-tokens skill names, and every skill
- * the kit builds is a topic the Studio chat offers. engineering/decisions/2026-12-02-design-kit.md.
+ * tokens.css carries the whole role contract the token, color and web skills name, and the web
+ * type tokens hit their endpoints. engineering/decisions/2026-12-02-design-kit.md.
  *
- * The Studio-side half (the chat serves each SKILL.md verbatim) is
- * docs/src/components/studio/architect-agent.test.ts § the design kit on the reading shelf.
+ * Which skills the Studio chat offers (core and review, not web) is tested on the Studio side:
+ * docs/src/components/studio/architect-agent.test.ts § the design kit on the reading shelf, and
+ * docs/e2e/chat-skill-index.spec.ts on the built Studio.
  */
 
 const test = require('node:test');
@@ -81,4 +82,15 @@ test('the web type tokens: body is a fixed 1rem, every fluid role carries a rem 
 test('the kit carries no Lattice deck skills: those are the slides adapter, in the agent kit', async () => {
   const { assembleKit } = await load();
   for (const s of assembleKit().skills) assert.doesNotMatch(s.name, /^lattice-/);
+});
+
+test('each fluid clamp() equals its min at the narrow width and its max at the wide width', async () => {
+  const { webType, WEB_NARROW_PX, WEB_WIDE_PX } = await load();
+  for (const r of webType()) {
+    const m = /^clamp\(([\d.]+)rem, ([\d.]+)rem \+ ([\d.]+)vw, ([\d.]+)rem\)$/.exec(r.css);
+    if (!m) continue;
+    const at = (px) => (Number(m[2]) * 16 + (Number(m[3]) / 100) * px) / 16; // rem, unclamped
+    assert.ok(Math.abs(at(WEB_NARROW_PX) - r.min) < 0.002, `${r.role} at ${WEB_NARROW_PX}px is ${at(WEB_NARROW_PX)}rem, not ${r.min}`);
+    assert.ok(Math.abs(at(WEB_WIDE_PX) - r.max) < 0.002, `${r.role} at ${WEB_WIDE_PX}px is ${at(WEB_WIDE_PX)}rem, not ${r.max}`);
+  }
 });

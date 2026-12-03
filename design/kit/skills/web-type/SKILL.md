@@ -21,11 +21,17 @@ The web adapter for `design-type`. The roles and ratios come from there. Here th
 - **The preferred value always has a `rem` term**, `clamp(<min>rem, <base>rem + <n>vw, <max>rem)`
   as in the table below, never `5vw` alone. A `vw`-only size ignores the user's text-size setting and shrinks when they zoom, which
   fails WCAG 1.4.4 (text resizes to 200%).
-- **Know what zoom does to a fluid role.** Zooming narrows the viewport, so a fluid role grows by less
-  than the zoom. Measured in Chromium at a 1440px window: body, compact and meta scale exactly (200% at
-  200% zoom); h2–h4 reach about 190%, h1 163% and hero 151% at 200% zoom, and pass 200% by 300–400% zoom.
-  Reading text is what WCAG 1.4.4 protects, so keep every reading role fixed rem, and keep max ÷ min
-  at 2.5 or less for any fluid role.
+- **Know what zoom does to a fluid role, and choose.** Zooming narrows the viewport, so any size that
+  responds to the viewport grows by less than the zoom. At a 1440px window and 200% zoom, body, compact
+  and meta reach exactly 200%; h2–h4 about 190%, h1 163% and hero 151%. They pass 200% only at 300–400%
+  zoom. (Computed from the tokens, and confirmed in Chromium by emulating zoom as a narrower viewport
+  at a higher pixel ratio, not by real browser zoom.) WCAG 1.4.4 covers ALL text, headings included,
+  and auditors disagree on whether reaching 200% at a higher zoom passes. So:
+  - **Default (fluid):** titles compress on phones; headings fall short of 200% at 200% zoom. Keep
+    max ÷ min at 2.5 or less.
+  - **Strict:** set each display role to a fixed rem, its 1280px value in the table below. Every
+    role then zooms exactly, and titles no longer compress on phones.
+  Never let a breakpoint or a container query shrink type either: under zoom it fires too.
 - **Nothing reads below `0.75rem` (12px).**
 - **Measure in `ch`.** `max-inline-size: var(--measure)` with `--measure: 65ch`.
 - **Line height is unitless**: about 1.5 for body, 1.1–1.25 for display roles.
