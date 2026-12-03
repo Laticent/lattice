@@ -21,7 +21,8 @@
  * @property {object[]} [sessions] get_session records: id, title, tags
  * @property {Record<string, {title: string, state: string, head?: string, created_at?: string,
  *   merged_at?: string|null, pushed_at?: string|null, living?: {body: string}|null,
- *   plan?: {body: string}|null}>} prs open PRs, and the closed ones something names, by number
+ *   closed_at?: string|null, plan?: {body: string, at?: string}|null}>} prs open PRs, and the closed ones something names, by number
+ * @property {{where: number, at: string, body: string}[]} [planCards] plans kept on issues a session's `plan:issue-N` tag names
  * @property {{prs: {number: number, files?: string[]}[], pairs: {a: number, b: number, files: string[]}[]}} [overlap]
  *   `npm run conflicts -- --json`
  * @property {{number: number, merged_at: string, files: string[]}[]} [merged] PRs merged lately, with their files
@@ -41,6 +42,8 @@ const MAX_PER_HEADING = 3;
 const ACTIVE_DAYS = 7;
 
 const tagsOf = (s) => parseTags(Array.isArray(s?.tags) ? s.tags : []);
+/** `2026-11-30 15:11 UTC`: when a plan was edited or a PR merged. */
+const day = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 const nameOf = (s) => s?.title || s?.id || '?';
 /** The same goal: lower case, no punctuation, one space. */
 export const normalizeGoal = (g) =>
@@ -126,6 +129,16 @@ export function ledger(snap, { all = false } = {}) {
 }
 
 /** A plan card's rows that claim a PR state (`PR 1 · #3581 open`, tools/agent-card.js renderPlan). */
+/**
+ * Every PR or issue a plan card names (`#N`), read from its fenced card only, so the prose after the
+ * card never counts. Real plans name PRs as `(#3616)`, `gated on #2354` or `· #3590 open`; the plan's
+ * own issue or PR is left out by the caller.
+ */
+export function planRefs(body) {
+  const card = /```[^\n]*\n([\s\S]*?)```/.exec(String(body || ''));
+  return [...new Set(prNumbers(card ? card[1] : ''))];
+}
+
 export function planClaims(body) {
   return [...String(body || '').matchAll(/·\s*#(\d+)\s+(open|merged|closed)\b/g)].map((m) => ({ number: Number(m[1]), state: m[2] }));
 }
@@ -165,11 +178,38 @@ export function pass(snap, { all = false } = {}) {
     if (linesOf.size > 1) add('duplicate goals', 'decide', `"${ws[0].goal}" is the goal of ${ws.map((w) => `#${w.number}`).join(' and ')}: keep one`);
   }
 
-  // 3. Stale plans: a plan card row whose claimed state GitHub no longer agrees with.
-  for (const [n, p] of Object.entries(snap.prs || {})) {
-    for (const c of planClaims(p.plan?.body)) {
+  // 3. Stale plans. A plan lives on an open PR (`prs[n].plan`) or on the issue a line's sessions name
+  // with a `plan:issue-N` tag (`planCards`). It is stale when a row claims a state GitHub no longer
+  // agrees with, or when a PR it names merged or closed after the plan's last edit: real plans were
+  // written before their PRs existed and name them only as `(#3616)` or `gated on #2354` (the #3581
+  // plan, 2026-11-30, named #3616 "at the merge gate" for two days after it merged).
+  const plans = [
+    ...Object.entries(snap.prs || {})
+      .filter(([, p]) => p.plan?.body)
+      .map(([n, p]) => ({ where: Number(n), at: p.plan.at || null, body: p.plan.body })),
+    ...(snap.planCards || []),
+  ];
+  const planOwner = (where) => {
+    const s = (snap.sessions || []).find((x) => !/ARCHIVED/.test(x.session_status || '') && tagsOf(x).plan?.n === where);
+    return s ? nameOf(s) : who(byNumber.get(where));
+  };
+  for (const plan of plans) {
+    const claimed = new Set();
+    for (const c of planClaims(plan.body)) {
+      claimed.add(c.number);
       const real = snap.prs?.[c.number]?.state;
-      if (real && real !== c.state) add('stale plans', 'route', `#${n}'s plan says #${c.number} is ${c.state}; it is ${real}: tell ${who(byNumber.get(Number(n)))} to repost the plan`);
+      if (real && real !== c.state) add('stale plans', 'route', `#${plan.where}'s plan says #${c.number} is ${c.state}; it is ${real}: tell ${planOwner(plan.where)} to repost the plan`);
+    }
+    const edited = Date.parse(plan.at);
+    if (!Number.isFinite(edited)) continue;
+    for (const n of planRefs(plan.body)) {
+      if (n === plan.where || claimed.has(n)) continue;
+      const pr = snap.prs?.[n];
+      const changed = pr?.merged_at || (pr?.state === 'closed' ? pr.closed_at : null);
+      const t = Date.parse(changed);
+      if (Number.isFinite(t) && t > edited && t <= now) {
+        add('stale plans', 'route', `#${plan.where}'s plan (last edited ${day(edited)}) names #${n}, which ${pr.merged_at ? 'merged' : 'closed'} ${day(t)}: tell ${planOwner(plan.where)} to repost the plan`);
+      }
     }
   }
 

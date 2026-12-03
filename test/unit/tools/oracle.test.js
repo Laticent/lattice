@@ -3,6 +3,7 @@
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 
 const REPO = path.join(__dirname, '..', '..', '..');
 let oracle;
@@ -196,4 +197,52 @@ test('superseded uses the push time only: a comment edit after a merge does not 
   assert.deepEqual(oracle.pass(snap).items, []);
   snap.prs[60].pushed_at = '2026-11-30T10:00:00Z';
   assert.equal(oracle.pass(snap).items.length, 1);
+});
+
+test('stale plans, replayed from the real #3581 plan: it fires once #3616 merges, and is quiet just before', () => {
+  // The plan card exactly as posted on issue #3581 (last edited 2026-11-30 13:42 UTC); #3616 merged at
+  // 15:11 that day, and #2354 is still open. The Storage Desk's session carries the plan:issue-3581 tag.
+  const body = fs.readFileSync(path.join(REPO, 'test', 'fixtures', 'oracle', 'plan-3581.md'), 'utf8');
+  const at = (now, merged) => ({
+    now,
+    sessions: [{ id: 'session_01DPMMjGsBXjjiuVzjpAr5bU', title: '🗄️ Storage Desk', session_status: 'SESSION_STATUS_IDLE', tags: ['desk:storage', 'line:storage-vault', 'plan:issue-3581', 'pr:3616'] }],
+    planCards: [{ where: 3581, at: '2026-11-30T13:42:16Z', body }],
+    prs: { 3616: merged ? { title: 'slice 3', state: 'merged', merged_at: '2026-11-30T15:11:10Z' } : { title: 'slice 3', state: 'open' }, 2354: { title: 'desktop', state: 'open' } },
+  });
+  assert.deepEqual(oracle.planRefs(body), [3581, 3616, 2354]);
+  assert.deepEqual(oracle.pass(at('2026-11-30T15:10:00Z', false)).items, []);
+  const { items } = oracle.pass(at('2026-11-30T15:12:00Z', true));
+  assert.equal(items.length, 1);
+  assert.match(items[0].text, /^#3581's plan \(last edited 2026-11-30 13:42 UTC\) names #3616, which merged 2026-11-30 15:11 UTC: tell 🗄️ Storage Desk to repost the plan$/);
+  // An edit after the merge makes the plan current again.
+  const fresh = at('2026-11-30T15:12:00Z', true);
+  fresh.planCards[0].at = '2026-11-30T15:11:30Z';
+  assert.deepEqual(oracle.pass(fresh).items, []);
+});
+
+test('gates opened, replayed from 2026-12-02: #3765 waited on #3751, #3726 on #3762; each fires at the merge, quiet before', () => {
+  // Real numbers and merge times. The living comments are built as npm run card -- --living now must
+  // build them: goal and waits_on are required in every brief.
+  const living = (goal, waitsOn) =>
+    relay.buildLivingBody({ cardText: '```\ncard\n```', card: { card: 'continuation', priorities: [{ title: 'x' }], context: { goal, waits_on: waitsOn, unblocks: 'none' } }, holder: 'J · session_X', since: 'S', checkpoint: 'C', head: 'abc1234' });
+  const cases = [
+    { pr: 3765, title: 'site(home)', on: 3751, merged: '2026-12-02T19:39:03Z', session: '🏠 Home Redesign', tag: 'line:home-redesign' },
+    { pr: 3726, title: 'feat(cc-query): /meter', on: 3762, merged: '2026-12-02T16:06:20Z', session: '🔁 Workflow · PR Overlap Tool', tag: 'line:pr-overlap' },
+  ];
+  for (const c of cases) {
+    const snap = (now, merged) => ({
+      now,
+      sessions: [{ id: `session_${c.pr}`, title: c.session, session_status: 'SESSION_STATUS_IDLE', tags: [c.tag, `pr:${c.pr}`] }],
+      prs: {
+        [c.pr]: { title: c.title, state: 'open', pushed_at: '2026-12-02T12:00:00Z', living: { body: living(c.title, `#${c.on}`) } },
+        [c.on]: merged ? { title: 'gate', state: 'merged', merged_at: c.merged } : { title: 'gate', state: 'open' },
+      },
+    });
+    const before = new Date(Date.parse(c.merged) - 60e3).toISOString();
+    const after = new Date(Date.parse(c.merged) + 60e3).toISOString();
+    assert.deepEqual(oracle.pass(snap(before, false)).items, [], `#${c.pr} before`);
+    const { items } = oracle.pass(snap(after, true));
+    assert.deepEqual(items.map((i) => i.heading), ['gates opened'], `#${c.pr} after`);
+    assert.equal(items[0].text, `tell ${c.session}: #${c.on} merged (#${c.pr} waits on it)`);
+  }
 });

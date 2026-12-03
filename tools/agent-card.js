@@ -245,8 +245,9 @@ const SCHEMAS = {
         type: 'object',
         // goal, waits_on and unblocks are the oracle's data (tools/oracle-core.mjs): every brief
         // carries them, "none" when there is none, and the living comment's BATON block repeats them.
-        // Optional while sessions mid-flight move their briefs over; the ledger names a line without them.
-        required: ['shipped', 'read_first', 'state'],
+        // goal and waits_on are required (owner, 2026-12-03): with them optional no session wrote them,
+        // so the oracle's duplicate-goal and gate-opened checks had no input at all (#3727 replay).
+        required: ['shipped', 'read_first', 'state', 'goal', 'waits_on'],
         additionalProperties: false,
         properties: { swimlane: str, shipped: str, read_first: str, state: str, decisions: str, goal: str, waits_on: str, unblocks: str },
       },

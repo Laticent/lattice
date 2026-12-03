@@ -216,7 +216,7 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    - where to record owner answers (§The owner's word, rule 2).
 
    Its context also carries the oracle's three lines, `goal`, `waits_on` and `unblocks` (`none` when there
-   is none), which the living comment repeats (`workflow/fleet.md` §🔮 Oracle).
+   is none; `goal` and `waits_on` are required), which the living comment repeats (`workflow/fleet.md` §🔮 Oracle).
 2. **A desk's brief opens with `[from desk:<lane> session_<id>, not the owner]`**, because a session a
    desk starts gets its brief as its first turn with nothing marking it as the desk's. It says that a
    merge, arming auto-merge, a takeover and dropping work still need the owner's own word in this

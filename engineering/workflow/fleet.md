@@ -99,7 +99,9 @@ Code: `tools/oracle-core.mjs` (pure), `tools/oracle.mjs` (`npm run oracle`), and
 words), `waits_on` (the `#N` it needs merged first, or `none`) and `unblocks` (the `#N` waiting on it, or
 `none`). The continuation card prints them (`none written` when a brief leaves them out, which the ledger
 then shows), and the living comment's BATON block repeats them as `goal:`, `waits on:` and `unblocks:`,
-where `parseLiving` reads them. They stay optional while sessions mid-flight move their briefs over. A 🗺️ plan card can carry
+where `parseLiving` reads them. `goal` and `waits_on` are **required** (owner, 2026-12-03): `npm run card` refuses a brief
+without them, `none` included, because while they were optional no session wrote them and the oracle's duplicate-goal
+and gate-opened checks had nothing to read. A 🗺️ plan card can carry
 the same three fields, and it must name its **prior work**: the earlier work the line builds on or
 replaces. A plan whose `prior_work` is empty or `none` is refused.
 
@@ -118,7 +120,7 @@ tagged `decide` (the owner's call) or `route` (the command center sends one line
 |---|---|---|
 | overlaps | two PRs on different lines in the same files | `npm run conflicts -- --json` |
 | duplicate goals | the same written goal on two lines | the living comments' `goal:` |
-| stale plans | a plan row whose claimed PR state GitHub no longer agrees with | the newest 🗺️ plan card on each PR |
+| stale plans | a plan row whose claimed PR state GitHub no longer agrees with, or a `#N` the plan names that merged or closed after the plan's last edit | the newest 🗺️ plan card on each PR, and on each issue a live session's `plan:issue-N` tag names |
 | superseded | PRs merged after an open PR's last push that rewrote its files | the last two days' merges and their files |
 | expired facts | a shared fact past its expiry | the "Fleet facts" issue (oracle PR 2) |
 | gates opened | `waits on: #N` where #N merged; a merged `raise-for: #N` raise whose #N closed unmerged (the raise rule from #3719) | living comments; `git log origin/main` |

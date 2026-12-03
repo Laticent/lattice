@@ -30,11 +30,11 @@ import path from 'node:path';
 import { answer, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
-import { planClaims, prNumbers, raiseLinks } from './oracle-core.mjs';
+import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
 const { MARKER, parseLiving, tipHolder } = require('./relay-core.js');
-const { loadProject } = require('./fleet-meta.js');
+const { loadProject, parseTags } = require('./fleet-meta.js');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
@@ -113,7 +113,7 @@ async function prFacts(reader, repo, n) {
     pushed_at: ci?.started_at || null,
     card: card ? { body: card.body } : null,
     living: living ? { body: living.body } : null,
-    plan: plan ? { body: plan.body } : null,
+    plan: plan ? { body: plan.body, at: plan.updated_at } : null,
     // The baton's holder, as `npm run baton` reads it: /archive judges a held baton by the verdict, not the comment's text.
     holder: tipHolder(commits, p.head.sha),
   };
@@ -196,11 +196,25 @@ async function withOracle(snap, o, reader) {
   for (const p of Object.values(snap.prs)) {
     for (const n of prNumbers(parseLiving(p.living?.body)?.waitsOn)) named.add(n);
     for (const c of planClaims(p.plan?.body)) named.add(c.number);
+    for (const n of planRefs(p.plan?.body)) named.add(n);
   }
+  // Plans kept on issues: each live session's `plan:issue-N` tag names one (#3581's plan lives there).
+  const issues = [...new Set((snap.sessions || []).filter((s) => !/ARCHIVED/.test(s.session_status || '')).map((s) => parseTags(s.tags || []).plan).filter((t) => t?.kind === 'issue').map((t) => t.n))];
+  snap.planCards = [];
+  await pool(issues, CONCURRENCY, async (n) => {
+    try {
+      const card = (await reader.pages(`repos/${o.repo}/issues/${n}/comments`)).filter((c) => /^```\n🗺️ Plan/m.test(c.body || '')).pop();
+      if (card) snap.planCards.push({ where: n, at: card.updated_at, body: card.body });
+    } catch {
+      (snap.unreadPrs ||= []).push(n);
+    }
+  });
+  for (const c of snap.planCards) for (const n of planRefs(c.body)) if (n !== c.where) named.add(n);
   await pool([...named].filter((n) => !snap.prs[n]), CONCURRENCY, async (n) => {
     try {
-      const p = await reader.get(`repos/${o.repo}/pulls/${n}`);
-      snap.prs[n] = { title: p.title, state: p.merged_at ? 'merged' : p.state };
+      const p = await reader.get(`repos/${o.repo}/issues/${n}`);
+      const merged = p.pull_request?.merged_at || null;
+      snap.prs[n] = { title: p.title, state: merged ? 'merged' : p.state, merged_at: merged, closed_at: p.closed_at };
     } catch {
       (snap.unreadPrs ||= []).push(n);
     }
