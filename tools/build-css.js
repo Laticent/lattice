@@ -590,9 +590,33 @@ function assemble() {
   const parts = [BANNER];
   const marks = [{ id: 'banner', source: null, at: 0 }];
   const mark = (id, source) => marks.push({ id, source, at: parts.length });
+  // THE EXTENSIONS' DOCUMENT-LEVEL STYLES (contributes.globalStyles; lib/plugins/global-styles.js): every plugin's
+  // `<name>.global.css`, normalized, as one small module FIRST, right after the `@theme` comment and before every core
+  // rule, so any core rule of the same specificity wins (we cannot layer it: a partial @layer is vetoed, HARD RULE #26).
+  // The contract keeps it from winning another way: bare html/body/:root selectors, no !important, counters and the
+  // plugin's own --<plugin>-* properties only. A rule that reaches every page is the plugin's to declare, never a
+  // library's to slip in: KaTeX's `body{counter-reset:…}` is restated in lib/plugins/math/math.global.css, and the
+  // vendored copy is dropped below (an undeclared one fails the build). Outside the katex module, a rule every page
+  // matches does not put 22 KB of KaTeX on every deck's style floor (tools/style-needs.js keys a module on its selectors).
+  const { PLUGIN_GLOBAL_SOURCES } = require('../lib/plugins/styles.generated.js');
+  const { globalSheetRules, liftDeclared } = require('../lib/plugins/global-styles.js');
+  const declared = {};
+  for (const [plugin, rel] of Object.entries(PLUGIN_GLOBAL_SOURCES || {})) declared[plugin] = globalSheetRules(fs.readFileSync(path.join(ROOT, rel), 'utf8'), rel, plugin);
+  const globalRules = Object.values(declared).flat();
+  // The global module goes after HEAD_SOURCES[0] (lib/_theme.css), so that file must hold no rule, or a core rule would
+  // precede it and lose the tie the contract promises it wins.
+  if (/\{/.test((readIfExists(HEAD_SOURCES[0]) || '').replace(/\/\*[\s\S]*?\*\//g, ''))) {
+    throw new Error(`${HEAD_SOURCES[0]} holds a rule: the extensions' global module must come before every core rule (lib/plugins/global-styles.js)`);
+  }
   // Marp @theme must come before any @layer or other at-rule that
   // affects parsing, so HEAD sources come first.
   for (const rel of HEAD_SOURCES) {
+    // The extensions' global module, right after lib/_theme.css (which holds only the `@theme` comment, no rule).
+    if (rel !== HEAD_SOURCES[0] && !marks.some((m) => m.id === 'extensions-global') && globalRules.length) {
+      mark('extensions-global', null);
+      parts.push("/* === the extensions' document-level styles (contributes.globalStyles) === */");
+      parts.push(`${globalRules.join('\n')}\n`);
+    }
     mark(`head:${path.basename(rel, '.css')}`, rel);
     // The self-hosted @font-face block takes the cascade slot the Google
     // `@import` used to hold (top of base.tokens.css) — see lib/fonts/text-faces.js.
@@ -621,7 +645,7 @@ function assemble() {
   if (katex) {
     mark('katex', null);
     parts.push('/* === KaTeX base stylesheet — vendored from the katex package, fonts self-hosted → dist/fonts/ === */');
-    parts.push(katex);
+    parts.push(liftDeclared(katex, declared.math || [], 'lib/plugins/math/vendor/katex/katex.min.css'));
   }
   // Declare the cascade once for the whole bundle (reserved for future
   // use — see file header for why @layer is inactive today). The inert-note

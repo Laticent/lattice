@@ -333,7 +333,7 @@ function holdHostLock(room: string): Promise<(() => void) | null> {
 type AwState = { peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
 /** The panels and views presence may name (live-model.ts types them; the lists live here, with the lazy code). */
 const LIVE_PANELS: readonly LiveDoing['panel'][] = ['coach', 'lenses', 'library', 'live'];
-const LIVE_VIEWS: readonly LiveDoing['view'][] = ['compose', 'fabricate', 'article'];
+const LIVE_VIEWS: readonly LiveDoing['view'][] = ['compose', 'foundry', 'article'];
 /** A `doing` field as a peer sent it, or undefined: a panel and a view from the fixed lists, and a boolean. */
 export const cleanDoing = (v: unknown): LiveDoing | undefined => {
 	if (!v || typeof v !== 'object') return undefined;
@@ -1868,8 +1868,8 @@ export class LiveController {
 				}
 			}
 			const doing = this.following ? placeOf(r.view.of(this.following).all(), byPeer.get(this.following)?.doing) : undefined;
-			// Fabricate is a workspace of one's own, never mirrored: leaving it would throw away the follower's work.
-			const view = doing && doing.view !== 'fabricate' && this.deps.view !== 'fabricate' ? doing.view : this.deps.view;
+			// Foundry is a workspace of one's own, never mirrored: leaving it would throw away the follower's work.
+			const view = doing && doing.view !== 'foundry' && this.deps.view !== 'foundry' ? doing.view : this.deps.view;
 			const mirrors = !!this.host.canFollowDoing?.();
 			const rawMoves = mirrors && this.following ? settingsMoves(r.view.of(this.following).all(), { inspector: followBus.getLocal('inspector'), section: followBus.getLocal('section') }) : [];
 			// A move is applied once per value; but a section id both panels have (`look`) rides along with a panel change.

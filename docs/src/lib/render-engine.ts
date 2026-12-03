@@ -2,7 +2,7 @@
 // through — so an engine-loading gate is ONE edit, not N.
 //
 // WHY THIS EXISTS. Every docs render surface (single-slide-render.ts,
-// playground-engine.ts, the Studio's Fabricate faculties, share-export.ts
+// playground-engine.ts, the Studio's Foundry faculties, share-export.ts
 // — the Workbench studios and the Studio's Share/export pipeline) used to call
 // `window.LatticePlayground.render(...)` directly. That stopped being enough
 // once KaTeX needed to load lazily (~78.5KB gz, was 13.5% of the engine bundle
@@ -86,6 +86,10 @@ export type RenderMarkdownOpts = {
 	 *  for all of a deck's slides (lib/core/pane-css.js `stablePaneScope`). Set by the single-slide frame
 	 *  only; an export leaves it unset and keeps the exact-classes sheet. */
 	stablePaneSheet?: boolean;
+	/** The build-precomposed default preview sheet (theme-font-urls.mjs `PREPARED_PREVIEW_FILE`): the
+	 *  engine uses it in place of composing one, and only for a preview render of the default `cuoio`
+	 *  HD deck with no panes while neither `lattice` nor `cuoio` is registered (lib/engine/index.js). */
+	preparedPreviewCss?: { css: string };
 	/** Will this render be split by measurement (lib/engine/index.js `activeMeasured`)? Unset: the deck's `fit:` decides.
 	 *  `false` for a surface that shows a slide unsplit (the Studio's Present and slide overview), so a chart on a phone
 	 *  page keeps the room its key insight takes there instead of being drawn for a page the insight has left. */

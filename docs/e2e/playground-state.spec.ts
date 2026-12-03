@@ -1,3 +1,4 @@
+import { stubMermaidRuntime } from './mermaid-stub';
 import { appToast, controlReady, expect, test } from './studio-fixture';
 
 // PR 5 of the Specimen Book plan (2026-07-05 decision §4/§6): the playground
@@ -13,9 +14,7 @@ const COMPONENT_KEY = 'lattice-docs-pg-component';
 // The engine paint is irrelevant here; stub the heavy externals like
 // playground-paint.spec.ts does so state assertions aren't network-gated.
 test.beforeEach(async ({ context }) => {
-	await context.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};' }),
-	);
+	await stubMermaidRuntime(context);
 	await context.route(/katex.*\.css($|\?)/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	await context.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });

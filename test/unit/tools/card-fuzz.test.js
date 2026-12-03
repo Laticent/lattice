@@ -9,12 +9,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const YAML = require('yaml');
 const { renderCard, renderFleetTable, displayWidth, WIDTH } = require('../../../tools/agent-card');
-const { loadDesks, loadProject, validateRegistry, parseTags, checkFleet, ledgerFromTags } = require('../../../tools/fleet-meta');
+const { loadDesks, loadProject, loadPlainWords, validateRegistry, parseTags, checkFleet, ledgerFromTags } = require('../../../tools/fleet-meta');
 const { mulberry32 } = require('../../helpers/regex-differential');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const desks = loadDesks();
-const OPTS = { desks, ...loadProject() };
+const OPTS = { desks, ...loadProject(), plainWords: loadPlainWords() };
 const CORPUS = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'card-fuzz-corpus.json'), 'utf8'));
 const KINDS = ['pre-merge', 'standup', 'continuation', 'decision', 'fleet', 'meter', 'plan'];
 const load = (name) => YAML.parse(fs.readFileSync(path.join(ROOT, 'engineering', 'card-examples', `${name}.yml`), 'utf8'));

@@ -1,7 +1,17 @@
 {
-  "_about": "The project's own values for the fleet tools (tools/fleet-meta.js loadProject): the code stays domain-free, and another project changes this file, not the code. `repo` is where PR links point. `allowances` names each budget metric a 🗺️ plan may carry an allowance for (engineering/workflow/fleet.md §🗺️ Plan gate): its unit, and the JSON file and key whose entries are the metric's allowed keys. Lattice's one metric is route-bytes: eager-JS bytes per route in docs/route-budget.json.",
+  "_about": "The project's own values for the fleet tools (tools/fleet-meta.js loadProject): the code stays domain-free, and another project changes this file, not the code. `repo` is where PR links point. `allowances` names each budget metric a 🗺️ plan may carry an allowance for (engineering/workflow/fleet.md §🗺️ Plan gate): its unit, and the JSON file and key whose entries are the metric's allowed keys. Lattice's one metric is route-bytes: eager-JS bytes per route in docs/route-budget.json. `deadline` ({ at, label }) is the owner's date /meter shows next to the reset, with the usage projected at it (owner via the command center, 2026-12-01).",
   "repo": "https://github.com/Laticent/lattice",
   "allowances": {
-    "route-bytes": { "unit": "B", "keys": { "file": "docs/route-budget.json", "path": "routes" } }
+    "route-bytes": {
+      "unit": "B",
+      "keys": {
+        "file": "docs/route-budget.json",
+        "path": "routes"
+      }
+    }
+  },
+  "deadline": {
+    "at": "2026-12-04T02:00:00Z",
+    "label": "the owner's deadline"
   }
 }

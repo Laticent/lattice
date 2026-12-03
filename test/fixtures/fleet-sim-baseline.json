@@ -4,8 +4,8 @@
     "10 PRs": {
       "messages": 30,
       "wakes": {
-        "min": 16,
-        "max": 25,
+        "min": 19,
+        "max": 26,
         "at": 25
       },
       "idleWakes": {
@@ -13,8 +13,8 @@
         "max": 2,
         "at": 1
       },
-      "ownerQuestions": 10,
-      "ownerKeystrokes": 27,
+      "ownerQuestions": 2,
+      "ownerKeystrokes": 11,
       "known": {
         "idle-wake": {
           "min": 1,
@@ -24,66 +24,6 @@
       }
     },
     "30 PRs": {
-      "messages": 90,
-      "wakes": {
-        "min": 36,
-        "max": 50,
-        "at": 41
-      },
-      "idleWakes": {
-        "min": 1,
-        "max": 2,
-        "at": 1
-      },
-      "ownerQuestions": {
-        "min": 13,
-        "max": 23,
-        "at": 17
-      },
-      "ownerKeystrokes": {
-        "min": 37,
-        "max": 54,
-        "at": 43
-      },
-      "known": {
-        "idle-wake": {
-          "min": 1,
-          "max": 2,
-          "at": 1
-        }
-      }
-    },
-    "100 PRs": {
-      "messages": 300,
-      "wakes": {
-        "min": 105,
-        "max": 132,
-        "at": 105
-      },
-      "idleWakes": {
-        "min": 0,
-        "max": 1,
-        "at": 0
-      },
-      "ownerQuestions": {
-        "min": 16,
-        "max": 31,
-        "at": 19
-      },
-      "ownerKeystrokes": {
-        "min": 76,
-        "max": 98,
-        "at": 80
-      },
-      "known": {
-        "idle-wake": {
-          "min": 0,
-          "max": 1,
-          "at": 0
-        }
-      }
-    },
-    "30 PRs, auto on": {
       "messages": 90,
       "wakes": {
         "min": 39,
@@ -97,12 +37,42 @@
         "at": 5
       },
       "ownerKeystrokes": {
-        "min": 25,
-        "max": 27,
-        "at": 25
+        "min": 17,
+        "max": 19,
+        "at": 17
       },
       "known": {
         "idle-wake": 1
+      }
+    },
+    "100 PRs": {
+      "messages": 300,
+      "wakes": {
+        "min": 106,
+        "max": 125,
+        "at": 106
+      },
+      "idleWakes": {
+        "min": 1,
+        "max": 2,
+        "at": 1
+      },
+      "ownerQuestions": {
+        "min": 13,
+        "max": 18,
+        "at": 18
+      },
+      "ownerKeystrokes": {
+        "min": 33,
+        "max": 43,
+        "at": 43
+      },
+      "known": {
+        "idle-wake": {
+          "min": 1,
+          "max": 2,
+          "at": 1
+        }
       }
     },
     "desks plus workers": {
@@ -118,7 +88,7 @@
         "at": 0
       },
       "ownerQuestions": 1,
-      "ownerKeystrokes": 17,
+      "ownerKeystrokes": 9,
       "known": {
         "idle-wake": {
           "min": 0,
@@ -137,7 +107,7 @@
       "wakes": 10,
       "idleWakes": 1,
       "ownerQuestions": 0,
-      "ownerKeystrokes": 15,
+      "ownerKeystrokes": 7,
       "known": {
         "idle-wake": 1
       }
@@ -152,60 +122,25 @@
         "idle-wake": 1
       }
     },
-    "night mode": {
-      "messages": 18,
-      "wakes": {
-        "min": 20,
-        "max": 31,
-        "at": 23
-      },
-      "idleWakes": {
-        "min": 10,
-        "max": 19,
-        "at": 12
-      },
-      "ownerQuestions": 1,
-      "ownerKeystrokes": 40,
-      "known": {
-        "idle-wake": {
-          "min": 10,
-          "max": 19,
-          "at": 12
-        }
-      }
-    },
-    "auto on and off": {
+    "stop and go": {
       "messages": 15,
       "wakes": {
         "min": 13,
         "max": 16,
-        "at": 14
+        "at": 13
       },
       "idleWakes": {
         "min": 1,
-        "max": 2,
-        "at": 2
-      },
-      "ownerQuestions": {
-        "min": 2,
         "max": 3,
-        "at": 2
+        "at": 1
       },
-      "ownerKeystrokes": {
-        "min": 55,
-        "max": 57,
-        "at": 55
-      },
+      "ownerQuestions": 1,
+      "ownerKeystrokes": 66,
       "known": {
         "idle-wake": {
           "min": 1,
-          "max": 2,
-          "at": 2
-        },
-        "queued-auto-on": {
-          "min": 0,
-          "max": 2,
-          "at": 0
+          "max": 3,
+          "at": 1
         }
       }
     },
@@ -227,8 +162,8 @@
         "at": 8
       },
       "idleWakes": 1,
-      "ownerQuestions": 4,
-      "ownerKeystrokes": 31,
+      "ownerQuestions": 3,
+      "ownerKeystrokes": 29,
       "known": {
         "idle-wake": 1,
         "owner-answers-twice": 1
@@ -236,10 +171,14 @@
     },
     "two sessions on one test": {
       "messages": 11,
-      "wakes": 8,
+      "wakes": {
+        "min": 7,
+        "max": 8,
+        "at": 8
+      },
       "idleWakes": 1,
-      "ownerQuestions": 2,
-      "ownerKeystrokes": 11,
+      "ownerQuestions": 0,
+      "ownerKeystrokes": 7,
       "known": {
         "duplicate-blocker": 1,
         "idle-wake": 1
@@ -249,8 +188,8 @@
       "messages": 7,
       "wakes": 7,
       "idleWakes": 1,
-      "ownerQuestions": 2,
-      "ownerKeystrokes": 11,
+      "ownerQuestions": 0,
+      "ownerKeystrokes": 7,
       "known": {
         "idle-wake": 1
       }

@@ -1,5 +1,5 @@
 /**
- * ONE RULE FOR "IS THIS NAME TAKEN BY A DIFFERENT RECORD" — shared by all three Fabricate
+ * ONE RULE FOR "IS THIS NAME TAKEN BY A DIFFERENT RECORD" — shared by all three Foundry
  * faculties (theme, component, finish) instead of written out three times.
  *
  * WHY THIS IS A MODULE AND NOT THREE ONE-LINERS. It was three one-liners, and it took

@@ -45,8 +45,9 @@ Three things to notice:
 2. **Headings** separate slides by default — each `##` starts a new one (and a
    `---` still works too). Set `split: rule` for separators-only (see The
    `split:` key below).
-3. **`<!-- @meta{layout=NAME} -->`**, the slide's record, picks the component for that slide. The
-   component decides the structure; your Markdown fills the slots.
+3. **The slide's record, `@meta{layout=NAME}`**, picks the component for that slide. You write it
+   inside an HTML comment: `<!-- @meta{layout=NAME} -->`. The component decides the structure;
+   your Markdown fills the slots.
 
 ## Picking a component
 
@@ -78,7 +79,7 @@ content:
 - `inventory` — the default: numbered rows with hairline rules and an accent insight band
 - `inventory cards` — an equal grid of cards with the insight as a centered pull-quote
 - `inventory timeline` — a horizontal numbered run with the insight above
-- `inventory editorial` — a magazine split: the insight beside a ruled item column
+- `inventory magazine` — a magazine split: the insight beside a ruled item column
 
 Write the list once, then swap `<!-- @meta{layout=inventory} -->` for
 `inventory cards` (and so on) to try each. The variants are looks of the one
@@ -184,7 +185,7 @@ theme: indaco
 ## Second topic        ← another slide
 ```
 
-A slide's `<!-- @meta{layout=NAME} -->` record and its eyebrow are written *above*
+A slide's `@meta{layout=NAME}` record (`<!-- @meta{layout=NAME} -->`) and its eyebrow are written *above*
 the heading (so the eyebrow renders above the title) and **stay with that
 slide** — the break is pulled back over them, never orphaning onto the slide
 before. The default is also **hybrid**: an explicit `---` still forces a break,
@@ -421,7 +422,7 @@ Every one of them is a **switch**, and every switch is spelled the same way:
 | Logo | `logo: …`, or `class: no-logo` | `no-logo` · `with-logo` | on once you set `logo:` |
 
 A front-matter `class:` reaches **every** slide, including one that sets its own
-`class=` in its `<!-- @meta{…} -->` record: the slide's classes are added to the deck's, never swapped
+`class=` in its `@meta{…}` record (`<!-- @meta{class=…} -->`): the slide's classes are added to the deck's, never swapped
 for them. (That is Lattice's rule. Marp's own is the opposite, a slide's classes
 replace the deck's, so in a deck Marp renders, put deck-wide classes in the
 settings block below.) So `class: no-progress` takes the rail off everywhere, and one slide

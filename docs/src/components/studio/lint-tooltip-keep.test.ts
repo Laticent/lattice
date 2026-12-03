@@ -3,10 +3,10 @@ import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import { keepTooltipOnSameDiagnostics } from './lint-tooltip-keep';
 
-const DOC = 'line one\n<!-- @meta{layout=image, class=spotlight image-card-clear} -->\nline three\n';
+const DOC = 'line one\n<!-- @meta{layout=image, class=full-bleed image-card-clear} -->\nline three\n';
 const at = DOC.indexOf('<!--');
 const end = DOC.indexOf('-->') + 3;
-const thin = (): Diagnostic => ({ from: at, to: end, severity: 'warning', source: 'thin-card-no-ink', message: 'A spotlight card at 0%.' });
+const thin = (): Diagnostic => ({ from: at, to: end, severity: 'warning', source: 'thin-card-no-ink', message: 'A full-bleed card at 0%.' });
 const other = (): Diagnostic => ({ from: at, to: end, severity: 'warning', source: 'unknown-class', message: 'Did you mean content?', actions: [{ name: 'Fix', apply() {} }] });
 
 function withDiags(diags: Diagnostic[]) {
@@ -34,7 +34,7 @@ describe('keepTooltipOnSameDiagnostics', () => {
 	});
 	it('falls back to CodeMirror when the thin-card diagnostics under the tooltip changed', () => {
 		const s = withDiags([thin()]);
-		const tr = s.update(setDiagnostics(s, [{ ...thin(), message: 'A spotlight card at 20%.' }]));
+		const tr = s.update(setDiagnostics(s, [{ ...thin(), message: 'A full-bleed card at 20%.' }]));
 		expect(keepTooltipOnSameDiagnostics(tr, at, end)).toBeNull();
 	});
 });

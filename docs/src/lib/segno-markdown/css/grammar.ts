@@ -70,9 +70,9 @@ export const NL = '\n\r\f';
 export const WS = ` \t${NL}`;
 const HEX = '0123456789abcdefABCDEF';
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-// What a name is read from: ASCII letters, digits, `_`, `-`, and an escape. A non-ASCII character
-// ends a name here (it continues one in CSS): the scanner then sees a `url(` the browser does not,
-// which is the safe side.
+// What a name is read from: ASCII letters, digits, `_`, `-`, an escape, and (in `top` and `sheet`) any non-ASCII
+// character, as in CSS. Ending a name at a non-ASCII character was once called the safe side, since the scanner then saw
+// a `url(` the browser does not; it is not: that phantom `url(#")` leaves a quote that swallows a real one (Segno P5c).
 const NAME_START = `${LETTERS}_-`;
 const NAME_CHAR = `${NAME_START}0123456789`;
 // The longest spelling of `url(`: three letters of at most nine characters (`\` + six digits + CRLF)
@@ -90,7 +90,6 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
   /** One to six hex digits, then the one whitespace that belongs to the escape. */
   const hexTail = (k: number): Expr => (k === 1 ? g(opt(hex)) : g(opt(seq(hex, hexTail(k - 1)))));
   const esc = ref('escape');
-  const name = g(many(alt(esc, chars(NAME_CHAR, 'a name character'))));
   const string = (q: string): Expr => ref(q === '"' ? 'stringDq' : 'stringSq');
   /** A string token for quote `q`: an escape, a line continuation, or a character that is neither the
    *  quote nor a newline. A newline ends a BAD string and is read again. */
@@ -108,15 +107,41 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
   // u = 75, U = 55; r = 72, R = 52; l = 6c, L = 4c.
   const urlName = seq(urlLetter('uU', '75', '5'), urlLetter('rR', '75', '2'), urlLetter('lL', '64', 'cC'), '(');
 
-  const specials = `/"'@(){}[]\\${NAME_START}`;
+  // A name holds a non-ASCII character, as in CSS (§4.3.9): `éurl(` is one name and a `(`, never a `url(`.
+  const nameCharWide = set(charset.union(charset.ofChars(NAME_CHAR), [0x80, 0xffff]), 'a name character');
+  const nameStartWide = set(charset.union(charset.ofChars(NAME_START), [0x80, 0xffff]), 'a name start');
+  const wideName = ref('wideName');
+  const identStart = alt(esc, nameStartWide);
+  // A digit run and the name right after it are ONE run of text: CSS reads `1url(` as the dimension `1url` and a `(`,
+  // never a `url(`. Reading the digits apart once made `1url(#")` a url token whose leftover quote opened a string that
+  // swallowed a later, real remote `url()`, past the gates and the diagram sanitizer (Segno P5c, the red team).
+  const DIGITS = '0123456789';
+  // The run is digits only: a `.` belongs to a number only with a digit after it, so `1.url(` is the number `1`, a `.` and a
+  // real `url(` (taking the `.` once hid the url's `/*` text as a comment, the red team's last pass). CSS reads `1.5url(`
+  // and `1e3url(` as one dimension each; here they are `1`, `.` and `5url`, and `1` and `e3url`: other runs, never a
+  // `url(`, which is the decision that matters.
+  const dimension = seq(chars(DIGITS, 'a digit'), g(many(chars(DIGITS, 'a digit'))), g(opt(seq(identStart, wideName))));
+  // `<!--` is one token (CDO, §4.3.1), so `<!--url(` is a CDO and a real `url(`, never a `<!` and a function named
+  // `--url`, whose `(` turned the url's `/*` text into a comment that hid a later remote url() (the #3729 grader).
+  // `<` ends a run of other characters so the CDO is tried wherever one can start, mid-value included; a `<` that starts
+  // no CDO is a character of its own.
+  const cdo = alt(attempt(seq('<!--'), { max: 4, next: S.charset.ANY }), '<');
+  // A `#` takes the name after it (a hash, §4.3.1), so `#url(` is the hash `#url` and a `(`, never a `url(`: as text,
+  // the `#` left `url(#")` a phantom url whose quote hid a later remote one (the #3729 grader).
+  const hashToken = seq('#', wideName);
+  const specials = `/"'@#<(){}[]\\${NAME_START}${DIGITS}`;
   const cssSpec: CssGrammarSpec = {
     start: 'top',
     stops: ['url', 'body'],
     rules: {
       wsUnit: alt(seq('\r', g(opt('\n'))), chars(' \t\n\f', 'a space')),
       hexEscape: seq(hex, hexTail(5), g(opt(wsUnit))),
-      // A backslash and what it escapes. At the end of the input the backslash stands alone.
-      escape: seq('\\', g(opt(alt(ref('hexEscape'), noneOf(HEX, 'an escaped character'))))),
+      wideName: g(many(alt(esc, nameCharWide))),
+      // A backslash and what it escapes. At the end of the input the backslash stands alone, and so it does before a
+      // newline: outside a string a backslash and a newline are NOT an escape (CSS Syntax §4.3.8), so the newline is
+      // read again as whitespace. Reading the pair as an escape joined `\<newline>url(` into one function token, and the
+      // `/*` after its `(` opened a comment that hid a real remote url() from the gates (Segno P5c, the red team).
+      escape: seq('\\', g(opt(alt(ref('hexEscape'), noneOf(HEX + NL, 'an escaped character'))))),
       stringDq: stringRule('"'),
       stringSq: stringRule("'"),
       top: g(many(ref('token'))),
@@ -125,11 +150,14 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
         seq('/', g(opt(seq('*', until('*/', { orEnd: true }))))),
         string('"'),
         string("'"),
-        node('at', seq('@', name)),
-        seq(alt(esc, chars(NAME_START, 'a name start')), name, g(opt(node('open', '(')))),
+        node('at', seq('@', wideName)),
+        seq(identStart, wideName, g(opt(node('open', '(')))),
+        hashToken,
+        dimension,
+        cdo,
         node('open', chars('[{(', 'an opener')),
         node('close', chars(')]}', 'a closer')),
-        g(many1(noneOf(specials, 'a character'))),
+        g(many1(noneOf(specials, 'a character', [0x80, 0xffff]))),
       ),
       // The token after `url(`: a string and what closes it, or an unquoted token to the `)`.
       urlBody: node(
@@ -155,23 +183,16 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
   // ── THE SHEET TOKENIZER (Segno P5) ──────────────────────────────────────────────────────────────────────────────
   // The `sheet` entry reads the same text as `top`, with the same escape, string and `url(` rules, but KEEPS every token,
   // so a reader can walk a whole stylesheet or one value (an island) as spans: ./tokens.ts is its driver and
-  // says what each kind means. It differs from `top` in three places, each toward CSS Syntax 3 §4.3:
-  //   - a name may hold a non-ASCII character (`top` ends one there, the safe side for a fetch scan only);
+  // says what each kind means. It differs from `top` in two places, each toward CSS Syntax 3 §4.3:
   //   - `@` and `#` take a name only when one starts after them (`@1x` is `@` and then text);
   //   - whitespace, `;`, `:` and `,` are tokens, not part of the run of other characters.
-  // Numbers are not tokens: a digit run is text, so `1url(x)` reads as a `url(`, where a browser reads a dimension and a
-  // `(`. That is the side `top` errs on, and no reader of this tokenizer reads a number.
+  // A number is text, but a digit run and the name right after it are one run (a dimension), as in `top`.
   // A rule may start only one way on each character but the `url(` attempt's, so it stays LL(1) but for that one bounded
   // attempt, which `top` already has.
-  const nameCharWide = set(charset.union(charset.ofChars(NAME_CHAR), [0x80, 0xffff]), 'a name character');
-  const nameStartWide = set(charset.union(charset.ofChars(NAME_START), [0x80, 0xffff]), 'a name start');
-  const wideName = ref('wideName');
-  const identStart = alt(esc, nameStartWide);
-  const sheetSpecials = `/"'@#(){}[];:,\\${NAME_START}${WS}`;
+  const sheetSpecials = `/"'@#<(){}[];:,\\${NAME_START}${WS}${DIGITS}`;
   // The `sheet` rules are added after `top`'s own, so `top` generates the same code it did when it was a parser of its own
   // (the parser `cssRefSpans` read before P5).
   Object.assign(cssSpec.rules, {
-    wideName: g(many(alt(esc, nameCharWide))),
     sheet: g(many(ref('sheetToken'))),
     sheetToken: alt(
       attempt(node('url', urlName), { max: URL_NAME_MAX, next: S.charset.ANY }),
@@ -187,6 +208,8 @@ export function makeCssGrammar(S: SegnoGrammarApi): { cssSpec: CssGrammarSpec } 
       node('semi', ';'),
       node('colon', ':'),
       node('comma', ','),
+      dimension,
+      cdo,
       g(many1(noneOf(sheetSpecials, 'a character', [0x80, 0xffff]))),
     ),
   });

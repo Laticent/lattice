@@ -28,7 +28,7 @@ export type LiveDeps = {
 	/** What this browser is doing, as presence carries it: the open panel (the AI Chat panel never
 	 *  shows), the view, and whether it is presenting (§7.6). */
 	panel: 'coach' | 'lenses' | 'library' | 'live' | null;
-	view: 'compose' | 'fabricate' | 'article';
+	view: 'compose' | 'foundry' | 'article';
 	presenting: boolean;
 	/** An AI chat turn is in flight here (shown as "asking the AI"; never what is asked). */
 	asking: boolean;
@@ -67,7 +67,7 @@ export type LiveHost = {
 	structural?: (next: string) => boolean;
 	/** Follow: open the panel and view of the person followed. The shell decides what fits its width
 	 *  (a phone follows the slide only). Optional: a shell without panels follows slides alone. */
-	followDoing?: (d: { panel: 'coach' | 'lenses' | 'library' | 'live' | null; view: 'compose' | 'fabricate' | 'article' }) => void;
+	followDoing?: (d: { panel: 'coach' | 'lenses' | 'library' | 'live' | null; view: 'compose' | 'foundry' | 'article' }) => void;
 	/** Whether this shell mirrors a panel and view at its current width (a phone or tablet does not). */
 	canFollowDoing?: () => boolean;
 	/** Whether the one action toast slot holds something Follow must not replace (an Undo the person just earned). */

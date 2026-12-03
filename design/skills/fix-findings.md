@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Fix lint, Coach and overflow findings
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Read what the checker said, fix the cause on the slide, and leave the deck
 > clean — without shrinking text, cutting meaning, or "fixing" things nobody
 > flagged.

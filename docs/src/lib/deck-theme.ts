@@ -172,7 +172,7 @@ export function resolveDeckTheme(
 	if (raw) {
 		const isDarkVariant = /-dark$/.test(raw);
 		const base = raw.replace(/-dark$/, '');
-		// Prefer an EXACT-name match before stripping `-dark`. A saved (Fabricated)
+		// Prefer an EXACT-name match before stripping `-dark`. A saved (Foundry)
 		// theme is registered under its FULL name and may legitimately end in `-dark`
 		// (e.g. `noir-dark`, whose base `noir` is NOT separately registered) — stripping
 		// it would fetch a nonexistent `noir.css` and blank the preview/export. Built-in

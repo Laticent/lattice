@@ -251,21 +251,21 @@ describe('deck linter', () => {
     }
   });
 
-  test('warns on an unrecognized `tone:` (tone-marker shape) value; accepts stripe/edge/glow', () => {
-    const bad = lintText('---\ntheme: indaco\ntone: stripee\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-tone');
-    assert.ok(bad, 'unknown tone should warn');
+  test('warns on an unrecognized `status-shape:` (tone-marker shape) value; accepts stripe/edge/glow', () => {
+    const bad = lintText('---\ntheme: indaco\nstatus-shape: stripee\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-status-shape');
+    assert.ok(bad, 'unknown status-shape should warn');
     assert.equal(bad.classToken, 'stripee');
     assert.match(bad.fix, /stripe, edge, glow/);
     for (const v of ['stripe', 'edge', 'glow', 'GLOW']) {
-      const src = `---\ntheme: indaco\ntone: ${v}\n---\n\n## H.\n`;
-      assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-tone').length, 0, v);
+      const src = `---\ntheme: indaco\nstatus-shape: ${v}\n---\n\n## H.\n`;
+      assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-status-shape').length, 0, v);
     }
   });
 
   test('the three spectrum keys take one word per axis; an unknown or a doubled word warns', () => {
     const fm = (line) => `---\ntheme: indaco\n${line}\n---\n\n## H.\n`;
     const rules = (line) => lintText(fm(line), { vocab }).filter((x) => /spectrum/.test(x.rule));
-    for (const line of ['spectrum: solid left band', 'spectrum: band LEFT duo', 'spectrum: off', 'spectrum: rainbow top regular',
+    for (const line of ['spectrum: solid left thick', 'spectrum: thick LEFT duo', 'spectrum: off', 'spectrum: rainbow top regular',
       'card-spectrum: rainbow top hairline', 'card-spectrum: off', 'trim-spectrum: mono', 'trim-spectrum: rainbow']) {
       assert.deepEqual(rules(line), [], line);
     }
@@ -349,14 +349,14 @@ describe('deck linter', () => {
     const bad = lintText('---\ntheme: indaco\neyebrow: dott\n---\n\n## H.\n', { vocab }).find((x) => x.rule === 'unknown-eyebrow');
     assert.ok(bad, 'unknown eyebrow should warn');
     assert.equal(bad.classToken, 'dott');
-    for (const v of ['plain', 'dot', 'bar', 'arrow', 'underline']) {
+    for (const v of ['plain', 'dot', 'stroke', 'arrow', 'underline']) {
       const src = `---\ntheme: indaco\neyebrow: ${v}\n---\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-eyebrow').length, 0, v);
     }
   });
 
   test('per-slide accent tokens (spectrum-*, card-spectrum-*, trim-spectrum-*, rule-*, eyebrow-*) are known classes', () => {
-    for (const t of ['spectrum-duo', 'spectrum-left', 'no-spectrum', 'with-spectrum', 'spectrum-band', 'spectrum-hairline', 'spectrum-regular', 'spectrum-top', 'no-heading-rule', 'with-heading-rule', 'with-card-spectrum', 'card-spectrum-band', 'card-spectrum-solid', 'no-card-spectrum', 'card-spectrum-top', 'trim-spectrum-rainbow', 'trim-spectrum-mono', 'trim-spectrum-quiet', 'heading-rule-short', 'eyebrow-dot']) {
+    for (const t of ['spectrum-duo', 'spectrum-left', 'no-spectrum', 'with-spectrum', 'spectrum-thick', 'spectrum-hairline', 'spectrum-regular', 'spectrum-top', 'no-heading-rule', 'with-heading-rule', 'with-card-spectrum', 'card-spectrum-thick', 'card-spectrum-solid', 'no-card-spectrum', 'card-spectrum-top', 'trim-spectrum-rainbow', 'trim-spectrum-mono', 'trim-spectrum-quiet', 'heading-rule-short', 'eyebrow-dot']) {
       const src = `---\ntheme: indaco\n---\n\n<!-- @meta{class=${t}} -->\n\n## H.\n`;
       assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-class').length, 0, t);
     }

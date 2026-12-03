@@ -736,7 +736,7 @@ never turn "passed in headless" into "works on iOS."
 ## The Studio says a feature "hit an unexpected error" on a tab that has been open a while
 
 - **Symptom:** a tab left open across a deploy — or any tab with a flaky connection — opens a
-  feature it has not used this session (Fabricate, an export, a `.lattice` import) and gets an
+  feature it has not used this session (Foundry, an export, a `.lattice` import) and gets an
   error card or a toast blaming the deck, the file, or "an unexpected error". Reproducible on
   demand: 404 a not-yet-loaded `/_astro/*.js` chunk and click the feature.
 - **Cause:** the site serves only the CURRENT deployment (lattice.style is GitHub Pages;
@@ -1298,14 +1298,14 @@ never turn "passed in headless" into "works on iOS."
   it is whatever the LAYOUT puts next to the box** — and two tokens that differ on most
   palettes can be identical on a few. Sample the neighbor; do not reason about it.
 - **AN EMBEDDED `CodeField` DECLINES THE RING — `editorChrome({ focusRing: false })`.**
-  Two measured reasons. Three of its SEVEN call sites (LayoutStudio x2, Fabricate's
+  Two measured reasons. Three of its SEVEN call sites (LayoutStudio x2, Foundry's
   manifest field) sit in a `rounded-lg border … focus-within:border-[var(--accent)]`
   box, where the ring added a second, SQUARE accent line 1px inside the rounded one.
   And CraftLab's host is `max-h-[26rem] overflow-auto` with no definite height, so
   `.cm-editor` grows to the whole document (measured: clientHeight 415, scrollHeight
   846) and an inset ring anchored to it scrolls its top and bottom edges out of view.
   **Declining the ring is never declining the suppression** — the dotted default dies on
-  every surface. One host still paints nothing (Fabricate's Theme CSS field); that is
+  every surface. One host still paints nothing (Foundry's Theme CSS field); that is
   the status quo, recorded in the decision note, not a regression from this change.
   The Studio's **Compose** view is ProseMirror, not CodeMirror, so none of this reaches
   it — also pre-existing, also recorded there.

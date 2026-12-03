@@ -53,9 +53,22 @@ their tools are documented.
    center.
 2. **Self-contained.** The owner may see only the dialog. Write it in plain words, with no codes, each
    option with its cost, one recommendation, and the default if the owner says nothing.
-3. **Asked once.** A follow-up ("can it be raised?", "what's the confidence?") is answered, never met
-   by asking again. A ❓ decision card left only on a PR is not a question: send it to the command
-   center as well (`engineering/workflow/decision-card.md` §❓ Decision card).
+3. **Asked once.** Every question to the owner (a decision, a budget, a merge, a plan) is asked
+   exactly once, by any session (owner, 2026-12-01, event `59c998c3-1c5b-4d3a-b0b1-a70d5b4dd3c8`:
+   "You only ask me the same question once!"). No recap list the owner did not ask for, no "still
+   open" reminder, no asking it again in a later message: pending items live in `/queue`, which lists
+   merge-ready PRs and every session waiting on the owner, and the owner asks there for the list. When
+   the owner asks for open items, the ❓ decision card answers (`decision-card.md`). A question is asked again only
+   when its facts changed (a new head, a new card level, new options), and the re-ask opens with one
+   line, `changed: <what>`. A follow-up ("can it be raised?", "what's the confidence?") is answered,
+   never met by asking again. A ❓ decision card left only on a PR is not a question: send it to the
+   command center as well (`engineering/workflow/decision-card.md` §❓ Decision card).
+   *Gate:* `.claude/hooks/ask-once.mjs` (rule in `tools/ask-once.mjs`) denies an `AskUserQuestion`
+   dialog that repeats an earlier one the owner saw, options and descriptions included, and blocks a
+   reply once when a line ending in `?` repeats an earlier reply's, unless a `changed:` line says what
+   is new. A `>` quote, a fenced block, and a list right after the owner asks for open items or to be
+   asked again are not repeats. It reads only this session's transcript, so it cannot see a question
+   another session asked; when it cannot read it, it lets the question through and says so.
 4. **Batched.** Questions that are ready together go in one dialog, up to 4. A merge question never
    shares a dialog with other questions (§Merges).
 
@@ -92,8 +105,8 @@ their tools are documented.
    the dialog, until the builder can carry one.
 3. **A raise is reported in one line and never asked again**; the PR then waits
    (`engineering/workflow/merging.md` §Merging, "One merge question per PR per head").
-4. **Auto mode covers what `tools/night-eligible.mjs` allows.** Everything else is one question
-   (`engineering/workflow/merging.md` §Merging, "The command center merges what auto mode covers").
+4. **The safe-to-undo flow covers what `tools/merge-eligible.mjs` allows.** Everything else is one question
+   (`engineering/workflow/merging.md` §Merging, "The command center merges what the safe-to-undo flow covers").
 5. **After the merge lands on `main`, not while it is queued,** the command center sends the PR's
    session `#N merged at <sha>`. The worker checks that commit on `main`, then does the post-merge
    steps. It never reads that line as a request to merge, and an unexpected or missing commit is still
@@ -138,7 +151,7 @@ woke it, it answered each one, and it reposted one merge digest four times.
 
 The owner types one word in the command center and gets the same shape back every time, from the same
 sources (owner, 2026-11-30: event `440a6aa7-5d48-4fbc-949f-89af708d76d4` for the first seven, event
-`f39fd1e0-f584-4e0b-8187-6fba10b6f98c` for `/checkpoint`, `/rotate` and `/archive`, event `141fed0e-d9d0-4224-9319-258ad1be9014` for `/turbo`). Before this, "meter",
+`f39fd1e0-f584-4e0b-8187-6fba10b6f98c` for `/checkpoint`, `/rotate` and `/archive`. Before this, "meter",
 "progress" and "progress meters" got three different improvised answers.
 
 **Code prints every answer.** Each word has a skill (`.claude/skills/<word>/SKILL.md`; `/fleet` keeps
@@ -152,7 +165,7 @@ work out the burn.)
 | Word | Also accepts | Always answers with | Data |
 |---|---|---|---|
 | `/fleet` | board, fleet | the existing board, unchanged | sessions + PRs |
-| `/meter` | meter, usage | 4 fixed lines: weekly usage %, reset time, burn per hour, projected % at reset | the command center's own `rate_limit_event` |
+| `/meter` | meter, usage | 4 fixed lines: weekly usage %, reset time, burn per hour, projected % at reset; then where it goes: cost and tokens by line of work, by session, and by activity (an estimate from tags and titles) | the command center's own `rate_limit_event`; each live session's `get_session` usage (read, never woken) |
 | `/progress` | progress, meters, status | one row per line of work: a bar of PRs merged out of planned, then the next step | `line:` and `pr:` tags + PR state |
 | `/queue` | queue, pending, what's pending | merge-ready PRs grouped VERY HIGH / HIGH / lower; ready PRs never asked again (in the merge queue, auto-merge armed, or already asked at this head); then open decisions; ends with the one merge question if any PR is ready | PRs + 🚦 cards |
 | `/confidence [#N…]` | confidence, conf | one row per PR: level, what limits it, whether the card is on the current head, and whether a raise is possible and by whom | 🚦 cards + PR heads |
@@ -162,12 +175,12 @@ work out the burn.)
 | `/rotate [target] [go]` | rotate | one row per session: context, break-even calls (`engineering/workflow/relay.md` §Session rotation), at a checkpoint or not, and a verdict (rotate / finish where it is / not at a checkpoint); "go" asks each "rotate" session to write its brief and release its baton, and the plan shows the new sessions that costs against today's budget | `get_session` context + PR state |
 | `/archive [target] [go]` | archive | one row per session: the four checks of `engineering/workflow/fleet.md` §Desks, "When a session can be archived", each pass or fail, and the verdict; "go" archives only the sessions that pass all four | session metadata + PR state |
 | `/oracle [ledger] [all]` | oracle | the pass: overlaps, duplicate goals, stale plans, superseded work, expired facts, gates opened, each tagged decide or route; `ledger` prints each line of work (`workflow/fleet.md` §🔮 Oracle) | sessions + GitHub + `npm run conflicts` + main's log |
-| `/turbo [on \| off]` | turbo | turbo or auto on or off and since when, usage against the 50% cutoff, merges done under it, and the next batch from `npm run conflicts` that may merge in parallel; `/turbo on` and `/turbo off` only print the exact word to type, since the gate counts only the owner's typed turn (owner, 2026-11-30, event `141fed0e`) | gate state (this session's transcript, read by the gate's own code) + usage + conflicts |
 
 - **Unknown word:** the answer is `not a shortcut: "<word>"`, then this list. Never an improvised answer.
-- **The owner's other words stay as they are:** approve / change, release all, auto on / auto off,
-  good night / afk. **A typed `merge #N` stays the owner's merge approval** (`engineering/workflow/merging.md`
-  §Merging); only `/merge` is the shortcut, and it never merges.
+- **The owner's other words stay as they are:** approve / change, release all, and `stop` / `go`, each
+  only as the whole message (the merge brake, `engineering/workflow/merging.md` §Merging). **A typed `merge #N` stays the owner's merge approval**, in any natural form
+  (`merge 3755`, `merge 3755 3754`) and in any session (`engineering/workflow/merging.md` §Merging);
+  only `/merge` is the shortcut, and it never merges.
 - **A merge ends as the merge question.** `/merge` and `/queue` print a `RUN node tools/merge-question.mjs
   '…'` line; the command center runs it and sends its questions exactly as built (§Merges). Nothing merges
   on the word alone.

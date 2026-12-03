@@ -58,9 +58,9 @@ test('stampImageComposition resolves bucket × orientation (run after bucket sta
 });
 
 test('stampImageComposition: explicit author class wins over the resolver', () => {
-  // a tall photo would auto-resolve to split; `spotlight` forces full-bleed cover
-  const s = stampImageComposition(stampImageBucket(section('image spotlight', asset('photo-tall.svg'))));
-  assert.match(s, /data-img-composition="spotlight"/);
+  // a tall photo would auto-resolve to split; `full-bleed` forces full-bleed cover
+  const s = stampImageComposition(stampImageBucket(section('image full-bleed', asset('photo-tall.svg'))));
+  assert.match(s, /data-img-composition="full-bleed"/);
 });
 
 test('stampImageComposition: unreadable / remote asset → Clean floor', () => {

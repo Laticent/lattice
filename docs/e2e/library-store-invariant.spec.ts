@@ -19,7 +19,7 @@ test('@smoke a stale collision guard cannot write two records under one name', a
 
 	// Tab 1: save `alpha-wash`, then reopen it so the faculty is id-pinned.
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: 'Finish', exact: true }).click();
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Alpha Wash');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -33,7 +33,7 @@ test('@smoke a stale collision guard cannot write two records under one name', a
 	const two = await context.newPage();
 	await gotoStudio(two);
 	await two.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await two.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await two.getByRole('menuitem', { name: /Foundry/ }).click();
 	await two.getByRole('button', { name: 'Finish', exact: true }).click();
 	await two.getByRole('textbox', { name: /finish name/i }).fill('Beta Wash');
 	await two.getByRole('button', { name: 'Save', exact: true }).click();

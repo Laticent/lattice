@@ -126,13 +126,13 @@ export type DeckPreviewProps = {
 	drawn: boolean;
 	/** Force a specific palette instead of the global `<html data-palette>`. */
 	paletteOverride?: string;
-	/** Render against a raw in-memory theme (Fabricate's live derived theme).
+	/** Render against a raw in-memory theme (Foundry's live derived theme).
 	 *  When set, `paletteOverride` should equal `extraTheme.name`. */
 	extraTheme?: { name: string; css: string };
 	/** Force a specific light/dark mode instead of the global `<html data-mode>`
-	 *  — lets a surface audition a theme in both modes (Fabricate's specimen). */
+	 *  — lets a surface audition a theme in both modes (Foundry's specimen). */
 	modeOverride?: 'light' | 'dark';
-	/** Raw author CSS appended after the theme — Fabricate's Layout Studio live
+	/** Raw author CSS appended after the theme — Foundry's Layout Studio live
 	 *  local-component styles. */
 	extraCss?: string;
 	/**
@@ -854,7 +854,7 @@ export function DeckPreview({
 	// next frame; a burst collapses to a single render of the LATEST state; a cheap patch
 	// fires next-frame-instant while a heavy render (a full write, or one over the
 	// scheduler's wall-clock backstop) coalesces so a slider drag / theme audition on a
-	// full-write host (Finish, Fabricate, Layout) can't strobe. First paint / eager hosts
+	// full-write host (Finish, Foundry, Layout) can't strobe. First paint / eager hosts
 	// flush immediately. See `engineering/decisions/2026-07-15-frame-aligned-preview-render.md`.
 	const paintedRef = React.useRef(false);
 	// Edits collapsed into the NEXT committed paint — stamped on the host at render time so
@@ -885,7 +885,7 @@ export function DeckPreview({
 		// guaranteed 404. It is swallowed (prefetchTheme catches) and the render is
 		// unaffected — but every such host logged a console error per render, and the
 		// docs Craft track puts nineteen of them across one reading path.
-		if (!extraTheme) engineRef.current?.prefetchTheme?.(paletteOverride, modeOverride);
+		if (!extraTheme) engineRef.current?.prefetchTheme?.(paletteOverride, modeOverride, focused);
 		// NOTE (intentional, do NOT "fix" by hoisting whenReady out of the timed span):
 		// the scheduler's wall-clock heavy backstop times this whole thunk, so `whenReady()`
 		// is inside the measured span here — unlike the old inline loop, which timed only

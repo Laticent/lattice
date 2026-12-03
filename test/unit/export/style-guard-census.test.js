@@ -129,6 +129,14 @@ const CENSUS = {
 			'normalizes `<\\/style` back into a live terminator, so the guard runs last. ReadArticle.tsx ' +
 			'renders it as a React text child, which is structural safety on top, not instead.',
 	},
+	'docs/src/components/studio/saved-slide.ts': {
+		guards: 1,
+		why:
+			'captureSavedSlide — the saved slide (#3644): the live preview frame\'s stylesheet rules, re-serialized from ' +
+			'the CSSOM (`rule.cssText`, which can turn `<\\/style` back into a live terminator) into the one <style> of a ' +
+			'copy the Studio shell paints before any module loads. Neither a preview builder nor an export path, so the ' +
+			'census is its pin; the copy also renders in a sandbox without scripts, which is defense in depth, not instead.',
+	},
 	'docs/src/components/studio/present/stage-window.js': {
 		guards: 1,
 		why:

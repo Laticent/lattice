@@ -6,11 +6,11 @@
 
 **Tags** `visual` · `showcase` · `pitch`
 
-Use when a visual carries meaning on its own. You hand it any rectangle; the layout reads the asset's aspect at build time and, with the deck orientation, RESOLVES the composition for you — no modifier needed. The default is `clean` (a floated card shaped to the photo, ≈ zero crop); extreme aspects auto-pick `split` (shown whole) or `spotlight` (full-bleed cover). Name a composition to override: `clean` · `split` · `spotlight` · `gallery` (contain-on-matte, for diagrams) · `statement` (full-bleed + scrim + title). `mirror` flips the image side. On `spotlight` and `statement`, the text card takes its own `image-card-*` classes: placement (`image-card-top-right` and six more), backing (`image-card-solid`/`soft`/`sheer`/`clear`, or any 5% step such as `image-card-65`), ink (`image-card-light`/`dark`), size (`image-card-sm`/`md`/`lg`), density (`image-card-compact`) and shape (`image-card-band` stretches the card across the top or bottom edge); the deck front-matter `image-card:` sets them for every image slide in one line. Legacy `full`/`contain`/`museum` still work (→ spotlight/gallery/gallery).
+Use when a visual carries meaning on its own. You hand it any rectangle; the layout reads the asset's aspect at build time and, with the deck orientation, RESOLVES the composition for you — no modifier needed. The default is `clean` (a floated card shaped to the photo, ≈ zero crop); extreme aspects auto-pick `split` (shown whole) or `full-bleed` (full-bleed cover). Name a composition to override: `clean` · `split` · `full-bleed` · `gallery` (contain-on-matte, for diagrams) · `statement` (full-bleed + scrim + title). `mirror` flips the image side. On `full-bleed` and `statement`, the text card takes its own `image-card-*` classes: placement (`image-card-top-right` and six more), backing (`image-card-solid`/`soft`/`sheer`/`clear`, or any 5% step such as `image-card-65`), ink (`image-card-light`/`dark`), size (`image-card-sm`/`md`/`lg`), density (`image-card-compact`) and shape (`image-card-band` stretches the card across the top or bottom edge); the deck front-matter `image-card:` sets them for every image slide in one line. Legacy `full`/`contain`/`museum` still work (→ full-bleed/gallery/gallery).
 
 ## Agent contract
 
-**By venue** (`venue:`) its body holds laptop ~72 · huddle ~60 · conference ~44 · hall ~30 words on a wide canvas. With `split`: laptop ~72 · huddle ~60 · conference ~44 · hall ~24. With `mirror`: laptop ~72 · huddle ~60 · conference ~44 · hall ~24. On a square canvas: laptop ~78 · huddle ~60 · conference ~40 · hall ~28 (each register has its own row in the manifest). On a tall canvas: laptop ~22 · huddle ~10 · conference ~9 · hall ~4 (each register has its own row in the manifest). On a strip canvas: laptop ~54 · huddle ~34 · conference ~25 · hall ~15 (each register has its own row in the manifest). A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `⚠ OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lint:deck` reads the same numbers.
+**By venue** (`venue:`) its body holds laptop ~72 · huddle ~60 · conference ~44 · hall ~30 words on a wide canvas. With `split`: laptop ~72 · huddle ~60 · conference ~44 · hall ~24. With `mirror`: laptop ~72 · huddle ~60 · conference ~44 · hall ~24. On a square canvas: laptop ~78 · huddle ~60 · conference ~40 · hall ~28 (each register has its own row in the manifest). On a tall canvas: laptop ~22 · huddle ~10 · conference ~9 · hall ~4 (each register has its own row in the manifest). On a strip canvas: laptop ~54 · huddle ~34 · conference ~25 · hall ~15 (each register has its own row in the manifest). A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lint:deck` reads the same numbers.
 
 ### Slots
 
@@ -24,32 +24,32 @@ Use when a visual carries meaning on its own. You hand it any rectangle; the lay
 
 - **`clean`.** The photo has a moderate, unremarkable aspect — the safe default; leave the class off and let the resolver land here for near-zero crop.
 - **`split`.** The photo has an extreme aspect — a tall portrait or a full panorama — and must be shown whole, uncropped, in its own column or band.
-- **`spotlight`.** The photo already matches the canvas's own aspect and can carry the whole slide full-bleed, with a solid text card guaranteeing legibility over it.
+- **`full-bleed`.** The photo already matches the canvas's own aspect and can carry the whole slide full-bleed, with a solid text card guaranteeing legibility over it.
 - **`gallery`.** The asset is a diagram or screenshot where whitespace and containment are the point — mats it whole on a matte with a placard, zero crop.
 - **`statement`.** You want an editorial scrim-and-title hero treatment — a deliberate full-bleed gamble rather than the safe legible default.
 - **`mirror`.** The composition is right but the deck's rhythm wants the image on the left instead of the right — flips the side without changing the composition.
-- **`image-card-top-left`.** On `spotlight` or `statement`, the photo's subject sits where the card would land — move the card to the quiet part of the frame with one of `image-card-top-left` · `image-card-top` · `image-card-top-right` · `image-card-center` · `image-card-bottom-left` · `image-card-bottom` · `image-card-bottom-right`.
-- **`image-card-soft`.** On `spotlight` or `statement`, the backing hides too much photo — thin it with `image-card-soft` (80%) or `image-card-sheer` (55%), set an exact level with a 5% step (`image-card-65` is 65%; the deck line writes `65%`), or drop it with `image-card-clear` when the photo is calm where the words land. A thin spotlight card (under 60%) needs a matching `image-card-light` or `image-card-dark`, or the theme's own ink is read against the photo; lint warns (`thin-card-no-ink`), and in the Studio the Card backing slider picks one from the photo for you.
-- **`image-card-dark`.** On `spotlight` or `statement`, the photo is bright where the words land — `image-card-dark` sets dark words on a light backing; `image-card-light` sets white words on a dark one.
-- **`image-card-sm`.** On `spotlight` or `statement`, the card competes with the photo — `image-card-sm` shrinks the card and its type so the photo carries the slide; `image-card-lg` does the opposite. Add `image-card-compact` to tighten the card's padding and pull it closer to the slide edge at any size.
-- **`image-card-band`.** On `spotlight` or `statement`, the card covers something you want to see above or below it — add `image-card-band` to `image-card-top` or `image-card-bottom` to stretch the card across the slide in one short strip (heading left, text right) and leave the middle of the photo clear, with a hairline in the gap between the two columns. On a corner or center placement `image-card-band` does nothing; `image-card-float` steps one slide out of a deck-wide band.
+- **`image-card-top-left`.** On `full-bleed` or `statement`, the photo's subject sits where the card would land — move the card to the quiet part of the frame with one of `image-card-top-left` · `image-card-top` · `image-card-top-right` · `image-card-center` · `image-card-bottom-left` · `image-card-bottom` · `image-card-bottom-right`.
+- **`image-card-soft`.** On `full-bleed` or `statement`, the backing hides too much photo — thin it with `image-card-soft` (80%) or `image-card-sheer` (55%), set an exact level with a 5% step (`image-card-65` is 65%; the deck line writes `65%`), or drop it with `image-card-clear` when the photo is calm where the words land. A thin full-bleed card (under 60%) needs a matching `image-card-light` or `image-card-dark`, or the theme's own ink is read against the photo; lint warns (`thin-card-no-ink`), and in the Studio the Card backing slider picks one from the photo for you.
+- **`image-card-dark`.** On `full-bleed` or `statement`, the photo is bright where the words land — `image-card-dark` sets dark words on a light backing; `image-card-light` sets white words on a dark one.
+- **`image-card-sm`.** On `full-bleed` or `statement`, the card competes with the photo — `image-card-sm` shrinks the card and its type so the photo carries the slide; `image-card-lg` does the opposite. Add `image-card-compact` to tighten the card's padding and pull it closer to the slide edge at any size.
+- **`image-card-band`.** On `full-bleed` or `statement`, the card covers something you want to see above or below it — add `image-card-band` to `image-card-top` or `image-card-bottom` to stretch the card across the slide in one short strip (heading left, text right) and leave the middle of the photo clear, with a hairline in the gap between the two columns. On a corner or center placement `image-card-band` does nothing; `image-card-float` steps one slide out of a deck-wide band.
 
 ### Common mistakes
 
 - **Giving the photo a second lone picture, or putting Marp's side keywords in its alt (`![bg left](path)`).** The photo is the slide's ONE lone picture: `![A name](path "A longer description")` alone on its line, or `@image{path, title="…"}`. The slide places it on its panel, and `mirror` moves it to the left. A second lone picture, or a `![bg]` or record already on the slide, keeps the other picture in the text, and an `http:` address is not placed (use `https:`). `lint:deck --fix` rewrites an old `![bg …]` line into the picture and the slide's class.
-- **Naming a composition class (`image spotlight`, `image gallery`, …) reflexively instead of leaving it unset.** The composition RESOLVES from the photo's own aspect ratio plus the deck orientation — an explicit class always wins over the resolver, so naming one out of habit can force a crop (e.g. `spotlight`'s full-bleed cover) that the auto-picked `clean`/`split` composition would have avoided.
-- **Adding a card control (`image-card-*`) to a `clean`, `split` or `gallery` slide.** Those compositions set the text beside the photo, not over it, so there is no card to move. The card controls act only on `spotlight` and `statement` — name one of those first: `image spotlight image-card-top-right image-card-sm`.
+- **Naming a composition class (`image full-bleed`, `image gallery`, …) reflexively instead of leaving it unset.** The composition RESOLVES from the photo's own aspect ratio plus the deck orientation — an explicit class always wins over the resolver, so naming one out of habit can force a crop (e.g. `full-bleed`'s full-bleed cover) that the auto-picked `clean`/`split` composition would have avoided.
+- **Adding a card control (`image-card-*`) to a `clean`, `split` or `gallery` slide.** Those compositions set the text beside the photo, not over it, so there is no card to move. The card controls act only on `full-bleed` and `statement` — name one of those first: `image full-bleed image-card-top-right image-card-sm`.
 
 ## When to use
 
 - **The visual carries meaning.** Product screenshots, architectural photographs, plots, satellite imagery — anywhere the image makes the argument and the prose is annotation. If the visual is decorative, drop it and use `content` instead.
-- **Let the layout resolve it — override only with intent.** Drop in any aspect and the layout reads it: a moderate photo gets the `clean` floated card, a tall/wide one gets `split` (shown whole), a canvas-matching one gets `spotlight` (full-bleed). Override only when you mean it: `image gallery` to contain a diagram zero-crop, `image statement` for a scrim-and-title hero, `image spotlight` to force a full-bleed cover (accepting the crop).
+- **Let the layout resolve it — override only with intent.** Drop in any aspect and the layout reads it: a moderate photo gets the `clean` floated card, a tall/wide one gets `split` (shown whole), a canvas-matching one gets `full-bleed` (full-bleed). Override only when you mean it: `image gallery` to contain a diagram zero-crop, `image statement` for a scrim-and-title hero, `image full-bleed` to force a full-bleed cover (accepting the crop).
 - **Caption earns its line.** If the prose alongside the image just describes what the image shows, drop it — the audience can see the picture. The text slot is for the so-what: what the audience should take away from the visual.
 
 ## When NOT to use
 
 - **Decorative stock photo.** A generic photograph of 'people in a meeting' next to a content slide is filler. Use `content` and trust the prose; reserve image for visuals that argue for themselves.
-- **Image too small to read.** A diagram or screenshot small enough to fit inside a half-canvas text slot is unreadable from the back of the room. Reach for `image gallery` (contains it whole) or `image spotlight`, or move the diagram to its own `diagram` slide.
+- **Image too small to read.** A diagram or screenshot small enough to fit inside a half-canvas text slot is unreadable from the back of the room. Reach for `image gallery` (contains it whole) or `image full-bleed`, or move the diagram to its own `diagram` slide.
 - **Image with five paragraphs of caption.** If the prose dominates and the image is a sidebar, you have a `content` slide that happens to have a photo. Either trust the image (drop the prose) or trust the prose (drop the image).
 
 ## Authoring
@@ -59,7 +59,7 @@ Use when a visual carries meaning on its own. You hand it any rectangle; the lay
 
 ## Text leads; the image earns its place.
 
-Swap the picture below for your own photo, and name it — any aspect. The layout reads its shape and resolves the composition for you (a floated card, a full-height column, a full-bleed cover). Name a composition (`image spotlight`, `image gallery`, …) only to override.
+Swap the picture below for your own photo, and name it — any aspect. The layout reads its shape and resolves the composition for you (a floated card, a full-height column, a full-bleed cover). Name a composition (`image full-bleed`, `image gallery`, …) only to override.
 
 ![A figure by a lake under a low sun](sample:photo-wide.svg)
 ```
@@ -110,14 +110,14 @@ A portrait photo wants its full height. We give it a column and let the argument
 ![A figure before violet hills and a pale sun](sample:photo-tall.svg)
 ```
 
-### `spotlight` — spotlight
+### `full-bleed` — full-bleed
 
 A panorama owns the frame.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight} -->
+<!-- @meta{layout=image, class=full-bleed} -->
 
-## spotlight lets a panorama own the frame.
+## full-bleed lets a panorama own the frame.
 
 When the photo already matches the canvas, let it carry the slide — the message rides in a solid card so it never fights the image.
 
@@ -171,7 +171,7 @@ Text leads from the right; image anchors from the left.
 The text card sits in the top-left corner.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-top-left} -->
+<!-- @meta{layout=image, class=full-bleed image-card-top-left} -->
 
 ## image-card-top-left lifts the card to the top left.
 
@@ -199,7 +199,7 @@ The scrim follows the words to the top edge.
 The text card sits in the top-right corner.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-top-right} -->
+<!-- @meta{layout=image, class=full-bleed image-card-top-right} -->
 
 ## image-card-top-right parks the card top right.
 
@@ -227,7 +227,7 @@ A radial scrim darkens only the middle.
 The text card sits in the bottom-left corner — the default.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-bottom-left} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom-left} -->
 
 ## Bottom left is the default corner.
 
@@ -241,7 +241,7 @@ Name it to return a slide to bottom left inside a deck that moved it.
 The text card sits centered along the bottom.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-bottom} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom} -->
 
 ## image-card-bottom centers the card low.
 
@@ -269,7 +269,7 @@ The scrim flips to darken the right side.
 The card or scrim at full strength — the default.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-solid} -->
+<!-- @meta{layout=image, class=full-bleed image-card-solid} -->
 
 ## image-card-solid keeps the card opaque.
 
@@ -283,7 +283,7 @@ Full legibility over any photo. This is the default.
 The card or scrim at 80%, so the photo glows through.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-soft} -->
+<!-- @meta{layout=image, class=full-bleed image-card-soft} -->
 
 ## image-card-soft lets the photo glow through.
 
@@ -297,7 +297,7 @@ The panel drops to 80% and loses its lift shadow.
 The card or scrim at 55%, a tint more than a panel.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-sheer image-card-light} -->
+<!-- @meta{layout=image, class=full-bleed image-card-sheer image-card-light} -->
 
 ## image-card-sheer turns the card into a tint.
 
@@ -325,7 +325,7 @@ Only for a photo with a calm, dark patch where the words land.
 White words on a dark backing.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-light} -->
+<!-- @meta{layout=image, class=full-bleed image-card-light} -->
 
 ## image-card-light sets white words on a dark card.
 
@@ -353,7 +353,7 @@ For a bright photo: the scrim turns light and the title goes dark.
 A narrower card with smaller type, so the photo breathes.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-sm image-card-top-right} -->
+<!-- @meta{layout=image, class=full-bleed image-card-sm image-card-top-right} -->
 
 ## image-card-sm keeps the card discreet.
 
@@ -367,7 +367,7 @@ Smaller type and a narrower card leave the photo the slide.
 The default card width and type.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-md} -->
+<!-- @meta{layout=image, class=full-bleed image-card-md} -->
 
 ## image-card-md is the default size.
 
@@ -381,7 +381,7 @@ Name it to return a slide to the default inside a deck that resized it.
 A wider card with larger type, for a message that leads.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-lg} -->
+<!-- @meta{layout=image, class=full-bleed image-card-lg} -->
 
 ## image-card-lg lets the message lead.
 
@@ -395,7 +395,7 @@ Wider card, bigger heading, room for a longer line.
 The default card spacing, so one slide can step out of a deck-wide compact.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-regular} -->
+<!-- @meta{layout=image, class=full-bleed image-card-regular} -->
 
 ## image-card-regular keeps the default spacing.
 
@@ -409,7 +409,7 @@ In a deck that sets `image-card: compact`, this slide keeps the roomier card.
 Tightens the card's padding and pulls it closer to the slide edge, at any size.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-compact} -->
+<!-- @meta{layout=image, class=full-bleed image-card-compact} -->
 
 ## image-card-compact tightens the card.
 
@@ -423,7 +423,7 @@ Less padding and a smaller inset from the edge, so the photo keeps more of the f
 Stretches the card across the slide along the top or bottom edge, so the middle of the photo stays clear.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-bottom image-card-band} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom image-card-band} -->
 
 ## image-card-band keeps the middle of the photo clear.
 
@@ -437,7 +437,7 @@ The heading takes the left column and the text the right, in one short strip alo
 The default floating card, so one slide can step out of a deck-wide band.
 
 ```markdown
-<!-- @meta{layout=image, class=spotlight image-card-bottom image-card-float} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom image-card-float} -->
 
 ## image-card-float keeps the card a card.
 

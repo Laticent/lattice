@@ -18,6 +18,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { tagsOf } = require('../../helpers/svg-tags.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -77,7 +78,8 @@ describe('sample: — every engine path that paints a picture', () => {
   });
 
   test('a team-profile portrait', () => {
-    assert.match(render('<!-- @meta{layout=team-profile} -->\n\n## T\n\n- Ada Okafor\n  - ![](sample:portrait-ada.svg)\n  - `Sponsor`\n'), new RegExp(`class="person-photo" src="${S}portrait-ada\\.svg"`));
+    const portrait = tagsOf(render('<!-- @meta{layout=team-profile} -->\n\n## T\n\n- Ada Okafor\n  - ![](sample:portrait-ada.svg)\n  - `Sponsor`\n'), 'img').find((i) => i.attrs.class === 'person-photo');
+    assert.equal(portrait?.attrs.src, `${S}portrait-ada.svg`);
   });
 
   test('a video poster', () => {

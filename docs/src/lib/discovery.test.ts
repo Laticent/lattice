@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalUrl, DESCRIBEDBY_TAG, isIndexable, llmsTxt, robotsTxt, twinPath, withDescribedBy } from './discovery.mjs';
+import { absoluteLinks, canonicalUrl, DESCRIBEDBY_TAG, isIndexable, LLMS_FULL_PARTS, llmsFullTxt, llmsTxt, robotsTxt, twinPath, withDescribedBy } from './discovery.mjs';
 
 const SITE = new URL('https://lattice.style');
 
@@ -55,6 +55,43 @@ describe('llmsTxt', () => {
 		expect(txt).toContain('(https://lattice.style/agents/layouts.md)');
 		expect(txt).toContain('`<!-- @meta{layout=NAME} -->`');
 		expect(llmsTxt({ site: SITE })).not.toContain('describes engine');
+	});
+});
+
+describe('absoluteLinks', () => {
+	const base = 'https://lattice.style/agents/start.md';
+	it('makes a relative link absolute against its own file', () => {
+		expect(absoluteLinks('See [layouts](./layouts.md) and [m](authoring/m.md#x "t").', base)).toBe(
+			'See [layouts](https://lattice.style/agents/layouts.md) and [m](https://lattice.style/agents/authoring/m.md#x "t").',
+		);
+	});
+	it('leaves absolute, root-relative-elsewhere schemes, anchors and code alone', () => {
+		const text = ['[a](https://x.example/y) [b](#here) [c](mailto:a@b.c)', '`![p](photo.jpg)`', '```md', '![p](photo.jpg)', '```'].join('\n');
+		expect(absoluteLinks(text, base)).toBe(text);
+	});
+	it('resolves a root-relative link against the site', () => {
+		expect(absoluteLinks('[cli](/guides/cli.md)', base)).toBe('[cli](https://lattice.style/guides/cli.md)');
+	});
+});
+
+describe('llmsFullTxt', () => {
+	const parts = [
+		{ path: '/agents/start.md', text: '# Write a deck\n\n<!-- @meta{layout=title} -->\n\n' },
+		{ path: '/spec/lfm.md', text: '# LFM\n' },
+	];
+	it('joins the parts whole and in order, each under its source URL', () => {
+		const txt = llmsFullTxt({ site: SITE, version: '9.8.7', parts });
+		expect(txt.startsWith('# Lattice: the authoring contract in one file\n')).toBe(true);
+		expect(txt).toContain('for engine 9.8.7');
+		const a = txt.indexOf('Source: https://lattice.style/agents/start.md\n\n# Write a deck\n\n<!-- @meta{layout=title} -->\n');
+		const b = txt.indexOf('Source: https://lattice.style/spec/lfm.md\n\n# LFM\n');
+		expect(a).toBeGreaterThan(0);
+		expect(b).toBeGreaterThan(a);
+		expect(txt.endsWith('# LFM\n')).toBe(true);
+	});
+	it('is scoped to the authoring contract the owner chose, and the router links it', () => {
+		expect(LLMS_FULL_PARTS).toEqual(['/agents/start.md', '/agents/layouts.md', '/guides/authoring.md', '/reference/front-matter.md', '/spec/lfm.md']);
+		expect(llmsTxt({ site: SITE })).toContain('(https://lattice.style/llms-full.txt)');
 	});
 });
 

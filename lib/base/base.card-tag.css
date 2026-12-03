@@ -40,7 +40,7 @@
  *   --card-tag-num-font the face a NUMBER tag uses. `sketch` re-points it to the
  *                      hand display face; labels keep --font-label.
  *   --card-tag-edge    a hairline drawn INSIDE the tag (box-shadow, so it adds no size).
- *                      Off unless the register asks for it (`card-tag: plain`).
+ *                      Off unless the register asks for it (`card-tag: neutral`).
  *   --card-tag-inline-ink
  *                      the ink of a tag with no box (the list-steps STEP label).
  *   --card-tag-band-pad-y / --card-tag-band-lh
@@ -188,11 +188,11 @@ section.split-compare .verdict {
 section.card-tag-small { --card-tag-scale: 0.85; }
 section.card-tag-large { --card-tag-scale: 1.2; }
 
-section.card-tag-plain li::before,
-section.card-tag-plain .card::before,
-section.card-tag-plain .verdict::before,
-section.card-tag-plain li > .lat-label:first-child,
-section.card-tag-plain .card > .lat-label:first-child {
+section.card-tag-neutral li::before,
+section.card-tag-neutral .card::before,
+section.card-tag-neutral .verdict::before,
+section.card-tag-neutral li > .lat-label:first-child,
+section.card-tag-neutral .card > .lat-label:first-child {
   --card-tag-fill: var(--bg);
   --card-tag-ink: var(--text-body);
   --card-tag-edge: inset 0 0 0 1px var(--muted-mark);

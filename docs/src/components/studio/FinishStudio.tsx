@@ -46,7 +46,7 @@ import { REFUSAL_PREFIX } from './library/asset-store.js';
 import { findNameClash } from './library/save-guard.js';
 import { type HandleStyle, loadSettings, SETTINGS_EVENT } from './studio-store';
 
-// The Finish faculty — the third Fabricate workbench (beside Theme + Component),
+// The Finish faculty — the third Foundry workbench (beside Theme + Component),
 // now a real RIGHT-PANEL DESIGNER that mirrors them: a live preview specimen in
 // the center, the four-layer stack (Wash · Texture · Mark · Edge) as Inspector
 // groups on the right, a "Start from preset" row, an AI "describe a finish"
@@ -93,12 +93,12 @@ export function FinishStudio({
 	const [recipe, setRecipe] = React.useState<FinishRecipe>(() => coerceRecipe(PRESET_RECIPES.atrium));
 	const [name, setName] = React.useState('');
 	// The saved record this session is EDITING, so Save updates it in place instead of
-	// creating a second finish. Same reason `Fabricate` keeps `editingId` for themes:
+	// creating a second finish. Same reason `Foundry` keeps `editingId` for themes:
 	// `putAsset` skips its `(kind, name)` dedupe when an id is given, so without this a
 	// reopen-then-rename is a CREATE and every deck saying `finish: <old name>` keeps
 	// pointing at the untouched original.
 	const [editingId, setEditingId] = React.useState<string | null>(null);
-	// Every finish this session has written — the twin of `Fabricate`'s `ownedThemes`.
+	// Every finish this session has written — the twin of `Foundry`'s `ownedThemes`.
 	// Ownership is what makes re-saving a just-saved finish legal while still refusing
 	// another finish's name; `findNameClash` carries the reasoning.
 	const [owned, setOwned] = React.useState<ReadonlySet<string>>(() => new Set());
@@ -155,7 +155,7 @@ export function FinishStudio({
 	 * next save. Save is still id-pinned either way, so the record is never forked.
 	 *
 	 * Keyed on `seed?.id` so re-opening the SAME record does not stomp edits in
-	 * progress — the same rule `Fabricate`'s theme seed effect follows.
+	 * progress — the same rule `Foundry`'s theme seed effect follows.
 	 */
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the record identity, not its contents — re-seeding on every recipe change would fight the editor.
 	React.useEffect(() => {
@@ -209,14 +209,14 @@ export function FinishStudio({
 	// `nameReason` says so in its own row below the header, because refusing without a
 	// reason is the dead end this fix would otherwise have created.
 	//
-	// `Fabricate`'s COMPONENT tab does the equivalent (`compFindings` emits a name error);
+	// `Foundry`'s COMPONENT tab does the equivalent (`compFindings` emits a name error);
 	// its THEME tab does not — an invalid theme name disables Save with no message at all.
 	// That is a real gap and it is not this diff's to close: logged as #1995 rather than
 	// pulled in (#18, off-path). An earlier version of this comment claimed parity across
 	// both tabs, which was false and would have sent a reader looking in the wrong place.
 	const nameOk = !!name.trim() && /^[a-z][a-z0-9-]*$/.test(savedSlug);
 	const nameReason = !name.trim() || nameOk ? '' : 'Finish name must contain letters or numbers — a–z, 0–9, hyphen, starting with a letter.';
-	// A SLUG ALREADY TAKEN BY A DIFFERENT SAVED FINISH. The twin of `Fabricate`'s
+	// A SLUG ALREADY TAKEN BY A DIFFERENT SAVED FINISH. The twin of `Foundry`'s
 	// `nameTakenBy` / `compNameTakenBy`, and it became REACHABLE with the id-pinned save
 	// above: `putAsset` skips its `(kind, name)` dedupe when an id is given, so renaming
 	// this finish onto another one's slug writes two live records under one name. That is
@@ -228,7 +228,7 @@ export function FinishStudio({
 	// unique for exactly this reason). Refuse the save instead.
 	//
 	// It takes `savedSlug`, the written identity — see its declaration above.
-	// The rule itself is `findNameClash`, shared with the two Fabricate tabs.
+	// The rule itself is `findNameClash`, shared with the two Foundry tabs.
 	const finishTakenBy = findNameClash(savedFinishes, savedSlug, editingId, owned);
 	// What Save and Export would actually WRITE — the slug form, not the preview form.
 	// Two generators would be two things to keep in step, so the view reads the same
@@ -321,7 +321,7 @@ export function FinishStudio({
 				{ ...(editingId ? { id: editingId } : {}), name: slug, label: name.trim(), css, recipe },
 				{ historyLabel: 'Before edit' },
 			);
-			// NOT `setEditingId(f.id)` — see the twin note in `Fabricate`'s component save.
+			// NOT `setEditingId(f.id)` — see the twin note in `Foundry`'s component save.
 			// Pinning here made the faculty a permanent editor of the first finish it
 			// saved, so designing a second one and naming it renamed the first out of
 			// existence instead of creating it. OWNED though, not pinned: that is what
@@ -371,7 +371,7 @@ export function FinishStudio({
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
-			{/* Header — name + Export + Save (mirrors Fabricate's shared header shape). */}
+			{/* Header — name + Export + Save (mirrors Foundry's shared header shape). */}
 			<div className="flex h-[50px] shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4">
 				<span className="size-2 shrink-0 rounded-full bg-[var(--accent)]" />
 				<div className={cn('flex min-w-0 max-w-[220px] flex-shrink items-center rounded-md border bg-transparent px-1.5 py-0.5 focus-within:border-[var(--accent)]', name && !nameOk ? 'border-[color-mix(in_srgb,var(--fail,#b3261e)_55%,var(--border))]' : 'border-transparent hover:border-border')}>
@@ -701,7 +701,7 @@ function LayerGroup({ label, hint, last, children }: { label: string; hint?: str
 	);
 }
 
-// A labeled control row (mirrors FinishStudio's earlier Control + Fabricate's
+// A labeled control row (mirrors FinishStudio's earlier Control + Foundry's
 // inspector rows).
 function Tuned({ label, value, children }: { label: string; value?: string; children: React.ReactNode }) {
 	return (

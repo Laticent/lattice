@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Use Lattice Studio
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Know where everything is in the Studio, which key does what, where your
 > decks actually live, and what to ask the chat for — so an author never hunts
 > for a control or loses a deck.
@@ -92,7 +94,7 @@ when they would do something):
 - Check and fix: "Coach — check this deck", "Fix all issues", "Format code blocks"
 - Look: "Switch light / dark mode", "Slide settings — look, notes"
 - Elsewhere: "Reshape for a reader", "Library — saved themes & components",
-  "Fabricate — Theme & Component Studio", "Workspace settings",
+  "Foundry — Theme & Component Studio", "Workspace settings",
   "Read as an article", "Focus mode — just editor & preview",
   "Keyboard shortcuts", "Watch demo — the Studio drives itself", "Send feedback"
 

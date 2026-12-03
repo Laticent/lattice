@@ -36,7 +36,6 @@ const GOLDEN = {
   checkpoint: 'checkpoint go',
   rotate: 'rotate',
   archive: 'archive go',
-  turbo: 'turbo',
   unknown: 'frobnicate',
 };
 
@@ -76,10 +75,10 @@ describe('words and aliases', () => {
     assert.deepEqual(r.calls, []);
     assert.match(r.text, /^not a shortcut: "meterz"\nShortcuts:\n/);
     for (const word of Object.keys(core.WORDS)) assert.match(r.text, new RegExp(`^ {2}/${word} `, 'm'));
-    assert.match(r.text, /good night \/ afk$/);
+    assert.match(r.text, /stop \/ go \(each as the whole message\)$/);
   });
-  test('twelve words, each with a summary', () => {
-    assert.equal(Object.keys(core.WORDS).length, 12);
+  test('eleven words, each with a summary', () => {
+    assert.equal(Object.keys(core.WORDS).length, 11);
     assert.deepEqual(Object.keys(core.SUMMARY), Object.keys(core.WORDS));
   });
 });
@@ -148,38 +147,6 @@ describe('a PR already in the merge queue, armed, or asked at this head is never
   });
 });
 
-describe('/turbo (owner, 2026-11-30, event 141fed0e)', () => {
-  test('on and off only print the word: the gate counts only the owner\'s typed turn', () => {
-    for (const w of ['on', 'off']) {
-      const r = core.answer(`turbo ${w}`, snap());
-      assert.equal(r.calls.length, 0);
-      assert.match(r.text, new RegExp(`^Type exactly this, as its own message:\\n {2}turbo ${w}\\n`));
-    }
-    assert.equal(core.answer('turbo please', snap()).text, 'turbo takes nothing, "on" or "off".');
-  });
-  test('it shows auto, off, a stop, an unread transcript, and unknown facts plainly', () => {
-    const s = snap();
-    s.mode = { armed: true, turbo: false, at: '2026-11-30T08:00:00Z', carried: true };
-    assert.match(core.answer('turbo', s).text, /^turbo {5}off; auto is on since 08:00Z \(carried\)$/m);
-    s.mode = { armed: true, turbo: true, at: '2026-11-30T08:00:00Z', block: 'weekly usage is 52%' };
-    assert.match(core.answer('turbo', s).text, /^merges {4}stopped: weekly usage is 52%$/m);
-    s.mode = { unknown: true };
-    s.batch = null;
-    s.usage = undefined;
-    const t = core.answer('turbo', s).text;
-    assert.match(t, /^turbo {5}off \(the transcript could not be read\)$/m);
-    assert.match(t, /^usage {5}unknown of the 50% cutoff$/m);
-    assert.match(t, /^next {6}unknown/m);
-    assert.doesNotMatch(t, /^merged/m, 'no merges line while off');
-  });
-  test('nextBatch: ready independent PRs, then the first ready PR of each cluster', () => {
-    const order = { independent: [3, 9], clusters: [{ order: [5, 4] }, { order: [7, 8] }, { order: [11] }] };
-    assert.deepEqual(core.nextBatch(order, [3, 4, 7, 8]), [3, 4, 7]);
-    assert.deepEqual(core.nextBatch(order, []), []);
-    assert.equal(core.nextBatch(null, [3]), null);
-  });
-});
-
 describe('fitting the phone and the question', () => {
   test('a long title is cut at a word, with an ellipsis', () => {
     assert.equal(core.clip('short'), 'short');
@@ -225,6 +192,49 @@ describe('the CLI', () => {
 });
 
 describe('/meter', () => {
+  const spender = (id, title, tags, cost, tokens) => ({
+    id,
+    title,
+    tags,
+    session_status: 'SESSION_STATUS_RUNNING',
+    external_metadata: { usage: { cost_usd: cost, input_tokens: 0, output_tokens: tokens / 2, cache_read_tokens: tokens / 2, cache_write_tokens: 0 } },
+  });
+  test('the second block: spend by line, by session and by activity, from session metadata', () => {
+    const s = {
+      ...snap(),
+      sessions: [
+        spender('a', 'Workflow · PR Overlap Tool', ['line:pr-overlap', 'pr:3721'], 12.5, 3_000_000),
+        spender('b', 'Raise #3716 to VERY HIGH', ['line:pr-overlap'], 2.25, 400_000),
+        spender('c', 'Command center', ['command-center'], 30, 9_000_000),
+        spender('d', '🚦 Merge desk', ['desk:merge'], 4, 800_000),
+        { id: 'e', title: 'no usage reported', tags: ['line:other'], session_status: 'SESSION_STATUS_RUNNING' },
+      ],
+    };
+    const text = core.answer('meter', s).text;
+    const block = text.split('\n').slice(5);
+    assert.equal(block[0], 'spend         $48.75 · 13.2M tokens · 4 sessions (session metadata)');
+    assert.match(text, /^by line\n {2}command center +\$30\.00 +9\.0M · 1 session\n {2}pr-overlap +\$14\.75 +3\.4M · 2 sessions\n {2}desk:merge +\$4\.00 +800k · 1 session$/m);
+    assert.match(text, /^by session\n {2}Command center +\$30\.00 +9\.0M$/m);
+    assert.match(text, /^by activity {3}estimate, from tags and titles/m);
+    for (const [name, cost] of [['command center', '30.00'], ['line work', '12.50'], ['desks', '4.00'], ['raises', '2.25']]) {
+      assert.match(text, new RegExp(`^ {2}${name} +\\$${cost.replace('.', '\\.')}`, 'm'), name);
+    }
+  });
+  test('a desk that also carries line tags counts as a desk; past five rows, one more line says "line"', () => {
+    const sessions = [
+      spender('g', '🖼️ Goldens Desk', ['desk:goldens', 'line:golden-kernel'], 67, 1_000_000),
+      spender('w', 'Golden kernel: one slice', ['desk:goldens', 'line:golden-kernel'], 1, 1_000_000),
+      ...['a', 'b', 'c', 'd', 'e'].map((x, i) => spender(x, `S${x}`, [`line:l${x}`], 10 - i, 1_000_000)),
+    ];
+    const text = core.answer('meter', { ...snap(), sessions }).text;
+    assert.match(text, /^ {2}desks +\$67\.00/m);
+    assert.match(text, /^ {2}… 1 more line$/m);
+    assert.match(text, /^ {2}… 2 more sessions$/m);
+  });
+  test('no session reports spend: the four usage lines only', () => {
+    const s = { ...snap(), sessions: [{ id: 'x', title: 't', tags: [], session_status: 'SESSION_STATUS_RUNNING' }] };
+    assert.equal(core.answer('meter', s).text.split('\n').length, 4);
+  });
   test('missing usage reads unknown on every line, never a guess', () => {
     const s = { ...snap(), usage: undefined };
     const text = core.answer('meter', s).text;
@@ -272,19 +282,44 @@ describe('/meter', () => {
     assert.equal(core.burnPerHour(samples, now, 6, since).perHour.toFixed(6), '2.000000');
     assert.equal(core.burnPerHour([samples[0], { at: '2026-11-30T12:00:00Z', utilization: 0.96 }], now, 6, since), null);
   });
-  test('burn needs two readings inside six hours', () => {
+  test('burn needs two readings at least 30 minutes apart; a quiet window falls back to the newest older one', () => {
     assert.equal(core.burnPerHour([{ at: '2026-11-30T15:00:00Z', utilization: 0.3 }], '2026-11-30T16:00:00Z'), null);
-    assert.equal(
-      core.burnPerHour(
-        [
-          { at: '2026-11-30T01:00:00Z', utilization: 0.1 },
-          { at: '2026-11-30T16:00:00Z', utilization: 0.3 },
-        ],
-        '2026-11-30T16:00:00Z',
-      ),
-      null,
-    );
+    // Nothing in the window but the latest: measure from the older reading (15 h at 20 points).
+    const quiet = [
+      { at: '2026-11-30T01:00:00Z', utilization: 0.1 },
+      { at: '2026-11-30T16:00:00Z', utilization: 0.3 },
+    ];
+    assert.equal(core.burnPerHour(quiet, '2026-11-30T16:00:00Z').perHour.toFixed(2), '1.33');
     assert.equal(core.burnPerHour(snap().usage.samples, snap().now).perHour.toFixed(2), '0.75');
+  });
+
+  test('the afternoon that printed "burn 0.0 points/h" (command center, 2026-12-01)', () => {
+    const now = '2026-12-01T15:34:00Z';
+    const samples = [
+      { at: '2026-12-01T02:24:00Z', utilization: 0.46 },
+      { at: '2026-12-01T03:19:00Z', utilization: 0.47 },
+      { at: '2026-12-01T03:38:00Z', utilization: 0.48 },
+      { at: '2026-12-01T04:09:00Z', utilization: 0.49 },
+      { at: '2026-12-01T15:33:00Z', utilization: 0.66 },
+      // read_at's near-duplicate of the latest reading
+      { at: '2026-12-01T15:33:30Z', utilization: 0.66 },
+    ];
+    const burn = core.burnPerHour(samples, now);
+    // 04:09 → 15:33:30 is 11.4 h at 17 points: about 1.5 points/h, never 0.0.
+    assert.equal(burn.perHour.toFixed(1), '1.5');
+    assert.ok(burn.hours > 11 && burn.hours < 12);
+    // Two readings only seconds apart never make a burn on their own.
+    assert.equal(core.burnPerHour(samples.slice(4), now), null);
+  });
+
+  test("/meter shows the owner's deadline next to the reset, with usage projected at it", () => {
+    const at = { at: '2026-12-04T02:00:00Z', label: "the owner's deadline" };
+    const lines = core.deadlineLines(at, { now: Date.parse('2026-12-01T16:00:00Z'), reset: Date.parse('2026-12-05T00:00:00Z'), used: 66, burn: { perHour: 0.5, hours: 11 } });
+    assert.deepEqual(lines, ["deadline      2026-12-04 02:00 UTC (in 2d 10h), the owner's deadline", 'at deadline   95% projected']);
+    assert.match(core.deadlineLines(at, { now: Date.parse('2026-12-01T16:00:00Z'), reset: null, used: 66, burn: { perHour: 1.5 } })[1], /over the limit before the deadline/);
+    assert.deepEqual(core.deadlineLines(null, { now: 0, reset: null, used: 1, burn: null }), [], 'no deadline set');
+    assert.deepEqual(core.deadlineLines({ at: '2026-11-01T00:00:00Z' }, { now: Date.parse('2026-12-01T00:00:00Z'), reset: null, used: 1, burn: null }), [], 'a past deadline');
+    assert.match(core.meter({ ...snap(), deadline: { at: '2099-01-01T00:00:00Z', label: 'far' } }).text, /^deadline {6}2099-01-01 00:00 UTC/m);
   });
 });
 
@@ -357,6 +392,23 @@ describe('/checkpoint and /archive', () => {
     assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 1);
     delete s.prs['3650'];
     assert.equal(core.deriveFacts(s, by('session_W3')).prsDone, undefined); // unread is not done
+  });
+  test('a held baton is the baton\'s verdict, not the living comment\'s text (2026-12-01)', () => {
+    const s = snap();
+    const by = (id) => s.sessions.find((x) => x.id === id);
+    // #3700's comment still names W1, but W2 pushed the tip: W2 holds it, W1 does not
+    assert.equal(core.deriveFacts(s, by('session_W2')).batonsHeld, 1);
+    s.sessions.find((x) => x.id === 'session_W1').tags.push('pr:3700');
+    assert.equal(core.deriveFacts(s, by('session_W1')).batonsHeld, 1, 'only #3690, which W1 really holds');
+    // the tip holder archived: the lock freed itself, so it holds nothing
+    by('session_W2').session_status = 'SESSION_STATUS_ARCHIVED';
+    assert.deepEqual(core.batonOf(s, s.prs['3700']), { state: 'free', holder: null });
+    // a holder GitHub was not read for is unknown, which fails the check
+    // a tip GitHub's commit list did not hold (tipHolder: null) is unread too, never "free"
+    s.prs['3690'].holder = null;
+    assert.equal(core.deriveFacts(s, by('session_W1')).batonsHeld, undefined);
+    delete s.prs['3690'].holder;
+    assert.equal(core.deriveFacts(s, by('session_W1')).batonsHeld, undefined);
   });
   test('archive never touches the command center or a desk', () => {
     const r = core.answer('archive go', snap());

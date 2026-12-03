@@ -43,7 +43,7 @@ export function MotionParts({
 	onRename: (pathRef: string, label: string) => void;
 	onAddBeat: () => void;
 	/** The inspector, placed INSIDE the selected row below the desktop breakpoint. One component,
-	 *  placed by breakpoint — the pattern `Fabricate.tsx` already uses for its manifest panel. */
+	 *  placed by breakpoint — the pattern `Foundry.tsx` already uses for its manifest panel. */
 	renderInspector?: (pathRef: string) => React.ReactNode;
 }) {
 	const [editing, setEditing] = React.useState<string | null>(null);

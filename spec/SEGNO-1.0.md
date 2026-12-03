@@ -203,8 +203,8 @@ The notation has one version line, 1.x. A **minor** version MAY make a refused s
 `|` a meaning, allow a name to hold `.`, add a tag character. It MUST NOT change the tree of any
 span that 1.0 reads, and MUST NOT refuse any span that 1.0 reads. So a span that reads under 1.0
 reads the same way under every 1.x, and a host may rely on the 1.0 grammar for what it writes.
-A change that would alter or refuse a span 1.0 reads is a 2.0, and needs a new major version of this
-spec and the owner's sign-off.
+No version alters a span 1.0 reads ([EXTENDING §7](./EXTENDING-1.0.md)). Refusing one is a 2.0, which needs a new
+major version of this spec and ships only with the owner's consent.
 
 **Dotted names stay refused in 1.0.** `acme.tally=3` is `bad-name` (§4.2), so a 1.0 reader refuses any
 name with `.` in it. A 1.x MAY admit them under the rule above, because doing so only makes a refused

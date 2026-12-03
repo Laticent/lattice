@@ -15,7 +15,9 @@ why now   — Both are approved by the owner (command center events 3d6c444d-310
             "Accept it", and 736e4d8e-870f-4174-8fb9-bf2cf04fabdb, "Count it"). #3668's session could not
             make them: its permission classifier refused both edits as loosening the merge gate, since
             it cannot see an owner's word relayed from another session.
-            (1) After the command center's worker restarted (2026-11-30, ~00:00Z), the owner's answer
+            (1) DONE (2026-12-02, PR fix/merge-gate-word: `isOwnerAnswer` reads no permission source;
+            never a deny, never an `isSidechain` row, never a call whose `answers` the session filled).
+            After the command center's worker restarted (2026-11-30, ~00:00Z), the owner's answer
             "merge #3665 …" came back with permission `{decision: accept, source: config, reason_type:
             mode}` (event at 00:19:21Z, tool_use toolu_01Bt65yFLzgGGkcGmYKdPCXX) instead of
             `user_temporary`, so `isOwnerAnswer` skipped it and the gate refused the merge twice.

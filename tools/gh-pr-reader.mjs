@@ -19,6 +19,8 @@ export function slim(p) {
     number: p.number,
     title: p.title,
     draft: Boolean(p.draft),
+    // GitHub's auto-merge is on (the PR is armed). It can read null while the PR is in the merge queue.
+    armed: Boolean(p.auto_merge),
     bot: p.user?.type === 'Bot',
     sha: p.head.sha,
     head: p.head.ref,

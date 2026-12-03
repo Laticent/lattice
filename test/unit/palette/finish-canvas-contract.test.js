@@ -352,7 +352,7 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
 
 test('--fin-canvas is declared on `section`, so it is never undefined under a finish', () => {
   const css = code(FINISH_CSS);
-  // Declared on the bare element selector — a fabricated finish emits the same token
+  // Declared on the bare element selector — a Foundry finish emits the same token
   // and may be applied before the `.finish` class lands.
   assert.match(css, /(^|\n)section\s*\{\s*--fin-canvas:/, '--fin-canvas must be declared on `section`, not only on `section.finish`');
 });
@@ -433,7 +433,7 @@ function assertCoverArmOrder(css, where) {
 test('the Studio finish generator emits the same token as the base layer', () => {
   const gen = fs.readFileSync(GENERATOR, 'utf8');
   // The generator's STUDIO token set writes `var(--fin-canvas, var(--bg))`, WITH the
-  // fallback — a fabricated finish's output is consumed both inside a `<section>` (where
+  // fallback — a Foundry finish's output is consumed both inside a `<section>` (where
   // the engine declares the token) and on plain chrome `<div>`s, the Library's saved-finish
   // preview strip and the Inspector's finish swatches. A bare `var(--fin-canvas)` is
   // unresolved there, which invalidates the whole gradient and paints nothing. Inside a
@@ -442,7 +442,7 @@ test('the Studio finish generator emits the same token as the base layer', () =>
   const withoutFallback = gen.split('var(--fin-canvas, var(--bg))').join('');
   assert.ok(
     !/var\(--bg\)/.test(withoutFallback),
-    'a fabricated finish must mix toward var(--fin-canvas) — HARD RULE #1, one contract for both sources',
+    'a Foundry finish must mix toward var(--fin-canvas) — HARD RULE #1, one contract for both sources',
   );
   assert.ok(/var\(--fin-canvas, var\(--bg\)\)/.test(gen), 'expected the generator to emit var(--fin-canvas) WITH its --bg fallback');
 });

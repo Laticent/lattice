@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { eachCssRun } = require('../../../lib/core/css-comments.mjs');
+const { eachCssRun } = require('../../../lib/core/css-comments.js');
 const leading = require('../../../lib/core/leading-is.js');
 const pane = require('../../../lib/core/pane-css.js');
 

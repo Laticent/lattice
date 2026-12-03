@@ -27,9 +27,9 @@ footer: "Four curated sets, one front-matter word"
 
 ---
 
-<!-- @meta{layout=content, class=typography-ledger} -->
+<!-- @meta{layout=content, class=typography-editorial} -->
 
-`Ledger · reports, government, academic`
+`Editorial · reports, government, academic`
 
 ## Newsreader over Inter
 
@@ -39,9 +39,9 @@ footer: "Four curated sets, one front-matter word"
 
 ---
 
-<!-- @meta{layout=bar, class=typography-ledger} -->
+<!-- @meta{layout=bar, class=typography-editorial} -->
 
-`Ledger · a chart`
+`Editorial · a chart`
 
 ## Enterprise is now half the business
 
@@ -52,17 +52,17 @@ footer: "Four curated sets, one front-matter word"
 
 ---
 
-<!-- @meta{layout=divider, class=typography-poster} -->
+<!-- @meta{layout=divider, class=typography-condensed} -->
 
-`Poster · launches, sales, brand`
+`Condensed · launches, sales, brand`
 
 ## Barlow Condensed over Inter
 
 ---
 
-<!-- @meta{layout=bar, class=typography-poster} -->
+<!-- @meta{layout=bar, class=typography-condensed} -->
 
-`Poster · a chart`
+`Condensed · a chart`
 
 ## Launch week beat the plan
 
@@ -97,4 +97,4 @@ footer: "Four curated sets, one front-matter word"
 
 `Choose once, in front matter`
 
-## typography: classic · ledger · poster · festival
+## typography: classic · editorial · condensed · festival

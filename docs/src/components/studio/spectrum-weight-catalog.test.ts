@@ -11,8 +11,8 @@ describe('spectrum-weight-catalog ↔ the weight axis', () => {
 	});
 
 	it('falls back to regular for an unknown or empty word', () => {
-		expect(activeSpectrumWeight('band').name).toBe('band');
+		expect(activeSpectrumWeight('thick').name).toBe('thick');
 		expect(activeSpectrumWeight('').name).toBe('regular');
-		expect(activeSpectrumWeight('thick').name).toBe('regular');
+		expect(activeSpectrumWeight('band').name).toBe('regular');
 	});
 });

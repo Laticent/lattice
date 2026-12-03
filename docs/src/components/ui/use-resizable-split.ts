@@ -179,7 +179,7 @@ function writeStoredCollapse(storageKey: string, side: SplitSide | null) {
 export interface UseResizableSplitOptions {
 	/** localStorage key for the persisted layouts (per surface). */
 	storageKey: string
-	/** When false (mobile tabs own layout / Fabricate hides the grid) the hook
+	/** When false (mobile tabs own layout / Foundry hides the grid) the hook
 	 *  keeps its state inert: `collapsible` stays off and nothing collapses. */
 	active: boolean
 	/** Editor's default share of the pair (%). The ⌘K reset target. */

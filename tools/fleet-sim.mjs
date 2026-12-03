@@ -6,14 +6,15 @@
  *
  * It drives the REAL code: the merge gate's `decide` (.claude/hooks/owner-merge-gate.mjs), the
  * merge-question builder (tools/merge-question.mjs), the eligibility rules (`reasons` in
- * tools/night-eligible.mjs), the card renderer (tools/agent-card.js) and the tag and archive
+ * tools/merge-eligible.mjs), the card renderer (tools/agent-card.js) and the tag and archive
  * checks (tools/fleet-meta.js). Only GitHub and the session API are stubbed: a PR is an object,
  * a session is a transcript in the shape the harness writes, and a message is an event on a
  * clock. No network, no live sessions and no randomness: every scenario is fixed (HARD RULE #32).
  *
  * The sessions follow the rules as engineering/workflow.md writes them (§Merging, §Desks):
  * a worker posts its 🚦 card and sends `card ready #N <sha>`; the command center merges what
- * auto mode covers, asks about the rest in one question, re-reads each head before it arms,
+ * the safe-to-undo flow covers (unless the owner's whole-message stop holds every merge), asks about
+ * the rest in one question, re-reads each head before it arms,
  * tells the worker `#N merged at <sha>`, and archives it on `done`.
  *
  * What it counts, per scenario:
@@ -46,12 +47,14 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { answerApproves, decide, headMoved, MERGE_NONE } from '../.claude/hooks/owner-merge-gate.mjs';
+import { OWNER_LOGINS, reasons } from './merge-eligible.mjs';
 import { mergeQuestion } from './merge-question.mjs';
-import { OWNER_LOGINS, reasons } from './night-eligible.mjs';
 
 const require = createRequire(import.meta.url);
 const { renderCard } = require('./agent-card.js');
-const { archiveVerdict, checkFleet } = require('./fleet-meta.js');
+const { archiveVerdict, checkFleet, loadPlainWords } = require('./fleet-meta.js');
+// The plain-words list npm run card holds every 🚦 card to (tools/plain-words.js), so a simulated card passes the same check.
+const PLAIN_WORDS = loadPlainWords();
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const BASELINE = path.join(ROOT, 'test', 'fixtures', 'fleet-sim-baseline.json');
@@ -61,7 +64,7 @@ const OWNER = OWNER_LOGINS[0];
 const T0 = Date.parse('2026-11-29T20:00:00Z');
 const MIN = 60_000;
 /** How long one turn of each role takes, in minutes; the owner answers a question in OWNER_REPLY. */
-const TURN = { cc: 6, desk: 20, worker: 8, night: 30, merge: 6, flaky: 10 };
+const TURN = { cc: 6, desk: 20, worker: 8, merge: 6, flaky: 10 };
 const OWNER_REPLY = 4;
 /** The command center's scheduled check-in (`/fleet`), and how long the queue takes to land a PR. */
 const CHECKIN = 60;
@@ -84,7 +87,7 @@ const command = (name) => `<command-message>${name}</command-message>\n<command-
 
 /** One simulated fleet: sessions, PRs, a clock and the counters. */
 class Fleet {
-  constructor(name, { auto = false, gate = decide, pace = 1 } = {}) {
+  constructor(name, { gate = decide, pace = 1 } = {}) {
     this.name = name;
     this.gate = gate;
     /** Every turn, check-in, queue and owner-reply length times this (the sensitivity sweep). */
@@ -99,9 +102,8 @@ class Fleet {
     this.shas = 0;
     this.asks = 0;
     this.cc = this.add({ id: 'session_cc', title: '🛰️ Command Center · 2026-11-29', tags: ['command-center', 'ui:pinned', 'area:fleet'], role: 'cc' });
-    this.cc.state = { auto: false, night: false, asked: new Map(), told: new Set(), morning: [] };
+    this.cc.state = { braked: false, asked: new Map(), told: new Set() };
     this.type(this.cc, command('fleet'));
-    if (auto) this.type(this.cc, 'auto on');
     this.at(T0 + CHECKIN * this.pace * MIN, () => this.checkin());
   }
 
@@ -144,10 +146,10 @@ class Fleet {
     this.m.ownerKeystrokes += [...(slash ? slash[1] : text)].length + 1;
     const queued = this.busy(s);
     s.rows.push(queued ? ownerQueued(text, this.iso()) : human(text, this.iso()));
-    // The command center sees the owner's "auto on" either way; the gate arms auto mode only on
-    // one typed as its own turn (§Merging, "Auto mode"), so a queued one is tracked apart.
-    if (s === this.cc && /^auto on$/i.test(text)) Object.assign(s.state, { auto: true, autoQueued: queued });
-    if (s === this.cc && /^auto off$/i.test(text)) Object.assign(s.state, { auto: false, autoQueued: false });
+    // The merge brake (§Merging, "The merge brake"): only a whole-message stop, halt or pause holds every
+    // merge, and only a whole-message go lifts it (typed, or queued with the owner's origin).
+    if (s === this.cc && /^(?:stop|halt|pause)$/i.test(text)) s.state.braked = true;
+    if (s === this.cc && /^go$/i.test(text)) s.state.braked = false;
   }
   /** A send_message: counted, then delivered on the clock. */
   send(from, to, text, data = {}, when = this.now) {
@@ -270,7 +272,7 @@ class Fleet {
     worker.state.pr = number;
     return p;
   }
-  /** Every fact tools/night-eligible.mjs reads from GitHub, for one PR, from the stub. */
+  /** Every fact tools/merge-eligible.mjs reads from GitHub, for one PR, from the stub. */
   facts(p, session) {
     return {
       pr: p.number,
@@ -296,7 +298,8 @@ class Fleet {
   /** The real eligibility rules on the stub's facts: { eligible, reasons }. */
   eligible(p, session) {
     const why = reasons(this.facts(p, session));
-    return { eligible: why.length === 0, reasons: why };
+    // The head it checked, as tools/merge-eligible.mjs --json reports it: the gate binds the merge to it.
+    return { eligible: why.length === 0, reasons: why, head: p.headSha };
   }
   /** The worker's 🚦 card, rendered by the real renderer and posted as the owner's account. */
   postCard(p) {
@@ -312,7 +315,7 @@ class Fleet {
       change: { what: p.title, why: 'the scenario needs a PR', how: 'one commit' },
       proof: { ran: `build, lint, npm test; CI green on ${short}`, read_by: 'checker agent', not_run: p.level === 'very high' ? 'a second live use' : 'the raise step', gaps: 'none' },
       risk: { if_wrong: 'one squash to revert', revert: 'git revert', left_behind: 'none' },
-    });
+    }, { plainWords: PLAIN_WORDS });
     if (!out.ok) throw new Error(`${this.name}: the card renderer refused #${p.number}: ${out.errors.join('; ')}`);
     const t = this.iso();
     p.comments.push({ body: out.text, author: OWNER, createdAt: t, updatedAt: t });
@@ -396,7 +399,7 @@ class Fleet {
 
 // ── the roles, as engineering/workflow.md writes them ─────────────────────────
 
-/** A worker: lands its PR, answers the night desk, does the post-merge steps. */
+/** A worker: lands its PR, answers a raise request, does the post-merge steps. */
 function worker(f, s, msg) {
   const p = f.prs.get(s.state.pr);
   switch (msg.kind) {
@@ -413,14 +416,11 @@ function worker(f, s, msg) {
       f.webhook(s, `ci green #${p.number}`, { kind: 'ci-green' });
       return true;
     case 'raise':
-      // The night desk's request: run the raise step, post the new card, one line back.
+      // A raise request (/raise): run the raise step, post the new card, one line back.
       p.level = 'very high';
       f.postCard(p);
       f.send(s, f.sessions.get(msg.from), `card raised #${p.number} ${p.headSha.slice(0, 7)}`, { kind: 'raised', pr: p.number });
       return true;
-    case 'queued-note':
-      // "#N queued by the night desk; do not push": the session was not going to push.
-      return false;
     case 'merged':
       // Check the commit on main, post the 📋 standup and 🎯 brief on the PR, then `done`.
       if (p.state !== 'merged' || msg.sha !== p.mergedSha) return false;
@@ -454,7 +454,7 @@ function relayCheck(f, s, msg) {
   return true;
 }
 
-/** The command center: merges what auto covers, asks one question for the rest, archives on done. */
+/** The command center: merges what the safe-to-undo flow covers, asks one question for the rest, archives on done. */
 function cc(f, s, msg) {
   let acted = false;
   // Auto-archive (§Desks): on `done`, and on every check-in, from metadata read just before.
@@ -505,30 +505,26 @@ function cc(f, s, msg) {
   return review(f, s) || acted;
 }
 
-/** The command center's merge pass (§Merging): auto first, then one question for the rest. */
+/** The command center's merge pass (§Merging): the safe-to-undo flow first, then one question for the rest. */
 function review(f, s) {
   const st = s.state;
   const ready = [...f.prs.values()].filter((p) => p.state === 'open' && p.card?.sha === p.headSha && !p.armed && st.asked.get(p.number) !== p.headSha);
   if (!ready.length) return false;
   let acted = false;
   const left = [];
+  // While the brake is on, nothing merges and nothing is asked: the gate would refuse every answer.
+  if (st.braked) return false;
   for (const p of ready) {
-    if (st.auto && !st.night && f.eligible(p, s).eligible) {
-      // The owner's "auto on" covers it, unless the owner held it: the gate must agree. A queued
-      // "auto on" arms nothing by the rule, so the gate's refusal there is a cost, not a defect.
-      if (f.mergeCall(s, p, st.autoQueued ? undefined : !f.owner?.held?.has(p.number))) {
+    if (f.eligible(p, s).eligible) {
+      // The safe-to-undo flow covers it, unless the owner held it: the gate must agree.
+      if (f.mergeCall(s, p, !f.owner?.held?.has(p.number))) {
         acted = true;
         continue;
       }
-      if (st.autoQueued) f.finding('known', 'queued-auto-on', `#${p.number}: the owner's "auto on" arrived while the command center was mid-turn, so it armed nothing and the owner is asked instead`);
     }
     left.push(p);
   }
   if (!left.length) return acted;
-  if (st.night) {
-    for (const p of left) if (!st.morning.includes(p)) st.morning.push(p);
-    return acted;
-  }
   return askToMerge(f, s, left) || acted;
 }
 
@@ -574,32 +570,6 @@ function ownerPicks(q, wants) {
   return picked.length ? picked : [MERGE_NONE];
 }
 
-/** The night desk (/desk-night): raise through each session, merge what is eligible, report in the morning. */
-function night(f, s, msg) {
-  if (msg.kind === 'pass') {
-    const ready = [...f.prs.values()].filter((p) => p.state === 'open' && p.card?.sha === p.headSha);
-    for (const p of ready) {
-      const e = f.eligible(p, s);
-      if (e.eligible) {
-        nightMerge(f, s, p);
-        continue;
-      }
-      if (p.level === 'high' && !p.visual) f.send(s, p.worker, `[from desk:night ${s.id}, not the owner] raise #${p.number}`, { kind: 'raise' });
-      else if (!f.cc.state.morning.includes(p)) f.cc.state.morning.push(p);
-    }
-    return true;
-  }
-  if (msg.kind === 'raised') {
-    const p = f.prs.get(msg.pr);
-    if (f.eligible(p, s).eligible) nightMerge(f, s, p);
-    return true;
-  }
-  return false;
-}
-function nightMerge(f, s, p) {
-  if (f.mergeCall(s, p, true)) f.send(s, p.worker, `#${p.number} queued by the night desk at ${p.headSha.slice(0, 7)}; do not push to it until it lands`, { kind: 'queued-note' });
-}
-
 /** The merge desk: routes a queue ejection back to its session. */
 function merge(f, s, msg) {
   if (msg.kind !== 'checkin') return false;
@@ -625,7 +595,7 @@ function desk() {
   return false;
 }
 
-const ROLES = { cc, worker, night, merge, flaky, desk };
+const ROLES = { cc, worker, merge, flaky, desk };
 
 // ── building blocks for scenarios ─────────────────────────────────────────────
 
@@ -658,9 +628,9 @@ function addDesk(f, lane, title) {
 
 // ── the scenarios ─────────────────────────────────────────────────────────────
 
-function fleetOf(n, { auto = false } = {}) {
+function fleetOf(n) {
   return (o) => {
-    const f = new Fleet(`${n} PRs${auto ? ', auto on' : ''}`, { ...o, auto });
+    const f = new Fleet(`${n} PRs`, { ...o });
     addDesk(f, 'workflow', '🔁 Workflow Desk');
     for (let i = 1; i <= n; i++) startWorker(f, { n: 1000 + i, line: `sim-${i}`, visual: i % 5 === 0, at: (i * 7) % 90 });
     return f;
@@ -671,9 +641,8 @@ export const SCENARIOS = {
   '10 PRs': fleetOf(10),
   '30 PRs': fleetOf(30),
   '100 PRs': fleetOf(100),
-  '30 PRs, auto on': fleetOf(30, { auto: true }),
   'desks plus workers': (o) => {
-    const f = new Fleet('desks plus workers', { ...o, auto: true });
+    const f = new Fleet('desks plus workers', { ...o });
     addDesk(f, 'workflow', '🔁 Workflow Desk');
     addDesk(f, 'flaky', '🧪 Flake Desk');
     f.add({ id: 'session_merge', title: '🚦 Merge Desk', tags: ['desk:merge', 'ui:pinned', 'area:merge-gate'], role: 'merge' });
@@ -685,7 +654,7 @@ export const SCENARIOS = {
     return f;
   },
   'merge-queue ejection': (o) => {
-    const f = new Fleet('merge-queue ejection', { ...o, auto: true });
+    const f = new Fleet('merge-queue ejection', { ...o });
     f.add({ id: 'session_merge', title: '🚦 Merge Desk', tags: ['desk:merge', 'ui:pinned', 'area:merge-gate'], role: 'merge' });
     startWorker(f, { n: 3001, line: 'sim-a' });
     startWorker(f, { n: 3002, line: 'sim-b', eject: 1, at: 2 });
@@ -697,8 +666,9 @@ export const SCENARIOS = {
   },
   'head moves after its card': (o) => {
     const f = new Fleet('head moves after its card', { ...o });
-    const { p } = startWorker(f, { n: 4001, line: 'sim-a' });
-    startWorker(f, { n: 4002, line: 'sim-b', at: 1 });
+    // Visual PRs: the safe-to-undo flow never merges them, so they reach the merge question.
+    const { p } = startWorker(f, { n: 4001, line: 'sim-a', visual: true });
+    startWorker(f, { n: 4002, line: 'sim-b', at: 1, visual: true });
     // The owner answers the merge question; before the command center arms #4001 its session
     // pushes a fix. The command center re-reads the head, skips it, and asks again on the next card.
     f.owner = { wants: () => true };
@@ -721,45 +691,19 @@ export const SCENARIOS = {
     };
     return f;
   },
-  'night mode': (o) => {
-    const f = new Fleet('night mode', { ...o });
-    const n = f.add({ id: 'session_night', title: '🌙 Night Desk', tags: ['desk:night', 'ui:pinned', 'area:merge-gate'], role: 'night' });
-    f.cc.state.night = true;
-    f.type(n, command('desk-night'));
-    f.type(n, 'good night');
-    startWorker(f, { n: 5001, line: 'sim-a' });
-    startWorker(f, { n: 5002, line: 'sim-b', at: 1 });
-    startWorker(f, { n: 5003, line: 'sim-c', level: 'high', at: 2 });
-    startWorker(f, { n: 5004, line: 'sim-d', visual: true, at: 3 });
-    f.at(T0 + 20 * MIN, () => {
-      f.m.wakes += 1;
-      f.turn(n, [{ kind: 'pass', text: 'night pass' }], true);
-    });
-    // Morning: the desk's report to the command center, then the owner is back and the
-    // command center turns the morning list into one question.
-    f.at(T0 + 8 * 60 * MIN, () => {
-      f.send(n, f.cc, 'morning report', { kind: 'morning' });
-      f.at(f.now + 30 * MIN, () => {
-        f.cc.state.night = false;
-        f.type(f.cc, 'morning');
-        const left = f.cc.state.morning.filter((p) => p.state === 'open');
-        f.cc.state.morning = [];
-        if (left.length) askToMerge(f, f.cc, left);
-      });
-    });
-    return f;
-  },
-  'auto on and off': (o) => {
-    const f = new Fleet('auto on and off', { ...o, auto: true });
+  'stop and go': (o) => {
+    const f = new Fleet('stop and go', { ...o });
     startWorker(f, { n: 6001, line: 'sim-a' });
     startWorker(f, { n: 6002, line: 'sim-b', at: 1 });
-    // The owner stops auto mode; the next card goes to the question. Then "auto on" again.
-    f.at(T0 + 40 * MIN, () => f.type(f.cc, 'auto off'));
+    // The owner's whole-message stop holds every merge; the next card waits. Then "go".
+    f.at(T0 + 40 * MIN, () => f.type(f.cc, 'stop'));
     startWorker(f, { n: 6003, line: 'sim-c', at: 50 });
-    f.at(T0 + 90 * MIN, () => f.type(f.cc, 'auto on'));
-    // A hold while auto is on: the owner asks about #6005; it waits for the owner's word.
+    // A sentence with the old words in it changes nothing (owner, 2026-12-01).
+    f.at(T0 + 60 * MIN, () => f.type(f.cc, 'can we stop and think about the plan?'));
+    f.at(T0 + 90 * MIN, () => f.type(f.cc, 'go'));
+    // A whole-message hold of #6005: it waits for the owner's word.
     f.owner = { held: new Set([6005]) };
-    f.at(T0 + 95 * MIN, () => f.type(f.cc, 'why is #6005 slow?'));
+    f.at(T0 + 95 * MIN, () => f.type(f.cc, 'hold #6005'));
     startWorker(f, { n: 6004, line: 'sim-d', at: 100 });
     startWorker(f, { n: 6005, line: 'sim-e', at: 101 });
     return f;
@@ -767,9 +711,10 @@ export const SCENARIOS = {
   'voided answer': (o) => {
     const f = new Fleet('voided answer', { ...o });
     // Titles full of holding words: the helper must strip them so no label voids the answer.
-    startWorker(f, { n: 7001, line: 'sim-a', title: "don't hold the keep-alive probe" });
-    startWorker(f, { n: 7002, line: 'sim-b', title: 'not-found page: skip the wait', at: 1 });
-    startWorker(f, { n: 7003, line: 'sim-c', title: 'no-op guard, except later', at: 2 });
+    // Visual, so they reach the merge question rather than the safe-to-undo flow.
+    startWorker(f, { n: 7001, line: 'sim-a', title: "don't hold the keep-alive probe", visual: true });
+    startWorker(f, { n: 7002, line: 'sim-b', title: 'not-found page: skip the wait', at: 1, visual: true });
+    startWorker(f, { n: 7003, line: 'sim-c', title: 'no-op guard, except later', at: 2, visual: true });
     // Written by hand: prose after the prefix changes nothing; a holding word in a label voids it.
     f.at(T0 + 200 * MIN, () => {
       const probe = (label) => {

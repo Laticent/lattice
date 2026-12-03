@@ -1,0 +1,9 @@
+/*
+ * The math plugin's document-level styles (contributes.globalStyles; lib/plugins/global-styles.js).
+ * KaTeX numbers display equations with two counters it resets on the page itself. The rule sits in KaTeX's
+ * vendored katex.min.css; it is restated here, word for word, so the plugin owns what it adds to every page,
+ * and tools/build-css.js drops the vendored copy.
+ */
+body {
+  counter-reset: katexEqnNo mmlEqnNo;
+}

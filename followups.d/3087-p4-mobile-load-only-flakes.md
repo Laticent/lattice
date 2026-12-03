@@ -17,7 +17,7 @@ why now   — A test that fails only under load still fails in CI's merge train 
             PR #3228, the docs-perf PR). The Chromium half is now settled; what is still open is listed here.
 open      — Chromium items another branch owns, not re-run by the triage:
             - playground-deck-settings.spec.ts:110 (mobile): PR #3278's (see its entry below).
-            - fabricate.spec.ts:311 (desktop): #3357.
+            - foundry.spec.ts:311 (desktop): #3357.
             - journeys/chart-export.spec.ts:124 (desktop; 1 of 24 under load on main af00ca3, 2026-11-16): #3307.
             WebKit, Gecko and the iOS Simulator: the entries below.
 cleared   — 2026-11-21, branch claude/chromium-e2e-flake-triage, on main 450df6d with a fresh `build:e2e`, all three

@@ -486,7 +486,7 @@ slide whose page number and title are drawn as text often has no photo at all. A
 the finish's SCREEN face, the look the Studio shows, unless something of the finish stays in the photo,
 which keeps the export face throughout. `--chrome-pdf` still prints the export face.
 
-A group opacity (`backdrop: 40` without a mask, `--backdrop-opacity`, a Fabricate finish's baked
+A group opacity (`backdrop: 40` without a mask, `--backdrop-opacity`, a Foundry finish's baked
 strength) is applied piece by piece: exact for the glow picture, within a level for a texture or fade
 over it. The section's own rings keep full strength, as on screen.
 

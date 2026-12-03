@@ -61,11 +61,11 @@ import { createThemeFetcher } from '../lib/theme-fetch';
 import { LAZY_LOAD_MS, withinMs } from '../lib/within-ms';
 import { installCollageBridge } from '../playground/collage-host.js';
 import { applyDebug } from '../playground/debug-overlay.js';
-import { hashString, previewDiagramsAttr } from '../playground/deck-preview.js';
 import { hasFidelityListeners, recordFidelity } from '../playground/fidelity-findings';
 import { DEFAULT_H, DEFAULT_W, singleSlideFrame } from '../playground/frame-css.js';
 import { PAGE_SCRIPT_NONCE } from '../playground/page-script-nonce.js';
 import { previewCspMeta } from '../playground/preview-csp.js';
+import { hashString, previewDiagramsAttr } from './deck-preview-attrs.js';
 
 // One nonce per page load for every preview frame this module writes (see srcdoc()); shared
 // with the Stage (page-script-nonce.js).
@@ -107,7 +107,7 @@ export function suspendScaleObservers(on: boolean): void {
 	for (const [host, refit] of scaleTargets) {
 		// Prune unmounted hosts on resume: the module-level Map would otherwise
 		// root every detached preview subtree forever (Studio's mobile pane
-		// swaps, Compose↔Fabricate) and refit dead iframes each resume.
+		// swaps, Compose↔Foundry) and refit dead iframes each resume.
 		if (host.isConnected) refit();
 		else scaleTargets.delete(host);
 	}
@@ -1140,7 +1140,7 @@ export const __absolutizeUrlsForTest = absolutizeUrls;
  * The null path is not dead code: it is what keeps this module renderable under jsdom and any
  * non-browser host, and it keeps the fallback on the SAME cascade order as the live path.
  */
-function sharedSheetHref(css: string): string | null {
+function sharedSheetHref(css: string, preparedAbsoluteCss?: string): string | null {
 	if (!css) return null;
 	if (typeof Blob !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
 	const key = `${css.length}:${hashString(css)}`;
@@ -1156,7 +1156,7 @@ function sharedSheetHref(css: string): string | null {
 		URL.revokeObjectURL(hit.url);
 	}
 	try {
-		const url = URL.createObjectURL(new Blob([absolutizeUrls(css)], { type: 'text/css' }));
+		const url = URL.createObjectURL(new Blob([preparedAbsoluteCss ?? absolutizeUrls(css)], { type: 'text/css' }));
 		sheetCache.set(key, { url, css });
 		while (sheetCache.size > SHEET_CACHE_MAX) {
 			const oldest = sheetCache.keys().next().value as string | undefined;
@@ -1268,6 +1268,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// made with, and only a renderer with the same ones may adopt it (adoptBake).
 	const flagsKey = `${specimen ? 'S' : ''}${chromeless ? 'C' : ''}${liveLayout ? 'L' : ''}${scaleImages ? 'I' : ''}`;
 	const themes = createThemeFetcher(themeBase);
+	// The default deck's build-composed sheet (preview-sheet.ts) is reached by dynamic import, which keeps it
+	// off every page that never shows a focused default deck; in the Studio, studio-boot.ts already loaded it.
+	const sheetModule = () => import('../lib/preview-sheet');
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
 	// otherwise outlive it: the per-host ResizeObservers, the hosts it registered
@@ -1322,7 +1325,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// no new iframe realm is minted per palette/mode toggle (the theme-toggle realm-churn leak,
 	// 2026-07-20-studio-audit-instrument-fix). @font-face is position-independent but kept up top
 	// to document intent; color-scheme is forced to the rendered mode so a theme's `light-dark()`
-	// pairs resolve as chosen; author-supplied `extraCss` (Fabricate Layout Studio's live component
+	// pairs resolve as chosen; author-supplied `extraCss` (Foundry Layout Studio's live component
 	// styles) is appended AFTER the theme, the same order the Workbench previews it.
 	/**
 	 * The FRAME half — everything that must sit BEFORE the engine sheet in the cascade.
@@ -1376,7 +1379,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		);
 	}
 
-	/** The AUTHOR half — everything that must sit AFTER the engine sheet. Fabricate's live
+	/** The AUTHOR half — everything that must sit AFTER the engine sheet. Foundry's live
 	 *  component styles, which have always been appended last so they can override the theme. */
 	function authorStyleContent(extraCss = ''): string {
 		return extraCss ? '/* studio-extra-css */\n' + extraCss : '';
@@ -1422,7 +1425,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// (never the SVG) to fit the host — sidesteps the Safari foreignObject scaling
 	// bug (see frame-css.js + index.astro srcdoc note). `geom` is the render's
 	// reported { width, height } (px).
-	function srcdoc(html: string, css: string, mode: 'light' | 'dark', drawn: boolean, geom: Geom, extraCss = ''): string {
+	function srcdoc(html: string, css: string, mode: 'light' | 'dark', drawn: boolean, geom: Geom, extraCss = '', preparedAbsoluteCss?: string): string {
 		// Every script this document carries is stamped with the page's nonce, and its CSP refuses
 		// any script without it: an inline handler or a `<script>` that got past the sanitizer does
 		// not run (lifecycle note §4; `scriptSources` in lib/core/subresource-csp.mjs).
@@ -1455,7 +1458,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// THREE elements in cascade order — frame box, then the engine sheet (shared across
 			// every frame that wants the same bytes), then the author's CSS. Each carries an id so
 			// the RESTYLE fast path below can update it in place without rewriting the srcdoc.
-			styleMarkup(css, mode, geom, extraCss, sharedSheetHref(css)) +
+			styleMarkup(css, mode, geom, extraCss, sharedSheetHref(css, preparedAbsoluteCss)) +
 			// The font gate, in <head> — and here the placement is LOAD-BEARING rather
 			// than merely consistent. This document does not reveal itself: the parent
 			// fades the iframe in from `scaleFrame`, which POLLS. `facesReady` decides
@@ -1802,8 +1805,14 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 * Best-effort only: a network error here is swallowed — `renderInto`'s own
 	 * `ensure()` still surfaces it through the normal render-failure path.
 	 */
-	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark'): void {
+	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark', focused?: boolean): void {
 		const { palette, mode } = currentPaletteMode(paletteOverride);
+		// The focused preview of a default deck renders from the build-precomposed sheet (renderInto
+		// below), so warm that one file instead of lattice.css and the palette.
+		if (focused && palette === 'cuoio' && (modeOverride ?? mode) === 'light') {
+			void sheetModule().then((m) => m.preparePreviewCss(themeBase)).catch(() => {});
+			return;
+		}
 		void themes.fetch('lattice').catch(() => {});
 		void themes.fetch(palette).catch(() => {});
 		if ((modeOverride ?? mode) === 'dark') void themes.fetch(palette + '-dark').catch(() => {});
@@ -1818,16 +1827,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		markdown: string,
 		drawn: boolean,
 		paletteOverride?: string,
-		// Opt-in: render against a RAW in-memory theme (e.g. Fabricate's live
+		// Opt-in: render against a RAW in-memory theme (e.g. Foundry's live
 		// derived theme) instead of fetching `<themeBase><name>.css`. Registered
 		// once per distinct name. Existing callers omit it → unchanged behavior.
 		extra?: { name: string; css: string },
 		// Opt-in: render in a SPECIFIC light/dark mode instead of the global
 		// `<html data-mode>` — lets a surface audition a theme in both modes (the
-		// Fabricate specimen toggle) without flipping the whole page. Existing
+		// Foundry specimen toggle) without flipping the whole page. Existing
 		// callers omit it → mode still follows data-mode.
 		modeOverride?: 'light' | 'dark',
-		// Opt-in: raw author CSS appended after the theme (Fabricate's Layout Studio
+		// Opt-in: raw author CSS appended after the theme (Foundry's Layout Studio
 		// previews a live local component's styles). Existing callers omit it.
 		extraCss?: string,
 		// Opt-in extras, as an object so future additions don't grow this positional list.
@@ -1996,8 +2005,19 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// counting it loaded the faces and re-registered lattice.css before the welcome deck's first
 		// slide (Studio performance audit, PR #2868). AWAIT it as part of themeReady so the first
 		// math slide already has its faces — no fallback-font flash.
-		const katexReady = sourceHasMathOutsideCode(scan) ? themes.ensureKatexFaces() : Promise.resolve();
-		const themeReady = extra
+		const hasMath = sourceHasMathOutsideCode(scan);
+		const katexReady = hasMath ? themes.ensureKatexFaces() : Promise.resolve();
+		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light, no
+		// saved theme, no math faces to add) renders from one build-composed file instead of
+		// fetching, registering and composing lattice.css plus the palette. The engine decides whether the
+		// deck qualifies (lib/engine/index.js); a render it declines runs again the normal way below.
+		// Only while neither theme is registered: after that the engine declines the sheet, and asking would
+		// cost a wasted render each time (checker on #3645).
+		// Author CSS (`extraCss`: saved components, a finish, the photo and code stamps) does not bar it: it is
+		// appended after the theme as its own sheet and never changes the theme CSS the engine composes, so a deck
+		// with one photo or one code block keeps the fast path (measured on the full-profile harness, #3645).
+		const primary = !!(opts?.focused && palette === 'cuoio' && mode === 'light' && !extra && !hasMath && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio'));
+		const ensureTheme = () => extra
 			? themes.ensureBase().then(() => {
 					// ALWAYS (re-)register — addThemes overwrites by name, so an edited
 					// theme re-saved under the same name takes effect immediately. A
@@ -2005,12 +2025,17 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					PG.addThemes([{ name: extra.name, css: extra.css }]);
 				})
 			: themes.ensure(palette, mode);
-		return Promise.all([themeReady, katexReady])
-			.then(async () => {
+		const preparedReady = primary
+			? sheetModule().then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, palette, o), ensureTheme)).catch(() => undefined)
+			: undefined;
+		return Promise.all([primary ? undefined : ensureTheme(), katexReady, preparedReady])
+			.then(async ([, , prepared]) => {
+				if (primary && !prepared) await ensureTheme();
 				// Bail if the host was disposed/detached while the theme fetch was in
 				// flight — don't spend an engine render on a torn-down preview.
 				if (disposed || !host.isConnected) return { ok: false, slides: 0, error: 'renderer disposed' };
 				const theme = extra ? extra.name : mode === 'dark' && PG.hasTheme(palette + '-dark') ? palette + '-dark' : palette;
+				const renderWithTheme: (source: string, o: Parameters<typeof renderMarkdown>[3]) => ReturnType<typeof renderMarkdown> = prepared || ((source, o) => renderMarkdown(PG, source, theme, o));
 				let out: { html: string; css: string; width?: number; height?: number; stats?: RenderStats };
 				let engineMs = 0;
 				// GATE the whole-deck render on whether this deck actually needs one (see
@@ -2125,7 +2150,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					} else {
 						// Ask the engine for its per-stage breakdown ONLY while the overlay is
 						// subscribed — otherwise it collects nothing (off = free).
-						out = await renderMarkdown(PG, renderSource, theme, { baseUrl: samplesBase, samplesUrl: samplesBase, stats: hasRenderListeners(), page: slicePage, codeStatus: true, codeApproval: extraCss || '', stablePaneSheet: true, ...(slicePlugins ? { pluginDefaults: slicePlugins } : {}), ...(measuredKey === 'm' ? {} : { measured: false }) });
+						out = await renderWithTheme(renderSource, { baseUrl: samplesBase, samplesUrl: samplesBase, stats: hasRenderListeners(), page: slicePage, codeStatus: true, codeApproval: extraCss || '', stablePaneSheet: true, ...(slicePlugins ? { pluginDefaults: slicePlugins } : {}), ...(measuredKey === 'm' ? {} : { measured: false }) });
 						engineMs = performance.now() - tEngine;
 						// Store the UN-narrowed render; the copy keeps the memo immune to the
 						// mutation below and to any caller that edits what it received. Only a
@@ -2219,7 +2244,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						// what this surface did before deck context existed. One extra engine call on
 						// an uncommon deck shape, and only for as long as the deck stays that shape.
 						const alonePlugins = PG.pluginAdmission?.(markdown) ?? undefined;
-						const alone = await renderMarkdown(PG, opts.slideMarkdown, theme, { baseUrl: samplesBase, samplesUrl: samplesBase, codeApproval: extraCss || '', ...(alonePlugins ? { pluginDefaults: alonePlugins } : {}) });
+						const alone = await renderWithTheme(opts.slideMarkdown, { baseUrl: samplesBase, samplesUrl: samplesBase, codeApproval: extraCss || '', ...(alonePlugins ? { pluginDefaults: alonePlugins } : {}) });
 						if (disposed || !host.isConnected) return { ok: false, slides: 0, error: 'renderer disposed' };
 						// Swap only the HTML: theme CSS and `@size` geometry are identical (same theme,
 						// same front matter), and keeping the first render's `stats` keeps the perf
@@ -2420,6 +2445,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						}
 					}
 				}
+				const preparedAbsoluteCss = (out as { absoluteCss?: string }).absoluteCss;
 				// AUTHOR CSS REACHES A PANE. `extraCss` (saved components, a saved finish) is appended
 				// after the theme as written, so a `section.<component>` rule styled that component's
 				// slide and skipped a pane of it. Widened here, against the one slide the frame now
@@ -2592,7 +2618,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// host — see lib/core/swap-kind.mjs for why POSITION is not identity, and for
 				// the four ways comparing `slideIndex` alone said `in-place` for a navigation.
 				//
-				// A caller with no `slideIndex` (LayoutStudio, Fabricate, FieldCardsLive — they
+				// A caller with no `slideIndex` (LayoutStudio, Foundry, FieldCardsLive — they
 				// render one specimen, not a deck) gets a `null` key, which is an unknown, which
 				// is a reflow. That is the same conservative answer the old `'alone'` sentinel
 				// gave those callers; what it never gave was a correct answer for the deck ones.
@@ -2736,7 +2762,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// writes the other two and the body. Until then the old slide stays under the old
 					// sheet, which is a frame the viewer has already seen.
 					const doc = live.contentDocument as Document;
-					const nextSheet = sharedSheetHref(out.css);
+					const nextSheet = sharedSheetHref(out.css, preparedAbsoluteCss);
 					// The sheet first, and the rest only once it has LOADED: the frame style, the author CSS
 					// and the body then land in one task, so no frame paints the new slide under the old
 					// sheet. (Doing the body first showed a pane slide's table at the wrong height until the
@@ -2926,7 +2952,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				captureWrite?.({ html: out.html, css: out.css, mode, drawn, geom, extraCss: extraCss || '' });
 				// writeSrcdoc, not `fr.srcdoc =`: on Firefox a srcdoc set on a frame already in the page loses the service worker, so offline the
 				// runtime, fonts and Mermaid fail to load after the first edit (lib/srcdoc-write.js).
-				writeSrcdoc(fr, docOrMount(fr, host, () => srcdoc(out.html, out.css, mode, drawn, geom, extraCss)), frameSlot(host));
+				writeSrcdoc(fr, docOrMount(fr, host, () => srcdoc(out.html, out.css, mode, drawn, geom, extraCss, preparedAbsoluteCss)), frameSlot(host));
 				// srcdoc() runs the sanitize pass; copy its duration out of the shared
 				// closure var before an interleaved render can overwrite it.
 				sanitizeMs = lastSanitizeMs;

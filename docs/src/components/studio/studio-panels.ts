@@ -17,6 +17,7 @@ export const slideSettingsPanel = lazyPanel('Slide settings', () => withAuthorin
 export const chatPanel = lazyPanel('Chat', () => import('./ArchitectChat').then((m) => m.ArchitectChat));
 export const libraryPanel = lazyPanel('The Library', () => import('./Library').then((m) => m.Library));
 export const lensesPanel = lazyPanel('Reader views', () => import('./LensesPanel').then((m) => m.LensesPanel));
+export const slidePickerPanel = lazyPanel('New slide', () => import('./SlidePicker').then((m) => m.SlidePicker));
 /** The Live panel and the guest's lobby (live/): drawn only during a session or a join. */
 export const livePanel = lazyPanel('Live', () => import('./live/LivePanel').then((m) => m.LivePanel));
 export const liveLobbyPanel = lazyPanel('Live lobby', () => import('./live/LiveLobby').then((m) => m.LiveLobby));
@@ -25,10 +26,16 @@ export const livePillPanel = lazyPanel('Live presence', () => import('./live/Liv
 export const liveCornerPanel = lazyPanel('Live presence', () => import('./live/LivePill').then((m) => m.LiveCorner));
 export const livePointersPanel = lazyPanel('Live pointers', () => import('./live/LivePointers').then((m) => m.LivePointers));
 /** In warm-up order: Share first, as the panel most likely wanted offline. */
-export const STUDIO_PANELS = [sharePanel, workspacePanel, slideSettingsPanel, chatPanel, libraryPanel, lensesPanel];
+// The mobile drawer, the command palette's body and the crash-report sheet are off the startup path too (#3644): the
+// first two are warmed with the panels below; the crash sheet loads only when a report exists.
+export const drawerPanel = lazyPanel('Menu', () => import('./StudioDrawer').then((m) => m.StudioDrawer));
+export const commandPalettePanel = lazyPanel('Command palette', () => import('./CommandPaletteBody').then((m) => m.CommandPaletteBody));
+export const crashReportPanel = lazyPanel('Crash report', () => import('./CrashReportSheet').then((m) => m.CrashReportSheet));
 
-/** Set by Fabricate's first open (`StudioShell.tsx`); read by the idle warm-up (`studio-warm.ts`). */
-export const FABRICATE_USED_KEY = 'lattice-studio-fabricate-used';
+export const STUDIO_PANELS = [sharePanel, workspacePanel, slideSettingsPanel, chatPanel, libraryPanel, lensesPanel, slidePickerPanel, drawerPanel, commandPalettePanel];
+
+/** Set by Foundry's first open (`StudioShell.tsx`); read by the idle warm-up (`studio-warm.ts`). */
+export const FOUNDRY_USED_KEY = 'lattice-studio-foundry-used';
 
 /** Set when a deck with a diagram is on screen (`StudioShell.tsx`); read by the idle warm-up, which
  *  then fetches the Mermaid bundle so a diagram this browser has not rendered since the last deploy

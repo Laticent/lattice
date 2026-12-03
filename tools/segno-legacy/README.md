@@ -61,3 +61,7 @@ reads them as the oracle; nothing in `lib/` may.
 `pane-css-style-blocks.js` joined with the security spine's last readers (followups.d/3022): the scan of `lib/core/pane-css.js`
 `widenStyleBlocks` as it was at 2df7d832, before its tag names and comments ended where the HTML reader ends them.
 `test/unit/core/pane-css-style-blocks.test.js` reads it as the failing arm; nothing in `lib/` may.
+
+`css-comments.mjs` joined at Segno P5c: the canonical comment walk (`eachCssRun`, `maskCssComments`) as it was at fc029555,
+before it read the CSS tokenizer. It opened a comment at an escaped `\/*` and hid a remote `url()` from the gates.
+`test/unit/core/css-comments-differential.test.js` reads it as the failing arm; nothing in `lib/` may.

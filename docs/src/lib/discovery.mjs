@@ -102,6 +102,7 @@ export const LLMS_LINKS = Object.freeze({
 		['/agents/skills/README.md', 'Craft guides', 'Edit or restyle a deck, chart from data, speaker notes, fix lint findings, diagrams, math, import', { file: true }],
 		['/agents/render/lattice-render-a-deck.md', 'Render and check', '`npx @laticent/lattice deck.md deck.pdf`, the Studio, and the checker at /agents/review/check.mjs', { file: true }],
 		['/agents/paste/lattice-instructions-solo.md', 'For a small model', '19 layouts in one self-contained file, for a 4k-token context', { file: true }],
+		['/llms-full.txt', 'The whole authoring contract', 'One file, about 120 KB: start, every layout, the authoring guide, front matter and the LFM spec. For a tool that reads one URL', { file: true }],
 	],
 	Docs: [
 		['/introduction/', 'Introduction', 'What Lattice is and the model behind it'],
@@ -110,6 +111,7 @@ export const LLMS_LINKS = Object.freeze({
 		['/reference/front-matter/', 'Front matter', 'Every deck-level front-matter key'],
 		['/reference/cli/', 'CLI reference', 'The `lattice` command line: render, export, lint'],
 		['/guides/themes/', 'Themes', 'Palettes and color modes'],
+		['/faq/', 'Questions and answers', 'Where decks are kept, what exports, what the assistant can and cannot do, working together, licenses'],
 		['/spec/lfm/', 'LFM specification', 'The Lattice Flavored Markdown specification'],
 	],
 	Optional: [
@@ -121,8 +123,77 @@ export const LLMS_LINKS = Object.freeze({
 });
 
 /**
+ * /llms-full.txt (#3522 E2-S02/S03): the authoring contract in ONE file, for a tool that reads a
+ * single URL and follows no links. The owner chose its scope on 2026-12-01: these five files and
+ * nothing else, about 120 KB. The 80 per-layout files stay one link each in llms.txt, because all
+ * of them together are about 1 MB, the size engineering/decisions/2026-09-05-agent-kit-by-destination.md
+ * §4 calls unusable. Each part is a file the build already writes (the agent pack, or a page's
+ * Markdown copy), so llms-full.txt repeats no source. scripts/llms-full.mjs writes it after
+ * md-twins.mjs; scripts/check-discovery.mjs holds it to `LLMS_FULL_MAX_BYTES`.
+ */
+export const LLMS_FULL_PARTS = Object.freeze(['/agents/start.md', '/agents/layouts.md', '/guides/authoring.md', '/reference/front-matter.md', '/spec/lfm.md']);
+export const LLMS_FULL_MAX_BYTES = 200 * 1024;
+
+/**
+ * A part's text with each relative Markdown link made absolute against the part's own URL. The
+ * agent pack links its neighbors relatively (`./layouts.md`), and a tool reading /llms-full.txt
+ * resolves those against /llms-full.txt, where they 404. Fenced code and inline code are left
+ * alone: a link there is an example to copy, not a link.
+ */
+export function absoluteLinks(text, base) {
+	let fence = null;
+	return text
+		.split('\n')
+		.map((line) => {
+			const open = line.match(/^\s*(`{3,}|~{3,})/);
+			if (fence) {
+				if (open && open[1][0] === fence[0] && open[1].length >= fence.length) fence = null;
+				return line;
+			}
+			if (open) {
+				fence = open[1];
+				return line;
+			}
+			// Inline code is an example too: only the text between code spans is rewritten.
+			return line
+				.split(/(`+[^`]*`+)/)
+				.map((seg, i) =>
+					i % 2
+						? seg
+						: seg.replace(/\]\(([^)\s]+)((?:\s+"[^"]*")?)\)/g, (m, href, title) =>
+								/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(href) ? m : `](${new URL(href, base).href}${title})`,
+							),
+				)
+				.join('');
+		})
+		.join('\n');
+}
+
+/** A part as /llms-full.txt carries it: links absolute, trailing whitespace dropped. */
+export const llmsFullPart = (path, text, site) => absoluteLinks(text, new URL(path, site ?? PRODUCTION_ORIGIN).href).replace(/\s+$/, '');
+
+/**
+ * The text of /llms-full.txt from its parts, in `LLMS_FULL_PARTS` order. Each part opens with a
+ * `Source:` line naming its URL, so a reader can cite the file it came from.
+ *
+ * @param {{ site?: URL | string, version?: string, parts: { path: string, text: string }[] }} opts
+ */
+export function llmsFullTxt({ site, version, parts }) {
+	const abs = (p) => (site ? new URL(p, site).href : p);
+	const out = [
+		'# Lattice: the authoring contract in one file',
+		'',
+		`> Everything an agent needs to write a Lattice deck, as one Markdown file${version ? `, for engine ${version}` : ''}. The router is ${abs('/llms.txt')}; one file per layout is under ${abs('/agents/components/README.md')}.`,
+		'',
+		`Parts: ${parts.map((p) => abs(p.path)).join(', ')}.`,
+	];
+	for (const { path, text } of parts) out.push('', '---', '', `Source: ${abs(path)}`, '', llmsFullPart(path, text, site));
+	return `${out.join('\n')}\n`;
+}
+
+/**
  * Where an agent starts (#3522 E2-S01). `AGENT_ENTRY` is the target of the homepage's visible
- * anchor (ByomSection in components/landing/sections.tsx) and the first link llms.txt gives.
+ * anchor (the "I build with code" journey in components/landing/sections.tsx) and the first link llms.txt gives.
  *
  * `DESCRIBEDBY_LINK` names the llms.txt router from EVERY built page, the relation the llms.txt
  * proposal (llmstxt.org) recommends for "the llms.txt that covers this page". scripts/md-twins.mjs
@@ -170,7 +241,7 @@ export const OG_IMAGE = Object.freeze({
 	path: '/og/lattice.png',
 	width: 1200,
 	height: 630,
-	alt: 'Lattice: Markdown in, boardroom-ready decks out, beside three slides the engine rendered.',
+	alt: 'Lattice: You tell the story. Lattice designs the deck. Beside it, three slides the engine rendered.',
 });
 
 export const REPO_URL = 'https://github.com/Laticent/lattice';

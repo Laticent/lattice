@@ -681,8 +681,8 @@ box moving:
 | class · candidate | before | after |
 |---|---:|---:|
 | `image statement` · `div.image-text` | 614.3px | **0.1px** |
-| `image spotlight` · `div.image-text::before` | 184px | **0.1px** |
-| `scene spotlight` · `div.scene-text::before` | 184px | **0.1px** |
+| `image full-bleed` · `div.image-text::before` | 184px | **0.1px** |
+| `scene full-bleed` · `div.scene-text::before` | 184px | **0.1px** |
 | `state-chart lr` · `div.state-chart-scale` | 160px | **10.1px** |
 | `state-chart` · `div.state-chart-scale` | 89.5px | **0.1px** |
 | `list-criteria` · `li::before` | 89.5px | **67.1px** |

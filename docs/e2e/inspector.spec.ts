@@ -32,7 +32,7 @@ test('page-numbers toggle writes pagination front-matter', async ({ page }) => {
 	// Page numbers are on by default (no front-matter), so the first click turns them OFF
 	// and writes `pagination: false`; a second click removes the directive again. The unit
 	// tier pins the same contract (studio.controls.test.tsx, "the Page-numbers switch").
-	const toggle = page.getByRole('switch', { name: 'Page numbers' });
+	const toggle = page.getByRole('switch', { name: 'Pagination' });
 	await expect(toggle).toHaveAttribute('aria-checked', 'true');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
@@ -79,7 +79,7 @@ test('saving a version records a checkpoint', async ({ page }) => {
  * THE DECK MOTION TAB — the register AND what it actually produces (HARD RULE #23).
  *
  * The Studio had ZERO coverage of what a deck's motion settings DO: the three controls were
- * asserted, the consequence never was. That is how the old Fabricate scene studio shipped an
+ * asserted, the consequence never was. That is how the old Foundry scene studio shipped an
  * engine badge naming a package deleted a week earlier — nothing on any tier looked.
  *
  * The deck below is deliberately NOT at the built-in defaults (`motion-style: rise`,

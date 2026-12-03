@@ -1,7 +1,7 @@
 // The Studio component library — a thin wrapper over the SHARED Workbench asset
 // store (asset-store.js, IndexedDB `lattice-workbench`) and the canonical
 // `componentAsset` record shape (layout-core). REUSE, DON'T REINVENT (HARD RULE
-// #15): a local component authored + saved in the Studio's Fabricate Layout tab
+// #15): a local component authored + saved in the Studio's Foundry Layout tab
 // lands in the SAME library the Workbench's Layout Studio saves into. The
 // persistence + record shapes are the trusted cores; this module only maps to
 // the Studio's view model and degrades gracefully when IndexedDB is unavailable.
@@ -13,7 +13,7 @@ import { renameAssetInSource } from './asset-rename';
 
 // Loaded ON DEMAND (2026-08-17 loading audit §9.2). This module is reached eagerly
 // from StudioShell, so a static import pulled layout-core's 126.7KB of source onto
-// the cold path — past the React.lazy boundary Fabricate already has. `componentAsset`
+// the cold path — past the React.lazy boundary Foundry already has. `componentAsset`
 // is only ever called while SAVING a component, which is a user action.
 type LayoutCore = typeof import('@/playground/layout-core.generated.js');
 let layoutCoreLoad: Promise<LayoutCore> | null = null;

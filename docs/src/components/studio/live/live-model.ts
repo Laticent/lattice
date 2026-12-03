@@ -59,7 +59,7 @@ export type LiveShare = { cursor: boolean; slide: boolean; typing: boolean; doin
 /** The Studio panels and views a member can be in, as presence carries them (2026-10-20-live-uniform-experience.md
  *  §7.6). The AI Chat panel is never one: what someone asks the AI is theirs. */
 export type LivePanelId = 'coach' | 'lenses' | 'library' | 'live';
-export type LiveViewId = 'compose' | 'fabricate' | 'article';
+export type LiveViewId = 'compose' | 'foundry' | 'article';
 /** What a member is doing in the Studio: activity, shown to everyone, followed by whoever follows them. */
 /** `asking`: an AI chat turn is in flight. What is asked never leaves the browser (§5.3). */
 export type LiveDoing = { panel: LivePanelId | null; view: LiveViewId; presenting: boolean; asking?: boolean };

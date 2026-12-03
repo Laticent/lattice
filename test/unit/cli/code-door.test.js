@@ -136,6 +136,30 @@ describe('splicing the output back', () => {
     assert.throws(() => spliced(original, '<div>no section</div>', ['tally'], 'tally'), /not one <section>/);
   });
 
+  // #3596 D4: the styles and notes carried back are read as HTML reads them (@laticent/segno-languages/html), not by a
+  // regex. Each case below is one the regex read wrong (main at 630dd32a): it carried text as an element, or missed an
+  // element HTML ends.
+  test('only real style elements and comments are carried: text that looks like one is not', () => {
+    const clean = '<section class="tally"><b>x</b></section>';
+    const cases = [
+      // a `<style>` inside an attribute value is the value's text
+      ['<section class="tally"><p title="<style>a{}</style>">1</p><!-- n --></section>', '<!-- n -->'],
+      // a `<!--` inside a `<textarea>` is the textarea's text
+      ['<section class="tally"><textarea><!-- t --></textarea><style>b{}</style></section>', '<style>b{}</style>'],
+      // HTML ends a style element at `</style ` too
+      ['<section class="tally"><STYLE media=x>c{}</STYLE ><!-- m --></section>', '<STYLE media=x>c{}</STYLE ><!-- m -->'],
+      // the end tag ends at its `>`, as the tokenizer reads it: a `>` in a quoted value is the value's (the checker)
+      ['<section class="tally"><style>.k{color:red}</style a=">"><!-- note --></section>', '<style>.k{color:red}</style a=">"><!-- note -->'],
+      // a comment inside a style element's text is the style's, carried once with it
+      ['<section class="tally"><style>d{}<!-- e --></style></section>', '<style>d{}<!-- e --></style>'],
+      // a style element inside an `<svg>` is carried to its end tag, as the regex did
+      ['<section class="tally"><svg><style>f{}</style></svg><!-- g --></section>', '<style>f{}</style><!-- g -->'],
+    ];
+    for (const [original, carried] of cases) {
+      assert.equal(spliced(original, clean, ['tally'], 'tally'), `${/^<section\b[^>]*>/.exec(original)[0]}<b>x</b>${carried}</section>`, original);
+    }
+  });
+
   test('a failure keeps the engine’s slide and says why, escaped, on one line', () => {
     const out = withFailureNote(original, 'tally', '\u001b[2J<img src=x onerror=alert(1)>\nOS sandbox on');
     assert.ok(out.startsWith(original.slice(0, -'</section>'.length)), 'the engine’s section is kept');

@@ -3,8 +3,8 @@ import * as React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { AutoIcon, autoHeadLabel } from './auto-mark';
+import { flagSrc } from './flag-src';
 import { resolveSupported, STUDIO_LANGUAGES } from './studio-language';
-import { flagSrc } from './tts-voice-catalog';
 
 // The ONE flagged language dropdown, shared by two surfaces (HARD RULE #15 — one
 // widget, not a fork per surface): the Workspace General tab (the workspace-wide

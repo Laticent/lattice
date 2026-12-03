@@ -5,8 +5,8 @@ import type { VenueDemoData } from './VenueDemo';
 // The thin, EAGER half of the two below-the-fold demos (the slide-jobs picker and the venue
 // demo). The home page sits a few KB under its eager-JS ceiling (check-route-budget.mjs), and
 // each demo's body (Radix tabs, two DeckPreviews, the lint verdicts) costs more than that. So
-// this module is all the page loads up front: it waits until a demo is within a screen of the
-// viewport, then imports the body with a dynamic import(), which the budget rightly does not
+// this module is all the page loads up front: it waits until a demo is within about a screen (1000px) of
+// the viewport, then imports the body with a dynamic import(), which the budget rightly does not
 // count as eager. Both shells live in ONE module so the page references one small chunk.
 //
 // The islands mount `client:only` (index.astro): the bodies' server-rendered tab markup cost
@@ -18,7 +18,7 @@ const SlideJobs = React.lazy(() => import('./SlideJobs'));
 const VenueDemo = React.lazy(() => import('./VenueDemo'));
 
 /** True once `ref` comes within `margin` of the viewport (and stays true). */
-function useNear(ref: React.RefObject<HTMLElement | null>, margin = '600px'): boolean {
+function useNear(ref: React.RefObject<HTMLElement | null>, margin = '1000px'): boolean {
 	const [near, setNear] = React.useState(false);
 	React.useEffect(() => {
 		const el = ref.current;

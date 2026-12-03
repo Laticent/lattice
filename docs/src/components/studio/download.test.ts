@@ -184,7 +184,7 @@ describe('saves that land while a Save toast waits', () => {
 		h.done();
 	});
 
-	it('different files join one batch, and one tap shares them all (Fabricate\'s multi-file export)', async () => {
+	it('different files join one batch, and one tap shares them all (Foundry\'s multi-file export)', async () => {
 		const h = await harness();
 		for (const n of ['theme.css', 'theme.json', 'README.md']) downloadText(n, 'x');
 		await vi.waitFor(() => expect(h.raises).toHaveLength(3));
@@ -235,9 +235,9 @@ describe('no surface builds its own download link', () => {
 
 	it('makes a blob: URL only in download.js and the known non-download sites', () => {
 		// Each of these feeds a Worker, a <link rel=stylesheet> or an <img src> picture (MediaCard's thumbnail,
-		// revoked on unmount; media-import.ts's decode URL for an <img> that rasterizes an SVG, revoked after the draw; media-urls.ts's name → URL map for `asset:` photos, revoked on delete; ChatPhotos.tsx's `<video src>` for a sent chat clip, made on play and revoked on unmount; StudioMap.tsx's poster `<img src>` for a slide-map tile, revoked when the poster cache evicts it or the map unmounts; preview-image-scale.ts's resize Worker and its preview-sized photo copies, which a preview frame paints as a background `url()` or an `<img src>` and which are revoked when the cache evicts them; the Lastra library page's two `<img src>` previews of the original and the re-encoded picture, each revoked when the next picture replaces it), never a saved file. A new site
+		// revoked on unmount; media-import.ts's decode URL for an <img> that rasterizes an SVG, revoked after the draw; media-urls.ts's name → URL map for `asset:` photos, revoked on delete; ChatPhotos.tsx's `<video src>` for a sent chat clip, made on play and revoked on unmount; StudioMap.tsx's poster `<img src>` for a slide-map tile, revoked when the poster cache evicts it or the map unmounts; preview-image-scale.ts's resize Worker and its preview-sized photo copies, which a preview frame paints as a background `url()` or an `<img src>` and which are revoked when the cache evicts them; the Lastra library page's two `<img src>` previews of the original and the re-encoded picture, each revoked when the next picture replaces it; the vault test harness's one-shot Worker that tears a stored file for docs/e2e/vault.spec.ts, revoked when it finishes), never a saved file. A new site
 		// that hands its URL to an anchor or window.open belongs in download.js instead.
-		const NOT_DOWNLOADS = ['components/studio/ChatPhotos.tsx', 'components/studio/MediaCard.tsx', 'components/studio/StudioMap.tsx', 'components/studio/ai/architect-model.js', 'components/studio/media-import.ts', 'components/studio/media-urls.ts', 'lib/trama/dist/index.mjs', 'lib/trama/pipeline.ts', 'lib/preview-image-scale.ts', 'pages/libraries/lastra/index.astro', 'playground/single-slide-render.ts'];
+		const NOT_DOWNLOADS = ['components/studio/ChatPhotos.tsx', 'components/studio/MediaCard.tsx', 'components/studio/StudioMap.tsx', 'components/studio/ai/architect-model.js', 'components/studio/media-import.ts', 'components/studio/media-urls.ts', 'lib/trama/dist/index.mjs', 'lib/trama/pipeline.ts', 'lib/preview-image-scale.ts', 'pages/libraries/lastra/index.astro', 'pages/proto/vault.astro', 'playground/single-slide-render.ts'];
 		expect(owners(/createObjectURL\(/)).toEqual(['components/studio/download.js', ...NOT_DOWNLOADS].sort());
 	});
 });

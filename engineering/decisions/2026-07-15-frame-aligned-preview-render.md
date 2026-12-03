@@ -133,6 +133,13 @@ path coalesces — the "be smarter" the request asked for, made automatic per-re
 than per-host. A hung-render **watchdog** (4s) clears the in-flight guard so a stalled
 bundle/theme fetch can't wedge the preview forever (red-team Finding 2).
 
+> **Amended 2026-12-01 (#3644).** The coalesce window now runs from when the heavy render
+> **settled**, not from the next schedule. A burst right after a full write still waits out the
+> rest of the window; a change after a pause longer than the window paints on the next frame.
+> Timed from the schedule, the Studio's first Next press after startup waited the full 120 ms
+> behind the startup's own full write, seconds after it ended. Desktop, Chromium, five matched
+> runs: the first press took 177 ms to the next slide (110–193) before and 94 ms (94–110) after.
+
 ## Maker-checker (HARD RULE, shared component → 5 hosts)
 
 An independent checker traced the scheduler state machine and confirmed it is

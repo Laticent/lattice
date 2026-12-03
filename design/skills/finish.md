@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Create a finish
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Author a new `finish:` backdrop — a z-stack of up to four palette-blind CSS
 > layers painted behind slide content — that reads as boardroom atmosphere, not
 > decoration, and survives PDF export clean.
@@ -291,4 +293,4 @@ with `<!-- @meta{class=no-finish} -->`.
 - `examples/finish-backdrops.md` — the demo deck (all presets + a custom finish).
 - `lib/finishes/<name>/` — each preset's package; `lib/finishes/finish-generate.js` —
   the one recipe → CSS generator, run by the build for the presets and by the Studio
-  (through its typed facade `finish-generate.ts`) for a fabricated finish.
+  (through its typed facade `finish-generate.ts`) for a Foundry finish.

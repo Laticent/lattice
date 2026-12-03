@@ -13,10 +13,17 @@
 //      og:title, og:description, og:url, og:image and twitter:card, and the card is a PNG of
 //      the size its tags declare.
 //   4. robots.txt points at a sitemap that exists, and every link in llms.txt resolves to a
-//      built file; llms.txt stays a router (under 4 KB), not an index.
+//      built file; llms.txt stays a router (under 4 KB), not an index. llms-full.txt carries
+//      every LLMS_FULL_PARTS file whole, in order, and stays under LLMS_FULL_MAX_BYTES.
 //   5. Every page (404 included, redirect stubs and playground frames not) names the llms.txt
 //      router with exactly one DESCRIBEDBY_TAG, which md-twins.mjs writes. And the homepage's initial HTML carries the agent entry (#3522 E2-S01): one visible anchor
 //      to AGENT_ENTRY and each HOME_AGENT_LINKS tag, every target a built file.
+//   6. Every component page's static HTML carries its agent contract (#3522 E2-S06): the
+//      capacity, density and venue budgets, each slot's written form and each variant's slot
+//      change, as tools/build-component-docs.js writes them into <name>.docs.md.
+//   7. Search signals (search-signals.mjs): each indexable page's canonical names the page itself;
+//      no two indexable pages share a <title> or a description; the homepage carries a schema.org
+//      WebSite record; /components/ links every component page from its cards (<main>) with a plain <a href>.
 //
 // Not checked: redirect stubs (Astro writes them with their own noindex + canonical), the
 // 404 page, and the baked playground frames under /playground/v/, which are not routes.
@@ -25,11 +32,14 @@
 // `npm run check:discovery` (needs a built dist/).
 
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isIndexable, LLMS_LINKS, OG_IMAGE } from '../src/lib/discovery.mjs';
+import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, OG_IMAGE } from '../src/lib/discovery.mjs';
 import { contentSources, hasHistory, makeLastmod } from '../src/lib/lastmod.mjs';
+import { componentContractProblems } from './component-contract.mjs';
 import { describedbyProblems, homeAgentEntryProblems } from './home-agent-entry.mjs';
+import { catalogLinkProblems, duplicateSnippetProblems, selfCanonicalProblems, siteSchemaProblems } from './search-signals.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(HERE, '..', 'dist');
@@ -80,6 +90,7 @@ function describedbyProblem(route, html) {
 
 // ── 1 + 3: every route's own signals ─────────────────────────────────────────
 const indexable = new Set();
+const indexableHtml = new Map();
 let checked = 0;
 for (const file of walk(DIST)) {
 	const route = routeOf(file);
@@ -96,6 +107,7 @@ for (const file of walk(DIST)) {
 	if (!noindex && !want) fail(`${route} is excluded by discovery.mjs but carries no <meta name="robots" content="noindex">`);
 	if (!want) continue;
 	indexable.add(route);
+	indexableHtml.set(route, html);
 	// Exactly one of each: a missing tag is a gap, and a second one is two pages' worth of
 	// metadata disagreeing about which is true (a crawler picks one, and not reliably ours).
 	for (const [label, re] of ONE_EACH) {
@@ -187,6 +199,32 @@ else {
 	}
 }
 
+const llmsFull = path.join(DIST, 'llms-full.txt');
+if (!fs.existsSync(llmsFull)) fail('dist/llms-full.txt is missing (scripts/llms-full.mjs)');
+else {
+	const full = fs.readFileSync(llmsFull, 'utf8');
+	const size = Buffer.byteLength(full);
+	if (size > LLMS_FULL_MAX_BYTES) fail(`llms-full.txt is ${size} bytes; the owner scoped it to the authoring contract, under ${LLMS_FULL_MAX_BYTES} (src/lib/discovery.mjs LLMS_FULL_PARTS)`);
+	// Each part whole and in order, as llmsFullPart writes it: a stale, truncated or empty copy fails.
+	const siteOrigin = siteOriginFromSitemap ?? 'https://lattice.style';
+	let from = 0;
+	for (const p of LLMS_FULL_PARTS) {
+		const file = path.join(DIST, p);
+		const part = fs.existsSync(file) ? llmsFullPart(p, fs.readFileSync(file, 'utf8'), siteOrigin) : '';
+		const at = part ? full.indexOf(part, from) : -1;
+		if (at < 0) fail(`llms-full.txt does not carry ${p} whole, after the parts before it`);
+		else from = at + part.length;
+	}
+	// Every link to this site resolves to a built file, as a tool reading this one URL follows it.
+	for (const [, href] of full.matchAll(/\]\((https?:\/\/[^)\s]+)/g)) {
+		const u = new URL(href);
+		if (u.origin !== siteOrigin) continue;
+		const p = decodeURIComponent(u.pathname);
+		const target = p.endsWith('/') ? path.join(DIST, p, 'index.html') : path.join(DIST, p);
+		if (!fs.existsSync(target)) fail(`llms-full.txt links ${p}, which was not built`);
+	}
+}
+
 // ── 5: the homepage's agent entry, in the HTML as served (no script runs here) ─────────────
 // `homeAgentEntryProblems` reads a string so the unit test can feed it a page with the anchor
 // or a tag removed and watch it fail.
@@ -194,6 +232,35 @@ const home = path.join(DIST, 'index.html');
 if (fs.existsSync(home)) {
 	for (const problem of homeAgentEntryProblems(fs.readFileSync(home, 'utf8'), (p) => fs.existsSync(path.join(DIST, p)))) fail(`index.html: ${problem}`);
 } else fail('dist/index.html is missing');
+
+// ── 6: each component page's agent contract, in the HTML as served ────────────────────────
+// The same generator the page reads, so the check and the page cannot drift apart.
+{
+	const require = createRequire(import.meta.url);
+	const REPO = path.join(HERE, '..', '..');
+	const { loadAll, manifestBucket } = require(path.join(REPO, 'lib/components/index.js'));
+	const { agentContractFacts } = require(path.join(REPO, 'tools/build-component-docs.js'));
+	for (const m of loadAll()) {
+		const route = `components/${manifestBucket(m)}/${m.name}/index.html`;
+		const file = path.join(DIST, route);
+		if (!fs.existsSync(file)) {
+			fail(`${route} is missing`);
+			continue;
+		}
+		for (const problem of componentContractProblems(fs.readFileSync(file, 'utf8'), agentContractFacts(m))) fail(`${route}: ${problem}`);
+	}
+}
+
+// ── 7: search signals, on the HTML as served ────────────────────────────────────────────
+{
+	const origin = siteOriginFromSitemap ?? 'https://lattice.style';
+	for (const [route, html] of indexableHtml) for (const p of selfCanonicalProblems(html, route, origin)) fail(p);
+	for (const p of duplicateSnippetProblems(indexableHtml)) fail(p);
+	if (indexableHtml.has('/')) for (const p of siteSchemaProblems(indexableHtml.get('/'), origin)) fail(`index.html: ${p}`);
+	const componentRoutes = [...indexable].filter((r) => /^\/components\/[^/]+\/[^/]+\/$/.test(r));
+	if (indexableHtml.has('/components/')) for (const p of catalogLinkProblems(indexableHtml.get('/components/'), componentRoutes)) fail(p);
+	else fail('/components/ was not built as an indexable page');
+}
 
 for (const w of warnings) console.warn(`check-discovery: warning: ${w}`);
 if (errors.length) {

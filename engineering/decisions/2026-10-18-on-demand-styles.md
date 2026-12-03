@@ -606,3 +606,44 @@ mask reads selector spelling (`isPaginationTarget`): the minified text the defau
 the source spelling is not, so a `-c` file of unminified CSS differs from the default render; logged as a
 followup.
 
+
+## 12. Custom-property rules wait for a reader (2026-12-01)
+
+Slice 1 of `2026-12-01-studio-styles-per-deck.md` (§3.4, §6). Three modules sat on every deck's floor without being
+used: the chart finishes (`section.chart-finish-*` rules that declare only `--finish-*`, and every section is stamped),
+table reflow (`.cell-stage:has(> table.lat-reflow-…)` keyed as `section .cell-stage`) and KaTeX (a bare
+`body{counter-reset}`). Moves 1 and 3 of §7 are done in the index instead of the CSS:
+
+- **A rule whose every declaration is a custom property counts only when read** (`cond` in the index): its selector's
+  tokens are met AND a needed module references one of its properties (parsed `var()` and custom-property values, not
+  a substring, so a comment is not a read), or the document's own CSS does (`style` attributes, `<style>` blocks, any
+  attribute holding `--`, the composed sheet the loader passes), or script does (`runtimeReadProps` in `tools/style-needs-lattice.js`).
+  `neededModules` iterates to a fixed point. `:root` blocks included: journey is no longer unconditional.
+- **`:has()` arguments are alternatives**, like `:is()`, unless they hold a state pseudo-class; `:is()` arms that differ
+  only in attribute values collapse to one, and past the 32-alternative cap the earlier alternatives collapse to the
+  tokens they share before an `:is()` is dropped.
+- **KaTeX's `body` rule** sits just ahead of the katex module, in a module of its own, under a contract (the owner's ruling, 2026-12-01: an extension may not put a rule in `lattice.css` without one). `contributes.globalStyles` declares a plugin's document-level rules in `<name>.global.css`; `tools/build-css.js` bundles every declared sheet as `extensions-global`, FIRST in the bundle (right after the `@theme` comment), so any core rule wins a tie (a partial `@layer` is vetoed, HARD RULE #26); a global sheet holds bare `html`/`body`/`:root` rules setting counters and the plugin's own `--<name>-*` properties only, never `!important`; an imported plugin may not carry one (`lib/core/code-shape.mjs`); a vendored copy is dropped only on an exact restatement, and an undeclared one fails the build (`lib/plugins/global-styles.js`). The rule moved, so `lattice.css`'s bytes changed; `examples/math-form-frame.md` renders pixel-identical to `main` on all 18 pages, light and dark.
+
+Measured over the 410 example decks (token index, minified bytes): the floor regenerated on `main` would be 64 modules,
+472 KB; after, 56 modules, 205 KB (committed list on `main`: 59 modules, 287 KB, at `aa3d965`; the contract below adds the 56th, `extensions-global`, 40 bytes). Three of the 55 are new and small: the light and dark color-mode modules (about 1.9 KB), which every deck can need now that bleed ink's runtime classes count (below). In the served index's own terms (`floor` ids
+only, the measure of `2026-12-01-studio-styles-per-deck.md` §3.4): 343,051 bytes (45 modules) at `773cd42`, 164,554 bytes
+(40 modules) after; the always-needed set falls from 83 KB to 42 KB. The index itself grows from 96 to 109 KB gzipped (the
+selectors behind the new alternatives). Share of decks: chart finishes 100% → 51%, table
+reflow 95% → 23%, KaTeX 100% → 4%. The next floor item is `tail:mermaid.styles` (59 KB, met on every deck by a
+generic alternative, §7 move 2). The audit's selector truth counts a custom-property rule as defined, not matched, like
+`@keyframes`; the computed-style gate decides whether its reads are caught.
+
+**The live gate found a host gap the old floor hid.** `style-loader-gate.mjs` over all 411 decks read 4 static diffs
+(`social-grid`, `spectrum-canvas-ownership`, `read-across-carousel`, `autosplit-coverage`; 12 to 1,050 property
+differences, the same counts on a re-run) where the offline audit read none. Cause: the Playground scanned the
+structural split's HTML, then the measured split (`fit: pack`) mounted another form of a slide and nobody scanned it.
+On `social-grid` the split-compare slide stays whole, its `.verdict` needs `base:card-tag`, and the split's cover the scan
+read has no `.verdict`. Before this slice `card-tag` loaded on every deck through an unconditional custom-property
+rule, so the gap never showed. Fixed in `docs/src/lib/playground-engine.ts`: when the measured split changes the HTML,
+the bridge scans it and renders again for the sheet if the base grew (`playground-engine.measured-scan.test.ts`).
+
+**And a runtime class no pattern saw.** `bleed-auto-ink.md` read 18 live differences on both runs: bleed ink
+(`lib/core/bleed-ink.mjs`) puts `color-light` or `dark` on a bleed slide from its photo after the scan, as a returned
+string, so `derivedRuntimeTokens` never listed it and `section.color-light{color-scheme:light}` never loaded. This
+predates the slice (neither module was ever on the floor). `derivedRuntimeTokens` now asks `modeForInk` for both inks;
+five small modules key on the two words (about 5.6 KB, each still gated on its own tokens).

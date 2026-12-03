@@ -18,7 +18,7 @@
  *   kpi.ops          — SLO/SLA: 2×2 grid, slipping metrics in --warn
  *   kpi.compliance   — legal / regulatory: vertical list + source footer
  *   kpi.trajectory   — investor / period: 4-up cards, categorical stripes
- *   kpi.spotlight    — single hero metric, monumentalised
+ *   kpi.lead    — single hero metric, monumentalised
  *
  * Shared primitives across all five:
  *   · Eyebrow (code) — inline-code paragraph, mono small caps "Domain · Period"
@@ -220,7 +220,7 @@ section.kpi > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li + li {
 
 /* ─ MODIFIER · BRIEFING (also the bare-kpi default) ─────────────────── */
 section.kpi.briefing > .cell-stage > ol,
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
   /* Rows: `minmax(min-content, var(--align-track, 1fr))` — divide the stage, never below content.
@@ -257,11 +257,11 @@ section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) 
  * clips anyway — the ledger is already telling the author to split. Do not read this
  * as the layout extending gracefully; it does not, by design and by declaration. */
 section.kpi.briefing > .cell-stage > ol:has(> li:nth-child(3)):not(:has(> li:nth-child(4))),
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
   grid-template-rows: repeat(2, minmax(min-content, var(--align-track, 1fr)));
 }
 section.kpi.briefing > .cell-stage > ol:has(> li:nth-child(4)),
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol:has(> li:nth-child(4)) {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:has(> li:nth-child(4)) {
   grid-template-rows: repeat(3, minmax(min-content, var(--align-track, 1fr)));
 }
 /* THE HERO IS THE FOCUS, so it is composed like one: centered on BOTH axes.
@@ -298,7 +298,7 @@ section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) 
  * own top edge. The variant that keeps the mark costs capacity; retiring it does
  * not. */
 section.kpi.briefing > .cell-stage > ol > li:nth-child(1),
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:nth-child(1) {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) {
   grid-column: 1; grid-row: 1 / -1;
   background: var(--accent-soft);
   padding: var(--sp-lg) var(--sp-xl);
@@ -311,22 +311,22 @@ section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) 
 }
 /* Retired with the hero's recomposition — see the note above. */
 section.kpi.briefing > .cell-stage > ol > li:nth-child(1)::after,
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:nth-child(1)::after {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1)::after {
   content: none;
 }
 section.kpi.briefing > .cell-stage > ol > li:nth-child(1) > .lat-label,
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:nth-child(1) > .lat-label {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) > .lat-label {
   font-size: var(--fs-hero);
   line-height: 0.88;
 }
 section.kpi.briefing > .cell-stage > ol > li:nth-child(1) > ul > li:first-child,
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:nth-child(1) > ul > li:first-child {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) > ul > li:first-child {
   font-family: var(--font-display);
   font-size: var(--fs-h3);
   padding-top: var(--sp-md);
 }
 section.kpi.briefing > .cell-stage > ol > li:not(:first-child),
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:not(:first-child) {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:not(:first-child) {
   grid-column: 2;
   display: flex; flex-direction: column;
   justify-content: center;
@@ -343,7 +343,7 @@ section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) 
  * short row 1), so it ships with them. The corpus has no 2-metric kpi slide to catch
  * it — but it is now the shape a downstream author gets by default. */
 section.kpi.briefing > .cell-stage > ol:not(:has(> li:nth-child(3))) > li:not(:first-child),
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol:not(:has(> li:nth-child(3))) > li:not(:first-child) {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol:not(:has(> li:nth-child(3))) > li:not(:first-child) {
   justify-content: start;
 }
 /* THE RULE IS A SEPARATOR, SO IT ONLY EXISTS BETWEEN TWO RAIL ROWS.
@@ -366,19 +366,19 @@ section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) 
  * The surviving separators are all 1px --border. The 1.5px --text-heading weight
  * existed only on the two edges being removed. */
 section.kpi.briefing > .cell-stage > ol > li:nth-child(2),
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:nth-child(2) {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(2) {
   grid-row: 1;
 }
 section.kpi.briefing > .cell-stage > ol > li:nth-child(3),
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:nth-child(3) {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(3) {
   grid-row: 2;
 }
 section.kpi.briefing > .cell-stage > ol > li:nth-child(4),
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:nth-child(4) {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(4) {
   grid-row: 3;
 }
 section.kpi.briefing > .cell-stage > ol > li:nth-child(n+3),
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:nth-child(n+3) {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(n+3) {
   border-top: 1px solid var(--border);
 }
 /* Briefing supports: 3.9583cqi (= 38pt) sits between --fs-h2 (28pt, reads
@@ -386,11 +386,11 @@ section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) 
  * 3 stacked supports overflow the right column). Layout-specific metric
  * tier — the briefing grid can't fit three h1-sized rows beside the hero. */
 section.kpi.briefing > .cell-stage > ol > li:not(:first-child) > .lat-label,
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:not(:first-child) > .lat-label {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:not(:first-child) > .lat-label {
   font-size: calc(3.9583cqi * var(--fs-scale)); /* cqi-ok: briefing hero support — designed display size between h2 and h1 */
 }
 section.kpi.briefing > .cell-stage > ol > li,
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li {
   --lat-pill-edge: var(--state-pass-hue);
   --kpi-pill-rim: var(--state-pass-edge);
   --lat-pill-bg: var(--state-pass-hue);
@@ -654,7 +654,7 @@ section.kpi.trajectory > .cell-stage > ol {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   /* Flexible rows, not max-content + align-content:center — the cards FILL the
-   * bounded stage (flex cell-tree §6) the way the ops 2×2 and spotlight supports do,
+   * bounded stage (flex cell-tree §6) the way the ops 2×2 and lead supports do,
    * instead of huddling at natural height in the top third. Each card centers its own
    * content (justify-content:center below), so a full-height card reads as a deliberate
    * tile, not a stretched box. The min-content floor is the shared family rule (see
@@ -703,7 +703,7 @@ section.kpi.trajectory > .cell-stage > ol > li {
 }
 
 /* ─ MODIFIER · SPOTLIGHT (single hero metric) ───────────────────────── */
-section.kpi.spotlight > .cell-stage > ol {
+section.kpi.lead > .cell-stage > ol {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   /* The hero spans every row; the side supports divide the stage beside it. Same
@@ -715,10 +715,10 @@ section.kpi.spotlight > .cell-stage > ol {
   align-items: stretch;
   gap: var(--sp-2xl);
 }
-section.kpi.spotlight > .cell-stage > ol:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
+section.kpi.lead > .cell-stage > ol:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) {
   grid-template-rows: repeat(2, minmax(min-content, var(--align-track, 1fr)));
 }
-section.kpi.spotlight > .cell-stage > ol:has(> li:nth-child(4)) {
+section.kpi.lead > .cell-stage > ol:has(> li:nth-child(4)) {
   grid-template-rows: repeat(3, minmax(min-content, var(--align-track, 1fr)));
 }
 /* THE PILL LINE IS A FLEX CONTAINER, so `text-align` does not reach it.
@@ -737,13 +737,13 @@ section.kpi.spotlight > .cell-stage > ol:has(> li:nth-child(4)) {
  * Scoped to the HERO. The rail's own pill lines stay left-aligned — they sit in a
  * ledger, not a centered panel. */
 section.kpi.briefing > .cell-stage > ol > li:nth-child(1) > ul > li,
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.spotlight)) > .cell-stage > ol > li:nth-child(1) > ul > li,
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(1) > ul > li {
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) > ul > li,
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) > ul > li {
   justify-content: center;
 }
 
 /* Same composition as the briefing hero above, for the same measured reasons. */
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(1) {
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) {
   grid-column: 1; grid-row: 1 / -1;
   background: var(--accent-soft);
   padding: var(--sp-lg) var(--sp-xl);
@@ -754,17 +754,17 @@ section.kpi.spotlight > .cell-stage > ol > li:nth-child(1) {
   text-align: center;
   border-left: 4px solid var(--accent);
 }
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(1)::after { content: none; }
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(1) > .lat-label {
+section.kpi.lead > .cell-stage > ol > li:nth-child(1)::after { content: none; }
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) > .lat-label {
   font-size: var(--fs-hero);
   line-height: 0.88;
 }
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(1) > ul > li:first-child {
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) > ul > li:first-child {
   font-family: var(--font-display);
   font-size: var(--fs-h3);
   padding-top: var(--sp-md);
 }
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(1) > ul > li + li {
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) > ul > li + li {
   font-family: var(--font-display);
   font-style: italic;
   font-size: var(--fs-body);
@@ -774,7 +774,7 @@ section.kpi.spotlight > .cell-stage > ol > li:nth-child(1) > ul > li + li {
   padding-top: var(--sp-sm);
   line-height: var(--lh-snug);
 }
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(1) {
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) {
   --lat-pill-edge: var(--state-pass-hue);
   --kpi-pill-rim: var(--state-pass-edge);
   --lat-pill-bg: var(--state-pass-hue);
@@ -786,18 +786,18 @@ section.kpi.spotlight > .cell-stage > ol > li:nth-child(1) {
 /* Every support belongs in the rail column. Only children 2-4 were placed, so a 5th
  * metric auto-placed into COLUMN 1 — under the hero card — and the separator rule
  * below then drew a 634.7px hairline across it. Briefing has carried the equivalent
- * `grid-column: 2` on `li:not(:first-child)` all along; spotlight never did. */
-section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) { grid-column: 2; }
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(2) { grid-column: 2; grid-row: 1; }
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(3) { grid-column: 2; grid-row: 2; }
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(4) { grid-column: 2; grid-row: 3; }
+ * `grid-column: 2` on `li:not(:first-child)` all along; lead never did. */
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) { grid-column: 2; }
+section.kpi.lead > .cell-stage > ol > li:nth-child(2) { grid-column: 2; grid-row: 1; }
+section.kpi.lead > .cell-stage > ol > li:nth-child(3) { grid-column: 2; grid-row: 2; }
+section.kpi.lead > .cell-stage > ol > li:nth-child(4) { grid-column: 2; grid-row: 3; }
 /* TOP-ALIGN the supports under their own rules. Each support's border-top is a
  * hairline heading the number below it, and centering the content in a row taller
  * than the content strands that hairline — measured 37.3px of gap on a 187.1px row,
  * a rule heading nothing and a number belonging to nothing. This is the defect the
  * briefing rail note above already describes and fixes; briefing scoped its fix to
- * the one-support case and excluded `.spotlight` by name, so spotlight kept it at
- * every count. The spotlight rail's rows are always taller than a support's content
+ * the one-support case and excluded `.lead` by name, so lead kept it at
+ * every count. The lead rail's rows are always taller than a support's content
  * (the hero sets the height), so this is unconditional here rather than count-aware.
  *
  * WHAT IT COSTS, because `start` MOVES the slack rather than removing it. The row is
@@ -822,17 +822,17 @@ section.kpi.spotlight > .cell-stage > ol > li:nth-child(4) { grid-column: 2; gri
  * above already sizes the rail to the supports authored — a 3-metric slide computes
  * `187.109px 187.109px`, two tracks — so there is no phantom third row. The dead space is
  * unfilled slack INSIDE the last row. */
-section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) {
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) {
   display: flex; flex-direction: column;
   justify-content: start;
   padding: 0;
 }
 /* Separators only, exactly as the briefing rail above — same rail, same two outer
  * edges removed. */
-section.kpi.spotlight > .cell-stage > ol > li:nth-child(n+3) {
+section.kpi.lead > .cell-stage > ol > li:nth-child(n+3) {
   border-top: 1px solid var(--border);
 }
-section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) > .lat-label {
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) > .lat-label {
   font-size: var(--fs-emphasis);
 }
 /* THE LEAD GOES ON THE ROWS THAT CARRY A RULE, AND ONLY THOSE. `start` above packs
@@ -845,7 +845,7 @@ section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) > .lat-label {
  * WHY THE SCOPE IS `n+3` AND NOT `:not(:first-child)`. The first rail row carries no
  * border — the outer edge above it is exactly what this change removed — so padding
  * it buys nothing and costs a row's worth of height. Two earlier drafts padded
- * every support and CLIPPED the documented ceiling: a 4-metric `spotlight` at wide
+ * every support and CLIPPED the documented ceiling: a 4-metric `lead` at wide
  * (`adapt.capacity.wide.hard: 4`) fits with 0.00px of slack, so 0.4em on every row
  * overflowed it by 33.56px. A later draft scoped the lead to the ruled rows and
  * claimed 0.15em fit — it does not, see the swept table below.
@@ -890,12 +890,12 @@ section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) > .lat-label {
  * TWO SCOPE FACTS A READER WILL WANT, both measured rather than assumed. The published
  * figures are rail ROW 3; row 4 runs about 1.1px tighter at the same value (`École` 2.36px
  * in row 3, 1.24px in row 4), so 1.24px is the floor a 4-metric slide actually ships, not
- * 2.24px. And the `square` arm does no work in a PDF: `kpi spotlight` at `size: square`
+ * 2.24px. And the `square` arm does no work in a PDF: `kpi lead` at `size: square`
  * auto-splits to one element per page at 2, 3 and 4 metrics, so `nth-child(n+3)` never
  * matches there and every split page computes `padding-top: 0px`. Like the tall/strip
  * separator below, that arm reaches only surfaces that do not re-paginate — the runtime
  * preview, the Studio, export-to-Marp. It is kept for those. */
-section.kpi.spotlight:where(section:not([data-family]), [data-family="square"]) > .cell-stage > ol > li:nth-child(n+3) > .lat-label {
+section.kpi.lead:where(section:not([data-family]), [data-family="square"]) > .cell-stage > ol > li:nth-child(n+3) > .lat-label {
   padding-top: 0.12em;
 }
 /* THE LINEARIZED FAMILIES GET NO LEAD, AND THE REASON IS CAPACITY — NOT CLEARANCE.
@@ -932,15 +932,15 @@ section.kpi.spotlight:where(section:not([data-family]), [data-family="square"]) 
  * needs `li:nth-child(2)` to exist, which a one-element-per-page split never produces, so
  * it reaches only surfaces that do NOT split — the runtime preview and the Studio, which
  * render the authored slide whole. It is kept for those; it is not doing work in a PDF. */
-section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) > ul > li:first-child {
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) > ul > li:first-child {
   padding-top: 0.15625cqi;
   font-size: var(--fs-body);
 }
-section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) > ul > li + li {
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) > ul > li + li {
   font-size: var(--fs-meta);
   padding-top: 0.15625cqi;
 }
-section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) .lat-pill {
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) .lat-pill {
   padding: 0.15625cqi 0.625cqi;
   font-size: var(--fs-meta);
 }
@@ -950,7 +950,7 @@ section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) .lat-pill {
 
 
 /* ── Family reflow (2026-06-18-component-adaptive-sizing.md) ──────
- * Every kpi variant (briefing, ops, spotlight, trajectory) places metric <li>s
+ * Every kpi variant (briefing, ops, lead, trajectory) places metric <li>s
  * on an explicit grid — a hero spanning rows + supports in a side column, or a
  * 2×2 matrix. In a TALL-or-narrower box that side-by-side composition is
  * cramped. Switching the metric list to a single flex COLUMN linearizes every
@@ -969,7 +969,7 @@ section.kpi.spotlight > .cell-stage > ol > li:not(:first-child) .lat-pill {
  * compared side by side). Square is the SOCIAL family, where a single big number
  * is most of the point, so flattening it there is the worst place to do it.
  * `.kpi.kpi` (class doubled) lifts the selector to (0,2,2) so it matches
- * the per-variant grid rules' specificity (`section.kpi.spotlight > .cell-stage > ol`) and wins
+ * the per-variant grid rules' specificity (`section.kpi.lead > .cell-stage > ol`) and wins
  * on source order — the role the old `[data-orientation]` attribute played. */
 section.kpi.kpi:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol,
 section.kpi.kpi:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ul {

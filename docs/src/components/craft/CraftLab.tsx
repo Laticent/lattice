@@ -15,7 +15,7 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // component:
 //
 //   kind="theme"      the CSS is a whole theme file  → handed to the renderer as a
-//                     raw in-memory palette (`extraTheme`), the way Fabricate
+//                     raw in-memory palette (`extraTheme`), the way Foundry
 //                     auditions a derived theme.
 //   kind="css"        the CSS is component or finish CSS → appended after the
 //                     active theme (`extraCss`), the way the Layout Studio previews

@@ -12,7 +12,7 @@ This file is the index. Each topic lives in its own file under `engineering/work
 | Anything that spends the OpenRouter key | [`openrouter.md`](workflow/openrouter.md) | OpenRouter budget · Three things a stand-down must prove before it acts · What the stand-down does NOT fix: the silent night |
 | A new authoring transform | [`renderers.md`](workflow/renderers.md) | Two-renderer rule |
 | Iterating on an open PR and keeping it mergeable | [`open-pr.md`](workflow/open-pr.md) | Iterating on an open PR · Keeping an open PR mergeable while it waits · "CI passed" is no longer silent |
-| The merge ask, the merge queue, night mode's merge rules | [`merging.md`](workflow/merging.md) | Merging · Merge queue |
+| The merge ask, the merge queue, the safe-to-undo flow and the merge brake | [`merging.md`](workflow/merging.md) | Merging · Merge queue |
 | Bot PRs, `AUTOMATION_PAT`, dependency auto-merge | [`automation.md`](workflow/automation.md) | Automation vs. the main ruleset · The one thing that makes it possible: `AUTOMATION_PAT` · What this costs, and why the mirror is nightly · Dependency updates · Mechanics worth knowing before you automate against this |
 | After a merge, going idle, a handoff; the layout all four cards share | [`post-merge.md`](workflow/post-merge.md) | Post-merge standup + continuation brief · Where the cards go · Both cards are always fenced · One layout for all four cards · The standup card · The continuation brief · The handoff issue |
 | Green PR: the 🚦 card, its grade and the raise loop | [`pre-merge-card.md`](workflow/pre-merge-card.md) | Pre-merge card · The confidence level is derived, not asserted · The raise loop · Who grades · What the owner is asked · What the PR leaves behind · Growth · Fence |

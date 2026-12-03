@@ -34,20 +34,20 @@ test('every bucket name is one of the five', () => {
 const { resolveComposition, compositionFromClass } = require('../../../lib/core/image-aspect');
 
 test('resolveComposition: risk-gated — Clean is the default; only content-safe treatments auto-fire', () => {
-  // landscape deck — Clean for moderate shapes; spotlight/split only for extremes
+  // landscape deck — Clean for moderate shapes; full-bleed/split only for extremes
   assert.equal(resolveComposition('square','landscape'), 'clean');     // squarish → adaptive card
   assert.equal(resolveComposition('wide',  'landscape'), 'clean');     // 16:10 → adaptive card (no crop gamble)
-  assert.equal(resolveComposition('pano',  'landscape'), 'spotlight'); // matches the canvas → full-bleed + SOLID card
+  assert.equal(resolveComposition('pano',  'landscape'), 'full-bleed'); // matches the canvas → full-bleed + SOLID card
   assert.equal(resolveComposition('tall',  'landscape'), 'split');     // tall → full-height column, ~zero crop
   assert.equal(resolveComposition('column','landscape'), 'split');
   // portrait deck
   assert.equal(resolveComposition('square','portrait'),  'clean');
   assert.equal(resolveComposition('wide',  'portrait'),  'split');     // wide → full-width top band
   assert.equal(resolveComposition('pano',  'portrait'),  'split');
-  assert.equal(resolveComposition('tall',  'portrait'),  'spotlight'); // tall fills the tall canvas
-  assert.equal(resolveComposition('column','portrait'),  'spotlight');
+  assert.equal(resolveComposition('tall',  'portrait'),  'full-bleed'); // tall fills the tall canvas
+  assert.equal(resolveComposition('column','portrait'),  'full-bleed');
   // square deck + undefined behave as landscape
-  assert.equal(resolveComposition('pano',  'square'),    'spotlight');
+  assert.equal(resolveComposition('pano',  'square'),    'full-bleed');
   assert.equal(resolveComposition('tall',  undefined),   'split');
 });
 
@@ -69,8 +69,8 @@ test('resolveComposition: no bucket → Clean floor (safe for any rectangle)', (
 test('compositionFromClass: explicit author class wins; legacy aliases map', () => {
   assert.equal(compositionFromClass('image statement'), 'statement');
   assert.equal(compositionFromClass('image gallery'), 'gallery');
-  assert.equal(compositionFromClass('image spotlight mirror'), 'spotlight');
-  assert.equal(compositionFromClass('image full'), 'spotlight');   // legacy alias
+  assert.equal(compositionFromClass('image full-bleed mirror'), 'full-bleed');
+  assert.equal(compositionFromClass('image full'), 'full-bleed');   // legacy alias
   assert.equal(compositionFromClass('image contain'), 'gallery');  // legacy alias
   assert.equal(compositionFromClass('image museum'), 'gallery');   // legacy alias
   assert.equal(compositionFromClass('image'), null);               // no override → auto-resolve
@@ -121,7 +121,7 @@ test('compositionFromClass: explicit author class wins; legacy aliases map', () 
 
   test('stampImageSections: an author composition wins; a stamped or non-image section is untouched', () => {
     assert.match(open(stampImageSections(sec('image gallery', 'u'), () => 'tall')), /data-img-bucket="tall" data-img-composition="gallery"/);
-    const stamped = sec('image', 'u').replace('<section ', '<section data-img-composition="spotlight" ');
+    const stamped = sec('image', 'u').replace('<section ', '<section data-img-composition="full-bleed" ');
     assert.equal(stampImageSections(stamped, () => 'tall'), stamped);
     const content = sec('content', 'u');
     assert.equal(stampImageSections(content, () => 'tall'), content);

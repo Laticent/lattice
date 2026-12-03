@@ -14,7 +14,7 @@ Use for KPI dashboards with status framing — current value, target, trend, att
 
 **Density** aim ~8 words per item; past ~14 it reads as a wall of text — a metric label, not a sentence.
 
-**By venue** (`venue:`, ~8 words each) it holds laptop ~3 · huddle ~3 · conference ~3 · hall ~2 items. At ~6 words each: 3 · 3 · 3 · 2. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `⚠ OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~8 words each) it holds laptop ~3 · huddle ~3 · conference ~3 · hall ~2 items. At ~6 words each: 3 · 3 · 3 · 2. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -32,7 +32,7 @@ Use for KPI dashboards with status framing — current value, target, trend, att
 - **`ops`.** SRE/SLO reviews — a 2×2 grid of equally-weighted metrics against service-level targets.
 - **`compliance`.** Auditor or regulator packs — a vertical list with a source/citation footer, framed for legal review.
 - **`trajectory`.** Investor or period-over-period stories — four cards emphasizing the delta (up/down), not just the current value.
-- **`spotlight`.** A single hero metric with supporting body copy — monumentalizes one number rather than balancing several equally.
+- **`lead`.** A single hero metric with supporting body copy — monumentalizes one number rather than balancing several equally.
 
 ### Common mistakes
 
@@ -42,14 +42,14 @@ Use for KPI dashboards with status framing — current value, target, trend, att
 ## When to use
 
 - **Status framing matters as much as the number.** Reach for kpi when the audience needs value, target, trend, AND status indicator together. For ungoverned metric rows use stats; for a single hero number use big-number.
-- **Pick the modifier from the audience.** Board / investor reviews use the bare briefing default. SRE / SLO reviews use `ops`. Auditor / regulator packs use `compliance`. Year-over-year growth stories use `trajectory`. A single hero metric with body copy uses `spotlight`.
+- **Pick the modifier from the audience.** Board / investor reviews use the bare briefing default. SRE / SLO reviews use `ops`. Auditor / regulator packs use `compliance`. Year-over-year growth stories use `trajectory`. A single hero metric with body copy uses `lead`.
 - **One contract across all five.** Every modifier reads the same `` `eyebrow` `` / `## headline` / `1. value` / nested bullets / status pills authoring contract. Switching modifiers should never require rewriting the prose.
 
 ## When NOT to use
 
 - **Decorative pills without status semantics.** The pills read as status, not freeform tags. Status color is assigned by each KPI's row position within the modifier — the engine never reads the pill text — so reserve them for the status vocabulary the position implies (`On plan`, `At risk`, `Breaching`, `Compliant`, `Remediating`). Arbitrary labels land a color that has nothing to do with the words.
 - **A fifth metric — or a fourth that is not terse.** Three is the allowance at a wide @size; a fourth needs everything terse — one status pill, no eyebrow, a one-line title. A fifth fits at no label length: the export clips it and names the page. Split across slides, or use `stats`, which drops the targets and pills and holds more rows.
-- **Reaching for attention or spotlight to carry a fifth metric.** `attention` highlights the metric that needs the room; `spotlight` monumentalizes one number. Both spend most of the stage on a single tile, so past four the hierarchy they exist to create collapses — split into two slides rather than crowding the hero.
+- **Reaching for attention or lead to carry a fifth metric.** `attention` highlights the metric that needs the room; `lead` monumentalizes one number. Both spend most of the stage on a single tile, so past four the hierarchy they exist to create collapses — split into two slides rather than crowding the hero.
 - **No targets, no trends.** If the KPIs carry only current values, the slide is a stats row, not a kpi dashboard. Use stats and reclaim the room.
 
 ## Authoring
@@ -178,18 +178,18 @@ Pairs each tile with its delta.
    - not spun `{Honest}`
 ```
 
-### `spotlight` — spotlight
+### `lead` — lead
 
 One tile earns double width.
 
 ```markdown
-<!-- @meta{layout=kpi, class=spotlight} -->
+<!-- @meta{layout=kpi, class=lead} -->
 
-## spotlight gives one tile double width.
+## lead gives one tile double width.
 
 1. 1
    - tile promoted
-   - the headline `{Spotlight}`
+   - the headline `{Lead}`
 2. 2
    - support tiles
    - beside it `{On plan}`

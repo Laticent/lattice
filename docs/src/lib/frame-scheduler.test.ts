@@ -68,12 +68,38 @@ describe('createFrameScheduler', () => {
 		expect(render).toHaveBeenCalledTimes(2); // fired after the coalesce window
 	});
 
+	it('after a heavy render and a pause longer than the window, the next schedule paints on the next frame', async () => {
+		// The Studio's first Next press after startup (#3644): the startup's full write was heavy, then the author
+		// read the slide for a second. Timed from the schedule, that press waited the whole coalesce window.
+		const render = vi.fn(async () => ({ heavy: true }));
+		const s = createFrameScheduler({ render, heavyCoalesceMs: 120 });
+		s.schedule();
+		await tick(20); // the heavy render
+		expect(render).toHaveBeenCalledTimes(1);
+		await tick(1000); // a pause, well past the window
+		s.schedule();
+		await tick(20); // one frame
+		expect(render).toHaveBeenCalledTimes(2);
+	});
+
+	it('a schedule partway through the window waits only for the rest of it', async () => {
+		const render = vi.fn(async () => ({ heavy: true }));
+		const s = createFrameScheduler({ render, heavyCoalesceMs: 120 });
+		s.schedule();
+		await tick(20); // heavy render settles at about 16 ms
+		await tick(80); // about 100 ms after it settled
+		s.schedule();
+		await tick(10); // still inside the window
+		expect(render).toHaveBeenCalledTimes(1);
+		await tick(30); // window over (about 136 ms after the settle)
+		expect(render).toHaveBeenCalledTimes(2);
+	});
+
 	it('wall-clock backstop: a SLOW render (reports cheap, but over heavyRenderMs) coalesces the next', async () => {
 		// Reports heavy:false, but takes ~40ms > the 15ms backstop → treated heavy anyway.
-		const render = vi.fn(async () => {
-			await tick(40);
-			return { heavy: false };
-		});
+		// The render takes 40 ms of the fake clock on its own timer (not a nested tick, which would move the clock the
+		// test reads), and settles at about 56 ms.
+		const render = vi.fn(() => new Promise<{ heavy: boolean }>((res) => setTimeout(() => res({ heavy: false }), 40)));
 		const s = createFrameScheduler({ render, heavyRenderMs: 15, heavyCoalesceMs: 90 });
 		s.schedule();
 		await tick(80); // first render done (~40ms > 15 → classified heavy)

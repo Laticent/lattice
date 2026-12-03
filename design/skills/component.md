@@ -7,6 +7,8 @@ studio: false
 
 # Skill — Create a component
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Add a new `<!-- @meta{layout=X} -->` layout to the catalog: a manifest, palette-blind
 > CSS, an optional transform, and the generated docs/galleries that flow from them.
 
@@ -211,7 +213,7 @@ section.cards-grid.cards-grid:where([data-family="square"], [data-family="tall"]
 
 **Variant tiers** — know which is which so you don't list the wrong ones:
 
-- **Tier 1 Universal (62)** — `dark`, `silent`, state markers, tone, insight labels, claim, table toggles (`table-plain`, `table-fill`, `state-cells`, `with-row-label`, `no-row-label`, `table-cards`, `table-pairs`, `table-lists`, `no-table-reflow`), `no-note`, `with-note`, `note-warn`, etc.
+- **Tier 1 Universal (62)** — `dark`, `silent`, state markers, tone, insight labels, claim, table toggles (`no-table-stripes`, `table-fill`, `state-cells`, `with-row-label`, `no-row-label`, `table-cards`, `table-pairs`, `table-lists`, `no-table-reflow`), `no-note`, `with-note`, `note-warn`, etc.
   Added automatically; **manifests must NOT list them.**
 - **Tier 2 Semi-universal** — `compact`, `accent`, `claim-bleed`. Accepted by
   default; opt out via `excludes`.

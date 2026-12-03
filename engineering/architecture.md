@@ -395,7 +395,7 @@ fix lands once, not per surface (see
   `<section>` in a scaled `srcdoc` iframe) wrapped by the React
   `docs/src/components/DeckPreview.tsx`. Backs the landing islands, the 53
   component specimen pages, **and every Studio preview** — the editor preview,
-  Present, the slide-overview grid, and the thumbnail grids (Fabricate, Finish,
+  Present, the slide-overview grid, and the thumbnail grids (Foundry, Finish,
   Layout Studio, the add-slide and reshape pickers).
   **One `<section>` in the frame does NOT mean one slide through the engine.** A
   host that knows a slide's place in a deck passes `slideIndex` + `slideCount` +

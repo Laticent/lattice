@@ -6,6 +6,7 @@ import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, w
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
+import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
 import { COMMENTS_KEY_PREFIX, clearComments } from './slide-comments';
 import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
 
@@ -387,7 +388,12 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
 	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true);
 	const raw = JSON.stringify(source);
-	const error = writeOrError(SRC_PREFIX + id, raw);
+	let error = writeOrError(SRC_PREFIX + id, raw);
+	// The saved slide (saved-slide.ts) is a disposable cache of about 100 KB: a deck's text always outranks it.
+	if (error !== null) {
+		forgetSavedSlide();
+		error = writeOrError(SRC_PREFIX + id, raw);
+	}
 	if (error === null) {
 		// Read back through `loadSource`, which normalizes: name the deck from the same text.
 		recordListTitles({ [id]: [raw.length, listTitleOf(normalizeSourceText(source))] });
@@ -425,6 +431,7 @@ function dropSource(id: string): void {
 	remove(FILO_SUM_PREFIX + id);
 	recordListTitles({ [id]: undefined });
 	dropFromShelf(id);
+	forgetSavedSlide(id); // the saved slide is deck content: it goes with its deck (saved-slide.ts)
 	try {
 		localStorage.removeItem(SRC_PREFIX + id);
 	} catch {
@@ -1044,6 +1051,7 @@ export function clearAllDecks(): void {
 	remove(INDEX_LS);
 	remove(LIST_TITLES_LS); // deck titles: deck content, cleared with it
 	remove(ACTIVE_LS); // the boot pointer is deck CONTENT state — clear it with the rest
+	forgetSavedSlide(); // the copy of the last slide shown is deck content too (saved-slide.ts)
 	// The live editor has no other way to learn its in-memory deck/source state
 	// just went stale — without this, the user could keep typing in the still-
 	// focused editor and the existing 400ms debounced autosave (StudioShell)
@@ -1358,7 +1366,7 @@ export const CHAT_DRAFT_PREFIX = 'lattice-studio-chatdraft-'; // + deckId → st
  * new content prefix fails CI until it is listed here (#1930; the two sweeps used to spell the
  * set out inline, and a prefix with no export of its own could drift past the overlay).
  */
-export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX]);
+export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY]);
 // The chat's model choice shares CHAT_PREFIX but is a preference: Privacy & Data clears data, not preferences.
 const isDeckContentKey = (k: string) => !NOT_A_THREAD.has(k) && DECK_CONTENT_PREFIXES.some((p) => k.startsWith(p));
 export function loadChatDraft(deckId: string): string {
@@ -1376,7 +1384,7 @@ export function saveChatDraft(deckId: string, draft: string): void {
 // user boots where they left off and the surface never drifts. `'write'` = today's
 // Focus body (editor + preview), `'craft'` = the full desktop. (The `'read'`
 // newcomer home lands in a later milestone; the union widens then.)
-// `handleStyle` — how the Fabricate finish designer draws its on-canvas placement
+// `handleStyle` — how the Foundry finish designer draws its on-canvas placement
 // handles (wash hotspot / mark / spotlight). 'knob' is the familiar slider-thumb (the
 // default, most obviously grabbable); 'reticle' is a precise, see-through crosshair for
 // designers. A workspace preference, so the whole team's Studio reads the same way.
@@ -1569,7 +1577,7 @@ export function loadSettings(): StudioSettings {
 	return { ...DEFAULT_SETTINGS, ...saved, language, posture, intentSearch, crashReports, pdfWriter, imageModel, imageLook: asImageLook(saved.imageLook), editMode: asEditMode(saved.editMode) };
 }
 // Notify same-tab listeners a setting changed (the native `storage` event only fires in
-// OTHER tabs). The Fabricate designer listens so a handle-style switch in the Workspace
+// OTHER tabs). The Foundry designer listens so a handle-style switch in the Workspace
 // sheet reflects live without a remount.
 export const SETTINGS_EVENT = 'lattice:settings';
 export function saveSettings(partial: Partial<StudioSettings>): void {

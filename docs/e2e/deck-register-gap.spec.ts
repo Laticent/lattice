@@ -49,14 +49,14 @@ test('Look ▸ Frame and fit: Align and Fit write align: and fit:', async ({ pag
 
 test('General: AI writes in writes ai-lang:', async ({ page }) => {
 	await openSection(page, 'General');
-	await page.getByRole('combobox', { name: 'Choose AI output language' }).click();
+	await page.getByRole('combobox', { name: 'Choose AI Language' }).click();
 	await page.getByRole('option', { name: /United Kingdom/ }).click();
 	await expect.poll(() => persistedSource(page)).toContain('\\nai-lang: en-GB\\n');
 });
 
 test('Motion: the exported-player switch appears with motion on and writes player-motion: off', async ({ page }) => {
 	await openSection(page, 'Motion');
-	const player = page.getByRole('switch', { name: 'Motion in the exported player' });
+	const player = page.getByRole('switch', { name: 'Player Motion' });
 	await expect(player).toHaveCount(0); // meaningless while motion is off
 	await page.getByRole('switch', { name: 'Chart motion' }).click();
 	await expect(player).toHaveAttribute('aria-checked', 'true');
@@ -85,7 +85,7 @@ test('a commented value reads the way the engine reads it', async ({ page }) => 
 	// `fit: trim  # board pack` reads as the Fit field's trim level, comment and all.
 	await expect(page.getByRole('combobox', { name: 'Choose how slides fit' })).toContainText('Split by count and trim');
 	await openSection(page, 'Motion');
-	await expect(page.getByRole('switch', { name: 'Motion in the exported player' })).toHaveAttribute('aria-checked', 'false');
+	await expect(page.getByRole('switch', { name: 'Player Motion' })).toHaveAttribute('aria-checked', 'false');
 });
 
 // The same four controls through the tablet and mobile ROUTES into deck settings, which
@@ -142,13 +142,13 @@ for (const [label, width, height] of [
 		await expect.poll(() => persistedSource(page)).toContain('\\nfit: trim\\n');
 
 		await openSection(page, 'General');
-		await tap(page.getByRole('combobox', { name: 'Choose AI output language' }));
+		await tap(page.getByRole('combobox', { name: 'Choose AI Language' }));
 		await page.getByRole('option', { name: /United Kingdom/ }).click();
 		await expect.poll(() => persistedSource(page)).toContain('\\nai-lang: en-GB\\n');
 
 		await openSection(page, 'Motion');
 		await tap(page.getByRole('switch', { name: 'Chart motion' }));
-		await tap(page.getByRole('switch', { name: 'Motion in the exported player' }));
+		await tap(page.getByRole('switch', { name: 'Player Motion' }));
 		await expect.poll(() => persistedSource(page)).toContain('\\nplayer-motion: off\\n');
 	});
 }
