@@ -644,18 +644,20 @@ holds the chart family, sparks and icons to that, with a shrink-only ledger for 
 | heatmap cell and value | `--seq-N`, `--on-seq-N` (`--mix` stays for the finishes) | none: `--seq-N` is the old stop (cat-ramps.test.js) |
 | heatmap and map anchors, empty cell | `--div-3`, the same 16% neutral | none |
 | journey mood ramp, inks, deep chips | `--seq-N`; `--cat-1-ink`; the deep chips were unused and are gone | the mood scale follows the heatmap's ramp |
-| neutral tints of the page (bullet, tower, waterfall, flowchart and state-chart tiles, journey stage, timeline border, roadmap and kanban) | see-through washes; layered over `--bg-alt` where the element is opaque, as `background-color` plus `background-image` (#1528) | small; sRGB compositing instead of an OKLab mix |
-| kanban dark card lift (88% `--bg-alt` + white, OKLab) | white at 8% over `--bg-alt` | 12% in sRGB lifted the card enough to drop in-card text under AA on 9 palettes (composed-surface-contrast caught it); 8% clears |
+| neutral tints of the page (bullet, tower, waterfall, flowchart and state-chart tiles, journey stage, timeline border, roadmap) | see-through washes; layered over `--bg-alt` where the element is opaque, as `background-color` plus `background-image` (#1528); roadmap's export is unchanged (same shape count, no picture) | small; sRGB compositing instead of an OKLab mix |
+| kanban cards and columns, the journey's heatmap, weighted and vertical task tints | **kept as opaque mixes** (ledger) | none: the office export lifts a box into a native shape only when its fill is opaque, and a see-through layer sent kanban cards and two journey variants out as pictures (measured in the PPTX: the demo's `on-track` card, journey slides 3 and 6). An opaque pale tier curated by the theme settles them |
 | sparks and icons | slot 1-8: the category's solid, text ink and pale tier; 9-12 unchanged (the mark), until the family reads 9-12 | tiles are the pale tier |
 | tower figure ink (a luminance switch) | `--chart-on-mark`, the ink every solid carries | none under the default finish, which sets its own |
 | hub-spoke neutral, status disc, group band, dark hub, status word | `--muted-mark`; the status solid; `--mark-fill`; `--text-secondary`; the status ink (`--pass` …) | the status word now uses AA status ink rather than a 3:1 edge |
+
+**What the export found.** A wash is free on the slide and not free in PowerPoint: the office export (Calco) rasterizes a box whose background has a see-through layer. So a wash is right for marks and rules, and wrong for a box the export must lift; for those, 1.0 needs opaque pale tiers the theme curates (status, and the journey's mood tints), solved once like the ramps.
 
 **What the gates found.** Plain reads are visible to gates that formulas hid. The seam gate saw the journey face's
 color and the badge's fallback (one declared as a graphic, one fixed), and 11 frozen seam violations in these files
 are gone. The ownership guard required a record for every new fallback chain (SANCTIONED_FALLBACK_READS: the chart
 ink's hop to `--cat-N-ink`, `--on-seq-N`'s to the stop ink) and longhand backgrounds for layered washes.
 
-**Left computed (the ledger).** The risk matrix's critical band (no core token; T1's `--risk-critical-*` AUDIT);
+**Left computed (the ledger).** Kanban's card and column fills and the journey's task tints (the office export needs an opaque box; above); the risk matrix's critical band (no core token; T1's `--risk-critical-*` AUDIT);
 hub-spoke's group-disc lightness guard and icon ink (dropping the guard re-opens onyx's slot-4 collision with the hub);
 the heatmap's dark pole and the map's continuous choropleth, which only the finishes read or repaint. The finish layer
 itself (`chart-family.styles.generated.css`, about 150 formulas) waits on the owner's ruling (asked 2026-12-03: are

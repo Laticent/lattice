@@ -608,7 +608,7 @@ section.journey.heatmap .journey-task {
   /* The tint steps with the mood (6% at pain to 30% at delight, `--mood-tint` below) rather than taking a fixed share
    * of a stepped color: the mood ramp is one hue, so a fixed 22% of it left five tiles a hair apart. The 3px rule
    * carries the full step, and the badge the number. */
-  background-color:var(--bg-alt); background-image:linear-gradient(color-mix(in srgb, var(--journey-mood-hue) var(--mood-tint, 18%), transparent) 0 0);
+  background: color-mix(in oklab, var(--journey-mood-hue) var(--mood-tint, 18%), var(--bg-alt)); /* opaque for the office export (T5 ledger) */
   border-top: 3px solid var(--mood-bg);
   position: relative;
 }
@@ -810,7 +810,7 @@ section.journey.weighted .journey-task {
   min-width: 4.375cqi;
   padding: var(--sp-md) var(--sp-sm) var(--sp-sm);
   min-height: 6.875cqi;
-  background-color:var(--bg-alt); background-image:linear-gradient(color-mix(in srgb, var(--mood-bg) 28%, transparent) 0 0);
+  background: color-mix(in oklab, var(--mood-bg) 28%, var(--bg-alt)); /* opaque for the office export (T5 ledger) */
   border-top-width: 4px;
   border-top-style: solid;
   border-top-color: var(--mood-bg);
@@ -1016,11 +1016,11 @@ section.journey .journey-vtask .journey-task-label {
  * by mood with a reach to the spine (precision). Color gives the at-a-glance
  * read; position gives the exact value. §10 (journey). */
 /* Row wash: pain (1) warm → delight (5) cool, off the semantic state hues. */
-section.journey .journey-vtask[data-mood="1"] { background-color:var(--journey-task-bg); background-image:linear-gradient(var(--state-fail-fill) 0 0); }
-section.journey .journey-vtask[data-mood="2"] { background-color:var(--journey-task-bg); background-image:linear-gradient(var(--state-warn-fill) 0 0); }
+section.journey .journey-vtask[data-mood="1"] { background: color-mix(in oklab, var(--state-fail-hue) 15%, var(--journey-task-bg)); }
+section.journey .journey-vtask[data-mood="2"] { background: color-mix(in oklab, var(--state-warn-hue) 13%, var(--journey-task-bg)); }
 section.journey .journey-vtask[data-mood="3"] { background: var(--journey-task-bg); }
-section.journey .journey-vtask[data-mood="4"] { background-color:var(--journey-task-bg); background-image:linear-gradient(var(--state-pass-fill) 0 0); }
-section.journey .journey-vtask[data-mood="5"] { background-color:var(--journey-task-bg); background-image:linear-gradient(var(--state-pass-fill) 0 0), linear-gradient(var(--state-pass-fill) 0 0); }
+section.journey .journey-vtask[data-mood="4"] { background: color-mix(in oklab, var(--state-pass-hue) 10%, var(--journey-task-bg)); }
+section.journey .journey-vtask[data-mood="5"] { background: color-mix(in oklab, var(--state-pass-hue) 17%, var(--journey-task-bg)); }
 
 /* The mood track: a faint pain→delight rail with the face plotted at x = mood
  * and a dashed reach from the pain (left) edge. */

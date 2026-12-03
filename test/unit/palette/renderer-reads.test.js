@@ -30,6 +30,18 @@ const FILES = [
 
 /** file (relative) -> the number of computed colors it may still hold, and why. */
 const LEDGER = {
+  'lib/plugins/chart-family/kinds/journey/journey.styles.css': {
+    count: 6,
+    why: 'the heatmap and weighted variants\' task tints and the vertical variant\'s status tints: opaque mixes (of the ' +
+      'theme\'s own ramp and status colors) because the office export rasterizes a box with a see-through layer (T5 ' +
+      'measured both variants going out as pictures). An opaque curated tint tier settles it.',
+  },
+  'lib/plugins/chart-family/kinds/kanban/kanban.styles.css': {
+    count: 18,
+    why: 'every card and column fill and border: the office export lifts a box into a native shape only when its fill ' +
+      'is opaque, and the theme\'s pale status tier (--pass-bg …) is a see-through wash; T5 measured a washed card ' +
+      'going out as a picture. An opaque pale status color curated by the theme (1.0 core, §8.2) settles it.',
+  },
   'lib/plugins/chart-family/kinds/heatmap/heatmap.styles.css': {
     count: 2,
     why: '--heatmap-pole (twice): the dark-face pole lifted halfway to white. Only the etch and tone finishes read it ' +

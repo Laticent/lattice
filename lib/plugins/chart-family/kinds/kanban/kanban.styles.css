@@ -133,10 +133,11 @@
  * inert by default; the variants opt back into it. */
 .kanban-card {
   /* Distinctly elevated above the canvas in BOTH modes: lighter than canvas. */
-  /* On a dark slide the card lifts off its column by a see-through wash of white (8%) over the alternate page, not a mix
-   * (token system T5, #3562). */
-  background-color:var(--bg-alt); background-image:linear-gradient(light-dark(transparent, color-mix(in srgb, white 8%, transparent)) 0 0);
-  border: var(--chart-hairline) solid var(--border);
+  background: light-dark(
+    var(--bg-alt),
+    color-mix(in oklab, var(--bg-alt) 88%, white));
+  border: var(--chart-hairline) solid
+    light-dark(var(--border), color-mix(in oklab, var(--border) 78%, white));
   border-radius: 0.85cqi;
   padding: 0.75cqi var(--sp-sm);
   /* Soft drop-shadow in light; in dark a top inset highlight reads as elevation
@@ -185,21 +186,34 @@
  * with the flagged card(s) as the focal point. The `.chart-status` pill remains
  * the loud chip. Scoped `:not(.keyline):not(.tinted)` so the color-coded
  * variants keep status on the chip alone (their thesis). */
+/* THE CARD'S STATUS TINT stays an opaque mix, kept here (token system T5, #3562, left it computed on purpose): the
+ * office export lifts a card into a native shape only when its fill is opaque, and the theme's pale status tier
+ * (`--pass-bg` …) is a see-through wash, which sent the card out as a picture (measured on the T5 branch: the
+ * `on-track` card of examples/theme-charts-read-theme-colors.md). An opaque pale status color curated by the theme
+ * settles it; until then these are the family's old status fills, in test/unit/palette/renderer-reads.test.js's ledger. */
+.kanban-card {
+  --kb-pass-tint: light-dark(color-mix(in oklab, var(--state-pass-hue) 24%, var(--bg)), color-mix(in oklab, var(--state-pass-hue) 50%, black));
+  --kb-warn-tint: light-dark(color-mix(in oklab, var(--state-warn-hue) 24%, var(--bg)), color-mix(in oklab, var(--state-warn-hue) 50%, black));
+  --kb-fail-tint: light-dark(color-mix(in oklab, var(--state-fail-hue) 24%, var(--bg)), color-mix(in oklab, var(--state-fail-hue) 50%, black));
+  --kb-info-tint: light-dark(color-mix(in oklab, var(--state-info-hue) 24%, var(--bg)), color-mix(in oklab, var(--state-info-hue) 50%, black));
+  --kb-mute-tint: light-dark(color-mix(in oklab, var(--state-mute-hue) 22%, var(--bg)), color-mix(in oklab, var(--state-mute-hue) 46%, black));
+}
 .kanban-card[data-s="on-track"],
 .kanban-card[data-s="done"],
-.kanban-card[data-s="live"]     { --status-fill: var(--state-pass-fill); --status-ink: var(--state-pass-ink); }
+.kanban-card[data-s="live"]     { --status-fill: var(--kb-pass-tint); --status-ink: var(--state-pass-ink); }
 .kanban-card[data-s="at-risk"],
-.kanban-card[data-s="warn"]     { --status-fill: var(--state-warn-fill); --status-ink: var(--state-warn-ink); }
+.kanban-card[data-s="warn"]     { --status-fill: var(--kb-warn-tint); --status-ink: var(--state-warn-ink); }
 .kanban-card[data-s="blocked"],
-.kanban-card[data-s="fail"]     { --status-fill: var(--state-fail-fill); --status-ink: var(--state-fail-ink); }
+.kanban-card[data-s="fail"]     { --status-fill: var(--kb-fail-tint); --status-ink: var(--state-fail-ink); }
 .kanban-card[data-s="pilot"],
-.kanban-card[data-s="decision"] { --status-fill: var(--state-info-fill); --status-ink: var(--state-info-ink); }
-.kanban-card[data-s="deferred"] { --status-fill: var(--state-mute-fill); --status-ink: var(--state-mute-ink); }
+.kanban-card[data-s="decision"] { --status-fill: var(--kb-info-tint); --status-ink: var(--state-info-ink); }
+.kanban-card[data-s="deferred"] { --status-fill: var(--kb-mute-tint); --status-ink: var(--state-mute-ink); }
 
 :is(section.kanban, figure.kanban):not(.keyline):not(.tinted) .kanban-card[data-s] {
-  /* The status's pale tier (the theme's `--pass-bg` …, itself a see-through wash) laid over the card. */
-  background-color:var(--bg-alt); background-image:linear-gradient(color-mix(in srgb, var(--status-fill) 60%, transparent) 0 0), linear-gradient(light-dark(transparent, color-mix(in srgb, white 8%, transparent)) 0 0);
-  border-color: color-mix(in srgb, var(--status-ink) 35%, transparent);
+  background: light-dark(
+    color-mix(in oklab, var(--status-fill) 55%, var(--bg-alt)),
+    color-mix(in oklab, var(--status-fill) 26%, color-mix(in oklab, var(--bg-alt) 88%, white)));
+  border-color: color-mix(in oklab, var(--status-ink) 35%, var(--border));
 }
 
 /* The lane tag steps UP to --text-heading on a washed card, and only there.
@@ -378,8 +392,10 @@
    * toward --border so the card stops sinking into the near-black canvas. The dark step is 20%
    * (2026-11-30, was 28%): at 28% the card's body text fell to 4.25:1 on onyx's dark face
    * (rendered, conformance-render --seam); at 20% the worst theme and mode is 5.12:1. */
-  background-color:var(--bg-alt); background-image:linear-gradient(light-dark(color-mix(in srgb, var(--border) 8%, transparent), color-mix(in srgb, var(--border) 20%, transparent)) 0 0);
-  border: var(--chart-hairline) solid color-mix(in srgb, var(--muted-mark) 35%, transparent);
+  background: light-dark(
+    color-mix(in oklab, var(--bg-alt) 92%, var(--border)),
+    color-mix(in oklab, var(--bg-alt) 80%, var(--border)));
+  border: var(--chart-hairline) solid color-mix(in oklab, var(--border) 65%, var(--muted-mark));
   /* THE one category cue: a crisp left keyline at the full lane ink. */
   /* The card's leading accent is the family token, not a local cqi. At 0.42cqi
    * this rail painted 6px while the same card's other three edges are 1px — a
@@ -393,7 +409,7 @@
   box-shadow: none;
 }
 :is(section.kanban, figure.kanban).keyline.dark .kanban-card {
-  border-color: color-mix(in srgb, var(--muted-mark) 30%, transparent);
+  border-color: color-mix(in oklab, var(--border) 70%, var(--muted-mark));
 }
 /* Lane label quiet; the keyline carries the color, so drop the dot. */
 :is(section.kanban, figure.kanban).keyline .kanban-lane { color: var(--text-secondary); }
@@ -409,8 +425,8 @@
 :is(section.kanban, figure.kanban).tinted .kanban-column {
   --col-hue: var(--chart-cat-1-hue);
   --col-tint: 5%;
-  background: color-mix(in srgb, var(--col-hue) var(--col-tint), transparent);
-  border: var(--chart-hairline) solid color-mix(in srgb, var(--col-hue) 22%, transparent);
+  background: color-mix(in oklab, var(--col-hue) var(--col-tint), var(--bg));
+  border: var(--chart-hairline) solid color-mix(in oklab, var(--col-hue) 14%, var(--border));
   border-radius: 0.7cqi;
   padding: var(--sp-sm) var(--sp-xs);
 }
@@ -441,7 +457,7 @@
   padding: 0 var(--sp-2xs) 0.6cqi;
 }
 :is(section.kanban, figure.kanban).tinted .kanban-column[data-done] .kanban-column-header {
-  color: var(--pass);
+  color: var(--pass); /* the status ink as text, AA on the page (T5) */
 }
 
 /* Cards lift OFF the tinted lane: light = plain --bg paper + a hue-tinted contact
@@ -466,12 +482,12 @@
 /* Dark: tint the lane a hair stronger so the stage color survives near-black,
  * and lift the cards above it. */
 :is(section.kanban, figure.kanban).tinted.dark .kanban-column {
-  background: color-mix(in srgb, var(--col-hue) calc(var(--col-tint) + 5%), transparent);
-  border-color: color-mix(in srgb, var(--col-hue) 30%, transparent);
+  background: color-mix(in oklab, var(--col-hue) calc(var(--col-tint) + 5%), var(--bg));
+  border-color: color-mix(in oklab, var(--col-hue) 22%, var(--border));
 }
 :is(section.kanban, figure.kanban).tinted.dark .kanban-card {
-  background-color:var(--bg-alt); background-image:linear-gradient(color-mix(in srgb, white 8%, transparent) 0 0);
-  border-color: color-mix(in srgb, var(--muted-mark) 30%, transparent);
+  background: color-mix(in oklab, var(--bg-alt) 88%, white);
+  border-color: color-mix(in oklab, var(--border) 70%, var(--muted-mark));
 }
 /* Lane label quiet; drop the dot (color now lives on the lane, not the card). */
 :is(section.kanban, figure.kanban).tinted .kanban-lane { color: var(--text-muted); }

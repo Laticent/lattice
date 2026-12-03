@@ -149,11 +149,9 @@ const STATECHART_JS = 'lib/plugins/chart-family/kinds/state-chart/state-chart.la
 const ELEMENTS = 'lib/base/base.elements.css';
 
 // The kanban card's own opaque fill — the base every in-card surface sits on. Light is
-// `--bg-alt` flat; DARK lays white at 8% over it (a see-through wash, token system T5), so a dark card sits LIGHTER
-// than the canvas and an ink tuned against `--bg` has less to work with, not more. White at 8% composited over
-// `--bg-alt` is exactly an sRGB 92/8 mix, so the card is modeled as one.
-const KANBAN_CARD = 'light-dark(var(--bg-alt), color-mix(in srgb, var(--bg-alt) 92%, white))';
-const KANBAN_CARD_PIN = /\.kanban-card\s*\{[^}]*background-color:var\(--bg-alt\); background-image:linear-gradient\(light-dark\(transparent, color-mix\(in srgb, white 8%, transparent\)\) 0 0\);/;
+// `--bg-alt` flat; DARK lifts it 12% toward white, so a dark card sits LIGHTER than the
+// canvas and an ink tuned against `--bg` has less to work with, not more.
+const KANBAN_CARD = 'light-dark(var(--bg-alt), color-mix(in oklab, var(--bg-alt) 88%, white))';
 // The inline-code chip's ink, spelled as base.elements.css spells it. Its own background
 // is `currentColor` at 10%, which resolves to exactly this — so the band moves with the
 // ink, the `redline` shape one layer deeper.
@@ -463,26 +461,44 @@ const SURFACES = [
     ];
   }),
   // ── kanban · the [data-s] card's status wash, and the two inks on it ─────
-  // The wash is the theme's pale status tier, `--X-bg`, laid at 60% (a 10% see-through wash of the status ink; the engine base gives
-  // `--info-bg` and `--mute-bg` the same), laid over the card fill (token system T5, #3562: it was `--state-X-fill` mixed
-  // into the card, 55% light, 26% dark). TWO inks land on it and they fail differently, so both are scored: the title at
-  // `--text-heading` and the lane tag, which was `--text-secondary` and sub-AA on 152 of 320 before #1788 stepped it up.
-  ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((state) => [
-    ['title', '--text-heading', /\.kanban-card-title\s*\{[^}]*color:\s*var\(--text-heading\)/],
-    ['lane',  '--text-heading', /\.kanban-card\[data-s\] \.kanban-lane\s*\{\s*color:\s*var\(--text-heading\)/],
-  ].map(([slot, ink, pin]) => ({
-    id: `kanban/${state}-card-${slot}`,
-    ctx: `kanban: the ${slot} on a [data-s="${state}"] card's status wash over the card fill`,
-    base: KANBAN_CARD, groups: [{ bg: `--${state}-bg`, bgOpacity: 0.6 }], ink, min: 4.5,
-    src: KANBAN,
-    requires: [
-      /\.kanban-card\[data-s\]\s*\{[^}]*background-image:linear-gradient\(color-mix\(in srgb, var\(--status-fill\) 60%, transparent\) 0 0\), linear-gradient\(light-dark\(transparent, color-mix\(in srgb, white 8%, transparent\)\) 0 0\);/,
-      new RegExp(`--status-fill: var\\(--state-${state}-fill\\)`),
-      // The pale tier the wash reads, pinned against chart-family so a retune there reddens this.
-      [CHARTFAMILY, new RegExp(`--state-${state}-fill: var\\(--${state}-bg\\);`)],
-      pin,
-    ],
-  }))),
+  // The wash is `--state-{s}-fill` mixed into the card — 55% light, 26% dark — and it is
+  // the deepest own-hue ground the engine paints on a card. TWO inks land on it and they
+  // fail differently, so both are scored: the title at `--text-heading` (clear, 6.65:1 at
+  // worst) and the lane tag, which was `--text-secondary` and sub-AA on 152 of 320 before
+  // #1788 stepped it up.
+  //
+  // MODELING NOTE, because getting this wrong is silent. `--state-{s}-fill` and
+  // `--state-{s}-hue` are declared on `section.chart-frame`, not `:root`, so `mergedVars()`
+  // cannot see them and they are seeded here from chart-family.styles.css. And the card must stay a
+  // TOKEN (`--kanban-card`) rather than being inlined: `resolveTokenExpr` reduces a
+  // `color-mix()` nested directly inside another `color-mix()`'s argument to a WRONG hex
+  // rather than returning its input verbatim, which is the contract the rest of this file
+  // relies on. Inlined, this surface scored concrete|dark at #897d7e; as a token it scores
+  // #524647, which is the pixel the render actually paints. No other surface in the catalog
+  // is written in that shape (checked), so nothing else is affected — but a future one could
+  // be, and it would report a confident wrong number rather than an unresolved one.
+  ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((state) => {
+    const wash = `light-dark(color-mix(in oklab, var(--state-${state}-fill) 55%, var(--bg-alt)), `
+               + `color-mix(in oklab, var(--state-${state}-fill) 26%, var(--kanban-card-dark)))`;
+    return [
+      ['title', '--text-heading', /\.kanban-card-title\s*\{[^}]*color:\s*var\(--text-heading\)/],
+      ['lane',  '--text-heading', /\.kanban-card\[data-s\] \.kanban-lane\s*\{\s*color:\s*var\(--text-heading\)/],
+    ].map(([slot, ink, pin]) => ({
+      id: `kanban/${state}-card-${slot}`,
+      ctx: `kanban: the ${slot} on a [data-s="${state}"] card's status wash over the card fill`,
+      base: KANBAN_CARD, groups: [{ bg: wash }], ink, min: 4.5,
+      src: KANBAN,
+      requires: [
+        /\.kanban-card\[data-s\]\s*\{[^}]*color-mix\(in oklab, var\(--status-fill\) 55%, var\(--bg-alt\)\)/,
+        /\.kanban-card\[data-s\]\s*\{[^}]*color-mix\(in oklab, var\(--status-fill\) 26%, color-mix\(in oklab, var\(--bg-alt\) 88%, white\)\)/,
+        new RegExp(`--status-fill: var\\(--kb-${state}-tint\\)`),
+        // The seeded recipe, pinned against kanban's own status tint (token system T5 moved it there from the chart
+        // family, which now reads the theme's see-through --X-bg) so a retune there reddens this.
+        [KANBAN, new RegExp(`--kb-${state}-tint: light-dark\\(color-mix\\(in oklab, var\\(--state-${state}-hue\\) ${state === 'mute' ? 22 : 24}%, var\\(--bg\\)\\), color-mix\\(in oklab, var\\(--state-${state}-hue\\) ${state === 'mute' ? 46 : 50}%, black\\)\\)`)],
+        pin,
+      ],
+    }));
+  }),
   // ── checklist · the state row: the disc's rim and the rail, on the status GROUND ──
   // The disc is the status solid, but on a dark slide no fill deep enough for white text clears 3:1 against a tint, so
   // the disc's EDGE is its hairline rim in the status ink, the same color as the row's rail
@@ -571,7 +587,7 @@ const SURFACES = [
     requires: [
       /section code\s*\{[^}]*color:\s*var\(--code-inline-fg, var\(--accent\)\)/,
       /section code\s*\{[^}]*background:\s*var\(--code-inline-bg, color-mix\(in srgb, currentColor 10%, transparent\)\)/,
-      [KANBAN, KANBAN_CARD_PIN],
+      [KANBAN, /\.kanban-card\s*\{[^}]*background:\s*light-dark\(\s*var\(--bg-alt\),\s*color-mix\(in oklab, var\(--bg-alt\) 88%, white\)\)/],
     ],
   },
   // ── kanban · the done column's stepped-down card title ───────────────────
@@ -585,7 +601,7 @@ const SURFACES = [
     src: KANBAN,
     requires: [
       /\.kanban-column\[data-done\] \.kanban-card-title\s*\{[^}]*color:\s*var\(--text-body\)/,
-      KANBAN_CARD_PIN,
+      /\.kanban-card\s*\{[^}]*background:\s*light-dark\(\s*var\(--bg-alt\),\s*color-mix\(in oklab, var\(--bg-alt\) 88%, white\)\)/,
     ],
   },
   // ── kpi · the hero tile's target / trend line ────────────────────────────
@@ -936,7 +952,7 @@ function bundleVars() {
 /**
  * Component tokens `mergedVars` cannot see, seeded so a surface can NAME them.
  *
- * `--state-{s}-hue` / `--state-{s}-fill` are declared on `section.chart-frame`
+ * `--state-{s}-hue` (and the kanban card's `--kb-{s}-tint`, seeded under the old `--state-{s}-fill` name) are declared on `section.chart-frame`
  * (lib/plugins/chart-family/chart-family.styles.css:394-416), not on `:root`, so the
  * `:root`-block parser below never collects them. A surface that needs one had to inline its
  * definition instead — and inlining puts a `color-mix()` inside another `color-mix()`'s
@@ -1004,9 +1020,6 @@ function evalSurface(vars, surface, isDark) {
     for (let i = groups.length - 1; i >= 0; i--) {
       const bg = paint(groups[i].bg);
       if (bg === null) return null;
-      // `bgOpacity` dims the group's BACKGROUND alone (a wash laid at a fraction of its own strength, the kanban card's
-      // 60% status tint); `opacity` below dims the whole group, ink included.
-      if (groups[i].bgOpacity != null) bg.a *= groups[i].bgOpacity;
       acc = over(acc, bg);
       acc = { rgb: acc.rgb, a: acc.a * (groups[i].opacity ?? 1) };
     }
