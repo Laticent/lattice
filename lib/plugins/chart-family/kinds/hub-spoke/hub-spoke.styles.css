@@ -135,7 +135,9 @@ section.form.hub-spoke:not(.claim-hero):not(.claim-bleed) .hub-spoke-figure {
   stroke-linejoin: round;
 }
 :is(section.hub-spoke, figure.chart-frame) :is(.hub-spoke-neck, .hub-spoke-twig)[data-hue] {
-  fill: var(--mark-fill);
+  /* A see-through wash of the group's hue: the band stays a quiet connector under its discs. The pale tier read as
+   * a jewel tone on a dark slide and outweighed the discs (seen on the T5 review render). */
+  fill: light-dark(color-mix(in srgb, var(--hs-group-hue) 40%, transparent), color-mix(in srgb, var(--hs-group-hue) 46%, transparent));
   stroke: var(--hs-group-ink);
 }
 
