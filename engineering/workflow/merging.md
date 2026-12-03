@@ -57,11 +57,12 @@
     2026-12-01's "the last thing the session said"). Each PR stays bound to the head its row
     showed. A question the session asked after the digest's rows (a line ending in `?`, or a
     question dialog), or an ask in the digest's own message before its marker, voids `all`, since
-    `all` may answer that question. So does a warning (red, failed, broke, hold, revert, conflict, flaky…), in a session line
-    after the digest or in a note inside the digest's own message: it holds every PR, since a warning
-    can name a PR by branch or title. A held row (`#N — head <sha> — CI red` under "Held:") speaks
-    only for its own PR, and a warning inside an offered row's own title is not read (owner's A, event `ec0be802`), a session line naming the PR, an owner message about the PR, or an owner statement
-    the gate reads as a hold. The marker is a line of its own, in a fenced block or not, and the
+    `all` may answer that question. So do a session line naming the PR, an owner message about the
+    PR, and an owner statement the gate reads as a hold. A warning (red, failed, broke, hold, revert,
+    conflict, flaky…), in a session line after the digest or in a note inside the digest's own
+    message, holds every PR, since a warning can name a PR by branch or title. A held row
+    (`#N — head <sha> — CI red` under "Held:") speaks only for its own PR, and a warning inside an
+    offered row's own title is not read (owner's A, event `ec0be802`). The marker is a line of its own, in a fenced block or not, and the
     digest lists the PR as a row `#N — head <sha> …`. A row is held, and offers nothing, only when one of
     its fields starts with `held` or `waits on` (`— held: CI red`, `(held)`, `🔴 held`, `status: held`).
     Fields split on dashes, pipes, colons, commas, semicolons and brackets. The word inside a title never
