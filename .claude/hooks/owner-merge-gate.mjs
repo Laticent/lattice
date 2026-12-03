@@ -680,6 +680,14 @@ function typedWord(rows, i, said, pr) {
     // A warning names a PR by branch or title as often as by number ("oracle-ledger went red; do not
     // merge it"): any warning word after the digest is doubt, and refuses for every PR (red-team, #3727).
     const WARNS = /\b(?:red|fail(?:ed|ing|s|ure)?|broke|broken|break(?:s|ing)?|hold|holding|do not merge|don'?t merge|do not land|don'?t land|revert(?:ed)?|block(?:ed|s|ing)?|eject(?:ed)?|conflict(?:s|ed)?|regress(?:ed|ion)?|flak(?:y|e)|not ready|not safe|unsafe|leave (?:it|them|that|this) out|skip|wait on|did not pass|didn'?t pass|not pass|errored|error|timed out|timeout|not green)\b|(?:❌|🔴|⚠\uFE0F?|⛔)/iu;
+    // The digest's own message too: its lines before the marker and after the rows, except held rows
+    // (`#3442 — head … — CI red` under "Held:"), which speak only for their own PR (red-team, #3727).
+    const dl = text.split('\n');
+    const mk = dl.findIndex((l) => l.trim() === DIGEST_MARKER);
+    const notes = [...dl.slice(0, Math.max(0, mk)), ...digestRows(text).rest].filter((l) => !rowOf(l));
+    // A note that names PR numbers warns only about those; one with no number (a branch, a title) warns about all.
+    const noted = notes.find((l) => WARNS.test(l) && (!/#\d/.test(numbersOf(l)) || new RegExp(`#?\\b${pr}\\b`).test(numbersOf(l))));
+    if (noted) return { allow: false, reason: `the merge digest itself warns ("${noted.trim().slice(0, 60)}"), so "all" may not hold; post the digest again` };
     const warned = rows.slice(at + 1, i).find((r) => r?.type === 'assistant' && WARNS.test(textOf(r)));
     if (warned) return { allow: false, reason: `the session warned after the merge digest ("${textOf(warned).trim().slice(0, 60)}"), so "all" may not hold; post the digest again` };
     const told = rows.slice(at + 1, i).some((r) => r?.type === 'assistant' && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))));
