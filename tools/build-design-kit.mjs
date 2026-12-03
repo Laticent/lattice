@@ -43,6 +43,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
+// A table cell, backslashes escaped before pipes (the one escape every generated index shares).
+const { mdCell } = require('./skill-index.js');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_DIR = path.join(ROOT, 'design', 'kit', 'src');
 const SKILLS_OUT = path.join(ROOT, 'design', 'kit', 'skills');
@@ -329,7 +331,7 @@ function notice() {
 }
 
 function readme(kit) {
-  const row = (s) => `| \`${s.name}\` | ${s.description.replace(/\|/g, '\\|')} |`;
+  const row = (s) => `| \`${s.name}\` | ${mdCell(s.description)} |`;
   const table = (group) => ['| Skill | Use when |', '|---|---|', ...kit.filter((s) => s.group === group).map(row)].join('\n');
   return [
     '# Laticent design kit',
