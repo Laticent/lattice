@@ -53,10 +53,29 @@ describe('holderOf', () => {
   });
 });
 
+describe('tipHolder (a PR\'s commit list, for a reader with no checkout)', () => {
+  const c = (sha, parents, message) => ({ sha, parents: parents.map((p) => ({ sha: p })), commit: { message } });
+  test('walks first parents from the tip, so a merged-in side branch never names the holder', () => {
+    const commits = [
+      c('a1', ['base'], `work\n\n${trailer(THEM, 'James Tiberius Kirk')}`),
+      c('r1', ['base'], `rescued\n\n${trailer('session_RS09')}`),
+      c('m1', ['a1', 'r1'], 'Merge relay-rescue (no trailer)'),
+      c('w1', ['m1'], 'a web edit, no trailer'),
+    ];
+    assert.deepEqual(relay.tipHolder(commits, 'w1'), { sha: 'w1', actor: 'James Tiberius Kirk', session: THEM });
+    // failing arm: from the side branch's own tip, its session is the holder
+    assert.equal(relay.tipHolder(commits, 'r1').session, 'session_RS09');
+  });
+  test('a tip not in the list is unread (null), and a line with no trailer names no one', () => {
+    assert.equal(relay.tipHolder([], 'w1'), null);
+    assert.deepEqual(relay.tipHolder([c('x', ['base'], 'plain')], 'x'), { sha: 'x', actor: null, session: null });
+  });
+});
+
 describe('parseLiving', () => {
   const body = relay.livingHeader({ baton: 'held', holder: `John Luke Picard · ${ME}`, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z' });
   test('reads baton, holder and head from the header it writes', () => {
-    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'x', head: 'abc1234' });
+    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z' });
     assert.equal(relay.parseLiving(relay.setLivingLine(body, 'baton', 'released')).released, true);
   });
 
@@ -118,6 +137,27 @@ describe('batonVerdict', () => {
 
   test('the override frees a held baton', () => assert.equal(v({ head: head(THEM), override: true }).state, 'free'));
 
+  test('an archived holder frees its lock; a quiet one does not, and nothing else does', () => {
+    const r = v({ head: head(THEM), holderArchived: true });
+    assert.equal(r.state, 'free');
+    assert.match(r.reason, /its holder session_TH02 is archived, so the lock freed itself/);
+    // failing arm: the same holder, not archived, still holds it
+    assert.equal(v({ head: head(THEM), holderArchived: false }).state, 'held');
+    // a person's commit with no trailer names no session that could be archived
+    assert.equal(v({ head: head(null, T0, null), holderArchived: true }).state, 'held');
+  });
+
+  test('the merge-gate park lifts only once the queue ejected that head', () => {
+    const free = v({ head: head(THEM), living: { released: true, head: TIP.slice(0, 7) } });
+    const gate = TIP.slice(0, 7);
+    assert.equal(relay.applyGate(free, { gate, head: head(THEM), me: ME }).state, 'held');
+    const lifted = relay.applyGate(free, { gate, head: head(THEM), me: ME, ejected: 'the merge queue already ejected #3427 at head abc1234 (run 7, 2026-11-22T12:00:00Z); push a change before it is queued again' });
+    assert.equal(lifted.state, 'free');
+    assert.match(lifted.reason, /parked at the merge gate at abc1234, but the merge queue already ejected #3427 .*, so the command center may hand it on/);
+    // an ejection never frees a baton its holder still holds
+    assert.equal(relay.applyGate(v({ head: head(THEM) }), { gate, head: head(THEM), me: ME, ejected: 'x' }).state, 'held');
+  });
+
 });
 
 describe('livingComment', () => {
@@ -171,6 +211,8 @@ describe('readHead (real git, throwaway origin)', () => {
     assert.equal(r.head.sha, git('rev-parse', 'HEAD').trim());
     assert.equal(r.head.session, ME);
     assert.equal(r.head.actor, 'John Luke Picard');
+    // The tip's commit time, which `take --relay` compares with the owner's word.
+    assert.equal(r.head.committedAt, Number(git('log', '-1', '--format=%ct').trim()) * 1000);
   });
 
   test('merging a rescue ref (another session\'s trailer) in without a trailer does not hand it the baton', () => {
@@ -317,11 +359,17 @@ describe('npm run baton', () => {
     updated_at: new Date(T0 - 2 * MIN).toISOString(),
     body: relay.livingHeader({ baton: 'held', holder: `John Luke Picard · ${ME}`, since: 's', checkpoint: 'c', head: 'abc1234', next: 'n' }),
   };
-  const fakeApi = ({ comments = [COMMENT], draft, prs } = {}) => {
+  // `queue`: the merge queue's record of the tip, as tools/queue-eject.js reads it; absent, those reads fail.
+  const fakeApi = ({ comments = [COMMENT], draft, prs, queue, timeline = [{ event: 'added_to_merge_queue' }, { event: 'removed_from_merge_queue' }] } = {}) => {
     const calls = [];
     const api = (method, p, opts = {}) => {
       calls.push({ method, p, body: opts.body });
       if (p === 'user') return { login: 'saden1' };
+      // queue 'no-ci': the tip has no `ci` check, so whether the queue ejected it cannot be told.
+      if (queue === 'no-ci' && p.includes(`/commits/${TIP}/check-runs?`)) return { total_count: 0, check_runs: [] };
+      if (queue && p.includes(`/commits/${TIP}/check-runs?`)) return { total_count: 1, check_runs: [{ name: 'ci', app: { slug: 'github-actions' }, started_at: '2026-11-22T11:00:00Z' }] };
+      if (queue && p.includes('/actions/workflows/ci.yml/runs?event=merge_group')) return { workflow_runs: queue };
+      if (queue && p.endsWith('/timeline?per_page=100')) return timeline;
       if (p.includes('/pulls?')) return prs ?? [{ number: 3427, draft }];
       if (/\/pulls\/\d+$/.test(p)) return { number: Number(p.split('/').pop()), state: 'closed', draft: false };
       if (p.endsWith('/comments?per_page=100')) return [{ id: 1, user: { login: 'saden1' }, body: 'unrelated' }, ...comments];
@@ -348,9 +396,9 @@ describe('npm run baton', () => {
     };
     return { gitRun, gits };
   };
-  const go = (argv, { session = THEM, comments, draft, prs, env = { LATTICE_SESSION: ME }, git, gitOpts } = {}) => {
+  const go = (argv, { session = THEM, comments, draft, prs, queue, timeline, files = {}, env = { LATTICE_SESSION: ME }, git, gitOpts } = {}) => {
     const lines = [];
-    const { api, calls } = fakeApi({ comments, draft, prs });
+    const { api, calls } = fakeApi({ comments, draft, prs, queue, timeline });
     const { gitRun, gits } = fakeGitRun(gitOpts);
     const code = run(argv, {
       env,
@@ -362,6 +410,10 @@ describe('npm run baton', () => {
       branchNow: () => 'claude/x',
       out: (s) => lines.push(s),
       err: (s) => lines.push(s),
+      readFile: (f) => {
+        if (!Object.hasOwn(files, f)) throw Object.assign(new Error('no such file'), { code: 'ENOENT' });
+        return files[f];
+      },
     });
     return { code, text: lines.join('\n'), calls, gits };
   };
@@ -502,6 +554,82 @@ describe('npm run baton', () => {
     assert.match(ready.text, /PR #3427 is ready, not a draft: .*npm run pr:park -- 3427/);
     const draft = go(['take', 'claude/x'], { comments: [released], draft: true });
     assert.equal(draft.code, 0, draft.text);
+  });
+
+  describe('an archived holder frees its lock (owner, 2026-12-01)', () => {
+    const page = (status) => JSON.stringify({ data: [{ id: THEM, session_status: status }, { id: 'session_OT03', session_status: 'SESSION_STATUS_IDLE' }] });
+    const files = (status) => ({ 's.json': page(status) });
+
+    test('status reads FREE when this session\'s own list_sessions shows the holder archived', () => {
+      const r = go(['status', 'claude/x', '--sessions', 's.json'], { files: files('SESSION_STATUS_ARCHIVED') });
+      assert.equal(r.code, 0, r.text);
+      assert.match(r.text, /FREE — its holder session_TH02 is archived, so the lock freed itself/);
+    });
+
+    test('failing arms: a live holder, a holder the file does not show, no file at all: still HELD', () => {
+      assert.equal(go(['status', 'claude/x', '--sessions', 's.json'], { files: files('SESSION_STATUS_IDLE') }).code, 1);
+      const absent = { 's.json': JSON.stringify({ data: [{ id: 'session_OT03', session_status: 'SESSION_STATUS_ARCHIVED' }] }) };
+      assert.equal(go(['status', 'claude/x', '--sessions', 's.json'], { files: absent }).code, 1);
+      assert.equal(go(['status', 'claude/x']).code, 1);
+    });
+
+    test('a single get_session record of the holder works too', () => {
+      const one = { 'g.json': JSON.stringify({ id: THEM, session_status: 'SESSION_STATUS_ARCHIVED' }) };
+      assert.equal(go(['status', 'claude/x', '--sessions', 'g.json'], { files: one }).code, 0);
+    });
+
+    test('take claims it with no owner word, and says why it was free', () => {
+      const r = go(['take', 'claude/x', '--sessions', 's.json'], { files: files('SESSION_STATUS_ARCHIVED'), draft: true });
+      assert.equal(r.code, 0, r.text);
+      assert.match(r.text, /Freed because session_TH02 is archived/);
+      assert.ok(r.gits.some((a) => a[0] === 'push'), 'the claim commit was pushed');
+    });
+
+    test('a file that cannot be read is bad input, and --sessions goes with status or take only', () => {
+      assert.equal(go(['status', 'claude/x', '--sessions', 'missing.json']).code, 64);
+      assert.equal(go(['status', 'claude/x', '--sessions', 'bad.json'], { files: { 'bad.json': 'not json' } }).code, 64);
+      assert.equal(go(['release', 'claude/x', '--sessions', 's.json'], { files: files('SESSION_STATUS_ARCHIVED') }).code, 64);
+    });
+
+    test('an archived holder that parked at the merge gate stays parked until the queue ejects that head', () => {
+      const parked = { ...COMMENT, body: relay.setLivingLine(relay.setLivingLine(relay.setLivingLine(COMMENT.body, 'holder', THEM), 'baton', 'released'), 'gate', `parked at ${TIP.slice(0, 7)}`) };
+      const opts = { comments: [parked], files: files('SESSION_STATUS_ARCHIVED'), draft: true };
+      assert.equal(go(['take', 'claude/x', '--sessions', 's.json'], opts).code, 1);
+    });
+  });
+
+  describe('a merge-queue ejection lifts the merge-gate park (owner, 2026-12-01)', () => {
+    const QREF = `gh-readonly-queue/main/pr-3427-${'b'.repeat(40)}`;
+    const run_ = (conclusion, createdAt = '2026-11-22T11:30:00Z', id = 7) => ({ id, head_branch: QREF, conclusion, created_at: createdAt });
+    const parked = { ...COMMENT, body: relay.setLivingLine(relay.setLivingLine(COMMENT.body, 'baton', 'released'), 'gate', `parked at ${TIP.slice(0, 7)}`) };
+    const other = { session: ME, env: { LATTICE_SESSION: 'session_OT03' }, comments: [parked], draft: true };
+
+    test('the queue failed the parked head: free, and take claims it for the session the command center sent', () => {
+      const st = go(['status', 'claude/x'], { ...other, queue: [run_('failure')] });
+      assert.equal(st.code, 0, st.text);
+      assert.match(st.text, /but the merge queue already ejected #3427 at head abc1234 \(run 7, .*\), so the command center may hand it on/);
+      const t = go(['take', 'claude/x'], { ...other, queue: [run_('failure')] });
+      assert.equal(t.code, 0, t.text);
+      assert.match(t.text, /The queue ejected the parked head/);
+    });
+
+    test('failing arms: still queued, a later run passed, no queue run, or GitHub unreadable: still parked', () => {
+      assert.equal(go(['status', 'claude/x'], { ...other, queue: [run_(null)] }).code, 1);
+      assert.equal(go(['status', 'claude/x'], { ...other, queue: [run_('failure'), run_('success', '2026-11-22T11:40:00Z', 8)] }).code, 1);
+      assert.equal(go(['status', 'claude/x'], { ...other, queue: [] }).code, 1);
+      assert.equal(go(['status', 'claude/x'], other).code, 1);
+      // a tip with no `ci` check cannot be dated, which is "cannot tell", never "ejected"
+      assert.equal(go(['status', 'claude/x'], { ...other, queue: 'no-ci' }).code, 1);
+      // a group failed because of the PR ahead: GitHub keeps this PR queued and re-runs it, so nothing is spent
+      assert.equal(go(['status', 'claude/x'], { ...other, queue: [run_('failure')], timeline: [{ event: 'removed_from_merge_queue' }, { event: 'added_to_merge_queue' }] }).code, 1);
+      assert.equal(go(['status', 'claude/x'], { ...other, queue: [run_('failure')], timeline: [] }).code, 1);
+    });
+
+    test('the queue is read only when the park is all that holds the branch', () => {
+      const r = go(['status', 'claude/x'], { session: THEM, queue: [run_('failure')] });
+      assert.equal(r.code, 1);
+      assert.equal(r.calls.some((c) => /check-runs|merge_group/.test(c.p)), false);
+    });
   });
 
   test('a branch parked at the merge gate is not takeable, even with a free baton; a person can reopen it', () => {

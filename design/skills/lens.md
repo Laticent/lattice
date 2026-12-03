@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Create a lens
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Define a reader lens (Lente): a saved, author-approved *subset* of one deck's
 > slides, projected at a chosen altitude (bottom-line / story / evidence / the-ask)
 > without editing the source.
@@ -108,7 +110,7 @@ interface LensDef {
 
 The **read path** (`project.ts`) computes a reader's view from approved tags +
 registry via one predicate filter over the author-ordered slides. The **suggest
-path** (`suggest.ts`) is a transparent, no-AI rule table over each slide's `_class`
+path** (`suggest.ts`) is a transparent, no-AI rule table over each slide's layout and class
 that *proposes* membership and writes nothing. A human pressing **Approve** in
 Studio is the only thing that writes tags and stamps the content hash.
 

@@ -19,13 +19,13 @@ section.compare-prose .compare-prose-inner .card {
   --card-tag-rest:var(--sp-sm);   /* the card's own top padding, for a tag off the top (base.card-tag.css) */
   font-weight:700; color:var(--text-heading);
 }
-section.compare-prose .compare-prose-inner .card > strong { display:block; }
+section.compare-prose .compare-prose-inner .card > .lat-label { display:block; }
 section.compare-prose .compare-prose-inner .card > ul,
 section.compare-prose .compare-prose-inner .card > ol { list-style:none; padding:var(--sp-xs) 0 0 0; margin:0; }
 section.compare-prose .compare-prose-inner .card > ul > li,
 section.compare-prose .compare-prose-inner .card > ol > li { font-size:var(--fs-body); color:var(--text-body); line-height:var(--lh-base); font-weight:400; }
 section.compare-prose .connector { display:flex; align-items:center; justify-content:center; font-size:var(--fs-h3); color:var(--text-secondary); padding:0 var(--sp-sm); flex-shrink:0; }
-/* text-align follows the headline-alignment seam (`headline:` register); inherits to the
+/* text-align follows the headline-alignment seam (`headline-align:` register); inherits to the
  * note's `p`. `auto` → fallback `left` (today's render). The full-width hairline (::before,
  * absolute) is a separator, not text, so it stays full-bleed. */
 .below-note { padding-top:var(--sp-xs); flex-shrink:0; position:relative; text-align:var(--headline-align, left); }
@@ -100,8 +100,8 @@ section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol
 /* Cards bracket the connector slot: first before it, second after it. */
 section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:first-child { order:1; }
 section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:last-child { order:3; }
-section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > ul > li > strong,
-section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > ol > li > strong { display:block; }
+section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > ul > li > .lat-label,
+section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > ol > li > .lat-label { display:block; }
 section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > ul > li > ul,
 section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > ul > li > ol,
 section.compare-prose:not(:has(.compare-prose-inner)) > .cell-stage > ol > li > ul,
@@ -149,7 +149,7 @@ section.compare-prose.decision > .cell-stage > :is(ul, ol) > li:last-child {
 section.compare-prose.rejected > .cell-stage > :is(ul, ol) > li:last-child:not(:only-child) {
   color: var(--text-secondary);
 }
-section.compare-prose.rejected > .cell-stage > :is(ul, ol) > li:last-child:not(:only-child) > strong:first-child {
+section.compare-prose.rejected > .cell-stage > :is(ul, ol) > li:last-child:not(:only-child) > .lat-label:first-child {
   text-decoration: line-through;
 }
 
@@ -166,7 +166,7 @@ section.compare-prose.rejected > .cell-stage > :is(ul, ol) > li:last-child:not(:
 section.compare-prose.decision > .cell-stage > :is(ul, ol) > li:first-child:not(:only-child) {
   color: var(--text-secondary);
 }
-section.compare-prose.decision > .cell-stage > :is(ul, ol) > li:first-child:not(:only-child) > strong:first-child {
+section.compare-prose.decision > .cell-stage > :is(ul, ol) > li:first-child:not(:only-child) > .lat-label:first-child {
   text-decoration: line-through;
 }
 section.compare-prose.decision > .cell-stage > :is(ul, ol)::before {
@@ -209,12 +209,12 @@ section.compare-prose.vertical > .cell-stage > :is(ul, ol)::before {
 }
 
 
-/* Hardening: element siblings of <strong> in a card li don't inherit
- * the parent's font-weight:700. Covers cases like `<strong>Title.</strong>
+/* Hardening: element siblings of the label in a card li don't inherit
+ * the parent's font-weight:700. Covers cases like `<span class="lat-label">Title.</span>
  * <em>italic body</em>`. Text-node siblings still inherit (CSS can't
  * target text nodes); the manifest validator catches that case at
  * lint time. See CARD_STYLE_LAYOUTS in lib/components/index.js. */
-section.compare-prose :is(ul,ol) > li > strong ~ * { font-weight: 400; }
+section.compare-prose :is(ul,ol) > li > .lat-label ~ * { font-weight: 400; }
 
 /* ── corner tag + banner tag — relocated from the retired before-after
  * component on 2026-06-07. Shared by compare-prose (incl. its `transition`
@@ -227,7 +227,7 @@ section.compare-prose :is(ul,ol) > li > strong ~ * { font-weight: 400; }
  * but the content is editorial label text instead of a counter. Frees
  * the title line so the body fills the card from the top.
  *
- * The leading <strong> wrapper is produced automatically by the build
+ * The leading `.lat-label` wrapper is produced automatically by the build
  * pipeline (slotLabelLift in the engine, mirrored in
  * lattice.js) — authors write plain `- Label` and the structural
  * lift happens in the Marpit token layer. Wrapping `**Label**` in source
@@ -241,7 +241,7 @@ section.compare-prose :is(ul,ol) > li > strong ~ * { font-weight: 400; }
 /* ── corner tag, banner variant (.banner-tag modifier) ────────────────────
  * Turns the flush-corner label into a full-width header strip. Use it when the slot label
  * is the card's architectural signal (`BUILD` / `WHY NOT BUY` / `WHY NOT DELAY`) rather
- * than a quiet marker. `banner-tag` is now an alias of the `tag-band` placement, drawn in
+ * than a quiet marker. `banner-tag` is now an alias of the `card-tag-band` placement, drawn in
  * lib/base/base.card-tag.css on every tagged layout: the band stretches across the card top,
  * and the card keeps its own padding and reserves the band's height above the body. */
 
@@ -278,7 +278,7 @@ section.compare-prose.transition:not(:has(.compare-prose-inner)) > .cell-stage >
  * description via nth-child, not a transform. */
 /* The whole framing cluster centers, masthead included — this variant is a
  * centered explainer, not a left-ruled reference slide. Uses the headline
- * seam (base.accent-finish.css `headline:` register), the same mechanism
+ * seam (base.accent-finish.css `headline-align:` register), the same mechanism
  * `list-steps.timeline` uses to center its own masthead. */
 section.form.compare-prose.axis .cell-masthead .masthead-lede {
   text-align: var(--headline-align, center);
@@ -371,7 +371,7 @@ section.compare-prose.axis:where([data-family="tall"], [data-family="strip"]):no
   font-size: var(--fs-h2);
 }
 /* `axis` opts OUT of the family's corner-tag recipe. That recipe lifts a card's
- * leading <strong> into a flush top-left chip and reserves top padding for it —
+ * leading `.lat-label` into a flush top-left chip and reserves top padding for it —
  * right for a labeled comparison card, wrong here, where the facet title belongs
  * UNDER the numeral as part of the centered stack. This is the rule the old
  * blank-lead contract was dodging; opting out explicitly is what lets the item
@@ -380,10 +380,10 @@ section.compare-prose.axis:where([data-family="tall"], [data-family="strip"]):no
  * --sp-lg of top space for a flush corner tag this variant does not render, so
  * on an opted-out card that reserve is dead space — and it was 16px of the 39px
  * this stage overran at design size. */
-section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> strong:first-child) {
+section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) {
   padding-top: var(--sp-xs);
 }
-section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> strong:first-child) > strong:first-child {
+section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li:has(> .lat-label:first-child) > .lat-label:first-child {
   position: static;
   background: none;
   padding: 0 0 var(--sp-xs);
@@ -401,7 +401,7 @@ section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(u
   line-height: 1;   /* the tag kernel sets --card-tag-lh; a title keeps its own */
   text-align: center;
 }
-section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li > strong {
+section.compare-prose.axis:not(:has(.compare-prose-inner)) > .cell-stage > :is(ul, ol) > li > .lat-label {
   display: block;
   font-size: var(--fs-h3);
   font-weight: 700;
@@ -493,6 +493,11 @@ section.compare-split-points .split-pt-t {
   display: block; font-weight: 800; color: var(--text-heading); font-size: var(--fs-h3); padding-bottom: var(--sp-xs);
 }
 section.compare-split-points .split-pt-b { color: var(--text-body); font-size: var(--fs-emphasis); line-height: var(--lh-relaxed); max-width: 20em; }
+/* A slide read in a hand (the phone default and `venue: phone` / `tablet` on a square, tall or strip deck) sets
+   each subject at body size, as every other split points page does (decision, list-tabular, split-panel). At
+   emphasis x1.4 a fifty-word subject ran past its page (drawn-not-typed.md, gallery-jargon.md; fit-everywhere-
+   model.md §25). The exclusions are the handheld chrome rule's (stage.css), held equal by resolve-venue.test.js. */
+section:where([data-family="square"], [data-family="tall"], [data-family="strip"]):not(.venue-laptop, .venue-huddle, .venue-conference, .venue-hall, .chart-frame, .keeps-laptop).compare-split-points .split-pt-b { font-size: var(--fs-body); line-height: var(--lh-base); max-width: none; }
 /* THERE IS NO `compare-split-verdict` RULE ANY MORE, and the deletion is the point.
    `cover-sides` used to close its run with a frame of its own — "The verdict" over the
    slide's trailing below-note, re-authored as a `.split-pullq`. That CONSUMED the note, so a
@@ -514,14 +519,14 @@ section.compare-prose > .cell-stage {
   padding-block: var(--elevation-berth);
 }
 
-/* ── `cards:` register (#2317) ── the two panes. A single-line flex row ignores
+/* ── `align:` register (#2317) ── the two panes. A single-line flex row ignores
  * `align-content`, so the row wraps (two zero-basis panes plus the connector still share
  * one line) and the register decides whether the panes stretch or sit at text height.
  * `vertical` and tall/strip frames stack the panes and are left alone. `decision` is left out
  * too: its DECISION label is placed at the stage's mid-height, so moving the panes strands it. */
 section.compare-prose:not(.vertical):not(.decision):not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > :is(ul, ol),
 section.compare-prose:not(.vertical):not(.decision):not(:where([data-family="tall"], [data-family="strip"])) .compare-prose-inner {
-  flex-wrap: wrap; align-content: var(--cards-align);
+  flex-wrap: wrap; align-content: var(--align-v);
 }
 /* A wrapped row sizes its line to the cards, not the stage, so a dense pane would hang past
  * the stage clip (stage-clip-chrome-shear.test.js). Capping each card's border box at the row keeps the

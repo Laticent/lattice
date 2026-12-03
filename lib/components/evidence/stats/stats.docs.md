@@ -14,7 +14,7 @@ Use for at-a-glance metric rows — quarterly results, headline KPIs. Each tile 
 
 **Density** aim ~8 words per item; past ~14 it reads as a wall of text — a metric label, not a sentence.
 
-**By venue** (`venue:`, ~8 words each) it holds laptop ~6 · huddle ~6 · conference ~4 · hall ~3 items. At ~6 words each: 6 · 6 · 6 · 3. No venue goes past the Capacity max of 6, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `⚠ OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~8 words each) it holds laptop ~6 · huddle ~6 · conference ~4 · hall ~3 items. At ~6 words each: 6 · 6 · 6 · 3. No venue goes past the Capacity max of 6, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -29,6 +29,7 @@ Use for at-a-glance metric rows — quarterly results, headline KPIs. Each tile 
 
 - **A stat's number has no nested caption bullet beneath it.** A bare number still renders as the tile's big display number (the lead auto-bolds and is styled hero-sized regardless of nested content) — but with no nested caption there's no label under it. Nest a bullet directly beneath each number for its caption.
 - **Writing the subtitle/eyebrow line as plain text instead of inline code.** Stats' subtitle DOES change styling depending on backtick-wrapping: a backtick-wrapped, code-only paragraph adjacent to the heading gets lifted into the masthead and picked up by the shared eyebrow/subtitle rule (secondary color, message size); plain unwrapped text instead stays in the body and matches stats' own generic paragraph rule (label color, body size) — a visibly different color and size. Wrap it in backticks for the masthead treatment.
+- **Expecting a closing paragraph to stay a plain line inside the row.** The last paragraph after the stats is the slide's below-note (the coda), centered under the row with the headline; a `> …` before it is the Key Insight panel. Write one of each at most.
 
 ## When to use
 

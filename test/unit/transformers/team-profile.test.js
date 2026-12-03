@@ -8,6 +8,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const t = require('../../../lib/components/inventory/team-profile/team-profile.transform');
+const { tagsOf } = require('../../helpers/svg-tags.js');
 
 const wrap = (cls, inner) => `<section id="1" class="${cls}"><div class="cell-stage">${inner}</div></section>`;
 const person = (inner) => `<ul><li>${inner}</li></ul>`;
@@ -20,7 +21,11 @@ describe('team-profile — applyToRenderedHtml', () => {
     assert.match(out, /<ul class="team-roster"><li class="person">/);
     // The portrait leads, then the words — the order the card reads, not the order
     // the author typed (the name is the top-level bullet).
-    assert.match(out, /<span class="person-figure"><img class="person-photo" src="ada\.svg" alt=""><\/span>/);
+    // The figure holds the portrait and nothing else; the portrait is checked by its attributes, never their order.
+    const fig = tagsOf(out, 'span').find((s) => s.attrs.class === 'person-figure');
+    const img = tagsOf(out, 'img').find((i) => i.start === fig?.end);
+    assert.ok(img && out.startsWith('</span>', img.end), 'the figure is exactly one <img>');
+    assert.deepEqual({ ...img.attrs }, { class: 'person-photo', src: 'ada.svg', alt: '' });
     assert.match(out, /<span class="person-text"><span class="person-name">Ada Okafor<\/span>/);
     assert.match(out, /<span class="person-role">Executive Sponsor<\/span>/);
     assert.match(out, /<span class="person-note">Clears blockers\.<\/span>/);
@@ -82,7 +87,8 @@ describe('team-profile — applyToRenderedHtml', () => {
     const out = t.applyToRenderedHtml(wrap('team-profile',
       '<ul><li>Ada <em>A.</em> Okafor<ul><li><img src="a.svg"></li></ul></li></ul>'));
     assert.match(out, /<span class="person-name">Ada <em>A\.<\/em> Okafor<\/span>/);
-    assert.match(out, /src="a\.svg" alt=""/);
+    const portrait = tagsOf(out, 'img').find((i) => i.attrs.class === 'person-photo');
+    assert.deepEqual({ src: portrait?.attrs.src, alt: portrait?.attrs.alt }, { src: 'a.svg', alt: '' });
     assert.equal(t.initialsOf('<img src=x onerror=alert(1)> Okafor'), 'O');
   });
 
@@ -177,7 +183,7 @@ describe('team-profile — the shapes an author actually writes', () => {
     // The engine runs `html: true`, so a hand-written tag is a live path.
     const out = t.applyToRenderedHtml(wrap('team-profile',
       person("Ada<ul><li><img src='ada.svg'></li></ul>")));
-    assert.match(out, /class="person-photo" src="ada\.svg"/);
+    assert.ok(tagsOf(out, 'img').some((i) => i.attrs.class === 'person-photo' && i.attrs.src === 'ada.svg'));
     assert.doesNotMatch(out, /person-figure--monogram/);
   });
 

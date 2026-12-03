@@ -2,7 +2,7 @@
  * Unit: the `eyebrow:` register resolver (lib/core/resolve-eyebrow.js) — the EYEBROW accent
  * finish. Maps the deck front-matter `eyebrow:` value to the `eyebrow-<value>` class token
  * both render paths append to every section. `plain` is the default and carries NO token;
- * only dot / bar / arrow / underline do. Sibling of resolve-rule / resolve-spectrum / resolve-lift.
+ * only dot / stroke / arrow / underline do. Sibling of resolve-heading-rule / resolve-spectrum / resolve-card-lift.
  */
 
 const { test, describe } = require('node:test');
@@ -19,9 +19,9 @@ const {
 } = require('../../../lib/core/resolve-eyebrow');
 
 describe('resolve-eyebrow', () => {
-  test('dot / bar / arrow / underline map to their class token; plain maps to no token (default)', () => {
+  test('dot / stroke / arrow / underline map to their class token; plain maps to no token (default)', () => {
     assert.equal(eyebrowClass('dot'), 'eyebrow-dot');
-    assert.equal(eyebrowClass('bar'), 'eyebrow-bar');
+    assert.equal(eyebrowClass('stroke'), 'eyebrow-stroke');
     assert.equal(eyebrowClass('arrow'), 'eyebrow-arrow');
     assert.equal(eyebrowClass('underline'), 'eyebrow-underline');
     assert.equal(eyebrowClass('plain'), '', 'plain is the default — no class');
@@ -37,15 +37,16 @@ describe('resolve-eyebrow', () => {
   });
 
   test('isKnownEyebrow recognizes the five names only', () => {
-    for (const n of ['plain', 'dot', 'bar', 'arrow', 'underline']) assert.ok(isKnownEyebrow(n), n);
+    for (const n of ['plain', 'dot', 'stroke', 'arrow', 'underline']) assert.ok(isKnownEyebrow(n), n);
     assert.ok(!isKnownEyebrow('tick'));
+    assert.ok(!isKnownEyebrow('bar')); // renamed `stroke` (renames decision Q2)
     assert.ok(!isKnownEyebrow(''));
     assert.ok(!isKnownEyebrow(undefined));
   });
 
   test('EYEBROW_NAMES / EYEBROW_TOKENS list the recognized set', () => {
-    assert.deepEqual([...EYEBROW_NAMES], ['plain', 'dot', 'bar', 'arrow', 'underline']);
-    assert.deepEqual([...EYEBROW_TOKENS], ['eyebrow-plain', 'eyebrow-dot', 'eyebrow-bar', 'eyebrow-arrow', 'eyebrow-underline']);
+    assert.deepEqual([...EYEBROW_NAMES], ['plain', 'dot', 'stroke', 'arrow', 'underline']);
+    assert.deepEqual([...EYEBROW_TOKENS], ['eyebrow-plain', 'eyebrow-dot', 'eyebrow-stroke', 'eyebrow-arrow', 'eyebrow-underline']);
   });
 
   test('readFrontMatterEyebrow extracts from the front-matter block only; quotes + absence', () => {

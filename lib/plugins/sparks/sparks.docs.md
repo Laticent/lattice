@@ -19,7 +19,7 @@ deck rendered with the plugin disabled, shows the span as plain code.
 |---|---|
 | You write | `~{data, words…}` or `@spark{data, words…}` in inline code |
 | Front matter | `spark:` — the deck's frame, look and corners |
-| Per slide | `_class: spark-<word>` |
+| Per slide | `<!-- @meta{class=spark-<word>} -->` |
 | Kernel | `sparks.inline.js` (read, draw, diagnose, edit) |
 | Design | `engineering/decisions/2026-09-28-inline-sparks.md` |
 | Demo | `examples/inline-sparks.md` |
@@ -111,7 +111,7 @@ the whole deck:
 | Corners | `square` · `rounded` (the theme's small radius) | `square` |
 
 - **One spark:** the word in the spark, `` `~{1 3 2, bare}` `` or `` `~{1 3 2, etch, rounded}` ``.
-- **One slide:** the word as a class with `spark-` in front, `<!-- _class: table spark-bare -->`.
+- **One slide:** the word as a class with `spark-` in front, `<!-- @meta{layout=table, class=spark-bare} -->`.
 - **The deck:** the `spark:` front-matter register, `spark: bare` or `spark: etch rounded`
   ([`base.registers.docs.md`](../../base/base.registers.docs.md) § `spark:`).
 
@@ -141,7 +141,7 @@ Every look keeps the edge: no fill clears the 3:1 graphical floor on its own, an
 The CSS is `sparks.styles.css`; the four parts are `--spark-tile`,
 `--spark-edge`, `color` and `--spark-body`, all derived from `--spark-hue`.
 
-**In `mode: sketch`** a spark is drawn by hand like the tables around it: the rough ink
+**In `drawing: sketch`** a spark is drawn by hand like the tables around it: the rough ink
 (`lib/core/rough-ink.js`, `kind: 'spark'`) redraws the tile's edge, the line, each bar's outline,
 a bullet's tick and a ring's arc, in each part's own color. Fills keep their look, and the zero
 baseline stays clean. Nothing to write — the finish does it.

@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Put math on a slide
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Typeset an equation so the room reads what it establishes, with every symbol
 > defined on the slide and nothing set in ASCII.
 
@@ -75,10 +77,10 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
 | One closed form with its symbols | `math` (or `math feature`) | hero equation plus a "where:" legend |
 | A point estimate with uncertainty | `math stats` | estimate, interval and n, then a plain reading |
 | A chain of two to four steps | `math derivation` | a two-column table: step and justification |
-| Definition, theorem, proof | `math theorem` | stacked cards from `>` blockquotes |
+| Definition, theorem, proof | `math theorem` | stacked cards from `>` blockquotes, each led by its `> ### Theorem.` heading |
 | Two or three formulations | `math compare` | one `###` column each |
 | An equation and its shape | `math canvas` | the equation beside a `functionplot` graph |
-| A matrix and its properties | `math matrix` | matrix plus a shape/rank legend |
+| A matrix and its properties | `math matrix` | matrix plus a shape/rank legend: `- shape` with its value nested under it |
 | A factorization | `math matrix decompose` | a product of matrices, each term named |
 
 ---
@@ -90,7 +92,7 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
   The grammar is `lib/plugins/math/math.syntax.mjs`; KaTeX is vendored in
   `lib/plugins/math/vendor/`.
 - **Live examples:** `test/integration/baseline-decks/gallery.md` (search
-  `_class: math`), `lib/components/math/math/math.gallery.md`, and the demo decks
+  `layout=math`), `lib/components/math/math/math.gallery.md`, and the demo decks
   `examples/math-bare-equation.md`, `examples/math-split-structure.md`,
   `examples/math-form-frame.md`.
 - **Commands:** `npm run new:slide -- math`; `npm run lint:deck -- deck.md`;
@@ -125,7 +127,7 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
 **Hero equation with a legend** (the default `math` layout):
 
 ```markdown
-<!-- _class: math -->
+<!-- @meta{layout=math} -->
 
 `Renewal pricing · OLS`
 
@@ -142,7 +144,7 @@ $$ \hat{p} = \beta_0 + \beta_1 \, \text{claims} + \beta_2 \, \text{tenure} $$
 **An estimate with its uncertainty:**
 
 ```markdown
-<!-- _class: math stats -->
+<!-- @meta{layout=math, class=stats} -->
 
 `Claims effect · 2,418 accounts`
 
@@ -159,7 +161,7 @@ The effect is large and stable across regions, so the committee can price on it 
 **Inline math in prose** (no `math` layout needed):
 
 ```markdown
-<!-- _class: content -->
+<!-- @meta{layout=content} -->
 
 `Why the model stays linear`
 

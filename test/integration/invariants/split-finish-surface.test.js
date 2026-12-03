@@ -58,7 +58,7 @@ const CLEARED = SLIDES.length + 4;
 // `--fin-surface-layers`. Stamped per slide as `finish-legacy`.
 const LEGACY_CSS = 'section.finish-legacy { --fin-texture: radial-gradient(color-mix(in srgb, var(--field-accent) 15%, transparent) 0 1px, transparent 2px); --fin-wash: none; --fin-texture-opaque: radial-gradient(color-mix(in srgb, var(--field-accent) 13%, var(--fin-canvas)) 0 1px, transparent 2px); --fin-wash-opaque: linear-gradient(var(--fin-canvas), var(--fin-canvas)); --fin-size: 20px 20px, auto; }';
 
-// The same, with a BAKED spotlight and clearance, the shape a Fabricate finish had before surfaces.
+// The same, with a BAKED spotlight and clearance, the shape a Foundry finish had before surfaces.
 // Its masks are declared on the section, mixed for the light canvas; a panel that inherited them
 // painted itself white in the PDF, under its white text (found by the #2457 checker).
 const LEGACY_MASKED_CSS = 'section.finish-legacymask { --fin-texture: none; --fin-wash: none; --fin-texture-opaque: none; --fin-wash-opaque: none; --fin-backdrop-mask: radial-gradient(ellipse 30% 30% at 50% 50%, transparent 42%, var(--fin-canvas, var(--bg)) 96%); --fin-backdrop-mask-opaque: radial-gradient(ellipse 30% 30% at 50% 50%, transparent 70%, var(--fin-canvas, var(--bg)) 70%); --fin-backdrop-clear-scrim: var(--backdrop-clear-fill); --fin-backdrop-veil-weight: 1; }';
@@ -71,11 +71,11 @@ finish: strata
 
 <style>${LEGACY_CSS} ${LEGACY_MASKED_CSS}</style>
 
-${[...SLIDES.map(([cls, body]) => `<!-- _class: ${cls} -->\n\n${body}`),
-  `<!-- _class: split-panel finish-legacy -->\n\n${BODY}`,
-  `<!-- _class: split-panel no-finish -->\n\n${BODY}`,
-  `<!-- _class: split-panel finish-legacymask -->\n\n${BODY}`,
-  `<!-- _class: split-panel backdrop-clear -->\n\n${BODY}`].join('\n\n---\n\n')}
+${[...SLIDES.map(([cls, body]) => `<!-- @meta{class=${cls}} -->\n\n${body}`),
+  `<!-- @meta{layout=split-panel, class=finish-legacy} -->\n\n${BODY}`,
+  `<!-- @meta{layout=split-panel, class=no-finish} -->\n\n${BODY}`,
+  `<!-- @meta{layout=split-panel, class=finish-legacymask} -->\n\n${BODY}`,
+  `<!-- @meta{layout=split-panel, class=backdrop-clear} -->\n\n${BODY}`].join('\n\n---\n\n')}
 `;
 
 describe('split finish surface (real render)', () => {

@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Review a deck for accessibility
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Walk a finished deck the way a screen-reader user, a color-blind reader, the back
 > row and a viewer who turned motion off will meet it, and fix what fails them.
 
@@ -128,7 +130,7 @@ Review in this order: the cheap machine pass first, then the human passes it can
 **An `@alt` per slide**, written as what a sighted reader sees, in plain sentences:
 
 ```markdown
-<!-- _class: table -->
+<!-- @meta{layout=table} -->
 
 `Site readiness · September`
 
@@ -151,7 +153,7 @@ the six exact forms dispatch, and a screen reader says their names: `[x]` yes,
 **A placed photo, named and covered by `@alt`:**
 
 ```markdown
-<!-- _class: image -->
+<!-- @meta{layout=image} -->
 
 `Turin · loading dock`
 

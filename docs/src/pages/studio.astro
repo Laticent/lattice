@@ -7,7 +7,7 @@
 // wired live:
 // a real CodeMirror editor, a live engine preview (DeckPreview), the Architect,
 // the deck Inspector, Share / Workspace / Present overlays, the ⌘K palette, and
-// the Fabricate studio. It is ADDITIVE — it does not touch the shipped Drawing
+// the Foundry studio. It is ADDITIVE — it does not touch the shipped Drawing
 // Board / Playground; the engine is loaded on demand exactly as those do.
 //
 // THE EDITOR PANE'S MODE (2026-11-10-compose-first.md). The seed below sets `data-ssr-src` from the stored
@@ -39,6 +39,7 @@ import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { DECKS, deckSource } from '../components/studio/decks';
 import { SIZE_RATIO, deckRatio } from '../components/studio/slide-size';
 import { builtinDeckCaptions } from '../components/studio/deck-captions';
+import { SAVED_SLIDE_KEY, paintSavedSlide } from '../components/studio/saved-slide';
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_BUCKET, STUDIO_SPLIT_COLLAPSE_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from '../components/studio/preview-rect';
 import { BOOT_POSTURE, LEGACY_ONBOARDED_POSTURE, POSTURE_ALIASES, POSTURES } from '../components/studio/studio-store';
 import { BUILTIN_PALETTES } from '../components/studio/palettes';
@@ -207,7 +208,7 @@ try {
 		// The slot contract, one packed string (lib/authoring/slot-contract.generated.js).
 		slotContract: v.slotContract,
 		mapRegions: Object.fromEntries(Object.entries(v.mapRegions || {}).map(([k, mv]) => [k, { valid: [...mv.valid], names: mv.names }])),
-		// EVERY register value list (`fitNames`, `cardsNames`, `claimNames`, the spectrum
+		// EVERY register value list (`fitNames`, `alignNames`, `claimNames`, the spectrum
 		// family, …), not a hand-picked few: the editor completes front-matter values from
 		// them (editor-complete.ts `VOCAB_VALUE_FIELDS`), and the inline lint and the Coach
 		// check them (`buildVocabSets` in lib/editor-diagnostics.js forwards every
@@ -221,11 +222,13 @@ try {
 		universalGroups: v.universalGroups || {},
 		semiUniversalVariants: v.semiUniversalVariants || [],
 		exclusiveAxes: v.exclusiveAxes || {},
-		stampStyles: v.stampStyles || { boardroom: [], range: [] },
-		toneStyles: v.toneStyles || [],
+		stampShapes: v.stampShapes || { boardroom: [], range: [] },
+		statusShapes: v.statusShapes || [],
 		// The plugin-declared registers (`icon:`, `avatar:`): their keys and words, for the
 		// inline lint's `unknown-<key>` and the editor's value completion.
 		pluginRegisters: v.pluginRegisters || [],
+		// The `align:` register's two axes, for `unknown-align` and the compound `align-bottom-right` class.
+		alignAxes: v.alignAxes,
 	};
 } catch (e) {
 	// Same observable degradation as the blocks above, and said out loud: without the vocab the
@@ -373,6 +376,12 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    geometry reimplementation here, so it can't drift from the app's split/stop/ratio layout. */
 :root[data-ssr-rect] #studio-ssr-shell .ssr-stage{display:block;padding:0;container-type:normal;}
 :root[data-ssr-rect] #studio-ssr-shell .ssr-slidebox{position:absolute;left:var(--sb-l);top:var(--sb-t);width:var(--sb-w);height:var(--sb-h);max-width:none;max-height:none;aspect-ratio:auto;}
+/* A SHELL CARRYING THE SAVED SLIDE (saved-slide.ts) stays above the app's panes until it leaves. On a phone the preview
+   pane is its own layer (z-index 10), which covers this shell once the app mounts: harmless while both draw the same
+   Nacre, but over a saved slide it put the Nacre back for half a second (slide, placeholder, slide). The chrome bands are
+   already at opacity 0 and the shell takes no pointer events, so only the slide box shows; the app's dialogs and menus
+   (z-index 50) still open above it. */
+:root[data-ssr-saved-slide] #studio-ssr-shell{z-index:11;}
 /* Stage 1 of the hand-off is done from JS, not from a rule here. See revealAppChrome in
    StudioShell, and the note above this constant. */`;
 
@@ -538,7 +547,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<CrashSentinel />
 		{/* The preview runtime is prefetched by studio-boot.ts once the island's code has landed, not
 		    here: from the HTML it shared the throttled link with that code (the slide needs it last). */}
-		<PageMeta title="Lattice Studio — one workspace" description="The Lattice Studio: compose, present, and fabricate decks in one workspace. A live prototype of the app redesign." />
+		<PageMeta title="Lattice Studio — one workspace" description="The Lattice Studio: compose and present decks, and build their look in the Foundry, in one workspace. A live prototype of the app redesign." />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<style is:global>
 			html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -613,7 +622,10 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						if (cIdx && cIdx.length) { for (var ci = 0; ci < cIdx.length; ci++) cIds.push(cIdx[ci] && cIdx[ci].id); }
 						else cIds = Object.keys(DECK_CAPTIONS);
 						var boot = cDid ? (cIds.indexOf(cDid) !== -1 ? cDid : '') : cIds[0];
-						if (boot && typeof DECK_CAPTIONS[boot] === 'string' && !localStorage.getItem('lattice-studio-src-' + boot)) r.setAttribute('data-ssr-caption', DECK_CAPTIONS[boot]);
+						// An edited deck has its text in its own key, or (vault slice 3) in the storage vault, which the index marks.
+						var cVault = false;
+						if (cIdx && cIdx.length) { for (var cv = 0; cv < cIdx.length; cv++) if (cIdx[cv] && cIdx[cv].id === boot && cIdx[cv].vault) cVault = true; }
+						if (boot && typeof DECK_CAPTIONS[boot] === 'string' && !cVault && !localStorage.getItem('lattice-studio-src-' + boot)) r.setAttribute('data-ssr-caption', DECK_CAPTIONS[boot]);
 						else r.setAttribute('data-ssr-caption-unknown', '');
 					} catch (e6) { r.setAttribute('data-ssr-caption-unknown', ''); }
 					// NEWCOMER BAKE: see STUDIO_BAKE in the frontmatter.
@@ -658,6 +670,8 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						}
 						if (did) {
 							var edited = localStorage.getItem('lattice-studio-src-' + did);
+							// A deck in the storage vault (vault slice 3): its text is in the boot cache, studio-store BOOT_SRC_LS.
+							if (!edited) { try { var bsc = JSON.parse(localStorage.getItem('lattice-studio-boot-src') || 'null'); if (bsc && bsc.id === did && typeof bsc.text === 'string') edited = JSON.stringify(bsc.text); } catch (e9) { edited = null; } }
 							var sz = '';
 							if (edited) {
 								// studio-store persists edited source via write() = JSON.stringify(source), so the raw value
@@ -1090,6 +1104,9 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						<span class="nacre-loader__vig"></span>
 					</span>
 				</div>
+				{/* The saved slide (#3644): the slide this browser showed last, painted in the shell's own box before any
+				    module loads and faded in over the placeholder. It leaves with the shell. saved-slide.ts says why. */}
+				<script is:inline set:html={`(${paintSavedSlide.toString()})(${JSON.stringify(SAVED_SLIDE_KEY)});`}></script>
 			</div>
 		</div>
 		<!-- The engine and theme URLs for the island's first module (studio-boot.ts), which starts both

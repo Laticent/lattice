@@ -15,7 +15,7 @@ import { expect, gotoStudio, openInspectorTab, test } from './studio-fixture';
 // This drives the deployed build a person actually uses.
 //
 // THE POINT OF THE SECOND HALF IS THE NEIGHBOR. `Section rail` is a DIFFERENT
-// register — it owns `progress-rail:` (it used to own `class: no-progress`), it survives deliberately, and it sits
+// register — it owns `progress-track:` (it used to own `class: no-progress`), it survives deliberately, and it sits
 // where the deleted toggle used to. It is the easy thing to remove by mistake while
 // removing the other, so its presence is asserted beside the absence.
 
@@ -29,7 +29,7 @@ test('the Inspector has no Form / Deck chrome control, and Section rail survives
 	await expect(page.getByRole('combobox', { name: 'Form' })).toHaveCount(0);
 
 	// The neighbor that stays.
-	await expect(page.getByRole('switch', { name: 'Section rail' })).toBeVisible();
+	await expect(page.getByRole('switch', { name: 'Progress Track' })).toBeVisible();
 });
 
 test('no deck-settings surface offers a Form field', async ({ page }) => {
@@ -39,13 +39,13 @@ test('no deck-settings surface offers a Form field', async ({ page }) => {
 	// A POSITIVE CONTROL FIRST. Every other assertion here is an ABSENCE, and an
 	// absence passes just as happily when the panel never rendered at all — which is
 	// the shape of self-fulfilling test this change was itself caught shipping once.
-	// `Deck name` is a sibling field from the same `deck-config.js` vocabulary, in this
+	// The Title field (`title:`, once "Deck name") is a sibling from the same `deck-config.js` vocabulary, in this
 	// tab, and it is not going anywhere — so finding it proves the surface under test is
 	// really there. (The first control tried was `Footer`, which lives under Chrome, not
 	// General. It failed, which is the control doing its job: without it, this test's
 	// three absences would have been asserted against a panel I had guessed the contents
 	// of, and I would have had no way to tell a real absence from a mislocated one.)
-	await expect(page.getByLabel('Deck name', { exact: true })).toBeVisible();
+	await expect(page.getByLabel('Title', { exact: true })).toBeVisible();
 
 	// The Playground's deck-config drawer and the Studio Inspector share that
 	// vocabulary, so a `Form` row returning here would mean the select came back on

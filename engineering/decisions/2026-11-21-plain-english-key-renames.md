@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: The owner's naming rules and rename decisions for deck front-matter keys, their class tokens and Studio labels before GA. Old names are removed, not aliased; lint flags them and --fix migrates. marks: splits into chart-finish: and color-intensity:; cards: stays open. One PR per rename, lowest risk first.
+summary: The owner's naming rules and rename decisions for deck front-matter keys, their class tokens and Studio labels before GA. Old names are removed, not aliased; lint flags them and --fix migrates. marks: splits into chart-finish: and color-intensity:; cards: is closed, replaced by align: (decided 2026-11-06, built in #2988). One PR per rename, lowest risk first.
 ---
 
 # Plain-English key renames before GA (2026-11-21)
@@ -8,15 +8,17 @@ summary: The owner's naming rules and rename decisions for deck front-matter key
 **Decided.** The owner answered each naming question in the command-center session
 (`session_015KSkL7uv5r7CPSaDnS9F2c`), through its question dialogs between 23:30 and 23:42 UTC, and
 said "go renames" at 23:49 UTC on 2026-11-21. Two later answers came the same way at 00:09 UTC on
-2026-11-22 (the Q4 key name, Q7 still open), and one, §4 step 1, in both sessions. This note
+2026-11-22 (the Q4 key name, Q7 left open, then closed on 2026-12-01), and one, §4 step 1, in both sessions. This note
 records those answers so each rename PR can point here instead of at a chat transcript. Nothing in
 this note is built yet; each rename ships as its own PR (§4).
 
 ## 1. The rules
 
 1. **The thing first, then the attribute.** `card-tag`, not `tag-card`; `heading-rule`, not `rule`.
-2. **A Studio label equals its key.** The panel shows `card-lift`, not "Lift cards". A terse key gets a
-   tooltip, never a different label.
+2. **A Studio label equals its key.** The panel shows the key's display name, Card Lift for
+   `card-lift`, never a different word such as "Lift cards". The name lives on the key's own row
+   in `lib/core/deck-settings.js` (`label`); a terse key expands there (AI Language for `ai-lang`).
+   Revised by the owner on 2026-12-01 (see §D3).
 3. **One word means one thing everywhere.** A word that names a key does not also name an
    unrelated value or class somewhere else.
 4. **A key with several axes takes one word per axis, in any order.** `cover: light column`, the way
@@ -78,6 +80,43 @@ change in plain terms.
 every key renamed here. Terse keys get a tooltip. This PR goes **last**, because the labels follow
 the final keys.
 
+**How it shipped (2026-12-01).** The owner revised rule 2 for the Studio while D3 was being built
+(Rename Desk session, about 13:40Z, then "go" on the proposal at 13:51Z): the front-matter key stays as
+it is (`card-lift`), and the Studio shows a **display name** for it (Card Lift). So the label equals
+its key in the sense that it is derived from it, one name per key, never a different word.
+
+- **Each label lives on its key's own row** in `lib/core/deck-settings.js`: `label`, plus
+  `axisLabels` for a key with axes. So adding, renaming or retiring a key carries its label in the
+  same edit, and a label cannot go stale (the owner asked, 2026-12-01; a separate label file was
+  tried first and dropped for that reason). `settingLabel(key, axis)` reads the row and throws on a
+  gap: there is no title-case fallback. `test/unit/core/deck-settings-labels.test.js` fails both ways,
+  on a live key with no label and on a retired row that keeps one. Terse keys expand: `ai-lang` is AI
+  Language, `lang` is Language. English first; a translation would map these words.
+- **Everything reads it:** the Studio's settings rows (`Field setting="card-lift"`), their help marks,
+  and the `studio:` paths in `deck-settings.prose.js` (written as `Look → {label}`, filled by
+  `withProse`).
+- **One shape for a key with axes.** The key's label shows once and each axis row is named by its
+  axis alone, indented under it (Card Tags → Color, Size, Placement, Text). A key with its own value
+  keeps that control as the first row (Spectrum, Progress Track, Logo); a key without one gets a plain
+  label row (Card Tags, Align, Backdrop, Agenda, Image Card).
+- **Old labels stay searchable:** each row's search words keep its old plain-words label, so
+  "section rail" still finds Progress Track. Old *key* names (`progress-rail:`) are not added to the
+  search words: they live in lint-core's `KEY_RENAMES`, which loads lazily, and the Studio's eager
+  bundle should not pull it in for this; lint's `--fix` already rewrites an old key. Live follow tracks a row by its key and axis, not its
+  label, so two keys that share an axis name (Edge) never ring each other's row; an axis row's help
+  mark names its key too (More about Spectrum Edge), and a key without its own control is a labeled
+  group, so a screen reader hears "Card Tags, Color". A settings change names its row by the key's
+  display name (Pagination on), so the Live "changed" line and the row a follower sees agree.
+- **Out of scope:** the Inline validation row is a workspace preference of the editor, not the deck's
+  `validate:` key, so it keeps its own name; the Content tab's switches are `class:` words, not keys; the Slide panel's rows
+  set slide modifiers; the object editors (Avatar, Icon, Image, Print) name a component's fields. The
+  title-case helpers in the Studio (`cap`, `titleCase`) name values (a stamp shape, a finish), not
+  keys, so they stay. The playground's deck panel reads the same names.
+- **A control's spoken name contains its row's name** (WCAG 2.5.3, Label in Name), so a voice user
+  who says "click Pagination" reaches it: Pagination's switch is "Pagination", Progress Track's selects
+  are "Choose progress track placement" and "style", Logo's are "Choose logo placement" and "show on".
+  The command center relayed this ask on 2026-12-01 and it shipped in the same PR.
+
 ### Q1. `progress-rail:` → `progress-track:`; `tone: rail` → `stripe`
 
 Two renames that share one reason (a "rail" is the progress track, so the word leaves the status
@@ -116,6 +155,65 @@ deletes that retired row and rule, makes `chart-finish:` live again with the nar
 only), and adds the new rule that migrates `marks:`. A deck that wrote `chart-finish: <intensity>`
 before the earlier rename gets a lint error that names `color-intensity:`.
 
+#### Q4 implementation map (scoped 2026-11-24 on `e15585e`)
+
+**Classes follow the keys** (owner, 2026-11-24 01:15 UTC, relayed by the command center: "A: rename the classes too").
+The rendered pixels do not change, but the class names inside exported HTML do, so the PR stops at the merge gate
+for the owner's export sign-off on a demo deck rendered dark and light (CLAUDE.md, QUALITY BAR, export changes).
+
+| Today | After |
+|---|---|
+| `marks: pigment\|etch\|tone` | `chart-finish: pigment\|etch\|tone` |
+| `marks: … muted\|vivid` | `color-intensity: muted\|vivid` |
+| `marks: tone ink\|accent` | `chart-finish: tone ink\|accent` (D11) |
+| classes `marks-pigment` `marks-etch` `marks-tone` | `chart-finish-pigment` `chart-finish-etch` `chart-finish-tone` |
+| classes `marks-ink` `marks-accent` | `chart-finish-ink` `chart-finish-accent` |
+| classes `marks-muted` `marks-vivid` | `color-intensity-muted` `color-intensity-vivid` |
+| key `chart-finish:` (retired, honored alias of `marks:`, rule `marks-renamed`) | live again, finish words only |
+| per-slide `chart-finish-<word>` (honored aliases, `RENAMED_CLASSES` in lint-core) | the real class names; `chart-finish-muted` / `-vivid` move to `color-intensity-*` |
+
+Where the work is (`git grep -lE "marks-(pigment|etch|tone|muted|vivid|ink|accent)"`, 30 files, plus about 17 that read
+the key):
+
+- **Engine.** `lib/core/resolve-marks.js` (rename it `resolve-chart-finish.js`, and add a `color-intensity` reader or
+  one resolver for both), `lib/core/surface-registers.js`, `lib/core/front-matter-key.js`,
+  `lib/integrations/markdown-it/plugins.js`, `lib/runtime/index.js`, `lib/export/player-core.mjs`,
+  `lib/transformers/prose-projection.mjs`, `lib/components/index.js`.
+- **CSS.** `tools/build-marks-css.js` (generates the finish rules from each chart manifest's `kernel.marks`; rename the
+  generator and its output classes), `tools/build-css.js` (its ordering comment), `lib/base/base.tokens.css`
+  (§ STATUS reads the intensity class).
+- **Settings and lint.** `lib/core/deck-settings.js`: retire `marks`, make `chart-finish` live with finish words, add
+  `color-intensity`. In `lib/authoring/lint-core.js`, `marks:` cannot be a plain `KEY_RENAMES` row because it splits
+  in two. Add a small `marks:` rule beside the table: it writes `chart-finish:` with the finish and source words and
+  `color-intensity:` with the intensity word. A deck that still writes `chart-finish: <intensity>` (the pre-#2887
+  spelling) gets an error naming `color-intensity:`. Delete the `marks-renamed` rule and the honored
+  `chart-finish-*` entries in `RENAMED_CLASSES`. Old per-slide `marks-*` classes become errors with fixes. Watch the
+  studio `lintCoreGz` ceiling (168.7 of 168.9 KB after #3506): free bytes first.
+- **Studio.** `docs/src/components/studio/marks-catalog.ts`, `marks-value.ts`, `deck-preset.ts`, `slide-provenance.ts`,
+  `SlideContext.tsx`, `docs/src/lib/marks-words.ts`, `docs/src/playground/snapshot-cache.js`. D3 relabels later; here
+  only the key and classes they write.
+- **Decks and docs.** `examples/marks-tone-source.md` (the only deck setting `marks:`), `lib/base/base.registers.docs.md`,
+  `lib/base/base.modifiers.docs.md`, `engineering/chart-styling.md`, and the LFM 1.1 draft row for `marks:`.
+- **Tests.** About 20 files, including `test/unit/parsing/resolve-marks.test.js`,
+  `test/unit/components/marks-css.test.js`, `marks-finish-contrast.test.js`,
+  `test/integration/parity/runtime-marks.test.js` and `test/unit/shard-weights.json` (its file names).
+- **Presets.** None on `main` yet (#3470). If they land first, migrate `lib/presets/*/*.preset.json`.
+
+**Built 2026-11-27 (PR #3510).** One reader joins the two keys into the value the stampers already took
+(`chartFinishFromFrontMatter`), so every render path changed in one place. Each key gives only its own axes: an
+intensity word under `chart-finish:` sets nothing and is a `marks-split` error, like the old key itself. `marks:` is a
+`kind: 'retired'` row pointing at `marks-split`, whose `--fix` writes one line per new key and leaves out an axis the
+deck already sets with a new key. The old classes are `RENAMED_CLASSES` errors with a fix. The alias table
+`PRESET_KEY_ALIASES` went with the honored `chart-finish:` spelling, since nothing else used it. File names kept:
+`examples/marks.md` and `examples/marks-tone-source.md`, so their nightly goldens stay keyed.
+
+Verification this rename owes:
+- the adversarial trio, because it revives a retired key with a new meaning (HARD RULE #25);
+- an identity render, old source on `main` against new source on the branch, which must be pixel-identical (the
+  HTML differs only in class names);
+- the dark and light demo for the export sign-off;
+- `lintCoreGz` under its ceiling.
+
 ### Q5. `mode:` → `drawing:`
 
 Values: `boardroom` → `clean`, `sketch` stays, `sketch-clean` → `sketch-headings`. 8 repo decks set
@@ -126,13 +224,21 @@ Values: `boardroom` → `clean`, `sketch` stays, `sketch-clean` → `sketch-head
 `logo:` takes the file plus the axis words, in any order (rule 4): `logo: brand.svg top-left sm`.
 The `logo-finish:` key goes away. 4 repo decks set it today.
 
-### Q7. `cards:` stays as it is — name OPEN
+### Q7. `cards:` — CLOSED: replaced by `align:`
 
-`cards:` sets what a card or tile row does with spare height, like flexbox `align-content`. The owner
+`cards:` set what a card or tile row does with spare height, like flexbox `align-content`. The owner
 was not sure of any name offered (`card-row-fill`, `card-row-align`, then `card-rows`,
 `spare-height` and `row-align`, then `card-placement` and `card-spacing`): "this requires more
-thought", then "we need to think more" (2026-11-22 00:09 UTC). **OPEN: no rename until a name is
-chosen.**
+thought", then "we need to think more" (2026-11-22 00:09 UTC).
+
+**Closed 2026-12-01** (owner, in the command center `session_01DPMMjJGtpsTwocwzBwapvt`: "close the cards question", event
+`347fd4f6-7401-48e4-bb7b-50d346213b3e`). No rename is needed: one `align:` key now places content on
+both axes and replaces the `cards:` register outright
+(`engineering/decisions/2026-11-06-unified-align.md`, built in #2988). The key's words move to
+`align:` (`cards: spread` → `align: spread`), the old classes map to `align-*` classes
+(`cards-stretch` → `align-fill`, `cards-spread` → `align-spread`, `cards-center` → `align-middle`,
+`cards-top` → `align-top`), and lint answers a `cards:` key with "Use `align:`"
+(`lib/authoring/lint-core.js`).
 
 ### Q8. Repeated value words wait
 
@@ -147,7 +253,7 @@ retires it as a key.
 - **The `spectrum*` keys** are settled and being renamed by the Presets Wave 1 session
   (`session_015KSkL4sc6jW8B6fZsc5HR9`). These PRs do not touch them. Where a rename here edits the
   same files (`deck-settings.js`, `lint-core.js`, the base docs), this session tells that one first.
-- **Value words (Q8)** and the **`cards:` name (Q7)**.
+- **Value words (Q8)** shipped later: §5. The `cards:` name (Q7) is closed: `align:` replaced the key.
 
 ## 4. How each rename ships
 
@@ -176,3 +282,37 @@ Each PR:
 7. Ships a demo deck where a rendered surface changes (HARD RULE #9). A pure rename whose rendered
    slides match byte for byte owes the identity evidence instead (`npm run identity:check`).
 7. Goes to the owner with a checker-graded 🚦 card. This session never merges.
+
+## 5. Value words (2026-12-02)
+
+Rule 3 applied to VALUES: a word two settings or class families used with different meanings. The command center
+listed the candidates from an inventory of 140 shared value words; the value-word session re-ran it, an adversarial trio
+(red-team, inversion, checker) tested every name, and the owner approved the final table ("go value words", command
+center event `65f0c73a-42f3-421c-a1fb-b07c91cad218`, 2026-12-02).
+
+| Where | Old | New | Why the new word |
+|---|---|---|---|
+| `typography:` | `ledger` | `editorial` | `report` already means "flag only" on `fit:`; the `editorial` preset carries this set, as `classic` does |
+| `typography:` | `poster` | `condensed` | Says what changes (Barlow Condensed); `poster` is also a `cover-layout:` word |
+| `agenda:` style | `ledger` | `contents` | `rows` is a layout; `circles` numbers its stops too, so `numbered` would not tell them apart |
+| `card-tag:` color | `plain` | `neutral` | |
+| `cover-layout:` | `plain` | `centered` | |
+| class | `table-plain` | `no-table-stripes` | Matches `no-table-reflow` |
+| `image:` / `video:` frame | `unframed` | `bare` | One register cannot take `none` on two axes (the factory gives a word to its first axis); `bare` is the icon, spark and avatar frame word |
+| `image:` / `video:` finish | `unfinished` | `none` | Matches `finish: none` |
+| `spectrum:` / `card-spectrum:` weight | `band` | `thick` | |
+| `image` / `scene` variant | `spotlight` | `full-bleed` | On a portrait deck tall photos take it, so `panorama` misdescribes it; `bleed` is a universal class |
+| `kpi` variant | `spotlight` | `lead` | `hero` is a `claim:` word; team-profile `lead` already means "the first item takes the big cell" |
+| `inventory` variant | `editorial` | `magazine` | Frees `editorial` for the preset and its type set |
+| `word-cloud` variant | `spectrum` | `gradient` | `spectrum:` is a key; the title and closing `spectrum` (the cover stripe) stays |
+
+Kept on purpose: `eyebrow: plain` (once the two others move, it is the only `plain`, and `eyebrow: none` would still print
+the label), and `framed`, `corners`, `natural`, `stage`, `canvas`, `edge` and `clean`, each clear in its own setting.
+
+**How it shipped** (the owner's method, 2026-12-02): a test deck using every old word, rendered light and dark first;
+one anchored find-and-replace sweep (each pattern tied to its context, never the bare word); the Studio reads the new
+words from the engine's own lists; the deck re-rendered and compared pixel for pixel (identical); lint and `--fix` in the
+same commit. Lint: value-only `KEY_RENAMES` rows for the front matter, `RENAMED_CLASSES` rows for the classes, and
+`RENAMED_VARIANTS` in `lib/authoring/lint-core.js` for a variant renamed per layout (`spotlight` goes two ways).
+Demo deck: `examples/value-word-renames.md`.
+

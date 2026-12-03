@@ -14,8 +14,9 @@ import { adjustSpend, budgetStatus, getSpendDeck, readBudgetCap, readBudgetFloor
 import { AUTHORING_RULES, buildLatticePrimer, layoutBlock } from '@/lib/architect-knowledge.js';
 import { frontMatterBlockText, getFrontMatter, innerFrontMatter, setFrontMatterTerms, writeFrontMatterBlock, writeFrontMatterLine } from '../../lib/front-matter';
 import { readChatSelection } from '../../lib/model-selection.js';
-import { providerKeyState } from '../../lib/openrouter-key.js';
+import { estimateUsd, estTokens } from './ai-cost';
 import type { AgentRawEdit, DeckCheck, ToolCall } from './architect-agent';
+import { FLOOR_STATUS, seedReadiness, seedStatus } from './architect-seed';
 import { FINISHES } from './finish-catalog';
 import { EDGE_TYPES, MARK_TYPES, PLACEMENTS, TEXTURE_TYPES, WASH_TYPES } from './finish-generate';
 import { BUILTIN_PALETTES } from './palettes';
@@ -23,8 +24,8 @@ import { type ContentPart, type GroundMsg, groundMessages, type MsgContent, type
 import { deckOutputLang, languageDirective } from './studio-language';
 import { loadInstructions, loadOnDeviceInstructions, loadSettings } from './studio-store';
 
-// The Fabricate cores are loaded ON DEMAND (2026-08-17 loading audit §6, §9.2).
-// `Fabricate.tsx` is already behind React.lazy, but this module is reached EAGERLY
+// The Foundry cores are loaded ON DEMAND (2026-08-17 loading audit §6, §9.2).
+// `Foundry.tsx` is already behind React.lazy, but this module is reached EAGERLY
 // from StudioShell, so importing its cores statically pulled ~177KB of source
 // (layout-core 126.7KB + theme-core 49.8KB) onto the cold path anyway — the lazy
 // boundary existed and these two imports walked straight past it. Every consumer
@@ -44,14 +45,13 @@ function loadThemeCore(): Promise<ThemeCore> {
 	return themeCoreLoad;
 }
 
-// Re-export so UI surfaces (Fabricate, the deck chat) import the doc type + reader
+// Re-export so UI surfaces (Foundry, the deck chat) import the doc type + reader
 // from one place alongside the generate functions they feed it to.
 export type { ReferenceDoc } from './reference-doc';
 export { REF_DOC_ACCEPT, readReferenceDoc } from './reference-doc';
-
 // Re-export the canonical refine action list (Polish / Formalize / Elaborate /
 // Shorten) so the Studio's UI menu and the Drawing Board read from one source.
-export { REFINE_ACTIONS };
+export { estimateUsd, estTokens, FLOOR_STATUS, REFINE_ACTIONS, seedStatus };
 export type RefineActionId = 'polish' | 'formalize' | 'elaborate' | 'shorten';
 
 // Studio Architect — the HONEST AI layer. It wraps the production architect model
@@ -96,9 +96,9 @@ function loadedAuthoring(): AuthoringDoor {
 	if (!authoring) throw new Error('architect: the deck canon is not loaded; await loadArchitectAuthoring() first');
 	return authoring;
 }
-// The canon's size in tokens, for the readout before the lint core lands (measured 2026-11-06 with
-// estTokens: DECK_CANON 1021, DECK_CANON_SHORT 283; architect.test.ts holds these to the real text).
-export const CANON_TOKENS_EST = { cloud: 1021, short: 283 };
+// The canon's size in tokens, for the readout before the lint core lands (measured 2026-11-27 with
+// estTokens: DECK_CANON 1024, DECK_CANON_SHORT 283; architect.test.ts holds these to the real text).
+export const CANON_TOKENS_EST = { cloud: 1024, short: 283 };
 
 export function deckSystem(generation: string): string {
 	const { deckCanon } = loadedAuthoring();
@@ -111,7 +111,7 @@ export function deckSystem(generation: string): string {
 // system turn of every DECK-CONTENT call (runArchitect / refineSelection /
 // chatComplete / requestFindingFix). DELIBERATELY NOT applied to theme/component
 // generation: that output is a structural contract (slugs, CSS, manifest keys,
-// `_class` invokes) that must stay canonical English to pass the gates and resolve
+// `@meta{layout=…}` names) that must stay canonical English to pass the gates and resolve
 // at render time. Read live, so a change takes effect on the next turn. The language
 // is the deck's AI-OUTPUT language (`deckOutputLang`): its `ai-lang:` override, else
 // its document `lang:`, else the workspace default — DISTINCT from the document
@@ -1782,7 +1782,6 @@ export async function architectCredits(): Promise<ORCredits | null> {
 }
 
 // A cheap token estimate: ~4 chars/token. Enough for a pre-send "≈ $X".
-export const estTokens = (text: string) => Math.ceil((text || '').length / 4);
 
 // What a cached prompt-prefix READ costs, as a fraction of base input. A chat turn after
 // the first re-reads the ~16.5K-token primer at roughly a tenth of writing it, which is
@@ -1881,14 +1880,6 @@ export function agentTurnUsd(price: ORPrice | null, grounding: ChatGrounding | u
 	return chatAgentMod.agentTurnUsd(price, grounding, primed, source, extraTokens, libraryCount, explicitCache);
 }
 
-/** Estimate a cloud call's USD cost: prompt tokens × in-price + an output ceiling ×
- *  out-price. `extraTokens` folds in an attached reference doc's contribution (#640)
- *  so the pre-send guard and readout include the doc the user pays for. */
-export function estimateUsd(promptText: string, price: ORPrice | null, maxOut = 4096, extraTokens = 0, extraUsd = 0): number | null {
-	if (!price || price.promptPerM == null || price.completionPerM == null) return null;
-	const usd = ((estTokens(promptText) + extraTokens) / 1e6) * price.promptPerM + (maxOut / 1e6) * price.completionPerM + extraUsd;
-	return Number.isFinite(usd) ? usd : null; // a NaN would compare false against the cap and wave the call through
-}
 
 // The cloud budget gate, shared by every architect action: blocks when already over
 // the cap/balance, AND — in hard-stop mode — refuses a call whose ESTIMATE would
@@ -1970,28 +1961,8 @@ export type ArchitectStatus = {
 	readiness?: ChatReadiness;
 };
 
-/** The stored chat selection as a readiness, before the model module has said whether it can answer. */
-function seedReadiness(): ChatReadiness {
-	const s = readChatSelection();
-	if (!s.provider) return { state: 'unset', source: 'cloud', provider: '', model: '' };
-	// What storage can already tell, synchronously: a cloud provider with no stored key needs one;
-	// a stored key is open or still opening. An on-device model's readiness needs the model module.
-	const k = s.source === 'cloud' ? providerKeyState(s.provider) : null;
-	const state: ChatReadiness['state'] = k === 'none' ? 'needs-key' : k === 'ready' || k === 'rejected' ? 'ready' : 'warming';
-	return { state, source: s.source, provider: s.provider, model: s.model };
-}
-/** The status a surface paints on its first frame: the stored selection, readiness pending. */
-function seedStatus(): ArchitectStatus {
-	if (typeof window === 'undefined') return FLOOR_STATUS;
-	const r = seedReadiness();
-	return { ...FLOOR_STATUS, readiness: r, modelId: r.model || null, provider: (r.source === 'cloud' && r.provider ? r.provider : 'openrouter') as CloudProvider };
-}
-
-const FLOOR_STATUS: ArchitectStatus = {
-	ready: false, generation: 'floor', modelName: null, modelId: null, remaining: null, usage: null, limit: null,
-	usageMonthly: null, limitReset: null, wallet: null, price: null, keySettingsUrl: null,
-	promptApi: 'unknown', webgpu: false, webllmReady: false, universalReady: false, openRouterReady: false, openRouterKeyInvalid: false, provider: 'openrouter',
-};
+// seedReadiness, seedStatus and FLOOR_STATUS live in architect-seed.ts: the shell paints the seed at startup without
+// loading this module (#3644).
 
 // The universal Transformers.js backend reports its active name as 'transformers'
 // (architect-model.js), but the Studio's tier vocabulary — the chat selection's provider,
@@ -2017,7 +1988,7 @@ export function normalizeGeneration(generation: string): string {
 let catalogFillFailedAt = Number.NEGATIVE_INFINITY;
 const CATALOG_FILL_RETRY_MS = 30_000;
 
-export function useArchitectStatus(pulse = 0): ArchitectStatus {
+export function useArchitectStatus(pulse = 0, enabled = true): ArchitectStatus {
 	// The first frame paints the STORED selection (read synchronously), so nothing reflows when the
 	// model module arrives: only its readiness changes, in place.
 	const [state, setState] = React.useState<ArchitectStatus>(seedStatus);
@@ -2028,6 +1999,7 @@ export function useArchitectStatus(pulse = 0): ArchitectStatus {
 	// of the live status (incl. the authoritative account spend) on demand.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: pulse is the explicit refetch trigger
 	React.useEffect(() => {
+		if (!enabled) return;
 		let canceled = false;
 		// The one catalog fill this hook has scheduled for when the backoff ends (see `catalogFillFailedAt`).
 		let fillTimer: ReturnType<typeof setTimeout> | undefined;
@@ -2154,7 +2126,7 @@ export function useArchitectStatus(pulse = 0): ArchitectStatus {
 			clearTimeout(fillTimer);
 			window.removeEventListener('db-model-changed', onChange);
 		};
-	}, [pulse]);
+	}, [pulse, enabled]);
 	return state;
 }
 
@@ -2273,16 +2245,17 @@ export function resumePendingAuth(): Promise<AuthResume> {
 }
 
 async function resumeOnce(): Promise<AuthResume> {
-	const m = await architectModel();
-	if (!m) return { status: 'none' };
 	const params = new URLSearchParams(location.search);
 	const code = params.get('code');
+	const error = params.get('error');
+	if (!code && !error) return { status: 'none' };
+	const m = await architectModel();
+	if (!m) return { status: 'none' };
 	if (!m.hasPendingOpenRouterAuth()) return { status: 'none' };
 	// The author started a sign-in and came back with no code: OpenRouter sends `?error=`
 	// when they cancel or it refuses. That used to look exactly like "nothing to resume",
 	// so Connect appeared to do nothing at all.
 	if (!code) {
-		const error = params.get('error');
 		if (!error) return { status: 'none' };
 		m.clearPendingOpenRouterAuth?.();
 		return { status: 'failed', note: `OpenRouter did not connect (${error.slice(0, 80)}).`, retry: 'connect' };
@@ -2325,3 +2298,11 @@ export async function disconnectOpenRouter(): Promise<void> {
 	m?.disconnectOpenRouter?.();
 }
 
+
+/** The live AI status, reported up. The shell mounts this only once Coach, chat or a selection needs the status,
+ *  so the model layer stays off the startup path (#3644); until then it paints `seedStatus()`. */
+export function ArchitectStatusProbe({ onStatus }: { onStatus: (status: ArchitectStatus) => void }): null {
+	const status = useArchitectStatus();
+	React.useEffect(() => onStatus(status), [status, onStatus]);
+	return null;
+}

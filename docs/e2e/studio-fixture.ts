@@ -142,7 +142,7 @@ export const CHROME = {
 	 *  `sh-brand`, deliberately: it is the same destination on every surface of the site. */
 	brandHome: 'Lattice — home',
 	/** The workspace launcher in the top bar — the wordmark + chevron that opens Decks /
-	 *  Fabricate / Import. It used to be the brand mark too; `brandHome` is the mark now. */
+	 *  Foundry / Import. It used to be the brand mark too; `brandHome` is the mark now. */
 	workspaceLauncher: 'Lattice — workspace launcher',
 	/** The workspace-settings sheet trigger. */
 	workspaceSettings: 'Workspace settings',
@@ -484,13 +484,16 @@ export function persistedCheckpoints(page: Page): Promise<Record<string, number>
 }
 
 /**
- * The app toast text — Sonner's bottom-center pill region (`ui/sonner.tsx`).
+ * The app toast text — Sonner's toast region (`ui/sonner.tsx`).
  *
- * Targets the TOASTER (the single `<ol data-sonner-toaster>`), not an individual
- * `[data-sonner-toast]`: Sonner stacks up to three at once, so a per-toast locator
- * would trip Playwright strict mode exactly when a spec chains two actions. The
- * container is always present and always exactly one, and `toContainText` against
- * it means "some visible toast said this" — which is what every call site wants.
+ * Targets the REGION (Sonner's one wrapping `<section aria-label="Notifications …">`),
+ * not an individual `[data-sonner-toast]`: Sonner stacks up to three at once, so a
+ * per-toast locator would trip Playwright strict mode exactly when a spec chains two
+ * actions. Not the `<ol data-sonner-toaster>` either: Sonner draws one list per place
+ * in use, so a message raised at its own place (the Share sheet's failures stand at
+ * the top, PR 3559) puts a second list beside the toaster's own. The section is always
+ * present and always exactly one, and `toContainText` against it means "some visible
+ * toast said this" — which is what every call site wants.
  *
  * Do NOT reach for `[role="status"]` here. Sonner's toast carries neither `role`
  * nor `aria-live` on the `<li>` (its live region is the wrapping
@@ -499,7 +502,7 @@ export function persistedCheckpoints(page: Page): Promise<Record<string, number>
  * PresentCaption) that a broad match would collide with.
  */
 export function toastText(page: Page): Locator {
-	return page.locator('[data-sonner-toaster]');
+	return page.locator('section[aria-label^="Notifications"]');
 }
 
 /** What the New slide door says after an add, in the door itself (2026-10-27-slide-structure-strip.md §5). */
@@ -547,6 +550,48 @@ export function liveToast(page: Pick<Page, 'locator'>, text: RegExp | string): L
 	return page.locator('[data-sonner-toast]:not([data-removed="true"])').filter({ hasText: text });
 }
 
+/**
+ * Every toast text the page shows from now on, kept after the pill leaves. Call it BEFORE the action whose
+ * toast you want, then read the log with `expect.poll(log)`.
+ *
+ * A plain "… ready." confirmation lives for STATUS_DURATION (2.6 s, lib/notify.ts), and a test that downloads
+ * a file and parses it before looking for the toast can miss it: on a loaded CI runner the download and the
+ * parse took longer than the dwell, and `toBeVisible` then waited 30 s for a pill that had already gone
+ * (studio-smoke on #3599). The log also makes "no warning toast" mean something: read after the dwell, a
+ * `toHaveCount(0)` on the live DOM passes even if the warning was shown. `characterData` is observed because
+ * notify() reuses a live pill's id, so a second message can rewrite the first one's text in place.
+ */
+export async function recordToasts(page: Page): Promise<() => Promise<string[]>> {
+	await page.evaluate(() => {
+		const w = window as unknown as { __latticeToastLog?: string[]; __latticeToastRead?: () => void };
+		// "From now on": a second call starts the log over rather than adding a second observer.
+		if (w.__latticeToastLog && w.__latticeToastRead) {
+			w.__latticeToastLog.length = 0;
+			w.__latticeToastRead();
+			return;
+		}
+		const log: string[] = [];
+		w.__latticeToastLog = log;
+		const read = () => {
+			for (const el of document.querySelectorAll('[data-sonner-toast]')) {
+				const t = (el.textContent ?? '').trim();
+				if (t && !log.includes(t)) log.push(t);
+			}
+		};
+		w.__latticeToastRead = read;
+		new MutationObserver(read).observe(document.body, { childList: true, subtree: true, characterData: true });
+		read();
+	});
+	// A reader that found no log would make every "no such toast" check pass, so it fails instead: the page navigated
+	// after recordToasts() and the log went with the old document. Call recordToasts() again after a navigation.
+	return () =>
+		page.evaluate(() => {
+			const log = (window as unknown as { __latticeToastLog?: string[] }).__latticeToastLog;
+			if (!log) throw new Error('recordToasts: no toast log on this page (it navigated since recordToasts was called)');
+			return [...log];
+		});
+}
+
 /** The app toast pill — the canonical name for the centralized toast accessor.
  *  Prefer this in new specs; `toastText` remains as its long-standing alias. */
 export const appToast = toastText;
@@ -583,6 +628,11 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 			// StudioShell.test.tsx / SlideContext.test.tsx.
 			// engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md.
 			localStorage.setItem('lattice-studio-settings-tier', JSON.stringify('advanced'));
+			// DECK TEXT IN LOCALSTORAGE, not the shipped storage vault (vault slice 3): the suite's helpers and many specs
+			// read and seed `lattice-studio-src-<id>` keys, so the fixture keeps decks there with the documented way back,
+			// `lattice-deck-storage: local`. A spec about the vault (deck-vault.spec.ts) sets the key to `vault` first,
+			// and this leaves any value already there alone.
+			if (localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'local');
 		} catch {
 			/* storage unavailable — the app falls back to its default */
 		}
@@ -622,6 +672,48 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 		document.addEventListener('selectionchange', () => {
 			w.__latticeDeliveredCaret = snap();
 		});
+	});
+	// A Library photo's bytes, wherever they are stored: in its Workbench row (a Blob, or an ArrayBuffer where the
+	// engine refuses a Blob), or, since vault slice 2, in the storage vault the row names (`vault`), read through the
+	// vault's own index from OPFS or from `lattice-vault-blobs`. Specs that check the STORED bytes (EXIF stripped,
+	// the orientation baked in) call `window.__latticeRowBlob(row)` inside `page.evaluate`, so none of them has to
+	// know the layout (2026-11-27-vault-slice-2-as-built.md). It opens `lattice-vault` only for a row that names a
+	// vault file, so it never creates that database before the vault does.
+	await page.addInitScript(() => {
+		const open = (name: string) =>
+			new Promise<IDBDatabase>((res, rej) => {
+				const r = indexedDB.open(name);
+				r.onsuccess = () => res(r.result);
+				r.onerror = () => rej(r.error);
+			});
+		const get = <T>(db: IDBDatabase, store: string, key: IDBValidKey) =>
+			new Promise<T>((res, rej) => {
+				const q = db.transaction(store).objectStore(store).get(key);
+				q.onsuccess = () => res(q.result as T);
+				q.onerror = () => rej(q.error);
+			});
+		(window as unknown as { __latticeRowBlob: (row: { blob?: Blob; data?: ArrayBuffer; vault?: string; mime?: string }) => Promise<Blob> }).__latticeRowBlob = async (row) => {
+			if (row.blob) return row.blob;
+			if (row.data) return new Blob([row.data], { type: row.mime });
+			if (!row.vault) throw new Error('e2e: the row holds no bytes and names no vault file');
+			const index = await open('lattice-vault');
+			const rec = await get<{ sha256: string; deleted?: boolean } | undefined>(index, 'entries', row.vault);
+			const backing = await get<string | undefined>(index, 'meta', 'blobBacking');
+			index.close();
+			if (!rec || rec.deleted) throw new Error(`e2e: the vault has no file at ${row.vault}`);
+			let bytes: Blob;
+			if (backing === 'indexeddb') {
+				const blobs = await open('lattice-vault-blobs');
+				const r = await get<{ blob?: Blob; data?: ArrayBuffer }>(blobs, 'blobs', rec.sha256);
+				blobs.close();
+				bytes = r.blob ?? new Blob([r.data as ArrayBuffer]);
+			} else {
+				const top = await navigator.storage.getDirectory();
+				const shard = await (await (await top.getDirectoryHandle('lattice-vault')).getDirectoryHandle('blobs')).getDirectoryHandle(rec.sha256.slice(0, 2));
+				bytes = await (await shard.getFileHandle(rec.sha256)).getFile();
+			}
+			return new Blob([bytes], { type: row.mime });
+		};
 	});
 	await page.goto(`/studio/${query}`, { waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);

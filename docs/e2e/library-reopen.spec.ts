@@ -15,10 +15,10 @@ import { CHROME, expect, gotoStudio, liveToast, test } from './studio-fixture';
 // store's id/dedupe behavior is precisely what is under test, so seeding by hand would
 // assume the thing being checked.
 
-/** Open Fabricate from the workspace launcher, then land on one faculty. */
-async function openFabricate(page: Parameters<typeof gotoStudio>[0], faculty: 'Theme' | 'Component' | 'Finish') {
+/** Open Foundry from the workspace launcher, then land on one faculty. */
+async function openFoundry(page: Parameters<typeof gotoStudio>[0], faculty: 'Theme' | 'Component' | 'Finish') {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: faculty, exact: true }).click();
 }
 
@@ -45,14 +45,14 @@ async function retype(page: Parameters<typeof gotoStudio>[0], label: string, tex
  */
 async function nameComponent(page: Parameters<typeof gotoStudio>[0], name: string) {
 	await page.getByRole('textbox', { name: 'Component name' }).fill(name);
-	await retype(page, 'Component skeleton', `<!-- _class: ${name} -->\n\n## Probe headline\n\nA supporting line.`);
+	await retype(page, 'Component skeleton', `<!-- @meta{class=${name}} -->\n\n## Probe headline\n\nA supporting line.`);
 	// Palette-blind and scoped — the two things `gateCss` actually checks (HARD RULE #3).
 	await retype(page, 'Component CSS', `section.${name} { display: grid; place-content: center; }\nsection.${name} h2 { color: var(--accent); }`);
 }
 
 const save = (page: Parameters<typeof gotoStudio>[0]) => page.getByRole('button', { name: 'Save', exact: true }).click();
 
-/** Back out of Fabricate and open the Library panel. */
+/** Back out of Foundry and open the Library panel. */
 async function openLibrary(page: Parameters<typeof gotoStudio>[0]) {
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 	await page.getByRole('button', { name: CHROME.library }).click();
@@ -60,7 +60,7 @@ async function openLibrary(page: Parameters<typeof gotoStudio>[0]) {
 
 test('@smoke a saved component reopens in the Component faculty', async ({ page }) => {
 	await gotoStudio(page);
-	await openFabricate(page, 'Component');
+	await openFoundry(page, 'Component');
 	await nameComponent(page, 'reopen-probe');
 	await save(page);
 	await expect(liveToast(page, /Saved .*reopen-probe/)).toBeVisible();
@@ -70,14 +70,14 @@ test('@smoke a saved component reopens in the Component faculty', async ({ page 
 	await expect(edit, 'a saved component should carry an Edit control').toBeVisible();
 	await edit.click();
 
-	// Fabricate is open, on the COMPONENT faculty, showing that record.
+	// Foundry is open, on the COMPONENT faculty, showing that record.
 	await expect(page.getByRole('button', { name: 'Component', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByRole('textbox', { name: 'Component name' })).toHaveValue('reopen-probe');
 });
 
 test('@smoke a saved finish reopens in the Finish faculty, with its display name', async ({ page }) => {
 	await gotoStudio(page);
-	await openFabricate(page, 'Finish');
+	await openFoundry(page, 'Finish');
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Reopen Probe');
 	await save(page);
 	await expect(liveToast(page, /Saved "Reopen Probe"/)).toBeVisible();
@@ -96,7 +96,7 @@ test('@smoke a saved finish reopens in the Finish faculty, with its display name
 // ONE record under the new name — not two. This is the assertion that fails on `main`.
 test('@smoke reopening a component and renaming it updates the record instead of forking it', async ({ page }) => {
 	await gotoStudio(page);
-	await openFabricate(page, 'Component');
+	await openFoundry(page, 'Component');
 	await nameComponent(page, 'fork-probe');
 	await save(page);
 	await expect(liveToast(page, /Saved .*fork-probe/)).toBeVisible();
@@ -120,7 +120,7 @@ test('@smoke reopening a component and renaming it updates the record instead of
 // either, so an edit took no version snapshot to go back to.
 test('@smoke reopening a finish and renaming it updates the record instead of forking it', async ({ page }) => {
 	await gotoStudio(page);
-	await openFabricate(page, 'Finish');
+	await openFoundry(page, 'Finish');
 	await page.getByRole('textbox', { name: /finish name/i }).fill('Fork Probe');
 	await save(page);
 	await expect(liveToast(page, /Saved "Fork Probe"/)).toBeVisible();

@@ -4,6 +4,7 @@ import { HelpTip } from '@/components/ui/help-tip';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useSettingsHit } from '@/components/ui/settings-view';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
+import { settingLabel } from '../../lib/setting-label';
 import { PRESET_ENTRIES, presetSampleDeck } from './deck-preset';
 import { PooledThumbFace } from './preview-pool';
 
@@ -54,13 +55,13 @@ export const PresetPicker = React.memo(function PresetPicker({
 	const current = PRESET_ENTRIES.find((e) => e.name === value) ?? PRESET_ENTRIES[0];
 	const samples = React.useMemo(() => Object.fromEntries(PRESET_ENTRIES.map((e) => [e.name, presetSampleDeck(frontMatter, e.name)])), [frontMatter]);
 	const desc = drift ? `${drift} ${drift === 1 ? 'setting differs' : 'settings differ'} from ${current.label}.` : 'A named look: alignment, backdrop, bar, rules and cards.';
-	const hit = useSettingsHit('Preset', desc, 'look style template starting point');
+	const hit = useSettingsHit(settingLabel('preset'), desc, 'look style template starting point');
 	if (!hit) return null;
 	return (
 		<div {...hit} className="my-2">
 			<span className="text-[12.5px] text-foreground">
-				Preset
-				<HelpTip label="More about Preset">
+				{settingLabel('preset')}
+				<HelpTip label={`More about ${settingLabel('preset')}`}>
 					Sets eleven look settings at once — the backdrop, headline alignment, brand bar, card rails, trim, heading rule, eyebrow, card lift and corners. <strong>Classic</strong> is the house default. Change any of those settings afterwards and it overrides the preset; the theme, header, footer and logo are never touched.
 				</HelpTip>
 			</span>

@@ -18,36 +18,45 @@ test.beforeEach(async ({ page }) => {
 	await openInspector(page);
 });
 
-test('Look ▸ Frame and fit: Card rows and Fit write cards: and fit:', async ({ page }) => {
+test('Look ▸ Frame and fit: Align and Fit write align: and fit:', async ({ page }) => {
 	// The rows sit under a heading in Advanced now, not inside a "More look settings" drawer.
 
-	await page.getByRole('combobox', { name: 'Choose card row placement' }).click();
+	await page.getByRole('combobox', { name: 'Choose vertical alignment' }).click();
 	await page.getByRole('option', { name: /Spread/ }).click();
-	await expect.poll(() => persistedSource(page)).toContain('\\ncards: spread\\n');
-	// Auto is "each component decides" — it REMOVES the key rather than writing a value.
-	await page.getByRole('combobox', { name: 'Choose card row placement' }).click();
-	await page.getByRole('option', { name: "Auto — Component's own" }).click();
-	await expect.poll(() => persistedSource(page)).not.toContain('cards:');
+	await expect.poll(() => persistedSource(page)).toContain('\\nalign: spread\\n');
+	// The second axis joins the first word on the same line. The Studio's writer quotes a
+	// value with a space in it (`quoteIfNeeded`), and the engine reads `"spread right"` and
+	// `spread right` the same.
+	await page.getByRole('combobox', { name: 'Choose horizontal alignment' }).click();
+	await page.getByRole('option', { name: /Right/ }).click();
+	await expect.poll(() => persistedSource(page)).toContain('\\nalign: \\"spread right\\"\\n');
+	// Auto is "each layout decides" — it drops that axis's word, and both Autos remove the key.
+	await page.getByRole('combobox', { name: 'Choose vertical alignment' }).click();
+	await page.getByRole('option', { name: "Auto — Layout's own" }).click();
+	await expect.poll(() => persistedSource(page)).toContain('\\nalign: right\\n');
+	await page.getByRole('combobox', { name: 'Choose horizontal alignment' }).click();
+	await page.getByRole('option', { name: "Auto — Layout's own" }).click();
+	await expect.poll(() => persistedSource(page)).not.toContain('align:');
 
 	await page.getByRole('combobox', { name: 'Choose how slides fit' }).click();
-	await page.getByRole('option', { name: /Heal and trim/ }).click();
+	await page.getByRole('option', { name: /Split by count and trim/ }).click();
 	await expect.poll(() => persistedSource(page)).toContain('\\nfit: trim\\n');
-	// Heal is the default — choosing it REMOVES the key.
+	// Measure and split is the default — choosing it REMOVES the key.
 	await page.getByRole('combobox', { name: 'Choose how slides fit' }).click();
-	await page.getByRole('option', { name: 'Auto — Heal' }).click();
+	await page.getByRole('option', { name: 'Auto — Measure and split' }).click();
 	await expect.poll(() => persistedSource(page)).not.toContain('fit:');
 });
 
 test('General: AI writes in writes ai-lang:', async ({ page }) => {
 	await openSection(page, 'General');
-	await page.getByRole('combobox', { name: 'Choose AI output language' }).click();
+	await page.getByRole('combobox', { name: 'Choose AI Language' }).click();
 	await page.getByRole('option', { name: /United Kingdom/ }).click();
 	await expect.poll(() => persistedSource(page)).toContain('\\nai-lang: en-GB\\n');
 });
 
 test('Motion: the exported-player switch appears with motion on and writes player-motion: off', async ({ page }) => {
 	await openSection(page, 'Motion');
-	const player = page.getByRole('switch', { name: 'Motion in the exported player' });
+	const player = page.getByRole('switch', { name: 'Player Motion' });
 	await expect(player).toHaveCount(0); // meaningless while motion is off
 	await page.getByRole('switch', { name: 'Chart motion' }).click();
 	await expect(player).toHaveAttribute('aria-checked', 'true');
@@ -74,9 +83,9 @@ test('the editor completes fit: values from the engine vocabulary', async ({ pag
 test('a commented value reads the way the engine reads it', async ({ page }) => {
 	await setEditorContent(page, '---\ntitle: Gap\nmotion: on\nfit: trim  # board pack\nplayer-motion: off # x\n---\n\n# Gap\n');
 	// `fit: trim  # board pack` reads as the Fit field's trim level, comment and all.
-	await expect(page.getByRole('combobox', { name: 'Choose how slides fit' })).toContainText('Heal and trim');
+	await expect(page.getByRole('combobox', { name: 'Choose how slides fit' })).toContainText('Split by count and trim');
 	await openSection(page, 'Motion');
-	await expect(page.getByRole('switch', { name: 'Motion in the exported player' })).toHaveAttribute('aria-checked', 'false');
+	await expect(page.getByRole('switch', { name: 'Player Motion' })).toHaveAttribute('aria-checked', 'false');
 });
 
 // The same four controls through the tablet and mobile ROUTES into deck settings, which
@@ -125,21 +134,21 @@ for (const [label, width, height] of [
 			await el.click();
 		};
 
-		await tap(page.getByRole('combobox', { name: 'Choose card row placement' }));
+		await tap(page.getByRole('combobox', { name: 'Choose vertical alignment' }));
 		await page.getByRole('option', { name: /Spread/ }).click();
-		await expect.poll(() => persistedSource(page)).toContain('\\ncards: spread\\n');
+		await expect.poll(() => persistedSource(page)).toContain('\\nalign: spread\\n');
 		await tap(page.getByRole('combobox', { name: 'Choose how slides fit' }));
-		await page.getByRole('option', { name: /Heal and trim/ }).click();
+		await page.getByRole('option', { name: /Split by count and trim/ }).click();
 		await expect.poll(() => persistedSource(page)).toContain('\\nfit: trim\\n');
 
 		await openSection(page, 'General');
-		await tap(page.getByRole('combobox', { name: 'Choose AI output language' }));
+		await tap(page.getByRole('combobox', { name: 'Choose AI Language' }));
 		await page.getByRole('option', { name: /United Kingdom/ }).click();
 		await expect.poll(() => persistedSource(page)).toContain('\\nai-lang: en-GB\\n');
 
 		await openSection(page, 'Motion');
 		await tap(page.getByRole('switch', { name: 'Chart motion' }));
-		await tap(page.getByRole('switch', { name: 'Motion in the exported player' }));
+		await tap(page.getByRole('switch', { name: 'Player Motion' }));
 		await expect.poll(() => persistedSource(page)).toContain('\\nplayer-motion: off\\n');
 	});
 }

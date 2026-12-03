@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/2852
 
 ```text
   P3 · [no ticket] The logo looks bigger on some slides than on others in the office export.
-       why now   — the owner's desktop check of Bilan; the `logo-finish` size axis (`logo-sm` 0.75x, `logo-lg` 1.5x) may set it per slide in the deck, or
+       why now   — the owner's desktop check of Bilan; the `logo:` size words (`logo-sm` 0.75x, `logo-lg` 1.5x) may set it per slide in the deck, or
                    the export sizes each logo picture on its own.
        where     — docs/src/lib/calco/capture.ts (addLogo, cached per logoKey) and reader.ts (logoFound rect); compare
                    with the Chrome PDF before changing anything.

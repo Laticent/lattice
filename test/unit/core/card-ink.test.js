@@ -1,5 +1,5 @@
 /**
- * lib/core/card-ink.mjs — which ink a thin spotlight card needs.
+ * lib/core/card-ink.mjs — which ink a thin full-bleed card needs.
  *
  *   1. the class readers and `needsInk`, the question the linter asks;
  *   2. the contrast arithmetic agrees with lib/core/color.js, and the ink choice follows the photo;
@@ -19,7 +19,7 @@ const hex = ([r, g, b]) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '
 
 test('class readers: the last word wins, and a level is a percent', async () => {
   const k = await load();
-  assert.equal(k.backingPercent(['image', 'spotlight']), null);
+  assert.equal(k.backingPercent(['image', 'full-bleed']), null);
   assert.equal(k.backingPercent(['image-card-soft']), 80);
   assert.equal(k.backingPercent(['image-card-sheer']), 55);
   assert.equal(k.backingPercent(['image-card-clear']), 0);
@@ -46,21 +46,21 @@ test('painted levels: pinned to the register, and a level with no CSS rule sets 
   }
 });
 
-test('needsInk: only a thin spotlight card with no ink, from the slide or the deck', async () => {
+test('needsInk: only a thin full-bleed card with no ink, from the slide or the deck', async () => {
   const k = await load();
-  assert.equal(k.needsInk(['image', 'spotlight', 'image-card-35']), true);
-  assert.equal(k.needsInk(['image', 'spotlight', 'image-card-clear']), true);
-  assert.equal(k.needsInk(['image', 'spotlight', 'image-card-sheer']), true, '55% is thin');
-  assert.equal(k.needsInk(['image', 'spotlight', 'image-card-60']), false, '60% is not');
-  assert.equal(k.needsInk(['image', 'spotlight', 'image-card-soft']), false);
-  assert.equal(k.needsInk(['image', 'spotlight']), false, 'a default card is solid');
-  assert.equal(k.needsInk(['image', 'spotlight', 'image-card-35', 'image-card-light']), false, 'an ink on the slide answers it');
-  assert.equal(k.needsInk(['image', 'spotlight'], ['image-card-35']), true, 'a thin deck backing counts');
-  assert.equal(k.needsInk(['image', 'spotlight'], ['image-card-35', 'image-card-dark']), false, 'a deck ink answers it');
-  assert.equal(k.needsInk(['image', 'spotlight', 'image-card-solid'], ['image-card-35']), false, 'the slide overrides the deck backing');
+  assert.equal(k.needsInk(['image', 'full-bleed', 'image-card-35']), true);
+  assert.equal(k.needsInk(['image', 'full-bleed', 'image-card-clear']), true);
+  assert.equal(k.needsInk(['image', 'full-bleed', 'image-card-sheer']), true, '55% is thin');
+  assert.equal(k.needsInk(['image', 'full-bleed', 'image-card-60']), false, '60% is not');
+  assert.equal(k.needsInk(['image', 'full-bleed', 'image-card-soft']), false);
+  assert.equal(k.needsInk(['image', 'full-bleed']), false, 'a default card is solid');
+  assert.equal(k.needsInk(['image', 'full-bleed', 'image-card-35', 'image-card-light']), false, 'an ink on the slide answers it');
+  assert.equal(k.needsInk(['image', 'full-bleed'], ['image-card-35']), true, 'a thin deck backing counts');
+  assert.equal(k.needsInk(['image', 'full-bleed'], ['image-card-35', 'image-card-dark']), false, 'a deck ink answers it');
+  assert.equal(k.needsInk(['image', 'full-bleed', 'image-card-solid'], ['image-card-35']), false, 'the slide overrides the deck backing');
   assert.equal(k.needsInk(['image', 'statement', 'image-card-35']), false, 'a statement ink is fixed');
   assert.equal(k.needsInk(['image', 'image-card-35']), false, 'a composition the slide does not name is not guessed');
-  assert.equal(k.needsInk(['image', 'image-card-35'], [], 'spotlight'), true, '...unless the caller knows it');
+  assert.equal(k.needsInk(['image', 'image-card-35'], [], 'full-bleed'), true, '...unless the caller knows it');
 });
 
 test('contrast agrees with lib/core/color.js', async () => {
@@ -116,28 +116,28 @@ test('the fills and inks restated here are the ones image.styles.css paints', as
   assert.equal(k.THIN_BACKING, 60);
 });
 
-test('lint: thin-card-no-ink warns on a thin spotlight card with no ink, and only then', () => {
+test('lint: thin-card-no-ink warns on a thin full-bleed card with no ink, and only then', () => {
   const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
-  const deck = (fm, cls) => `---\ntheme: indaco\n${fm}---\n\n<!-- _class: ${cls} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)\n`;
+  const deck = (fm, cls) => `---\ntheme: indaco\n${fm}---\n\n<!-- @meta{class=${cls}} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)\n`;
   const hits = (src) => lintText(src).filter((f) => f.rule === 'thin-card-no-ink');
-  const one = hits(deck('', 'image spotlight image-card-35'));
+  const one = hits(deck('', 'image full-bleed image-card-35'));
   assert.equal(one.length, 1, JSON.stringify(one));
   assert.equal(one[0].classToken, 'image-card-35');
   assert.match(one[0].message, /35%/);
-  assert.equal(hits(deck('', 'image spotlight image-card-35 image-card-light')).length, 0, 'an ink answers it');
-  assert.equal(hits(deck('', 'image spotlight image-card-65')).length, 0, '65% is not thin');
-  assert.equal(hits(deck('', 'image spotlight')).length, 0, 'a default card is solid');
+  assert.equal(hits(deck('', 'image full-bleed image-card-35 image-card-light')).length, 0, 'an ink answers it');
+  assert.equal(hits(deck('', 'image full-bleed image-card-65')).length, 0, '65% is not thin');
+  assert.equal(hits(deck('', 'image full-bleed')).length, 0, 'a default card is solid');
   assert.equal(hits(deck('', 'image statement image-card-35')).length, 0, 'a statement ink is fixed');
-  assert.equal(hits(deck('image-card: 35%\n', 'image spotlight')).length, 1, 'a thin deck backing counts');
-  assert.equal(hits(deck('image-card: 35% light\n', 'image spotlight')).length, 0, 'a deck ink answers it');
-  assert.equal(hits(deck('image-card: 35%\n', 'image spotlight image-card-solid')).length, 0, 'the slide overrides the deck');
-  assert.equal(hits(deck('', 'image statement spotlight image-card-30')).length, 0, 'the first composition word wins, as in the engine: this renders a statement');
-  assert.equal(hits(deck('', 'image spotlight statement image-card-30')).length, 1, '...and here it renders a spotlight');
+  assert.equal(hits(deck('image-card: 35%\n', 'image full-bleed')).length, 1, 'a thin deck backing counts');
+  assert.equal(hits(deck('image-card: 35% light\n', 'image full-bleed')).length, 0, 'a deck ink answers it');
+  assert.equal(hits(deck('image-card: 35%\n', 'image full-bleed image-card-solid')).length, 0, 'the slide overrides the deck');
+  assert.equal(hits(deck('', 'image statement full-bleed image-card-30')).length, 0, 'the first composition word wins, as in the engine: this renders a statement');
+  assert.equal(hits(deck('', 'image full-bleed statement image-card-30')).length, 1, '...and here it renders a full-bleed');
 });
 
 test('compositionOf reads a class list the way the engine does', () => {
   const { compositionOf } = require('../../../lib/core/card-ink-policy.mjs');
   const { compositionFromClass } = require('../../../lib/core/image-aspect');
-  const lists = [[], ['image-card-top'], ['spotlight'], ['full'], ['museum', 'split'], ['contain'], ['gallery', 'full'], ['full', 'statement']];
+  const lists = [[], ['image-card-top'], ['full-bleed'], ['full'], ['museum', 'split'], ['contain'], ['gallery', 'full'], ['full', 'statement']];
   for (const l of lists) assert.equal(compositionOf(l), compositionFromClass(l.join(' ')), l.join(' '));
 });

@@ -72,7 +72,7 @@ describe('theme-serialize', () => {
 
   /**
    * #1709 — `label` and `description` are free text (the description is MODEL-populated:
-   * Fabricate seeds it from the reply) and land inside the header's `/* … *​/` block.
+   * Foundry seeds it from the reply) and land inside the header's `/* … *​/` block.
    * Unescaped, two characters end that comment and the remainder of the field is live CSS
    * in a sheet that composes straight into the Studio's preview frame.
    *

@@ -8,7 +8,7 @@ backdrop: 60 clear
 ---
 
 <style>
-/* A fabricated finish, written in the shape Fabricate generates: a bold grid with a BAKED
+/* A Foundry finish, written in the shape Foundry generates: a bold grid with a BAKED
    60% strength and a BAKED clearance. Slides 7–8 show the register overriding that baked value. */
 section.finish.finish-graph {
   --fin-wash: none;
@@ -107,7 +107,7 @@ The graph grid at 40%, shown only in the bottom-left corner. The words sit on cl
 
 `finish-graph · backdrop-full backdrop-open`
 
-## A fabricated finish bakes its own mask.
+## A Foundry finish bakes its own mask.
 
 The **graph** finish bakes 60% strength and a clearance. Here `backdrop-full backdrop-open` discards both, and the grid runs right through the text.
 
@@ -129,4 +129,4 @@ Graph bakes 60% strength and a clearance. `spot-c` swaps only the mask for a cen
 
 `backdrop: 20–80 · clear · spot-* · open · full`
 
-Restraint for built-in and fabricated finishes, deck-wide or per slide.
+Restraint for built-in and Foundry finishes, deck-wide or per slide.

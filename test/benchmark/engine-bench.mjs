@@ -172,7 +172,7 @@ const datasets = [
   // open now. The row holds that path, which no gallery reaches.
   { name: 'unclosed html (div x8000)', src: `---\ntheme: indaco\n---\n\n# Pasted\n\n${'<div>\n'.repeat(8000)}`, theme: 'indaco' },
   // THE SLIDE-METADATA DOOR (engineering/decisions/2026-10-17-meta-record.md §1, §9 step 2): the same deck written with
-  // records (`<!-- {class=cards} -->`) instead of directive comments, so the pair says what the door
+  // records (`<!-- @meta{class=cards} -->`) instead of directive comments, so the pair says what the door
   // and the token expansion cost against the comments they replace. The claim is "no slower than comments, within the
   // variance band" (HARD RULE #19); the jargon row above is the comment arm, rendered from the same source.
   { name: 'records (jargon, every directive a record)', src: migrateMetaSource(jargon, { kit: META_KIT }).source, theme: 'crepuscolo' },
@@ -278,6 +278,11 @@ const cliDatasets = [
   // languages. HARD RULE #19(c). The workload signal is the slide count the render returns.
   { name: 'cli · cold engine, no fences (no browser)', deck: 'examples/portrait-roadmap.md', cold: true },
   { name: 'cli · cold engine, six languages (no browser)', deck: 'examples/code-plugin.md', cold: true },
+  // THE EXPORT-TO-MARP ROW, and the only place a Marp bundle is timed. The bundle ships the engine sheet prepared for Marp
+  // and the fonts it asks for; reading the 1.2 MB sheet for those on the CSS tokenizer cost about 200 ms an export until
+  // the build did it once (tools/build-marp-sheet.js, #3596 D5). HARD RULE #19(c). No browser: the bundle is files. The
+  // workload signal is the bundle's file count.
+  { name: 'cli · export to Marp (portrait-roadmap)', deck: 'examples/portrait-roadmap.md', marp: true },
 ];
 
 // A fresh Node process: load the engine and the palette, render the deck once, print its slide count.
@@ -292,7 +297,7 @@ const COLD_ENGINE = [
 function overflowingDeck(slides) {
   const body = Array.from({ length: 14 }, (_, j) =>
     `- Item ${j} title\n  - ${'A reasonably long body sentence that will push this slide well past its frame. '.repeat(3)}`).join('\n');
-  const one = (i) => `<!-- _class: checklist -->\n\n# Slide ${i} with a fairly long headline that keeps going\n\n${body}`;
+  const one = (i) => `<!-- @meta{layout=checklist} -->\n\n# Slide ${i} with a fairly long headline that keeps going\n\n${body}`;
   return `---\nmarp: true\ntheme: indaco\nform: on\n---\n\n`
     + Array.from({ length: slides }, (_, i) => one(i)).join('\n\n---\n\n') + '\n';
 }
@@ -752,6 +757,55 @@ async function collageTier() {
   return { summary };
 }
 
+// ── SLIDE FACTS TIER (the code door's HTML reader, on hostile slides) ────────
+//
+// `slideFacts` reads one slide's HTML for a code package, and a hostile slide (a 220 KB run of raw
+// elements, 40,000 closes that match nothing) must not make it rescan. The unit test holds that ON
+// WORK: test/unit/cli/slide-facts.test.js asserts that twice the input costs twice the characters
+// read (HARD RULE #32). This tier is where the SPEED goes (#19): it prints the same cases' median
+// ms beside the work count. REPORTED, never blessed or gated: the unit test already fails a rescan
+// on any machine, and a time here is only the record a later change is compared against.
+const SLIDE_FACTS_CASES = {
+  'a `<` that opens no tag': (n) => `<section><p>${'<"'.repeat(n)}</p></section>`,
+  'raw elements': (n) => `<section>${'<xmp></xmp>'.repeat(n)}</section>`,
+  'closes that match nothing': (n) => `<section>${'<svg>'.repeat(n)}${'</b>'.repeat(n)}</section>`,
+  'an unterminated quote': (n) => `<section><p a="${'<b>'.repeat(n)}</p></section>`,
+  'one tag with many quoted attributes': (n) => `<section><p ${'a="x" '.repeat(n)}>t</p></section>`,
+};
+async function slideFactsTier() {
+  let slideFacts;
+  try {
+    ({ slideFacts } = await import('../../lib/core/slide-facts.mjs'));
+  } catch {
+    slideFacts = null;
+  }
+  if (!slideFacts) {
+    console.log('\n=== SLIDE FACTS · not comparable (no slide-facts reader in this tree) ===');
+    return null;
+  }
+  const { charReads } = requireHere('../helpers/work-count.js');
+  const summary = [];
+  for (const [label, make] of Object.entries(SLIDE_FACTS_CASES)) {
+    const html = make(40000);
+    const { scanned, reads } = charReads(() => slideFacts(html));
+    for (let i = 0; i < 2; i++) slideFacts(html); // warm
+    const ms = [];
+    for (let i = 0; i < 7; i++) {
+      const t0 = process.hrtime.bigint();
+      slideFacts(html);
+      ms.push(Number(process.hrtime.bigint() - t0) / 1e6);
+    }
+    ms.sort((a, b) => a - b);
+    summary.push({ dataset: `slide facts · ${label}`, chars: html.length, work: scanned + reads, ms: ms[ms.length >> 1] });
+  }
+  console.log('\n=== SLIDE FACTS · the code door\'s reader on hostile slides (reported, not gated) ===');
+  console.log(`${'dataset'.padEnd(52)}${'chars'.padStart(9)}${'work'.padStart(10)}${'work/char'.padStart(11)}${'median ms'.padStart(11)}`);
+  for (const r of summary) {
+    console.log(`${r.dataset.padEnd(52)}${String(r.chars).padStart(9)}${String(r.work).padStart(10)}${(r.work / r.chars).toFixed(2).padStart(11)}${r.ms.toFixed(2).padStart(11)}`);
+  }
+  return { summary };
+}
+
 // ── SPLIT TIER (Fluid: the structural split, through Fluido's plan) ──────────
 //
 // `structuralSplit` is the one preprocessor every surface calls, and Fluido's `planSlide` makes its
@@ -1098,9 +1152,9 @@ async function memoTier() {
   }
   const photo = (k) => `![bg](data:image/jpeg;base64,${String.fromCharCode(65 + k).repeat(5_000_000)})`;
   let slides = [
-    '<!-- _class: title -->\n\n# Phone photos',
-    ...[0, 1, 2].map((k) => `<!-- _class: image -->\n\n\`Photo ${k + 1}\`\n\n## A phone photo\n\n${photo(k)}`),
-    '<!-- {layout=cards} -->\n\n## Plain\n\n- One\n  - body',
+    '<!-- @meta{layout=title} -->\n\n# Phone photos',
+    ...[0, 1, 2].map((k) => `<!-- @meta{layout=image} -->\n\n\`Photo ${k + 1}\`\n\n## A phone photo\n\n${photo(k)}`),
+    '<!-- @meta{layout=cards} -->\n\n## Plain\n\n- One\n  - body',
     '## End\n\nText.',
   ];
   // The linter's rules, the editor and the outline each cut the whole deck into chunks: 35 cuts of one deck per edit,
@@ -1167,7 +1221,7 @@ async function memoTier() {
     // address. The shortcut once wrote it into the record's text for the record reader to parse again (2.5 s against 1.5 s
     // for the same deck as `![bg]`, media-plugins.md §9, 2026-11-16); `recordChars` is the record text the reader was handed per render.
     if (elision.readStats.recordChars !== undefined) {
-      const described = [0, 1, 2].map((k) => `<!-- _class: image -->\n\n## A phone photo\n\n![Photo ${k + 1}](data:image/jpeg;base64,${String.fromCharCode(65 + k).repeat(3_500_000)} "Taken on a phone")`).join('\n\n---\n\n');
+      const described = [0, 1, 2].map((k) => `<!-- @meta{layout=image} -->\n\n## A phone photo\n\n![Photo ${k + 1}](data:image/jpeg;base64,${String.fromCharCode(65 + k).repeat(3_500_000)} "Taken on a phone")`).join('\n\n---\n\n');
       engine.render(described);
       const rec = { ...elision.readStats };
       const shortcutTimes = [];
@@ -1183,6 +1237,66 @@ async function memoTier() {
   }
   console.log('\n=== META-MEMO · slide-metadata reads per keystroke on a deck of phone photos ===');
   for (const r of summary) console.log(`${r.dataset.padEnd(48)}${JSON.stringify(r.work).padEnd(40)}${r.ms.toFixed(3).padStart(11)}${r.p95.toFixed(3).padStart(9)}`);
+  return { summary };
+}
+
+// ── CSS-CHECK TIER (Segno's trust levels: `checkCss` and the two gates that call it) ─────────
+//
+// `checkCss` (lib/core/css-check.js, engineering/decisions/2026-12-02-segno-css-trust-levels.md) runs where CSS comes in:
+// the Studio's editor runs `gateCss` on every change to a draft, with no debounce, and the CLI re-gates every installed
+// package at every render. Each row times one call on a fresh string (an editor hands one per keystroke, so the one-sheet
+// memo in css-scan.js never hits across calls) over the sheets the decision note names: the largest shipped sheet
+// (chart-family, the Foundry path, whose bar is 28.5 ms), a palette, the 168 tracked sheets, and a hostile set.
+//
+// IT GATES ON WORK, like the split tier: `findings` (the findings each row's call returns, summed) is the same on every
+// machine, so a moved count is a behavior change to re-bless with the PR saying why. `ms` and `p95` are the cost record.
+const CSS_CHECK_HOSTILE = {
+  ':is( x 20,000': `section.x ${':is('.repeat(20000)}a${')'.repeat(20000)} {}`,
+  'filler 1 MB': `section.x { color: var(--a) }\n${'section.x .a { padding: var(--s); }\n'.repeat(29000)}`,
+  'nesting budget': `section.x{${'& a, & b{'.repeat(6)}${'.c{}'.repeat(3000)}${'}'.repeat(7)}`,
+};
+async function cssCheckTier() {
+  const req = createRequire(import.meta.url);
+  let checkCss;
+  try {
+    ({ checkCss } = req(join(ROOT, 'lib/core/css-check.js')));
+  } catch {
+    console.log('\n=== CSS CHECK · not comparable (no lib/core/css-check.js in this tree) ===');
+    return { summary: [] };
+  }
+  const { gateCss } = req(join(ROOT, 'lib/layout/gate.js'));
+  const { gateThemeCss } = req(join(ROOT, 'lib/theme/gate.js'));
+  const { execFileSync } = await import('node:child_process');
+  const read = (f) => readFileSync(join(ROOT, f), 'utf8');
+  const chart = read('lib/plugins/chart-family/chart-family.styles.css');
+  const palette = read('themes/indaco/indaco.css');
+  const corpus = execFileSync('git', ['ls-files', 'themes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').map(read);
+  let k = 0;
+  // A different string each call, the same work: a trailing comment the checks skip and the count reads as nothing.
+  const fresh = (css) => `${css}\n/* ${k++} */`;
+  const rows = [
+    ['gateCss · chart-family', (c) => gateCss(c, 'chart-family').findings.length, [chart]],
+    ['untrusted · chart-family', (c) => checkCss(c, { component: 'chart-family' }).findings.length, [chart]],
+    ['trusted · chart-family', (c) => checkCss(c, { trust: 'trusted' }).findings.length, [chart]],
+    ['gateThemeCss · indaco', (c) => gateThemeCss(c).findings.length, [palette]],
+    [`untrusted · ${corpus.length} sheets`, (c) => checkCss(c, { component: null }).findings.length, corpus],
+    [`trusted · ${corpus.length} sheets`, (c) => checkCss(c, { trust: 'trusted' }).findings.length, corpus],
+  ];
+  for (const [name, css] of Object.entries(CSS_CHECK_HOSTILE)) {
+    rows.push([`untrusted · ${name}`, (c) => checkCss(c, { component: 'x' }).findings.length, [css]]);
+    rows.push([`trusted · ${name}`, (c) => checkCss(c, { trust: 'trusted' }).findings.length, [css]]);
+  }
+  const summary = [];
+  for (const [name, fn, sheets] of rows) {
+    const runs = sheets.length > 1 ? 5 : 15;
+    let findings = 0;
+    for (const c of sheets) findings += fn(fresh(c));
+    const t = timeRuns(runs, () => { for (const c of sheets) fn(fresh(c)); });
+    summary.push({ dataset: `css · ${name}`, findings, ms: t.ms, p95: t.p95 });
+  }
+  console.log('\n=== CSS CHECK · checkCss at each trust level, and the gates that call it ===');
+  console.log(`${'dataset'.padEnd(40)}${'findings'.padStart(10)}${'median ms'.padStart(11)}${'p95 ms'.padStart(9)}`);
+  for (const r of summary) console.log(`${r.dataset.padEnd(40)}${String(r.findings).padStart(10)}${r.ms.toFixed(2).padStart(11)}${r.p95.toFixed(2).padStart(9)}`);
   return { summary };
 }
 
@@ -1868,7 +1982,7 @@ async function cliTier() {
   // print tier uses for jspdf).
   const { pageCount } = req(join(ROOT, 'test/helpers/pdf.js'));
   const { execFileSync, execSync } = await import('node:child_process');
-  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { mkdtempSync, readdirSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   // The image-set row's workload signal. Reading the central-directory entry count off the
   // zip's End Of Central Directory record needs no unzip and no dependency; like the PDF
@@ -1902,7 +2016,18 @@ async function cliTier() {
   // path — see its dataset comment. `pages` is the workload signal: a PDF's page count, or
   // for a zip the number of entries, either of which moving means the row is measuring a
   // different amount of work and must be re-blessed rather than compared.
-  function renderOnce({ deck, out: outName = 'out.pdf', args = [], cold = false }) {
+  function renderOnce({ deck, out: outName = 'out.pdf', args = [], cold = false, marp = false }) {
+    if (marp) {
+      const dir = mkdtempSync(join(tmpdir(), 'bench-marp-'));
+      try {
+        execFileSync(process.execPath, [join(ROOT, 'tools/export-marp.js'), join(ROOT, deck), join(dir, 'b'), '--no-agent'], {
+          cwd: ROOT, env, stdio: ['ignore', 'ignore', 'pipe'], timeout: 120000,
+        });
+        return readdirSync(join(dir, 'b'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
     if (cold) {
       const out = execFileSync(process.execPath, ['-e', COLD_ENGINE, join(ROOT, deck)], { cwd: ROOT, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
       return Number(out.trim());
@@ -1965,7 +2090,7 @@ async function cliTier() {
 // Wall-clock numbers are machine-relative, so the baseline is a ratchet, not an
 // absolute: --bless writes it, --check compares against it but never trips inside
 // the variance band — max(tolerancePct, baseline RME + current RME) — only a real,
-// out-of-noise slowdown fails. See engineering/workflow.md §Performance.
+// out-of-noise slowdown fails. See engineering/workflow/performance.md §Performance.
 const round2 = (n) => Math.round(n * 100) / 100;
 
 /**
@@ -2023,7 +2148,7 @@ function comparableMachine(base, here, probeNow) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, collageSummary = null, splitSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, collageSummary = null, splitSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2132,6 +2257,8 @@ function blessBaseline(summary, render, opts = {}) {
   // THE META-MEMO TIER BLESSES ITS WORK COUNT; `ms` is commentary.
   const memoOut = tierRows(memoSummary?.length ? memoSummary : null, 'memoDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   // THE SQUADRA TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the split tier.
+  // THE CSS-CHECK TIER BLESSES ITS WORK COUNT; `ms` and `p95` are the cost record, as in the split tier.
+  const cssCheckOut = tierRows(cssCheckSummary?.length ? cssCheckSummary : null, 'cssCheckDatasets', (s) => ({ findings: s.findings, ms: round2(s.ms), p95: round2(s.p95) }));
   const squadraOut = tierRows(squadraSummary?.length ? squadraSummary : null, 'squadraDatasets', (s) => ({
     passes: s.passes, applied: s.applied, findings: s.findings, ops: s.ops, ms: Math.round(s.ms * 1000) / 1000, p95: Math.round(s.p95 * 1000) / 1000,
   }));
@@ -2164,7 +2291,7 @@ function blessBaseline(summary, render, opts = {}) {
       + 'TIMING gates only when the checking machine matches `blessedOn` AND reads the calibration probe '
       + 'within band — there it compares `ms`, the tightest signal. Anywhere else the timing is REPORTED '
       + 'as `index` (dataset ms ÷ probe ms, which divides clock speed out) and does not gate. '
-      + 'See engineering/workflow.md §Performance.',
+      + 'See engineering/workflow/performance.md §Performance.',
     tolerancePct: TOLERANCE_PCT,
     // What the indices are relative to. Recorded so a reader can convert an index
     // back to this machine's milliseconds, and so a wildly different probe reading
@@ -2212,6 +2339,8 @@ function blessBaseline(summary, render, opts = {}) {
     ...(memoOut ? { memoDatasets: memoOut } : {}),
     // Squadra: the fix driver's passes and fixes, hostile-input ops, compile cost. Blessed on every bless.
     ...(squadraOut ? { squadraDatasets: squadraOut } : {}),
+    // checkCss at each trust level, and the gates that call it: findings gated, timings recorded. Blessed on every bless.
+    ...(cssCheckOut ? { cssCheckDatasets: cssCheckOut } : {}),
     // The inline-code dispatcher per span, as a paired ratio against the retired kernel.
     // Blessed on every bless.
     ...(inlineOut ? { inlineDatasets: inlineOut } : {}),
@@ -2229,6 +2358,7 @@ function blessBaseline(summary, render, opts = {}) {
   if (filoSummary?.length) wrote.push(`${filoSummary.length} filo`);
   if (memoSummary?.length) wrote.push(`${memoSummary.length} meta-memo`);
   if (squadraSummary?.length) wrote.push(`${squadraSummary.length} squadra`);
+  if (cssCheckSummary?.length) wrote.push(`${cssCheckSummary.length} css-check`);
   if (inlineSummary?.length) wrote.push(`${inlineSummary.length} inline`);
   console.log(`\nBlessed baseline → test/benchmark/baseline.json (${wrote.join(' + ')} datasets).`);
 }
@@ -2309,6 +2439,7 @@ function checkBaseline(summary, render, opts = {}) {
   const filoSummary = opts.filoSummary ?? null;
   const memoSummary = opts.memoSummary ?? null;
   const squadraSummary = opts.squadraSummary ?? null;
+  const cssCheckSummary = opts.cssCheckSummary ?? null;
   const inlineSummary = opts.inlineSummary ?? null;
   const inlineSkipped = opts.inlineSkipped ?? null;
   const confirming = opts.confirming ?? null;
@@ -2710,6 +2841,29 @@ function checkBaseline(summary, render, opts = {}) {
     }
   }
 
+  // THE CSS-CHECK TIER. Gates on WORK: the findings each row returns are deterministic, so a moved count is a behavior
+  // change of the checks, to re-bless with the PR saying why.
+  if (cssCheckSummary?.length) {
+    console.log('\n=== CSS CHECK \u00b7 findings vs committed baseline ===');
+    for (const s2 of cssCheckSummary) {
+      const b = base.cssCheckDatasets?.[s2.dataset];
+      if (!b) {
+        drift = true;
+        console.log(`${s2.dataset.padEnd(40)}  NEW (re-bless)`);
+        continue;
+      }
+      const moved = b.findings !== s2.findings;
+      if (moved) drift = true;
+      console.log(`${s2.dataset.padEnd(40)}  findings ${b.findings} \u2192 ${s2.findings}  ${moved ? 'MOVED (re-bless, and say why)' : 'ok'}`);
+    }
+    for (const name of Object.keys(base.cssCheckDatasets ?? {})) {
+      if (!cssCheckSummary.some((s2) => s2.dataset === name)) {
+        drift = true;
+        console.log(`${name.padEnd(40)}  MISSING (re-bless)`);
+      }
+    }
+  }
+
   // THE SQUADRA TIER. Gates on WORK: passes, fixes applied, findings and ops are deterministic, so a
   // moved count is a behavior change to re-bless with the PR saying why; more ops is a regression.
   if (squadraSummary?.length) {
@@ -2977,12 +3131,16 @@ async function main() {
   const collage = await collageTier();
   // In-process (~3s), and blessed on its work counts: the structural split's cost record (Fluid).
   const split = await splitTier();
+  // In-process (~3s), REPORTED only: the code door's HTML reader on hostile slides (its gate is the unit test's work count).
+  const slideFactsT = await slideFactsTier();
   // In-process (~3s), and blessed on its work counts: the undo history's HARD RULE #19 record.
   const filoT = await filoTier();
   // In-process (~1s), and blessed on its work count: the slide-metadata memo's HARD RULE #19 record.
   const memoT = await memoTier();
   // In-process (~3s), and blessed on its work counts: Squadra's HARD RULE #19 record.
   const squadra = await squadraTier();
+  // In-process (~10s), and blessed on its work counts: Segno's CSS trust levels' HARD RULE #19 record.
+  const cssCheck = await cssCheckTier();
   // Its own process (~5s), and blessed: the inline-code dispatcher's HARD RULE #19 record.
   const inline = await inlineSpanTier(inlineRuns);
   const exp = wantExport ? await exportTier() : null;
@@ -2992,7 +3150,7 @@ async function main() {
   const cli = wantCli ? await cliTier() : null;
   if (wantBless) {
     blessBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
   if (wantCheck && wantBless) {
@@ -3016,7 +3174,7 @@ async function main() {
     // Cost is paid only when something already looks red, so a green run is
     // unchanged. Noise is not correlated across passes; a real regression is.
     const pass1 = checkBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
     if (pass1.regressedDatasets.length) {
       // ONLY THE RENDER TIER IS RE-MEASURED. `renderTier()` is what pass 2 runs, and it is
@@ -3108,7 +3266,7 @@ async function main() {
   // result, leaving the memo's regression guard reachable only when a human typed
   // `npm run bench:check`. The comparator does not read it yet; shipping the data
   // is the half that belongs to this file.
-  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, collage, split, squadra, inline, export: exp, print, diagrams, cli }, null, 2));
+  if (asJson) console.log('\n' + JSON.stringify({ render, edit, flowchart: flow, collage, split, slideFacts: slideFactsT, squadra, inline, export: exp, print, diagrams, cli }, null, 2));
   const missing = [
     !wantExport && '--export (rasterize tier, ~2 min)',
     !wantPrint && '--print (print re-place tier, ~11 min)',

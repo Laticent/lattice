@@ -3,9 +3,9 @@ marp: true
 theme: indaco
 pagination: true
 header: "Lattice · Spectrum keys"
-footer: "spectrum: solid left band · card-spectrum: solid band · trim-spectrum: mono"
-spectrum: solid left band
-card-spectrum: solid band
+footer: "spectrum: solid left thick · card-spectrum: solid thick · trim-spectrum: mono"
+spectrum: solid left thick
+card-spectrum: solid thick
 trim-spectrum: mono
 ---
 
@@ -21,17 +21,17 @@ Three keys now set the spectrum, each with one word per part: the slide edge, th
 
 <!-- @meta{layout=content} -->
 
-`spectrum: solid left band`
+`spectrum: solid left thick`
 
 ## The slide edge takes a style, an edge and a weight
 
-This deck writes `spectrum: solid left band`, so every slide carries a heavy solid band on its left edge. The words go in any order, and a part left out keeps its default.
+This deck writes `spectrum: solid left thick`, so every slide carries a heavy solid band on its left edge. The words go in any order, and a part left out keeps its default.
 
 ---
 
 <!-- @meta{layout=content, class=spectrum-hairline} -->
 
-`_class: spectrum-hairline`
+`class=spectrum-hairline`
 
 ## One slide can change one part and keep the rest
 
@@ -41,7 +41,7 @@ This slide adds `spectrum-hairline`, so its stripe drops to one pixel. It stays 
 
 <!-- @meta{layout=content, class=spectrum-top spectrum-regular} -->
 
-`_class: spectrum-top spectrum-regular`
+`class=spectrum-top spectrum-regular`
 
 ## The default of each part is a class of its own
 
@@ -51,7 +51,7 @@ This slide adds `spectrum-hairline`, so its stripe drops to one pixel. It stays 
 
 <!-- @meta{layout=cards-grid, class=three} -->
 
-`card-spectrum: solid band`
+`card-spectrum: solid thick`
 
 ## Each card carries a stripe of its own
 
@@ -66,7 +66,7 @@ This slide adds `spectrum-hairline`, so its stripe drops to one pixel. It stays 
 
 <!-- @meta{layout=cards-grid, class=three with-card-spectrum card-spectrum-top card-spectrum-hairline} -->
 
-`_class: with-card-spectrum card-spectrum-top card-spectrum-hairline`
+`class=with-card-spectrum card-spectrum-top card-spectrum-hairline`
 
 ## The card stripe keeps its own three parts
 
@@ -95,7 +95,7 @@ This slide adds `spectrum-hairline`, so its stripe drops to one pixel. It stays 
 
 <!-- @meta{layout=content, class=dark} -->
 
-`spectrum: solid left band · dark`
+`spectrum: solid left thick · dark`
 
 ## The band holds its place on a dark slide
 

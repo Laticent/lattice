@@ -5,7 +5,7 @@ pagination: true
 header: "Lattice · image card controls"
 ---
 
-<!-- @meta{layout=image, class=spotlight} -->
+<!-- @meta{layout=image, class=full-bleed} -->
 
 ## The default card sits bottom left.
 
@@ -15,7 +15,7 @@ Solid, medium, theme ink. Every control below changes one thing about it.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-top-right image-card-sm} -->
+<!-- @meta{layout=image, class=full-bleed image-card-top-right image-card-sm} -->
 
 ## A small card, top right.
 
@@ -25,7 +25,7 @@ The small card steps the type down, so the photo carries the slide.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-bottom image-card-soft image-card-light} -->
+<!-- @meta{layout=image, class=full-bleed image-card-bottom image-card-soft image-card-light} -->
 
 ## A soft dark card, centered low.
 
@@ -37,7 +37,7 @@ The small card steps the type down, so the photo carries the slide.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-top-left image-card-sheer image-card-dark} -->
+<!-- @meta{layout=image, class=full-bleed image-card-top-left image-card-sheer image-card-dark} -->
 
 ## A sheer light card, top left.
 
@@ -47,7 +47,7 @@ The small card steps the type down, so the photo carries the slide.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight image-card-center image-card-lg} -->
+<!-- @meta{layout=image, class=full-bleed image-card-center image-card-lg} -->
 
 ## image-card-lg lets the message lead.
 
@@ -87,7 +87,7 @@ For a bright photo, the title goes dark and the scrim turns light.
 
 ---
 
-<!-- @meta{layout=image, class=spotlight compact image-card-compact image-card-sm image-card-bottom-right} -->
+<!-- @meta{layout=image, class=full-bleed compact image-card-compact image-card-sm image-card-bottom-right} -->
 
 ## image-card-compact tightens the card.
 

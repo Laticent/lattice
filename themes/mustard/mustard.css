@@ -106,7 +106,7 @@
   /* THE STATUS FILLS (base.tokens.css § STATUS, IN TWO JOBS). One solid per status. On the light face a deep fill that
    * clears 4.5:1 against every surface it sits on, so it reads at the back of a lit hall (`npm run check:glance`). On
    * the dark face a chart solid like the categories beside it (lib/theme/chart-solids.js): white at 4.6:1 on it, 3:1
-   * off the slide, done deepest and at risk lightest. `marks: pigment muted|vivid` picks the intensity. The hues are
+   * off the slide, done deepest and at risk lightest. `color-intensity: muted|vivid` picks the intensity. The hues are
    * this theme's own brand and chart colors (held inside the status bands on dark); the trio keeps at least half of
    * its recorded colorblind separation (test/fixtures/status-fill-cvd-baseline.json); the a11y palettes carry the
    * full floors. The two exceptions also wear a SIGNAL ring. Solved by tools/curate-status-triplets.js. */
@@ -159,7 +159,7 @@
    *   dark   --accent's dark arm is near-white, and with canvas-relative poles
    *          (#1697) --seq-600..900 climb toward WHITE on a dark canvas, so an
    *          anchor parked up there leaves --seq-700 within 1.5:1 of --seq-500
-   *          and `word-cloud spectrum`'s three tiers stop reading as three.
+   *          and `word-cloud gradient`'s three tiers stop reading as three.
    *          #BC912D is --accent's dark hue and chroma at OKLab L 0.68.
    * See base.tokens.css § Sequential ramp. */
   --seq-500: light-dark(#7B5A00, #BC912D);

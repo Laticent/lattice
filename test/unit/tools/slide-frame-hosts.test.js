@@ -122,7 +122,7 @@ test('the slide hosts that wrap their own box use the shared frame, and nothing 
 		'docs/src/components/studio/preview-pool.tsx': /data-slide-frame[^\n]*slideFrameStyle\('flat'\)/,
 		'docs/src/components/studio/StudioShell.tsx': /data-slide-frame[\s\S]*slideFrameShadow\('card'\)/,
 		'docs/src/components/studio/PresentOverlay.tsx': /data-slide-frame[^\n]*slideFrameStyle\('stage'\)/,
-		'docs/src/components/landing/RestyleShowcase.tsx': /data-slide-frame\s*style=\{slideFrameStyle\('stage'\)\}/,
+		'docs/src/components/landing/RestyleShowcase.tsx': /data-slide-frame\s*style=\{slideFrameStyle\('tile'\)\}/,
 		'docs/src/components/landing/sections.tsx': /data-slide-frame\s*style=\{slideFrameStyle\('tile'\)\}/,
 		'docs/src/playground/specimen.js': /slideFrameShadow\('tile'\)[\s\S]*data-slide-frame/,
 		'docs/src/pages/studio.astro': /\.ssr-slidebox\{[^}]*box-shadow:\$\{slideFrameShadow\('card'\)\}/,

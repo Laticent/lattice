@@ -106,7 +106,7 @@ test('CAPITALIZE: a colored span in the middle of a word changes nothing about t
 });
 
 test("LINE METRICS: an SVG run in a face with ascent/descent overrides carries them, so the writer's baseline is the browser's", async () => {
-  // Newsreader in `typography: ledger` has `ascent-override: 98%; descent-override: 26%` while its file says 0.735 / 0.265.
+  // Newsreader in `typography: editorial` has `ascent-override: 98%; descent-override: 26%` while its file says 0.735 / 0.265.
   // The writer placed an SVG run's baseline from the file's ratio inside the browser's glyph box, 0.12 em high.
   const font = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'assets', 'fonts', 'newsreader-400.woff2')).toString('base64');
   const face = (name, extra) => `@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${font}) format('woff2');${extra}}`;

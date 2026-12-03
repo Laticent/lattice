@@ -1,0 +1,189 @@
+name: Component matrix after merge
+
+# The component matrix (tools/conformance-render.js --profiles), run once per squash commit on main,
+# AFTER the merge. engineering/decisions/2026-11-29-check-the-seam.md §6 C3, option D: the owner's
+# pick on 2026-12-01 (command center event c5090ba1), with a typed OK for this file.
+#
+# WHY AFTER THE MERGE. The owner's hard constraint is that nothing may add time to merges. This
+# workflow is not a check on any PR and never runs in the merge queue, so it cannot delay one. It
+# shares only runners with the queue: one job per merge that can move a matrix cell.
+#
+# ONE PUSH, EVERY MERGE IN IT. The queue can land up to 3 squash commits in one push, so the job
+# reads the push's range, `github.event.before..HEAD`, not `HEAD^..HEAD`, and its report goes to
+# every pull request in that range.
+#
+# WHAT IT RUNS. tools/matrix-scope.js reads the range's diff:
+#   · none    no path can move a cell: the job stops after the checkout;
+#   · local   only component folders changed: those components, on every profile and size;
+#   · shared  anything else: the reference profile and every gallery, at every size.
+# It renders the push and the commit before it the same way and posts only the cells the push made
+# fail (`--delta`), as a comment on the merged PRs. A failure that was already on main is not
+# repeated. The commit before is built as its own tree, with its own @laticent/* workspaces
+# (tools/lib/base-tree.mjs renderTree), so a change made through those libraries shows.
+#
+# REPORT-ONLY. A finding never fails this job. Each render has its own timeout and goes on past a
+# crash, so a merge always gets its summary. No concurrency group: a cancelled run would drop a
+# merge's report.
+#
+# Each commit's pull request is found through `commits/{sha}/pulls`.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'engineering/**'
+      - 'design/**'
+      - 'followups.d/**'
+      - 'changelog.d/**'
+      - '.changeset/**'
+      - 'backlog.d/**'
+      - 'examples/**'
+      - '.claude/**'
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    name: matrix (after merge)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Which cells can this push move?
+        id: scope
+        # Before npm ci on purpose: the scope tool loads only the manifests, so a push that moves no
+        # cell costs a checkout and a few seconds. The range starts at the commit before the push;
+        # when that cannot be fetched (a new branch), at HEAD^.
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base="$BEFORE"
+          if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ] || ! git fetch -q --no-tags --depth=1 origin "$base"; then
+            base=$(git rev-parse HEAD^)
+          fi
+          json=$(node tools/matrix-scope.js "$base")
+          echo "$json"
+          echo "scope=$(node -p "JSON.parse(process.argv[1]).scope" "$json")" >> "$GITHUB_OUTPUT"
+          echo "components=$(node -p "JSON.parse(process.argv[1]).components.join(',')" "$json")" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "parent=$(git rev-parse --short=9 "$base")" >> "$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse --short=9 HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Cache Puppeteer browser
+        if: steps.scope.outputs.scope != 'none'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install poppler-utils (pdfinfo) + color emoji font
+        # The same package list as the integration shards, so this restores the entry apt-cache-warm.yml keeps on main.
+        if: steps.scope.outputs.scope != 'none'
+        uses: ./.github/actions/apt-cached
+        with:
+          packages: poppler-utils imagemagick fonts-noto-color-emoji
+      - if: steps.scope.outputs.scope != 'none'
+        run: npm ci
+        timeout-minutes: 10
+      - if: steps.scope.outputs.scope != 'none'
+        uses: ./.github/actions/puppeteer-chrome
+        timeout-minutes: 5
+      - name: One browser for both sides
+        # The commit before may pin another puppeteer, whose browser is not downloaded here, so both
+        # renders launch this one. A browser change is therefore not compared.
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          set -euo pipefail
+          # executablePath() is a Promise in this puppeteer, a string in older ones.
+          chrome=$(node -e "Promise.resolve(require('puppeteer').executablePath()).then((p) => console.log(p))")
+          test -x "$chrome" || { echo "::warning::no browser at '$chrome'; each side uses its own default"; exit 0; }
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Build (the merge)
+        if: steps.scope.outputs.scope != 'none'
+        run: npm run build
+      - name: Matrix at the merge
+        if: steps.scope.outputs.scope != 'none'
+        timeout-minutes: 28
+        continue-on-error: true
+        env:
+          SCOPE: ${{ steps.scope.outputs.scope }}
+          COMPONENTS: ${{ steps.scope.outputs.components }}
+        run: |
+          if [ "$SCOPE" = local ]; then args=(--only="$COMPONENTS"); else args=(--profile=reference --cells=all); fi
+          node tools/conformance-render.js --profiles "${args[@]}" --json="$RUNNER_TEMP/head.json" | tail -n 3
+      - name: Build (the commit before)
+        id: parent
+        if: steps.scope.outputs.scope != 'none'
+        continue-on-error: true
+        env:
+          BASE: ${{ steps.scope.outputs.base }}
+        run: node tools/matrix-scope.js --tree="$BASE" "$RUNNER_TEMP/parent"
+      - name: Matrix at the commit before
+        # Only on a tree that built: a missing render bundle would crash every cell there and hide
+        # every failure here.
+        if: steps.scope.outputs.scope != 'none' && steps.parent.outcome == 'success'
+        timeout-minutes: 28
+        continue-on-error: true
+        env:
+          SCOPE: ${{ steps.scope.outputs.scope }}
+          COMPONENTS: ${{ steps.scope.outputs.components }}
+        run: |
+          cd "$RUNNER_TEMP/parent"
+          if [ "$SCOPE" = local ]; then args=(--only="$COMPONENTS"); else args=(--profile=reference --cells=all); fi
+          node tools/conformance-render.js --profiles "${args[@]}" --json="$RUNNER_TEMP/parent.json" | tail -n 3
+      - name: Report the cells this push made fail
+        if: steps.scope.outputs.scope != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCOPE: ${{ steps.scope.outputs.scope }}
+          HEAD_SHA: ${{ steps.scope.outputs.head }}
+          PARENT_SHA: ${{ steps.scope.outputs.parent }}
+          BASE: ${{ steps.scope.outputs.base }}
+        run: |
+          set +e
+          report="$RUNNER_TEMP/report.md"
+          if [ ! -f "$RUNNER_TEMP/head.json" ]; then
+            printf '### Component matrix: no report\n\nThe render at %s did not finish; see this run'"'"'s log.\n' "$HEAD_SHA" > "$report"
+          else
+            node tools/conformance-render.js --delta="$RUNNER_TEMP/head.json" --against="$RUNNER_TEMP/parent.json" \
+              --scope-name="$SCOPE" --head-sha="$HEAD_SHA" --parent-sha="$PARENT_SHA" --json="$RUNNER_TEMP/new.json" > "$report"
+          fi
+          # Every pull request merged in this push.
+          prs=$(for sha in $(gh api "repos/${GITHUB_REPOSITORY}/compare/${BASE}...${GITHUB_SHA}" --jq '.commits[].sha'); do
+            gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/pulls" --jq '.[0].number // empty'
+          done | sort -un | tr '\n' ' ')
+          if [ "$(wc -w <<< "$prs")" -gt 1 ]; then
+            printf '\nThis push merged %s; the report covers them together.\n' "$(sed 's/[0-9][0-9]*/#&/g' <<< "$prs")" >> "$report"
+          fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          # Comment only when there is something to act on: new failures, or a merge render that did
+          # not finish. A clean push gets its summary, not a comment.
+          if grep -qE '^### Component matrix: ([0-9]|no report)' "$report"; then
+            printf '\n[run](%s/%s/actions/runs/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$report"
+            [ -n "$prs" ] || echo "::warning::no pull request found for ${BASE}..${GITHUB_SHA}"
+            for pr in $prs; do
+              gh api "repos/${GITHUB_REPOSITORY}/issues/${pr}/comments" -F body=@"$report" > /dev/null || echo "::warning::could not comment on #${pr}"
+            done
+          fi
+      - name: Keep the reports
+        if: always() && steps.scope.outputs.scope != 'none'
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-merge-${{ steps.scope.outputs.head }}
+          path: |
+            ${{ runner.temp }}/head.json
+            ${{ runner.temp }}/parent.json
+            ${{ runner.temp }}/new.json
+            ${{ runner.temp }}/report.md
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 30

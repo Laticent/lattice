@@ -25,7 +25,7 @@ not say what a pass proves.
 | **Unit** | Does the logic work, with everything around it controlled? | `node --test` (`npm test`, `test:<scope>`); vitest with jsdom in `docs/` (`cd docs && npm test`) |
 | **Integration** | Do the parts work together with real, local resources? | `npm run test:integration`: the renderers, PDF page counts, marp-cli |
 | **System** | Does the assembled product behave as it will for real users? | Playwright e2e on the built site across Chromium, WebKit and Gecko; the platform suites on real macOS, Windows and iOS Simulator; the nightlies |
-| **Experience** | Can a person reach the outcome they wanted? | screenshots at 1440, 820 and 390 px; visual review; the owner's export sign-off (CLAUDE.md QUALITY BAR); the raise loop (`workflow.md` §The raise loop) |
+| **Experience** | Can a person reach the outcome they wanted? | screenshots at 1440, 820 and 390 px; visual review; the owner's export sign-off (CLAUDE.md QUALITY BAR); the raise loop (`workflow/pre-merge-card.md` §The raise loop) |
 | **Safety** | Can the product cause harm, whatever its parts each do? | the sanitizer gates (#22), the `os-sandbox-measure` suite, the OpenRouter guard (#24), CodeQL |
 
 - **Fidelity** is how close a test's conditions are to the real thing. Every tier below production
@@ -76,6 +76,14 @@ produce the slides we expect, with the page count we expect.
   differ on macOS and Windows.
 - **No user.** Nobody types, taps or scrolls. Interaction is out of scope here.
 
+**Browser driver for new tests: Playwright** (owner, 2026-12-02, command center: "playwright for new
+tests", event `68fa2a8d-b13d-49f2-a9ef-05f11bf89c08`). A NEW test that drives a browser uses Playwright,
+launched on the same Chrome as the export (`executablePath`). The root has no Playwright dependency:
+load docs' copy with `require(process.env.LATTICE_PLAYWRIGHT)` and
+`LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright`, as `test/integration/export/player-no-js.test.js` does. Existing Puppeteer tests stay until #3759
+moves them, and the export path (`lattice.js`, `lib/export/`) keeps Puppeteer until #3759's export slice
+and the owner's sign-off. Do not add Puppeteer to a new file.
+
 ## System tier
 
 **What it is.** Three surfaces.
@@ -87,8 +95,8 @@ produce the slides we expect, with the page count we expect.
   `@smoke` subset on `desktop`; the full suite runs in the Studio E2E nightly.
 - **Platform suites** (`.github/workflows/platform-suites.yml`, registry
   `.github/platform-suites.json`): real `macos-26` and `windows-2025` runners, and the iOS Simulator
-  on macOS for the `ios-safari-*` suites. A pull request runs the suites whose paths it touches; the
-  iOS suites run only by dispatch or on schedule.
+  on macOS for the `ios-safari-*` suites. Dispatch-only since 2026-11-27 (owner decision; the workflow
+  header says how to undo it): no pull request or nightly runs them, and a suite never sets a card's grade.
 - **Nightlies** (`.github/workflows/*-nightly.yml`): the full e2e suite, integration, fit,
   overflow, perf and WebKit baselines, each filing a rolling issue on failure.
 
@@ -111,7 +119,7 @@ produce the slides we expect, with the page count we expect.
 **What it is.** A person looks. Screenshots of every changed page at 1440, 820 and 390 px
 (`tools/screenshot.js`); visual review of rendered slides (`engineering/visual-review.md`);
 the owner's sign-off on any change to export bytes (CLAUDE.md QUALITY BAR); the raise loop before a
-merge ask (`engineering/workflow.md` §The raise loop, with `npm run evidence` listing the surfaces
+merge ask (`engineering/workflow/pre-merge-card.md` §The raise loop, with `npm run evidence` listing the surfaces
 to drive).
 
 **What it proves.** That a reader can use the slide or page: it reads, it fits, it looks right in both
@@ -165,6 +173,10 @@ table names the ten shapes F1–F10 and the fix for each. The short form:
   `expect.poll(…)`. Never `waitForTimeout` (F2).
 - **Assert on work done, not on milliseconds.** Count calls, nodes or bytes
   (`test/helpers/work-count.js`). Speed belongs to `npm run bench` (F1, #19).
+- **Fail a child process on a hang, not on a total.** Run a Node child through `runNode` (async) or
+  `runNodeSync` (`test/helpers/spawn-progress.js`). It watches the CPU of the child's whole process tree,
+  Chromium included, and fails a tree that spins or sits idle, never a slow one. A `lattice.js` export takes
+  `EXPORT_WATCH` (F4).
 - **Read state after it settles.** Await the state you need, then assert; compare only what the test
   is about (F3).
 - **Own your inputs.** Seed every random draw and print the seed (F5). Stub the network (F6). Give
@@ -218,6 +230,18 @@ to green, raise its timeout, or file it as a follow-up.
 
 If steps 1–4 find no cause after you have reproduced the failure under load, `test.fixme` it with the three-part `// disabled:` note
 (what you tried, the evidence, when to re-enable). Deleting a red test is not a fix.
+
+**A Chrome launch that times out** ("Timed out after 30000 ms while waiting for the WS endpoint URL")
+leaves no trace of its own: puppeteer says only that Chrome never printed its endpoint. Launch through
+`launchOrExplain(puppeteer, opts)` from `test/helpers/chrome.js`, which appends the machine's state at the
+failure: the wait, load, free memory, live Chrome processes, temp-dir space, the kernel's pressure-stall
+share for CPU, I/O and memory, and the cgroup's process count against its limit. Two thirds of the way
+through the wait it also snapshots the test's own child processes with their kernel state, so a stuck
+Chrome reads as `chrome:D(…)` (waiting on disk), `chrome:R` (starved of CPU) or `chrome:S(<function>)`
+(asleep in that kernel function). It never retries and adds no timeout (#33). To reproduce a launch outside a test, `tools/shared-chrome-lab/launch-probe.mjs` loops
+launches across workers and reports every slow one.
+`calco-chips.test.js` uses the helper because its one timeout could not be reproduced in 4,469 timed
+launches (PR #3577).
 
 ## The evidence a test owes
 
@@ -311,8 +335,10 @@ to 250 ms chunks, its 400 ms leave beat read 368 ms in 2 of 10 runs alone.
 
 **Do instead.** Chunk where nothing is measured, and step frame by frame only across the window
 the assertion reads, with a page-side frame sampler doing the timing. The test there chunks
-until a slide's read passes 60% on the rail, then steps frames to the flip, and fails loudly if
-a hold began too soon after the switch for the chunks to be ruled out (2026-11-21).
+while the read's measured pace leaves more than one chunk and ten frames of the slide's read,
+then steps frames to the flip, and fails loudly if a hold began too soon after the switch for
+the chunks to be ruled out (2026-11-21; the switch moved from a fixed 60% of the read on
+2026-11-30, when the 60% walk ran 53 to 60 s against 60 s under six CPU burners).
 
 ## The device tier drops to Lite under load
 
@@ -373,10 +399,10 @@ and that check is tracked in `followups.d/3241-p1-compose-long-press-selects-sr-
 **Trap.** Testing Library's `waitFor` and `findBy*` give up after `asyncUtilTimeout`, which
 `docs/vitest.setup.ts` sets to 3 s (the library's default is 1 s). Nothing in the test says so. A lazy React module that loads inside that window races it.
 
-**Example.** Fabricate is its own `React.lazy` split. Under 4 CPU burners its first open took
+**Example.** Foundry is its own `React.lazy` split. Under 4 CPU burners its first open took
 1485–1945 ms cold, and `studio.theme-depth` went red once in 64 runs.
 
-**Do instead.** Load the module in `beforeAll` (`loadFabricate()` in `docs/src/test/panels.ts`),
+**Do instead.** Load the module in `beforeAll` (`loadFoundry()` in `docs/src/test/panels.ts`),
 the way the Studio warms it for a returning user. No wait budget changed (#3233).
 
 ## A test that writes into the tree races the deck walkers
@@ -501,6 +527,32 @@ finding never showed. `photo-contrast-coach.spec.ts:91` failed 13 in 100 under l
 **Do instead.** Read again on each paint until a read returns a result. The shell now hands the
 watch a subscription to the preview's paints (#3211).
 
+## A ready-wait any earlier render satisfies
+
+**Trap.** A wait for "the panel has a report" passes on the report of the deck the Studio opened on, before the typed
+deck has rendered. A press made then acts on the old deck, and the typed deck's report, landing next, resets it.
+
+**Example.** `preview-fidelity.spec.ts`, "the diff names WHAT differs", waited for `/this slide alone|the whole deck/`.
+The welcome deck reads "this slide alone", so under load the test pressed diff against the welcome deck. The typed
+deck's report then started a new generation, the panel dropped that compare as it should, and the row the test waited
+for never came (a 20 s timeout). With the page's timers held for 3 s after typing, it failed 3 in 3.
+
+**Do instead.** Wait for a reading only the deck under test produces: its route and one row unique to it (a fact it
+carries, its slide count). Then act.
+
+## A panel pinned by its bottom edge moves the row you hover
+
+**Trap.** A fixed panel placed with `bottom:` grows upward. When hovering a row opens its explanation below it,
+everything above the explanation, the hovered row included, moves up by its height. The pointer is then over
+something else, the row closes and drops back, and a press made while it moved loses its click (F10).
+
+**Example.** The Studio's preview-fidelity panel rested bottom-left. Hovering "route" lifted the row 201 px, and
+`preview-fidelity.spec.ts`, "names the slow route", lost its click on that row under six CPU burners: 1 in 56 beside `present-beat.spec.ts`, 1 in 24 alone. A row
+opened by hover now has to stay put: "a row opened by hover stays under the pointer" samples it every frame.
+
+**Do instead.** A panel whose rows open on hover rests `corner="top-left"` (`diagnostic-overlay.tsx`), so it grows
+downward and the hovered row holds still.
+
 ## A render that fetches far more than it draws
 
 **Trap.** A render can do much more work than its output shows, and under load the extra work
@@ -522,3 +574,48 @@ viewport. Nothing opened, 1–2 red in 50 at 4 workers on `webkit-phone`.
 
 **Do instead.** Require the frame's box and the tap point to sit inside the current viewport before
 tapping (#3243).
+
+## A DevTools quota set after the page has written IndexedDB
+
+**Trap.** Chromium's IndexedDB reads how much space an origin has left once, at that origin's first
+write, and keeps the figure. `Storage.overrideQuotaForOrigin` sent after that write is never seen by
+IndexedDB, even at a quota of 1 byte, though `Storage.getUsageAndQuota` reports the override as
+active. A `quotaSize` of 0 leaves writes unlimited.
+
+**Example.** `checkpoint-storage.spec.ts` set the quota to the measured usage plus 256 bytes right
+after `gotoStudio`. It passed only when the override beat the Studio's startup writes: 5 red in 8 at
+4 workers on `main`. In a bare page, an override made before the first write refused a 5 KB write
+at a quota of 1 KB; the same override made after one write admitted 500 KB.
+
+**Do instead.** Send the override before the page loads, as for a person whose storage is already
+full, and use a quota of 1 byte, not 0. The Studio boots cleanly under it.
+
+## A CodeMirror parse that runs out of time finishes in a second slice
+
+**Trap.** CodeMirror parses a transaction with a 20 ms budget (`Work.Apply` in `@codemirror/language`). When the
+budget runs out, `takeTree` keeps the tree it has, cut at the nested parse still running, and the next
+`ensureSyntaxTree` (or the idle-time worker) starts a new parse from the fragments. So a count of parser calls per
+edit is 1 on a fast machine and 2 on a stalled one.
+
+**Example.** `deck-language.test.ts` "a keystroke, counted" expected 1 deck update and got 2: 2 red in 30 on clean
+`main` under 6 CPU burners on 4 cores, and it ejected #3593 from the queue. The keystroke's first slice takes 0.6 ms
+at p50; a stall of 20 ms or more (preemption, a GC pause) splits it.
+
+**Do instead.** Make the second call cost nothing when the text is the one the fragments already read, and count
+that work, not the calls. To hit the split on every run, replace `Date.now` with a clock that jumps 1 s per read
+around `state.update`, and restore it before `ensureSyntaxTree` (#3593's ejection, #3627).
+
+## Playwright's fake clock does not move a CSS transition
+
+**Trap.** `page.clock` owns timers, `Date`, `performance.now()` and `requestAnimationFrame`. It does not own the
+document timeline, so a CSS transition or animation runs on real time. `getComputedStyle` mid-transition returns
+wherever that transition has got to in real milliseconds, however far the test moved the fake clock. Under load a
+transition can lag several steps behind the virtual state.
+
+**Example.** `present-beat.spec.ts`, "every handoff holds the finished slide", read the slide's progress from the rail
+fill's computed transform, which eases with a 150 ms transition (`stage-chrome.js`). Under load the reading lagged the
+virtual read by a chunk or more, the frame-by-frame window started late, and a hold began 64 ms into it (once in
+the flake desk's 56-test repro on `main`, with `preview-fidelity.spec.ts` beside it). Stretching that transition to 1 s failed the test 3 in 3.
+
+**Do instead.** Read the state the product set, not the paint easing toward it: the inline style React wrote
+(`el.style.transform`), a `data-` attribute, or the text. Keep computed styles for what a viewer sees at rest.

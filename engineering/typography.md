@@ -4,7 +4,9 @@ Lattice has **12 font-size tokens** organized as three independent scales.
 Each token has a single, named role. Picking the right token is a
 one-step decision, not a "which size feels right" judgment call.
 
-This file is the canonical reference. The audit, methodology, and
+This file is the canonical reference. New to type in Lattice? Start with
+`design/typography.md` (the model on one screen) and `design/type-concepts.md`
+(hierarchy, tension, isolation and measure, with the numbers that check them). The audit, methodology, and
 migration history that produced this system live in
 `engineering/decisions/2026-05-19-typography-token-refactor.md`.
 
@@ -37,7 +39,7 @@ Five steps.
 
 | Token | cqi | pt | Role |
 |---|---|---|---|
-| `--fs-meta` | 1.17 | 11.25 | Chrome only — pagination, footer, eyebrow labels, micro-captions, pills. |
+| `--fs-meta` | 1.17 | 11.25 | Chrome only — pagination, footer, micro-captions, pills. The floor of the eyebrow, which is content and sits a step above (§ Type sets). |
 | `--fs-body-compact` | 1.40 | 13.5 | **Code, and labels that sit between meta and body.** `code` and `compare-code` panes (a line of code cannot wrap without changing what it says, so code keeps a column budget one step down — owner ruling 2026-09-29), chart keys and legends, a fixed card's fields (`contact`), and label boards whose cells are marks (`obligation-matrix`). **Not a reading role:** since 2026-09-29 table cells, glossary, list-tabular, actors, verdict-grid and every plain markdown table read at `--fs-body`. |
 | `--fs-body` | 1.67 | 16 | **The reading size.** Every component's reading text: list rows (all `list` variants but the display register `principles`), agenda rows, q-and-a questions and answers, card bodies, table cells (every plain markdown table, via `base.elements.css` § UNIVERSAL TABLE), glossary, list-tabular, actors, verdict-grid, roadmap rows. The cascade default (`section { font-size }`). One reading size per venue: `npm run audit:reading-size`. |
 | `--fs-message` | 2.1875 | 21 | **Display text: one statement per slide.** Paragraphs in statement / quote / divider / title / topic layouts, and the one lead sentence a slide carries (the split-panel claim, the premise lead, a scene or video caption, policy-recommendation's impact line). **Never reading text:** a list row or a table cell is `--fs-body` whatever the component (2026-09-29). **NOT `content`** — it left this tier for `--fs-body` (#1292). |
@@ -62,7 +64,7 @@ message/body/meta content tiers (same size, weight-differentiated).
 
 | Token | cqi | pt @ HD | Role |
 |---|---|---|---|
-| `--fs-hero` | 8.9583 | 86 | The ONE big number on a slide — big-number, kpi.spotlight/briefing primary, watermark backdrops. **Class-driven only — never bound to an h-element.** "This number IS the slide." Rows of comparable metrics (kpi.ops/compliance/trajectory, stats) use `--fs-h1` (48 pt), not hero. |
+| `--fs-hero` | 8.9583 | 86 | The ONE big number on a slide — big-number, kpi.lead/briefing primary, watermark backdrops. **Class-driven only — never bound to an h-element.** "This number IS the slide." Rows of comparable metrics (kpi.ops/compliance/trajectory, stats) use `--fs-h1` (48 pt), not hero. |
 
 ### 1.4 Three orientation categories (generated)
 
@@ -70,7 +72,7 @@ The coefficients above are the **landscape** scale. They are not hand-written in
 `base.tokens.css` — they live in the manifest `lib/typography/scale.js` and are
 emitted into `dist/lattice.css` by `lib/typography/emit.js`. The manifest carries
 **three curated coefficient sets**, one per orientation, selected per slide off
-the `data-orientation` stamp:
+the `data-orientation` stamp-shape:
 
 | Category | Aspect | Sizes | Reference width |
 |---|---|---|---|
@@ -135,7 +137,8 @@ page 18).
 > block that needs to step forward): `--fs-emphasis` (30 pt).
 >
 > **Chrome and labels**: `--fs-meta` (11.25 pt). Pagination, footers,
-> eyebrow labels, micro-captions, pills.
+> micro-captions, pills. (The eyebrow is content: it sits a step above, in
+> the heading face's italic; § Type sets.)
 >
 > **Backdrop / KPI / watermark / extreme display**: `--fs-hero`,
 > selected by class.
@@ -190,7 +193,7 @@ the `typography:` set (§ Type sets below).
   (`<div class="hero">…</div>`), never bound to `<h1>`. h1 is the
   *title* of the slide; hero is *the slide is this one number*.
 - **Writing a measure in `cqi`.** A line-length cap is a count of
-  characters, so it belongs in `em` (§8). `max-width: 62cqi` is a
+  characters, so it belongs in `em` (§8). `max-width: 62.5cqi` is a
   fraction of the *slide*, and the two agree only while the type size
   holds still — which it doesn't, because the scale is curated per
   orientation (§1.4). The same declaration set ~22 characters on
@@ -271,7 +274,7 @@ slide width in iframe/VS Code previews, not the editor viewport — see
 `engineering/gotchas.md` "Section geometry AND body font … look wrong". The
 fallback keeps the canonical/print render identical.) The three documented between-token raw-cqi sites (§4) carry it
 too. Raising it scales **every role in lockstep** — titles (h1, h2), body,
-supporting headings (h3–h6), hero, chrome (pagination / footer / eyebrow)
+supporting headings (h3–h6), hero, chrome (pagination / footer) and the eyebrow
 — so the tuned proportions are preserved; only the magnitude moves.
 
 ### Every role scales, titles included (since 2026-09-29)
@@ -375,8 +378,12 @@ section. The modifier composes with any layout or variant (`dark`,
 way to set the scale: an author knows the room, not the multiplier the back row needs.
 
 ```yaml
-venue: conference   # laptop (default) · huddle · conference · hall
+venue: conference   # laptop · huddle · conference · hall · phone · tablet
 ```
+
+The default is `laptop` on a 16:9 deck and `phone` on a square, portrait, story or mobile
+one, except a chart slide, which keeps `laptop` (below); see "Handheld venues, and the shape
+sets the step" below.
 
 | `venue:` | Who is watching | Back row, in screen-heights | Type step | Label lift | Code lift | Body x-height at the back row |
 |---|---|---|---|---|---|---|
@@ -385,11 +392,68 @@ venue: conference   # laptop (default) · huddle · conference · hall
 | `conference` | 10–30 people, a large TV or projector | 5–7 | 1.3x | 1.15x | 1.15x | ~11′ |
 | `hall` | 50–2,000 people, a stage screen | 7–10 | 1.5x | 1.3x | 1.14x | ~10′ |
 
-`lib/core/resolve-venue.js` maps each venue to a class (`venue-huddle`,
-`venue-conference`, `venue-hall`; `laptop` stamps none), and `base.modifiers.css` gives
+`lib/core/resolve-venue.js` maps each venue to a class (`venue-laptop`, `venue-huddle`,
+`venue-conference`, `venue-hall`, `venue-phone`, `venue-tablet`), and `base.modifiers.css` gives
 each class its `--fs-scale` rung, its `--venue-meta-lift` and its `--venue-compact-lift`. A per-slide `venue-*`
 overrides the deck's, and a slide can still carry `scale-*`, which wins over the venue's
 rung (the venue rules come first in the file) while the label lift stays.
+
+#### Handheld venues, and the shape sets the step (owner ruling 2026-11-05)
+
+The room bands above assume a 16:9 slide on a screen across a room. A square post or a story
+is mostly read in a hand, where the same step reads differently. Measured on a 1080-wide box,
+converted to points on a 390pt-wide phone (whose own reading size is 17pt):
+
+| Shape | laptop step on a phone | characters a line at hall (x1.5) |
+|---|---|---|
+| square | 10.9pt | 44 |
+| portrait, story, mobile | 17.0pt | 28 |
+| 16:9 | 6.5pt (not read in a hand) | 74 |
+
+So a square post at the old default read at caption size, and a tall slide at hall set too
+few characters a line to read. Two changes follow, and they are the only way type size moves:
+
+- **`phone` and `tablet` venues**, and `phone` is the default for square, tall and strip decks.
+  A chart slide (`chart-frame`) is the exception and keeps `laptop` (owner, 2026-11-13): at phone,
+  40 chart slides that fit at laptop clipped, and charts move to phone with their narrow-box reflow
+  (`engineering/decisions/2026-10-30-chart-reflow-narrow-boxes.md`).
+  On a square deck `phone` is x1.5 (about 16pt on a phone; it is also the measured hall rung,
+  so every capacity budget measured there applies exactly). On a tall or strip deck it is x1,
+  the designed size, which already reads at 17pt. `tablet` steps down (x0.75 square, x0.6
+  tall, x0.72 strip), because a tablet shows a slide larger than a phone does.
+- **The rooms rise less on a tall slide**: x1.1, x1.17 and x1.22 instead of x1.15, x1.3 and
+  x1.5, so a story at hall keeps about 35 characters a line (the text-room tight threshold).
+- **The small rungs are curated on a phone and a tablet** (owner, 2026-11-06: "our font size
+  ladder for phone and tablet are not readable"). One step moves every rung together, and the
+  shapes hold meta at different fractions of body (square 0.73, tall 0.64), so at the step that
+  set body near 17pt a footer or a label read at about 11pt, Apple's floor. The handheld venues
+  keep their step and set the meta, compact and chrome lifts the rooms already use, solved per
+  shape for these sizes on the device (a 393pt phone, an 820 x 1180pt tablet):
+
+  | Rung | Target | Phone, every shape | Tablet: square, story, mobile |
+  |---|---|---|---|
+  | meta (labels, chips, eyebrows) | 13pt | 13.1 | 13.1–13.3 |
+  | body-compact (code, support lines, keys) | 15pt | 15.0 | 14.9–15.2 |
+  | body | 17pt | 15.4 square, 17.1 tall | 17.1–17.3 |
+  | chrome (footer, page number) | about 12.5pt | 12.6–12.7 | 12.5–13.0 |
+
+  A portrait slide on a tablet, limited by the tablet's width rather than its height, reads
+  larger (body 21.4pt). Larger targets (19 / 17 / 15pt) were built and measured first: across
+  the galleries at the phone venue they clipped 90 to 236 more slides per shape even when split
+  by measurement, so these were chosen. The lifts are in `base.modifiers.css` beside the steps.
+- **A square slide at phone is x1.4, body about 15.4pt** (owner, 2026-11-13). x1.5 (16.5pt) clipped
+  291 square slides in a real export that fit at laptop, x1.4 166 and x1.3 85; the owner chose x1.4
+  plus splitting prose at its paragraphs and code at its lines. The meta, compact and chrome lifts
+  rose with it (1.16 / 1.14 / 1.13), so labels stay at 13pt and support lines at 15pt; only body
+  steps down. Lint still reads the hall rung, the smallest measured at or above x1.4.
+  `engineering/decisions/2026-10-28-fit-everywhere-model.md` §23.
+
+The table is `VENUE_SCALE_BY_FAMILY` in `lib/core/resolve-venue.js`, applied in
+`base.modifiers.css` off the section's `data-family` stamp, so the default follows the box a
+slide renders at; `venue: laptop` stamps `venue-laptop` to opt out. Lint reads each venue at
+the smallest measured rung at or above its step (`venueRung`), so a budget never promises
+room the slide does not have. The before/after on a real deck and every gallery is §18 of
+`engineering/decisions/2026-10-28-fit-everywhere-model.md`.
 
 **Why the room reduces to one number.** How big text looks is the angle it takes up in
 the eye: `angle (arcminutes) ≈ 3438 × text height ÷ viewing distance`. Slide text is a
@@ -675,14 +739,14 @@ whole deck is also fine — but it is your choice; the engine never makes it.
 ## Type sets — the faces and voices (`typography:`)
 
 The `--fs-*` tokens set **how big** each role is. The `typography:` register sets **which face
-speaks each role**: one curated set — `classic` (the default), `ledger`, `poster`, `festival` —
+speaks each role**: one curated set — `classic` (the default), `editorial`, `condensed`, `festival` —
 bundles the heading and body faces, the eyebrow's voice and the chart's text voice. Author
 reference: `lib/base/base.registers.docs.md` § `typography:`. Record:
 `engineering/decisions/2026-11-09-type-voices.md` § Decided, and the nine rules each set keeps in
 `2026-11-09-type-hierarchy-study.md` §4.
 
-**Three voices.** Chrome (header, meta line, footer, page number) stays in mono capitals at
-`--chrome-fs`. The eyebrow is content: the heading face's italic, as written,
+**Three voices.** Chrome (header, meta line, footer, page number) stays in mono at `--chrome-fs`:
+the header and meta line in capitals, the footer and page number as written. The eyebrow is content: the heading face's italic, as written,
 `max(--fs-meta, --chrome-fs × 1.45)` on a content slide and `max(--fs-meta, --fs-h1 × 0.5)` on a
 title, dark divider or closing. The chart's ticks, category labels and keys take the body face with
 `tabular-nums lining-nums`; its data labels take `--chart-figure-face`, the heading face only
@@ -711,7 +775,7 @@ with a `size-adjust` is honored by all three. The standalone chart-SVG export
 
 **Baselines follow the face too.** Newsreader's own line metrics (ascent 0.735, descent 0.265 em) put
 its baseline 0.13 em higher in a line than Outfit's or the mono's, so a row that aligns the faces on one
-baseline grew: list-tabular's six rows ran past the frame under `ledger`. The manifest gives it
+baseline grew: list-tabular's six rows ran past the frame under `editorial`. The manifest gives it
 `ascent-override: 98%` and `descent-override: 26%` (`faceMetricsDecl`), Outfit's proportions. Engine and
 theme CSS set every line-height, so a line in one face keeps its height and only its baseline moves; a
 line that sets two faces on one baseline is where the height changes, which is the point. The PDF writer
@@ -733,6 +797,87 @@ prints every role's measured face, size and contrast and every content/chrome co
 `test/integration/type-voices/typography-sets.test.js` runs it over every palette theme × every
 set in both modes and fails on a zero-axis content/chrome pair, an inverted ink ladder or an AA
 miss.
+
+## The symbols fallback (Lattice Symbols)
+
+**Every font stack ends its bundled part with our own fallbacks, before any system font:** the deck's
+face, then `'Lattice Symbols'` and `'Lattice Symbols Mono'` (the mono stack names them the other way
+round), then `'Noto Color Emoji'`, then the system generics
+(`lib/base/base.tokens.css`, `lib/base/base.typography.css`, the player's article view through
+`lib/core/resolve-typography.js`). The owner's call, 2026-11-29: bundle a small fallback for symbols,
+arrows and math; CJK stays on the system font and the lint warns about it.
+
+**Why.** Our text faces are Latin subsets. When a deck types a character its face lacks, Chrome takes it
+from the next font in the stack, and before this change that was a system font: `system-ui`, `monospace`,
+whatever the build machine had installed. The same deck then exported a different PDF on each host.
+`examples/speech-symbols` drew 24 glyphs from a system Inter, 2 from Liberation Mono and 2 from DejaVu
+Sans Mono, and drifted 2.10% from its CI golden. Chrome's own report showed it: CDP
+`CSS.getPlatformFontsForNode` over every node in `section *`.
+
+**Chosen for the type design, not for coverage.** The owner's rule (2026-11-29): a glyph that does not
+fit the design system is broken. So the fallback starts from faces the design already ships, cut fuller:
+
+- **Inter first.** It is the design's body face for `editorial`, `condensed` and `festival`: a neutral
+  grotesque whose arrows, operators, currency and keyboard signs were drawn for UI text. Beside Outfit
+  it reads as the same voice, and beside the display serifs it reads as the body face it already is. It
+  carries the design's own `size-adjust` (87%), which holds Outfit's x-height (rule 5 above), so a sign
+  sits at the height of the words around it.
+- **Noto Sans Math, then Noto Sans Symbols 2 and Symbols**, only for what Inter lacks (∈ ∀ ⊆, ◎,
+  most dingbats). They were drawn as Noto Sans's companions, in the same grotesque idiom.
+- **JetBrains Mono for code.** `Lattice Symbols Mono` is the design's code face cut fuller (arrows, math,
+  box drawing, block elements), so a fallback glyph in a code block keeps the 600-unit cell and columns
+  stay aligned.
+
+Five woff2 slices, each with the `unicode-range` it draws (`lib/fonts/symbol-faces.js`), about 150 KB
+together:
+
+| Slice | Family | Source | Blocks |
+|---|---|---|---|
+| `lattice-symbols-inter` | Lattice Symbols | Inter | µ, Greek, punctuation (‰), scripts, currency, letterlike, number forms, arrows, math, technical, ①, geometric, symbols, dingbats |
+| `lattice-symbols-math` | Lattice Symbols | Noto Sans Math | what Inter lacks of Greek, letterlike, arrows, math, geometric; misc math A, supplemental arrows |
+| `lattice-symbols-symbols` | Lattice Symbols | Noto Sans Symbols 2 | what Inter lacks of technical, misc symbols, dingbats, symbols and arrows |
+| `lattice-symbols-enclosed` | Lattice Symbols | Noto Sans Symbols | what Inter lacks of enclosed alphanumerics and technical (⌃) |
+| `lattice-symbols-mono` | Lattice Symbols Mono | JetBrains Mono | Greek, punctuation, scripts, currency, arrows, math, technical, box drawing, block elements, geometric, dingbats |
+
+The blocks are the ones the shipped decks use (measured over `examples/`, `exemplars/`, `design/`,
+`themes/` and the galleries), taken whole so a neighbor is covered too. A slice leaves out what every
+text face already draws, and every character that is emoji by default (`Emoji_Presentation`), so ⚡ and
+✅ stay color emoji. A character followed by U+FE0F also draws as emoji: Chrome prefers the color face
+for it.
+
+**Why the emoji face moved up too.** With `monospace` ahead of it, Chrome drew ⚡ in code from DejaVu
+Sans Mono instead of Noto Color Emoji. No system font now precedes a bundled one, in any stack. The cost
+to watch: Noto Color Emoji also holds symbols that are TEXT by default (⚙ ♀ ☺ ✝ ♻ ☯), which a system
+text face used to draw. Lattice Symbols comes first and its Noto Sans Symbols slice carries those blocks,
+so they stay monochrome text. What is left to the emoji face is pictographs (🖥 🗂), which drew as emoji
+before too.
+
+**Glyphs the stylesheet draws.** The shipped sheet draws ✓ ✗ ◆ before a status chip under an a11y theme
+or a print slide (`content:`). The CLI counts a sheet's `content:` symbols only when the deck's slides
+carry every class of the rule's selector (`sheetGlyphText`), so the chip gets its slice and other decks
+pay nothing. The Mermaid measuring page loads every slice, so a label is measured in the face it is
+painted in, and a standalone SVG carries the slices its own text draws.
+
+**Where it loads.** `dist/lattice.css` declares the five slices, so a browser fetches only what a page
+draws. Every export inlines only the slices `symbolSlicesFor(text)` names, so a deck without a symbol
+carries none of it: the CLI (`symbolFaceCss`, `lib/fonts/face-css.js`), the Studio and web export
+(`docs/src/playground/font-embed.js`), the player's cut (`lib/export/player-fonts.js`, which treats it as a
+text face), and the slide camera, which inlines any `unicode-range` face a slide shows. It is a text face
+for `font-embedding:`: `system` drops it from a `.html` with the others, and `full` keeps every slice.
+
+**The vector PDF.** The PDF writer embeds one face per word (`lib/core/pdf-compose/compose.mjs`), so a
+word holding a character its face lacks goes to the slide's photo, as it did before. The photo is drawn
+from Lattice Symbols now, so its pixels match on every host.
+
+**The lint.** `uncovered-glyph` (`lib/authoring/lint-core.js`) warns on a character no bundled face draws,
+with three messages: a symbol (use a covered one, an icon or an image), a letter outside the Western
+European set (keep the spelling; make the PDF on one machine), and CJK. It skips comments, math, tag
+attributes and link targets. It reads `lib/fonts/glyph-coverage.generated.js`, every code point a bundled
+face covers. `fonts:check` fails when that table no longer matches the woff2 on disk.
+
+**Refresh or extend.** Change the blocks in `tools/build-symbol-font.js` and run `npm run fonts:symbols`
+(it fetches the pinned sources once into `~/.cache/lattice-symbol-font`). After adding or changing any
+other face, run `npm run fonts:symbols -- --coverage`.
 
 ## 8 — Measure (line length)
 
@@ -779,7 +924,7 @@ Conventional, and what the tokens below are sized to:
 
 The engine keeps **very few**, on purpose. Framing text on an ordinary
 component *fills its masthead band* and takes its behavior from the
-`headline:` register — a component does not compose its own chrome
+`headline-align:` register — a component does not compose its own chrome
 (`engineering/decisions/2026-07-30-masthead-framing-fills-the-band.md`).
 Fit is autosplit + atomization's job, never a width cap's.
 

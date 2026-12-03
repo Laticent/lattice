@@ -1,7 +1,7 @@
 {
   "$schema": "../../manifest.schema.json",
   "name": "cards-stack",
-  "inlineRun": { "depths": [1], "slots": ["strong"] },
+  "inlineRun": { "depths": [1] },
   "focusAxes": [
     "item"
   ],
@@ -16,16 +16,17 @@
       "list-tabular",
       "split across slides"
     ],
-    "note": "past four rows the stack overflows"
+    "note": "past four rows the stack overflows",
+    "withClaim": {"hero":{"soft":5,"hard":5}}
   },
-  "cards": {
-    "default": "center",
+  "align": {
+    "default": "middle",
     "byFamily": {
       "square": "spread",
       "tall": "spread",
       "strip": "spread"
     },
-    "withCoda": "stretch"
+    "withCoda": "fill"
   },
   "density": {
     "axis": "item",
@@ -58,6 +59,7 @@
     "summary",
     "reference"
   ],
+  "searchTerms": ["features", "points", "highlights", "stacked cards"],
   "description": "Parallel items stacked vertically, full-width cards.",
   "purpose": "Use when the items want vertical reading order — sequential exploration rather than a-glance comparison. 2–4 items work best.",
   "variantKinds": {

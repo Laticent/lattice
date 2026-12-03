@@ -91,10 +91,10 @@ const SURFACES = [
   // ungated VARIANT. The three surfaces above all carry the DEFAULT `word-cloud`, so
   // until this row existed the 4.5:1 floor had never scored a single `--seq-*` run on
   // any palette — the sequential ramp was invisible to this gate. That is how a plain
-  // AA failure shipped past a green tier: `word-cloud spectrum`'s quiet tier renders
+  // AA failure shipped past a green tier: `word-cloud gradient`'s quiet tier renders
   // below 18.66px for any normalized weight in [1.5, 1.588), owing 4.5:1 as ordinary
   // text, and `--seq-400` measured 3.17:1 there. This deck carries
-  // `word-cloud spectrum dark`. The list's own framing was the hole — it enumerated
+  // `word-cloud gradient dark`. The list's own framing was the hole — it enumerated
   // ungated COMPONENTS and had no notion of an ungated variant.
   //
   // `minRows` because the 400 floor below is calibrated for the multi-hundred-slide

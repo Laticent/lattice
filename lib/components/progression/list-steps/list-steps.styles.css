@@ -39,7 +39,6 @@ section.list-steps ol:where(.cell-stage > *) > li:not(:last-child)::after {
   z-index:1;
 }
 section.list-steps ol:where(.cell-stage > *) > li::before { content:'STEP ' counter(step-counter, decimal-leading-zero); color:var(--card-tag-inline-ink); }   /* the tag voice: lib/base/base.card-tag.css */
-section.list-steps ol:where(.cell-stage > *) > li strong { display:block; }
 section.list-steps ol:where(.cell-stage > *) > li p { font-size:var(--fs-body); color:var(--text-body); line-height:var(--lh-base); margin:0; }
 section.list-steps ol:where(.cell-stage > *) > li:not(:has(> ul)) > p { flex:1; }
 /* Nested list format: - body text under each step */
@@ -126,9 +125,9 @@ section.form.list-steps.capsule .cell-masthead .masthead-lede {
 /* The centered group reads as one editorial block, so the full-width masthead
  * hairline under a centered title fights it — capsule drops it by default
  * instead of making every author remember `no-heading-rule`. Scoped so the explicit
- * `rule-full` modifier can still put it back; `rule-short`/`rule-accent`
+ * `heading-rule-full` modifier can still put it back; `heading-rule-short`/`heading-rule-accent`
  * already clear the border themselves. */
-section.form.list-steps.capsule:not(.rule-full) .cell-masthead { border-bottom: none; }
+section.form.list-steps.capsule:not(.heading-rule-full) .cell-masthead { border-bottom: none; }
 section.list-steps.capsule > .cell-stage { justify-content: safe center; }
 /* A slide-proportional cap so three cards stay a readable centered group
  * rather than stretching the full frame width. */
@@ -142,12 +141,12 @@ section.list-steps.capsule ol:where(.cell-stage > *) > li {
   text-align: center;
 }
 /* The pill IS the card tag at the `inline` placement, centered, with a pill radius —
- * `capsule` means `tag-inline tag-center tag-color` plus that radius
+ * `capsule` means `card-tag-inline card-tag-center card-tag-color` plus that radius
  * (engineering/decisions/2026-09-27-card-tag-register.md §3.3, §6 phase 4). So it takes the
  * kernel's padding (in em, so it follows venue and size), the equal-size shims
  * (lib/core/card-tag-equalize.js) and the register: the cards below set the categorical pair
- * as tokens, and `tag-plain` / `tag-bare` / `tag-small|large` / `tag-start|end` re-point them.
- * A placement word (`tag-foot`, …) moves it like any other step tag (base.card-tag.css). */
+ * as tokens, and `card-tag-neutral` / `card-tag-bare` / `card-tag-small|large` / `card-tag-start|end` re-point them.
+ * A placement word (`card-tag-foot`, …) moves it like any other step tag (base.card-tag.css). */
 section.capsule:where(.list-steps) { --card-tag-lead: 0.5; }
 section.list-steps.capsule ol:where(.cell-stage > *) > li::before {
   display: inline-block;
@@ -163,12 +162,6 @@ section.list-steps.capsule ol:where(.cell-stage > *) > li::before {
   color: var(--card-tag-ink);
   box-shadow: var(--card-tag-edge);
   font-size: var(--card-tag-fs);
-}
-section.list-steps.capsule ol:where(.cell-stage > *) > li strong {
-  font-family: var(--font-display);
-  font-size: var(--fs-h4);
-  font-weight: 600;
-  color: var(--text-heading);
 }
 section.list-steps.capsule ol:where(.cell-stage > *) > li > p,
 section.list-steps.capsule ol:where(.cell-stage > *) > li > ul > li {
@@ -209,22 +202,22 @@ section.list-steps.capsule ol:where(.cell-stage > *) > li:nth-child(8n) { --card
  * Dots-on-a-spine: ordered stages as labeled nodes along one horizontal axis.
  * ol → numbered discs; ul → plain dots. Resets the list-steps card + STEP-badge
  * + arrow-connector chrome. Merged from the standalone timeline on 2026-06-07.
- * Lifted to <strong> by the timeline token in the shared slot-label-lift paths. */
+ * Lifted to `.lat-label` by the timeline token in the shared slot-label-lift paths. */
 section.list-steps.timeline > .cell-stage { display:flex; flex-direction:column; justify-content:safe center; align-items:center; }
-/* The heading is framing text — it follows the headline-alignment seam (`headline:`) via its
+/* The heading is framing text — it follows the headline-alignment seam (`headline-align:`) via its
  * own align-self, leaving the centered timeline body below untouched. `auto` → center (byte-
  * identical). */
 section.list-steps.timeline h2 { text-align:var(--headline-align, center); align-self:var(--headline-justify, center); }
 /* CONSISTENT-DEFAULTS: the timeline centers its heading + spine, so its WHOLE masthead framing
  * centers to match. The lede is a flex column (masthead-lede.css); override its fallbacks to
  * `center` so the eyebrow, heading, and heading-rule <hr> center as one cluster by default.
- * Per-selector fallback → `headline: left` still overrides. The rule <hr> follows the cluster
+ * Per-selector fallback → `headline-align: left` still overrides. The rule <hr> follows the cluster
  * automatically (flex child) — no per-component rule handling, no bay-drift. */
 section.form.list-steps.timeline .cell-masthead .masthead-lede { text-align:var(--headline-align, center); align-items:var(--headline-justify, center); }
 /* The optional dek/subtitle sits in the centered stage; it's framing text too, so wire it to the
  * seam (align-self, since the stage is a flex column — its `align-items:center` would otherwise
- * strand it centered under `headline: left` while the heading + eyebrow move). `auto` → the
- * fallback `center`, byte-identical; `head-left` moves it left with the rest of the cluster. */
+ * strand it centered under `headline-align: left` while the heading + eyebrow move). `auto` → the
+ * fallback `center`, byte-identical; `headline-align-left` moves it left with the rest of the cluster. */
 section.list-steps.timeline > .cell-stage > p { text-align:var(--headline-align, center); align-self:var(--headline-justify, center); }
 /* EQUAL COLUMNS, one per stage. Each stage used to be a fixed 14cqi column with its text at
  * the chrome size (--fs-meta), so at a larger venue a three-word line wrapped to a word a line
@@ -289,14 +282,14 @@ section.list-steps.timeline > .cell-stage > ol[data-ordered="false"] > li::befor
   background:var(--accent); border:3px solid var(--bg);
   box-shadow:0 0 0 1px var(--border); flex-shrink:0;
 }
-section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > strong { display:block; padding-top:1.09375cqi; padding-bottom:0.3125cqi; }
+section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > .lat-label { display:block; padding-top:1.09375cqi; padding-bottom:0.3125cqi; }
 section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > :is(ul,ol) { list-style:none; padding:0; margin:0; }
 section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > :is(ul,ol) > li { font-weight:400; }
 section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > :is(ul,ol) > li em { font-size:var(--fs-body); color:var(--text-body); line-height:var(--lh-snug); font-style:normal; }
 
 /* ── chevron · converge · ghost — vertical staged-flow variants ──
  * Three looks for a labeled argument cascading DOWN the frame (Problem →
- * Vision → … → Plan), each riding the same list-steps DOM: `li > strong` is the
+ * Vision → … → Plan), each riding the same list-steps DOM: `li > .lat-label` is the
  * stage label (slot-label-lifted from the nested `- Title`), `li > ul > li` is
  * the one-line description. Added 2026-07-06 from the chevron-cascade design
  * bake-off (engineering/decisions/2026-07-06-vertical-staged-flow.md).
@@ -325,7 +318,7 @@ section.list-steps.chevron ol:where(.cell-stage > *) { gap:1.4cqi; }
 section.list-steps.chevron ol:where(.cell-stage > *) > li {
   display:grid; grid-template-columns:16cqi 1fr; gap:2cqi; align-items:stretch; min-height:7.4cqi;
 }
-section.list-steps.chevron ol:where(.cell-stage > *) > li > strong {
+section.list-steps.chevron ol:where(.cell-stage > *) > li > .lat-label {
   display:flex; align-items:center; justify-content:center; text-align:center;
   background:var(--accent); color:var(--on-accent);
   font-family:var(--font-label); font-size:var(--fs-h5); font-weight:700;
@@ -333,12 +326,25 @@ section.list-steps.chevron ol:where(.cell-stage > *) > li > strong {
   padding:0 1cqi 2cqi;
   clip-path:polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%);
 }
+/* The tab is a flex box, so an author's `**bold**` word inside it would become a flex item of its
+ * own and the tag's words would split apart ("PROBLEM" beside a stacked "AND MORE"). The emphasis
+ * hands its weight to its text and leaves the tag one run (W3: bold is emphasis, never structure). */
+section.list-steps.chevron ol:where(.cell-stage > *) > li > .lat-label > :is(strong, b, em, i) { display:contents; }
 section.list-steps.chevron ol:where(.cell-stage > *) > li > ul {
   display:flex; flex-direction:column; justify-content:center;
   background:var(--bg-alt); border:1px solid var(--border); border-left:0.7cqi solid var(--accent);
   padding:1cqi 2.2cqi;
 }
 section.list-steps.chevron ol:where(.cell-stage > *) > li > ul > li { font-size:var(--fs-body); color:var(--text-body); line-height:var(--lh-snug); }
+/* NARROW ROOM (the text-room rule, base.elements.css): the 16cqi tab is a fixed share of the
+ * slide, and under ~47 characters a line its uppercase label no longer fits it, so the
+ * chevron's clip-path cut the word ("PROBLEM" read "ROBLE"). The tab becomes a full-width band
+ * over its card, its point aiming down into the description, and the card takes the full
+ * width too. The band's bottom padding is the chevron's point. */
+@container lattice (width < 23em) {
+  section.list-steps.chevron ol:where(.cell-stage > *) > li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  section.list-steps.chevron ol:where(.cell-stage > *) > li > .lat-label { padding: 1cqi 2.2cqi 3cqi; }
+}
 
 /* converge — every band is full-width, clipped to a trapezoid whose edges sit on
  * two continuous converging diagonals; stacked at gap:0 the clips read as ONE
@@ -360,9 +366,9 @@ section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(1)    { cli
 section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(2)    { clip-path:polygon(6.75% 0,  93.25% 0,   86.5% 100%,  13.5% 100%);  padding-inline:13cqi; background:color-mix(in srgb, var(--accent) 12%, var(--accent-soft)); }
 section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(3)    { clip-path:polygon(13.5% 0,  86.5% 0,    79.75% 100%, 20.25% 100%); padding-inline:19cqi; background:color-mix(in srgb, var(--accent) 92%, var(--accent-soft)); }
 section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(n+4)  { clip-path:polygon(20.25% 0, 79.75% 0,   73% 100%,    27% 100%);    padding-inline:25cqi; background:var(--accent); }
-section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(-n+2) :is(strong, ul li) { color:var(--accent-soft-body); }
-section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(n+3)  :is(strong, ul li) { color:var(--on-accent); }
-section.list-steps.converge ol:where(.cell-stage > *) > li > strong {
+section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(-n+2) :is(.lat-label, ul li) { color:var(--accent-soft-body); }
+section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(n+3)  :is(.lat-label, ul li) { color:var(--on-accent); }
+section.list-steps.converge ol:where(.cell-stage > *) > li > .lat-label {
   font-family:var(--font-label); font-size:var(--fs-h5); font-weight:700;
   text-transform:uppercase; letter-spacing:0.05em;
 }
@@ -383,7 +389,7 @@ section.list-steps.ghost ol:where(.cell-stage > *) > li::before {
   width:6.2cqi; height:6.2cqi; background:var(--accent); opacity:0.12;
   clip-path:polygon(50% 88%, 0 34%, 14% 20%, 50% 60%, 86% 20%, 100% 34%);
 }
-section.list-steps.ghost ol:where(.cell-stage > *) > li > strong {
+section.list-steps.ghost ol:where(.cell-stage > *) > li > .lat-label {
   display:block; font-family:var(--font-label); font-size:var(--fs-meta); color:var(--accent);
   font-weight:700; text-transform:uppercase; letter-spacing:0.18em; line-height:var(--lh-snug);
   padding-bottom:0.7cqi;
@@ -396,21 +402,27 @@ section.list-steps.ghost ol:where(.cell-stage > *) > li > ul > li {
    The default strip is a horizontal flex row of step cards with right-pointing
    connectors; in a tall box those columns crush. Apply the existing `vertical`
    treatment automatically — stack the cards down the frame, content-height, with a
-   down-pointing connector on the bottom edge. Keyed on the deck's `data-family` stamp (any tall or strip deck). `:not(.timeline)`
+   down-pointing connector on the bottom edge. Keyed on TEXT ROOM, the NARROW threshold of the
+   text-room rule (base.elements.css): under ~47 characters a line the row's cards crush, whatever
+   the box's shape. It keyed on the deck's `data-family` (tall, strip) until 2026-10-29; text room
+   adds square@hall (21em), which has a portrait box's room, and keeps square at laptop (32em) on
+   the row, as the history below records. `:not(.timeline)`
    spares the dots-on-a-spine variant (its own layout); the `:not()` also lifts the
    selector to (0,3,2) so it clears the equal-weight variant rules cleanly. Boundary
    is `≤ 0.9` (tall + strip): a square box fits neither the horizontal row (it
    overflows) nor 3–4 full cards stacked (also overflows), so `square` is left out of
    `adapt.families` and the vertical stack fires only on the taller frames. */
-section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost):where([data-family="tall"], [data-family="strip"]) ol:where(.cell-stage > *) {
-  flex-direction: column; gap: var(--sp-md); align-items: stretch; flex: 0 1 auto;
-}
-section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost):where([data-family="tall"], [data-family="strip"]) ol:where(.cell-stage > *) > li { flex: 0 0 auto; }
-section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost):where([data-family="tall"], [data-family="strip"]) ol:where(.cell-stage > *) > li:not(:last-child)::after {
-  right: 50%; top: auto; bottom: calc(-1 * var(--sp-md) / 2);
-  transform: translate(50%, 50%);
-  border-top: 10px solid var(--border); border-bottom: none;
-  border-left: 10px solid transparent; border-right: 10px solid transparent;
+@container lattice (width < 23em) {
+  section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) ol:where(.cell-stage > *) {
+    flex-direction: column; gap: var(--sp-md); align-items: stretch; flex: 0 1 auto;
+  }
+  section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) ol:where(.cell-stage > *) > li { flex: 0 0 auto; }
+  section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) ol:where(.cell-stage > *) > li:not(:last-child)::after {
+    right: 50%; top: auto; bottom: calc(-1 * var(--sp-md) / 2);
+    transform: translate(50%, 50%);
+    border-top: 10px solid var(--border); border-bottom: none;
+    border-left: 10px solid transparent; border-right: 10px solid transparent;
+  }
 }
 
 
@@ -442,21 +454,30 @@ section.list-steps.lat-split-native > .cell-stage > :is(ol, ul) > li:only-child 
   flex: 0 0 auto;
 }
 
-/* ── `cards:` register (#2317) ── the ROW form only. A single-line flex row ignores
+/* ── `align:` register (#2317) ── the ROW form only. A single-line flex row ignores
  * `align-content`, so the row wraps (the cards still fit on one line; they flex from a zero
  * basis) and the register decides whether that line stretches to the stage or sits at its
- * text height. Column variants and tall/strip frames stack vertically and are left alone;
+ * text height. Column variants and narrow boxes stack vertically and are left alone (the
+ * narrow block at the end of this file undoes these two rules);
  * `capsule` is already content height (`flex: 0 1 auto`), so the register has nothing to move.
  * A split page (`lat-split-native`) is left to the generic lone-member rule, whose lone card
  * fills the stage; this rule outweighs it, so it must step aside. */
-section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native):not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > ol {
-  flex-wrap: wrap; align-content: var(--cards-align);
+section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native) > .cell-stage > ol {
+  flex-wrap: wrap; align-content: var(--align-v);
 }
 /* `min-width: 0` so a long word or a wide badge can never force a step onto a second line;
  * the row stays one line exactly as it was before it could wrap. `max-height: 100%` keeps
  * that line inside the stage when a dense step outgrows it, as the one-line row did. */
-section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native):not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > ol > li {
+section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native) > .cell-stage > ol > li {
   min-width: 0; max-height: 100%; box-sizing: border-box;
+}
+
+/* NARROW ROOM, the stacked column's half of the `align:` register: the row form above wraps the
+   row and caps each card at the stage's height, and a stacked column (the narrow block in the
+   family-reflow section) does neither. After the register rules, at their weight, so it wins. */
+@container lattice (width < 23em) {
+  section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native) > .cell-stage > ol { flex-wrap: nowrap; align-content: normal; }
+  section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native) > .cell-stage > ol > li { max-height: none; }
 }
 
 /* ── Width reflow (lib/base/base.card-reflow.css). The wide row keeps every step on one line,
@@ -479,9 +500,19 @@ section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):no
 /* `chevron` keeps its rows, but its tab is a fixed 16cqi column holding a label set in slide-size
  * type, so in a narrow pane the label clipped at the tab's edges. Below 36em the tab column takes
  * its label's own width (wrapping only between words) and the description keeps the rest. */
-@container lat-cards (width < 36em) {
-  section.list-steps.list-steps.chevron > .cell-stage > ol > li { grid-template-columns: min-content 1fr; }
-  section.list-steps.list-steps.chevron > .cell-stage > ol > li > strong { padding-inline: var(--sp-xs); }
+/* …and ONE tab column for every row, sized to the widest label: each row sizing its own tab
+ * (`min-content` per row) started every card at a different x, a ragged column (square at hall,
+ * owner, 2026-11-04). The list is the grid and each row a subgrid of it, so the rows share the
+ * column. Below 23em the band form (the text-room block above) takes over: the two ranges do not
+ * overlap, so the two rules never fight over a row (fit-everywhere-model.md §17). The column is
+ * `fit-content(40%)`, not `max-content`: a long label wraps between words at 40% of the row
+ * instead of widening every row's tab and starving every description (checker, 2026-11-05). */
+@container lat-cards (23em <= width < 36em) {
+  section.list-steps.list-steps.chevron:not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > ol {
+    display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); column-gap: 2cqi; row-gap: 1.4cqi;
+  }
+  section.list-steps.list-steps.chevron:not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > ol > li { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  section.list-steps.list-steps.chevron:not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > ol > li > .lat-label { padding-inline: var(--sp-xs); }
 }
 
 /* ── `-` steps: the same cards, no number tag ──

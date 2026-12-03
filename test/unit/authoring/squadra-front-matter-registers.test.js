@@ -40,7 +40,7 @@ describe('the front-matter register family', () => {
   test('the did-you-mean takes the first name at the best distance, so the order decides a tie', () => {
     assert.equal(nearest('of', ['on', 'solid', 'duo', 'mono', 'off']), 'on');
     assert.equal(nearest('of', ['off', 'on']), 'off');
-    assert.equal(fixDeck(deck('lift: of'), { vocab }).text, deck('lift: on'), '`lift:` names `on` first');
+    assert.equal(fixDeck(deck('card-lift: of'), { vocab }).text, deck('card-lift: on'), '`card-lift:` names `on` first');
   });
 
   test('the value span survives a BOM and CRLF line ends, and the fix lands on it', () => {
@@ -57,15 +57,15 @@ describe('the front-matter register family', () => {
     assert.deepEqual(found.map((f) => f.rule), ['deck/unknown-finish']);
     assert.equal(fixDeck(src, { vocab }).text, deck('finish: halo  # note'));
     // Mismatched quotes: the engine reads no name and keeps the default; lint-core named the word, and so does the port.
-    assert.deepEqual(lintDeck(deck(`mode: "sketchy'`), { vocab }).map((f) => f.rule), ['deck/unknown-mode']);
+    assert.deepEqual(lintDeck(deck(`drawing: "sketchy'`), { vocab }).map((f) => f.rule), ['deck/unknown-drawing']);
     // A value that is not a bare name still reads as none.
     assert.deepEqual(lintDeck(deck('finish: two words'), { vocab }), []);
   });
 
   test('`key :` is the key, and an indented line stands in only for a loose register', () => {
-    assert.deepEqual(lintDeck(deck('mode : sketchy'), { vocab }).map((f) => f.rule), ['deck/unknown-mode']);
+    assert.deepEqual(lintDeck(deck('drawing : sketchy'), { vocab }).map((f) => f.rule), ['deck/unknown-drawing']);
     assert.deepEqual(lintDeck(deck('pptx:\n  color-mode: darrk'), { vocab }).map((f) => f.rule), []);
-    assert.deepEqual(lintDeck(deck('pptx:\n  mode: sketchy'), { vocab }).map((f) => f.rule), ['deck/unknown-mode']);
+    assert.deepEqual(lintDeck(deck('pptx:\n  drawing: sketchy'), { vocab }).map((f) => f.rule), ['deck/unknown-drawing']);
   });
 
   test('a bundle deck\'s settings block is front matter, as the engine and lint-core read it', () => {
@@ -124,7 +124,8 @@ describe('the front-matter register family', () => {
         }
       }
     }
-    // 1344 since the five spectrum rows left for the axis-register checker (2026-11-21-spectrum-keys.md).
-    assert.ok(compared > 1300, `compared ${compared}`);
+    // 1344 since the five spectrum rows left for the axis-register checker (2026-11-21-spectrum-keys.md); 1272 since
+    // `cards:` retired for `align:` (whose words the axis-register family checks).
+    assert.ok(compared > 1250, `compared ${compared}`);
   });
 });

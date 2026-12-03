@@ -55,7 +55,8 @@
 /* Stage label — left column, right-aligned to the band. */
 :is(section.funnel, figure.chart-frame) .funnel-label {
   fill: var(--text-body);
-  font-family: var(--font-body);
+  /* Category labels, values and rates take the chart's voices (typography.md § Type sets). */
+  font-family: var(--chart-text-face);
   font-size: 8.5px;
   text-anchor: end;
   dominant-baseline: central;
@@ -64,9 +65,11 @@
 /* Value — right column, left-aligned, the figure that matters. */
 :is(section.funnel, figure.chart-frame) .funnel-value {
   fill: var(--text-heading);
-  font-family: var(--font-display);
+  /* A data label: the figure face, which is the heading face only when it has tabular figures. */
+  font-family: var(--chart-figure-face);
   font-size: 9px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
   text-anchor: start;
   dominant-baseline: central;
 }
@@ -74,8 +77,9 @@
 /* Conversion rate — small, muted, centered in the gap below each band. */
 :is(section.funnel, figure.chart-frame) .funnel-conv {
   fill: var(--text-muted);
-  font-family: var(--font-label);
+  font-family: var(--chart-text-face);
   font-size: 6.5px;
+  font-variant-numeric: tabular-nums lining-nums;
   text-anchor: middle;
   dominant-baseline: central;
 }

@@ -32,6 +32,25 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   evidence until its inputs have completed.**
 - **Triggered by:** #1427.
 
+## `Analyze (csharp)` fails with "No source files found" on an older PR branch
+
+- **Symptom:** a PR goes red on `Analyze (csharp)`. The job log says `0 source files found on
+  the filesystem` and `0 project files found`, then `Error: No source files found` from
+  `autobuild.sh`. Newer PRs and every push to `main` pass the same check.
+- **Cause:** CodeQL's default setup scans the PR's own head (`refs/pull/N/head`), not the PR
+  merged into `main`, but it takes the language list from the repository, and C# is on it. The
+  repo's only C# is the Open XML SDK checker that the `.pptx` conformance test runs
+  (`tools/office-conformance/openxml-check`), and it landed with #2852 on 2026-10-22. A branch
+  cut before that has no C#, so the C# job finds nothing and fails.
+- **How to tell:** the run's `head_branch` is `refs/pull/N/head`, and
+  `git merge-base --is-ancestor a45a89a <head>` fails (`a45a89a` is #2852).
+- **Fix:** bring `main` into the branch. The PR needs code that landed on `main`, which is a
+  rebase HARD RULE #16 allows; name #2852 in the commit message. Do not untick C# in the
+  default setup: that stops scanning the conformance checker.
+- **Triggered by:** PR #2865 (job 120597936347), and any PR whose branch is older than #2852.
+- **Removable when:** no open PR predates #2852. If C# ever leaves the repo, the failure comes
+  back on every PR, and unticking C# becomes the right fix.
+
 ## Rendering in the cloud sandbox needs `CHROME_PATH`
 
 - **Symptom:** Rendering a deck in a Claude Code on Web session fails
@@ -211,7 +230,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
     under test AND a fresh dependency resolution.
   - **`React.lazy` memoizes on a module-scope object.** The Studio code-splits its
     heaviest panes ([StudioShell.tsx:113](../docs/src/components/studio/StudioShell.tsx)
-    `Fabricate`, `:127` `Editor`, `:137` `ComposeView`). Only the FIRST case in a
+    `Foundry`, `:127` `Editor`, `:137` `ComposeView`). Only the FIRST case in a
     file to mount one pays the cold Vite transform and sees the Suspense fallback;
     every later case finds it resolved. So a synchronous `getByLabelText('Deck
     source')` or `getByRole('button', { name: /Component/ })` passes or fails on
@@ -254,13 +273,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   The helpers below work because every later read finds the pane already resolved — so the
   budget only has to live on the ONE wait that crosses the split first. A file whose
   `setup()` merely renders (`StudioShell.test.tsx`) has no such wait, which makes whichever
-  assertion happens to touch Fabricate or the Editor first the one paying the cold transform
+  assertion happens to touch Foundry or the Editor first the one paying the cold transform
   on the 1000 ms default. That file was a third member of the #1471 flake pool, named in
   neither that card nor #1324, and surfaced once in 20 full runs — so when you budget one of
   these, check whether the file has a helper doing it for you or whether the raw assertion is
   the boundary.
 - **Mitigation:** Wait for the pane in the shared setup helper (`editorReady`,
-  `openFabricate` in
+  `openFoundry` in
   [studio.controls.test.tsx](../docs/src/components/studio/studio.controls.test.tsx)),
   with an **explicit** per-call budget rather than Testing Library's 1000 ms
   `asyncUtilTimeout` default. That wait is not waiting on a state update — it is
@@ -268,7 +287,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   idle but 1070–1424 ms cold under 2x CPU oversubscription**, i.e. over the
   default on every contended run. #1806 characterizes this class and asks for
   exactly this narrow per-call fix instead of a global bump; note its "the only
-  one waiting on a `React.lazy` boundary" refers to the *Fabricate* wait, which
+  one waiting on a `React.lazy` boundary" refers to the *Foundry* wait, which
   stays under 600 ms because it resolves a much smaller module than the Editor.
 - **Worth knowing:** a mocked dependency's cache also makes call-COUNT assertions
   lie in the other direction. A repeat `import()` of an already-resolved module is
@@ -627,6 +646,22 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   from.
 - **Removable when:** `lint:deck` rebuilds or refuses a stale `dist/` on its own.
 
+## A commit "succeeds" but never lands, or a push fails in `docs-typecheck`, in a fresh checkout
+
+- **Symptom:** in a new worktree or a new sandbox, `git commit` ends with every hook ✔️ except
+  `🥊 regex-census-recheck (0.04 seconds)`, exits 0, and `git log` shows no new commit (the merge
+  or the staged change is still pending). Or `git push` fails at `🥊 docs-typecheck` in a fraction
+  of a second with no type error printed.
+- **Cause:** both hooks need an install the root `npm ci` does not do. `regex-census-recheck`
+  (lefthook.yml, it fires only when `tools/regex-census.json` is staged, as in a merge of `main`)
+  runs `tools/recheck`, which has its own `package.json`. `docs-typecheck` needs `docs/node_modules`.
+  Seen on #3637, 2026-11-30, in a worktree with only the root `npm ci`.
+- **Fix:** `npm ci --prefix tools/recheck --omit=optional --ignore-scripts` and `(cd docs && npm ci)`,
+  then commit or push again. Run `node tools/regex-census.js --staged` to see the hook's own verdict.
+  Never `--no-verify` (HARD RULE #14).
+- **Triggered by:** a checkout that ran only the root `npm ci`.
+- **Removable when:** the hooks say which install is missing instead of failing in under a second.
+
 ## `studio-smoke` is red or green on its own; the `ci` gate does not count it
 
 - **Symptom:** `studio-smoke` is red while `ci` is green, or the reverse. On a markdown-only PR
@@ -788,9 +823,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   range reads fetch one test's `trace.zip` (4 MB here). `0-trace.trace` is JSON lines; the `before` / `after` pairs
   give each action's timing and every `page.evaluate` result.
 
-## A macOS platform-suite check is red on a pull request, and the job has no steps
+## A macOS platform-suite check is red on a dispatch (or, before 2026-11-27, a pull request), and the job has no steps
 
-- **Symptom:** a `Platform suites (macOS / Windows)` run on a pull request or a dispatch is red. The macOS job in it
+- **Symptom:** a `Platform suites (macOS / Windows)` run on a dispatch (or, before 2026-11-27, a pull request) is red. The macOS job in it
   (`export-confine`, `os-sandbox-measure`, `wait-for-macos`) reads `cancelled` after 15–21 minutes, with 0 steps and no
   runner name. Its annotation says "The job was not acquired by Runner of type hosted even after multiple attempts", and a
   notice names "capacity constraints … macOS arm64".
@@ -802,7 +837,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   that job once, and only once, after the queue drains. Do not dispatch another copy alongside it, and do not debug the
   suite. The platform suites are not a merge gate (`platform-suites.yml` header). On a scheduled or dispatch run you need do
   nothing: since 2026-11-04 the `alert` job files no issue for it, and `platform-suites-supervisor.yml` re-runs the job once.
-  `npm run evidence` no longer lists a suite for dispatch when the PR run already starts it.
+  Since 2026-11-27 no PR run starts these suites, and `npm run evidence` lists them only as an `optional` row.
 - **Record:** `engineering/decisions/2026-11-04-ci-flake-audit.md` §5 and §6 (D2, decided A).
 
 ## A spec on `serveDist` draws no diagram, even online
@@ -996,9 +1031,85 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   building in the queue.
 - **Cause:** `main` is governed by a merge queue. The REST `auto_merge` field does not reliably reflect a PR's queue
   entry. A PR can also be armed but not yet building, because the queue builds at most `max_entries_to_build` (3)
-  entries at once (`workflow.md` §Merge queue — the facts).
+  entries at once (`workflow/merging.md` §Merge queue — the facts).
 - **How to check:** `git ls-remote origin 'refs/heads/gh-readonly-queue/*'` lists one
   `gh-readonly-queue/main/pr-<N>-<base-sha>` branch per entry the queue has started (building, or built and waiting to
   merge). An armed PR with a green `ci` and no such branch has not started yet. Its merge shows up as a squash commit on `main` naming `(#N)`.
 - **Do not:** disable and re-arm auto-merge over a `null`, merge directly to "make sure" (that skips the queue's
   re-test), or ask the owner to re-confirm a merge they already typed.
+
+## A session started with `create_session` sits idle and never gets its brief
+
+- **Symptom:** `create_session` returns a session id and its status reads running, but the new
+  session never starts the work. `list_events` on it shows no user turn.
+- **Cause:** the new session started as a warm spare: its log reads "Claude Code process started
+  (warm spare)", and the `prompt` passed to `create_session` is dropped. Seen three times on
+  2026-11-29, for both workers of one line of work and once more after.
+- **How to tell:** `list_events(kinds: ["user"])` on the new session about 2 minutes after
+  `create_session`. No user turn means the brief never arrived.
+- **Fix:** send the brief with `send_message`, then check for the user turn again. Report the
+  worker started only once it has one (`engineering/workflow/communication.md` §Briefs,
+  rule 3).
+
+## A required check that SKIPPED reads as passing, so an unbuilt head looks mergeable
+
+- **Symptom:** a PR shows the required `ci` check as passing (grey "skipped"), branch protection
+  lets it through, and none of its test tiers ran on that head.
+- **Cause:** GitHub counts a skipped required check as a pass. Any `ci.yml` shape that lets the
+  `ci` job skip on a head it did not build opens this hole. The draft guard has always relied on
+  drafts being unable to merge or enter the queue; building on a signal (#3656 slice 8) would have
+  reopened it for ready PRs had `synchronize` been kept with a skipping gate.
+- **Mitigation:** on a ready PR the `ci` gate never skips. With no build signal, `changes` skips,
+  every tier skips, and the gate FAILS "head not built: add the ci:run label"
+  (`.github/workflows/ci.yml`, the Verify gate's unsignalled branch). An unrelated label carries the
+  head's newest completed `ci` verdict instead. `test/unit/tools/ci-build-signal.test.js` evaluates
+  the workflow's own expressions over every event; `ci-gate-cancelled-tier.test.js` runs the gate.
+- **Triggered by:** a push to a ready PR; a label; a draft (still skipped, still unmergeable).
+- **Removable when:** never, while GitHub treats skipped as success.
+- **Commits:** #3659.
+
+## A cache saved on a PR run helps no other PR, and every save spends the repo's full 10 GB budget
+
+- **Symptom:** a new `actions/cache` step shows hits on re-runs of one PR and misses on every
+  other PR, and shortly after it lands the apt or Puppeteer caches start missing.
+- **Cause:** GitHub scopes a cache entry to the ref that saved it. A PR run saves under
+  `refs/pull/N/merge`, which only that PR's later runs (and nothing else) can restore; entries saved
+  on `main` are readable by every PR. Merge-queue runs save under their own `gh-readonly-queue/…`
+  ref, which no PR reads. Yet every entry, whatever its scope, counts against the repo's 10 GB
+  limit, which these caches already fill: the least recently used entries go within about 84
+  minutes (`apt-cache-warm.yml`), and losing the apt entries caused the 2026-11-11 outage.
+- **Mitigation:** measure before adding one. On #3659 a `node_modules` cache measured 201 MB
+  compressed to save 7 to 15s a job (the install part of `npm ci` is 9 to 20s; the `prepare` build is
+  the rest), and a route-base cache could only hit on re-runs of one PR; both went to the owner as
+  go/no-go questions rather than shipping. A cache meant for every PR needs a writer on `main`.
+  **Only `main` saves what pull requests and the queue read:** ci.yml restores its studio-smoke
+  Chromium and pinned marp-cli with `actions/cache/restore` and saves neither; `apt-cache-warm.yml`
+  (`ci-pins`) keeps both on `main` under the same key (#3656 slice A11, held by
+  `test/unit/tools/ci-cache-scope.test.js`). Before that, 7 Playwright entries (2 GB) and 8 marp-cli
+  entries sat in scopes no run could restore. A change to `docs/package-lock.json` or
+  `test/fixtures/marp-cli/package-lock.json` on `main` runs the warmer at once (`push` trigger), so a
+  pin bump does not wait hours for the schedule.
+- **Triggered by:** any new `actions/cache` (or `setup-node` `cache:`) step in a PR or queue job.
+- **Removable when:** GitHub raises the per-repo limit or shares PR-scoped caches.
+- **Commits:** #3659.
+
+## A done session calls `archive_session` on itself
+
+- **Status:** WORKS. #3657's worker (`session_01DPMMjDyJ3d7gRVWj3kBJf4`, 🔁 Workflow · Archive &
+  Refresh) called `archive_session` on its own id after its `done` message on 2026-11-29, and
+  `get_session` on it reads `SESSION_STATUS_ARCHIVED` (updated 21:46:57Z). The command center
+  forwarded the outcome, which closes #3657's P1 follow-up.
+- **Symptom it left:** the archived record still reads `unpushed_work: true`, while the worker's
+  five git commands had read clean. The CLI reports `unpushed_work` only when the value changes,
+  after a turn (read from the CLI on 2026-11-29; a running session's record had no `unpushed_work`
+  at all mid-turn), so a session that archives itself mid-turn freezes the last value it reported.
+  And `git log --branches --not --remotes` trusts the local `origin/*` refs: a branch GitHub deleted
+  after the merge still hides its commits there until a prune. And a session's clone is shallow: a
+  stale local `main` past the shallow boundary cannot be proven to be on the remote, so it reads as
+  unpushed (this PR's own session, 2026-11-30: `main` "ahead 50" of a 56-commit `origin/main`, and
+  `unpushed_work: true` with nothing unpushed). `git branch -f main origin/main` clears it.
+- **Fix:** the worker runs `npm run done-check` (runs `git remote prune origin`, then reads the same signals
+  as the harness, plus worktrees and a held baton) and archives itself only when that reads `clean`
+  and its own `get_session` reads `unpushed_work: false`; otherwise it sends `done` and ends its turn,
+  and the command center archives it once the flag catches up (`engineering/workflow/fleet.md` §Desks,
+  "Pinned desks, self-archiving workers").

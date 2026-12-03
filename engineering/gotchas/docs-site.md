@@ -99,7 +99,7 @@ element, and everything after it is parsed as **markup** in the live, same-origi
 un-sandboxed frame. Measured in Chromium 131: `</style>` alone runs script; closing
 the CSS comment with `*/` alone does not. The input is untrusted by construction: a
 Studio theme's `description` rides in that sheet's comment header and is
-model-populated (Fabricate seeds it from the reply).
+model-populated (Foundry seeds it from the reply).
 
 **Fix:** pass the stylesheet text through `sanitizeStyleText`
 (`lib/core/sanitize-style-text.mjs`) before it enters the frame. It escapes only the
@@ -179,16 +179,16 @@ owe nothing here. See
   holds `BG_RE`; `bg-image.js` re-exports it). The same test's second arm fails on any
   `docs/src` import of a CJS `lib/` file that has a `require(`.
 
-## Every Fabricate preview is EMPTY in `astro dev` only (StrictMode disposes the renderer, and the sentinel hides it)
+## Every Foundry preview is EMPTY in `astro dev` only (StrictMode disposes the renderer, and the sentinel hides it)
 
-- **Symptom:** In `astro dev`, the Studio's Fabricate view shows an empty box where
+- **Symptom:** In `astro dev`, the Studio's Foundry view shows an empty box where
   every live preview should be — `LIVE PREVIEW — your component, rendered` on the
   Component tab, and the `Theme specimen` / `Chart specimen` / `Diagram specimen`
   figures on the Theme tab. The `<figure>` is present and correctly sized (620x349)
   but has **zero children**. There is no error card, no console error, no failed
   request, and no unhandled rejection — it looks like a dead surface, not a broken
   one. The Craft view's own `Live deck preview` renders fine in the same session,
-  which is what makes this read as "Fabricate is broken" rather than "dev is". The
+  which is what makes this read as "Foundry is broken" rather than "dev is". The
   **built site is correct** — this is dev-only.
 - **Cause:** `StudioIsland.tsx` wraps the shell in `<StrictMode>` on purpose (its
   comment says so: it surfaces effects that add a listener/timer without a cleanup,
@@ -212,7 +212,7 @@ owe nothing here. See
   in the cleanup does **not** (it turns a disposed renderer into no renderer, since
   the render body never re-runs), and neither does dropping `coalesce`.
 - **Why the Craft preview survives:** measured, its host logs a single mount effect
-  and one successful write, while all four Fabricate hosts log two. It is not
+  and one successful write, while all four Foundry hosts log two. It is not
   remounted in the same StrictMode pass. Recorded as an observation — the reason it
   is not is not established.
 - **Consequence for verification (HARD RULE #23):** a verification run against
@@ -224,7 +224,7 @@ owe nothing here. See
   was a rebuild, because the render body that builds the renderer does not re-run between the
   StrictMode cleanup and the effect re-run. `runRenderRef` now rebuilds it from the first
   render's arguments (`makeEngineRef`) when it is null and the host is mounted. Measured on
-  `astro dev`: Fabricate's three specimen figures went from 0 children each to 1, and the
+  `astro dev`: Foundry's three specimen figures went from 0 children each to 1, and the
   preset picker from 1 iframe to 5. `DeckPreview.test.tsx` pins it under `<StrictMode>`.
   `preview-pool.tsx` had a second copy of the trap in its own `alive` ref, fixed the same day.
   The verification advice above still stands: a dev-only pass is not a shipped pass.
@@ -239,6 +239,12 @@ owe nothing here. See
   body executes, with `Process from config.webServer exited early`. The build step
   before it succeeded, and the site serves fine by hand. **It does not reproduce on a
   GitHub runner** — which is the part that misleads.
+- **Second symptom, quieter: e2e passes against the old build after a source change.**
+  The preview server a run starts stays up after the run ends (the background above), so
+  the next run in the same worktree finds it, skips `build:e2e`, and tests the build from
+  before your edit. Nothing looks wrong: a failing arm can stay green, or a fix's run can
+  test the code you meant to replace (PR #3441 re-ran its evidence for this). Stop the
+  server before every run that follows a source change, and check `docs/dist/`'s time.
 - **Cause, and it is NOT "astro 7 daemonizes":** astro 7 backgrounds the server when it
   detects an AGENTIC environment, and only then. From
   `astro/dist/cli/preview/index.js`:

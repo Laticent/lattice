@@ -51,6 +51,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { composePreviewSheet, PREPARED_PREVIEW_FILE, PREPARED_THEME_FILE, prepareThemeFontUrls } from '../src/lib/theme-font-urls.mjs';
 import { collectGalleryAssets, loadExampleDecks, loadGalleries } from '../src/playground/galleries.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -138,8 +139,10 @@ const { EMOJI_SLICES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'f
 // Lattice Icons too: the sheet declares its three faces the same way (lib/fonts/icon-faces.js), and an icon draws as
 // one of its glyphs by default (engineering/decisions/2026-11-01-icon-font.md).
 const { ICON_FACES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fonts', 'icon-faces.js'));
+// Lattice Symbols, the fallback for arrows, math and dingbats: 5 slices in two families, declared the same way (lib/fonts/symbol-faces.js).
+const { SYMBOL_SLICES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fonts', 'symbol-faces.js'));
 const distFontsDir = join(repoRoot, 'dist', 'fonts');
-for (const { file } of [...TEXT_FACES, ...EMOJI_SLICES, ...ICON_FACES]) {
+for (const { file } of [...TEXT_FACES, ...SYMBOL_SLICES, ...EMOJI_SLICES, ...ICON_FACES]) {
   assets.push([`themes/fonts/${file}.woff2`, join(distFontsDir, `${file}.woff2`)]);
 }
 // On-demand highlight.js grammars — one file per language, plus the manifest of aliases
@@ -218,13 +221,17 @@ for (const [dest, src] of collectGalleryAssets(repoRoot)) assets.push([dest, src
 // mermaid), staged under export/ so the Drawing Board's in-browser export can
 // fetch them and zip the SAME bundle the CLI produces. Sourced from the shared
 // manifest (lib/export/marp-bundle.js) so the two paths can't drift.
-const { STATIC_ASSETS, AGENT_ASSETS, fontAssetsFor } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'export', 'marp-bundle.js'));
+const { STATIC_ASSETS, AGENT_ASSETS, MARP_SHEET, fontAssetsFor } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'export', 'marp-bundle.js'));
 // The static render assets AND the agent-kit catalog (components.json) — both
 // staged flat under export/ so the in-browser producer fetches them by basename,
 // the same way the CLI reads them from disk.
 for (const { from } of [...STATIC_ASSETS, ...AGENT_ASSETS]) {
   assets.push([`export/${basename(from)}`, join(repoRoot, from)]);
 }
+// …and the engine stylesheet already prepared for Marp, with its font list (tools/build-marp-sheet.js), so the
+// in-browser export copies them instead of reading the 1.2 MB sheet three times (deck-export.js `marpSheetFor`).
+// Optional: a dist/ built before the pair existed leaves it out, and the export works the sheet out itself.
+for (const f of [MARP_SHEET.prepared, MARP_SHEET.facts]) if (existsSync(join(repoRoot, f))) assets.push([`export/${basename(f)}`, join(repoRoot, f)]);
 // …and the font supply the bundle carries beside that stylesheet. Derived from
 // the SAME `url(fonts/…)` refs inside dist/lattice-min.css that the CLI reads,
 // so the browser export ships byte-identical faces (text + KaTeX glyphs) rather
@@ -331,11 +338,37 @@ const floorCss = [...floorIds]
   .map((i) => `/*@lat-module ${i}*/\n${readFileSync(join(stylesMinDir, styleIndex.modules[i].file), 'utf8')}`)
   .join('');
 generated.push(['styles/floor.css', floorCss]);
+// lattice.css with its font URLs tokenized once, here, so the page swaps in its themeBase with a string
+// replace instead of tokenizing ~560 KB on every visit (theme-font-urls.mjs; #3644 findings).
+const preparedBase = prepareThemeFontUrls(readFileSync(latticeCss, 'utf8'));
+generated.push(['themes/' + PREPARED_THEME_FILE, preparedBase]);
+// …and the default deck's whole preview sheet, composed by the engine's own ThemeStore from exactly what the
+// Studio would register at runtime: the base with KaTeX's faces stripped (theme-fetch.ts `latticeCssFor`) and
+// the staged palette. The engine uses it for a default first slide instead of composing one (lib/engine/index.js).
+{
+  const { ThemeStore } = createRequire(import.meta.url)('../../lib/engine/themes.js');
+  const previewSheet = composePreviewSheet(ThemeStore, preparedBase, readFileSync(join(distThemesDir, 'cuoio-min.css'), 'utf8'));
+  generated.push(['themes/' + PREPARED_PREVIEW_FILE, previewSheet]);
+}
 // The preview frames' agents (fit, font gate, link guard, the Stage's transport) as one same-origin
 // file beside the runtime. A frame inherits its page's script policy, which allows no inline script,
 // so the builders name this file instead of writing the agents inline (lib/core/frame-agents.mjs).
 const { FRAME_AGENTS_FILE, frameAgentsSource } = await import('../../lib/core/frame-agents.mjs');
 generated.push([FRAME_AGENTS_FILE, frameAgentsSource()]);
+// …and the fit probes the live measured split runs in its hidden frame, for the same reason: the
+// inherited policy allows no eval, so the probes reach the frame as a file (docs/src/lib/fit-probes.mjs).
+{
+  const { FIT_PROBES_FILE, fitProbesSource } = await import('../src/lib/fit-probes.mjs');
+  const req = createRequire(import.meta.url);
+  generated.push([
+    FIT_PROBES_FILE,
+    fitProbesSource({
+      fitMeasure: req('../../lib/core/fit-measure.js'),
+      overflowProbe: req('../../lib/core/overflow-probe.js'),
+      tableReflowFit: req('../../lib/core/table-reflow-fit.js'),
+    }),
+  ]);
+}
 // …and the sandbox shell the code-package runner and the draw host load their frames through: a
 // sandboxed srcdoc would inherit the page's policy too, and refuse the frame's own hashed script
 // (lib/packages/sandbox-shell.mjs).

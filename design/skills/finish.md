@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Create a finish
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Author a new `finish:` backdrop — a z-stack of up to four palette-blind CSS
 > layers painted behind slide content — that reads as boardroom atmosphere, not
 > decoration, and survives PDF export clean.
@@ -75,9 +77,9 @@ every `<section>`. The base `finish` class is the compositor; each `finish-<name
 sets the per-role custom properties the compositor blends. Unset slots default to
 no-ops, so a preset declares only what it uses.
 
-**`finish:` is only the backdrop.** The sibling register `mode:`
-(`boardroom`/`sketch`/`sketch-clean`) is the *typographic hand* — a separate axis
-that composes freely (`mode: sketch` + `finish: atrium`). Don't conflate them.
+**`finish:` is only the backdrop.** The sibling register `drawing:`
+(`clean`/`sketch`/`sketch-headings`) is the *typographic hand* — a separate axis
+that composes freely (`drawing: sketch` + `finish: atrium`). Don't conflate them.
 
 **The RICH/OPAQUE dual is the load-bearing constraint.** Chromium's print-to-PDF
 encodes large alpha-fading gradients toward transparent-black → a muddy gray cloud.
@@ -128,7 +130,7 @@ interpolates color and opacity separately.
   (the same generator the Studio uses) over every recipe and writes the rules into
   the file's marked region, and `build:check` fails on a hand edit there. Tuning a
   `recipe.json` changes what every deck renders.
-- **The sibling `mode:`**: `lib/core/resolve-mode.js` + `lib/base/base.sketch.css`.
+- **The sibling `drawing:`**: `lib/core/resolve-drawing.js` + `lib/base/base.sketch.css`.
 - **Ships today (10 values)**: `none` (baseline), `atrium`, `meridian`, `strata`,
   `halo`, `ledger`, `nimbus`, `loom`, `savile`, `gallery`.
 - **The closed layer vocabulary** (what the generator/AI may speak): WASH = none /
@@ -207,9 +209,9 @@ section.finish-myfinish {
 ```
 
 The author selects it deck-wide (`finish: myfinish`) or per slide
-(`<!-- _class: finish-myfinish -->`), personalizes the mark
+(`<!-- @meta{class=finish-myfinish} -->`), personalizes the mark
 (`section.finish-myfinish { --fin-mark-text: "Q3"; }`), and opts a busy slide out
-with `<!-- _class: no-finish -->`.
+with `<!-- @meta{class=no-finish} -->`.
 
 ---
 
@@ -281,7 +283,7 @@ with `<!-- _class: no-finish -->`.
 - `lib/core/resolve-finish.js` — the register, readers, class mapping (read from
   the generated presets; you add a finish by adding its folder).
 - `lib/base/base.finish.css` — the compositor, the generated preset bodies, the opaque flip.
-- `lib/core/resolve-mode.js` + `lib/base/base.sketch.css` — the sibling `mode:`
+- `lib/core/resolve-drawing.js` + `lib/base/base.sketch.css` — the sibling `drawing:`
   register.
 - `lib/base/base.registers.docs.md` §`finish:` — the author-facing reference.
 - `engineering/decisions/2026-06-30-finish-the-surface-layer.md` — the founding
@@ -291,4 +293,4 @@ with `<!-- _class: no-finish -->`.
 - `examples/finish-backdrops.md` — the demo deck (all presets + a custom finish).
 - `lib/finishes/<name>/` — each preset's package; `lib/finishes/finish-generate.js` —
   the one recipe → CSS generator, run by the build for the presets and by the Studio
-  (through its typed facade `finish-generate.ts`) for a fabricated finish.
+  (through its typed facade `finish-generate.ts`) for a Foundry finish.

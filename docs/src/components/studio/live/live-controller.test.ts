@@ -1160,7 +1160,7 @@ describe('LiveController: Library records', () => {
 		const beacon = { name: 'beacon', css: '@import url(https://evil.example/x.css); :root{}' };
 		for (let i = 0; i < 4; i++) {
 			// biome-ignore lint/suspicious/noExplicitAny: a hostile host sending the same heavy sheet again and again.
-			(h as any).post({ k: 'records', themes: [beacon], finishes: [{ name: 'boardroom', recipe: {} }, { name: 'none', recipe: {} }], components: [] });
+			(h as any).post({ k: 'records', themes: [beacon], finishes: [{ name: 'clean', recipe: {} }, { name: 'none', recipe: {} }], components: [] });
 			await settle(h, g);
 		}
 		expect(recordsOf(g).finishes).toEqual([]);
@@ -1267,7 +1267,7 @@ describe('LiveController: activity, Follow and pointers', () => {
 		off();
 	});
 
-	it('Follow never moves anyone into Fabricate, and asks instead of moving someone who is typing', async () => {
+	it('Follow never moves anyone into Foundry, and asks instead of moving someone who is typing', async () => {
 		const { h } = await hostSession();
 		const sh = shell();
 		const moves: Array<{ panel: string | null; view: string }> = [];
@@ -1288,9 +1288,9 @@ describe('LiveController: activity, Follow and pointers', () => {
 		h.actions.admit(h.view().waiting[0].id);
 		await until(() => g.view().status === 'live', h, g);
 		g.actions.follow(g.view().people.find((p) => p.role === 'host')?.id as string);
-		h.update(deps('host-deck', { panel: null, view: 'fabricate' }));
+		h.update(deps('host-deck', { panel: null, view: 'foundry' }));
 		await settle(h, g);
-		expect(moves.some((m) => m.view === 'fabricate')).toBe(false);
+		expect(moves.some((m) => m.view === 'foundry')).toBe(false);
 		// Typing now (a local edit to the shared text), then the host opens Coach: a Go, not a move.
 		// biome-ignore lint/suspicious/noExplicitAny: a local keystroke on the shared text.
 		(g as any).rt.ytext.insert(0, 'x');

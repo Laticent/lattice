@@ -1,7 +1,7 @@
 {
   "$schema": "../../manifest.schema.json",
   "name": "cycle",
-  "inlineRun": { "depths": [1], "slots": ["strong"] },
+  "inlineRun": { "depths": [1] },
   "function": "progression",
   "form": "timeline",
   "substance": "structure",
@@ -17,7 +17,7 @@
     "soft": 5,
     "hard": 6,
     "escalateTo": ["list-steps", "split across slides"],
-    "note": "under three there is no loop to read; past six the ring crowds; a split run paces ONE stage per page and closes with a derived \u201c\u21bb back to {stage 1}\u201d signal (\u00a70b connected members)"
+    "note": "under three there is no loop to read; past six the ring crowds; a split run paces ONE stage per page and closes with a derived \u201cback to {stage 1}\u201d signal (\u00a70b connected members)"
   },
   "density": {
     "axis": "item",
@@ -33,6 +33,7 @@
   },
   "specimenVoice": true,
   "tags": ["process", "workflow", "retrospective"],
+  "searchTerms": ["loop", "cycle", "recurring", "iteration", "feedback loop"],
   "description": "A closed loop of 3-6 stages that returns to its start — for a process with no beginning or end, where the last stage feeds the first.",
   "purpose": "Use when the sequence is CIRCULAR: a natural cycle, a feedback loop, a recurring phase. A linear process with a real start and finish is list-steps; a cycle's whole point is the return.",
   "lists": "neutral",

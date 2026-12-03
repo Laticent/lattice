@@ -62,7 +62,7 @@ describe('resolveDeckTheme — palette independence', () => {
 	});
 
 	it('keeps a registered name that ITSELF ends in -dark (a saved theme whose base is not registered)', () => {
-		// A Fabricated theme saved as `noir-dark` — the base `noir` is NOT registered,
+		// A Foundry theme saved as `noir-dark` — the base `noir` is NOT registered,
 		// so stripping `-dark` would 404 `noir.css`. The exact name must survive so the
 		// Studio memo finds it and passes its CSS as extraTheme.
 		const known2 = (n: string) => n === 'noir-dark';

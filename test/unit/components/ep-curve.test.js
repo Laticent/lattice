@@ -25,7 +25,7 @@ function parity(md) {
   const refs = narrateChartScript(md).refs.filter((x) => x.id && 'mark' in x.id).map((x) => `${x.id.mark}:${x.label}`);
   return { marks, refs, html };
 }
-const deck = (cls, body) => `---\nmarp: true\n---\n\n<!-- _class: ${cls} -->\n\n${body}\n`;
+const deck = (cls, body) => `---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n${body}\n`;
 const { findEpCurveIssues } = require('../../../lib/authoring/lint-core');
 
 const pt = (p) => `<li><code>${p}</code></li>`;
@@ -106,7 +106,7 @@ describe('ep-curve kernel', () => {
 });
 
 describe('ep-curve narration', () => {
-  const slide = ['<!-- _class: ep-curve -->', '', '## A 1-in-100 year costs $410M.', '',
+  const slide = ['<!-- @meta{layout=ep-curve} -->', '', '## A 1-in-100 year costs $410M.', '',
     '- OEP', '  - `{100, $410M}`', '  - `{10, $120M}`', '- AEP', '  - `{10, $150M}`', ''].join('\n');
 
   test('each curve by name and span, then point by point in return-period order', () => {
@@ -161,11 +161,11 @@ describe('ep-curve — the checker repros', () => {
 
   test('under the tone finish a dot keeps its curve\'s hue', () => {
     // Tone recolors every open hue rule's mark to one ramp; a dot that took it would sit off-color on a
-    // curve whose stroke no finish reaches (build-marks-css.js § STROKE_MEMBERS).
+    // curve whose stroke no finish reaches (build-chart-finish-css.js § STROKE_MEMBERS).
     const css = require('node:fs').readFileSync(require.resolve('../../../lib/plugins/chart-family/chart-family.styles.generated.css'), 'utf8');
     // The shared body rule serves every finish and skips the stroke members by name; the companion that puts them back
     // under pigment and etch has a head that does not name tone.
-    const toneHue = css.split('\n').filter((l) => /^section:is\([^)]*\.marks-tone[^)]*\) :where\(:is\(\[data-hue=/.test(l) && l.includes('[data-paint="fill"]'));
+    const toneHue = css.split('\n').filter((l) => /^section:is\([^)]*\.chart-finish-tone[^)]*\) :where\(:is\(\[data-hue=/.test(l) && l.includes('[data-paint="fill"]'));
     assert.ok(toneHue.length > 0);
     for (const l of toneHue) assert.match(l, /:not\([^\n]*\.ep-dot[,)]/);
   });

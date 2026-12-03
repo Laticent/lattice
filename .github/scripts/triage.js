@@ -93,7 +93,7 @@ function triageComment(missing) {
       '`priority:` · `status:`. Add the missing label(s) — or edit the issue using the ' +
       '**Work item** form fields — and `needs:triage` clears automatically.',
     '',
-    'Taxonomy: `.github/labels.json`. Model: `engineering/workflow.md` § Work queue.',
+    'Taxonomy: `.github/labels.json`. Model: `engineering/workflow/work-queue.md` § Work queue.',
     '',
     COMMENT_SENTINEL,
   ].join('\n');
@@ -121,7 +121,7 @@ function definitionComment(missing) {
     '<the concrete, checkable condition that means this is done>',
     '```',
     '',
-    'Contract: `engineering/workflow.md` § Definition of Ready.',
+    'Contract: `engineering/workflow/work-queue.md` § Definition of Ready.',
     '',
     DEFINITION_SENTINEL,
   ].join('\n');

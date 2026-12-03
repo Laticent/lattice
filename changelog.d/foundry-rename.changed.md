@@ -1,0 +1,2 @@
+- The Studio's view for building themes, components and finishes is now called **Foundry** (it was Fabricate). The launcher, the command palette (`Foundry — Theme & Component Studio`), its loading message and the docs all use the new name. Nothing you saved changes: your themes, finishes and scenes open as before, and a browser that opened the view under its old name keeps its offline warm-up.
+- Foundry now carries a small **Preview** tag in the launcher and in its toolbar, like the Studio's tag in the site header: it works, but it is not finished yet.

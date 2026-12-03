@@ -23,15 +23,17 @@ project: the unscoped `lat` package on npm is someone else's, just like `lattice
 
 ## Command shapes
 
-```sh
+```sh wrap hangingIndent=4
 npx lattice <deck.md> <output> [palette] [options]
 npx lattice <deck.md> <layouts.css> <output> [palette] [options]
 npx lattice -o <output> [-p palette] [-c layouts.css] <deck.md>
 npx lattice packages <command> [options]
 npx lattice video <deck.md | narrated-export.html> [out.mp4] [options]
+npx lattice lint <deck.md> [more.md …] [options]
 npx lattice fmt <deck.md> [more.md …] [options]
 npx lattice migrate notes <deck.md> [more.md …] [options]
 npx lattice completion <bash | zsh | fish | powershell>
+npx lattice mcp
 ```
 
 Named flags win over positional arguments when you give both. Flags that take
@@ -88,6 +90,8 @@ instead.
 | `--default-plugins <names>` | Narrow the default plugin set for this run, comma-separated, or `none` (default: every shipped plugin). A plugin outside it loads only when the deck lists it in `plugins:` or a component the deck uses requires it; one that does not load exports as source on every output. An unknown name fails the run |
 | `--overflow-marker <level>` | What a clipped slide shows: `reader` (default, a "Content clipped" tag), `author` (red ring and "Overflows" flag) or `off` |
 | `--no-split` | Never paginate an overflowing slide. For measurement rigs that need page N to stay slide N |
+| `--fit-pack NAME` | Measured split, on the boxes that split (square, portrait, story, mobile): a slide stays whole when it fits at its box and venue, and one that overflows packs as many items a page as fit, measured. `NAME` is the packer: `greedy`, `balanced` or `knuth-plass`. Without it, the split puts one item on each page. A 16:9 slide is unaffected, and `--no-split` turns it off with the rest of the split |
+| `--fit-memory FILE` | With `--fit-pack`: read the last render's split decisions from `FILE` and write this render's back. A slide that was split keeps its pages while they still fit, and goes back to one page only when the whole slide fits with 30% of its room spare, so re-rendering after a small edit does not move items between pages. A missing file is no memory |
 
 ## PDF options
 
@@ -161,6 +165,7 @@ These apply to `.zip` output only.
 | `--strip-notes` | Remove every `@note` and every plain comment from every copy: the HTML, the PDF annotations, the PowerPoint notes pane and any embedded source. `@say`, `@alt` and `@handout` stay. Without it, an export that keeps notes prints a warning saying so |
 | `--captions` | Also write WebVTT captions: `<output>.vtt` for the deck and `<output>.NN.vtt` per slide |
 | `--strip-say` | Remove the spoken lines you wrote (`<!-- @say{…} -->`), keeping the generated narration. Replaces the retired `--strip-captions` |
+| `--no-grace` | Skip the overflow suggestion. When a slide clips, the export normally re-renders it under `claim-quiet` and `claim-hero` and names the smallest that fits; this saves that render. `LATTICE_FIT_GRACE=off` does the same, and the export skips it on its own when `CI` is set to anything but `false` or `0` |
 
 ## Palette resolution
 
@@ -190,6 +195,32 @@ Themes, components, finishes and motion made in the Studio are packages.
 
 The store is `$LATTICE_HOME/packages`, or `~/.lattice/packages` when
 `LATTICE_HOME` is not set. `--packages <dir>` overrides it for one run.
+
+## `lattice lint`
+
+Checks a deck for authoring mistakes without rendering it: a key or class the
+engine no longer reads, a layout's slots in the wrong shape, a value no register
+knows. Each finding names its slide, the rule, the line and the fix. With
+`--fix` it applies every fix it can make by machine, in place, then reports what
+is left. That is how a deck written before a rename moves to the new spelling in
+one command: `marks: tone ink vivid` becomes `chart-finish: tone ink` and
+`color-intensity: vivid`, and `marks-etch` becomes `chart-finish-etch`. Line
+endings and a byte-order mark stay as the file had them.
+
+| Option | What it does |
+|---|---|
+| `--fix` | Apply every machine fix in place, then lint what is left |
+| `--rule <id>` | With `--fix`, apply only that rule's fixes (a comma list works). `--fix --rule bold-lead` moves a deck off bold-as-title in one command |
+| `--strict` | Exit 1 on a warning too, not only on an error |
+| `--json` | Print the findings as JSON |
+| `--no-review` | Leave out the advisory presentation suggestions |
+| `--fit` | Render each deck and, for every slide that clips, name the smallest `claim` that makes it fit, checked by rendering it again. Advisory: it never changes the exit code |
+
+Exit codes: 0 when there is no error (no warning either, under `--strict`), 1
+when there is, 2 for a usage error: no file matched, a named file does not
+exist, or an option is unknown. A suggestion never changes the exit code.
+The Studio shows the same findings in its editor, and **Fix all** applies the
+same fixes.
 
 ## `lattice fmt`
 
@@ -235,9 +266,9 @@ endings and a byte-order mark stay as the file had them.
 |---|---|
 | `--check` | Write nothing; exit 1 when a file would change (for CI) |
 | `--stdout` | Print the rewritten deck instead of writing it (one file only) |
-| `--back` | The reverse, for a revert to LFM 1.x: `@note` becomes a plain comment, a slide's `@say` notes one `say:` line, `@alt` `describe:` and `@handout` `reader:` |
+| `--back` | The reverse, back to the old forms, for a Lattice from before the four notes: `@note` becomes a plain comment, a slide's `@say` notes one `say:` line, `@alt` `describe:` and `@handout` `reader:` |
 
-Run `--back` before you move a deck to an engine older than LFM 2.0, with a build that has it. `--back` lists, for review, what LFM 1.x reads differently: a plain comment and an `@word{…}` that is no note (1.x shows both as speaker notes), and a note 1.x would read as a directive or a record, which it writes with a `Note:` label.
+Run `--back` before you move a deck to a Lattice from before the four notes, with a build that has it. `--back` lists, for review, what that engine reads differently: a plain comment and an `@word{…}` that is no note (it shows both as speaker notes), and a note it would read as a directive or a record, which `--back` writes with a `Note:` label.
 
 ## `lattice video`
 
@@ -248,7 +279,7 @@ a `.vtt` beside it.
   the optional voice install; the first run downloads its model (about 80 MB)
   once:
 
-  ```sh
+  ```sh wrap hangingIndent=4
   npm i --no-save kokoro-js@1.2.1 @breezystack/lamejs@1.2.7
   ```
 
@@ -269,6 +300,14 @@ a `.vtt` beside it.
 It needs a Chromium that encodes H.264 with WebCodecs, such as Chrome or
 Chrome for Testing. Set `CHROME_PATH` to choose one.
 
+## `lattice mcp`
+
+The verb is reserved for an MCP server, which is not available in this version.
+`lattice mcp` prints one line saying so, with a link to this section, and exits
+`1`. It renders nothing.
+
+To render a deck file named `mcp`, write its path: `lattice ./mcp out.pdf`.
+
 ## `lattice completion`
 
 Prints a Tab-completion script for one shell to stdout. It completes the
@@ -277,12 +316,31 @@ subcommands, every option above, the closed-set values (palettes, `--size`,
 `--overflow-marker`, plugin names) and installed package names, and leaves
 paths to the shell, narrowed by extension.
 
-| Shell | Install (one line) |
-|---|---|
-| `bash` | `eval "$(lattice completion bash)"` in `~/.bashrc` (bash 3.2 or newer) |
-| `zsh` | `source <(lattice completion zsh)` in `~/.zshrc`, after `compinit` |
-| `fish` | `mkdir -p ~/.config/fish/completions && lattice completion fish > ~/.config/fish/completions/lattice.fish` |
-| `powershell` | `lattice completion powershell \| Out-String \| Invoke-Expression` in `$PROFILE` |
+Install it with the line for your shell:
+
+- **bash**, in `~/.bashrc` (bash 3.2 or newer):
+
+  ```sh wrap hangingIndent=4
+  eval "$(lattice completion bash)"
+  ```
+
+- **zsh**, in `~/.zshrc`, after `compinit`:
+
+  ```sh wrap hangingIndent=4
+  source <(lattice completion zsh)
+  ```
+
+- **fish**, once:
+
+  ```sh wrap hangingIndent=4
+  mkdir -p ~/.config/fish/completions && lattice completion fish > ~/.config/fish/completions/lattice.fish
+  ```
+
+- **PowerShell**, in `$PROFILE`:
+
+  ```powershell wrap hangingIndent=4
+  lattice completion powershell | Out-String | Invoke-Expression
+  ```
 
 The script calls the installed `lib/cli/complete.js` directly, so a Tab press
 costs one Node start (about 50 ms here), not a load of the CLI bundle. If that file
@@ -291,21 +349,19 @@ serves the candidates. cmd.exe has no programmable completion.
 
 ## Environment variables
 
-| Variable | What it sets |
-|---|---|
-| `LATTICE_PALETTE` | The palette, below the command line and above the deck's `theme:` |
-| `LATTICE_OVERFLOW_MARKER` | The standing `--overflow-marker` level (`reader` or `author`; `off` is per render only) |
-| `LATTICE_KEEP_HTML` | `1` keeps the `<output>.html` sidecar beside a non-HTML export, same as `--keep-html` |
-| `LATTICE_HOME` | The folder that holds the package store, `<dir>/packages` |
-| `CHROME_PATH` | The Chrome or Chromium binary to render with. `PUPPETEER_EXECUTABLE_PATH` wins when both are set |
-| `LATTICE_RENDER_WATCHDOG_MS` | How long one render step may take before it is stopped. Default `90000` |
+- `LATTICE_PALETTE`: the palette, below the command line and above the deck's `theme:`.
+- `LATTICE_OVERFLOW_MARKER`: the standing `--overflow-marker` level (`reader` or `author`; `off` is per render only).
+- `LATTICE_KEEP_HTML`: `1` keeps the `<output>.html` sidecar beside a non-HTML export, same as `--keep-html`.
+- `LATTICE_HOME`: the folder that holds the package store, `<dir>/packages`.
+- `CHROME_PATH`: the Chrome or Chromium binary to render with. `PUPPETEER_EXECUTABLE_PATH` wins when both are set.
+- `LATTICE_RENDER_WATCHDOG_MS`: how long one render step may take before it is stopped. Default `90000`.
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | A usage error, a missing file, an unknown palette, or a failed render |
+| `1` | A usage error, a missing file, an unknown palette, a failed render, or `lattice mcp` |
 
 ## Helper scripts in the repository
 

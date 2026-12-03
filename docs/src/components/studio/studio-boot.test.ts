@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const ensureEngine = vi.fn(() => Promise.resolve());
 const fetchTheme = vi.fn(() => Promise.resolve(''));
 vi.mock('@/lib/load-engine', () => ({ ensureEngine }));
+const preparePreviewCss = vi.fn(() => Promise.resolve(undefined));
 vi.mock('@/lib/theme-fetch', () => ({ createThemeFetcher: () => ({ fetch: fetchTheme }) }));
+vi.mock('@/lib/preview-sheet', () => ({ preparePreviewCss }));
 
 function seed(json: string | null) {
 	document.head.innerHTML = '';
@@ -15,8 +17,11 @@ describe('studio-boot', () => {
 		vi.resetModules();
 		ensureEngine.mockClear();
 		fetchTheme.mockClear();
+		preparePreviewCss.mockClear();
 	});
 	afterEach(() => {
+		delete document.documentElement.dataset.palette;
+		delete document.documentElement.dataset.mode;
 		document.head.innerHTML = '';
 		document.body.innerHTML = '';
 	});
@@ -29,6 +34,24 @@ describe('studio-boot', () => {
 		const link = document.head.querySelector('link[rel="prefetch"]') as HTMLLinkElement;
 		expect(link.getAttribute('href')).toBe('/p/lattice-runtime.js');
 		expect(link.getAttribute('as')).toBe('script');
+	});
+
+	it('warms the precomposed preview sheet instead of lattice.css for the default Cuoio light deck (#3644)', async () => {
+		document.documentElement.dataset.palette = 'cuoio';
+		document.documentElement.dataset.mode = 'light';
+		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/themes/"}');
+		await import('./studio-boot');
+		expect(preparePreviewCss).toHaveBeenCalledTimes(1);
+		expect(fetchTheme).not.toHaveBeenCalled();
+	});
+
+	it('warms lattice.css for any other palette or dark mode', async () => {
+		document.documentElement.dataset.palette = 'cuoio';
+		document.documentElement.dataset.mode = 'dark';
+		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/themes/"}');
+		await import('./studio-boot');
+		expect(preparePreviewCss).not.toHaveBeenCalled();
+		expect(fetchTheme).toHaveBeenCalledWith('lattice');
 	});
 
 	it('does nothing without boot data, and does not throw on malformed data', async () => {

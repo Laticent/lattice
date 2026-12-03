@@ -94,9 +94,9 @@ LEAD, not a verdict: `--anchors` cannot fail a run. Re-sweep with `--anchor` for
 | `math stats` | `span.katex-mathml` | 4 | 44.7px |
 | `state-chart lr` | `div.state-chart-scale` | 1 | 10.1px |
 | `content mark-pills` | `section.content.mark-pills.form::before` | 1 | 0.1px |
-| `image spotlight` | `div.image-text::before` | 1 | 0.1px |
+| `image full-bleed` | `div.image-text::before` | 1 | 0.1px |
 | `image statement` | `div.image-text` | 1 | 0.1px |
-| `scene spotlight` | `div.scene-text::before` | 1 | 0.1px |
+| `scene full-bleed` | `div.scene-text::before` | 1 | 0.1px |
 | `state-chart` | `div.state-chart-scale` | 1 | 0.1px |
 | `content mark-asterisks` | `section.content.mark-asterisks.form::before` | 1 | 0px |
 | `content mark-brackets` | `section.content.mark-brackets.form::before` | 1 | 0px |
@@ -107,19 +107,19 @@ LEAD, not a verdict: `--anchors` cannot fail a run. Re-sweep with `--anchor` for
 | `content mark-slashes` | `section.content.mark-slashes.form::before` | 1 | 0px |
 | `content mark-threads` | `section.content.mark-threads.form::before` | 1 | 0px |
 | `content mark-ticks` | `section.content.mark-ticks.form::before` | 1 | 0px |
-| `content confidential stamp-bar` | `section.content.confidential.stamp-bar.form::before` | 1 | 0px |
-| `content confidential stamp-bracket` | `section.content.confidential.stamp-bracket.form::before` | 1 | 0px |
-| `content confidential stamp-dot` | `section.content.confidential.stamp-dot.form::before` | 1 | 0px |
-| `content confidential stamp-flag` | `section.content.confidential.stamp-flag.form::before` | 1 | 0px |
-| `content confidential stamp-mark` | `section.content.confidential.stamp-mark.form::before` | 1 | 0px |
-| `content confidential stamp-notch` | `section.content.confidential.stamp-notch.form::before` | 1 | 0px |
-| `content confidential stamp-pill` | `section.content.confidential.stamp-pill.form::before` | 1 | 0px |
-| `content confidential stamp-pin` | `section.content.confidential.stamp-pin.form::before` | 1 | 0px |
-| `content confidential stamp-ribbon` | `section.content.confidential.stamp-ribbon.form::before` | 1 | 0px |
-| `content confidential stamp-seal` | `section.content.confidential.stamp-seal.form::before` | 1 | 0px |
-| `content confidential stamp-tab` | `section.content.confidential.stamp-tab.form::before` | 1 | 0px |
-| `content confidential stamp-underline` | `section.content.confidential.stamp-underline.form::before` | 1 | 0px |
-| `content confidential stamp-veil` | `section.content.confidential.stamp-veil.form::before` | 1 | 0px |
+| `content confidential stamp-shape-stroke` | `section.content.confidential.stamp-shape-stroke.form::before` | 1 | 0px |
+| `content confidential stamp-shape-bracket` | `section.content.confidential.stamp-shape-bracket.form::before` | 1 | 0px |
+| `content confidential stamp-shape-dot` | `section.content.confidential.stamp-shape-dot.form::before` | 1 | 0px |
+| `content confidential stamp-shape-flag` | `section.content.confidential.stamp-shape-flag.form::before` | 1 | 0px |
+| `content confidential stamp-shape-mark` | `section.content.confidential.stamp-shape-mark.form::before` | 1 | 0px |
+| `content confidential stamp-shape-notch` | `section.content.confidential.stamp-shape-notch.form::before` | 1 | 0px |
+| `content confidential stamp-shape-pill` | `section.content.confidential.stamp-shape-pill.form::before` | 1 | 0px |
+| `content confidential stamp-shape-pin` | `section.content.confidential.stamp-shape-pin.form::before` | 1 | 0px |
+| `content confidential stamp-shape-ribbon` | `section.content.confidential.stamp-shape-ribbon.form::before` | 1 | 0px |
+| `content confidential stamp-shape-seal` | `section.content.confidential.stamp-shape-seal.form::before` | 1 | 0px |
+| `content confidential stamp-shape-tab` | `section.content.confidential.stamp-shape-tab.form::before` | 1 | 0px |
+| `content confidential stamp-shape-underline` | `section.content.confidential.stamp-shape-underline.form::before` | 1 | 0px |
+| `content confidential stamp-shape-veil` | `section.content.confidential.stamp-shape-veil.form::before` | 1 | 0px |
 | `divider numbered` | `h2::after` | 1 | 0px |
 | `image split` | `div.image-text::after` | 1 | 0px |
 | `redline annotated` | `li::before` | 1 | 0px |
@@ -161,7 +161,7 @@ sentences this census exists to keep apart.
 Nothing for `--anchor` to name on this axis, at this family. Crowding and the overflow
 probe still apply; so does a mark that only appears on content this sweep never built.
 
-`actors`, `agenda circles`, `agenda cards`, `agenda checks`, `authority-chain pyramid`, `authority-chain bracket`, `bar`, `bar row`, `bar grouped`, `bar diverging`, `bullet`, `bullet shared-axis`, `bullet own-axis`, `cards-grid`, `cards-grid four`, `cards-grid three`, `cards-grid numbered`, `cards-stack`, `cards-stack horizontal`, `cards-stack numbered`, `citation-card`, `citation-card split`, `citation-card margin`, `citation-card triptych`, `closing`, `closing qr`, `closing index`, `closing spectrum`, `code`, `compare-code`, `compare-prose banner-tag`, `compare-prose axis`, `table`, `contact`, `content`, `decision banner-tag`, `diagram`, `divider`, `divider light`, `divider qr`, `funnel`, `gantt`, `glossary`, `image`, `image clean`, `image gallery`, `image mirror`, `inventory cards`, `inventory editorial`, `kanban`, `kanban keyline`, `kanban tinted`, `kpi`, `kpi attention`, `kpi ops`, `kpi compliance`, `kpi trajectory`, `kpi spotlight`, `line`, `line area`, `line stacked-area`, `line step`, `list`, `list takeaway`, `list principles`, `list numbered`, `list lettered`, `list roman`, `list bullet`, `list-steps chevron`, `list-steps converge`, `list-steps capsule`, `list-tabular`, `list-tabular def`, `list-tabular metric`, `list-tabular spec`, `list-tabular register`, `list-tabular rule`, `list-tabular solid`, `list-tabular stacked`, `list-tabular outline`, `list-tabular fit-name`, `list-tabular fit-body`, `list-tabular fit-meta`, `list-tabular flex-name`, `list-tabular flex-meta`, `list-tabular fixed`, `logo-wall`, `logo-wall color`, `logo-wall dense`, `map`, `map us`, `map world`, `map highlight`, `map robinson`, `map grouped`, `matrix-2x2`, `piechart`, `piechart donut`, `policy-recommendation`, `policy-recommendation adopt`, `policy-recommendation amend`, `policy-recommendation oppose`, `policy-recommendation defer`, `premise`, `q-and-a`, `q-and-a rail`, `q-and-a solo`, `quadrant`, `quadrant bubble`, `quadrant trail`, `quadrant cohort`, `quadrant threshold`, `quadrant magic`, `quadrant minimal`, `radar`, `radar target`, `radar delta`, `radar benchmark`, `radar quadrant`, `radar small-multiples`, `radar minimal`, `redline`, `redline three-col`, `redline split`, `redline stacked`, `regulatory-update`, `regulatory-update priority`, `regulatory-update cards`, `regulatory-update diff-bands`, `scatter`, `scatter bubble`, `scatter trend`, `scene`, `scene clean`, `scene gallery`, `scene mirror`, `slope`, `slope dumbbell`, `slope signal`, `stacked-bar`, `stacked-bar share`, `stacked-bar row`, `stats`, `statute-stack`, `statute-stack hierarchy`, `statute-stack bands`, `statute-stack lane`, `team-profile`, `team-profile lead`, `team-profile bench`, `team-profile sides`, `team-profile bio`, `title`, `title spectrum`, `waterfall`, `waterfall zoom`, `wifi`, `word-cloud`, `word-cloud constellation`, `word-cloud dense`, `word-cloud spectrum`, `word-cloud focal`
+`actors`, `agenda circles`, `agenda cards`, `agenda checks`, `authority-chain pyramid`, `authority-chain bracket`, `bar`, `bar row`, `bar grouped`, `bar diverging`, `bullet`, `bullet shared-axis`, `bullet own-axis`, `cards-grid`, `cards-grid four`, `cards-grid three`, `cards-grid numbered`, `cards-stack`, `cards-stack horizontal`, `cards-stack numbered`, `citation-card`, `citation-card split`, `citation-card margin`, `citation-card triptych`, `closing`, `closing qr`, `closing index`, `closing spectrum`, `code`, `compare-code`, `compare-prose banner-tag`, `compare-prose axis`, `table`, `contact`, `content`, `decision banner-tag`, `diagram`, `divider`, `divider light`, `divider qr`, `funnel`, `gantt`, `glossary`, `image`, `image clean`, `image gallery`, `image mirror`, `inventory cards`, `inventory magazine`, `kanban`, `kanban keyline`, `kanban tinted`, `kpi`, `kpi attention`, `kpi ops`, `kpi compliance`, `kpi trajectory`, `kpi lead`, `line`, `line area`, `line stacked-area`, `line step`, `list`, `list takeaway`, `list principles`, `list numbered`, `list lettered`, `list roman`, `list bullet`, `list-steps chevron`, `list-steps converge`, `list-steps capsule`, `list-tabular`, `list-tabular def`, `list-tabular metric`, `list-tabular spec`, `list-tabular register`, `list-tabular rule`, `list-tabular solid`, `list-tabular stacked`, `list-tabular outline`, `list-tabular fit-name`, `list-tabular fit-body`, `list-tabular fit-meta`, `list-tabular flex-name`, `list-tabular flex-meta`, `list-tabular fixed`, `logo-wall`, `logo-wall color`, `logo-wall dense`, `map`, `map us`, `map world`, `map highlight`, `map robinson`, `map grouped`, `matrix-2x2`, `piechart`, `piechart donut`, `policy-recommendation`, `policy-recommendation adopt`, `policy-recommendation amend`, `policy-recommendation oppose`, `policy-recommendation defer`, `premise`, `q-and-a`, `q-and-a rail`, `q-and-a solo`, `quadrant`, `quadrant bubble`, `quadrant trail`, `quadrant cohort`, `quadrant threshold`, `quadrant magic`, `quadrant minimal`, `radar`, `radar target`, `radar delta`, `radar benchmark`, `radar quadrant`, `radar small-multiples`, `radar minimal`, `redline`, `redline three-col`, `redline split`, `redline stacked`, `regulatory-update`, `regulatory-update priority`, `regulatory-update cards`, `regulatory-update diff-bands`, `scatter`, `scatter bubble`, `scatter trend`, `scene`, `scene clean`, `scene gallery`, `scene mirror`, `slope`, `slope dumbbell`, `slope signal`, `stacked-bar`, `stacked-bar share`, `stacked-bar row`, `stats`, `statute-stack`, `statute-stack hierarchy`, `statute-stack bands`, `statute-stack lane`, `team-profile`, `team-profile lead`, `team-profile bench`, `team-profile sides`, `team-profile bio`, `title`, `title spectrum`, `waterfall`, `waterfall zoom`, `wifi`, `word-cloud`, `word-cloud constellation`, `word-cloud dense`, `word-cloud gradient`, `word-cloud focal`
 
 ## UNMEASURED
 

@@ -52,8 +52,21 @@ section.split-panel { padding:0; flex-direction:row; --frame-inset-x: calc(2.343
  * `--_panel-w + 2 * --sp-lg` — the padding the edge-bar note further down measured as a constant
  * 128 raster px. Both readers resolve `%` against the same 1280px (the section has no padding and
  * no side border), so the chrome budget and the seam cannot drift apart. */
-section.split-panel { --_panel-w:38%; --_panel-outer: calc(var(--_panel-w) + 2 * var(--sp-lg)); }
-section.split-panel .panel-left { width:var(--_panel-w); flex-shrink:0; background:var(--surface-inverse); display:flex; flex-direction:column; justify-content:safe flex-end; padding:var(--sp-xl) var(--sp-lg); position:relative; overflow:hidden; }
+section.split-panel { --_panel-w:38%; --_panel-used: min(calc(var(--_panel-w) * var(--_panel-scale, 1)), 62%); --_panel-outer: calc(var(--_panel-used) + 2 * var(--sp-lg)); }
+/* WIDTH — `panel-narrow` / `panel-wide` scale whatever width the variant chose (`--_panel-w`), so each
+ * variant keeps its own proportions and no modifier changes nothing. Wide is capped at 62% so the supporting
+ * column always keeps a usable share (engineering/decisions/2026-11-20-coda-and-marp-parity.md, settled 3). */
+section.split-panel.panel-narrow { --_panel-scale: 0.8; }
+section.split-panel.panel-wide { --_panel-scale: 1.3; }
+/* THE MASTHEAD IS CENTERED, AND GROWS. The panel's copy (eyebrow, heading, lede) used to sit on the
+ * panel's floor (`safe flex-end`), so its last line landed on the running footer band with a hairline
+ * of slack; both blind judges of the deck-presets Wave 1 round docked every preset for it (#3470).
+ * Centered between the chrome bands instead (the owner's call, 2026-11-23), it clears the header and
+ * the footer by the same room, the way `metric` and `steps` already sit. `safe` keeps the growth
+ * honest: a masthead longer than the panel starts at the top band and fills downward, so it uses the
+ * whole field rather than shearing its first line (the note above). `.watermark` keeps its floor: its
+ * letterform composition is built on it. */
+section.split-panel .panel-left { width:var(--_panel-used); flex-shrink:0; background:var(--surface-inverse); display:flex; flex-direction:column; justify-content:safe center; padding:var(--sp-xl) var(--sp-lg); position:relative; overflow:hidden; }
 /* ── THE SLIDE'S TOP EDGE — one rule, two segments (2026-08-18) ─────────────
  * A sovereign split frame owns its own top edge. `base.elements.css` paints the
  * spectrum as a `border-top` on the SECTION, which a sovereign frame cannot
@@ -137,12 +150,12 @@ section.split-panel .panel-left p { font-size:var(--fs-message); color:var(--on-
  * clips (overflow:hidden, line above); this walls the supporting zone to match. */
 section.split-panel .panel-right { flex:1; min-height:0; overflow:clip; background-color:var(--bg); display:flex; flex-direction:column; padding:var(--sp-xl) var(--sp-xl) var(--sp-xl) var(--sp-lg); }
 section.split-panel .panel-right h3 { font-size:var(--fs-meta); font-family:var(--font-label); text-transform:uppercase; letter-spacing:0.14em; color:var(--text-secondary); font-weight:600; margin:0; padding-bottom:var(--sp-sm); border-bottom:var(--rule-w, 1px) var(--rule-style, solid) var(--rule-mark, var(--border)); }
-/* The evidence list is a COLUMN that reads the `cards:` register as `justify-content` (#2317).
+/* The evidence list is a COLUMN that reads the `align:` register as `justify-content` (#2317).
  * The manifest's `spread` is the `space-evenly` it always had; an item grows only under
- * `stretch` (`--cards-grow`). A `proof` list is a grid and reads it below. */
-section.split-panel .panel-right > ul { display:flex; flex-direction:column; flex:1; justify-content:var(--cards-align); list-style:none; padding:var(--sp-lg) 0 0 0; margin:0; }
-section.split-panel .panel-right > ul > li { padding-left:var(--sp-md); border-left:3px solid var(--accent); flex-grow:var(--cards-grow); }
-section.split-panel .panel-right > ul > li > strong { display:block; font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); padding-bottom:0.390625cqi; }
+ * `stretch` (`--align-grow`). A `proof` list is a grid and reads it below. */
+section.split-panel .panel-right > ul { display:flex; flex-direction:column; flex:1; justify-content:var(--align-v); list-style:none; padding:var(--sp-lg) 0 0 0; margin:0; }
+section.split-panel .panel-right > ul > li { padding-left:var(--sp-md); border-left:3px solid var(--accent); flex-grow:var(--align-grow); }
+section.split-panel .panel-right > ul > li > .lat-label { display:block; font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); padding-bottom:0.390625cqi; }
 section.split-panel .panel-right > ul > li > :is(ul,ol) { list-style:none; padding:0; margin:0; }
 section.split-panel .panel-right > ul > li > :is(ul,ol) > li { font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-body); line-height:var(--lh-relaxed); }
 
@@ -167,12 +180,17 @@ section.split-panel.metric .panel-right { background-color:var(--surface-inverse
  * See engineering/decisions/2026-08-11-on-dark-ink-tiers.md. */
 section.split-panel.metric .panel-right h3 { color:var(--on-dark-secondary); border-bottom-color:var(--on-dark-ghost); }
 section.split-panel.metric .panel-right > ul > li { border-left:2px solid var(--on-dark-ghost); }
-section.split-panel.metric .panel-right > ul > li > strong { color:var(--on-dark-primary); }
+section.split-panel.metric .panel-right > ul > li > .lat-label { color:var(--on-dark-primary); }
 section.split-panel.metric .panel-right > ul > li > :is(ul,ol) > li { color:var(--on-dark-secondary); }
+/* The coda lands in the supporting column (engineering/decisions/2026-11-20-coda-and-marp-parity.md), and under
+ * `metric` that column is the dark one. The note inherits the section's ink and the annotation reads
+ * `--text-secondary` / `--border`, so both painted navy on navy; remap them to the on-dark ramp for the cell. */
+section.split-panel.metric .panel-right > .cell-coda { color:var(--on-dark-secondary); --text-secondary:var(--on-dark-secondary); --border:var(--on-dark-ghost); }
+section.split-panel.metric .panel-right > .cell-coda .below-note > p { color:var(--on-dark-secondary); }
 
 /* ── .quote — pull-quote feature (former split-statement) ────────────────── */
 section.split-panel.pullquote { --_panel-w:50%; }
-section.split-panel.pullquote .panel-left::before { content:'\201C'; top:-2.1875cqi; left:1.09375cqi; right:auto; height:auto; width:auto; font-size:17.1875cqi /* cqi-ok: oversized decorative open-quote glyph */; font-family:var(--font-display); font-weight:700; color:var(--on-dark-watermark); line-height:1; pointer-events:none; background:none; }
+section.split-panel.pullquote .panel-left::before { content:'\201C'; top:-2.1875cqi; left:1.09375cqi; right:auto; height:auto; width:auto; font-size:17.1875cqi /* cqi-ok: oversized decorative open-quote glyph */; font-family:var(--font-display); font-weight:700; color:var(--on-dark-watermark); /* seam: decorative an oversized open-quote glyph */ line-height:1; pointer-events:none; background:none; }
 section.split-panel.pullquote .panel-left blockquote,
 section.split-panel.pullquote .panel-left blockquote p { font-size:calc(3.9583cqi * var(--fs-scale)) /* cqi-ok: designed pull-quote display size */; font-family:var(--font-display); font-weight:700; font-style:italic; color:var(--on-dark-primary); line-height:var(--lh-tight); position:relative; z-index:1; }
 section.split-panel.pullquote .panel-left blockquote { padding:0 0 var(--sp-md); margin:0; }
@@ -194,7 +212,7 @@ section.split-panel.steps .panel-right > :is(ul,ol) > li:last-child { padding-bo
 section.split-panel.steps .panel-right > :is(ul,ol) > li:not(:last-child)::after { content:''; position:absolute; left:1.484375cqi; top:3.125cqi; bottom:0; width:2px; background:var(--border); }
 section.split-panel.steps .panel-right > ol > li::before { content:counter(step-counter); grid-column:1; grid-row:1 / span 2; align-self:start; width:3.125cqi; height:3.125cqi; border-radius:50%; background:var(--accent); color:var(--on-accent); display:flex; align-items:center; justify-content:center; font-family:var(--font-label); font-size:var(--fs-meta); font-weight:700; position:relative; z-index:1; }
 section.split-panel.steps .panel-right > ul > li::before { content:''; grid-column:1; grid-row:1 / span 2; align-self:start; width:3.125cqi; height:3.125cqi; border-radius:50%; background:var(--accent); position:relative; z-index:1; }
-section.split-panel.steps .panel-right > :is(ul,ol) > li > strong { grid-column:2; grid-row:1; display:block; margin:0; font-size:var(--fs-body); font-family:var(--font-body); font-weight:700; color:var(--text-heading); line-height:3.125cqi; }
+section.split-panel.steps .panel-right > :is(ul,ol) > li > .lat-label { grid-column:2; grid-row:1; display:block; margin:0; font-size:var(--fs-body); font-family:var(--font-body); font-weight:700; color:var(--text-heading); line-height:3.125cqi; }
 section.split-panel.steps .panel-right > :is(ul,ol) > li > :is(ul,ol) { grid-column:2; grid-row:2; list-style:none; padding:2px 0 0; margin:0; }
 section.split-panel.steps .panel-right > :is(ul,ol) > li > :is(ul,ol) > li { font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-body); line-height:var(--lh-relaxed); }
 
@@ -228,13 +246,13 @@ section.split-panel.proof .panel-right { gap:var(--sp-md); }
  * scenario shrink to fit rather than overflow. Proportional, so it holds at any
  * slide size or --fs-scale. */
 section.split-panel.proof .panel-right > :is(ul,ol) {
-  /* `--cards-track` is `1fr` under `stretch` — the manifest's `byClass` value for proof (and
+  /* `--align-track` is `1fr` under `stretch` — the manifest's `byClass` value for proof (and
    * for capstone, which the engine turns into `proof capstone` after stamping, so both paths
    * must resolve the same way), the
-   * equal rows described above — and `auto` under every other `cards:` value, so the rows
+   * equal rows described above — and `auto` under every other `align:` value, so the rows
    * size to their cards and `align-content` places them (#2317). */
-  display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:var(--cards-track);
-  align-content:var(--cards-align);
+  display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:var(--align-track);
+  align-content:var(--align-v);
   align-items:stretch; gap:var(--sp-md); flex:1 1 auto; min-height:0;
   justify-content:initial; list-style:none; padding:0; margin:0;
 }
@@ -242,7 +260,7 @@ section.split-panel.proof .panel-right > :is(ul,ol) > li:first-child { grid-colu
 section.split-panel.proof .panel-right > :is(ul,ol) > li { background:var(--bg-alt); border:1px solid var(--border); border-left:1px solid var(--border); border-radius:var(--radius-card, var(--radius-md)); padding:var(--sp-md); min-height:0; display:flex; flex-direction:column; justify-content:safe center; }
 /* `--panel-label-ink` is the category's contrast-safe ink, set only by `cat-N`
  * (see the cat block below) — falls back to `--accent` on a bare `proof` slide. */
-section.split-panel.proof .panel-right > :is(ul,ol) > li > strong { display:block; font-size:var(--fs-meta); font-family:var(--font-label); text-transform:uppercase; letter-spacing:0.08em; color:var(--panel-label-ink, var(--accent)); font-weight:600; padding-bottom:var(--sp-xs); }
+section.split-panel.proof .panel-right > :is(ul,ol) > li > .lat-label { display:block; font-size:var(--fs-meta); font-family:var(--font-label); text-transform:uppercase; letter-spacing:0.08em; color:var(--panel-label-ink, var(--accent)); font-weight:600; padding-bottom:var(--sp-xs); }
 section.split-panel.proof .panel-right > :is(ul,ol) > li > :is(ul,ol) { list-style:none; padding:0; margin:0; }
 section.split-panel.proof .panel-right > :is(ul,ol) > li > :is(ul,ol) > li { font-size:var(--fs-body-compact); font-family:var(--font-body); color:var(--text-body); line-height:var(--lh-base); }
 /* The signal row carries the slide's scenario — it reads at body scale, not the
@@ -301,7 +319,7 @@ section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:first-child {
 section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:first-child > :is(ul,ol) > li {
   font-family: var(--font-display); font-style: italic; color: var(--text-heading);
 }
-section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:first-child > strong { color: var(--panel-label-ink, var(--accent)); }
+section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:first-child > .lat-label { color: var(--panel-label-ink, var(--accent)); }
 section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:nth-child(n+2) {
   background: none; border: none; border-top: 2px solid var(--panel-mark, var(--accent)); border-radius: 0;
   padding: var(--sp-sm) 0 0;
@@ -314,7 +332,7 @@ section.split-panel.watermark .panel-left { background:var(--accent); justify-co
  * (measured `#7A5A10` on `#7A5A10`). Take the on-accent rung instead. */
 section.split-panel.watermark .panel-left::after { background: var(--on-accent-watermark); }
 section.split-panel.watermark .panel-left h2 { font-size:var(--fs-emphasis); color:var(--on-accent); margin:0; font-weight:800; }
-section.split-panel.watermark .panel-left .watermark { position:absolute; font-family:var(--font-display); font-size:calc(11.46cqi * var(--fs-scale)) /* cqi-ok: decorative watermark numeral */; font-weight:700; color:var(--on-accent-watermark); top:3.125cqi; left:1.5625cqi; line-height:1; pointer-events:none; }
+section.split-panel.watermark .panel-left .watermark { position:absolute; font-family:var(--font-display); font-size:calc(11.46cqi * var(--fs-scale)) /* cqi-ok: decorative watermark numeral */; font-weight:700; color:var(--on-accent-watermark); /* seam: decorative a watermark numeral */ top:3.125cqi; left:1.5625cqi; line-height:1; pointer-events:none; }
 /* The eyebrow and the h5 watermark label take --on-accent, the CURATED rung, not
  * the 70%-derived --on-accent-secondary. Each palette tunes --on-accent for AA
  * against ITS OWN --accent (base.tokens.css, gated by contrast-audit.js's
@@ -340,9 +358,9 @@ section.split-panel.watermark .panel-right > ol { counter-reset:panel-counter va
 section.split-panel.watermark .panel-right > :is(ul,ol) > li { display:grid; align-content:start; justify-items:start; background:var(--bg-alt); border:1px solid var(--border); border-left:1px solid var(--border); border-radius:var(--radius-card, var(--radius-md)); padding:1.09375cqi 1.40625cqi; font-size:var(--fs-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); }
 section.split-panel.watermark .panel-right > ol > li { counter-increment:panel-counter; grid-template-columns:3.59375cqi 1fr; grid-auto-rows:auto; column-gap:0.78125cqi; justify-items:stretch; padding:0; overflow:hidden; border:none; }
 section.split-panel.watermark .panel-right > ol > li::before { content:counter(panel-counter); grid-column:1; grid-row:1 / span 10; align-self:stretch; display:flex; align-items:center; justify-content:center; background:var(--accent); color:var(--on-accent, var(--on-dark-primary)); font-family:var(--font-label); font-size:1.875cqi /* cqi-ok: counter numeral inside a fixed accent disc */; font-weight:800; }
-section.split-panel.watermark .panel-right > ol > li > :is(strong,span,p,em) { grid-column:2; padding:0.703125cqi 1.25cqi 0.234375cqi; margin:0; font-size:var(--fs-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); }
-section.split-panel.watermark .panel-right > ol > li > :is(strong,span,p,em):last-child { padding-bottom:0.703125cqi; }
-section.split-panel.watermark .panel-right > :is(ul,ol) > li > strong { display:block; }
+section.split-panel.watermark .panel-right > ol > li > :is(.lat-label,span,p,em) { grid-column:2; padding:0.703125cqi 1.25cqi 0.234375cqi; margin:0; font-size:var(--fs-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); }
+section.split-panel.watermark .panel-right > ol > li > :is(.lat-label,span,p,em):last-child { padding-bottom:0.703125cqi; }
+section.split-panel.watermark .panel-right > :is(ul,ol) > li > .lat-label { display:block; }
 /* Card body. `width:100% + padding` would overflow a content-box, so border-box (#198).
  * Only the NUMBERED (ol) card insets the body to match its header's 1.25cqi (the header
  * rule above) — the plain (ul) card's header has no inset, so its body stays flush; a
@@ -417,9 +435,9 @@ section.split-panel.mirror:has(> header):not([data-orientation="portrait"]) .pan
   padding-top: calc(var(--frame-inset-y) + 1.4 * var(--fs-meta));
 }
 
-/* Hardening: element siblings of <strong> in a card li don't inherit
+/* Hardening: element siblings of the label in a card li don't inherit
  * the parent's font-weight:700. See CARD_STYLE_LAYOUTS in lib/components/index.js. */
-section.split-panel :is(ul,ol) > li > strong ~ * { font-weight: 400; }
+section.split-panel :is(ul,ol) > li > .lat-label ~ * { font-weight: 400; }
 
 /* ── Portrait / square reflow (social/mobile @sizes). The left rail stacks
  * above the content panel instead of beside it. Keyed on the deck-wide
@@ -471,6 +489,21 @@ section.split-panel-cover .split-feat-h {
 }
 section.split-panel-cover .split-feat-lede {
   font-size: var(--fs-emphasis); line-height: var(--lh-snug); opacity: 0.92; max-width: 20em;
+}
+/* The lede's own page (carousel.js `ledePage`): when the measured split finds the cover too full for
+   its lede, the lede moves here, right after the cover, read at the same emphasis size it had there
+   (owner, 2026-11-13). The run's placement (`align:`) seats it like any body page. */
+section.split-panel-lede .split-lede-page {
+  font-size: var(--fs-emphasis); line-height: var(--lh-snug); color: var(--text-heading); max-width: 22em;
+}
+/* `qr` split at its seam (carousel.js splitFeatureAtSeam): the feature took the cover, and the code takes
+   this page, centered with its caption under it, as it sat in the panel. */
+section.split-panel-code .split-qr-page {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-md);
+  text-align: center;
+}
+section.split-panel-code .split-qr-caption {
+  margin: 0; font-size: var(--fs-emphasis); line-height: var(--lh-snug); color: var(--text-heading); max-width: 18em;
 }
 
 /* Point pages — the supporting points flow under a running header of the feature. */
@@ -848,6 +881,14 @@ section.split-panel:not(.mirror):not([data-orientation="portrait"]):has(> footer
 section.split-panel.mirror:not([data-orientation="portrait"]):has(> footer) .panel-right {
   padding-bottom: max(var(--sp-xl), var(--_chrome-band));
 }
+/* The two FLOOR-BUILT variants keep their floor, and get the same room above the footer the
+ * centered masthead has. `watermark` composes its letterform on the panel's floor and `capstone`
+ * spreads its signal and pillars top to bottom, so neither centers; but the band alone left their
+ * last line a hairline (`--sp-xs`) over the running footer, the crowding both Wave 1 judges docked
+ * (#3470; found again on these two by the #3496 maker-checker). `--sp-md` more clears it. */
+section.split-panel:is(.watermark, .capstone):not(.mirror):not([data-orientation="portrait"]):has(> footer) .panel-left {
+  padding-bottom: max(var(--sp-xl), calc(var(--_chrome-band) + var(--sp-md)));
+}
 /* `.steps` pins its phase numeral (the eyebrow, at `--fs-hero`) to the panel's top-left corner
  * with `position: absolute`, so padding cannot move it — and that corner is the header band.
  * The numeral's box sat under the running header on every steps slide that had one; found by
@@ -944,7 +985,7 @@ section.split-panel.finish:not([data-orientation="portrait"]):not([data-orientat
 }
 section.split-panel.finish.metric:not([data-orientation="portrait"]):not([data-orientation="square"]) > .backdrop > .backdrop-mask::before {
   inset: var(--sp-xl) auto var(--sp-xl) var(--sp-lg);
-  width: var(--_panel-w);
+  width: var(--_panel-used);
   padding: 0;
 }
 section.split-panel.finish.metric.mirror:not([data-orientation="portrait"]):not([data-orientation="square"]) > .backdrop > .backdrop-mask::before {

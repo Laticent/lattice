@@ -5,7 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const YAML = require('yaml');
-const { renderCard, renderFleetTable, computeMeter, displayWidth, WIDTH } = require('../../../tools/agent-card');
+const agentCard = require('../../../tools/agent-card');
+const { loadDesks, loadProject, loadPlainWords } = require('../../../tools/fleet-meta');
+const { computeMeter, displayWidth, WIDTH } = agentCard;
+// npm run card passes the desk registry in (tools/card.js); so do these tests.
+const OPTS = { desks: loadDesks(), ...loadProject(), plainWords: loadPlainWords() };
+const renderCard = (c) => agentCard.renderCard(c, OPTS);
+const renderFleetTable = (c) => agentCard.renderFleetTable(c, OPTS);
 const renderFleet = renderCard;
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -17,7 +23,7 @@ delete process.env.LATTICE_SESSION;
 const load = (name) => YAML.parse(fs.readFileSync(path.join(EXAMPLES, `${name}.yml`), 'utf8'));
 
 test('every shipped example renders, and no line is wider than the phone', () => {
-  for (const name of ['pre-merge', 'standup', 'continuation', 'decision', 'fleet', 'meter']) {
+  for (const name of ['pre-merge', 'standup', 'continuation', 'decision', 'fleet', 'meter', 'plan']) {
     const r = renderCard(load(name));
     assert.equal(r.ok, true, `${name}: ${r.errors.join('; ')}`);
     for (const line of r.lines) {
@@ -32,7 +38,7 @@ test('every shipped example renders, and no line is wider than the phone', () =>
 test('pre-merge card: BOTTOM LINE first, CAPS on the pick and the confidence level', () => {
   const { lines } = renderCard(load('pre-merge'));
   assert.equal(lines[3], 'BOTTOM LINE');
-  assert.ok(lines.includes('    HOLD: wait for D1; the linter will'));
+  assert.ok(lines.includes('    HOLD: wait for the linter'));
   assert.ok(lines.includes('    HIGH · limited by: unknowns'));
 });
 
@@ -90,18 +96,30 @@ test('an unknown card type and an extra field are both rejected', () => {
   assert.equal(renderCard(card).ok, false);
 });
 
-test('a decision pick must name one of the options, and an empty card is refused', () => {
+test('a decision recommends one of its options by label, and an empty card is refused', () => {
   const card = load('decision');
-  card.decisions[0].pick = 'C';
+  card.decisions[0].recommend = 'A';
   const r = renderCard(card);
   assert.equal(r.ok, false);
-  assert.match(r.errors.join('\n'), /not one of the options/);
+  assert.match(r.errors.join('\n'), /"A" is not an option label/);
+  const twin = load('decision');
+  twin.decisions[0].options[1].label = twin.decisions[0].options[0].label;
+  assert.match(renderCard(twin).errors.join('\n'), /two options share a label/);
   assert.equal(renderCard({ card: 'decision', subject: 'x' }).ok, false);
+  // The old letter pick is refused, so a stale YAML cannot slip a letter back in.
+  const old = load('decision');
+  old.decisions[0].pick = 'A';
+  assert.equal(renderCard(old).ok, false);
 });
 
-test('the decision reply hint is built from the items, so it cannot disagree with them', () => {
+test('the decision card has no item ids or option letters: plain questions, the pick named in words', () => {
   const { lines } = renderCard(load('decision'));
-  assert.equal(lines[1], 'reply: "D1 A, W1 keep, Q1 yes"');
+  assert.equal(lines[1], 'answer in your own words');
+  const text = lines.join('\n');
+  assert.doesNotMatch(text, /\b[DWVQ]\d\b|reply: "|^ {4}[ABC] — /m);
+  assert.match(text, /- a YAML source plus a generator\n {6}\(recommended\)/);
+  // A cap, so the card cannot grow back toward the longer lettered shape it replaced.
+  assert.ok(lines.length <= 52, `${lines.length} lines`);
 });
 
 test('the continuation card prints the agent count and keeps the standing orders inline', () => {
@@ -260,8 +278,8 @@ test('fleet board: loudest card first, done folds into hindsight, links sit outs
   const heads = r.text.split('\n').filter((l) => /^(🔴|🟠|🟢|🔵|✅) /u.test(l));
   assert.deepEqual(
     heads.map((h) => [...h][0]),
-    ['🔴', '🟠', '🟢', '🟢'],
-    'cards are sorted loudest first; Studio presets wears its 🟢 child; the done item gets no card',
+    ['🔴', '🟠', '🟠', '🟢', '🟢', '🔵'],
+    'cards are sorted loudest first; a stale 🚦 card makes Theme picker 🟠; Studio presets wears its 🟢 child; the done item gets no card',
   );
   assert.match(r.text, /done\n {4}rename-toast test #3306 merged/);
   // Every link is on a line outside any fence, so it can be clicked.
@@ -270,7 +288,12 @@ test('fleet board: loudest card first, done folds into hindsight, links sit outs
     if (line === '```') fenced = !fenced;
     else if (line.includes('](https://')) assert.equal(fenced, false, `link inside a fence: ${line}`);
   }
-  assert.match(r.text, /\[Pull Request\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \| \[Session\]\(https:\/\/claude\.ai\/code\/session_/);
+  assert.match(
+    r.text,
+    /\n\[#3307\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \(\[CSP stage 2\]\(https:\/\/claude\.ai\/code\/session_015KSkL5XSfvFwY6zLo8KTxh\)\) \| \[Build\]\(https:\/\/github\.com\//,
+  );
+  // A child's link is its own reference: the title sits inside the session link, not before it.
+  assert.match(r.text, /\n\[#3348\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3348\) \(\[P0 plumbing\]\(https:\/\/claude\.ai\/code\/session_/);
 });
 
 test('fleet board: a needs-you card must say what it needs; a bad level or link is refused', () => {
@@ -301,7 +324,17 @@ test('fleet table: a row per session, loudest first, children under their parent
   const rows = r.lines.filter((l) => /^\| (🔴|🟠|🟢|🔵|✅) \|/u.test(l));
   assert.deepEqual(
     rows.map((l) => l.split(' | ')[1].replace(/\]\(.*$/, '').replace(/\[/g, '')),
-    ['CSP stage 2', 'Universal Coda audit', 'Studio presets', '· P0 plumbing', '· WP-cover', '🚢 Release desk', 'rename-toast test'],
+    [
+      'CSP stage 2',
+      'Universal Coda audit',
+      'Theme picker',
+      'Studio presets',
+      '· P0 plumbing',
+      '· WP-cover',
+      '🚢 Release Desk',
+      "Tufte charts (Kirk's session, not visible here)",
+      'rename-toast test (session not visible here)',
+    ],
   );
   assert.match(rows[0], /\[#3307\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \| \[run\]\(https:\/\/github\.com\//);
   assert.match(rows[0], /\*\*needs:\*\* merge decision \|$/);
@@ -401,7 +434,7 @@ test('fleet table: link text escapes \\ | [ ] exactly once', () => {
   assert.ok(row.includes('[a\\\\\\]b\\|c\\[d](https://claude.ai/code/session_abc123)'), row);
 });
 
-// ── Completion meter (workflow.md §Desks, "Completion meter") ──────────────
+// ── Completion meter (workflow/fleet.md §Desks, "Completion meter") ──────────────
 
 /** A one-item-per-stage ledger: `stages` maps id -> stage; PR stages get a PR number. */
 const ledger = (items, extra = {}) => ({ today: '2026-11-23', items, ...extra });
@@ -474,9 +507,9 @@ test('meter: an empty ledger has no percent and no estimate, and still renders',
   assert.equal(r.bar, '░░░░░░░░░░ no items');
   assert.deepEqual(r.summary, ['0 items']);
   assert.equal(r.estimate, 'no estimate: the ledger is empty');
-  const card = renderCard({ card: 'meter', title: '📚 Docs desk', meter: ledger([]) });
+  const card = renderCard({ card: 'meter', title: '📚 Docs Desk', meter: ledger([]) });
   assert.equal(card.ok, true, card.errors.join('; '));
-  assert.equal(card.lines[0], '📚 Docs desk  ░░░░░░░░░░ no items');
+  assert.equal(card.lines[0], '📚 Docs Desk  ░░░░░░░░░░ no items');
 });
 
 test('meter: "+N new" counts ids the previous report did not have, and a drop says why', () => {
@@ -555,12 +588,27 @@ test('fleet board: a desk with a meter shows it in its card and in the table row
   const r = renderCard(card);
   assert.equal(r.ok, true, r.errors.join('; '));
   assert.match(r.text, /METER\n {2}▓▓▓▓▓▓▓▓░░ 81%\n {2}7 items: 3 merged · 1 dropped ·\n/);
-  assert.match(r.text, /blocking: B7 Segno rename/);
+  assert.match(r.text, /blocking: segno-rename\n/);
   const t = renderFleetTable(card);
   assert.match(t.text, /\| `▓▓▓▓▓▓▓▓░░ 81%` 7 items: 3 merged · 1 dropped · 1 queued · 1 green · 1 not started · dry run queued/);
-  // A bad ledger on a fleet item names the item.
-  card.items[4].meter.items[0].stage = 'working';
-  assert.match(renderCard(card).errors.join('\n'), /items\[4\]\.meter\.items\[0\]: #3390 exists/);
+});
+
+test('fleet board: a desk\'s item: tags are its ledger, and a stage is never guessed', () => {
+  const card = load('fleet');
+  const desk = card.items[4];
+  // A tagged PR the board did not read on GitHub is refused, not guessed.
+  delete card.prs['3390'];
+  assert.match(renderCard(card).errors.join('\n'), /items\[4\]\.tags: item "B1": #3390 has no entry under prs/);
+  const noDay = load('fleet');
+  delete noDay.today;
+  assert.match(renderCard(noDay).errors.join('\n'), /needs the card's today/);
+  const both = load('fleet');
+  both.items[4].meter = { today: '2026-11-23', items: [] };
+  assert.match(renderCard(both).errors.join('\n'), /both a meter and item: tags/);
+  const bad = load('fleet');
+  bad.items[4].tags.push('item:B9:merged');
+  assert.match(renderCard(bad).errors.join('\n'), /"item:B9:merged" is not item:<id>:pr-<N>/);
+  assert.equal(desk.desk, 'release');
 });
 
 test('meter: a ledger using every stage renders on both cards, every line within the width', () => {
@@ -615,4 +663,137 @@ test('meter: a blocking title wider than a line wraps, and the next part still f
     for (const line of r.lines) assert.ok(displayWidth(line) <= WIDTH, `len ${len}: "${line}" is ${displayWidth(line)} columns`);
     assert.match(r.lines.join('\n'), /B item B/);
   }
+});
+
+test('plan card: the shape and the budget on the BOTTOM LINE, slices in order', () => {
+  const r = renderCard(load('plan'));
+  assert.equal(r.ok, true, r.errors.join('; '));
+  assert.equal(r.lines[0], '🗺️ Plan — fleet-metadata');
+  assert.equal(r.lines[1], 'reply: approve | change');
+  assert.ok(r.lines.includes('    5 slices · 2 sessions · 2 PRs ·'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    2 at once'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    2 sessions · 4 agents ·'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    studio +4096 B'), r.lines.join('\n'));
+  assert.ok(r.lines.includes('    session A · PR 1 · after S1'));
+});
+
+test('plan card: refuses 3 sessions at once, a budget below the slices, an unknown route and a slice out of order', () => {
+  const plan = () => load('plan');
+  const three = plan();
+  three.slices.push({ id: 'S6', title: 'a third worker', session: 'C', pr: 3 });
+  three.budget.sessions = 3;
+  assert.match(renderCard(three).errors.join('\n'), /3 sessions run at once in one wave; at most 2/);
+  // Waiting on S1 puts C in the second wave beside A only, so it passes.
+  three.slices[5].after = ['S1'];
+  three.slices[2].after = ['S2'];
+  assert.equal(renderCard(three).ok, true, renderCard(three).errors.join('; '));
+  const tight = plan();
+  tight.budget.sessions = 1;
+  assert.match(renderCard(tight).errors.join('\n'), /use 2 sessions \(A, B\) but the budget is 1/);
+  const route = plan();
+  route.budget.allowances = { 'route-bytes': { nope: 10 } };
+  assert.match(renderCard(route).errors.join('\n'), /"nope" is not one of its keys/);
+  assert.match(agentCard.renderCard(plan(), { desks: OPTS.desks }).errors.join('\n'), /no project config was passed in/);
+  const metric = plan();
+  metric.budget.allowances = { 'cpu-ms': { studio: 10 } };
+  assert.match(renderCard(metric).errors.join('\n'), /"cpu-ms" is not a metric in engineering\/fleet\/project\.json/);
+  const order = plan();
+  order.slices[1].after = ['S9'];
+  assert.match(renderCard(order).errors.join('\n'), /"S9" is not an earlier slice/);
+  const twice = plan();
+  twice.slices[1].id = 'S1';
+  assert.match(renderCard(twice).errors.join('\n'), /"S1" is used twice/);
+});
+
+test('fleet board: actions are plain words the owner picks, never ids', () => {
+  const { lines } = renderCard(load('fleet'));
+  assert.equal(lines[1], 'pick the actions to run, in words');
+  assert.ok(lines.includes('  - Answer the playback question in'), lines.join('\n'));
+  assert.doesNotMatch(lines.join('\n'), /\bA\d\b|go A/);
+  const ids = load('fleet');
+  ids.actions = ['go A1 start the stale desk'];
+  assert.match(renderCard(ids).errors.join('\n'), /plain words, not as an id/);
+  const twice = load('fleet');
+  twice.actions = ['Start the stale desk', 'start the stale desk'];
+  assert.match(renderCard(twice).errors.join('\n'), /listed twice/);
+});
+
+test('fleet board: session tags grade a line, and a tag only ever makes it louder', () => {
+  const one = (x) => ({ card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'Line', session: 'session_01abc', ...x }] });
+  // The line's own card header, after the overview card.
+  const head = (r) => [...r.text.split('\n').find((l) => /^\S+ Line( —|$)/u.test(l))][0];
+  const owner = renderCard(one({ state: 's', tags: ['pr:3657', 'needs:owner'] }));
+  assert.equal(owner.ok, true, owner.errors.join('; '));
+  assert.equal(head(owner), '🔴', 'needs:owner is 🔴');
+  assert.match(owner.text, /needs you\n {4}the owner \(needs:owner is set\)/);
+  assert.match(owner.text, /\n\[#3657\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3657\) \(\[Line\]\(https:\/\/claude\.ai\/code\/session_01abc\)\)/, 'pr:<N> joins the PR');
+  const blocked = renderCard(one({ state: 's', tags: ['blocked:chrome-158'] }));
+  assert.equal(head(blocked), '🟠');
+  assert.match(blocked.text, /why\n {4}blocked: chrome-158/);
+  const fresh = renderCard(one({ level: 'review', state: 's', tags: ['pr:1', 'card:very-high@abc1234'], head: 'abc1234def' }));
+  assert.equal(head(fresh), '🔵', 'a card on the current head changes nothing');
+  assert.match(fresh.text, /🚦 card\n {4}VERY HIGH @abc1234\n/);
+  const stale = renderCard(one({ level: 'review', state: 's', tags: ['pr:1', 'card:high@abc1234'], head: 'fff0000' }));
+  assert.equal(head(stale), '🟠', 'a card on a moved head is stale');
+  assert.match(stale.text, /HIGH @abc1234 · stale, head now\s+fff0000/);
+  const quiet = renderCard(one({ level: 'needs-you', needs: 'x', state: 's', tags: ['blocked:y'] }));
+  assert.equal(head(quiet), '🔴', 'blocked never quiets a 🔴');
+});
+
+test('fleet board: status_detail is the state, task_summary only without it; one of the three is required', () => {
+  const one = (x) => ({ card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'Line', ...x }] });
+  assert.match(renderCard(one({ status_detail: 'detail', task_summary: 'summary' })).text, /state\n {4}detail\n/);
+  assert.match(renderCard(one({ task_summary: 'summary' })).text, /state\n {4}summary\n/);
+  const both = renderCard(one({ state: 'mine', status_detail: 'detail' }));
+  assert.match(both.text, /state\n {4}mine\n {2}now\n {4}detail\n/);
+  assert.match(renderCard(one({})).errors.join('\n'), /items\[0\]: needs a state, or the session's status_detail or task_summary/);
+  const kid = { card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'P', state: 's', children: [{ level: 'moving', title: 'K', tags: ['needs:owner'], task_summary: 'k' }] }] };
+  const r = renderCard(kid);
+  assert.equal(r.ok, true, r.errors.join('; '));
+  assert.match(r.text, /\n🔴 P\n[\s\S]*\n {2}🔴 K\n/u, 'a child is graded from its own tags, and its line wears it');
+  assert.match(renderCard({ ...kid, items: [{ ...kid.items[0], children: [{ level: 'moving', title: 'K' }] }] }).errors.join('\n'), /items\[0\]\.children\[0\]: needs a state/);
+});
+
+test('fleet board: a PR whose session cannot be linked still gets its link and a plain note', () => {
+  const card = (x) => ({ card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'Line', state: 's', pr: 9, ...x }] });
+  assert.match(renderCard(card({})).text, /\n\[#9\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/9\) \(session not visible here\)$/);
+  assert.match(renderCard(card({ session_note: "Kirk's session, not visible here" })).text, /pull\/9\) \(Kirk's session, not visible here\)$/);
+  assert.match(renderFleetTable(card({ session_note: 'n' })).text, /\| Line \(n\) \| \[#9\]/);
+});
+
+test('fleet board: real session records grade and link through the field names the API returns', () => {
+  // test/fixtures/sessions-real.json holds real records from 2026-11-29; the item is built as the
+  // /fleet skill's grade step says, so a drift in the API's field names fails here, not on a board.
+  const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'sessions-real.json'), 'utf8'));
+  const item = (row) => ({
+    level: 'moving',
+    title: row.title,
+    session: row.id,
+    tags: row.tags,
+    ...(row.post_turn_summary?.status_detail ? { status_detail: row.post_turn_summary.status_detail } : {}),
+    ...(row.task_summary ? { task_summary: row.task_summary } : {}),
+  });
+  const card = { card: 'fleet', as_of: 'now', items: [item(real.merge_flow), { ...item(real.goldens_desk), state: 'idle' }] };
+  card.items[0].tags = [...card.items[0].tags, 'needs:owner'];
+  const r = renderCard(card);
+  assert.equal(r.ok, true, r.errors.join('; '));
+  assert.match(r.text, /🔴 🔁 Workflow · Merge Flow — #3647\n/u, 'pr:3647 joins the PR; needs:owner is 🔴');
+  assert.match(r.text, /state\n {4}#3647 in merge queue, render tests\n {4}running;/, 'status_detail is the state');
+  assert.match(r.text, /\n\[#3647\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3647\) \(\[🔁 Workflow · Merge Flow\]\(https:\/\/claude\.ai\/code\/session_01DPMMjHSC8toKmTLKmqZabU\)\)/u);
+});
+
+test('the fence: a pre-merge card that edits a fenced path is refused until it names the owner ask', () => {
+  const card = load('pre-merge');
+  card.fence = { base: 'origin/main', paths: [{ path: 'test/unit/palette/seam.baseline.json', why: 'accepted seam violations' }] };
+  const refused = renderCard(card);
+  assert.equal(refused.ok, false);
+  assert.match(refused.errors.join('\n'), /fence_ask: this branch edits 1 fenced path\(s\) \(test\/unit\/palette\/seam\.baseline\.json\)/);
+  card.fence_ask = 'approve the 165 frozen palette misses';
+  for (const l of renderCard(card).lines) assert.ok(displayWidth(l) <= WIDTH, `"${l}" is too wide`);
+  const asked = renderCard(card);
+  assert.equal(asked.ok, true, asked.errors.join('; '));
+  assert.ok(asked.lines.some((l) => l.includes("FENCE — the owner's line")));
+  assert.ok(asked.lines.some((l) => l.includes('palette/seam.baseline.')));
+  card.fence = { base: 'origin/main', paths: [] };
+  assert.match(renderCard(card).errors.join('\n'), /fence_ask: this branch edits nothing fenced/);
 });

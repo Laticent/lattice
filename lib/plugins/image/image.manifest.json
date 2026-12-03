@@ -45,7 +45,7 @@
             "lg"
           ],
           "frame": [
-            "unframed",
+            "bare",
             "mat",
             "keyline",
             "float",
@@ -53,7 +53,7 @@
             "corners"
           ],
           "finish": [
-            "unfinished",
+            "none",
             "nimbus",
             "nimbus-20",
             "nimbus-40",

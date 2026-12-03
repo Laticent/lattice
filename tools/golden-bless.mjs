@@ -14,7 +14,7 @@
 //      start none after BLESS_DEADLINE_MS. Then refresh the showcase WebPs cut from them.
 //   4. Split what was WRITTEN per golden (lib/golden-bless-verdict.mjs `partition`): a golden
 //      that added, removed or resized a page, or that the check cannot vouch for, is put back
-//      and held; the rest is the commit, and the PR merges itself
+//      and held (only the second turns the night red); the rest is the commit, and the PR merges itself
 //      (engineering/decisions/2026-11-16-blessing-invariants-attribution.md). The old four rules
 //      are still scored for the record; rule 4 reads the golden-diff comments of the PRs merged
 //      since the last bless, through `gh`.
@@ -37,7 +37,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { frontMatterBlockOf, normalizeSourceText, slideBoundaries } from '../lib/core/slide-boundaries.mjs';
-import { BLESS_DEADLINE_MS, digestMarkdown, goldenRows, lastBlessRenderedFrom, parseShownGoldens, partition, prNumber, seenFromPrs, slidesExplainPages, verdict, writtenProblems } from './lib/golden-bless-verdict.mjs';
+import { BLESS_DEADLINE_MS, digestMarkdown, failedLines, goldenRows, heldWarnings, lastBlessRenderedFrom, parseShownGoldens, partition, prNumber, seenFromPrs, slidesExplainPages, verdict, writtenProblems } from './lib/golden-bless-verdict.mjs';
 import { galleryName } from './lib/golden-render.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -423,9 +423,12 @@ async function main() {
   // A golden that could not be rendered or re-blessed, or a showcase WebP that could not be
   // refreshed, still turns the night red, but AFTER the bless PR is opened (golden-bless.yml reads
   // this file last), so one broken deck does not hold back every other golden.
-  // A held golden turns the night red too: it broke an invariant its source does not explain.
-  const heldLines = part.held.map((h) => `held: ${h.golden} (${h.why})`);
-  writeFileSync(join(OUT, 'failed.txt'), [...renderProblems, ...heldLines].map((p) => `${p}\n`).join(''));
+  // A golden the check could not vouch for turns the night red too. A page-shape hold does not: it is
+  // a decision the digest names every night, not a fault (`failedLines`).
+  writeFileSync(join(OUT, 'failed.txt'), failedLines(renderProblems, part.held).map((p) => `${p}\n`).join(''));
+  // ...and shows it on the run page as a yellow annotation instead (the owner's choice, 2026-11-29). On
+  // stderr, so the step's `tee` keeps it out of the summary; the runner reads workflow commands there too.
+  if (process.env.GITHUB_ACTIONS === 'true') for (const w of heldWarnings(part.held)) process.stderr.write(`${w}\n`);
 }
 
 await main();

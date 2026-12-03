@@ -6,11 +6,11 @@
 
 **Tags** `contract` · `contrast` · `compliance` · `transformation`
 
-Use when an amendment's diff is the slide. The blockquote carries the redlined text with ins/del markers; the trailing list explains why the diff matters operationally.
+Use when an amendment's diff is the slide. The blockquote carries the redlined text with ins/del markers; the trailing list explains why the diff matters operationally. On a phone or tablet a one-clause redline that does not fit moves its why list to the next page, and a clause longer than a page continues at the end of a sentence; a clause that is one sentence longer than a page still clips.
 
 ## Agent contract
 
-**By venue** (`venue:`) its redline holds laptop ~84+ · huddle ~84+ · conference ~72 · hall ~20 words on a wide canvas. With `annotated`: laptop ~84 · huddle ~84 · conference ~52 · hall ~12. With `three-col`: laptop ~60 · huddle ~44 · conference ~0 · hall ~0. With `split`: laptop ~60 · huddle ~52 · conference ~30 · hall ~10. With `stacked`: laptop ~84 · huddle ~72 · conference ~52 · hall ~0. On a square canvas: laptop ~104 · huddle ~68 · conference ~46 · hall ~23 (each register has its own row in the manifest). On a tall canvas: laptop ~40 · huddle ~28 · conference ~11 · hall ~7 (each register has its own row in the manifest). On a strip canvas: laptop ~96 · huddle ~76 · conference ~46 · hall ~34 (each register has its own row in the manifest). A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `⚠ OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lint:deck` reads the same numbers.
+**By venue** (`venue:`) its redline holds laptop ~84+ · huddle ~84+ · conference ~72 · hall ~20 words on a wide canvas. With `annotated`: laptop ~84 · huddle ~84 · conference ~52 · hall ~12. With `three-col`: laptop ~60 · huddle ~44 · conference ~0 · hall ~0. With `split`: laptop ~60 · huddle ~52 · conference ~30 · hall ~10. With `stacked`: laptop ~84 · huddle ~72 · conference ~52 · hall ~0. On a square canvas: laptop ~92 · huddle ~68 · conference ~40 · hall ~23 (each register has its own row in the manifest). On a tall canvas: laptop ~34 · huddle ~29 · conference ~23 · hall ~18 (each register has its own row in the manifest). On a strip canvas: laptop ~92 · huddle ~80 · conference ~64 · hall ~56 (each register has its own row in the manifest). A 0 means that register has no room for its prose at that venue. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured on the real slide by growing that slot until the page clips (`tools/calibrate-venue-prose.js`); `lint:deck` reads the same numbers.
 
 ### Slots
 
@@ -19,7 +19,8 @@ Use when an amendment's diff is the slide. The blockquote carries the redlined t
 | `heading` | a `## ` heading | yes | Slide heading naming the amendment or change. |
 | `citation` | a line of `inline code` | yes | Inline-code citation of the amended provision (e.g. 'Cal. Civ. Code §1798.135 · SB-362 (2024)'). |
 | `redline` | a `>` blockquote | yes | The amended language. Use `<del>old text</del>` and `<ins>new text</ins>` inline. |
-| `implications` | a list | no | Optional explanation. Use **Why this matters** for the operational read. |
+| `implications` | a list | no | Optional explanation. Write `- Why this matters` with the operational read nested under it. |
+| `implicationBody` | a list nested 1 level under an item | no | The operational read, nested under its label (`- Why this matters` then `  - what changes`). |
 
 ### Variant decision rule
 
@@ -32,7 +33,7 @@ Use when an amendment's diff is the slide. The blockquote carries the redlined t
 ### Common mistakes
 
 - **Placing the citation paragraph BEFORE the heading instead of after it.** Immediately after the heading (the documented placement) the citation paragraph stays in the flow and gets redline's dedicated accent-mono citation styling. Before the heading, it's captured as the shared masthead eyebrow (the kicker above the heading) instead — a different, generic treatment. Keep it after the heading, matching the skeleton.
-- **Assuming Markdown strikethrough (`~~text~~`) doesn't render as a tracked deletion the way literal `<del>` does.** `~~text~~` DOES render as a tracked deletion — Markdown strikethrough produces `<s>`, and redline's CSS styles `del`/`s` identically (line-through, fail-red color and background). Either syntax works for a deletion; `<ins>new</ins>` still needs literal HTML since Markdown has no native insertion syntax.
+- **Assuming Markdown strikethrough (`~~text~~`) doesn't render as a tracked deletion the way literal `<del>` does.** `~~text~~` DOES render as a tracked deletion — Markdown strikethrough produces `<s>`, and redline's CSS styles `del`/`s` identically (a red line-through on a red tint, with the words in heading ink so they stay legible). Either syntax works for a deletion; `<ins>new</ins>` still needs literal HTML since Markdown has no native insertion syntax.
 
 ### Data shape
 
@@ -61,7 +62,8 @@ Use when an amendment's diff is the slide. The blockquote carries the redlined t
 
 > Verbatim language with <del>old wording</del> <ins>new wording</ins> inline so the diff reads cleanly.
 
-- **Why this matters.** What the amendment changes in operational terms, in one sentence.
+- Why this matters
+  - What the amendment changes in operational terms, in one sentence.
 ```
 
 ## Anatomy
@@ -95,9 +97,12 @@ Adds the why beside each edit.
 
 > A business that <del>collects</del> <ins>collects, sells, or shares</ins><sup>1</sup> consumers' personal information shall provide <del>two or more</del> <ins>at least one</ins><sup>2</sup> designated method for submitting requests to opt-out, <ins>including, at minimum, a clear and conspicuous link on the homepage titled "Your Privacy Choices,"</ins><sup>3</sup> for use by consumers.
 
-- **Scope expansion.** Collapses sale and sharing into one duty.
-- **Method floor.** One method is now sufficient; previously two were required.
-- **Link mandate.** Pins a uniform link title across all businesses.
+- Scope expansion
+  - Collapses sale and sharing into one duty.
+- Method floor
+  - One method is now sufficient; previously two were required.
+- Link mandate
+  - Pins a uniform link title across all businesses.
 ```
 
 ### `three-col` — three-col
@@ -115,9 +120,12 @@ Old, new, and why side by side.
 
 > A business that collects, sells, or shares consumers' personal information shall provide at least one designated method for submitting requests to opt-out, including a clear and conspicuous homepage link titled "Your Privacy Choices."
 
-- **Scope.** Sale and sharing fold into one duty.
-- **Method floor.** One method now suffices.
-- **Link title.** Homepage label is mandatory and standardized.
+- Scope
+  - Sale and sharing fold into one duty.
+- Method floor
+  - One method now suffices.
+- Link title
+  - Homepage label is mandatory and standardized.
 ```
 
 ### `split` — split
@@ -135,7 +143,8 @@ Before and after in parallel.
 
 > A business that collects, sells, or shares consumers' personal information shall provide at least one designated method for submitting requests to opt-out, including a clear and conspicuous homepage link titled "Your Privacy Choices."
 
-- **Why this matters.** The left column is the prior text; the right is the amendment. Reading across makes the scope expansion obvious.
+- Why this matters
+  - The left column is the prior text; the right is the amendment. Reading across makes the scope expansion obvious.
 ```
 
 ### `stacked` — stacked
@@ -153,7 +162,8 @@ Prior text struck above the current.
 
 > A business that collects, sells, or shares consumers' personal information shall provide at least one designated method for submitting requests to opt-out, including a clear and conspicuous homepage link titled "Your Privacy Choices."
 
-- **Why this matters.** Stacking keeps the reading order vertical when each passage is a full sentence or more.
+- Why this matters
+  - Stacking keeps the reading order vertical when each passage is a full sentence or more.
 ```
 
 ## Universal modifiers

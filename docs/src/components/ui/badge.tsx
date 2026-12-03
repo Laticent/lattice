@@ -13,11 +13,15 @@ const badgeVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
         destructive:
-          "bg-destructive text-white focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90",
+          "bg-destructive-mark text-destructive-foreground focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive-mark/90",
         outline:
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        // The site header's "Preview" pill (SiteHeader.astro `.sh-link-badge`): an accent tint, small caps. Marks a
+        // surface that works but is not finished yet.
+        preview:
+          "border-transparent bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] px-[0.35rem] py-[0.2rem] text-[0.6rem] font-bold uppercase leading-none tracking-[0.04em] text-[var(--accent)]",
       },
     },
     defaultVariants: {

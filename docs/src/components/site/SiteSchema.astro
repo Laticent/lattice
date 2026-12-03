@@ -1,0 +1,19 @@
+---
+// The schema.org `WebSite` record for the homepage, as `application/ld+json`.
+//
+// WHY. Google takes the site name it shows above a search result from a `WebSite` record on
+// the homepage (name + url); with none, it guesses from the <title> or the domain. This is
+// not an Article signal, so it does not invite a reading mode onto the landing page, the
+// thing ArticleSchema.astro keeps off app shells.
+//
+// NOTHING HERE IS INVENTED: the name the site already uses and the homepage's own canonical
+// URL. No search action: the site has no search URL a crawler could fill in.
+import { canonicalUrl } from '../../lib/discovery.mjs';
+
+const url = canonicalUrl(Astro.site, '/');
+const record = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Lattice', ...(url ? { url } : {}) };
+// The same structural `<` escape as ArticleSchema.astro: a value can never close the element.
+const json = JSON.stringify(record).replace(/</g, '\\u003c');
+---
+
+<script type="application/ld+json" is:inline set:html={json} />

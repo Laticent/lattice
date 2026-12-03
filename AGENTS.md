@@ -1,10 +1,13 @@
 # AGENTS.md — authoring Lattice decks with an AI agent
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 Lattice renders boardroom-quality PDFs from Markdown. A deck is a Lattice
-Flavored Markdown (LFM) file — Marpit-compatible, rendered by Lattice's own
-engine — and each slide opts into a **component** via a
-`<!-- _class: <name> -->` directive and fills its slots with ordinary
-Markdown. This file orients any AI agent (Claude Code, Copilot, Cursor, an
+Flavored Markdown (LFM) file, rendered by Lattice's own engine, and each
+slide opts into a **component** with a `<!-- @meta{layout=<name>} -->` record
+and fills its slots with ordinary Markdown. The engine reads only `@meta`
+records: an old `<!-- _class: <name> -->` comment is a lint error, and
+`lattice migrate meta` rewrites a whole deck. This file orients any AI agent (Claude Code, Copilot, Cursor, an
 SDK agent) toward authoring decks correctly. For engine/contributor work,
 read `CLAUDE.md` and the `engineering/` docs instead. To find **where code lives**,
 grep `dist/engineering/codemap.md` first: one line per folder, code part, plugin and
@@ -66,7 +69,7 @@ once. Don't pick from memory; the catalog is the source of truth.
 
 **Count first, then filter by capacity.** A component overflows when you pour
 more elements into it than it holds — the single most common authoring slip.
-Before committing to a `_class`, **count your content** (how many items / rows
+Before committing to a layout, **count your content** (how many items / rows
 / columns / code lines) and check the component's **`capacity`** in
 `components.pick.md` (the `capacity` column is `axis:sweet/soft/hard`, with its
 escalation target beside it; `components.json` carries the same as
@@ -152,6 +155,10 @@ edit deck.md  →  npm run lint:deck -- deck.md  →  fix  →  render
 - **Card-style components use nested bullets, not inline bold.**
   `- Title` then `  - body`, never `- **Title.** body`. The linter catches
   this; so does the commit gate.
+- **Bold is emphasis, never structure.** No layout reads `**bold**` as a
+  title, label, term or value: the lead line is the title and the body nests
+  under it; a `math theorem` card's label is its `### heading`. A bold lead on a
+  structural layout is a `bold-lead` warning that `lint:deck --fix` rewrites.
 - **Title slides:** `title silent` + a backtick-wrapped `` `eyebrow` `` +
   a plain subtitle paragraph. See `components.json` → `title`.
 - **No hand-editing generated files** (`dist/**`, `<name>.docs.md`,

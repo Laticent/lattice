@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // a copy here would pass while the shipped guard drifted.
 import { ADD_ATTR, ADD_TAGS, FORBID_ATTR, FORBID_TAGS } from '../../lib/core/sanitize-slide-html.mjs';
 
-// WHAT A PASTED SVG SURVIVES — pinned in a REAL browser, because the Fabricate Motion faculty's
+// WHAT A PASTED SVG SURVIVES — pinned in a REAL browser, because the Foundry Motion faculty's
 // whole paste experience is built on the answer (HARD RULE #23; the craft ADR §8.1).
 //
 // Two of the DESTROYED rows are not edge cases, they are DEFAULT EXPORTS:

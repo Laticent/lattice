@@ -1,0 +1,25 @@
+# 🗺️ Plan: the one question before a line of work fans out. Render: npm run card -- engineering/card-examples/plan.yml
+# Needed before a line has 2+ sessions or 3+ PRs (engineering/workflow/fleet.md §🗺️ Plan gate).
+# Slices run in order; `after` names what a slice waits on. Slices in one wave run at
+# once, and the card refuses more than 2 sessions in one wave. A session runs its own
+# slices one after another.
+# Once a slice's PR exists, `number` and `state` (open, merged, closed) name it; npm run card
+# checks each claimed state against GitHub and refuses a stale or unreadable row.
+# budget.allowances names a budget metric from engineering/fleet/project.json and an
+# allowance per key. Lattice's metric is route-bytes: eager-JS bytes per route that the
+# line's PRs may spend above the ceilings, in docs/route-budget.d/ (README there).
+card: plan
+line: fleet-metadata
+what: desk registry, session tags, a plan gate
+slices:
+  - { id: S1, title: desk registry, session: A, pr: 1 }
+  - { id: S2, title: "role, PR and ledger tags", session: A, pr: 1, after: [S1] }
+  - { id: S3, title: merge flow and the one merge question, session: B, pr: 2 }
+  - { id: S4, title: plan gate and its card, session: A, pr: 1, after: [S2] }
+  - { id: S5, title: route budget plan allowance, session: A, pr: 1, after: [S4] }
+budget:
+  sessions: 2
+  agents: 4
+  allowances: { route-bytes: { studio: 4096 } }
+risks:
+  - "the two PRs edit one doc; the second to land merges main in"

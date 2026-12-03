@@ -1,7 +1,7 @@
 {
   "$schema": "../../manifest.schema.json",
   "name": "list-steps",
-  "inlineRun": { "depths": [1], "slots": ["strong"] },
+  "inlineRun": { "depths": [1] },
   "focusAxes": [
     "item"
   ],
@@ -17,11 +17,12 @@
       "timeline-list",
       "split across slides"
     ],
-    "note": "past five steps the row crowds and a split paces one step per page; a split run paces ONE step per page and carries a derived “→ next: …” signal (§0b connected members)"
+    "note": "past five steps the row crowds and a split paces one step per page; a split run paces ONE step per page and carries a derived “next: …” signal (§0b connected members)",
+    "withClaim": {"hero":{"soft":7,"hard":7}}
   },
-  "cards": {
-    "default": "center",
-    "withCoda": "stretch"
+  "align": {
+    "default": "middle",
+    "withCoda": "fill"
   },
   "density": {
     "axis": "item",
@@ -53,6 +54,7 @@
     "walkthrough",
     "planning"
   ],
+  "searchTerms": ["steps", "how to", "process", "instructions", "procedure", "phases"],
   "description": "Horizontal row of ordered step cards, each with a full description body (the `vertical` variant stacks them instead).",
   "purpose": "Use for richer sequential processes where each step needs a paragraph rather than a label. More verbose than timeline; more structured than a plain ordered list.",
   "variants": [
@@ -265,7 +267,7 @@
   "variantDecisionRule": [
     {
       "variant": "capsule",
-      "useWhen": "The tone is warmer and more editorial than an ops checklist — a personal or reflective process (a practice, a ritual, a habit). One class carries the whole look: centered masthead and cards, a pill badge per step in its own categorical hue, a serif title, no connector arrows, and no masthead hairline. Add `rule-full` if you want the hairline back. Its pill is the card tag at the `inline` placement, centered, in the categorical `--cat-N-mark` tier, so the `tag:` words (`tag-plain`, `tag-bare`, `tag-large`, `tag-foot`) restyle it."
+      "useWhen": "The tone is warmer and more editorial than an ops checklist — a personal or reflective process (a practice, a ritual, a habit). One class carries the whole look: centered masthead and cards, a pill badge per step in its own categorical hue, a serif title, no connector arrows, and no masthead hairline. Add `heading-rule-full` if you want the hairline back. Its pill is the card tag at the `inline` placement, centered, in the categorical `--cat-N-mark` tier, so the `card-tag:` words (`card-tag-neutral`, `card-tag-bare`, `card-tag-large`, `card-tag-foot`) restyle it."
     },
     {
       "variant": "vertical",
@@ -770,5 +772,13 @@
   },
   "gesture": {
     "archetype": "list"
-  }
+  },
+  "inlineReads": [
+    {
+      "selector": "li > ul > li em",
+      "variant": "timeline",
+      "effect": "ignored",
+      "reads": "Italic in a step's body is drawn upright."
+    }
+  ]
 }

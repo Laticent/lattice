@@ -430,7 +430,7 @@ for (const scheme of ['dark', 'light'] as const) {
 // The sweep above drives the two DECK editors, which is where the selection question
 // lives. The chrome question is wider: `lib/editor-chrome.js` also dresses the
 // component-page Specimen (the Playground's `createEditor`) and every Studio
-// `CodeField` (LayoutStudio, Fabricate, CraftLab). A checker found two defects on
+// `CodeField` (LayoutStudio, Foundry, CraftLab). A checker found two defects on
 // exactly those two surfaces, both invisible to a spec that only opened the first two:
 //
 //   · the Specimen's host is `overflow: visible`, so it is the ONE place

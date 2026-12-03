@@ -249,7 +249,10 @@ section.scene[data-img-composition="clean"].mirror .scene-text { padding: 8cqi 8
 section.scene[data-img-composition="clean"][data-orientation="portrait"],
 section.scene[data-img-composition="clean"][data-orientation="square"] {
   grid-template-columns: 1fr;
-  grid-template-rows: auto auto;
+  /* The card's row is the card's own height, and gives way to the text down to 28% of the
+   * slide when the text needs the room (a phone's x1.4 type ran the placard past the slide, anima-scene.md 5;
+   * fit-everywhere-model.md §25), as the stacked image card does. Where the text fits, the card is where it was. */
+  grid-template-rows: minmax(calc(var(--_sec-1cqh, 1cqh) * 28), auto) auto;
   grid-template-areas: "figure" "text";
   align-content: center;
   --scene-stack-gap: calc(var(--_sec-1cqh, 1cqh) * 5);
@@ -263,7 +266,9 @@ section.scene[data-img-composition="clean"][data-orientation="square"] {
 }
 section.scene[data-img-composition="clean"][data-orientation="portrait"] .scene-figure,
 section.scene[data-img-composition="clean"][data-orientation="square"] .scene-figure {
-  height: auto; width: 84%; max-width: 84%; max-height: 50cqh;
+  /* Height from its row, width as before: the card was never held to the poster's aspect (a 16:10 poster sat in a
+   * 907 x 464 card, the drawing letterboxed inside), so a shorter row gives a shorter card and the same drawing, smaller. */
+  height: 100%; width: 84%; max-width: 84%; max-height: 50cqh;
 }
 section.scene[data-img-composition="clean"][data-orientation="portrait"] .scene-text,
 section.scene[data-img-composition="clean"][data-orientation="square"] .scene-text {
@@ -321,7 +326,9 @@ section.scene[data-img-composition="split"].mirror .scene-text::after { right: a
 section.scene[data-img-composition="split"][data-orientation="portrait"],
 section.scene[data-img-composition="split"][data-orientation="square"] {
   grid-template-columns: 1fr;
-  grid-template-rows: calc(var(--_sec-1cqh, 1cqh) * 46) 1fr;
+  /* The band keeps 46% of the slide, and gives way to the text down to 28% when the text needs the room (scene.md 4;
+   * fit-everywhere-model.md §25), as the stacked image band does. Text that fits leaves the band at 46%. */
+  grid-template-rows: minmax(calc(var(--_sec-1cqh, 1cqh) * 28), calc(var(--_sec-1cqh, 1cqh) * 46)) minmax(min-content, 1fr);
   grid-template-areas: "figure" "text";
 }
 section.scene[data-img-composition="split"][data-orientation="portrait"] .scene-text,
@@ -342,9 +349,9 @@ section.scene[data-img-composition="split"][data-orientation="square"] .scene-te
  * the frame is a MATTE STAGE (var(--scene-matte)) the poster sits large on — the
  * negative space reads as an intentional gallery wall, and the solid text card
  * lifts off it cohesively (image gets that cohesion free from a full-bleed photo). */
-section.scene[data-img-composition="spotlight"] { display: block; background: var(--scene-matte); }
-section.scene[data-img-composition="spotlight"] .scene-figure { position: absolute; inset: 0; padding: 7cqi; }
-section.scene[data-img-composition="spotlight"] .scene-text {
+section.scene[data-img-composition="full-bleed"] { display: block; background: var(--scene-matte); }
+section.scene[data-img-composition="full-bleed"] .scene-figure { position: absolute; inset: 0; padding: 7cqi; }
+section.scene[data-img-composition="full-bleed"] .scene-text {
   position: absolute;
   left: 5cqi; bottom: 6cqh;
   width: min(46cqi, 50%);
@@ -354,20 +361,20 @@ section.scene[data-img-composition="spotlight"] .scene-text {
   box-shadow: var(--scene-lift), var(--scene-hairline);
   align-items: flex-start;
 }
-section.scene[data-img-composition="spotlight"] .scene-text::before {
+section.scene[data-img-composition="full-bleed"] .scene-text::before {
   content: "";
   position: absolute;
   left: 0; top: 4.4cqi; bottom: 4.4cqi;
   width: 0.4cqi;
   background: var(--accent);
 }
-section.scene[data-img-composition="spotlight"] .scene-text h2 { font-size: var(--fs-h3); }
-section.scene[data-img-composition="spotlight"] .scene-text p { max-width: 38ch; }
-section.scene[data-img-composition="spotlight"].mirror .scene-text { left: auto; right: 5cqi; }
+section.scene[data-img-composition="full-bleed"] .scene-text h2 { font-size: var(--fs-h3); }
+section.scene[data-img-composition="full-bleed"] .scene-text p { max-width: 38ch; }
+section.scene[data-img-composition="full-bleed"].mirror .scene-text { left: auto; right: 5cqi; }
 
 /* Portrait / square: the card spans the lower width so the poster carries the top. */
-section.scene[data-img-composition="spotlight"][data-orientation="portrait"] .scene-text,
-section.scene[data-img-composition="spotlight"][data-orientation="square"] .scene-text {
+section.scene[data-img-composition="full-bleed"][data-orientation="portrait"] .scene-text,
+section.scene[data-img-composition="full-bleed"][data-orientation="square"] .scene-text {
   left: 5cqi; right: 5cqi; bottom: 5cqh; width: auto; padding: 6cqi 6cqi;
 }
 

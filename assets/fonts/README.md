@@ -15,13 +15,14 @@ what an in-repo (pre-build) emulator run falls back to.
 |---|---|---|---|
 | Playfair Display | display / headings | `playfair-{400,700}.woff2`, `playfair-italic-{400,700}.woff2` | SIL OFL 1.1 |
 | Outfit | body | `outfit-{300,400,500,600,700}.woff2` | SIL OFL 1.1 |
-| Newsreader | `typography: ledger` headings | `newsreader-{400,700}.woff2`, `newsreader-italic-{400,700}.woff2` | SIL OFL 1.1 |
+| Newsreader | `typography: editorial` headings | `newsreader-{400,700}.woff2`, `newsreader-italic-{400,700}.woff2` | SIL OFL 1.1 |
 | Fraunces | `typography: festival` headings | `fraunces-{400,700}.woff2`, `fraunces-italic-{400,700}.woff2` | SIL OFL 1.1 |
-| Barlow Condensed | `typography: poster` headings and data labels | `barlow-condensed-{400,600,700}.woff2`, `barlow-condensed-italic-{400,700}.woff2` | SIL OFL 1.1 |
-| Inter | body for `ledger`, `poster`, `festival` | `inter-{300,400,500,600,700}.woff2` | SIL OFL 1.1 |
+| Barlow Condensed | `typography: condensed` headings and data labels | `barlow-condensed-{400,600,700}.woff2`, `barlow-condensed-italic-{400,700}.woff2` | SIL OFL 1.1 |
+| Inter | body for `editorial`, `condensed`, `festival` | `inter-{300,400,500,600,700}.woff2` | SIL OFL 1.1 |
 | JetBrains Mono | code / mono | `jetbrains-{400,500,600}.woff2` | SIL OFL 1.1 |
 | Caveat | `sketch` headings | `caveat-{400,700}.woff2` | SIL OFL 1.1 |
 | Shantell Sans | `sketch` body / labels | `shantell-{400,500,700}.woff2` | SIL OFL 1.1 |
+| Lattice Symbols, Lattice Symbols Mono | fallback for arrows, math, currency, enclosed numbers and dingbats, after every face | `lattice-symbols-{inter,math,symbols,enclosed,mono}.woff2` | SIL OFL 1.1 (Inter, JetBrains Mono, Noto Sans Math, Noto Sans Symbols 2, Noto Sans Symbols) |
 | Lattice Icons | the curated icons as glyphs, one face per line weight (1.5, 2, 2.25) | `lattice-icons-{300,400,500}.woff2` | MIT (drawings: Tabler Icons) |
 
 Latin-subset woff2, pulled from the Google Fonts CSS API (the four `typography:` faces from the same latin
@@ -39,6 +40,16 @@ when the font no longer matches the drawings. Design: `engineering/decisions/202
 KaTeX's math glyphs are self-hosted too — the build copies the `katex` package's
 woff2 into `dist/fonts/` and rewrites its CSS to reference them locally. Math
 renders offline like the text.
+
+## Lattice Symbols — the fallback for symbols
+
+Five unicode-range slices: Inter and JetBrains Mono (faces the design ships, cut fuller), then Noto Sans
+Math, Noto Sans Symbols 2 and Noto Sans Symbols for what Inter lacks, cut by `npm run fonts:symbols` (tools/build-symbol-font.js), which pins each source by URL and SHA-256. Every
+font stack names the family right after the deck's face, so a glyph our Latin subsets lack never comes
+from the build machine's fonts. The builder also writes `lib/fonts/glyph-coverage.generated.js`, every
+code point a bundled face covers, which the `uncovered-glyph` lint reads; `fonts:check` fails when it is
+stale. After adding or changing any face here, run `npm run fonts:symbols -- --coverage`. Design:
+`engineering/typography.md` § The symbols fallback.
 
 ## The `fonts:check` gate
 

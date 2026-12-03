@@ -174,12 +174,12 @@ test('an imported theme cannot break out of the preview `<style>` (#1458, #1718)
 // it is stored. This one proves the more basic thing: CSS that reaches OFF THE DEVICE
 // should not be stored at all.
 //
-// `lib/theme/gate.js` already ran live in Fabricate, but only to pause the CSS out of
+// `lib/theme/gate.js` already ran live in Foundry, but only to pause the CSS out of
 // the preview and tell the author why — `canSave` never consulted it. So the blocking
 // rung guarded a preview and not the library, and the `.zip` path — the one place in
 // HARD RULE #22's threat model where the author and the victim are different people —
 // reached storage with no CSS gate at all. The refusal now lives in `saveStudioTheme`,
-// which is where the import, the workspace restore and Fabricate's own Save all meet.
+// which is where the import, the workspace restore and Foundry's own Save all meet.
 //
 // Driven through the REAL Library door for the same reason as the spec above: a unit
 // test of the gate cannot see whether anything calls it, and "nothing calls it" is

@@ -26,12 +26,13 @@
     "showcase",
     "walkthrough"
   ],
+  "searchTerms": ["animation", "3d", "motion", "mechanism", "moving"],
   "description": "An Anima motion scene as its poster still — an inline, palette-blind SVG that recolors with the theme and bakes crisp into the PDF; the live animation plays in the HTML/present surfaces.",
-  "purpose": "Use to put an Anima scene (a 3D mechanism, a self-drawing process flow) on a slide as its hero still. Because the deck renders to a static PDF, a `scene` slide shows the POSTER — an INLINE `<svg>` (never a background-image), so its `var(--token)` fills recolor with the deck theme in light and dark. Author it by pasting the scene's poster SVG under the heading. Scene is a faithful mirror of `image`: the composition auto-RESOLVES from the poster's own aspect × the deck orientation (`clean` is the safe floor), and you name a variant only to override. The compositions: `clean` (a card shaped to the still), `split` (a tall scene gets its own full-height column), `spotlight` (a wide scene owns the frame on a matte stage), `gallery` (opt-in — the whole still matted in a passe-partout frame with a placard below, the exhibit look for a diagram-like scene), `statement` (opt-in — the still on a matte stage with the title on an editorial band), and `mirror` (flips the side). For LIVE motion (Stage 6), add an ```anima fenced block — the scene's motion SPEC as JSON — beside the poster: the PDF still freezes the poster, and on the Studio Playground the poster comes alive (author the block by hand). Under `prefers-reduced-motion` the motion reduces to the poster.",
+  "purpose": "Use to put an Anima scene (a 3D mechanism, a self-drawing process flow) on a slide as its hero still. Because the deck renders to a static PDF, a `scene` slide shows the POSTER — an INLINE `<svg>` (never a background-image), so its `var(--token)` fills recolor with the deck theme in light and dark. Author it by pasting the scene's poster SVG under the heading. Scene is a faithful mirror of `image`: the composition auto-RESOLVES from the poster's own aspect × the deck orientation (`clean` is the safe floor), and you name a variant only to override. The compositions: `clean` (a card shaped to the still), `split` (a tall scene gets its own full-height column), `full-bleed` (a wide scene owns the frame on a matte stage), `gallery` (opt-in — the whole still matted in a passe-partout frame with a placard below, the exhibit look for a diagram-like scene), `statement` (opt-in — the still on a matte stage with the title on an editorial band), and `mirror` (flips the side). For LIVE motion (Stage 6), add an ```anima fenced block — the scene's motion SPEC as JSON — beside the poster: the PDF still freezes the poster, and on the Studio Playground the poster comes alive (author the block by hand). Under `prefers-reduced-motion` the motion reduces to the poster.",
   "variants": [
     "clean",
     "split",
-    "spotlight",
+    "full-bleed",
     "gallery",
     "statement",
     "mirror"
@@ -43,7 +44,7 @@
       "members": [
         "clean",
         "split",
-        "spotlight",
+        "full-bleed",
         "gallery",
         "statement"
       ]
@@ -130,10 +131,10 @@
       "summary": "A tall scene gets its own column.",
       "sample": "<!-- @meta{layout=scene, class=split} -->\n\n## split gives a tall scene its full column.\n\n<svg viewBox=\"0 0 150 220\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"48\" y=\"20\" width=\"54\" height=\"54\" rx=\"8\" fill=\"none\" stroke=\"var(--cat-2-mark)\" stroke-width=\"7\"/><path d=\"M75 74 V120 M64 110 L75 122 L86 110\" fill=\"none\" stroke=\"var(--text-muted)\" stroke-width=\"6\"/><rect x=\"48\" y=\"122\" width=\"54\" height=\"54\" rx=\"8\" fill=\"var(--accent)\"/></svg>\n\nA portrait scene wants its height; the claim leads beside it.\n"
     },
-    "spotlight": {
-      "label": "spotlight",
+    "full-bleed": {
+      "label": "full-bleed",
       "summary": "A wide scene owns the frame.",
-      "sample": "<!-- @meta{layout=scene, class=spotlight} -->\n\n## spotlight lets a wide scene carry the slide.\n\n<svg viewBox=\"0 0 360 150\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"20\" y=\"55\" width=\"90\" height=\"40\" rx=\"9\" fill=\"none\" stroke=\"var(--cat-2-mark)\" stroke-width=\"6\"/><path d=\"M110 75 H150 M140 67 L152 75 L140 83\" fill=\"none\" stroke=\"var(--text-muted)\" stroke-width=\"5\"/><rect x=\"152\" y=\"55\" width=\"90\" height=\"40\" rx=\"9\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"6\"/><path d=\"M242 75 H282 M272 67 L284 75 L272 83\" fill=\"none\" stroke=\"var(--text-muted)\" stroke-width=\"5\"/><rect x=\"284\" y=\"55\" width=\"56\" height=\"40\" rx=\"9\" fill=\"var(--cat-6-mark)\"/></svg>\n\nWhen the scene already matches the canvas, let it own the frame.\n"
+      "sample": "<!-- @meta{layout=scene, class=full-bleed} -->\n\n## full-bleed lets a wide scene carry the slide.\n\n<svg viewBox=\"0 0 360 150\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"20\" y=\"55\" width=\"90\" height=\"40\" rx=\"9\" fill=\"none\" stroke=\"var(--cat-2-mark)\" stroke-width=\"6\"/><path d=\"M110 75 H150 M140 67 L152 75 L140 83\" fill=\"none\" stroke=\"var(--text-muted)\" stroke-width=\"5\"/><rect x=\"152\" y=\"55\" width=\"90\" height=\"40\" rx=\"9\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"6\"/><path d=\"M242 75 H282 M272 67 L284 75 L272 83\" fill=\"none\" stroke=\"var(--text-muted)\" stroke-width=\"5\"/><rect x=\"284\" y=\"55\" width=\"56\" height=\"40\" rx=\"9\" fill=\"var(--cat-6-mark)\"/></svg>\n\nWhen the scene already matches the canvas, let it own the frame.\n"
     },
     "gallery": {
       "label": "gallery",
@@ -157,7 +158,7 @@
       "fix": "The `scene` slot must be an INLINE `<svg>` so its `var(--token)` fills recolor with the theme in light and dark and bake crisp into the PDF — a raster image breaks the palette-blind contract and never recolors."
     },
     {
-      "mistake": "Naming a composition class (`scene spotlight`, `scene gallery`, …) reflexively instead of leaving it unset.",
+      "mistake": "Naming a composition class (`scene full-bleed`, `scene gallery`, …) reflexively instead of leaving it unset.",
       "fix": "scene is a faithful mirror of `image`: the composition RESOLVES from the poster's own aspect plus the deck orientation — an explicit class always wins over the resolver, so naming one out of habit can force a crop the auto-picked composition would have avoided."
     }
   ],
@@ -171,7 +172,7 @@
       "useWhen": "The poster has an extreme aspect — a tall rig or a wide mechanism — and needs its own full-height column or full-width band shown whole."
     },
     {
-      "variant": "spotlight",
+      "variant": "full-bleed",
       "useWhen": "The poster already matches the canvas's own aspect and can own the frame on a matte stage."
     },
     {

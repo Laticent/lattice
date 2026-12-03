@@ -1,36 +1,36 @@
 {
- "title": "Every register value in §2.3 is accepted, and a value outside the list is unknown-<key>",
- "spec": "LFM-1.1",
- "section": "2.3",
+ "title": "Every register value in §4.2 is accepted, and a value outside the list is unknown-<key>",
+ "spec": "LFM-1.0",
+ "section": "4.2",
  "rows": [
   {
-   "name": "mode: boardroom",
-   "source": "---\nmode: boardroom\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "drawing: clean",
+   "source": "---\ndrawing: clean\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "mode: sketch",
-   "source": "---\nmode: sketch\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "drawing: sketch",
+   "source": "---\ndrawing: sketch\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "mode: sketch-clean",
-   "source": "---\nmode: sketch-clean\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "drawing: sketch-headings",
+   "source": "---\ndrawing: sketch-headings\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "mode: (unknown)",
-   "source": "---\nmode: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "drawing: (unknown)",
+   "source": "---\ndrawing: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-mode",
+      "rule": "unknown-drawing",
       "severity": "warning",
       "slide": 0
      }
@@ -328,103 +328,103 @@
    }
   },
   {
-   "name": "stamp: tab",
-   "source": "---\nstamp: tab\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: tab",
+   "source": "---\nstamp-shape: tab\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: notch",
-   "source": "---\nstamp: notch\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: notch",
+   "source": "---\nstamp-shape: notch\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: bracket",
-   "source": "---\nstamp: bracket\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: bracket",
+   "source": "---\nstamp-shape: bracket\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: seal",
-   "source": "---\nstamp: seal\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: seal",
+   "source": "---\nstamp-shape: seal\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: pill",
-   "source": "---\nstamp: pill\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: pill",
+   "source": "---\nstamp-shape: pill\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: ribbon",
-   "source": "---\nstamp: ribbon\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: ribbon",
+   "source": "---\nstamp-shape: ribbon\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: flag",
-   "source": "---\nstamp: flag\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: flag",
+   "source": "---\nstamp-shape: flag\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: underline",
-   "source": "---\nstamp: underline\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: underline",
+   "source": "---\nstamp-shape: underline\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: dot",
-   "source": "---\nstamp: dot\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: dot",
+   "source": "---\nstamp-shape: dot\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: mark",
-   "source": "---\nstamp: mark\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: mark",
+   "source": "---\nstamp-shape: mark\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: veil",
-   "source": "---\nstamp: veil\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: veil",
+   "source": "---\nstamp-shape: veil\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: bar",
-   "source": "---\nstamp: bar\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: stroke",
+   "source": "---\nstamp-shape: stroke\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: pin",
-   "source": "---\nstamp: pin\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: pin",
+   "source": "---\nstamp-shape: pin\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "stamp: (unknown)",
-   "source": "---\nstamp: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "stamp-shape: (unknown)",
+   "source": "---\nstamp-shape: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-stamp",
+      "rule": "unknown-stamp-shape",
       "severity": "warning",
       "slide": 0
      }
@@ -432,33 +432,33 @@
    }
   },
   {
-   "name": "tone: rail",
-   "source": "---\ntone: rail\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: stripe",
+   "source": "---\nstatus-shape: stripe\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "tone: edge",
-   "source": "---\ntone: edge\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: edge",
+   "source": "---\nstatus-shape: edge\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "tone: glow",
-   "source": "---\ntone: glow\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: glow",
+   "source": "---\nstatus-shape: glow\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "tone: (unknown)",
-   "source": "---\ntone: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "status-shape: (unknown)",
+   "source": "---\nstatus-shape: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-tone",
+      "rule": "unknown-status-shape",
       "severity": "warning",
       "slide": 0
      }
@@ -556,61 +556,61 @@
    }
   },
   {
-   "name": "spectrum: band",
-   "source": "---\nspectrum: band\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "spectrum: thick",
+   "source": "---\nspectrum: thick\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "spectrum: solid left band",
-   "source": "---\nspectrum: solid left band\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "spectrum: solid left thick",
+   "source": "---\nspectrum: solid left thick\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "rule: auto",
-   "source": "---\nrule: auto\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "heading-rule: auto",
+   "source": "---\nheading-rule: auto\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "rule: full",
-   "source": "---\nrule: full\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "heading-rule: full",
+   "source": "---\nheading-rule: full\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "rule: short",
-   "source": "---\nrule: short\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "heading-rule: short",
+   "source": "---\nheading-rule: short\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "rule: accent",
-   "source": "---\nrule: accent\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "heading-rule: accent",
+   "source": "---\nheading-rule: accent\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "rule: none",
-   "source": "---\nrule: none\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "heading-rule: none",
+   "source": "---\nheading-rule: none\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "rule: (unknown)",
-   "source": "---\nrule: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "heading-rule: (unknown)",
+   "source": "---\nheading-rule: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-rule",
+      "rule": "unknown-heading-rule",
       "severity": "warning",
       "slide": 0
      }
@@ -632,8 +632,8 @@
    }
   },
   {
-   "name": "eyebrow: bar",
-   "source": "---\neyebrow: bar\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "eyebrow: stroke",
+   "source": "---\neyebrow: stroke\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
@@ -666,40 +666,40 @@
    }
   },
   {
-   "name": "headline: auto",
-   "source": "---\nheadline: auto\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "headline-align: auto",
+   "source": "---\nheadline-align: auto\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "headline: left",
-   "source": "---\nheadline: left\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "headline-align: left",
+   "source": "---\nheadline-align: left\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "headline: center",
-   "source": "---\nheadline: center\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "headline-align: center",
+   "source": "---\nheadline-align: center\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "headline: right",
-   "source": "---\nheadline: right\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "headline-align: right",
+   "source": "---\nheadline-align: right\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "headline: (unknown)",
-   "source": "---\nheadline: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "headline-align: (unknown)",
+   "source": "---\nheadline-align: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-headline",
+      "rule": "unknown-headline-align",
       "severity": "warning",
       "slide": 0
      }
@@ -707,26 +707,26 @@
    }
   },
   {
-   "name": "lift: on",
-   "source": "---\nlift: on\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "card-lift: on",
+   "source": "---\ncard-lift: on\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "lift: off",
-   "source": "---\nlift: off\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "card-lift: off",
+   "source": "---\ncard-lift: off\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "lift: (unknown)",
-   "source": "---\nlift: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "card-lift: (unknown)",
+   "source": "---\ncard-lift: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-lift",
+      "rule": "unknown-card-lift",
       "severity": "warning",
       "slide": 0
      }
@@ -734,40 +734,89 @@
    }
   },
   {
-   "name": "cards: center",
-   "source": "---\ncards: center\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "align: top",
+   "source": "---\nalign: top\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "cards: stretch",
-   "source": "---\ncards: stretch\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "align: middle",
+   "source": "---\nalign: middle\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "cards: top",
-   "source": "---\ncards: top\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "align: bottom",
+   "source": "---\nalign: bottom\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "cards: spread",
-   "source": "---\ncards: spread\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "align: spread",
+   "source": "---\nalign: spread\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "cards: (unknown)",
-   "source": "---\ncards: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "align: fill",
+   "source": "---\nalign: fill\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "align: left",
+   "source": "---\nalign: left\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "align: center",
+   "source": "---\nalign: center\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "align: right",
+   "source": "---\nalign: right\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "align: full",
+   "source": "---\nalign: full\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "align: bottom right",
+   "source": "---\nalign: bottom right\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "align: left top",
+   "source": "---\nalign: left top\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "align: (unknown)",
+   "source": "---\nalign: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-cards",
+      "rule": "unknown-align",
       "severity": "warning",
       "slide": 0
      }
@@ -775,110 +824,123 @@
    }
   },
   {
-   "name": "tag: color",
-   "source": "---\ntag: color\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: plain",
-   "source": "---\ntag: plain\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: bare",
-   "source": "---\ntag: bare\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: small",
-   "source": "---\ntag: small\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: regular",
-   "source": "---\ntag: regular\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: large",
-   "source": "---\ntag: large\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: corner",
-   "source": "---\ntag: corner\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: foot",
-   "source": "---\ntag: foot\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: notch",
-   "source": "---\ntag: notch\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: band",
-   "source": "---\ntag: band\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: inline",
-   "source": "---\ntag: inline\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: start",
-   "source": "---\ntag: start\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: center",
-   "source": "---\ntag: center\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: end",
-   "source": "---\ntag: end\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "tag: (unknown)",
-   "source": "---\ntag: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "align: (two up-and-down words)",
+   "source": "---\nalign: top bottom\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-tag",
+      "rule": "unknown-align",
+      "severity": "warning",
+      "slide": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "card-tag: color",
+   "source": "---\ncard-tag: color\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: neutral",
+   "source": "---\ncard-tag: neutral\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: bare",
+   "source": "---\ncard-tag: bare\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: small",
+   "source": "---\ncard-tag: small\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: regular",
+   "source": "---\ncard-tag: regular\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: large",
+   "source": "---\ncard-tag: large\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: corner",
+   "source": "---\ncard-tag: corner\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: foot",
+   "source": "---\ncard-tag: foot\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: notch",
+   "source": "---\ncard-tag: notch\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: band",
+   "source": "---\ncard-tag: band\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: inline",
+   "source": "---\ncard-tag: inline\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: start",
+   "source": "---\ncard-tag: start\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: center",
+   "source": "---\ncard-tag: center\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: end",
+   "source": "---\ncard-tag: end\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "card-tag: (unknown)",
+   "source": "---\ncard-tag: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "unknown-card-tag",
       "severity": "warning",
       "slide": 0
      }
@@ -928,19 +990,19 @@
    }
   },
   {
-   "name": "cover: light",
-   "source": "---\ncover: light\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "cover-layout: light",
+   "source": "---\ncover-layout: light\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "cover: (unknown)",
-   "source": "---\ncover: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "cover-layout: (unknown)",
+   "source": "---\ncover-layout: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-cover",
+      "rule": "unknown-cover-layout",
       "severity": "warning",
       "slide": 0
      }
@@ -948,61 +1010,61 @@
    }
   },
   {
-   "name": "cover: inverse",
-   "source": "---\ncover: inverse\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "cover-layout: inverse",
+   "source": "---\ncover-layout: inverse\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "cover: light column",
-   "source": "---\ncover: light column\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "cover-layout: light column",
+   "source": "---\ncover-layout: light column\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "cover: poster (composition alone)",
-   "source": "---\ncover: poster\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "cover-layout: poster (composition alone)",
+   "source": "---\ncover-layout: poster\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "cover: masthead light (either order)",
-   "source": "---\ncover: masthead light\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "cover-layout: masthead light (either order)",
+   "source": "---\ncover-layout: masthead light\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "logo-finish: bottom-center accent-ink lg",
-   "source": "---\nlogo-finish: bottom-center accent-ink lg\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: lattice bottom-center accent-ink lg",
+   "source": "---\nlogo: lattice bottom-center accent-ink lg\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "logo-finish: title",
-   "source": "---\nlogo-finish: title\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: lattice title",
+   "source": "---\nlogo: lattice title\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "logo-finish: top-left brand",
-   "source": "---\nlogo-finish: top-left brand\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: lattice top-left brand",
+   "source": "---\nlogo: lattice top-left brand\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "logo-finish: (unknown)",
-   "source": "---\nlogo-finish: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: (unknown)",
+   "source": "---\nlogo: lattice not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-logo-finish",
+      "rule": "unknown-logo",
       "severity": "warning",
       "slide": 0
      }
@@ -1010,33 +1072,33 @@
    }
   },
   {
-   "name": "progress-rail: center",
-   "source": "---\nprogress-rail: center\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "progress-track: center",
+   "source": "---\nprogress-track: center\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "progress-rail: edge bar",
-   "source": "---\nprogress-rail: edge bar\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "progress-track: edge line",
+   "source": "---\nprogress-track: edge line\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "progress-rail: off",
-   "source": "---\nprogress-rail: off\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "progress-track: off",
+   "source": "---\nprogress-track: off\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "progress-rail: (unknown)",
-   "source": "---\nprogress-rail: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "progress-track: (unknown)",
+   "source": "---\nprogress-track: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-progress-rail",
+      "rule": "unknown-progress-track",
       "severity": "warning",
       "slide": 0
      }
@@ -1044,8 +1106,8 @@
    }
   },
   {
-   "name": "agenda: ledger",
-   "source": "---\nagenda: ledger\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "agenda: contents",
+   "source": "---\nagenda: contents\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
@@ -1078,26 +1140,26 @@
    }
   },
   {
-   "name": "corners: square",
-   "source": "---\ncorners: square\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "slide-corners: square",
+   "source": "---\nslide-corners: square\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "corners: rounded",
-   "source": "---\ncorners: rounded\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "slide-corners: rounded",
+   "source": "---\nslide-corners: rounded\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "corners: (unknown)",
-   "source": "---\ncorners: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "slide-corners: (unknown)",
+   "source": "---\nslide-corners: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-corners",
+      "rule": "unknown-slide-corners",
       "severity": "warning",
       "slide": 0
      }
@@ -1105,12 +1167,12 @@
    }
   },
   {
-   "name": "marks: off (retired: a finish is always on)",
-   "source": "---\nmarks: off\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "chart-finish: off (retired: a finish is always on)",
+   "source": "---\nchart-finish: off\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-marks",
+      "rule": "unknown-chart-finish",
       "severity": "warning",
       "slide": 0
      }
@@ -1118,12 +1180,12 @@
    }
   },
   {
-   "name": "marks: etching (renamed to etch)",
-   "source": "---\nmarks: etching\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "chart-finish: etching (renamed to etch)",
+   "source": "---\nchart-finish: etching\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-marks",
+      "rule": "unknown-chart-finish",
       "severity": "warning",
       "slide": 0
      }
@@ -1131,66 +1193,106 @@
    }
   },
   {
-   "name": "chart-finish: tone (the old spelling of marks:, still renders)",
-   "source": "---\nchart-finish: tone\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": [
-     {
-      "rule": "marks-renamed",
-      "severity": "info",
-      "slide": 0
-     }
-    ]
-   }
-  },
-  {
-   "name": "marks: pigment",
-   "source": "---\nmarks: pigment\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "marks: etch",
-   "source": "---\nmarks: etch\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "marks: tone ink (tone's source: the heading ink)",
-   "source": "---\nmarks: tone ink\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": []
-   }
-  },
-  {
-   "name": "marks: etch accent (a source means something only under tone)",
-   "source": "---\nmarks: etch accent\n---\n\n## A register\n\nOne line of text.\n",
-   "L2": {
-    "findings": [
-     {
-      "rule": "marks-source-needs-tone",
-      "severity": "warning",
-      "slide": 0
-     }
-    ]
-   }
-  },
-  {
-   "name": "marks: tone",
+   "name": "marks: tone (retired: split into chart-finish: and color-intensity:)",
    "source": "---\nmarks: tone\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
+    "findings": [
+     {
+      "rule": "marks-split",
+      "severity": "error",
+      "slide": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "chart-finish: vivid (an intensity belongs on color-intensity:)",
+   "source": "---\nchart-finish: vivid\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "marks-split",
+      "severity": "error",
+      "slide": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "chart-finish: pigment",
+   "source": "---\nchart-finish: pigment\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
     "findings": []
    }
   },
   {
-   "name": "marks: (unknown)",
-   "source": "---\nmarks: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "chart-finish: etch",
+   "source": "---\nchart-finish: etch\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "chart-finish: tone ink (tone's source: the heading ink)",
+   "source": "---\nchart-finish: tone ink\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "chart-finish: etch accent (a source means something only under tone)",
+   "source": "---\nchart-finish: etch accent\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-marks",
+      "rule": "chart-finish-source-needs-tone",
+      "severity": "warning",
+      "slide": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "chart-finish: tone",
+   "source": "---\nchart-finish: tone\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "chart-finish: (unknown)",
+   "source": "---\nchart-finish: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "unknown-chart-finish",
+      "severity": "warning",
+      "slide": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "color-intensity: muted",
+   "source": "---\ncolor-intensity: muted\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "color-intensity: vivid",
+   "source": "---\ncolor-intensity: vivid\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "color-intensity: (unknown)",
+   "source": "---\ncolor-intensity: loud\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "unknown-color-intensity",
       "severity": "warning",
       "slide": 0
      }
@@ -1602,15 +1704,15 @@
    }
   },
   {
-   "name": "typography: ledger",
-   "source": "---\ntypography: ledger\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "typography: editorial",
+   "source": "---\ntypography: editorial\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "typography: poster",
-   "source": "---\ntypography: poster\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "typography: condensed",
+   "source": "---\ntypography: condensed\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }

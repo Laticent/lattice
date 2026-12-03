@@ -53,3 +53,78 @@ globalThis.latticeShowDeckEditor = async function latticeShowDeckEditor(ms = 150
 	}
 };
 
+
+/**
+ * WHERE A STALLED PREVIEW STOPPED (#2988). A probe calls `latticeWatch()` as it starts, so the errors, unhandled
+ * rejections and policy refusals the page meets from then on are kept, and adds `latticeStallReport()` to the message of
+ * a wait for the preview that times out. The report holds counts and names only, no deck text: the measured split's
+ * counters (measured-split.ts), the hidden measuring frames still on the page, which lazy chunks finished loading
+ * (Resource Timing reads them after the fact), and what was kept.
+ */
+// biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
+function latticeWatch() {
+	if (window.__latticeWatched) return;
+	const seen = (window.__latticeWatched = []);
+	const keep = (s) => seen.length < 20 && seen.push(String(s).slice(0, 240));
+	addEventListener('error', (e) => keep(`error: ${e.message || e.target?.src || e.target?.href || e.type}`), true);
+	addEventListener('unhandledrejection', (e) => keep(`rejection: ${e.reason?.message ?? e.reason}`));
+	document.addEventListener('securitypolicyviolation', (e) => keep(`csp: ${e.violatedDirective} blocked ${e.blockedURI || 'inline'}`));
+	for (const level of ['warn', 'error']) {
+		const real = console[level].bind(console);
+		console[level] = (...a) => {
+			keep(`${level}: ${a.map((x) => (x?.message ?? String(x))).join(' ')}`);
+			real(...a);
+		};
+	}
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
+function latticeStallReport() {
+	try {
+		const names = performance.getEntriesByType('resource').map((r) => r.name);
+		const loaded = ['split-lazy', 'measured-split', 'fit-probes', 'sanitize-slide-html', 'esm/engine.js', 'esm/lint.js'].map((f) => `${f} ${names.some((n) => n.includes(f)) ? 'yes' : 'no'}`).join(', ');
+		const hidden = document.querySelectorAll('iframe[aria-hidden="true"][tabindex="-1"]').length;
+		const last = window.__latticeLastMeasuredSplit;
+		const plan = last ? `rounds ${last.rounds}, fellBack ${last.fellBack}, ${last.facts?.length ?? 0} slides` : 'none';
+		const kept = (window.__latticeWatched || []).join(' | ') || 'none';
+		return `stall: readyState ${document.readyState}; measures ${window.__latticeMeasureCount ?? 0}; hidden frames ${hidden}; last measured split ${plan}; loaded: ${loaded}; ${names.length} resources; seen: ${kept}`;
+	} catch (e) {
+		return `stall report failed: ${e}`;
+	}
+}
+
+/**
+ * How far the Studio's own boot got: an island Astro has not hydrated still carries `ssr`; a script or modulepreload the
+ * page names but Resource Timing never logged was never fetched (or is still pending); a slow one names a stalled fetch.
+ * The browser keeps 250 resource entries by default and the Studio fetches more, so a full list says so, and "not
+ * fetched" reads unknown rather than naming files that did load. Shared by studio-probe.js's first wait and
+ * engine-retry.mjs's trace (followups.d/3368-p1: the iPhone first-render stall, run 46108750060, never mounted the preview).
+ */
+// biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
+function latticeBootReport() {
+	try {
+		const isl = [...document.querySelectorAll('astro-island')];
+		const ent = performance.getEntriesByType('resource');
+		const full = ent.length >= 250;
+		const names = new Set(ent.map((e) => e.name));
+		const short = (u) => String(u).replace(/^.*\/_astro\//, '');
+		const want = [...document.querySelectorAll('script[src*="/_astro/"], link[rel=modulepreload][href*="/_astro/"]')].map((e) => e.src || e.href);
+		const astro = ent.filter((e) => /\/_astro\//.test(e.name));
+		const unhydrated = isl.filter((i) => i.hasAttribute('ssr')).map((i) => short(i.getAttribute('component-url') || '?')).join(', ') || 'none';
+		const missing = full ? `unknown (resource list full at ${ent.length}: later fetches are not listed)` : want.filter((u) => !names.has(u)).map(short).slice(0, 12).join(', ') || 'none';
+		const slow = astro.filter((e) => e.duration > 3000).map((e) => `${short(e.name)} ${Math.round(e.duration)}ms`).join(', ') || (full ? 'none listed (list full)' : 'none');
+		return `boot: islands ${isl.length} (unhydrated: ${unhydrated}); _astro fetched ${astro.length}${full ? '+ (list full)' : ''}; named but not fetched: ${missing}; over 3 s: ${slow}`;
+	} catch (e) {
+		return `boot report failed: ${e}`;
+	}
+}
+
+/**
+ * The preview's fallbacks this page took since `latticeWatch()` (#2988): a measured split that failed or ran past its
+ * deadline, or a splitter or measured-split chunk that did not load in time. Each one logs a warning, so a probe that
+ * passes with this list empty rendered the real split, not the bounded wait's fallback.
+ */
+// biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
+function latticeFallbacks() {
+	return (window.__latticeWatched || []).filter((s) => /measured split (failed|did not load|did not finish)|structural split did not load|splitForPreview ran before splitReady/.test(s));
+}

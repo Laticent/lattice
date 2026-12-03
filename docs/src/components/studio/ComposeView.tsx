@@ -10,6 +10,7 @@ import { goToNextCell, isInTable, tableEditing } from 'prosemirror-tables';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import { FOCUS_RETURN } from '@/components/ui/focus-return';
 import { QuickScroll } from '@/components/ui/quick-scroll';
 import { CHANGE_FLASH_CSS, changeFlashPlugin, diffFlash, type FlashSpec, flashKey } from '@/lib/compose/change-flash';
 import { defaultFenceTag, exitCodeOnBlankLine, indentInCode, isInCode, leadingTag, type SlideFences, slideClassToken } from '@/lib/compose/code-commands';
@@ -713,6 +714,24 @@ type FormatIsland = 'table' | 'code';
 // move — the applicable registers change as the caret moves between blocks WITHIN a slide, which
 // no node- or outer-decoration change would otherwise signal.
 const liveSlideViews = new Set<SlideView>();
+
+const layoutButtonsToMeasure = new Set<HTMLButtonElement>();
+
+function measureLayoutButtons() {
+	const buttons = [...layoutButtonsToMeasure].filter((button) => button.isConnected);
+	layoutButtonsToMeasure.clear();
+	// Restore every natural width before reading any of them. Measuring each slide after writing
+	// the last one's width forced a new layout for each button while opening a saved deck.
+	for (const button of buttons) button.style.width = '';
+	const widths = buttons.map((button) => {
+		const width = button.getBoundingClientRect().width;
+		if (!width) return '';
+		const cap = Number.parseFloat(getComputedStyle(button).maxWidth);
+		const rounded = Math.ceil(width);
+		return `${Number.isFinite(cap) && rounded > cap ? Math.floor(width) : rounded}px`;
+	});
+	for (const [i, button] of buttons.entries()) button.style.width = widths[i];
+}
 // THE UNDO BRIDGE. Compose keeps no undo stack: the Studio's one history (Filo) owns it. A pane pick's Undo (`undoPane`)
 // calls `run`. Module scoped; only one Compose is ever mounted.
 const composeHistory: { run: (verb: 'undo' | 'redo') => void } = { run: () => {} };
@@ -1269,16 +1288,9 @@ class SlideView {
 		// It is a WIDTH, measured with the button's own max-width in force, so a narrow pane's cap still ends a long name in an
 		// ellipsis: rounded up when there is room under the cap, down when the cap is what set it (rounding up past a cap would
 		// put the half pixel straight back).
-		requestAnimationFrame(() => {
-			if (this.ac.signal.aborted) return;
-			for (const b of [this.layoutBtn, this.ghostBtn]) {
-				b.style.width = '';
-				const w = b.getBoundingClientRect().width;
-				if (!w) continue;
-				const cap = Number.parseFloat(getComputedStyle(b).maxWidth);
-				b.style.width = `${Number.isFinite(cap) && Math.ceil(w) > cap ? Math.floor(w) : Math.ceil(w)}px`;
-			}
-		});
+		if (!layoutButtonsToMeasure.size) requestAnimationFrame(measureLayoutButtons);
+		layoutButtonsToMeasure.add(this.layoutBtn);
+		layoutButtonsToMeasure.add(this.ghostBtn);
 	}
 	private toggleCollapse() {
 		// Folding or unfolding closes an open note: its pill may be one the fold hides, and a panel with no visible pill is a dead end.
@@ -3593,6 +3605,13 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 						return false;
 					},
 				},
+			});
+			// A sheet that closes over Compose hands focus back through FOCUS_RETURN (ui/focus-return.ts): the view focuses and writes
+			// its own selection in the same task, so the author's caret, or an insert's new slide, wins over the browser's reset
+			// at the start of the deck however slow the machine (#3636).
+			view.dom.addEventListener(FOCUS_RETURN, (e) => {
+				e.preventDefault();
+				view.focus();
 			});
 		} catch (e) {
 			console.error('[compose] prosemirror', e);

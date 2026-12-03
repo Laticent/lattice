@@ -12,6 +12,7 @@ const { installHydrateHost, releaseFigure } = require('../../../lib/plugins/host
 const { fromBase64 } = require('../../../lib/core/base64-utf8');
 const { HYDRATORS } = require('../../../lib/plugins/hydrate.generated.js');
 const { createShim: createMermaidShim, fontAsks, tooltipBinder } = require('../../../lib/plugins/mermaid/mermaid.draw-shim.mjs');
+const css = require('../../../lib/core/css-tokens.js');
 const { drawShimFor } = require('../../../lib/plugins/draw-shims.mjs');
 
 const win = (html = '') => {
@@ -33,7 +34,7 @@ const figure = (over = {}) => JSON.stringify({ svg: '<svg id="x"><g class="node 
 describe('the Mermaid stand-in', () => {
   test('is the shape the runtime pass checks, and `drawShimFor` names it for mermaid alone', () => {
     const w = win();
-    const shim = createMermaidShim(host(figure()), w.document);
+    const shim = createMermaidShim(host(figure()), w.document, css);
     assert.equal(typeof shim.initialize, 'function');
     assert.equal(typeof shim.render, 'function');
     assert.equal(typeof shim.mermaidAPI.getDiagramFromText, 'function');
@@ -45,7 +46,7 @@ describe('the Mermaid stand-in', () => {
   test('sends the definition, its id, the last config passed to initialize and the page width; answers the figure', async () => {
     const w = win();
     const h = host(figure());
-    const shim = createMermaidShim(h, w.document);
+    const shim = createMermaidShim(h, w.document, css);
     shim.initialize({ startOnLoad: false, theme: 'base', themeVariables: { fontFamily: 'Outfit, sans-serif' } });
     shim.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'strict' });
     const out = await shim.render('lattice-mmd-3', 'flowchart LR\n A-->B');
@@ -62,16 +63,16 @@ describe('the Mermaid stand-in', () => {
 
   test('a draw that fails rejects with the host\'s reason, and a reply that is not a figure is an error', async () => {
     const w = win();
-    const bad = createMermaidShim({ draw: async () => { throw new Error('Parse error on line 2'); } }, w.document);
+    const bad = createMermaidShim({ draw: async () => { throw new Error('Parse error on line 2'); } }, w.document, css);
     await assert.rejects(bad.render('a', 'x'), /Parse error on line 2/);
-    await assert.rejects(createMermaidShim(host('not json'), w.document).render('a', 'x'), /not a figure/);
-    await assert.rejects(createMermaidShim(host('{"nope":1}'), w.document).render('a', 'x'), /no SVG/);
+    await assert.rejects(createMermaidShim(host('not json'), w.document, css).render('a', 'x'), /not a figure/);
+    await assert.rejects(createMermaidShim(host('{"nope":1}'), w.document, css).render('a', 'x'), /no SVG/);
   });
 
   test('a gantt\'s links come back through getDiagramFromText, and its bars open them', async () => {
     const w = win();
     const links = [['d1', 'https://example.com/design']];
-    const shim = createMermaidShim(host(figure({ type: 'gantt', svg: '<svg><rect id="g-d1"/><text id="g-d1-text"/><rect id="g-d2"/></svg>', links })), w.document);
+    const shim = createMermaidShim(host(figure({ type: 'gantt', svg: '<svg><rect id="g-d1"/><text id="g-d1-text"/><rect id="g-d2"/></svg>', links })), w.document, css);
     const out = await shim.render('g', 'gantt\n click d1 href "https://example.com/design"');
     assert.equal((await shim.mermaidAPI.getDiagramFromText('gantt\n click d1 href "https://example.com/design"')).db.getLinks().get('d1'), 'https://example.com/design');
     assert.equal((await shim.mermaidAPI.getDiagramFromText('another')).db.getLinks().size, 0);
@@ -120,9 +121,18 @@ describe('the Mermaid stand-in', () => {
         { get cssRules() { throw new Error('a sheet from another origin'); } },
       ],
     };
-    const asks = fontAsks(doc, ['Outfit']);
+    const asks = fontAsks(doc, ['Outfit'], css);
     assert.deepEqual(asks.map((a) => `${a.family}|${a.weight}|${a.style}|${a.url.split('/').pop()}`), ['Outfit|400|normal|outfit-400.woff2', 'Outfit|700|italic|outfit-700i.woff2']);
-    assert.deepEqual(fontAsks(doc, []), []);
+    assert.deepEqual(fontAsks(doc, [], css), []);
+  });
+
+  test('fontAsks reads a face\'s address the way CSS reads it (Segno P5, the one reader)', () => {
+    const face = (family, src, cssText) => ({ type: 5, cssText, style: { getPropertyValue: (p) => ({ 'font-family': family, 'font-weight': '400', 'font-style': 'normal', src })[p] || '' } });
+    const asks = (rule) => fontAsks({ styleSheets: [{ cssRules: [rule] }] }, ['Outfit'], css).map((a) => a.url);
+    // With no `src` to read, the rule's text is read: a `url(` inside a quoted family name is not an address.
+    assert.deepEqual(asks(face('Outfit', '', '@font-face { font-family: "Outfit url(nope)"; src: url(real.woff2) }')), ['real.woff2']);
+    // An escaped character in an address is decoded, as the browser fetches it.
+    assert.deepEqual(asks(face('Outfit', 'url("o\\75 tfit.woff2")', '')), ['outfit.woff2']);
   });
 });
 
@@ -133,7 +143,7 @@ describe('the plugin host installs the stand-in where the library would have lan
   test('with a draw host and a shim: the global is the stand-in, the answer is ready, and no script is added', () => {
     const w = win();
     const dh = host(figure());
-    const run = installHydrateHost(w, HYDRATORS, opts({ drawHost: () => dh, drawShim: (name, h) => (name === 'mermaid' ? createMermaidShim(h, w.document) : null) }));
+    const run = installHydrateHost(w, HYDRATORS, opts({ drawHost: () => dh, drawShim: (name, h) => (name === 'mermaid' ? createMermaidShim(h, w.document, css) : null) }));
     assert.equal(run.ensureLibrary('mermaid', ready(w), () => {}), 'ready');
     assert.equal(w.mermaid.version, 'draw-host');
     assert.equal(w.document.querySelectorAll('script').length, 0);
@@ -153,7 +163,7 @@ describe('the plugin host installs the stand-in where the library would have lan
 test('the stand-in says it is stale once its host stops offering Mermaid, so the Mermaid pass loads the real library', () => {
   const w = new JSDOM('<!doctype html><body></body>').window;
   const host = { kinds: ['function-plot', 'mermaid'], draw: async () => '{}' };
-  const shim = createMermaidShim(host, w.document);
+  const shim = createMermaidShim(host, w.document, css);
   assert.equal(shim.__latticeStale, false);
   host.kinds = ['function-plot'];
   assert.equal(shim.__latticeStale, true);

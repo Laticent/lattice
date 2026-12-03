@@ -69,9 +69,9 @@ Spiral-packed word cloud — items sized by weight.
 
 ---
 
-<!-- @meta{layout=word-cloud, class=spectrum, footer="spectrum · word-cloud spectrum — Words colored along a scale."} -->
+<!-- @meta{layout=word-cloud, class=gradient, footer="gradient · word-cloud gradient — Words colored along a scale."} -->
 
-## spectrum colors the words along a scale.
+## gradient colors the words along a scale.
 
 - component `5`
 - manifest `4`

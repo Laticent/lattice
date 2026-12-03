@@ -7,13 +7,15 @@ studio: true
 
 # Skill — Restyle a deck
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Change the look of a deck — palette, canvas, backdrop, hand, accents, one
 > slide's layout — while every word, number and slide stays where it was.
 
 **Read this when** the ask is "make it darker", "use our brand palette", "make
 it feel more editorial", "give it a backdrop", "this slide would work better as
 cards", or "it's going to a big room". **You'll produce** the same deck with a
-changed front-matter block and, where needed, changed `<!-- _class: … -->` lines.
+changed front-matter block and, where needed, changed `<!-- @meta{…} -->` records.
 The text of every slide is untouched.
 
 To change what the deck says, use `edit-deck.md`. To build a new palette or
@@ -24,7 +26,7 @@ backdrop, use `theme.md` or `finish.md`.
 ## The 10/10 bar
 
 - **Content is invariant.** Headings, bodies, numbers and notes come back
-  byte-identical. A restyle diff lives in front matter and `_class:` lines.
+  byte-identical. A restyle diff lives in front matter and `@meta` records.
 - **One decision, one key.** Each look change is one front-matter key at deck
   level, not the same modifier pasted on every slide.
 - **Deck first, slide second.** A per-slide modifier is an exception you can
@@ -34,7 +36,7 @@ backdrop, use `theme.md` or `finish.md`.
 - **It still fits.** A larger `venue:` or `scale-*` makes text bigger, never
   smaller, so a full slide can clip. Render and look.
 
-Mediocre looks like: `dark` added to every `_class:` line instead of
+Mediocre looks like: `dark` added to every slide's `@meta` record instead of
 `color-mode: dark`, a finish with no reason behind it, three registers fighting
 a preset, or a layout swap that quietly cut a bullet.
 
@@ -50,22 +52,22 @@ A slide's look is a stack of independent choices, and each has one home:
 | **Canvas** | light or dark | `color-mode:` `light` · `dark` · `system` · `inherited` · `print` |
 | **Look preset** | several registers at once | `preset:` `classic` · `editorial` · `brand` · `minimal` |
 | **Backdrop** | atmosphere behind content | `finish:` `none` · `atrium` · `meridian` · `strata` · `halo` · `ledger` · `nimbus` · `loom` · `savile` · `gallery` |
-| **Hand** | clean or hand-drawn | `mode:` `boardroom` · `sketch` · `sketch-clean` |
+| **Hand** | clean or hand-drawn | `drawing:` `clean` · `sketch` · `sketch-headings` |
 | **Room** | how big type renders | `venue:` `laptop` · `huddle` · `conference` · `hall` |
-| **Details** | heading rule, kicker, alignment, card lift, corners | `rule:` · `eyebrow:` · `headline:` · `lift:` · `corners:` |
-| **Layout** | the slide's shape | the component in `<!-- _class: name -->` |
-| **Slide exceptions** | one slide differs | modifiers on that slide's `_class:` line |
+| **Details** | heading rule, kicker, alignment, card lift, corners | `heading-rule:` · `eyebrow:` · `headline-align:` · `card-lift:` · `slide-corners:` |
+| **Layout** | the slide's shape | the component in `<!-- @meta{layout=name} -->` |
+| **Slide exceptions** | one slide differs | modifiers in that slide's `@meta{class=…}` |
 
 They compose: `theme: cuoio` + `color-mode: dark` + `finish: atrium` +
-`mode: sketch` is a hand-drawn dark deck on a glow backdrop in the cuoio
+`drawing: sketch` is a hand-drawn dark deck on a glow backdrop in the cuoio
 palette.
 
 **A preset is a starting point; an explicit key beats it.** `preset: editorial`
-sets `finish: ledger`, `headline: left`, `rule: short`, `eyebrow: bar`,
-`trim-spectrum: mono` and `lift: on`. Write `rule: none` beside it and you
+sets `finish: ledger`, `headline-align: left`, `heading-rule: short`, `eyebrow: stroke`,
+`trim-spectrum: mono` and `card-lift: on`. Write `heading-rule: none` beside it and you
 get everything from Editorial except the heading rule.
 
-**Per-slide tokens win over deck keys.** `<!-- _class: content light -->` puts
+**Per-slide tokens win over deck keys.** `<!-- @meta{layout=content, class=light} -->` puts
 one bright slide in a `color-mode: dark` deck. `no-finish` takes one slide out
 of a deck-wide finish; `finish-<name>` on a slide replaces the deck's finish
 for that slide.
@@ -77,7 +79,7 @@ for that slide.
 - **Front matter**: the leading `---` block of the deck. Every key is a row of
   `lib/core/deck-settings.js`; `lint:deck` warns on a key that is not there
   (`unknown-key`) and on a value outside a register's list (`unknown-finish`,
-  `unknown-mode`, `unknown-preset`, `unknown-color-mode`, `unknown-theme`, …).
+  `unknown-drawing`, `unknown-preset`, `unknown-color-mode`, `unknown-theme`, …).
 - **Palettes**: `themes/<name>/`. The lint message for `unknown-theme` lists
   every valid name.
 - **Register reference**: `lib/base/base.registers.docs.md` — every register,
@@ -151,7 +153,7 @@ header: "Harbor Analytics · Pricing review"
 One bright slide inside that dark deck:
 
 ```markdown
-<!-- _class: content light -->
+<!-- @meta{layout=content, class=light} -->
 
 ## Small teams leave when one busy month doubles their bill.
 
@@ -162,7 +164,7 @@ A layout swap: five reference rows were crammed into `cards-grid` (hard cap 4).
 Same words, poured into `list-tabular`, which takes numbered rows:
 
 ```markdown
-<!-- _class: list-tabular -->
+<!-- @meta{layout=list-tabular} -->
 
 ## Usage pricing moved revenue toward our largest accounts.
 
@@ -191,7 +193,7 @@ pagination: true
 header: "Harbor Analytics · Pricing review"
 ---
 
-<!-- _class: title silent -->
+<!-- @meta{layout=title, class=silent} -->
 
 # Harbor Analytics
 
@@ -201,7 +203,7 @@ Usage pricing grew revenue, but small teams need a cap before renewal season.
 
 ---
 
-<!-- _class: divider -->
+<!-- @meta{layout=divider} -->
 
 `Section 01`
 
@@ -209,7 +211,7 @@ Usage pricing grew revenue, but small teams need a cap before renewal season.
 
 ---
 
-<!-- _class: list-tabular -->
+<!-- @meta{layout=list-tabular} -->
 
 ## Usage pricing moved revenue toward our largest accounts.
 
@@ -226,7 +228,7 @@ Usage pricing grew revenue, but small teams need a cap before renewal season.
 
 ---
 
-<!-- _class: content light -->
+<!-- @meta{layout=content, class=light} -->
 
 ## Small teams leave when one busy month doubles their bill.
 
@@ -234,7 +236,7 @@ Exit interviews name surprise invoices first, ahead of price and features.
 
 ---
 
-<!-- _class: closing silent -->
+<!-- @meta{layout=closing, class=silent} -->
 
 ## Cap small-team bills and protect renewals.
 
@@ -247,27 +249,27 @@ We recommend a monthly cap before renewals open in March.
 
 ## What good looks like
 
-- "Make it dark" is one line: `color-mode: dark`. No slide's `_class:` changed.
+- "Make it dark" is one line: `color-mode: dark`. No slide's `@meta` record changed.
 - "More editorial, but no heading rule" is two lines: `preset: editorial` and
-  `rule: none`.
+  `heading-rule: none`.
 - A finish was chosen for a reason the author can repeat ("the ledger lines
   suit a finance review"), and the closing slide still reads cleanly over it.
 - The one bright slide in a dark deck carries `light`, and it is the slide the
   speaker wants the room to stop on.
-- A layout swap kept every word; the diff shows only the `_class:` line and
+- A layout swap kept every word; the diff shows only the `@meta` record and
   the list markers.
 
 ---
 
 ## What bad looks like
 
-- `<!-- _class: content dark -->` on all 14 slides. Fix: `color-mode: dark`
+- `<!-- @meta{layout=content, class=dark} -->` on all 14 slides. Fix: `color-mode: dark`
   once, and drop the per-slide tokens.
 - `finish: atriumm` — warned as `unknown-finish`, renders no backdrop. Fix the
   spelling; the warning lists the valid names.
 - `theme: gaia` carried over from another tool — `unknown-theme`. The CLI stops
   with "palette not found". Pick a name the warning lists.
-- `mode: dark` — `mode:` is the hand (`boardroom`, `sketch`, `sketch-clean`),
+- `drawing: dark` — `drawing:` is the hand (`clean`, `sketch`, `sketch-headings`),
   not the canvas. Fix: `color-mode: dark`.
 - `preset: brand` plus five explicit registers that undo it. Fix: pick the
   preset closest to the goal and override one or two keys, or drop the preset.
@@ -297,7 +299,7 @@ We recommend a monthly cap before renewals open in March.
 
 1. **Restyling slide by slide.** Reach for the deck key; per-slide is the
    exception.
-2. **Confusing `mode:` with `color-mode:`.** `mode:` is the drawing hand;
+2. **Confusing `drawing:` with `color-mode:`.** `drawing:` is the drawing hand;
    `color-mode:` is light or dark.
 3. **Assuming the Studio's light/dark toggle changed the deck.** It changes the
    Studio's display preference and writes nothing to the file. Write
@@ -319,8 +321,8 @@ We recommend a monthly cap before renewals open in March.
 ## Canonical sources
 
 - `lib/base/base.registers.docs.md` — every front-matter register: `preset:`,
-  `mode:`, `finish:`, `fit:`, `split:`, `rule:`, `eyebrow:`, `headline:`,
-  `lift:`, `venue:`, `corners:` and the rest.
+  `drawing:`, `finish:`, `fit:`, `split:`, `heading-rule:`, `eyebrow:`, `headline-align:`,
+  `card-lift:`, `venue:`, `slide-corners:` and the rest.
 - `lib/base/base.docs.md` § Common modifiers and § Switches — per-slide modifiers.
 - `design/theming.md` — palettes and the four ways to a dark canvas.
 - `lib/core/deck-settings.js` — the list of front-matter keys the linter knows.

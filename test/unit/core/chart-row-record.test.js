@@ -12,6 +12,45 @@ const MarkdownIt = require('markdown-it');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const rows = require('../../../lib/core/chart-rows.js');
+const { assertLinearRegexes } = require('../../helpers/regex-trace');
+
+/**
+ * The regexes the heatmap render guard below runs that tools/regex-census.json cannot hold: markdown-it's own rules,
+ * @laticent/markup's, and patterns built at run time. recheck 4.6.2 (automaton) called each `safe` on 2026-11-23
+ * unless its own reason says otherwise. A new one fails the guard until it is named here with a reason.
+ */
+const SAFE_OUTSIDE_LIB = 'not a lib/** literal (markdown-it, @laticent/markup, or built at run time); recheck 4.6.2 automaton: safe, 2026-11-23';
+const RENDER_PATH_ALLOW = {
+  "/[.?*+^$[\\]\\\\(){}|-]/g": SAFE_OUTSIDE_LIB,
+  "/<script type=\"application\\/lattice-export-settings\">[^<]*<\\/script>\\n?/g": SAFE_OUTSIDE_LIB,
+  "/\\r\\n?|\\n/g": SAFE_OUTSIDE_LIB,
+  "/^<(script|pre|style|textarea)(?=(\\s|>|$))/i": SAFE_OUTSIDE_LIB,
+  "/-->/": SAFE_OUTSIDE_LIB,
+  "/^<\\/?(address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h1|h2|h3|h4|h5|h6|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?=(\\s|\\/?>|$))/i": SAFE_OUTSIDE_LIB,
+  "/^$/": SAFE_OUTSIDE_LIB,
+  "/^:?-+:?$/": SAFE_OUTSIDE_LIB,
+  "/^ (.+) $/": SAFE_OUTSIDE_LIB,
+  "/data-(lattice-(?:hydrate|config|settle|final|off|held|media|media-url|poster|title|description))(?![a-z0-9_-])/gi": SAFE_OUTSIDE_LIB,
+  "/(?<![\\w-])(compare-prose|decision|split-panel|split-compare|statute-stack|regulatory-update|authority-chain|redline|timeline|actors|kpi|stats|q-and-a|premise|inventory|citation-card)(?![\\w-])/": "lib/core/slot-label-lift.js slotLayoutPattern, built from SLOT_LAYOUTS at run time; an alternation of plain words between two single-character lookarounds, so each start is tried once",
+  "/(?<![\\w-])list-steps(?![\\w-])/": "a lift host word, built per name at run time (slot-label-lift.js host lists); one plain word between two single-character lookarounds, so each start is tried once",
+  "/(?<![\\w-])math(?![\\w-])/": "a lift host word, built per name at run time (slot-label-lift.js host lists); one plain word between two single-character lookarounds, so each start is tried once",
+  "/(?<![\\w-])inventory(?![\\w-])/": "a lift host word, built per name at run time (slot-label-lift.js host lists); one plain word between two single-character lookarounds, so each start is tried once",
+  "/(?<![\\w-])citation-card(?![\\w-])/": "a lift host word, built per name at run time (slot-label-lift.js host lists); one plain word between two single-character lookarounds, so each start is tried once",
+  "/^(?:Mio|Mrd|mn|Md|Cr)$/": SAFE_OUTSIDE_LIB,
+  "/[&<>\"]/": SAFE_OUTSIDE_LIB,
+  "/<(\\/?)section(?![a-zA-Z0-9-])/gi": SAFE_OUTSIDE_LIB,
+  "/<!|<\\?|<(?:script|style|textarea)(?![a-zA-Z0-9-])|=\\s*(?:\"[^\"<>]*[<>]|'[^'<>]*[<>])|<\\/?[a-zA-Z][^<>]*</gi": "@laticent/markup, a workspace library outside lib/**; recheck: unknown. Every open-ended run stops at the next <, > or quote, so runs from different starts do not overlap",
+  "/<(\\/?)([a-zA-Z][a-zA-Z0-9-]*)/y": SAFE_OUTSIDE_LIB,
+  "/[>\"']/g": SAFE_OUTSIDE_LIB,
+  "/(?:^|\\s)class=\"([^\"]*)\"/": SAFE_OUTSIDE_LIB,
+  "/^(?:(?:USD|EUR|GBP|JPY|CHF|CNY|HKD|SGD|AUD|CAD|NZD|INR|BRL|ZAR|SEK|NOK|DKK|MXN|KRW|AED|SAR|ILS|PLN|CZK|HUF|TRY|THB|MYR|IDR|PHP|TWD|CLP|COP|PEN|ARS|EGP|NGN|KES|QAR|KWD|BHD|OMR|VND|PKR|BDT|ISK|RON|BGN)|(?:US|AU|A|CA|C|HK|NZ|SG|S|NT|MX|R)\\$|\\p{Sc})$/u": SAFE_OUTSIDE_LIB,
+  "/<div\\s+class=\"(?:bar-figure|bullet-figure|ep-curve-figure|flowchart-figure|funnel-figure|gantt-chart|histogram-figure|hub-spoke-figure|journey-board|heatmap-figure|kanban-board|line-figure|map-figure|matrix-grid-figure|piechart-figure|progress-bars|radar-figure|quadrant-figure|risk-matrix-figure|roadmap-figure|scatter-figure|slope-figure|stacked-bar-figure|state-chart-figure|timeline-spine|tower-figure|waterfall-figure|word-cloud-canvas)\"[^>]*>/": "chart-frame.js BODY_RE, built from FIGURE_CLASSES at run time; recheck timed out on the alternation. Every start is a literal <div, and [^>]* stops at the first >",
+  "/\\bclass\\s*=\\s*([\"'])(.*?)\\1/i": "@laticent/markup readClassAttr; recheck: unknown (back-reference). The lazy value ends at the next matching quote on its line, and every later class= start supplies one",
+  "/<svg\\b|<\\/svg\\s*>/gi": SAFE_OUTSIDE_LIB,
+  "/^\\s*<p(?:\\s[^>]*)?>\\s*<code[^>]*>(?:(?!<\\/code>)[\\s\\S])*<\\/code>\\s*<\\/p>/": "masthead.transform.js, regex-ok: anchored at ^ with no m flag, so it is tried at one position, and each piece is deterministic",
+  "/(?<!\\s)\\s+data-debug(?:=\"[^\"]*\")?/g": "lib/engine/index.js, regex-ok: (?<!\\s) starts a match only at a blank run's first character, so each run is tried once",
+  "/<!--\\s*(?:\\{|@meta\\{|lat-|_?[A-Za-z][\\w-]*\\s*(?::|-->))/gi": "lib/core/code-ranges.mjs CANDIDATE, built at run time from meta-door.mjs MAY_NEED_DOOR's source with `gi` (#3595); recheck 4.6.2 automaton: safe, 2026-11-28",
+};
 // The bound, written out, not read from the module it guards: read from `rows.RAW_SCAN_BUDGET`, a raised budget raised
 // the bound with it and the scan tests passed on `Infinity`. A deliberate change to the budget changes this line too.
 const SCAN_BUDGET = 32000;
@@ -24,7 +63,7 @@ const { narrateChart } = require('../../../lib/core/chart-narration.js');
 const { bootRuntime } = require('../../helpers/runtime-boot');
 const { scanWork } = require('../../helpers/work-count');
 
-const deck = (cls, body) => `---\nmarp: true\n---\n\n<!-- _class: ${cls} -->\n\n## A\n\n${body}\n`;
+const deck = (cls, body) => `---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\n${body}\n`;
 const render = (src) => engine.render(src, {}).html;
 
 // ── work counts for the hostile-input arms (HARD RULE #32: counted, not timed) ──────────────────────────────────
@@ -60,19 +99,15 @@ function elementsVisited(fn) {
   return visited;
 }
 /**
- * Characters handed to chart-rows.js's tag-by-tag raw scan, the one pattern with a `{0,4000}` tag body. One `<`
- * can cost that scan up to 4000 steps, so `rawBlockCounts` caps what it is pointed at: a block past
- * RAW_SCAN_LIMIT, or past what is left of the slide's RAW_SCAN_BUDGET, is counted by tag names instead.
+ * Characters handed to chart-rows.js's tag-by-tag raw scan (`anyTagScanner`, which counts them in `TAG_SCAN`). The scan
+ * was a regex with a `{0,4000}` tag body, so one `<` could cost it 4000 steps; it is one pass now (regex PR 3), and
+ * `rawBlockCounts` still caps what it is pointed at: a block past RAW_SCAN_LIMIT, or past what is left of the slide's
+ * RAW_SCAN_BUDGET, is counted by tag names instead.
  */
 function tagScanned(fn) {
-  const exec = RegExp.prototype.exec;
-  let read = 0;
-  RegExp.prototype.exec = function (s) {
-    if (this.lastIndex === 0 && this.source.includes('{0,4000}')) read += String(s).length;
-    return exec.call(this, s);
-  };
-  try { fn(); } finally { RegExp.prototype.exec = exec; }
-  return read;
+  const before = rows.TAG_SCAN.chars;
+  fn();
+  return rows.TAG_SCAN.chars - before;
 }
 
 /** [chart, old body, record body]: the same rows, written both ways. */
@@ -390,7 +425,7 @@ describe('the paths agree on the data row', () => {
   });
 
   test('a slide the chart declines shows the old-form list, not the braces', () => {
-    const bare = (body) => `---\nmarp: true\n---\n\n<!-- _class: bar -->\n\n${body}\n`; // no h2: the bar chart declines
+    const bare = (body) => `---\nmarp: true\n---\n\n<!-- @meta{layout=bar} -->\n\n${body}\n`; // no h2: the bar chart declines
     const old = render(bare('- EMEA `4.2`'));
     assert.doesNotMatch(old, /chart-frame/, 'control: the bar declines a slide without a heading');
     assert.equal(render(bare('- EMEA `{4.2}`')), old);
@@ -457,11 +492,11 @@ describe('the paths agree on the data row', () => {
   });
 
   test('a raw list or table ahead of the chart\'s own makes it the second one on every path', () => {
-    const raw = (cls, rows) => `---\nmarp: true\n---\n\n<!-- _class: ${cls} -->\n\n## R\n\n<ul><li>raw</li></ul>\n\n${rows}\n`;
+    const raw = (cls, rows) => `---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## R\n\n<ul><li>raw</li></ul>\n\n${rows}\n`;
     const html = engine.render(raw('bar', '- EMEA `{4.2}`\n- APAC `{1.8}`'), {}).html;
     assert.doesNotMatch(html, /<code>\{4\.2\}<\/code>/, 'no raw braces');
     assert.match(html, /lat-pill/, 'a pill, as on main');
-    const grid = engine.render(`---\nmarp: true\n---\n\n<!-- _class: heatmap -->\n\n## R\n\n<table><tr><td>x</td></tr></table>\n\n| | Mon |\n|---|---|\n| AM | \`{3}\` |\n`, {}).html;
+    const grid = engine.render(`---\nmarp: true\n---\n\n<!-- @meta{layout=heatmap} -->\n\n## R\n\n<table><tr><td>x</td></tr></table>\n\n| | Mon |\n|---|---|\n| AM | \`{3}\` |\n`, {}).html;
     assert.doesNotMatch(grid, /<code>\{3\}<\/code>/);
     assert.ok(findings(raw('bar', '- EMEA `{4.2}`')).length === 0, 'lint agrees it is a pill');
   });
@@ -622,7 +657,7 @@ describe('the paths agree on the data row', () => {
   });
 
   test('a literal-mode slide narrates its spans as written', () => {
-    const slide = (cls) => `<!-- _class: ${cls} -->\n\n## A\n\n- EMEA \`{3.5}\`\n- APAC \`2\`\n`;
+    const slide = (cls) => `<!-- @meta{class=${cls}} -->\n\n## A\n\n- EMEA \`{3.5}\`\n- APAC \`2\`\n`;
     assert.notEqual(narrateChart(slide('line inline-code-literal')), narrateChart(slide('line')));
   });
 
@@ -668,14 +703,14 @@ describe('the paths agree on the data row', () => {
   });
 
   test('inline code that mentions a list tag is no list ahead, for the narrator', () => {
-    const slide = (v) => `<!-- _class: bullet -->\n\n## A\n\nUse \`<ul>\` for lists.\n\n- EMEA ${v('4', 'target=5')}\n- APAC ${v('3', 'target=6')}\n`;
+    const slide = (v) => `<!-- @meta{layout=bullet} -->\n\n## A\n\nUse \`<ul>\` for lists.\n\n- EMEA ${v('4', 'target=5')}\n- APAC ${v('3', 'target=6')}\n`;
     const rec = narrateChart(slide((n, t) => `\`{${n}, ${t}}\``));
     assert.ok(rec);
     assert.equal(rec, narrateChart(slide((n, t) => `\`${n}\` \`${t.replace('target=', '')}\``)));
   });
 
   test('a deck-wide inline-code: literal register narrates the spans as written', () => {
-    const deckSrc = (reg) => `---\nmarp: true\n${reg}---\n\n<!-- _class: bullet -->\n\n## A\n\n- EMEA \`{4, target=5}\`\n- APAC \`{3, target=6}\`\n`;
+    const deckSrc = (reg) => `---\nmarp: true\n${reg}---\n\n<!-- @meta{layout=bullet} -->\n\n## A\n\n- EMEA \`{4, target=5}\`\n- APAC \`{3, target=6}\`\n`;
     // The chart is not drawn in literal mode, so the narration must not describe one (the plain deck's does: "against a five target").
     assert.match(narrateChart(deckSrc('')), /against a five target/, 'control: the plain deck narrates the chart');
     assert.doesNotMatch(narrateChart(deckSrc('inline-code: literal\n')), /against a five target/);
@@ -706,7 +741,7 @@ describe('the paths agree on the data row', () => {
     // parent. Today a child costs lint at most 8,044 characters, the engine 4,474 and the narrator 1,270. Rereading
     // the parent's 400 spans for each child cost 195,000 to 395,000 per child (8.6 s of lint).
     for (const [label, v] of [['no record', (i) => `${i}`], ['records', (i) => `{${i}}`]]) {
-      const src = (n) => `<!-- _class: bar -->\n\n## A\n\n- P ${pills}\n${kids(v, n)}\n`;
+      const src = (n) => `<!-- @meta{layout=bar} -->\n\n## A\n\n- P ${pills}\n${kids(v, n)}\n`;
       for (const [path, run, bound] of [['lint', lintText, 12000], ['engine', render, 8000], ['narration', narrateChart, 4000]]) {
         const perKid = perUnit(charsRead, (n) => run(src(n)), 100, 400);
         assert.ok(perKid <= bound, `${label}, ${path}: read ${perKid} characters per child`);
@@ -717,7 +752,7 @@ describe('the paths agree on the data row', () => {
   test('the pipe lint reads each table row once, however many delimiter-like rows the body has', () => {
     const { lintText } = require('../../../lib/authoring/lint.js');
     const row = `|${'-|'.repeat(20)}`;
-    const src = (n) => `<!-- _class: heatmap -->\n\n## A\n\n| a | b \`{> x}\` |\n${Array(n).fill(row).join('\n')}\n`;
+    const src = (n) => `<!-- @meta{layout=heatmap} -->\n\n## A\n\n| a | b \`{> x}\` |\n${Array(n).fill(row).join('\n')}\n`;
     // Counted, not timed: what one more row costs, between 1,000 and 4,000. Today 19,910 characters per row, for
     // all of lint. A pipe lint that rescans the rest of the body from every delimiter-like row costs 125,000.
     const perRow = perUnit(charsRead, (n) => lintText(src(n)), 1000, 4000);
@@ -856,9 +891,12 @@ describe('the paths agree on the data row', () => {
     });
 
     test('the stamped-cell rewrite stays linear when raw HTML holds many `<td` with no `>`', () => {
+      // Asked of the automaton, not the clock (HARD RULE #32): every regex this render runs is `safe` in
+      // tools/regex-census.json, or named in RENDER_PATH_ALLOW with why it is safe. This replaced a hang guard that timed
+      // the render (`ms < 5000`, flaky-ok); regex PR 3 rewrote the 14 slow patterns it ran as one-pass readers.
       const raw = `<div>${'<td'.repeat(200000)}</div>`;
-      const { ms } = timed(() => render(deck('heatmap', `${raw}\n\n| | A |\n|---|---|\n| E | \`{1.5}\` |`)));
-      assert.ok(ms < 5000, `render took ${Math.round(ms)} ms`); // flaky-ok: hang guard — 70 ms cold today; the old shape took 4 s at 40k, about 100 s here
+      const { result } = assertLinearRegexes(() => render(deck('heatmap', `${raw}\n\n| | A |\n|---|---|\n| E | \`{1.5}\` |`)), { allow: RENDER_PATH_ALLOW });
+      assert.match(result, /heatmap/, 'the heatmap path is the one the guard covers');
     });
 
     test('hub-spoke: a bullet-character or list-kind switch starts a NEW list, so a pill there is still reported', () => {
@@ -878,14 +916,14 @@ describe('the paths agree on the data row', () => {
     });
 
     test('a BOM does not hide the front matter from the pipe lint either', () => {
-      const body = '---\nmarp: true\n---\n\n<!-- _class: heatmap -->\n\n## H\n\n| | A |\n|---|---|\n| E | `{> up | down}` |\n\n---\n\n<!-- _class: radar -->\n\n## R\n\n- Us\n  - Speed `4`\n';
+      const body = '---\nmarp: true\n---\n\n<!-- @meta{layout=heatmap} -->\n\n## H\n\n| | A |\n|---|---|\n| E | `{> up | down}` |\n\n---\n\n<!-- @meta{layout=radar} -->\n\n## R\n\n- Us\n  - Speed `4`\n';
       const pipes = (s) => lintText(s).filter((f) => f.rule === 'chart-table-unescaped-pipe').length;
       assert.equal(pipes(body), 1, 'control');
       assert.equal(pipes('\uFEFF' + body), 1);
     });
 
     test('a BOM before the front matter does not shift lint\'s slide numbering (no false unread-record warnings)', () => {
-      const body = ['---\nmarp: true\n---\n', '<!-- _class: radar -->\n\n## R\n\n- Speed `4`\n- Cost `3`\n- Fit `5`\n', '<!-- _class: quadrant -->\n\n`[{Effort, 0..10}, {Reach, 0..100}]`\n\n## Q\n\n- Bets\n  - Scoring `{3, 70}`\n  - Vendor `{2, 30}`\n'].join('\n---\n');
+      const body = ['---\nmarp: true\n---\n', '<!-- @meta{layout=radar} -->\n\n## R\n\n- Speed `4`\n- Cost `3`\n- Fit `5`\n', '<!-- @meta{layout=quadrant} -->\n\n`[{Effort, 0..10}, {Reach, 0..100}]`\n\n## Q\n\n- Bets\n  - Scoring `{3, 70}`\n  - Vendor `{2, 30}`\n'].join('\n---\n');
       const unread = (s) => lintText(s).filter((f) => f.rule === 'chart-row-record-unread').length;
       assert.equal(unread('﻿' + body), unread(body));
     });
@@ -905,7 +943,7 @@ describe('the paths agree on the data row', () => {
     });
 
     test('a slide with mixed line endings keeps each line\'s own ending, so it narrates as the old form does', () => {
-      const old = '<!-- _class: progress -->\n\n## A\n\n- EMEA `1%` `on-track`\r\n\r\n- APAC `2%` `on-track`\r\n';
+      const old = '<!-- @meta{layout=progress} -->\n\n## A\n\n- EMEA `1%` `on-track`\r\n\r\n- APAC `2%` `on-track`\r\n';
       const rec = old.replace('`1%` `on-track`', '`{1%, on-track}`').replace('`2%` `on-track`', '`{2%, on-track}`');
       assert.equal(narrateChart(rec), narrateChart(old));
       assert.equal(bridgeRecordsSource(rec, ['progress']), old);

@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Create a deck
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Build a complete, boardroom-grade presentation from a blank `.md` file, in
 > Lattice-Flavored Markdown (LFM), that renders 10/10 the first time.
 
@@ -53,11 +55,11 @@ three of them directly:
   lists, inline-code "pills." The engine turns the shape of your markdown into the
   rendered slide.
 - **Finish** = *how it feels.* Set once in front matter: `theme:` (palette),
-  `mode:` (typographic hand), `finish:` (backdrop). See the `finish.md` and
+  `drawing:` (typographic hand), `finish:` (backdrop). See the `finish.md` and
   `theme.md` skills.
 
-You pick the component (`<!-- _class: name -->`); the engine supplies the chrome
-(masthead band, stage, footer, progress rail) automatically. Your eyebrow and
+You pick the component (`<!-- @meta{layout=name} -->`); the engine supplies the chrome
+(masthead band, stage, footer, progress track) automatically. Your eyebrow and
 title "hoist" into the masthead; your body lands in the stage. You rarely think
 about Form directly — the component already selected it.
 
@@ -91,11 +93,11 @@ about Form directly — the component already selected it.
    ---
    size: 4k
    theme: indaco
-   paginate: true
+   pagination: true
    header: "Meridian Freight · Board update"
    ---
    ```
-   `theme:` defaults to `indaco` if omitted. Add `finish:` / `mode:` only
+   `theme:` defaults to `indaco` if omitted. Add `finish:` / `drawing:` only
    deliberately (see the finish/theme skills). A typo'd register value
    (`finish: atriumm`) silently renders the baseline — the linter catches it.
 
@@ -109,7 +111,7 @@ about Form directly — the component already selected it.
    and use the `see also` column to check the neighbors it is confused with.
    Then **count your content** and check the component's `capacity` — if the count
    exceeds `hard`, use the `escalateTo` target or split across slides. Before you
-   author a `<!-- _class: X -->`, open `lib/components/<bucket>/X/X.docs.md` and
+   author a `<!-- @meta{layout=X} -->`, open `lib/components/<bucket>/X/X.docs.md` and
    grep `test/integration/baseline-decks/gallery.md` for a live example (HARD
    RULE #6).
 
@@ -135,7 +137,7 @@ Bookends are stereotyped. **Title** puts `# h1` first (MD041 wants h1 first),
 then the eyebrow, then a one-sentence subtitle:
 
 ```markdown
-<!-- _class: title silent -->
+<!-- @meta{layout=title, class=silent} -->
 
 # Meridian Freight
 
@@ -148,7 +150,7 @@ The quarter beat plan, but a carrier-capacity squeeze needs a board decision tod
 a full sentence, then tight body:
 
 ```markdown
-<!-- _class: kpi -->
+<!-- @meta{layout=kpi} -->
 
 `Performance · Q2 2026`
 
@@ -162,7 +164,7 @@ a full sentence, then tight body:
 **Closing** is one sentence and a signature — never a bullet list of next steps:
 
 ```markdown
-<!-- _class: closing silent -->
+<!-- @meta{layout=closing, class=silent} -->
 
 ## Strong quarter — let's protect the peak.
 
@@ -191,6 +193,13 @@ RULE #5):
 ```markdown
 - **Ingest.** Captures invoices from email.  ❌ card-style-inline-title lint error
 ```
+
+**Bold is emphasis, never structure.** No layout reads `**bold**` as a title,
+label, value or term — the item's own first line is, so keep a tag short and
+plain (`- **Build** in region` on `decision` would tag the whole line, and lint
+calls it an error); a `math theorem` card's label is its
+`> ### Theorem.` heading. A bold lead on a structural layout is a `bold-lead`
+warning, and `npm run lint:deck -- --fix deck.md` rewrites it.
 
 ---
 
@@ -268,7 +277,7 @@ A 12-slide board update:
 7. **Forgetting `silent`** on bookends (leaves header/footer/pagination on).
 8. **`**bold**` inside a `kpi`/`stats` ordered item** (splits the number grid) and
    **bodyless number items** (the number won't render in display type).
-9. **Typo'd `finish:` / `mode:` values** that silently ship the baseline.
+9. **Typo'd `finish:` / `drawing:` values** that silently ship the baseline.
 10. **Hand-editing generated files** (`dist/**`, `*.docs.md`, `*.gallery.md`).
 
 ---
@@ -283,8 +292,8 @@ A 12-slide board update:
   substances; the component catalog.
 - `lib/base/base.docs.md` — eyebrow / subtitle / pill / key-insight / below-note.
 - `lib/base/base.registers.docs.md` — the deck-level front-matter registers
-  (`mode:` `finish:` `split:` `stamp:`/`tone:` `spectrum:` `rule:` `eyebrow:`
-  `headline:` `lift:` `corners:`) and the per-slide tokens they resolve to.
+  (`drawing:` `finish:` `split:` `stamp-shape:`/`status-shape:` `spectrum:` `heading-rule:` `eyebrow:`
+  `headline-align:` `card-lift:` `slide-corners:`) and the per-slide tokens they resolve to.
 - `spec/LFM-1.0.md` — the markdown dialect and front-matter surface.
 - `AGENTS.md` — the agent authoring loop (count → capacity → density → lint →
   render).

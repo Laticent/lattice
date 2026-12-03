@@ -81,6 +81,7 @@ const DEMONSTRATES_THE_GRAMMAR = new Map([
  * on purpose: it is the author asking for the pill. A deck earns a line by carrying one.
  */
 const USES_A_COMPONENT_PILL = new Map([
+  ['examples/value-word-renames.md', 'kpi lead: each metric carries its delta as a pill'],
   ['lib/components/inventory/cards-stack/cards-stack.gallery.md', 'cards-stack: a `{status}` pill on each card title'],
   ['examples/matrix-grid-rendering-jank.md', 'a cards-stack slide whose title row carries a `{fixed}` pill'],
   ['examples/prose-density.md', 'cards-grid: the word and line budgets, each a pill on its card title'],
@@ -142,9 +143,12 @@ const USES_A_COMPONENT_PILL = new Map([
   ['lib/components/imagery/video/video.gallery.md', 'the video gallery: every slide names its clip with a `@video{…}` record'],
   ['lib/components/imagery/imagery.gallery.md', 'the imagery family gallery: its video slide names the clip with a `@video{…}` record'],
   ['examples/actors-dense-roster.md', 'actors: a `{name}` pill ends each responsibility row'],
+  ['examples/fit-text-room.md', 'statute-stack bands: a `{citation}` and a `{status}` pill on each jurisdiction label'],
+  ['examples/carousel-split.md', 'statute-stack bands: a `{citation}` and a `{status}` pill on each jurisdiction label'],
   ['examples/chart-finishes-continuation.md', 'roadmap slides: a `{date}` pill on each phase header'],
   ['examples/chart-phone-responsive.md', 'a roadmap slide: a `{date}` pill on each phase header'],
   ['test/integration/baseline-decks/gallery.md', 'the baseline gallery: cards-grid titles with a `{version}` pill, logo-wall marks with a `{tier}` pill'],
+  ['examples/logo-wall-measured.md', 'logo-wall marks with a `{tier}` caption pill: the pill widths are what the measured columns read'],
 ]);
 
 /** The decks the `inline-code: literal` register turns the grammar off for. */

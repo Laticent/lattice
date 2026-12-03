@@ -29,14 +29,14 @@ async function retype(page: Parameters<typeof gotoStudio>[0], label: string, tex
 /** Save one of each versioned kind through the app's own Save, so all three card shapes exist. */
 async function seedOneOfEach(page: Parameters<typeof gotoStudio>[0]) {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('textbox', { name: 'Theme name' }).fill('probe-theme');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(liveToast(page, /Saved .*Probe Theme/)).toBeVisible();
 
 	await page.getByRole('button', { name: 'Component', exact: true }).click();
 	await page.getByRole('textbox', { name: 'Component name' }).fill('quarter-callout');
-	await retype(page, 'Component skeleton', '<!-- _class: quarter-callout -->\n\n## Revenue is up 24%\n\nGrowth.');
+	await retype(page, 'Component skeleton', '<!-- @meta{class=quarter-callout} -->\n\n## Revenue is up 24%\n\nGrowth.');
 	await retype(page, 'Component CSS', 'section.quarter-callout { display: grid; }\nsection.quarter-callout h2 { color: var(--accent); }');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(liveToast(page, /Saved .*quarter-callout/)).toBeVisible();

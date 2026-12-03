@@ -159,7 +159,7 @@ to runs that were later cancelled.** CodeQL runs on the same pushes and mostly r
 scanning runs were cancelled).
 
 The tool exists: `npm run pr:park` parks a PR as a draft while the session iterates, and `pr:ready` runs CI once on
-the final head (`workflow.md` §Iterating on an open PR). It is optional today. Making it the default for any
+the final head (`workflow/open-pr.md` §Iterating on an open PR). It is optional today. Making it the default for any
 session that pushes more than once is a change to `workflow.md`, so the owner's. 3,865 is the cap; the share
 sessions would actually save is not measured. Drafts do not stop CodeQL, so C1 is the lever there.
 

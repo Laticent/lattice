@@ -52,7 +52,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 		// The docked Inspector stays open beside the editor, so ONE click lands while the typing is in flight.
 		await openInspector(page);
 		await openSection(page, CHROME.deckTab.chrome);
-		const toggle = page.getByRole('switch', { name: 'Page numbers' });
+		const toggle = page.getByRole('switch', { name: 'Pagination' });
 		await expect(toggle).toHaveAttribute('aria-checked', 'true');
 		await throttled(page, browserName);
 		// Types and presses in one page task: Playwright's own click waits for the element to settle, two animation
@@ -65,7 +65,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 			el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
 			(el as HTMLElement).click();
 		});
-		await expect.poll(() => editorDoc(page), { message: 'the settings write landed without the last keystrokes, or not at all' }).toMatch(/paginate: false[\s\S]*KEEPTOO/);
+		await expect.poll(() => editorDoc(page), { message: 'the settings write landed without the last keystrokes, or not at all' }).toMatch(/pagination: false[\s\S]*KEEPTOO/);
 	});
 
 	test('leaving the page right after typing saves the last keystrokes', async ({ page, browserName }) => {

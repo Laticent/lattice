@@ -16,7 +16,7 @@ Use for status snapshots: what's in each lane (todo/doing/done or similar). Each
 
 **Density** aim ~8 words per item; past ~14 it reads as a wall of text — a terse card title.
 
-**By venue** (`venue:`, ~19 words each) it holds laptop ~4 · huddle ~3 · conference ~3 · hall ~2 items. At ~15 words each: 5 · 4 · 4 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `⚠ OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~19 words each) it holds laptop ~4 · huddle ~3 · conference ~3 · hall ~2 items. At ~15 words each: 5 · 4 · 4 · 3. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -37,7 +37,7 @@ Use for status snapshots: what's in each lane (todo/doing/done or similar). Each
 
 - **Naming a column something other than Done/Completed/Shipped/Closed, expecting the finished-work dimming treatment anyway.** The dimmed treatment for completed work triggers off the COLUMN TITLE TEXT matching Done/Completed/Shipped/Closed exactly — a column named e.g. 'Finished' or 'Live' won't dim even if it functionally means the same thing.
 - **Placing the status pill on the card's title line instead of its nested lane-label bullet.** Size badges (S/M/L/XL) trail the card TITLE; the status pill trails the nested lane-label bullet one level deeper (`- platform \`at-risk\``) — a status pill on the title line instead just becomes an unrecognized trailing code left in the title.
-- **Reaching for `flat` to remove the card shadows.** A kanban card's shadow is INTRINSIC — the component is cards on a board, so the separation is part of its identity and is drawn directly rather than through the `--elevation-card` register that `lift`/`flat` switch. `<!-- @meta{layout=kanban, class=flat} -->` still shows card shadows. To flatten a board, use `keyline`, which rules the lanes apart with hairlines instead.
+- **Reaching for `card-lift-off` to remove the card shadows.** A kanban card's shadow is INTRINSIC — the component is cards on a board, so the separation is part of its identity and is drawn directly rather than through the `--elevation-card` register that `card-lift-on`/`card-lift-off` switch. `<!-- @meta{layout=kanban, class=card-lift-off} -->` still shows card shadows. To flatten a board, use `keyline`, which rules the lanes apart with hairlines instead.
 
 ### Data shape
 

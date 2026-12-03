@@ -18,7 +18,7 @@ export type StudioCommandId =
 	| 'focus'
 	| 'write-compose'
 	| 'write-source'
-	| 'fabricate'
+	| 'foundry'
 	| 'read-article'
 	| 'library'
 	| 'workspace'
@@ -68,7 +68,7 @@ export const COMMAND_DESCRIPTIONS: Record<StudioCommandId, string> = {
 	insert: 'Opens the slide gallery to pick a layout for a new slide after this one.',
 	'insert-icon': 'Opens the icon grid; the icon you pick goes in at the cursor.',
 	focus: 'Hides every panel but the editor and the preview.',
-	fabricate: 'Opens the studio for making your own themes and components.',
+	foundry: 'Opens the studio for making your own themes and components.',
 	'read-article': 'Shows the deck as one continuous article to read.',
 	library: 'Opens your saved themes, components, finishes and photos.',
 	workspace: 'Opens preferences, the AI model and key, and storage for the whole workspace.',

@@ -17,6 +17,7 @@
  * Slow tier: one CLI render per deck and one Chromium launch.
  */
 const { test, describe, before, after } = require('node:test');
+const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -28,14 +29,14 @@ const { trackPageWork } = require('../../helpers/page-settle');
 
 const ROOT = path.join(__dirname, '../../..');
 const BUDGET = path.join(__dirname, 'calco-refusals.budget.json');
-// `deck@finish` renders that deck under another chart finish (its front matter's `marks:` replaced). Etch and
+// `deck@finish` renders that deck under another chart finish (its front matter's `chart-finish:` replaced). Etch and
 // tone repaint the status marks as a wash inside an ink ring, which is where a picture can creep in that pigment never
 // shows (#2887: a fill clipped under an inset ring exported 9 pills as pictures, under etch and tone only).
 const DECKS = ['card-tags', 'accent-finishes', 'cards-stats-actors-kpi', 'struck-elevation', 'marks', 'marks@etch', 'marks@tone', 'backdrop-register', 'state-marks', 'policy-recommendation'];
 const withFinish = (src, finish) => {
   const fm = /^---\n([\s\S]*?)\n---\n/.exec(src);
-  const keep = fm ? fm[1].split('\n').filter((l) => !/^marks:/.test(l)).join('\n') : '';
-  return `---\n${keep ? `${keep}\n` : ''}marks: ${finish}\n---\n${fm ? src.slice(fm[0].length) : `\n${src}`}`;
+  const keep = fm ? fm[1].split('\n').filter((l) => !/^chart-finish:/.test(l)).join('\n') : '';
+  return `---\n${keep ? `${keep}\n` : ''}chart-finish: ${finish}\n---\n${fm ? src.slice(fm[0].length) : `\n${src}`}`;
 };
 const BLESS = process.env.CALCO_REFUSALS_BLESS === '1';
 
@@ -55,7 +56,7 @@ describe('calco refusal budget', () => {
       }
       const html = path.join(tmp, `${deck.replace('@', '-')}.html`);
       execFileSync('node', [path.join(ROOT, 'lattice.js'), md, html], { cwd: ROOT, stdio: 'ignore' });
-      const page = await browser.newPage();
+      const page = await withCssReader(await browser.newPage());
       const settled = await trackPageWork(page);
       await page.setViewport({ width: 1280, height: 720 });
       await page.goto(`file://${html}`, { waitUntil: 'load' });
@@ -67,7 +68,7 @@ describe('calco refusal budget', () => {
       let pictures = 0;
       const reasons = {};
       for (const slide of await page.$$('section[data-lattice-slide]')) {
-        const res = await slide.evaluate(readSlide, { shapes: true, diagnose: true, sprites: true });
+        const res = await slide.evaluate(readSlide, { css: CSS_READER, shapes: true, diagnose: true, sprites: true });
         refused += res.refused.length;
         shapes += res.shapes.filter((sh) => sh.kind !== 'picture').length;
         pictures += res.shapes.filter((sh) => sh.kind === 'picture').length;

@@ -97,7 +97,7 @@
   /* THE STATUS FILLS (base.tokens.css § STATUS, IN TWO JOBS). One solid per status. On the light face a deep fill that
    * clears 4.5:1 against every surface it sits on, so it reads at the back of a lit hall (`npm run check:glance`). On
    * the dark face a chart solid like the categories beside it (lib/theme/chart-solids.js): white at 4.6:1 on it, 3:1
-   * off the slide, done deepest and at risk lightest. `marks: pigment muted|vivid` picks the intensity. The hues are
+   * off the slide, done deepest and at risk lightest. `color-intensity: muted|vivid` picks the intensity. The hues are
    * this theme's own brand and chart colors (held inside the status bands on dark); the trio keeps at least half of
    * its recorded colorblind separation (test/fixtures/status-fill-cvd-baseline.json); the a11y palettes carry the
    * full floors. The two exceptions also wear a SIGNAL ring. Solved by tools/curate-status-triplets.js. */
@@ -139,7 +139,7 @@
   --fail-bg: light-dark(color-mix(in srgb, var(--fail) 10%, transparent), color-mix(in srgb, var(--fail) 12%, transparent));
   --warn-bg: light-dark(color-mix(in srgb, var(--warn) 10%, transparent), color-mix(in srgb, var(--warn) 12%, transparent));
 
-  /* The ramp anchor. Both arms are solved against `word-cloud spectrum`, the
+  /* The ramp anchor. Both arms are solved against `word-cloud gradient`, the
      only surface that paints the derived stops. On concrete's mid-gray LIGHT
      canvas the --seq-400 stop has to start dark enough not to wash into it, so
      #393937 stands. The dark arm does NOT: it was solved when the derivation was
@@ -160,7 +160,7 @@
   /* ── Spectrum — jet → mid-gray → oxblood pop ───────────────────────
    * The mid stop is concrete's brand gray. It used to equal --seq-500 by
    * coincidence, not by contract; #1640 re-solved the ramp anchor against
-   * `word-cloud spectrum` and the two are independent now. Decorative chrome —
+   * `word-cloud gradient` and the two are independent now. Decorative chrome —
    * do not re-link them. */
   --spectrum: linear-gradient(90deg, #0F0F0F 0%, #585855 55%, var(--brand-alt) 100%);
   --spectrum-vertical: linear-gradient(180deg, #0F0F0F 0%, #585855 55%, var(--brand-alt) 100%);

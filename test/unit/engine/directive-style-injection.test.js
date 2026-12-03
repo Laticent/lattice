@@ -147,6 +147,11 @@ describe('a real declaration is validated, not quoted', () => {
     ['the v2 bypass, on a real property', 'background-image', 'url(a"b);--z-canvas:9'],
     ['a separator after a closed url', 'background-image', 'url(x);--z-mark:0'],
     ['an unbalanced function, which swallows later declarations', 'color', 'myurl('],
+    // A `[` block swallows to its closer exactly as `(` does: `center [` dropped the engine's
+    // background-repeat, background-size and --paginate in Chromium (Segno P5c).
+    ['an unclosed bracket block, which swallows later declarations', 'background-position', 'center ['],
+    ['a bracket closed by a paren, which leaves it open', 'background-size', 'cover [)'],
+    ['a paren closed by a bracket, which leaves it open', 'background-position', 'calc(1px ]'],
     ['a comment carrying a separator', 'color', '/*url(*/;position:fixed'],
     ['a plain separator', 'color', 'red;position:fixed'],
     // NO SEMICOLON IN THESE TWO, deliberately. Every other comment case above also carries a
@@ -237,7 +242,7 @@ describe('nothing re-parses a serialization we produced', () => {
   test('the real engine: a hostile footer beside a slide background stays one declaration', () => {
     const engine = require('../../../lib/engine');
     const { html } = engine.render(
-      '<!-- _footer: Acme;position:fixed;--z-canvas:9;x -->\n<!-- _backgroundImage: url(photo.png) -->\n\n# Quarterly Review\n',
+      '<!-- @meta{footer="Acme;position:fixed;--z-canvas:9;x"} -->\n<!-- @meta{background-image="url(photo.png)"} -->\n\n# Quarterly Review\n',
     );
     const attr = /<section[^>]*\sstyle="([^"]*)"/.exec(html)?.[1];
     assert.ok(attr, 'the slide section must carry a style attribute');

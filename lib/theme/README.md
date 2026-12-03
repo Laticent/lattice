@@ -1,6 +1,6 @@
 # `lib/theme/` — the Theme Studio deterministic core
 
-The pure, model-free engine behind the Studio's **Theme** faculty (Fabricate,
+The pure, model-free engine behind the Studio's **Theme** faculty (Foundry,
 of `engineering/decisions/2026-06-10-design-studio-themes-layouts.md`). It turns
 a small author-facing **essential set** into a complete, **contrast-clean**
 Lattice palette, and proves it against the same WCAG predicate the shipped
@@ -176,7 +176,7 @@ Two things this deliberately does **not** do:
   unmeasurable.
 - **It does not call a skipped row a failure.** That is a different false claim in
   the other direction. `audit-meter.ts` ranks it between `fail` and `pass`, and the
-  Fabricate panel gives it its own `n/a` tier in `--warn` — because a red `review`
+  Foundry panel gives it its own `n/a` tier in `--warn` — because a red `review`
   badge over rows that all read green is the exact defect
   `docs/src/components/studio/audit-meter.ts` exists to prevent.
 
@@ -191,7 +191,7 @@ The Theme faculty's token tree toggles **Fields ⇄ CSS**, and the CSS is not a
 read-only export — it is the theme. That is a state decision, not an editor one,
 and it is the whole reason `parse.js` exists:
 
-- `Fabricate.tsx`'s derivation memo recomputes on a **keystroke**. Two of its
+- `Foundry.tsx`'s derivation memo recomputes on a **keystroke**. Two of its
   inputs are free-text header fields, so typing one character into the
   *description* regenerated the stylesheet. A code editor sitting beside that is a
   fork with no warning — you edit the CSS, touch anything else, and the edit is
@@ -209,7 +209,7 @@ and it is the whole reason `parse.js` exists:
   reaches the same destructive place from a text box rather than a button. Opening
   the view and closing it costs nothing; only a real edit is a fork.
 
-Proved on the real surface, not in jsdom: `docs/e2e/fabricate.spec.ts` fabricates
+Proved on the real surface, not in jsdom: `docs/e2e/foundry.spec.ts` builds
 a theme, edits one declaration plus a comment and a non-contract token in the real
 CodeMirror, saves, reopens it from the Library, and compares **exported bytes**.
 Under jsdom `CodeField` renders a `<textarea>` fallback, so a unit test there

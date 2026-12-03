@@ -72,7 +72,7 @@ const DECK = `---
 theme: indaco
 ---
 
-<!-- _class: decision -->
+<!-- @meta{class=decision} -->
 
 ## Which path
 
@@ -83,7 +83,7 @@ theme: indaco
 
 ---
 
-<!-- _class: matrix-2x2 -->
+<!-- @meta{class=matrix-2x2} -->
 
 ## Effort vs impact
 
@@ -98,7 +98,7 @@ theme: indaco
 
 ---
 
-<!-- _class: stats -->
+<!-- @meta{class=stats} -->
 
 ## The quarter in three numbers
 
@@ -140,7 +140,10 @@ function splitEnrollment() {
 }
 const BLESS = process.argv.includes('--bless');
 
-/** Every component whose stylesheet carries a `[data-family]` reflow rule. */
+/** Every component whose stylesheet carries a box-reflow rule: a `[data-family]` selector, or a
+ *  text-room `@container lattice (width < …)` query (base.elements.css), which is where a
+ *  component's family rules moved to on 2026-10-29. Without the second, a component that moved
+ *  would silently leave this roster. */
 function familyReflowingComponents() {
   const out = new Set();
   const walk = (d) => {
@@ -1033,7 +1036,7 @@ if (IS_CLI && process.argv.includes('--verify-paginates')) {
  * A REPORT, not a gate: it asserts nothing and exits 0. The tier assertions are the
  * default run above; this exists so a doc can name a command rather than a constant.
  */
-const PRESET_DECK = `<!-- _class: content -->
+const PRESET_DECK = `<!-- @meta{class=content} -->
 
 ## A heading for the probe
 

@@ -64,13 +64,13 @@ Markdown's `:---`, `:---:` and `---:` alignment survives untouched — the treat
 
 ---
 
-<!-- @meta{class=table-plain table-fill} -->
+<!-- @meta{class=no-table-stripes table-fill} -->
 
 `Two switches`
 
 ## Striping off, vertical fill on
 
-`table-plain` clears the row wash; `table-fill` lets the table take the leftover stage height so its rows spread instead of stacking at the top. Both are custom properties underneath — `--table-zebra` and `--table-grow` — so a theme or a deck's `style:` block can set them without touching a slide.
+`no-table-stripes` clears the row wash; `table-fill` lets the table take the leftover stage height so its rows spread instead of stacking at the top. Both are custom properties underneath — `--table-zebra` and `--table-grow` — so a theme or a deck's `style:` block can set them without touching a slide.
 
 | Workstream | Owner | Q3 | Q4 |
 | --- | --- | --- | --- |

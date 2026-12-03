@@ -275,7 +275,7 @@ test('the shipped detector keeps its bake-off result', () => {
 // ── panes, raw HTML and row headers (the checker's findings) ────────────────
 
 const PANE_DECK = (hostClass, marker = '') => [
-  '---', 'theme: indaco', '---', '', `<!-- _class: columns ratio-30-70 ${hostClass} -->`, '', '## Two panes', '',
+  '---', 'theme: indaco', '---', '', `<!-- @meta{class=columns ratio-30-70 ${hostClass}} -->`, '', '## Two panes', '',
   marker, '### The team', '', '| Name | Role | City |', '|---|---|---|', '| Ada | Lead | Lagos |', '| Priya | Director | Pune |', '',
   '### Notes', '', 'A paragraph.',
 ].join('\n');
@@ -287,7 +287,7 @@ test('a slide-level override reaches the tables in its panes', () => {
   assert.equal(verdict(PANE_DECK('no-table-reflow')), 'none');
   assert.equal(verdict(PANE_DECK('table-pairs')), 'pairs');
   // A pane marker that names its own override keeps it over the host's.
-  assert.equal(verdict(PANE_DECK('no-table-reflow', '<!-- _pane: content table-cards -->')), 'cards');
+  assert.equal(verdict(PANE_DECK('no-table-reflow', '<!-- @meta{pane=content table-cards} -->')), 'cards');
 });
 
 test('the DOM mirror judges a pane table by the pane, and by the host override, as the engine does', () => {
@@ -331,7 +331,7 @@ test('the mirror judges only the tables reflow can apply to, never a figure\'s o
 
 test('glossary declares its own narrow layout on both paths, and its range pill still reads the table', () => {
   const { createEngine } = require('../../../lib/engine');
-  const deck = ['---', 'theme: indaco', '---', '', '<!-- _class: glossary -->', '', '## Terms', '',
+  const deck = ['---', 'theme: indaco', '---', '', '<!-- @meta{layout=glossary} -->', '', '## Terms', '',
     '- **Alpha**', '  - The first letter.', '- **Omega**', '  - The last letter.'].join('\n');
   const doc = new JSDOM(createEngine().render(deck).html).window.document;
   const t = doc.querySelector('table.glossary-terms');
@@ -345,18 +345,20 @@ test('glossary declares its own narrow layout on both paths, and its range pill 
   assert.equal(m.querySelector('table.glossary-terms')?.getAttribute('data-lat-reflow'), 'pairs');
 });
 
-test('the reflow sheet admits obligation-matrix and the statute-stack lane, and keeps the four that draw their own', () => {
+test('the reflow sheet admits obligation-matrix, and keeps out the five that draw their own', () => {
+  // The statute-stack lane carries its own narrow cards from 34em (statute-stack.styles.css), so it
+  // leaves the shared cards as glossary and math derivation do (fit-everywhere-model.md §17).
   const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.table-reflow.css'), 'utf8');
-  const deny = ':where(:not(.glossary):not(.matrix-grid):not(.math.derivation.form):not(.roadmap))';
-  assert.ok(css.includes(deny), 'the deny list is glossary, matrix-grid, math derivation and roadmap');
-  assert.ok(!/:not\(\.obligation-matrix\)|:not\(\.statute-stack\.lane\)/.test(css), 'obligation-matrix and the lane take the shared cards');
+  const deny = ':where(:not(.glossary):not(.matrix-grid):not(.math.derivation.form):not(.roadmap):not(.statute-stack.lane))';
+  assert.ok(css.includes(deny), 'the deny list is glossary, matrix-grid, math derivation, roadmap and the lane');
+  assert.ok(!/:not\(\.obligation-matrix\)/.test(css), 'obligation-matrix takes the shared cards');
 });
 
 test('glossary and math derivation carry their own narrow rule, which respects a held table and no-table-reflow', () => {
   const gl = fs.readFileSync(path.join(ROOT, 'lib/components/inventory/glossary/glossary.styles.css'), 'utf8');
   const math = fs.readFileSync(path.join(ROOT, 'lib/components/math/math/math.styles.css'), 'utf8');
   const block = (css) => {
-    const at = css.search(/@container \(width < \d+em\) \{/);
+    const at = css.search(/@container (?:lattice )?\(width < \d+em\) \{/);
     assert.ok(at >= 0, 'has a container query');
     return css.slice(at, css.indexOf('\n}\n', at));
   };
@@ -369,7 +371,9 @@ test('glossary and math derivation carry their own narrow rule, which respects a
     }
   }
   // 17em, not 18em: a glossary in the catalog's minimum 35% pane on 16:9 is 17.8em wide and keeps its table.
-  assert.match(gl, /@container \(width < 17em\)/);
+  // Named `lattice` since glossary dropped its 23em step (fit-everywhere-model.md §17): the ownership
+  // guard reads a named text-room query as the component's reflow.
+  assert.match(gl, /@container lattice \(width < 17em\)/);
   // The mobile strip rule stacks as it always did: a hold must not undo it.
   assert.ok(!/\[data-family="strip"\]\) table:not\(\.lat-reflow-held\)/.test(gl), 'the strip arms ignore a hold');
 });
@@ -416,7 +420,7 @@ test('a card table carries its label column and data-lat-align instead of an inl
 
 test('a table that keeps its shape keeps markdown\'s inline alignment untouched', () => {
   const { createEngine } = require('../../../lib/engine');
-  const deck = ALIGNED.replace('## T', '<!-- _class: no-table-reflow -->\n\n## T');
+  const deck = ALIGNED.replace('## T', '<!-- @meta{class=no-table-reflow} -->\n\n## T');
   const doc = new JSDOM(createEngine().render(deck).html).window.document;
   const td = doc.querySelectorAll('tbody tr:first-child td')[1];
   assert.match(td.getAttribute('style') || '', /text-align:\s*center/);

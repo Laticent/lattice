@@ -24,23 +24,9 @@
 @import './tailwind.css';
 
 :root {
-	--font-display: 'Playfair Display', 'Playfair Fallback', Georgia, serif;
-	--font-body: 'Outfit', 'Outfit Fallback', system-ui, sans-serif;
-	--font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', 'Courier New', monospace;
-
-	/* Fallback palette (indaco light) — overridden by the generated blocks
-	 * once data-palette / data-mode are set on <html>. */
-	--bg: #ffffff;
-	--bg-alt: #f2f5fa;
-	--border: #e4eaf2;
-	--text-heading: #0a1628;
-	--text-body: #1e3a5f;
-	--text-muted: #5c6f8a;
-	--muted-mark: #6b7f9a;
-	--accent: #006fa8;
-	--accent-soft: #eff6fc;
-	--on-accent: #ffffff;
-	--surface-inverse: #003d66;
+	/* The faces (--font-display/-body/-mono/-label) and the first-paint fallback palette (the
+	 * site default, both faces) are GENERATED into lattice-tokens.generated.css from the engine
+	 * base and the themes; nothing here repeats them. */
 
 	--maxw: 1180px;
 	--radius-sm: 8px;
@@ -71,6 +57,7 @@
 	--icon-sliders-horizontal: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cline x1='21' x2='14' y1='4' y2='4'/%3e%3cline x1='10' x2='3' y1='4' y2='4'/%3e%3cline x1='21' x2='12' y1='12' y2='12'/%3e%3cline x1='8' x2='3' y1='12' y2='12'/%3e%3cline x1='21' x2='16' y1='20' y2='20'/%3e%3cline x1='12' x2='3' y1='20' y2='20'/%3e%3cline x1='14' x2='14' y1='2' y2='6'/%3e%3cline x1='8' x2='8' y1='10' y2='14'/%3e%3cline x1='16' x2='16' y1='18' y2='22'/%3e%3c/svg%3e");
 	--icon-pencil: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/%3e%3cpath d='m15 5 4 4'/%3e%3c/svg%3e");
 	--icon-play: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='6 3 20 12 6 21 6 3'/%3e%3c/svg%3e");
+	--icon-maximize: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='15 3 21 3 21 9'/%3e%3cpolyline points='9 21 3 21 3 15'/%3e%3cline x1='21' x2='14' y1='3' y2='10'/%3e%3cline x1='3' x2='10' y1='21' y2='14'/%3e%3c/svg%3e");
 	--icon-x: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M18 6 6 18'/%3e%3cpath d='m6 6 12 12'/%3e%3c/svg%3e");
 	--icon-pause: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='14' y='4' width='4' height='16' rx='1'/%3e%3crect x='6' y='4' width='4' height='16' rx='1'/%3e%3c/svg%3e");
 	--icon-volume2: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/%3e%3cpath d='M15.54 8.46a5 5 0 0 1 0 7.07'/%3e%3cpath d='M19.07 4.93a10 10 0 0 1 0 14.14'/%3e%3c/svg%3e");
@@ -95,33 +82,6 @@
 	--icon-wand-sparkles: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72'/%3e%3cpath d='m14 7 3 3'/%3e%3cpath d='M5 6v4'/%3e%3cpath d='M19 14v4'/%3e%3cpath d='M10 2v2'/%3e%3cpath d='M7 8H3'/%3e%3cpath d='M21 16h-4'/%3e%3cpath d='M11 3H9'/%3e%3c/svg%3e");
 }
 
-/* Dark fallback palette (indaco dark) — the load-bearing anti-white-flash guard.
- * The `:root` block above is indaco LIGHT (white --bg). Everything that paints a
- * large surface during the cold window — the preview pane, the iframe letterbox,
- * a bare `var(--bg)` face — reads these fallback tokens UNTIL the generated
- * `html[data-palette][data-mode]` block wins (once the seed sets the attributes).
- * That window is razor-thin on Chromium (the seed runs before the stylesheet),
- * but iOS Safari paints the root background more eagerly, so a dark visitor got a
- * white flash from the LIGHT fallback. Keying the fallback to the OS scheme makes
- * a dark-OS visitor's fallback on-brand dark — no white, on any browser, at any
- * point in the load. Lower specificity than the generated attribute rules, so the
- * exact per-palette values still win the instant they apply. */
-@media (prefers-color-scheme: dark) {
-	:root {
-		--bg: #001d33;
-		--bg-alt: #002847;
-		--border: #0f3a5f;
-		--text-heading: #ffffff;
-		--text-body: #cbd9e8;
-		--text-muted: #7c91ac;
-		--muted-mark: #6b7f9a;
-		--accent: #82c8e5;
-		--accent-soft: #002847;
-		--on-accent: #003d66;
-		--surface-inverse: #003d66;
-	}
-}
-
 /* .ico — site-wide inline icon. Drop <span class="ico ico-NAME"> anywhere and it
  * paints a Lucide glyph in the current text color via a mask, so it tracks the
  * palette + light/dark like the toggles. Mark it aria-hidden when decorative. */
@@ -142,6 +102,7 @@
 .ico-chevron-right { --ico: var(--icon-chevron-right); }
 .ico-check { --ico: var(--icon-check); }
 .ico-x { --ico: var(--icon-x); }
+.ico-maximize { --ico: var(--icon-maximize); }
 .ico-settings { --ico: var(--icon-settings); }
 .ico-gallery { --ico: var(--icon-gallery); }
 .ico-plus { --ico: var(--icon-plus); }
@@ -165,14 +126,10 @@
 html[data-mode='light'] {
 	--shadow-sm: 0 1px 2px rgba(10, 22, 40, 0.05), 0 4px 12px rgba(10, 22, 40, 0.06);
 	--shadow-lg: 0 2px 6px rgba(10, 22, 40, 0.06), 0 24px 60px rgba(10, 22, 40, 0.14);
-	--on-dark: #f4f8fc;
-	--on-dark-muted: rgba(244, 248, 252, 0.62);
 }
 html[data-mode='dark'] {
 	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.4);
 	--shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 60px rgba(0, 0, 0, 0.55);
-	--on-dark: #f4f8fc;
-	--on-dark-muted: rgba(244, 248, 252, 0.62);
 }
 
 /* ── Reset (standalone page — no Starlight resets inherited) ─────────── */
@@ -298,6 +255,14 @@ h3 {
 	letter-spacing: -0.02em;
 	line-height: 1.08;
 	margin: 0;
+}
+/* Dialog and sheet titles are 18px interface headings, not display type. The display tracking above, on Playfair's
+   narrow space, closed their word gap: "Show work" read as "Showwork" (#3533). Plain rules, not a utility class: this
+   unlayered h2 rule beats any Tailwind class on the element. */
+[data-slot='dialog-title'],
+[data-slot='sheet-title'] {
+	letter-spacing: normal;
+	word-spacing: 0.08em;
 }
 code {
 	font-family: var(--font-mono);
@@ -471,33 +436,101 @@ html[data-device-tier='lite'] *::after {
 	100% { box-shadow: 0 0 0 9px transparent; }
 }
 
-/* Home-page room cards and drift picture (RoomCards / DriftDemo in
- * components/landing/sections.tsx). Plain classes rather than Tailwind utilities
- * for the same reason the old library cards used them: these elements repeat (six
- * cards, eight mini slides), every utility string repeats with them, and the home
- * page's raw HTML has a hard ceiling in docs/route-budget.json. Values match the
- * Tailwind bridge they replace (bg-card = --bg-alt, text-primary = --accent).
- * Spacing is padding and gap, never margin. */
+ /* Home page: the "Who's in the room?" journeys (index.astro,
+ * components/landing/HeroCopy.tsx and sections.tsx; engineering/decisions/2026-12-02-home-redesign.md).
+ * Plain classes rather than Tailwind utilities where elements repeat (seven journey panels),
+ * because every utility string repeats with them and the home page's raw HTML has a hard
+ * ceiling in docs/route-budget.json. Spacing is padding and gap, never margin. */
+/* Journeys: seven radios and seven panels; the checked radio's panel shows. Where :has() is
+ * missing, every panel shows, in order, and the page still reads. */
+.journey-picker {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	min-width: 0;
+	border: 0;
+	padding: 0 0 clamp(20px, 3vw, 32px);
+}
+.journey-option[data-code] { padding-left: 12px; border-left: 1px solid var(--border); }
+.journey-choice {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 16px;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: var(--bg);
+	color: var(--text-heading);
+	font-size: 15px;
+	font-weight: 600;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+	transition: transform 0.12s ease-out;
+}
+.journey-input:checked + .journey-choice { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.journey-input:focus-visible + .journey-choice { outline: 2px solid var(--accent); outline-offset: 2px; }
+.journey-choice:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+	.journey-input:not(:checked) + .journey-choice:hover { border-color: var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.journey-choice { transition: none; }
+	.journey-choice:active { transform: none; }
+}
+
+.journey-panel {
+	display: grid;
+	grid-template-areas: "head" "slide" "rest";
+	gap: 18px clamp(24px, 3vw, 44px);
+	align-items: start;
+	padding-bottom: clamp(24px, 3vw, 40px);
+}
+@supports selector(:has(*)) {
+	.journey-panel { display: none; padding-bottom: 0; }
+	.journeys:has(#journey-boardroom:checked) [data-journey='boardroom'],
+	.journeys:has(#journey-pitch:checked) [data-journey='pitch'],
+	.journeys:has(#journey-briefing:checked) [data-journey='briefing'],
+	.journeys:has(#journey-lecture:checked) [data-journey='lecture'],
+	.journeys:has(#journey-mission:checked) [data-journey='mission'],
+	.journeys:has(#journey-review:checked) [data-journey='review'],
+	.journeys:has(#journey-code:checked) [data-journey='code'] { display: grid; }
+}
+@media (min-width: 1024px) {
+	/* auto then 1fr: the tall slide spans both rows, and without this the head row took half its
+	 * height, leaving a gap between the outcome line and the body. */
+	.journey-panel { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "slide head" "slide rest"; }
+}
+.journey-head { grid-area: head; min-width: 0; }
+.journey-slide { grid-area: slide; min-width: 0; }
+.journey-rest { grid-area: rest; min-width: 0; }
 .room-title {
 	margin: 0;
 	padding-bottom: 4px;
-	/* The display face, matching what the card titles always rendered in: the old
-	 * `font-[family-name:var(--font-body)]` utility never applied over the h3 base. */
 	font-family: var(--font-display);
-	font-size: 18px;
+	font-size: clamp(24px, 2.6vw, 32px);
 	font-weight: 600;
-	line-height: 1.3;
+	line-height: 1.15;
 	letter-spacing: -0.01em;
 	color: var(--text-heading);
 }
-.room-who { margin: 0; padding-bottom: 8px; font-size: 13.5px; font-weight: 500; color: var(--text-muted); }
-.room-outcome { margin: 0; padding-bottom: 8px; font-size: 15.5px; font-weight: 600; line-height: 1.45; color: var(--text-heading); }
-.room-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 14px; }
+.room-who { margin: 0; padding-bottom: 10px; font-size: 14px; font-weight: 500; color: var(--text-muted); }
+.journey-outcome { margin: 0; font-size: clamp(18px, 1.6vw, 21px); font-weight: 600; line-height: 1.4; color: var(--text-heading); }
+.journey-body { margin: 0; padding-bottom: 16px; max-width: 62ch; font-size: 15.5px; line-height: 1.6; color: var(--text-body); }
+.journey-body a { font-weight: 600; color: var(--accent); }
+.journey-ask { margin: 0; padding-top: 14px; max-width: 52ch; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+.journey-ask q { font-weight: 600; color: var(--text-heading); }
+.journey-ask-label { margin: 0; padding-bottom: 4px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+/* The source sits in a LiveFrame like the slides: the text on the page's own ground, inset with the
+ * slide frame's border, so it reads as a document in a window in either mode. */
+.journey-code pre { margin: 0; padding: 14px 16px; border: 1px solid var(--border); background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-variant-ligatures: none; font-size: 12.5px; line-height: 1.65; color: var(--text-body); }
+.room-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; }
 .room-link {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 13.5px;
+	min-height: 32px;
+	font-size: 15px;
 	font-weight: 600;
 	color: var(--accent);
 	text-decoration: none;
@@ -505,21 +538,316 @@ html[data-device-tier='lite'] *::after {
 .room-link:hover,
 .room-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .room-link .ico-arrow { width: 14px; height: 14px; }
+/* The developer journey's six lines: index.astro tags each line (.ln-class for the layout
+ * comment, .ln-h for the heading, .ln-dim for the rest). */
+.journey-code .ln-class { color: var(--text-muted); font-style: italic; }
+.journey-code .ln-h { color: var(--text-heading); }
+.journey-code .ln-dash { color: var(--accent); font-weight: 700; }
+/* No expand button ends this bar, so its right padding matches the left. */
+.journey-code .live-frame-bar { padding-right: 14px; }
+.journey-code .ln-h { font-weight: 600; }
 
-.drift-mini {
-	position: relative;
-	display: flex;
-	flex-direction: column;
-	gap: 7px;
-	aspect-ratio: 16 / 9;
+/* The restyle carousel's palette swatches (RestyleShowcase.tsx). The button is the tap area,
+ * 34px with a mouse and 44px on touch (mobile-native), around a 26px dot. The dot takes the
+ * palette's colors for the page's mode: on a dark page the light accents of ten palettes are
+ * near-black and read as switched off. Hover is gated to a real mouse, so a tap never leaves a
+ * stuck hover on iOS. */
+.restyle-swatch-btn {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: none;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+@media (pointer: coarse) {
+	.restyle-swatch-btn { width: 44px; height: 44px; }
+}
+.restyle-swatch {
+	width: 26px;
+	height: 26px;
+	border: 2px solid var(--border);
+	border-radius: 999px;
+	background: var(--sw-l);
+	transition: transform 0.12s ease-out;
+}
+[data-mode='dark'] .restyle-swatch { background: var(--sw-d, var(--sw-l)); }
+.restyle-swatch-btn[aria-selected='true'] .restyle-swatch { border-color: var(--text-heading); transform: scale(1.2); }
+.restyle-swatch-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) {
+	.restyle-swatch-btn[aria-selected='false']:hover .restyle-swatch { transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.restyle-swatch { transition: none; }
+}
+
+/* LiveFrame (components/landing/LiveFrame.tsx): one frame for every live slide on the home page,
+ * the Studio preview's window made shared. A caption bar (what it is, one fact, the expand
+ * button), then the slide inset. The tap layer over the slide opens the same expanded view as
+ * the button, because a slide is an iframe whose clicks never reach the page. */
+.live-frame {
+	margin: 0;
+	min-width: 0;
 	overflow: hidden;
 	border: 1px solid var(--border);
-	border-radius: 3px;
-	padding: 10px 12px;
+	border-radius: 14px;
 	background: var(--bg-alt);
-	box-shadow: 0 1px 2px color-mix(in srgb, var(--text-heading) 10%, transparent);
+	box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--text-heading) 28%, transparent);
 }
-.drift-bar { position: absolute; top: 0; right: 0; left: 0; height: 3px; }
-.drift-title { color: var(--text-heading); }
-.drift-line { height: 5px; width: 70%; border-radius: 999px; background: var(--border); }
-.drift-line + .drift-line { width: 55%; }
+.live-frame-bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	padding: 4px 6px 4px 14px;
+	border-bottom: 1px solid var(--border);
+}
+.live-frame-title {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--text-heading);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.live-frame-meta {
+	flex: none;
+	font-family: var(--font-mono);
+	font-size: 11.5px;
+	color: var(--text-muted);
+}
+.live-frame-expand {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--text-muted);
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+	transition: transform 0.12s ease-out;
+}
+.live-frame-expand .ico { font-size: 16px; }
+.live-frame-expand:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.live-frame-expand:active { transform: scale(0.94); }
+@media (pointer: coarse) {
+	.live-frame-expand { width: 44px; height: 44px; }
+}
+@media (hover: hover) and (pointer: fine) {
+	.live-frame-expand:hover { background: color-mix(in srgb, var(--text-heading) 8%, transparent); color: var(--text-heading); }
+}
+.live-frame-body { position: relative; padding: 12px; }
+.live-frame-zoom { position: absolute; inset: 12px; z-index: 2; cursor: zoom-in; }
+.live-frame-zoom-tile { inset: 0; }
+/* The expand dialog's zoom surface (SlideExpandDialog): the slide's iframe takes no pointer
+ * events, so a pinch or a drag reaches the zoom surface, not the slide's own document. */
+.slide-zoom iframe { pointer-events: none; }
+/* On a phone, the expand button says what it does: a slide's text is too small to read in the
+ * frame, so the cue to open it large is words, not only an icon. The word is "Expand" because the
+ * accessible name ("Expand the slide: X") must contain the visible label (WCAG 2.5.3). */
+@media (pointer: coarse) and (max-width: 640px) {
+	.live-frame-meta { display: none; }
+	.live-frame-expand { display: inline-flex; align-items: center; width: auto; gap: 6px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-heading); }
+	.live-frame-expand::before { content: "Expand"; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.live-frame-expand { transition: none; }
+	.live-frame-expand:active { transform: none; }
+}
+
+/* Hero walkthrough (components/landing/HeroWalkthrough.tsx): a line drawing of the Studio that plays
+ * one 12 s story, twice, then rests on its last frame. The rules below without an animation ARE that
+ * last frame, so reduced motion and a finished run look the same. Motion: transform, opacity and
+ * clip-path only, on a fast-out curve (Emil Kowalski's skills, MIT; values, not text). Steps share
+ * one timeline; staggered parts reuse one keyframe with a delay. The window sizes in container
+ * units so the pointer's path scales with it. */
+.wt { --wt-ease: cubic-bezier(0.23, 1, 0.32, 1); }
+.wt-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; padding: 0 0 12px; margin: 0; list-style: none; }
+.wt-step { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--text-muted); }
+.wt-n { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 999px; font-size: 12px; }
+@media (max-width: 640px) { .wt-steps { grid-template-columns: minmax(0, 1fr); } }
+.wt-s3 { color: var(--text-heading); }
+.wt-s3 .wt-n { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.wt-win {
+	position: relative;
+	container-type: inline-size;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: 14px;
+	background: var(--bg-alt);
+	box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--text-heading) 28%, transparent);
+	font-size: 12px;
+	color: var(--text-body);
+}
+.wt-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.wt-logo { width: 14px; height: 14px; border: 2px solid var(--accent); border-radius: 3px; transform: rotate(45deg); }
+.wt-bar b { flex: 1; min-width: 0; overflow: hidden; color: var(--text-heading); text-overflow: ellipsis; white-space: nowrap; }
+.wt-tab { padding: 2px 8px; border-radius: 6px; background: var(--text-heading); color: var(--bg); font-weight: 600; }
+.wt-present { padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.wt-body { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); min-height: 0; }
+.wt-ed { position: relative; min-width: 0; padding: 12px; border-right: 1px solid var(--border); background: var(--bg); }
+.wt-pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; font-family: var(--font-mono); font-size: 11px; }
+.wt-sw { display: inline-grid; }
+.wt-sw > * { grid-area: 1 / 1; }
+.wt-p1, .wt-a1 { opacity: 0; }
+.wt-h { margin: 0; padding: 10px 0 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--text-heading); }
+.wt-type, .wt-type2 { display: inline-block; }
+.wt-lines { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.wt-l code { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+/* As Compose draws a list (checked against the real Studio, #3765): a short accent dash, drawn, not typed
+ * (HARD RULE #29), then the label, then the value in a bordered code pill. */
+.wt-l { display: flex; align-items: center; gap: 6px; }
+.wt-l::before { content: ""; flex: none; width: 10px; height: 1.5px; background: var(--accent); }
+.wt-l code { padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-body); }
+.wt-gal, .wt-chat { position: absolute; inset: 0; z-index: 2; display: grid; align-content: start; gap: 8px; padding: 12px; background: var(--bg); }
+.wt-gal { grid-template-columns: repeat(2, minmax(0, 1fr)); opacity: 0; }
+.wt-search { grid-column: 1 / -1; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); }
+.wt-q { color: var(--text-heading); }
+.wt-tile { position: relative; padding: 14px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-alt); text-align: center; }
+.wt-pick { border-color: var(--accent); color: var(--text-heading); font-weight: 600; }
+.wt-chat { border-left: 3px solid var(--accent); }
+.wt-chat b { color: var(--text-heading); }
+.wt-ask { justify-self: end; margin: 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px 10px 2px 10px; background: var(--bg-alt); }
+.wt-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 8px; }
+.wt-apply { position: relative; padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.wt-pv { position: relative; display: grid; align-content: center; gap: 10px; min-width: 0; padding: 14px 12px 38px; }
+.wt-slide { aspect-ratio: 16 / 9; display: flex; flex-direction: column; gap: 6%; padding: 7% 8% 6%; border: 1px solid var(--border); background: var(--bg); }
+.wt-st { position: relative; margin: 0; font-family: var(--font-display); font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--text-heading); }
+/* Shrinks to its text (no right edge), so its typing reveal keeps pace with the editor's headline. */
+.wt-t1 { position: absolute; top: 0; left: 0; opacity: 0; }
+.wt-chart { position: relative; flex: 1; border-bottom: 1px solid var(--border); }
+.wt-b { position: absolute; width: 11%; transform-origin: bottom; }
+/* The axis labels share the bars' left offsets (.wt-b1..6) and appear with them. */
+.wt-ax { position: relative; height: 2.5em; font-size: 8px; line-height: 1.2; color: var(--text-muted); }
+/* 15% wide and nudged left so a two-word label centers under its 11% bar and wraps as the real chart's does. */
+.wt-ax span { position: absolute; top: 0; width: 15%; transform: translateX(-13%); text-align: center; }
+.wt-b1 { left: 3%; } .wt-b2 { left: 19%; } .wt-b3 { left: 35%; } .wt-b4 { left: 51%; } .wt-b5 { left: 67%; } .wt-b6 { left: 83%; }
+.wt-t { background: var(--accent); }
+/* As the waterfall kind draws them: a rise in the pass hue, a fall in the fail hue, totals in the accent. */
+.wt-u { background: var(--pass-mark); }
+.wt-d { background: var(--fail-mark); }
+.wt-new { position: absolute; right: 12px; bottom: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.wt-ptr { position: absolute; top: 0; left: 0; display: none; width: 14px; height: 20px; background: var(--text-heading); clip-path: polygon(0 0, 0 100%, 30% 72%, 52% 100%, 66% 92%, 45% 66%, 85% 66%); }
+.wt-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.wt-ctl { flex: none; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-heading); font-weight: 600; cursor: pointer; }
+.wt-ctl-off { display: none; }
+.wt-pause:focus-visible + .wt-steps, .wt:has(.wt-pause:focus-visible) .wt-ctl { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wt:has(.wt-pause:checked) .wt-ctl-on { display: none; }
+.wt:has(.wt-pause:checked) .wt-ctl-off { display: inline; }
+/* A phone: the preview sits above the editor, and the drawing reads at its own size. */
+@container (max-width: 460px) {
+	.wt-body { grid-template-columns: minmax(0, 1fr); }
+	.wt-pv { order: -1; border-bottom: 1px solid var(--border); }
+	.wt-ed { min-height: 170px; border-right: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.wt-win *, .wt-win *::after, .wt-step, .wt-step .wt-n { animation-duration: 12s; animation-iteration-count: 2; animation-timing-function: var(--wt-ease); animation-fill-mode: both; }
+	/* Two rules, not one: :is() cannot match a pseudo-element, so the tap rings (::after) need their own. */
+	.wt:has(.wt-pause:checked) :is(.wt-win *, .wt-step, .wt-step .wt-n),
+	.wt:has(.wt-pause:checked) .wt-win *::after { animation-play-state: paused; }
+	/* Held on the first frame until the sketch is on screen and the fonts are in (index.astro script). */
+	.wt-hold :is(.wt-win *, .wt-step, .wt-step .wt-n),
+	.wt-hold .wt-win *::after { animation-play-state: paused; }
+	.wt-p1 { animation-name: wt-p1; }
+	.wt-p2 { animation-name: wt-p2; }
+	.wt-gal { animation-name: wt-gal; }
+	.wt-q { animation-name: wt-q; animation-timing-function: steps(5, end); }
+	.wt-pick { animation-name: wt-pick; }
+	.wt-pick::after, .wt-new::after, .wt-apply::after { content: ""; position: absolute; inset: -4px; border: 2px solid var(--accent); border-radius: 10px; opacity: 0; }
+	.wt-new::after { animation-name: wt-tap-new; }
+	.wt-pick::after { animation-name: wt-tap-pick; }
+	.wt-apply::after { animation-name: wt-tap-apply; }
+	.wt-type { animation-name: wt-type; animation-timing-function: steps(27, end); }
+	/* Live, as in the Studio: each line and its bar share one delay, so a bar rises the moment its
+	 * line is written, and the slide's title types with the editor's headline (owner, #3765). */
+	/* One keyframe per row, not animation-delay: a delay shifts every iteration, so on the second
+	 * run rows 2-6 stayed drawn for up to 3 s while the story restarted (checker, #3765). */
+	.wt-l1 { animation-name: wt-line-1; } .wt-l2 { animation-name: wt-line-2; } .wt-l3 { animation-name: wt-line-3; } .wt-l4 { animation-name: wt-line-4; } .wt-l5 { animation-name: wt-line-5; } .wt-l6 { animation-name: wt-line-6; }
+	.wt-b.wt-b1 { animation-name: wt-rise-1; } .wt-b.wt-b2 { animation-name: wt-rise-2; } .wt-b.wt-b3 { animation-name: wt-rise-3; } .wt-b.wt-b4 { animation-name: wt-rise-4; } .wt-b.wt-b5 { animation-name: wt-rise-5; } .wt-b.wt-b6 { animation-name: wt-rise-6; }
+	.wt-ax .wt-b1 { animation-name: wt-ax-1; } .wt-ax .wt-b2 { animation-name: wt-ax-2; } .wt-ax .wt-b3 { animation-name: wt-ax-3; } .wt-ax .wt-b4 { animation-name: wt-ax-4; } .wt-ax .wt-b5 { animation-name: wt-ax-5; } .wt-ax .wt-b6 { animation-name: wt-ax-6; }
+	.wt-t1 { animation-name: wt-t1; animation-timing-function: steps(27, end); }
+	.wt-t2 { display: inline-block; animation-name: wt-t2; }
+	.wt-chat { animation-name: wt-chat; }
+	.wt-type2 { animation-name: wt-type2; animation-timing-function: steps(26, end); }
+	.wt-card { animation-name: wt-card; }
+	.wt-apply { animation-name: wt-press; }
+	.wt-a1 { animation-name: wt-a1; }
+	.wt-a2 { animation-name: wt-a2; }
+	.wt-s1 { animation-name: wt-s1; } .wt-s2 { animation-name: wt-s2; } .wt-s3 { animation-name: wt-s3; }
+	.wt-s1 .wt-n { animation-name: wt-n1; } .wt-s2 .wt-n { animation-name: wt-n2; } .wt-s3 .wt-n { animation-name: wt-n3; }
+	@container (min-width: 461px) {
+		.wt-ptr { display: block; animation-name: wt-ptr; }
+	}
+}
+/* The story, as fractions of 12 s: 1 Choose 0–20%, 2 Write 20–70% (the slide keeps up as each line
+ * lands: row N's line, bar and label start at 36% + 5% per row, one keyframe set per row), 3 Assistant 70–100%. */
+@keyframes wt-gal { 0%, 4% { opacity: 0; transform: translateY(6px); } 7%, 18% { opacity: 1; transform: none; } 21%, 100% { opacity: 0; transform: translateY(6px); } }
+@keyframes wt-q { 0%, 8% { clip-path: inset(0 100% 0 0); } 12%, 100% { clip-path: inset(0); } }
+@keyframes wt-pick { 0%, 13% { border-color: var(--border); } 14%, 100% { border-color: var(--accent); } }
+@keyframes wt-tap-new { 0%, 3% { opacity: 0; transform: scale(0.9); } 4% { opacity: 1; transform: scale(1); } 7%, 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes wt-tap-pick { 0%, 15% { opacity: 0; transform: scale(0.9); } 16% { opacity: 1; transform: scale(1); } 19%, 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes wt-tap-apply { 0%, 87% { opacity: 0; transform: scale(0.9); } 88% { opacity: 1; transform: scale(1); } 92%, 100% { opacity: 0; transform: scale(1.2); } }
+@keyframes wt-p1 { 0%, 3% { opacity: 1; } 5%, 100% { opacity: 0; } }
+@keyframes wt-p2 { 0%, 20% { opacity: 0; } 22%, 100% { opacity: 1; } }
+@keyframes wt-type { 0%, 22% { clip-path: inset(0 100% 0 0); } 34%, 100% { clip-path: inset(0); } }
+@keyframes wt-line-1 { 0%, 36% { opacity: 0; transform: translateY(4px); } 38%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-1 { 0%, 36% { opacity: 0; transform: scaleY(0); } 39%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-1 { 0%, 36% { opacity: 0; } 38%, 100% { opacity: 1; } }
+@keyframes wt-line-2 { 0%, 41% { opacity: 0; transform: translateY(4px); } 43%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-2 { 0%, 41% { opacity: 0; transform: scaleY(0); } 44%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-2 { 0%, 41% { opacity: 0; } 43%, 100% { opacity: 1; } }
+@keyframes wt-line-3 { 0%, 46% { opacity: 0; transform: translateY(4px); } 48%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-3 { 0%, 46% { opacity: 0; transform: scaleY(0); } 49%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-3 { 0%, 46% { opacity: 0; } 48%, 100% { opacity: 1; } }
+@keyframes wt-line-4 { 0%, 51% { opacity: 0; transform: translateY(4px); } 53%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-4 { 0%, 51% { opacity: 0; transform: scaleY(0); } 54%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-4 { 0%, 51% { opacity: 0; } 53%, 100% { opacity: 1; } }
+@keyframes wt-line-5 { 0%, 56% { opacity: 0; transform: translateY(4px); } 58%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-5 { 0%, 56% { opacity: 0; transform: scaleY(0); } 59%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-5 { 0%, 56% { opacity: 0; } 58%, 100% { opacity: 1; } }
+@keyframes wt-line-6 { 0%, 61% { opacity: 0; transform: translateY(4px); } 63%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-rise-6 { 0%, 61% { opacity: 0; transform: scaleY(0); } 64%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-ax-6 { 0%, 61% { opacity: 0; } 63%, 100% { opacity: 1; } }
+@keyframes wt-t1 { 0%, 22% { opacity: 1; clip-path: inset(0 100% 0 0); } 34%, 89% { opacity: 1; clip-path: inset(0); } 92%, 100% { opacity: 0; clip-path: inset(0); } }
+@keyframes wt-t2 { 0%, 89% { opacity: 0; transform: translateY(3px); } 93%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-chat { 0%, 70% { opacity: 0; transform: translateX(-12px); } 74%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-type2 { 0%, 74% { clip-path: inset(0 100% 0 0); } 81%, 100% { clip-path: inset(0); } }
+@keyframes wt-card { 0%, 82% { opacity: 0; transform: translateY(6px); } 85%, 100% { opacity: 1; transform: none; } }
+@keyframes wt-press { 0%, 87.5% { transform: none; } 88.5% { transform: scale(0.94); } 89.5%, 100% { transform: none; } }
+@keyframes wt-a1 { 0%, 89% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes wt-a2 { 0%, 89% { opacity: 0; } 90%, 100% { opacity: 1; } }
+@keyframes wt-s1 { 0%, 19% { color: var(--text-heading); } 21%, 100% { color: var(--text-muted); } }
+@keyframes wt-s2 { 0%, 19% { color: var(--text-muted); } 21%, 69% { color: var(--text-heading); } 71%, 100% { color: var(--text-muted); } }
+@keyframes wt-s3 { 0%, 69% { color: var(--text-muted); } 71%, 100% { color: var(--text-heading); } }
+@keyframes wt-n1 { 0%, 19% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } 21%, 100% { background: transparent; border-color: currentColor; color: inherit; } }
+@keyframes wt-n2 { 0%, 19% { background: transparent; } 21%, 69% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } 71%, 100% { background: transparent; } }
+@keyframes wt-n3 { 0%, 69% { background: transparent; border-color: currentColor; color: inherit; } 71%, 100% { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } }
+/* The pointer: container units, so its path scales with the window (wide layouts only; a phone shows taps). */
+@keyframes wt-ptr {
+	0% { opacity: 0; transform: translate(60cqw, 30cqw); }
+	1% { opacity: 1; }
+	3.5% { transform: translate(89cqw, 44cqw); }
+	4% { transform: translate(89cqw, 44cqw) scale(0.9); }
+	5%, 13% { transform: translate(89cqw, 44cqw); }
+	15.5% { transform: translate(33cqw, 23cqw); }
+	16% { transform: translate(33cqw, 23cqw) scale(0.9); }
+	17%, 22% { transform: translate(33cqw, 23cqw); }
+	26%, 84% { transform: translate(40cqw, 15cqw); }
+	87.5% { transform: translate(36cqw, 27cqw); }
+	88.5% { transform: translate(36cqw, 27cqw) scale(0.9); }
+	92% { opacity: 1; transform: translate(36cqw, 27cqw); }
+	96%, 100% { opacity: 0; transform: translate(36cqw, 27cqw); }
+}

@@ -43,9 +43,11 @@ engine instead of being left to chance. The full story —
 and what the name means — is at
 [lattice.style/story](https://lattice.style/story/).
 
-> **Documentation:** <https://laticent.github.io/lattice/> — intro,
-> getting started, authoring and theming guides, and the interactive
-> [component reference](https://laticent.github.io/lattice/components/)
+> **Documentation:** <https://lattice.style/> — intro,
+> [getting started](https://lattice.style/getting-started/),
+> [authoring](https://lattice.style/guides/authoring/) and
+> [theming](https://lattice.style/guides/themes/) guides, and the interactive
+> [component reference](https://lattice.style/components/)
 > (every component, themable in any palette). Built from `docs/`; see
 > [`docs/README.md`](docs/README.md).
 
@@ -66,7 +68,7 @@ and what the name means — is at
   (`a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
   `a11y-achromatopsia`) re-tune the categorical hues for the common
   color-vision deficiencies and are selectable in the picker. Preview them all in the
-  [component reference](https://laticent.github.io/lattice/components/).
+  [component reference](https://lattice.style/components/).
 - **More than fifty components.** Title, divider, content, diagram, cards-grid,
   compare-prose, quote, timeline-list, big-number, split-panel, verdict-grid, more.
   Each component has an authoring contract documented in [design/skill.md](design/skill.md).
@@ -87,9 +89,10 @@ docs-site bundles are generated, not committed (they conflicted in the merge
 queue on every other PR). It takes ~16s and needs no browser. If you ever need to
 regenerate them by hand, `npm run build`.
 
-Requires Node 22.13+ (jsdom, which the engine's server-side transforms parse with,
-supports 22.x from 22.13; `require()` of an ES module, which `lib/authoring` uses,
-is unflagged from 22.12). `npm install` pulls in Puppeteer
+Requires Node 22.17+ (the package's entry is an ES module that `require()` also
+loads, and Node 22.13 to 22.16 mishandle an ES module that imports both the package
+and a CommonJS file requiring it; jsdom needs 22.13 and `require()` of an ES module
+22.12, both below that). `npm install` pulls in Puppeteer
 (which downloads a matching Chromium). It does **not** pull Marp — the owned
 engine renders every first-party path.
 
@@ -126,7 +129,7 @@ The package also exposes these named entry points:
 |---|---|---|
 | `@laticent/lattice/default` | `dist/lattice-default.css` | **zero-config default** — engine + the cuoio palette, flattened into one stylesheet that loads without a theme set. Not a slide renderer on its own (see the note below) |
 | `@laticent/lattice/default/min` | `dist/lattice-default-min.css` | minified zero-config default, for production or a CDN |
-| `@laticent/lattice` (`main`/`.`) · `@laticent/lattice/engine` | `lib/engine/index.js` | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share) |
+| `@laticent/lattice` (`.`) · `@laticent/lattice/engine` | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/lattice'` names each export, and `require('@laticent/lattice')` returns the same engine object in Node 22.17+. Known limits: the "Using the engine from code" section of the 1.0 release notes |
 | `@laticent/lattice/runtime` | `dist/lattice-runtime.js` | the preview / web-export runtime transforms |
 | `@laticent/lattice/runtime/min` | `dist/lattice-runtime-min.js` | minified runtime — production / CDN drop-in (no inline source map). **Not self-sufficient:** ship `dist/lattice-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
 | — | `dist/lattice-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |
@@ -263,7 +266,7 @@ npx lattice test/integration/baseline-decks/gallery.md gallery.pdf
 The gallery is committed to `test/integration/baseline-decks/` as the
 ground-truth fixture for what the renderer produces (the docs site serves
 the rendered PDF at
-[/gallery.pdf](https://laticent.github.io/lattice/gallery.pdf)).
+[/gallery.pdf](https://lattice.style/gallery.pdf)).
 Re-rendering it after an engine or palette change should produce visually
 equivalent output; it's the regression check for the project.
 
@@ -355,8 +358,8 @@ slide and derives Mermaid's `themeVariables` from them
 (`lib/plugins/mermaid/mermaid.hydrate.js`); it fetches no theme file. Same
 theme as the build path; one file to edit.
 
-It also composes every slide as **Form** — the masthead band, bay, progress rail,
-and section watermarks — matching the engine, so a deck dropped into a Marp tool
+It also composes every slide as **Form** — the masthead band, bay, progress track,
+and section watermarks — matching the engine, so an Export-to-Marp bundle opened in a Marp tool
 gets the full layout with no per-slide tagging. Form is unconditional: there is no
 front-matter key and no per-slide opt-out, on any render path. What varies is which
 **Frame** a slide composes as, and its component decides that: ten sovereign Frames
@@ -463,20 +466,43 @@ See [CHANGELOG.md](CHANGELOG.md) for the per-version detail.
 
 ## License
 
-GNU Affero General Public License v3.0 (`AGPL-3.0-only`). See [LICENSE](LICENSE).
+The engine is licensed under the GNU Affero General Public License v3.0
+(`AGPL-3.0-only`); see [LICENSE](LICENSE). Most of its libraries are licensed under
+Apache-2.0 instead, and the specifications under CC-BY-4.0; [LICENSING.md](LICENSING.md)
+says which part is which.
 Copyright © 2025–2026 Sharmarke Aden, doing business as Laticent.
 
-Lattice is free and open source, and everyday use carries no copyleft
-obligations: rendering decks on your laptop or in CI is not distribution, and
-every deck you render is yours outright — PDFs and PPTX are uncovered output,
-and the [Lattice Output Exception](LICENSE-EXCEPTIONS) waives the AGPL for
-the engine CSS/JS that exported HTML decks embed, so publishing a deck on a
-web server imposes nothing on you. The AGPL's conditions attach to the engine
-itself — if you redistribute it, serve it to browsers (shipping the JS/CSS
-bundles in a web app counts), or run a modified version as a network service,
-your engine source must be available under the same license. To embed Lattice
-in a closed-source product under different terms, contact Laticent about a
-commercial license: <sharmarke.aden@gmail.com>.
+Lattice is free and open source. Running it on your own laptop or in CI is not
+distribution, so that use carries no copyleft obligation. The content of your
+decks (your text, images and data) was never covered by the AGPL. A PDF,
+PowerPoint or ODP export carries no engine CSS or JavaScript, so it needs no
+exception.
 
-The "Lattice" and "Laticent" names and logos are trademarks — the license
-does not grant them; forks must rename. See [TRADEMARKS.md](TRADEMARKS.md).
+An HTML export is different: Lattice embeds the engine and theme CSS in it, and
+a fluid HTML export also inlines the runtime JavaScript. The [Lattice Output
+Exception](LICENSE-EXCEPTIONS) lets you convey those embedded assets as part of
+that deck, under terms of your choice: the AGPL does not extend to the deck as a
+whole, and you need not offer the assets' source. The same holds for an HTML
+deck that Marp CLI or Marp for VS Code renders from the Marp kit or an
+Export-to-Marp bundle (`marp --html`, for example), together with the script and
+style files that deck loads from beside it, as long as you leave the kit's or
+bundle's CSS and JavaScript unmodified. It does not cover:
+
+- the engine or its assets, conveyed any way other than inside a rendered deck,
+  including the Marp kit and the Export-to-Marp bundle themselves (beyond the
+  files a rendered deck loads);
+- assets extracted from a rendered deck for reuse;
+- a modified engine, or embedded assets changed beyond what the export pipeline,
+  Marp CLI or Marp for VS Code does;
+- a deck that any other tool builds from Lattice's files, including another
+  program that uses Marp Core or Marpit.
+
+Outside the exception, the AGPL's conditions apply to the engine code a file
+carries. They also attach to the engine itself: if you redistribute it, serve it
+to browsers (shipping the JS/CSS bundles in a web app counts), or run a modified
+version as a network service, your engine source must be available under the
+same license. To embed Lattice in a closed-source product under different
+terms, contact Laticent about a commercial license: <sharmarke.aden@gmail.com>.
+
+The "Lattice" and "Laticent" names and logos are trademarks — the licenses
+do not grant them; forks must rename. See [TRADEMARKS.md](TRADEMARKS.md).

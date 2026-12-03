@@ -11,11 +11,11 @@ import { type MotionTarget, type Provenance, tally, type Verdict } from './motio
 // the engine can actually animate, what each one resolves to, which scope decided it, and whether
 // the motion carries information a still cannot.
 //
-// It lives in the Inspector rather than in Fabricate deliberately. Fabricate is for CRAFTING —
+// It lives in the Inspector rather than in Foundry deliberately. Foundry is for CRAFTING —
 // each of its tabs brings a named, reusable asset into existence that did not exist before (a
 // theme, a component, a finish). This is a property editor: it inspects and adjusts things the
 // engine already draws, and adjusting a property is the Inspector's job. An earlier revision of
-// this work put it in Fabricate as a fourth tab, which put controls where a workshop belongs.
+// this work put it in Foundry as a fourth tab, which put controls where a workshop belongs.
 //
 // It writes only the Inspector's own vocabulary — the same `with-motion` / `no-motion` slide token
 // through the same `setGroupToken` writer — so nothing here can drift from the cascade above it.

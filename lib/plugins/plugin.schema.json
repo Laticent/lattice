@@ -341,6 +341,10 @@
         "styles": {
           "const": true,
           "description": "`<name>.styles.css` exists: token-only CSS, bundled into the plugin slot of dist/lattice.css in dependency order. Every `var(--token)` it reads must be listed in `tokens`, and every listed token read."
+        },
+        "globalStyles": {
+          "const": true,
+          "description": "`<name>.global.css` exists: the plugin's document-level rules (`html`, `body`, `:root` only), which no `<name>.styles.css` may hold. tools/build-css.js bundles every declared global sheet into one small module of dist/lattice.css. A document-level rule in a library copy the plugin vendors is restated here word for word, and the build drops the vendored copy; one it does not restate fails the build (lib/plugins/global-styles.js)."
         }
       }
     },

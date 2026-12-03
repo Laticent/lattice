@@ -76,7 +76,7 @@ export function themePackage(t: StudioTheme): PackageFiles {
 		[`${n}.manifest.json`]: json(manifestFor('theme', n, t.pkg, { label: t.label })),
 		[`${n}.css`]: t.css,
 	};
-	// essentials.json is what reopens the theme for editing in Fabricate.
+	// essentials.json is what reopens the theme for editing in Foundry.
 	if (t.essentials && Object.keys(t.essentials).length) {
 		const state = { essentials: t.essentials, ...(t.overrides ? { overrides: t.overrides } : {}), ...(t.rampStrategy ? { rampStrategy: t.rampStrategy } : {}) };
 		files[`${n}.essentials.json`] = carried(t.pkg, 'essentials.json', json(state), (x) => deepEqual(jsonGuard.parseJsonCapped(x, TOO_MANY), state));
@@ -159,7 +159,7 @@ export type ReadPackage = {
 };
 
 // ── Untrusted theme STATE ────────────────────────────────────────────────────
-// A theme package's `essentials.json` is not CSS, so no CSS gate sees it, but Fabricate
+// A theme package's `essentials.json` is not CSS, so no CSS gate sees it, but Foundry
 // turns it INTO CSS: reopening the theme derives the stylesheet from `essentials` and
 // writes each `overrides` value verbatim into a declaration. An override of
 // `red; background-image: url(https://…)` therefore became a live beacon in the saved

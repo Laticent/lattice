@@ -11,15 +11,15 @@ import { CHROME, expect, gotoStudio, livePreview, setEditorContent, shareExport,
 //   3. A theme saved under a shipped name (`indaco`) re-skinned every deck that
 //      says `theme: indaco`.
 //
-// The unit suites pin each function. This drives the path a person uses: Fabricate
+// The unit suites pin each function. This drives the path a person uses: Foundry
 // saves into the real IndexedDB store, the real Share sheet runs the real exporters,
 // and the oracle is the downloaded file.
 
 type Page = Parameters<typeof gotoStudio>[0];
 
-async function openFabricate(page: Page) {
+async function openFoundry(page: Page) {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await expect(page.getByRole('button', { name: 'Back to Compose' })).toBeVisible();
 }
 
@@ -35,7 +35,7 @@ const DECK = `---
 theme: ${THEME}
 ---
 
-<!-- _class: ${COMPONENT} -->
+<!-- @meta{class=${COMPONENT}} -->
 
 ## Boxed
 
@@ -52,10 +52,10 @@ async function download(page: Page, format: 'markdown' | 'marp' | 'lattice'): Pr
 	return path;
 }
 
-/** Fabricate saves a theme and a component into the real store, and the deck uses both. */
+/** Foundry saves a theme and a component into the real store, and the deck uses both. */
 async function saveProbes(page: Page) {
 	await gotoStudio(page);
-	await openFabricate(page);
+	await openFoundry(page);
 
 	await page.getByRole('textbox', { name: 'Theme name' }).fill(THEME);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -63,7 +63,7 @@ async function saveProbes(page: Page) {
 
 	await page.getByRole('button', { name: 'Component', exact: true }).click();
 	await page.getByRole('textbox', { name: 'Component name' }).fill(COMPONENT);
-	await retype(page, 'Component skeleton', `<!-- _class: ${COMPONENT} -->\n\n## Boxed\n\nBody.`);
+	await retype(page, 'Component skeleton', `<!-- @meta{class=${COMPONENT}} -->\n\n## Boxed\n\nBody.`);
 	await retype(page, 'Component CSS', `section.${COMPONENT} { outline: 3px solid var(--accent); }\nsection.${COMPONENT} h2 { color: var(--accent); }`);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText(new RegExp(`Saved .*${COMPONENT}`)).first()).toBeVisible();
@@ -173,7 +173,7 @@ test('a .lattice project carries its saved theme and component to another Studio
 test('a theme saved under a shipped name is stored as <name>-custom', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
-	await openFabricate(page);
+	await openFoundry(page);
 	await page.getByRole('textbox', { name: 'Theme name' }).fill('indaco');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText(/“indaco” is a shipped theme, so this saved as “indaco-custom”/).first()).toBeVisible();
@@ -182,7 +182,7 @@ test('a theme saved under a shipped name is stored as <name>-custom', async ({ p
 	// overwrite the first theme: the guard asks about `indaco-custom`, the name the store uses.
 	await page.reload();
 	await gotoStudio(page);
-	await openFabricate(page);
+	await openFoundry(page);
 	await page.getByRole('textbox', { name: 'Theme name' }).fill('indaco');
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 });

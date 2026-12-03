@@ -96,6 +96,9 @@ const STEPS = [
   // (chart-values.js reads every number through it). Its generated notation parser is
   // committed source, so it is a PR-owned step of its own that runs first; the dist step only
   // verifies it is fresh and writes nothing outside dist/.
+  // The Studio's copy of each key's display name, from the `label` on its row in deck-settings.js:
+  // the Studio names its settings rows on first paint, and the whole table was 3.5 KB of eager JS.
+  { label: 'setting labels (docs/src/lib/setting-labels.generated.ts)', script: 'build-setting-labels.js' },
   { label: 'Segno notation parser (generated source)', script: 'build-segno-grammar.js' },
   { label: 'Segno library dist (ESM + .d.ts)', script: 'build-segno-lib.js', uncommitted: true },
   // Markup, balanced-HTML string walking: the engine's transformers and the code plugin require it for the
@@ -146,7 +149,7 @@ const STEPS = [
   { label: 'plugin registry (lib/plugins)', script: 'build-plugin-registry.js' },
   // The marks rules, generated from the chart manifests. BEFORE lattice.css bundles
   // them, for the same one-build-late reason as the finish presets above.
-  { label: 'chart finish rules (lib/plugins/chart-family/shared)', script: 'build-marks-css.js' },
+  { label: 'chart finish rules (lib/plugins/chart-family/shared)', script: 'build-chart-finish-css.js' },
   { label: 'lattice.css', script: 'build-css.js', uncommitted: true },
   { label: 'lattice-default.css', script: 'build-default-bundle.js', uncommitted: true },
   // Must run BEFORE lattice-runtime.js / lattice.js — those bundles
@@ -333,6 +336,9 @@ const STEPS = [
   // The verbatim MIT + OFL texts every Marp shipper copies (#1354). Reads assets/licenses/
   // only; it sits here because the kit below copies it.
   { label: 'third-party licenses (dist/THIRD-PARTY-LICENSES.txt)', script: 'build-third-party-licenses.js', uncommitted: true },
+  // The engine stylesheet as a Marp bundle ships it, and the fonts it asks for, worked out once here instead of on every
+  // export (lib/export/marp-bundle.js `MARP_SHEET`). Reads dist/lattice-min.css, so after it.
+  { label: 'Marp-prepared stylesheet (dist/lattice-marp-min.css)', script: 'build-marp-sheet.js', uncommitted: true },
   // The Lattice stylesheet as Marp for VS Code shapes it (packed by marp-core, a devDependency of this step only), linked by a
   // Marp deck so the VS Code preview stops re-processing 1.1 MB of theme on every keystroke. Reads dist/lattice-min.css and
   // dist/themes/, so after them; before the kit and the bundle, which ship it.

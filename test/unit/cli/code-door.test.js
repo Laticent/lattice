@@ -31,7 +31,7 @@ const pkg = (code, name = 'tally', extra = {}, manifest = { facts: 1 }) => ({
 const deck = (...classes) => `<article>${classes.map((c) => `<section class="${c}"><p>${c}</p></section>`).join('\n')}</article>`;
 
 describe('the registry slot', () => {
-  const md = '---\ntheme: indaco\n---\n\n<!-- _class: tally -->\n\n## Three wins\n\n- 3\n\n---\n\n<!-- _class: bar -->\n\n## Bars\n\n- A `1`\n- B `2`\n';
+  const md = '---\ntheme: indaco\n---\n\n<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n\n---\n\n<!-- @meta{layout=bar} -->\n\n## Bars\n\n- A `1`\n- B `2`\n';
 
   test('without a hook the render is byte-identical', () => {
     const e = engine.createEngine();
@@ -60,7 +60,7 @@ describe('the registry slot', () => {
   });
 
   test('it runs inside a pane, at the host slide’s position', () => {
-    const paned = '---\ntheme: indaco\n---\n\n## Intro\n\n---\n\n## Host\n\n<!-- panes: 50/50 -->\n<!-- pane: list -->\n\n- one\n\n<!-- pane: table -->\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
+    const paned = '---\ntheme: indaco\n---\n\n## Intro\n\n---\n\n## Host\n\n<!-- @meta{panes=50/50} -->\n<!-- @meta{pane=list} -->\n\n- one\n\n<!-- @meta{pane=table} -->\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
     const calls = [];
     engine.createEngine().render(paned, 'indaco', {
       codePackages: (html, ctx) => {
@@ -134,6 +134,30 @@ describe('splicing the output back', () => {
   test('whitespace around the section is not content; anything but one section throws, for the door to catch', () => {
     assert.equal(spliced(original, '\n  <section class="tally"><b>x</b></section>\n', ['tally'], 'tally'), '<section class="tally" id="3"><b>x</b><style>section.tally{gap:1em}</style><!-- a speaker note --></section>');
     assert.throws(() => spliced(original, '<div>no section</div>', ['tally'], 'tally'), /not one <section>/);
+  });
+
+  // #3596 D4: the styles and notes carried back are read as HTML reads them (@laticent/segno-languages/html), not by a
+  // regex. Each case below is one the regex read wrong (main at 630dd32a): it carried text as an element, or missed an
+  // element HTML ends.
+  test('only real style elements and comments are carried: text that looks like one is not', () => {
+    const clean = '<section class="tally"><b>x</b></section>';
+    const cases = [
+      // a `<style>` inside an attribute value is the value's text
+      ['<section class="tally"><p title="<style>a{}</style>">1</p><!-- n --></section>', '<!-- n -->'],
+      // a `<!--` inside a `<textarea>` is the textarea's text
+      ['<section class="tally"><textarea><!-- t --></textarea><style>b{}</style></section>', '<style>b{}</style>'],
+      // HTML ends a style element at `</style ` too
+      ['<section class="tally"><STYLE media=x>c{}</STYLE ><!-- m --></section>', '<STYLE media=x>c{}</STYLE ><!-- m -->'],
+      // the end tag ends at its `>`, as the tokenizer reads it: a `>` in a quoted value is the value's (the checker)
+      ['<section class="tally"><style>.k{color:red}</style a=">"><!-- note --></section>', '<style>.k{color:red}</style a=">"><!-- note -->'],
+      // a comment inside a style element's text is the style's, carried once with it
+      ['<section class="tally"><style>d{}<!-- e --></style></section>', '<style>d{}<!-- e --></style>'],
+      // a style element inside an `<svg>` is carried to its end tag, as the regex did
+      ['<section class="tally"><svg><style>f{}</style></svg><!-- g --></section>', '<style>f{}</style><!-- g -->'],
+    ];
+    for (const [original, carried] of cases) {
+      assert.equal(spliced(original, clean, ['tally'], 'tally'), `${/^<section\b[^>]*>/.exec(original)[0]}<b>x</b>${carried}</section>`, original);
+    }
   });
 
   test('a failure keeps the engine’s slide and says why, escaped, on one line', () => {

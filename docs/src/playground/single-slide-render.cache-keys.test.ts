@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadFramesOnWrite } from '@/test/frame-load';
 
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
+vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
 vi.mock('../lib/theme-fetch', () => ({
 	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensureKatexFaces: async () => {}, katexFacesActive: () => false, fetch: async () => {} }),
 }));
@@ -38,8 +39,8 @@ const deckOf = (word: string) => Array.from({ length: 8 }, (_, i) => `# ${word} 
 const DECK_A = deckOf('alpha');
 const DECK_B = deckOf('bravo');
 /** A deck-derived fact (a running header) buys the WHOLE-DECK route — the `deckMemo` side. */
-const CONTEXT_A = `<!-- header: Alpha Board Review -->\n\n${DECK_A}`;
-const CONTEXT_B = `<!-- header: Bravo Board Review -->\n\n${DECK_B}`;
+const CONTEXT_A = `<!-- @meta{header=Alpha Board Review} -->\n\n${DECK_A}`;
+const CONTEXT_B = `<!-- @meta{header=Bravo Board Review} -->\n\n${DECK_B}`;
 
 /** The engine stand-in: one section per chunk, titled from that chunk's heading. */
 const titleOf = (chunk: string) => (chunk.split('\n').find((l) => l.startsWith('# ')) ?? '').slice(2).trim();
@@ -171,7 +172,7 @@ describe('render caches — a colliding key does not serve another deck', () => 
 	});
 
 	it("the DERIVED-THEME css channel is confirmed too, not just the author's", async () => {
-		// `extra.css` is Fabricate's live derived theme, hashed into the key exactly like `extraCss`.
+		// `extra.css` is Foundry's live derived theme, hashed into the key exactly like `extraCss`.
 		// It had no test at all: every renderInto call in the docs suite passes `undefined` there, so
 		// both sides of that comparison were always '' === '' and the clause could be deleted with the
 		// whole suite still green. It is also the channel this PR is most about — a live theme edit

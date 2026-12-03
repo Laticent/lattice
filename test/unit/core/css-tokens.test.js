@@ -1,11 +1,11 @@
 /**
- * The CSS tokenizer (lib/core/css-tokens.js, from css-ref-grammar.js's `cssSheetSpec`), held to a spec tokenizer:
+ * The CSS tokenizer (lib/core/css-tokens.js, the CommonJS copy of @laticent/segno-languages/css, from its grammar's `sheet` entry), held to a spec tokenizer:
  * css-tree's `tokenize` (CSS Syntax 3 §4), on seeded inputs built from the fragments that make tokenizers disagree
  * (strings and comments inside each other, bad strings at each of the three newlines, every `url(` shape, escapes,
  * non-ASCII names). The inputs leave out the four places the tokenizer differs from the spec on purpose, which its
  * header lists (numbers, `\` before a newline, a `-` that starts no name), and one where css-tree differs from the
  * spec and from browsers: a `url` name spelled with escapes (`u\72l(`), which css-tree reads as a function. That one
- * is pinned below on its own, to the reading css-ref-grammar.js's header records from Chromium. css-tree also keeps the
+ * is pinned below on its own, to the reading the CSS grammar's header (docs/src/lib/segno-markdown/css/grammar.ts) records from Chromium. css-tree also keeps the
  * newline that ends a bad string inside the token, where the spec and Chromium read it as whitespace, and ends a bad
  * url that closes on an escape at the end of the input one past the end; `oracle` corrects both. Seeded (HARD RULE #32).
  */
@@ -63,7 +63,7 @@ function oracle(css) {
     const t = map[names[type]];
     if (!t) throw new Error(`the generator made a ${names[type]} in ${JSON.stringify(css)}`);
     // css-tree keeps the newline that ends a bad string inside the token; CSS Syntax 3 §4.3.5 reconsumes it as
-    // whitespace, as Chromium does (css-ref-grammar.js's header).
+    // whitespace, as Chromium does (css/grammar.ts's header).
     if (names[type] === 'bad-string-token' && /[\n\r\f]$/.test(css.slice(from, to))) {
       const nl = css.slice(to - 2, to) === '\r\n' ? 2 : 1;
       push(out, t, from, to - nl);
@@ -128,15 +128,20 @@ test('css-tokens: a url name spelled with escapes is a url token, as Chromium re
 
 test('css-tokens: the documented departures from the spec, pinned', () => {
   const kinds = (css) => cssTokens(css).map((t) => [t.type, css.slice(t.from, t.to)]);
-  // Numbers are text, and a digit run does not hide the url after it.
-  assert.deepEqual(kinds('10px'), [['other', '10'], ['ident', 'px']]);
-  assert.deepEqual(kinds('1url(x)'), [['other', '1'], ['url', 'url(x)']]);
+  // A number is text, and a digit run takes the name after it as its unit (a dimension), as CSS reads it: `1url(` is
+  // never a `url(`. Until Segno P5c the digits stood apart, and `1url(#")` left a quote that swallowed a real url().
+  assert.deepEqual(kinds('10px'), [['other', '10px']]);
+  assert.deepEqual(kinds('1url(x)'), [['other', '1url'], ['(', '('], ['ident', 'x'], [')', ')']]);
+  // A name holds a non-ASCII character, so `éurl(` is a function named `éurl`.
+  assert.deepEqual(kinds('éurl(x)'), [['function', 'éurl('], ['ident', 'x'], [')', ')']]);
   // A `-` that starts no name still reads as one.
   assert.deepEqual(kinds('- '), [['ident', '-'], ['ws', ' ']]);
-  // A backslash before a newline continues a name (CSS ends it and reads a `\` delimiter). Inside a string it is a line
-  // continuation, as CSS reads it; the differential's fragments leave this out, since a quote flipping elsewhere in an
-  // input would put it outside a string.
-  assert.deepEqual(kinds('x\\\ny'), [['ident', 'x\\\ny']]);
+  // A backslash before a newline is not an escape outside a string (CSS Syntax §4.3.8): the name ends with the lone
+  // backslash and the newline is whitespace. (CSS reads the backslash as a delimiter; here it ends the name, the same
+  // boundary.) Until Segno P5c it continued the name, and `\<newline>url(` hid a remote url() from the gates. Inside a
+  // string it is a line continuation, as CSS reads it.
+  assert.deepEqual(kinds('x\\\ny'), [['ident', 'x\\'], ['ws', '\n'], ['ident', 'y']]);
+  assert.deepEqual(kinds('\\\nurl(x)'), [['ident', '\\'], ['ws', '\n'], ['url', 'url(x)']]);
   assert.deepEqual(kinds('"x\\\ny"'), [['string', '"x\\\ny"']]);
 });
 

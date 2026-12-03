@@ -14,7 +14,7 @@ Use when the audience needs to compare or scan a small set of options at a glanc
 
 **Density** aim ~15 words per item; past ~24 it reads as a wall of text — a card body is one short clause, not a paragraph.
 
-**By venue** (`venue:`, ~15 words each) it holds laptop ~4 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 4 · 4 · 4 · 4. Ending in a `> …` callout (~15 words): 4 · 3 · 2 · 2. No venue goes past the Capacity max of 4, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `⚠ OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~15 words each) it holds laptop ~4 · huddle ~4 · conference ~3 · hall ~2 items. At ~6 words each: 4 · 4 · 4 · 4. Ending in a `> …` callout (~15 words): 4 · 3 · 2 · 2. No venue goes past the Capacity max of 4, which holds in every room. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
@@ -22,7 +22,7 @@ Use when the audience needs to compare or scan a small set of options at a glanc
 |---|---|---|---|
 | `title` | a `## ` heading | yes | Slide heading. |
 | `cards` | a list | yes | Each list item becomes one card. Authoring contract: a top-level bullet is the card title (renders bold by default); an indented bullet underneath carries the body text (renders normal weight via the nested-list rule). |
-| `insight` | a `>` blockquote | no | Optional key-insight panel above the cards. |
+| `insight` | a `>` blockquote | no | Optional key-insight panel below the cards. |
 | `body` | a list nested 1 level under an item | no | Body lines nested under an item. `-` or `1.` read the same here: the layout draws them as the item's plain body lines, so the engine hands it a `ul` either way. A list nested a level below is not part of the design: lint warns (`list-depth-unsupported`). |
 
 - `numbered` is not a class: Write the cards as a `1.` list; the corner numbers come from it, and the class adds nothing.

@@ -2,13 +2,13 @@ import { compositionOf, coverSourceRect, effectiveCard, meanRgb } from '../../..
 import { getClassTokens } from '../../lib/slide-directives';
 import { photoRefOf } from './card-ink-pick';
 import { deckImageCardClasses } from './deck-axes';
-import { ensureAssetUrls, studioSamplesBase } from './media-urls';
+import { ensureAssetUrlsFor, studioSamplesBase } from './media-urls';
 
 // The photo-file half of the photo verdict (photo-verdict.ts): for a slide the preview is not showing, the photo's mean
 // color over the part of the frame the card's placement covers, and the fix found for it, kept in the browser so a reload
 // does not ask again. An estimate, but it does not need the preview, which on a phone's Source tab can be showing another
 // slide. Best effort by design: a photo the browser cannot load or read (a relative path, a cross-origin web image) has
-// no answer, and the editor tooltip then says so and offers a solid card, which always reads on a spotlight.
+// no answer, and the editor tooltip then says so and offers a solid card, which always reads on a full-bleed.
 
 const SAMPLE_PX = 24;
 const LOAD_MS = 4000;
@@ -101,7 +101,10 @@ export async function photoUrl(ref: string): Promise<string | null> {
 		const base = studioSamplesBase();
 		return base ? new URL(r.slice('sample:'.length), base).href : null;
 	}
-	if (r.startsWith('asset:')) return (await ensureAssetUrls())[r.slice('asset:'.length)] ?? null;
+	if (r.startsWith('asset:')) {
+		const name = r.slice('asset:'.length).toLowerCase();
+		return (await ensureAssetUrlsFor([name]))[name] ?? null;
+	}
 	if (/^(https?:|data:|blob:)/i.test(r)) return r;
 	return null;
 }

@@ -8,10 +8,10 @@
  * (`redline`'s ins/del band, `checklist`'s state rows, `kpi`'s status pill,
  * `policy-recommendation`'s stance badge), that band on a second own-hue card,
  * and the OKLab ramp stops the BASE derives from a palette's `--seq-500` anchor
- * (`word-cloud spectrum`'s word fills).
+ * (`word-cloud gradient`'s word fills).
  *
  * Born from #1640, when the palette winning the cascade was still a proposal. Five
- * brand palettes' redline runs and the word-cloud spectrum on onyx / concrete / the
+ * brand palettes' redline runs and the word-cloud gradient on onyx / concrete / the
  * four a11y palettes fell sub-threshold the moment it did (#1527, since landed — so
  * those are shipped readings now) — and every gate in the repo stayed green,
  * because contrast-audit checks each ink against `--bg` and never against the
@@ -85,6 +85,12 @@ describe('composed-surface contrast (tools/composed-contrast.js)', () => {
   test('coverage: every theme × mode × surface is scored', () => {
     assert.equal(res.rows.length, themes.length * MODES.length * SURFACES.length);
     assert.ok(themes.length >= 30, `only ${themes.length} themes scanned — the theme scan is broken`);
-    assert.ok(KNOWN_SUB_THRESHOLD.size > 0, 'the frozen baseline is empty — did it get truncated?');
+    // The frozen list may be empty (it is, since 2026-11-30), so "not truncated" means every entry the source
+    // writes was read: count the `['theme|mode|surface', ratio]` rows in its literal and compare.
+    const src = require('node:fs').readFileSync(require.resolve('../../../tools/composed-contrast.js'), 'utf8');
+    const block = src.match(/const KNOWN_SUB_THRESHOLD = new Map\(\[([\s\S]*?)\n\]\);/);
+    assert.ok(block, 'KNOWN_SUB_THRESHOLD is no longer a Map literal; this guard needs re-deriving');
+    const written = (block[1].match(/^\s*\['[^']+\|[^']+\|[^']+',\s*[\d.]+\]/gm) || []).length;
+    assert.equal(KNOWN_SUB_THRESHOLD.size, written, 'the frozen baseline read fewer entries than the source writes');
   });
 });

@@ -10,7 +10,7 @@ source: https://github.com/Laticent/lattice/pull/2400
 
 # A saved finish with no stored recipe keeps its pre-#2400 CSS
 
-Narrowed on 2026-09-28. The original claim, that a Fabricate finish saved before #2400 keeps its
+Narrowed on 2026-09-28. The original claim, that a Foundry finish saved before #2400 keeps its
 old generated CSS until re-saved, does not hold for a finish with a recipe: the Studio library
 rebuilds a finish's CSS from its recipe on every read (`finish-library.ts` `toStudioFinish`), and
 has since #2336 (2026-09-24), before #2400 landed. The saved-finish export test

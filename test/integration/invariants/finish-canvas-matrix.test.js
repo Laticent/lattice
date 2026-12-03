@@ -37,7 +37,7 @@ const { resolveChrome } = require('../../../tools/lib/resolve-chrome');
 const ROOT = path.join(__dirname, '..', '..', '..');
 
 // The canvas modifiers a slide can carry alongside a component class. `''` = none.
-// `cover-light` is the light cover (`cover: light`, lib/core/resolve-cover.js): unlike `light` it
+// `cover-light` is the light cover (`cover-layout: light`, lib/core/resolve-cover-layout.js): unlike `light` it
 // REPLACES the title and closing canvas with `var(--bg)`, as `divider light` does. Its pairs with the
 // scheme registers are listed so a dark deck's light cover is measured too.
 const MODIFIERS = ['', 'dark', 'light', 'print', 'color-light', 'color-system', 'cover-light', 'cover-light dark', 'cover-light print', 'cover-light color-system'];
@@ -138,9 +138,9 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
  * So this arm crosses the canvas-owning frames against EVERY modifier class the bundle
  * uses in a section-subject painting rule, WITH and WITHOUT `dark`. The list is read out
  * of `dist/lattice.css` at run time (see `deriveModifiers`), which is the part that
- * matters: a register added later — a new `spectrum-*`, a new `stamp-*`, a `corners-*` —
+ * matters: a register added later — a new `spectrum-*`, a new `stamp-shape-*`, a `corners-*` —
  * enters this cross on its own. A hand-written list is exactly how (2) and (3) shipped,
- * and a mutant adding `.corners-rounded` to the exclusions passed a hand-listed version
+ * and a mutant adding `.slide-corners-rounded` to the exclusions passed a hand-listed version
  * of this file while breaking seven real rows.
  *
  * THE PINNED SET RECORDS COLORS, NOT NAMES. An earlier revision compared only `cls`, so
@@ -185,8 +185,8 @@ function deriveModifiers(css) {
     visit: 'Rule',
     enter(node) {
       // EVERY section-subject rule, not only the ones that PAINT. Deriving from
-      // painting rules alone was the obvious cut and it is wrong: `corners-rounded`
-      // (the `corners:` register) never appears in a background rule, so a mutant
+      // painting rules alone was the obvious cut and it is wrong: `slide-corners-rounded`
+      // (the `slide-corners:` register) never appears in a background rule, so a mutant
       // excluding it from `--fin-canvas` passed that version of this gate while
       // breaking seven real rows. What matters is whether the engine can stamp the
       // class on a section, not whether that class happens to paint.
@@ -305,7 +305,7 @@ function deriveShapes(css) {
       // `--fin-canvas`. A child shape can only change the verdict by moving one of
       // them. Widening this to "any custom property" was measured and is wrong in the
       // expensive direction: it pulls in the nine bare `section:has(…)` layout rules
-      // (`--coda-host-gap`, `--cards-align`), which move neither side, and because they
+      // (`--coda-host-gap`, `--align-v`), which move neither side, and because they
       // are bare they attach to all 18 frames — a 10x cross that ran 6.5 minutes and
       // then died on a CDP timeout. Redefining a token BOTH sides consume
       // (`--surface-inverse`) cancels out and cannot break the comparison, which is why

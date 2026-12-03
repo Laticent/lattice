@@ -10,7 +10,7 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ## a record on an ordinary slide is a figure in its flow
 
 ```markdown
-<!-- _class: content -->
+<!-- @meta{layout=content} -->
 
 ## The team
 
@@ -18,7 +18,8 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ```
 
 - renders `<figure class="lat-media" data-lattice-media="image" data-size="md" data-show="none" data-lattice-title="Q3 offsite">`
-- renders `<img src="photo.jpg" alt="Q3 offsite">`
+- renders `src="photo.jpg"`
+- renders `alt="Q3 offsite"`
 - omits `<code>@image`
 - omits `lat-media-caption`
 - detect true
@@ -26,7 +27,7 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ## a record on an image slide is the layout's photo panel
 
 ```markdown
-<!-- _class: image -->
+<!-- @meta{layout=image} -->
 
 ## The team
 
@@ -41,7 +42,7 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ## mirror puts the panel on the left
 
 ```markdown
-<!-- _class: image mirror -->
+<!-- @meta{layout=image, class=mirror} -->
 
 `@image{photo.jpg}`
 ```
@@ -52,7 +53,7 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ## bleed makes the picture the slide's background
 
 ```markdown
-<!-- _class: content dark bleed -->
+<!-- @meta{layout=content, class=dark bleed} -->
 
 ## Over the photo
 

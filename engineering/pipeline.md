@@ -450,7 +450,7 @@ slide's own color (`bandIsClear`, `compose.mjs`); anything else drops the vector
 that slide's photo with the edge in it (`edge-ink`). A border bar needs neither, since the section
 clips its content inside the bar. The edge stays in
 the photo when anything's ink can reach it (a finish's pseudo-element layer, an inset shadow over
-the hairline, an outer shadow, a list marker, a full-bleed image), when the slide is clipped or rounded (`corners-rounded`), or
+the hairline, an outer shadow, a list marker, a full-bleed image), when the slide is clipped or rounded (`slide-corners-rounded`), or
 when its geometry is not one the reader models; `LATTICE_PDF_REPORT` names the reason
 (`edge-covered`, `edge-clip-path`, …). Other 1 px rules a finish paints (the frame keyline, an
 inset ring) are drawn with the finish's backdrop, below; when the backdrop stays in the photo, so do
@@ -486,7 +486,7 @@ slide whose page number and title are drawn as text often has no photo at all. A
 the finish's SCREEN face, the look the Studio shows, unless something of the finish stays in the photo,
 which keeps the export face throughout. `--chrome-pdf` still prints the export face.
 
-A group opacity (`backdrop: 40` without a mask, `--backdrop-opacity`, a Fabricate finish's baked
+A group opacity (`backdrop: 40` without a mask, `--backdrop-opacity`, a Foundry finish's baked
 strength) is applied piece by piece: exact for the glow picture, within a level for a texture or fade
 over it. The section's own rings keep full strength, as on screen.
 
@@ -929,7 +929,10 @@ That is why `tools/regression-gate.mjs` compares pixels with a tolerance rather
 than bytes, and why it stays a local spot-check instead of a CI gate.
 
 **Do not read a drift percentage as evidence of a regression** — reproduce it at
-a commit predating the suspected cause first. The numbers, the controls, and how
+a commit predating the suspected cause first (`npm run regress -- --only examples/<name>
+--control` does that on this machine, against the commit the golden was rendered from).
+It is not the browser version: on 2026-11-27, Chrome 157 and 158 wrote byte-identical
+PDFs in the sandbox, and only the raster photo XObjects differed from the runner's golden. The numbers, the controls, and how
 that triage goes wrong are in
 `engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md` §0a.
 
@@ -1107,6 +1110,7 @@ numbers are in the decision note's §9.
 | `render watchdog … wedged` / `Chrome disconnected` | Chrome's renderer crashed mid-render — the emulator fails fast (after one hardened retry with `--disable-gpu --disable-dev-shm-usage`) instead of hanging. Usually environmental; a fresh sandbox renders cleanly. Bump `LATTICE_RENDER_WATCHDOG_MS` (default 90000) only for genuinely huge decks on slow hardware. See `lib/engine/render-guard.js` (#502). |
 | `error: unknown size: <name>` | The `size:` directive isn't a registered `@size` — the error lists the valid names. Fix the typo; the deck no longer renders silently at the wrong geometry (#502). |
 | "no browser" / Puppeteer launch failure | No Chromium resolved. The renderer tries `PUPPETEER_EXECUTABLE_PATH` (explicit, unconditional), then `CHROME_PATH` (when it names a file this process may execute), then puppeteer's cache — `$HOME/.cache/puppeteer` **and every `/home/<user>/.cache/puppeteer`, newest build first, regardless of `HOME`** — then `which`. Overriding `HOME` therefore does not hide the cache. The cloud sandbox's SessionStart hook exports `CHROME_PATH` automatically — if you see this, re-export it (see `engineering/development.md` § "Cloud sandbox"). Setting `PUPPETEER_EXECUTABLE_PATH` pins the browser *unconditionally*: a stale value there fails the render rather than falling back, which is deliberate. |
+| Studio toast "Webpage failed: the step “…” did not finish within 60 s" | One of the waits at the start of the Studio's Webpage export never answered: loading the engine, the theme (the whole `lattice.css`, which the preview never needs), the math fonts, the Library photos, the render, the exporter's import or the player tools. `shareHtmlPlayer` (`docs/src/components/studio/share-export.ts`) runs each one through `exportStep`, which bounds it at `EXPORT_STEP_MS` (60 s) and logs `lattice export +<ms> ms: <step>: started / done / failed`, plus every progress line, to `console.info`. A Playwright trace keeps those lines, so a stalled run names its step. For a deck with math, a stalled `lattice.css` is reported as "load the math fonts", the step that asks for it first (`ensureKatexFaces` shares the theme step's fetch). A retry in the same tab waits on the same stalled fetch, so reload the page. Before the bound, such a stall stayed on "Rendering the deck…" forever (followups.d/3457; the error is pinned by `e2e/share-export-step-bound.spec.ts`). |
 | PDF renders but images/Mermaid are missing | Almost always a stale `dist/` — `npm run build` regenerates every artifact; HARD RULE #2 bars hand-editing `dist/` directly. |
 | Editable `.pptx` on an iPhone shows shapes from other slides (an icon, a pill or a rule where none belongs; a slide's own shape missing) | Apple's viewer, not the file: iPhone Preview and Quick Look keep a cache of each drawn shape that a later slide's shape can reuse, and it changes from one opening to the next. No rewrite of the file stopped it in five variants; the first slide and pictures never bleed. Send the PDF or the plain `.pptx` to a phone. Evidence: `engineering/decisions/2026-11-01-icon-font.md` § 3.6. |
 | PPTX text isn't selectable/editable | By design for the plain `.pptx`: one picture per slide (`lib/export/pptx-export.js`), so it matches the PDF and needs no `soffice`/LibreOffice. For real text boxes, export with `--editable` (the Studio's Editable text switch runs the same capture); Calco writes each paragraph as a text box and keeps charts, diagrams and equations in the picture. See **`.odp` and `--editable` go through Calco** above. Don't work around it in Markdown. |

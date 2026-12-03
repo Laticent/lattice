@@ -191,7 +191,7 @@ const VARIANT_DECL_IGNORE = new Map([
   // every family member; checklist only re-tints its row ground under it so the ground follows the inverted role.
   ['checklist', new Set(['heat'])],
   // `left`: legacy alias of `mirror` (base.modifiers.css). The others are DECK-REGISTER classes
-  // (`rule:` → resolve-rule.js, `trim-spectrum:` → resolve-spectrum.js) that the card's divider reads
+  // (`heading-rule:` → resolve-heading-rule.js, `trim-spectrum:` → resolve-spectrum.js) that the card's divider reads
   // so it follows the deck's and the slide's own settings; they are not image variants.
   // `image-card-5` … `image-card-95` are the in-between backing levels (resolve-image-card.js BACKING_LEVELS):
   // one axis, documented once under `image-card-solid`/`-soft`/`-sheer`/`-clear`. Declaring each would add
@@ -1877,8 +1877,8 @@ const SANCTIONED_MONO_FONTS = [
   {
     file: 'lib/plugins/function-plot/function-plot.styles.css',
     selector: 'functionplot',
-    count: 2,
-    why: 'function-plot axis/tick notation, and its error surface.',
+    count: 1,
+    why: 'function-plot error surface: it quotes the author\'s config, which must read as typed. Its axis text takes --chart-text-face, the chart voice.',
   },
   {
     file: 'lib/plugins/math/math.styles.css',
@@ -3045,7 +3045,13 @@ const SANCTIONED_TYPE_SIZE_MODIFIERS = [
     file: 'lib/base/base.sketch.css',
     modifier: 'sketch',
     count: 1,
-    why: 'Size-neutral, and a deck-wide mode. `section.sketch.split-panel .panel-right :is(p, li, strong)` holds --fs-body, the size split-panel.styles.css already gives those right-panel lines (:145, :147, :197), so it changes no size; it outranks the hand face\'s own sizing. The gate sees it since `sketch` joined MODIFIER_GROUPS through lib/base/base.manifest.json (the `mode` group, W5 of 2026-11-19-deterministic-authoring-audit.md).',
+    why: 'Size-neutral, and a deck-wide drawing. `section:is(.sketch, .sketch-headings).split-panel .panel-right :is(p, li, strong)` holds --fs-body, the size split-panel.styles.css already gives those right-panel lines (:145, :147, :197), so it changes no size; it outranks the hand face\'s own sizing. The gate sees it since `sketch` joined MODIFIER_GROUPS through lib/base/base.manifest.json (the `drawing` group, W5 of 2026-11-19-deterministic-authoring-audit.md).',
+  },
+  {
+    file: 'lib/base/base.sketch.css',
+    modifier: 'sketch-headings',
+    count: 1,
+    why: 'The same rule as the `sketch` entry above: since Q5 (2026-11-28) `drawing: sketch-headings` stamps one class, so every sketch rule names both classes, and the gate sees the second one.',
   },
 ];
 
@@ -3148,7 +3154,17 @@ function subjectClasses(selector) {
 }
 
 const TYPE_ROLE_TOKEN = /^--(fs-[a-z0-9-]+|venue-meta-lift|venue-compact-lift)$/;
-const RUNG_RULE = /^section\.(venue|scale)-[a-z0-9]+$/;
+// A rung is `section.venue-*` / `section.scale-*`, and (handheld venues, fit-everywhere-model.md §18)
+// a venue rung narrowed to shape families, `section.venue-x:where([data-family="…"], …)`, or a
+// family's DEFAULT venue, `section:where([data-family="…"]):not(.venue-…, …)`, which applies only
+// where the slide names no venue. The family part is in :where() so it adds no weight; nothing
+// else may follow it, so a rung cannot smuggle in a component or a modifier. The default's :not()
+// may also name `.chart-frame` and then `.keeps-laptop`, and only those: a chart keeps laptop until
+// charts reflow for a phone (owner, 2026-11-13; fit-everywhere-model.md §21), and so do code and math
+// slides (owner, 2026-11-16, §25; lib/core/resolve-venue.js `laptopKeepingToken`). Excluding a class
+// only narrows where the default applies, so it cannot raise any slide's size.
+const FAMILY_WHERE = String.raw`:where\(\[data-family="[a-z]+"\](?:,\s*\[data-family="[a-z]+"\])*\)`;
+const RUNG_RULE = new RegExp(String.raw`^section(?:\.(?:venue|scale)-[a-z0-9]+(?:${FAMILY_WHERE})?|${FAMILY_WHERE}:not\(\.venue-[a-z0-9]+(?:,\s*\.venue-[a-z0-9]+)*(?:,\s*\.chart-frame)?(?:,\s*\.keeps-laptop)?\))$`);
 const isPseudoElement = (sel) => /::?(before|after|marker|placeholder)\b/.test(sel);
 
 /** The type-size context the gate reads: component names, each component's own variant
@@ -3777,6 +3793,17 @@ const CANONICAL_LAYER_ORDER = [
 const SANCTIONED_KATEX_ONLY = [
   {
     file: 'lib/components/math/math/math.styles.css',
+    selector: 'section.math:where([data-family="square"], [data-family="tall"], [data-family="strip"]) .katex-display > .katex',
+    why:
+      'KaTeX-only by design. It lifts KaTeX\'s own `white-space: nowrap` on display math so an equation '
+      + 'wraps at the slide\'s real width off 16:9, at the safe points `breakableTex` leaves (owner, '
+      + '2026-11-06). The wrap is between KaTeX\'s inline `.base` groups; marp-core\'s MathJax emits one '
+      + 'SVG per equation, which no white-space rule can break, so a mjx- half would match a box with '
+      + 'nothing to wrap. The display SIZE is paired: `--math-display` reaches both through every '
+      + 'variant\'s `:is(.katex-display > .katex, mjx-container[display="true"] > svg)` rule.',
+  },
+  {
+    file: 'lib/components/math/math/math.styles.css',
     selector: 'section.math.form.compare > .cell-stage .katex .katex-mathml',
     why:
       'KaTeX-only by design. This pins KaTeX\'s hidden MathML alternative out of the '
@@ -4401,9 +4428,17 @@ function decodeCssEscapes(value) {
  * introduced this gate was open, and three published measurements went stale during one
  * session. That is the argument for the gate, and the reason it now derives the number at
  * run time rather than carrying a calibration somebody has to re-check.
+ *
+ * RE-SET 2026-11-27 (owner, D3 A on #3575; `2026-11-27-claude-md-index.md`). CLAUDE.md became a
+ * 3,757-token index: each HARD RULE is a one-line anchor, and the full text moved word for word
+ * to `engineering/hard-rules.md` and `engineering/operating-mode.md`. The owner chose that trade
+ * over the "zero reads" argument above, because every session AND every subagent pays the
+ * resident text, while a rule's section is one `sed -n` of a median 282 tokens. The ceiling is
+ * the index plus the owner's usual +20% headroom: 4,500. Growth past it means rule text is
+ * creeping back into the index; it belongs in the pointed-to doc.
  */
 const ROUTER_FILE = 'CLAUDE.md';
-const ROUTER_TOKEN_CEILING = 16500;
+const ROUTER_TOKEN_CEILING = 4500;
 
 /** The router's exact o200k_base token count. Requires the tokenizer lazily — see above. */
 function routerTokenCount(text) {
@@ -4419,11 +4454,11 @@ function checkRouterBudget(errors) {
   if (tokens <= ROUTER_TOKEN_CEILING) return;
   errors.push(
     `${ROUTER_FILE} is ${tokens} o200k_base tokens (${Buffer.byteLength(text)} bytes), over the ` +
-    `${ROUTER_TOKEN_CEILING}-token ceiling (#1896). Every session pays this file unconditionally, ` +
-    'before any tool call. Raise the ceiling in the PR WITH the trade it buys, or trade something ' +
-    'out — and do not "fix" it by routing text behind a pointer: the file is on the cheap side of ' +
-    'the read boundary, so moving resident text out buys tokens by spending a read, which #1897 ' +
-    'measured as the expensive half. ROUTER_TOKEN_CEILING is in tools/check-ownership.js.',
+    `${ROUTER_TOKEN_CEILING}-token ceiling (#1896, re-set on #3575). Every session and every ` +
+    'subagent pays this file unconditionally, before any tool call. CLAUDE.md is an index: put the ' +
+    'rule text in the pointed-to doc (engineering/hard-rules.md, engineering/operating-mode.md) and ' +
+    'keep a one-line anchor here. Raise the ceiling in the PR WITH the trade it buys, and only on ' +
+    "the owner's word. ROUTER_TOKEN_CEILING is in tools/check-ownership.js.",
   );
 }
 
@@ -4937,7 +4972,7 @@ const SANCTIONED_FALLBACK_READS = [
       '120-127). The step ink is OPTIONAL by design: a palette names one only when its one curated ink does not clear ' +
       'its darker dark-face critical band (the a11y palettes name black). Without one the read lands on --fail-on-mark, ' +
       'the fail ink, which is the same text-on-the-fail-fill contract and the exact ink main painted this number with, ' +
-      'so a palette that does not name one keeps its behavior. Held by marks-css.test.js (4.5:1 on both faces of every ' +
+      'so a palette that does not name one keeps its behavior. Held by chart-finish-css.test.js (4.5:1 on both faces of every ' +
       'a11y palette).',
   },
   ...Array.from({ length: 12 }, (_, i) => ({
@@ -5286,6 +5321,13 @@ function checkAdaptDeclarations(manifests, errors) {
   // the whole square tier was silently inert. Matching the attribute (not the
   // at-rule) is what keeps this gate seeing real reflow.
   const FAMILY_REFLOW = /\[data-family\s*=/;
+  // The TEXT-ROOM rule (lib/base/base.elements.css, beside `container-name: lattice`): a width
+  // query on the slide in `em` of its body size, which reflows by the characters a line holds.
+  // It is not the retired aspect-ratio query: a width in `em` is exactly the content-box
+  // measure #1218 found unsuitable for SHAPE and is the right one for TEXT. A component that
+  // moved its family rules onto it still ships per-box layouts, so it counts as CSS reflow
+  // (engineering/decisions/2026-10-28-fit-everywhere-model.md §13).
+  const TEXT_ROOM_REFLOW = /@container\s+lattice\s*\(\s*width\s*</;
   // The shared chart-frame CSS carries a family reflow rule that restructures
   // `.chart-body` on tall boxes for EVERY chart-frame member — so a chart's reflow
   // can live there, not in its own styles.css. The anti-drift rule must see it, or a
@@ -5316,14 +5358,15 @@ function checkAdaptDeclarations(manifests, errors) {
     const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
     let css = cssPath ? stripComments(readCssSource(cssPath)) : '';
     if (manifestBucket(m) === 'chart') css += `\n${stripComments(chartFamilyCss)}`;
-    const hasContainerReflow = FAMILY_REFLOW.test(css);
+    const hasContainerReflow = FAMILY_REFLOW.test(css) || TEXT_ROOM_REFLOW.test(css);
     // orientation defaults to BOTH when omitted (the manifest's documented default).
     const orientation = Array.isArray(m.orientation) ? m.orientation : ['landscape', 'portrait'];
 
     if (hasContainerReflow && mode !== 'reflow') {
       errors.push(
         `${m.name}: declares adapt.mode "${mode}" but its CSS uses \`[data-family=…]\` ` +
-        `(family reflow) — must be "reflow". Fix the manifest or remove the family rule.`,
+        `or a text-room \`@container lattice (width < …)\` rule (box reflow) — must be "reflow". ` +
+        `Fix the manifest or remove the rule.`,
       );
     }
     // …AND THE OTHER DIRECTION. The check above only ever caught CSS-without-a-
@@ -5387,8 +5430,8 @@ function checkAdaptDeclarations(manifests, errors) {
     const paneReflow = m.hosts === 'panes';
     if (mode === 'reflow' && !cssReflow && !transformReflow && !mermaidReflow && !splitReflow && !paneReflow) {
       errors.push(
-        `${m.name}: declares adapt.mode "reflow" but ships NONE of the four mechanisms — ` +
-        `no \`[data-family=…]\`/\`[data-orientation=…]\` CSS, no orientation-branching ` +
+        `${m.name}: declares adapt.mode "reflow" but ships NONE of the reflow mechanisms — ` +
+        `no \`[data-family=…]\`/\`[data-orientation=…]\`/text-room \`@container lattice (width < …)\` CSS, no orientation-branching ` +
         `*.transform.js, no mermaid reorient, no carousel \`split.strategy\` reshape. ` +
         `It has one composition and paints it in every ` +
         `box, while the manifest tells authoring agents it adapts. Either ship the reflow, or ` +
@@ -6071,7 +6114,7 @@ const SANITIZE_CALL = /sanitizeSlideHtml\s*\(/;
 // and everything after it is parsed as MARKUP in the live, same-origin, un-sandboxed
 // frame, no matter how well the slide HTML beside it was sanitized. Measured in Chromium
 // 131: `</style>` alone runs script; closing the CSS comment with `*​/` alone does not.
-// A theme's `description` reaches this string model-populated (Fabricate seeds it from
+// A theme's `description` reaches this string model-populated (Foundry seeds it from
 // the reply), so the input is untrusted by construction.
 //
 // The gate therefore checks BOTH channels, and they are independent: a builder with no
@@ -7174,8 +7217,9 @@ const SANCTIONED_EOL_BOUNDARIES = [
        + 'pass or fail a preset nobody chose.',
   },
   {
-    file: 'tools/lint-deck.js',
-    why: 'the file read. Without it a Windows author got DIFFERENT LINT ADVICE for identical '
+    file: 'lib/cli/lint-deck.js',
+    why: 'the file read behind `lattice lint` and `npm run lint:deck` (it moved out of tools/ so the '
+       + 'published CLI ships it). Without it a Windows author got DIFFERENT LINT ADVICE for identical '
        + 'content — the lint is a reader like any other.',
   },
   {
@@ -7205,6 +7249,12 @@ const SANCTIONED_EOL_BOUNDARIES = [
     why: 'the deck read in exportMarp(). #1388: this ingest was never normalized, so a BOM\'d or '
        + 'CRLF deck exported to a Marp bundle in the wrong palette — #1349 recurring one file '
        + 'over, at the ninth ingest, because the gate that was supposed to catch it did not exist.',
+  },
+  {
+    file: 'tools/vscode-harness/kit-deck.mjs',
+    why: 'the deck read that turns a repo deck into a kit deck for the VS Code harness. It rewrites `theme:` in '
+       + 'the front matter it anchors on `^---`, so a BOM\'d or CRLF deck would keep its own palette and reach the '
+       + 'preview unstyled: the harness would then measure the wrong surface.',
   },
   {
     file: 'tools/export-chart-svg.js',
@@ -8620,15 +8670,6 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
       'The player\'s Node adapter rewrites `url()`s the exported document already holds (a deck-relative asset to its baked `data:` URI). It maps an address to the same file\'s bytes and invents none; plugin output reaches it only after the door dropped every address a plugin invented (`doorFilterAttr`).',
   },
   {
-    file: 'lib/export/marp-bundle.js',
-    reads: ['regex'],
-    sinks: { 'attribute-template': 2 },
-    guards: 0,
-    guard: 'none',
-    why:
-      'Export-to-Marp writes the bundle\'s own fixed runtime `<script src>` list (`RUNTIME_SCRIPT_SRCS`, constants in this file) and, since 2026-11-10, one fixed `<link rel="stylesheet" href>` to its own VS Code-shaped stylesheet (`VSCODE_LINK` from the constant `VSCODE_STYLESHEET`, engineering/decisions/2026-11-10-marp-vscode-theme-stubs.md); its regexes read the deck\'s markdown SOURCE, not a rendered slide. No plugin runs in that path, and neither address comes from page text.',
-  },
-  {
     file: 'lib/export/player-assets.mjs',
     reads: ['regex'],
     sinks: { 'css-url': 1 },
@@ -8982,29 +9023,23 @@ const SANCTIONED_SPINE_READERS = Object.freeze([
   { file: 'lib/core/payload-elision.js', shape: 'url-reader', count: 1, why: 'NOT A FETCH DECISION: `OPENER` asks whether a `data:` URI\'s base64 opens where a URL value does (`](`, `url(`, `=`), only to decide which runs the readers may skip and put back; a run it rejects is read whole. The web-image blocker (`blockWebImages`) does not consult it and reads every character (PR #3153).' },
   { file: 'lib/authoring/lint-core.js', shape: 'url-reader', count: 1, why: 'A PREFILTER: `findWebMarkup` skips a deck that holds no tag, no `url(`, no `style:` and no Mermaid fence; everything it lets through is read with `scanHtml` and `cssRefSpans`. A miss here would skip a deck that holds no such text.' },
   { file: 'lib/authoring/lint-core.js', shape: 'attr-reader', count: 1, why: 'LINT, NOT AN ADDRESS: `author-script-defers` tells an inline `<script>` from one with a `src`; it reads no address.' },
-  { file: 'docs/src/lib/calco/picture.ts', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: Calco tests a computed background for the presence of a picture, to pick a tone; a presence test, never a fetch decision.' },
-  { file: 'docs/src/lib/calco/reader.ts', shape: 'url-reader', count: 4, why: 'ENGINE-WRITTEN: Calco reads computed styles of the rendered slide (a picture present, an SVG data: mask) to build native shapes; the render already blocked.' },
   { file: 'lib/export/html-player.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: matches the `--background-image:"url(\\"file://…\\")"` marker the engine writes for a local picture, to inline it.' },
   { file: 'lib/export/player-core.mjs', shape: 'url-reader', count: 3, why: 'ENGINE-WRITTEN: two skip url() tokens while minifying the player\'s own sheet; one reads the `@font-face` urls of the player\'s own fonts.' },
   { file: 'lib/export/player-core.mjs', shape: 'attr-reader', count: 1, why: 'A REPORT, not a guard: lists the `file://` `<script src>` addresses the player export removes, for its report; a parse pass removes every script, which is the guard.' },
-  { file: 'lib/plugins/mermaid/mermaid.draw-shim.mjs', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: reads Mermaid\'s own `@font-face` src in its own sheet.' },
   // ── Refusals that fail closed on any url() ──
   { file: 'lib/core/door-attr.mjs', shape: 'url-reader', count: 1, why: 'A SECOND WALL: the door keeps an inline style declaration only when this pattern finds no `url(` (it misses an escaped `u\\72l(`); the wall that decides is `cssRefTargets`, which reads every address with the shared reader before this runs (`doorFilterAttr`).' },
   { file: 'lib/core/rough-ink-dom.js', shape: 'url-reader', count: 2, why: 'FAILS CLOSED: rough ink skips any element whose fill or background holds a url().' },
   { file: 'docs/src/lib/anima/schema.ts', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: an animation color holding `url(` or `image(` is refused outright.' },
-  { file: 'docs/src/lib/vetrina/theme.ts', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: a walkthrough theme value holding `url(`, `image(` or `expression(` is refused outright.' },
-  { file: 'lib/core/url-scheme.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED (2026-11-05): `cssUrlVerdict` refuses any value with a backslash before its pattern reads it, so an escaped `u\\72l(` or scheme is refused by the reader itself, whatever its caller checks. Kept off `cssRefSpans` because url-scheme.js is dependency-free (the engine, the runtime and the linter load it) and the engine does not carry the CSS parser (+5.1 KB gzip on every route). test/unit/core/url-scheme.test.js.' },
-  { file: 'lib/core/decl-value-safe.js', shape: 'url-reader', count: 3, why: 'FAILS CLOSED: `realDeclValueIsSafe` (moved out of lib/engine/slides.js so the placed-picture rule shares it) admits a `backgroundImage` directive only in three plain url() shapes; anything else is dropped with a diagnostic.' },
+  { file: 'docs/src/lib/vetrina/theme.ts', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: a walkthrough theme value holding any fetching function (`url(`, `image(`, `image-set(`, `cross-fade(`, `src(`, `element(`, `paint(`) or `expression(`, or any backslash (an escape spells any of them), is refused outright (Segno P5c PR 2).' },
+  { file: 'lib/core/url-scheme.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED (2026-11-05): `cssUrlVerdict` refuses any value with a backslash before its pattern reads it, so an escaped `u\\72l(` or scheme is refused by the reader itself, whatever its caller checks. Kept, reviewed in Segno P5c: a token read would accept more (a `url(` inside a string), so moving it loosens a #22 check for no accuracy. Beside `realDeclValueIsSafe`, which every caller pairs it with, it fails closed against the CSS tokenizer (test/unit/core/slide-value-readers-differential.test.js). test/unit/core/url-scheme.test.js.' },
+  { file: 'lib/core/decl-value-safe.js', shape: 'url-reader', count: 3, why: 'FAILS CLOSED: `realDeclValueIsSafe` (moved out of lib/engine/slides.js so the placed-picture rule shares it) admits a `backgroundImage` directive only in three plain url() shapes; anything else is dropped with a diagnostic. Kept, reviewed in Segno P5c (an anchored refusal; a token read would accept more), and held to the CSS tokenizer by test/unit/core/slide-value-readers-differential.test.js, which found an open `[` block it let through.' },
   { file: 'lib/core/css-scan.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: the theme gate classifies an `@import` target as a theme name, a data: url or `other`, and refuses `other`; its address reads are the shared reader (P2).' },
   { file: 'lib/engine/css.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: theme assembly drops every `@import` but `lattice` from a registered theme.' },
   // ── Lattice's own assets ──
   { file: 'lib/core/css-url.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: the runtime\'s first-url() reader for the engine\'s own picture styles (data: and relative), a linear scan written for WebKit (2026-11-03-pictures-at-drawn-size.md); it decides a size, not a fetch.' },
-  { file: 'lib/export/katex-inline.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: inlines KaTeX\'s own `fonts/*.woff2` in its own stylesheet.' },
-  { file: 'lib/export/marp-bundle.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: rewrites Lattice\'s own `fonts/…` paths in the bundled stylesheet.' },
   { file: 'lib/export/marp-bundle.js', shape: 'attr-reader', count: 2, why: 'OWN ASSETS: strips Lattice\'s own runtime `<script src>` tags from the Marp bundle, and (2026-11-10) the one `<link rel="stylesheet" href>` to its own VS Code stylesheet, matched against the exact list of its own file names (`lattice-vscode.css`, the kit\'s `lattice-vscode-min.css`).' },
   { file: 'lib/export/marp-bundle-html.js', shape: 'attr-reader', count: 2, why: 'OWN ASSETS: matches Lattice\'s own runtime `<script src>` lines, and the one `<link rel="stylesheet">` to the bundle\'s own VS Code-shaped stylesheet (2026-11-10), each against an exact list of the bundle\'s own file names, to let them through.' },
   { file: 'lib/export/player-assets.mjs', shape: 'url-reader', count: 1, why: 'OWN ASSETS: finds `data:` urls in the player\'s own CSS, to deduplicate them.' },
-  { file: 'lib/export/player-fonts.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: reads the player\'s own `data:font/woff2` faces.' },
   { file: 'lib/export/player-images.mjs', shape: 'url-reader', count: 1, why: 'OWN ASSETS: finds `data:image` urls in the player\'s own CSS, to deduplicate them.' },
   { file: 'lib/fonts/face-css.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: reads the `src` of Lattice\'s own bundled `@font-face` rules.' },
   { file: 'lib/export/deck-assets.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: finds `asset:` names a deck references (the host\'s own map); it reads no web address.' },
@@ -9101,7 +9136,9 @@ function checkSecuritySpineCensus(errors, sanctions = SANCTIONED_SPINE_READERS, 
 //   clock-assert    F1  an assertion (`expect(…)`, `assert(…)`, `assert.x(…)`) whose arguments read a clock
 //                       (`performance.now()`, `Date.now()`, `process.hrtime`) directly, or through a variable or a
 //                       function the same file built from one: `const ratio = best(poisoned) / best(clean)` where
-//                       `poisoned` times a call is caught.
+//                       `poisoned` times a call is caught. Also a timing a function returns under a key, read back
+//                       by destructuring or off the call: `return { f, ms: performance.now() - t }`, then
+//                       `const { ms } = timed(h)` or `timed(h).ms` (added 2026-11-28; the other keys stay clean).
 //                       Also a timing the page measured itself: the `.duration` of a value built from
 //                       `performance.getEntries*()`, a key copied from one (`({ ms: m.duration })`, then `worst.ms`), or
 //                       a value that is one (`entries.map((e) => e.duration)`). An `expect`'s message argument is not read.
@@ -9141,7 +9178,9 @@ function checkSecuritySpineCensus(errors, sanctions = SANCTIONED_SPINE_READERS, 
 // (2026-11-06): a new hit fails, a file new to the baseline fails, and so does a count the baseline overstates, so the
 // list can only shrink. followups.d/3045-p1-flaky-test-audit.md drives it to empty.
 //
-// Known limits: a timing is followed through a declaration's initializer (a name resolves to its nearest enclosing
+// Known limits: a timing returned under a key is followed into an object destructuring (`const { ms } = timed(h)`) and a
+// `.key` read off the call or a name bound to it, not into an array pattern, a nested pattern, `timed(h)['ms']` or a
+// method's result (`o.timed().ms`); a timing is followed through a declaration's initializer (a name resolves to its nearest enclosing
 // declaration), not through an assignment, a `.push` or a `.map`, nor into another module; a clock compared without a
 // subtraction (`expect(performance.now()).toBeLessThan(start + 5)`) and `process.hrtime(start)` are not seen; a count
 // cannot tell one sleep swapped for another in the same file; a file not yet committed is not read; a tree-write follows
@@ -9192,15 +9231,32 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
   const isScope = (n) => ts.isSourceFile(n) || ts.isBlock(n) || ts.isFunctionLike(n) || ts.isModuleBlock(n) || ts.isCaseBlock(n);
   const scopeOf = (n) => { let p = n.parent; while (p && !isScope(p)) p = p.parent; return p; };
   const declsIn = new Map(); // scope node -> Map(name -> init)
+  const boundIn = new Map(); // scope node -> Map(name -> BindingElement), the timing census's alone
   const declare = (scope, name, init) => { if (!declsIn.has(scope)) declsIn.set(scope, new Map()); declsIn.get(scope).set(name, init); };
   each(sf, (n) => {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) declare(scopeOf(n), n.name.text, n.initializer);
     else if (ts.isFunctionDeclaration(n) && n.name && n.body) declare(scopeOf(n), n.name.text, n.body);
+    // `const { f, ms } = timed(html)`: each name is its own binding, decided by its key (below).
+    // Kept apart from `declsIn`, so every other shape's `resolve` reads such a name as unresolved, as before.
+    else if (ts.isBindingElement(n) && ts.isIdentifier(n.name) && ts.isObjectBindingPattern(n.parent) && ts.isVariableDeclaration(n.parent.parent) && n.parent.parent.initializer) {
+      const scope = scopeOf(n.parent.parent);
+      if (!boundIn.has(scope)) boundIn.set(scope, new Map());
+      boundIn.get(scope).set(n.name.text, n);
+    }
   });
   const resolve = (id) => {
     for (let p = id.parent; p; p = p.parent) {
       const m = isScope(p) ? declsIn.get(p) : null;
       if (m?.has(id.text)) return m.get(id.text);
+    }
+    return null;
+  };
+  // `resolve`, plus the names a destructuring binds: the timing census follows a duration into `const { ms } = timed(h)`.
+  const resolveTimed = (id) => {
+    for (let p = id.parent; p; p = p.parent) {
+      if (!isScope(p)) continue;
+      if (declsIn.get(p)?.has(id.text)) return declsIn.get(p).get(id.text);
+      if (boundIn.get(p)?.has(id.text)) return boundIn.get(p).get(id.text);
     }
     return null;
   };
@@ -9215,11 +9271,53 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
     each(node, (c) => {
       if (hit) return;
       if (alsoClock && isClockRead(c)) hit = true;
-      else if (ts.isIdentifier(c)) { const d = resolve(c); if (d && set.has(d)) hit = true; }
+      else if (ts.isIdentifier(c)) { const d = resolveTimed(c); if (d && set.has(d)) hit = true; }
     });
     return hit;
   };
   const isStamp = (node) => touches(node, stamps, true);
+  // A duration handed back under a KEY: `const timed = (h) => { const t = performance.now(); …; return { f, ms:
+  // performance.now() - t }; }`, then `const { ms } = timed(h)` or `timed(h).ms`. An object literal passes no duration on
+  // as a whole (below), so the census follows the key: the keys a function returns a duration under, and the keys of the
+  // value a call to it (or a name bound to one) holds. The stopwatch in slide-facts.test.js was this shape and the census
+  // did not see it (2026-11-28).
+  const unwrap = (e) => { while (e && (ts.isParenthesizedExpression(e) || ts.isAwaitExpression(e) || ts.isAsExpression?.(e) || ts.isNonNullExpression(e))) e = e.expression; return e; };
+  const fnOfInit = (init) => (init && ts.isBlock(init) && ts.isFunctionLike(init.parent) ? init.parent : init && ts.isFunctionLike(unwrap(init)) ? unwrap(init) : null);
+  const durationKey = (n) => (n && (ts.isIdentifier(n) || ts.isStringLiteral(n)) ? n.text : null);
+  const returnedDurationKeys = (fn) => {
+    const keys = new Set();
+    const fromObject = (o) => {
+      o = unwrap(o);
+      if (!o || !ts.isObjectLiteralExpression(o)) return;
+      for (const p of o.properties) {
+        if (ts.isPropertyAssignment(p) && durationKey(p.name) && hasDuration(p.initializer)) keys.add(durationKey(p.name));
+        else if (ts.isShorthandPropertyAssignment(p)) { const d = resolve(p.name); if (d && durations.has(d)) keys.add(p.name.text); }
+      }
+    };
+    if (!fn.body) return keys;
+    if (!ts.isBlock(fn.body)) { fromObject(fn.body); return keys; }
+    const walk = (c) => {
+      if (ts.isFunctionLike(c) && c !== fn) return;
+      if (ts.isReturnStatement(c) && c.expression) fromObject(c.expression);
+      c.forEachChild(walk);
+    };
+    fn.body.forEachChild(walk);
+    return keys;
+  };
+  const NO_KEYS = new Set();
+  const durationKeysOf = (expr, seen = new Set()) => {
+    const e = unwrap(expr);
+    if (!e || seen.has(e)) return NO_KEYS;
+    seen.add(e);
+    if (ts.isCallExpression(e) && ts.isIdentifier(e.expression)) {
+      const fn = fnOfInit(resolve(e.expression));
+      return fn ? returnedDurationKeys(fn) : NO_KEYS;
+    }
+    if (ts.isIdentifier(e)) { const d = resolve(e); return d && !ts.isBindingElement(d) && !fnOfInit(d) ? durationKeysOf(d, seen) : NO_KEYS; }
+    return NO_KEYS;
+  };
+  const isKeyedDuration = (c) => ts.isPropertyAccessExpression(c) && durationKeysOf(c.expression).has(c.name.text);
+  const isBoundDuration = (b) => durationKeysOf(b.parent.parent.initializer).has(durationKey(b.propertyName) ?? b.name.text);
   // An object or array literal does not pass a duration on (`return { settled, settledMs }` would taint every assertion on
   // `settled`), and a function is a duration only when it RETURNS one, not when it merely measures one inside.
   const hasDuration = (node) => {
@@ -9227,7 +9325,8 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
     const walk = (c) => {
       if (hit || ts.isObjectLiteralExpression(c) || ts.isArrayLiteralExpression(c)) return;
       if (ts.isBinaryExpression(c) && c.operatorToken.kind === ts.SyntaxKind.MinusToken && isStamp(c.left) && isStamp(c.right)) { hit = true; return; }
-      if (ts.isIdentifier(c)) { const d = resolve(c); if (d && durations.has(d)) { hit = true; return; } }
+      if (isKeyedDuration(c)) { hit = true; return; }
+      if (ts.isIdentifier(c)) { const d = resolveTimed(c); if (d && durations.has(d)) { hit = true; return; } }
       if (ts.isFunctionLike(c) && c !== node) return; // a nested function's body is its own question
       c.forEachChild(walk);
     };
@@ -9248,10 +9347,11 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
     return hit;
   };
   const isDuration = (init) => {
+    if (ts.isBindingElement(init)) return isBoundDuration(init);
     const fn = ts.isBlock(init) && ts.isFunctionLike(init.parent) ? init.parent : ts.isFunctionLike(init) ? init : null;
     return fn ? returnsDuration(fn) : hasDuration(init);
   };
-  const inits = [...declsIn.values()].flatMap((m) => [...m.values()]);
+  const inits = [...declsIn.values(), ...boundIn.values()].flatMap((m) => [...m.values()]);
   for (let grew = true; grew; ) {
     grew = false;
     for (const init of inits) {
@@ -10169,13 +10269,14 @@ function checkPlatformSuites(errors, registryPath = path.join(ROOT, '.github', '
       errors.push(`${at}: only a suite that serves the prebuilt docs site can set \`"docs_site": true\`: an iOS Simulator suite (its \`run\` calls docs/scripts/ios-safari/run.sh) or a Playwright suite whose \`run\` sets E2E_PREBUILT=1.`);
     }
     if ('on_pull_request' in s && typeof s.on_pull_request !== 'boolean') {
-      errors.push(`${at}: \`on_pull_request\` must be true or false (false: nightly and dispatch only).`);
+      errors.push(`${at}: \`on_pull_request\` must be true or false (false: never on a pull request; the workflow is dispatch-only since 2026-11-27).`);
     }
-    // The iOS Simulator suites run nightly and on dispatch only (decisions/2026-10-29-ci-job-tiers.md). The planner derives
+    // The iOS Simulator suites never run on a pull request (decisions/2026-10-29-ci-job-tiers.md; and since 2026-11-27 the
+    // whole workflow is dispatch-only). The planner derives
     // that from the command (tools/platform-suites-plan.js offPullRequest), so a new iOS suite stays off pull requests with
     // no flag; this refuses the one entry that would read as the opposite.
     if (typeof s.run === 'string' && /docs\/scripts\/ios-safari\/run\.sh/.test(s.run) && s.on_pull_request === true) {
-      errors.push(`${at}: an iOS Simulator suite (its \`run\` calls docs/scripts/ios-safari/run.sh) cannot set \`"on_pull_request": true\` — it runs nightly and on dispatch, never on a pull request (engineering/decisions/2026-10-29-ci-job-tiers.md).`);
+      errors.push(`${at}: an iOS Simulator suite (its \`run\` calls docs/scripts/ios-safari/run.sh) cannot set \`"on_pull_request": true\` — it never runs on a pull request (engineering/decisions/2026-10-29-ci-job-tiers.md).`);
     }
     if (typeof s.why !== 'string' || s.why.trim().length < 20) {
       errors.push(`${at}: \`why\` must say what this suite proves that Linux cannot (at least a sentence).`);
@@ -10193,7 +10294,7 @@ function checkPlatformSuites(errors, registryPath = path.join(ROOT, '.github', '
 }
 
 // ── HARD RULE #24: OpenRouter budget — our paid key stays off the site AND out of tests ──
-// Two separate invariants (engineering/workflow.md §OpenRouter budget):
+// Two separate invariants (engineering/workflow/openrouter.md §OpenRouter budget):
 //   1. NO EXPOSURE — our server-side OPEN_ROUTER_KEY must never reach the deployed site.
 //      docs/ is a STATIC bundle shipped to the browser; the Playground uses the USER's own
 //      OpenRouter key via OAuth (bring-your-own-key), so docs/ has zero reason to name our
@@ -10219,16 +10320,19 @@ const OPENROUTER_SCAN_EXEMPT = new Set(['test/unit/cli/check-ownership.test.js']
 // onset by concurrency and packed-request cuts; on demand, opt-in, prints its spend and refuses a
 // plan above --max-usd (owner-approved small run, 2026-11-11).
 // tools/agent-pack-eval.mjs: does the agent pack make a model write a good deck? Opt-in
-// (OPENROUTER_ALLOW_SPEND=1), prints its cost, run nightly by agent-pack-eval-nightly.yml
-// (engineering/decisions/2026-11-17-agent-pack.md §4.5).
-const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs'];
+// (OPENROUTER_ALLOW_SPEND=1), stops hard at --max-usd (USD 1 unless set), prints OpenRouter's cost,
+// run nightly by agent-pack-eval-nightly.yml (engineering/decisions/2026-11-17-agent-pack.md §4.5, §4.10).
+const SANCTIONED_OPENROUTER_SPENDERS = ['tools/component-gen-eval.mjs', 'tools/generate-voice-samples.mjs', 'tools/record-lesson-voice.mjs', 'tools/intent-bakeoff/judge-eval.mjs', 'tools/probe-picture-tokens.mjs', 'tools/tts-bench.mjs', 'tools/agent-pack-eval.mjs', 'tools/stop-billing-probe.mjs'];
+// tools/stop-billing-probe.mjs: measures how OpenRouter bills a stopped chat request, the assumption behind the chat
+// ledger's settleOpenRound (#3533). About USD 0.04 a run, --cap 0.10, dispatch-only via agent-pack-eval-nightly.yml's
+// stop_probe input; the owner approved both the entry and the input (2026-11-27).
 
 // Workflows allowed to spend the key: sanctioned, budgeted, skipping or failing VISIBLY when the
 // secret is unset (#1931: a silent green skip looks like a real run), and — critically — OFF the PR/commit critical path (nightly schedule / workflow_dispatch,
 // never pull_request/push/merge_group, which fire constantly). This is the CI home for live E2E.
 const SANCTIONED_OPENROUTER_WORKFLOWS = [
   '.github/workflows/studio-e2e-nightly.yml', // nightly Studio live-AI E2E — ~1c/night, fails loud without the secret (#696, #1931)
-  '.github/workflows/agent-pack-eval-nightly.yml', // nightly agent-pack eval — six completions, ~USD 0.20–0.40/night, fails loud without the secret (2026-11-17-agent-pack.md §4.5)
+  '.github/workflows/agent-pack-eval-nightly.yml', // nightly agent-pack eval — ten two-turn decks on Haiku 5.5 or DeepSeek (alternating), ~USD 0.02–0.06/night at the cheapest provider (priced 2026-11-27), hard cap --max-usd 0.25 priced at the dearest; fails loud without the secret (2026-11-17-agent-pack.md §4.5, §4.10)
 ];
 
 // docs/ CODE files, incl. `.astro` — whose build-time frontmatter runs at build and inlines
@@ -11135,7 +11239,7 @@ const SANCTIONED_UNDO_STACKS = Object.freeze([
   },
   {
     file: 'docs/src/components/studio/CodeField.tsx',
-    why: 'Code fields in Fabricate, FinishStudio, LayoutStudio and CraftLab edit their own documents and ' +
+    why: 'Code fields in Foundry, FinishStudio, LayoutStudio and CraftLab edit their own documents and ' +
       'keep CodeMirror\'s history until Filo slice 7; the root keymap leaves them alone (a contenteditable ' +
       'owns its keys).',
   },
@@ -11413,7 +11517,7 @@ const LENTE_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'lente');
  * into the browser bundles that `lib/layout` and `lib/forms` feed.
  *
  * The temptation is real and already one import away: docs/src/components/studio/
- * Fabricate.tsx validates AI-authored manifests in the browser through a hand-written
+ * Foundry.tsx validates AI-authored manifests in the browser through a hand-written
  * validator, and "why not use the real one?" is the most natural follow-up this gate's
  * own existence invites. The honest answer is that the real one is 3 MB of dev
  * tooling. That answer needs a gate, not a comment — a boundary held only by prose
@@ -11448,7 +11552,7 @@ function checkAjvBoundary(errors, dirs = [LIB_DIR, path.join(ROOT, 'docs', 'src'
             '(tools/manifest-schemas.js). tools/ is not in package.json `files`, so an ajv import here ' +
             'ships a missing dependency to every consumer of the published package and inlines a 3 MB ' +
             'validator into the browser bundle. Validate manifests at BUILD time instead, or hand the ' +
-            'browser a narrow hand-written check as docs/src/components/studio/Fabricate.tsx does.',
+            'browser a narrow hand-written check as docs/src/components/studio/Foundry.tsx does.',
           );
         }
       }
@@ -12093,7 +12197,7 @@ function checkCatInkDeclared(errors, themesDir = THEMES_DIR) {
  * atelier's curated #006D70 became the mark #008386). The fallback therefore lives
  * at each consumer, which is order-independent and correct — but a per-site
  * convention with nothing enforcing it survives exactly as long as the next
- * author's memory. A theme built outside this repo (the Studio's Fabricate path,
+ * author's memory. A theme built outside this repo (the Studio's Foundry path,
  * lib/theme/derive.js) declares marks and no inks, so a bare `var(--cat-N-ink)`
  * there resolves to NOTHING and the property falls back to its inherited value:
  * that is the `.horizons` bug's exact shape, where every phase eyebrow collapsed
@@ -12850,6 +12954,65 @@ const USE_CASE_INPUT_KEYWORDS = new Set(['type', 'description', 'enum', 'const',
  * ships a pure kernel beside its manifest and an input a model can call from the schema alone, bounded
  * and described at every depth (use-case-layer.md §2, §3.2, §3.5).
  */
+/**
+ * THE USE-CASE VALIDATORS ship no ajv (use-case-layer.md §7, §10 step 2). The dispatcher runs each use case's
+ * generated validator (lib/use-cases/<id>/<id>.validate.mjs) before its handler, so a validator is code every
+ * host ships. ajv's standalone mode writes them with `unicode: false`, which keeps a string-length check from
+ * importing ajv's runtime; ajv 8.20 calls that option deprecated, so an upgrade could quietly bring the import
+ * back. This holds the shape the dispatcher depends on:
+ *   - every manifest has its validator, and no validator outlives its manifest;
+ *   - a validator imports nothing at all, from ajv or anywhere else (checkAjvBoundary covers only the ajv family);
+ *   - the index (validators.generated.mjs) imports exactly one validator per manifest, and nothing else.
+ * Whether a validator matches its manifest NOW is the generator's own --check, which build:check runs.
+ */
+function checkUseCaseValidators(errors, { root = ROOT } = {}) {
+  const dir = path.join(root, 'lib', 'use-cases');
+  if (!fs.existsSync(dir)) return;
+  const JS_STRING = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
+  const ANY_IMPORT = /\bimport\s*(?:[\s{*"'`(]|$)|\brequire\s*\(|\bexport\s+[^;]*\bfrom\s*["'`]/m;
+  const ids = [];
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!ent.isDirectory()) continue;
+    const manifest = path.join(dir, ent.name, `${ent.name}.use-case.json`);
+    const validator = path.join(dir, ent.name, `${ent.name}.validate.mjs`);
+    const hasManifest = fs.existsSync(manifest);
+    const hasValidator = fs.existsSync(validator);
+    if (hasManifest) ids.push(ent.name);
+    if (hasManifest && !hasValidator) {
+      errors.push(`${relPosix(root, manifest)} has no validator: run \`npm run build\` (tools/build-use-cases.js) and commit ${relPosix(root, validator)}. The dispatcher refuses a use case without one.`);
+    }
+    if (hasValidator && !hasManifest) {
+      errors.push(`${relPosix(root, validator)} has no manifest beside it: delete it, or restore ${ent.name}.use-case.json.`);
+    }
+    // String contents blanked first: a field named `from` or `import`, or an error message, is text, not a module.
+    // A real import still matches, its specifier reduced to "".
+    if (hasValidator && ANY_IMPORT.test(stripJsComments(readCssSource(validator)).replace(JS_STRING, '""'))) {
+      errors.push(
+        `${relPosix(root, validator)} imports a module. A use-case validator is shipped to every host and must be ` +
+          'self-contained (use-case-layer.md §7). If an ajv upgrade made the standalone code import its runtime ' +
+          '(the deprecated `unicode: false` no longer holds), restrict the manifest to keywords that compile without one.',
+      );
+    }
+  }
+  const index = path.join(dir, 'validators.generated.mjs');
+  if (!ids.length) return;
+  if (!fs.existsSync(index)) {
+    errors.push(`lib/use-cases/validators.generated.mjs is missing: run \`npm run build\` (tools/build-use-cases.js).`);
+    return;
+  }
+  const src = stripJsComments(readCssSource(index));
+  const imported = [...src.matchAll(/\bimport\s+[^;]*?\bfrom\s*["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
+  const want = ids.map((id) => `./${id}/${id}.validate.mjs`);
+  const extra = imported.filter((s) => !want.includes(s));
+  const missing = want.filter((s) => !imported.includes(s));
+  if (extra.length || missing.length || /\brequire\s*\(|\bimport\s*\(/.test(src)) {
+    errors.push(
+      `lib/use-cases/validators.generated.mjs must import exactly one validator per manifest and nothing else` +
+        `${missing.length ? `; missing ${missing.join(', ')}` : ''}${extra.length ? `; unexpected ${extra.join(', ')}` : ''}. Run \`npm run build\`.`,
+    );
+  }
+}
+
 function checkUseCaseManifests(errors, { root = ROOT, legacy = SANCTIONED_LEGACY_USE_CASES } = {}) {
   const dir = path.join(root, 'lib', 'use-cases');
   if (!fs.existsSync(dir)) return;
@@ -13685,7 +13848,7 @@ const SANCTIONED_NUL_FILES = [];
 
 const NUL_TEXT_EXTENSIONS = [
   '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.astro', '.css', '.scss', '.md', '.mdx',
-  '.json', '.jsonc', '.yml', '.yaml', '.html', '.svg', '.sh', '.txt', '.toml', '.py',
+  '.json', '.jsonc', '.yml', '.yaml', '.html', '.svg', '.sh', '.txt', '.csv', '.toml', '.py',
   '.vtt', '.webmanifest', '.patch', '.gitignore', '.gitattributes', '.nvmrc', '.cmd',
   // The root search-tool ignore file (ripgrep's .ignore), which re-includes the code map.
   '.ignore',
@@ -13926,7 +14089,7 @@ function checkCommittedPdfs(errors) {
  */
 const KNOWN_CONTRACT_DROPS = [
   // (a) mandated by checkCatInkFallback — 4.5:1 → 3:1, same slot.
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
   // (b) → --accent, unaudited. Text tier.
   '--code-inline-fg → --accent',
   // '--ink → --accent' was here until #1715. It was not merely a floor drop: `--ink` was
@@ -14264,7 +14427,7 @@ function checkMutedTierFloors(errors, themesDir = THEMES_DIR) {
       // surfaces a few lines apart in lib/theme/derive.js, and its committed worst is
       // 0.0384 — 0.0004 from muted's 0.0380, i.e. the same value to within noise. It was
       // measured nowhere: #1776 gave the STUDIO meter the row and left the build-time
-      // gate over themes/ measuring muted alone, which is a population a fabricated
+      // gate over themes/ measuring muted alone, which is a population a Foundry
       // theme never joins and a gate an author never sees, in opposite directions.
       const bodyForSep = catResolve(map, '--text-body', mode);
       for (const quiet of ['--text-muted', '--text-secondary']) {
@@ -14704,11 +14867,11 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
     + 'consumer theme that sets a generic --font. Ends on a literal, so the rim always resolves.' },
   // The BARE-READ arm's population. Each is a per-deck or per-slide knob an AUTHOR sets in
   // deck CSS; nothing in the repo writes them, and each read carries its own literal default.
-  { token: 'fin-edge-repeat', why: 'base.finish: a finish slot a deck or a Studio-fabricated finish sets.' },
+  { token: 'fin-edge-repeat', why: 'base.finish: a finish slot a deck or a Foundry-made finish sets.' },
   { token: 'footerleft-inset', why: 'footer-left cell: per-deck placement knob, defaults inline.' },
   { token: 'footerleft-w', why: 'footer-left cell: per-deck width knob, defaults inline.' },
   { token: 'pagination-inset', why: 'pagination-right cell: per-deck placement knob, defaults inline.' },
-  { token: 'progress-inset', why: 'progress-center cell: per-deck placement knob, defaults inline — read by every `progress-rail:` placement, so a hand-placed rail still wins.' },
+  { token: 'progress-inset', why: 'progress-center cell: per-deck placement knob, defaults inline — read by every `progress-track:` placement, so a hand-placed rail still wins.' },
   { token: 'horizon-count', why: 'roadmap horizons: a per-deck column count, defaults inline.' },
   { token: 'qr-ink', why: 'connect/_qr-card: the QR module color, set per deck so a card can match a brand.' },
   { token: 'qr-paper', why: 'connect/_qr-card: the QR quiet-zone color, set per deck alongside --qr-ink.' },
@@ -14716,9 +14879,9 @@ const AUTHOR_SET_ENGINE_TOKENS = Object.freeze([
   // them; a preset's stamped class (Phase 0) or a deck `style:` block sets them on a section, and
   // every read carries today's value as its fallback, so unset they render byte-for-byte as before.
   // Contract: the comment beside `--radius-*` in lib/base/base.tokens.css.
-  { token: 'rule-w', why: 'heading-rule weight: masthead hairline, rule-full, the short/accent segment height, the split-panel kicker and the five split-page runheads. Fallback 1px (segment: 0.22cqi).' },
+  { token: 'rule-w', why: 'heading-rule weight: masthead hairline, heading-rule-full, the short/accent segment height, the split-panel kicker and the five split-page runheads. Fallback 1px (segment: 0.22cqi).' },
   { token: 'rule-style', why: 'heading-rule border style on the same border-drawn rules. Fallback solid.' },
-  { token: 'rule-mark', why: 'heading-rule ink on the same rules (rule-accent keeps --accent). Fallback var(--border).' },
+  { token: 'rule-mark', why: 'heading-rule ink on the same rules (heading-rule-accent keeps --accent). Fallback var(--border).' },
   { token: 'rail-w', why: 'card-spectrum stripe thickness (base.accent-finish.css --sp-card-w). Fallback 0.35 section cqi.' },
   { token: 'radius-card', why: 'card corner: every tile that can carry a card tag (cards-grid, cards-stack, stats, pricing, verdict-grid, list-steps, list, actors, decision, compare-prose, split-compare options/verdict, split-panel proof/watermark, citation-card triptych, statute-stack) and the tag itself. Fallback var(--radius-md); never --radius-full, quote panels, diagram tiles or corners:.' },
 ]);
@@ -14752,7 +14915,7 @@ const SLIDE_BOUND_DOCS_EMITTERS = Object.freeze([
   // over every shipped recipe (portable-packages §3.6). Listed here because its output is
   // slide CSS assembled in template strings, which the engine-stylesheet arm cannot read.
   { file: 'lib/finishes/finish-generate.js',
-    why: 'generates the CSS text of every Studio-fabricated finish AND every shipped preset rule, applied to a slide section.' },
+    why: 'generates the CSS text of every Foundry-made finish AND every shipped preset rule, applied to a slide section.' },
 ]);
 
 function checkPhantomTokenReads(errors) {
@@ -14916,7 +15079,7 @@ function checkChangesets(errors) {
 
 /**
  * Pending work with no issue lives in `followups.d/`, one file per item, not only in a
- * continuation brief on a PR comment (engineering/workflow.md §The continuation brief).
+ * continuation brief on a PR comment (engineering/workflow/post-merge.md §The continuation brief).
  * The format is defined once, in tools/followups.js; this gate only surfaces it. It checks
  * the SHAPE of each item. It cannot see a brief in chat, so it cannot catch an item that
  * was never written down.
@@ -15635,7 +15798,7 @@ function checkDanglingTokenReads(errors, dirs = {}) {
       'the surface looks themed and never is (--chart-2 did this across 15 files and 36 palette x mode rows, #1688); ' +
       'without one the undefined property invalidates the WHOLE declaration at computed-value time, so the element ' +
       'drops to its initial value rather than to the previous rule. Point the read at a token that exists — the ' +
-      'palette trio is --pass/--warn/--fail (and --pass-fill/--warn-fill/--fail-fill under white text), the neutrals ' +
+      'status is --pass/--warn/--fail/--info/--mute (ink) and --X-mark under --X-on-mark (a filled pill), the neutrals ' +
       'are --text-heading/--text-body/--text-muted, and Tailwind BRIDGE names (--card, --muted-foreground) are ' +
       'spelled --color-* in styles/tailwind.css so they work in a CLASS but not in a raw var(). If the read is ' +
       'deliberate, add it to SANCTIONED_DANGLING_TOKEN_READS with what the fallback lands on and why that is the ' +
@@ -16037,6 +16200,7 @@ function run() {
   checkSkillFreshness(errors);
   checkAgentModelPinning(errors);
   checkUseCaseManifests(errors);
+  checkUseCaseValidators(errors);
   checkProviderAttributeWriters(errors);
   checkSplitOracle(manifests, errors);
   checkCommittedPdfs(errors);
@@ -16135,6 +16299,7 @@ module.exports = {
   checkProjectionCoverage,
   checkManifestSchemas,
   checkAjvBoundary,
+  checkUseCaseValidators,
   checkThemeManifestCoverage,
   checkThemeManifestShape,
   checkThemeRoles,

@@ -261,6 +261,11 @@ async function readExports(folder, name, manifest) {
     out.hasStyles = true;
     out.stylesSource = fs.readFileSync(stylesPath, 'utf8');
   }
+  const globalPath = path.join(dir, `${name}.global.css`);
+  if (fs.existsSync(globalPath)) {
+    out.hasGlobalStyles = true;
+    out.globalSource = fs.readFileSync(globalPath, 'utf8');
+  }
   return out;
 }
 
@@ -919,8 +924,10 @@ module.exports = { SOURCE_HOOKS };
  */
 function renderStyles(ordered) {
   const files = ordered.filter((p) => p.manifest.contributes.styles).map((p) => `lib/plugins/${p.folder}/${p.manifest.name}.styles.css`);
+  // Document-level sheets (contributes.globalStyles), keyed by plugin name so build-css can match a vendored copy to its plugin.
+  const globals = Object.fromEntries(ordered.filter((p) => p.manifest.contributes.globalStyles).map((p) => [p.manifest.name, `lib/plugins/${p.folder}/${p.manifest.name}.global.css`]));
   return `${HEADER('The plugins\' stylesheets, in dependency order, for tools/build-css.js.')}
-module.exports = { PLUGIN_STYLE_SOURCES: Object.freeze(${JSON.stringify(files)}) };
+module.exports = { PLUGIN_STYLE_SOURCES: Object.freeze(${JSON.stringify(files)}), PLUGIN_GLOBAL_SOURCES: Object.freeze(${JSON.stringify(globals)}) };
 `;
 }
 
@@ -1077,8 +1084,10 @@ module.exports = { PLUGINS, COMPONENT_PLUGINS };
  * notes extractor and the editor read the same list instead of each keeping a copy.
  */
 function renderMeta(ordered) {
-  // The host's own registers (`finish`, `headline`, …) as record fields, each value with its class words
+  // The host's own registers (`finish`, `headline-align`, …) as record fields, each value with its class words
   // (tools/lib/record-registers.js derives them from the resolvers, so the door reads data, not resolvers).
+  // A value whose class is `<key>-<value>`, the common case, is written `0` and lib/core/meta-keys.mjs spells it
+  // out at load: the table ships in the Studio's eager JS, which sits at its route-budget ceiling.
   const { recordRegisters } = require('./lib/record-registers');
   const providers = ordered.filter((p) => p.manifest.contributes.meta);
   const fields = {};
@@ -1115,7 +1124,7 @@ export const META_NOTES = ${freeze(notes)};
 
 export const META_REGISTERS = ${freeze(registers)};
 
-export const META_HOST_REGISTERS = ${freeze(recordRegisters().map(({ key, values }) => ({ key, values })))};
+export const META_HOST_REGISTERS = ${freeze(recordRegisters().map(({ key, values }) => ({ key, values: Object.fromEntries(Object.entries(values).map(([word, cls]) => [word, cls === `${key}-${word}` ? 0 : cls])) })))};
 `;
 }
 

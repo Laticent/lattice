@@ -547,6 +547,133 @@ test('@parity @crosswidth @webkit-phone closing the add-slide gallery from Compo
 	}
 });
 
+// The same close on a COLD gallery, the shipped site's first open: its code arrives only on the click, so a shell
+// stands in for it and the real gallery replaces it (studio/lazy-panel.tsx PanelLoader). The swap dropped the hand-back:
+// the real surface read focus from the page, and a shell closed before its code arrived went before its close could
+// run, so the caret never came back (the test above, red on the production build only, where the idle warm-up had not
+// fetched the chunk by the click; ui/persistent-surface.tsx). Holding the chunk makes the cold open every run, on any
+// build. Released while the shell is open, and released only after it closed: both end with the caret back.
+for (const release of ['while open', 'after the close'] as const) {
+	test(`@parity @crosswidth a cold add-slide gallery replaced by its code ${release} still gives the caret back`, async ({ page }) => {
+		let arrive = () => {};
+		const held = new Promise<void>((r) => {
+			arrive = r;
+		});
+		await page.route(/\/SlidePicker\.[\w-]+\.js$/, async (route) => {
+			await held;
+			await route.continue();
+		});
+		await page.reload();
+		await toCompose(page);
+		const fine = await page.evaluate(() => window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+		const press = (l: Locator) => (fine ? l.click() : l.tap());
+		const launcher = composeSlide(page, 1).getByRole('button', { name: 'Add slide below' });
+		await caretInto(page, 1);
+		await press(launcher);
+		// The gallery by its name, shell or panel: whichever is drawn is the one visible.
+		const gallery = page.getByRole('dialog', { name: 'New slide' }).filter({ visible: true });
+		await expect(gallery.locator('[data-panel-shell]'), 'the gallery opened warm: nothing was held').toBeAttached();
+		// Its slide-in over, so the press below lands on a control that has stopped moving (F10): this test is about the
+		// swap, and a press lost mid-slide left the shell open, then the release opened the real panel (1 run in ~260).
+		await gallery.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+		if (release === 'while open') {
+			arrive();
+			await expect(page.getByRole('button', { name: /^Insert Blank/i }).first()).toBeVisible();
+		}
+		await press(gallery.getByRole('button', { name: /^(Close|Back\b)/ }).first());
+		// The press closed it before the code arrives (a lost press would leave it open, and the release would open the panel).
+		await expect(page.locator('[data-slot="persistent-surface-box"][data-state="open"]')).toHaveCount(0);
+		arrive();
+		await expect(gallery).toBeHidden();
+		const handle = await launcher.elementHandle();
+		const at = () =>
+			page.evaluate((el) => {
+				const a = document.activeElement as HTMLElement | null;
+				return { onLauncher: a === el, inText: !!a?.isContentEditable };
+			}, handle);
+		if (fine) await expect.poll(async () => (await at()).inText, { message: 'a fine pointer should get its caret back in the editor' }).toBe(true);
+		else await expect.poll(at, { message: 'a tap close focuses the control that opened the gallery, not the editor' }).toEqual({ onLauncher: true, inText: false });
+	});
+}
+
+// The caret comes back to the SLIDE it left, however slow the machine. The gallery's search field takes the page's
+// selection, so the editor refocused on close holds no caret; the browser puts one at the start of the text, and
+// ProseMirror restores its own only when that reset arrives within 200 ms of the focus. A loaded 4-worker run went past
+// that, the caret landed in slide 0, and the test above lost slide 1's launcher (the surface now hands the caret back
+// itself, ui/focus-return.ts `returnFocus`). The stall below makes the slow machine every run: 300 ms of main thread
+// right after the editor's focus, before the browser reports where its caret is.
+// Untagged, so only `desktop` (a mouse) runs it: a coarse pointer gets no caret back, which the test above covers.
+test('closing the add-slide gallery gives a mouse its caret back on the same slide, on a slow machine too', async ({ page }) => {
+	await caretInto(page, 1);
+	await composeSlide(page, 1).getByRole('button', { name: 'Add slide below' }).click();
+	const dialog = page.getByRole('dialog').filter({ visible: true }).last();
+	await expect(dialog).toBeVisible();
+	await page.evaluate(() => {
+		const editor = document.querySelector('.cs-host .ProseMirror');
+		const stall = (e: Event) => {
+			if (e.target !== editor) return;
+			document.removeEventListener('focusin', stall, true);
+			const t = performance.now();
+			while (performance.now() - t < 300) {
+				/* a busy machine */
+			}
+		};
+		document.addEventListener('focusin', stall, true);
+	});
+	await dialog.getByRole('button', { name: /^(Close|Back\b)/ }).first().click();
+	await expect(dialog).toBeHidden();
+	await expect.poll(() => page.evaluate(() => !!(document.activeElement as HTMLElement | null)?.isContentEditable)).toBe(true);
+	// Where the browser says the caret is, once it has said it: the selection's slide, read from the DOM.
+	await expect
+		.poll(() => page.evaluate(() => [...document.querySelectorAll('.cs-slide')].findIndex((s) => s.contains(getSelection()?.anchorNode ?? null))))
+		.toBe(1);
+	await expect.poll(() => activeSlide(page)).toBe(1);
+	await expect(composeSlide(page, 1).getByRole('button', { name: 'Add slide below' })).toBeVisible();
+});
+
+// A touch screen with a hardware keyboard picks a tile by key, so the gallery's close hands focus back to the editor
+// (the last input was a key, not a tap). The insert has already moved Compose to the new slide without focusing it, so
+// the caret saved when the gallery opened (slide 1) is stale: putting it back undid the insert's caret. The hand-back now
+// skips a restore when the editor's content changed while the sheet was open, and Compose then puts back its own selection
+// (FOCUS_RETURN, ui/focus-return.ts; #3636 review). Without the guard this ended on slide 1, 10 of 10; with the guard but
+// not Compose's own restore, the stall below put it on slide 0.
+test('@parity a touch screen that picks a gallery tile by keyboard ends with the caret on the new slide', async ({ page }) => {
+	// The touch projects are the case; a mouse (desktop) runs the same steps by click, where the insert itself focuses
+	// the editor, and must end on the new slide too.
+	const fine = await page.evaluate(() => window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+	const press = (l: Locator) => (fine ? l.click() : l.tap());
+	await press(slideContent(page, 1));
+	await expect.poll(() => activeSlide(page)).toBe(1);
+	const n = await page.locator('.cs-slide').count();
+	await press(composeSlide(page, 1).getByRole('button', { name: 'Add slide below' }));
+	const dialog = page.getByRole('dialog').filter({ visible: true }).last();
+	await expect(dialog).toBeVisible();
+	await page.getByPlaceholder(/^Search (\d+ )?slides/).fill('divider');
+	const tile = page.getByRole('button', { name: /^Insert divider/i }).first();
+	await tile.focus();
+	// The slow machine, every run (as the test above): 300 ms of main thread right after the editor regains focus, past
+	// ProseMirror's 200 ms window. A plain refocus then loses to the browser's reset at the start of the deck.
+	await page.evaluate(() => {
+		const editor = document.querySelector('.cs-host .ProseMirror');
+		const stall = (e: Event) => {
+			if (e.target !== editor) return;
+			document.removeEventListener('focusin', stall, true);
+			const t = performance.now();
+			while (performance.now() - t < 300) {
+				/* a busy machine */
+			}
+		};
+		document.addEventListener('focusin', stall, true);
+	});
+	await page.keyboard.press('Enter');
+	await expect(dialog).toBeHidden();
+	await expect.poll(() => page.locator('.cs-slide').count()).toBe(n + 1);
+	await expect.poll(() => activeSlide(page), { message: 'Compose should be on the inserted slide' }).toBe(2);
+	await expect
+		.poll(() => page.evaluate(() => [...document.querySelectorAll('.cs-slide')].findIndex((s) => s.contains(getSelection()?.anchorNode ?? null))))
+		.toBe(2);
+});
+
 test('@parity the slide menu opens again straight after it closes', async ({ page }) => {
 	// A closing menu used to stay mounted through its fade, and its press-outside watcher took the next press on the ⋯ as
 	// outside, so the menu that press opened closed 9 ms later (strip-actions/menu.tsx; the walk below met it once in ten).

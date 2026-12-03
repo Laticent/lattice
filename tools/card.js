@@ -2,15 +2,15 @@
 /**
  * Agent card generator — validate a card's YAML and print the finished card.
  * The author-facing way to build the 🚦 pre-merge, 📋 standup, 🎯 continuation
- * and ❓ decision cards, the 🛰️ fleet board and a desk's 📶 completion meter:
+ * and ❓ decision cards, the 🛰️ fleet board, a desk's 📶 completion meter and the 🗺️ plan:
  * you write the facts, this wraps them to 38 columns,
  * puts the layout and the CAPS in place, and fences the result. Contract:
- * engineering/workflow.md §One layout for all four cards.
+ * engineering/workflow/post-merge.md §One layout for all four cards.
  *
  * Usage:
  *   npm run card -- card.yml          # print the fenced card
  *   npm run card -- --base main card.yml   # pre-merge: diff the GROWTH section against another ref
- *   npm run card -- --no-growth card.yml   # pre-merge: leave the GROWTH section out
+ *   npm run card -- --no-growth card.yml   # pre-merge: leave the GROWTH section out (never the FENCE)
  *   npm run card -- --check card.yml  # validate only
  *   npm run card -- --table fleet.yml # fleet board as one markdown table
  *   cat card.yml | npm run card -- -  # read YAML from stdin
@@ -22,10 +22,10 @@
  * Set to a key the roster lacks: the card is refused (exit 1) with how to set it. `--check` signs
  * nothing.
  *
- * Living comment (engineering/workflow.md §Relay): `--living <PR>` posts the card as the PR's one
+ * Living comment (engineering/workflow/relay.md §Relay): `--living <PR>` posts the card as the PR's one
  * `<!-- relay-handoff -->` comment, under a BATON block, editing it in place if it exists. Only the
- * baton holder may (push first). The YAML may carry a `relay:` block (`traps`, `unverified`,
- * `claims` lists) that prints under the card; it is read only with `--living`, and `--check`
+ * baton holder may (push first). The YAML may carry a `relay:` block (`decisions`, `answers`, `traps`,
+ * `unverified`, `caveats`, `claims` lists; engineering/workflow/relay.md §Session rotation) that prints under the card; it is read only with `--living`, and `--check`
  * validates it so the living card can be dry-run first.
  *
  * Exit codes:
@@ -37,6 +37,7 @@
 const fs = require('node:fs');
 const YAML = require('yaml');
 const { renderCard, renderFleetTable } = require('./agent-card');
+const { loadDesks, loadProject, loadPlainWords } = require('./fleet-meta');
 
 function usage(message) {
   if (message) console.error(`card: ${message}`);
@@ -113,6 +114,8 @@ if (cut.length) {
 const card = doc.toJS();
 
 // The living comment's extra lists ride in a `relay:` block the card schema does not know.
+// The brief's sections 2-5 (workflow/relay.md §Session rotation), in the order the living comment prints them.
+const RELAY_LISTS = ['decisions', 'answers', 'traps', 'unverified', 'caveats', 'claims'];
 let relayExtra = {};
 if (card && Object.hasOwn(card, 'relay')) {
   // --check validates the block too, so the exact living card can be dry-run before it is posted.
@@ -121,11 +124,11 @@ if (card && Object.hasOwn(card, 'relay')) {
     card.relay &&
     typeof card.relay === 'object' &&
     Object.entries(card.relay).every(
-      ([k, v]) => ['traps', 'unverified', 'claims'].includes(k) && Array.isArray(v) && v.every((t) => typeof t === 'string' && t.trim()),
+      ([k, v]) => RELAY_LISTS.includes(k) && Array.isArray(v) && v.every((t) => typeof t === 'string' && t.trim()),
     );
   if (!ok) {
     console.error('card: not valid, fix these and run again:');
-    console.error('  - relay: is read only with --living (or validated with --check), and holds only traps / unverified / claims lists of strings');
+    console.error(`  - relay: is read only with --living (or validated with --check), and holds only ${RELAY_LISTS.join(' / ')} lists of strings`);
     process.exit(1);
   }
   relayExtra = card.relay;
@@ -148,7 +151,46 @@ if (card && card.card === 'pre-merge' && !noGrowth && !check) {
   }
 }
 
-const result = table ? renderFleetTable(card) : renderCard(card);
+// The FENCE comes from git too (tools/lib/fence.js; engineering/decisions/2026-11-16-blessing-invariants-attribution.md
+// §7): a record or measuring tool this branch edits. It is computed even with --no-growth, so it cannot be
+// skipped, and a card that touches the fence must carry `fence_ask`, the line the owner answers.
+if (card && Object.hasOwn(card, 'fence')) {
+  console.error('card: not valid, fix these and run again:');
+  console.error('  - fence: is read from git by npm run card; remove it from the YAML');
+  process.exit(1);
+}
+// --check computes it too, so a dry run refuses what the real one would; only there may a git failure skip it.
+if (card && card.card === 'pre-merge') {
+  try {
+    card.fence = require('./lib/fence').fence({ base: growthBase });
+  } catch (err) {
+    const why = `could not read the fence from git against ${growthBase} (${err.message.split('\n')[0]})`;
+    if (!check) {
+      console.error(`card: ${why}; pass --base <ref>`);
+      process.exit(1);
+    }
+    console.error(`card: --check: ${why}; the fence was not checked`);
+  }
+}
+
+// The desk registry names every `desk:` item on a fleet board (engineering/fleet/desks.json).
+// The project's own values (engineering/fleet/project.json): where PR links point, and the
+// budget metrics a 🗺️ plan may name. The plain-words list (engineering/fleet/plain-words.json)
+// the 🚦 and ❓ cards are held to. The renderer holds none of them.
+// Only the 🚦 and ❓ cards read the list, so a broken list file never blocks a standup or a board.
+let plainWords;
+if (!table && ['pre-merge', 'decision'].includes(card?.card)) {
+  try {
+    plainWords = loadPlainWords();
+  } catch (err) {
+    console.error(`card: ${err.message}`);
+    process.exit(2);
+  }
+}
+const opts = { desks: loadDesks(), ...loadProject(), plainWords };
+// A 🗺️ plan's claimed PR states are checked against GitHub here, so the renderer stays fs- and network-free.
+if (card?.card === 'plan') opts.prStates = require('./lib/pr-states').prStates(card, opts.repo);
+const result = table ? renderFleetTable(card, opts) : renderCard(card, opts);
 if (!result.ok) {
   console.error('card: not valid, fix these and run again:');
   for (const e of result.errors) console.error(`  - ${e}`);

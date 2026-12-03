@@ -1,3 +1,4 @@
+import { stubMermaidRuntime } from './mermaid-stub';
 import { expect, test } from './studio-fixture';
 
 // The Playground's Deck settings sheet — the panel DeckConfigPanel draws and the
@@ -30,9 +31,7 @@ import { expect, test } from './studio-fixture';
 //    site palette.
 
 test.beforeEach(async ({ context }) => {
-	await context.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};' }),
-	);
+	await stubMermaidRuntime(context);
 	await context.route(/katex.*\.css($|\?)/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 	await context.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });
@@ -182,11 +181,12 @@ for (const tag of ['@mobile', '@webkit-phone']) {
 		});
 		expect(left).toBeGreaterThanOrEqual(10);
 		expect(right).toBeLessThanOrEqual(vw - 10);
-		// A tap on the row's hint, outside the list, closes it and opens nothing else.
-		await page.getByText('Where the deck is seen — larger rooms get larger type').click({ force: true });
+		// A tap on the row's hint, outside the list, closes it and opens nothing else. The hint is matched by its opening
+		// words: its tail names the venues a deck's shape offers (DeckConfigPanel.tsx), and #2988 rewrote it once.
+		await page.getByText(/^Where the deck is seen —/).click({ force: true });
 		await expect(page.getByRole('listbox')).toHaveCount(0);
 		// …and the next tap on another picker opens exactly one list.
-		await page.locator('.deck-config').getByRole('combobox', { name: 'Choose slide size' }).click();
+		await page.locator('.deck-config').getByRole('combobox', { name: 'Choose size' }).click();
 		await expect(page.getByRole('listbox')).toHaveCount(1);
 	});
 }

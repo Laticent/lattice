@@ -79,10 +79,10 @@ embedded plugins.
 **Turning the grammar off:** `inline-code: literal` in front matter makes every
 single-backtick span in the deck literal — pills, marks and all, including any in the
 deck's own `header:` / `footer:`. One slide at a time is
-`<!-- _class: inline-code-literal -->`. It is the switch for a
+`<!-- @meta{class=inline-code-literal} -->`. It is the switch for a
 deck you did not write, where `` `[x]` `` in prose was never meant to draw anything. See
 [`base.registers.docs.md`](../../base/base.registers.docs.md) § `inline-code:`; the Studio carries it
-as **Deck settings · General · Inline pills and marks**.
+as **Deck settings · General · Inline Code**.
 
 A `{LABEL}` inside **single-backtick** inline code renders as a pill. Shape and color
 belong to the value, not to the slide — one ledger can carry four different statuses

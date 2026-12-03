@@ -1,18 +1,22 @@
 # base — front-matter registers
 
 The **deck-level registers**: keys you set once in a deck's front matter that
-propagate to every slide, and that a per-slide `_class:` can override. They are
+propagate to every slide, and that a slide's `@meta{class=…}` can override. (In a deck
+rendered by Marp — the copy-and-go kit, marp-cli, the VS Code preview — Marp drops
+these keys from the front matter; put them in a settings block,
+`<script type="application/lattice-settings">`, directly under it. The runtime reads
+the block, so it needs the runtime to run. `dist/marp-kit/README.md` has the recipe.) They are
 `theme:`'s siblings — `theme:` picks the palette, these pick the rendering hand,
 the backdrop, the divider, the marker shape, the accent, the heading rule, the
 kicker, whether inline code draws pills and marks, the framing alignment, the card
 elevation, where a card row puts its spare height, and the slide's own corner.
 
 **Why this file exists.** Nine of these ten lived under `### sketch` in
-`base.docs.md` — a per-slide *variant* — because `mode: sketch` is how you turn
+`base.docs.md` — a per-slide *variant* — because `drawing: sketch` is how you turn
 sketch on deck-wide, and each new register arrived as "a sibling of the one
-above it". A reader looking for `headline:` had no reason to open a section
+above it". A reader looking for `headline-align:` had no reason to open a section
 about handwriting, and the heading structure gave them no way to find it. The
-tenth (`corners:`) sat one level up, correctly filed and equally hard to find.
+tenth (`slide-corners:`) sat one level up, correctly filed and equally hard to find.
 Moved here 2026-08-30. Nine of the ten bodies are byte-identical to what was in
 `base.docs.md`, with only the heading LEVEL changed; the tenth, `eyebrow:`, has a
 one-line edit, because it pointed at *Eyebrow labels* "above" and that section
@@ -31,24 +35,25 @@ model, see `design/concepts.md`.
 | Register | What it selects | Default |
 |---|---|---|
 | [`preset:`](#the-preset-front-matter-register-a-named-look) | A named look that sets the backdrop, alignment and accent registers below at once | `classic` |
-| [`mode:`](#the-mode-front-matter-register-rendering-mode) | The deck's rendering hand — clean, sketch, sketch-clean | `boardroom` |
+| [`drawing:`](#the-drawing-front-matter-register-rendering-mode) | The deck's rendering hand — clean, sketch, sketch-headings | `clean` |
 | [`finish:`](#the-finish-front-matter-register-backdrop) | The palette-blind backdrop layer painted behind content | `none` |
 | [`backdrop:`](#restraining-a-finish--backdrop) | Dims or masks whatever finish is applied, deck-wide or per slide | *(none)* |
 | [`split:`](#the-split-front-matter-divider) | How the deck is divided into slides | `headings` (and `---`) |
-| [`stamp:` / `tone:`](#the-stamp--tone-front-matter-registers-marker-shape) | The marker shape and its tone | *(none)* |
+| [`stamp-shape:` / `status-shape:`](#the-stamp-shape--status-shape-front-matter-registers-marker-shape) | The marker shape and its tone | *(none)* |
 | [`spectrum:` / `card-spectrum:` / `trim-spectrum:`](#the-spectrum-keys-spectrum-card-spectrum-and-trim-spectrum) | The stripe on the slide edge and on each card (style, edge, weight), and the accent on the structure | *(none)* |
-| [`rule:`](#the-rule-front-matter-register-heading-underline) | The heading underline | *(none)* |
+| [`heading-rule:`](#the-heading-rule-front-matter-register-heading-underline) | The heading underline | *(none)* |
 | [`eyebrow:`](#the-eyebrow-front-matter-register-kicker-decoration) | The kicker decoration | *(none)* |
 | [`inline-code:`](#the-inline-code-front-matter-register-pills-and-marks) | Whether `{LABEL}` pills and `[x]` marks are drawn | `rich` |
-| [`headline:`](#the-headline-front-matter-register-framing-text-alignment) | Framing-text alignment | *(none)* |
-| [`lift:`](#the-lift-front-matter-register-card-elevation) | Card elevation | *(none)* |
-| [`marks:`](#the-marks-front-matter-register-how-charts-spend-color) | How every chart spends its color: pigment, etch or tone; how loud every status color on the slide is (charts, checklist and verdict discs, kpi pills, policy badges): muted or vivid; and, under tone, the hue it draws in: ink or accent | `pigment muted` |
-| [`cards:`](#the-cards-front-matter-register-where-a-card-row-puts-its-spare-height) | Where a card row puts the height it does not need | *(the component's)* |
-| [`tag:`](#the-tag-front-matter-register-card-tags) | The look of every card tag: its color, size, placement on the card and text alignment | *(the component's)* |
+| [`headline-align:`](#the-headline-align-front-matter-register-framing-text-alignment) | Framing-text alignment | *(none)* |
+| [`card-lift:`](#the-card-lift-front-matter-register-card-elevation) | Card elevation | *(none)* |
+| [`chart-finish:`](#the-chart-finish-and-color-intensity-front-matter-keys-how-charts-spend-color) | How every chart spends its color: pigment, etch or tone; and, under tone, the hue it draws in: ink or accent | `pigment` |
+| [`color-intensity:`](#the-chart-finish-and-color-intensity-front-matter-keys-how-charts-spend-color) | How loud every status color on the slide is (charts, checklist and verdict discs, kpi pills, policy badges): muted or vivid | `muted` |
+| [`align:`](#the-align-front-matter-register-where-content-sits) | Where content sits, up and down and side to side | *(the component's)* |
+| [`card-tag:`](#the-card-tag-front-matter-register-card-tags) | The look of every card tag: its color, size, placement on the card and text alignment | *(the component's)* |
 | [`image-card:`](#the-image-card-front-matter-register-the-text-card-on-a-photo) | The text card on every image slide that floats its words over the photo: placement, backing, ink, size, density, shape | *(bottom-left, solid, md)* |
-| [`cover:`](#the-cover-front-matter-register-the-front-and-back-cover) | The title and closing slides: their surface (the dark inverse panel or the deck's light canvas) and their composition (`masthead`, `ledger`, `column`, `label`, `stage`, `frame`, `poster`) | `inverse plain` |
-| [`corners:`](#the-slides-corner--corners) | Whether the slide's own surface is square or rounded | `square` |
-| [`fit:`](#the-fit-front-matter-register-what-the-engine-may-do-to-make-a-slide-fit) | What the engine may do to make a slide fit (was `guards:`) | `heal` |
+| [`cover-layout:`](#the-cover-layout-front-matter-register-the-front-and-back-cover) | The title and closing slides: their surface (the dark inverse panel or the deck's light canvas) and their composition (`masthead`, `ledger`, `column`, `label`, `stage`, `frame`, `poster`) | `inverse centered` |
+| [`slide-corners:`](#the-slides-corner--slide-corners) | Whether the slide's own surface is square or rounded | `square` |
+| [`fit:`](#the-fit-front-matter-register-what-the-engine-may-do-to-make-a-slide-fit) | What the engine may do to make a slide fit (was `guards:`) | `pack` |
 | [`callout:`](#the-callout-front-matter-register-chart-callouts) | Whether the callout plugin's callouts are drawn | `on` |
 | [`plugins:`](#the-plugins-front-matter-import-list) | Plugins this deck needs loaded — an import list that only adds | *(the default set: every shipped plugin)* |
 
@@ -70,7 +75,7 @@ The list **only adds**: there is no `-name` removal syntax, and no deck can swit
 A slide class that requires a plugin (`math`, `diagram`, `scene`) loads it without being listed.
 A name no plugin has is ignored and flagged by `lint:deck` as `unknown-plugin`. The Studio's deck
 settings have a **Plugins** tab that shows what is on for this deck and why, and writes this key.
-Not a per-slide register — it has no `_class:` form. Contract:
+Not a per-slide register — it has no `class=` form. Contract:
 `engineering/decisions/2026-09-27-plugin-system.md` §9 decision 9.
 
 ## The `preset:` front-matter register (a named look)
@@ -84,9 +89,9 @@ are its overrides.
 | `preset:` value | Sets | Look |
 |---|---|---|
 | `classic` | *(nothing — every register at its default)* | The house default, named. **The default** (omit the key). |
-| `editorial` | `finish: ledger` · `headline: left` · `rule: short` · `eyebrow: bar` · `trim-spectrum: mono` · `lift: on` · `typography: ledger` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
-| `brand` | `finish: strata` · `headline: center` · `spectrum: solid` · `card-spectrum: solid` · `trim-spectrum: solid` · `rule: accent` · `eyebrow: dot` · `lift: on` · `typography: poster` | Centered, the accent everywhere, corner marks, Barlow Condensed over Inter — set the theme accent to a client's color to white-label. |
-| `minimal` | `headline: left` · `spectrum: off` · `rule: none` · `corners: rounded` | Left-aligned, no bar, no rule, rounded corners. Classic type until its own Inter-only set ships. |
+| `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: stroke` · `trim-spectrum: mono` · `card-lift: on` · `typography: editorial` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
+| `brand` | `finish: strata` · `headline-align: center` · `spectrum: solid` · `card-spectrum: solid` · `trim-spectrum: solid` · `heading-rule: accent` · `eyebrow: dot` · `card-lift: on` · `typography: condensed` | Centered, the accent everywhere, corner marks, Barlow Condensed over Inter — set the theme accent to a client's color to white-label. |
+| `minimal` | `headline-align: left` · `spectrum: off` · `heading-rule: none` · `slide-corners: rounded` | Left-aligned, no bar, no rule, rounded corners. Classic type until its own Inter-only set ships. |
 
 Each preset differs on **every** slide, the title slide included. That is why alignment and
 the backdrop are in the family: a title slide shows no bar and no heading rule, so a preset
@@ -96,7 +101,7 @@ built from those alone left four identical title slides.
 ---
 theme: indaco
 preset: editorial
-rule: none          # everything from Editorial except the heading rule
+heading-rule: none          # everything from Editorial except the heading rule
 ---
 ```
 
@@ -104,11 +109,11 @@ A preset resolves in the front-matter reader every render path shares (`frontMat
 `lib/core/front-matter-key.js`): when a key in the family is absent — or written empty — the
 reader answers with the preset's value, and `preset:` itself is read top-level only. So
 `preset: editorial` renders exactly as if the deck had written its seven keys, per-slide
-`_class:` overrides work unchanged (`no-finish` keeps a slide clean), and the CLI, the export
+`class=` overrides work unchanged (`no-finish` keeps a slide clean), and the CLI, the export
 and the Studio agree by construction.
 
-**A preset may also recommend** `theme:` (the palette), `color-mode:`, `mode:` (the rendering
-hand), `marks:` and `backdrop:`. None of the four shipped presets does yet; the presets that
+**A preset may also recommend** `theme:` (the palette), `color-mode:`, `drawing:` (the rendering
+hand), `chart-finish:`, `color-intensity:` and `backdrop:`. None of the four shipped presets does yet; the presets that
 use them arrive with the deck-preset work
 (`engineering/decisions/2026-11-20-deck-preset-study.md`). A recommendation is weaker than
 anything the author writes: the deck's own key wins, a deck-wide `class: dark`, `light` or
@@ -122,32 +127,32 @@ palette into the bundle as its `theme:` line, because Marp picks the theme.
 (a rule weight, a rail weight) through a `tokens` map in its table entry. A deck on such a
 preset gets a `preset-<name>` class on every slide, and the build generates the matching
 `section.preset-<name>` rule. A preset with no tokens adds no class and no CSS, which is true
-of all four today. The class is the engine's to stamp; don't write it in `_class:`.
+of all four today. The class is the engine's to stamp; don't write it in `class=`.
 
-A preset leaves alone `claim:`, `cards:`, `stamp:` / `tone:` and every content key. An unknown
+A preset leaves alone `claim:`, `align:`, `stamp-shape:` / `status-shape:` and every content key. An unknown
 name is flagged by the linter (`unknown-preset`) and resolves to no preset. The Studio previews
 the four live on one sample slide, in the deck's theme and color mode, at the top of the deck
 panel, with a count of the keys that differ from the chosen preset and a Reset. See
 `engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md`.
 
-## The `mode:` front-matter register (rendering mode)
+## The `drawing:` front-matter register (rendering mode)
 
-`mode:` is the **deck-wide rendering-mode selector** — a Lattice front-matter
+`drawing:` is the **deck-wide rendering-mode selector** — a Lattice front-matter
 extension (Marpit has no native key) that names the whole-deck hand in one
 readable token, orthogonal to `theme:` (palette) and `finish:` (backdrop). It
 resolves to the same CSS classes you'd otherwise hand-spell on `class:`, and
-**composes** with any per-slide `_class:` (the same append-not-replace semantic
-as the deck-wide `class:` directive), so `mode: sketch` + `<!-- _class:
-cards-grid -->` renders `class="cards-grid sketch"`. A per-slide `<!-- _class:
-boardroom -->` opts one slide back to clean. Use `mode:` rather than `class:
+**composes** with any per-slide `class=` (the same append-not-replace semantic
+as the deck-wide `class:` key), so `drawing: sketch` + `<!-- @meta{layout=cards-grid} -->`
+renders `class="cards-grid sketch"`. A per-slide `<!-- @meta{class=no-sketch} -->`
+opts one slide back to clean. Use `drawing:` rather than `class:
 sketch` when the intent is "this whole deck is sketch" — it reads as a register,
-and a typo is caught by the deck linter (`unknown-mode`).
+and a typo is caught by the deck linter (`unknown-drawing`).
 
-| `mode:` value | Resolves to | Effect |
+| `drawing:` value | Resolves to | Effect |
 |---|---|---|
-| `boardroom` | *(no class)* | The baseline — clean type, square boxes. The default when `mode:` is omitted. |
+| `clean` | *(no class)* | The baseline — clean type, square boxes. The default when `drawing:` is omitted. |
 | `sketch` | `sketch` | Full handwriting (headings **and** body) + drawn boxes. |
-| `sketch-clean` | `sketch sketch-clean-body` | Keep hand headings + boxes; return prose to the clean `--font-body` for text-dense slides. |
+| `sketch-headings` | `sketch-headings` | Keep hand headings + boxes; return prose to the clean `--font-body` for text-dense slides. |
 
 ## The `fit:` front-matter register (what the engine may do to make a slide fit)
 
@@ -157,20 +162,46 @@ replaced `guards:` on 2026-09-25 (`engineering/decisions/2026-09-25-fit-policy.m
 | `fit:` value | Resolves to | Effect |
 |---|---|---|
 | `report` | `fit-report` | The engine changes nothing and only flags. No SPLIT, no TRIM: a slide that does not fit clips; the export's `⚠ OVERFLOW` line and "Content clipped" tag say so, and the live preview rings it. The switch for "this is misbehaving", and for an exact reproduction. |
-| `heal` | *(no class)* | **The default.** Moves that lose no words: SPLIT divides an overfull slide at portrait/square @sizes. |
+| `heal` | *(no class)* | Moves that lose no words: SPLIT divides an overfull slide at portrait/square @sizes, by a set number of items a page, without measuring. The default before 2026-11-06. |
 | `trim` | `fit-trim` | Everything `heal` does, and TRIM may also cut a trimmable text block so the slide fits, recording what it removed. |
+| `pack` | *(no class)* | **The default** (owner, 2026-11-06: "we want the best results out of the box"; a deck with no `fit:` line splits this way). Everything `heal` does, with a MEASURED split. A slide that fits its box and venue stays one page even past its component's item count, and one that overflows packs as many items a page as fit by measured height, instead of one a page. Every surface splits it the same way: the CLI, the Studio and Playground preview, and the webpage export. In the live preview a slide keeps its pages while you type, and goes back to one page only when it fits with 30% of its room spare. See `engineering/decisions/2026-10-28-fit-everywhere-model.md` §16. |
+
+**When a slide does not fit, Lattice names a claim that does — checked, not guessed.**
+No `fit:` level gives a crammed slide more room. A `claim` does: `claim-quiet` adds about
+24px of stage at 1280x720 and `claim-hero` about 113px, the same on every layout, without
+cutting a word or shrinking a type size. So the export ends its OVERFLOW and CONTENT CLIPPED
+warnings with the smallest claim that makes each clipped slide fit, found by rendering
+that slide again under each one:
+
+```text
+  ↳ grace: slide 22 fits with `claim-hero` added to its class (checked by rendering).
+```
+
+When three or more slides clip and one deck-wide `claim: quiet` fits them all, that comes
+first, with the slide-by-slide list beside it. A deck-wide `claim: hero` is never suggested:
+it drops the header and footer on every slide, and only the clipped slides were checked. A slide whose only cut
+is the running footer is left out, because dropping the footer is not a fix. Run it on its
+own with `npm run fit:grace -- deck.md` or `npm run lint:deck -- deck.md --fit`;
+`--no-grace` (or `LATTICE_FIT_GRACE=off`) skips it in the export, which saves its re-render, and the
+export skips it on its own when the `CI` environment variable is set to anything but `false` or `0`
+(`engineering/decisions/2026-11-20-coda-and-marp-parity.md` §9).
+
+`lint:deck` follows the claim too. A list or card layout measured to hold more under a
+claim is judged by that budget, so a ten-item `checklist claim-quiet` is in budget where a
+bare one is not, and an over-budget bare slide is told the smallest claim that holds it:
+"Or add `claim-quiet`, which fits 10." A slide marked `claim-framed` is never offered one.
 
 **The old spelling is gone.** Since 2026-11-22 the engine reads only `fit:`
 (`engineering/decisions/2026-11-21-plain-english-key-renames.md`, D2). A deck that still
-says `guards:` gets the default, `heal`, and `lint:deck` reports the line as an error
+says `guards:` gets the default, `pack`, and `lint:deck` reports the line as an error
 (`key-renamed`); `lint:deck --fix` rewrites `guards: strict` to `fit: trim` and deletes
-`guards: loose`, which was the default. A typo (`fit: reprot`) resolves to the default and
-is flagged as `unknown-fit`.
+any other `guards:` line, since the engine already renders that deck at the default. A typo
+(`fit: reprot`) resolves to the default and is flagged as `unknown-fit`.
 
-**Per slide:** `<!-- _class: fit-report -->`, `fit-heal` or `fit-trim`. The old
+**Per slide:** `<!-- @meta{class=fit-report} -->`, `fit-heal` or `fit-trim`. The old
 `guards-strict` / `guards-loose` classes do nothing now; `lint:deck --fix` rewrites them to
 `fit-trim` / `fit-heal`. The per-slide token **evicts** the deck token rather
-than stacking on it, so a slide's own choice always wins.
+than stacking on it, so a slide's own choice always wins. One exception: whether a deck MEASURES its split is deck-wide, so a slide's `fit-heal` inside a measuring deck does not switch that slide back to the count-based split.
 
 **Two invariants, not settings.** No level changes the type size, and no level changes
 what is REPORTED — `report` changes what the engine does, never what it tells you.
@@ -244,8 +275,8 @@ asymmetry above already commits us to.
 ## The `finish:` front-matter register (backdrop)
 
 `finish:` is the sibling **backdrop selector** — the palette-blind gradient layer
-stack painted *behind* content. It composes with `mode:` and `theme:`
-(`mode: sketch` + `finish: atrium` = a hand-drawn deck on an atrium backdrop).
+stack painted *behind* content. It composes with `drawing:` and `theme:`
+(`drawing: sketch` + `finish: atrium` = a hand-drawn deck on an atrium backdrop).
 `none` is the baseline (omitting the key renders it); a typo is caught as
 `unknown-finish`.
 
@@ -267,17 +298,17 @@ z-index STACK of palette-blind, export-safe gradient layers painted behind
 content (`lib/base/base.finish.css`). The base `finish` class carries the layer
 compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`); each preset
 sets those per-role props, so a future right-panel designer can drive any single
-layer. Take one slide out of a deck-wide finish with `<!-- _class: no-finish -->`
+layer. Take one slide out of a deck-wide finish with `<!-- @meta{class=no-finish} -->`
 (the back-compat `no-backdrop` is an alias); a per-slide `finish-<name>`
 **overrides** the deck finish rather than stacking on it.
 
 **A split run keeps the finish on every page.** When a slide splits (a cover, then
 one member per page — or a carousel's re-authored pages), the splitter replaces the
 page's layout class. The canvas axis and the deck's **surface registers** survive that
-swap as classes: `finish`/`finish-*`/`no-finish`, `mode:`, `stamp:`/`tone:`, every
-`spectrum*` register, `corners:`, `fit:`, `rule:`, `eyebrow:`, `inline-code:`,
-`headline:`, `lift:` and `backdrop:`. Two registers stay behind, because they describe how ONE
-layout composes and the cover is a different layout: `claim:` and `cards:`. They reach
+swap as classes: `finish`/`finish-*`/`no-finish`, `drawing:`, `stamp-shape:`/`status-shape:`, every
+`spectrum*` register, `slide-corners:`, `fit:`, `heading-rule:`, `eyebrow:`, `inline-code:`,
+`headline-align:`, `card-lift:` and `backdrop:`. Two registers stay behind, because they describe how ONE
+layout composes and the cover is a different layout: `claim:` and `align:`. They reach
 the page as `data-split-mods` like any other authored modifier. The list lives in
 `lib/core/surface-registers.js`, built from each register's own token list. The split
 re-injects the `.backdrop` wrapper on the pages it builds, so a cover really paints its
@@ -317,7 +348,7 @@ PDF does not). Patterns are therefore uniform and faint (thin opaque lines with
 ### Restraining a finish — `backdrop:`
 
 A finish can overpower the words on a slide. `backdrop:` pulls **any** finish back, built-in
-or fabricated, without changing the finish itself. It takes up to two words, one per axis:
+or made in the Foundry, without changing the finish itself. It takes up to two words, one per axis:
 
 | Axis | Deck value | Per-slide class | Effect |
 |---|---|---|---|
@@ -335,7 +366,7 @@ finish: atrium
 backdrop: 40 clear
 ---
 
-<!-- _class: backdrop-full -->
+<!-- @meta{class=backdrop-full} -->
 ```
 
 The deck line stamps `backdrop-40 backdrop-clear` on every slide. The slide above keeps the
@@ -343,20 +374,20 @@ deck's `clear` and replaces only its strength. A slide's token on one axis evict
 token on that axis and leaves the other alone.
 
 **Most specific wins:** a slide class, then the deck's `backdrop:`, then the value a
-fabricated finish baked in Fabricate (and `finish-override:` still tunes that baked value).
+Foundry finish baked in (and `finish-override:` still tunes that baked value).
 `backdrop:` is inert on a slide without a finish; `no-finish` is still how a slide drops the
 finish entirely. The values are fixed steps and anchors on purpose: a class cannot carry a
-free number without an inline style. Bake an exact value into a finish in Fabricate instead.
+free number without an inline style. Bake an exact value into a finish in Foundry instead.
 An unknown word, or a second word on one axis, is flagged as `unknown-backdrop`. The old
 multi-line `backdrop:` map form is retired and earns `retired-backdrop-key`. Kernel:
 `lib/core/resolve-backdrop.js`; CSS: `lib/base/base.finish.css` § BACKDROP REGISTER; record:
 `engineering/decisions/2026-09-26-backdrop-register.md`.
 
 Both registers are **open** (`lib/core/resolve-finish.js` for backdrops,
-`lib/core/resolve-mode.js` for the mode) and read by all three render paths.
-An unrecognized value (e.g. `finish: atriumm` or `mode: sketchh`) resolves to no
+`lib/core/resolve-drawing.js` for the mode) and read by all three render paths.
+An unrecognized value (e.g. `finish: atriumm` or `drawing: sketchh`) resolves to no
 classes — so it would silently ship the baseline — which is why `npm run
-lint:deck` flags it (`unknown-finish` / `unknown-mode`).
+lint:deck` flags it (`unknown-finish` / `unknown-drawing`).
 
 **Reserved finish classes — do not author by hand.** `lattice-exporting` is an
 **engine-reserved class**: the Studio raster export (`studio/export/deck-export.js`)
@@ -383,7 +414,7 @@ front-matter extension (`lib/core/resolve-split.js`), binary by design:
 | `rule` | a top-level `---` only | Opt back into the Marp-classic separators-only behavior. |
 
 The default `headings` divider is **eyebrow-aware**: a slide's lead-in — its
-`<!-- _key -->` directive comments and its eyebrow paragraph, both written
+`<!-- @meta{…} -->` record and its eyebrow paragraph, both written
 *above* the heading — is pulled onto the heading's slide, never orphaned onto
 the one before. It is **hybrid**: a literal `---` still forces a break (use it
 for a heading-less image slide, or two slides under one idea). It is
@@ -396,33 +427,32 @@ default flip leaves existing decks unchanged. An unrecognized value resolves to
 the default; `npm run lint:deck` flags it as an `unknown-split` warning.
 
 **On vanilla Marp (incl. the marp-vscode live preview).** Lattice is the source
-of truth: the Drawing Board preview and the PDF export both run our engine, so
-the divider is always correct there. Stock Marp doesn't run our splitter, so a
-deck opened directly in the marp-vscode preview divides only on `---`. That's
-expected — Marp is an *export target*, served by a self-contained bundle
+of truth: the Studio preview and the PDF export both run our engine, so
+the divider is always correct there. A Lattice deck is not a Marp deck — stock Marp
+reads neither our splitter nor our `@meta` records. Marp is an *export target*, served by a self-contained bundle
 (`npm run export:marp`) that bakes the splits into literal `---` (and packs the
 themes, assets, a renderer + a marp-cli config, and a README), not a live render
 path we keep in lockstep. See `engineering/decisions/2026-06-13-export-to-marp.md`.
 
-## The `stamp:` / `tone:` front-matter registers (marker shape)
+## The `stamp-shape:` / `status-shape:` front-matter registers (marker shape)
 
-`stamp:` and `tone:` are the **deck-wide marker-SHAPE selectors** — siblings of
-`finish:` / `mode:` that pick the *shape* the status markers render in, once, for
+`stamp-shape:` and `status-shape:` are the **deck-wide marker-SHAPE selectors** — siblings of
+`finish:` / `drawing:` that pick the *shape* the status markers render in, once, for
 the whole deck. They are **orthogonal to which marker shows**: a state marker
 (`confidential` / `wip` / `draft` / …) sets its own *label + color*; a tone marker
 (`tone-pass` / `tone-warn` / …) sets its own *color*; these registers only choose
 the shape both render in, so a deck reads as one family. They **compose** with any
-per-slide `_class:`, and a slide carrying its OWN `stamp-<name>` / `tone-<style>`
+per-slide `class=`, and a slide carrying its OWN `stamp-shape-<name>` / `tone-<style>`
 token **overrides** the deck default (append-not-replace, like every register). A
-typo is caught by the deck linter (`unknown-stamp` / `unknown-tone`). The vocab is
-open (`lib/core/resolve-stamp.js`, `lib/core/resolve-tone-style.js`), read by all
+typo is caught by the deck linter (`unknown-stamp-shape` / `unknown-status-shape`). The vocab is
+open (`lib/core/resolve-stamp-shape.js`, `lib/core/resolve-status-shape.js`), read by all
 three render paths, and surfaced in the Studio "This slide" drawer (the boardroom
 subset first, then the wider range).
 
-`stamp:` — the **state-marker shape** (the `::before` corner mark). The default
+`stamp-shape:` — the **state-marker shape** (the `::before` corner mark). The default
 (omit the key) is the uniform `tab`. The curated boardroom subset:
 
-| `stamp:` value | Shape |
+| `stamp-shape:` value | Shape |
 |---|---|
 | `tab` | A rounded corner tab. **The default.** |
 | `notch` | A folded corner notch. |
@@ -431,23 +461,23 @@ subset first, then the wider range).
 | `pill` | A soft-tinted pill. |
 
 The wider range (also valid, surfaced under "More"): `ribbon`, `flag`,
-`underline`, `dot`, `mark`, `veil`, `bar`, `pin`.
+`underline`, `dot`, `mark`, `veil`, `stroke`, `pin`. (`stroke` was `bar`, renames decision Q2.)
 
-`tone:` — the **tone-marker shape** (how a `tone-*` color paints). The default (omit
-the key) is the left `rail`. `rail` and `glow` are box-shadow-shaped, so they never
+`status-shape:` — the **tone-marker shape** (how a `tone-*` color paints). The default (omit
+the key) is the left `stripe`. `stripe` and `glow` are box-shadow-shaped, so they never
 collide with the state `::before` or the pagination `::after`. `edge` **recolors the
 spectrum brand bar** itself (the top border) with the tone color — the same move the
 `accent` modifier makes — instead of a competing top band that would fight it:
 
-| `tone:` value | Shape |
+| `status-shape:` value | Shape |
 |---|---|
-| `rail` | A left edge rail. **The default.** |
+| `stripe` | A left edge stripe. **The default.** |
 | `edge` | Recolors the top spectrum bar with the tone color (needs a semantic tone; a no-op where the spectrum is absent, e.g. a dark/divider slide). |
 | `glow` | A full inset ring. |
 
 Every marker uses the SAME shape by default (a coherent family, not a per-marker
 signature); pick a different shape deck-wide with the register, or per-slide with
-the token. `stamp: seal` + `<!-- _class: confidential stamp-notch -->` renders that
+the token. `stamp-shape: seal` + `<!-- @meta{class=confidential stamp-shape-notch} -->` renders that
 one slide's "Confidential" marker as a notch while the rest of the deck seals.
 
 ## The spectrum keys: `spectrum:`, `card-spectrum:` and `trim-spectrum:`
@@ -456,7 +486,7 @@ The SPECTRUM is the accent gradient. Three keys set where it shows, each named f
 (`lib/core/resolve-spectrum.js`; `engineering/decisions/2026-11-21-spectrum-keys.md`):
 
 ```yaml
-spectrum: solid left band        # the stripe on the slide edge
+spectrum: solid left thick        # the stripe on the slide edge
 card-spectrum: solid top         # the stripe on each card
 trim-spectrum: mono              # the accent on tables, timelines and --- rules
 ```
@@ -465,7 +495,7 @@ The first two take **one word per axis, in any order**: a style, an edge and a w
 out and it keeps its default. **No key follows another.** Each has its own default (the slide edge
 rainbow, the cards off, the trim quiet), and each style word names its own fill: a `solid` slide edge
 leaves the cards and the trim as they were until they say `solid` too. Every key reaches every slide and is overridable per slide, one axis at a
-time: `_class: spectrum-left` moves one slide's stripe and keeps the deck's style and weight. A typo, or
+time: `@meta{class=spectrum-left}` moves one slide's stripe and keeps the deck's style and weight. A typo, or
 two words on one axis, is caught as `unknown-spectrum` / `unknown-card-spectrum` / `unknown-trim-spectrum`.
 Deck settings label them **Spectrum**, **Card spectrum** and **Trim spectrum**.
 
@@ -516,14 +546,14 @@ touches the structural accents, so a stripe-off deck keeps its table rails and `
 |---|---|---|
 | `regular` | *(none)*; per slide `spectrum-regular` | `0.3125cqi` of the slide, 4px at 1280px. **The default**. |
 | `hairline` | `spectrum-hairline` | One pixel. |
-| `band` | `spectrum-band` | `1.5cqi`, 19px at 1280px: the heavy edge a preset can carry. |
+| `thick` | `spectrum-thick` | `1.5cqi`, 19px at 1280px: the heavy edge a preset can carry. |
 
 **Back to the default on one slide — the restore classes.** A deck value writes no class when it is the
 default, so the default needs a class of its own for one slide to ask for it inside a deck that set
 something else: `with-spectrum`, `spectrum-top`, `spectrum-regular`, `card-spectrum-left`,
-`card-spectrum-regular` and `trim-spectrum-quiet`, beside `rule-auto`, `eyebrow-plain` and `head-auto`.
+`card-spectrum-regular` and `trim-spectrum-quiet`, beside `heading-rule-auto`, `eyebrow-plain` and `headline-align-auto`.
 A restore class draws nothing; the engine drops the deck's class on its axis for that slide. So in a
-`spectrum: left` deck, `_class: spectrum-top` puts one slide's stripe back on top. Write one class per
+`spectrum: left` deck, `@meta{class=spectrum-top}` puts one slide's stripe back on top. Write one class per
 axis: beside a rival from its own axis (`with-spectrum spectrum-solid`) a restore class always loses, so
 `lint:deck` warns `conflicting-variants`.
 
@@ -534,7 +564,7 @@ weight, light and dark. The state stamps and the overflow marker hang one bar wi
 edge, so they hold still across the edges and step in with a heavier weight, never sitting under the
 bar. The same goes for adding or removing the bar with `accent`, `tone-edge` or the `spectrum:` key.
 `npm run check:edge-shift` measures it across every component, its variants and the layout modifiers, at
-each weight (`--weight band`), and `--bars` lists any component that draws no bar under a placement.
+each weight (`--weight thick`), and `--bars` lists any component that draws no bar under a placement.
 
 **Full-bleed layouts draw the bar as an overlay.** `image`, `scene`, `split-panel`, `split-compare`, a
 `claim-bleed` media slide and `collage bleed` claim the whole slide and have no margin to give a border,
@@ -559,15 +589,15 @@ can shift content by half a pixel on a canvas whose bar is not a whole number of
 A stripe on card surfaces (the `cards-grid` / `cards-stack` `.card`, and the `stats` / `pricing` /
 `verdict-grid` tiles), off by default. It has the same three axes as `spectrum:` and its own style: it
 never copies the slide edge. A line that names an edge or a weight but no style turns the stripe on in
-rainbow (`card-spectrum: top band`), since a placed stripe that stayed off would draw nothing.
+rainbow (`card-spectrum: top thick`), since a placed stripe that stayed off would draw nothing.
 
 | Axis | Words (default first) | Class on a slide |
 |---|---|---|
 | Style | `off`, `rainbow`, `solid`, `duo`, `mono` | `no-card-spectrum`, `with-card-spectrum` (rainbow), `card-spectrum-solid`, `card-spectrum-duo`, `card-spectrum-mono` |
 | Edge | `left`, `top`, `right`, `bottom` | `card-spectrum-left` (restore), `card-spectrum-top`, `card-spectrum-right`, `card-spectrum-bottom` |
-| Weight | `regular`, `hairline`, `band` | `card-spectrum-regular` (restore), `card-spectrum-hairline`, `card-spectrum-band` |
+| Weight | `regular`, `hairline`, `thick` | `card-spectrum-regular` (restore), `card-spectrum-hairline`, `card-spectrum-thick` |
 
-`regular` is `0.35cqi` of the slide, `hairline` `0.12cqi`, `band` `0.78cqi` (10px at 1280px). A preset's
+`regular` is `0.35cqi` of the slide, `hairline` `0.12cqi`, `thick` `0.78cqi` (10px at 1280px). A preset's
 internal `--rail-w` hook still wins over all three. Kept opt-in on purpose: a stripe on *every* card by
 default would be the ransom-note look — turn it on where it earns its place.
 
@@ -587,7 +617,7 @@ code-panel strips, the `hr` rule, split-card underlines). Like the cards, it nev
 The keys compose by naming each style: `spectrum: duo left` is a two-tone rail on the left; add
 `trim-spectrum: duo` to put that duo on the table rails and rules too, and `card-spectrum: duo` for a
 stripe on each card, or `card-spectrum: rainbow` for the full ribbon on the cards while the slide edge
-stays duo. `spectrum:` also composes with `accent` / `tone: edge` (per-slide stripe recolors), which win
+stays duo. `spectrum:` also composes with `accent` / `status-shape: edge` (per-slide stripe recolors), which win
 over the deck key where they apply. On a dark bookend a dark client accent reads faint — pick a theme
 accent that reads on dark, or `spectrum: off` there. *(History: `spectrum:` started as a narrow
 bar-only white-label toggle (`2026-07-03-spectrum-register-white-label.md`), then `solid`/`duo`/`mono`
@@ -595,35 +625,35 @@ were consolidated to drive every accent (`2026-07-15-accent-finish-consolidation
 pulled back to the slide edge alone, with a structure opt-in (`2026-07-16-spectrum-structure-default.md`);
 the five keys became three, with a weight axis, and no key follows another (`2026-11-21-spectrum-keys.md`).)*
 
-## The `rule:` front-matter register (heading underline)
+## The `heading-rule:` front-matter register (heading underline)
 
-`rule:` is the **heading-underline** accent finish — the line beneath a slide's heading (the
+`heading-rule:` is the **heading-underline** accent finish — the line beneath a slide's heading (the
 `form` masthead hairline; the split-panel kicker rule). Sibling register
-(`lib/core/resolve-rule.js`), propagated to every section, overridable per slide; a typo is
-caught as `unknown-rule`. Palette-blind; defaults to today's render.
+(`lib/core/resolve-heading-rule.js`), propagated to every section, overridable per slide; a typo is
+caught as `unknown-heading-rule`. Palette-blind; defaults to today's render.
 
-| `rule:` value | Token | Effect |
+| `heading-rule:` value | Token | Effect |
 |---|---|---|
-| `auto` | *(none)*; per slide `rule-auto` | Today's render — a full hairline where the masthead already draws one, nothing on a plain slide. **The default**. |
-| `full` | `rule-full` | An explicit full-width hairline. |
-| `short` | `rule-short` | A short rule under the heading. |
-| `accent` | `rule-accent` | A short rule painted in `--accent` — a signature without shouting. |
+| `auto` | *(none)*; per slide `heading-rule-auto` | Today's render — a full hairline where the masthead already draws one, nothing on a plain slide. **The default**. |
+| `full` | `heading-rule-full` | An explicit full-width hairline. |
+| `short` | `heading-rule-short` | A short rule under the heading. |
+| `accent` | `heading-rule-accent` | A short rule painted in `--accent` — a signature without shouting. |
 | `none` | `no-heading-rule` | No heading underline. |
 
-`rule:` sets the heading rule's **style**; **its alignment follows the `headline:` register in
+`heading-rule:` sets the heading rule's **style**; **its alignment follows the `headline-align:` register in
 effect.** The two are orthogonal: a `short`/`accent` rule sits under the heading wherever the
-headline aligns (left / center) — pick the *look* with `rule:`, the *side* with `headline:`.
+headline aligns (left / center) — pick the *look* with `heading-rule:`, the *side* with `headline-align:`.
 (`full` is a full-width divider, so alignment is moot; `none` has nothing to align.) The
 `short`/`accent` rule is a **real `<hr class="masthead-rule">` element** — the last child of the
 masthead-lede flex column — so it aligns with the eyebrow + heading via the cluster's one
 `align-items`, tracking the heading with or without a masthead bay. (It used to be an absolutely
 positioned pseudo that had to be hand-placed; the element makes alignment a plain flex property.)
 
-`rule:` governs the `form` masthead hairline — the canonical heading underline. The
+`heading-rule:` governs the `form` masthead hairline — the canonical heading underline. The
 split-panel kicker rule honors `none` / `accent` (drop or recolor it); `short` / `full` are
-masthead-scoped. On a slide with no heading underline, `rule:` is a graceful no-op.
+masthead-scoped. On a slide with no heading underline, `heading-rule:` is a graceful no-op.
 
-`rule:` picks the rule's *shape*; its **weight, line style and ink** are three tokens —
+`heading-rule:` picks the rule's *shape*; its **weight, line style and ink** are three tokens —
 `--rule-w`, `--rule-style`, `--rule-mark` — that a preset sets and no register exposes. Unset,
 they are today's `1px solid var(--border)`. See "Preset hooks" in
 [`base.docs.md`](base.docs.md).
@@ -679,7 +709,7 @@ slide. Measured through Marpit itself:
 
 So on the raw-Marp route, any slide with its own `_class:` must name
 `inline-code-literal` alongside its other tokens. A Lattice deck never hits this: the
-engine appends the register's token to the class list it builds, so a per-slide `_class:`
+engine appends the register's token to the class list it builds, so a slide's `class=`
 composes with it instead of competing.
 
 **One known limit: a marp-core render with nothing baked into it.** The register needs the
@@ -705,16 +735,16 @@ all) and needed a wall-clock guess that produced a wrong render at 3.2s, then at
 the guess was enlarged.
 
 **Per slide, on a Lattice deck**, use the token as an ordinary slide modifier —
-`<!-- _class: inline-code-literal -->` turns the grammar off for that slide and leaves the
+`<!-- @meta{class=inline-code-literal} -->` turns the grammar off for that slide and leaves the
 rest of the deck alone. It composes with a component class the usual way
-(`<!-- _class: list-tabular inline-code-literal -->`). For a single SPAN rather than a
+(`<!-- @meta{layout=list-tabular, class=inline-code-literal} -->`). For a single SPAN rather than a
 slide, escape it: `` `\{LABEL}` ``.
 
 Both render paths gate on the resolved section class rather than on the front matter, which
-is what makes the register, `class:`, and `_class:` one mechanism instead of three. The one
+is what makes the register, `class:`, and a slide's `class=` one mechanism instead of three. The one
 exception is a timing detail, not a second mechanism: the engine builds `header:` /
 `footer:` chrome eleven ruler rules before the deck class is propagated, so it reads the
-section class first (that is how a per-slide `_class:` silences that slide's chrome) and
+section class first (that is how a per-slide `class=` silences that slide's chrome) and
 re-derives the deck-level answer from the front matter when the class is not there yet.
 The runtime needs no exception — marp-core puts chrome inside the section, so it reads the
 same class from inside a header as from inside the body.
@@ -732,7 +762,7 @@ cleanly.
 |---|---|---|
 | `plain` | *(none)*; per slide `eyebrow-plain` | The bare label. **The default** (omit the key). |
 | `dot` | `eyebrow-dot` | A small filled `--accent` disc before the label. |
-| `bar` | `eyebrow-bar` | A short vertical `--accent` tick before the label. |
+| `stroke` | `eyebrow-stroke` | A short vertical `--accent` tick before the label. |
 | `arrow` | `eyebrow-arrow` | A leading chevron (`›`) in the accent color. |
 | `underline` | `eyebrow-underline` | A hairline rule beneath the label. |
 
@@ -745,31 +775,31 @@ kicker. Measured harmless across shipped decks (over a thousand spans across bot
 [`base.docs.md`](base.docs.md).
 
 Pick **one** eyebrow treatment deck-wide so every kicker reads as one family — mixing marks
-per slide reads as a ransom note. Together `spectrum:` / `rule:` / `eyebrow:` are the Finish
+per slide reads as a ransom note. Together `spectrum:` / `heading-rule:` / `eyebrow:` are the Finish
 axis's **accent** sub-family (accent marks on the heading block), distinct from `finish:`
 (backdrops behind content). The eyebrow itself is content, not chrome
 (`engineering/decisions/2026-11-09-type-voices.md`): `eyebrow:` picks its mark, and the
 `typography:` set picks its face.
 
-## The `headline:` front-matter register (framing-text alignment)
+## The `headline-align:` front-matter register (framing-text alignment)
 
-`headline:` sets the **horizontal alignment of a slide's framing text** — the eyebrow,
+`headline-align:` sets the **horizontal alignment of a slide's framing text** — the eyebrow,
 heading, heading rule, subtitle, below-note, key insight, and caption — as one cluster.
 Alignment used to be baked into each layout (a title centered, a content masthead left, a
 chart header its own way), so the pieces could disagree within a slide. Now one register owns
 the axis: set it deck-wide or per slide, and every framing piece moves together. Sibling
-register (`lib/core/resolve-headline.js`), propagated to every section, overridable per slide;
-a typo is caught as `unknown-headline`.
+register (`lib/core/resolve-headline-align.js`), propagated to every section, overridable per slide;
+a typo is caught as `unknown-headline-align`.
 
-| `headline:` value | Token | Effect |
+| `headline-align:` value | Token | Effect |
 |---|---|---|
-| `auto` | *(none)*; per slide `head-auto` | **The default** (omit the key). Each component keeps its own baked alignment — left content masthead, centered title/closing/divider-light, centered chart caption. Byte-identical to today's render. |
-| `left` | `head-left` | Pin the whole framing cluster to the left margin — even on a layout that centers by default (title, closing, stats, charts). |
-| `center` | `head-center` | Center the whole framing cluster — **even on a layout that lefts by default** (the content masthead, kpi, most Form layouts). Aligns the framing *boxes*, not just their text, so a capped heading and its eyebrow/rule land on one axis; with a masthead bay (`meta:`/`logo:`) the cluster centers *beside* the bay, never under it. |
-| `right` | `head-right` | Right-align the whole framing cluster — the rare escape hatch. Same box machinery as `center` (one `--headline-justify` axis on the flex lede), just the far edge. |
+| `auto` | *(none)*; per slide `headline-align-auto` | **The default** (omit the key). Each component keeps its own baked alignment — left content masthead, centered title/closing/divider-light, centered chart caption. Byte-identical to today's render. |
+| `left` | `headline-align-left` | Pin the whole framing cluster to the left margin — even on a layout that centers by default (title, closing, stats, charts). |
+| `center` | `headline-align-center` | Center the whole framing cluster — **even on a layout that lefts by default** (the content masthead, kpi, most Form layouts). Aligns the framing *boxes*, not just their text, so a capped heading and its eyebrow/rule land on one axis; with a masthead bay (`meta:`/`logo:`) the cluster centers *beside* the bay, never under it. |
+| `right` | `headline-align-right` | Right-align the whole framing cluster — the rare escape hatch. Same box machinery as `center` (one `--headline-justify` axis on the flex lede), just the far edge. |
 
 Only the **framing** text follows — the slide **body** keeps its own alignment. Two distinct
-controls, on two surfaces: **`headline:`** moves the framing cluster (this register);
+controls, on two surfaces: **`headline-align:`** moves the framing cluster (this register);
 **`align-left`/`align-center`/`align-right`** (the universal `#527` modifiers) move the **body
 block**. They are independent, so a left headline can sit over a differently-aligned body.
 
@@ -778,7 +808,7 @@ for the flex-boxed pieces); a component's default is the `var(--headline-align, 
 fallback, so `auto` is byte-identical to today's render. Alignment is `text-align` / `align-*`
 (never `margin`), so it measures cleanly.
 
-**Coverage.** A framing surface follows `headline:` only if its CSS reads the seam — a new
+**Coverage.** A framing surface follows `headline-align:` only if its CSS reads the seam — a new
 component must opt in (a rot-guard test pins the covered set). Two layouts don't route their
 heading through the seam yet: `split-panel` / `split-compare` (no `masthead-lede`).
 
@@ -821,7 +851,7 @@ style: |
 ---
 ```
 
-**Deck-level is the only supported scope.** There is no `_style:` spot directive — `style` is a
+**Deck-level is the only supported scope.** There is no per-slide `style` setting — `style` is a
 global-only front-matter key, so a per-slide override would need its own selector, and the only
 hook for one is a class token `lint:deck --strict` rejects as unknown. If a single bookend needs
 a different proportion, that is a signal the *deck's* measure is wrong; change it once in
@@ -839,28 +869,28 @@ A measure is also **not** line balance. The cap decides how wide the block is; `
 balance` decides where the breaks fall inside it. Every bookend heading carries both — widening
 a cap to cure an orphaned last word only moves the orphan, and buys a longer line for nothing.
 
-## The `lift:` front-matter register (card elevation)
+## The `card-lift:` front-matter register (card elevation)
 
-`lift:` is the **opt-in card-elevation control** for the "Struck" lift — the box-shadow
+`card-lift:` is the **opt-in card-elevation control** for the "Struck" lift — the box-shadow
 that lifts card surfaces (`cards-grid`, `kpi` tiles, `stats`, `pricing`, `verdict-grid`, …)
 off the slide. It's a crisp dark contact shadow on a light deck, a 1px white top-edge
 rim-light on a dark deck (the card *fill* never changes), and zero-blur so it survives the
-vector PDF export. Sibling of the registers above (`lib/core/resolve-lift.js`), propagated
+vector PDF export. Sibling of the registers above (`lib/core/resolve-card-lift.js`), propagated
 to every section, overridable per slide.
 
-| `lift:` value | Token | Effect |
+| `card-lift:` value | Token | Effect |
 |---|---|---|
 | `off` | *(none)* | Cards are flat. **The default** (omit the key). |
-| `on` | `lifted` | Every card lifts, deck-wide. |
+| `on` | `card-lift-on` | Every card lifts, deck-wide. |
 
-Per slide, `<!-- _class: lifted -->` lifts one slide in a flat deck, and
-`<!-- _class: flat -->` drops one slide out of a lifted deck (include the layout too,
-e.g. `_class: cards-grid flat`). The `lifted` class swaps the `--elevation-card` /
+Per slide, `<!-- @meta{class=lifted} -->` lifts one slide in a flat deck, and
+`<!-- @meta{class=flat} -->` drops one slide out of a lifted deck (include the layout too,
+e.g. `@meta{layout=cards-grid, class=flat}`). The `card-lift-on` class swaps the `--elevation-card` /
 `--elevation-berth` tokens from their `none` / `0` default to the shadow **and** its berth
 padding, so the two turn on together — a flat card gets neither the shadow nor the extra
 padding. Ruled tables (`glossary`, `list-tabular`) and full-height rails (`split-panel`'s
-left panel) never lift, even when `lift` is on. Toggle it from the **Deck Setting** drawer
-(a **Card lift** switch alongside Auto-glossary / Page numbers) or by hand in the front
+left panel) never lift, even when `lift` is on. Set it from the Studio's deck settings
+(the Card Lift row, under Look) or by hand in the front
 matter. See `engineering/decisions/2026-07-12-struck-elevation.md`.
 
 ## The `typography:` front-matter register (the type set)
@@ -874,14 +904,14 @@ into chrome or broke the hierarchy, so the choices stay inside audited sets
 | `typography:` value | Token | Heading + body | Chart data labels | Suits |
 |---|---|---|---|---|
 | `classic` | *(none)* | Playfair Display + Outfit | Outfit (Playfair has no tabular figures) | **The default** (omit the key); corporate, team |
-| `ledger` | `typography-ledger` | Newsreader + Inter | Newsreader | reports, government, academic |
-| `poster` | `typography-poster` | Barlow Condensed + Inter | Inter (Barlow's figures align only through `tnum`, which PPTX and ODP drop) | launches, sales, brand |
+| `editorial` | `typography-editorial` | Newsreader + Inter | Newsreader | reports, government, academic |
+| `condensed` | `typography-condensed` | Barlow Condensed + Inter | Inter (Barlow's figures align only through `tnum`, which PPTX and ODP drop) | launches, sales, brand |
 | `festival` | `typography-festival` | Fraunces + Inter | Inter (Fraunces has no tabular figures) | culture, nonprofit, donor decks |
 
 What every set shares:
 
-- **Chrome stays mono capitals.** The header, meta line, footer and page number keep their
-  voice, so they read as the frame.
+- **Chrome stays mono.** The header, meta line, footer and page number keep one voice (the
+  header and meta line in capitals, the footer and page number as written), so they read as the frame.
 - **The eyebrow is content.** It speaks in the heading face's italic, as written, a step larger
   than the chrome (and never smaller than the label role), so it belongs to the heading and
   reads apart from the header beside it. On a title, dark divider or closing it is half the
@@ -897,12 +927,12 @@ What every set shares:
 ```yaml
 ---
 theme: indaco
-typography: ledger
+typography: editorial
 ---
 ```
 
-A preset carries a set — `editorial` → `ledger`, `brand` → `poster` — and an explicit
-`typography:` wins. `mode: sketch` owns its own hand type and wins over any set. The faces ship
+A preset carries a set — `editorial` → `editorial`, `brand` → `condensed` — and an explicit
+`typography:` wins. `drawing: sketch` owns its own hand type and wins over any set. The faces ship
 in `dist/fonts/` like every engine face: a browser fetches a set's faces only when a slide draws them, and an
 export inlines only the faces of the sets the deck names (`lattice.js` filters by the deck),
 and the PDF embeds only the glyphs it uses. In the Studio: **Look → Typography**.
@@ -911,23 +941,58 @@ and the PDF embeds only the glyphs it uses. In the Studio: **Look → Typography
 `typography:`?" (there is no alias — `type:` is a content-type key in Hugo and other site
 generators); `typography-style-override` warns when a deck's own `style:` re-points a face or
 voice token the set owns (`--font-display`, `--font-body`, `--eyebrow-*`, `--chart-*-face`),
-because the set's audit no longer covers it. A per-slide `_class: typography-<set>` overrides
+because the set's audit no longer covers it. A per-slide `@meta{class=typography-<set>}` overrides
 the deck's set (`typography-classic` returns one slide to the default faces), but a deck should speak in one. The CSS is `lib/base/base.typography.css`; the
 resolver is `lib/core/resolve-typography.js`; `test/integration/type-voices/` holds every
 palette theme × every set, light and dark, to the study's rules.
 
 ## The `venue:` front-matter register (where the deck is seen)
 
-`venue:` names the room, and the engine sets the type size for its back row. Use it
-instead of hand-picking `class: scale-*` for a deck that will be projected or shown on a
-shared screen.
+`venue:` names where the deck is seen, and the engine sets the type size for it. Use it
+instead of hand-picking `class: scale-*`. The four rooms are for a deck projected or shown on
+a shared screen; `phone` and `tablet` are for a deck read in a hand, such as a social post.
 
-| `venue:` value | Resolves to | Who is watching | Type | Labels |
+| `venue:` value | Resolves to | Who is watching | Type (16:9) | Labels |
 |---|---|---|---|---|
-| `laptop` | *(no class)* | You on your own screen. The default when `venue:` is omitted. | 1x | 1x |
+| `laptop` | `venue-laptop` | You on your own screen. The default on a 16:9 deck. | 1x | 1x |
 | `huddle` | `venue-huddle` | 4–6 people around a TV | 1.15x | 1.15x |
 | `conference` | `venue-conference` | 10–30 people | 1.3x | about 1.5x (header, footer, page number 1.1x) |
 | `hall` | `venue-hall` | 50–2,000 people | 1.5x | about 1.95x (header, footer, page number 1.3x) |
+| `phone` | `venue-phone` | Read in a hand: a feed, a story. The default on a square, portrait, story or mobile deck, except on a chart slide, which keeps `laptop` until charts reflow for a phone. | see below | 1x |
+| `tablet` | `venue-tablet` | A tablet held upright | see below | 1x |
+
+**The shape sets each venue's step.** The rooms are measured for a 16:9 slide on a screen
+across a room. A square or tall slide is mostly seen on a phone, where the same step reads
+differently, so each shape has its own row (`VENUE_SCALE_BY_FAMILY` in
+`lib/core/resolve-venue.js`; owner ruling 2026-11-05):
+
+| Shape (`size:`) | phone | tablet | laptop | huddle | conference | hall |
+|---|---|---|---|---|---|---|
+| 16:9, 4K, standard | 1x | 1x | **1x** | 1.15x | 1.3x | 1.5x |
+| square | **1.4x** | 0.75x | 1x | 1.15x | 1.3x | 1.5x |
+| portrait, story | **1x** | 0.6x | 1x | 1.1x | 1.17x | 1.22x |
+| mobile | **1x** | 0.72x | 1x | 1.1x | 1.17x | 1.22x |
+
+Bold is the default when `venue:` is omitted. Why each row is what it is:
+
+- **A square post at the old default read at about 11pt on a phone**, the size of a caption.
+  `phone` sets it at 1.4x, about 15.4pt on a 390pt-wide phone. 1.5x read at 16.5pt, closer to
+  the phone's own 17pt, but clipped 291 square slides that fit at laptop, against 166 at 1.4x.
+- **A tall slide's designed size already reads at 17pt on a phone**, so `phone` is 1x there.
+- **The rooms rise less on a tall slide.** At 1.5x a story at hall held about 28 characters a
+  line, too few to read; 1.22x keeps about 35.
+- **A slide read in a hand drops its running header and footer text** (`phone` and `tablet` on a
+  square, portrait, story or mobile deck): the page number and a split run's dots stay, and
+  `with-header` / `with-footer` bring a line back. A deck that writes `footer:` or `header:` and names no
+  venue gets `lint:deck`'s `handheld-chrome-hidden` note, so the line it meant to show is not lost unseen.
+- **`tablet` steps down**, because a tablet held at reading distance shows a slide larger than a
+  phone does.
+- **On a phone and a tablet the small text is lifted on its own**, so a footer, a label or a chip
+  reads at about 13pt and a support line at about 15pt beside 17pt body text, on every shape. The
+  step alone left them at about 11pt. The derivation is `engineering/typography.md` §7
+  "Handheld venues".
+- **Venue is the only thing that changes a text size.** No component steps its type up or down
+  for a narrow box; it changes its layout instead.
 
 "Labels" is the meta role — eyebrows, captions, card tags — which a venue lifts past the
 body because the smallest text fails first at distance. The running header, footer and
@@ -949,77 +1014,81 @@ offers a one-click fix (split the slide, or move the deck to the next venue down
 the export's `⚠ OVERFLOW` line lists it. In the Studio, pick the venue in deck settings
 (**Look → Venue**), or switch it live on the Present stage without editing the deck.
 `unknown-venue` catches a typo. A
-per-slide `_class: venue-*` overrides the deck's venue, but that slide then differs in size from its
+per-slide `@meta{class=venue-*}` overrides the deck's venue, but that slide then differs in size from its
 neighbors, so `lint:deck` warns (`spot-scale`) — set the room once, in the front matter. The derivation — the viewing
 angle, the reading thresholds and the room bands — is `engineering/typography.md` §7
 "Venue". Resolver: `lib/core/resolve-venue.js`.
 
-## The `marks:` front-matter register (how charts spend color)
+## The `chart-finish:` and `color-intensity:` front-matter keys (how charts spend color)
 
-`marks:` picks how every chart on the deck spends its color. A finish moves color;
-it never adds any, never removes any, and never changes a chart's structure. Its second word, the
-intensity, sets every status mark on the slide, not only a chart's: a checklist disc, a kpi pill,
+`chart-finish:` picks how every chart on the deck spends its color. A finish moves color;
+it never adds any, never removes any, and never changes a chart's structure. `color-intensity:`
+sets how loud every status mark on the slide is, not only a chart's: a checklist disc, a kpi pill,
 a policy badge.
 
-**It was called `chart-finish:`.** The old key and the old `chart-finish-*` slide classes still
-render, and `lint:deck` names the new spelling (`marks-renamed`, info). When a deck sets both keys,
-`marks:` wins.
+**They were one key, `marks:`.** Before 1.0 it split in two, and the engine no longer reads it, so a
+deck that still writes `marks:` renders the defaults. `lint:deck` reports it as an error
+(`marks-split`), and `lint:deck --fix` writes the two new lines: `marks: tone ink vivid` becomes
+`chart-finish: tone ink` and `color-intensity: vivid`. The old slide classes are errors with a fix
+too: `marks-tone` is `chart-finish-tone`, and `marks-vivid` (or the older `chart-finish-vivid`) is
+`color-intensity-vivid`.
 
 Like `icon:` and `spark:`, it is a look rather than a layer that can be switched off: a chart
 always spends its color some way, so there is no `off`. A deck that names none wears `pigment`,
-and so does one that names a word that is not a finish (`unknown-marks` catches it).
+and so does one that names a word that is not a finish (`unknown-chart-finish` catches it).
 
-| `marks:` value | Token | Identity lives in | Choose it for |
+| `chart-finish:` value | Token | Identity lives in | Choose it for |
 |---|---|---|---|
-| `pigment` | `marks-pigment` | the body's hue: flat, full-strength color. **The default** (omit the key). | a colorful deck |
-| `etch` | `marks-etch` | the line: a whisper of color under a doubled edge (on a dark slide the body is stronger, so it clears 3:1 against the slide) | a modern look |
-| `tone` | `marks-tone` | the body's value: one hue in stepped shades | a restrained, conservative look |
+| `pigment` | `chart-finish-pigment` | the body's hue: flat, full-strength color. **The default** (omit the key). | a colorful deck |
+| `etch` | `chart-finish-etch` | the line: a whisper of color under a doubled edge (on a dark slide the body is stronger, so it clears 3:1 against the slide) | a modern look |
+| `tone` | `chart-finish-tone` | the body's value: one hue in stepped shades | a restrained, conservative look |
 
 ```markdown
 ---
 theme: indaco
-marks: tone
+chart-finish: tone
 ---
 ```
 
-**Intensity: `muted` or `vivid`.** A second word sets how loud the status colors (done, at
-risk, blocked) are, under any finish, and not only in charts: every status mark on the slide
-takes it, so a checklist disc, a verdict badge, a kpi status pill or a policy badge matches
-the chart beside it. Write the two words in either order.
+**Intensity: `color-intensity: muted` or `vivid`.** Its own key sets how loud the status colors
+(done, at risk, blocked) are, under any finish, and not only in charts: every status mark on the
+slide takes it, so a checklist disc, a verdict badge, a kpi status pill or a policy badge matches
+the chart beside it. An intensity word under `chart-finish:` does nothing, and `lint:deck` names
+the key it belongs on (`marks-split`).
 
-| Second word | Token | Light slide | Dark slide |
+| `color-intensity:` value | Token | Light slide | Dark slide |
 |---|---|---|---|
-| `muted` | `marks-muted` | deep status fills under the slide's paper, each theme's own: done a quiet sage in the theme's green, at risk an amber, blocked a red, deferred a gray in the theme's own neutral. **The default** (omit the word). | mid-tone fills in the same family as the category colors beside them, under white text |
-| `vivid` | `marks-vivid` | every status more saturated, still under the slide's paper | the same, more saturated |
+| `muted` | `color-intensity-muted` | deep status fills under the slide's paper, each theme's own: done a quiet sage in the theme's green, at risk an amber, blocked a red, deferred a gray in the theme's own neutral. **The default** (omit the word). | mid-tone fills in the same family as the category colors beside them, under white text |
+| `vivid` | `color-intensity-vivid` | every status more saturated, still under the slide's paper | the same, more saturated |
 
 ```markdown
 ---
-marks: pigment vivid
+color-intensity: vivid
 ---
 ```
 
 **Under `tone`, a source: `ink` or `accent`.** Tone draws one hue in eight steps, and that hue is
-chart color one unless the deck names a third word. `ink` draws every chart in the deck's heading
+chart color one unless `chart-finish:` names a second word. `ink` draws every chart in the deck's heading
 ink, so a chart reads as one ink in stepped shades, dark on a light slide and light on a dark one.
 `accent` draws it in the theme's accent. Either way the names and edges are drawn in the same
 color, which every built-in palette holds at 4.5:1 or better against the slide, in both modes, and
 the strongest step clears 3:1. Status colors keep their own hues, as under every finish.
 
-| Third word | Token | Tone draws in |
+| Second `chart-finish:` word | Token | Tone draws in |
 |---|---|---|
 | *(none)* | *(none)* | chart color one. **The default** (omit the word). |
-| `ink` | `marks-ink` | the heading ink (`--text-heading`) |
-| `accent` | `marks-accent` | the theme's accent (`--accent`) |
+| `ink` | `chart-finish-ink` | the heading ink (`--text-heading`) |
+| `accent` | `chart-finish-accent` | the theme's accent (`--accent`) |
 
 ```markdown
 ---
-marks: tone ink
+chart-finish: tone ink
 ---
 ```
 
 A source means something only under `tone`: pigment and etch draw every category in its own
-hue, so `marks: etch ink` draws nothing differently, and `lint:deck` says so (`marks-source-needs-tone`).
-The three words go in any order, one per axis.
+hue, so `chart-finish: etch ink` draws nothing differently, and `lint:deck` says so
+(`chart-finish-source-needs-tone`). The two words go in either order, one per axis.
 
 Each theme curates both sets (`--pass-mark` … and `--pass-vivid-mark` …). On a light slide every
 fill clears 4.5:1 against everything it sits on (the slide, a card, its own row tint), and its text
@@ -1027,11 +1096,11 @@ is the slide's paper; on a dark slide text on every fill clears 4.6:1. For a rea
 pick one of the `a11y-*` palettes: they keep the one set that clears every colorblind floor,
 in both intensities.
 
-**Per slide.** `<!-- _class: bar marks-etch -->` gives one chart its own finish, and
-`<!-- _class: bar marks-pigment -->` asks for the default inside a `tone` deck. The slide
+**Per slide.** `<!-- @meta{layout=bar, class=chart-finish-etch} -->` gives one chart its own finish, and
+`<!-- @meta{layout=bar, class=chart-finish-pigment} -->` asks for the default inside a `tone` deck. The slide
 token replaces the deck's; it never stacks with it. The two axes are separate:
-`<!-- _class: bar marks-vivid -->` changes only the intensity and keeps the deck's finish, and
-`<!-- _class: bar marks-accent -->` changes only tone's source.
+`<!-- @meta{layout=bar, class=color-intensity-vivid} -->` changes only the intensity and keeps the deck's finish, and
+`<!-- @meta{layout=bar, class=chart-finish-accent} -->` changes only tone's source.
 Every slide is stamped, including a chart
 in a pane of a `columns` slide, so a finish never depends on where the chart sits.
 
@@ -1065,107 +1134,104 @@ reader keeps the texture channel.
 
 In the Studio, pick it in deck settings (**Look → Marks**). A chart slide's own
 settings carry a **Marks** row (**Look**) that follows the deck unless you pin one.
-`unknown-marks` catches a typo. The design is `engineering/chart-styling.md` §3. The
+`unknown-chart-finish` and `unknown-color-intensity` catch a typo. The design is `engineering/chart-styling.md` §3. The
 rules are generated from each chart manifest's `kernel.marks` by
-`tools/build-marks-css.js`. Resolver: `lib/core/resolve-marks.js`.
+`tools/build-chart-finish-css.js`. Resolver: `lib/core/resolve-chart-finish.js`.
 
-## The `cards:` front-matter register (where a card row puts its spare height)
+## The `align:` front-matter register (where content sits)
 
-A row of cards (`cards-grid`, `verdict-grid`) is a wrapped flex container handed the full
-height of the stage. **Stretching** its lines to share that height makes a card holding one
-line of text as tall as the row, carrying the difference as empty space inside itself — so
-the cards are sized to their text and the band is centered by default, and `cards:` hands
-the author the rest. Sibling of the registers above (`lib/core/resolve-cards.js`),
-propagated to every section, overridable per slide.
+One key places a slide's content on both axes, deck-wide or per slide, in everyday words modeled
+on flexbox (`lib/core/resolve-align.js`; owner, 2026-11-06,
+`engineering/decisions/2026-11-06-unified-align.md`). It replaced the `align:` register and the
+stage's `align-*` / `fill-center` / `fill-anchor` classes.
 
-| `cards:` value | Token | Effect |
-|---|---|---|
-| `center` | `cards-center` | Cards shrink to their text; the band sits at the stage's optical middle. |
-| `stretch` | `cards-stretch` | Cards fill their row; a sparse card carries the empty space inside it. This is what every deck did before the register. |
-| `top` | `cards-top` | Cards shrink; the band sits under the headline rule and the spare height collects at the bottom. |
-| `spread` | `cards-spread` | Cards shrink; the spare height is shared out between the rows, widening the gaps between them. |
+| Up and down | Effect | Side to side | Effect |
+|---|---|---|---|
+| `top` | Content starts under the headline rule; spare height collects below. | `left` | The content block starts at the left edge. |
+| `middle` | Content sits together in the middle of the stage. | `center` | The content block sits in the middle. |
+| `bottom` | Content sits on the floor of the stage; spare height rises above. | `right` | The content block ends at the right edge. |
+| `spread` | Rows keep their height and share the spare height between them. | `full` | The content block runs the full width. |
+| `fill` | Rows grow to fill the stage; a sparse card carries the space inside it. | | |
 
-**Omit the key and the COMPONENT decides.** Each card component declares its own composition
-in its manifest, and the engine honors it — `cards-grid` centers a grid but paces a tall
-single column, and either component stretches on a slide that ends in a Key Insight coda.
-So omitting `cards:` is *not* the same as writing `cards: center`: omission takes the
-component's answer for that slide's shape, and naming a value takes that value everywhere.
+Write one word or two, in any order: `align: bottom`, `align: bottom right`, `align: left top`.
+Each word belongs to one axis, except **`center` alone, which centers both**; beside an
+up-and-down word it is side to side only (`align: top center`). An unknown word, or a second word
+for an axis already named, is ignored, and lint flags it (`unknown-align`). Side to side moves the
+content BLOCK (`align-items`), never `text-align`.
 
-`stats`, `actors` and `kpi` follow the register too (2026-10-16). Their rows and tiles used to grow to fill
-the stage; they now size to their content and center, and `cards-stretch` brings the old fill back.
-`stats` was already centered, and honors `top`, `spread` and `stretch` on wide slides only: at tall, strip
-and square it stacks the numbers and fills the frame by design. Demo: `examples/cards-stats-actors-kpi.md`.
+**Omit the key, or an axis, and the COMPONENT decides.** A component that places a row or stack
+of members declares its up-and-down default in its manifest, and the engine honors it:
+`cards-grid` centers a grid but paces a tall single column, and stretches on a slide that ends in
+a Key Insight coda. So omitting `align:` is *not* the same as writing `align: middle`: omission
+takes the component's answer for that slide's shape, and naming a word takes that word
+everywhere. A component that declares nothing keeps its own stylesheet's placement until a word
+is written.
 
-Per slide, `<!-- _class: cards-stretch -->` fills one slide's row in a centered deck, and
-`<!-- _class: cards-center -->` centers one slide in a deck that set something else (include
-the layout too, e.g. `_class: cards-grid cards-stretch`). **A per-slide token names a value;
-it does not restore "whatever this slide would have done."** At tall and strip, and on a slide
-that ends in a Key Insight coda, the rule's own fallback is not `center`, so `_class:
-cards-center` there overrides that shape's default rather than returning to it.
+**Per slide**, the same words are classes: `<!-- @meta{class=cards-grid align-fill} -->`,
+`align-center`, or the compound `align-bottom-right`, which the engine splits into its two
+classes. A slide's word beats the deck's **on its own axis only**: in an `align: bottom right`
+deck, `@meta{class=align-top}` moves one slide to the top and keeps it on the right. `align-center`
+alone names both axes there too. A per-slide word names a value; it does not restore "whatever
+this slide would have done": at tall and strip, and above a coda, the component's own fallback
+is not `middle`, so `align-middle` overrides that shape's default rather than returning to it.
 
-**Pick by how full the cards are, and check the gutter.** `center` and `top` both keep the
-gap between rows equal to the gap between columns, so the grid still reads as a grid;
-`spread` deliberately widens the row gap, which suits two rows of one-line cards and looks
-wrong when the rows are already close. `stretch` still earns its keep on a grid whose cards
-are genuinely full — nothing to reclaim, and stretching keeps the band flush to the stage.
-(A slide ending in a **Key Insight coda** already keeps stretching without being asked; see
-below.)
+**A split slide keeps the setting on every page.** When a slide splits at a narrow box, each body
+page places its members as `align:` says, and centers them when nothing is set (the component's
+own tall-box default, `spread`, does not apply to a split page, because it widens the gaps between
+two or three cards instead of pacing a full column). Members keep their natural height on a split
+page, except under `fill`, where they fill it.
 
-**How it works — declared in the manifest, resolved by the engine.** A component states its
-composition in `<name>.manifest.json`:
+**Pick by how full the content is, and check the gutter.** `middle` and `top` keep the gap between
+rows equal to the gap between columns, so a grid still reads as a grid; `spread` deliberately
+widens the row gap, which suits two rows of one-line cards and looks wrong when the rows are
+already close. `fill` earns its keep on a grid whose cards are genuinely full.
+
+**How it works.** A component states its up-and-down default in `<name>.manifest.json`:
 
 ```json
-"cards": { "default": "center",
+"align": { "default": "middle",
            "byFamily": { "tall": "spread", "strip": "spread" },
-           "withCoda": "stretch" }
+           "withCoda": "fill" }
 ```
 
 `tools/build-stage-catalog.js` bakes every such declaration into
-`lib/core/cards-catalog.generated.js` (the runtime bundle cannot read manifests), and
-`lib/core/resolve-cards.js` — one kernel, shared by both render paths — resolves it against
-whatever the author asked for, in this order:
+`lib/core/align-catalog.generated.js` (the runtime bundle cannot read manifests), and
+`lib/core/resolve-align.js`, one kernel shared by both render paths, resolves it in this order:
 
-1. a per-slide `_class: cards-*`
-2. the deck's `cards:`
+1. a per-slide `@meta{class=align-*}` (and `align-center` alone means `middle`)
+2. the deck's `align:`
 3. the manifest's `withCoda`, then `byClass[variant]`, then `byFamily[family]`, then `default`
 
-`byClass` is for a component whose variants are different shapes: `split-panel` declares
-`"default": "spread"` for its plain evidence list and `"byClass": { "proof": "stretch" }` for
-the proof grid, whose equal rows are its design.
+The engine stamps the answer as `data-align`, `base.tokens.css` turns that into `--align-v`, and
+each row reads it in **one** declaration. **No component encodes a default in CSS.** A component
+with no declaration reads the up-and-down classes through the stage rules
+(`lib/forms/cell/stage/stage.css`), and side to side is the stage's `align-items` for every
+component.
 
-The engine stamps the answer as `data-cards`, `base.tokens.css` turns that into
-`--cards-align`, and each card row reads it in **one** declaration. **No component encodes a
-default in CSS.**
-
-**To opt a new component in**, two things: add `"cards": { "default": … }` to its manifest,
-and make its card container read the token. The field alone does nothing — the attribute lands
-and the variable is set, but a stylesheet that still hard-codes its own value ignores it — so a
-unit test fails any component that declares a composition its CSS never reads. A component that
-declares nothing is not governed at all: nothing is stamped and its stylesheet is untouched.
-The split-page rules override the composition outright at higher specificity, so a run's pages
-still look alike whatever the deck asked for. How the container reads the token depends on its
-shape:
+**To opt a component in**, add `"align": { "default": … }` to its manifest and make its container
+read the token; a unit test fails a component that declares a default its CSS never reads. How
+the container reads it depends on its shape:
 
 | Shape | Reads | Examples |
 |---|---|---|
-| **Row** — a wrapped flex row | `align-content: var(--cards-align)`; the row sets `flex-wrap: wrap`, its zero-basis cards still share one line, and each carries `min-width: 0` | `cards-grid`, `verdict-grid`, `decision`, `pricing`, `statute-stack`, `compare-prose`, `cards-stack horizontal`, the `list-steps` row, `team-profile` |
-| **Grid** | `align-content: var(--cards-align)` on the grid; auto rows size to their cards | `compare-code` (its pair of panels; both stay equal height), `split-compare`, `regulatory-update cards`, `split-panel proof` (its rows are `var(--cards-track)`: `1fr` under `stretch`, `auto` otherwise) |
-| **Two-by-two** | as a row, but each cell is exactly half the list under `stretch` and its content otherwise (`min-height`/`max-height` keyed on `--cards-grow`); `q-and-a grid` draws its dividing cross only under `stretch` | `matrix-2x2`, `q-and-a grid` |
-| **Flex column** | `justify-content: var(--cards-align)`; each card grows only under `stretch` (`--cards-grow`). Where the old column shared the stage equally (`flex: 1`), the card is `flex: var(--cards-grow) 1 var(--cards-basis)` — equal shares under `stretch`, content height otherwise, still giving way on a full stage (the default `cards-stack` at wide, `decision` and `matrix-2x2` at tall/strip); where its cards were already content height, only `flex-grow` switches | the `code` panel, the default `cards-stack`, `split-panel`'s evidence list, `regulatory-update`, and `decision`/`pricing`/`matrix-2x2`/`statute-stack`/`q-and-a grid` at the frames where they stack |
-| **Centered stage block** | the stage's `justify-content` (`safe center` for `center` where the component already used `safe`); the list grows under `stretch` | `inventory cards`, `citation-card` (default form), `contact` (its one card; `stretch` grows it to the stage) |
-| **One-column grid with a ceiling** | `align-content`, rows `minmax(min-content, <ceiling>)`, `--cards-grow` lifts the ceiling | `list` (every register) |
-| **One self-placed grid** | `align-content: var(--cards-align)` on a grid whose rows size to their content; with no card chrome, `stretch` reads like `center` | `wifi` (its QR, heading and fields) |
+| **Row** (a wrapped flex row) | `align-content: var(--align-v)`; the row sets `flex-wrap: wrap`, its zero-basis cards still share one line, and each carries `min-width: 0` | `cards-grid`, `verdict-grid`, `decision`, `pricing`, `statute-stack`, `compare-prose`, `cards-stack horizontal`, the `list-steps` row, `team-profile` |
+| **Grid** | `align-content: var(--align-v)` on the grid; auto rows size to their cards | `compare-code`, `split-compare`, `regulatory-update cards`, `split-panel proof` (its rows are `var(--align-track)`: `1fr` under `fill`, `auto` otherwise) |
+| **Two-by-two** | as a row, but each cell is exactly half the list under `fill` and its content otherwise (keyed on `--align-grow`); `q-and-a grid` draws its dividing cross only under `fill` | `matrix-2x2`, `q-and-a grid` |
+| **Flex column** | `justify-content: var(--align-v)`; each card grows only under `fill` (`flex: var(--align-grow) 1 var(--align-basis)`) | the `code` panel, the default `cards-stack`, `split-panel`'s evidence list, `regulatory-update`, and `decision`/`pricing`/`matrix-2x2`/`statute-stack`/`q-and-a grid` where they stack |
+| **Centered stage block** | the stage's `justify-content` (`safe center` for `middle` and `safe flex-end` for `bottom` where the component uses `safe`); the list grows under `fill` | `inventory cards`, `agenda cards`, `citation-card` (default form) |
+| **One-column grid with a ceiling** | `align-content`, rows `minmax(min-content, <ceiling>)`, `--align-grow` lifts the ceiling | `list` (every register) |
+| **One self-placed grid** | `align-content: var(--align-v)` on a grid whose rows size to their content; with no card chrome, `fill` reads like `middle` | `wifi` (its QR, heading and fields) |
 
-`--cards-grow`, `--cards-basis` and `--cards-track` are set by the same eight `[data-cards]`
-rules in `base.tokens.css` as `--cards-align`, so they can never disagree with it.
+`--align-grow`, `--align-basis` and `--align-track` are set by the same ten `[data-align]` rules
+in `base.tokens.css` as `--align-v`, so they can never disagree with it.
 
-**Defaults.** Every governed component declares `center`, except: `matrix-2x2` and
-`q-and-a` declare `stretch` (four equal quadrants are the layout; `q-and-a`'s single tall/strip
-column centers); `split-compare` declares `stretch` (its recommendation card sits under the
+**Defaults.** Every component that declares a default declares `middle`, except: `matrix-2x2` and
+`q-and-a` declare `fill` (four equal quadrants are the layout; `q-and-a`'s single tall/strip
+column centers); `split-compare` declares `fill` (its recommendation card sits under the
 options, inside the panel); `split-panel` spreads its evidence list and stretches `proof` and
 `capstone`; and `cards-grid`, `list`, `cards-stack` and `statute-stack` spread at the frames
 where they stack into one column, which is what they did before. A component stretches above a
-key-insight coda cell (`withCoda: stretch`) except those that already centered there on `main`
+key-insight coda cell (`withCoda: fill`) except those that already centered there on `main`
 (`team-profile`, `inventory`, `citation-card`, which declare no `withCoda`). The coda
 arm only fires where a `.cell-coda` forms: `split-compare`, `split-panel`, `inventory` and
 `citation-card` keep their blockquote inside the stage, so their slides never have one. A row never shrinks below its text: a slide with more than the stage holds overflows
@@ -1180,26 +1246,26 @@ hierarchy/bands/preemption/lane forms, the `list-steps` column variants (`vertic
 `compare-prose decision` (its label sits at mid-stage). See
 `engineering/decisions/2026-09-01-card-stack-vertical-alignment.md` §5, §12 and §13.
 
-## The `tag:` front-matter register (card tags)
+## The `card-tag:` front-matter register (card tags)
 
 A **card tag** is the small label that names a card: the number on a `cards-grid` or
 `cards-stack` card written as `1. … 2. …`, the slot label on a `compare-prose` or `decision`
 card (and its `banner-tag` band), the split-compare verdict, and the list-steps `STEP 01`
-label and `capsule` pill. All of them are drawn by one recipe, `lib/base/base.card-tag.css`, and `tag:` sets
+label and `capsule` pill. All of them are drawn by one recipe, `lib/base/base.card-tag.css`, and `card-tag:` sets
 how they look. It takes up to four words, one per axis, in any order:
 
 | Axis | Deck value | Per-slide class | Effect |
 |---|---|---|---|
-| Color | `color` | `tag-color` | The component's own pair: the accent, or decision's categorical cycle. **The default** (omit the key) |
-| Color | `plain` | `tag-plain` | A neutral pill: page fill, body ink, a hairline edge. For a deck where color is already busy |
-| Color | `bare` | `tag-bare` | No box. The label stays, as bare text in the secondary ink. It never hides the words |
-| Size | `small` `regular` `large` | `tag-small` … | The tag at 0.85×, 1× or 1.2×. Its padding and the space above the card body follow |
-| Placement | `corner` | `tag-corner` | Flush into the card's top-left corner. **The default** on every tagged layout except list-steps |
-| Placement | `foot` | `tag-foot` | Flush into the bottom-left corner. The card keeps the tag's room at its bottom instead |
-| Placement | `notch` | `tag-notch` | A tab inset from the corner that straddles the card's top edge, half outside it. With `bare` it reads as a legend: bare text on the page color, so the edge does not strike through it |
-| Placement | `band` | `tag-band` | A full-width strip across the card top, the way `banner-tag` draws one on decision and compare-prose, now on every tagged layout |
-| Placement | `inline` | `tag-inline` | In the text flow above the card's first line, as a chip. **The default** on list-steps, whose `STEP 01` label is bare text |
-| Text alignment | `start` `center` `end` | `tag-start` … | Where the text sits inside a tag wider than it: a band, a tag widened to match its neighbors, a wrapped label, or list-steps' label across its card. **Default `start`** |
+| Color | `color` | `card-tag-color` | The component's own pair: the accent, or decision's categorical cycle. **The default** (omit the key) |
+| Color | `plain` | `card-tag-neutral` | A neutral pill: page fill, body ink, a hairline edge. For a deck where color is already busy |
+| Color | `bare` | `card-tag-bare` | No box. The label stays, as bare text in the secondary ink. It never hides the words |
+| Size | `small` `regular` `large` | `card-tag-small` … | The tag at 0.85×, 1× or 1.2×. Its padding and the space above the card body follow |
+| Placement | `corner` | `card-tag-corner` | Flush into the card's top-left corner. **The default** on every tagged layout except list-steps |
+| Placement | `foot` | `card-tag-foot` | Flush into the bottom-left corner. The card keeps the tag's room at its bottom instead |
+| Placement | `notch` | `card-tag-notch` | A tab inset from the corner that straddles the card's top edge, half outside it. With `bare` it reads as a legend: bare text on the page color, so the edge does not strike through it |
+| Placement | `band` | `card-tag-band` | A full-width strip across the card top, the way `banner-tag` draws one on decision and compare-prose, now on every tagged layout |
+| Placement | `inline` | `card-tag-inline` | In the text flow above the card's first line, as a chip. **The default** on list-steps, whose `STEP 01` label is bare text |
+| Text alignment | `start` `center` `end` | `card-tag-start` … | Where the text sits inside a tag wider than it: a band, a tag widened to match its neighbors, a wrapped label, or list-steps' label across its card. **Default `start`** |
 
 A placement word moves the tag on every tagged layout. On list-steps, `corner`, `foot`, `notch`
 and `band` turn the bare `STEP 01` label into a boxed tag in the accent; `inline` is its own
@@ -1208,11 +1274,11 @@ them alone: `compare-prose axis`, whose label is the card's title, and list-step
 `chevron`, `converge` and `ghost`, whose markers belong to a rail or a watermark.
 
 `banner-tag` is the `band` placement under its older name, and it now works on every tagged
-layout. A placement class on the same slide wins over it (`decision banner-tag tag-foot` draws
-foot tags), and a slide's own `banner-tag` wins over the deck's placement word (`tag: corner`
+layout. A placement class on the same slide wins over it (`decision banner-tag card-tag-foot` draws
+foot tags), and a slide's own `banner-tag` wins over the deck's placement word (`card-tag: corner`
 leaves a `banner-tag` slide as a band). The list-steps `capsule` pill is the `inline` tag,
-centered, with a pill radius, in the categorical `--cat-N-mark` tier, so the `tag:` words
-restyle it too. `lint:deck` suggests `tag-band` in place of `banner-tag` (`tag-alias`, advisory).
+centered, with a pill radius, in the categorical `--cat-N-mark` tier, so the `card-tag:` words
+restyle it too. `lint:deck` suggests `card-tag-band` in place of `banner-tag` (`tag-alias`, advisory).
 
 `large` costs room: every tagged card reserves the bigger tag's height above its body, and the
 capacity figures in each component's docs assume the regular size. On a dense slide at a large
@@ -1221,25 +1287,25 @@ does.
 
 ```markdown
 ---
-tag: plain large band
+card-tag: neutral large band
 ---
 
-<!-- _class: decision tag-color tag-foot -->
+<!-- @meta{layout=decision, class=card-tag-color card-tag-foot} -->
 ```
 
-The deck line stamps `tag-plain tag-large tag-band` on every slide. The decision slide above
+The deck line stamps `card-tag-neutral card-tag-large card-tag-band` on every slide. The decision slide above
 returns to its categorical colors, moves its tags to the bottom corner and keeps the large size:
 a slide's word on one axis replaces the deck's word on that axis and leaves the others alone.
 
-**Most specific wins:** a slide class, then the deck's `tag:`, then the component's own tag.
-`tag-color`, `tag-regular`, `tag-corner` and `tag-start` exist so a slide can return to the
+**Most specific wins:** a slide class, then the deck's `card-tag:`, then the component's own tag.
+`card-tag-color`, `card-tag-regular`, `card-tag-corner` and `card-tag-start` exist so a slide can return to the
 component's own look inside a deck that set another.
 
 **Every tag on a slide is the same size.** Each boxed tag (any placement with a box, and a
 `banner-tag` band) takes the widest tag's width and the tallest tag's height, so `BUILD` and
 `WHY NOT DELAY` read as one component rather than two. A band spans its card, so only its height
 matches. The text sits at the start of the tag unless an alignment word moves it, and a one-line
-tag beside a two-line one is centered in the taller box (a `tag-bare` label, which has no box,
+tag beside a two-line one is centered in the taller box (a `card-tag-bare` label, which has no box,
 stays at the top so the labels line up). A measuring step does this after fonts load
 (`lib/core/card-tag-equalize.js`): in the live preview, and in the CLI's PDF, PNG, PPTX, Marp,
 `--fluid` and `--player` outputs. A plain `.html` export has no script, so there each tag keeps
@@ -1249,9 +1315,9 @@ as it writes the file and names each such slide in a warning. The budget below i
 lint-clean deck clear of it.
 
 **In the Studio**, deck settings carry a **Card tags** group with one select per axis (Tag
-color, Tag size, Tag placement, Tag text), which writes the `tag:` line; *Component's own* on
+color, Tag size, Tag placement, Tag text), which writes the `card-tag:` line; *Component's own* on
 every axis removes it. Slide settings show the same four rows on a tagged layout, each defaulting
-to the deck's word, and write `tag-*` classes on that slide.
+to the deck's word, and write `card-tag-*` classes on that slide.
 
 **A label fits one line of its tag.** One long label now widens every tag on the slide, and if it
 wraps, every card body moves down a line. So `lint:deck` warns (`tag-budget`) when a slot label
@@ -1261,24 +1327,24 @@ the row:
 | Cards in the row | 2 | 3 | 4 |
 |---|---|---|---|
 | Characters, regular size | 49 | 33 | 24 |
-| Characters, `tag-large` | 40 | 27 | 20 |
-| Characters, `tag-small` | 57 | 38 | 28 |
+| Characters, `card-tag-large` | 40 | 27 | 20 |
+| Characters, `card-tag-small` | 57 | 38 | 28 |
 
-A band (`tag-band`, or the `banner-tag` class) is a header strip across the card, so it gets
+A band (`card-tag-band`, or the `banner-tag` class) is a header strip across the card, so it gets
 two lines, twice the figure. That is the one placement where a label should wrap. Anywhere else,
 shorten the label and move the detail into the card body. The figures are measured at the
 `laptop` venue; a larger venue fits fewer characters, and the tags still match each other if a
 label wraps there.
 
-An unknown word, or a second word on one axis, is `unknown-tag`. Kernel:
+An unknown word, or a second word on one axis, is `unknown-card-tag`. Kernel:
 `lib/core/resolve-card-tag.js`; CSS: `lib/base/base.card-tag.css` § REGISTER, § PLACEMENT and
 § TEXT ALIGNMENT; measure: `lib/core/card-tag-equalize.js`; record:
 `engineering/decisions/2026-09-27-card-tag-register.md`.
 
 ## The `image-card:` front-matter register (the text card on a photo)
 
-The `spotlight` and `statement` compositions of the `image` component float the slide's words
-over a full-bleed photo: spotlight in a card, statement on a scrim. `image-card:` sets how that
+The `full-bleed` and `statement` compositions of the `image` component float the slide's words
+over a full-bleed photo: full-bleed in a card, statement on a scrim. `image-card:` sets how that
 card looks on every image slide, so a deck of photos keeps one treatment without a class on
 each slide. It takes up to six words, one per axis, in any order:
 
@@ -1289,8 +1355,8 @@ image-card: top-right soft sm compact
 | Axis | Deck value | Per-slide class | Effect |
 |---|---|---|---|
 | Placement | `top-left` `top` `top-right` `center` `bottom-left` `bottom` `bottom-right` | `image-card-top-left` `image-card-top` `image-card-top-right` `image-card-center` `image-card-bottom-left` `image-card-bottom` `image-card-bottom-right` | Where the card sits. **Default `bottom-left`**. A portrait deck keeps the card full width, so only the vertical part applies |
-| Backing | `solid` `soft` `sheer` `clear`, or a level `5%` … `95%` in 5% steps | `image-card-solid` … · `image-card-5` … `image-card-95` | The card's opacity, 0–100%: how much of what sits behind the words survives, spotlight's panel and statement's scrim. The four names are 100%, 80%, 55% and none; the levels fill the gaps (`image-card: 65%`; `55%` and `80%` are written `sheer` and `soft`). A thin backing needs a matching ink. **Default `solid`** |
-| Ink | `light` `dark` | `image-card-light` `image-card-dark` | White or near-black words; the backing flips to match. Unset, spotlight uses the deck's own ink on a `--bg` card and statement uses white on a dark scrim |
+| Backing | `solid` `soft` `sheer` `clear`, or a level `5%` … `95%` in 5% steps | `image-card-solid` … · `image-card-5` … `image-card-95` | The card's opacity, 0–100%: how much of what sits behind the words survives, full-bleed's panel and statement's scrim. The four names are 100%, 80%, 55% and none; the levels fill the gaps (`image-card: 65%`; `55%` and `80%` are written `sheer` and `soft`). A thin backing needs a matching ink. **Default `solid`** |
+| Ink | `light` `dark` | `image-card-light` `image-card-dark` | White or near-black words; the backing flips to match. Unset, full-bleed uses the deck's own ink on a `--bg` card and statement uses white on a dark scrim |
 | Size | `sm` `md` `lg` | `image-card-sm` `image-card-md` `image-card-lg` | The card's width, padding and type, stepped together. **Default `md`** |
 | Density | `regular` `compact` | `image-card-regular` `image-card-compact` | `compact` tightens the card's padding and its inset from the slide edge to 70%. **Default `regular`** |
 | Shape | `float` `band` | `image-card-float` `image-card-band` | `band` stretches the card across the slide along the top or bottom edge, heading left and text right, so the middle of the photo stays clear. It needs a `top` or `bottom` placement and does nothing on a corner, on `center`, or in a portrait or square deck (which already span the width). **Default `float`** |
@@ -1307,7 +1373,7 @@ the photo (`clean`, `split`, `gallery`) they paint nothing.
 `card-o65`, `ink-light`, `card-sm`, `card-regular`, `compact`, `band`, `card-float`), so a deck
 line `image-card: compact` also tightened the whole slide's spacing. It no longer does. The old
 classes paint nothing on the card: `lint:deck` reports each as `image-card-renamed`, an error
-that names the new class, and `lint:deck --fix` rewrites it. A `compact` on a `spotlight` or
+that names the new class, and `lint:deck --fix` rewrites it. A `compact` on a `full-bleed` or
 `statement` slide is a warning instead, because it still tightens the slide (info on an image slide
 that names no composition, since lint cannot see whether the photo gets a card); the fix adds
 `image-card-compact` beside it so the slide renders as before
@@ -1315,29 +1381,29 @@ that names no composition, since lint cannot see whether the photo gets a card);
 
 **A slide overrides one axis at a time.** A slide's own class on an axis replaces the deck's word
 on that axis and keeps the rest: in a deck with `image-card: top-right soft`, a slide with
-`_class: image spotlight image-card-bottom-left` gets a soft card in the bottom-left corner.
+`@meta{layout=image, class=full-bleed image-card-bottom-left}` gets a soft card in the bottom-left corner.
 `image-card-regular` is the slide-side way out of a deck-wide `compact`, and `image-card-float` the
 way out of a deck-wide `band`; the deck value `regular` stamps nothing, because
 leaving the axis out already means it.
 
 Not `image:`: that key is Marp's Open Graph image URL, which Lattice accepts and ignores.
 
-**Thin cards and ink.** A spotlight card under 60% opaque lets the photo show through, so the theme's own ink is read against the photo, which no theme can promise anything about. `image-card-light` (white words on a near-black card) and `image-card-dark` (near-black words on a near-white card) swap the card's fill and ink together and restore a contrast floor. Lint warns when a thin spotlight card has neither on the slide or the deck line (`thin-card-no-ink`). In the Studio, dragging the slide's Card backing slider below 60% with no ink set samples the photo behind the card, in the real preview, and writes whichever of the two reads better; it never overwrites an ink you set, and Card ink → Auto removes it. A photo the browser cannot read (a cross-origin image) gets no automatic ink, and the lint warning is what tells you. A statement's ink is fixed white on a dark scrim, so it never needs one.
+**Thin cards and ink.** A full-bleed card under 60% opaque lets the photo show through, so the theme's own ink is read against the photo, which no theme can promise anything about. `image-card-light` (white words on a near-black card) and `image-card-dark` (near-black words on a near-white card) swap the card's fill and ink together and restore a contrast floor. Lint warns when a thin full-bleed card has neither on the slide or the deck line (`thin-card-no-ink`). In the Studio, dragging the slide's Card backing slider below 60% with no ink set samples the photo behind the card, in the real preview, and writes whichever of the two reads better; it never overwrites an ink you set, and Card ink → Auto removes it. A photo the browser cannot read (a cross-origin image) gets no automatic ink, and the lint warning is what tells you. A statement's ink is fixed white on a dark scrim, so it never needs one.
 
-**Dividers.** The card draws two hairlines that take no space: a line under the heading of a stacked card, and a vertical line between a `band`'s two columns. Both paint `--spectrum-structure`, the token every structural rule reads, so they follow the deck's `spectrum-trim:` (a quiet accent tint by default, the deck's spectrum under `on`) and a slide's own `spectrum-trim` class. `rule: none` drops them.
+**Dividers.** The card draws two hairlines that take no space: a line under the heading of a stacked card, and a vertical line between a `band`'s two columns. Both paint `--spectrum-structure`, the token every structural rule reads, so they follow the deck's `trim-spectrum:` (a quiet accent tint by default; a style such as `duo` or `rainbow` colors them) and a slide's own `trim-spectrum-*` class. `heading-rule: none` drops them.
 
 In the Studio: Deck settings → **Image**, one control per axis (backing is a slider with the four names as chips); on an image slide, the slide
 inspector's **Image** tab shows the same five controls, each defaulting to the deck's value.
 Full catalog of the classes: `lib/components/imagery/image/image.docs.md`.
 
-## The `cover:` front-matter register (the front and back cover)
+## The `cover-layout:` front-matter register (the front and back cover)
 
 The `title` and `closing` slides are the deck's covers, and by default both paint the dark
-inverse panel with a centered heading. `cover:` sets both covers at once, with up to two words in
+inverse panel with a centered heading. `cover-layout:` sets both covers at once, with up to two words in
 either order: a **surface** and a **composition**.
 
 ```yaml
-cover: light column
+cover-layout: light column
 ```
 
 ### Surface
@@ -1355,8 +1421,8 @@ a separate layout variant.
 `divider light` is, because the scheme travels with the surface. A dark deck that wants dark
 covers leaves the key out.
 
-**A slide opts out with `cover-inverse`:** in a `cover: light` deck, `_class: closing cover-inverse`
-keeps the dark panel on the back cover. A per-slide `_class: title cover-light` makes one light
+**A slide opts out with `cover-inverse`:** in a `cover-layout: light` deck, `@meta{layout=closing, class=cover-inverse}`
+keeps the dark panel on the back cover. A per-slide `@meta{layout=title, class=cover-light}` makes one light
 cover in a deck without the key.
 
 **Not the same as `title light`.** The `light` mood token sets a color *scheme* and paints
@@ -1366,11 +1432,11 @@ the word that repaints. Under `color-mode: print` a cover is paper either way.
 ### Composition
 
 How the heading block sits on the surface. Each one is a variant of the `title` and `closing`
-components, so a slide can also name it in `_class:` (`_class: title cover-poster`).
+components, so a slide can also name it in its record (`@meta{layout=title, class=cover-poster}`).
 
 | Deck value | Per-slide class | Effect |
 |---|---|---|
-| `plain` | `cover-plain` | Today's centered block. **Default**: a deck value of `plain` stamps nothing. On one slide it keeps the centered block inside a deck that sets a composition |
+| `centered` | `cover-centered` | The heading block centered on the slide. **Default**: a deck value of `centered` stamps nothing. On one slide it keeps the centered block inside a deck that sets a composition |
 | `masthead` | `cover-masthead` | A heavy rule over the heading, set left. The rule spans the heading's measure, so it does not change length with the words |
 | `ledger` | `cover-ledger` | Small capitals over a double rule, centered |
 | `column` | `cover-column` | An accent column at the right edge, the heading set left. The column runs between the header and footer bands, so it never sits under the footer or a top-right logo, and a long heading wraps short of it |
@@ -1380,21 +1446,21 @@ components, so a slide can also name it in `_class:` (`_class: title cover-poste
 | `poster` | `cover-poster` | The heading at the display size, heavy and tight, set left |
 
 **Every composition works on both surfaces.** Rules, boxes and the column are drawn in the
-heading's ink or the accent, which `cover-light` repoints for the light canvas, so `cover: light
-ledger` and `cover: ledger` both read in either color mode, with or without a `finish:`.
+heading's ink or the accent, which `cover-light` repoints for the light canvas, so `cover-layout: light
+ledger` and `cover-layout: ledger` both read in either color mode, with or without a `finish:`.
 
-**A `headline:` register still wins.** The four left-set compositions (`masthead`, `column`,
-`label`, `poster`) only change the default alignment, so `headline: center` centers them.
+**A `headline-align:` register still wins.** The four left-set compositions (`masthead`, `column`,
+`label`, `poster`) only change the default alignment, so `headline-align: center` centers them.
 
 **Keep a `stage` or `poster` heading to a few words: about 60 characters at the laptop venue, and
 fewer as `venue:` scales the display size up.** At laptop that is three lines of about twenty
 characters, with the eyebrow and a subtitle. A longer heading never meets a band silently. It holds
 the top of the content box and grows down, never into the top band or under a logo. The footer
 band is a keep-out: a heading long enough to reach it is reported as overflow (the export's
-overflow line, the Studio ring), never drawn into the footer. Shorten it, or add `cover-plain` to
+overflow line, the Studio ring), never drawn into the footer. Shorten it, or add `cover-centered` to
 that slide.
 
-The register is `lib/core/resolve-cover.js`. It has no Studio control on purpose: presets set it
+The register is `lib/core/resolve-cover-layout.js`. It has no Studio control on purpose: presets set it
 (deck-preset study, decision D10), and the Studio's Basic tier gains no new controls for the
 ingredients presets use.
 
@@ -1421,7 +1487,7 @@ It takes up to three words, one per axis, in any order:
 spark: etch rounded
 ---
 
-<!-- _class: table spark-bare -->
+<!-- @meta{layout=table, class=spark-bare} -->
 ```
 
 **Most specific wins, one axis at a time:** the spark's own modifier (`` `~{…, framed}` ``), then
@@ -1449,7 +1515,7 @@ off for the whole deck; the callout plugin declares it in `callout.manifest.json
 callout: off
 ---
 
-<!-- _class: heatmap with-callout -->
+<!-- @meta{layout=heatmap, class=with-callout} -->
 ```
 
 **The slide wins over the deck**, so the heatmap above shows its callouts in a deck that hides
@@ -1463,27 +1529,27 @@ and `legend:` switched them. It no longer exists: `lint:deck` flags it as unknow
 `legend-off` and `legend-on` on a slide do nothing. Write `callout:`
 (`engineering/decisions/2026-10-20-callout-placement.md` § 2).
 
-## The slide's corner — `corners:`
+## The slide's corner — `slide-corners:`
 
 Whether the slide's own surface is square or rounded. A sibling register of the ones
-above (`lib/core/resolve-corners.js`), propagated to every section, overridable per
+above (`lib/core/resolve-slide-corners.js`), propagated to every section, overridable per
 slide.
 
-| `corners:` value | Token | Effect |
+| `slide-corners:` value | Token | Effect |
 |---|---|---|
 | `square` | *(none)* | Hard corners. **The default** (omit the key). |
-| `rounded` | `corners-rounded` | The slide rounds, at the theme's radius. |
+| `rounded` | `slide-corners-rounded` | The slide rounds, at the theme's radius. |
 
-`corners:` shapes the slide, never its cards. A card's corner is the separate `--radius-card`
+`slide-corners:` shapes the slide, never its cards. A card's corner is the separate `--radius-card`
 token (unset: `--radius-md`), which a preset sets; see "Preset hooks" in
 [`base.docs.md`](base.docs.md).
 
-Per slide, `<!-- _class: corners-rounded -->` rounds one slide in a square deck and
-`<!-- _class: corners-square -->` squares one slide off in a rounded deck (include the
-layout too, e.g. `_class: cards-grid corners-square`).
+Per slide, `<!-- @meta{class=slide-corners-rounded} -->` rounds one slide in a square deck and
+`<!-- @meta{class=slide-corners-square} -->` squares one slide off in a rounded deck (include the
+layout too, e.g. `@meta{layout=cards-grid, class=slide-corners-square}`).
 
 **One token, and it is the engine's.** `--slide-radius` is `0` unless the register turns
-it on; `section.corners-rounded` (`base.modifiers.css`) is the single place that gives it
+it on; `section.slide-corners-rounded` (`base.modifiers.css`) is the single place that gives it
 a length — `calc(1.5 * var(--_sec-1cqi))`, about 19px at hd. It is a **different tier**
 from `--radius-sm/md/lg`, which round things *inside* a slide (cards, images, code
 panels) and are wrong for this job.
@@ -1493,7 +1559,7 @@ engine-owns-names / theme-owns-values reading of
 `engineering/decisions/2026-08-09-color-theme-ownership.md` — but that charter is about
 *color*. A corner has no per-palette answer worth varying, no theme in the tree wanted
 one, and a theme that ever does is CSS: redeclare `--slide-radius` under
-`section.corners-rounded`.
+`section.slide-corners-rounded`.
 
 Two implementation notes worth knowing before you touch either:
 
@@ -1508,7 +1574,7 @@ Two implementation notes worth knowing before you touch either:
 
 **Every surface that shows a slide follows the engine's corner, because none of them draws
 one.** The exported player, the Playground, the Studio (editor preview, Present, thumbnails,
-pickers, Fabricate) and the docs site all frame a slide with ONE kernel,
+pickers, Foundry) and the docs site all frame a slide with ONE kernel,
 `lib/core/slide-frame.mjs`: the host box sets no radius, border or background, and adds only a
 lift shadow. Before this, each surface picked its own corner (12px, 6px, `rounded-xl`, 14px),
 which rounded square decks and, in the player's no-JS view, cut the slide's edge at every
@@ -1573,7 +1639,7 @@ Two consequences worth knowing. A deck with no rounded **slides** is unaffected 
 format — square is still the default and still stamps no token. Note that is about slides,
 not about the front-matter key: the transparent capture is gated on a slide actually
 carrying the corner, so a deck that says nothing in its front matter but opts one slide in
-with `_class: corners-rounded` *does* get the alpha channel on that slide, and correctly
+with `@meta{class=slide-corners-rounded}` *does* get the alpha channel on that slide, and correctly
 so. And in Lattice's own `--player` viewer the backdrop is the deck's own `--bg`, so a
 rounded corner there is *invisible* rather than wrong: the slide and the surface behind it
 are the same color.
@@ -1584,7 +1650,7 @@ Record, with the per-format measurements on both exporters:
 | Token / class | Effect |
 |---|---|
 | `sketch` | Full handwriting (headings **and** body) + drawn boxes. The default. |
-| `sketch sketch-clean-body` | Keep hand headings + boxes; return prose to the clean `--font-body` for text-dense slides. |
+| `sketch-headings` | Keep hand headings + boxes; return prose to the clean `--font-body` for text-dense slides. |
 | `--sketch-ink` | The ink the boxes are drawn in (defaults to `--text-heading`); a theme override seam. |
 | `--sketch-font-display` / `--sketch-font-body` | The hand fonts; swap either to re-flavor the whole finish in one line. |
 | `--pill-font` | Re-pointed at the hand body face under `sketch` so label chips/badges read hand-drawn; override per theme to restore a clean label font. |
@@ -1616,27 +1682,27 @@ card text, but cannot reach inside a chart's SVG geometry — wedges, bars,
 and lines keep their own marks. Hand-drawn chart *marks* are a deferred
 follow-up.
 
-## The section rail — `progress-rail:`
+## The section rail — `progress-track:`
 
 The section rail is the small row of marks that says which section of the deck a slide is in:
-one mark per `divider`, the current one lit. `progress-rail:` places and styles it on ONE line, up
-to one word per axis — the `logo-finish:` shape (`lib/core/resolve-progress-rail.js`), completed word
-by word in the Studio editor and set from the Deck Inspector (**Chrome → Section rail**).
+one mark per `divider`, the current one lit. `progress-track:` places and styles it on ONE line, up
+to one word per axis — the `logo:` words' shape (`lib/core/resolve-progress-track.js`), completed word
+by word in the Studio editor and set from the Deck Inspector (**Chrome → Progress Track**).
 
 ```yaml
-progress-rail: edge bar
+progress-track: edge line
 ```
 
 | Axis | Words (default first) | What it does |
 |---|---|---|
 | placement | `right` · `center` · `edge` | `right` sits beside the page number's column, a fixed width the band reserves on every slide, so the rail never moves. `center` sits on the slide's center line in the footer band. `edge` stands the rail upright in the right margin, at mid-height, clear of the footer. |
-| style | `dots` · `bar` | `dots` stretches the current dot into a pill. `bar` draws one thin segment per section and fills the current one. Past eight sections the rail draws as a bar unless the deck names `dots`. |
+| style | `dots` · `line` | `dots` stretches the current dot into a pill. `line` draws one thin segment per section and fills the current one (it was `bar`, renames decision Q2). Past eight sections the rail draws as a line unless the deck names `dots`. |
 | show | `on` · `off` | `off` hides the rail, the divider markers and the agenda legend. `on` draws them in a deck below the default floor (see below). |
 
 Per slide, a word on one axis replaces the deck's word on that axis only:
-`<!-- _class: progress-rail-edge -->` moves one slide's rail and `progress-rail-on` brings it back on a
+`<!-- @meta{class=progress-track-edge} -->` moves one slide's rail and `progress-track-on` brings it back on a
 deck that said `off`. The older switch still works beside the key: `no-progress` hides one slide's
-rail, `with-progress` shows it over `no-progress`, `silent` and `progress-rail: off`, and a deck-wide
+rail, `with-progress` shows it over `no-progress`, `silent` and `progress-track: off`, and a deck-wide
 `class: no-progress` reads as off in the Inspector.
 
 **When it draws, and where** (`lib/forms/tile/progress/progress.transform.js`; the reasoning is
@@ -1644,7 +1710,7 @@ rail, `with-progress` shows it over `no-progress`, `silent` and `progress-rail: 
 
 - **Only in a deck with 3 or more sections and 15 or more slides**, by default. Two sections is
   "first half, second half", which the page number already says, and a short deck is held in the head.
-  `progress-rail: on` lowers the floor to two sections and any length. One section never draws.
+  `progress-track: on` lowers the floor to two sections and any length. One section never draws.
 - **Only on content slides inside a section.** Title, closing, topic, full-bleed layouts and the
   slides before the first divider carry no rail.
 - **Each divider draws its own marker instead**: the section's place in figures (`2/4`) and the same
@@ -1679,7 +1745,7 @@ is larger and the band narrower, so even a short one is cut (`Acme Holdings · Q
 ## The agenda — `agenda:`
 
 `agenda:` sets how the deck's agendas look, and whether an agenda the engine fills from the dividers shows
-page numbers. One line, up to one word per axis, the `progress-rail:` shape (`lib/core/resolve-agenda.js`),
+page numbers. One line, up to one word per axis, the `progress-track:` shape (`lib/core/resolve-agenda.js`),
 completed word by word in the Studio editor and set from the Deck Inspector (**Look → Agenda**).
 
 ```yaml
@@ -1688,7 +1754,7 @@ agenda: circles no-pages
 
 | Axis | Words (default first) | What it does |
 |---|---|---|
-| style | `ledger` · `circles` · `checks` | Every agenda that names no style of its own draws in this one. `ledger` is a contents page, `circles` a track of stops, `checks` done, here and ahead. |
+| style | `contents` · `circles` · `checks` | Every agenda that names no style of its own draws in this one. `contents` is a contents page, `circles` a track of stops, `checks` done, here and ahead. |
 | pages | `pages` · `no-pages` | Whether an agenda the engine FILLED shows each section's page number, flush right. |
 
 **An agenda with no list fills itself** (`lib/core/agenda-autofill.js`): one numbered item per shown
@@ -1701,11 +1767,11 @@ renamed after the fill): a page number shows only beside the section it belongs 
 
 **An agenda you write is yours.** Its list and its page references are never changed. The style axis still
 reaches it, as a theme would; give the slide its own word to opt out. The setting is written onto each agenda's own
-`_class` line, so an agenda named by a running `<!-- class: agenda -->` (no underscore) is filled but takes neither
+`@meta` record, so an agenda named by a running `<!-- @meta{layout=agenda, carry} -->` is filled but takes neither
 the deck's style nor page numbers: a word written there would carry to every later slide.
 
-Per slide: `_class: agenda circles` or `agenda checks` sets one agenda's style, `agenda agenda-ledger`
-keeps the ledger in a deck that chose another, and `agenda-no-pages` drops one filled agenda's page
+Per slide: `@meta{layout=agenda, class=circles}` or `agenda checks` sets one agenda's style, `agenda agenda-contents`
+keeps the contents style in a deck that chose another, and `agenda-no-pages` drops one filled agenda's page
 numbers. Unlike the other axis registers, this one is applied to the agenda slides alone, at the source,
 rather than stamped on every slide: a deck-wide page-number word would reach the agendas an author wrote.
 The decision: `engineering/decisions/2026-11-08-agenda-styles-and-autofill.md`.
@@ -1752,7 +1818,7 @@ the component says how that part is drawn. The delivery only decides what to DO 
 
 **Prose, bullets and tables** are matched by their words. Under `restrained` and `expressive`
 every sentence that names a block focuses it; under `somber` only the slide's top-ranked moment
-does (an authored `_focus:` target first, then a measured figure, a chart mark, author emphasis,
+does (an authored `focus=` target first, then a measured figure, a chart mark, author emphasis,
 then the headline).
 
 **In a sent webpage.** A narrated webpage export of a deck that sets `delivery:` carries the Guide

@@ -8,11 +8,11 @@ Every class word a slide accepts without a component declaring it, by group, and
 
 | Kind | The test |
 |---|---|
-| component | The first `_class` word: a key of the component catalog (`kpi`, `cards-grid`). |
-| variant | In this component's own `variants`; legal only after that component (`kpi spotlight`). |
-| modifier | In a group of this manifest; it acts on a surface, and is offered where the component has that surface (`dark`, `rule-accent`). |
+| component | The first word of the slide's class (`@meta{layout=…}`): a key of the component catalog (`kpi`, `cards-grid`). |
+| variant | In this component's own `variants`; legal only after that component (`kpi lead`). |
+| modifier | In a group of this manifest; it acts on a surface, and is offered where the component has that surface (`dark`, `heading-rule-accent`). |
 | switch | A modifier spelled `no-X` or `with-X`, X a name in lib/core/switches.mjs (`no-footer`, `with-period`). |
-| register | A front-matter key (`spectrum:`, `tag:`); it stamps the words of the groups it names below on every slide. |
+| register | A front-matter key (`spectrum:`, `card-tag:`); it stamps the words of the groups it names below on every slide. |
 | universal content | Markdown the engine detects (the eyebrow, the coda, the below-note, pills, marks) and `_directive:` comments; never a class word. |
 | engine class | Stamped by the engine (`lat-*`, `cat-N`, `progress-N`, `color-*`); an author never types it, and lint flags one that is typed. |
 
@@ -67,7 +67,7 @@ The room the slide is sized for (`venue:` per slide).
 
 Acts on: the slide. Pick one.
 
-- `venue-huddle` · `venue-conference` · `venue-hall`
+- `venue-laptop` · `venue-huddle` · `venue-conference` · `venue-hall` · `venue-phone` · `venue-tablet`
 
 ### Type set — `type-set`
 
@@ -75,55 +75,55 @@ The `typography:` register's set, per slide. Not offered: a deck speaks in one t
 
 Acts on: the slide. Not offered. Pick one.
 
-- `typography-classic` · `typography-ledger` · `typography-poster` · `typography-festival`
+- `typography-classic` · `typography-editorial` · `typography-condensed` · `typography-festival`
 
-### Mode — `mode`
+### Drawing — `drawing`
 
-The `mode:` register's look (`sketch`, `boardroom`), per slide. Not offered: a deck has one mode.
+The `drawing:` register's look (`sketch`, `sketch-headings`, `clean`), per slide. Not offered: a deck has one drawing.
 
 Acts on: the slide. Not offered. Pick one.
 
-- `sketch` · `sketch-clean-body` · `boardroom`
+- `sketch` · `sketch-headings` · `no-sketch`
 
-### Marks — `marks`
+### Chart finish — `chart-finish`
 
 How a chart spends color on its marks.
 
 Acts on: chart-marks. Pick one.
 
-- `marks-pigment` · `marks-etch` · `marks-tone`
+- `chart-finish-pigment` · `chart-finish-etch` · `chart-finish-tone`
 
-### Marks intensity — `marks-intensity`
+### Color intensity — `color-intensity`
 
-How strong the chart marks read.
+How strong the status colors read.
 
 Acts on: chart-marks. Pick one.
 
-- `marks-muted` · `marks-vivid`
+- `color-intensity-muted` · `color-intensity-vivid`
 
-### Marks source — `marks-source`
+### Chart finish source — `chart-finish-source`
 
-The one hue `marks: tone` draws in: the heading ink or the accent. Not offered: a deck names it in `marks:`.
+The one hue `chart-finish: tone` draws in: the heading ink or the accent. Not offered: a deck names it in `chart-finish:`.
 
 Acts on: chart-marks. Not offered. Pick one.
 
-- `marks-ink` · `marks-accent`
+- `chart-finish-ink` · `chart-finish-accent`
 
-### Headline — `headline`
+### Headline — `headline-align`
 
 The heading's treatment.
 
 Acts on: heading. Pick one.
 
-- `head-auto` · `head-left` · `head-center` · `head-right`
+- `headline-align-auto` · `headline-align-left` · `headline-align-center` · `headline-align-right`
 
-### Heading rule — `rule`
+### Heading rule — `heading-rule`
 
 The line beneath the heading.
 
 Acts on: heading. Pick one.
 
-- `rule-auto` · `rule-full` · `rule-short` · `rule-accent` · `no-heading-rule` · `with-heading-rule`
+- `heading-rule-auto` · `heading-rule-full` · `heading-rule-short` · `heading-rule-accent` · `no-heading-rule` · `with-heading-rule`
 
 ### Eyebrow — `eyebrow`
 
@@ -131,7 +131,7 @@ The eyebrow label's treatment.
 
 Acts on: eyebrow. Pick one.
 
-- `eyebrow-plain` · `eyebrow-dot` · `eyebrow-bar` · `eyebrow-arrow` · `eyebrow-underline`
+- `eyebrow-plain` · `eyebrow-dot` · `eyebrow-stroke` · `eyebrow-arrow` · `eyebrow-underline`
 
 ### Inline code — `inline-code`
 
@@ -165,7 +165,7 @@ Acts on: table.
 
 - one of `with-row-label` · `no-row-label`
 - one of `table-cards` · `table-pairs` · `table-lists` · `no-table-reflow`
-- and `table-plain` · `table-fill` · `state-cells`
+- and `no-table-stripes` · `table-fill` · `state-cells`
 
 ### State stamp — `state`
 
@@ -183,13 +183,13 @@ Acts on: the slide. Pick one.
 
 - `tone-pass` · `tone-warn` · `tone-fail` · `tone-skip`
 
-### Stamp shape — `stamp-style`
+### Stamp shape — `stamp-shape`
 
 The shape a state stamp draws in.
 
 Acts on: the slide. Pick one.
 
-- `stamp-tab` · `stamp-notch` · `stamp-bracket` · `stamp-seal` · `stamp-pill` · `stamp-ribbon` · `stamp-flag` · `stamp-underline` · `stamp-dot` · `stamp-mark` · `stamp-veil` · `stamp-bar` · `stamp-pin`
+- `stamp-shape-tab` · `stamp-shape-notch` · `stamp-shape-bracket` · `stamp-shape-seal` · `stamp-shape-pill` · `stamp-shape-ribbon` · `stamp-shape-flag` · `stamp-shape-underline` · `stamp-shape-dot` · `stamp-shape-mark` · `stamp-shape-veil` · `stamp-shape-stroke` · `stamp-shape-pin`
 
 ### Tone shape — `tone-style`
 
@@ -197,31 +197,32 @@ The shape a tone draws in.
 
 Acts on: the slide. Pick one.
 
-- `tone-rail` · `tone-edge` · `tone-glow`
+- `tone-stripe` · `tone-edge` · `tone-glow`
 
-### Card spacing — `cards`
+### Align — `align`
 
-What a card row does with spare height.
+Where content sits, up and down and side to side (`align:` per slide). One word per axis.
 
-Acts on: card-row. Pick one.
+Acts on: the slide.
 
-- `cards-center` · `cards-stretch` · `cards-top` · `cards-spread`
+- one of `align-top` · `align-middle` · `align-bottom` · `align-spread` · `align-fill`
+- one of `align-left` · `align-center` · `align-right` · `align-full`
 
-### Card lift — `lift`
+### Card lift — `card-lift`
 
 The cards' elevation.
 
 Acts on: card-surface. Pick one.
 
-- `lifted` · `flat`
+- `card-lift-on` · `card-lift-off`
 
-### Corners — `corners`
+### Corners — `slide-corners`
 
 Rounded or square corners.
 
 Acts on: the slide. Pick one.
 
-- `corners-rounded` · `corners-square`
+- `slide-corners-rounded` · `slide-corners-square`
 
 ### Fit — `fit`
 
@@ -246,10 +247,10 @@ The tag on a card: color, size, placement, alignment.
 
 Acts on: the slide.
 
-- one of `tag-color` · `tag-plain` · `tag-bare`
-- one of `tag-small` · `tag-regular` · `tag-large`
-- one of `tag-corner` · `tag-foot` · `tag-notch` · `tag-band` · `tag-inline`
-- one of `tag-start` · `tag-center` · `tag-end`
+- one of `card-tag-color` · `card-tag-neutral` · `card-tag-bare`
+- one of `card-tag-small` · `card-tag-regular` · `card-tag-large`
+- one of `card-tag-corner` · `card-tag-foot` · `card-tag-notch` · `card-tag-band` · `card-tag-inline`
+- one of `card-tag-start` · `card-tag-center` · `card-tag-end`
 
 ### Avatars — `avatar`
 
@@ -286,8 +287,8 @@ The `image:` register the `image` plugin declares.
 Acts on: the slide.
 
 - one of `image-md` · `image-sm` · `image-lg`
-- one of `image-unframed` · `image-mat` · `image-keyline` · `image-float` · `image-device` · `image-corners`
-- one of `image-unfinished` · `image-nimbus` · `image-nimbus-20` · `image-nimbus-40` · `image-nimbus-60` · `image-nimbus-80` · `image-nimbus-full` · `image-halo` · `image-halo-20` · `image-halo-40` · `image-halo-60` · `image-halo-80` · `image-halo-full` · `image-meridian` · `image-meridian-20` · `image-meridian-40` · `image-meridian-60` · `image-meridian-80` · `image-meridian-full`
+- one of `image-bare` · `image-mat` · `image-keyline` · `image-float` · `image-device` · `image-corners`
+- one of `image-none` · `image-nimbus` · `image-nimbus-20` · `image-nimbus-40` · `image-nimbus-60` · `image-nimbus-80` · `image-nimbus-full` · `image-halo` · `image-halo-20` · `image-halo-40` · `image-halo-60` · `image-halo-80` · `image-halo-full` · `image-meridian` · `image-meridian-20` · `image-meridian-40` · `image-meridian-60` · `image-meridian-80` · `image-meridian-full`
 - one of `image-natural` · `image-duotone` · `image-duotone-20` · `image-duotone-40` · `image-duotone-60` · `image-duotone-80` · `image-duotone-full` · `image-grayscale` · `image-grayscale-20` · `image-grayscale-40` · `image-grayscale-60` · `image-grayscale-80` · `image-grayscale-full`
 
 ### Sparks — `spark`
@@ -307,8 +308,8 @@ The `video:` register the `video` plugin declares.
 Acts on: the slide.
 
 - one of `video-md` · `video-sm` · `video-lg`
-- one of `video-unframed` · `video-mat` · `video-keyline` · `video-float` · `video-device` · `video-corners`
-- one of `video-unfinished` · `video-nimbus` · `video-nimbus-20` · `video-nimbus-40` · `video-nimbus-60` · `video-nimbus-80` · `video-nimbus-full` · `video-halo` · `video-halo-20` · `video-halo-40` · `video-halo-60` · `video-halo-80` · `video-halo-full` · `video-meridian` · `video-meridian-20` · `video-meridian-40` · `video-meridian-60` · `video-meridian-80` · `video-meridian-full`
+- one of `video-bare` · `video-mat` · `video-keyline` · `video-float` · `video-device` · `video-corners`
+- one of `video-none` · `video-nimbus` · `video-nimbus-20` · `video-nimbus-40` · `video-nimbus-60` · `video-nimbus-80` · `video-nimbus-full` · `video-halo` · `video-halo-20` · `video-halo-40` · `video-halo-60` · `video-halo-80` · `video-halo-full` · `video-meridian` · `video-meridian-20` · `video-meridian-40` · `video-meridian-60` · `video-meridian-80` · `video-meridian-full`
 - one of `video-natural` · `video-duotone` · `video-duotone-20` · `video-duotone-40` · `video-duotone-60` · `video-duotone-80` · `video-duotone-full` · `video-grayscale` · `video-grayscale-20` · `video-grayscale-40` · `video-grayscale-60` · `video-grayscale-80` · `video-grayscale-full`
 
 ### Logo — `logo`
@@ -323,15 +324,15 @@ Acts on: the slide.
 - one of `logo-md` · `logo-sm` · `logo-lg`
 - one of `logo-all` · `logo-title`
 
-### Section rail — `progress-rail`
+### Section rail — `progress-track`
 
 The section rail's position and style, for one slide.
 
 Acts on: the slide.
 
-- one of `progress-rail-right` · `progress-rail-center` · `progress-rail-edge`
-- one of `progress-rail-dots` · `progress-rail-bar`
-- one of `progress-rail-on` · `progress-rail-off`
+- one of `progress-track-right` · `progress-track-center` · `progress-track-edge`
+- one of `progress-track-dots` · `progress-track-line`
+- one of `progress-track-on` · `progress-track-off`
 
 ### Agenda — `agenda`
 
@@ -339,7 +340,7 @@ One agenda's style and page numbers. Not offered: the words act on an agenda onl
 
 Acts on: the slide. Not offered.
 
-- one of `agenda-ledger` · `agenda-circles` · `agenda-checks`
+- one of `agenda-contents` · `agenda-circles` · `agenda-checks`
 - one of `agenda-pages` · `agenda-no-pages`
 
 ### Card spectrum — `card-spectrum`
@@ -350,7 +351,7 @@ Acts on: card-rail.
 
 - one of `no-card-spectrum` · `with-card-spectrum` · `card-spectrum-solid` · `card-spectrum-duo` · `card-spectrum-mono`
 - one of `card-spectrum-left` · `card-spectrum-top` · `card-spectrum-right` · `card-spectrum-bottom`
-- one of `card-spectrum-regular` · `card-spectrum-hairline` · `card-spectrum-band`
+- one of `card-spectrum-regular` · `card-spectrum-hairline` · `card-spectrum-thick`
 
 ### Spectrum — `spectrum`
 
@@ -360,7 +361,7 @@ Acts on: the slide.
 
 - one of `with-spectrum` · `spectrum-solid` · `spectrum-duo` · `spectrum-mono` · `no-spectrum`
 - one of `spectrum-top` · `spectrum-left` · `spectrum-right` · `spectrum-bottom`
-- one of `spectrum-regular` · `spectrum-hairline` · `spectrum-band`
+- one of `spectrum-regular` · `spectrum-hairline` · `spectrum-thick`
 
 ### Trim spectrum — `trim-spectrum`
 
@@ -390,14 +391,11 @@ Acts on: the slide. Not offered.
 
 ### Stage frame — `frame`
 
-Where the stage sits in the frame, and the footer band's inset.
+Optical centering for the stage, and the footer band's inset. Where the stage sits is the `align:` register.
 
 Acts on: the slide.
 
-- one of `align-top` · `align-middle` · `align-bottom`
-- one of `align-left` · `align-center` · `align-right`
-- one of `fill-center` · `fill-anchor` · `fill-optical`
-- and `footer-inset`
+- `fill-optical` · `footer-inset`
 
 ### Chrome — `chrome`
 
@@ -452,7 +450,7 @@ Acts on: chart-marks.
 
 ### Aliases — `aliases`
 
-Component-scoped words lint accepts on any slide: the components that own them list them as variants. `banner-tag` is the old name of `tag-band`.
+Component-scoped words lint accepts on any slide: the components that own them list them as variants. `banner-tag` is the old name of `card-tag-band`.
 
 Acts on: the slide. Not offered.
 
@@ -464,32 +462,33 @@ A register is a front-matter key. It stamps its value as class words on every sl
 
 | Key | Stamps the words of | Note |
 |---|---|---|
-| `mode:` | `mode` |  |
+| `drawing:` | `drawing` |  |
 | `venue:` | `venue` |  |
 | `typography:` | `type-set` |  |
 | `inline-code:` | `inline-code` |  |
-| `lift:` | `lift` |  |
-| `cards:` | `cards` |  |
-| `corners:` | `corners` |  |
+| `card-lift:` | `card-lift` |  |
+| `align:` | `align` |  |
+| `slide-corners:` | `slide-corners` |  |
 | `claim:` | `claim` |  |
 | `fit:` | `fit` |  |
 | `spectrum:` | `spectrum` |  |
 | `card-spectrum:` | `card-spectrum` |  |
 | `trim-spectrum:` | `trim-spectrum` |  |
-| `rule:` | `rule` |  |
+| `heading-rule:` | `heading-rule` |  |
 | `eyebrow:` | `eyebrow` |  |
-| `headline:` | `headline` |  |
-| `stamp:` | `stamp-style` |  |
-| `tone:` | `tone-style` |  |
+| `headline-align:` | `headline-align` |  |
+| `stamp-shape:` | `stamp-shape` |  |
+| `status-shape:` | `tone-style` |  |
 | `motion:` | `motion` |  |
 | `motion-style:` | `motion` |  |
 | `motion-speed:` | `motion` |  |
 | `backdrop:` | `backdrop` |  |
-| `tag:` | `card-tag` |  |
+| `card-tag:` | `card-tag` |  |
 | `agenda:` | `agenda` |  |
-| `marks:` | `marks`, `marks-intensity`, `marks-source` |  |
-| `logo-finish:` | `logo` |  |
-| `progress-rail:` | `progress-rail` |  |
+| `chart-finish:` | `chart-finish`, `chart-finish-source` |  |
+| `color-intensity:` | `color-intensity` |  |
+| `logo:` | `logo` |  |
+| `progress-track:` | `progress-track` |  |
 | `theme:` | — | Loads a stylesheet; it stamps no class word. |
 | `size:` | — | Sets the canvas box; the engine reads it, no class word. |
 | `split:` | — | Tells a `divider` how to split; the divider reads it, no class word on other slides. |
@@ -498,7 +497,7 @@ A register is a front-matter key. It stamps its value as class words on every sl
 | `color-mode:` | — | Stamps the engine's `color-*` classes, which an author never types; a slide uses `dark` or `light` (mood). |
 | `finish:` | — | Stamps `finish finish-<name>`, an open vocabulary: a saved finish is any name. |
 | `image-card:` | — | Stamps the image card's classes, which the image-card register owns (lib/core/resolve-image-card.js). |
-| `cover:` | — | Stamps `cover-*` on title and closing slides only, which the cover register owns (lib/core/resolve-cover.js). |
+| `cover-layout:` | — | Stamps `cover-*` on title and closing slides only, which the cover-layout register owns (lib/core/resolve-cover-layout.js). |
 | `player-motion:` | — | Read by the player, not stamped on a slide. |
 | `pace:` | — | Read by the narrated guide, not stamped on a slide. |
 | `delivery:` | — | Read by the narrated guide, not stamped on a slide. |

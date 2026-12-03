@@ -95,7 +95,7 @@ describe('hub-spoke parser', () => {
     for (const raw of ['$18M+', '1.2e6', '~40%?']) {
       assert.deepEqual(model('Hub', [['A', [raw]], ['B']]).spokes[0].issues.map((i) => i.kind), ['numeric-group'], raw);
     }
-    const slide = '<!-- _class: hub-spoke -->\n\n## T.\n\n- Hub\n  - A `Wave 1`\n  - B `Wave 2`\n  - C `Q3`\n';
+    const slide = '<!-- @meta{layout=hub-spoke} -->\n\n## T.\n\n- Hub\n  - A `Wave 1`\n  - B `Wave 2`\n  - C `Q3`\n';
     assert.ok(!rules(slide).includes('hub-spoke-numeric-group'), 'the linter refused a named group');
   });
 
@@ -188,7 +188,7 @@ describe('hub-spoke channel rule', () => {
 
 // ── 3 · lint ─────────────────────────────────────────────────────────────────
 describe('hub-spoke lint (through lint-core)', () => {
-  const slide = (cls, list) => `<!-- _class: hub-spoke${cls ? ` ${cls}` : ''} -->\n\n## T.\n\n${list}\n`;
+  const slide = (cls, list) => `<!-- @meta{class=hub-spoke${cls ? ` ${cls}` : ''}} -->\n\n## T.\n\n${list}\n`;
   test('rule ids are flat kebab-case', () => {
     const f = lint(slide('sized', '- Hub `$10M` `at-risk`\n  - A `$6M` `$7M`\n  - B `$18M+`\n  - C `live` `pilot`\n- Extra'));
     assert.ok(f.length >= 5);
@@ -217,19 +217,19 @@ describe('hub-spoke lint (through lint-core)', () => {
   });
   test('an ordered-list hub, content-column nesting and snake_case names read as the kernel reads them', () => {
     // The linter reads the list through the SAME reader as the narrator (first-list-tree.js).
-    const ordered = '<!-- _class: hub-spoke -->\n\n## T.\n\n1. Hub\n   - Alpha\n   - Beta\n   - Gamma\n';
+    const ordered = '<!-- @meta{layout=hub-spoke} -->\n\n## T.\n\n1. Hub\n   - Alpha\n   - Beta\n   - Gamma\n';
     assert.ok(!rules(ordered).includes('hub-spoke-empty'), rules(ordered).join(', '));
     const tree = HS.markdownTree('## T.\n\n- Hub\n  - core_platform_v2 `$4M`\n  - **Ops** & [IT](x)\n');
     assert.deepEqual(tree[0].children.map((c) => [c.label, c.pills]), [['core_platform_v2', ['$4M']], ['Ops & IT', []]]);
   });
-  test('a deck-wide `mode: sketch` bills the hand face in the width estimate', () => {
+  test('a deck-wide `drawing: sketch` bills the hand face in the width estimate', () => {
     const six = ['A', 'B', 'C', 'D', 'E', 'F'].map((x) => `  - ${x}`).join('\n');
     // Capitals and the wide letters paint far wider in the hand face (M is 1.04em against
     // the mono 0.6). A mostly lowercase name no longer works here: the hand face's
     // lowercase paints about as wide as the mono face, and the estimate now knows it.
-    const body = `<!-- _class: hub-spoke -->\n\n## T.\n\n- MOMENTUM WORKFLOW MANAGEMENT OFFICE \`$48M\`\n${six}\n`;
+    const body = `<!-- @meta{layout=hub-spoke} -->\n\n## T.\n\n- MOMENTUM WORKFLOW MANAGEMENT OFFICE \`$48M\`\n${six}\n`;
     assert.ok(!findHubSpokeIssues(`---\nmarp: true\n---\n\n${body}`).some((f) => f.rule === 'hub-spoke-hub-overflow'), 'fits in the mono face');
-    assert.ok(findHubSpokeIssues(`---\nmarp: true\nmode: sketch\n---\n\n${body}`).some((f) => f.rule === 'hub-spoke-hub-overflow'), 'mode: sketch was ignored');
+    assert.ok(findHubSpokeIssues(`---\nmarp: true\ndrawing: sketch\n---\n\n${body}`).some((f) => f.rule === 'hub-spoke-hub-overflow'), 'drawing: sketch was ignored');
   });
   // Painted width ÷ font size, Shantell Sans 700 with tabular-nums, measured in Chromium
   // with SVG getComputedTextLength (followups 2396-p2). The flat 0.66em this replaced billed
@@ -560,7 +560,7 @@ describe('hub-spoke seeded fuzz', () => {
 // ── narration ─────────────────────────────────────────────────────────────────
 describe('hub-spoke narration', () => {
   test('the hub and every drawn spoke lead a sentence; class-level flow is said', () => {
-    const md = '<!-- _class: hub-spoke flow-out -->\n\n## Where the pallets go.\n\n- Memphis DC `12,000`\n  - Northeast `3,600`\n  - Returns center `400` `flow:in`\n  - West `1,200` `at-risk`\n';
+    const md = '<!-- @meta{layout=hub-spoke, class=flow-out} -->\n\n## Where the pallets go.\n\n- Memphis DC `12,000`\n  - Northeast `3,600`\n  - Returns center `400` `flow:in`\n  - West `1,200` `at-risk`\n';
     const said = narrateChart(md);
     for (const lead of ['Memphis DC,', 'Northeast,', 'Returns center,', 'West,']) assert.ok(said.includes(`. ${lead}`), `${lead} does not lead a sentence: ${said}`);
     assert.match(said, /Flow runs out from the hub\./);
@@ -568,7 +568,7 @@ describe('hub-spoke narration', () => {
     assert.match(said, /West, one thousand two hundred, at risk, flowing out\./);
   });
   test('tiered: leaves (with their status) are said after their branch', () => {
-    const md = '<!-- _class: hub-spoke tiered -->\n\n## T.\n\n- Org\n  - Payments\n    - Fraud `blocked`\n    - Acquiring\n  - Data\n    - Warehouse\n';
+    const md = '<!-- @meta{layout=hub-spoke, class=tiered} -->\n\n## T.\n\n- Org\n  - Payments\n    - Fraud `blocked`\n    - Acquiring\n  - Data\n    - Warehouse\n';
     assert.match(narrateChart(md), /Payments, with two leaves\. Fraud, blocked\. Acquiring\. Data, with one leaf\. Warehouse\./);
   });
   test('the desc narrates hub, spokes, values, statuses, flow and leaves', () => {
@@ -602,7 +602,7 @@ test('the kernel emits no color; the stylesheet carries no hex, margin or @layer
 });
 
 // ── the chart finish (#2451) ─────────────────────────────────────────────────────
-// A finish reaches a mark only through the mark contract (tools/build-marks-css.js).
+// A finish reaches a mark only through the mark contract (tools/build-chart-finish-css.js).
 // These pin what hub-spoke hands it: the hub nothing, a neutral satellite nothing, a group
 // disc and its key swatch the contract, a status disc the status channel; and what the
 // finish hands back: the status row and tone's re-point of the group property.
@@ -625,17 +625,17 @@ describe('hub-spoke under a chart finish', () => {
     const html = T.buildHubSpoke(model('Hub', [['A', ['blocked']], ['B'], ['C']])).html;
     assert.match(html.match(/<path class="hub-spoke-node"[^>]*data-label="A"[^>]*>/)[0], /data-s="blocked"[^>]*data-paint="fill"/);
     // One rule serves every finish: the finish sets only the level it reads (--finish-status).
-    const rule = finishCss.match(/section:is\(\.marks-pigment, \.marks-etch, \.marks-tone\) :where\(:is\(\.hub-spoke-node, \.hub-spoke-leaf\)\[data-s\]\)[^{]*\{([^}]*)\}/);
+    const rule = finishCss.match(/section:is\(\.chart-finish-pigment, \.chart-finish-etch, \.chart-finish-tone\) :where\(:is\(\.hub-spoke-node, \.hub-spoke-leaf\)\[data-s\]\)[^{]*\{([^}]*)\}/);
     assert.ok(rule, 'no status rule for hub-spoke');
     assert.match(rule[1], /var\(--hs-state-hue\)/);
     assert.match(rule[1], /stroke: var\(--hs-state-ink\)/);
   });
   test('under tone, a group\'s band, arrowhead and name join the one hue through --hs-group-*', () => {
-    const rule = finishCss.match(/section\.marks-tone :where\(:is\(\.hub-spoke-neck, \.hub-spoke-twig, \.hub-spoke-arrow, \.hub-spoke-name\)\[data-hue\]\)[^{]*\{([^}]*)\}/);
+    const rule = finishCss.match(/section\.chart-finish-tone :where\(:is\(\.hub-spoke-neck, \.hub-spoke-twig, \.hub-spoke-arrow, \.hub-spoke-name\)\[data-hue\]\)[^{]*\{([^}]*)\}/);
     assert.ok(rule, 'no tone re-point for hub-spoke');
     assert.match(rule[1], /--hs-group-hue: var\(--finish-one\) !important/);
     assert.match(rule[1], /--hs-group-ink: var\(--finish-one-ink\) !important/);
-    assert.doesNotMatch(finishCss, /marks-(pigment|etch) :where\([^)]*hub-spoke-neck/, 'only tone re-points the group property');
+    assert.doesNotMatch(finishCss, /chart-finish-(pigment|etch) :where\([^)]*hub-spoke-neck/, 'only tone re-points the group property');
     const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/kinds/hub-spoke/hub-spoke.styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     // The band, arrowhead and name read the member property, never the family slot table,
     // or the re-point above would land on nothing.
@@ -648,20 +648,20 @@ describe('hub-spoke under a chart finish', () => {
   test('with groups on the slide, tone puts the hub back on the full heading ink', () => {
     // On dark, tone's top step reaches the dimmed hub's own lightness (OKLab 0.08 on mustard-dark, under the 0.15 floor). The rule
     // lives in the generator with the other tone-only treatments, not in the member: no member stylesheet names a finish.
-    const m = finishCss.match(/section\.marks-tone :where\(\.hub-spoke-svg:has\(:is\(\.hub-spoke-node, \.hub-spoke-leaf\)\[data-hue\]\) \.hub-spoke-hub\)[^{]*\{([^}]*)\}/);
+    const m = finishCss.match(/section\.chart-finish-tone :where\(\.hub-spoke-svg:has\(:is\(\.hub-spoke-node, \.hub-spoke-leaf\)\[data-hue\]\) \.hub-spoke-hub\)[^{]*\{([^}]*)\}/);
     assert.ok(m, 'the grouped-hub lift is missing or no longer scoped to grouped charts under tone');
     assert.match(m[1], /fill: var\(--text-heading\) !important/);
     // Pigment's and etch's hub is the first hue on a plain chart, and the NEUTRAL solid (or whisper) on a chart that draws groups:
     // the first hue is group 1's, so a first-hue hub or satellite read as a member of group 1. Neither needs tone's heading-ink lift.
     for (const f of ['pigment', 'etch']) {
-      const grouped = new RegExp(`section\\.marks-${f}:has\\(:is\\(\\.hub-spoke-node, \\.hub-spoke-leaf\\)\\[data-hue\\]\\) :where\\(\\.hub-spoke-hub\\)`);
+      const grouped = new RegExp(`section\\.chart-finish-${f}:has\\(:is\\(\\.hub-spoke-node, \\.hub-spoke-leaf\\)\\[data-hue\\]\\) :where\\(\\.hub-spoke-hub\\)`);
       assert.match(finishCss, grouped, `${f} keeps a neutral hub on a grouped chart`);
-      const plain = new RegExp(`section\\.marks-${f}:not\\(:has\\(:is\\(\\.hub-spoke-node, \\.hub-spoke-leaf\\)\\[data-hue\\]\\)\\) :where\\(\\.hub-spoke-hub\\)`);
+      const plain = new RegExp(`section\\.chart-finish-${f}:not\\(:has\\(:is\\(\\.hub-spoke-node, \\.hub-spoke-leaf\\)\\[data-hue\\]\\)\\) :where\\(\\.hub-spoke-hub\\)`);
       assert.match(finishCss, plain, `${f} draws the first-hue hub only on a plain chart`);
     }
-    assert.doesNotMatch(finishCss, /marks-(pigment|etch) :where\(\.hub-spoke-svg:has/);
+    assert.doesNotMatch(finishCss, /chart-finish-(pigment|etch) :where\(\.hub-spoke-svg:has/);
     const member = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/kinds/hub-spoke/hub-spoke.styles.css'), 'utf8');
-    assert.doesNotMatch(member, /\.marks-(pigment|etch|tone)/, 'the member does not name a finish');
+    assert.doesNotMatch(member, /\.chart-finish-(pigment|etch|tone)/, 'the member does not name a finish');
   });
 });
 
@@ -688,7 +688,7 @@ describe('hub-spoke — icons', () => {
   });
 
   test('every refusal is coached, and the item keeps its name', () => {
-    const md = '<!-- _class: hub-spoke -->\n\n## T\n\n- `{icon=building, icon-only}`\n  - Fn `{icon=lambda}`\n  - Store `{icon-only}`\n'
+    const md = '<!-- @meta{layout=hub-spoke} -->\n\n## T\n\n- `{icon=building, icon-only}`\n  - Fn `{icon=lambda}`\n  - Store `{icon-only}`\n'
       + '  - Risky `{icon=bucket, at-risk}`\n  - Two `{icon=bucket}` `{icon=cloud}`\n';
     const r = rules(md);
     for (const want of ['hub-spoke-icon-only-empty-name', 'hub-spoke-unknown-icon', 'hub-spoke-icon-only-without-icon', 'hub-spoke-bad-record', 'hub-spoke-extra-record']) {
@@ -760,7 +760,7 @@ describe('hub-spoke — icons', () => {
 describe('hub-spoke — the rows it owns, and nothing past them', () => {
   require('../../../lib/engine');
   const { render } = require('../../../lib/engine');
-  const deck = (body, cls = 'hub-spoke') => `---\nmarp: true\n---\n\n<!-- _class: ${cls} -->\n\n## T\n\n${body}`;
+  const deck = (body, cls = 'hub-spoke') => `---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## T\n\n${body}`;
   const findings = (md) => require('../../../lib/authoring/lint-core').findLiteralPluginKinds(md).length;
 
   test('a second list after a paragraph is prose: its pills, marks and icons render', () => {
@@ -791,9 +791,9 @@ describe('hub-spoke — icon ink under a chart finish', () => {
   const sheet = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/chart-family.styles.generated.css'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/@supports[^{]*\{/g, '');
   const rulesOf = [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
-  const ALL = 'section:is(.marks-pigment, .marks-etch, .marks-tone) :where(';
-  const MOVERS = 'section:is(.marks-etch, .marks-tone) :where(';
-  const PIGMENT = 'section.marks-pigment :where(';
+  const ALL = 'section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(';
+  const MOVERS = 'section:is(.chart-finish-etch, .chart-finish-tone) :where(';
+  const PIGMENT = 'section.chart-finish-pigment :where(';
   const SLOTS = ':is([data-hue="1"], [data-hue="2"], [data-hue="3"], [data-hue="4"], [data-hue="5"], [data-hue="6"], [data-hue="7"], [data-hue="8"])';
   const bodyOf = (head, mark) => {
     const r = rulesOf.find((x) => x.sel.startsWith(`${head}${mark}),`));

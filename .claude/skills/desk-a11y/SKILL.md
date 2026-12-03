@@ -11,13 +11,20 @@ description: >
 argument-hint: "[decks | themes | studio | site | followups]"
 ---
 
-# ♿ Accessibility desk
+# ♿ Accessibility Desk
 
-Read first, by section: `engineering/workflow.md` §Desks (the verbs, the budget, and "Read
+Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
 your lane first"), the `lattice-accessibility-review` skill, `engineering/textures.md` (the
 categorical texture channel, so color is never the only signal), and
 `engineering/decisions/2026-07-03-semantic-html-accessibility.md`. Tag this session
 `desk:a11y` and `ui:pinned`.
+
+**Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision
+card, "Every ask carries its own context"): send it your ❓ card or `card ready #N <sha>`, and
+the command center asks. Send each question once: the command center keeps it on `/queue`, and a re-send
+opens with `changed: <what>` (`engineering/workflow/communication.md` §Questions to the owner).
+Never call `AskUserQuestion` in this chat: the owner reads the command
+center, not this session.
 
 **The question this desk owns:** who does this leave out? A pass checks what the author
 ships (decks, themes, charts) and what the author uses (the Studio, the docs site).
@@ -44,7 +51,7 @@ ships (decks, themes, charts) and what the author uses (the Studio, the docs sit
 5. **Write back** (through a session you start, counted in the budget). A new trap becomes a gotcha entry; a gap you will not fix this pass
    becomes a `followups.d/` file (`deferred: large|blocked|off-path`).
 6. **Report** to the command center: the surface checked, the top items as fleet rows, what
-   stayed UNVERIFIED and why, and `budget: N/10 today`, with its `meter:` ledger.
+   stayed UNVERIFIED and why, and `budget: N/10 today`. Your ledger lives in your `item:` tags, never in a message (`engineering/workflow/fleet.md` §Desks, "Completion meter").
 
 ## Lane
 

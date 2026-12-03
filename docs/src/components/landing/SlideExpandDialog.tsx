@@ -1,0 +1,116 @@
+import { XIcon } from 'lucide-react';
+import * as React from 'react';
+import DeckPreview from '@/components/DeckPreview';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { attachPreviewZoom, type PreviewZoomHandle } from '@/lib/preview-zoom';
+import type { ExpandSlide } from './slide-expand-bus';
+
+// The expanded slide: the site's shared dialog (#15), the slide drawn live and large through the
+// same <DeckPreview> bridge every frame on the page uses, never a picture. Loaded by SlideExpand
+// on the first click, so none of it is startup JavaScript. Escape, a tap outside and the close
+// button dismiss it; focus goes back to the frame's button (SlideExpand), not to the page top.
+//
+// ZOOM (owner, #3765): on a portrait phone the dialog is no wider than the frame, so the slide's
+// text stays about 4px tall. The Studio's own pinch zoom (lib/preview-zoom.ts, the kernel in
+// present-transport.mjs) is attached to the slide: a pinch, Ctrl+scroll or a trackpad pinch zooms
+// up to 4x, and a drag pans. The slide's iframe takes no pointer events here (it is a static
+// slide), so the gesture reaches the zoom surface instead of the slide's own document.
+
+export type SlideExpandDialogData = {
+	themeBase: string;
+	runtimeUrl: string;
+	engineUrl: string;
+	dagreUrl: string;
+	katexUrl: string;
+};
+
+export default function SlideExpandDialog({
+	data,
+	slide,
+	onClose,
+}: {
+	data: SlideExpandDialogData;
+	slide: ExpandSlide;
+	onClose: () => void;
+}) {
+	const options = React.useMemo(
+		() => ({
+			themeBase: data.themeBase,
+			runtimeUrl: data.runtimeUrl,
+			engineUrl: data.engineUrl,
+			dagreUrl: data.dagreUrl,
+			katexUrl: data.katexUrl,
+		}),
+		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl, data.katexUrl],
+	);
+	// A callback ref, not useRef: the dialog's portal mounts its content one render after this
+	// component, so an effect reading a ref on mount found nothing and never attached the zoom.
+	const [view, setView] = React.useState<HTMLDivElement | null>(null);
+	const zoomRef = React.useRef<PreviewZoomHandle | null>(null);
+	const [zoomed, setZoomed] = React.useState(false);
+	React.useEffect(() => {
+		if (!view) return;
+		const handle = attachPreviewZoom(view, {
+			viewport: () => view,
+			target: () => (view.firstElementChild as HTMLElement | null) ?? null,
+			onZoom: (scale) => setZoomed(scale > 1.01),
+		});
+		zoomRef.current = handle;
+		return () => {
+			zoomRef.current = null;
+			handle.dispose();
+		};
+	}, [view]);
+	return (
+		<Dialog open onOpenChange={(o) => !o && onClose()}>
+			<DialogContent
+				className="max-w-[calc(100%-1rem)] gap-3 p-3 pt-13 sm:max-w-[min(92vw,1280px)] sm:p-5 sm:pt-12"
+				onCloseAutoFocus={(e) => e.preventDefault()}
+				showCloseButton={false}
+			>
+				{/* A quiet close (owner, #3765: "simple and discrete"): a 16px glyph with no box, a ring
+				    only for keyboard focus. The tap target stays 40px on a touch screen; only the glyph
+				    shows. The shared corner button draws a 44px boxed control with a ring on open. */}
+				<DialogClose
+					aria-label="Close"
+					className="absolute top-2 right-2 grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:text-[var(--text-heading)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] pointer-coarse:size-10 pointer-coarse:top-1 pointer-coarse:right-1"
+				>
+					<XIcon aria-hidden="true" className="size-4" />
+				</DialogClose>
+				<DialogTitle className="absolute top-3.5 left-4 m-0 max-w-[calc(100%-4rem)] truncate font-[family-name:var(--font-body)] text-[14px] font-semibold tracking-normal text-[var(--text-heading)] sm:left-5">
+					{slide.title}
+				</DialogTitle>
+				<div ref={setView} className="slide-zoom relative overflow-hidden">
+					<DeckPreview
+						options={options}
+						sample={slide.sample}
+						drawn={slide.drawn}
+						active
+						frame="stage"
+						paletteOverride={slide.paletteOverride}
+						{...(slide.slideIndex !== undefined
+							? { slideIndex: slide.slideIndex, slideCount: slide.slideCount, slideMarkdown: slide.slideMarkdown }
+							: {})}
+						className="live-host relative m-0 aspect-video w-full overflow-hidden"
+						aria-label={`${slide.title}, rendered by Lattice`}
+					/>
+				</div>
+				<div className="flex min-h-8 items-center justify-between gap-3 text-[13px] text-muted-foreground">
+					<span>
+						<span className="pointer-coarse:hidden">Ctrl + scroll or pinch to zoom.</span>
+						<span className="hidden pointer-coarse:inline">Pinch to zoom; drag to move.</span>
+					</span>
+					{zoomed ? (
+						<button
+							type="button"
+							onClick={() => zoomRef.current?.reset()}
+							className="min-h-8 rounded-md px-2 font-semibold text-[var(--accent)] hover:underline"
+						>
+							Fit the slide
+						</button>
+					) : null}
+				</div>
+			</DialogContent>
+		</Dialog>
+	);
+}

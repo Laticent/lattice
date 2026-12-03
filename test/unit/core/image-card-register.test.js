@@ -20,7 +20,7 @@ const { IMAGE_CARD_REGISTER, imageCardClasses, imageCardDeckTokens } = require(p
 const { TOKENS: IMAGE_CARD_TOKENS, parse: parseImageCard, read: readImageCard, tokenAxis: imageCardTokenAxis } = IMAGE_CARD_REGISTER;
 const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 
-const IMAGE = (cls = '') => `<!-- _class: image spotlight ${cls} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)`;
+const IMAGE = (cls = '') => `<!-- @meta{class=image full-bleed ${cls}} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)`;
 const deck = (fm, slides) => ['---', 'theme: indaco', ...fm, '---', '', slides.join('\n\n---\n\n')].join('\n');
 const classesOf = (fm, slides) => {
   const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, slides)).html).window.document;
@@ -45,9 +45,9 @@ test('kernel: the backing is a 0–100% level — four names, and every other 5%
   assert.equal(levels.length, 17, 'every 5% step from 5 to 95 except the two a name already holds');
   // The translucent-card rules name every level outright: an attribute prefix (`[class^="image-card-"]`)
   // would also match the placement and size classes.
-  const hairline = css.match(/section\.image\[data-img-composition="spotlight"\]:is\(([^)]*)\) \.image-text \{ box-shadow: var\(--img-hairline\); \}/);
+  const hairline = css.match(/section\.image\[data-img-composition="full-bleed"\]:is\(([^)]*)\) \.image-text \{ box-shadow: var\(--img-hairline\); \}/);
   assert.ok(hairline, 'the hairline rule is where this test expects it');
-  const shadowless = css.match(/section\.image\[data-img-composition="spotlight"\]((?::not\(\.[\w-]+\))+) \{ --_card-shadow: none; \}/);
+  const shadowless = css.match(/section\.image\[data-img-composition="full-bleed"\]((?::not\(\.[\w-]+\))+) \{ --_card-shadow: none; \}/);
   assert.ok(shadowless, 'the solid-card text-shadow rule is where this test expects it');
   for (const t of levels) {
     const pct = Number(t.slice('image-card-'.length));
@@ -86,7 +86,7 @@ test('kernel: every class sits on exactly one axis, and every class is a declare
 test('kernel: deck classes ride image slides only, and never an axis the slide fills', () => {
   const deckTokens = ['image-card-top-right', 'image-card-soft', 'image-card-compact'];
   assert.deepEqual(imageCardDeckTokens(['content'], deckTokens), [], 'a non-image slide has no card');
-  assert.deepEqual(imageCardDeckTokens(['image', 'spotlight'], deckTokens), deckTokens);
+  assert.deepEqual(imageCardDeckTokens(['image', 'full-bleed'], deckTokens), deckTokens);
   assert.deepEqual(imageCardDeckTokens(['image', 'image-card-bottom-left'], deckTokens), ['image-card-soft', 'image-card-compact']);
   assert.deepEqual(imageCardDeckTokens(['image', 'image-card-regular'], deckTokens), ['image-card-top-right', 'image-card-soft'], 'image-card-regular opts out of compact');
   assert.deepEqual(imageCardDeckTokens(['image', 'image-card-float'], ['image-card-bottom', 'image-card-band']), ['image-card-bottom'], 'image-card-float opts out of a deck-wide band');
@@ -95,7 +95,7 @@ test('kernel: deck classes ride image slides only, and never an axis the slide f
 });
 
 test('engine: stamps the classes on image slides only, and nothing without the key', () => {
-  const slides = [IMAGE(), '<!-- _class: content tint-corner at-bl -->\n\n## Prose.\n\nWords.'];
+  const slides = [IMAGE(), '<!-- @meta{layout=content, class=tint-corner at-bl} -->\n\n## Prose.\n\nWords.'];
   const [img, prose] = classesOf(['image-card: top-right sheer compact'], slides);
   for (const c of ['image-card-top-right', 'image-card-sheer', 'image-card-compact']) assert.ok(img.includes(c), img.join(' '));
   assert.ok(!img.includes('compact') && !img.includes('at-tr'), `the deck's words stamp the card's own classes only: ${img.join(' ')}`);
@@ -133,8 +133,8 @@ function renderRuntimeBaked(deckSource, markup) {
 }
 
 test('runtime: stamps image slides only from a baked block, and evicts per axis', async () => {
-  const markup = '<section class="image spotlight"><h2>One</h2></section>'
-    + '<section class="image spotlight image-card-bottom-left"><h2>Two</h2></section>'
+  const markup = '<section class="image full-bleed"><h2>One</h2></section>'
+    + '<section class="image full-bleed image-card-bottom-left"><h2>Two</h2></section>'
     + '<section class="content"><h2>Three</h2></section>';
   const doc = await renderRuntimeBaked(deck(['image-card: top-right soft compact'], ['## x']), markup);
   const [a, b, c] = [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/));
@@ -154,7 +154,7 @@ test('lint: an unknown word and a doubled axis warn; a clean value does not', ()
 });
 
 test('lint: two tints on one slide are not an image-card placement conflict', () => {
-  const found = lintText(deck([], ['<!-- _class: content tint-corner at-tl tint-edge at-bottom -->\n\n## Prose.\n\nWords.']))
+  const found = lintText(deck([], ['<!-- @meta{layout=content, class=tint-corner at-tl tint-edge at-bottom} -->\n\n## Prose.\n\nWords.']))
     .filter((f) => f.rule === 'conflicting-variants' || f.rule === 'image-card-renamed');
   assert.deepEqual(found, []);
 });
@@ -169,7 +169,11 @@ test('lint: two card placements on one image slide conflict, now that the card h
 const { applyAllFixes } = require(path.join(ROOT, 'lib/authoring/lint-core.js'));
 const { buildVocab } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 const renamed = (src) => lintText(src).filter((f) => f.rule === 'image-card-renamed');
-const SLIDE = (cls) => `<!-- _class: ${cls} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)`;
+// A slide's record, spelled as the migration writes it: the layout word, then its classes.
+const SLIDE = (cls) => {
+  const [layout, ...rest] = cls.split(' ');
+  return `<!-- @meta{layout=${layout}${rest.length ? `, class=${rest.join(' ')}` : ''}} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)`;
+};
 
 test('lint image-card-renamed: every old card class is an error that names its new class', () => {
   const pairs = [
@@ -183,12 +187,13 @@ test('lint image-card-renamed: every old card class is an error that names its n
     ['at-br', 'image-card-bottom-right'],
   ];
   for (const [from, to] of pairs) {
-    const f = renamed(deck([], [SLIDE(`image spotlight ${from}`)]));
+    const f = renamed(deck([], [SLIDE(`image full-bleed ${from}`)]));
     assert.equal(f.length, 1, from);
     assert.equal(f[0].severity, 'error', from);
     assert.ok(f[0].message.includes(`'${to}'`), `${from}: ${f[0].message}`);
-    assert.ok(f[0].replaceLine.includes(` ${to} `), from);
-    assert.equal(lintText(deck([], [SLIDE(`image spotlight ${from}`)])).filter((x) => x.rule === 'unknown-class').length, 0, `${from} is reported once, not twice`);
+    // The new class is a whole word of the record: a space before it, and a space or the record's `}` after.
+    assert.match(f[0].replaceLine, new RegExp(` ${to}[ }]`), from);
+    assert.equal(lintText(deck([], [SLIDE(`image full-bleed ${from}`)])).filter((x) => x.rule === 'unknown-class').length, 0, `${from} is reported once, not twice`);
   }
 });
 
@@ -197,22 +202,22 @@ test('lint image-card-renamed: `at-*` stays a tint placement off an image slide'
   assert.deepEqual(renamed(deck([], [SLIDE('content at-tr')])), [], 'not an image slide: lint cannot say it meant the card');
   assert.deepEqual(renamed(deck([], [SLIDE('image split tint-corner at-tr')])), [], 'a split slide has no card to move');
   assert.equal(renamed(deck([], [SLIDE('content card-soft ink-light')])).length, 2, 'the card-only words are wrong on any slide');
-  assert.equal(renamed(deck([], [SLIDE('image spotlight card-o55')])).length, 0, 'a level no class ever painted has no new name');
+  assert.equal(renamed(deck([], [SLIDE('image full-bleed card-o55')])).length, 0, 'a level no class ever painted has no new name');
 });
 
 // Beside a tint, `at-*` still places the tint, but on main it moved the card too. The fix ADDS the card's own word,
 // so the tint keeps its corner and the card keeps the one it had.
 test('lint image-card-renamed: beside a tint, `at-*` is a warning whose fix adds the card placement', () => {
-  const [own] = renamed(deck([], [SLIDE('image spotlight tint-corner at-tl')]));
+  const [own] = renamed(deck([], [SLIDE('image full-bleed tint-corner at-tl')]));
   assert.equal(own.severity, 'warning');
   assert.ok(own.replaceLine.includes('tint-corner at-tl image-card-top-left'), own.replaceLine);
   // The deck's `class: tint-corner` claims a slide's `at-*` just as the slide's own tint does: no rename that strips it.
-  const [deckTint] = renamed(deck(['class: tint-corner'], [SLIDE('image spotlight at-tr')]));
+  const [deckTint] = renamed(deck(['class: tint-corner'], [SLIDE('image full-bleed at-tr')]));
   assert.equal(deckTint.severity, 'warning');
   assert.ok(deckTint.replaceLine.includes('at-tr image-card-top-right'), deckTint.replaceLine);
-  assert.deepEqual(renamed(deck([], [SLIDE('image spotlight tint-corner at-tr image-card-top-left')])), [], 'the card already has its own placement');
+  assert.deepEqual(renamed(deck([], [SLIDE('image full-bleed tint-corner at-tr image-card-top-left')])), [], 'the card already has its own placement');
   // Two placements: the stylesheet picked the card's corner, so lint names the choice and does not make it.
-  const two = renamed(deck([], [SLIDE('image spotlight tint-corner at-tl tint-edge at-bottom')]));
+  const two = renamed(deck([], [SLIDE('image full-bleed tint-corner at-tl tint-edge at-bottom')]));
   assert.equal(two.length, 2);
   assert.ok(two.every((f) => f.severity === 'warning' && !f.autofixable && !f.replaceLine));
   // `band` is no tint word: beside a tint it is still the card's, an error with a rename.
@@ -222,10 +227,10 @@ test('lint image-card-renamed: beside a tint, `at-*` is a warning whose fix adds
 });
 
 test('lint image-card-renamed: `compact` on a card slide is a warning whose fix keeps the card tight', () => {
-  const [f] = renamed(deck([], [SLIDE('image spotlight compact')]));
+  const [f] = renamed(deck([], [SLIDE('image full-bleed compact')]));
   assert.equal(f.severity, 'warning');
   assert.match(f.fix, /image-card-compact/);
-  assert.deepEqual(renamed(deck([], [SLIDE('image spotlight compact image-card-compact')])), []);
+  assert.deepEqual(renamed(deck([], [SLIDE('image full-bleed compact image-card-compact')])), []);
   assert.deepEqual(renamed(deck([], [SLIDE('content compact')])), []);
   assert.deepEqual(renamed(deck([], [SLIDE('image clean compact')])), [], 'a clean slide sets its words beside the photo: no card');
   const [auto] = renamed(deck([], [SLIDE('image compact')]));
@@ -236,13 +241,13 @@ test('lint image-card-renamed: `compact` on a card slide is a warning whose fix 
 test('lint image-card-renamed: --fix rewrites a whole old slide, and the result lints clean', () => {
   const vocab = buildVocab();
   const before = deck(['image-card: top-right soft'], [
-    SLIDE('image spotlight at-bottom band card-o65 ink-light card-sm compact'),
-    '<!-- _class: content tint-corner at-tl -->\n\n## Prose.\n\nWords.',
+    SLIDE('image full-bleed at-bottom band card-o65 ink-light card-sm compact'),
+    '<!-- @meta{layout=content, class=tint-corner at-tl} -->\n\n## Prose.\n\nWords.',
     SLIDE('image statement at-tr card-clear'),
   ]);
   const after = applyAllFixes(before, vocab);
   // --fix also writes each slide's settings as an @meta record (lint-core's meta migration, #3429).
-  assert.ok(after.includes('<!-- @meta{layout=image, class=spotlight image-card-bottom image-card-band image-card-65 image-card-light image-card-sm compact image-card-compact} -->'), after);
+  assert.ok(after.includes('<!-- @meta{layout=image, class=full-bleed image-card-bottom image-card-band image-card-65 image-card-light image-card-sm compact image-card-compact} -->'), after);
   assert.ok(after.includes('<!-- @meta{layout=content, class=tint-corner at-tl} -->'), 'the tint slide keeps its at-tl');
   assert.ok(after.includes('<!-- @meta{layout=image, class=statement image-card-top-right image-card-clear} -->'), after);
   assert.ok(after.includes('image-card: top-right soft'), 'the deck line keeps its words');

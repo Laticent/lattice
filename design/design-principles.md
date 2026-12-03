@@ -3,17 +3,27 @@
 ## 1.1 Visual Hierarchy (strict, never violated)
 
 ```text
-Display title (48-72px)
-  > Slide heading (32-42px)
-    > Subheading / card title (18px)
-      > Body content (16px)  ← smallest readable text
-        > Eyebrow labels / captions (13px)  ← orientation only
-          > Page numbers (13px)  ← reference only
+Display title — --fs-h1 (48 pt)
+  > Slide heading — --fs-h2 (28 pt)
+    > Subheading / column header — --fs-h3 (23 pt)
+      > Reading text — --fs-body (16 pt)  ← the one reading size
+        > Code, chart keys — --fs-body-compact (13.5 pt)
+          > Chrome: header, footer, page number — --fs-meta (11.25 pt)  ← orientation only
 ```
 
-Every level must be visibly distinct from adjacent levels. If two levels look the same size, the hierarchy is broken.
+The eyebrow is content, not chrome: the heading face's italic at about 16 pt on a content
+slide (`max(--fs-meta, --chrome-fs × 1.45)`), half of `--fs-h1` on a title, dark divider or
+closing (`engineering/typography.md` § Type sets).
 
-Content text (16-20px) is the floor for readable text. Everything above it is bigger. Everything below it is not content — it's navigation or decoration.
+Sizes are pt at the 1280 × 720 slide; every one is a `--fs-*` token, and
+`engineering/typography.md` §1 is the binding table.
+
+Every level must be visibly distinct from adjacent levels. If two levels look the same size, the hierarchy is broken.
+Measure the step in x-height, not px: levels a reader compares on one slide (chrome to body, body to
+heading) stay at least 1.25× apart (`engineering/decisions/2026-11-09-type-hierarchy-study.md` §4,
+rule 5; `design/type-concepts.md` §Tension).
+
+`--fs-body` is the floor for readable text. Everything above it is bigger. Everything below it is not reading text: it is code, a label, navigation or decoration.
 
 ## 1.2 Spacing Scale
 
@@ -53,23 +63,26 @@ Accent colors for categories, levels, or themes extend this palette — they don
 
 - One font stack for all outputs (HTML, PDF, PPTX, images)
 - Fonts are self-hosted: each face is listed in `lib/fonts/text-faces.js` and ships as a woff2 under `assets/fonts/`. No font loads from a CDN, and `tools/check-fonts.js` fails the build on a `fonts.googleapis.com` or `fonts.gstatic.com` URL
-- Define explicit PPTX fallback if exact font unavailable (e.g., Cormorant Garamond → Georgia)
-- Display/heading font: serif or distinctive sans
-- Body font: clean sans-serif
-- Mono font (optional): for labels, code, badges
-- Slide-level body anchors at 24 pt (the projection-floor minimum)
-- Card / table / dense-list body is the compact tier (18 pt = 24 px)
-- Eyebrow / pagination / footer chrome is the meta tier (16 pt = ~21 px)
-- See `engineering/typography.md` for the full 11-token contract
+- PPTX and ODP exports embed the faces the deck draws; which cut ships is the fonts tier (`engineering/decisions/2026-10-26-fonts-policy.md`)
+- Pick sizes by role, never by feel: 12 `--fs-*` tokens, one per role (`engineering/typography.md` §1–§4)
+- Reading text has one size, `--fs-body` (16 pt): list rows, card bodies, table cells
+- A slide's one statement reads at `--fs-message` (21 pt); code at `--fs-body-compact` (13.5 pt)
+- Header, footer and page-number chrome sit at the meta tier, `--fs-meta` (11.25 pt); the eyebrow is content, a step above it (§1.1)
+- Write a line-length cap in `em`, never `cqi` (`engineering/typography.md` §8)
 
-### Font Pairing Suggestions
+### Font pairings — the `typography:` sets
 
-| Style           | Display Font       | Body Font     | Mono Font      |
-| --------------- | ------------------ | ------------- | -------------- |
-| Warm editorial  | Cormorant Garamond | Nunito Sans   | —              |
-| Modern refined  | Playfair Display   | Outfit        | JetBrains Mono |
-| Clean corporate | Libre Baskerville  | Source Sans 3 | —              |
-| Contemporary    | DM Serif Display   | DM Sans       | DM Mono        |
+Faces come in curated sets, chosen with the `typography:` front-matter key. Each set is
+audited against the nine rules of `engineering/decisions/2026-11-09-type-hierarchy-study.md` §4.
+
+| Set | Heading face | Body face | Use for |
+| --- | --- | --- | --- |
+| `classic` (default) | Playfair Display | Outfit | corporate, team |
+| `editorial` | Newsreader | Inter | reports, government, academic |
+| `condensed` | Barlow Condensed | Inter | launches, sales, brand |
+| `festival` | Fraunces | Inter | culture, nonprofit, donor decks |
+
+Full table, the eyebrow and chart voices: `lib/base/base.registers.docs.md` § `typography:`.
 
 ## 1.5 Content Limits
 
@@ -112,7 +125,7 @@ Accent colors for categories, levels, or themes extend this palette — they don
 - Optional subtle box-shadow (blur 8-16px, opacity 0.03-0.06)
 - Diagram containers: at least 0.8" margin from slide edges
 - Cards never touch slide edges — always padded inside
-- Card headers are auto-bolded by CSS on all card layouts — no `**...**` required in the Markdown. Writing `**text**` still works as a compatibility shim (it becomes a `<strong>` which CSS suppresses the redundant bold on)
+- Card headers are auto-bolded by CSS on all card layouts — no `**...**` required in the Markdown. Bold is emphasis, never structure: a `**bold**` word in a header is emphasis inside it, and it never splits a title or makes one (`lint:deck --fix` rewrites a bold lead to the nested form)
 - Card body is regular weight
 
 ## 1.9 Centering & Alignment
@@ -142,29 +155,35 @@ style: |
 ---
 ```
 
-## 2.2 Per-Slide Directives
+## 2.2 Per-Slide Settings
 
-| Directive or class                      | Scope           | Effect                  |
-| --------------------------------------- | --------------- | ----------------------- |
-| `<!-- _class: X -->`                    | This slide only | CSS class on section    |
-| `<!-- _class: … no-pagination -->`      | This slide only | Hide page number        |
-| `<!-- _class: … with-pagination -->`    | This slide only | Show page number        |
-| `<!-- _class: … no-header -->`          | This slide only | Hide the deck header    |
-| `<!-- _header: '' -->`                  | This slide only | Hide header             |
-| `<!-- _footer: '' -->`                  | This slide only | Hide footer             |
-| `<!-- header: 'New' -->`                | This slide only | Change header           |
-| `<!-- footer: 'New' -->`                | This slide only | Change footer           |
+A slide sets its own layout, classes and bands with one `<!-- @meta{…} -->` record.
 
-Header and footer are set for every slide in front matter only. A slide comment sets its own slide, with or without
-the underscore: Lattice is not Marp, where the plain form carries onto every later slide. Every other directive keeps
-Marp's rule: underscore prefix = this slide only, no underscore = this slide and all following.
+| Record                                        | Scope           | Effect                  |
+| --------------------------------------------- | --------------- | ----------------------- |
+| `<!-- @meta{layout=X} -->`                    | This slide only | The slide's component   |
+| `<!-- @meta{class=X} -->`                     | This slide only | CSS class on section    |
+| `<!-- @meta{class=no-pagination} -->`         | This slide only | Hide page number        |
+| `<!-- @meta{class=with-pagination} -->`       | This slide only | Show page number        |
+| `<!-- @meta{class=no-header} -->`             | This slide only | Hide the deck header    |
+| `<!-- @meta{header=""} -->`                   | This slide only | Hide header             |
+| `<!-- @meta{footer=""} -->`                   | This slide only | Hide footer             |
+| `<!-- @meta{header=New} -->`                  | This slide only | Change header           |
+| `<!-- @meta{footer=New} -->`                  | This slide only | Change footer           |
+
+Header and footer are set for every slide in front matter only; a record sets them for its own slide. Every record
+applies to its own slide only. A record that should run onto every later slide says so with `carry`
+(`<!-- @meta{class=dense, carry} -->`); `header` and `footer` never carry.
+
+The engine reads only `@meta` records. Marp's directive comments (`<!-- _class: X -->`, `<!-- footer: New -->`) and the
+bare `<!-- {…} -->` record are lint errors (`legacy-directive-comment`, `meta-opener-bare`), and
+`lattice migrate meta deck.md` or `lint:deck --fix` rewrites a whole deck.
 
 **Page numbers are not a slide directive.** Front matter `pagination:` numbers the deck and is on unless it says
 `false`. A slide opts out with the `no-pagination` class and back in with `with-pagination`. A component opts its
 slides out in its manifest (`"chrome": { "pagination": false }`), as title, divider, topic and closing do, so their
-slides need nothing. A `paginate:` or `pagination:` comment, with or without `_`, is ignored, and the deck lint says what to write instead.
-Marp carries plain directives onward; Export to Marp writes Marp's own directives so a Marp render agrees (owner's
-rulings, 2026-10-20).
+slides need nothing. A `paginate` or `pagination` key on a slide does nothing, and the deck lint says what to write instead.
+Export to Marp writes Marp's own directive comments so a Marp render agrees (owner's rulings, 2026-10-20).
 
 **Anchor slides keep a band unless they already do its job** (owner's ruling, 2026-11-08,
 `engineering/decisions/2026-11-08-anchor-chrome.md`). Each band has one job. The header says which deck this is, so
@@ -174,8 +193,8 @@ title, divider, topic and closing: the divider's section marker and the topic's 
 logo stays everywhere. An author writes nothing for the default, and overrides one slide with the band's switch:
 
 ```markdown
-<!-- _class: title with-header -->
-<!-- _class: divider no-footer -->
+<!-- @meta{layout=title, class=with-header} -->
+<!-- @meta{layout=divider, class=no-footer} -->
 ```
 
 ## 2.3 Header, Footer & Pagination CSS

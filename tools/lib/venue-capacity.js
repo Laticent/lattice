@@ -50,7 +50,7 @@ function venueDocsLine(m, noun) {
   if (!vc) return null;
   const how = 'Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.';
   if (vc.none) return `**By venue** no count budget. ${vc.none}`;
-  const past = 'Past the room\'s number the slide still renders at the venue\'s size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export\'s `⚠ OVERFLOW` line and the Studio\'s ring name it.';
+  const past = 'Past the room\'s number the slide still renders at the venue\'s size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export\'s `OVERFLOW` line and the Studio\'s ring name it.';
   if (vc.prose) {
     // One block of prose has no element count: the budget is the words in its primary slot.
     const row = vc.prose.row;
@@ -132,4 +132,4 @@ function venuePickCell(m) {
   return VENUES.map((v) => count(vc, row, v, cap)).join('/');
 }
 
-module.exports = { VENUES, hardCap, venueDocsLine, venuePickCell };
+module.exports = { VENUES, hardCap, authoredRow, venueDocsLine, venuePickCell };

@@ -81,7 +81,7 @@ logo: sample:logo-acme-mark.svg
 finish: atrium
 ---
 
-<!-- _class: title -->
+<!-- @meta{class=title} -->
 
 # A sovereign frame
 
@@ -89,13 +89,13 @@ Its heading and lede are direct children of the section.
 
 ---
 
-<!-- _class: divider -->
+<!-- @meta{class=divider} -->
 
 # Section one
 
 ---
 
-<!-- _class: form watermark content -->
+<!-- @meta{class=form watermark content} -->
 
 ## The section-number ghost
 
@@ -103,7 +103,7 @@ Body copy that gives the stage real height to distribute.
 
 ---
 
-<!-- _class: content no-finish -->
+<!-- @meta{class=content no-finish} -->
 
 ## A Form frame with no finish
 
@@ -119,7 +119,7 @@ pagination: true
 footer: "Footer Text"
 ---
 
-<!-- _class: image -->
+<!-- @meta{class=image} -->
 
 ![Acme](sample:logo-acme-mark.svg)
 
@@ -241,7 +241,7 @@ describe('every direct section child is on a named plane or in the flow (real re
     //
     // WHY CONTENT AND NOT CHROME, since the logo is plainly frame furniture: a plane says
     // what may COVER what, not what a thing IS. On `--z-chrome` an off-corner
-    // `logo-finish: brand` plate erased four words of a pull-quote; on `--z-atmosphere` the
+    // `brand` plate (then `logo-finish: brand`) erased four words of a pull-quote; on `--z-atmosphere` the
     // mark vanished under a split panel. `--z-content` is the only value that renders 0 px
     // against the merge-base on both, because a positioned element at `z-index: 0` paints at
     // step 8 — above plain in-flow content, below anything claiming the local 0–9 band —

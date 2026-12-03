@@ -26,6 +26,7 @@ import ColorSchemeSeed from '../components/site/ColorSchemeSeed.astro';
 import StaleDeployRecovery from '../components/site/StaleDeployRecovery.astro';
 import PlaygroundIsland from '../components/playground/PlaygroundIsland.tsx';
 import { buildCatalog, buildLenses } from '../lib/families.mjs';
+import { packCatalog } from '../lib/catalog-wire';
 import { PG_SPLIT_BUCKET, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS, PG_SPLIT_SNAP_MIDPOINT } from '../components/playground/pg-split';
 // The storage keys the pre-paint seed reads, from the module that DECLARES them rather
 // than restated as literals in the inline script. `playground-controller.ts` has no
@@ -99,7 +100,7 @@ const lintVocab = {
 		Object.entries(_vocab.mapRegions || {}).map(([k, v]) => [k, { valid: [...v.valid], names: v.names }]),
 	),
 	finishNames: _vocab.finishNames || [],
-	modeNames: _vocab.modeNames || [],
+	drawingNames: _vocab.drawingNames || [],
 	splitNames: _vocab.splitNames || [],
 	capacity: _vocab.capacity || {},
 	// The registered `@size` geometry, so the editor derives the deck's adaptive
@@ -172,7 +173,8 @@ const bake = { component: bakeName, palette: 'cuoio', base: url(pg + 'newcomer/'
 
 const pgData = {
 	catalog,
-	components,
+	// Packed for the island prop: two word lists as arrays cost ~17 bytes of wrapping a word (catalog-wire.ts).
+	components: packCatalog(components),
 	lenses,
 	galleryGroups,
 	themeBase: url(pg + 'themes/'),
@@ -186,7 +188,9 @@ const pgData = {
 	galleriesBase: url(pg + 'galleries/'),
 	palettes,
 	finishes: FINISH_NAMES,
-	lintVocab,
+	// One JSON string, not a structured prop: Astro wraps every value of a structured prop as `[0,"…"]`, which on
+	// this vocabulary (every class name, several lists over) cost ~8KB of the page's raw HTML budget.
+	lintVocab: JSON.stringify(lintVocab),
 	starter,
 	bakeCaption,
 };
@@ -644,8 +648,10 @@ const pgData = {
 		     Drawing Board and both Workbench studios). Deferred like the engine
 		     bundle; the controller guards on window.LatticeDeckPreview's presence. -->
 		<script>
-			import { attachVirtual, mountAround, renderDeck, SCAN_SHELL, syncVirtual } from '../playground/deck-render.js';
-			window.LatticeDeckPreview = { renderDeck, attachVirtual, mountAround, syncVirtual, scanShell: SCAN_SHELL };
+			import { attachVirtual, buildSrcdoc, mountAround, renderDeck, SCAN_SHELL, syncVirtual } from '../playground/deck-render.js';
+			// `measureDoc`: the filmstrip's own frame document, for the measured split's hidden measuring frame
+			// (src/lib/measured-split.ts). A literal call here, so deck-preview.test.js's census sees it.
+			window.LatticeDeckPreview = { renderDeck, attachVirtual, mountAround, syncVirtual, scanShell: SCAN_SHELL, measureDoc: (opts) => buildSrcdoc({ ...opts }) };
 		</script>
 
 		<!-- The Lattice render engine (window.LatticePlayground) is loaded ON DEMAND by

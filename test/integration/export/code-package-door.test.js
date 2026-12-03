@@ -107,7 +107,7 @@ export { dateline as default };
 const pkgFiles = (code) => ({
   'tally.manifest.json': JSON.stringify({ name: 'tally', type: 'component', format: 1, facts: 1 }),
   'tally.styles.css': 'section.tally .tally-marks { display: flex; gap: 0.5em; color: var(--accent); }\n',
-  'tally.gallery.md': '<!-- _class: tally -->\n\n## Tally\n\n- 3\n',
+  'tally.gallery.md': '<!-- @meta{class=tally} -->\n\n## Tally\n\n- 3\n',
   'tally.transform.js': code,
 });
 
@@ -142,7 +142,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
   // connection it made has been read: a signal (test/helpers/request-log.js), not a sleep.
   let log;
   const settle = () => log.drained();
-  const deck = '---\ntheme: indaco\n---\n\n<!-- _class: tally -->\n\n## Three wins\n\n- 3\n\n<!-- @note{the speaker note} -->\n';
+  const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{class=tally} -->\n\n## Three wins\n\n- 3\n\n<!-- @note{the speaker note} -->\n';
 
   test.before(async () => {
     hits = [];
@@ -234,13 +234,13 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     const files = {
       'dateline.manifest.json': JSON.stringify({ name: 'dateline', type: 'component', format: 1, facts: 1 }),
       'dateline.styles.css': 'section.dateline .dateline-rows { display: grid; gap: 0.25em; }\n',
-      'dateline.gallery.md': '<!-- _class: dateline -->\n\n## Plan\n\n- 2026-01-10 Kickoff\n',
+      'dateline.gallery.md': '<!-- @meta{class=dateline} -->\n\n## Plan\n\n- 2026-01-10 Kickoff\n',
       'dateline.transform.js': factsTransform(H),
     };
     for (const [f, b] of Object.entries(files)) fs.writeFileSync(path.join(src, 'dateline', f), b);
     assert.equal((await cli(['add', path.join(src, 'dateline')])).status, 0);
     assert.equal((await cli(['trust', 'component/dateline', '--yes'])).status, 0);
-    const factsDeck = '---\ntheme: indaco\n---\n\n<!-- _class: dateline -->\n\n## Launch plan\n\n- 2026-01-10 **Kickoff**\n- 2026-03-02 Beta & pilot\n- 2026-06-30 [General availability](https://example.test)\n';
+    const factsDeck = '---\ntheme: indaco\n---\n\n<!-- @meta{class=dateline} -->\n\n## Launch plan\n\n- 2026-01-10 **Kickoff**\n- 2026-03-02 Beta & pilot\n- 2026-06-30 [General availability](https://example.test)\n';
     const dir = tmp('facts-html');
     fs.writeFileSync(path.join(dir, 'deck.md'), factsDeck);
     hits.length = 0;
@@ -253,7 +253,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     assert.match(out, /class="masthead-lede"><h2>Launch plan<\/h2>/);
     assert.match(out, /<ol class="dateline-rows" style="color:var\(--cat-1-mark\)">/);
     // The engine's classes, which a package drawing from facts cannot know, are put back by the door.
-    assert.match(out, /<section[^>]*class="dateline content marks-pigment marks-muted form dateline-drawn"/);
+    assert.match(out, /<section[^>]*class="dateline content chart-finish-pigment color-intensity-muted form dateline-drawn"/);
     assert.match(out, /<li class="dateline-row"><b class="dateline-date">2026-01-10<\/b> Kickoff<\/li>/, 'list text arrives as plain text, markup gone');
     assert.match(out, /<b class="dateline-date">2026-03-02<\/b> Beta &amp; pilot/);
     assert.match(out, /<b class="dateline-date">2026-06-30<\/b> General availability<\/li>/);
@@ -296,7 +296,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     assert.match(out, /<li class="dateline-row"><b class="dateline-date">2026-01-10<\/b> Kickoff<\/li>/, 'the page says Kickoff arrives without its asterisks');
     assert.match(out, /<b class="dateline-date">2026-03-02<\/b> Beta &amp; pilot<\/li>/);
     assert.match(out, /<b class="dateline-date">2026-06-30<\/b> General availability<\/li>/, 'the page says the link arrives as its words');
-    assert.match(out, /<section[^>]*class="dateline content marks-pigment marks-muted form"/, 'the page says the door puts the engine’s classes back');
+    assert.match(out, /<section[^>]*class="dateline content chart-finish-pigment color-intensity-muted form"/, 'the page says the door puts the engine’s classes back');
     assert.deepEqual(hits, [], 'the example reached the network');
   });
 

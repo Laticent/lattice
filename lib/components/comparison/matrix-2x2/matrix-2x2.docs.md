@@ -14,19 +14,19 @@ Use for categorical 2×2 reasoning when the items are fixed and you control whic
 
 **Density** aim ~10 words per item; past ~16 it reads as a wall of text — a short label per quadrant cell.
 
-**By venue** (`venue:`, ~10 words each) it holds laptop ~4 · huddle ~4 · conference ~4 · hall ~4 items. At ~6 words each: 4 · 4 · 4 · 4. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `⚠ OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
+**By venue** (`venue:`, ~10 words each) it holds laptop ~4 · huddle ~4 · conference ~4 · hall ~4 items. At ~6 words each: 4 · 4 · 4 · 4. Past the room's number the slide still renders at the venue's size, because a venue is a fixed setting the engine never shrinks to fit, so it clips: `lint:deck` warns first (`capacity-scale`), and the export's `OVERFLOW` line and the Studio's ring name it. Measured at a wide @size by `tools/calibrate-capacity.js`; see engineering/decisions/2026-09-25-font-scale-fit.md.
 
 ### Slots
 
 | Slot | Write | Required | Description |
 |---|---|---|---|
 | `title` | a `## ` heading | yes | Slide heading naming the framework. |
-| `axes` | a list | yes | Four outer list items (one per cell). Lead each with **Quadrant label.** then the items as inner bullets. |
+| `axes` | a list | yes | Four outer list items (one per cell). Lead each with its quadrant label (`- High impact · Low effort`), then the items as inner bullets. |
 | `body` | a list nested 1 level under an item | no | Body lines nested under an item. `-` or `1.` read the same here: the layout draws them as the item's plain body lines, so the engine hands it a `ul` either way. A list nested a level below is not part of the design: lint warns (`list-depth-unsupported`). |
 
 ### Common mistakes
 
-- **Quadrant title names only one axis, e.g. `- **Priorities.**` instead of both poles.** Lead each quadrant with both axis poles: `- **High impact · Low effort.**`. A single-axis label breaks the 2×2 read — the grid only communicates structure when all four titles name the same two axes.
+- **Quadrant title names only one axis, e.g. `- Priorities` instead of both poles.** Lead each quadrant with both axis poles: `- High impact · Low effort`. A single-axis label breaks the 2×2 read — the grid only communicates structure when all four titles name the same two axes.
 - **The four outer list items authored in an arbitrary order.** Declaration order IS grid position: 1st item → top-left, 2nd → top-right, 3rd → bottom-left, 4th → bottom-right (a flex-wrap layout, not a labeled grid). Reordering the source list visibly reorders the quadrants.
 
 ### Data shape
@@ -53,14 +53,14 @@ Use for categorical 2×2 reasoning when the items are fixed and you control whic
 
 ## Where each option lives.
 
-- **High value · Low cost.**
+- High value · Low cost
   - First item in this quadrant
   - Second item
-- **High value · High cost.**
+- High value · High cost
   - First item in this quadrant
-- **Low value · Low cost.**
+- Low value · Low cost
   - First item in this quadrant
-- **Low value · High cost.**
+- Low value · High cost
   - First item in this quadrant
 ```
 

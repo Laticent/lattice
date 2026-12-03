@@ -3,11 +3,27 @@ name: CI
 on:
   pull_request:
     branches: [main]
-    # ready_for_review is the "validate now" trigger: an agent parks a PR in draft while it
-    # iterates (`gh pr ready --undo`), pushes freely, then `gh pr ready` runs CI once on the
-    # head. Draft pushes still start a run, but every job skips (see `if:` on changes/lint/
-    # unit/ci), and a draft cannot enter the merge queue, so the vacuous `ci` is harmless.
-    types: [opened, synchronize, reopened, ready_for_review]
+    # BUILD ON A SIGNAL, NOT ON EVERY PUSH (owner, 2026-11-29, #3656 slice 8: "we should only build
+    # when a task in the plan is completed"). A PR builds on `opened`/`reopened` when not a draft and
+    # on `ready_for_review`, then once per `ci:run` label: the `ci-run-label` job removes the label as
+    # the run starts, so each label buys one run. A plain push (`synchronize`) builds nothing; drafts
+    # never build; `merge_group` is unchanged. The signal is one expression, on `changes`, `lint` and
+    # `unit` alike (test/unit/tools/ci-build-signal.test.js holds the three copies to one string).
+    #
+    # THE TRAP this shape avoids: GitHub counts a SKIPPED required check as PASSING. A push still
+    # starts a run (`synchronize` stays in `types`), every tier skips, and the `ci` gate FAILS with
+    # "head not built". Dropping `synchronize` instead would leave no check on the new head, which also
+    # blocks a merge, but it stalls the three auto-merging bots that update a PR by pushing: Dependabot
+    # rebases, and the backlog mirror (`chore/backlog-sync`) and the nightly bless (`chore/golden-bless`)
+    # force-push their one branch. A push to those branches, and to `release/*`, counts as a signal.
+    #
+    # WHY A LABEL: it keeps the event `pull_request`, so paths-filter, the gate and the supersession
+    # check keep working. `workflow_dispatch` loses the PR base and reports under another event;
+    # `issue_comment` runs the default branch's ci.yml and attaches no check to the PR head; a label set
+    # by GITHUB_TOKEN triggers nothing. Any other label also starts a run: the gate then carries the
+    # head's newest `ci` verdict forward, so labeling a built PR never turns it red. Any run that built
+    # nothing carries it the same way, and a green build re-runs the stale failed run on its head.
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   # The merge queue runs CI on the PR tentatively rebased onto current main
   # (plus any PRs ahead of it). THIS aggregate `ci` check is the required gate
   # the queue waits on, so it must fire on merge_group. See
@@ -29,9 +45,17 @@ on:
 # cancelled on the current head (exception 3 below): a red check and a failure webhook for
 # nothing. A ready run therefore queues behind the in-flight run instead of cancelling it. A
 # push after it still cancels as before.
+#
+# AN UNSIGNALLED RUN HAS A GROUP OF ITS OWN (#3656 slice 8). A plain push, a draft push or an unrelated
+# label starts a run that builds nothing, so it must never cancel a signalled build in flight, and
+# nothing needs to cancel it: it gets `-unsignalled-<run id>`. A newer signal still cancels an older
+# signalled build on the same ref, as a push did before.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event.action != 'ready_for_review' }}
+  group: ci-${{ github.ref }}${{ (github.event_name == 'pull_request' && !(!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless'))))) && format('-unsignalled-{0}', github.run_id) || '' }}
+  # A `ci:run` label queues behind an in-flight build too, like `ready_for_review` (checker, #3659): a label
+  # can land on the SAME head as a running build (`gh pr create --label ci:run`, a label right after
+  # `pr:ready`), and cancelling that build would paint `ci` red on a head the newer run is about to test.
+  cancel-in-progress: ${{ !contains(fromJSON('["ready_for_review", "labeled"]'), github.event.action) }}
 
 # Least privilege for every job's GITHUB_TOKEN (CodeQL actions/missing-workflow-permissions,
 # #1958). Without this block each job got the repo default. `pull-requests: read` is for
@@ -158,6 +182,17 @@ permissions:
 # 1.24x run also had a slow `npm ci` and build on that leg's runner. The slowest whole job in
 # the five runs took 9:34, so the 25m cap is 2.6x that, inside the ~3x norm above. The owner
 # kept the weights and the cap (2026-10-12).
+#
+# CI TIME AND COST, 2026-11-29 (#3656, engineering/decisions/2026-11-29-ci-time-and-cost.md). BEFORE,
+# over 300 PR and 100 queue runs (2026-11-27..29): a queue run 107.8 runner-min and 19.9 min wall at
+# the median (25.6 p90); a PR run 48.4 runner-min and 12.0 min wall; superseded PR runs 19% of PR
+# runner-minutes; 881 of the 1,915 runner-min in failed queue runs came after the first job failed.
+# CHANGED in #3659: the gate names failures first; a failed queue leg cancels its matrix siblings; the venue
+# ratchet is a fifth integration leg; node 24 runs only on dependency changes (plus a nightly); four
+# unit legs on PRs; a PR builds on a signal, not on every push. PREDICTED: queue wall -3 to -4 min;
+# unit wall on a PR ~9.7 -> ~5.5 min. AFTER: the desk measures 10 queue runs after merge, and the
+# decision note holds the numbers. Revert criterion: queue wall p50 not lower, or any gate
+# mis-attribution.
 
 jobs:
   # ── Change classifier ──────────────────────────────────────────────────
@@ -173,7 +208,8 @@ jobs:
   # test/. An engine change (lib/, themes/, dist/, …) sets BOTH, because the
   # docs build also reads the engine (loadAll + staged dist/ + themes/).
   changes:
-    if: github.event_name == 'merge_group' || !github.event.pull_request.draft
+    # Runs only on a build signal (the `pull_request` trigger's note); otherwise every tier skips and the gate fails.
+    if: github.event_name == 'merge_group' || (!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -186,6 +222,10 @@ jobs:
       # minutes and guards one surface, so the queue runs it only when the group touches
       # that surface, read from the group's own diff (the `mq` step).
       player: ${{ steps.filter.outputs.player == 'true' || steps.mq.outputs.player == 'true' }}
+      # Did the merge group change a dependency or CI path (any package.json or package-lock.json,
+      # .nvmrc, .github/**)? Only `unit-node24` reads it, and it runs in the queue only, so a pull
+      # request leaves it unset. Read from the group's own diff by the `mq` step.
+      deps: ${{ steps.mq.outputs.deps == 'true' }}
     steps:
       # One commit on every event. The merge group's diff needs its base commit too, and the `mq`
       # step fetches that one commit shallow: `fetch-depth: 0` pulled the whole history and took a
@@ -203,10 +243,17 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE"
           # Fail loudly if the base is still missing: a diff error inside the `if` below would read as "no player files".
           git cat-file -e "$BASE^{commit}"
-          if git diff --name-only "$BASE" "$HEAD" | grep -qE '^(lib/export/|test/integration/export/player-no-js\.test\.js$|\.github/workflows/ci\.yml$|\.github/actions/)'; then
+          files="$(git diff --name-only "$BASE" "$HEAD")"
+          if grep -qE '^(lib/export/|test/integration/export/player-no-js\.test\.js$|\.github/workflows/ci\.yml$|\.github/actions/)' <<<"$files"; then
             echo "player=true" >> "$GITHUB_OUTPUT"
           else
             echo "player=false" >> "$GITHUB_OUTPUT"
+          fi
+          # The node 24 leg's trigger (`unit-node24`): a dependency or CI change.
+          if grep -qE '(^|/)package(-lock)?\.json$|^\.nvmrc$|^\.github/' <<<"$files"; then
+            echo "deps=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deps=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: dorny/paths-filter@v3
         id: filter
@@ -268,7 +315,8 @@ jobs:
   # PUPPETEER_SKIP_DOWNLOAD keeps `npm ci` from pulling ~150 MB of Chromium
   # that nothing here uses.
   lint:
-    if: github.event_name == 'merge_group' || !github.event.pull_request.draft
+    # Runs only on a build signal (the `pull_request` trigger's note); otherwise every tier skips and the gate fails.
+    if: github.event_name == 'merge_group' || (!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -281,7 +329,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
       - run: npm ci
         timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
       - name: Lint
@@ -353,7 +403,8 @@ jobs:
   # merge queue since 2026-10-29), and a prose-only PR waits ~7.5 min for `ci`
   # instead of ~1 min.
   unit:
-    if: github.event_name == 'merge_group' || !github.event.pull_request.draft
+    # Runs only on a build signal (the `pull_request` trigger's note); otherwise every tier skips and the gate fails.
+    if: github.event_name == 'merge_group' || (!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 20 # raised from 15 on 2026-11-03 (owner call, D2 on #2984): node 22 runs took 14m01s-14m25s on main and one PR run was canceled at 15m03s
     # SHARDED TWO WAYS (owner call, 2026-11-10). Over the 60 runs of 2026-11-10 the one node 22 job took 14.4 min at
@@ -361,33 +412,40 @@ jobs:
     # with every test passing (run 42873245269): a slow runner, setup 5 min, the suite 17% past its normal maximum.
     # Raising the cap again would only move the cliff (flaky shape F4), so node 22 now runs the full suite in two legs,
     # dealt by recorded seconds per file (`tools/shard-tests.js`, `test/unit/shard-weights.json`): about 3.3 min of
-    # setup each plus half the tests. The node 24 merge-queue leg runs its smoke subset once, as before.
+    # setup each plus half the tests.
+    # FOUR LEGS ON A PULL REQUEST, TWO IN THE QUEUE (owner call, 2026-11-29, #3656 slice 7). Unit is the
+    # longest tier on most PR runs (shard 1/2 9.7 min median, 14.0 p90 over 220 PR runs, 2026-11-27..29) and
+    # the one a prose or tools PR waits on. Four legs halve the test time a leg carries for about 3.3 more
+    # runner-minutes of setup per extra leg: predicted ~9.7 -> ~5.5 min of wall for ~+1,000 runner-min a day.
+    # The queue is set by integration's legs, not by unit, so it keeps two. `SHARD` reads
+    # `strategy.job-total`, as integration does, so the split always matches the matrix. The weights plan
+    # four legs at max/mean 1.00 (test/unit/shard-weights.json); re-bless only if the slowest real leg runs
+    # more than 15% over the mean.
+    # FAIL-FAST IN THE QUEUE ONLY (owner, 2026-11-29, #3656: "Drop them and compare"). In the queue a group
+    # that fails is ejected whatever else passes, so the other legs' remaining minutes buy nothing; on a pull
+    # request every leg runs on, so one run names every failing file. The owner chose this built-in, one
+    # matrix at a time, over cross-job cancel jobs: on the 100-run sample it saves about 26 runner-minutes
+    # per 100 queue runs, against about 881 for a cross-job cancel. The `ci` gate names the failed leg
+    # before the legs fail-fast cancelled.
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        # Node 24 runs in the merge queue only (2026-10-29). On pull requests it caught nothing node 22 did not:
-        # 0 unique failures in 999 PR runs (2026-10-18..28, 167 PR branches), for ~5.7 min a run, ~35 min a PR,
-        # and the npm ci wedges noted at the top of this file are all on this leg. The queue still runs both, so
-        # nothing reaches main untested on 24; a 24-only break now ejects one queue group instead of redding a PR.
-        node-version: ${{ fromJSON(github.event_name == 'merge_group' && '[22, 24]' || '[22]') }}
-        shard: [1, 2]
-        exclude:
-          - node-version: 24
-            shard: 2
-    name: unit (node ${{ matrix.node-version }}${{ matrix.node-version == 22 && format(', shard {0}/2', matrix.shard) || '' }})
+        # Node 24 left this matrix on 2026-11-29 for its own job, `unit-node24` below (#3656, slice 6).
+        shard: ${{ fromJSON(github.event_name == 'merge_group' && '[1, 2]' || '[1, 2, 3, 4]') }}
+    name: unit (node 22, shard ${{ matrix.shard }}/${{ strategy.job-total }})
     env:
       PUPPETEER_SKIP_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: npm
+          node-version: 22
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
       # zsh for test/unit/cli/completion.test.js, which drives a real interactive zsh through a pty: the runner image has
       # none, so the test used to skip here and zsh completion was never tested in CI (owner call D3 A, 2026-11-12, #3151).
-      # Only the node 22 legs run the full suite; the node 24 smoke subset has no completion test.
       - name: Install zsh (the completion tests drive a real zsh)
-        if: matrix.node-version == 22
         uses: ./.github/actions/apt-cached
         with:
           packages: zsh
@@ -449,10 +507,9 @@ jobs:
       # `npm run build` above already ran (build.js runs them unconditionally under
       # --check; there is no flag to skip).
       #
-      # SHARD 1 ONLY. Both node 22 shards build the same tree from the same commit, so
-      # the check gives the same answer on each; running it twice cost ~197 job-minutes
-      # a day (C6, engineering/decisions/2026-11-21-ci-load-plan.md). The node 24 queue
-      # leg is matrix shard 1 too, so it still runs there.
+      # SHARD 1 ONLY. Every shard builds the same tree from the same commit, so the check
+      # gives the same answer on each; running it twice cost ~197 job-minutes a day (C6,
+      # engineering/decisions/2026-11-21-ci-load-plan.md). `unit-node24` runs it too.
       - name: Generated artifacts match their generators (post-build, end-to-end)
         if: matrix.shard == 1
         run: npm run build:check:all
@@ -461,15 +518,48 @@ jobs:
       # rather than committed. The staleness it guarded against is gone at the
       # root: every job and the docs deploy build the bundle from current source.
       - name: Unit tests (full suite, one shard)
-        if: matrix.node-version == 22
         env:
-          SHARD: ${{ matrix.shard }}/2
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: npm run test:unit:shard
+
+  # ── Unit on node 24 — in the queue, only when dependencies or CI change ──
+  # The engines claim is `>=22`. Node 24 caught nothing node 22 did not: 0 unique failures in 100
+  # queue runs (2026-11-27..29) and 0 in 999 PR runs before it left pull requests (2026-10-29), for
+  # 8.3 runner-minutes a queue run. The owner's option 2 (2026-11-29, #3656): run it in the queue
+  # only when a group changes a dependency or CI path (`changes.outputs.deps`: any package.json or
+  # package-lock.json, .nvmrc, .github/**), plus a nightly on `main` (unit-node24-nightly.yml), which
+  # runs the FULL suite and catches a 24-only break in code that changed no dependency, the next
+  # morning. The owner accepted that window.
+  #
+  # ITS OWN JOB, not a leg of `unit`: the trigger needs `changes`, and `unit` must never wait on it
+  # (its note above). The gate requires it: in the queue a skip passes only when `changes` reported
+  # no dependency path. The steps are the old node 24 leg's: the engine + export smoke subset (core/
+  # engine/parsing/transformers cover the render kernels; export/ leans on Node stream/buffer/zip/
+  # child-process APIs, the most version-sensitive area outside them) and build:check:all.
+  unit-node24:
+    needs: changes
+    if: github.event_name == 'merge_group' && needs.changes.outputs.deps == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    name: unit (node 24)
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          # No npm cache: this job runs only in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+      # Single-threaded npm against node 24's exit deadlock: the `unit` job's install step has the long form.
+      - name: npm ci (npm itself single-threaded, against the node 24 exit deadlock)
+        run: node --single-threaded "$(dirname "$(readlink -f "$(command -v npm)")")/npm-cli.js" ci
+        timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
+      - name: Build the generated bundles
+        run: npm run build
+      - name: Generated artifacts match their generators (post-build, end-to-end)
+        run: npm run build:check:all
       - name: Unit tests (engine + export smoke subset)
-        if: matrix.node-version != 22
-        # core/engine/parsing/transformers cover the render kernels;
-        # export/ is added because PPTX/PDF export leans on Node stream/buffer/
-        # zip/child-process APIs — the most Node-version-sensitive non-engine area.
         run: node --test 'test/unit/core/*.test.js' 'test/unit/engine/*.test.js' 'test/unit/parsing/*.test.js' 'test/unit/transformers/*.test.js' 'test/unit/export/*.test.js'
 
   # ── Integration — code changes only ────────────────────────────────────
@@ -520,13 +610,14 @@ jobs:
   # legs: `success` only when every leg succeeded, `failure` when any failed, and
   # `cancelled` when one was cut off and none failed — the same three values the
   # single job produced, so the Verify gate below needed no change.
-  # `fail-fast: false` so a red leg does not cancel the other three: one run then
-  # names every failing file, instead of one fix-and-rerun round per leg.
+  # `fail-fast` is off on a pull request, so a red leg does not cancel the others and one run names every
+  # failing file. In the merge queue it is ON (owner, 2026-11-29, #3656): a failing group is ejected anyway,
+  # so the other legs' minutes buy nothing (the `unit` job's note has the numbers).
   # MERGE QUEUE ONLY since 2026-11-21 (the owner's D2 on PR #3388,
   # engineering/decisions/2026-11-21-ci-load-plan.md §2 C2 and §6). The queue already ran this
   # tier in full on every entry, so the PR run repeated it: 311 jobs and about 4,043 job-minutes
   # a day. A PR that touches the `code` paths owes the same slice locally before its merge ask
-  # (`npm run evidence` plans it; engineering/workflow.md §The raise loop), and a render break the
+  # (`npm run evidence` plans it; engineering/workflow/pre-merge-card.md §The raise loop), and a render break the
   # session misses now shows as a queue ejection, not a red PR. `code` is always true in the queue.
   integration:
     needs: changes
@@ -546,9 +637,12 @@ jobs:
     # their mean. If they drift, re-bless the weights.
     # Shard 4 carries the venue conformance ratchet as well as its tests: about 21 min since 2026-11-02, and one leg was
     # cancelled at 25 (run 40559988348). Raised to 30 for that leg only (owner call, D3 on #3034); the others stay at 25.
+    # The ratchet left shard 4 for its own leg on 2026-11-29 (`integration-venue`), so the 30 no longer has its reason.
+    # It stays, as the owner's number, until a week of five-leg runs re-derives it; a higher cap costs nothing on a
+    # green run.
     timeout-minutes: ${{ matrix.shard == 4 && 30 || 25 }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
         shard: [1, 2, 3, 4]
     name: integration (node 22, shard ${{ matrix.shard }}/4)
@@ -557,11 +651,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # No npm cache: this job runs only in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
       - name: Cache Puppeteer browser
         # All four legs share this key. On a cold key each leg downloads Chromium and
         # one of them saves it; the others log "unable to reserve cache" and go on.
-        uses: actions/cache@v4
+        # Restore only. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read.
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/puppeteer
           key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -572,8 +668,12 @@ jobs:
         # cancelled"), a test failure that was never about the code (#3045). The tests now run an exact pin with a
         # lockfile, `test/fixtures/marp-cli/`, through test/helpers/marp-cli.js, and nothing in a test reaches the
         # network. The key is the lockfile, so a pin bump installs fresh and nothing else does.
+        #
+        # RESTORE ONLY (#3656 slice A11). A queue run saved this under its own gh-readonly-queue ref, which no later run
+        # can read: 8 such entries sat in the cache. `apt-cache-warm.yml` (`ci-pins`) keeps the entry on main, where
+        # every PR and queue run reads it; on a miss this job installs and saves nothing.
         id: marp-cli-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: test/fixtures/marp-cli/node_modules
           key: marp-cli-pin-${{ runner.os }}-${{ hashFiles('test/fixtures/marp-cli/package-lock.json') }}
@@ -616,19 +716,28 @@ jobs:
           # cannot leave a file in no leg or in two.
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: npm run test:integration:shard
+      # THE NODE FLOOR, on one leg (owner, 2026-11-30, typed in the ⚡ desk session). The legs above run the newest
+      # 22.x, so nothing ran the version `engines.node` promises (`>=22.17.0`): Node 22.13 to 22.16 mishandle the
+      # package's ES entry (engineering/development.md §Node). These steps switch this leg to the floor and run the
+      # real-install test once more. The dependencies stay as `npm ci` installed them on the newest 22.x, which is
+      # how a user on 22.17.0 gets them from the registry. test/unit/tools/ci-node-floor.test.js holds the version
+      # below equal to the floor in packages/lattice/package.json.
+      - name: Switch to the Node floor (shard 2 only)
+        if: matrix.shard == 2
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.17.0
+      - name: Installed package on the Node floor (shard 2 only)
+        if: matrix.shard == 2
+        run: |
+          test "$(node -v)" = v22.17.0 || { echo "expected Node v22.17.0, got $(node -v)"; exit 1; }
+          node --test test/integration/export/installed-package.test.js
       # The per-PR "Component conformance, changed components" report (report-only, owner ruling
       # 2026-10-16) lived here and ran on pull_request only. It left with the tier on 2026-11-21: in a
       # queue-only job it could never run. The nightly still runs all components; locally,
       # `node tools/conformance-render.js --changed=origin/main` gives the same report.
-      # VENUE CONFORMANCE RATCHET, in the queue (per PR too until 2026-11-21; owner brief 2026-10-22, #2862 follow-up P1).
-      # Renders every component at laptop / huddle / conference / hall on all four canvas families and
-      # fails on any failing row that tools/check-venue-conformance.js `KNOWN` does not name, and on a
-      # `KNOWN` entry that no longer fails, so the list can only shrink. Measured 4m41s (4 jobs) to 5m56s (2 jobs)
-      # on a 4-vCPU sandbox for the whole catalog. Shard 4 was the shortest leg when this was added (about 230s of tests against 340-540s); with the ratchet it now runs about 21 min (2026-11-04 audit).
-      # Blocking, with no `continue-on-error`. `--strict` also fails when no Chromium is found.
-      - name: Venue conformance ratchet
-        if: matrix.shard == 4
-        run: npm run --silent check:venue-conformance -- --strict
+      # The venue conformance ratchet ran here, on shard 4, until 2026-11-29; it is now its own leg,
+      # `integration-venue` below.
       - name: Upload Marp renders on failure
         # The marp-kit render gate exists because every defect it guards was
         # VISIBLE ON THE FIRST PAGE OF A PDF. A red run that leaves nothing to look
@@ -643,6 +752,57 @@ jobs:
           path: .scratch/marp-render/
           if-no-files-found: ignore
           retention-days: 7
+
+  # ── Integration, fifth leg — the venue conformance ratchet ─────────────
+  # Renders every component at laptop / huddle / conference / hall on all four canvas families and
+  # fails on any failing row that tools/check-venue-conformance.js `KNOWN` does not name, and on a
+  # `KNOWN` entry that no longer fails, so the list can only shrink (owner brief 2026-10-22, #2862
+  # follow-up P1). Blocking, with no `continue-on-error`; `--strict` also fails when no Chromium is found.
+  #
+  # ITS OWN LEG since 2026-11-29 (#3656). It rode on integration shard 4, where it added a median 339s
+  # that the shard weights could not count: `--bless` weighs test FILES, and the ratchet is a step. So
+  # shard 4 set the queue's wall time (test step 739 / 592 / 568 / 604s per leg, plus 339s on leg 4).
+  # As a fifth leg the slowest leg drops from ~943s to ~739s of test time, about 3 to 4 minutes off
+  # every queue run, for one more runner's setup (~3 runner-minutes a run).
+  #
+  # The SAME setup as the integration legs (apt list, Puppeteer cache, `npm ci`, the named Chrome
+  # install, the build): the ratchet measures rendered text against canvases, so fonts and the browser
+  # must match what it ran on before. The `ci` gate requires it, and in the queue a skipped or
+  # cancelled venue leg fails the run, as for the other legs. Cap: 339s median plus ~3 min of setup,
+  # times the 1.75x slow-runner factor at the top of this file, is ~15 min; 20 is ~1.3x that.
+  integration-venue:
+    needs: changes
+    if: github.event_name == 'merge_group' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    name: integration (node 22, venue ratchet)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          # No npm cache: this job runs only in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+      - name: Cache Puppeteer browser
+        # Restore only. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read.
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # The integration legs' list, so this leg restores the entry apt-cache-warm.yml keeps warm on main.
+      - name: Install poppler-utils (pdfinfo) + color emoji font
+        uses: ./.github/actions/apt-cached
+        with:
+          packages: poppler-utils imagemagick fonts-noto-color-emoji
+      - run: npm ci
+        timeout-minutes: 10 # an npm ci that never exits (run 40590390608 hung 14 min) fails here, not at the job cap
+      # puppeteer's postinstall swallows a failed download and exits 0; this step fails by name instead.
+      - uses: ./.github/actions/puppeteer-chrome
+        timeout-minutes: 5 # a stalled download fails here, not at the job cap
+      - name: Build the generated bundles
+        run: npm run build
+      - name: Venue conformance ratchet
+        run: npm run --silent check:venue-conformance -- --strict
 
   # ── (Engine visual parity REMOVED — marp retired, P4 Step 3) ────────────────
   # The `engine-parity` job pixel-diffed every gallery slide through the owned
@@ -885,7 +1045,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
@@ -932,7 +1094,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
@@ -1088,8 +1252,12 @@ jobs:
       # its 20-minute limit with no test failed (run 41954689913). The ubuntu-24.04 image already carries Chrome's system
       # libraries, so only the browser download is needed, and the cache makes that a restore. A library the image ever
       # drops fails at browser launch, loudly, not as a slow step.
+      #
+      # RESTORE ONLY (#3656 slice A11). Saved here it landed under refs/pull/<N>/merge, which no other PR can read: 7
+      # entries, 2 GB of the 10 GB limit. `apt-cache-warm.yml` (`ci-pins`) keeps it on main; a miss here installs the
+      # browser and saves nothing.
       - name: Cache the Playwright browser
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('docs/package-lock.json') }}
@@ -1147,12 +1315,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          # npm cache off in the merge queue. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read,
+          # and npm ci timed the same with and without it there (44-73 s hit, 48-63 s miss: the time is `prepare`).
+          cache: ${{ github.event_name != 'merge_group' && 'npm' || '' }}
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
-      - name: Cache Puppeteer browser
+      - name: Cache Puppeteer browser (pull request)
+        if: github.event_name != 'merge_group'
         uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Restore Puppeteer browser (merge queue)
+        # Restore only. #3656 D (owner, 2026-11-30): a merge-queue save lands under a gh-readonly-queue ref that no later run can read.
+        if: github.event_name == 'merge_group'
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/puppeteer
           key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -1182,6 +1360,24 @@ jobs:
           LATTICE_PLAYWRIGHT: ${{ github.workspace }}/docs/node_modules/playwright
         run: node --test test/integration/export/player-no-js.test.js
 
+  # ── ci:run — one label, one build ──────────────────────────────────────
+  # Removes the `ci:run` label once a signalled run starts, so the next build needs a new label. A job of
+  # its own because `permissions:` is per job: `pull-requests: write` sits here, in a job that runs one
+  # API call and no repo code. Outside the gate's `needs`: a removal that fails changes no verdict.
+  ci-run-label:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.result == 'success' && contains(github.event.pull_request.labels.*.name, 'ci:run')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    name: consume the ci:run label
+    permissions:
+      pull-requests: write # remove the label; nothing else in this job runs
+    steps:
+      - name: Remove ci:run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/ci:run" || echo "::warning::could not remove ci:run; remove it by hand, or adding it again raises no event and builds nothing"
+
   # ── Single required check ──────────────────────────────────────────────
   # Set THIS as the only required status check in branch protection. It
   # passes when lint succeeds and the test tiers either passed or were
@@ -1195,18 +1391,20 @@ jobs:
   ci:
     # Without the draft clause the gate would run on a draft push, read changes=skipped and go red.
     if: always() && (github.event_name == 'merge_group' || !github.event.pull_request.draft)
-    needs: [changes, lint, unit, integration, docs-build, docs-test, player-webkit]
+    needs: [changes, lint, unit, unit-node24, integration, integration-venue, docs-build, docs-test, player-webkit]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       pull-requests: write # post the CI-green beacon comment that wakes a subscribed session
+    outputs:
+      superseded: ${{ steps.gate.outputs.superseded }}
     steps:
       - name: Verify gate
         id: gate
         env:
           GH_TOKEN: ${{ github.token }} # read the PR's head, to tell a superseded run from a timeout
         run: |
-          echo "changes=${{ needs.changes.result }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} integration=${{ needs.integration.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }}"
+          echo "changes=${{ needs.changes.result }} deps=${{ needs.changes.outputs.deps }} lint=${{ needs.lint.result }} unit=${{ needs.unit.result }} unit-node24=${{ needs.unit-node24.result }} integration=${{ needs.integration.result }} integration-venue=${{ needs.integration-venue.result }} docs-build=${{ needs.docs-build.result }} docs-test=${{ needs.docs-test.result }} player-webkit=${{ needs.player-webkit.result }}"
           # A tier result is acceptable when it's: success; skipped (a conditional
           # tier that didn't apply — e.g. docs-only skips integration); or
           # cancelled. NOTE THE SPELLING: 'cancelled' is GitHub's own enum value
@@ -1264,42 +1462,99 @@ jobs:
           # here as it does for a tier below. A `changes` cancelled on the CURRENT head (#2524's
           # 19-minute queue) still fails.
           if [ "$changes" = "cancelled" ] && [ "${{ github.event_name }}" = "pull_request" ] && superseded; then
-            echo "the whole run was cancelled by a newer push (the PR's head is now ${head}); that run carries the verdict"
+            echo "the whole run was cancelled after the PR's head moved on (now ${head}); this SHA no longer decides a merge"
             echo "superseded=true" >> "$GITHUB_OUTPUT"
             echo "CI gate passed."
             exit 0
+          fi
+          # AN UNSIGNALLED HEAD FAILS (#3656 slice 8). On a ready PR `changes` skips exactly when the run
+          # carries no build signal (its `if:` is the signal), so every tier skipped and this run tested
+          # nothing. GitHub counts a skipped required check as passing, so the gate must not skip: it fails.
+          # The one exception is a head that is already built: its newest completed `ci` verdict stands,
+          # whatever the event (an unrelated label, a push back to a built SHA, or a re-run). The verdict is
+          # read per SHA, so a push to a NEW head has none and fails. A force-push back to a SHA that was built
+          # green now reads green on that build, made against an older main; that is accepted, because the
+          # merge queue rebuilds every PR on current main before it merges (it used to fail here first). Owner, 2026-12-02, "Go with A" (event
+          # 55c9f46d): a push's failed run could be filed as the NEWER check suite than the ci:run build that
+          # followed it, so GitHub read the PR as blocked though its build was green (#3751, #3762). The green
+          # build re-runs that failed run (the `ci-clear-stale` job below), and the re-run passes here.
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "$changes" = "skipped" ]; then
+            sha="${{ github.event.pull_request.head.sha }}"
+            verdict=$(gh api "repos/${{ github.repository }}/commits/${sha}/check-runs?check_name=ci&filter=all&per_page=100" \
+              --jq '[.check_runs[] | select(.status == "completed" and .app.slug == "github-actions")] | sort_by(.started_at) | last | .conclusion // "none"' 2>/dev/null) || verdict="unreadable"
+            if [ "$verdict" = "success" ]; then
+              echo "a head that is already built: its newest ci verdict (success) stands"
+              echo "carried=true" >> "$GITHUB_OUTPUT"
+              echo "CI gate passed."
+              exit 0
+            fi
+            if [ "${{ github.event.action }}" = "labeled" ]; then
+              echo "::error::head not built: no passing ci verdict on ${sha} (newest: ${verdict}). Add the ci:run label to build it."
+              exit 1
+            fi
+            echo "::error::head not built: a push does not run CI (#3656). Add the ci:run label to build this head, once per completed plan item."
+            exit 1
           fi
           if [ "$changes" != "success" ]; then
             echo "::error::the path filter (changes) did not succeed (${changes}), so a skipped tier proves nothing"
             exit 1
           fi
+          tiers=("lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" "unit-node24=${{ needs.unit-node24.result }}" \
+                 "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}" \
+                 "docs-build=${{ needs.docs-build.result }}" \
+                 "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}")
+          # FAILURES FIRST, then cancellations. When a failing leg cancels its siblings (fail-fast, on in the
+          # merge queue), a tier cut off by that cancel can read `cancelled` beside the one that failed. Checked in one fixed order, the gate would blame whichever
+          # came first ("unit was cancelled") and hide the real failure. Every failed tier is named.
+          failed=0
+          for tier in "${tiers[@]}"; do
+            case "${tier#*=}" in
+              success|skipped|cancelled) ;;
+              *) echo "::error::tier ${tier%%=*} did not pass (${tier#*=})"; failed=1 ;;
+            esac
+          done
+          [ "$failed" = 0 ] || exit 1
           # The render tier runs in the merge queue only (D2, 2026-11-21), so the queue is the one
           # place it can run at all. There, `code` is forced true and nothing may skip it: a skipped
           # integration in merge_group would mean the tier silently dropped out, so it fails here.
-          if [ "${{ github.event_name }}" = "merge_group" ] && [ "${{ needs.integration.result }}" = "skipped" ]; then
-            echo "::error::integration was skipped in the merge queue, the only place the render tier runs"
-            exit 1
+          if [ "${{ github.event_name }}" = "merge_group" ]; then
+            for leg in "integration=${{ needs.integration.result }}" "integration-venue=${{ needs.integration-venue.result }}"; do
+              if [ "${leg#*=}" = "skipped" ]; then
+                echo "::error::${leg%%=*} was skipped in the merge queue, the only place the render tier runs"
+                exit 1
+              fi
+            done
+            # The node 24 leg may skip only when the group changed no dependency or CI path.
+            if [ "${{ needs.unit-node24.result }}" = "skipped" ] && [ "${{ needs.changes.outputs.deps }}" != "false" ]; then
+              echo "::error::unit-node24 was skipped although the group changes a dependency or CI path (deps=${{ needs.changes.outputs.deps }})"
+              exit 1
+            fi
           fi
-          for tier in "lint=${{ needs.lint.result }}" "unit=${{ needs.unit.result }}" \
-                      "integration=${{ needs.integration.result }}" "docs-build=${{ needs.docs-build.result }}" \
-                      "docs-test=${{ needs.docs-test.result }}" "player-webkit=${{ needs.player-webkit.result }}"; do
+          for tier in "${tiers[@]}"; do
             case "${tier#*=}" in
-              success|skipped) ;;
               cancelled)
                 if [ "${{ github.event_name }}" = "merge_group" ]; then
                   echo "::error::tier ${tier%%=*} was cancelled in the merge queue (a timeout or a hand cancel; nothing supersedes a queue run)"
                   exit 1
                 fi
                 if superseded; then
-                  echo "tier ${tier%%=*} was cancelled by a newer push (the PR's head is now ${head}); that run carries the verdict"
+                  # Since pushes stopped cancelling builds (#3656 slice 8), the cancel may be a timeout on an old
+                  # head rather than a supersession. Either way this SHA is no longer the head, so its verdict
+                  # decides no merge: the head's own run does. Say that, not a cause this step cannot know.
+                  echo "tier ${tier%%=*} was cancelled after the PR's head moved on (now ${head}); this SHA no longer decides a merge"
                   echo "superseded=true" >> "$GITHUB_OUTPUT"
                 else
                   echo "::error::tier ${tier%%=*} was cancelled on the PR's current head (a timeout or a hand cancel, not a newer push), so its remaining tests never ran"
                   exit 1
                 fi ;;
-              *) echo "::error::tier ${tier%%=*} did not pass (${tier#*=})"; exit 1 ;;
             esac
           done
+          # A push no longer cancels a build in flight, so a build can finish on a head that is no longer the
+          # PR's. Its verdict stands for that SHA, but a "green" beacon for it would be a false green.
+          if [ "${{ github.event_name }}" = "pull_request" ] && superseded; then
+            echo "this run built ${{ github.event.pull_request.head.sha }}; the PR's head is now ${head}"
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+          fi
           echo "CI gate passed."
       - name: CI-green beacon
         # Wake a subscribed Claude session the instant CI passes, so it reacts in
@@ -1343,7 +1598,7 @@ jobs:
         # draft parking the superseding run posted its own beacon over it; a draft run posts none,
         # so the stale one would stand. Observed on #3314: "green" for 8aa411c with lint, unit,
         # integration, docs-build and docs-test all cancelled.
-        if: success() && github.event_name == 'pull_request' && steps.gate.outputs.superseded != 'true'
+        if: success() && github.event_name == 'pull_request' && steps.gate.outputs.superseded != 'true' && steps.gate.outputs.carried != 'true'
         continue-on-error: true
         uses: actions/github-script@v7
         env:
@@ -1366,10 +1621,10 @@ jobs:
             // The tiers the Verify gate above actually decided. Everything else on
             // this SHA — CodeQL, the advisory jobs, other workflows — is OUTSIDE the
             // claim, which is the whole point of the snapshot below.
-            const COVERED = new Set(['changes', 'ci', 'lint', 'unit', 'integration', 'docs-build', 'docs-test']);
+            const COVERED = new Set(['changes', 'ci', 'lint', 'unit', 'integration', 'integration-venue', 'docs-build', 'docs-test']);
             // `integration` runs as four legs named `integration (node 22, shard K/4)`.
             const isCovered = (n) => COVERED.has(n)
-              || /^(unit|integration) \(node \d+(, shard \d+\/\d+)?\)$/.test(n);
+              || /^(unit|integration) \(node \d+(, shard \d+\/\d+|, venue ratchet)?\)$/.test(n);
 
             let failed = [];
             let pending = [];
@@ -1494,3 +1749,41 @@ jobs:
             await github.rest.issues.createComment({
               ...context.repo, issue_number: context.issue.number, body,
             });
+
+  # ── A stale head-not-built run never blocks a green PR (owner, 2026-12-02, "Go with A", event 55c9f46d) ──
+  # A push starts a run that builds nothing, and its gate fails "head not built". The ci:run build that follows
+  # goes green, but GitHub can file the push's run as the NEWER check suite, read its failure, and hold the PR
+  # "blocked" (#3751, #3762). So once a real build's `ci` has passed and FINISHED (this job needs it, so the green
+  # `ci` check run is completed before any re-run reads it), this job re-runs each failed run on the same head
+  # whose `changes` job skipped: a run that built nothing. The re-run's gate carries the green verdict forward
+  # and passes. It is its own job so that only it holds actions: write, and it is never fatal.
+  # NOT COVERED: a run cancelled while still pending. A PR opened and labeled ci:run within seconds starts two
+  # signalled runs in one concurrency group; GitHub keeps one pending run per group, so the first is cancelled
+  # before it starts and its gate fails on `changes=cancelled` (#3773, 2026-12-02). Its `changes` did not skip,
+  # so this job leaves it; if the PR then reads blocked, re-add ci:run.
+  ci-clear-stale:
+    needs: [changes, ci]
+    # always(), not success(): the merge-queue-only tiers are skipped on every PR, and a job whose ancestors
+    # skipped is skipped too unless its condition starts with always() (checker, 2026-12-02).
+    if: always() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.ci.result == 'success' && needs.ci.outputs.superseded != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # re-run a stale head-not-built run on this head, and nothing else
+    steps:
+      - name: Clear a stale head-not-built run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="${{ github.repository }}"
+          stale=$(gh api "repos/${repo}/actions/runs?head_sha=${{ github.event.pull_request.head.sha }}&status=failure&per_page=100" \
+            --jq '[.workflow_runs[] | select(.path == ".github/workflows/ci.yml" and .id != ${{ github.run_id }}) | .id] | .[]' 2>/dev/null) || {
+            echo "::warning::could not list this head's runs; re-add ci:run if the PR reads blocked with a green build"; exit 0; }
+          for id in $stale; do
+            skipped=$(gh api "repos/${repo}/actions/runs/${id}/jobs?per_page=100" --jq '[.jobs[] | select(.name == "changes") | .conclusion] | first // ""' 2>/dev/null) || skipped=""
+            if [ "$skipped" = "skipped" ]; then
+              gh api -X POST "repos/${repo}/actions/runs/${id}/rerun-failed-jobs" >/dev/null 2>&1 \
+                && echo "re-ran stale run ${id} (it built nothing; it now carries this green verdict)" \
+                || echo "::warning::could not re-run stale run ${id}; re-add ci:run if the PR reads blocked"
+            fi
+          done

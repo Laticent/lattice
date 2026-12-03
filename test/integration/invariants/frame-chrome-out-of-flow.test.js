@@ -73,7 +73,7 @@ footer: "Footer Text"
 logo: sample:logo-acme-mark.svg
 ---
 
-<!-- _class: content -->
+<!-- @meta{class=content} -->
 
 ## Control slide, no finish
 
@@ -81,7 +81,7 @@ Body copy that gives the stage real height to distribute.
 
 ---
 
-<!-- _class: content finish finish-atrium -->
+<!-- @meta{class=content finish finish-atrium} -->
 
 ## Subject slide, carrying a finish
 
@@ -89,7 +89,7 @@ Body copy that gives the stage real height to distribute.
 
 ---
 
-<!-- _class: divider -->
+<!-- @meta{class=divider} -->
 
 ## Control bookend, no finish
 
@@ -97,7 +97,7 @@ Subtitle copy under the divider heading.
 
 ---
 
-<!-- _class: divider finish finish-atrium -->
+<!-- @meta{class=divider finish finish-atrium} -->
 
 ## Subject bookend, carrying a finish
 
@@ -135,7 +135,7 @@ finish: atrium
 pagination: false
 ---
 
-<!-- _class: checklist -->
+<!-- @meta{class=checklist} -->
 
 ## A run long enough to split, so the k-of-N rail is emitted
 
@@ -230,7 +230,7 @@ describe('frame chrome stays out of flow under a slide finish (real render)', ()
     }
 
     test(`${shape}: deck logo keeps its default berth under a finish`, async () => {
-      // The default berth's contract: the top-right corner, on the frame insets. A `logo-finish`
+      // The default berth's contract: the top-right corner, on the frame insets. A `logo:`
       // placement word would hide the header or footer this deck also exercises, so the deck names
       // none; the placement words are covered by the unit tests and the examples.
       const subject = await chromeBox(page, subjectSlide, 'img.deck-logo');
@@ -246,7 +246,7 @@ describe('frame chrome stays out of flow under a slide finish (real render)', ()
 // put as many differently-shaped direct children under a section as one render affords, so
 // the toggle has something to find. Every composition of `image` is here on purpose: the
 // `clean` default re-declares `position: relative` on its own photo panel and is immune,
-// which is exactly what hid `.lattice-bg` — `spotlight` and `statement` lean on the base
+// which is exactly what hid `.lattice-bg` — `full-bleed` and `statement` lean on the base
 // rule, tie the finish rule at (0,2,1), and lost on source order. Their photo collapsed to
 // height 0 and vanished, and a probe deck that only used the default composition said the
 // component was fine.
@@ -259,12 +259,12 @@ pagination: true
 logo: sample:logo-acme-mark.svg
 ---
 
-${['image clean', 'image spotlight', 'image statement', 'image gallery', 'image split']
-  .map((cls) => `<!-- _class: ${cls} -->\n\n![Acme](sample:logo-acme-mark.svg)\n\n## ${cls}\n\nProse over the photo.\n`)
+${['image clean', 'image full-bleed', 'image statement', 'image gallery', 'image split']
+  .map((cls) => `<!-- @meta{class=${cls}} -->\n\n![Acme](sample:logo-acme-mark.svg)\n\n## ${cls}\n\nProse over the photo.\n`)
   .join('\n---\n\n')}
 ---
 
-<!-- _class: content -->
+<!-- @meta{class=content} -->
 
 ## A content slide
 
@@ -275,7 +275,7 @@ A trailing sentence.
 
 ---
 
-<!-- _class: title -->
+<!-- @meta{class=title} -->
 
 # A title bookend
 
@@ -285,7 +285,7 @@ A lede under the title.
 
 ---
 
-<!-- _class: divider -->
+<!-- @meta{class=divider} -->
 
 ## A divider bookend
 
@@ -293,7 +293,7 @@ Subtitle under the divider.
 
 ---
 
-<!-- _class: closing -->
+<!-- @meta{class=closing} -->
 
 ## A closing bookend
 
@@ -301,7 +301,7 @@ A sign-off line.
 
 ---
 
-<!-- _class: quote -->
+<!-- @meta{class=quote} -->
 
 > A pulled quote that stands on its own.
 
@@ -309,7 +309,7 @@ A sign-off line.
 
 ---
 
-<!-- _class: kpi -->
+<!-- @meta{class=kpi} -->
 
 ## Metrics
 

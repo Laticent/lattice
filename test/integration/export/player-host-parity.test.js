@@ -68,7 +68,7 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // the pointerup's own point, which Mobile Safari reported as (0, 0) on every touch (iOS 26.5 simulator, platform suite
 // run 44013499171), so a tap could turn the slide. Script only: one pointermove listener and two variables
 // (108,060 -> +483 bytes = 108,543). Both hosts agree.
-// Re-blessed 2026-11-20 for the light cover (`cover: light` → `cover-light`, lib/core/resolve-cover.js): the
+// Re-blessed 2026-11-20 for the light cover (`cover-layout: light` → `cover-light`, lib/core/resolve-cover-layout.js): the
 // player script's `pinsOpposite` also leaves a `cover-light` slide alone on a toggle, so a light cover is not
 // restamped with the deck's dark class. Script only, `||el.classList.contains('cover-light')`
 // (108,543 -> +38 bytes = 108,581); the fixture has no cover-light slide, so its rendering is unchanged. Both hosts agree.
@@ -84,8 +84,13 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // other's bytes), measured on the merged tree. Both hosts produce it.
 // Merged again 2026-11-21 with the four notes (main): 108,804 + 2,184 (#3304) = 110,988 bytes, measured on the merged
 // tree. Both hosts produce it.
-const GOLDEN_SHA = '10914d4686da74cd59741872d7ba70705bc723d66a989faac9cc1ce72b1ffbbb';
-const GOLDEN_BYTES = 110988;
+// Re-blessed 2026-11-30 (#3670, the symbols fallback): the player chrome's and Read article's font stacks name
+// 'Lattice Symbols', 'Lattice Symbols Mono' and 'Noto Color Emoji' before the system fonts (110,988 -> +675 = 111,663
+// bytes; CSS text only). Measured on #3670 merged with main 9615a0e3. Both hosts produce it.
+// Re-blessed 2026-12-02 (#3756, the value-word renames): the inlined engine CSS names the new classes (`full-bleed`,
+// `lead`, `thick`, …), 111,663 -> +6 = 111,669 bytes; selector text only, no declaration changed. Both hosts produce it.
+const GOLDEN_SHA = '28be63712ac47589c75ab8cfc148edd4d3d66234375b258197dd03c71678de44';
+const GOLDEN_BYTES = 111669;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 

@@ -8,7 +8,7 @@ describe('embedFinishInMarkdown', () => {
 	const CSS = 'section.finish.finish-shu { --fin-wash: radial-gradient(circle, red, transparent); }';
 
 	it('embeds the finish CSS as a global <style> after the front matter — PER-SLIDE (no deck-wide class)', () => {
-		const src = '---\ntheme: indaco\n---\n\n<!-- _class: title finish-shu -->\n\n# Hi\n';
+		const src = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=title, class=finish-shu} -->\n\n# Hi\n';
 		// finishClass is empty (the finish is applied per-slide, not deck-wide).
 		const out = embedFinishInMarkdown(src, '', CSS);
 		expect(out).toContain('<style>');
@@ -16,7 +16,7 @@ describe('embedFinishInMarkdown', () => {
 		// the <style> lands right after the closing front-matter fence…
 		expect(out.indexOf('<style>')).toBeGreaterThan(out.indexOf('\n---\n'));
 		// …and BEFORE the first slide content, so it's a global rule.
-		expect(out.indexOf('<style>')).toBeLessThan(out.indexOf('_class: title finish-shu'));
+		expect(out.indexOf('<style>')).toBeLessThan(out.indexOf('@meta{layout=title, class=finish-shu}'));
 		// per-slide: the source's own class line is untouched (no deck-wide class merge).
 		expect(out).not.toMatch(/^class:/m);
 	});
@@ -57,7 +57,7 @@ describe('embedFinishInMarkdown', () => {
 
 	it('embeds combined CSS for multiple per-slide finishes', () => {
 		const combined = `${CSS}\n\nsection.finish.finish-oct { --fin-texture: none; }`;
-		const src = '---\ntheme: indaco\n---\n\n<!-- _class: a finish-shu -->\n\n# A\n\n---\n\n<!-- _class: b finish-oct -->\n\n# B\n';
+		const src = '---\ntheme: indaco\n---\n\n<!-- @meta{class=a finish-shu} -->\n\n# A\n\n---\n\n<!-- @meta{class=b finish-oct} -->\n\n# B\n';
 		const out = embedFinishInMarkdown(src, '', combined);
 		expect(out).toContain('finish-shu');
 		expect(out).toContain('finish-oct'); // both finishes' CSS present
@@ -178,5 +178,54 @@ describe('the code-package stamp an export writes (#3292)', () => {
 	it('leaves CSS with no stamp as it is', () => {
 		expect(withoutStampNonce('')).toBe('');
 		expect(withoutStampNonce('.a { color: red }')).toBe('.a { color: red }');
+	});
+});
+
+// The bound on the first stretch of a Webpage export (followups.d/3457): a step that never answers ends in an error
+// naming it, and the progress log records each step's start and end.
+describe('exportStep', () => {
+	const clock = () => 0;
+
+	it('passes the step’s value through and logs its start and end', async () => {
+		const { exportStep } = await import('./share-export');
+		const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+		await expect(exportStep('load the theme', async () => 'indaco', clock)).resolves.toBe('indaco');
+		expect(log.mock.calls.map((c) => c[0])).toEqual(['lattice export +0 ms: load the theme: started', 'lattice export +0 ms: load the theme: done']);
+		log.mockRestore();
+	});
+
+	it('rejects with an error naming the step when the step never answers', async () => {
+		const { exportStep, ExportStepTimeoutError, EXPORT_STEP_MS } = await import('./share-export');
+		vi.useFakeTimers();
+		const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+		try {
+			const stalled = exportStep('load the theme', () => new Promise<never>(() => {}), clock);
+			const caught = stalled.catch((e: unknown) => e);
+			await vi.advanceTimersByTimeAsync(EXPORT_STEP_MS - 1);
+			expect(vi.getTimerCount(), 'still waiting one millisecond before the bound').toBe(1);
+			await vi.advanceTimersByTimeAsync(1);
+			const e = (await caught) as InstanceType<typeof ExportStepTimeoutError>;
+			expect(e).toBeInstanceOf(ExportStepTimeoutError);
+			expect(e.step).toBe('load the theme');
+			expect(e.message).toMatch(/^the step “load the theme” did not finish within 60 s, so the export stopped\./);
+			expect(log.mock.calls.at(-1)?.[0]).toMatch(/load the theme: failed/);
+		} finally {
+			log.mockRestore();
+			vi.useRealTimers();
+		}
+	});
+
+	it('passes a step’s own failure through unchanged and clears its timer', async () => {
+		const { exportStep } = await import('./share-export');
+		vi.useFakeTimers();
+		const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+		try {
+			const boom = new Error('theme indaco (500)');
+			await expect(exportStep('load the theme', () => Promise.reject(boom), clock)).rejects.toBe(boom);
+			expect(vi.getTimerCount(), 'no bound left running').toBe(0);
+		} finally {
+			log.mockRestore();
+			vi.useRealTimers();
+		}
 	});
 });

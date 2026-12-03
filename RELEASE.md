@@ -68,8 +68,12 @@ the root's `$puppeteer` override needs a root dependency of the same range
 (`test/unit/tools/stage-engine-package.test.js` holds them equal).
 
 - **`exports`** — the public entry points, and at 1.0 every one of them is
-  a promise. The root import (`.` and `main`) is the engine,
-  `lib/engine/index.js`, the same module as `/engine`: importing the
+  a promise. The root import (`.`) is the engine's ES entry,
+  `lib/engine/index.mjs`, the same module as `/engine`. It names every
+  engine export for `import`, and `require` returns the engine object
+  itself (its `'module.exports'` export). `main` still names the CommonJS
+  `lib/engine/index.js`, the same object, for a tool that ignores
+  `exports`. Importing the
   package must never run the CLI, which parses the host's argv and calls
   `process.exit`. The CLI is reachable only as the `lattice` bin, and its
   minified twin `dist/lattice-min.js` is not exported.
@@ -154,7 +158,7 @@ of truth, and each changeset names the packages it changes and the bump for each
 
 | Bump | When |
 |---|---|
-| **major** | anything that breaks a deck or a caller: a removed or renamed `exports` key, a dropped theme, a raised Node floor (currently **>=22**), a break to a stable layout or token surface |
+| **major** | anything that breaks a deck or a caller: a removed or renamed `exports` key, a dropped theme, a raised Node floor (currently **>=22.17.0**), a break to a stable layout or token surface |
 | **minor** | something new: a component, theme, modifier or additive export; a deprecation |
 | **patch** | a fix, or internal churn (Mermaid CSS) |
 
@@ -168,6 +172,11 @@ with the bump its filename's category always picked (`removed` or a
 The libraries are `0.x`: under semver a `0.x` minor may break, which lets a
 library's API settle. Only `@laticent/lattice` makes the 1.0 promise.
 
+**Every published version stays installable.** A version of `@laticent/lattice` on npm
+is never unpublished; a version with a defect is deprecated (`npm deprecate`) with a
+message naming the fix. A deck made with a published engine can always be rendered by
+that engine, beside the upgrade path (`engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`).
+
 > **No contract-diff backstop (yet).** The bump trusts the changeset. A
 > structural break (e.g. a removed `exports` key) filed as `minor` would
 > under-bump. If that ever bites, add a check that diffs `exports`/`themes`/
@@ -175,17 +184,51 @@ library's API settle. Only `@laticent/lattice` makes the 1.0 promise.
 
 ## The first release: 1.0.0
 
-The first npm release **bumps nothing.** The engine ships at the `1.0.0` it
-carries and each library at its `0.1.0`. `tools/release.js` recognizes it by
-asking npm: the engine is `1.0.0`, `npm view @laticent/lattice@1.0.0` returns
-404, and no `@laticent/lattice@1.0.0` tag exists. Any other unpublished engine
-version is refused, because it means the previous release never finished.
+The first npm release **bumps nothing.** The engine ships at the version it
+carries (`1.0.0`, or a candidate `1.0.0-rc.N`; see below) and each library at its
+`0.1.0`. `tools/release.js` recognizes it by asking npm and git: the engine is
+`1.0.0` or `1.0.0-rc.N`, npm returns 404 for that version, and no
+`@laticent/lattice@*` tag exists at all. Any other unpublished engine version is
+refused, because it means the previous release never finished, and so is a
+hand-set `1.0.0` or `1.0.0-rc.2` once any engine version has shipped.
 
 For that release, Release (prepare) archives every pending fragment and
 changeset into `changelog/pre-release-archive.md` (1.0.0's notes are the curated
 `release-notes/1.0.0.md`) and writes each package's first `CHANGELOG.md` section.
 Release (publish) refuses to publish while the August `v1.0.0` tag still exists,
 before anything reaches npm.
+
+### The release candidate: 1.0.0-rc.1
+
+The owner's ruling (#3518, answer 1) puts a candidate first: the engine at
+`1.0.0-rc.1` and each library at its `0.1.0`, all under npm's **`next`** tag. We never point
+`latest` at the candidate ourselves (see the unverified note below). The engine's `package.json` carries `1.0.0-rc.1` on `main`, and
+`tools/release.js` treats `1.0.0-rc.N` exactly like `1.0.0`: a bootstrap that bumps
+nothing. On top of that a pre-release engine changes three things:
+
+- `changeset publish --tag next` for the whole run (the libraries ship with it).
+- The GitHub Release `v1.0.0-rc.1` is marked **pre-release** and never "Latest";
+  its notes open with a release-candidate line, then the curated `release-notes/1.0.0.md`.
+- It needs no retired August tag: it never touches `v1.0.0`. Release-day step 3
+  is due before the real `1.0.0`, not before the candidate.
+
+The candidate's release-day steps are the list below with three changes: step 3
+is optional (the curated notes say the August tag was renamed `v0.9.0`, so doing
+it on the day keeps them true); the release PR is `release: v1.0.0-rc.1` and the
+GitHub Release `v1.0.0-rc.1`; and step 6 runs `npx @laticent/lattice@next deck.md deck.pdf`.
+
+**After rc.1, the real 1.0.0.** Once `1.0.0-rc.1` is on npm, the next Release
+(prepare) is an ordinary version run: any pending engine changeset, `major`, `minor`
+or `patch`, takes `1.0.0-rc.1` to `1.0.0` (semver drops the pre-release before it
+bumps anything), and library changesets bump their libraries as usual. The renames
+carry `major` changesets, so they supply it. A library changeset alone cannot do
+it: when a library leaves the engine's `^0.1.0` range, Changesets patches the
+engine, and the patch of `1.0.0-rc.1` is `1.0.0`. `tools/release.js` refuses that
+run, so the real `1.0.0` only ever ships on an engine changeset.
+`1.0.0` publishes under `latest`, and its publish still refuses until the August
+`v1.0.0` tag is retired. *Unverified:* whether npm also points `latest` at a
+brand-new package's first version published under `next`; if it does, `npx
+@laticent/lattice` resolves to the candidate until `1.0.0` ships.
 
 **Release-day steps (issue #3449):**
 
@@ -209,6 +252,29 @@ before anything reaches npm.
    `NPM_TOKEN` until the publish job upgrades npm: trusted publishing needs npm
    11.5.1 or later, Node 22 ships 10.9, and that upgrade step is slice F's PR. Revoke
    the token once it has merged.
+
+## Before a release: the agent-pack check on a capable model
+
+The nightly agent-pack eval runs small models (Haiku 5.5 and DeepSeek V4.1 Flash, one a night).
+Once per release, check that a capable model still writes passing decks from the kit the release
+ships: **Actions → Agent pack eval nightly → *Run workflow*** on `main` with
+
+| input | value |
+|---|---|
+| `arm` | `retrieval` |
+| `model` | `anthropic/claude-sonnet-5.5` |
+| `max_usd` | `1.75` |
+
+That is ten decks, one per fixed brief, two turns each (the model reads `start.md`, may ask for the
+kit files it links to, then writes the deck). Priced from OpenRouter's list on 2026-11-27, a two-turn
+Sonnet deck costs about USD 0.10 to 0.15, so the run costs about USD 1.0 to 1.5; it is cheaper only if
+the model reads less of the kit. The tool checks every call against `max_usd` before it goes, priced
+at the dearest provider, and prints OpenRouter's own figure. It spends OUR key (HARD RULE #24), so it
+runs only by this dispatch. Read the summary table in the run: the pass count, and in `fetched`
+whether the model read `layouts.md`, the full layout reference `start.md` points to. It is a smoke
+check on ten decks, not a statistical gate, and it does not block the release.
+The same run from a terminal that holds the key:
+`OPENROUTER_ALLOW_SPEND=1 node tools/agent-pack-eval.mjs --arm retrieval --model anthropic/claude-sonnet-5.5 --max-usd 1.75`.
 
 ## How to cut a release
 
@@ -357,7 +423,7 @@ Prerequisites:
 
 - **Nothing needs a ruleset bypass.** Phase 1 pushes a branch, phase 2 pushes
   tags, and the ruleset targets `refs/heads/main` only. See
-  `engineering/workflow.md` § Automation vs. the main ruleset.
+  `engineering/workflow/automation.md` § Automation vs. the main ruleset.
 - **`AUTOMATION_PAT` (required), in the `automation` environment.** A branch
   pushed or a PR opened with `GITHUB_TOKEN` never starts `ci` — GitHub suppresses
   workflow runs for events raised by the repo token — so the required check never

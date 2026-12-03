@@ -27,12 +27,10 @@
 // `themeImportNames` and was the third such resolver in the repo; the three had
 // already drifted (the emulator's missed a minified `@import"onyx"` that this one
 // handled). See engineering/decisions/2026-08-16-manifest-is-the-theme-contract.md.
-import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { themeChain } from '../../../lib/theme/chain.mjs';
 import { THEME_EDGES } from '../../../lib/theme/edges.generated.mjs';
 import type { StyleLoader } from './style-loader';
-
-const { rewriteCssUrls } = cssTokensLib;
+import { materializeThemeFontUrls, PREPARED_THEME_FILE, rewriteThemeFontUrls, stripKatexFaces } from './theme-font-urls.mjs';
 
 // Module-level shared cache keyed by themeBase — so EVERY preview host that renders against
 // the same theme root shares ONE fetch + ONE decoded/rewritten ~560KB CSS string, instead of
@@ -69,11 +67,18 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	/** Fetch `<themeBase><name>.css` once; cache the Promise per name. */
 	function fetchTheme(name: string): Promise<string> {
 		if (!fetched[name]) {
-			fetched[name] = fetch(themeBase + name + '.css')
-				.then((r) => {
+			const read = (file: string) =>
+				fetch(themeBase + file).then((r) => {
 					if (!r.ok) throw Object.assign(new Error('theme ' + name + ' (' + r.status + ')'), { status: r.status });
-					return r.text().then(rewriteRelativeFontUrls);
-				})
+					return r.text();
+				});
+			const original = () => read(name + '.css').then((css) => rewriteThemeFontUrls(css, themeBase));
+			// lattice.css comes build-prepared (theme-font-urls.mjs): the same bytes the rewrite below
+			// produces, for a string replace instead of a tokenizer pass over ~560 KB. A host that did not
+			// stage the prepared copy, or a copy that fails to load, falls back to the original.
+			fetched[name] = (name === 'lattice'
+				? read(PREPARED_THEME_FILE).then((css) => materializeThemeFontUrls(css, themeBase)).catch(original)
+				: original())
 				// The cache is now SHARED across hosts (module-level), so a rejected promise would
 				// poison EVERY host on a TRANSIENT failure — drop the entry so the next host retries.
 				// But a 404 is a DESIGNED negative result (many palettes ship no `-dark` companion;
@@ -85,32 +90,6 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 				});
 		}
 		return fetched[name];
-	}
-
-	/**
-	 * lattice.css's `@font-face` block ships a package-relative
-	 * `url(fonts/<file>.woff2)` (correct for the npm package, where dist/fonts/
-	 * sits next to dist/lattice.css — see lib/fonts/text-faces.js). This CSS text
-	 * is never linked as a real stylesheet resource: every consumer hands it to
-	 * PG.addThemes, which embeds it as an inline <style> wherever the engine
-	 * renders — a srcdoc iframe with no base URL of its own for single-slide
-	 * hosts, the multi-slide filmstrip elsewhere. A relative url() there resolves
-	 * against whatever document happens to embed it, not against themeBase where
-	 * the matching themes/fonts/ dir is actually staged (#876) — so absolutize it
-	 * here, once, before the CSS text goes anywhere. `sync-playground-assets.mjs`
-	 * stages the SAME faces under `<themeBase>fonts/`, so this always resolves.
-	 *
-	 * lattice.css ALSO bakes in KaTeX's own `@font-face` block unconditionally
-	 * (same relative-url() footgun — engineering/decisions/2026-07-10-landing-
-	 * perf-katex-defer.md §4 covers KaTeX shipping unconditionally more broadly).
-	 * Its fonts are already staged separately under `<pgBase>katex/fonts/` for
-	 * the standalone katex.min.css `<link>` case — route `KaTeX_*` refs there
-	 * instead of duplicating the files under themes/fonts/ too.
-	 */
-	function rewriteRelativeFontUrls(css: string): string {
-		const katexBase = themeBase.replace(/themes\/$/, 'katex/fonts/');
-		// Each real `url(…)` read by the CSS tokenizer (Segno P5): one in a comment or a string is not rewritten.
-		return rewriteCssUrls(css, (raw) => (raw.startsWith('fonts/KaTeX_') ? katexBase + raw.slice('fonts/'.length) : raw.startsWith('fonts/') ? themeBase + raw : undefined));
 	}
 
 	// lattice.css bakes in KaTeX's OWN 20 `@font-face` rules unconditionally, and the
@@ -127,9 +106,8 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	// and trip the export sign-off gate; this seam is docs-only.
 	// The 20 rules are contiguous and each is a self-delimited `@font-face{…}` block, so
 	// the match cannot run past its own rule.
-	const KATEX_FACE_RE = /@font-face\{[^}]*KaTeX_[^}]*\}/g;
 	function latticeCssFor(css: string): string {
-		return state.katexWanted ? css : css.replace(KATEX_FACE_RE, '');
+		return state.katexWanted ? css : stripKatexFaces(css);
 	}
 
 	/**
@@ -225,7 +203,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 			// fetching must win, and a base the engine dropped is registered again.
 			if (state.baseMode === 'full' && PG.hasTheme('lattice')) return;
 			if (state.baseMode === 'subset' && PG.hasTheme('lattice')) return;
-			setBase(PG, latticeCssFor(rewriteRelativeFontUrls(styles.css())), 'subset');
+			setBase(PG, latticeCssFor(rewriteThemeFontUrls(styles.css(), themeBase)), 'subset');
 		});
 	}
 
@@ -266,7 +244,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		if (state.baseMode === 'full') return true;
 		// Re-register what is loaded NOW, so the sheet this render gets back includes every module a
 		// concurrent render fetched, registered or not yet.
-		setBase(PG, latticeCssFor(rewriteRelativeFontUrls(styles.css())), 'subset');
+		setBase(PG, latticeCssFor(rewriteThemeFontUrls(styles.css(), themeBase)), 'subset');
 		return true;
 	}
 

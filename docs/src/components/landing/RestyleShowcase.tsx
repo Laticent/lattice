@@ -2,6 +2,8 @@ import * as React from 'react';
 import { nextIndex, type Palette } from '@/lib/restyle-carousel';
 import { slideFrameStyle } from '@/lib/slide-frame';
 import { createSingleSlideRenderer } from '@/playground/single-slide-render';
+import { LiveFrame } from './LiveFrame';
+import { registerExpand } from './slide-expand-bus';
 
 // "Your brand, one line": one slide re-rendered live through every palette,
 // auto-advancing. The swatch rail + the active-name readout are React (shadcn-
@@ -9,6 +11,12 @@ import { createSingleSlideRenderer } from '@/playground/single-slide-render';
 // Behavior preserved from the old inline IIFE: 2.6s auto-cycle, pause on hover,
 // stop on manual select / focus, respect prefers-reduced-motion, lazy start when
 // scrolled into view, and re-render on the global mode (light/dark) change.
+// The 2026-11 polish pass added what the heading promises but the demo never showed:
+// the LINE. A front-matter strip above the slide names the `theme:` value as it
+// changes, so "change one line" is visible rather than claimed. A per-slide Light/Dark
+// switch and a `color-mode:` chip were tried and cut: together they cost about 0.5KB gz
+// on a home route already at its eagerJsGz ceiling (check:route-budget); the site
+// header's light/dark toggle re-renders this slide instead.
 
 const CYCLE_MS = 2600;
 
@@ -39,6 +47,7 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 
 	const idxRef = React.useRef(idx);
 	idxRef.current = idx;
+
 	const startedRef = React.useRef(false); // lazy: don't render/cycle until in view
 	const pausedRef = React.useRef(false); // hover-pause (keeps the timer, skips ticks)
 	const timerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
@@ -112,7 +121,7 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 						begin();
 					}
 				},
-				{ rootMargin: '200px' },
+				{ rootMargin: '1000px' },
 			);
 			io.observe(host);
 		} else {
@@ -148,6 +157,16 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 
 	const active = palettes[idx];
 
+	// The frame expands the slide in the palette showing when it was tapped.
+	React.useEffect(
+		() =>
+			registerExpand('restyle', () => {
+				const p = palettes[idxRef.current];
+				return p ? { title: `theme: ${p.name}`, sample: data.sample, drawn: data.drawn, paletteOverride: p.name } : null;
+			}),
+		[palettes, data.sample, data.drawn],
+	);
+
 	// Pause the auto-cycle while the pointer is over the live stage; resume on
 	// leave. Bound to the figure (which carries a role), so no static element
 	// gains interactivity. Keyboard users stop the cycle by focusing a swatch.
@@ -160,19 +179,32 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 
 	return (
 		<div className="lx-ui mx-auto max-w-[860px]">
-			<figure
-				ref={stageRef}
-				role="img"
+			{/* The shared LiveFrame. Its caption bar carries the deck setting that changes, so the
+			    reader sees the one line and the slide it restyles together; the setting reserves
+			    the width of the longest line, "theme: a11y-achromatopsia", so nothing moves as the
+			    cycle advances. The pointer over the frame pauses the cycle. */}
+			<LiveFrame
+				title={<span className="max-sm:sr-only">Deck settings</span>}
+				meta={
+					<code className="inline-block min-w-[26ch] text-right font-mono text-[12.5px] text-foreground">
+						theme: <span className="font-semibold text-primary">{active?.name ?? ''}</span>
+					</code>
+				}
+				expandId="restyle"
 				onMouseEnter={pause}
 				onMouseLeave={resume}
-				// The shared SLIDE FRAME (docs/src/lib/slide-frame.ts): no radius, border or
-				// background of its own, so the slide shows the deck's own corner. The edge is
-				// what separates it from the `bg-muted` band this section sits on.
-				data-slide-frame
-				style={slideFrameStyle('stage')}
-				className="live-host relative m-0 aspect-video w-full overflow-hidden"
-				aria-label="A slide re-rendered through the selected palette"
-			/>
+			>
+				<div
+					ref={stageRef}
+					role="img"
+					// The shared SLIDE FRAME (docs/src/lib/slide-frame.ts): no radius, border or
+					// background of its own, so the slide shows the deck's own corner.
+					data-slide-frame
+					style={slideFrameStyle('tile')}
+					className="live-host relative m-0 aspect-video w-full overflow-hidden"
+					aria-label="A slide re-rendered through the selected palette"
+				/>
+			</LiveFrame>
 			{/* The palette name sits on its OWN line under the swatches, never beside
 			    them. Beside them, a long name ("A11y Achromatopsia") took width from
 			    the swatch row, so the swatches re-wrapped as the cycle advanced and the
@@ -180,7 +212,7 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 			    with its height reserved, nothing moves whatever the name's length. */}
 			<div className="mt-[18px] flex flex-col items-start gap-3">
 				<div
-					className="flex flex-wrap gap-[9px]"
+					className="flex flex-wrap items-center gap-0.5"
 					role="tablist"
 					aria-label="Choose a palette"
 					onFocusCapture={stop}
@@ -188,19 +220,40 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 					onMouseLeave={resume}
 				>
 					{palettes.map((p, i) => (
-						<button
-							key={p.name}
-							type="button"
-							role="tab"
-							aria-label={p.label}
-							aria-selected={i === idx}
-							title={p.label}
-							onClick={() => select(i)}
-							style={{ background: p.accent }}
-							className={`size-[22px] cursor-pointer rounded-full border-2 transition-transform hover:scale-110 ${
-								i === idx ? 'scale-[1.2] border-[var(--text-heading)]' : 'border-border'
-							}`}
-						/>
+						<React.Fragment key={p.name}>
+							{/* The color-blind-safe palettes come last (index.astro orders them), and this
+							    label opens their run. On a phone it takes a line of its own, so the run is a
+							    labeled row instead of a label stranded mid-row (owner review, #3765). */}
+							{p.a11y && !palettes[i - 1]?.a11y && (
+								<span
+									aria-hidden="true"
+									className="basis-full pt-2 pb-0.5 text-[12.5px] font-medium text-muted-foreground sm:ml-3 sm:mr-1 sm:basis-auto sm:p-0"
+								>
+									Color-blind safe
+								</span>
+							)}
+							<button
+								type="button"
+								role="tab"
+								aria-label={p.label}
+								aria-selected={i === idx}
+								title={p.label}
+								onClick={() => select(i)}
+								// The button is the tap area (34px, 44px on touch); the dot inside is the
+								// swatch (landing.css). `fill` / `fillDark` are built in index.astro from three
+								// of the palette's own colors per mode, because ten palettes share a near-black
+								// light accent. A fixture without them shows the accent.
+								className="restyle-swatch-btn"
+								style={
+									{
+										'--sw-l': p.fill ?? p.accent,
+										'--sw-d': p.fillDark ?? p.fill ?? p.accent,
+									} as React.CSSProperties
+								}
+							>
+								<span aria-hidden="true" className="restyle-swatch" />
+							</button>
+						</React.Fragment>
 					))}
 				</div>
 				<p

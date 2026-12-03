@@ -31,7 +31,7 @@ const NAME = /^(\d+)-p(\d+)-[a-z0-9][a-z0-9-]*\.md$/;
 // an evidence kit rather than a corpus. Contract: followups.d/README.md §Evidence folders.
 const EVIDENCE_NAME = /^(\d+)-p(\d+)-[a-z0-9][a-z0-9-]*$/;
 const EVIDENCE_CAP = 512 * 1024;
-// The fields a continuation brief carries per item (engineering/workflow.md §The continuation
+// The fields a continuation brief carries per item (engineering/workflow/post-merge.md §The continuation
 // brief). A new item must carry `done when`: without an acceptance check, nobody can close it.
 // Anchored to a line start, so a title that merely says "done when" does not count.
 const REQUIRED_FIELD = /^\s*done when\s*—/im;

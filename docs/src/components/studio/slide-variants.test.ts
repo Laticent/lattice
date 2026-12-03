@@ -9,13 +9,13 @@ import { applyVariant, componentLooks, humanizeVariant, variantActive, variantNo
 // mutators (slide-directives) are covered separately; these lock the variant semantics:
 // axis-aware replace, additive add, multi-token variants, and default-clear.
 
-const BASE = '<!-- _class: quote -->\n\n> Words.\n\n— Someone';
+const BASE = '<!-- @meta{layout=quote} -->\n\n> Words.\n\n— Someone';
 const toks = (chunk: string) => getClassTokens(chunk);
 
 // A DECLARED variant set — the component's own alternate forms (like kpi's), NOT the
 // universal config (dark / no-footer / insight-*) that lives in slide settings.
-const KPI = ['attention', 'ops', 'compliance', 'trajectory', 'spotlight'];
-const KBASE = '<!-- _class: kpi -->\n\n1. 100\n   - Done';
+const KPI = ['attention', 'ops', 'compliance', 'trajectory', 'lead'];
+const KBASE = '<!-- @meta{layout=kpi} -->\n\n1. 100\n   - Done';
 const kwith = (tokens: string[]) => setClassTokens(KBASE, tokens);
 
 // kpi's five looks really ARE one family — declare it the way a manifest would.
@@ -30,7 +30,7 @@ const MAP_AXES = [
 	{ label: 'Basemap', exclusive: true, default: 'world', members: ['world', 'us'] },
 	{ label: 'Modifier', members: ['highlight', 'robinson', 'grouped'] },
 ];
-const MBASE = '<!-- _class: map -->\n\n## Where we sell';
+const MBASE = '<!-- @meta{layout=map} -->\n\n## Where we sell';
 const mwith = (tokens: string[]) => setClassTokens(MBASE, tokens);
 
 describe('slide-variants — variant looks are class tokens', () => {
@@ -66,8 +66,8 @@ describe('slide-variants — variant looks are class tokens', () => {
 
 	it('applyVariant swaps within an EXCLUSIVE axis the component declares', () => {
 		const cur = kwith(['kpi', 'ops']);
-		// Reshaping to another kpi form REPLACES the current one — never `kpi ops spotlight`.
-		expect(toks(applyVariant(cur, 'spotlight', {}, KPI, KPI_AXES))).toEqual(['kpi', 'spotlight']);
+		// Reshaping to another kpi form REPLACES the current one — never `kpi ops lead`.
+		expect(toks(applyVariant(cur, 'lead', {}, KPI, KPI_AXES))).toEqual(['kpi', 'lead']);
 	});
 
 	it('applyVariant keeps INDEPENDENT axes independent — the #1281 over-strip trap', () => {
@@ -82,9 +82,9 @@ describe('slide-variants — variant looks are class tokens', () => {
 		// No manifest axes → we do not know the grouping. Adding is safe, and clicking the
 		// same tile again takes it back off. What must NOT happen is silent stripping.
 		let cur = kwith(['kpi', 'ops']);
-		cur = applyVariant(cur, 'spotlight', {}, KPI, []);
-		expect(toks(cur)).toEqual(['kpi', 'ops', 'spotlight']);
-		expect(toks(applyVariant(cur, 'spotlight', {}, KPI, []))).toEqual(['kpi', 'ops']);
+		cur = applyVariant(cur, 'lead', {}, KPI, []);
+		expect(toks(cur)).toEqual(['kpi', 'ops', 'lead']);
+		expect(toks(applyVariant(cur, 'lead', {}, KPI, []))).toEqual(['kpi', 'ops']);
 	});
 
 	it('applyVariant Default restores an exclusive axis\'s declared default', () => {
@@ -96,7 +96,7 @@ describe('slide-variants — variant looks are class tokens', () => {
 	it('applyVariant keeps non-variant tokens (universal config from slide settings) untouched', () => {
 		const cur = kwith(['kpi', 'ops', 'dark', 'no-footer']);
 		// dark / no-footer are not the component's variants → they survive a reshape.
-		expect(toks(applyVariant(cur, 'spotlight', {}, KPI, KPI_AXES))).toEqual(['kpi', 'dark', 'no-footer', 'spotlight']);
+		expect(toks(applyVariant(cur, 'lead', {}, KPI, KPI_AXES))).toEqual(['kpi', 'dark', 'no-footer', 'lead']);
 	});
 
 	it('applyVariant treats a multi-token look as one unit, on and back off', () => {
@@ -113,11 +113,11 @@ describe('slide-variants — variant looks are class tokens', () => {
 	});
 
 	it('applyVariant never stacks across repeated reshapes (#1281)', () => {
-		// The reported bug: reshaping again and again grew `_class` — `kpi ops spotlight
+		// The reported bug: reshaping again and again grew `_class` — `kpi ops lead
 		// trajectory` — instead of swapping. Walk the family and assert exactly one member
 		// survives at every step, then that Default returns the slide to the base form.
 		let cur = KBASE;
-		for (const look of ['ops', 'spotlight', 'trajectory', 'attention']) {
+		for (const look of ['ops', 'lead', 'trajectory', 'attention']) {
 			cur = applyVariant(cur, look, {}, KPI, KPI_AXES);
 			expect(toks(cur)).toEqual(['kpi', look]);
 		}

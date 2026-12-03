@@ -16,6 +16,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
+vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
 vi.mock('../lib/theme-fetch', () => ({
 	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensureKatexFaces: async () => {}, katexFacesActive: () => false, fetch: async () => {} }),
 }));
@@ -46,7 +47,7 @@ beforeEach(() => {
 // A deck the whole-deck memo actually serves: a running-global header is a deck-derived fact, so
 // `needsDeckContext` is true, the render is NOT sliced, and sibling tiles showing different slides
 // share one memoized parse. This is Present's slide-overview shape.
-const DECK_SCOPED = '<!-- header: Q3 Review -->\n\ndeck body';
+const DECK_SCOPED = '<!-- @meta{header=Q3 Review} -->\n\ndeck body';
 
 // The engine's real output shape for a 3-slide deck. The section COUNT has to match the
 // `slideCount` the caller believes, or narrowing declines and the render falls back to the

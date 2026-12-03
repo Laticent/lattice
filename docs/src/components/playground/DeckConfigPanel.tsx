@@ -1,18 +1,20 @@
 import { Layers, Monitor, Moon, Printer, Sun } from 'lucide-react';
 import * as React from 'react';
 import { AUTO_VALUE, autoSelected, type CatalogGroup, type CatalogOption, CatalogSelect, catalogOptions, withAutoHead } from '@/components/studio/CatalogSelect';
-import { CORNERS } from '@/components/studio/corners-catalog';
 import { EYEBROWS } from '@/components/studio/eyebrow-catalog';
 import { activeFinish } from '@/components/studio/finish-catalog';
-import { HEADLINES } from '@/components/studio/headline-catalog';
+import { HEADING_RULES } from '@/components/studio/heading-rule-catalog';
+import { HEADLINE_ALIGNS } from '@/components/studio/headline-align-catalog';
 import { glyphs, optionGlyph, SizeChip } from '@/components/studio/option-glyphs';
-import { RULES } from '@/components/studio/rule-catalog';
-import { VENUES } from '@/components/studio/venue';
-import { MODES } from '@/lib/mode-catalog';
+import { SLIDE_CORNERS } from '@/components/studio/slide-corners-catalog';
+import { sizeRatio } from '@/components/studio/slide-size';
+import { defaultVenue, familyForAspect, venueOption, venueOptionsFor } from '@/components/studio/venue';
+import { DRAWINGS } from '@/lib/drawing-catalog';
 import { A11Y_GROUP_LABEL, paletteLabel } from '@/lib/palette-label';
 import { isA11yPalette, PALETTE_DOTS } from '@/lib/theme-catalog.generated';
 import { lookBaseline, PRESET_OPTIONS, readFrontMatter, writeFrontMatter } from '@/playground/deck-config.js';
 import { SIZE_OPTIONS } from '@/playground/deck-sizes.js';
+import { settingLabel } from '../../lib/setting-label';
 
 // The Playground's Deck settings rows: the front-matter controls `deck-config.js` reads and
 // writes, drawn with the Studio's own picker. Every select row is a `CatalogSelect` built
@@ -44,16 +46,26 @@ const COLOR_MODES: CatalogOption[] = [
 	{ value: 'print', label: 'Print — ink on white', icon: <Printer className="size-3.5" /> },
 ];
 const SIZES: CatalogOption[] = SIZE_OPTIONS.map(([value, label]) => ({ value, label, icon: <SizeChip size={value} /> }));
-const VENUE_OPTIONS: CatalogOption[] = VENUES.map((v) => ({ value: v.value, label: `${v.label} · ${v.scale}x`, hint: v.who, icon: optionGlyph('venue', v.value) }));
+/** The venues for this deck's shape, each at its step (venue.ts): a square, portrait or story deck is offered phone and tablet, and its default is phone. */
+const venueOptions = (size: string): CatalogOption[] => {
+	const [w, h] = sizeRatio(size || 'hd');
+	return venueOptionsFor(familyForAspect(w / h)).map((v) => ({ value: v.value, label: `${v.label} · ${v.scale}x`, hint: v.who, icon: optionGlyph('venue', v.value) }));
+};
+const venueDefaultLabel = (size: string): string => {
+	const [w, h] = sizeRatio(size || 'hd');
+	const fam = familyForAspect(w / h);
+	const v = venueOption(defaultVenue(fam), fam);
+	return v ? `${v.label} · ${v.scale}x` : 'Laptop · 1x';
+};
 const SPLITS: CatalogOption[] = [
 	{ value: 'headings', label: 'On ## headings', icon: optionGlyph('split', 'headings') },
 	{ value: 'rule', label: 'On --- dividers', icon: optionGlyph('split', 'rule') },
 ];
 const LOOK = {
-	headline: catalogOptions(HEADLINES, glyphs('align')),
-	rule: catalogOptions(RULES),
+	'headline-align': catalogOptions(HEADLINE_ALIGNS, glyphs('align')),
+	'heading-rule': catalogOptions(HEADING_RULES),
 	eyebrow: catalogOptions(EYEBROWS),
-	corners: catalogOptions(CORNERS, glyphs('corners')),
+	'slide-corners': catalogOptions(SLIDE_CORNERS, glyphs('slide-corners')),
 } as const;
 type LookKey = keyof typeof LOOK;
 
@@ -125,7 +137,7 @@ export function DeckConfigPanel({
 		const groups: CatalogGroup[] = [{ options: brand }, ...(cvd.length ? [{ label: A11Y_GROUP_LABEL, options: cvd }] : [])];
 		return (
 			<React.Fragment key="theme">
-				{selectRow('theme', 'Theme', 'Palette for this deck. Auto follows the site; any other choice pins it and travels with the exported .md', groups, valid ? raw : '', '', {
+				{selectRow('theme', settingLabel('theme'), 'Palette for this deck. Auto follows the site; any other choice pins it and travels with the exported .md', groups, valid ? raw : '', '', {
 					round: true,
 					// Auto FOLLOWS a preset's recommended palette (D1), so it names it.
 					autoLabel: fm.presetTheme && palettes.includes(fm.presetTheme) ? `${paletteLabel(fm.presetTheme)} (preset)` : site ? `follow the site (${paletteLabel(site)})` : 'follow the site',
@@ -153,17 +165,17 @@ export function DeckConfigPanel({
 				{note ?? 'These live in the deck’s front matter — managed for you, so the Markdown stays clean. They apply to the whole deck and travel with an exported .md.'}
 			</p>
 
-			{group('Look', ['theme', 'color-mode', 'preset', 'finish', 'headline', 'rule', 'eyebrow', 'corners', 'lift', 'mode'])}
+			{group('Look', ['theme', 'color-mode', 'preset', 'finish', 'headline-align', 'heading-rule', 'eyebrow', 'slide-corners', 'card-lift', 'drawing'])}
 			{show('theme') && palettes.length > 0 && themeRow()}
 			{show('color-mode') &&
-				selectRow('color-mode', 'Color mode', 'The mode the deck opens in everywhere — pin light/dark, follow the OS, or match the host', [{ options: withUnknown(COLOR_MODES, fm['color-mode']) }], fm['color-mode'], '', {
+				selectRow('color-mode', settingLabel('color-mode'), 'The mode the deck opens in everywhere — pin light/dark, follow the OS, or match the host', [{ options: withUnknown(COLOR_MODES, fm['color-mode']) }], fm['color-mode'], '', {
 					autoLabel: fm.presetColorMode ? `${COLOR_MODES.find((o) => o.value === fm.presetColorMode)?.label ?? fm.presetColorMode} (preset)` : "Theme's own",
 					autoTitle: fm.presetColorMode ? 'The color mode the preset recommends. Pick another mode to override it.' : 'The mode the theme was designed in.',
 				})}
 			{show('preset') &&
 				selectRow(
 					'preset',
-					'Preset',
+					settingLabel('preset'),
 					'A named look — sets the backdrop, alignment, heading rule, eyebrow, lift and corners. Any row below overrides it',
 					[{ options: PRESET_OPTIONS.map((p: { name: string; label: string; finish: string }) => ({ value: p.name, label: p.label, swatch: activeFinish(p.finish).swatch })) }],
 					fm.preset,
@@ -173,42 +185,42 @@ export function DeckConfigPanel({
 				finishes.length > 0 &&
 				selectRow(
 					'finish',
-					'Finish',
+					settingLabel('finish'),
 					'A palette-blind backdrop behind content — applies to the whole deck',
 					[{ options: withUnknown([{ value: 'none', label: 'None', swatch: activeFinish('none').swatch }, ...finishOptions], fm.finish) }],
 					fm.finish || 'none',
 					presetFinish,
 				)}
-			{lookRow('headline', 'Headline alignment', 'Where the eyebrow, heading and subtitle sit on every slide')}
-			{lookRow('rule', 'Heading rule', 'The line under each slide’s heading')}
-			{lookRow('eyebrow', 'Eyebrow', 'The mark before the small label above a heading')}
-			{lookRow('corners', 'Slide corners', 'Square, or rounded at the theme’s radius')}
-			{show('lift') && <SwitchRow label="Card lift" hint="Lift card surfaces off the slide with a subtle shadow — reads in light & dark, safe in the PDF export" on={fm.lift} onChange={(on) => apply('lift', on)} />}
-			{show('mode') && selectRow('mode', 'Mode', 'The rendering hand — clean or sketch — applies to the whole deck', [{ options: withUnknown(catalogOptions(MODES), fm.mode) }], fm.mode, 'boardroom')}
+			{lookRow('headline-align', settingLabel('headline-align'), 'Where the eyebrow, heading and subtitle sit on every slide')}
+			{lookRow('heading-rule', settingLabel('heading-rule'), 'The line under each slide’s heading')}
+			{lookRow('eyebrow', settingLabel('eyebrow'), 'The mark before the small label above a heading')}
+			{lookRow('slide-corners', settingLabel('slide-corners'), 'Square, or rounded at the theme’s radius')}
+			{show('card-lift') && <SwitchRow label={settingLabel('card-lift')} hint="Lift card surfaces off the slide with a subtle shadow — reads in light & dark, safe in the PDF export" on={fm['card-lift']} onChange={(on) => apply('card-lift', on)} />}
+			{show('drawing') && selectRow('drawing', settingLabel('drawing'), 'The rendering hand — clean or sketch — applies to the whole deck', [{ options: withUnknown(catalogOptions(DRAWINGS), fm.drawing) }], fm.drawing, 'clean')}
 
 			{group('Format', ['size', 'venue', 'split'])}
-			{show('size') && selectRow('size', 'Slide size', 'Landscape, or a portrait / square format for social & mobile', [{ options: withUnknown(SIZES, fm.size) }], fm.size, 'hd')}
-			{show('venue') && selectRow('venue', 'Venue', 'Where the deck is seen — larger rooms get larger type', [{ options: withUnknown(VENUE_OPTIONS, fm.venue) }], fm.venue, 'laptop')}
-			{show('split') && selectRow('split', 'Slide splitting', 'Start a new slide on each ## heading (default) or only on ---', [{ options: SPLITS }], fm.split, 'headings')}
+			{show('size') && selectRow('size', settingLabel('size'), 'Landscape, or a portrait / square format for social & mobile', [{ options: withUnknown(SIZES, fm.size) }], fm.size, 'hd')}
+			{show('venue') && selectRow('venue', settingLabel('venue'), 'Where the deck is seen — a room, or a phone or tablet for a post read in a hand', [{ options: withUnknown(venueOptions(fm.size), fm.venue) }], fm.venue, '', { autoLabel: venueDefaultLabel(fm.size) })}
+			{show('split') && selectRow('split', settingLabel('split'), 'Start a new slide on each ## heading (default) or only on ---', [{ options: SPLITS }], fm.split, 'headings')}
 
 			{group('On every slide', ['pagination', 'header', 'footer'])}
-			{show('pagination') && <SwitchRow label="Page numbers" hint="Show pagination on every slide" on={fm.pagination} onChange={(on) => apply('pagination', on)} />}
-			{show('header') && <TextField label="Header" hint="Running header text on every slide" value={fm.header} placeholder="e.g. Lattice · Q3 Board Review" onCommit={(v) => apply('header', v)} />}
-			{show('footer') && <TextField label="Footer" hint="Running footer text on every slide" value={fm.footer} placeholder="e.g. Confidential" onCommit={(v) => apply('footer', v)} />}
+			{show('pagination') && <SwitchRow label={settingLabel('pagination')} hint="Show pagination on every slide" on={fm.pagination} onChange={(on) => apply('pagination', on)} />}
+			{show('header') && <TextField label={settingLabel('header')} hint="Running header text on every slide" value={fm.header} placeholder="e.g. Lattice · Q3 Board Review" onCommit={(v) => apply('header', v)} />}
+			{show('footer') && <TextField label={settingLabel('footer')} hint="Running footer text on every slide" value={fm.footer} placeholder="e.g. Confidential" onCommit={(v) => apply('footer', v)} />}
 
 			{group('Editing', ['validate', 'glossary'])}
-			{show('validate') && <SwitchRow label="Inline validation" hint="Underline layout/component grammar issues as you type, with a hover fix" on={fm.validate} onChange={(on) => apply('validate', on)} />}
+			{show('validate') && <SwitchRow label={settingLabel('validate')} hint="Underline layout/component grammar issues as you type, with a hover fix" on={fm.validate} onChange={(on) => apply('validate', on)} />}
 			{show('glossary') && (
-				<SwitchRow label="Auto-glossary" hint="Append a glossary slide built from your acronyms: definitions — needs at least one term with a definition" on={fm.glossary} onChange={(on) => apply('glossary', on)} />
+				<SwitchRow label={settingLabel('glossary')} hint="Append a glossary slide built from your acronyms: definitions — needs at least one term with a definition" on={fm.glossary} onChange={(on) => apply('glossary', on)} />
 			)}
 
 			{(show('class') || show('lang')) && <h3 className="db-settings-head db-settings-subhead">Advanced</h3>}
 			{/* Not `dark` as the example: color belongs to Color mode above, and a component name is
 			    refused outright, so the example names a modifier, which is what this key is for. */}
 			{show('class') && (
-				<TextField label="Default slide class" hint="A modifier applied to every slide (e.g. no-note). Color lives in Color mode; a component name is ignored here." value={fm.class} placeholder="e.g. no-note" onCommit={(v) => apply('class', v)} />
+				<TextField label={settingLabel('class')} hint="A modifier applied to every slide (e.g. no-note). Color lives in Color mode; a component name is ignored here." value={fm.class} placeholder="e.g. no-note" onCommit={(v) => apply('class', v)} />
 			)}
-			{show('lang') && <TextField label="Language" hint="The deck’s document language tag" value={fm.lang} placeholder="e.g. en" onCommit={(v) => apply('lang', v)} />}
+			{show('lang') && <TextField label={settingLabel('lang')} hint="The deck’s document language tag" value={fm.lang} placeholder="e.g. en" onCommit={(v) => apply('lang', v)} />}
 		</>
 	);
 }

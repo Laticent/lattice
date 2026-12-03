@@ -1,13 +1,16 @@
 ---
 size: portrait
+# `venue: laptop`: a slide read in a hand drops its footer text (fit-everywhere-model.md §24), so the band this
+# fixture contends prints on a portrait deck at laptop and the room venues, where its rules still bite.
+venue: laptop
 theme: indaco
 pagination: true
 header: "Lattice · footer band"
 footer: "CONFIDENTIEL · Société Générale — ÜBERPRÜFUNG Q3 · do not distribute outside the Audit Committee · ÅÉÀÖ"
-# Dots by name, and on at any length: eleven sections would otherwise draw as a bar (progress.transform.js
-# AUTO_BAR_PAST) and this short deck would draw no rail at all (`railWanted`). This fixture exists to
+# Dots by name, and on at any length: eleven sections would otherwise draw as a line (progress.transform.js
+# AUTO_LINE_PAST) and this short deck would draw no rail at all (`railWanted`). This fixture exists to
 # measure the WIDEST rail, ten dots, against the berth reserved for it, so it asks for exactly that.
-progress-rail: dots on
+progress-track: dots on
 ---
 
 <!-- @meta{layout=divider, header=""} -->

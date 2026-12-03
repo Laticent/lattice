@@ -48,11 +48,11 @@ The rows spread to use the stage, and each cell centers in its band — the pair
 
 ---
 
-<!-- @meta{layout=table, class=table-plain} -->
+<!-- @meta{layout=table, class=no-table-stripes} -->
 
-`table-plain`
+`no-table-stripes`
 
-## `table-plain` drops the zebra.
+## `no-table-stripes` drops the zebra.
 
 The hairlines carry the rhythm alone. Independent of `table-fill` — the two combine.
 
@@ -217,7 +217,7 @@ Markdown hands raw HTML through untouched, so the rule never sees these rows. Th
 
 <!-- @meta{layout=table, class=sketch} -->
 
-`mode: sketch`
+`drawing: sketch`
 
 ## The same table in the drawn hand.
 
@@ -270,4 +270,4 @@ Capacity is about four rows and crowds past six. `compact` buys some of that bac
 
 ## One class, every switch.
 
-`table-fill` · `table-plain` · `state-cells` · `row-label` · `no-row-label` · `_focus: row/col/cell` · every universal variant. The component declares the contract; the shared table layer draws it.
+`table-fill` · `no-table-stripes` · `state-cells` · `row-label` · `no-row-label` · `_focus: row/col/cell` · every universal variant. The component declares the contract; the shared table layer draws it.

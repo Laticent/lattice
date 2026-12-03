@@ -47,12 +47,12 @@ An extreme aspect would waste a card, so the resolver upgrades to **split** — 
 
 ---
 
-<!-- @meta{layout=scene, footer="panorama poster becomes spotlight — the scene owns the frame"} -->
+<!-- @meta{layout=scene, footer="panorama poster becomes full-bleed — the scene owns the frame"} -->
 
 
 ## The signal flows left to right, gated at each hop.
 
-When the scene already matches the canvas, **spotlight** lets it own the frame — the message rides a solid card, so legibility never depends on the art.
+When the scene already matches the canvas, **full-bleed** lets it own the frame — the message rides a solid card, so legibility never depends on the art.
 
 <svg viewBox="0 0 360 150" xmlns="http://www.w3.org/2000/svg"><rect x="18" y="56" width="86" height="40" rx="9" fill="none" stroke="var(--cat-2-mark)" stroke-width="6"/><path d="M104 76 H150 M139 68 L152 76 L139 84" fill="none" stroke="var(--text-muted)" stroke-width="5"/><rect x="150" y="56" width="86" height="40" rx="9" fill="none" stroke="var(--cat-4-mark)" stroke-width="6"/><path d="M236 76 H282 M271 68 L284 76 L271 84" fill="none" stroke="var(--text-muted)" stroke-width="5"/><rect x="282" y="56" width="60" height="40" rx="9" fill="var(--cat-6-mark)"/></svg>
 
@@ -95,4 +95,4 @@ When the scene already matches the canvas, **spotlight** lets it own the frame �
 
 ## One markdown. Six compositions. Recolors to any theme.
 
-`<!-- _class: scene -->` + an inline poster SVG. The layout reads its shape and does the rest; the live animation waits in the HTML deck.
+`<!-- @meta{layout=scene} -->` + an inline poster SVG. The layout reads its shape and does the rest; the live animation waits in the HTML deck.

@@ -50,6 +50,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   // dist/lattice-vscode-bundle-min.css, dist/lattice-vscode-stub.css and dist/lattice-vscode-bundle-stub.css, all under the
   // ignored dist/.
   'build-marp-vscode-css.js',
+  // Measured 2026-11-30 (run it alone, `git status --ignored`): its entire write set is dist/lattice-marp-min.css and
+  // dist/lattice-marp-min.json, under the ignored dist/.
+  'build-marp-sheet.js',
   'build-css.js',
   'build-default-bundle.js',
   'build-runtime.js',
@@ -160,7 +163,7 @@ const EXPECTED_PR_OWNED = new Set([
   'build-squadra-stamps.js', // lib/authoring/rules
   'skill-index.js', // design/skills/index.json + README table + .claude/skills/lattice-*
   'build-chart-registry.js', // lib/plugins/chart-family/shared/chart-registry.generated.js
-  'build-marks-css.js', // lib/plugins/chart-family/chart-family.styles.generated.css
+  'build-chart-finish-css.js', // lib/plugins/chart-family/chart-family.styles.generated.css
   // Measured 2026-09-27: writes exactly lib/plugins/grammar.generated.mjs and
   // lib/plugins/registry.generated.js, both tracked.
   'build-plugin-registry.js',
@@ -189,6 +192,9 @@ const EXPECTED_PR_OWNED = new Set([
   // Since followup 2718-p3 (2026-10-16) also docs/src/lib/segno/notation-plain.generated.ts, tracked:
   // notation.ts imports it.
   'build-segno-grammar.js', // docs/src/lib/segno, lib/core
+  // Measured 2026-12-01: its whole write set is docs/src/lib/setting-labels.generated.ts, which git
+  // tracks: the Studio's copy of each key's display name, which build:check compares (§D3).
+  'build-setting-labels.js', // docs/src/lib
   'build-snippets.js', // .vscode
   'build-component-docs.js', // lib/components/**/*.docs.md
   'build-landing-tokens.js', // docs/src/styles

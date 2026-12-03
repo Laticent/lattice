@@ -492,7 +492,7 @@ function withoutClass(line) {
   const parts = t.startsWith('<!--') && t.endsWith('-->') ? recordParts(t.slice(4, -3).trim()) : null;
   if (!parts) return null;
   const kept = parts.items.filter((it) => {
-    const d = readRecord(`{${it.text}}`)?.d || {};
+    const d = readRecord(`@meta{${it.text}}`)?.d || {};
     return !(Object.keys(d).length === 1 && d.class !== undefined);
   });
   return kept.length ? `<!-- ${parts.lead}{${kept.map((it) => it.text).join(', ')}} -->` : null;
@@ -840,7 +840,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
     // positioned element, on the reasoning that "an absolutely positioned mark is what an
     // anchor IS". That reasoning covers the ANCHOR, which `skip` already excludes — it
     // never covered readable content, and the engine positions plenty: `image`'s whole
-    // spotlight headline block, `scene`'s `.scene-text`, `pricing`'s corner tag,
+    // full-bleed headline block, `scene`'s `.scene-text`, `pricing`'s corner tag,
     // `state-chart`'s `.state-index`. Laying the divider's eyebrow over its numeral out of
     // flow reported `COLLISION none … ok` on a strike 61px x 116.8px on both axes, and on
     // `image` the tool went further and blamed the operator: the heading grew 1 → 4 lines
@@ -1206,8 +1206,8 @@ async function main() {
   // marker on every step (progress.transform.js), docked in the bottom band where the rail sits.
   // Deck-level wayfinding is not the component under test, and fixed marker ink once froze the ink
   // union's edges so a `nowrap` heading running off the slide read as an INERT sweep
-  // (jank-sweep.test.js); `--front-matter 'progress-rail: on'` puts the marker back when it is.
-  const fm = FRONT_MATTER.some((e) => /^progress-rail\s*:/.test(e)) ? FRONT_MATTER : ['progress-rail: off', ...FRONT_MATTER];
+  // (jank-sweep.test.js); `--front-matter 'progress-track: on'` puts the marker back when it is.
+  const fm = FRONT_MATTER.some((e) => /^progress-track\s*:/.test(e)) ? FRONT_MATTER : ['progress-track: off', ...FRONT_MATTER];
   deck = deck.replace(/^---\n/, `---\n${fm.join('\n')}\n`);
   const render = renderProbe(deck, `jank-${COMP}-${FAMILY}`, { format: 'html', palette: THEME, keep: true });
   let rows;

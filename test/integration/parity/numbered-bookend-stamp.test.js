@@ -55,37 +55,37 @@ header: "Deck header"
 footer: "Deck footer"
 ---
 
-<!-- _class: divider -->
+<!-- @meta{class=divider} -->
 
 ## Control.
 
 ---
 
-<!-- _class: divider numbered -->
+<!-- @meta{class=divider numbered} -->
 
 ## Stamped.
 
 ---
 
-<!-- _class: divider silent numbered -->
+<!-- @meta{class=divider silent numbered} -->
 
 ## Stamped under silent.
 
 ---
 
-<!-- _class: divider light numbered -->
+<!-- @meta{class=divider light numbered} -->
 
 ## Stamped on the light canvas.
 
 ---
 
-<!-- _class: closing numbered -->
+<!-- @meta{class=closing numbered} -->
 
 ## A closing does not take the modifier.
 
 ---
 
-<!-- _class: divider silent -->
+<!-- @meta{class=divider silent} -->
 
 ## Silent, unstamped.
 `;
@@ -146,8 +146,8 @@ function readStamps(page, sectionSelector) {
         // the filter was inert — and worse than inert: had anyone reintroduced it,
         // this suite would have accepted it silently instead of reporting the change.
         // `form` is the Frame's own hook and `marks-*` is the finish every section wears (a look
-        // with no absent state, resolve-marks.js); neither is a class the author wrote.
-        cls: [...s.classList].filter((c) => c !== 'form' && !c.startsWith('marks-')).join(' '),
+        // with no absent state, resolve-chart-finish.js); neither is a class the author wrote.
+        cls: [...s.classList].filter((c) => c !== 'form' && !/^(chart-finish|color-intensity)-/.test(c)).join(' '),
         content: heading ? getComputedStyle(heading, '::after').content : '<no heading>',
         header: header ? getComputedStyle(header).display : '<no header>',
         footer: footer ? getComputedStyle(footer).display : '<no footer>',
@@ -297,7 +297,7 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
   // rule measured the h2 alone and read a line late as a result.
   const BAND_DECK = ['---', 'marp: true', 'theme: indaco', 'pagination: true', '---'].join('\n') +
     [3, 6, 9, 12, 15, 18, 24, 30]
-      .map((n) => `\n\n<!-- _class: divider numbered -->\n\n\`section\`\n\n## ${'model '.repeat(n).trim()}\n\n---`)
+      .map((n) => `\n\n<!-- @meta{layout=divider, class=numbered} -->\n\n\`section\`\n\n## ${'model '.repeat(n).trim()}\n\n---`)
       .join('')
       .replace(/\n---$/, '');
 

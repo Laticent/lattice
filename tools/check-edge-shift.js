@@ -19,7 +19,7 @@
  * same distances under every placement; the spread is the shift.
  *
  *   --placements a,b   which `spectrum:` edge words to compare, `off` included (default top,left,right,bottom,off)
- *   --weight W         the `spectrum:` weight every placement draws at (regular, hairline, band; default regular)
+ *   --weight W         the `spectrum:` weight every placement draws at (regular, hairline, thick; default regular)
  *   --style S          the `spectrum:` style every placement draws in (rainbow, solid, duo, mono; default rainbow)
  *   --components a,b   only these components (default: every manifest with a skeleton/sample)
  *   --limit N          the first N components only (a quick pass)
@@ -64,7 +64,7 @@ const {
 } = require('./lib/calibrate-core.js');
 const { resolveChrome } = require('./lib/resolve-chrome.js');
 
-const USAGE = 'usage: node tools/check-edge-shift.js [--placements top,left,right,bottom,off] [--weight regular|hairline|band] [--style rainbow|solid|duo|mono] '
+const USAGE = 'usage: node tools/check-edge-shift.js [--placements top,left,right,bottom,off] [--weight regular|hairline|thick] [--style rainbow|solid|duo|mono] '
   + '[--components a,b] [--limit N] [--no-dark] [--variants] [--each-class a,b|all] [--classes "a b"] [--front-matter "k: v"] [--no-chrome] [--family wide] [--tolerance 0.5] '
   + '[--theme indaco] [--detail] [--json] [--advisory] [--dump DIR] [--bars] [--positions FILE]';
 
@@ -108,7 +108,7 @@ for (const entry of EXTRA_FRONT_MATTER) {
   if (/^(size|spectrum):/.test(entry)) die(`--front-matter cannot set '${entry.split(':')[0]}': the sweep owns it (use --weight / --style).`);
 }
 const WEIGHT = opts.get('weight') || 'regular';
-if (!['regular', 'hairline', 'band'].includes(WEIGHT)) die(`unknown weight '${WEIGHT}'. Known: regular, hairline, band.`);
+if (!['regular', 'hairline', 'thick'].includes(WEIGHT)) die(`unknown weight '${WEIGHT}'. Known: regular, hairline, thick.`);
 const STYLE = opts.get('style') || 'rainbow';
 if (!['rainbow', 'solid', 'duo', 'mono'].includes(STYLE)) die(`unknown style '${STYLE}'. Known: rainbow, solid, duo, mono.`);
 /** The `spectrum:` line for one placement: `off` is a style, every other placement an edge. The weight rides
@@ -158,7 +158,7 @@ const FIXED = [
   { label: 'content+fit-marked', cls: 'content', forceMark: 'fit-marked' },
   // One slide per stamp STYLE, each carrying a state, so every anchor shape (a corner tab, a full-width band,
   // a full-slide wash, a ribbon, a pin) is measured against every bar placement.
-  ...require('../lib/core/resolve-stamp.js').STAMP_STYLE_NAMES.map((n) => ({ label: `content+stamp-${n}`, cls: `content confidential stamp-${n}` })),
+  ...require('../lib/core/resolve-stamp-shape.js').STAMP_SHAPE_NAMES.map((n) => ({ label: `content+stamp-shape-${n}`, cls: `content confidential stamp-shape-${n}` })),
 ].map((s) => ({ ...s, body: STAMP_BODY }));
 
 function slideList() {
@@ -208,7 +208,7 @@ function deckFor(slides, placement) {
     ...EXTRA_FRONT_MATTER,
     '---',
   ].join('\n');
-  return `${fm}\n\n${slides.map((s) => `<!-- _class: ${s.cls}${EXTRA_CLASSES && !s.probe ? ` ${EXTRA_CLASSES}` : ''} -->\n\n${s.body}\n`).join('\n---\n\n')}`;
+  return `${fm}\n\n${slides.map((s) => `<!-- @meta{class="${s.cls}${EXTRA_CLASSES && !s.probe ? ` ${EXTRA_CLASSES}` : ''}"} -->\n\n${s.body}\n`).join('\n---\n\n')}`;
 }
 
 // ── the measurement, run inside the page ───────────────────────────────────────────────────
@@ -488,7 +488,7 @@ async function main() {
         // chrome (header, footer, page number, the alarm rail itself) is still measured.
         if (/\b(clip-marked|illegible)\b/.test(sec.cls) && (e.kind === 'content' || e.kind === 'heading')) continue;
         for (const [side, t] of Object.entries(thick)) {
-          // A band or wash that spans the whole slide across the bar (a full-width `stamp-notch`, a `stamp-veil`)
+          // A band or wash that spans the whole slide across the bar (a full-width `stamp-shape-notch`, a `stamp-shape-veil`)
           // lies UNDER the bar by design: the bar paints above it. Only an element that stops short of the far
           // edge, so it hangs near the bar, can crowd it.
           const across = side === 'left' || side === 'right' ? 0 : 1;
@@ -509,7 +509,7 @@ async function main() {
   {
     // Twins are paired by class set (minus `dark`, the placement and the engine's own marks) and by order within a
     // set, so a component that splits into extra sections (a tall or strip canvas) still pairs page for page.
-    const key = (cls) => cls.split(/\s+/).filter((c) => c && c !== 'dark' && !/^(spectrum-(top|left|right|bottom|regular|hairline|band)$|no-spectrum$|marks-)/.test(c) && c !== 'form').sort().join(' ');
+    const key = (cls) => cls.split(/\s+/).filter((c) => c && c !== 'dark' && !/^(spectrum-(top|left|right|bottom|regular|hairline|thick)$|no-spectrum$|marks-)/.test(c) && c !== 'form').sort().join(' ');
     const secs = byPlacement[REFERENCE];
     const light = new Map();
     secs.forEach((sec, i) => { if (!/(^|\s)dark(\s|$)/.test(sec.cls)) { const k = key(sec.cls); (light.get(k) || light.set(k, []).get(k)).push(i); } });

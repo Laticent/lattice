@@ -29,7 +29,7 @@ examples:
     label: A flowchart
     caption: Boxes, a decision and labeled arrows, drawn in the theme's colors.
     sample: |
-      <!-- _class: diagram -->
+      <!-- @meta{layout=diagram} -->
 
       ## How signals move from input to decision.
 
@@ -43,7 +43,7 @@ examples:
     label: Grouped steps
     caption: A subgraph draws a frame around the steps that belong together.
     sample: |
-      <!-- _class: diagram -->
+      <!-- @meta{layout=diagram} -->
 
       ## Intake runs before anyone decides.
 
@@ -60,7 +60,7 @@ examples:
     label: A sequence
     caption: Who calls whom, in order — the standard way to explain an API.
     sample: |
-      <!-- _class: diagram -->
+      <!-- @meta{layout=diagram} -->
 
       ## Each message, in the order it was sent.
 
@@ -115,7 +115,7 @@ flowchart LR
 To make a diagram the subject of a slide, use the `diagram` slide, which gives it the room:
 
 ````markdown
-<!-- _class: diagram -->
+<!-- @meta{layout=diagram} -->
 
 ## How signals move from input to decision.
 
@@ -136,7 +136,7 @@ A few things worth knowing:
 | A decision diamond | `B{Check}` |
 | A frame around some steps | `subgraph Intake … end` |
 | The diagram to build in | `motion: on` in the deck's front matter |
-| A hand-drawn look | `mode: sketch` in the deck's front matter |
+| A hand-drawn look | `drawing: sketch` in the deck's front matter |
 
 A portrait deck turns a left-to-right flowchart top to bottom on its own, so it fits the page.
 

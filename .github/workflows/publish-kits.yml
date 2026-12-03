@@ -23,7 +23,7 @@ name: Publish kits
 # ORPHAN BRANCH, NOT A PR THROUGH MAIN. `dist-kits` is unrelated history, rebuilt
 # from scratch and force-pushed as ONE commit every run:
 #   - it never enters the Main Merge Queue and never conflicts with an open PR —
-#     engineering/workflow.md § Automation vs. the main ruleset names exactly this
+#     engineering/workflow/automation.md § Automation vs. the main ruleset names exactly this
 #     shape ("an orphan artifact branch... costs nothing at all and needs no
 #     ruleset change either");
 #   - its own history never grows either. Re-orphaning and force-pushing lets the
@@ -52,7 +52,7 @@ name: Publish kits
 # automation workflows need the PAT — targets only `refs/heads/main`, and nothing
 # downstream needs to see this push as a triggering event, so the built-in token
 # (which raises no event other workflows can react to) is sufficient. See
-# engineering/workflow.md § Automation vs. the main ruleset.
+# engineering/workflow/automation.md § Automation vs. the main ruleset.
 #
 # BRANCH PROTECTION. `dist-kits` carries a ruleset that blocks deletion and
 # restricts updates, with a bypass for the GitHub Actions integration so this
@@ -121,6 +121,9 @@ on:
       # like end to end. Without this entry, editing an exemplar would leave the
       # published kit serving the old deck until something else happened to change.
       - 'exemplars/**'
+      # start.md and layouts.md name the engine version they describe, read from the
+      # published package's manifest, so a version bump republishes the kit.
+      - 'packages/lattice/package.json'
       # The branch-root staging files, and the publisher itself.
       - 'tools/kit-branch/**'
       - '.github/workflows/publish-kits.yml'

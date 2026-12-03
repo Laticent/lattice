@@ -38,7 +38,7 @@ function doingLabel(p: LivePerson): string | null {
 	if (d.presenting) return 'presenting';
 	if (d.asking) return 'asking the AI';
 	if (d.view === 'article') return 'reading';
-	if (d.view === 'fabricate') return 'in Fabricate';
+	if (d.view === 'foundry') return 'in Foundry';
 	return d.panel === 'coach' ? 'in Coach' : d.panel === 'lenses' ? 'in Views' : d.panel === 'library' ? 'in Library' : null;
 }
 
@@ -283,7 +283,7 @@ function YourSettings({ view, actions }: { view: LiveView; actions: LiveActions 
 					<ShareRow id="live-share-cursor" label="Show my cursor" note="Others see where you are in the editor. That shows roughly where you are working even when your slide is hidden." checked={sh.cursor} onChange={(on) => actions.setShare({ cursor: on })} />
 					<ShareRow id="live-share-slide" label="Show my slide" note="Others see which slide you are on, and can jump to it." checked={sh.slide} onChange={(on) => actions.setShare({ slide: on })} />
 					<ShareRow id="live-share-typing" label="Show when I'm typing" note="Others see when you type in the editor and in the chat." checked={sh.typing} onChange={(on) => actions.setShare({ typing: on })} />
-					<ShareRow id="live-share-doing" label="Show what I'm doing" note="Others see the panel or view you have open, the settings panel and section, the settings row you are in, whether you are presenting, and when you are asking the AI. What you type or pick there, and what you ask, never shows unless you share it. On a desktop, someone following you opens the same panels and Present (never Fabricate or Setup, and never while they type)." checked={sh.doing} onChange={(on) => actions.setShare({ doing: on })} />
+					<ShareRow id="live-share-doing" label="Show what I'm doing" note="Others see the panel or view you have open, the settings panel and section, the settings row you are in, whether you are presenting, and when you are asking the AI. What you type or pick there, and what you ask, never shows unless you share it. On a desktop, someone following you opens the same panels and Present (never Foundry or Setup, and never while they type)." checked={sh.doing} onChange={(on) => actions.setShare({ doing: on })} />
 					<ShareRow id="live-share-pointer" label="Show my pointer" note="Others on your slide see your mouse pointer over it, and where you click. It can never click anything of theirs. Hiding your slide hides it too." checked={sh.pointer} onChange={(on) => actions.setShare({ pointer: on })} />
 				</div>
 				<div className="mt-3 flex flex-col gap-3 border-t border-border pt-3" data-live-connection>
@@ -387,7 +387,7 @@ function MicMeter({ actions, active }: { actions: LiveActions; active: boolean }
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a styled bar; a native <meter> cannot be skinned the same in every engine, and role="meter" carries the same value to assistive tech.
 		<div role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 w-full overflow-hidden rounded-full bg-border" data-live-meter>
-			<div className={cn('h-full rounded-full bg-primary', shown > 0.9 && 'bg-destructive')} style={{ width: `${pct}%` }} />
+			<div className={cn('h-full rounded-full bg-primary', shown > 0.9 && 'bg-destructive-mark')} style={{ width: `${pct}%` }} />
 		</div>
 	);
 }

@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { LayoutStudio, STARTER_CSS, STARTER_NAME, STARTER_SKELETON } from './LayoutStudio';
 
 // LayoutStudio is now the CONTROLLED component-tab body — naming, the gate run,
-// Save and Export live in Fabricate's shared header (see studio.controls). Here
+// Save and Export live in Foundry's shared header (see studio.controls). Here
 // we test the body in isolation: it renders the findings it's handed, gates the
 // preview on a valid name, and reports CSS/skeleton edits up. The real gate is
-// covered at the Fabricate level (studio.controls) and in the lib/layout units.
+// covered at the Foundry level (studio.controls) and in the lib/layout units.
 
 // Surface the threaded extraCss/sample so we can assert the local component is
 // what's previewed (the engine itself is never involved).
@@ -64,7 +64,7 @@ describe('LayoutStudio — controlled component body', () => {
 		render(<LayoutStudio options={options} name="callout" css={STARTER_CSS} skeleton={STARTER_SKELETON} onCss={onCss} onSkeleton={onSkeleton} findings={[]} nameOk />);
 		fireEvent.change(screen.getByLabelText('Component CSS'), { target: { value: 'section.callout{color:var(--accent)}' } });
 		expect(onCss).toHaveBeenCalledWith('section.callout{color:var(--accent)}');
-		fireEvent.change(screen.getByLabelText('Component skeleton'), { target: { value: '<!-- _class: callout -->' } });
-		expect(onSkeleton).toHaveBeenCalledWith('<!-- _class: callout -->');
+		fireEvent.change(screen.getByLabelText('Component skeleton'), { target: { value: '<!-- @meta{class=callout} -->' } });
+		expect(onSkeleton).toHaveBeenCalledWith('<!-- @meta{class=callout} -->');
 	});
 });

@@ -46,6 +46,15 @@ lib/plugins/<name>/
   <name>.dispatch.js      the module that calls an extension point's fillers (the chart family's
                           section dispatch and chart frame). Shipped exactly when the plugin offers a slot
   <name>.styles.css       token-only CSS, bundled into the plugin slot of dist/lattice.css
+  <name>.global.css       the plugin's DOCUMENT-LEVEL rules, declared by `contributes.globalStyles`. In-tree
+                          plugins only (an imported plugin's is refused, lib/core/code-shape.mjs). Its
+                          styles.css may hold no rule that styles html, body or :root in any form. The sheet
+                          holds bare html/body/:root rules setting counters or the plugin's own --<name>-*
+                          properties only, never !important. build-css bundles every global sheet into one
+                          `extensions-global` module FIRST, so any core rule of the same specificity wins.
+                          A vendored library's own document-level rule (KaTeX's `body{counter-reset:…}`) is
+                          restated here word for word and the vendored copy dropped; one the sheet does not
+                          restate fails the build (lib/plugins/global-styles.js)
   vendor/                 the third-party libraries the plugin OWNS a committed copy of (its manifest's
                           `payload.vendored` for the browser library, `vendor` for the rest — KaTeX,
                           the bake's ZenUML and mermaid-cli page: file, version, SHA-256). Every surface
@@ -57,7 +66,7 @@ lib/plugins/<name>/
                           (lib/packages/kinds.js `plugin.codeDirs`); the importers read top-level
                           files only, so a zip's copy is dropped, never installed
   styles.generated.css    a stylesheet a build tool writes, bundled right after styles.css (the chart
-                          finishes' rules, tools/build-marks-css.js)
+                          finishes' rules, tools/build-chart-finish-css.js)
   kinds/<name>/           the component packages the plugin OWNS, one folder each (manifest, transform,
                           styles, docs, gallery), read and gated as components (lib/packages/kinds.js
                           `plugin.kindsDir`, lib/packages/fs.js `listComponentFolders`). The chart family's

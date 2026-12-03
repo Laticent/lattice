@@ -33,18 +33,18 @@ import { canEditClass, getClassTokens, readClassDirective, setClassTokens, setGr
 import { connectOpenRouter, generateDescription, useArchitectStatus } from './architect';
 import { autoSelected, type CatalogGroup, type CatalogOption, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CARD_TAG_ROWS, cardTagOptionLabel } from './card-tag-rows';
+import { CHART_FINISHES, DEFAULT_CHART_FINISH } from './chart-finish-catalog';
 import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
 import { finishSelectGroups, finishSwatchFor, type SavedFinishMenuEntry } from './FinishPicker';
-import { activeHeadline, HEADLINES } from './headline-catalog';
+import { activeHeadingRule, HEADING_RULES } from './heading-rule-catalog';
+import { activeHeadlineAlign, HEADLINE_ALIGNS } from './headline-align-catalog';
 import { SrDescriptionIcon } from './icons';
 import { CardBackingControl } from './image-card-backing';
 import { IMAGE_CARD_DEFAULT_LABEL, IMAGE_CARD_ROWS, imageCardOptionLabel } from './image-card-rows';
 import { followBus, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
-import { DEFAULT_MARKS, MARKS_FINISHES } from './marks-catalog';
-import { DEFAULT_STAMP, DEFAULT_TONE, glyphs, imageGlyph, optionGlyph, tagGlyph } from './option-glyphs';
+import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, optionGlyph, tagGlyph } from './option-glyphs';
 import type { SlideBaseline } from './panel-shells';
-import { activeRule, RULES } from './rule-catalog';
 import { SlideComments } from './SlideComments';
 
 const { NO_PAGINATION } = chromeGenerated as { NO_PAGINATION: readonly string[] };
@@ -52,7 +52,7 @@ const { NO_PAGINATION } = chromeGenerated as { NO_PAGINATION: readonly string[] 
 import { activeCardSpectrum, CARD_SPECTRA } from './card-spectrum-catalog';
 import { activeCardSpectrumEdge, CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
 import { getSlideNote, type NoteName, setSlideNote } from './slide-notes';
-import { BACKDROP_MASKS, backdropProvenance, CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setBackdrop, setCanvas, setCardTag, setEyebrow, setFinish, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampStyle, setToneStyle, spectrumAxisProvenance, stampStyleProvenance, toneStyleProvenance } from './slide-provenance';
+import { BACKDROP_MASKS, backdropProvenance, CARD_TAG_AXES, CARD_TAG_LAYOUTS, type Canvas, type CardTagAxis, canvasProvenance, cardTagProvenance, deckDefaults, eyebrowProvenance, finishProvenance, headlineProvenance, type ImageCardAxis, imageCardProvenance, imageCardWords, marksProvenance, motionPlayProvenance, motionSpeedProvenance, motionStyleProvenance, ruleProvenance, setBackdrop, setCanvas, setCardTag, setEyebrow, setFinish, setHeadline, setImageCard, setMarks, setMotionPlay, setMotionSpeed, setMotionStyle, setRule, setSpectrumAxis, setStampShape, setStatusShape, spectrumAxisProvenance, stampShapeProvenance, statusShapeProvenance } from './slide-provenance';
 import { activeSpectrum, SPECTRA } from './spectrum-catalog';
 import { activeSpectrumEdge, SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { activeSpectrumWeight, SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
@@ -67,9 +67,9 @@ type LintVocab = {
 	semiUniversalVariants?: string[];
 	finishNames?: string[];
 	/** Stamp SHAPE vocabulary — the curated boardroom subset + the wider range. */
-	stampStyles?: { boardroom: string[]; range: string[] };
-	/** Tone SHAPE vocabulary — the `tone-<style>` tokens (rail / edge / glow). */
-	toneStyles?: string[];
+	stampShapes?: { boardroom: string[]; range: string[] };
+	/** Tone SHAPE vocabulary — the `tone-<style>` tokens (stripe / edge / glow). */
+	statusShapes?: string[];
 } | null;
 
 export type SlideContextBodyProps = {
@@ -89,7 +89,7 @@ export type SlideContextBodyProps = {
 	catalog: CatalogEntry[];
 	/** The active deck's id — keys the per-deck comments store. Comments tab hidden without it. */
 	deckId?: string;
-	/** The user's saved (Fabricated) finishes — folded into the finish picker with
+	/** The user's saved (Foundry) finishes — folded into the finish picker with
 	 *  their swatch previews, same as the deck Inspector. */
 	savedFinish?: SavedFinishMenuEntry[];
 	/** Commit a pure transform against the FRESHEST slide chunk (avoids stale drafts). */
@@ -335,7 +335,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	};
 	// A description must be accurate, so generation requires the CLOUD tier (the tiny
 	// on-device model isn't trusted for accessibility text). When no cloud model is
-	// connected, offer a one-tap Connect right here — the same affordance Fabricate
+	// connected, offer a one-tap Connect right here — the same affordance Foundry
 	// gives — instead of a dead-end "go to the Architect" message. `connectOpenRouter`
 	// begins the OAuth redirect and the app resumes it on return (resumePendingAuth).
 	const cloudReady = useArchitectStatus().openRouterReady;
@@ -457,7 +457,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const bdMaskGroups = inheritGroups([{ options: BACKDROP_MASKS.map((m) => ({ value: m, label: maskLabel(m) })) }], bdMask.deckValue ? { value: bdMask.deckValue } : { label: maskLabel() });
 	const onBdStrength = (v: string | null) => onMutate((c) => setBackdrop(c, 'strength', v));
 	const onBdMask = (v: string) => onMutate((c) => setBackdrop(c, 'mask', v === '__inherit__' ? null : v));
-	// Card tags — the deck `tag:` register's per-slide override (lib/core/resolve-card-tag.js), on
+	// Card tags — the deck `card-tag:` register's per-slide override (lib/core/resolve-card-tag.js), on
 	// the layouts that draw a tag. Four axes, each Auto = follow the deck, then the component.
 	const showsCardTag = (CARD_TAG_LAYOUTS as readonly string[]).includes(component);
 	const cardTag = React.useMemo(
@@ -473,7 +473,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		() => Object.fromEntries(IMAGE_CARD_ROWS.map((r) => [r.axis, imageCardProvenance(chunk, source, r.axis)])) as Record<ImageCardAxis, ReturnType<typeof imageCardProvenance>>,
 		[chunk, source],
 	);
-	// A thin spotlight card needs an ink or the theme's own ink is read against the photo. The photo
+	// A thin full-bleed card needs an ink or the theme's own ink is read against the photo. The photo
 	// is read AHEAD, when an image slide opens or its card moves (the effect below), so that each
 	// step of the Card backing slider decides the ink synchronously and writes it WITH the backing in
 	// one edit: one Undo step, and an ink only for the opacity the card has at that step
@@ -493,9 +493,9 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const behindRef = React.useRef<{ slide: number; rgb: number[] } | null>(null);
 	const autoInkRef = React.useRef<{ slide: number; ink: 'light' | 'dark' } | null>(null);
 	// What the card's box and photo depend on: where it sits, how big, and which photo.
-	// The composition is part of it: switching a slide between spotlight and statement changes what the
+	// The composition is part of it: switching a slide between full-bleed and statement changes what the
 	// card needs, and the read belongs to the composition it was taken under.
-	const cardKey = `${tokens.filter((t) => /^(at-|card-(sm|md|lg)$|band$|compact$|mirror$|spotlight$|statement$|clean$|split$|gallery$|full$|contain$|museum$)/.test(t)).join(' ')}|${/!\[bg[^\]]*\]\([^)]*\)/.exec(chunk)?.[0] ?? ''}`;
+	const cardKey = `${tokens.filter((t) => /^(at-|card-(sm|md|lg)$|band$|compact$|mirror$|full-bleed$|statement$|clean$|split$|gallery$|full$|contain$|museum$)/.test(t)).join(' ')}|${/!\[bg[^\]]*\]\([^)]*\)/.exec(chunk)?.[0] ?? ''}`;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-read when the slide or its card geometry changes, not on every keystroke.
 	React.useEffect(() => {
 		behindRef.current = null;
@@ -590,7 +590,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	): { value: string; groups: CatalogGroup[] } => {
 		const inherits = active(prov.inheritable ? prov.deckValue : defaultName).name;
 		// Every value is a per-slide token, the default included: its restore token
-		// (`spectrum-top`, `rule-auto`, …) is how one slide returns to the default inside a
+		// (`spectrum-top`, `heading-rule-auto`, …) is how one slide returns to the default inside a
 		// deck that set another value. Only the value Auto already gives leaves the list.
 		const options = catalogOptions(entries, glyph);
 		return { value: inheritValue(prov.state === 'on' ? prov.value : null, inherits), groups: inheritGroups([{ options }], { value: inherits }) };
@@ -602,27 +602,27 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const weight = overrideAxis(weightProv, SPECTRUM_WEIGHTS, 'regular', activeSpectrumWeight);
 	const onWeight = (v: string) => onMutate((c) => setSpectrumAxis(c, 'spectrum', 'weight', v === '__inherit__' ? null : v));
 	const ruleProv = React.useMemo(() => ruleProvenance(chunk, source), [chunk, source]);
-	const ruleOpt = overrideAxis(ruleProv, RULES, 'auto', activeRule);
+	const ruleOpt = overrideAxis(ruleProv, HEADING_RULES, 'auto', activeHeadingRule);
 	const onRule = (v: string) => onMutate((c) => setRule(c, v === '__inherit__' ? null : v));
 	const eyebrowProv = React.useMemo(() => eyebrowProvenance(chunk, source), [chunk, source]);
 	const eyebrowOpt = overrideAxis(eyebrowProv, EYEBROWS, 'plain', activeEyebrow);
 	const onEyebrow = (v: string) => onMutate((c) => setEyebrow(c, v === '__inherit__' ? null : v));
 	const headlineProv = React.useMemo(() => headlineProvenance(chunk, source), [chunk, source]);
 	// Chart finish — its own axis rather than overrideAxis, because its default (`pigment`) is ALSO a
-	// real per-slide choice: inside a `tone` deck, `marks-pigment` is how one slide asks for the
+	// real per-slide choice: inside a `tone` deck, `chart-finish-pigment` is how one slide asks for the
 	// default. So the head follows the deck and every OTHER finish stays in the list. Shown on chart
 	// slides only.
-	// Any token, not only the first: `_class: marks-tone bar` is a chart slide too.
+	// Any token, not only the first: `_class: chart-finish-tone bar` is a chart slide too.
 	const isChart = tokens.some((t) => catalog.find((c) => c.name === t)?.bucket === 'chart');
 	const marksProv = React.useMemo(() => marksProvenance(chunk, source), [chunk, source]);
 	const marksOpt = React.useMemo(() => {
-		const deck = marksProv.inheritable ? marksProv.deckValue : DEFAULT_MARKS;
-		// A slide token that restates the deck (`marks-pigment` in a deck with no finish, or
+		const deck = marksProv.inheritable ? marksProv.deckValue : DEFAULT_CHART_FINISH;
+		// A slide token that restates the deck (`chart-finish-pigment` in a deck with no finish, or
 		// the deck's own value) is what the head already says, so it selects the head.
-		return { value: inheritValue(marksProv.state === 'on' ? marksProv.value : null, deck), groups: inheritGroups([{ options: catalogOptions(MARKS_FINISHES) }], { value: deck }) };
+		return { value: inheritValue(marksProv.state === 'on' ? marksProv.value : null, deck), groups: inheritGroups([{ options: catalogOptions(CHART_FINISHES) }], { value: deck }) };
 	}, [marksProv]);
 	const onMarks = (v: string) => onMutate((c) => setMarks(c, v === '__inherit__' ? null : v));
-	const headlineOpt = overrideAxis(headlineProv, HEADLINES, 'auto', activeHeadline, glyphs('align'));
+	const headlineOpt = overrideAxis(headlineProv, HEADLINE_ALIGNS, 'auto', activeHeadlineAlign, glyphs('align'));
 	const onHeadline = (v: string) => onMutate((c) => setHeadline(c, v === '__inherit__' ? null : v));
 	// Card spectrum STYLE — an off/rainbow/solid/duo/mono axis of its own, never copied from the slide
 	// edge. Auto follows the deck; every catalog value is an explicit per-slide choice (off included). A Picker (not a Seg) keeps it consistent with the other accent pickers and
@@ -695,33 +695,33 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const toneAxis = axes.tone ?? groups.tone ?? [];
 	const stateGroup = groups.state ?? [];
 
-	// Marker SHAPE pickers — the deck `stamp:` / `tone:` register's per-slide override.
+	// Marker SHAPE pickers — the deck `stamp-shape:` / `status-shape:` registers' per-slide override.
 	// Orthogonal to WHICH marker shows (the chips above): these pick the shape it renders
 	// in. Provenance-aware, so an inherited deck default reads as "Auto — <name>" and a
 	// per-slide pick overrides it. The boardroom subset leads; the wider range follows.
-	const stampStyles = vocab.stampStyles ?? { boardroom: [], range: [] };
-	const hasStampStyles = stampStyles.boardroom.length > 0 || stampStyles.range.length > 0;
-	const stampStyle = React.useMemo(() => stampStyleProvenance(chunk, source), [chunk, source]);
-	const stampInherits = (stampStyle.inheritable && stampStyle.deckValue) || DEFAULT_STAMP;
-	const stampStyleValue = inheritValue(stampStyle.state === 'on' ? stampStyle.value : null, stampInherits);
-	const stampStyleGroups = inheritGroups(
+	const stampShapes = vocab.stampShapes ?? { boardroom: [], range: [] };
+	const hasStampShapes = stampShapes.boardroom.length > 0 || stampShapes.range.length > 0;
+	const stampShape = React.useMemo(() => stampShapeProvenance(chunk, source), [chunk, source]);
+	const stampInherits = (stampShape.inheritable && stampShape.deckValue) || DEFAULT_STAMP_SHAPE;
+	const stampShapeValue = inheritValue(stampShape.state === 'on' ? stampShape.value : null, stampInherits);
+	const stampShapeGroups = inheritGroups(
 		[
-			{ label: 'Boardroom', options: stampStyles.boardroom.map((n) => ({ label: cap(n), value: n, icon: optionGlyph('stamp', n) })) },
-			...(stampStyles.range.length ? [{ label: 'More', options: stampStyles.range.map((n) => ({ label: cap(n), value: n, icon: optionGlyph('stamp', n) })) }] : []),
+			{ label: 'Boardroom', options: stampShapes.boardroom.map((n) => ({ label: cap(n), value: n, icon: optionGlyph('stamp-shape', n) })) },
+			...(stampShapes.range.length ? [{ label: 'More', options: stampShapes.range.map((n) => ({ label: cap(n), value: n, icon: optionGlyph('stamp-shape', n) })) }] : []),
 		],
 		{ value: stampInherits },
 	);
-	const onStampStyle = (v: string) => onMutate((c) => setStampStyle(c, v === INHERIT ? null : v));
+	const onStampShape = (v: string) => onMutate((c) => setStampShape(c, v === INHERIT ? null : v));
 
-	const toneStyleTokens = vocab.toneStyles ?? [];
-	const toneStyle = React.useMemo(() => toneStyleProvenance(chunk, source, toneStyleTokens), [chunk, source, toneStyleTokens]);
-	const toneInherits = (toneStyle.inheritable && toneStyle.deckValue) || DEFAULT_TONE;
-	const toneStyleValue = inheritValue(toneStyle.state === 'on' ? toneStyle.value : null, toneInherits);
-	const toneStyleGroups = inheritGroups(
-		[{ options: toneStyleTokens.map((t) => { const n = t.replace('tone-', ''); return { label: cap(n), value: n, icon: optionGlyph('tone', n) }; }) }],
-		{ value: toneInherits },
+	const statusShapeTokens = vocab.statusShapes ?? [];
+	const statusShape = React.useMemo(() => statusShapeProvenance(chunk, source, statusShapeTokens), [chunk, source, statusShapeTokens]);
+	const statusShapeInherits = (statusShape.inheritable && statusShape.deckValue) || DEFAULT_STATUS_SHAPE;
+	const statusShapeValue = inheritValue(statusShape.state === 'on' ? statusShape.value : null, statusShapeInherits);
+	const statusShapeGroups = inheritGroups(
+		[{ options: statusShapeTokens.map((t) => { const n = t.replace('tone-', ''); return { label: cap(n), value: n, icon: optionGlyph('status-shape', n) }; }) }],
+		{ value: statusShapeInherits },
 	);
-	const onToneStyle = (v: string) => onMutate((c) => setToneStyle(c, v === INHERIT ? null : v, toneStyleTokens));
+	const onStatusShape = (v: string) => onMutate((c) => setStatusShape(c, v === INHERIT ? null : v, statusShapeTokens));
 
 	const cur = (members: readonly string[]): string | null => tokens.find((t) => members.includes(t)) ?? null;
 
@@ -822,7 +822,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 								<CatalogSelect ariaLabel="Slide finish" value={finishValue} onValueChange={onFinish} groups={finishGroups} className="w-full" />
 							</Row>
 							{isChart && (
-								<Row label="Marks" hint={marksProv.state === 'inherited' ? 'from deck' : undefined} desc="How this chart spends its color." find="chart finish pigment etch tone color" help={<><strong>Pigment</strong> puts the color in the body (the default), <strong>Etch</strong> in the line, <strong>Tone</strong> in stepped shades of one hue. Choosing one here overrides the deck's finish for this slide. Written as <code>_class: marks-*</code>.</>}>
+								<Row label="Marks" hint={marksProv.state === 'inherited' ? 'from deck' : undefined} desc="How this chart spends its color." find="chart finish pigment etch tone color" help={<><strong>Pigment</strong> puts the color in the body (the default), <strong>Etch</strong> in the line, <strong>Tone</strong> in stepped shades of one hue. Choosing one here overrides the deck's finish for this slide. Written as <code>_class: chart-finish-*</code>.</>}>
 									<Picker ariaLabel="Marks" value={marksOpt.value} onChange={onMarks} groups={marksOpt.groups} />
 								</Row>
 							)}
@@ -874,10 +874,10 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		...(editable && showsImageCard ? [{
 			value: 'image',
 			label: 'Image',
-			keywords: 'image photo picture spotlight statement card text placement opacity ink size compact',
+			keywords: 'image photo picture full-bleed statement card text placement opacity ink size compact',
 			body: () => (
 						<div className="py-1">
-							<TabIntro>The text card over the photo. It moves on <code>spotlight</code> and <code>statement</code>, the two layouts that float the words over the picture. Auto follows the deck's Image settings.</TabIntro>
+							<TabIntro>The text card over the photo. It moves on <code>full-bleed</code> and <code>statement</code>, the two layouts that float the words over the picture. Auto follows the deck's Image settings.</TabIntro>
 							{IMAGE_CARD_ROWS.map((row) => {
 								const p = imageCard[row.axis];
 								if (row.axis === 'backing') {
@@ -957,7 +957,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 										</button></Tip>
 									) : (
 										// No cloud model yet — descriptions need the trusted cloud tier, so offer a
-										// one-tap Connect here (Fabricate's affordance) instead of a dead-end message.
+										// one-tap Connect here (Foundry's affordance) instead of a dead-end message.
 										<Tip label="Connect a cloud model (OpenRouter) to draft descriptions with AI"><button
 											type="button"
 											onClick={connectCloud}
@@ -1083,9 +1083,9 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 										<SettingsScope label="Stamp" keywords="state badge draft confidential corner" className="my-1.5">
 											<GroupHead label="Stamp" desc="A small state badge in a corner — like Draft or Confidential." />
 											<ChipRow ariaLabel="State stamp" value={cur(stateGroup)} onChange={(v) => groupSet(stateGroup, v)} options={stateGroup.map((s) => ({ label: cap(s), value: s }))} />
-											{hasStampStyles && (
-												<Row label="Shape" hint={stampStyle.state === 'inherited' ? 'from deck' : undefined} desc="The badge's shape." help={<>The deck sets a default shape for every badge in Deck settings ▸ Accent; this pins a different one for this slide alone.</>}>
-													<Picker ariaLabel="Stamp style" value={stampStyleValue} onChange={onStampStyle} groups={stampStyleGroups} />
+											{hasStampShapes && (
+												<Row label="Shape" hint={stampShape.state === 'inherited' ? 'from deck' : undefined} desc="The badge's shape." help={<>The deck sets a default shape for every badge in Deck settings ▸ Accent; this pins a different one for this slide alone.</>}>
+													<Picker ariaLabel="Stamp style" value={stampShapeValue} onChange={onStampShape} groups={stampShapeGroups} />
 												</Row>
 											)}
 										</SettingsScope>
@@ -1094,9 +1094,9 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 										<SettingsScope label="Tone" keywords="review status pass warn fail" className="my-2">
 											<GroupHead label="Tone" desc="Colors the slide by review status — pass, warn, or fail." />
 											<ChipRow ariaLabel="Tone" value={cur(toneAxis)} onChange={(v) => groupSet(toneAxis, v)} options={toneAxis.map((t) => ({ label: cap(t.replace('tone-', '')), value: t, tone: TONE_SWATCH[t] }))} />
-											{toneStyleTokens.length > 0 && (
-												<Row label="Shape" hint={toneStyle.state === 'inherited' ? 'from deck' : undefined} desc="A rail, a full edge, or a glow." help={<>How the tone shows on the slide. The deck sets the default in Deck settings ▸ Accent.</>}>
-													<Picker ariaLabel="Tone style" value={toneStyleValue} onChange={onToneStyle} groups={toneStyleGroups} />
+											{statusShapeTokens.length > 0 && (
+												<Row label="Shape" hint={statusShape.state === 'inherited' ? 'from deck' : undefined} desc="A stripe, a full edge, or a glow." help={<>How the tone shows on the slide. The deck sets the default in Deck settings ▸ Accent.</>}>
+													<Picker ariaLabel="Tone style" value={statusShapeValue} onChange={onStatusShape} groups={statusShapeGroups} />
 												</Row>
 											)}
 										</SettingsScope>

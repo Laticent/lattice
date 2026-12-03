@@ -21,8 +21,19 @@ why now   — Node 24 refuses to `require` an ES module that an `import` is stil
             loads front-matter-fence.mjs up front; importing the package raced against requiring it works; the CLI
             renders HTML, PDF, PPTX and the player; the docs/Studio build passes. Only a deep import of an internal
             .mjs, which the package's exports map does not offer, then a require, reaches it: tests and tools.
-where     — lib/core/front-matter-fence.mjs (and any other `.mjs` under lib/ that a CommonJS file requires and an ES
-            module imports: front-matter-keys.mjs and css-comments.mjs are the next to check).
+            Changed 2026-11-30: the package root is now an ES module (lib/engine/index.mjs), so `import()` of the
+            package and a `require` of it racing it throws on Node 24 (reproduced on 24.22.3 against an installed
+            copy), and Node 22 fails some racing shapes too. Those root cases are documented in
+            release-notes/1.0.0.md ("Using the engine from code"); they are not this item's to fix. The internal
+            case above is unchanged.
+            Changed 2026-12-01: main went red on Node 24 when #3729 made css-comments.mjs and sanitize-diagram-svg.mjs
+            import the tokenizer, which put them in css-tokens-load-race.test.js's scan; both raced (the second through
+            sanitize-style-text.mjs). The comment walk is now CommonJS (css-comments.js), the sanitizer's body is
+            CommonJS (sanitize-style-text.js) behind a re-export door (.mjs), and the test holds all three one-path
+            modules. boundary-parser.mjs still races the same way (checked on Node 24.23.0).
+where     — lib/core/front-matter-fence.mjs, boundary-parser.mjs (and any other `.mjs` under lib/ that a CommonJS file
+            requires and an ES module imports: front-matter-keys.mjs is the next to check). Add each one fixed to
+            ONE_PATH in test/unit/core/css-tokens-load-race.test.js.
 done when — every `.mjs` under lib/ is reached by one load path (CommonJS like css-tokens.js, or ES-only), and a test
             like css-tokens-load-race.test.js holds each one on Node 24; or the owner decides the unbundled Node 24
             path is not supported and says so in engineering/development.md.

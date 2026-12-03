@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, test, toastText } from './studio-fixture';
 
 // #1242 — a tab open across a deploy, or a dropped connection. Superseded build assets are
 // deleted (lattice.style is GitHub Pages, which serves only the current deployment), so a
@@ -20,10 +20,10 @@ test('a lazy chunk that never loads offers a reload that actually reloads (#1242
 
 	// Armed AFTER the initial load, so the shell boots normally and only the on-demand import
 	// fails — exactly the real shape.
-	await page.route(/\/_astro\/Fabricate\.[^/]*\.js/, (route) => route.fulfill({ status: 404, body: '' }));
+	await page.route(/\/_astro\/Foundry\.[^/]*\.js/, (route) => route.fulfill({ status: 404, body: '' }));
 
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 
 	const alert = page.getByRole('alert');
 	await expect(alert).toBeVisible();
@@ -43,7 +43,7 @@ test('a lazy chunk that never loads offers a reload that actually reloads (#1242
 	await expect(page.getByRole('button', { name: CHROME.workspaceLauncher })).toBeVisible();
 });
 
-// The boundary covers exactly ONE surface: `Fabricate` is the only React.lazy a stale tab can
+// The boundary covers exactly ONE surface: `Foundry` is the only React.lazy a stale tab can
 // reach (the Editor is warmed at hydration). Every other failure of this kind is an
 // `await import()` inside an event handler, which never reaches a boundary — it lands in a
 // toast that blames the deck. Share is the highest-stakes of those: twelve export rows funnel
@@ -58,7 +58,8 @@ test('an export whose chunk never loads blames the load, not the deck (#1242)', 
 	// the "Markdown for the boardroom" deck) matched first.
 	await page.getByRole('dialog').getByRole('button', { name: /Markdown/ }).first().click();
 
-	const toast = page.locator('[data-sonner-toaster]');
+	// The region, not a `[data-sonner-toaster]` list: a Share failure stands at the top, beside the toaster's own list.
+	const toast = toastText(page);
 	await expect(toast).toContainText(/couldn't load part of the app/i, { timeout: 15_000 });
 	// The defect this replaces: the raw engine string, hashed URL and all.
 	await expect(toast).not.toContainText(/dynamically imported module|_astro/i);

@@ -64,7 +64,24 @@ vi.mock('./Editor', async () => {
 // control the outcome (ready model, a real rewrite) without a backend.
 const refineSpy = vi.hoisted(() => vi.fn(async (_action: string, _text: string, _deckLang?: string) => ({ status: 'ok', text: 'REFINED COPY' })));
 const statusSpy = vi.hoisted(() => vi.fn((): { ready: boolean; generation: string; modelName: string | null; remaining: number | null } => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null })));
-vi.mock('./architect', () => ({
+// The shell reads the refine actions from ai/refine.js (#3644).
+vi.mock('./ai/refine.js', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	REFINE_ACTIONS: [
+		{ id: 'polish', label: 'Polish', hint: 'tighten and clarify' },
+		{ id: 'shorten', label: 'Shorten', hint: 'cut to the essential' },
+	],
+}));
+vi.mock('./architect', async () => {
+	const React = await import('react');
+	return {
+	ArchitectStatusProbe: ({ onStatus }: { onStatus: (s: unknown) => void }) => {
+		// The real hook returns a stable state object; the spy returns a fresh one per call, so key on its content.
+		const s = statusSpy();
+		const key = JSON.stringify(s);
+		React.useEffect(() => onStatus(s), [key, onStatus]);
+		return null;
+	},
 	refineSelection: refineSpy,
 	REFINE_ACTIONS: [
 		{ id: 'polish', label: 'Polish', hint: 'tighten and clarify' },
@@ -84,7 +101,8 @@ vi.mock('./architect', () => ({
 	summonWebLLM: vi.fn(async () => false),
 	loadUniversalModel: vi.fn(async () => false),
 	architectAccount: vi.fn(async () => null),
-}));
+	};
+});
 
 const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 

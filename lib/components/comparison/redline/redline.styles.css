@@ -51,6 +51,10 @@ section.redline > .cell-stage > p:has(> code:only-child):not(:where([data-prose]
  * hand-drawn clause box. Same fix in citation-card + regulatory-update. */
 section.redline > .cell-stage > p:has(> code:only-child):not(:where([data-prose])) > code {
   background:none; border:none; padding:0; color:inherit; font-family:inherit;
+  /* The citation, never an eyebrow. On the page a split gives the why list (carousel.js `noteOwn`; owner,
+     2026-11-16) the citation is the stage's first paragraph, and the engine's eyebrow rule set its code large and
+     italic; every other page reads it at this size, upright. */
+  font-size:.85em; font-style:normal;
 }
 section.redline > .cell-stage > blockquote {
   padding:var(--sp-md) var(--sp-lg);
@@ -84,7 +88,12 @@ section.redline > .cell-stage > blockquote {
  * stage clip can no longer catch it. That is #1277's failure mode exactly (see
  * kpi.styles.css). `.split` and `.three-col` set their own `min-height:0` below and are
  * unaffected either way. */
-section.redline:not(.stacked):not(.annotated) > .cell-stage > blockquote { min-height:0; }
+/* And only while the clause is the stage's LAST child. A plain redline may carry a gloss list
+ * after it ("Why this matters."); released, the clause shrank below its text on a phone square
+ * and painted 160px of the amendment over that gloss, the same #1277 failure `.annotated` is
+ * excluded for. Floored, the clause keeps its height and an overfull slide spills at the stage
+ * edge, where the probe reports it. */
+section.redline:not(.stacked):not(.annotated) > .cell-stage > blockquote:last-child { min-height:0; }
 section.redline > .cell-stage > blockquote > p { margin:0; }
 section.redline > .cell-stage > blockquote > p + p { padding-top:var(--sp-sm); }
 /* Insertions and deletions — ins/del HTML, also ~~md~~ which renders as s.
@@ -114,11 +123,15 @@ section.redline ins, section.redline :is(p) ins {
   font-style:normal;
   font-weight:600;
 }
+/* A deletion's WORDS are --text-heading; the strike and the tint carry the red. --fail on its own
+ * --fail-bg tint was 3.91:1 on concrete, and the tint moves with the ink, so no palette re-tune can fix
+ * it. --text-heading on the tint is 8.16:1 worst on every theme and mode, and the contract promises it
+ * (lib/theme/contract.js TINT_PAIRS; engineering/decisions/2026-11-29-check-the-seam.md §6, PR B). */
 section.redline del, section.redline s {
   text-decoration:line-through;
   text-decoration-thickness:2px;
   text-decoration-color:var(--fail);
-  color:var(--fail);
+  color:var(--text-heading);
   background:var(--fail-bg);
   padding:0 0.234375cqi;
   border-radius:var(--radius-sm);
@@ -138,7 +151,7 @@ section.redline > .cell-stage > :is(ol, ul) > li {
   border-left:2px solid var(--accent);
 }
 section.redline > .cell-stage > :is(ol, ul) > li::marker { content:''; }
-section.redline > .cell-stage > :is(ol, ul) > li > strong {
+section.redline > .cell-stage > :is(ol, ul) > li > .lat-label {
   display:inline-block;
   font-family:var(--font-label);
   font-size:var(--fs-meta);
@@ -147,6 +160,12 @@ section.redline > .cell-stage > :is(ol, ul) > li > strong {
   color:var(--accent);
   padding-right:var(--sp-xs);
 }
+/* The read is nested under its label (`- Why this matters` then `  - what changes`) and runs
+ * inline after it, as the text after a `**bold**` label did before W3 (bold is emphasis, never
+ * structure). */
+section.redline > .cell-stage > :is(ol, ul) > li > :is(ul, ol) { display:inline; list-style:none; padding:0; margin:0; }
+section.redline > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li { display:inline; padding:0; margin:0; }
+section.redline > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li::before { content:none; }
 
 /* .split — two blockquotes side-by-side: old left, new right. The masthead band is
  * a flex sibling ABOVE the stage now, so the grid is just the two cards (row 1) +
@@ -163,7 +182,7 @@ section.redline.split.split > .cell-stage > blockquote { min-width:0; min-height
 section.redline.split.split > .cell-stage > blockquote:nth-of-type(1) {
   grid-column:1; grid-row:1;
   border-left-color:var(--fail);
-  background:color-mix(in srgb, var(--fail) 4%, var(--bg-alt));
+  background:color-mix(in srgb, var(--fail) 2%, var(--bg-alt));
 }
 section.redline.split.split > .cell-stage > blockquote:nth-of-type(1)::before {
   content:'OLD';
@@ -178,7 +197,7 @@ section.redline.split.split > .cell-stage > blockquote:nth-of-type(1)::before {
 section.redline.split.split > .cell-stage > blockquote:nth-of-type(2) {
   grid-column:2; grid-row:1;
   border-left-color:var(--pass);
-  background:color-mix(in srgb, var(--pass) 4%, var(--bg-alt));
+  background:color-mix(in srgb, var(--pass) 2%, var(--bg-alt));
 }
 section.redline.split.split > .cell-stage > blockquote:nth-of-type(2)::before {
   content:'NEW';
@@ -244,7 +263,10 @@ section.redline.annotated > .cell-stage > :is(ol, ul) > li::before {
  * but no deck in the repo writes — went 3.21:1 to 5.85:1 on a probe deck built to reach it.
  * The card is already tinted, bordered, struck and
  * labeled "OLD — prior text"; the de-emphasis does not need a fifth channel. */
-/* The own-hue card is 4%, down from 5%. This is a CONSISTENCY fix, not a wash cut:
+/* The own-hue card is 2% (2026-11-30, down from 4%). At 4% the OLD label, --fail on its own card,
+ * measured 4.43:1 on concrete's dark face, rendered (conformance-render --seam); 2% lifts the worst
+ * theme to 4.54:1 and keeps the label red. Both cards move together so OLD and NEW stay level.
+ * History: the own-hue card was 4%, down from 5%. This is a CONSISTENCY fix, not a wash cut:
  * the file already shipped four sites at 4% (`.split` / `.three-col`, :145/:160/:277/:292)
  * against these four at 5%, for no recorded reason, and 5% was the deepest own-hue tint in
  * the engine. Leveling them clears FOUR frozen sub-AA pairs on the dark arm —
@@ -258,7 +280,7 @@ section.redline.annotated > .cell-stage > :is(ol, ul) > li::before {
  * swallows a shallow wash, to 1.021:1 — no longer a band at all.
  * engineering/decisions/2026-08-25-status-trio-joint-solve-model.md §8.3. */
 section.redline.stacked.stacked > .cell-stage > blockquote:nth-of-type(1) {
-  background:color-mix(in srgb, var(--fail) 4%, var(--bg-alt));
+  background:color-mix(in srgb, var(--fail) 2%, var(--bg-alt));
   border-left-color:var(--fail);
   text-decoration:line-through;
   text-decoration-color:color-mix(in srgb, var(--fail) 40%, transparent);
@@ -275,7 +297,7 @@ section.redline.stacked.stacked > .cell-stage > blockquote:nth-of-type(1)::befor
   padding-bottom:var(--sp-xs);
 }
 section.redline.stacked.stacked > .cell-stage > blockquote:nth-of-type(2) {
-  background:color-mix(in srgb, var(--pass) 4%, var(--bg-alt));
+  background:color-mix(in srgb, var(--pass) 2%, var(--bg-alt));
   border-left-color:var(--pass);
 }
 section.redline.stacked.stacked > .cell-stage > blockquote:nth-of-type(2)::before {
@@ -308,7 +330,7 @@ section.redline.three-col.three-col > .cell-stage > blockquote { line-height:var
 section.redline.three-col.three-col > .cell-stage > blockquote:nth-of-type(1) {
   grid-column:1; grid-row:1;
   border-left-color:var(--fail);
-  background:color-mix(in srgb, var(--fail) 4%, var(--bg-alt));
+  background:color-mix(in srgb, var(--fail) 2%, var(--bg-alt));
   font-size:var(--fs-body);
 }
 section.redline.three-col.three-col > .cell-stage > blockquote:nth-of-type(1)::before {
@@ -323,7 +345,7 @@ section.redline.three-col.three-col > .cell-stage > blockquote:nth-of-type(1)::b
 section.redline.three-col.three-col > .cell-stage > blockquote:nth-of-type(2) {
   grid-column:2; grid-row:1;
   border-left-color:var(--pass);
-  background:color-mix(in srgb, var(--pass) 4%, var(--bg-alt));
+  background:color-mix(in srgb, var(--pass) 2%, var(--bg-alt));
   font-size:var(--fs-body);
 }
 section.redline.three-col.three-col > .cell-stage > blockquote:nth-of-type(2)::before {
@@ -404,7 +426,7 @@ section.redline.three-col.three-col[data-orientation="portrait"] > .cell-stage >
  * needed). Palette-blind (HARD #3). */
 section.redline > .cell-stage > blockquote.rl-old {
   border-left-color:var(--fail);
-  background:color-mix(in srgb, var(--fail) 4%, var(--bg-alt));
+  background:color-mix(in srgb, var(--fail) 2%, var(--bg-alt));
 }
 section.redline > .cell-stage > blockquote.rl-old::before {
   content:'OLD — prior text'; display:block;
@@ -413,7 +435,7 @@ section.redline > .cell-stage > blockquote.rl-old::before {
 }
 section.redline > .cell-stage > blockquote.rl-new {
   border-left-color:var(--pass);
-  background:color-mix(in srgb, var(--pass) 4%, var(--bg-alt));
+  background:color-mix(in srgb, var(--pass) 2%, var(--bg-alt));
 }
 section.redline > .cell-stage > blockquote.rl-new::before {
   content:'NEW · current'; display:block;
@@ -456,3 +478,7 @@ section.redline > .cell-stage {
   section.redline.three-col.three-col > .cell-stage:not(.lat-reflow-held) > blockquote { flex:0 0 auto; overflow:visible; }
   section.redline.three-col.three-col > .cell-stage:not(.lat-reflow-held) > :is(ol, ul) { align-self:stretch; }
 }
+
+/* A split page's clause sizes to its own text. Each page carries part of the clause, and `flex:1`
+ * stretched the card to fill the stage, so a page holding one sentence showed a half-empty card. */
+section.redline.lat-split-native > .cell-stage > blockquote { flex:0 1 auto; }

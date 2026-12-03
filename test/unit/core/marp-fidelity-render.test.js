@@ -179,15 +179,15 @@ const { bootRuntime } = require('../../helpers/runtime-boot');
  * it, BEFORE any lattice transform; `probe` projects the claimed output out of
  * a rendered document; `min` is the anti-vacuity floor.
  */
-/** Each lifted label with the class of the element left beside its <strong>: `label|chip:lat-avatar`.
- *  A chip that landed inside the <strong> reads `chip:` (nothing beside it), and so does a literal
+/** Each lifted label with the class of the element left beside its label: `label|chip:lat-avatar`.
+ *  A chip that landed inside the label reads `chip:` (nothing beside it), and so does a literal
  *  `<code>`, which is why a probe floor names the drawn class. */
 function chipTailProbe(doc) {
   return [...doc.querySelectorAll('section ul > li')]
-    .filter((li) => li.querySelector(':scope > strong'))
+    .filter((li) => li.querySelector(':scope > .lat-label'))
     .map((li) => {
-      const chip = [...li.children].find((c) => c.tagName !== 'STRONG' && c.tagName !== 'UL' && c.tagName !== 'OL');
-      return `${li.querySelector(':scope > strong').textContent.replace(/\s+/g, ' ').trim()}|chip:${chip ? (chip.className || chip.tagName.toLowerCase()) : ''}`;
+      const chip = [...li.children].find((c) => !c.classList.contains('lat-label') && c.tagName !== 'UL' && c.tagName !== 'OL');
+      return `${li.querySelector(':scope > .lat-label').textContent.replace(/\s+/g, ' ').trim()}|chip:${chip ? (chip.className || chip.tagName.toLowerCase()) : ''}`;
     });
 }
 
@@ -370,7 +370,7 @@ const PROBES = {
   },
 
   // THE GATE HALF, which the shapes probe only claimed to cover. `table-fill`
-  // and `table-plain` are geometry/zebra switches that say nothing about column
+  // and `no-table-stripes` are geometry/zebra switches that say nothing about column
   // one; the token walker once matched them because `\btable\b` matches INSIDE
   // `table-fill`, so the engine stamped a slide the mirror's `section.table`
   // selector never selects. Reverting the gate to that regex turned NO test red
@@ -539,18 +539,18 @@ const PROBES = {
       '- Product. Our retention leads the category.',
       '- Risk. One contract carries a third of revenue.',
     ].join('\n'),
-    // Same host-text reasoning as `marked`: a lift that creates the <strong> but
+    // Same host-text reasoning as `marked`: a lift that creates the label but
     // leaves the original `Market.` text beside it is invisible to the label alone.
     probe: (doc) =>
-      [...doc.querySelectorAll('li > strong')].map(
+      [...doc.querySelectorAll('li > .lat-label')].map(
         (el) => `${el.textContent.trim()}|host:${el.parentElement.textContent.trim()}`,
       ),
   },
 
-  // The actors shape: a trailing `{…}` pill stays a SIBLING of the <strong> label, so the
+  // The actors shape: a trailing `{…}` pill stays a SIBLING of the label, so the
   // component's `li > .lat-pill` placement rule matches. The runtime builds the pill before
   // its label lift runs, so the lift has to know a pill span is a chip as well as a `<code>`;
-  // when it did not, the pill landed INSIDE the <strong> and rendered inline and unhued in a
+  // when it did not, the pill landed INSIDE the label and rendered inline and unhued in a
   // real marp-cli export (found by driving that export, never by a test).
   'slotLabelLift@actors-pill': {
     row: 'slotLabelLift',
@@ -564,10 +564,10 @@ const PROBES = {
     ].join('\n'),
     probe: (doc) =>
       [...doc.querySelectorAll('section > * > ul > li, section ul > li')]
-        .filter((li) => li.querySelector(':scope > strong'))
+        .filter((li) => li.querySelector(':scope > .lat-label'))
         .map((li) => {
           const pill = [...li.children].find((c) => c.classList?.contains('lat-pill'));
-          return `${li.querySelector(':scope > strong').textContent.replace(/\s+/g, ' ').trim()}|pill:${pill ? pill.textContent.trim() : ''}`;
+          return `${li.querySelector(':scope > .lat-label').textContent.replace(/\s+/g, ' ').trim()}|pill:${pill ? pill.textContent.trim() : ''}`;
         }),
   },
 
@@ -679,7 +679,7 @@ const PROBES = {
     // this probe supplies that fetch, which is the plumbing that made the row look
     // un-probeable. It is the only reason it sat in AWAITING_PROBE.
     body: '## Title\n\nBody.',
-    deck: ['---', 'theme: indaco', 'class: dark', '---', '', '<!-- _class: content -->', '', '## Title', '', 'Body.'].join('\n'),
+    deck: ['---', 'theme: indaco', 'class: dark', '---', '', '<!-- @meta{layout=content} -->', '', '## Title', '', 'Body.'].join('\n'),
     frontMatter: ['---', 'theme: indaco', 'class: dark', '---', '', '## Title', '', 'Body.', ''].join('\n'),
     // SORTED, and that is load-bearing. Measured, the engine emits `content dark
     // form` and the runtime `content form dark` — the same set applied in a different
@@ -694,7 +694,7 @@ const PROBES = {
     min: 3,
     section: 'content with-progress silent',
     body: '## Title\n\nBody.',
-    deck: ['---', 'theme: indaco', 'class: no-progress no-pagination', '---', '', '<!-- _class: content with-progress silent -->', '', '## Title', '', 'Body.'].join('\n'),
+    deck: ['---', 'theme: indaco', 'class: no-progress no-pagination', '---', '', '<!-- @meta{layout=content, class=with-progress silent} -->', '', '## Title', '', 'Body.'].join('\n'),
     frontMatter: ['---', 'theme: indaco', 'class: no-progress no-pagination', '---', '', '## Title', '', 'Body.', ''].join('\n'),
     probe: (doc) => [...doc.querySelectorAll('section')].flatMap((sec) =>
       [...sec.classList].filter((c) => /^(no|with)-|^silent$/.test(c)).sort()),
@@ -706,8 +706,8 @@ const PROBES = {
     min: 2,
     section: 'content',
     body: '## Stripped.',
-    deck: ['---', 'theme: indaco', 'class: no-period', '---', '', '<!-- _class: content -->', '', '## Stripped.', '', '### Sub *head.*', '',
-      '---', '', '<!-- _class: content with-period -->', '', '## Added'].join('\n'),
+    deck: ['---', 'theme: indaco', 'class: no-period', '---', '', '<!-- @meta{layout=content} -->', '', '## Stripped.', '', '### Sub *head.*', '',
+      '---', '', '<!-- @meta{layout=content, class=with-period} -->', '', '## Added'].join('\n'),
     frontMatter: ['---', 'theme: indaco', 'class: no-period', '---', '', '## Stripped.', ''].join('\n'),
     markup: [
       `<svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720">${marpShaped('content', '## Stripped.\n\n### Sub *head.*')}</foreignObject></svg>`,
@@ -720,7 +720,7 @@ const PROBES = {
     min: 1,
     section: 'content with-period',
     body: '## Added',
-    deck: ['---', 'theme: indaco', 'class: no-period', '---', '', '<!-- _class: content with-period -->', '', '## Added', '', '## Asked?'].join('\n'),
+    deck: ['---', 'theme: indaco', 'class: no-period', '---', '', '<!-- @meta{layout=content, class=with-period} -->', '', '## Added', '', '## Asked?'].join('\n'),
     frontMatter: ['---', 'theme: indaco', 'class: no-period', '---', '', '## Added', ''].join('\n'),
     markup: `<svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720">${marpShaped('content with-period', '## Added\n\n## Asked?')}</foreignObject></svg>`,
     probe: (doc) => [...doc.querySelectorAll('h2')].map((h) => h.textContent.trim()),
@@ -838,7 +838,7 @@ test('marp fidelity — a `mirrored` claim is attested by rendered output', asyn
       // ONE body, two renderings. `deck` and `markup` are derived unless a probe
       // overrides them — `deck` when the claim needs front matter, `markup` when the
       // runtime legitimately receives something different from what the author wrote.
-      const deck = spec.deck || `<!-- _class: ${spec.section} -->\n\n${spec.body}`;
+      const deck = spec.deck || `<!-- @meta{class=${spec.section}} -->\n\n${spec.body}`;
       const markup = spec.markup || marpShaped(spec.section, spec.body);
       const engineOut = spec.probe(renderEngine(deck));
       // THE FLOOR MUST COUNT THE THING THE ROW IS ABOUT, not the probe's whole output.

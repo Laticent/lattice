@@ -395,7 +395,7 @@ fix lands once, not per surface (see
   `<section>` in a scaled `srcdoc` iframe) wrapped by the React
   `docs/src/components/DeckPreview.tsx`. Backs the landing islands, the 53
   component specimen pages, **and every Studio preview** — the editor preview,
-  Present, the slide-overview grid, and the thumbnail grids (Fabricate, Finish,
+  Present, the slide-overview grid, and the thumbnail grids (Foundry, Finish,
   Layout Studio, the add-slide and reshape pickers).
   **One `<section>` in the frame does NOT mean one slide through the engine.** A
   host that knows a slide's place in a deck passes `slideIndex` + `slideCount` +
@@ -403,7 +403,7 @@ fix lands once, not per surface (see
   to that section — because the engine derives a slide's page number from its
   ordinal position among the sections it parses and accepts no offset, and because
   a lone slice also loses inherited running-global directives (a mid-deck
-  `<!-- class: … -->`; `header` and `footer` no longer carry, and a `paginate` comment is ignored) and the deck-scoped progress rail. Narrowing is skipped
+  `<!-- class: … -->`; `header` and `footer` no longer carry, and a `paginate` comment is ignored) and the deck-scoped progress track. Narrowing is skipped
   whenever the engine's section count disagrees with `slideCount` — a
   `split: headings` deck expands one authored slide into several,
   and picking by index there would paint the WRONG slide — in which case the

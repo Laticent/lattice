@@ -8,7 +8,7 @@ import StudioShell from './StudioShell';
 beforeAll(loadStudioPanels);
 
 // Slice: insert + render a SAVED LOCAL component. A component authored in the
-// Fabricate Layout Studio (component-library, IndexedDB) must (1) appear in the
+// Foundry Layout Studio (component-library, IndexedDB) must (1) appear in the
 // add-slide gallery under a "Your components" band, (2) insert its skeleton as a
 // new slide, and (3) render styled — its `.<name>` CSS injected as `extraCss`
 // everywhere the deck renders (compose preview, Share exports, Present).
@@ -29,7 +29,7 @@ const LOCAL = {
 	name: 'mybox',
 	bucket: 'local' as string | null,
 	css: 'section.mybox{background:var(--accent-soft)}',
-	skeleton: '<!-- _class: mybox -->\n\n## Boxed\n\nA local component.',
+	skeleton: '<!-- @meta{class=mybox} -->\n\n## Boxed\n\nA local component.',
 };
 vi.mock('./component-library', () => ({
 	listStudioComponents: vi.fn(async () => [LOCAL]),

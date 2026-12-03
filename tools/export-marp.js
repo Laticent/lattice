@@ -80,6 +80,7 @@ const { execFileSync } = require('child_process');
 const { bakeSplits, bakeHidden, stripPaneMarkers } = require('../lib/core/bake-splits');
 const { liftImageBgImages } = require('../lib/core/bg-image-lift');
 const { recordsToComments } = require('../lib/core/meta-door.mjs');
+const { withoutLegacySettings } = require('../lib/core/without-legacy-settings.mjs');
 const { notesToMarp } = require('../lib/authoring/notes-core.js');
 const { withMarpDirectivesOnly } = require('../lib/export/marp-directives.js');
 const { sampleName } = require('../lib/core/remote-ref');
@@ -88,7 +89,7 @@ const { fillAutoAgenda } = require('../lib/core/agenda-autofill');
 const { isKnownOverflowMarker } = require('../lib/core/resolve-overflow-marker');
 const { formatRefusedHtml } = require('../lib/export/marp-bundle-html');
 const {
-  STATIC_ASSETS, AGENT_ASSETS, fontAssetsFor, marpScopableCss, withoutEmojiFont, marpConfigCjs, withRuntimeScriptsReport, withImageRecordsAsMarp, packageJson,
+  STATIC_ASSETS, AGENT_ASSETS, MARP_SHEET, prepareMarpSheet, marpScopableCss, withoutEmojiFont, marpConfigCjs, withRuntimeScriptsReport, withImageRecordsAsMarp, packageJson,
   safeName, vscodeSettings, vscodeThemeStubs, vscodeStubPath, vscodeExtensions, vscodeTasks, readme, agentsMd, resolveExportOverflowMarker, OVERFLOW_MARKER_LEVELS,
   mapImageRefs, mapFrontMatterLogo,
 } = require('../lib/export/marp-bundle');
@@ -262,6 +263,28 @@ function copyInto(srcAbs, destAbs) {
 function copyCssInto(srcAbs, destAbs) {
   fs.mkdirSync(path.dirname(destAbs), { recursive: true });
   fs.writeFileSync(destAbs, marpScopableCss(withoutEmojiFont(fs.readFileSync(srcAbs, 'utf8'))));
+}
+
+/**
+ * The engine stylesheet ready for the bundle, and the font files it asks for. `npm run build` works both out once
+ * (tools/build-marp-sheet.js, `MARP_SHEET`); this uses that pair when its fingerprints match the sheets on disk and the
+ * lib/ code that prepares them, and works them out here when the pair is missing or stale, so the bundle is the same either way.
+ * @param {string} [root]  the checkout whose dist/ it reads
+ * @returns {{ css: string, fonts: {from: string, to: string}[] }}
+ */
+function marpSheet(root = ROOT) {
+  const source = fs.readFileSync(path.join(root, MARP_SHEET.from));
+  try {
+    const facts = JSON.parse(fs.readFileSync(path.join(root, MARP_SHEET.facts), 'utf8'));
+    const prepared = fs.readFileSync(path.join(root, MARP_SHEET.prepared));
+    const { fingerprint, codeFingerprint } = require('./build-marp-sheet.js');
+    const same = (buf, want) => buf.length === want?.bytes && fingerprint(buf.toString('utf8')).sha256 === want.sha256;
+    const sameCode = Array.isArray(facts.code?.files) && codeFingerprint(facts.code.files).sha256 === facts.code.sha256;
+    if (same(source, facts.source) && same(prepared, facts.prepared) && sameCode && Array.isArray(facts.fonts)) {
+      return { css: prepared.toString('utf8'), fonts: facts.fonts };
+    }
+  } catch {}
+  return prepareMarpSheet(source.toString('utf8'));
 }
 
 /**
@@ -452,7 +475,8 @@ function main(argv) {
   // The passes run in the shared order (lib/export/marp-directives.mjs `MARP_PASSES`), each on the one before.
   // A record field that cannot reach Marp whole (a value holding `-->`) stops the export: never a silent truncation (§7).
   const recordReport = [];
-  const compiled = recordsToComments(src, recordReport);
+  // An old setting comment sets nothing in Lattice since the cut, so it reaches Marp as nothing either.
+  const compiled = recordsToComments(withoutLegacySettings(src), recordReport);
   const unsafe = recordReport.filter((d) => d.code === 'meta-comment-unsafe');
   if (unsafe.length) die(unsafe.map((d) => `${deckPath}:${d.line}: ${d.message}`).join('\n'));
   for (const d of recordReport) console.warn(`  ⚠ ${deckPath}:${d.line}: ${d.message}`);
@@ -461,8 +485,10 @@ function main(argv) {
   // (engineering/decisions/2026-11-20-four-notes.md N5).
   const noted = notesToMarp(compiled);
   const imaged = withImageRecordsAsMarp(noted, admission.off);
-  const agendaFilled = fillAutoAgenda(imaged);
-  const glossed = appendAutoGlossary(agendaFilled);
+  // Both run on the deck in Marp's comments: the agenda reads Marp's `_class:`, and the glossary slide is written
+  // in Marp's comment like every other (the cut, record note §15 slice E).
+  const agendaFilled = fillAutoAgenda(imaged, { marp: true });
+  const glossed = appendAutoGlossary(agendaFilled, { marp: true });
   const glossedFm = glossed.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
   const deckDir = path.dirname(path.resolve(deckPath));
   const copied = new Map(); // one dedupe map across body + front-matter refs
@@ -551,23 +577,26 @@ function main(argv) {
 
   // 4) the shared static assets — minified stylesheet (→ lattice.css), runtime,
   //    and mermaid. No engine: the bundle is rendered with Marp, not Lattice.
+  let sheet = null;
   for (const { from, to } of STATIC_ASSETS) {
     const abs = path.join(ROOT, from);
     if (!fs.existsSync(abs)) continue;
-    // Only the engine goes through the Marp-scoping copy: the VS Code-shaped stylesheet is already Marp's own output.
-    if (to === 'lattice.css') copyCssInto(abs, path.join(dest, to));
-    else copyInto(abs, path.join(dest, to));
+    // Only the engine is prepared for Marp (`marpSheet`, built once): the VS Code-shaped stylesheet is already Marp's own output.
+    if (to === 'lattice.css') {
+      sheet = marpSheet();
+      fs.mkdirSync(dest, { recursive: true });
+      fs.writeFileSync(path.join(dest, to), sheet.css);
+    } else copyInto(abs, path.join(dest, to));
   }
 
   // 4b) the font supply — every `url(fonts/<file>)` the bundled stylesheet
   //     references, copied to fonts/ beside it. Derived from the stylesheet we
-  //     just wrote (fontAssetsFor) rather than a second list, so it cannot drift
-  //     from what the CSS actually asks for. Without it the @font-face srcs 404
+  //     just wrote (`fontAssetsFor`, through `marpSheet`) rather than a second
+  //     list, so it cannot drift from what the CSS actually asks for. Without it the @font-face srcs 404
   //     and the deck falls back to system serif/sans on every slide.
-  const bundledCss = path.join(dest, 'lattice.css');
   let fontCount = 0;
-  if (fs.existsSync(bundledCss)) {
-    for (const { from, to } of fontAssetsFor(fs.readFileSync(bundledCss, 'utf8'))) {
+  if (sheet) {
+    for (const { from, to } of sheet.fonts) {
       const abs = path.join(ROOT, from);
       if (fs.existsSync(abs)) { copyInto(abs, path.join(dest, to)); fontCount += 1; }
     }
@@ -619,4 +648,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
-module.exports = { paletteClosure, localizeAssets, localizeFrontMatter, readTheme, readDeckSource };
+module.exports = { paletteClosure, localizeAssets, localizeFrontMatter, readTheme, readDeckSource, marpSheet };

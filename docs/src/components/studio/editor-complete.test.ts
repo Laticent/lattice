@@ -49,9 +49,9 @@ describe('makeStudioCompletion', () => {
 		expect(labels(r)).not.toContain('paginate');
 	});
 
-	it('completes the finish-override + mode keys in the --- block', () => {
+	it('completes the finish-override + drawing keys in the --- block', () => {
 		expect(labels(complete('---\nfinish-o', 11))).toContain('finish-override');
-		expect(labels(complete('---\nmod', 7))).toContain('mode');
+		expect(labels(complete('---\ndraw', 8))).toContain('drawing');
 	});
 
 	it('completes finish: VALUES — built-ins bare, saved finishes PREFIXED', () => {
@@ -181,9 +181,9 @@ describe('makeStudioCompletion', () => {
 			modifierGroups: [
 				{ name: 'mood', label: 'Canvas', tokens: ['dark', 'light'], exclusive: true },
 				{ name: 'chrome', label: 'Chrome', tokens: ['silent', 'no-footer'] },
-				{ name: 'rule', label: 'Heading rule', tokens: ['no-heading-rule'], surface: 'heading' },
+				{ name: 'heading-rule', label: 'Heading rule', tokens: ['no-heading-rule'], surface: 'heading' },
 				{ name: 'table', label: 'Table', tokens: ['table-fill'], surface: 'table' },
-				{ name: 'cards', label: 'Card spacing', tokens: ['cards-spread'], surface: 'card-row' },
+				{ name: 'cards', label: 'Card spacing', tokens: ['align-spread'], surface: 'card-row' },
 			],
 			exclusiveAxes: {},
 			modifierUsage: { silent: 200, 'no-footer': 1 },
@@ -199,8 +199,8 @@ describe('makeStudioCompletion', () => {
 			expect(labels('<!-- _class: big-number ')).toContain('silent');
 			expect(labels('<!-- _class: big-number ')).not.toContain('no-heading-rule');
 			expect(labels('<!-- _class: content ')).toContain('no-heading-rule');
-			expect(labels('<!-- _class: content ')).not.toContain('cards-spread');
-			expect(labels('<!-- _class: cards-grid ')).toContain('cards-spread');
+			expect(labels('<!-- _class: content ')).not.toContain('align-spread');
+			expect(labels('<!-- _class: cards-grid ')).toContain('align-spread');
 		});
 
 		it('turns on a content surface when the slide actually contains it', () => {
@@ -228,11 +228,11 @@ describe('makeStudioCompletion', () => {
 			const cat = [
 				{ name: 'kpi', bucket: 'evidence', description: 'KPIs', variants: ['ops'], surfaces: ['slide', 'heading'], variantSurfaces: { ops: ['card-surface'] }, inertSurfaces: ['table'] },
 			];
-			const vocab = { ...VOCAB, modifierGroups: [...VOCAB.modifierGroups, { name: 'lift', label: 'Card lift', tokens: ['lifted'], surface: 'card-surface' }] };
+			const vocab = { ...VOCAB, modifierGroups: [...VOCAB.modifierGroups, { name: 'card-lift', label: 'Card lift', tokens: ['card-lift-on'], surface: 'card-surface' }] };
 			const k = makeStudioCompletion(cat, [], [], { vocab });
 			const at = (doc: string, line = doc.split('\n')[0]) => (k(new CompletionContext(EditorState.create({ doc }), line.length, true))?.options ?? []).map((o) => o.label);
-			expect(at('<!-- _class: kpi ')).not.toContain('lifted');
-			expect(at('<!-- _class: kpi ops ')).toContain('lifted');
+			expect(at('<!-- _class: kpi ')).not.toContain('card-lift-on');
+			expect(at('<!-- _class: kpi ops ')).toContain('card-lift-on');
 			// A table on the slide does not bring back modifiers measured to do nothing here.
 			expect(at('<!-- _class: kpi \n\n| a | b |\n|---|---|\n')).not.toContain('table-fill');
 		});
@@ -240,7 +240,7 @@ describe('makeStudioCompletion', () => {
 		it('offers every group on a component with no surface data (a local component)', () => {
 			const local = makeStudioCompletion([{ name: 'mine', bucket: 'local', description: '' }], [], [], { vocab: VOCAB });
 			const r = local(new CompletionContext(EditorState.create({ doc: '<!-- _class: mine ' }), 18, true));
-			expect(r?.options.map((o) => o.label)).toContain('cards-spread');
+			expect(r?.options.map((o) => o.label)).toContain('align-spread');
 		});
 	});
 
@@ -259,7 +259,7 @@ describe('makeStudioCompletion', () => {
 			modifierGroups: [
 				{ name: 'mood', label: 'Canvas', tokens: ['dark', 'light'], exclusive: true },
 				{ name: 'insight', label: 'Insight label', tokens: ['insight-key', 'insight-why'], exclusive: true },
-				{ name: 'table', label: 'Table', tokens: ['table-plain', 'table-fill'] },
+				{ name: 'table', label: 'Table', tokens: ['no-table-stripes', 'table-fill'] },
 				{ name: 'decoration', label: 'Decoration', tokens: ['tint-corner'], follows: { 'tint-corner': ['at-tl', 'at-br'] } },
 				{ name: 'aliases', label: 'Aliases', tokens: ['mirror'], offer: false },
 			],
@@ -281,7 +281,7 @@ describe('makeStudioCompletion', () => {
 			const got = done('<!-- _class: map ');
 			expect(got).not.toContain('table-fill');
 			expect(got).not.toContain('insight-key');
-			expect(got).toContain('table-plain');
+			expect(got).toContain('no-table-stripes');
 			expect(got).not.toContain('mirror');
 		});
 
@@ -394,26 +394,28 @@ describe('front-matter registers — keys and values', () => {
 
 	it('offers the keys that had no route but knowing they exist', () => {
 		const keys = done('---\n', 4);
-		for (const k of ['fit', 'cards', 'player-motion', 'ai-lang', 'color', 'backgroundColor', 'backgroundSize']) {
+		for (const k of ['fit', 'align', 'player-motion', 'ai-lang', 'color', 'backgroundColor', 'backgroundSize']) {
 			expect(keys, `${k} missing from key completion`).toContain(k);
 		}
 	});
 
-	it('completes fit: and cards: values from the engine vocabulary', () => {
-		expect(done('---\nfit: ')).toEqual(['report', 'heal', 'trim']);
-		expect(done('---\ncards: sp')).toEqual(['center', 'stretch', 'top', 'spread']);
+	it('completes fit: and align: values from the engine vocabulary', () => {
+		expect(done('---\nfit: ')).toEqual(['report', 'heal', 'trim', 'pack']);
+		expect(done('---\nalign: ')).toEqual(['top', 'middle', 'bottom', 'spread', 'fill', 'left', 'center', 'right', 'full']);
+		// One word per axis: after an up-and-down word, only side-to-side words are offered.
+		expect(done('---\nalign: bottom ')).toEqual(['left', 'center', 'right', 'full']);
 		expect(done('---\nclaim: ')).toContain('bleed');
 		expect(done('---\ntrim-spectrum: ')).toContain('mono');
 	});
 
 	it('the spectrum keys complete one word per axis, and only the new words', () => {
 		const first = done('---\nspectrum: ');
-		for (const w of ['rainbow', 'solid', 'left', 'band', 'hairline']) expect(first).toContain(w);
+		for (const w of ['rainbow', 'solid', 'left', 'thick', 'hairline']) expect(first).toContain(w);
 		expect(first).not.toContain('on');
 		const next = done('---\nspectrum: solid ');
 		expect(next).not.toContain('duo'); // the style axis is filled
 		expect(next).toContain('left');
-		expect(next).toContain('band');
+		expect(next).toContain('thick');
 		expect(done('---\ncard-spectrum: ')).toContain('rainbow');
 		expect(done('---\ncard-spectrum: ')).not.toContain('auto');
 		expect(done('---\ncard-spectrum: ')).not.toContain('match');
@@ -437,7 +439,7 @@ describe('front-matter registers — keys and values', () => {
 	});
 
 	it('tag: keeps completing after its first word too', () => {
-		const next = done('---\ntag: plain ');
+		const next = done('---\ncard-tag: neutral ');
 		expect(next).not.toContain('none');
 		expect(next).toContain('large');
 	});
@@ -689,12 +691,12 @@ describe('makeAssetCompletion — Library photos', () => {
 	});
 
 	it('on a collage slide a bare list item offers whole photo lines, and elsewhere it does not', async () => {
-		const collage = '<!-- _class: collage -->\n\n## Site walk\n\n- te';
+		const collage = '<!-- @meta{layout=collage} -->\n\n## Site walk\n\n- te';
 		const r = await run(collage);
 		expect(r?.options.map((o) => o.label)).toEqual(['team-photo', 'my-chart']);
 		expect(r?.from).toBe(collage.length - 2);
-		expect(await run('<!-- _class: kpi -->\n\n- te')).toBeNull();
-		expect(await run('<!-- _class: collage -->\n\n---\n\n## Other slide\n\n- te')).toBeNull();
+		expect(await run('<!-- @meta{layout=kpi} -->\n\n- te')).toBeNull();
+		expect(await run('<!-- @meta{layout=collage} -->\n\n---\n\n## Other slide\n\n- te')).toBeNull();
 	});
 
 	/** The longest input each regex (`/source/flags`) was run on while `fn` ran synchronously: the trace is lifted before `fn`'s promise settles, so a regex run after an await is not seen.
@@ -736,13 +738,13 @@ describe('makeAssetCompletion — Library photos', () => {
 	});
 
 	it('an empty bullet opens no menu until Ctrl-Space, so Enter stays a newline', async () => {
-		const doc = '<!-- _class: collage -->\n\n- ';
+		const doc = '<!-- @meta{layout=collage} -->\n\n- ';
 		expect(await run(doc, false)).toBeNull();
 		expect((await run(doc, true))?.options).toHaveLength(2);
 	});
 
 	it('the whole-line option inserts the image with its alt text selected', async () => {
-		const doc = '<!-- _class: collage -->\n\n- te';
+		const doc = '<!-- @meta{layout=collage} -->\n\n- te';
 		const r = await run(doc);
 		const opt = r?.options[0];
 		let tr: { changes: { from: number; to: number; insert: string }; selection: { anchor: number; head: number } } | undefined;
@@ -760,7 +762,7 @@ describe('altFromAssetName / inCollageSlide', () => {
 		expect(altFromAssetName('---')).toBe('Photo');
 	});
 	it('finds the slide’s own _class and stops at the slide break', () => {
-		const lines = ['---', 'theme: x', '---', '<!-- _class: collage -->', '', '- a', '---', '- b'];
+		const lines = ['---', 'theme: x', '---', '<!-- @meta{layout=collage} -->', '', '- a', '---', '- b'];
 		const at = (n: number) => inCollageSlide((i) => lines[i - 1], n);
 		expect(at(6)).toBe(true);
 		expect(at(8)).toBe(false);
@@ -797,13 +799,13 @@ describe('frontMatterKeyAt — the hover over a front-matter key', () => {
 	});
 });
 
-describe('marks: completes one word per axis', () => {
-	it('after a finish word, offers the intensities and not a second finish', async () => {
+describe('chart-finish: completes one word per axis', () => {
+	it('after a finish word, offers the sources and not a second finish', async () => {
 		const { nextAxisWords } = await import('./editor-complete');
-		const words = ['pigment', 'etch', 'tone', 'muted', 'vivid'];
-		expect(nextAxisWords('marks', 'pigment ', words)).toEqual(['muted', 'vivid']);
-		expect(nextAxisWords('marks', 'vivid ', words)).toEqual(['pigment', 'etch', 'tone']);
-		expect(nextAxisWords('marks', 'etch vivid', words)).toEqual([]);
+		const words = ['pigment', 'etch', 'tone', 'ink', 'accent'];
+		expect(nextAxisWords('chart-finish', 'tone ', words)).toEqual(['ink', 'accent']);
+		expect(nextAxisWords('chart-finish', 'ink ', words)).toEqual(['pigment', 'etch', 'tone']);
+		expect(nextAxisWords('chart-finish', 'tone ink', words)).toEqual([]);
 	});
 });
 
@@ -812,10 +814,10 @@ describe('marks: completes one word per axis', () => {
 // source an EXPLICIT question (Ctrl-Space) at the end of `doc`, the way CodeMirror does, and merges what they answer.
 describe('studioCompletionSources ⇄ the Playground (one shared list)', () => {
 	const CATALOG = [
-		{ name: 'cards-grid', bucket: 'inventory', description: 'Cards', skeleton: '<!-- _class: cards-grid -->\n\n## Slide heading.\n\n- First card title\n  - Body.' },
-		{ name: 'table', bucket: 'evidence', description: 'A table', skeleton: '<!-- _class: table -->\n\n| a | b |', focusAxes: ['row', 'col', 'cell'] },
-		{ name: 'map', bucket: 'chart', description: 'A map', skeleton: '<!-- _class: map -->\n\n- California: 4' },
-		{ name: 'flowchart', bucket: 'chart', description: 'A flowchart', skeleton: '<!-- _class: flowchart -->\n\n- A -> B' },
+		{ name: 'cards-grid', bucket: 'inventory', description: 'Cards', skeleton: '<!-- @meta{layout=cards-grid} -->\n\n## Slide heading.\n\n- First card title\n  - Body.' },
+		{ name: 'table', bucket: 'evidence', description: 'A table', skeleton: '<!-- @meta{layout=table} -->\n\n| a | b |', focusAxes: ['row', 'col', 'cell'] },
+		{ name: 'map', bucket: 'chart', description: 'A map', skeleton: '<!-- @meta{layout=map} -->\n\n- California: 4' },
+		{ name: 'flowchart', bucket: 'chart', description: 'A flowchart', skeleton: '<!-- @meta{layout=flowchart} -->\n\n- A -> B' },
 	];
 	const lintVocab = buildVocab();
 	// The flowchart words come through the lint core; here it is loaded directly rather than through the site's lazy door.
@@ -828,28 +830,29 @@ describe('studioCompletionSources ⇄ the Playground (one shared list)', () => {
 		return got.flatMap((r) => (r ? r.options.map((o) => o.label) : []));
 	}
 	const FM = '---\ntitle: T\n---\n\n';
-	const FLOW = `${FM}<!-- _class: flowchart -->\n\n## Flow\n\n- Storefront => Payments\n- Payments\n- Ledger\n- Risk\n  - KYC check\n`;
+	const FLOW = `${FM}<!-- @meta{layout=flowchart} -->\n\n## Flow\n\n- Storefront => Payments\n- Payments\n- Ledger\n- Risk\n  - KYC check\n`;
 	// [what, doc, a label both editors must offer, a label neither may offer]
 	const PROBES: [string, string, string, string | null][] = [
-		['a slide directive name', `${FM}<!-- _`, '_header', null],
+		// Since the cut the record is the only setting offered after `<!-- `: never an old directive name (slice E).
+		['the record after <!--, never an old directive name', `${FM}<!-- @m`, '@meta{', '_header'],
 		['a _focusStyle value', `${FM}<!-- _focusStyle: `, 'spotlight', null],
-		['a _focus axis, narrowed by the layout', `${FM}<!-- _class: table -->\n\n<!-- _focus: `, 'row', 'item'],
+		['a _focus axis, narrowed by the layout', `${FM}<!-- @meta{layout=table} -->\n\n<!-- _focus: `, 'row', 'item'],
 		['a nested backdrop axis, never a deck key', '---\nbackdrop:\n  ', 'strength', 'title'],
 		['a mermaid keyword', `${FM}\`\`\`mermaid\nflow`, 'flowchart', null],
-		['the slot skeleton on an empty classed slide', `${FM}<!-- _class: cards-grid -->\n\n`, 'skeleton', null],
-		['a map region (the lazily loaded data source)', `${FM}<!-- _class: map -->\n\n- Fra`, 'France', null],
+		['the slot skeleton on an empty classed slide', `${FM}<!-- @meta{layout=cards-grid} -->\n\n`, 'skeleton', null],
+		['a map region (the lazily loaded data source)', `${FM}<!-- @meta{layout=map} -->\n\n- Fra`, 'France', null],
 		// Slice 3.
 		['a slide directive value', `${FM}<!-- _pagination: `, 'false', null],
 		['a note after <!--', `${FM}<!-- @sa`, '@say{', null],
 		['the slide record after <!--', `${FM}<!-- @me`, '@meta{', null],
 		['a record field inside @meta, never inside the bare spelling', `${FM}<!-- @meta{lay`, 'layout', null],
-		['a register value inside @meta', `${FM}<!-- @meta{headline=`, 'left', null],
-		['a pane key after <!--, and never a retired note key', `${FM}<!-- pa`, 'panes', 'say'],
+		['a register value inside @meta', `${FM}<!-- @meta{headline-align=`, 'left', null],
+		['a pane key inside a record, and never a retired note key', `${FM}<!-- @meta{pa`, 'panes', 'say'],
 		['a TeX command in inline math', `${FM}Growth $g = \\fr`, '\\frac', null],
 		['a TeX command in a display block', `${FM}$$\n\\sum_{i=1}^{n} \\al`, '\\alpha', null],
 		['a TeX command in a math fence', `${FM}\`\`\`math\n\\sq`, '\\sqrt', null],
-		['the insert list on a blank body line', `${FM}# Title\n\n`, '<!-- @meta{layout=} -->', '<!-- _class: -->'],
-		['the record insert, never the bare one', `${FM}# Title\n\n`, '<!-- @meta{} -->', '<!-- { } -->'],
+		['the insert list on a blank body line', `${FM}# Title\n\n`, '<!-- @meta{layout=} -->', '<!-- @meta{class=""} -->'],
+		['the record insert, never the bare one', `${FM}# Title\n\n`, '<!-- @meta{} -->', '<!-- @meta{ } -->'],
 		['the plugin fences after ```', `${FM}\`\`\``, 'functionplot', 'chart'],
 		['a flowchart name after an arrow', `${FLOW}- Storefront -> Le`, 'Ledger', 'Storefront -> Le'],
 		['a flowchart group name after an arrow', `${FLOW}- Ledger => Ri`, 'Risk', null],
@@ -894,7 +897,7 @@ describe('studioCompletionSources ⇄ the Playground (one shared list)', () => {
 	it('the retired bare record `<!-- {` completes no field in either editor (only `@meta{` is taught)', async () => {
 		for (const ed of [studio, playground]) {
 			expect(await ask(ed, `${FM}<!-- {lay`)).not.toContain('layout');
-			expect(await ask(ed, `${FM}<!-- {headline=`)).not.toContain('left');
+			expect(await ask(ed, `${FM}<!-- {headline-align=`)).not.toContain('left');
 		}
 	});
 
@@ -916,7 +919,7 @@ describe('studioCompletionSources ⇄ the Playground (one shared list)', () => {
 	});
 
 	it('the map completer loads only on a map slide', async () => {
-		const elsewhere = await ask(studio, `${FM}<!-- _class: cards-grid -->\n\n- Fra`);
+		const elsewhere = await ask(studio, `${FM}<!-- @meta{layout=cards-grid} -->\n\n- Fra`);
 		expect(elsewhere).not.toContain('France');
 	});
 });
@@ -1023,5 +1026,16 @@ describe('positionCompletionInfo', () => {
 		const out = positionCompletionInfo(view, list, option, { left: 0, right: 300, top: 0, bottom: 40 }, { left: 0, right: 1440, top: 0, bottom: 900 }, tooltip);
 		expect(out.class).toBe('cm-completionInfo-right');
 		expect(out.style).toMatch(/^top: 0px;/);
+	});
+});
+
+describe('card-tag: completes one word per axis under its renamed key', () => {
+	it('after a color word, offers the other axes and not a second color', async () => {
+		const { nextAxisWords } = await import('./editor-complete');
+		const words = ['color', 'neutral', 'bare', 'small', 'large', 'corner', 'band', 'start', 'end'];
+		const next = nextAxisWords('card-tag', 'neutral ', words);
+		expect(next).not.toContain('color');
+		expect(next).not.toContain('bare');
+		expect(next).toEqual(expect.arrayContaining(['small', 'band', 'start']));
 	});
 });

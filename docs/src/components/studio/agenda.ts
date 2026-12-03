@@ -1,6 +1,6 @@
 // The deck `agenda:` register (lib/core/resolve-agenda.js) as the Inspector reads it: ONE line, up to one
 // word per axis, written back with the default word left out and the key removed once every axis is
-// default — the `progress-rail:` shape. This MIRRORS the kernel, which the docs build cannot import (CJS
+// default — the `progress-track:` shape. This MIRRORS the kernel, which the docs build cannot import (CJS
 // with its own require); agenda.test.ts pins every word and its order to the engine's register.
 
 import { axisLineValue, parseAxisLine } from './axis-line';
@@ -9,7 +9,7 @@ export type AgendaAxis = 'style' | 'pages';
 export type AgendaWords = Partial<Record<AgendaAxis, string>>;
 
 export const AGENDA_AXES: readonly { axis: AgendaAxis; names: readonly string[] }[] = [
-	{ axis: 'style', names: ['ledger', 'circles', 'checks'] },
+	{ axis: 'style', names: ['contents', 'circles', 'checks'] },
 	{ axis: 'pages', names: ['pages', 'no-pages'] },
 ];
 
@@ -25,7 +25,7 @@ export const parseAgenda = (value: string): AgendaWords => parseAxisLine(AGENDA_
 export const agendaValue = (words: AgendaWords): string => axisLineValue(AGENDA_AXES, words, true);
 
 const LABELS: Record<string, string> = {
-	ledger: 'Ledger', circles: 'Circles', checks: 'Checks',
+	contents: 'Contents', circles: 'Circles', checks: 'Checks',
 	pages: 'Page numbers', 'no-pages': 'No page numbers',
 };
 export const agendaLabel = (word: string): string => LABELS[word] ?? word;

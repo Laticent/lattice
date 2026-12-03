@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PREVIEW_FONT_GATE_MS } from '../../lib/core/preview-font-gate.mjs';
+import { stubMermaidRuntime } from './mermaid-stub';
 import { routeHolds } from './route-hold';
 
 // ── THE PREVIEW FRAME MUST NOT RE-SOLVE ITS LAYOUT ON THE FONT SWAP ───────────────
@@ -50,7 +51,7 @@ const DECK = `---
 theme: indaco
 ---
 
-<!-- _class: list -->
+<!-- @meta{class=list} -->
 
 \`Reach\`
 
@@ -65,7 +66,7 @@ theme: indaco
 
 ---
 
-<!-- _class: cards-grid -->
+<!-- @meta{class=cards-grid} -->
 
 \`Operating picture\`
 
@@ -163,9 +164,7 @@ async function measure(page: import('@playwright/test').Page, faces: { mode: 'sl
 		return route.continue();
 	});
 	await page.route(/fonts\.googleapis|fonts\.gstatic/, (route) => route.fulfill({ contentType: 'text/css', body: '' }));
-	await page.route(/mermaid.*\.js($|\?)/, (route) =>
-		route.fulfill({ contentType: 'text/javascript', body: 'window.mermaid={initialize(){},run(){},render(){return{svg:""}}};' }),
-	);
+	await stubMermaidRuntime(page);
 
 	await page.addInitScript(`(${sampler.toString()})(${SAMPLE_MS})`);
 	await page.addInitScript(

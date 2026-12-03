@@ -1,13 +1,13 @@
-# LFM Diagnostic Protocol 1.1
+# LFM Diagnostic Protocol 1.0
 
 <!-- spec-parts
-schema: none: the finding shape is stated in §1
+schema: spec/diagnostics.schema.json
 reference: lib/authoring/lint-core.js
-tests: test/unit/authoring/diagnostics-registry.test.js
+tests: test/unit/authoring/diagnostics-registry.test.js test/unit/authoring/diagnostics-schema.test.js
 -->
 
-**Status:** Draft · **Version:** 1.1 · **Date:** 2026-10-08 · **Owner:** @saden1
-**Companion to:** [`LFM-1.0.md`](./LFM-1.0.md) (conformance level **L2**)
+**Status:** Draft, for the owner's ratification at Lattice 1.0 · **Version:** 1.0 · **Date:** 2026-11-27 · **Owner:** @saden1
+**Companion to:** [`LFM-1.0.md`](./LFM-1.0.md) (the **Diagnostics** profile, LFM §1) · **Follows:** [How the Lattice specs version and extend](./EXTENDING-1.0.md)
 
 A conformant LFM document is always valid Markdown (§ LFM L0), so LFM
 diagnostics are never *parse errors*. They are **authoring findings**:
@@ -21,7 +21,7 @@ findings and quick-fixes — in an editor, a CI check, a PR bot, or a host like
 GitHub. This protocol is the foundation of a future LFM Language Server (§6).
 
 The reference implementation is `lib/authoring/lint-core.js` (pure, fs-free,
-shared by the CLI `tools/lint-deck.js`, the engine's `validate()`, and the
+shared by the CLI `lattice lint` (`lib/cli/lint-deck.js`), the engine's `validate()`, and the
 browser panels in the Studio and the Playground). This document *publishes* that implementation's
 contract; the contract, not the implementation, is the standard.
 
@@ -46,22 +46,58 @@ A diagnostic is a JSON object:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `slide` | integer | yes | 1-based slide number, matching the preview's "Slide N" and edit markers. `0` for a deck-wide finding sourced from front matter. |
+| `slide` | integer | yes | 1-based slide number, matching the preview's "Slide N". `0` for a deck-wide finding, including every finding sourced from front matter. |
 | `rule` | string | yes | A stable ID from the registry (§3). Tools key suppression and docs links off this. |
 | `severity` | string | yes | `error`, `warning`, `info` or `suggestion` (§2). |
-| `classToken` | string | yes | The `_class` component or modifier token, or front-matter value, the finding concerns. |
-| `line` | string | yes | The offending source line (trimmed) or the `_class`/front-matter directive line, for locating and display. |
 | `message` | string | yes | Human-readable explanation of *what* and *why it matters*. |
-| `fix` | string | yes | Author-facing guidance — the canonical correct shape. |
-| `autofixable` | boolean | no | `true` when a deterministic automatic fix exists (§4). Absent means no automatic fix; apply `fix` by hand. |
+| `classToken` | string | no | The token the finding is about: a component, a modifier, a record field, a front-matter key or a value. Absent when the finding is about the slide or the deck as a whole. |
+| `line` | string | no | The offending source line (trimmed), for locating and display. Absent for a finding about a whole slide or deck. |
+| `fix` | string | no | Author-facing guidance: the correct shape, in words. |
+| `autofixable` | boolean | no | `true` when a deterministic automatic fix exists (§4). Absent means no automatic fix. |
+| `replace` | object | no | `{ "from": string, "to": string }`: the fix as data, a substring of `line` and what replaces it. Present on a did-you-mean finding. |
+| `didYouMean` | string | no | The nearest known name, for a misspelling. |
+| `replacement` | object | no | `{ "from": string, "to": string }`: for a renamed or retired key, the old key and the new one, so a tool renames the key without parsing `message`. |
+| `col` | integer | no | 0-based column in `line` where the offending text starts. |
+| `span` | string | no | The offending text inside `line`. |
+| `chunkLine` | integer | no | 0-based line, within the slide's source, where an autofix starts. |
+| `shapeChange` | boolean | no | `true` when applying the fix changes how an existing deck renders. |
+| `file` | string | no | The file the finding is in, when a tool lints several. |
 
-> **Location note (v1):** v1 locates a finding by `slide` + `line` (the text of
-> the offending line, scoped to the slide). A future minor version MAY add a
-> precise `range` (`{ start, end }` line/column) for editors that want
-> character-level squiggles; tools MUST treat an absent `range` as "highlight
-> the matching `line` within `slide`."
+A finding MAY carry other fields; a reader MUST ignore a field it does not know and MUST keep it when it passes the
+finding on ([EXTENDING §5](./EXTENDING-1.0.md)). A field with a prefix (`acme.score`) belongs to the tool of that
+name.
+
+> **Location (1.0):** a finding is located by `slide` and `line` (the text of the offending line, scoped to the
+> slide), with `col` and `span` where the producer knows them. A minor version MAY add a precise `range`
+> (`{ start, end }`, line and column); a tool MUST treat an absent `range` as "highlight the matching `line` within
+> `slide`." A slide number is a position, not an identity: it changes when slides move.
+
+### 1.1 The report
+
+A tool that reports on a whole deck (a CLI, a CI check, an agent tool) returns one JSON object:
+
+```jsonc
+{
+  "version": "1.0",                                   // this protocol's version
+  "scope": { "files": ["deck.md"], "slides": "all" }, // what was checked
+  "coverage": { "profiles": ["core", "presentation", "notation", "lens", "timing"] },
+  "findings": [ /* §1 findings */ ]
+}
+```
+
+`coverage.profiles` names the LFM parts whose rules the tool ran. **An empty `findings` list means clean only for what
+`scope` and `coverage` name**: a part the tool did not run is unknown, never a pass. A tool that skipped a rule it
+would otherwise run (a rule that needs a browser, say) MUST list it in `coverage.skipped`, an array of
+`{ "rule": string, "why": string }`, or `{ "tier": string, "why": string }` for a whole group of rules it left out. A reader MUST refuse a report whose major version it does not know.
+
+The reference CLI, `lattice lint --json` (`npm run lint:deck -- --json` in a checkout), emits this report, with four
+counts beside it (`files`, `errors`, `warnings`, `suggestions`) and `reviewFindings`, the review tier (§3.9). It lists the
+`review` tier in `coverage.skipped` when that tier is off, and always lists `fit`, the browser-based fit checks, which run only in its text report (`--fit`). Its schema is
+[`spec/diagnostics.schema.json`](./diagnostics.schema.json).
 
 ## 2. Severities
+
+A reader that meets a severity this list does not name MUST treat it as `info`, so a later minor can add one.
 
 - **`error`** — the slide will render visibly wrong (a slot inherits the wrong
   weight, a grid row splits, a required slot renders empty). Authors SHOULD
@@ -91,6 +127,13 @@ The published namespace convention going forward is `lfm/<rule>`; the bare IDs
 below are the canonical identifiers the reference implementation emits, and
 `lfm/<rule>` is the equivalent qualified form a host MAY present.
 
+**A rule from outside this registry** carries a prefix naming its owner: `acme/slide-too-long`. An unprefixed ID
+is this registry's. **A renamed rule keeps its old ID** as a retired alias, listed with the ID that replaced it, so a
+tool that suppresses the old ID keeps working; renaming a rule is a minor version, never a break. Some IDs still
+carry a front-matter key's old name (`unknown-mode`, `unknown-lift`, `unknown-corners`, `unknown-headline`): they are
+renamed with their keys before Lattice 1.0 (owner, #3531 D2, relayed by the agent-native desk), and from 1.0 on a
+rename keeps the old ID as an alias.
+
 **The registry is complete.** Every rule ID the reference implementation can
 emit is listed here, and every ID listed here is one it emits.
 `test/unit/authoring/diagnostics-registry.test.js` reads the reference
@@ -110,14 +153,16 @@ distinct, stable ID.
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `unknown-class` | warning | ✓ | A `_class` token that is not a known component or modifier, or one that was renamed. Carries a did-you-mean. |
+| `unknown-class` | warning | ✓ | A word in a record's `layout` or `class` that is not a known component or modifier, or one that was renamed. Carries a did-you-mean. |
 | `agenda-empty` | warning | — | An `agenda` slide with no list, in a deck with fewer than two shown `divider` slides, so the engine has nothing to fill it from and it renders as a heading over an empty slide (`lib/core/agenda-autofill.js`). |
-| `agenda-retired-style` | warning | ✓ | An `agenda` slide naming the retired `rail` or `cards` style; it renders as the default ledger. The fix rewrites `rail` to `circles` and removes `cards`. |
+| `agenda-retired-style` | warning | ✓ | An `agenda` slide naming the retired `rail` or `cards` style; it renders as the default contents style. The fix rewrites `rail` to `circles` and removes `cards`. |
 | `conflicting-variants` | warning | — | Two tokens on one slide from an axis that takes one value at a time (two variants, two finishes); only one wins. |
-| `block-unsupported` | warning | — | An editorial modifier (`insight-*`, `no-note`) on a layout that has nothing for it to act on. |
+| `block-unsupported` | warning | — | An editorial modifier (`insight-*`, `no-note`) on a layout that has nothing for it to act on, or an authored `> …` on a layout that takes no closing beat (the anchors: title, closing, divider, topic). |
+| `quote-note` | warning | — | On a `quote`, the second paragraph after the quotation reads as a role line (no sentence-ending mark): it renders as the slide's below-note, not as part of the attribution. |
 | `list-modifier-inert` | warning | — | On a list slide, a counter word that does nothing: `lettered`/`roman`/`bullet` without `principles`, or `numbered`, which retired from `list` in W2 (2026-11-19): the `1.` marker numbers the rows in every register, so a `-` list is told to switch to `1.`. |
 | `list-depth-unsupported` | warning | — | A list shape the slide's layout was not designed for: a list nested deeper than the levels its manifest's list slots declare (a sublist under an `agenda` section), or a second top-level list after a line of prose with no heading between them (an aside). `content` and `list` are prose layouts and take any list; a list in a blockquote or raw HTML is skipped. Fix: fold it into the line above, or give it its own `content` slide. |
 | `card-style-inline-title` | error | ✓ | `- **Title.** body` (or ordered `1. **Title.** body`) on a card-style or ledger layout (agenda, kpi, list-steps, …) — the body inherits the parent `li` bold. Fix: nested `- Title` / `  - body`, keeping the author's marker. |
+| `bold-lead` | error / warning | ✓ | A `**bold**` lead on a layout whose item lead is its title, label, term or value (a card, ledger or slot layout, `inventory`, `glossary`, `math matrix`), or a `math theorem` card labeled `> **Theorem.**`. Bold is emphasis, never structure (W3). An error where the render moved: a delimited `- **Title.** body` (the bold run ends in `.` `:` `?` `!` or the rest opens with a separator) now renders as one title, and on a tag or value layout (`decision`, `compare-prose`, `split-compare`, `kpi`, `stats`) `- **A** rest` now tags or values the whole line. A warning where it renders the same: a wholly bold lead, or a bold title followed only by pills or chips. Fix: `- Title` with the rest nested as the first body line, or `> ### Theorem.` for a theorem card. Not reported: a bold word that opens a phrase (`- **Faster** onboarding`), a bold run over a nested body on other layouts, `***bold italic***`, and anything in a code fence or an HTML comment. |
 | `ledger-inline-title` | — | — | **Deprecated (2026-11-19), no longer emitted.** It reported the unordered inline-bold shape on a ledger layout and autofixed it to `1. Name` / `   - body`. The list contract (W2) makes the marker irrelevant on those layouts, so the inline bold title is now `card-style-inline-title`, with either marker. |
 | `list-steps-inline-body` | warning | ✓ | A `list-steps` step with its title and body on one step line (`1.` or `-`), joined by a dash — the whole line renders as the bold title. Autofixes to `1. Title` / `   - Body` (or `- Title` / `  - Body`, keeping the marker). |
 | `chart-list-split-quote` | warning | ✓ | A `>` at the left margin between two items of a chart's list. It ends the list, so every row after it drops out of the chart. On a chart that reads a row's `>` (flowchart, state-chart and the 13 detail charts) the fix indents a one-line quote under the item above, where it becomes that row's description (a quote of several lines gets no machine fix: indent each line by hand); on a list chart that reads no detail under its rows there is no machine fix. |
@@ -147,18 +192,18 @@ distinct, stable ID.
 | `collage-hint` | warning | — | A trailing hint span after a `collage` photo that is not `hero`, one focal word (`top`, `bottom`, `left`, `right`, `center`) and a ratio such as `3:2`; the whole span is ignored and nothing is drawn for it. |
 | `collage-tail` | warning | — | Text after a `collage` photo that is not a clean hint span; a collage draws no per-photo text, and any hint on that line is ignored. |
 | `collage-hero-dup` | warning | — | More than one `collage` photo marked `hero`; only the first counts. |
-| `track-directive` | warning | — | A bare `track:` (deck-wide from that slide on) where `_track:` was meant, `_track` on a slide that is not `topic` or on `topic fact`, a track with fewer than two labels (none is drawn), or a track with no current topic. |
+| `track-directive` | warning | — | A record's `track` with `carry` (it runs on to every later slide) where one slide was meant, a `track` on a slide that is not `topic` or on `topic fact`, a track with fewer than two labels (none is drawn), or a track with no current topic. |
 | `track-list` | warning | — | A list on a `topic` slide, which shows as plain content; the track is built from the section's headings. |
 | `focus-spec` | warning | — | A malformed `_focus` directive; it silently does nothing at render. |
 | `focus-style` | warning | — | A `_focusStyle` value that is not `spotlight`, `ring`, `list-fill`, `blur` or `highlight`. |
 | `focus-steps` | warning | — | A `_focusSteps` step that is not a valid `_focus` spec (only the first bad step is reported). |
 | `focus-with-steps` | warning | — | A slide carries both a static `_focus` and a `_focusSteps` walk; the walk wins and the `_focus` is ignored. |
-| `one-stepping-directive` | error | — | A slide carries both `_build` and `_focusSteps` (a deck-wide `build:` counts; `_build: none` opts out). A slide takes one stepping directive (engineering/decisions/2026-11-09-steps-as-a-behavior.md §1). |
+| `one-stepping-directive` | error | — | A slide's record sets both `build` and `focus-steps` (a deck-wide `build:` counts; `build=none` opts out). A slide takes one stepping setting (engineering/decisions/2026-11-09-steps-as-a-behavior.md §1). |
 | `unknown-map-region` | warning | — | A `map` list item whose lead name the basemap can't resolve. Carries a did-you-mean against the basemap vocabulary. |
 | `map-highlight-implied` | info | — | A `map highlight` slide whose values are labels (or absent), so the data already fills it by category and the class says nothing. |
 | `trail-budget` | warning | — | A word in an `authority-chain trail` column too long for the column, which squeezes the others. |
 | `tag-budget` | warning | — | On `decision` and `compare-prose` (not `axis`), a card tag long enough to wrap, or a band label long enough to run past two lines, which grows every tag on the slide and pushes the cards down. |
-| `tag-alias` | info | — | `banner-tag`, the old name for `tag-band`. |
+| `tag-alias` | info | — | `banner-tag`, the old name for `card-tag-band`. |
 | `empty-section` | warning | — | A divider straight after another divider, so the section before it holds no slide, its mark on the section rail never lights, and the first rail a reader sees can say `2 / 4`. |
 | `label-set-above-body` | warning | — | A label list naming key entries, placed above the chart: there it names the axes instead of relabeling the key, or shows as text if it has more items than the chart has axes. |
 | `label-set-unbound` | warning | — | A bracketed label list that relabels nothing: on a component with no key, an entry that is not one of the component's key members, or a key named twice (the last wins). |
@@ -170,7 +215,7 @@ distinct, stable ID.
 | `markup-unsure` | warning | — | Raw HTML a browser may build differently from how the preview's reader reads it (an unclosed comment, HTML inside `<svg>` or `<math>`, a `<select>`, a `<noscript>`): the preview asks the browser's own parser there. |
 | `code-record` | warning | — | An `@code{…}` record above a fence that does not read: an unknown word, a bad line range, a width out of range. The render ignores what it cannot read. |
 | `code-record-orphan` | warning | — | An `@code{…}` record line with no fence after it, so it configures nothing and renders as inline code. |
-| `code-line-range` | warning | — | A line reference past the end of its code block: `focus=` or `mark=` in a record, or a slide's `_focus: line` against its first fence. It marks nothing. Not checked on a formatted block, whose lines the formatter decides. |
+| `code-line-range` | warning | — | A line reference past the end of its code block: `focus=` or `mark=` in a record, or a record's `focus=line …` against the slide's first fence. It marks nothing. Not checked on a formatted block, whose lines the formatter decides. |
 | `code-format-unsupported` | warning | — | A block whose own `@code{…}` record asks for `format` in a language no formatter reads; it keeps its text. |
 
 ### 3.2 Fit and capacity
@@ -184,7 +229,6 @@ distinct, stable ID.
 | `spot-scale` | warning / info | — | A `scale-*` or `venue-*` class on some slides only, so type size jumps between slides. |
 | `code-line-clipped` | info | — | A code line wider than the pane it renders into, so its end is cut off. |
 | `pane-layout` | warning | — | A pane layout that does not lay out as written: set deck-wide or for a run of slides, fewer than two or more than two panes, a ratio that is not a class name, off the 25–75 grid in 5% steps, or more than one ratio, both `columns` and `rows`, a `###` above the title, or a class token, slide layout or modifier a pane cannot use. |
-| `pane-syntax` | warning | — | The old pane syntax (`<!-- panes: -->`, `<!-- pane: -->`), which still works but may be removed. |
 | `pane-title` | suggestion | — | A pill or label above a pane title that joins the title on one line. |
 | `pane-insight` | warning | — | More than one Key Insight on a panes slide; they all show together below the panes. |
 | `pane-arrange` | suggestion | — | Panes that will render reoriented, or split into one slide per pane, rather than as written. |
@@ -217,6 +261,7 @@ distinct, stable ID.
 | `bracket-list-closed-early` | warning | — | An extra `]` that closes a bracketed list early, so it shows as plain text. |
 | `mixed-spelling` | warning | ✓ | A word spelled two ways in one deck's inline notation; the autofix rewrites it to the spelling the deck uses most. |
 | `typed-shape-glyph` | warning | — | A typed glyph (`✓`, `→`, `●`) doing the job of a drawn shape (HARD RULE #29); the fix names the modifier or mark that draws it. |
+| `uncovered-glyph` | warning | — | A character no font Lattice ships draws (CJK included), so each computer draws it with its own fonts and the PDF changes from machine to machine. |
 
 ### 3.4 Front matter: unknown or retired values
 
@@ -225,48 +270,51 @@ distinct, stable ID.
 | `unknown-finish` | warning | ✓ | A front-matter `finish:` value that isn't a known register — the deck ignores it and draws no backdrop. |
 | `unknown-plugin` | warning | ✓ | A name in the front-matter `plugins:` import list that no plugin has — the list only adds, so the deck would silently load nothing for it. |
 | `plugin-fence-attributes` | warning | — | Words after a zip plugin's fence name (```` ```gantt title="Q3" ````). A plugin's fence is handed its text only, so they are ignored today and may take on a meaning later. |
-| `unknown-mode` | warning | ✓ | A `mode:` value the engine does not know; the deck uses `boardroom`. |
+| `unknown-drawing` | warning | ✓ | A `drawing:` value the engine does not know; the deck uses `clean`. |
 | `unknown-preset` | warning | ✓ | A `preset:` name the engine does not know; no preset applies. |
 | `unknown-fit` | warning | — | A `fit:` value the engine does not know; the deck uses `heal`. |
 | `unknown-split` | warning | ✓ | A `split:` value the engine does not know; the deck uses `headings`. |
 | `unknown-claim` | warning | ✓ | A `claim:` value the engine does not know; the deck uses `framed`. |
-| `unknown-stamp` | warning | ✓ | A `stamp:` value the engine does not know; markers use the `tab` shape. |
-| `unknown-tone` | warning | ✓ | A `tone:` value the engine does not know; markers use the `rail` shape. |
-| `unknown-rule` | warning | ✓ | A `rule:` value the engine does not know; headings keep the default underline. |
+| `unknown-stamp-shape` | warning | ✓ | A `stamp-shape:` value the engine does not know; markers use the `tab` shape. |
+| `unknown-status-shape` | warning | ✓ | A `status-shape:` value the engine does not know; markers use the `stripe` shape. |
+| `unknown-heading-rule` | warning | ✓ | A `heading-rule:` value the engine does not know; headings keep the default underline. |
 | `unknown-inline-code` | warning | ✓ | An `inline-code:` value the engine does not know; pills and marks keep rendering. |
 | `unknown-font-embedding` | warning | — | A word in the deck's `font-embedding:` line that is not `exact`, `used`, `full` or `system` (alone or with an `-emoji` suffix); the exports ignore it. |
-| `key-renamed` | error | ✓ | A deck key renamed with no alias, one row per rename in `KEY_RENAMES` (lib/authoring/lint-core.js): `paginate:` → `pagination:`, `fonts:` → `font-embedding:` and `guards:` → `fit:` (`strict` becomes `trim`; any other value, the default, drops the line). The engine reads only the new key. The fix renames the key and keeps the value; when the deck also sets the new key and it decides, it deletes the old line; when the new key is there but decides nothing (empty, a comment, or for `font-embedding:` no tier), there is no fix, because either edit would lose the words. |
+| `key-renamed` | error | ✓ | A deck key renamed with no alias, one row per rename in `KEY_RENAMES` (lib/authoring/lint-core.js): `paginate:` → `pagination:`, `fonts:` → `font-embedding:`, `guards:` → `fit:` (`strict` becomes `trim`; any other value, the default, drops the line), `cover:` → `cover-layout:`, and `logo-finish:`, whose words fold into `logo:` after the file (when `logo:` is set, the fix first adds the words its axes lack, then deletes the old line). The engine reads only the new key. The fix renames the key and keeps the value; when the deck also sets the new key and it decides, it deletes the old line; when the new key is there but decides nothing (empty, a comment, or for `font-embedding:` no tier), there is no fix, because either edit would lose the words. |
 | `unknown-images` | warning | — | A word in the deck's `images:` line that is not `optimized`, `original` or a JPEG quality from 1 to 100; the exports ignore it. |
 | `unknown-eyebrow` | warning | ✓ | An `eyebrow:` value the engine does not know; eyebrows render as the bare label. |
-| `unknown-headline` | warning | ✓ | A `headline:` value the engine does not know; each layout keeps its own alignment. |
-| `unknown-corners` | warning | — | A `corners:` value the engine does not know; corners render square. |
-| `unknown-lift` | warning | ✓ | A `lift:` value the engine does not know; cards render flat. |
+| `unknown-headline-align` | warning | ✓ | A `headline-align:` value the engine does not know; each layout keeps its own alignment. |
+| `unknown-slide-corners` | warning | — | A `slide-corners:` value the engine does not know; corners render square. |
+| `unknown-card-lift` | warning | ✓ | A `card-lift:` value the engine does not know; cards render flat. |
 | `unknown-venue` | warning | ✓ | A `venue:` value the engine does not know; the deck renders at the designed size. |
+| `handheld-chrome-hidden` | info | — | A square, portrait or story deck read in a hand (the phone venue by default, or `venue: phone` / `tablet`) that writes `footer:` or `header:`: a phone page hides that running text, so only chart, code and math pages show it. `venue: laptop` or the deck class `with-footer` / `with-header` keeps it. |
 | `typography-style-override` | warning | — | The deck's own `style:` re-points a face or voice token the `typography:` set owns (`--font-display`, `--font-body`, `--eyebrow-*`, `--chart-text-face`, `--chart-figure-face`), so the set's audit no longer covers the deck. |
-| `unknown-marks` | warning | ✓ | A `marks:` value the engine does not know (including the retired `off` and `etching`); the deck wears the default finish. Also a second word on an axis already filled. |
-| `marks-source-needs-tone` | warning | — | A `marks:` source (`ink`, `accent`) under a finish other than `tone`. Only tone draws one hue, so the word changes nothing; write `marks: tone ink`, or drop the word. |
-| `unknown-cards` | warning | ✓ | A `cards:` value the engine does not know; each layout keeps its own card spacing. |
+| `unknown-chart-finish` | warning | ✓ | A `chart-finish:` value the engine does not know (including the retired `off` and `etching`); the deck wears the default finish. Also a second word on an axis already filled. |
+| `unknown-color-intensity` | warning | ✓ | A `color-intensity:` value other than `muted` or `vivid`; the deck wears `muted`. |
+| `chart-finish-source-needs-tone` | warning | — | A `chart-finish:` source (`ink`, `accent`) under a finish other than `tone`. Only tone draws one hue, so the word changes nothing; write `chart-finish: tone ink`, or drop the word. |
 | `unknown-backdrop` | warning | ✓ | A `backdrop:` word that is neither a strength nor a mask, or a second word for an axis already set. |
-| `unknown-tag` | warning | ✓ | A `tag:` word the engine does not know, or a second word for an axis already set. |
-| `unknown-<axis register>` | warning | ✓ | A family: one ID per axis register (`unknown-spark`, `unknown-cover`, the three spectrum keys `unknown-spectrum`, `unknown-card-spectrum` and `unknown-trim-spectrum`, and one per register a plugin declares, such as `unknown-icon`). An unknown word, or a second word for an axis already set. |
-| `unknown-<setting>` | warning | ✓ | A family: one ID per key whose value list the deck-settings table holds (`lib/core/deck-settings.js`, `generic: true`): `unknown-theme`, `unknown-size`, `unknown-motion`, `unknown-motion-style`, `unknown-motion-speed`, `unknown-player-motion`, `unknown-glossary`, `unknown-typography`, `unknown-logo-finish` (an axis register: a word outside the vocabulary, or two words on one axis). A value the key's reader does not accept; the deck uses the default (for `theme:`, the command line refuses it). |
+| `unknown-card-tag` | warning | ✓ | A `card-tag:` word the engine does not know, or a second word for an axis already set. |
+| `unknown-<axis register>` | warning | ✓ | A family: one ID per axis register (`unknown-align`, `unknown-spark`, `unknown-cover-layout`, the three spectrum keys `unknown-spectrum`, `unknown-card-spectrum` and `unknown-trim-spectrum`, and one per register a plugin declares, such as `unknown-icon`). An unknown word, or a second word for an axis already set. |
+| `unknown-<setting>` | warning | ✓ | A family: one ID per key whose value list the deck-settings table holds (`lib/core/deck-settings.js`, `generic: true`): `unknown-theme`, `unknown-size`, `unknown-motion`, `unknown-motion-style`, `unknown-motion-speed`, `unknown-player-motion`, `unknown-glossary`, `unknown-typography`. A value the key's reader does not accept; the deck uses the default (for `theme:`, the command line refuses it). |
 | `unknown-key` | warning | ✓ | A top-level front-matter key that no reader reads and no plugin declares; the deck ignores the whole line. Carries a did-you-mean. |
+| `lfm-version` | error | — | The deck's `lfm:` line (LFM 1.0 §2.1). An error when it names a major version this tool does not read, and when it is not a version (`lfm: one`): every reader refuses to render the deck rather than read it as LFM 1.0 (EXTENDING §6). |
 | `duplicate-key` | warning | — | A top-level front-matter key written more than once (`key :` counts). The last line wins, as in the engine and in YAML; each earlier line is ignored. A render-target key (`fluid`, `player`, `present`, `read`) is read as a union instead, and the message says so. |
 | `unknown-treatment` | warning | ✓ | A `tint-*` or `mark-*` class token that `lib/base/base.treatments.css` does not paint. |
 | `treatment-placement` | warning | — | `tint-corner` or `tint-edge` without a placement it accepts (`at-tl` … for a corner, `at-top` … for an edge), so it paints nothing. |
-| `thin-card-no-ink` | warning | — | An `image spotlight` card under 60% opaque with no `image-card-light` or `image-card-dark` on the slide or the deck's `image-card:` line, so the theme's own ink is read against the photo and can vanish. Raise the backing or name an ink; the Studio's Card backing slider picks one from the photo. |
-| `image-card-renamed` | error / warning / info | ✓ | An image card's old per-slide class. `card-*` (`card-soft`, `card-o65`, `card-sm`, `card-regular`, `card-float`) and `ink-light` / `ink-dark` are an error on any slide; `band` is an error on any `image` slide, and `at-*` is one on an `image` slide with no `tint-corner` or `tint-edge` (the slide's own or the deck's `class:`). Each names its `image-card-<word>` class, and the fix rewrites it. Beside a tint, `at-*` still places the tint but no longer moves the card: a warning on a `spotlight` or `statement` slide, info on one that names no composition, whose fix adds the card's word next to it (`at-tr image-card-top-right`); with two `at-*` words the finding carries no fix, because the stylesheet, not the author, picked the card's corner. `compact` on an `image` slide without `image-card-compact` still tightens the slide's spacing but no longer the card: a warning on a slide that names `spotlight` or `statement`, info on one that names no composition (the engine picks it from the photo, which lint cannot see), and nothing on `clean`, `split` or `gallery`, which have no card. The fix adds `image-card-compact` so the slide renders as before. |
+| `thin-card-no-ink` | warning | — | An `image full-bleed` card under 60% opaque with no `image-card-light` or `image-card-dark` on the slide or the deck's `image-card:` line, so the theme's own ink is read against the photo and can vanish. Raise the backing or name an ink; the Studio's Card backing slider picks one from the photo. |
+| `image-card-renamed` | error / warning / info | ✓ | An image card's old per-slide class. `card-*` (`card-soft`, `card-o65`, `card-sm`, `card-regular`, `card-float`) and `ink-light` / `ink-dark` are an error on any slide; `band` is an error on any `image` slide, and `at-*` is one on an `image` slide with no `tint-corner` or `tint-edge` (the slide's own or the deck's `class:`). Each names its `image-card-<word>` class, and the fix rewrites it. Beside a tint, `at-*` still places the tint but no longer moves the card: a warning on a `full-bleed` or `statement` slide, info on one that names no composition, whose fix adds the card's word next to it (`at-tr image-card-top-right`); with two `at-*` words the finding carries no fix, because the stylesheet, not the author, picked the card's corner. `compact` on an `image` slide without `image-card-compact` still tightens the slide's spacing but no longer the card: a warning on a slide that names `full-bleed` or `statement`, info on one that names no composition (the engine picks it from the photo, which lint cannot see), and nothing on `clean`, `split` or `gallery`, which have no card. The fix adds `image-card-compact` so the slide renders as before. |
 | `unknown-color-mode` | warning | ✓ | A `color-mode:` value the engine does not know; the deck uses the theme's default colors. |
 | `unknown-delivery` | warning | ✓ | A `delivery:` value the engine does not know; the deck uses `restrained`. |
 | `unknown-pace` | warning | ✓ | A `pace:` value the engine does not know; playback uses each viewer's own setting. |
-| `unknown-debug-facet` | warning | — | A word in a front-matter `debug:` value or a `<!-- _debug: -->` directive that the engine does not know; the overlay falls back to on-hover. |
+| `unknown-debug-facet` | warning | — | A word in a front-matter `debug:` value or a record's `debug` field that the engine does not know; the overlay falls back to on-hover. |
 | `deck-wide-component` | warning | — | A component named in the deck-wide `class:` register (every slide would become it), or a class `color-mode:` overrides. Ignored. |
 | `bad-render-target-value` | warning | — | A render-target setting that is neither on nor off; the export treats it as off. |
 | `nested-render-target-key` | warning | — | An indented render-target key that the export still reads as the deck setting. |
-| `marks-renamed` | info | — | `chart-finish:` or a `chart-finish-*` slide class, the old spelling of `marks:` / `marks-*`. It still renders; when a deck sets both keys, `marks:` wins. |
+| `marks-split` | error | ✓ | The old `marks:` key, which split into `chart-finish:` (finish and tone's source) and `color-intensity:` (muted, vivid); the engine reads neither from it. The fix writes the new lines in its place, leaving out an intensity the deck already sets with `color-intensity:`. A deck that also sets the old `chart-finish:` rendered `marks:` before the split, so the fix first deletes that line and then splits `marks:`. A `marks:` written as a YAML block list has no fix. Also an intensity word under `chart-finish:` (the spelling before #2887), which sets nothing; the fix moves it to `color-intensity:`, or drops it when that key already decides. An old `marks-*` or `chart-finish-muted` / `-vivid` slide class is an `unknown-class` error whose fix writes the new class. |
 | `retired-backdrop-key` | warning | — | The retired multi-line `backdrop:` block, which is no longer read. |
-| `retired-spectrum-key` | error | ✓ | `spectrum-edge:`, `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:` or `spectrum: on`, which no longer render (LFM-1.1 §2.3). The fix moves each word onto `spectrum:`, `card-spectrum:` or `trim-spectrum:` (`auto` and the trim's `on`, which copied the slide edge, become the style the deck was showing; the trim's `off` / `restrained` become `quiet` / `mono`) and deletes the old keys. |
-| `retired-logo-key` | warning | ✓ | `logo-style:` (now `logo-finish:`), `logo-on:`, `logo-x:`, `logo-y:` or `logo-scale:`, which no longer render. The fix folds them into one `logo-finish:` line (`title`, a size word, the nearest of six placements) and deletes them. |
+| `retired-spectrum-key` | error | ✓ | `spectrum-edge:`, `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:` or `spectrum: on`, which no longer render (LFM-1.0 §4.2). The fix moves each word onto `spectrum:`, `card-spectrum:` or `trim-spectrum:` (`auto` and the trim's `on`, which copied the slide edge, become the style the deck was showing; the trim's `off` / `restrained` become `quiet` / `mono`) and deletes the old keys. |
+| `retired-logo-key` | warning | ✓ | `logo-style:`, `logo-on:`, `logo-x:`, `logo-y:` or `logo-scale:`, which no longer render. The fix folds them into the `logo:` line after the file (`title`, a size word, the nearest of six placements, `brand plate`) and deletes them. |
+| `unknown-logo` | warning | ✓ | A `logo:` line reads its axis words at its two ends and the file between them. The rule flags a short last file part with no extension, which is usually a misspelled word the engine reads into the file name; a capitalized word at an end, which is usually part of a file name (`Brand Mark.svg`); or two words on one axis. A `data:` URI is never flagged. The fix offers the nearest word when one is close. |
 | `retired-form-key` | warning | — | `form: off`, which no longer works; slides now show the title band and progress bar. |
 | `retired-form-token` | warning | — | The retired `no-form` class token. |
 | `autosplit-retired` | error / suggestion | — | `autosplit:`, which no longer controls splitting. An error for `off` at a size that splits anyway; otherwise a suggestion (the line is stale). |
@@ -281,7 +329,7 @@ distinct, stable ID.
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
 | `note-key-retired` | error / warning | — | An old note key, which the engine no longer reads, so the line reaches nothing: a `say:` or `caption:` comment (now `@say`), a `describe:` comment (now `@alt`), a `reader:` comment (now `@handout`), or a front-matter `say:` / `captions:` map (each line now `@say` on its slide), all errors; a lowercase `note:` comment (now `@note`) is a warning, because it is also how an author opens a comment to themselves. `lattice migrate notes` rewrites a deck. |
-| `note-malformed` | error / warning | — | A comment that almost is a note (LFM-2.0 §3.5): `@Say{…}` (the names are lowercase), braces that never close, or text after the closing brace, each an error; an `@word{…}` whose word is not one of the four notes, a warning. |
+| `note-malformed` | error / warning | — | A comment that almost is a note (LFM-1.0 §2.4): `@Say{…}` (the names are lowercase), braces that never close, or text after the closing brace, each an error; an `@word{…}` whose word is not one of the four notes, a warning. |
 | `plain-comment-notes` | info | ✓ | A deck with no named note and two or more plain comments: the shape of an LFM 1.x deck whose plain comments were its speaker notes, which now exports with none. The fix runs the notes migration over the whole deck (`lattice migrate notes`), turning each plain comment into `@note`. |
 | `lexicon-single-letter-key` | — | — | **Deprecated (2026-11-16), no longer emitted.** It warned that a single-letter/digit `lexicon:` key (`e:`, `2:`) was substituted inside every other word. A letter or digit key in `terms:`, `acronyms:` or `lexicon:` now applies only to the whole word, so the hazard is gone. |
 | `terms-key-renamed` | suggestion | ✓ | An `acronyms:` or `lexicon:` block, both older names for `terms:` and both still read. The fix renames the block and writes each plain `acronyms:` value as `{ expansion: … }`; it is offered only when the deck has one of the three blocks. |
@@ -423,13 +471,13 @@ literal text and is never reported.
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `meta-opener-bare` | error | — | A bare `<!--` with the record on the next line: the comment is a note, not a record. |
+| `meta-opener-bare` | error | ✓ | A bare record (`<!-- {layout=cards} -->`), or a bare `<!--` with the record on the next line: a plain comment that sets nothing. The fix (on the one-line form) writes `@meta` before the `{` with the rest of the deck's migration. |
 | `meta-not-own-line` | error | — | A record inside a list item or blockquote. |
 | `meta-in-html-block` | error | — | A record directly under an HTML line with no blank line between, so both become one HTML block. |
 | `meta-block-in-container` | error | — | A multi-line record holding a blank line inside a list or blockquote, where the comment ends early. |
-| `meta-class-overridden` | warning | — | Two comments on one slide each set the slide's class (a `_class:` comment, a record's `layout`, `class` or register field); the last wins, so the earlier one's words are dropped. |
-| `meta-record` | error | — | A record the engine reads but cannot apply in full: an unknown field, a value outside its register, braces or a quote that never close, a deck-only key, a repeated field, a note field (`note=`, `say=`, `describe=`, `reader=`: a note is its own comment, LFM-2.0 §3.5). The finding's token names the door's code (`meta-unknown-key`, `meta-field-value`, `meta-note-field`, `unterminated-record`, …). |
-| `legacy-directive-comment` | warning | ✓ | An old-form directive comment (`<!-- _class: x -->`), on every deck. The fix rewrites every old comment in the deck as a `<!-- @meta{…} -->` record, the same text `lattice migrate meta` writes. It becomes an error when the engine stops reading the form. |
+| `meta-class-overridden` | warning | — | Two `@meta` records on one slide each set the slide's class (a record's `layout`, `class` or register field); the last wins, so the earlier one's words are dropped. An old `_class:` comment sets nothing and is never counted; `legacy-directive-comment` names it. |
+| `meta-record` | error | ✓ | A record the engine reads but cannot apply in full: an unknown field, a value outside its register, braces or a quote that never close, a deck-only key, a repeated field, a note field (`note=`, `say=`, `describe=`, `reader=`: a note is its own comment, LFM-1.0 §2.4). The finding's token names the door's code (`meta-unknown-key`, `meta-field-value`, `meta-note-field`, `unterminated-record`, …). A field a key rename retired (`@meta{headline=left}`) is fixed to its new name (`@meta{headline-align=left}`) when the record is the whole line. |
+| `legacy-directive-comment` | error | ✓ | An old setting comment (`<!-- _class: x -->`, a pane marker such as `<!-- _pane: bar -->` or `<!-- panes: 60/40 -->`, the bare marker `<!-- stress-slide -->`), on every deck. The engine reads none of them, so the slide renders its default. The fix rewrites every old comment in the deck as a `<!-- @meta{…} -->` record, the same text `lattice migrate meta` writes. |
 
 > **Autofix is per-finding, not per-rule.** The ✓ marks rules that *can* offer a
 > deterministic autofix; whether a given finding carries one depends on its
@@ -439,7 +487,7 @@ literal text and is never reported.
 > `..`; `quadrant-retired-axis` rewrites the old axis format; `spark-too-big`
 > resizes the spark; `mixed-spelling` rewrites to the deck's majority spelling.
 > A rule with a did-you-mean (`unknown-class`, `unknown-plugin` and the
-> `unknown-*` rules marked ✓; not `unknown-fit`, `unknown-corners` or
+> `unknown-*` rules marked ✓; not `unknown-fit`, `unknown-slide-corners` or
 > `unknown-debug-facet`) autofixes only when a valid name is close enough to
 > suggest, and never for a second word on an axis already set; the finding then
 > carries `replace: { from, to }`. `unknown-map-region` names its did-you-mean in
@@ -478,6 +526,10 @@ apply it without prompting the author. The reference implementation exposes:
 A conformant L2 tool MAY implement its own fixer; it MUST NOT mark a finding
 `autofixable` unless the rewrite is deterministic and unique.
 
+**A fix is idempotent.** Linting the output of an autofixable fix MUST produce no further finding of that rule at that
+place, so a tool may apply fixes until none remain and stop. (The reference fix driver refuses a fix that leaves its
+own finding in place.)
+
 ## 5. Producing diagnostics
 
 The reference engine is `lintTextWith(source, vocab)` in `lint-core.js`:
@@ -497,24 +549,23 @@ The reference engine is `lintTextWith(source, vocab)` in `lint-core.js`:
 - **A Language Server.** This protocol is its foundation — a server wraps
   `lintTextWith` + `applyFix` behind LSP `textDocument/publishDiagnostics` and
   `textDocument/codeAction`. Not built here.
-- **Character-precise `range`s.** v1 locates by slide + line; ranges are a
+- **Character-precise `range`s.** 1.0 locates by slide + line (with `col` and `span` where known); ranges are a
   forward-compatible addition (§1).
 - **Cross-document / deck-level findings** beyond front matter (e.g. duplicate
   slide IDs, asset existence). Out of scope for 1.x.
-- **The optional fields the reference implementation already emits.** Some
-  findings carry fields §1 does not define yet: `didYouMean` and `replace`
-  (a did-you-mean rewrite), `span` and `col` (a span inside the line),
-  `chunkLine` (which line an autofix starts on), and `shapeChange` (the fix
-  changes how an existing deck renders). Some findings also omit `classToken` or
-  `line`, which §1 lists as required: the review tier's slide- and deck-level
-  findings and the CLI's `--discover` findings carry no `line`. And three
-  front-matter findings (`autosplit-retired`, `note-key-retired`,
-  `pagination-unsupported-value`) report `slide: 1`, where §1 says front matter is
-  `slide: 0`. Specifying these is the
-  next minor version's work.
+- **Outcome per check.** 1.0 reports failures as findings and what was not checked as `coverage`; a per-rule
+  pass record is a 1.x addition.
 
 ## 7. Change log
 
+- **1.0 (2026-11-27, draft for ratification at Lattice 1.0).** Renumbered 1.0 to ship beside LFM 1.0 (owner,
+  2026-11-27). §1 makes `classToken`, `line` and `fix` optional, as the review tier and the CLI's discovery pass
+  already emitted them, and specifies the fields the reference implementation already emitted (`replace`,
+  `didYouMean`, `col`, `span`, `chunkLine`, `shapeChange`, `file`), plus `replacement` on a renamed key. §1.1 adds the
+  report (`version`, `scope`, `coverage`), so silence is clean only for what was checked. §3 adds prefixed rule IDs and
+  retired aliases. Front-matter findings all report `slide: 0` (`autosplit-retired`, `note-key-retired` and
+  `pagination-unsupported-value` reported `slide: 1`). The `lfm-version` rule joins §3.4. Shared schema:
+  `spec/diagnostics.schema.json`. Design record: `engineering/decisions/2026-11-27-specs-1-0.md` §7.2.
 - **Unreleased.** §3.4 adds `image-card-renamed`, the image card's old per-slide classes
   (`engineering/decisions/2026-11-21-plain-english-key-renames.md` D2). §3.4 adds `key-renamed`,
   one rule over a table of renamed deck keys (`paginate:` → `pagination:` first); `fonts-renamed`
@@ -527,7 +578,9 @@ The reference engine is `lintTextWith(source, vocab)` in `lint-core.js`:
   `legacy-directive-comment` (off by default). It then adds `meta-record`, the door's own
   findings on a record it reads, and `meta-class-overridden`. Then `legacy-directive-comment`
   turns on for every deck with a whole-deck autofix (record note §15). `@meta` is the one record
-  spelling; a warning on the bare form joins at the cut.
+  spelling. At the cut (slice E) `legacy-directive-comment` becomes an error and also names the old pane markers and
+  the bare marker, `meta-opener-bare` names the bare record with its fix, and `pane-syntax` is retired (the old pane
+  syntax is a `legacy-directive-comment`).
 - **1.1 (2026-10-08).** The registry catches up with the reference
   implementation: 13 rows became 181: all 178 literal rule IDs plus three families, grouped by
   what they check (§3), and a test now pins the registry to the code. Two

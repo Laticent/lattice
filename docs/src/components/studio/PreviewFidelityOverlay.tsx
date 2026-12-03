@@ -71,7 +71,7 @@ const METRICS: Metric[] = [
 		key: 'route',
 		label: 'route',
 		value: (r) => (r.path === 'slice' ? 'this slide alone' : 'the whole deck'),
-		what: 'Which render produced what you are looking at. Drawing one slide alone is far cheaper, but a lone slide cannot know anything its neighbors decide — its page number, its progress-rail section, a proof panel’s color.',
+		what: 'Which render produced what you are looking at. Drawing one slide alone is far cheaper, but a lone slide cannot know anything its neighbors decide — its page number, its progress-track section, a proof panel’s color.',
 		rel: (r) =>
 			r.path === 'slice'
 				? 'nothing on this deck was flagged as needing its neighbors, so the cheap render runs.'
@@ -230,6 +230,8 @@ function Overlay() {
 			closeLabel="Hide preview fidelity"
 			testId="preview-fidelity-overlay"
 			ariaLive="polite"
+			// Rows open on hover, so the panel grows downward from the top: see `corner` in diagnostic-overlay.tsx.
+			corner="top-left"
 			panelClassName="w-[264px] font-mono"
 		>
 			{report == null ? (
@@ -336,20 +338,18 @@ function Overlay() {
 // ─── Readout body pieces (see the KNOWN DUPLICATION note at the top of this file) ──────
 type Tone = 'pass' | 'fail' | 'warn' | 'muted';
 
-// A verdict chip — one computed answer. The status tones are FILLED solid pills with white text,
-// backed by the dedicated `--pass-fill/--warn-fill/--fail-fill` chrome tokens: a white-text fill
-// needs a color dark enough for white text in BOTH modes, which the FOREGROUND `--pass/--warn/
-// --fail` are NOT (they go bright in dark mode). The -fill tokens clear AA on white and are
-// emitted identically into both mode blocks, so the chip never flips color — and an a11y palette
-// gets blue/amber/gray rather than red/green. Verbatim from ViewportDebugOverlay's Chip.
+// A verdict chip — one computed answer. The status tones are FILLED pills drawn the way a deck
+// draws a status pill: the theme's `--X-mark` under its `--X-on-mark` (2026-11-16-status-triplets.md),
+// AA on every palette and mode (tools/check-shadcn-bridge-contrast.js), so an a11y palette gets
+// its own blue/amber/gray. Verbatim from ViewportDebugOverlay's Chip.
 function Chip({ label, value, tone }: { label: string; value: string; tone: Tone }) {
 	const filled =
 		tone === 'pass'
-			? 'border-transparent bg-[var(--pass-fill,#1f7a3d)] text-white'
+			? 'border-transparent bg-[var(--pass-mark)] text-[var(--pass-on-mark)]'
 			: tone === 'fail'
-				? 'border-transparent bg-[var(--fail-fill,#b3261e)] text-white'
+				? 'border-transparent bg-[var(--fail-mark)] text-[var(--fail-on-mark)]'
 				: tone === 'warn'
-					? 'border-transparent bg-[var(--warn-fill,#8a6100)] text-white'
+					? 'border-transparent bg-[var(--warn-mark)] text-[var(--warn-on-mark)]'
 					: 'border-border text-muted-foreground';
 	return (
 		<span className={`inline-flex items-baseline gap-1 rounded-md border px-1.5 py-0.5 text-[10px] ${filled}`}>
@@ -447,7 +447,7 @@ function causeRel(cause: string): string {
 	if (cause.startsWith('deck position refused'))
 		return 'no deck position was supplied at all, so this slice numbers itself “1 of 1”. That is the fail-closed guard working: `positionIsTrustworthy` could not prove which slide this is (a `split: headings` deck, a slide count that disagrees with the render), and it refuses rather than paint a confident wrong number. Nothing to repair on this slide — the deck is one the sweep measures without a position.';
 	if (cause.startsWith('deck logo'))
-		return '⚠ the deck logo is on one render and not the other — VISIBLE. the `title` scope of `logo-finish:` selects the deck\'s first slide, and a slice is its own document\'s first section, so it paints on a slide the export does not carry it on. Repaired wherever a deck position is supplied; if you are seeing it, this deck is one the position guard refuses.';
+		return '⚠ the deck logo is on one render and not the other — VISIBLE. the `title` scope of `logo:` selects the deck\'s first slide, and a slice is its own document\'s first section, so it paints on a slide the export does not carry it on. Repaired wherever a deck position is supplied; if you are seeing it, this deck is one the position guard refuses.';
 	return 'not a shape this readout recognizes yet — the rows below are the raw finding.';
 }
 

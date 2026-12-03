@@ -43,6 +43,28 @@ if (!existsSync(galleryPdf)) {
 }
 copyFileSync(galleryPdf, join(publicDir, 'gallery.pdf'));
 copied++;
+// Stage the six room decks the home page's journeys link to ("See a full board update (PDF)"),
+// so each opens as a PDF on our own site, never GitHub's file viewer (owner, #3765). The
+// committed exemplar is the source of truth (the nightly bless renders it); this is a staged,
+// gitignored copy at /examples/<name>.pdf. The `deck.path` of each room in sections.tsx names the same six.
+const exemplarDir = join(here, '..', '..', 'exemplars');
+mkdirSync(join(publicDir, 'examples'), { recursive: true });
+for (const path of [
+	'corporate/board-update',
+	'corporate/sales-deck',
+	'government-public/policy-briefing',
+	'academic/lecture',
+	'nonprofit/impact-annual-report',
+	'general-team/project-status',
+]) {
+	const pdf = join(exemplarDir, `${path}.pdf`);
+	if (!existsSync(pdf)) {
+		console.error(`sync-portal: missing ${pdf} — a home-page room deck is gone.`);
+		process.exit(1);
+	}
+	copyFileSync(pdf, join(publicDir, 'examples', `${path.split('/').pop()}.pdf`));
+	copied++;
+}
 // Stage the agent pack (tools/build-agent-kit.mjs → dist/agent-kit/) at /agents/, so an agent
 // that starts at /llms.txt never leaves the domain: /agents/start.md, one file per layout under
 // /agents/components/, the craft guides under /agents/skills/, the checker at

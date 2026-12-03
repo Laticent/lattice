@@ -94,7 +94,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
       // the CLI runs the deck linter to check it, which loads every component manifest. The
       // bundled loader once walked `dist/` for them, read `dist/styles/manifest.json` as one and
       // threw (followup 2779-p3); a deck of plain classes never reached that code.
-      '<!-- _class: columns ratio-50-50 -->\n\n## Two panes\n\n<!-- _pane: content -->\n\n- Left pane\n\n<!-- _pane: content -->\n\n- Right pane',
+      '<!-- @meta{layout=columns, class=ratio-50-50} -->\n\n## Two panes\n\n<!-- @meta{pane=content} -->\n\n- Left pane\n\n<!-- @meta{pane=content} -->\n\n- Right pane',
     ].join('\n\n---\n\n'));
   });
 
@@ -148,6 +148,47 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     ].join('\n')], { cwd: dir, encoding: 'utf8' });
     assert.equal(esm.status, 0, `import('@laticent/lattice') did not return cleanly:\n${esm.stdout}${esm.stderr}`);
     assert.equal(esm.stdout, 'RETURNED');
+  });
+
+  // The root is an ES module in front of the CommonJS engine (lib/engine/index.mjs; owner, 2026-11-30).
+  // A consumer's `import { render }` must find every name, and `require` must return the same object
+  // with the same names. test/unit/engine/package-entry.test.js holds the same contract on the source
+  // tree, on node 22 and 24; this arm holds it on the files the tarball ships.
+  test('import names every engine export, and require returns the same object', { timeout: TIMEOUT }, () => {
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', [
+      "import { createRequire } from 'node:module';",
+      "import * as ns from '@laticent/lattice';",
+      "import { render, geometry, addThemes, hasTheme, languages, createEngine } from '@laticent/lattice';",
+      "import { render as engineRender, createEngine as engineCreate } from '@laticent/lattice/engine';",
+      "const required = createRequire(import.meta.url)('@laticent/lattice');",
+      "if (required !== ns.default) throw new Error('require and import return different objects');",
+      "if (render !== required.render || createEngine !== required.createEngine) throw new Error('a named export is not the engine function');",
+      "if (engineRender !== render || engineCreate !== createEngine) throw new Error('./engine names differ from the root');",
+      "for (const f of [geometry, addThemes, hasTheme, languages]) if (f === undefined) throw new Error('a named export is missing');",
+      "const names = (o) => Object.keys(o).filter((k) => k !== 'default' && k !== 'module.exports').sort().join(',');",
+      "if (names(ns) !== Object.keys(required).sort().join(',')) throw new Error('names differ: import ' + names(ns) + ' / require ' + Object.keys(required).sort());",
+      "process.stdout.write('SAME');",
+    ].join('\n')], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, `the installed entry broke the require/import contract:\n${r.stdout}${r.stderr}`);
+    assert.equal(r.stdout, 'SAME');
+  });
+
+  // THE SHAPE THE NODE FLOOR EXISTS FOR (engineering/development.md §Node). An ES module imports a CommonJS
+  // file that requires the package BEFORE it imports the package itself. Node 22.13 and 22.14 throw
+  // ERR_REQUIRE_CYCLE_MODULE here; 22.15 and 22.16 hand the CommonJS file `undefined`. The arm above loads in
+  // the other order and passes on all of them, so only this one fails below the floor. CI runs this file on
+  // the floor (ci.yml, integration shard 2), where it must pass.
+  test('an ES module that imports a CommonJS requirer first gets the same engine', { timeout: TIMEOUT }, () => {
+    fs.writeFileSync(path.join(dir, 'floor-dep.cjs'), "module.exports = require('@laticent/lattice');\n");
+    fs.writeFileSync(path.join(dir, 'floor-main.mjs'), [
+      "import dep from './floor-dep.cjs';",
+      "import lattice from '@laticent/lattice';",
+      "if (dep !== lattice) throw new Error('the CommonJS requirer got ' + typeof dep + ', not the engine');",
+      "process.stdout.write('SAME');",
+    ].join('\n'));
+    const r = spawnSync(process.execPath, ['floor-main.mjs'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, `Node ${process.version} broke the CommonJS-first load (is it below engines.node?):\n${r.stdout}${r.stderr}`);
+    assert.equal(r.stdout, 'SAME');
   });
 
   test('the CLI bundle is the bin, not an import path', { timeout: TIMEOUT }, () => {

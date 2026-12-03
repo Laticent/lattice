@@ -104,7 +104,7 @@ half-run pipeline isn't rubber-stamped. The trade is worth it — the alternativ
 - **Large-migration guidance.** Land a large migration as **one squash** (or a
   tight curated series behind a single merge), not N separately-merged commits —
   each separate merge to `main` is a drift event broadcast to *every* open PR.
-  Added to `workflow.md` §Merging. Note the division of labour: the behavioral
+  Added to `workflow/merging.md` §Merging. Note the division of labour: the behavioral
   fix (#16) is the **durable mitigation** — it makes every watcher tolerate a
   train regardless of how it was landed; the squash guidance is **best-effort
   prevention** — unenforced, and it doesn't remove the baseline cost of a train

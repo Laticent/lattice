@@ -31,12 +31,12 @@ for (const [label, width, height, tag] of [
 		await expect(control).toContainText('Classic');
 		await control.click();
 		await page.screenshot({ path: `../.scratch/shots/typography-${label}-open.png` });
-		await page.getByRole('option', { name: /^Ledger/ }).click();
-		await expect.poll(async () => await persistedSource(page), { timeout: 10_000 }).toContain('typography: ledger');
+		await page.getByRole('option', { name: /^Editorial/ }).click();
+		await expect.poll(async () => await persistedSource(page), { timeout: 10_000 }).toContain('typography: editorial');
 		await expect
 			.poll(async () => await live(page).locator('section[data-lattice-slide] h2').first().evaluate((h) => getComputedStyle(h).fontFamily), { timeout: 20_000 })
 			.toContain('Newsreader');
-		await page.screenshot({ path: `../.scratch/shots/typography-${label}-ledger.png` });
+		await page.screenshot({ path: `../.scratch/shots/typography-${label}-editorial.png` });
 		// Back to Classic: the default writes no line.
 		await control.click();
 		await page.getByRole('option', { name: /^Auto — Classic/ }).click();
@@ -50,11 +50,11 @@ test('a preset carries its set; picking the preset\'s own set writes no line', a
 	await setEditorContent(page, deck('preset: editorial\n'));
 	await openDeckSettingsAt(page, 1440);
 	const control = page.getByRole('combobox', { name: 'Choose deck typography' });
-	await expect(control).toContainText('Ledger');
+	await expect(control).toContainText('Editorial');
 	await control.click();
-	await page.getByRole('option', { name: /^Poster/ }).click();
-	await expect.poll(async () => await persistedSource(page), { timeout: 10_000 }).toContain('typography: poster');
+	await page.getByRole('option', { name: /^Condensed/ }).click();
+	await expect.poll(async () => await persistedSource(page), { timeout: 10_000 }).toContain('typography: condensed');
 	await control.click();
-	await page.getByRole('option', { name: /^Auto — Ledger/ }).click();
+	await page.getByRole('option', { name: /^Auto — Editorial/ }).click();
 	await expect.poll(async () => await persistedSource(page), { timeout: 10_000 }).not.toContain('typography:');
 });

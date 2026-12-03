@@ -238,21 +238,21 @@ test('hoistInlineLightDark dedupes identical pairs onto one class', () => {
 // the base is everything collapsed to the light arm, so a pair in `box-shadow` / `fill` /
 // `background-image` kept light and lost dark with nothing to restore it.
 
-// The `marks:` rules repaint through light-dark(), so every one the deck cannot use would
+// The chart-finish rules repaint through light-dark(), so every one the deck cannot use would
 // be copied into #lattice-dual-mode once per scheme scope. They go first, and nothing else moves.
 test('dropUnusedMarksRules cuts the finish rules the deck cannot use, byte for byte', () => {
 	const css = [
 		'/* c */ .a{x:1}',
-		'section.marks-tone :where(.m), figure.marks-tone :where(.m) { fill: light-dark(red, blue) }',
-		'@supports (color: oklch(from red l c h)) { section.marks-tone .z { color: red } }',
+		'section.chart-finish-tone :where(.m), figure.chart-finish-tone :where(.m) { fill: light-dark(red, blue) }',
+		'@supports (color: oklch(from red l c h)) { section.chart-finish-tone .z { color: red } }',
 		'@media screen { }',
-		'section.marks-pigment :where(:is(.k, .j)) { content: "}" }',
+		'section.chart-finish-pigment :where(:is(.k, .j)) { content: "}" }',
 		'.b{z:2}',
 	].join('\n');
 	// Only the pigment rule matches; the tone rule, and the @supports group it emptied, go.
 	assert.equal(
 		dropUnusedMarksRules(css, (sel) => sel.includes('.k')),
-		'/* c */ .a{x:1}\n@media screen { }\nsection.marks-pigment :where(:is(.k, .j)) { content: "}" }\n.b{z:2}',
+		'/* c */ .a{x:1}\n@media screen { }\nsection.chart-finish-pigment :where(:is(.k, .j)) { content: "}" }\n.b{z:2}',
 	);
 	// A selector the host cannot test is kept, and a sheet with no finish rule is returned as is.
 	assert.equal(dropUnusedMarksRules(css, () => { throw new Error('unsupported'); }), css);
@@ -269,9 +269,9 @@ test('dropUnusedMarksRules reads a selector without its comment, and a finish cl
 		if (/[^\w\s.:()[\]="*>-]/.test(sel)) throw new Error(`unparseable: ${sel}`);
 		return false;
 	};
-	assert.equal(dropUnusedMarksRules('/* like .marks-tone */ .lp-state{color:red}', noMatch), '/* like .marks-tone */ .lp-state{color:red}');
-	assert.equal(dropUnusedMarksRules('/* a, b */ section.marks-tone .m{fill:red}', noMatch), '');
-	const custom = '.my-marks-tone{a:1}';
+	assert.equal(dropUnusedMarksRules('/* like .chart-finish-tone */ .lp-state{color:red}', noMatch), '/* like .chart-finish-tone */ .lp-state{color:red}');
+	assert.equal(dropUnusedMarksRules('/* a, b */ section.chart-finish-tone .m{fill:red}', noMatch), '');
+	const custom = '.my-chart-finish-tone{a:1}';
 	assert.equal(dropUnusedMarksRules(custom, () => false), custom);
 });
 
@@ -652,7 +652,7 @@ test('a BOOKEND keeps the dark canvas even when it is also pinned light', () => 
 });
 
 test('a LIGHT COVER (`cover-light`) is never forced dark, and is restored to light in the dark scheme', () => {
-	// `cover: light` (lib/core/resolve-cover.js) paints title and closing on the light canvas in
+	// `cover-layout: light` (lib/core/resolve-cover-layout.js) paints title and closing on the light canvas in
 	// every scheme, as `divider light` does. The engine carves `.cover-light` out of its force-dark
 	// bookend rule; the player must too, or a light cover takes the dark token block (dark ground,
 	// on-light ink). Asserted with the browser's matcher, as the bookend test above is.
@@ -806,14 +806,14 @@ test('themeDualMode carries DERIVED tokens onto the pinned scope, transitively',
 test('themeDualMode reads DERIVED tokens from :root only — a component-local one is never hoisted', () => {
 	// The hoist drops the original selector, which is sound ONLY for `:root` tokens (see the
 	// function's docblock). The engine also declares custom properties inside COMPONENT rules
-	// — `--elevation-card` on `section.lifted`, `--pill-border` on an nth-child arm, the whole
+	// — `--elevation-card` on `section.card-lift-on`, `--pill-border` on an nth-child arm, the whole
 	// `--fs-*` scale on size classes. Scanning the WHOLE sheet lifted those onto every slide
-	// at (0,7,1), outranking the rules they were read from: `_class: flat` got the lifted
+	// at (0,7,1), outranking the rules they were read from: `_class: card-lift-off` got the card-lift-on
 	// card's shadow back, and a pill border recolored to a categorical mark. Measured on
 	// dist/lattice.css + themes/indaco/indaco.css, 281 of 435 candidate tokens were affected.
 	const css = [
 		':root{--text-heading:light-dark(#0A1628,#FFFFFF);--cat-on-fill:var(--text-heading)}',
-		'section.lifted{--elevation-card:var(--text-heading)}',
+		'section.card-lift-on{--elevation-card:var(--text-heading)}',
 		':root[data-lattice-view="fluid"] .lattice-bg{--bg-local:var(--text-heading)}',
 	].join('');
 	const { darkBlock } = themeDualMode(css);
@@ -1866,7 +1866,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// not to the pointerup's own point. Mobile Safari reported (0, 0) on every touch pointerup (iOS 26.5 simulator,
 	// platform suite run 44013499171), so a tap read as a drag to the page corner and could turn the slide. Script
 	// only: one pointermove listener and two variables; the one-finger swipe and the pinch guard behave as before.
-	// RE-BLESSED for the light cover (`cover: light` → `cover-light`, lib/core/resolve-cover.js).
+	// RE-BLESSED for the light cover (`cover-layout: light` → `cover-light`, lib/core/resolve-cover-layout.js).
 	// The player's scheme pins learn the new class: `:not(.cover-light)` joins the title and
 	// closing force-dark arms and the unpinned-section exclusion, and `.cover-light` joins the
 	// light-pin restores, and the script's `pinsOpposite` leaves a light cover's classes alone when
@@ -1884,7 +1884,13 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// which carries the kernel's own `screenCanvas` as text (lib/core/screen-canvas.mjs): a 4K deck lays out on HD where the slide is shown at 2,560 device px or fewer.
 	// For this HD golden the values are unchanged (1280x720); the no-JS floor's CSS is unchanged byte for byte.
 	// Merged again 2026-11-21 with the four notes (main): the screen canvas (#3304) on top, measured on the merged tree.
-	assert.equal(sha, '110fba8c213d79f53b9946132d4155c3702013b1875635f5a494f690218104e4', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-11-29 (the symbols fallback, engineering/typography.md § The symbols fallback): the player chrome's and the
+	// Read article's font stacks name 'Lattice Symbols', 'Lattice Symbols Mono' and 'Noto Color Emoji' before the system fonts, and the
+	// article's code style names the mono twin. CSS text only; no markup or block order moves.
+	// Re-blessed 2026-12-02 (the value-word renames, plain-english-key-renames.md §5): the inlined engine CSS names the
+	// new classes (`typography-editorial`, `spectrum-thick`, `kpi.lead`, `data-img-composition="full-bleed"`, …). Selector
+	// text only; every rule's declarations, and so every rendered pixel, are unchanged.
+	assert.equal(sha, '8756c7aa0cd5854e76d8f2a4961fec27e1726241678d9f384314af4391d4b751', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

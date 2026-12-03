@@ -102,7 +102,7 @@ const round3 = (n) => Math.round(n * 1000) / 1000;
 const GANTT_VOCAB = { names: new Set(['gantt', 'list']), modifiers: new Set() };
 const lintGantt = (deck) =>
   core.lintTextWith(deck, GANTT_VOCAB).filter((f) => f.classToken === 'gantt');
-const deck = (body) => `---\nmarp: true\n---\n\n<!-- _class: gantt -->\n\n${body}\n`;
+const deck = (body) => `---\nmarp: true\n---\n\n<!-- @meta{layout=gantt} -->\n\n${body}\n`;
 
 describe('gantt renderer — continuous time scale', () => {
   test('inclusive ordinal span: Q1..Q2 covers two of four quarters', () => {
@@ -510,7 +510,7 @@ describe('gantt — portrait geometry', () => {
 });
 
 // ── Tick face selection (#1663) ────────────────────────────────────────────
-// `.gantt-tick` is --font-label, which `mode: sketch` re-points at the hand sans.
+// `.gantt-tick` is --font-label, which `drawing: sketch` re-points at the hand sans.
 // The tick's wrap budget and collision cull are computed from a STATIC
 // per-character advance, so the builder takes a `hand` flag and selects the
 // matching constant. These lock the two halves that must never desync: the mono
@@ -629,7 +629,7 @@ describe('gantt — tick advance follows the painted face', () => {
 
 // The section dispatcher is the seam where the slide's class reaches the builder.
 // It keys on the `sketch` TOKEN because that is what the CSS keys on, so a
-// per-slide `_class: boardroom` opt-out lands on both sides at once.
+// per-slide `_class: no-sketch` opt-out lands on both sides at once.
 describe('gantt — the sketch token reaches the builder', () => {
   const { transformChartSection } = engine;
   const section = `<h2>Plan</h2>
@@ -646,16 +646,16 @@ describe('gantt — the sketch token reaches the builder', () => {
       'the sketch token must reach the tick math, not just the CSS');
   });
 
-  test('a per-slide boardroom opt-out returns the mono axis', () => {
-    // `_class: boardroom` suppresses the deck-wide `sketch` token, so the CSS
+  test('a per-slide no-sketch opt-out returns the mono axis', () => {
+    // `_class: no-sketch` suppresses the deck-wide `sketch` token, so the CSS
     // paints mono here — and the math has to follow it back.
-    assert.equal(tickCount('gantt boardroom'), tickCount('gantt'));
+    assert.equal(tickCount('gantt no-sketch'), tickCount('gantt'));
   });
 
-  test('`sketch-clean-body` alone is not the hand signal', () => {
-    // MODE_REGISTER never emits it without `sketch` beside it, and base.sketch.css
-    // keys every rule on section.sketch — the same trap diagram-look.js documents.
-    assert.equal(tickCount('gantt sketch-clean-body'), tickCount('gantt'));
+  test('`sketch-headings` alone is the hand signal: its labels are hand-drawn too', () => {
+    // `drawing: sketch-headings` stamps one class (Q5), and every sketch rule names it, so the
+    // tick labels (`--font-label`) paint in the hand face exactly as under `sketch`.
+    assert.equal(tickCount('gantt sketch-headings'), tickCount('gantt sketch'));
   });
 });
 
@@ -1062,7 +1062,7 @@ describe('gantt — bracketed axis alongside the pills', () => {
 
   test('lint reads the list window for the mixed-time check', () => {
     const vocab = { names: new Set(['gantt']), modifiers: new Set() };
-    const deck = (axis) => `<!-- _class: gantt -->\n\n\`${axis}\`\n\n## H\n\n- Lane\n  - A \`Q1..Q2\`\n`;
+    const deck = (axis) => `<!-- @meta{layout=gantt} -->\n\n\`${axis}\`\n\n## H\n\n- Lane\n  - A \`Q1..Q2\`\n`;
     const rules = (axis) => core.lintTextWith(deck(axis), vocab).filter((f) => f.rule === 'gantt-mixed-time').length;
     assert.equal(rules('[{Timeline, 2026-01-01..2026-06-01}]'), 1);
     assert.equal(rules('2026-01-01 .. 2026-06-01'), 0, 'the retired eyebrow pill is not a window');

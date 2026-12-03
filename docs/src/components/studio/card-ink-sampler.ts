@@ -3,7 +3,7 @@ import cssTokensLib from '../../../../lib/core/css-tokens.js';
 
 const { cssUrls } = cssTokensLib;
 
-// The color of the photo behind a spotlight card, read from the live preview.
+// The color of the photo behind a full-bleed card, read from the live preview.
 //
 // card-ink-pick.ts reads this when an image slide opens, and the Card backing slider then asks the
 // kernel (lib/core/card-ink.mjs) which of `image-card-light` / `image-card-dark` reads better on it. This finds
@@ -117,10 +117,10 @@ export function photoMatches(ref: string | null, url: string): boolean {
 }
 
 /** The slide's classes that decide what its card looks like; the preview must already carry them. */
-export const CARD_CLASS = /^(spotlight|statement|clean|split|gallery|full|contain|museum|mirror|image-card-.+)$/;
+export const CARD_CLASS = /^(full-bleed|statement|clean|split|gallery|full|contain|museum|mirror|image-card-.+)$/;
 
 /**
- * The mean color of the photo behind the spotlight card on slide `slideNumber` (1-based), or null
+ * The mean color of the photo behind the full-bleed card on slide `slideNumber` (1-based), or null
  * when it cannot be read. The preview frame holds either the whole deck or just the slide on
  * screen, so the section is taken by position, falls back to the first, and must show `heading` and
  * the photo `photoRef` names, and already carry the slide's card classes `classes`: right after a class
@@ -132,7 +132,7 @@ export async function sampleBehindCard(slideNumber: number, heading: string | nu
 		if (!doc) return null;
 		const sections = doc.querySelectorAll<HTMLElement>('section');
 		const section = sections[slideNumber - 1] ?? sections[0];
-		if (!section || section.getAttribute('data-img-composition') !== 'spotlight') return null;
+		if (!section || section.getAttribute('data-img-composition') !== 'full-bleed') return null;
 		if (!sameSlide(heading, section.querySelector('h1, h2')?.textContent ?? null)) return null;
 		const panel = section.querySelector<HTMLElement>('.lattice-bg');
 		const card = section.querySelector<HTMLElement>('.image-text');

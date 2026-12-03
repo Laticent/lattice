@@ -10,7 +10,7 @@
  * tallest card's height (2026-09-25-font-scale-fit.md, Amendment (10)).
  *
  * THE MODEL, per register. The column holds the slide's points, each a `title` (the lead, lifted to
- * <strong>) over `body` lines (its nested items), and on some slides a `sub` heading (`###`) and a
+ * `.lat-label`) over `body` lines (its nested items), and on some slides a `sub` heading (`###`) and a
  * `para` above them. Each role's lines are wrapped at its characters a line and summed at its line
  * height.
  *
@@ -79,7 +79,7 @@ function probe({ reg, n, ol, sub, para }) {
   const point = (i) => (GRID[reg] && i === 0 ? `${mark(i)} ${prose(5, 9)}\n${pad(i)}- ${prose(30, 2)}.` : `${mark(i)} ${prose(GRID[reg] ? 3 : 18, i)}\n${pad(i)}- ${prose(GRID[reg] ? 110 : 90, i + 3)}.`);
   const left = reg.startsWith('watermark') ? `## ${prose(3)}\n\n\`Calibration\`` : `\`Calibration\`\n\n## ${prose(4)}.\n\n${prose(8)}.`;
   const right = `${sub ? `### ${prose(5, 4)}\n\n` : ''}${para ? `${prose(40, 6)}.\n\n` : ''}${Array.from({ length: n }, (_, i) => point(i)).join('\n')}`;
-  return `<!-- _class: ${cls} -->\n\n${left}\n\n${right}\n`;
+  return `<!-- @meta{class="${cls}"} -->\n\n${left}\n\n${right}\n`;
 }
 const VENUES = { laptop: null, huddle: 'l', conference: 'xl', hall: '2xl' };
 
@@ -102,7 +102,7 @@ async function main() {
         }
       }
       const deck = gradedDeck({ comp: 'split-panel', size: '4k', scale, steps: probes, slideFor: (p) => ({ slide: p.slide }) })
-        .replace(/<!-- _class: split-panel -->\n\n<!-- _class:/g, '<!-- _class:');
+        .replace(/<!-- @meta\{class="split-panel"\} -->\n\n<!-- @meta\{/g, '<!-- @meta{');
       const r = renderProbe(deck, `split-panel-points-${venue}`, { format: 'html', keep: true });
       try {
         const page = await browser.newPage();
@@ -152,7 +152,7 @@ async function main() {
             const grid = getComputedStyle(list).display === 'grid';
             const heights = lis.map((li, k) => {
               const pre = grid && k === 0 ? '0' : '';
-              const lead = li.querySelector(':scope > strong');
+              const lead = li.querySelector(':scope > .lat-label');
               const sub = li.querySelector(':scope > ul, :scope > ol');
               let h = lead ? role(`title${pre}`, lead) : 0;
               if (sub) for (const b of sub.children) h += role(`body${pre}`, b);
@@ -165,7 +165,7 @@ async function main() {
               const row = rows.find((x) => Math.abs(x.top - t) < 2);
               if (row) row.h = Math.max(row.h, heights[k]); else rows.push({ top: t, h: heights[k] });
             });
-            // `proof`'s rows are `1fr` (`--cards-track` under `stretch`); capstone's are content height.
+            // `proof`'s rows are `1fr` (`--align-track` under `fill`); capstone's are content height.
             const eq = grid && /fr/.test(getComputedStyle(list).gridAutoRows);
             // A `1fr` row does not grow: a point taller than its share clips inside itself, and the
             // export reads the tallest row's excess (its `squeezed` measure), so an `eq` register's

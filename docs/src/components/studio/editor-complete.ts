@@ -4,12 +4,13 @@ import { PACE_NAMES } from '@/lib/resolve-pace';
 import { contextSources } from '@/playground/context-sources.js';
 import { DATA_SOURCE_COMPONENTS } from '@/playground/data-source-components.js';
 import { classDirectiveCompletion, classTokenResult, deckSplit, recordCompletion, recordOptions, slideBodyAfter, slideClassAt } from '@/playground/slide-context.js';
+import { CHART_FINISH_AXES } from '../../lib/chart-finish-words';
 import { FRONT_MATTER_KEYS, OFFERED_SETTINGS } from '../../lib/front-matter-keys';
-import { MARKS_AXES } from '../../lib/marks-words';
 import { AGENDA_AXIS_ORDER, agendaWords } from './agenda';
+import { ALIGN_HORIZONTAL, ALIGN_VERTICAL } from './align-catalog';
 import { BACKDROP_MASKS, BACKDROP_STRENGTHS, CARD_TAG_AXES, IMAGE_CARD_AXIS_ORDER, imageCardWords } from './deck-axes';
-import { LOGO_FINISH_AXIS_ORDER, logoFinishWords } from './logo-finish';
-import { PROGRESS_RAIL_AXIS_ORDER, progressRailWords } from './progress-rail';
+import { LOGO_AXIS_ORDER, logoWordsOf } from './logo-words';
+import { PROGRESS_TRACK_AXIS_ORDER, progressTrackWords } from './progress-track';
 import { SPECTRUM_KEY_AXES } from './spectrum-keys';
 import { STUDIO_LANGUAGES } from './studio-language';
 
@@ -66,19 +67,20 @@ const PACE_OPTIONS: Completion[] = PACE_NAMES.map((n: string) => ({ label: n, ty
 // below the Studio, so the docs reference page reads the same lists without importing the editor.
 export { registerValueLists, VOCAB_VALUE_FIELDS } from '../../lib/front-matter-values';
 
-// The keys that take one word per axis on ONE line (`tag:`, `backdrop:`, `image-card:`, the plugin
+// The keys that take one word per axis on ONE line (`card-tag:`, `backdrop:`, `image-card:`, the plugin
 // registers), so completion offers a second word after the first.
 const AXIS_KEYS = new Set(OFFERED_SETTINGS.filter((r) => r.kind === 'axis').map((r) => r.key));
 // The axes of the registers the Studio mirrors (deck-axes.ts and spectrum-keys.ts, each pinned to its kernel
 // by a test). A key not listed still completes, without the filled-axis filter.
 const REGISTER_AXES: Record<string, readonly (readonly string[])[]> = {
 	backdrop: [BACKDROP_STRENGTHS, BACKDROP_MASKS],
-	tag: Object.values(CARD_TAG_AXES),
+	'card-tag': Object.values(CARD_TAG_AXES),
 	'image-card': IMAGE_CARD_AXIS_ORDER.map(imageCardWords),
-	'logo-finish': LOGO_FINISH_AXIS_ORDER.map(logoFinishWords),
-	'progress-rail': PROGRESS_RAIL_AXIS_ORDER.map(progressRailWords),
+	logo: LOGO_AXIS_ORDER.map(logoWordsOf),
+	'progress-track': PROGRESS_TRACK_AXIS_ORDER.map(progressTrackWords),
 	agenda: AGENDA_AXIS_ORDER.map(agendaWords),
-	'marks': MARKS_AXES,
+	'chart-finish': CHART_FINISH_AXES,
+	align: [ALIGN_VERTICAL.map((e) => e.name), ALIGN_HORIZONTAL.map((e) => e.name)],
 	// The three spectrum keys (spectrum-keys.ts, pinned to lib/core/resolve-spectrum.js).
 	...Object.fromEntries(Object.entries(SPECTRUM_KEY_AXES).map(([key, axes]) => [key, axes.map((a) => a.names)])),
 };

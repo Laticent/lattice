@@ -14,7 +14,7 @@ export const SECTIONS = ['look', 'chrome', 'content', 'general', 'brand', 'image
 /** `none` is "no side panel open": an absent key means "no information", which is a different thing. */
 export const VIEW_KEYS = defineViewKeys({
 	panel: oneOf(['none', 'coach', 'lenses', 'library', 'live']),
-	view: oneOf(['compose', 'fabricate', 'article']),
+	view: oneOf(['compose', 'foundry', 'article']),
 	presenting: bool,
 	asking: bool,
 	/** The right-hand settings panel: which scope is open. */

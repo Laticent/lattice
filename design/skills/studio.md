@@ -7,6 +7,8 @@ studio: true
 
 # Skill — Use Lattice Studio
 
+Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML comment.
+
 > Know where everything is in the Studio, which key does what, where your
 > decks actually live, and what to ask the chat for — so an author never hunts
 > for a control or loses a deck.
@@ -92,7 +94,7 @@ when they would do something):
 - Check and fix: "Coach — check this deck", "Fix all issues", "Format code blocks"
 - Look: "Switch light / dark mode", "Slide settings — look, notes"
 - Elsewhere: "Reshape for a reader", "Library — saved themes & components",
-  "Fabricate — Theme & Component Studio", "Workspace settings",
+  "Foundry — Theme & Component Studio", "Workspace settings",
   "Read as an article", "Focus mode — just editor & preview",
   "Keyboard shortcuts", "Watch demo — the Studio drives itself", "Send feedback"
 
@@ -124,7 +126,7 @@ In the **editor** (the Markdown source and the CSS fields):
 | Esc | Close the suggestions |
 
 Where nothing completes, the editor says "No suggestions here". On a blank line of a slide, the key offers what a line
-starts with: a layout directive, a record, a say line, a note, a heading, a list item, a fence, a new slide.
+starts with: a `@meta{…}` record, a say line, a note, a heading, a list item, a fence, a new slide.
 
 In the **slide strip** (Tab to a slide, then):
 
@@ -246,7 +248,7 @@ pagination: true
 header: "Trailhead · Launch plan"
 ---
 
-<!-- _class: title silent -->
+<!-- @meta{layout=title, class=silent} -->
 
 # Trailhead Launch
 
@@ -256,7 +258,7 @@ We open the beta to three cities in April, and the board decides the fourth.
 
 ---
 
-<!-- _class: big-number -->
+<!-- @meta{layout=big-number} -->
 
 `Beta waitlist`
 
@@ -267,7 +269,7 @@ We open the beta to three cities in April, and the board decides the fourth.
 
 ---
 
-<!-- _class: closing silent -->
+<!-- @meta{layout=closing, class=silent} -->
 
 ## Pick the fourth city by March.
 

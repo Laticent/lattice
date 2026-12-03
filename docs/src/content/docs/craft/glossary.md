@@ -73,7 +73,7 @@ a state mark, so they belong to the first meaning.
 
 | Term | What it means |
 |---|---|
-| **Component** | A named arrangement for one slide, selected with `<!-- _class: name -->`. |
+| **Component** | A named arrangement for one slide, selected with `<!-- @meta{layout=name} -->`. |
 | **Frame** | The cut that divides a slide — into columns, a grid, a band over a body. |
 | **Cell** | One piece the cut leaves. An empty, sized box. |
 | **Tile** | What fills a Cell — your heading, your list, your quote. |
@@ -117,7 +117,7 @@ a state mark, so they belong to the first meaning.
 | **Screen face** | The version a browser shows, fading to transparent. |
 | **Opaque face** | The `-opaque` twin used for print and export, ending on a real color. |
 | **Register** | The list of recognized `finish:` names. Adding one is a row in it. |
-| **Mode** | A separate front-matter key for the deck's handwriting — `boardroom`, `sketch` or `sketch-clean`. Not a finish. |
+| **Mode** | A separate front-matter key for the deck's handwriting — `clean`, `sketch` or `sketch-headings`. Not a finish. |
 
 ## Words that are not Lattice's
 

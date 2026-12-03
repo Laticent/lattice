@@ -13,6 +13,7 @@ import {
 	GraduationCap,
 	Heading2,
 	Laptop,
+	Layers,
 	Link2,
 	type LucideIcon,
 	MousePointer2,
@@ -26,6 +27,7 @@ import {
 	ScanText,
 	Scissors,
 	SeparatorHorizontal,
+	Smartphone,
 	Square,
 	SquareArrowDown,
 	SquareArrowDownLeft,
@@ -38,6 +40,7 @@ import {
 	SquareMousePointer,
 	SquareRoundCorner,
 	StretchHorizontal,
+	Tablet,
 	Target,
 	TextAlignCenter,
 	TextAlignEnd,
@@ -126,25 +129,33 @@ const band = (deg: number, from: string, to: string, ink: string) =>
 const gesture = (hs: number[], ink: string): Glyph =>
 	chipOf(...hs.map((h, i) => fill(ink, `${[16, 38, 62, 84][i]}% 84%`, `14% ${h}%`)));
 
-/** The engine's default stamp and tone shapes (`default:` in lib/core/deck-settings.js), the
+/** The engine's default stamp and status shapes (`default:` in lib/core/deck-settings.js), the
  *  value each picker's Auto head names. Mirrored, not imported: that table and its prose would
  *  ride into the Studio's startup bundle for two words. option-glyphs.test.tsx pins them. */
-export const DEFAULT_STAMP = 'tab';
-export const DEFAULT_TONE = 'rail';
+export const DEFAULT_STAMP_SHAPE = 'tab';
+export const DEFAULT_STATUS_SHAPE = 'stripe';
 
 const GLYPHS = {
 	/** The edge words of `spectrum:` (Spectrum edge) and `card-spectrum:` (Card spectrum edge). */
 	edge: EDGE,
-	/** `headline:` and the card tag's text alignment. */
+	/** `headline-align:` and the card tag's text alignment. */
 	align: ALIGN,
-	/** `cards:` — where a row of cards puts spare height. */
-	cardRows: {
-		center: { icon: AlignVerticalJustifyCenter },
-		stretch: { icon: StretchHorizontal },
+	/** `align:`, up and down. */
+	alignV: {
 		top: { icon: AlignVerticalJustifyStart },
+		middle: { icon: AlignVerticalJustifyCenter },
+		bottom: { icon: PanelBottom },
 		spread: { icon: AlignVerticalSpaceBetween },
+		fill: { icon: StretchHorizontal },
 	},
-	corners: {
+	/** `align:`, side to side. */
+	alignH: {
+		left: ALIGN.left,
+		center: ALIGN.center,
+		right: ALIGN.right,
+		full: { icon: StretchHorizontal },
+	},
+	'slide-corners': {
 		square: { icon: Square },
 		rounded: { icon: SquareRoundCorner },
 	},
@@ -153,6 +164,7 @@ const GLYPHS = {
 		report: { icon: Flag },
 		heal: { icon: Wrench },
 		trim: { icon: Scissors },
+		pack: { icon: Layers },
 	},
 	/** Chart motion speed — a level, drawn as a meter. */
 	speed: {
@@ -209,14 +221,16 @@ const GLYPHS = {
 		huddle: { icon: Tv },
 		conference: { icon: Presentation },
 		hall: { icon: Theater },
+		phone: { icon: Smartphone },
+		tablet: { icon: Tablet },
 	},
 	delivery: {
 		restrained: gesture([34, 46, 34, 46], AC),
 		expressive: gesture([40, 86, 56, 96], AC),
 		somber: gesture([26, 30, 26, 30], MUTED),
 	},
-	/** `stamp:` — the shape a state badge renders in, on a miniature slide. */
-	stamp: {
+	/** `stamp-shape:` — the shape a state badge renders in, on a miniature slide. */
+	'stamp-shape': {
 		tab: chipOf(fill(AC, 'right top', '50% 28%')),
 		notch: chipOf(fill(AC, '2px 1.5px', '3px 3px'), fill(SOFT, 'top', '100% 30%')),
 		pill: chipOf(pill('64%', '32%')),
@@ -233,19 +247,19 @@ const GLYPHS = {
 		dot: chipOf(dot('42%', '30%'), fill(MUTED, 'right 2px top 4px', '36% 2px')),
 		mark: chipOf(band(162, '42%', '58%', 'color-mix(in srgb, var(--accent) 40%, transparent)')),
 		veil: { swatch: { background: `${fill(AC, 'right 2px top 2px', '5px 2.5px')}, ${SOFT}` } },
-		bar: chipOf(fill('color-mix(in srgb, var(--accent) 82%, var(--text-heading))', 'right 2px top 3px', '60% 28%')),
+		stroke: chipOf(fill('color-mix(in srgb, var(--accent) 82%, var(--text-heading))', 'right 2px top 3px', '60% 28%')),
 		pin: chipOf(fill(AC, '70% top', '3.5px 40%')),
 	},
-	/** `tone:` — how a review tone shows: a left rail, the top edge, or a ring. */
-	tone: {
-		rail: chipOf(fill(AC, 'left', '3px 100%')),
+	/** `status-shape:` — how a review tone shows: a left stripe, the top edge, or a ring. */
+	'status-shape': {
+		stripe: chipOf(fill(AC, 'left', '3px 100%')),
 		edge: chipOf(fill(AC, 'top', '100% 3px')),
 		glow: { swatch: { background: `${fill('var(--bg)', 'center', 'calc(100% - 5px) calc(100% - 5px)')}, ${AC}` } },
 	},
 	/** Card tag color: the component's own fill, a neutral pill, or bare text. */
 	tagColor: {
 		color: chipOf(fill(AC, '2px 3px', '60% 32%')),
-		plain: chipOf(fill('color-mix(in srgb, var(--text-heading) 40%, var(--bg))', '2px 3px', '60% 32%')),
+		neutral: chipOf(fill('color-mix(in srgb, var(--text-heading) 40%, var(--bg))', '2px 3px', '60% 32%')),
 		bare: chipOf(fill(MUTED, '2px 5px', '60% 2px')),
 	},
 	/** Card tag placement: where the tag sits on its card (the chip is the card). */
@@ -344,7 +358,7 @@ export function SizeChip({ size }: { size: string }) {
 	return <SwatchChip background={`${fill('var(--bg)', 'center', inner)}, ${fill(AC, 'center', box)}, var(--bg)`} />;
 }
 
-/** The logo's four Inspector axes (`logo-finish:`). The plate has no picker of its own. */
+/** The logo's four Inspector axes (the `logo:` words). The plate has no picker of its own. */
 const LOGO_AXIS: Record<string, GlyphAxis> = { placement: 'logoPlacement', color: 'logoColor', size: 'logoSize', scope: 'logoScope' };
 export function logoGlyph(axis: string, value: string): React.ReactNode {
 	return LOGO_AXIS[axis] ? optionGlyph(LOGO_AXIS[axis], value) : undefined;

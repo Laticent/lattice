@@ -21,7 +21,7 @@ const MarkdownIt = require('markdown-it');
 
 const ROOT = path.join(__dirname, '..');
 const CASES_DIR = path.join(ROOT, 'spec', 'conformance', 'lfm');
-const MODES = ['sketch-clean', 'sketch'];
+const DRAWINGS = ['sketch-headings', 'sketch'];
 
 let engine;
 let lint;
@@ -33,6 +33,8 @@ function load() {
   if (engine) return;
   engine = require('../lib/engine');
   lente = require('@laticent/lente');
+  // Lattice's carrier, as every Lattice surface installs it (docs/src/lib/lente-host.ts): a tag is the record's `lens`.
+  lente.setLensTagCarrier(require('../lib/core/lens-carrier.mjs').recordLensCarrier);
   ({ splitTopLevel } = require('../lib/authoring/slide-split.js'));
   lint = require('../lib/authoring/lint.js');
   notes = require('../lib/authoring/notes-core.js');
@@ -42,9 +44,9 @@ function load() {
 /** Every case in the folder: `<name>.md` beside `<name>.json`, or a `<name>.json` table whose
  *  `rows` each carry their own deck. */
 // The LFM version the reference implementation follows. A case whose `until` is at or below it pins behavior a later
-// version changed (LFM-1.0's §3.5, a plain comment as the speaker note, is the first), so it is kept for a 1.x
-// implementation and not run here. spec/conformance/lfm/README.md § A case.
-const REFERENCE_SPEC = 'LFM-2.0';
+// version changed, so it is kept for an older implementation and not run here. LFM 1.0 is the first ratified version
+// and no case carries `until` yet. spec/conformance/lfm/README.md § A case.
+const REFERENCE_SPEC = 'LFM-1.0';
 const specNumber = (v) => String(v).replace(/^LFM-/, '').split('.').map(Number);
 const atOrBelow = (a, b) => {
   const [x, y] = [specNumber(a), specNumber(b)];
@@ -148,7 +150,7 @@ function l1(source) {
   const logo = first?.querySelector(':scope > img.deck-logo')?.getAttribute('src') ?? null;
   return {
     deck: {
-      mode: (first && MODES.find((m) => first.classList.contains(m))) || 'boardroom',
+      drawing: (first && DRAWINGS.find((m) => first.classList.contains(m))) || 'clean',
       finish,
       logo,
     },
@@ -163,7 +165,7 @@ function l1(source) {
         cards: cardsOf(stage),
         states: items.map(answerOf),
         fences: [...s.querySelectorAll('[data-lattice-hydrate]')].map((e) => e.getAttribute('data-lattice-hydrate').replace(/-/g, '')),
-        // The four notes (LFM-2.0 §3.5), each joined as the reference joins it; null where the slide has none.
+        // The four notes (LFM-1.0 §2.4), each joined as the reference joins it; null where the slide has none.
         notes: (({ note, say, description, handout }) => ({ note, say, alt: description, handout }))(notes.slideNoteRecord([s.outerHTML])[0]),
         inline: inlineOf(s),
         lens: lensOf(sources[i] ?? ''),
@@ -211,13 +213,8 @@ function runCase(c) {
     const got = l2(c.source);
     const key = (f) => `${f.rule}|${f.severity}|${f.slide}`;
     const want = (L2.findings || []).map(key).sort();
-    // A case written for LFM 1.x uses 1.x's directive comment (`<!-- _class: … -->`), the spelling its spec defines. The
-    // reference implementation follows the LFM 2.0 draft, which warns on that spelling (`legacy-directive-comment`,
-    // record note §15): a finding about the CASE's spec version, not about what the case checks. So a pre-2.0 case does
-    // not count it; a 2.0 case is written in records and does (meta sweep, slice D). The cut marks these cases
-    // `until: LFM-2.0`.
-    const preRecord = !atOrBelow('LFM-2.0', c.expect.spec || 'LFM-1.0');
-    const have = got.filter((f) => !(preRecord && f.rule === 'legacy-directive-comment')).map(key).sort();
+    // Every case is written in LFM 1.0's spelling (records, the four notes), so an old-spelling finding here is real.
+    const have = got.map(key).sort();
     if (!sameJson(want, have)) fails.push(`L2: findings ${JSON.stringify(have)}, expected ${JSON.stringify(want)}`);
   }
   return fails;

@@ -34,7 +34,7 @@ footer: "Phase 5 — sequential ramp"
 
 ---
 
-<!-- @meta{layout=word-cloud, class=spectrum} -->
+<!-- @meta{layout=word-cloud, class=gradient} -->
 
 ## The seq ramp in use — frequency as heat.
 

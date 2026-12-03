@@ -136,10 +136,10 @@ async function openWorkspaceAi(page: Page) {
 	await page.getByRole('tab', { name: 'AI' }).click();
 }
 
-async function openFabricate(page: Page, tab?: 'Component' | 'Finish' | 'Motion') {
+async function openFoundry(page: Page, tab?: 'Component' | 'Finish' | 'Motion') {
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
-	await page.getByRole('menuitem', { name: /Fabricate/ }).click();
+	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	if (tab) await page.getByRole('button', { name: tab, exact: true }).first().click();
 }
 
@@ -181,28 +181,28 @@ for (const p of PROVIDERS) {
 		await expect(page.getByText('This session · estimate')).toBeVisible();
 
 		// THEME — "Describe a look".
-		await openFabricate(page);
+		await openFoundry(page);
 		const look = page.getByPlaceholder(/^Describe a look/);
 		await look.fill('harbor at dusk, deep navy accent');
 		await look.press('Enter');
 		await expect(page.getByText(/^Generated a( full)? palette/).first()).toBeVisible({ timeout: 30_000 });
 
 		// FINISH — "Describe a finish".
-		await openFabricate(page, 'Finish');
+		await openFoundry(page, 'Finish');
 		const fin = page.getByLabel('Describe a finish');
 		await fin.fill('a calm blueprint grid');
 		await fin.press('Enter');
 		await expect(page.getByText(/Generated a finish recipe/).first()).toBeVisible({ timeout: 30_000 });
 
 		// MOTION — "Describe a drawing".
-		await openFabricate(page, 'Motion');
+		await openFoundry(page, 'Motion');
 		const draw = page.getByLabel('Describe a drawing');
 		await draw.fill('a review loop');
 		await draw.press('Enter');
 		await expect(page.getByText(/Drew it/).first()).toBeVisible({ timeout: 30_000 });
 
 		// COMPONENT — the provider answers 402, and the sentence names the provider, not OpenRouter.
-		await openFabricate(page, 'Component');
+		await openFoundry(page, 'Component');
 		const comp = page.getByRole('textbox', { name: /describe a component/i });
 		await comp.fill('three pricing tiers side by side');
 		await comp.press('Enter');

@@ -87,7 +87,7 @@ Written like a spark, colored by the deck, and never a font glyph or an emoji.
 
 ## One class sets every icon on a slide.
 
-This slide carries `_class: icon-bare`, so every icon on it drops its tile: `^{lock, c3}` `^{key, c3}` `^{shield-check, c3}` `^{fingerprint, c3}`.
+This slide carries `class=icon-bare`, so every icon on it drops its tile: `^{lock, c3}` `^{key, c3}` `^{shield-check, c3}` `^{fingerprint, c3}`.
 
 An icon's own word still wins: `^{lock, c3, framed}` keeps its tile here.
 
@@ -101,7 +101,7 @@ A deck sets the same thing for every slide with `icon: bare` in its front matter
 
 Framed icons `^{database, c1}` `^{bucket, c4, etch}` `^{shield, c3, tone}` and a spark `~{12 14 13 17 16 21 24}` share one hand.
 
-The drawing inside stays crisp, and a bare icon `^{rocket, c5, bare}` has no tile to ink. `mode: sketch` does the same for a whole deck.
+The drawing inside stays crisp, and a bare icon `^{rocket, c5, bare}` has no tile to ink. `drawing: sketch` does the same for a whole deck.
 
 ---
 
