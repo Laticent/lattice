@@ -56,8 +56,11 @@
     status lines follow it (owner, 2026-12-03, #3727 P4, event `3da19ec1`; it replaces
     2026-12-01's "the last thing the session said"). Each PR stays bound to the head its row
     showed. A question the session asked after the digest's rows (a line ending in `?`, or a
-    question dialog) voids `all`, since `all` may answer that question, and so does an owner
-    message about the PR since the digest. The marker is a line of its own, in a fenced block or not, and the
+    question dialog), or an ask in the digest's own message before its marker, voids `all`, since
+    `all` may answer that question. So does a session line after the digest that warns (red, failed,
+    broke, hold, revert, conflict, flaky…; it holds every PR, since a warning can name a PR by branch
+    or title), a session line naming the PR, an owner message about the PR, or an owner statement
+    the gate reads as a hold. The marker is a line of its own, in a fenced block or not, and the
     digest lists the PR as a row `#N — head <sha> …`. A row is held, and offers nothing, only when one of
     its fields starts with `held` or `waits on` (`— held: CI red`, `(held)`, `🔴 held`, `status: held`).
     Fields split on dashes, pipes, colons, commas, semicolons and brackets. The word inside a title never

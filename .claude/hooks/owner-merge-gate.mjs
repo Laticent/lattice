@@ -296,7 +296,10 @@ function askedSince(rows, at, before, digestText) {
   const ASKS = /\b(?:tell me|let me know|reply with|say (?:a|b|yes|no|which)|pick (?:one|a|b)|choose|which one|your call)\b/i;
   // Any "?" or "？" anywhere, not only at a line's end: "**Re-run all, or just #3360?**", "…? 🙏" (red-team, #3727).
   const asks = (t) => t.split('\n').some((l) => /[?？]/.test(l) || ASKS.test(l));
-  if (asks(digestRows(digestText).rest.join('\n'))) return true;
+  // The digest's own message: the lines before the marker and the lines after its rows (red-team, #3727).
+  const lines = digestText.split('\n');
+  const mark = lines.findIndex((l) => l.trim() === DIGEST_MARKER);
+  if (asks(lines.slice(0, Math.max(0, mark)).join('\n')) || asks(digestRows(digestText).rest.join('\n'))) return true;
   return rows.slice(at + 1, before).some(
     (r) => r?.type === 'assistant' && (asks(textOf(r)) || (Array.isArray(r.message?.content) && r.message.content.some((c) => c?.type === 'tool_use' && c.name === 'AskUserQuestion'))),
   );
@@ -674,6 +677,11 @@ function typedWord(rows, i, said, pr) {
     if (askedSince(rows, at, i, text)) return { allow: false, reason: '"all" may answer the question the session asked after the merge digest, not the digest; post the digest again, with no question after it' };
     // The session said something about this PR after the digest ("#3755 CI red on rerun"): the digest
     // row no longer tells the whole story, so "all" does not cover it (inversion, #3727).
+    // A warning names a PR by branch or title as often as by number ("oracle-ledger went red; do not
+    // merge it"): any warning word after the digest is doubt, and refuses for every PR (red-team, #3727).
+    const WARNS = /\b(?:red|fail(?:ed|ing|s|ure)?|broke|broken|break(?:s|ing)?|hold|holding|do not merge|don'?t merge|revert(?:ed)?|block(?:ed|s|ing)?|eject(?:ed)?|conflict(?:s|ed)?|regress(?:ed|ion)?|flak(?:y|e))\b/i;
+    const warned = rows.slice(at + 1, i).find((r) => r?.type === 'assistant' && WARNS.test(textOf(r)));
+    if (warned) return { allow: false, reason: `the session warned after the merge digest ("${textOf(warned).trim().slice(0, 60)}"), so "all" may not hold; post the digest again` };
     const told = rows.slice(at + 1, i).some((r) => r?.type === 'assistant' && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))));
     if (told) return { allow: false, reason: `the session wrote about #${pr} after the merge digest, so "all" does not cover it; post the digest again` };
     // The owner named this PR after the digest ("hold #N"): "all" no longer speaks for it.

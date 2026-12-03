@@ -204,6 +204,18 @@ describe('livingComment', () => {
   });
 });
 
+describe('isParked: what lets finish|raise|go #N free a PR (#3727 P5)', () => {
+  const body = (holderSession, gate) => relay.setLivingLine(relay.setLivingLine(relay.setLivingLine(relay.buildLivingBody({ cardText: '```\nc\n```', card: { card: 'continuation', priorities: [{ title: 'x' }] }, holder: `J · ${holderSession}`, since: 'S', checkpoint: 'C', head: 'abc1234' }), 'holder', `J · ${holderSession}`), 'baton', 'released'), 'gate', `parked at ${gate}`);
+  const head = { sha: 'abc1234def0000000000000000000000000000000', session: ME };
+  const at = (b) => { const comment = { body: b, updatedAt: 0 }; return relay.isParked(relay.parseLiving(b), comment, head); };
+  test('parked by the tip holder at this tip', () => assert.equal(at(body(ME, 'abc1234')), true));
+  test('failing arms: a gate line left from an earlier park, or written under another holder, is not a park', () => {
+    assert.equal(at(body(ME, 'deadbee')), false, 'stale gate');
+    assert.equal(at(body(THEM, 'abc1234')), false, 'another holder line');
+    assert.equal(relay.isParked(null, null, head), false, 'no comment');
+  });
+});
+
 describe('readHead (real git, throwaway origin)', () => {
   let root;
   let work;

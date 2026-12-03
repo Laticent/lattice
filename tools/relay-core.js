@@ -427,6 +427,17 @@ function trustedLiving(parsed, comment, head) {
  * of it is spent and the head cannot merge again until a push changes it, so the park no longer protects
  * anything: the command center may hand the branch to another session (owner, 2026-12-01).
  */
+/**
+ * Is the branch parked at the merge gate right now? Only the tip holder's own living comment counts
+ * (trustedLiving: a gate line under another session's holder line is anyone's writing, since every
+ * session shares one login), and only when its gate names the current tip: a gate line left from an
+ * earlier park, with the holder working again since, is not a park (red-team, #3727). PURE.
+ */
+function isParked(parsed, comment, head) {
+  const gate = trustedLiving(parsed, comment, head)?.gate;
+  return Boolean(gate && head?.sha && head.sha.startsWith(gate));
+}
+
 function applyGate(verdict, { gate, head, me, override = false, ejected = '' }) {
   if (!gate || !head?.sha.startsWith(gate) || verdict.state === 'held' || override) return verdict;
   if (me && verdict.holder === me) return verdict;
@@ -512,7 +523,7 @@ function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env,
 module.exports = {
   ROSTER_PATH, loadRoster, resolveActor, sessionId, signature, HOW_TO_SET,
   MARKER, REPO, RelayError, parseTrailers, parseLiving, batonVerdict, setLivingLine, livingHeader, ago, rescueRef, parseRescueRefs, trustedLiving,
-  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readBaton, applyGate, ejectedAt, tipHolder,
+  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readBaton, applyGate, ejectedAt, tipHolder, isParked,
   FOOTER, nextStep, buildLivingBody, postLiving,
 };
 

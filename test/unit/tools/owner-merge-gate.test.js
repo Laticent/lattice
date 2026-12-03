@@ -327,7 +327,11 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     // A session line about the PR after the digest voids "all" for that PR only (inversion, #3727).
     const red = assistant('#3360 CI went red on the rerun.');
     assert.equal(decide([DIGEST, red, human('all')], 3360).allow, false, 'the session reported on #3360');
-    assert.equal(decide([DIGEST, red, human('all')], 3359).allow, true, '#3359 is still covered');
+    // "red" is a warning word: after round 2 a warning holds "all" for every PR, not only the one named.
+    assert.equal(decide([DIGEST, red, human('all')], 3359).allow, false, 'a warning holds every PR');
+    const note = assistant('#3360 is second in the order.');
+    assert.equal(decide([DIGEST, note, human('all')], 3360).allow, false, 'a plain note naming #3360 voids it');
+    assert.equal(decide([DIGEST, note, human('all')], 3359).allow, true, 'and leaves #3359 covered');
     // An ask with no question mark.
     assert.equal(decide([DIGEST, assistant('Tell me which preset to use.'), human('all')], 3359).allow, false, 'an ask with no "?"');
     // The red-team's probes, each refused.
@@ -336,6 +340,15 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     }
     assert.equal(decide([DIGEST, human('hold the oracle-ledger one'), human('all')], 3359).allow, false, 'an owner hold with no number');
     assert.equal(decide([DIGEST, human('thanks'), human('all')], 3359).allow, true, 'an acknowledgement is not a hold');
+    // Round 2: warnings by name, and asks in the digest's own message before the marker.
+    for (const w of ['oracle-ledger went red on main. Do not merge it.', 'The oracle ledger PR broke the build; I would hold it.']) {
+      assert.equal(decide([DIGEST, assistant(w), human('all')], 3359).allow, false, w);
+    }
+    for (const lead of ['Which of these first?', 'Tell me which to revert.']) {
+      const d = assistant(`${lead}\n🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH`);
+      assert.equal(decide([d, human('all')], 3359).allow, false, lead);
+    }
+    assert.equal(decide([assistant('Here it is.\n🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH'), human('all')], 3359).allow, true, 'a plain lead line is fine');
   });
 
   // The shape the harness writes for a real AskUserQuestion answer (this session's transcript, 2026-11-27).
@@ -418,7 +431,8 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     // The session answered in between with a statement, not a question: "all" still answers the digest
     // for #3550 (owner, #3727 P4), and the owner's "hold #3442" still keeps #3442 out.
     const answered = [DIGEST2, human('hold #3442'), assistant('ok, holding'), human('all')];
-    assert.equal(decide(answered, 3550).allow, true);
+    // "holding" is a warning word after the digest, so "all" refuses for both (red-team round 2): doubt.
+    assert.equal(decide(answered, 3550).allow, false);
     assert.equal(decide(answered, 3442).allow, false);
     const tail = assistant('🚦 Merge digest\n#3550 — head def5678 — green — VERY HIGH\n\nHeld:\n#3442 — head abc1234 — CI red');
     assert.equal(decide([tail, human('all')], 3442).allow, false, 'a row after a blank line is not in the digest');
