@@ -251,7 +251,7 @@ type AxeResults = { violations: AxeRule[]; incomplete: AxeRule[] };
 
 declare global {
 	interface Window {
-		axe: { run(context: Document, options: unknown): Promise<AxeResults> };
+		axe: { run(context: Document | Element, options: unknown): Promise<AxeResults> };
 	}
 }
 
@@ -307,9 +307,12 @@ function collect(results: AxeResults, hit: Set<string>, width: number, ariaHidde
  * `aria-hidden="true"` subtree — see the guard in `collect()`. Done here rather than in the
  * test body so both the sweep and the menu scan get the same treatment.
  */
-async function runAxe(page: import('@playwright/test').Page) {
+async function runAxe(page: import('@playwright/test').Page, within?: string) {
 	await page.evaluate(AXE_SRC);
-	const results = await page.evaluate((o) => window.axe.run(document, o), AXE_RUN_OPTIONS);
+	const results = await page.evaluate(
+		([o, sel]) => window.axe.run(sel ? (document.querySelector(sel) as Element) : document, o),
+		[AXE_RUN_OPTIONS, within] as const,
+	);
 	const eqTargets = results.incomplete
 		.filter((i) => i.id === 'color-contrast')
 		.flatMap((i) => i.nodes
@@ -324,6 +327,43 @@ async function runAxe(page: import('@playwright/test').Page) {
 		}), eqTargets)
 		: [];
 	return { results, ariaHidden: new Set(hidden) };
+}
+
+/**
+ * THE HERO WALKTHROUGH IS A TIMELINE, so it is scanned at its rests, never at whatever frame the scan lands on.
+ *
+ * `.wt` on `/` plays a 12 s story twice (`landing.css`, "Hero walkthrough"): panels fade in and out over 0.25 to
+ * 0.5 s. axe folds an element's opacity into its contrast, so a scan that starts mid-fade reads the text half blended
+ * into its ground. Measured at 820 px, light mode, pinning the timeline every 250 ms: 6 of 49 frames fail (the
+ * gallery at 0.5 s and 2.25 s reads 1.34 to 1.72:1; a row, a label or the chat at 5, 6.75, 8.5 and 10.75 s reads
+ * 1.96 to 3.93:1), and every one sits inside a fade. Every frame between fades and the finished frame pass. The
+ * sweep used to scan once, at load plus settle, so it went red when that instant fell in a fade (F3, a single early
+ * read: #3792's tablet run, `.wt-search` 2.24, `.wt-q` 3.98, `.wt-tile` 2.68, `.wt-pick` 3.79).
+ *
+ * WHY NOT REDUCED MOTION. It shows only the finished frame, where the gallery (`.wt-gal`) is `opacity: 0`; axe skips
+ * it, so the gallery's contrast would go unmeasured. Pinning a frame of each step keeps it measured.
+ *
+ * THE FRAMES, in ms of the 12 s story: 0 (the held first frame, before the sketch is seen), 1500 (step 1, the
+ * gallery open), 7800 (step 2, all six rows written), 10400 (step 3, the suggestion card before Apply). The page scan
+ * then runs on the finished frame, which is also what reduced motion shows. If the keyframes move and a frame lands
+ * in a fade, the scan reports it: red, never hidden.
+ *
+ * The page's own script resets the timeline to 0 when it releases the hold (`index.astro`), so the frames are pinned
+ * only once `.wt-hold` is gone. A hold that never lifts makes `/` report SCAN FAILED.
+ */
+const WALKTHROUGH_FRAMES_MS = [0, 1500, 7800, 10400];
+
+/** Pause every animation in the hero walkthrough at `ms` into its story, or on its finished frame. */
+async function pinWalkthrough(page: Page, ms: number | 'end'): Promise<void> {
+	await page.evaluate((at) => {
+		for (const a of document.querySelector('.wt')?.getAnimations({ subtree: true }) ?? []) {
+			if (at === 'end') a.finish();
+			else {
+				a.pause();
+				a.currentTime = at;
+			}
+		}
+	}, ms);
 }
 
 /**
@@ -353,6 +393,18 @@ test('@a11y the website has no axe findings at this width, in either color mode'
 			try {
 				// The product's ready signal, not `networkidle` (READY above says why and what was measured).
 				await openReady(page, settle, route);
+				if (route === '/') {
+					// WALKTHROUGH_FRAMES_MS above: each step of the hero sketch at rest, then the page on its finished frame.
+					await page.waitForFunction(() => !document.querySelector('.wt.wt-hold'));
+					for (const ms of WALKTHROUGH_FRAMES_MS) {
+						await pinWalkthrough(page, ms);
+						const frame = await runAxe(page, '.wt');
+						for (const f of collect(frame.results, hit, width, frame.ariaHidden)) {
+							found.push(`${scheme} ${width}px ${route} (hero walkthrough at ${ms} ms)\n    ${f.rule} @ ${f.target}\n    ${f.detail.replace(/\n/g, ' | ').slice(0, 240)}`);
+						}
+					}
+					await pinWalkthrough(page, 'end');
+				}
 				const { results, ariaHidden } = await runAxe(page);
 				for (const f of collect(results, hit, width, ariaHidden)) {
 					found.push(`${scheme} ${width}px ${route}\n    ${f.rule} @ ${f.target}\n    ${f.detail.replace(/\n/g, ' | ').slice(0, 240)}`);
