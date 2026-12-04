@@ -1,0 +1,1 @@
+- A `premise` or `split-panel` slide that splits across pages on a square, tall or strip canvas no longer prints a page number on the pages that continue the run. Every other layout already left it off there. The run's first page keeps its number.

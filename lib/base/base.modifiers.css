@@ -3631,7 +3631,14 @@ section.lat-split-cover.split-cover-table .split-feat-h::after {
    masthead dropped it from every page of the run. The pointer pill and the k-of-N rail sit in the
    stage, in the footer cell, or straight under the section when there is no footer cell (a
    read-across page has no `.cell-stage`; `paginate: false` leaves no footer cell for the rail),
-   so each takes both arms. */
+   so each takes both arms. The page number takes both arms too: a coverless native page
+   (`premise`, a `split-panel` that splits in place) has no footer cell, so the pagination Tile
+   mints its number straight under the section, and only the cell arm hid it (measured on the
+   `premise` and `split-panel` galleries at `square`: `2.2`, `2.3`, `4.2` printed). Its arm is
+   keyed on the CONTINUATION stamp (`data-lattice-slide="4.2"`, never the opener's `"4"`): a
+   coverless run has no cover, so its opening page stands in for one and keeps its number, as it
+   keeps the run's footer line (`stripRunFooter`, auto-split.js). */
+section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role][data-lattice-slide*="."] > .lat-pagination,
 section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role] > :is(header, .lat-split-rail),
 section[data-split-role="body"]:not(.lat-split-footer-here)[data-split-role][data-split-role] > .cell-footer,
 section:is([data-split-role="closing"], .lat-split-footer-here)[data-split-role][data-split-role] > .cell-footer > :is(.lat-split-rail, .lat-pagination),
