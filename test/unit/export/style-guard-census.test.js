@@ -80,8 +80,8 @@ const CENSUS = {
 			'escape, so these own the terminator outright.',
 	},
 	'docs/src/components/studio/share-export.ts': {
-		guards: 5,
-		why: 'the self-contained doc (fonts, the composed deck sheet, and KaTeX made self-contained as the CLI makes it: its rules in #lattice-katex and its faces in the font block) and the finish block spliced into shared markdown.',
+		guards: 4,
+		why: 'the self-contained doc (fonts, the composed deck sheet, and a plugin\'s document stylesheet made self-contained as the CLI makes it: KaTeX\'s, guarded ONCE where it enters, before its rules go to #lattice-katex and its faces to the font block, #3666 S3) and the finish block spliced into shared markdown.',
 	},
 	'docs/src/components/studio/export/deck-export.js': {
 		guards: 1,

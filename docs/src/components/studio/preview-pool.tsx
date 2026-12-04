@@ -217,7 +217,7 @@ export function lookKey(p: PooledPreviewProps, deckCss: boolean): string {
  */
 function identityKey(p: PooledPreviewProps): string {
 	const o = p.options;
-	return `${p.specimen ? 'S' : '-'}|${o.themeBase}|${o.runtimeUrl}|${o.engineUrl}|${o.katexUrl || ''}`;
+	return `${p.specimen ? 'S' : '-'}|${o.themeBase}|${o.runtimeUrl}|${o.engineUrl}`;
 }
 
 /**

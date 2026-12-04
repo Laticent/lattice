@@ -106,7 +106,10 @@ test('every surface reads the plugin\'s copy', () => {
   // The docs site stages each plugin's copy beside the runtime.
   const sync = read('docs/scripts/sync-playground-assets.mjs');
   assert.match(sync, /\.map\(\(\[name, d\]\) => \[d\.payload\.file, libraryPath\(name\)\]\)/);
-  assert.match(sync, /assets\.push\(\['katex\/katex\.min\.css', vendorPath\('math', 'katex-css'\)\]\);/);
+  // A plugin's document assets (its manifest's `assets`, naming `vendor` keys) are staged from its own copy, each at its
+  // vendor path less `vendor/` — the address lib/plugins/plugin-assets.mjs reads (#3666 S3).
+  assert.match(sync, /for \(const key of manifest\.assets\.styles\) assets\.push\(\[manifest\.vendor\[key\]\.file\.replace\(\/\^vendor\\\/\/, ''\), vendorPath\(pluginAsset\.plugin, key\)\]\);/);
+  assert.match(sync, /const fontDir = vendorPath\(pluginAsset\.plugin, manifest\.assets\.fonts\);/);
   // No other build of any vendored library is read by our code. A source package path names a build
   // from node_modules; an `npm:` spec is a manifest's update SOURCE (and the registries generated from
   // it), and the policy table (content-policy.js, where remote-ref.js's vendored-script list moved in security spine S2)

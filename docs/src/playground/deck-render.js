@@ -18,6 +18,7 @@ import remoteRef from '../../../lib/core/remote-ref.js';
 import { webPolicySig } from '../../../lib/core/subresource-csp.mjs';
 import { SWAP_REFLOW, sectionSwapKind } from '../../../lib/core/swap-kind.mjs';
 import { markupHasDrawnFence } from '../../../lib/plugins/drawn-probe.mjs';
+import { pluginAssetsUsed } from '../../../lib/plugins/plugin-assets.mjs';
 import { sanitizeSlideHtml } from '../lib/sanitize-slide-html.js';
 import { writeSrcdoc } from '../lib/srcdoc-write.js';
 import { windowFor } from '../lib/veduta/core.js';
@@ -517,7 +518,9 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 	// sections, so the sanitized per-section array carries them identically to the old
 	// whole-sanitize check.
 	const hasDrawn = sections.some((s) => markupHasDrawnFence(s));
-	const hasKatex = sections.some((s) => s.indexOf('katex') !== -1);
+	// The plugins whose document stylesheets the deck needs (lib/plugins/plugin-assets.mjs, read from each manifest's `assets`):
+	// a deck that gains or loses one needs a rewrite too, since the `<link>` lives in the head.
+	const assetsUsed = [...new Set(sections.flatMap((s) => pluginAssetsUsed(s)))];
 	// The graph charts' model attributes: a drawn state chart (`data-sc-model`) or any flowchart
 	// (`data-fc-model`). Both are data-* attributes DOMPurify keeps.
 	const hasDagre = sections.some((s) => s.indexOf('data-sc-model') !== -1 || s.indexOf('data-fc-model') !== -1);
@@ -529,7 +532,7 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 	const paneSig = paneComponentsSig(sections);
 	const contentSig =
 		sig +
-		(hasKatex ? 'K' : '') +
+		(assetsUsed.length ? `A:${assetsUsed.join(',')}|` : '') +
 		(hasDrawn ? 'M' : '') +
 		// Third flag, same reason as the other two: buildSrcdoc injects the dagre engine
 		// only for a deck that has a drawn graph chart, so a deck that GAINS or LOSES one
@@ -605,7 +608,7 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 			const w = windowRange(at, at + 1, sections.length, MOUNT_OVERSCAN);
 			// `data-lv` on the filmstrip marks the document virtual for its whole life.
 			docHtml = virtualHtml(html, (i) => i >= w.lo && i <= w.hi).replace(/(<[a-z]+)((?:\s[^>]*)?\sclass="(?:[^"]*\s)?lattice(?:\s[^"]*)?")/i, '$1 data-lv=""$2');
-			deck = { katex: hasKatex, drawn: hasDrawn, dagre: hasDagre, blocked: web.blocked };
+			deck = { assets: assetsUsed, drawn: hasDrawn, dagre: hasDagre, blocked: web.blocked };
 		}
 		// `data-lattice-live-media`: the filmstrip is ON SCREEN, so a picture still loading shows the
 		// Underpainting (lib/core/image-painting.js). The export capture and Print build with

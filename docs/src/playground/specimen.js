@@ -83,14 +83,11 @@ export function initSpecimen() {
     editor: null,
   };
 
-  // katexUrl comes from Specimen.astro's `specimen-data` JSON — the locally-vendored
-  // copy; the diagram library loads beside runtimeUrl. No CDN fallback behind either.
   const lr = createSingleSlideRenderer({
     themeBase: data.themeBase,
     runtimeUrl: data.runtimeUrl,
     engineUrl: data.engineUrl,
     dagreUrl: data.dagreUrl,
-    katexUrl: data.katexUrl,
   });
 
   function setStatus(msg, isErr) {

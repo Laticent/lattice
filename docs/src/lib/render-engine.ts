@@ -160,8 +160,8 @@ export async function renderMarkdown(
 	// (docs/src/lib/preview-draw-host-impl.ts; measured: they were 400 ms of a 520 ms first draw).
 	if (opts?.warmDraw !== false) for (const [kind, pattern] of DRAW_WARM_PATTERNS) if (pattern.test(rendered)) warmPreviewDrawHost(kind);
 	if (sourceHasMath(rendered)) {
-		const katexUrl = deriveKatexProviderUrl();
-		if (katexUrl) await ensureKatexProvider(katexUrl).catch(() => {});
+		const typesetterUrl = deriveKatexProviderUrl();
+		if (typesetterUrl) await ensureKatexProvider(typesetterUrl).catch(() => {});
 	}
 	// Returns before touching the network for a deck with no code, or whose grammars
 	// arrived on an earlier render: `missingLanguages` is then empty. It is not allocation-free

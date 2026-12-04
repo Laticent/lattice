@@ -7,14 +7,14 @@ import { startStudioWarmUp, WARM_FONT_FILES, warmable } from './studio-warm';
 // handed. What each surface actually loads, and that it opens offline, is
 // docs/e2e/studio-warm-offline.spec.ts on the built site.
 
-function queueFor(inputs: { katexUrl?: string | null; diagramRuntimeUrl?: string | null; foundryUsed?: boolean; themeBase?: string | null; firstSlide?: Promise<unknown>; lite?: boolean }): ReadonlyArray<Warmable> {
+function queueFor(inputs: { typesetterUrl?: string | null; diagramRuntimeUrl?: string | null; foundryUsed?: boolean; themeBase?: string | null; firstSlide?: Promise<unknown>; lite?: boolean }): ReadonlyArray<Warmable> {
 	let queue: ReadonlyArray<Warmable> = [];
 	startStudioWarmUp({
 		warmPanels: (q) => {
 			queue = q;
 			return () => {};
 		},
-		katexUrl: inputs.katexUrl ?? null,
+		typesetterUrl: inputs.typesetterUrl ?? null,
 		diagramRuntimeUrl: inputs.diagramRuntimeUrl ?? null,
 		foundryUsed: inputs.foundryUsed ?? false,
 		themeBase: inputs.themeBase ?? null,
@@ -42,7 +42,7 @@ describe('startStudioWarmUp', () => {
 	it('adds the KaTeX provider for a deck with math, and fetches it without running it', async () => {
 		const fetch = vi.fn(async () => new Response(''));
 		vi.stubGlobal('fetch', fetch);
-		const queue = queueFor({ katexUrl: '/playground/v/abc/lattice-katex.js' });
+		const queue = queueFor({ typesetterUrl: '/playground/v/abc/lattice-katex.js' });
 		expect(queue).toHaveLength(6);
 		await queue[5].load();
 		expect(fetch).toHaveBeenCalledWith('/playground/v/abc/lattice-katex.js');
@@ -61,12 +61,12 @@ describe('startStudioWarmUp', () => {
 
 	it('under Save-Data keeps only the 1.7KB clip notice and Hide/Show\'s few hundred bytes, plus Foundry for a browser that asked for it', () => {
 		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
-		expect(queueFor({ katexUrl: '/k.js', diagramRuntimeUrl: '/lattice-runtime.js' })).toHaveLength(2);
+		expect(queueFor({ typesetterUrl: '/k.js', diagramRuntimeUrl: '/lattice-runtime.js' })).toHaveLength(2);
 		expect(queueFor({ foundryUsed: true })).toHaveLength(3);
 	});
 
 	it('on a LITE device keeps only the clip notice and Hide/Show: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
-		expect(queueFor({ lite: true, katexUrl: '/k.js', diagramRuntimeUrl: '/lattice-runtime.js', foundryUsed: true, themeBase: '/themes/' })).toHaveLength(2);
+		expect(queueFor({ lite: true, typesetterUrl: '/k.js', diagramRuntimeUrl: '/lattice-runtime.js', foundryUsed: true, themeBase: '/themes/' })).toHaveLength(2);
 		expect(queueFor({ lite: false, foundryUsed: true, themeBase: '/themes/' }).length).toBeGreaterThan(6);
 	});
 });
@@ -132,7 +132,7 @@ describe('startStudioWarmUp — fonts', () => {
 				queue = q;
 				return () => {};
 			},
-			katexUrl: null,
+			typesetterUrl: null,
 			diagramRuntimeUrl: null,
 			foundryUsed: false,
 			themeBase: '/playground/v/f4/themes/',
@@ -175,7 +175,7 @@ describe('startStudioWarmUp — fonts', () => {
 
 	it('queues the theme step after every other warm-up and before the fonts, since it waits for a quiet moment', async () => {
 		const fetch = fetchStub();
-		const queue = queueFor({ themeBase: '/playground/v/s2/themes/', katexUrl: '/k.js', foundryUsed: true });
+		const queue = queueFor({ themeBase: '/playground/v/s2/themes/', typesetterUrl: '/k.js', foundryUsed: true });
 		// clip, hide, compose, present, read, KaTeX, Foundry, then the theme, then one step per font.
 		expect(queue).toHaveLength(8 + WARM_FONT_FILES.length);
 		await queue[7].load();

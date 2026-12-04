@@ -6,7 +6,11 @@
  * It only moves DOWN. A count above the baseline is refused, by file and name: the fix is to reach the plugin through
  * the contract, not to raise the baseline. With no baseline file it writes the first one (S1 of #3666).
  *
+ * `--admit <file>` (repeatable) is for a WIDENED scan only: it lets a file the baseline has never held enter at the
+ * count it holds, as new coverage. A file the baseline already holds is never admitted, so a count cannot rise through it.
+ *
  *   npm run studio-names:bless
+ *   npm run studio-names:bless -- --admit docs/src/pages/proto/anima.astro
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,9 +23,22 @@ const COMMENT =
   'npm run studio-names:bless. Never raise a count. Empty by the last PR of #3666 ' +
   '(engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).';
 
+const argv = process.argv.slice(2);
+const admit = new Set(argv.flatMap((a, i) => (argv[i - 1] === '--admit' ? [a] : [])));
 const counts = studioPluginNameCounts();
 if (fs.existsSync(FILE)) {
   const baseline = JSON.parse(fs.readFileSync(FILE, 'utf8')).files || {};
+  for (const file of admit) {
+    if (Object.hasOwn(baseline, file)) {
+      process.stderr.write(`studio-names:bless --admit ${file}: the baseline already holds it, so it cannot be admitted (that would raise it)\n`);
+      process.exit(1);
+    }
+    if (!Object.hasOwn(counts, file)) {
+      process.stderr.write(`studio-names:bless --admit ${file}: the scan counts nothing there\n`);
+      process.exit(1);
+    }
+    baseline[file] = counts[file];
+  }
   const raised = studioNamesFindings(counts, baseline).filter((e) => / where the baseline allows /.test(e));
   if (raised.length) {
     process.stderr.write(`studio-names:bless refuses to raise the baseline:\n${raised.map((e) => `  - ${e}`).join('\n')}\n`);

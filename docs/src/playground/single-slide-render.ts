@@ -49,6 +49,7 @@ import {
 import { math as MATH } from '../../../lib/plugins/detect.generated.mjs';
 import { drawnLibraryPreload } from '../../../lib/plugins/drawn-library.mjs';
 import { drawnFenceCount } from '../../../lib/plugins/drawn-probe.mjs';
+import { pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
 import { pluginDataMissing } from '../lib/ensure-plugin-data';
 import { liveMediaAttr } from '../lib/live-media-attr';
 import { ensureEngine } from '../lib/load-engine';
@@ -190,23 +191,12 @@ export type SingleSlideOptions = {
 	// (lib/plugins/host-browser.mjs `ensureLibrary`) — so no host threads its address, and a
 	// frame that gains its first diagram by a patch still draws it.
 	/**
-	 * URL of the KaTeX stylesheet for surfaces that render the full deck through the
-	 * Stage path (studio-stage) or inline it into an export (share-export). Pass the
-	 * locally-vendored copy (`<assetBase>katex/katex.min.css`, staged by
-	 * sync-playground-assets).
-	 *
-	 * **Absent → no stylesheet is fetched or linked, and math ships unstyled.** Same
-	 * removed-CDN-fallback reasoning as deck-preview.js's CDN note; for exports that fallback also
-	 * meant reaching a third party at export time.
-	 */
-	katexUrl?: string;
-	/**
 	 * URL of the dagre layout engine (`<assetBase>lattice-dagre.js`, staged by
 	 * sync-playground-assets) injected into a slide that carries a drawn state chart.
 	 *
 	 * **Absent → a state chart that BRANCHES falls back to the numbered column.** Not a
 	 * blank diagram and not an error — a different layout, which is why the runtime says
-	 * so on the console. Same removed-CDN-fallback reasoning as `katexUrl`. dagre used
+	 * so on the console. Same removed-CDN-fallback reasoning as deck-preview.js's CDN note. dagre used
 	 * to be inlined into the runtime bundle; that cost every reader of every deck 25.9 KiB
 	 * gzipped for an engine only a branching machine uses.
 	 */
@@ -1452,9 +1442,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// emoji subsets among them), `fonts.ready` goes pending again, and the reveal below waits out
 			// its whole PREVIEW_FONT_GATE_MS backstop on a cold load: about 1.5 s on the phone profile.
 			liveMediaAttr() + ' data-lattice-preview><head><meta charset="utf-8">' +
-			// Remote-subresource containment, before any content (#1753). This frame takes its
-			// KaTeX from `opts.katexUrl`, so the same value drives the font-src origin.
-			previewCspMeta({ katexUrl: opts.katexUrl || '', webOrigins: webAllow, blocked: webBlocked, scriptNonce: PREVIEW_SCRIPT_NONCE }) +
+			// Remote-subresource containment, before any content (#1753). A plugin's document stylesheets sit beside the
+			// runtime (lib/plugins/plugin-assets.mjs), so their origin, if remote, joins font-src.
+			previewCspMeta({ assetUrls: pluginStyleUrls(runtimeUrl), webOrigins: webAllow, blocked: webBlocked, scriptNonce: PREVIEW_SCRIPT_NONCE }) +
 			// THREE elements in cascade order — frame box, then the engine sheet (shared across
 			// every frame that wants the same bytes), then the author's CSS. Each carries an id so
 			// the RESTYLE fast path below can update it in place without rewriting the srcdoc.

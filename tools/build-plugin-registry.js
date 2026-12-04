@@ -477,6 +477,18 @@ function checkStudioFields(ordered) {
     for (const [kind, d] of Object.entries(p.manifest.contributes.inline || {})) {
       if (d.insert && !d.label) problems.push(`plugin "${p.manifest.name}" inline kind "${kind}": \`insert\` needs a \`label\``);
     }
+    const a = p.manifest.assets;
+    if (a) {
+      const vendor = p.manifest.vendor || {};
+      for (const key of [...(a.styles || []), ...(a.fonts ? [a.fonts] : [])]) {
+        if (!Object.hasOwn(vendor, key)) problems.push(`plugin "${p.manifest.name}": assets names vendor key "${key}", which its vendor block does not hold`);
+      }
+      for (const key of a.styles || []) {
+        if (Object.hasOwn(vendor, key) && (vendor[key].file.endsWith('/') || !vendor[key].file.endsWith('.css'))) problems.push(`plugin "${p.manifest.name}": assets.styles "${key}" must be one .css file`);
+      }
+      if (a.fonts && Object.hasOwn(vendor, a.fonts) && !vendor[a.fonts].file.endsWith('/')) problems.push(`plugin "${p.manifest.name}": assets.fonts "${a.fonts}" must be a directory`);
+      if (!(a.marks || []).length) problems.push(`plugin "${p.manifest.name}": assets needs \`marks\`, the output classes that say a document holds the plugin`);
+    }
   }
   return problems;
 }
@@ -1165,10 +1177,14 @@ export const META_HOST_REGISTERS = ${freeze(recordRegisters().map(({ key, values
  *                  (from `editor`) and `insert`. Every row carries every key, null where the manifest is silent, so a
  *                  TypeScript reader sees one row shape rather than a union that hides the optional keys.
  *   STUDIO_INLINE_INSERTS  every inline kind a plugin offers in the Insert menu: its kind, plugin, label, order, hint, icon.
+ *   STUDIO_ASSETS  every plugin's document assets (`assets`, 0.15-draft): its stylesheets and font directory as paths
+ *                  beside the runtime, when it needs them, and the output classes that say so. Read through
+ *                  lib/plugins/plugin-assets.mjs.
  */
 function renderStudio(ordered) {
   const fences = [];
   const inline = [];
+  const assets = [];
   for (const p of ordered) {
     const m = p.manifest;
     const exec = m.render?.exec?.hydrate;
@@ -1178,6 +1194,11 @@ function renderStudio(ordered) {
     }
     for (const [kind, d] of Object.entries(m.contributes.inline || {})) {
       if (d.insert) inline.push({ kind, plugin: m.name, label: d.label, order: d.insert.order, hint: d.insert.hint, icon: d.insert.icon });
+    }
+    if (m.assets) {
+      // Staged beside the runtime at the vendor path less `vendor/` (docs/scripts/sync-playground-assets.mjs).
+      const staged = (key) => m.vendor[key].file.replace(/^vendor\//, '');
+      assets.push({ plugin: m.name, styles: (m.assets.styles || []).map(staged), fonts: m.assets.fonts ? staged(m.assets.fonts) : null, when: m.assets.when, marks: m.assets.marks || [] });
     }
   }
   const freeze = (v) => (Array.isArray(v)
@@ -1189,6 +1210,8 @@ function renderStudio(ordered) {
 export const STUDIO_FENCES = ${freeze(fences)};
 
 export const STUDIO_INLINE_INSERTS = ${freeze(inline)};
+
+export const STUDIO_ASSETS = ${freeze(assets)};
 `;
 }
 

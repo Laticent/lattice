@@ -272,6 +272,7 @@ spelling matters to a plugin.
 |---|---|
 | `payload` | `{ <key>: { from: "npm:<package>/<path>.js", vendored?, global, when: "used" } }` — at most one file in api 1: the library the plugin's browser half waits for, loaded only for a deck that uses the plugin. REQUIRES `hydrate` (a pass asks the host for it — `ensureLibrary`, §6). `vendored: { file: "vendor/<name>.js", version, sha256 }` means the plugin OWNS a committed copy in its `vendor/` folder (in-tree only): every surface — browser pages, the CLI bake, exported bundles — reads that copy, so no user fetches the library and no install changes what ships; `from` is then only the source it is refreshed from, and the host fails a copy that does not match its `sha256`, and any file in `vendor/` that no copy names (the source gates skip that folder, so it holds only declared copies) |
 | `vendor` | `{ <key>: { from, file, version, sha256 } }` — IN-TREE ONLY: every OTHER third-party library the plugin owns a copy of, the ones no browser surface loads as the payload: a renderer's library (the math plugin's KaTeX, with its stylesheet and fonts) or the bake's (Mermaid's ZenUML and mermaid-cli's render page). Held to the same rules as `payload.vendored`: every surface reads the copy (`vendorPath`, lib/core/payload-path.js), `package.json` pins `from`'s package at exactly `version`, and the build fails a copy that does not match `sha256`. A copy is one file, a whole directory (`from` and `file` end in `/`), or one directory's files of one extension (`from` ends in `/*.<ext>`, `file` in `/`); a directory's `sha256` hashes one `<path> <sha256>` line per file, sorted. Each source package's `LICENSE` is a `vendor` copy too (`from` ends in `/LICENSE`), so the notice an MIT library requires travels with every copy we ship |
+| `assets` | `{ styles?: [<vendor key>…], fonts?: <vendor key>, when: "used", marks: [<class>…] }` — IN-TREE ONLY (§12, 0.15-draft): the `vendor` files a DOCUMENT needs beside the plugin's markup, NAMED by their `vendor` keys (a `.css` each; a font directory the sheets name by relative url). A document that holds one of `marks` (an output class) links the stylesheets; a self-contained export inlines the fonts. Staged beside the runtime at the vendor path less `vendor/`, and read by every browser surface through `lib/plugins/plugin-assets.mjs` |
 | `tokens` | every design token `styles.css` reads — exactly the set of its `var(--…)` reads |
 | `render.parity` | `equivalent` (every surface emits the same result) or `progressive` (a static surface emits a placeholder a browser completes) |
 | `render.degradesTo` | what the host shows when a renderer throws or returns a non-string: `source`, `code-block` or `hidden` |
@@ -659,6 +660,16 @@ manifest (`lib/export/marp-fidelity.js`). The name must be free: not a plugin, a
 highlight.js language or alias, and at most 64 characters.
 
 ## 12. Changes
+
+- **0.15-draft, a plugin's document assets (2026-12-04).** §3.4 gains `assets: { styles?, fonts?, when, marks }`: the
+  `vendor` files a DOCUMENT needs beside the plugin's markup. It adds no file list: `styles` and `fonts` NAME `vendor`
+  keys (one `.css` each; a font directory), whose sha256 pins stay the integrity check; `when` takes `payload`'s `used`;
+  `marks` are the output classes that say a document holds the plugin (until the host's inline marker, #3666 S6). The
+  build stages each beside the runtime at its vendor path less `vendor/` and projects it into
+  `lib/plugins/studio.generated.mjs`; every browser surface reads it through `lib/plugins/plugin-assets.mjs`, so no page
+  threads a plugin's stylesheet URL (the math plugin's `katexUrl` is gone). In-tree only: the zip door refuses it with
+  `payload` and `vendor`. Additive: no api 1 plugin changes
+  (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.2, §8.5).
 
 - **0.14-draft, what the Studio shows (2026-12-04).** §3.3: a fence may declare `label`, `editor` (`layout`, `note`) and
   `insert` (`order`, `hint`, `icon`, `starter`, `layout`), and an inline kind `label` and `insert` (`order`, `hint`,

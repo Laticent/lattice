@@ -55,15 +55,11 @@ export async function buildStageDocument(options: SingleSlideOptions, source: st
 		// are styled on the Stage too.
 		css: render.fontCss + render.css + (extraCss ? `\n${extraCss}` : ''),
 		runtimeUrl: render.runtimeUrl,
-		// Inject KaTeX only when the deck actually has math, from the Studio's
-		// locally-vendored copy (studio.astro passes it) so the projected window renders
-		// from our own origin. buildStageDoc omits it when its URL is '' — so a plain
-		// deck's Stage pulls nothing. (Mermaid needs no URL: the runtime's plugin host loads
-		// the plugin's library from beside `runtimeUrl` when the stage holds a fence.) There is deliberately NO
-		// jsdelivr fallback here any more: if a host stops passing these the math or the
-		// diagram goes unstyled/unrendered, which is visible, rather than quietly
-		// executing a floating third-party bundle. See deck-preview.js's note.
-		katexUrl: render.html.includes('katex') ? options.katexUrl || '' : '',
+		// A plugin's document stylesheet (KaTeX's) is read from beside `runtimeUrl` by buildStageDoc
+		// (lib/plugins/plugin-assets.mjs), only when the stage holds the plugin's output, so a plain
+		// deck's Stage pulls nothing; Mermaid's library likewise loads from beside the runtime. There is
+		// deliberately NO jsdelivr fallback: without a runtime URL the math goes unstyled, which is
+		// visible, rather than quietly reaching a third party. See deck-preview.js's note.
 		// Same shape for the dagre layout engine. buildStageDoc re-checks the marker on its
 		// own sanitized html, so this narrowing is the cheap early-out, not the guarantee.
 		dagreUrl: render.html.includes('data-sc-model') || render.html.includes('data-fc-model') ? options.dagreUrl || '' : '',

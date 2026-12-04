@@ -18,7 +18,6 @@ export type FieldCardsData = {
 	runtimeUrl: string;
 	engineUrl: string;
 	dagreUrl: string;
-	katexUrl: string;
 };
 
 export default function FieldCardsLive({ data }: { data: FieldCardsData }) {
@@ -28,7 +27,6 @@ export default function FieldCardsLive({ data }: { data: FieldCardsData }) {
 			runtimeUrl: data.runtimeUrl,
 			engineUrl: data.engineUrl,
 			dagreUrl: data.dagreUrl,
-			katexUrl: data.katexUrl,
 		}),
 	);
 	const renderedRef = React.useRef<HTMLElement[]>([]);

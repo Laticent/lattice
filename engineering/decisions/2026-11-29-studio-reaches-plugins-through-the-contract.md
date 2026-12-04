@@ -11,7 +11,7 @@ summary: >
 
 # The Studio reaches plugins through the contract: one hosting spine, one plugin contract (2026-11-29)
 
-**Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 are built (§8). Line
+**Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 shipped in #3804; S3 is built (§8.5). Line
 `studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). The audit (§2) was read at `main`
 `0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4).
 
@@ -422,6 +422,33 @@ name), `LATTICE_FENCES` (`fence-catalog.ts`), the ComposeView CSS list of engine
 set from `isEngineFence`), `FIGURE_LANGS` (`chat-figures.ts`), `ENGINE_FENCE_CLASS` (`code-commands.ts`), and the plugin
 half of `RUNTIME_CLASS_STEMS` (`code-shape.mjs`). The ratchet's baseline moved down in the same commit: 474 → 441 names,
 77 → 73 files.
+
+### 8.5 S3: `assets`, and `katexUrl` goes
+
+As designed in §3.2, with these as-built details:
+
+1. **The field.** `assets: { styles, fonts, when, marks }` on the math plugin, naming its `vendor` keys `katex-css` and
+   `katex-fonts`. `marks` is new: the output classes (`katex`) that say a document holds the plugin, so a surface can
+   ask "does this markup need the sheet" without naming KaTeX. S6's `data-lattice-inline` marker replaces it.
+2. **The reader.** `lib/plugins/plugin-assets.mjs` derives each asset beside the runtime (`pluginAssets(runtimeUrl,
+   need)`, where `need` is the markup or the plugin names a deck uses), as `drawn-library.mjs` does for Mermaid's
+   library. The staged path is the vendor path less `vendor/` (`katex/katex.min.css`), the address the site has
+   always served, so no surface's URL changed. The plan's `pluginAssets(uses)` takes the runtime URL too, because
+   the address is beside the runtime.
+3. **What went.** `katexUrl` is gone from every page, island, bridge, frame builder and test. The preview,
+   the Stage, the single-slide frame, the Read pane and the Share export read the reader. The CSP's
+   `katexUrl` option became `assetUrls` (a list); the CLI never passed it, so its policy is unchanged. A
+   `typesetterUrl` remains: it is KaTeX's JS bundle (`lattice-katex.js`), loaded by `ensure-katex.ts`, which the
+   audit routes to the generic payload loader, not to `assets`.
+4. **#22: one call site.** The Share export sanitizes the plugin's sheet once, as it enters (after its fonts are
+   inlined, before it is split into faces and rules), and the two `sanitizeStyleText` calls that guarded those
+   halves downstream are gone. KaTeX's sheet holds no `</style`, so the guard returns it unchanged and the export's
+   bytes do not move.
+5. **The ratchet** now scans `docs/src/pages` too, as §8.1 promised. The features page and the Plugins hub are
+   catalogs; the anima prototype (`proto/anima.astro`, 5) entered the baseline as new coverage
+   (`npm run studio-names:bless -- --admit`, which only takes a file the baseline never held). The count fell from
+   441 names in 73 files to 350 in 57.
+6. **In-tree only:** the zip door refuses `assets` with `payload` and `vendor`.
 
 ### 8.4 Cites re-checked on `683489f`
 

@@ -388,8 +388,10 @@ committed files — never edit them:
   `payload` (plain data; `drawn-probe.mjs` is the hand-written reader browser surfaces import)
 - `studio.generated.mjs` — what the Studio and the site show of each plugin: every fence, its
   plugin, body grammar, aliases, whether a browser draws it, and its in-tree Studio fields
-  (`label`, `editor`, `insert`); and every inline kind's Insert entry (plain data; a surface reads
-  it instead of naming a plugin; spec/LPM.md §12, 0.14-draft)
+  (`label`, `editor`, `insert`); every inline kind's Insert entry; and every plugin's document
+  `assets` (plain data; a surface reads it instead of naming a plugin; spec/LPM.md §12, 0.14 and
+  0.15-draft). `plugin-assets.mjs` is the reader for the assets: a page hands its runtime URL and the
+  markup it will show, and gets the stylesheets and font directory beside the runtime
 
 The resolver also holds the manifest to the files for the phase-B contributions: a declared fence
 has a renderer and no renderer is undeclared, `hydrate` ⇔ a self-contained `<name>.hydrate.js`

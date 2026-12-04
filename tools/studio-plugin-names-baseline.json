@@ -4,33 +4,8 @@
     "docs/src/components/DeckPreview.tsx": {
       "anima": 38
     },
-    "docs/src/components/Specimen.astro": {
-      "katex": 3
-    },
-    "docs/src/components/craft/CraftLab.astro": {
-      "katex": 3
-    },
-    "docs/src/components/landing/FieldCardsLive.tsx": {
-      "katex": 3
-    },
-    "docs/src/components/landing/RestyleShowcase.tsx": {
-      "katex": 3
-    },
-    "docs/src/components/landing/SlideExpandDialog.tsx": {
-      "katex": 4
-    },
-    "docs/src/components/landing/SlideJobs.tsx": {
-      "katex": 4
-    },
-    "docs/src/components/landing/StudioPreview.tsx": {
-      "katex": 3
-    },
-    "docs/src/components/landing/VenueDemo.tsx": {
-      "katex": 4
-    },
     "docs/src/components/playground/PlaygroundApp.tsx": {
-      "anima": 8,
-      "katex": 5
+      "anima": 8
     },
     "docs/src/components/proto/ChatFiguresBakeoff.tsx": {
       "katex": 2,
@@ -43,12 +18,11 @@
       "mermaid": 1
     },
     "docs/src/components/studio/ReadArticle.tsx": {
-      "katex": 3,
       "mermaid": 9
     },
     "docs/src/components/studio/StudioShell.tsx": {
       "anima": 1,
-      "katex": 4,
+      "katex": 2,
       "mermaid": 1
     },
     "docs/src/components/studio/architect-agent.ts": {
@@ -100,26 +74,17 @@
     "docs/src/components/studio/player-caps-browser.ts": {
       "katex": 4
     },
-    "docs/src/components/studio/present/stage-window.js": {
-      "katex": 4
-    },
-    "docs/src/components/studio/preview-pool.tsx": {
-      "katex": 1
-    },
     "docs/src/components/studio/scene-library.ts": {
       "anima": 1
     },
     "docs/src/components/studio/share-export.ts": {
-      "katex": 47
+      "katex": 33
     },
     "docs/src/components/studio/shipped-scenes.ts": {
       "anima": 1
     },
-    "docs/src/components/studio/studio-stage.ts": {
-      "katex": 3
-    },
     "docs/src/components/studio/studio-warm.ts": {
-      "katex": 9
+      "katex": 4
     },
     "docs/src/lib/calco/reader.ts": {
       "katex": 1
@@ -139,20 +104,20 @@
     "docs/src/lib/intent-search.ts": {
       "anima": 2
     },
-    "docs/src/lib/playground-engine.ts": {
-      "katex": 7
-    },
     "docs/src/lib/preview-draw-host-impl.ts": {
       "katex": 1
     },
     "docs/src/lib/render-engine.ts": {
-      "katex": 7
+      "katex": 4
     },
     "docs/src/lib/theme-fetch.ts": {
       "katex": 23
     },
     "docs/src/lib/theme-font-urls.mjs": {
       "katex": 7
+    },
+    "docs/src/pages/proto/anima.astro": {
+      "anima": 5
     },
     "docs/src/playground/anima-host-sel.ts": {
       "anima": 8
@@ -163,26 +128,14 @@
     "docs/src/playground/context-sources.js": {
       "mermaid": 10
     },
-    "docs/src/playground/deck-preview.js": {
-      "katex": 8
-    },
-    "docs/src/playground/deck-render.js": {
-      "katex": 5
-    },
     "docs/src/playground/editor.js": {
       "mermaid": 7
     },
     "docs/src/playground/grammar-vocab.js": {
       "mermaid": 1
     },
-    "docs/src/playground/preview-csp.js": {
-      "katex": 2
-    },
     "docs/src/playground/single-slide-render.ts": {
-      "katex": 7
-    },
-    "docs/src/playground/specimen.js": {
-      "katex": 2
+      "katex": 4
     },
     "lib/core/chart-narration.js": {
       "mermaid": 26
@@ -221,9 +174,6 @@
     "lib/core/style-markdown-scan.mjs": {
       "katex": 1,
       "mermaid": 2
-    },
-    "lib/core/subresource-csp.mjs": {
-      "katex": 2
     },
     "lib/core/web-ref-readers.js": {
       "mermaid": 9

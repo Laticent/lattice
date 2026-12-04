@@ -15,7 +15,7 @@ describe('SCAN_SHELL', () => {
 	const shellHtmlAttrs = new Set(attrNames(openTag(SCAN_SHELL.open, 'html')));
 
 	it('names every attribute buildSrcdoc puts on <html>, under every option that adds one', () => {
-		for (const opts of [{}, { previewFonts: true }, { diagrams: true, deck: { katex: false, drawn: true, dagre: false, blocked: [] } }, { previewFonts: true, diagrams: true, deck: { katex: false, drawn: true, dagre: false, blocked: [] } }]) {
+		for (const opts of [{}, { previewFonts: true }, { diagrams: true, deck: { assets: [], drawn: true, dagre: false, blocked: [] } }, { previewFonts: true, diagrams: true, deck: { assets: [], drawn: true, dagre: false, blocked: [] } }]) {
 			const written = attrNames(openTag(buildSrcdoc({ ...base, html, ...opts }), 'html'));
 			for (const a of written) expect(shellHtmlAttrs.has(a), `<html ${a}> is written by buildSrcdoc but missing from SCAN_SHELL.open`).toBe(true);
 		}

@@ -244,19 +244,25 @@ if (bundledLatticeCss) {
     assets.push([`export/fonts/${basename(from)}`, join(repoRoot, from)]);
   }
 }
-// KaTeX — the math stylesheet + its woff2 fonts, staged under katex/ so a math
-// deck's `.katex` styling loads SAME-ORIGIN (it was a jsdelivr `<link>` injected
-// into every filmstrip preview). Only the woff2 are staged: katex.min.css lists
-// woff2/woff/ttf per face and the browser fetches only the first supported format
-// (woff2), so the woff/ttf refs are never requested (no 404s). The CSS's relative
-// `url(fonts/…)` resolves against the co-located katex/fonts/. Sourced from the
-// math plugin's OWN copy (lib/plugins/math/vendor/katex/, its manifest's `vendor`),
-// the one the engine renders with, so the site and the CLI cannot drift apart.
+// A PLUGIN'S DOCUMENT ASSETS (its manifest's `assets`, projected into STUDIO_ASSETS): each stylesheet and
+// the woff2 fonts of its font directory, staged at the vendor path less `vendor/` (KaTeX's: katex/katex.min.css
+// and katex/fonts/), which is where lib/plugins/plugin-assets.mjs reads them, beside the runtime. Same-origin, so
+// a math deck's `.katex` styling never reaches a CDN (it was a jsdelivr `<link>` injected into every filmstrip
+// preview). Only the woff2 are staged: katex.min.css lists woff2/woff/ttf per face and the browser fetches only
+// the first supported format (woff2), so the woff/ttf refs are never requested (no 404s). A sheet's relative
+// `url(fonts/…)` resolves against the co-located fonts/. Sourced from the plugin's OWN vendored copy (its
+// manifest's `vendor`, sha256-pinned), the one the engine renders with, so the site and the CLI cannot drift.
 const vendorPath = (name, key) => createRequire(import.meta.url)(join(repoRoot, 'lib', 'core', 'payload-path.js')).vendorPath(name, key, repoRoot);
-const katexFonts = vendorPath('math', 'katex-fonts');
-assets.push(['katex/katex.min.css', vendorPath('math', 'katex-css')]);
-for (const file of readdirSync(katexFonts)) {
-  if (file.endsWith('.woff2')) assets.push([`katex/fonts/${file}`, join(katexFonts, file)]);
+const { STUDIO_ASSETS } = await import(pathToFileURL(join(repoRoot, 'lib', 'plugins', 'studio.generated.mjs')).href);
+for (const pluginAsset of STUDIO_ASSETS) {
+  const manifest = JSON.parse(readFileSync(join(repoRoot, 'lib', 'plugins', pluginAsset.plugin, `${pluginAsset.plugin}.manifest.json`), 'utf8'));
+  for (const key of manifest.assets.styles) assets.push([manifest.vendor[key].file.replace(/^vendor\//, ''), vendorPath(pluginAsset.plugin, key)]);
+  if (manifest.assets.fonts) {
+    const fontDir = vendorPath(pluginAsset.plugin, manifest.assets.fonts);
+    for (const file of readdirSync(fontDir)) {
+      if (file.endsWith('.woff2')) assets.push([`${pluginAsset.fonts}${file}`, join(fontDir, file)]);
+    }
+  }
 }
 // A DRAW FRAME'S MODULE GRAPH (Mermaid's ESM build, `vendor.esm` in its manifest): the files a sandboxed preview frame imports by URL,
 // staged under frames/<plugin>/ with the layout the entry's own relative imports expect. The list is the generated registry's, which

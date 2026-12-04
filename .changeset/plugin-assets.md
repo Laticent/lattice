@@ -1,0 +1,4 @@
+---
+---
+
+A plugin now declares the stylesheets and fonts its output needs in a document, and every Studio and site surface reads them from beside the runtime instead of being handed KaTeX's address by hand. The math plugin's manifest names its existing `vendor` copies in a new `assets` field (`spec/LPM.md` §12, 0.15-draft), and `lib/plugins/plugin-assets.mjs` answers which stylesheets a page needs. `katexUrl` is gone from every page and component. The Share export sanitizes the plugin's stylesheet once, where it enters (HARD RULE #22). Nothing an author or reader sees changes: the files are served from the same path. The plugin-name ratchet now also covers `docs/src/pages` and falls from 441 to 350. Decision `engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md` §8.5.

@@ -56,7 +56,7 @@ export function createEngineBridge(
 	// present. Omitted → no tag is injected and the diagram or math does not render;
 	// deck-preview.js has no jsdelivr defaults any more.
 	// See engineering/decisions/2026-09-03-self-hosted-runtime-deps.md.
-	assets: { dagreUrl?: string; katexUrl?: string } = {},
+	assets: { dagreUrl?: string } = {},
 	// On-demand engine styles (style-loader.ts), OPT-IN: `?styles=modules` in the page URL (with a
 	// `stylesBase`, the folder the sync script stages the modules and their index in). Off by default, so
 	// the Playground registers the whole `lattice.css` as it always did. The reviews of 2026-10-19 found the
@@ -252,7 +252,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 							split: (h, plan) => (PGref.splitForPreview as NonNullable<typeof PGref.splitForPreview>)(h, source, geom.w, geom.h, { plan }),
 							verdictConfig: PGref.fitVerdictConfig?.(),
 							runtimeUrl,
-							buildDoc: (h) => measureDoc({ html: sz.sanitizeSlideHtml(h), css: out.css, mode: deckMode, geom, runtimeUrl, ...(assets.dagreUrl ? { dagreUrl: assets.dagreUrl } : {}), ...(assets.katexUrl ? { katexUrl: assets.katexUrl } : {}), previewFonts: true, gap: 16 }),
+							buildDoc: (h) => measureDoc({ html: sz.sanitizeSlideHtml(h), css: out.css, mode: deckMode, geom, runtimeUrl, ...(assets.dagreUrl ? { dagreUrl: assets.dagreUrl } : {}), previewFonts: true, gap: 16 }),
 							width: geom.w,
 							height: geom.h,
 							memory: fitMemory,
@@ -338,7 +338,6 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 				fresh,
 				runtimeUrl,
 				...(assets.dagreUrl ? { dagreUrl: assets.dagreUrl } : {}),
-				...(assets.katexUrl ? { katexUrl: assets.katexUrl } : {}),
 				...(paneBg ? { background: () => paneBg } : {}),
 				gap: 16,
 				contentVisibility: true,

@@ -23,7 +23,6 @@ export type SlideJobsData = {
 	runtimeUrl: string;
 	engineUrl: string;
 	dagreUrl: string;
-	katexUrl: string;
 };
 
 const JOBS = SLIDE_JOBS;
@@ -45,9 +44,8 @@ export default function SlideJobs({ data }: { data: SlideJobsData }) {
 			runtimeUrl: data.runtimeUrl,
 			engineUrl: data.engineUrl,
 			dagreUrl: data.dagreUrl,
-			katexUrl: data.katexUrl,
 		}),
-		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl, data.katexUrl],
+		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
 	);
 	// Each job's frame expands its slide (LiveFrame `data-expand="job-<i>"`).
 	React.useEffect(() => {

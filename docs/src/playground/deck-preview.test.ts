@@ -12,8 +12,8 @@ const base = {
 	css: 'section{}',
 	mode: 'light' as const,
 	geom: { w: 1280, h: 720 },
+	// The math plugin's stylesheet is read from beside this runtime (lib/plugins/plugin-assets.mjs): /katex/katex.min.css.
 	runtimeUrl: '/rt.js',
-	katexUrl: 'https://cdn.example/katex.css',
 };
 
 describe('buildSrcdoc — the slide edge', () => {
@@ -59,7 +59,7 @@ describe('buildSrcdoc — the slide edge', () => {
 describe('buildSrcdoc — asset gating', () => {
 	it('a plain deck injects NEITHER KaTeX nor Mermaid', () => {
 		const doc = buildSrcdoc({ ...base, html: '<section id="1"><h1>Hello</h1></section>' });
-		expect(doc).not.toContain('katex.css');
+		expect(doc).not.toContain('/katex/katex.min.css');
 		expect(doc).not.toContain('mermaid.js');
 		// the runtime + fit agents are always present
 		expect(doc).toContain('/rt.js');
@@ -67,14 +67,14 @@ describe('buildSrcdoc — asset gating', () => {
 
 	it('a deck with rendered math injects the KaTeX stylesheet only', () => {
 		const doc = buildSrcdoc({ ...base, html: '<section id="1"><span class="katex">x</span></section>' });
-		expect(doc).toContain('katex.css');
+		expect(doc).toContain('/katex/katex.min.css');
 		expect(doc).not.toContain('mermaid.js');
 	});
 
 	it('a deck with a mermaid fence injects no library tag, and promises the draw', () => {
 		const doc = buildSrcdoc({ ...base, html: '<section id="1"><pre><code class="language-mermaid">graph TD</code></pre></section>' });
 		expect(doc).not.toMatch(/<script[^>]+mermaid/i);
-		expect(doc).not.toContain('katex.css');
+		expect(doc).not.toContain('/katex/katex.min.css');
 		// The runtime draws it (and loads its library), so the document may withhold the
 		// fence's ink until it does.
 		expect(doc).toMatch(/<html[^>]* data-lattice-diagrams[ >]/);
@@ -94,10 +94,10 @@ describe('buildSrcdoc — asset gating', () => {
 	// re-derives. With the CDN fallbacks deleted there is nothing behind an absent URL, so
 	// "inject nothing" is the only correct behavior.
 	// See engineering/decisions/2026-09-03-self-hosted-runtime-deps.md.
-	it('a math deck with NO katexUrl injects no stylesheet at all — never an empty href', () => {
+	it('a math deck with NO runtime URL injects no stylesheet at all — never an empty href', () => {
 		const doc = buildSrcdoc({
 			...base,
-			katexUrl: '',
+			runtimeUrl: '',
 			html: '<section id="1"><span class="katex">x</span></section>',
 		});
 		expect(doc).not.toContain('href=""');

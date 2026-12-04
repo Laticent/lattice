@@ -492,12 +492,12 @@ describe('deck-preview: preview-frame CSP', () => {
 		assert.match(guarded, /img-src 'self' data: blob: https:\/\/img\.example\.com;/);
 	});
 
-	test('the font-src origin follows the katexUrl rather than a hard-coded CDN', async () => {
+	test('the font-src origin follows each plugin stylesheet URL rather than a hard-coded CDN', async () => {
 		const { previewCspMeta } = await load();
-		assert.match(previewCspMeta({ katexUrl: 'https://cdn.example.net/katex/katex.min.css' }), /font-src 'self' data: https:\/\/cdn\.example\.net;/);
+		assert.match(previewCspMeta({ assetUrls: ['https://cdn.example.net/katex/katex.min.css'] }), /font-src 'self' data: https:\/\/cdn\.example\.net;/);
 		// A relative path is already covered by 'self'; a malformed value must not throw.
-		assert.match(previewCspMeta({ katexUrl: '/local/katex.css' }), /font-src 'self' data:;/);
-		assert.match(previewCspMeta({ katexUrl: '???' }), /font-src 'self' data:;/);
+		assert.match(previewCspMeta({ assetUrls: ['/local/katex.css'] }), /font-src 'self' data:;/);
+		assert.match(previewCspMeta({ assetUrls: ['???'] }), /font-src 'self' data:;/);
 		assert.match(previewCspMeta(), /font-src 'self' data:;/);
 	});
 });

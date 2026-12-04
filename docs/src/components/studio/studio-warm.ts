@@ -150,7 +150,7 @@ export type WarmUpInputs = {
 	/** `lazy-panel.tsx` › warmPanels: the idle scheduling. */
 	warmPanels: (queue: ReadonlyArray<Warmable>) => () => void;
 	/** The KaTeX provider's URL when the deck on screen has math, else null. */
-	katexUrl: string | null;
+	typesetterUrl: string | null;
 	/** The runtime's URL when this browser has shown a diagram or opened Foundry, else null: the
 	 *  diagram library (the Mermaid plugin's payload) is staged beside it, and this warms that file. */
 	diagramRuntimeUrl: string | null;
@@ -177,7 +177,7 @@ function startTier(): void {
 	} catch {}
 }
 
-export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, foundryUsed, themeBase = null, firstSlide = Promise.resolve(), quiet = () => Promise.resolve(), lite: isLite = isLiteDevice }: WarmUpInputs): () => void {
+export function startStudioWarmUp({ warmPanels, typesetterUrl, diagramRuntimeUrl, foundryUsed, themeBase = null, firstSlide = Promise.resolve(), quiet = () => Promise.resolve(), lite: isLite = isLiteDevice }: WarmUpInputs): () => void {
 	startTier();
 	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Foundry
 	// and the font faces load when first opened. That is Save-Data's list plus Foundry, which Save-Data keeps for a browser
@@ -185,14 +185,14 @@ export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, fou
 	// stay: they are small, and a first edit needs them.
 	const lite = isLite();
 	const saveData = lite || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-	if (katexUrl) katexWarm ??= warmable(() => fetch(katexUrl));
+	if (typesetterUrl) katexWarm ??= warmable(() => fetch(typesetterUrl));
 	// Every runtime-drawn plugin's library (Mermaid's today), beside the runtime — the files the
 	// preview frames' plugin host loads, so the first diagram reads them from cache.
 	const diagramLibs = diagramRuntimeUrl ? drawnLibraryUrls(diagramRuntimeUrl) : [];
 	if (diagramLibs.length) diagramLibWarm ??= warmable(() => Promise.all(diagramLibs.map((u) => fetch(u))));
 	const surfaces = saveData
 		? []
-		: [composeWarm, presentWarm, readArticleWarm, ...(katexUrl && katexWarm ? [katexWarm] : []), ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
+		: [composeWarm, presentWarm, readArticleWarm, ...(typesetterUrl && katexWarm ? [katexWarm] : []), ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
 	// The theme step waits for a quiet moment, as the fonts do, so it goes with them at the end: anywhere earlier it
 	// would hold back every warm-up queued behind it while the author keeps typing.
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];

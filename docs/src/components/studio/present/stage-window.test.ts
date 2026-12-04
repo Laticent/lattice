@@ -10,11 +10,10 @@ const buildStageDoc = (opts: any): string => inlineAgents(buildStageDocTags(opts
 
 describe('stage-window — buildStageDoc', () => {
 	it('wraps the deck HTML into a self-contained, postMessage-driven stage', () => {
-		const doc = buildStageDoc({ html: '<article class="lattice"><section>A</section></article>', width: 1280, height: 720, bg: '#111', css: '.k{color:red}', runtimeUrl: '/runtime.js', katexUrl: '/katex.css', a11yDefs: '<svg id="a11y"></svg>' });
+		const doc = buildStageDoc({ html: '<article class="lattice"><section>A</section></article>', width: 1280, height: 720, bg: '#111', css: '.k{color:red}', runtimeUrl: '/runtime.js', a11yDefs: '<svg id="a11y"></svg>' });
 		expect(doc).toContain('<section>A</section>');
 		expect(doc).toContain('.k{color:red}');
 		expect(doc).toContain('/runtime.js');
-		expect(doc).toContain('/katex.css');
 		// No diagram library tag, ever: the runtime's plugin host loads Mermaid beside the runtime.
 		expect(doc).not.toMatch(/<script[^>]+mermaid/i);
 		expect(doc).toContain('<svg id="a11y"></svg>');
@@ -59,8 +58,8 @@ describe('stage-window — buildStageDoc', () => {
 		expect(doc).not.toContain('mermaid');
 		expect(doc).toContain('/r.js');
 		// …and the positive control, so the cell cannot pass by emitting nothing at all.
-		const withMath = buildStageDoc({ html: '<i>x</i>', width: 100, height: 100, bg: '#000', css: '', runtimeUrl: '/r.js', katexUrl: '/k.css' });
-		expect(withMath).toContain('/k.css');
+		const withMath = buildStageDoc({ html: '<span class="katex">x</span>', width: 100, height: 100, bg: '#000', css: '', runtimeUrl: '/r.js' });
+		expect(withMath).toContain('<link rel="stylesheet" href="/katex/katex.min.css">');
 		const withDiagram = buildStageDoc({ html: '<pre><code class="language-mermaid">flowchart LR</code></pre>', width: 100, height: 100, bg: '#000', css: '', runtimeUrl: '/r.js' });
 		expect(withDiagram).not.toMatch(/<script[^>]+mermaid/i);
 	});

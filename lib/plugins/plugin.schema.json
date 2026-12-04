@@ -465,6 +465,18 @@
         "shim": { "type": "boolean", "description": "`<name>.draw-shim.mjs` exports `createShim(host, doc)`: an object with the library's global's shape that sends the work to the host. Required for a plugin whose browser half is a document pass (`render.exec.hydrate: \"pass\"`), which calls the global itself; forbidden for one whose hydrate function receives `ctx.draw`." }
       }
     },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["when"],
+      "description": "IN-TREE ONLY (spec/LPM.md §12, 0.15-draft). The plugin's `vendor` files a DOCUMENT needs beside its markup: stylesheets a page links and fonts those sheets name. It adds no file list: each value NAMES A KEY of this manifest's `vendor` block, whose sha256 pin stays the integrity check. The build stages each beside the runtime at its vendor path less `vendor/` and projects it into lib/plugins/studio.generated.mjs; every browser surface reaches it through lib/plugins/plugin-assets.mjs, so no page threads a plugin's URL by hand.",
+      "properties": {
+        "styles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "`vendor` keys of stylesheets (one file each) a document links when it holds this plugin's output."},
+        "fonts": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The `vendor` key of a font DIRECTORY the stylesheets name by relative url (`url(fonts/…)`); a self-contained export inlines from there."},
+        "when": {"enum": ["used"], "description": "When a document needs them: `used`, only when it holds the plugin's output (`marks`). The `payload` vocabulary."},
+        "marks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "Class names the plugin's rendered output carries; a document that holds one needs the assets. Until the host's inline marker lands (#3666 S6)."}
+      }
+    },
     "vendor": {
       "type": "object",
       "description": "Third-party libraries the plugin OWNS a committed copy of that are not its browser `payload`: a renderer's library (KaTeX, with its stylesheet and fonts) or the bake's (ZenUML, mermaid-cli's render page). Every surface reads the copy (lib/core/payload-path.js `vendorPath`), never the installed package, and the build fails when a copy stops matching `sha256`. `npm run vendor:plugins` refreshes a copy and its record together.",
