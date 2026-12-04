@@ -620,8 +620,8 @@ the Apple lens asked for the writing frame at rest in round 2 and for the room f
 the founder's sentence went into scene 3 and then off the page at its asking. More rounds would chase
 noise. What every round kept, across six reads: the H1, the night-to-morning timeline from the
 presenter's chair, "Find out tonight, not in the room.", the close "You know what to say. Now show
-them.", and the venue before and after. What is left needs the build, not the prototype: a real
-Studio frame instead of a sketch, the motion, and pictures large enough to read on a phone. The bar
+them.", and the venue before and after. What is left needs the build, not the prototype: a faithful
+drawing of the Studio instead of a sketch, the motion, and pictures large enough to read on a phone. The bar
 that decides is the five readers (§10), not these scores.
 
 **Open for the owner, from round 3.** The Nike lens hears scene 4's protected headline "People
@@ -662,5 +662,5 @@ aloud; seven tripped and changed:
 | "They have it in seconds." | "They get it in seconds." | echoes the H1's "gets it" |
 | "…Nothing to install. Walk in ready." | "…Nothing to install." | a tagline in the small print reads as a slip |
 
-**Still the build's, not the prototype's:** a real Studio frame in the hero, its motion, and pictures
+**Still the build's, not the prototype's:** a faithful drawing of the Studio in the hero (the owner's pick, §12), its motion, and pictures
 large enough to read on a phone (the drift cards). The bar that decides is the five readers.
