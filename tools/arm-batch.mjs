@@ -29,21 +29,24 @@
  */
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { formatPlan, LIVING_MARKER, planArming, waitsOn } from './arm-batch-core.mjs';
+import { formatPlan, LIVING_MARKER, landBlock, planArming, waitsOn } from './arm-batch-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 
 const CONCURRENCY = 6;
 /** Set only by the merge gate when it runs `--arm` (owner-merge-gate.mjs ARM_GATE_ENV, the same name). */
 export const ARM_GATE_ENV = 'LATTICE_ARM_FROM_GATE';
 const execFileP = promisify(execFile);
-const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required']);
 
-/** The newest `ci` run's conclusion on a commit ('' while running or absent), as the merge gate reads it. */
-async function ciConclusion(reader, repo, sha) {
-  const r = await reader.get(`repos/${repo}/commits/${sha}/check-runs?check_name=ci&per_page=100`);
-  const runs = (r.check_runs || []).filter((c) => c.app?.slug === 'github-actions');
-  if (!runs.length || runs.some((c) => c.status !== 'completed')) return '';
-  return runs.sort((a, b) => (a.started_at < b.started_at ? -1 : 1)).at(-1).conclusion || '';
+/**
+ * Why an armed PR that is not queued cannot land, or '' (arm-batch-core.mjs `landBlock`): its
+ * mergeable state from `pulls/{n}`, and every `ci` run on its head, since GitHub counts each suite.
+ */
+async function blockedWhy(reader, repo, number, sha) {
+  const [pull, r] = await Promise.all([
+    reader.get(`repos/${repo}/pulls/${number}`),
+    reader.get(`repos/${repo}/commits/${sha}/check-runs?check_name=ci&per_page=100`),
+  ]);
+  return landBlock(pull, (r.check_runs || []).filter((c) => c.app?.slug === 'github-actions'));
 }
 
 export function parseArgs(argv) {
@@ -98,12 +101,12 @@ export async function snapshot(batch, { repo, reader = createReader() }) {
       const living = comments.find((c) => typeof c.body === 'string' && c.body.startsWith(LIVING_MARKER));
       deps = living ? waitsOn(living.body) : [];
     }
-    // Armed but not queued: does it still have a way in? Not when CI failed on its head.
-    const stuck = p.armed && !queued.has(p.number) && FAILED.has(await ciConclusion(reader, repo, p.sha));
+    // Armed but not queued: can it still get in? A dead entry must not hold the PRs behind it.
+    const blocked = p.armed && !queued.has(p.number) ? await blockedWhy(reader, repo, p.number, p.sha) : '';
     return {
       ...p,
       queued: queued.has(p.number),
-      stuck,
+      blocked,
       files: files.map((f) => f.filename),
       changes: files.reduce((n, f) => n + f.additions + f.deletions, 0),
       waitsOn: deps,

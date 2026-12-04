@@ -271,7 +271,13 @@ all 2`, four questions); ask about the oldest first. Every question ends with th
   the batch: PRs that share no file arm together, and of two that share a file (or one that `waits
   on:` the other in its living comment) the second is held until the first lands, so the queue never
   ejects one for the other (owner, 2026-12-01, event `112a5d59-2c12-4678-81a8-947babd98c14`: arming
-  the 10:15 batch in answer order "is a failure in our workflow"). A held PR arms on a later run,
+  the 10:15 batch in answer order "is a failure in our workflow"). Only a PR that can land counts as
+  ahead: one in the merge queue, or one armed that GitHub can queue (no conflict, no failed `ci` on its
+  head, at most a check still running, or a green build in its first 10 minutes while `ci-clear-stale`
+  re-runs the head's stale failures). An armed PR that cannot land holds nothing back. Arm-batch
+  lists it under "armed but blocked", with the reason, so its session or the deps desk fixes it or it
+  is disarmed (command center, 2026-12-04: Dependabot #3767, armed and blocked for two days, held
+  #3806, #3787 and #3791 over `package-lock.json`). A held PR arms on a later run,
   after its `#N merged` line or at the check-in; if it then conflicts with `main`, its session merges
   `main` in (HARD RULE #16). The owner's approval of the held PR still stands, unless they named it
   or said stop since, or its head moved. The merge gate refuses a hand-typed arm (see above) and, on an

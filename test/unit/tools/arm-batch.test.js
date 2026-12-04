@@ -91,7 +91,7 @@ describe('a held PR arms once the PR ahead of it lands', () => {
   });
 
   test('an armed PR whose CI failed blocks nothing: it cannot enter the queue', () => {
-    const open = without(3716).map((p) => (p.number === 3719 ? { ...p, armed: true, stuck: true } : p));
+    const open = without(3716).map((p) => (p.number === 3719 ? { ...p, armed: true, blocked: '`ci` failed on its head' } : p));
     const plan = core.planArming({ batch: [3725], open });
     assert.deepEqual(numbers(plan), [3725]);
   });
@@ -378,8 +378,8 @@ describe('a PR that cannot arm anyway holds nothing back', () => {
     assert.deepEqual(numbers(core.planArming({ batch: [1, 2], open: [waiting, two] })), [2]);
   });
 
-  test('a stuck armed PR in the batch holds nothing back', () => {
-    const one = { number: 1, sha: 'a'.repeat(40), head: 'one', base: 'main', changes: 1, created_at: '', files: ['x.js'], armed: true, stuck: true };
+  test('a blocked armed PR in the batch holds nothing back', () => {
+    const one = { number: 1, sha: 'a'.repeat(40), head: 'one', base: 'main', changes: 1, created_at: '', files: ['x.js'], armed: true, blocked: 'it is a draft' };
     const two = { number: 2, sha: 'b'.repeat(40), head: 'two', base: 'main', changes: 9, created_at: '', files: ['x.js'] };
     const plan = core.planArming({ batch: [1, 2], open: [one, two] });
     assert.deepEqual(plan.already, [1]);
@@ -387,6 +387,108 @@ describe('a PR that cannot arm anyway holds nothing back', () => {
   });
 });
 
+
+// The live case (command center, 2026-12-04): Dependabot #3767, armed by dependabot-auto-merge.yml and
+// `blocked` since 12-02 on two stale head-not-built `ci` failures, held #3806 (rc.1's blocker), #3787 and
+// #3791 behind it over package-lock.json. Only a PR that can land counts as ahead.
+describe('a dead armed entry is reported, not waited on', () => {
+  const sha = (c) => c.repeat(40);
+  const pr = (number, files, extra = {}) => ({ number, sha: sha(String(number % 10)), head: `h${number}`, base: 'main', changes: 1, created_at: '', files, ...extra });
+  const LONG_AGO = '2026-12-02T12:16:40Z';
+  const run = (conclusion, suite, completed_at = LONG_AGO) => ({ status: 'completed', conclusion, completed_at, check_suite: { id: suite } });
+  const STALE = [run('success', 1), run('failure', 2), run('failure', 3)];
+  const lock = ['package-lock.json'];
+
+  test('landBlock: a PR GitHub can queue, or may (a check pending, a state not computed), is not blocked', () => {
+    assert.equal(core.landBlock({ mergeable: true, mergeable_state: 'clean' }, [run('success', 1)]), '');
+    assert.equal(core.landBlock({ mergeable: true, mergeable_state: 'unstable' }, [run('success', 1)]), '');
+    assert.equal(core.landBlock({ mergeable: null, mergeable_state: 'unknown' }, [run('success', 1)]), '');
+    // A build in flight: blocked now, but it may land, so it still holds the PRs behind it.
+    assert.equal(core.landBlock({ mergeable: true, mergeable_state: 'blocked' }, [{ status: 'in_progress', conclusion: null }]), '');
+    assert.equal(core.landBlock({ mergeable: true, mergeable_state: 'blocked' }, [...STALE, { status: 'queued', conclusion: null }]), '');
+  });
+
+  test('landBlock names why a PR cannot land', () => {
+    assert.match(core.landBlock({ mergeable: true, mergeable_state: 'blocked' }, STALE), /`ci` failed on its head \(2 of 3 runs/);
+    assert.match(core.landBlock({ mergeable: true, mergeable_state: 'blocked' }, [run('cancelled', 1)]), /`ci` failed/);
+    assert.match(core.landBlock({ mergeable: true, mergeable_state: 'blocked' }, []), /head not built/);
+    assert.match(core.landBlock({ mergeable: true, mergeable_state: 'blocked' }, [run('success', 1)]), /approval or another ruleset rule/);
+    assert.match(core.landBlock({ mergeable: false, mergeable_state: 'dirty' }, [run('success', 1)]), /conflicts with main/);
+    assert.match(core.landBlock({ draft: true, mergeable: true, mergeable_state: 'draft' }, []), /draft/);
+    assert.match(core.landBlock({ mergeable: true, mergeable_state: 'blocked' }, [run('cancelled', 1)]), /re-run the cancelled run/);
+  });
+
+  test('landBlock: a green build that has not settled still counts as able to land (checker, 2026-12-04)', () => {
+    // ci-clear-stale has not yet re-run the stale failures, or GitHub has not recomputed mergeable_state.
+    const done = Date.parse('2026-12-04T22:50:39Z');
+    const fresh = [run('success', 1, '2026-12-04T22:50:39Z'), run('failure', 2), run('failure', 3)];
+    const state = { mergeable: true, mergeable_state: 'blocked' };
+    assert.equal(core.landBlock(state, fresh, done + 60_000), '');
+    assert.equal(core.landBlock(state, [run('success', 1, '2026-12-04T22:50:39Z')], done + 60_000), '');
+    assert.match(core.landBlock(state, fresh, done + core.SETTLE_MS), /`ci` failed on its head/);
+  });
+
+  test('snapshot asks landBlock about each armed PR that is not queued, and only those', async () => {
+    const files = [{ filename: 'package-lock.json', additions: 1, deletions: 0 }];
+    const rows = [
+      { number: 3767, sha: 'd'.repeat(40), head: 'dep', base: 'main', armed: true },
+      { number: 3800, sha: 'e'.repeat(40), head: 'q', base: 'main', armed: true },
+      { number: 3791, sha: 'f'.repeat(40), head: 'dom', base: 'main', armed: false },
+    ];
+    const asked = [];
+    const reader = {
+      openPrs: async () => ({ prs: rows }),
+      pages: async (ep) => (ep.endsWith('/files') ? files : []),
+      get: async (ep) => {
+        asked.push(ep);
+        if (ep.includes('matching-refs')) return [{ ref: 'refs/heads/gh-readonly-queue/main/pr-3800-abc' }];
+        if (ep.endsWith('/pulls/3767')) return { mergeable: true, mergeable_state: 'blocked' };
+        if (ep.includes('/check-runs')) return { check_runs: STALE.map((r) => ({ ...r, app: { slug: 'github-actions' } })).concat([{ ...run('failure', 9), app: { slug: 'other' } }]) };
+        throw new Error(`unexpected ${ep}`);
+      },
+    };
+    const { open } = await cli.snapshot([3791], { repo: 'o/r', reader });
+    const by = Object.fromEntries(open.map((p) => [p.number, p]));
+    assert.match(by[3767].blocked, /2 of 3 runs/);
+    assert.equal(by[3800].blocked, '');
+    assert.equal(by[3800].queued, true);
+    assert.equal(by[3791].blocked, '');
+    assert.deepEqual(asked.filter((e) => /pulls\/\d+$|check-runs/.test(e)).sort(), [
+      `repos/o/r/commits/${'d'.repeat(40)}/check-runs?check_name=ci&per_page=100`,
+      'repos/o/r/pulls/3767',
+    ]);
+  });
+
+  test('#3767 blocked: #3791 arms, #3787 and #3806 queue behind #3791 only, and #3767 is reported with why', () => {
+    const why = core.landBlock({ mergeable: true, mergeable_state: 'blocked' }, STALE);
+    const open = [
+      pr(3767, lock, { armed: true, blocked: why }),
+      pr(3791, [...lock, 'packages/lattice/package.json']),
+      pr(3787, [...lock, 'packages/lattice/package.json', 'package.json'], { changes: 5 }),
+      pr(3806, [...lock, 'packages/lattice/package.json', 'RELEASE.md'], { changes: 9 }),
+    ];
+    const plan = core.planArming({ batch: [3806, 3787, 3791], open });
+    assert.deepEqual(numbers(plan), [3791]);
+    assert.ok(plan.held.every((h) => /after #3791/.test(h.why)), JSON.stringify(plan.held));
+    assert.deepEqual(plan.blocked, [{ number: 3767, why }]);
+    assert.match(core.formatPlan(plan), /armed but blocked[^\n]*\n {2}#3767 {2}`ci` failed on its head/);
+  });
+
+  test('the same PR still holds the batch while its build is pending, or once it is queued', () => {
+    for (const p3767 of [pr(3767, lock, { armed: true, blocked: '' }), pr(3767, lock, { armed: false, queued: true, blocked: 'stale' })]) {
+      const plan = core.planArming({ batch: [3791], open: [p3767, pr(3791, lock)] });
+      assert.deepEqual(numbers(plan), []);
+      assert.match(plan.held[0].why, /after #3767/);
+      assert.deepEqual(plan.blocked, []);
+    }
+  });
+
+  test('a blocked armed PR that shares no file with the batch is not reported', () => {
+    const plan = core.planArming({ batch: [3791], open: [pr(3767, ['a.js'], { armed: true, blocked: 'it is a draft' }), pr(3791, lock)] });
+    assert.deepEqual(numbers(plan), [3791]);
+    assert.deepEqual(plan.blocked, []);
+  });
+});
 
 describe("the gate's report after it arms leads with the outcome", () => {
   const out = 'arm-batch: 1 PR; 1 to arm now, 0 already armed or queued, 0 held\narmed:\n  #3737  armed at 97650f5';
