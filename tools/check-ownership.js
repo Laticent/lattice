@@ -8239,7 +8239,189 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
     } else if (n < allowed) {
       errors.push(`plugin migration: ${key} is ${n}, under its budget of ${allowed}. Lower PLUGIN_MIGRATION_BUDGET.${key} to ${n} in tools/check-ownership.js — the ratchet only moves down.`);
     }
+  }  if (root === ROOT) errors.push(...studioNamesFindings(studioPluginNameCounts(root), readStudioNamesBaseline()));
+}
+
+/**
+ * THE STUDIO-NAMES RATCHET (`studioNamesPlugin`, the plugin migration's tenth arm) — the Studio and the site reach a
+ * plugin only through the plugin contract (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md
+ * §3): a surface reads lib/plugins/studio.generated.mjs and the host's markup, and never names a plugin in its own code.
+ *
+ * WHAT IT COUNTS. Every occurrence of a plugin's name in CODE (comments are not code) under docs/src/{components,lib,
+ * playground} and lib/core. The vocabulary is read from the manifests, never a hand list: for every plugin that brings a
+ * fence or a library (`fences`, `payload`, `vendor`), its name, its fence names and aliases, the npm packages it vendors
+ * (`katex`), and its payload's global. Each name is counted in four spellings: as itself (`'mermaid'`, `data-lang=math`,
+ * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`) and in
+ * CONSTANT_CASE (`KATEX_VOCABULARY`).
+ *
+ * ENVELOPE. Not counted: a name right after a Markdown fence opener (```mermaid in a sample deck is authored content, not a
+ * surface choosing a plugin), a name after `layout=` (that names a COMPONENT, lib/components/math, not the plugin), a
+ * capitalized name that is a JavaScript global (`Math.round`), and the catalog files below, whose job is to describe
+ * plugins to people or to the model. Plugins whose names are ordinary words and that bring no fence or library (`code`,
+ * `image`, `pills`, the inline kinds) are outside the vocabulary: no static count can tell `'image'` the media kind from
+ * `'image'` the plugin. Tests, generated files and vendored `dist/` builds are exempt.
+ *
+ * THE BASELINE is per occurrence: tools/studio-plugin-names-baseline.json holds each file's count per name, and the gate
+ * holds every count EXACTLY. A new name in any file fails; so does a count the baseline holds that the code no longer
+ * reaches, so the baseline moves down in the PR that earned it. It reaches empty by the line's last PR (#3666, S7).
+ */
+const STUDIO_NAMES_BASELINE_FILE = path.join(ROOT, 'tools', 'studio-plugin-names-baseline.json');
+const STUDIO_NAMES_DIRS = Object.freeze(['docs/src/components', 'docs/src/lib', 'docs/src/playground', 'lib/core']);
+/** Files whose job is to describe plugins to people or to the model: catalogs and copy (the note §2.2). */
+const STUDIO_NAMES_CATALOGS = Object.freeze({
+  'docs/src/lib/nav.mjs': 'the site navigation: one link per plugin page',
+  'docs/src/lib/architect-knowledge.js': "the model's knowledge text, which teaches it each fence",
+});
+
+/** The names the ratchet counts, from the manifests (see the doc block). */
+function studioPluginVocabulary(root = ROOT) {
+  const names = new Set();
+  for (const m of listPluginManifests(root)) {
+    const fences = m.contributes?.fences || {};
+    if (!Object.keys(fences).length && !m.payload && !m.vendor) continue;
+    names.add(m.name);
+    for (const [tag, d] of Object.entries(fences)) {
+      names.add(tag);
+      for (const a of d.aliases || []) names.add(a.name);
+    }
+    for (const lib of [...Object.values(m.vendor || {}), ...Object.values(m.payload || {})]) {
+      const pkg = /^npm:((?:@[^/]+\/)?[^/]+)/.exec(lib.from || '')?.[1];
+      if (pkg) names.add(pkg.replace(/^@[^/]+\//, ''));
+      if (lib.global) names.add(lib.global);
+    }
   }
+  // A name that is also a COMPONENT (`math`, lib/components/math) is ambiguous in text: `section.math` is the layout. It is
+  // left out; the plugin is still counted through its library's name (`katex`).
+  const components = new Set();
+  const compRoot = path.join(root, 'lib', 'components');
+  if (fs.existsSync(compRoot)) {
+    for (const b of fs.readdirSync(compRoot, { withFileTypes: true })) {
+      if (b.isDirectory()) for (const c of fs.readdirSync(path.join(compRoot, b.name), { withFileTypes: true })) if (c.isDirectory()) components.add(c.name);
+    }
+  }
+  return [...names].filter((n) => /^[A-Za-z][A-Za-z0-9-]*$/.test(n) && !components.has(n)).sort();
+}
+
+/** Code with every comment blanked to spaces: TypeScript's scanner for script files, so a `//` inside a string survives. */
+function studioCodeOnly(text, rel) {
+  if (rel.endsWith('.astro')) return text.replace(/<!--[\s\S]*?-->/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l)).join('\n');
+  const ts = require('typescript');
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, rel.endsWith('.tsx') ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard, text);
+  const out = text.split('');
+  const depth = []; // open `${` counts, one per template the scanner is inside
+  let kind;
+  let prev = ts.SyntaxKind.Unknown;
+  while ((kind = scanner.scan()) !== ts.SyntaxKind.EndOfFileToken) {
+    if (kind === ts.SyntaxKind.SingleLineCommentTrivia || kind === ts.SyntaxKind.MultiLineCommentTrivia) {
+      for (let i = scanner.getTokenPos(); i < scanner.getTextPos(); i++) if (out[i] !== '\n') out[i] = ' ';
+      continue;
+    }
+    // A `/` where an expression starts is a regex literal: rescan it, so its body is not read as a comment or a string.
+    if ((kind === ts.SyntaxKind.SlashToken || kind === ts.SyntaxKind.SlashEqualsToken) && !/Identifier|Literal|CloseParen|CloseBracket|CloseBrace|Keyword/.test(ts.SyntaxKind[prev])) kind = scanner.reScanSlashToken();
+    // A template's `}` resumes the template: rescan it, so the template's text is not read as code.
+    if (kind === ts.SyntaxKind.CloseBraceToken && depth.length && depth[depth.length - 1] === 0) {
+      depth.pop();
+      kind = scanner.reScanTemplateToken(false);
+      if (kind === ts.SyntaxKind.TemplateMiddle) depth.push(0);
+    } else if (kind === ts.SyntaxKind.TemplateHead) depth.push(0);
+    else if (kind === ts.SyntaxKind.OpenBraceToken && depth.length) depth[depth.length - 1]++;
+    else if (kind === ts.SyntaxKind.CloseBraceToken && depth.length) depth[depth.length - 1]--;
+    if (!/Trivia$/.test(ts.SyntaxKind[kind])) prev = kind;
+  }
+  return out.join('');
+}
+
+/** `{ <file>: { <name>: count } }`: every counted occurrence under the four roots. */
+function studioPluginNameCounts(root = ROOT) {
+  const vocabulary = studioPluginVocabulary(root);
+  if (!vocabulary.length) throw new Error('studioNamesPlugin: no plugin brings a fence or a library, so the ratchet would check nothing');
+  const reEscape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const flat = (n) => n.replace(/-([a-z])/g, (_m, c) => c.toUpperCase());
+  const cap = (n) => flat(n).replace(/^./, (c) => c.toUpperCase());
+  const upper = (n) => flat(n).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
+  // One KEY per spelling family, so `function-plot`, `functionPlot` and `functionplot` count once, under one name.
+  const keyOf = (n) => n.replace(/-/g, '').toLowerCase();
+  const groups = new Map();
+  for (const n of vocabulary) {
+    const k = keyOf(n);
+    if (!groups.has(k)) groups.set(k, { name: n, spellings: new Set() });
+    const g = groups.get(k);
+    if (n.length > g.name.length || (n.length === g.name.length && n < g.name)) g.name = n; // the hyphenated spelling names it
+    g.spellings.add(n);
+  }
+  const alt = (xs) => [...new Set(xs)].map(reEscape).sort((a, b) => b.length - a.length).join('|');
+  const patterns = [...groups.values()].map(({ name, spellings }) => {
+    const all = [...spellings];
+    const camels = all.map((n) => flat(n).replace(/^./, (c) => c.toLowerCase()));
+    const words = all.map(cap);
+    // A capitalized name that is a JavaScript global (`Math`) reads as that global, never as the plugin.
+    const loneWords = words.filter((w) => typeof globalThis[w] === 'undefined');
+    const re = new RegExp([
+      `(?<![\\w$-])(?:${alt(all)})(?![\\w-])`,
+      `(?<![\\w$])(?:${alt(camels)})(?=[A-Z0-9_$])`,
+      `(?<=[a-z0-9_$])(?:${alt(words)})(?![a-z])`,
+      `(?<![A-Za-z0-9])(?:${alt(all.map(upper))})(?![A-Za-z])`,
+      ...(loneWords.length ? [`(?<![\\w$-])(?:${alt(loneWords)})(?![\\w-])`] : []),
+    ].join('|'), 'y');
+    return { name, re };
+  });
+  const byKey = new Map([...groups.entries()].map(([k], i) => [k, patterns[i]]));
+  // A cheap first pass: a file with no spelling of any name in it, in any case, is not scanned.
+  // Every place ANY spelling of any name could start (any case, `-` or `_` between letters): the candidates the
+  // shape patterns below are tried at, sticky, so the lookbehinds run at a few hundred places, not at every character.
+  const anyAlt = [...groups.values()].flatMap((g) => [...g.spellings]).sort((a, b) => b.length - a.length).map((n) => n.replace(/-/g, '').split('').map(reEscape).join('[-_]?')).join('|');
+  const any = new RegExp(anyAlt, 'i');
+  const candidates = new RegExp(anyAlt, 'gi');
+  const files = [];
+  for (const dir of STUDIO_NAMES_DIRS) listFilesByExt(path.join(root, dir), ['.js', '.mjs', '.cjs', '.ts', '.tsx', '.astro'], files);
+  const counts = {};
+  for (const file of files.sort()) {
+    const rel = relPosix(root, file);
+    if (Object.hasOwn(STUDIO_NAMES_CATALOGS, rel)) continue;
+    if (/\.generated\.[cm]?[jt]s$/.test(rel) || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(rel) || /\.d\.ts$/.test(rel) || /(^|\/)(?:dist|__tests__|fixtures)\//.test(rel)) continue;
+    const text = readCssSource(file); // a script comes back raw: the helper lowers only nested CSS
+    if (!any.test(text)) continue;
+    const code = studioCodeOnly(text, rel);
+    for (const m of code.matchAll(candidates)) {
+      const pattern = byKey.get(m[0].replace(/[-_]/g, '').toLowerCase());
+      if (!pattern) continue;
+      pattern.re.lastIndex = m.index;
+      if (!pattern.re.test(code)) continue;
+      const before = code.slice(Math.max(0, m.index - 12), m.index);
+      if (/(?:`{3,}|~{3,}|(?:\\`){3,})[^\S\n]*$/.test(before) || /\blayout=$/.test(before)) continue;
+      const row = (counts[rel] ??= {});
+      row[pattern.name] = (row[pattern.name] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
+/** The arm's verdict: every count held exactly to the baseline. Pure, so its tests hand it both sides. */
+function studioNamesFindings(counts, baseline) {
+  const errors = [];
+  for (const file of [...new Set([...Object.keys(counts), ...Object.keys(baseline)])].sort()) {
+    const got = counts[file] || {};
+    const want = baseline[file] || {};
+    for (const name of [...new Set([...Object.keys(got), ...Object.keys(want)])].sort()) {
+      const g = got[name] || 0;
+      const w = want[name] || 0;
+      if (g > w) {
+        errors.push(
+          `plugin migration: studioNamesPlugin — ${file} names the \`${name}\` plugin ${g} time(s), where the baseline allows ${w}. ` +
+          'The Studio reaches a plugin through the contract: read lib/plugins/studio.generated.mjs or the host\'s markup ' +
+          '(`data-lattice-figure`, `data-lattice-hydrate`), and add a manifest field when a surface needs something the table ' +
+          'lacks (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3).',
+        );
+      } else if (g < w) {
+        errors.push(`plugin migration: studioNamesPlugin — ${file} names \`${name}\` ${g} time(s), and the baseline says ${w}. Lower it in tools/studio-plugin-names-baseline.json (\`npm run studio-names:bless\`): the ratchet only moves down.`);
+      }
+    }
+  }
+  return errors;
+}
+
+function readStudioNamesBaseline(baselineFile = STUDIO_NAMES_BASELINE_FILE) {
+  return fs.existsSync(baselineFile) ? JSON.parse(fs.readFileSync(baselineFile, 'utf8')).files || {} : {};
 }
 
 // ── G1: plugin and component code never reaches the network, storage or our key ─────────────
@@ -16458,6 +16640,11 @@ module.exports = {
   checkPluginMigration,
   pluginMigrationCounts,
   PLUGIN_MIGRATION_BUDGET,
+  studioPluginVocabulary,
+  studioPluginNameCounts,
+  studioNamesFindings,
+  readStudioNamesBaseline,
+  STUDIO_NAMES_CATALOGS,
   DOC_ASSEMBLER_MARKER,
   SANCTIONED_STYLE_SINK_EXEMPT,
   DOC_STYLE_SINK_ROOTS,

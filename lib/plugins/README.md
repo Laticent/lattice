@@ -386,6 +386,9 @@ committed files — never edit them:
 - `bake.generated.js` — each Node-side bake, required lazily (`host-bake.js` runs them)
 - `drawn.generated.mjs` — the code fences a browser runtime draws, and each such plugin's
   `payload` (plain data; `drawn-probe.mjs` is the hand-written reader browser surfaces import)
+- `studio.generated.mjs` — what the Studio and the site show of each plugin: every fence, its
+  plugin, body grammar, aliases and whether a browser draws it (plain data; a surface reads it
+  instead of naming a plugin)
 
 The resolver also holds the manifest to the files for the phase-B contributions: a declared fence
 has a renderer and no renderer is undeclared, `hydrate` ⇔ a self-contained `<name>.hydrate.js`
@@ -406,3 +409,11 @@ pass moved, 0 since), a plugin's stylesheet or grammar left in `lib/integrations
 (`pluginAssetsOutside`, 2 → 0) and a plugin's bake record read by name (`bakeContextByName`,
 `contexts.get('mermaid')`, 1 → 0), and a drawn plugin's own figure class used as a selector
 outside it (`drawnFigureClasses`, read from each manifest's `render.figureClasses`, 36 → 0).
+
+A tenth arm, `studioNamesPlugin`, holds the Studio and the site to the contract: every plugin name
+(read from the manifests: each plugin with a fence or a library, its fences, aliases and vendored
+packages) in code under `docs/src/{components,lib,playground}` and `lib/core`, per file and per
+name, held exactly to `tools/studio-plugin-names-baseline.json`. A new name fails, and so does a
+count the code no longer reaches; `npm run studio-names:bless` lowers it and never raises it. It
+reaches empty by the last PR of #3666
+(`engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md` §8.1).

@@ -1,0 +1,393 @@
+---
+status: in-progress
+summary: >
+  The Studio and the site reach plugins only through the plugin contract. The spine (one registry, one host per side, one
+  settle barrier) already exists; the Studio and the site still named plugins by hand. Four contract additions (`insert` /
+  `label` / `editor`, `assets`, `check`, a browser-safe bake table) and one move (anima into its plugin) close that, the
+  inline-typed pattern (math's `$…$`) becomes a named, gated part of the contract, and one design voice serves every
+  library adapter. A ratchet in the ownership gate (`studioNamesPlugin`) counts the names left and reaches 0 by the last PR.
+  Approved 2026-11-29, hold lifted 2026-12-04; line `studio-plugin-contract`, issue #3666.
+---
+
+# The Studio reaches plugins through the contract: one hosting spine, one plugin contract (2026-11-29)
+
+**Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 is built (§8). Line
+`studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). The audit (§2) was read at `main`
+`0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4).
+
+**The owner's words (2026-11-29, command center):** "my expectation is they share a hosting spine. and that we have a
+plugin contract. my main concern is the studio doing special things for each which doesn't scale. I do understand math
+is special in that it can be typed and doesn't require fence code. this is a good thing and it is a know use case and
+pattern of plugins we want to make sure has a contract and is secure."
+
+## 0. Decisions
+
+1. **2026-11-29, the plan approved** (command center event `bf9ca6b8-4c50-4df1-8e77-eb303951e704`, recorded on #3666
+   comment 7264442991): option 1, the full plan, with a budget of 12 agents, at most 2 sessions at once, and reversing
+   `typography.md`'s Mermaid note so Mermaid text scales with `--fs-*` (§5).
+2. **2026-11-29, on hold**, and **2026-12-04, the hold lifted, amended** (command center event
+   `419e46f8-e0c0-43f9-b8c6-f7413ab6d063`, recorded on #3666 comment 7414363024):
+
+   | Step | When | Change from 11-29 |
+   |---|---|---|
+   | S0: set browser KaTeX limits (`maxSize`, `maxExpand`) | before rc.1 | new; split out of S6 (§4.1 point 3) |
+   | S1–S3 | now | none |
+   | S4 | after #3776 merges | waits for the Architect rename, which touches the same files |
+   | S5 | after #3562 merges | size and faces only: Mermaid's colors come from core tokens on #3562 |
+   | S6, S7 | after rc.1 | they move exported bytes, so they stay out of release week |
+   | Loading-state contract | after rc.1 | a design round only (#3666, comment 7275798123) |
+   | LPM | — | stays a 0.x draft, outside 1.0; this line's fields are recorded in `spec/LPM.md` §12 |
+
+   Since the draft, #3663 and #3664 merged: S5's gate on #3663 is met, and #3664's d3 axis-font fix is done, so it
+   leaves S5.
+
+## 1. The answer
+
+**The spine already exists, and the engine, the CLI and the runtime use it.** One registry is built from the manifests (`registry.generated.js` and the `*.generated.*` tables), one host serves each side: `host.js` for markup, `host-browser.mjs` for the browser, `host-bake.js` for the CLI. One settle barrier covers every capture (`data-lattice-settle`). The 2026-09-27 note promised "the engine, the runtime, the CLI export and the Studio all read it. None of them names a plugin in its own code." **For the Studio and the site, that promise is not kept.** They name plugins in **64 places**. Three problems carry most of that:
+
+1. The anima plugin's whole browser half lives in the site (`docs/src/lib/anima/*`). Its manifest declares only a fence.
+2. KaTeX's stylesheet and font URL is handed through 33 files as its own `katexUrl` value.
+3. Mermaid checking (`studio/mermaid-check.ts`, `mermaid-parse.ts`), the Studio's export bake (`export/deck-export.js:901-910`) and its security scan (`lib/core/web-ref-readers.js:76-127`) each run on their own path, outside the plugin.
+
+**The second gap is the design voice.** No plugin reads type and color through a shared port. The host offers every hydrator a token reader, `ctx.token` (`host-browser.mjs:254`), and **no plugin calls it**. The adapters each work it out alone:
+
+- **Mermaid** keeps a hand-written table, `MERMAID_VAR_MAP` (`mermaid/shared/mermaid-theme-map.js:70`), filled by two readers that can disagree:
+  - the CLI bake reads it with a regex over `:root` blocks only, and a missing token comes out as `#000000` (`lattice.js:1747-1802`);
+  - the live preview reads it with `getComputedStyle`, and a missing token comes out as `''` (`mermaid.hydrate.js:185-216`);
+  - the font size is a literal `14px` (`:87`), and the pie chart's text is 18, 20 and 22px (`:290-294`).
+- **function-plot** measures `--fs-meta` with a probe element. On `main`, d3 sets the axis font to `sans-serif`; open PR #3664 fixes that.
+- **The chart family** has 29 px font sizes in SVG units. Its Node text-width table assumes the shipped fonts, not the theme's `--font-*`.
+- **anima** has a third copy of the color probe, with a `#888888` fallback (`docs/src/lib/anima/backends/paint.ts:16`).
+- **KaTeX** uses its own fonts and sizes in em, outside the `--fs-*` roles.
+
+**The plan:** route the Studio through the spine with four contract additions and one move, make the inline-typed pattern a named, gated part of the contract, and add one design voice beside #3663's theme contract.
+
+## 2. Audit
+
+The audit counts each mechanism once, so one row can cover several lines.
+
+- **SPECIAL** means the Studio, the site or core code names a plugin.
+- **LEGIT** means a generic hook that happens to be built for one plugin today.
+
+The totals: SPECIAL 64, LEGIT about 22, and about 924 lines that name a plugin only in a comment.
+
+### 2.1 SPECIAL: the Studio knows a plugin by name
+
+| Plugin | Where (file:line) | What it does | Who should own it |
+|---|---|---|---|
+| mermaid | `studio/mermaid-check.ts:78`, `mermaid-parse.ts:6-7,28,101`, `StudioShell.tsx:142,4385,6713` | Pulls the mermaid fences out with a regex, imports Mermaid's own files to parse them, and feeds the errors to the Studio's model as grounding | **new `check` role** (§3.3) |
+| mermaid | `architect-agent.ts:367,986-987`, `architect.ts:1502,1513` | A model prompt channel named "Mermaid parse errors" | the same `check` role, with diagnostics labeled by the plugin's `title` |
+| mermaid | `export/deck-export.js:61-62,901-910,1124` | Selects `pre[data-lattice-hydrate="mermaid"]` and imports `bakedFigureOpenTag` | the Studio export walks `[data-lattice-figure]` and calls each plugin's existing `bake` contract (§3.4) |
+| mermaid | `library/gallery-gate.ts:59`; `lib/core/remote-ref.js:109,130,340,535-568`; `web-ref-readers.js:76-127`; `door-attr.mjs:72,96,175` | Mermaid's remote-reference and forbidden-directive scan; a hand copy of the drawn-fence name; a `data-mermaid-` attribute allowlist | a declared **`services.remoteRefs`**, run for every fence a plugin owns; attribute prefixes declared in the manifest |
+| mermaid | `playground/editor.js:32-170`, `grammar-vocab.js:107`, `mermaid-arrows.js`, `context-sources.js:81-97` | A hand-built CodeMirror language and completions | the existing `highlight` role, plus `editor.grammar` (§3.1) |
+| mermaid | `lib/core/chart-narration.js` (34 lines), `style-markdown-scan.mjs:65`, `content-policy.js:98-110` | Read-aloud text, scan hints, and a hand list of vendor files | a `narrate` role (later); the existing `payload` field, through a generated list |
+| math | `lib/ensure-katex.ts`; `render-engine.ts:159`; `lib/engine/katex-browser-stub.js:28-36` | A loader written for KaTeX alone, polling `window.__latticeKatexReady` | the generic payload loader (`ensure-plugin-data.ts` already exists) |
+| math | **`katexUrl` in 33 files**: studio.astro, playground.astro, PlaygroundApp, preview-pool.tsx:220, studio-stage, present/stage-window, deck-preview, deck-render, single-slide-render, playground-engine, studio-warm, `lib/core/subresource-csp.mjs:193-201` | KaTeX's stylesheet URL passed as its own value; a check for the string `'katex'` in the HTML | **new `assets` field** (§3.2): one `pluginAssets(uses)` list |
+| math | `theme-fetch.ts:111-177`; `share-export.ts:181,886-1055,1344`; `player-caps-browser.ts:14-52` | KaTeX font faces filtered out; KaTeX fonts inlined into the shared file; a `katexCss` capability for the player | the same `assets` field: the export inlines any plugin's fonts, through one call site |
+| math | `lib/compose/raw-block.ts:10-12,92-110` | Finds math in `PLUGIN_GRAMMAR` by name and installs its rules at anchors it writes itself (`escape`, before `fence`), bypassing the host's install order | the `host-grammar.mjs` install with each rule's declared anchor (§4) |
+| math | `ComposeView.tsx:3437` (`inline_math` node view), `RawPanel.tsx:89-171`; `lib/deck-find.ts:143-209,301` | A math-only editor node; a hand-written `$…$` scanner so find and replace skips math | **`inline.editor` + `opaque`** (§4) |
+| math | `detect.generated.mjs` `{ math }` imported by name in 5 files (StudioShell:69, share-export:29, render-engine:27, single-slide-render:48, deck-source:7) | A generated registry, but picked by plugin name | iterate the registry; a `needs: ['assets']` query |
+| math | KaTeX classes known to `lib/core` (relationship.js, slide-facts.mjs, split-envelope.js, guards-trim.js, fit-measure.js, overflow-probe.js); `calco/reader.ts:1000`; `ReadArticle.tsx:180,235` | `.katex` and `.katex-mathml` selectors in fit, trim, read-aloud and relationships | **a host marker `data-lattice-inline="<name>"`** plus a declared `plainText` service (§4) |
+| math | `lib/engine/index.js:251-285` | `math: false` and `mathOutput` handled as one-off engine options | keep as a documented shim over `plugins.disabled` and per-plugin options (already decided 2026-09-27 §4.5) |
+| anima | `docs/src/lib/anima/*` (compile, hydrate, backends, schema); `playground/anima-scenes.ts`, `anima-host-sel.ts:50-190`; `DeckPreview.tsx:732-1198`, `PlaygroundApp.tsx:58-1444`; `single-slide-render.ts:1364`; `lib/core/overflow-probe.js:1559` | The plugin's browser half lives in the site, and each surface mounts it by name | **move into `lib/plugins/anima`** as a `hydrate` pass, `styles` and `draw` (§3.5) |
+| anima | `studio/motion/skeleton.ts:126`, `slide-provenance.ts:320-366`, `motion-sheet.ts:174-183` | Writes the `anima` fence tag; handles the `chart-anima` class | `fences.<n>.insert`; `registers` data |
+| several | `InsertControls.tsx:125-127` (`'mermaid'`, `'math'`, `'functionplot'`) and `:154-158` (one entry per inline kind) | The Insert menu names each plugin | **`fences.<n>.insert` / `inline.<n>.insert`** (§3.1) |
+| several | `ComposeView.tsx:4106` (a CSS list of `data-lang=mermaid\|anima\|functionplot\|latticeplot\|math`), `chat-figures.ts:9-63` `FIGURE_LANGS`, `compose/fence-catalog.ts:79-82`, `compose/code-commands.ts:330`, `lib/core/code-shape.mjs:541`, `door-attr.mjs:74` | Hand lists of fence and class names | `fences.<n>.{label, layout}` + existing `render.figureClasses` → `studio.generated.mjs` |
+| inline kinds | `compose/inline-objects.ts:125-185, 278, 336, 763-772`; PillEditor / AvatarPanel / IconGrid | Each kind typed by hand, and a fake `{plugin:'checks'}` entry | the generic `inline.<kind>.slot` record path, which `installedPluginKinds()` already uses at InsertControls.tsx:172 |
+| chart-family | `playground/map-complete.js:22-23` (imports `kinds/map/*.basemap.json`, not in `hostApi`); `lib/lastmod.mjs:72-76` | Reaches into the plugin folder | the existing `data` role (`ctx.data()`); `extension-points.generated.json` |
+
+### 2.2 LEGIT: generic hooks (about 22)
+
+These read a generated table or a generic marker. They are the shape every row in §2.1 should take.
+
+- `slide-thumb.tsx:23` `sourceHasDrawnFence`
+- `article-projection.ts:33` `RUNTIME_DRAWN_FENCES`
+- `present-guide.ts:7` `DRAWN_FENCE_CODE`
+- `PluginsSettings.tsx:8`, `OffFencesNotice.tsx` `admitPlugins`
+- `InsertControls.tsx:172` `installedPluginKinds()`
+- `studio-warm.ts:164` `drawnLibraryUrls`
+
+The rest are catalogs and copy: nav, `/plugins`, the landing page, and the model's knowledge text.
+
+### 2.3 Fonts, sizes and colors, per plugin
+
+These are checked against `engineering/typography.md` (the 12 `--fs-*` roles) and the theme tokens.
+
+| Plugin | How it reads them | Defects |
+|---|---|---|
+| code (highlight.js) | CSS only: `--font-mono`, `--fs-body-compact`, `--code-*`, `--syntax-*` | none; this is the model |
+| sparks | CSS only: `--fs-meta` × 0.85, `--chart-catN` | uses the older `--chart-catN` names rather than `--cat-N-mark`; a named color `black` inside `light-dark()` |
+| math | `--warn` for errors (`math.render.js:142`), `--text-heading` from the component, display sizes in em (1.5, 1.75, 2.4) | KaTeX's own fonts, which no theme controls; sizes outside the `--fs-*` roles |
+| function-plot | CSS `var()`s, plus a probe of `--fs-meta` with a magic 45 | d3's `sans-serif` on the axes (#3664 open) |
+| mermaid | a JS table of about 96 colors and `--font-body`, with two readers | px literals 14, 18, 20 and 22, plus `14px !important` in its stylesheet. typography.md:325-330 keeps Mermaid "independent of the scale" on purpose; §5 proposes reversing that, which is the owner's call. The two readers treat a missing token differently: `#000000` on the CLI bake (`lattice.js:1795-1800`) and `''` in the preview, where the empty string is load-bearing because it makes a slow webview retry (`mermaid.hydrate.js:225-229`). The parity test feeds both one fake reader by design (`diagram-theme-parity.test.js:63,168`), so drift between the two real readers goes unchecked |
+| chart-family | role fonts in CSS; 29 px sizes in SVG units, scaled by `ctx.textScale` (`lib/transformers/chart-text-venue.js`, typography.md §"Chart text follows the venue"); a Node text-width table | the width table is keyed to the shipped fonts, not the theme's `--font-*` |
+| anima | `var()` strings resolved in `docs/src/lib/anima/backends/paint.ts:16` | a third color probe; a `#888888` fallback in site code |
+
+## 3. Design: the Studio reaches plugins through the contract
+
+**The rule:** no code under `docs/src` names a plugin, and neither does `lib/core`, except the generic host modules. A surface reads generated tables and the host's markup (`data-lattice-hydrate`, `data-lattice-figure`, and the new `data-lattice-inline`). Every new field below is manifest DATA or a role module. The resolver checks each one, and `tools/build-plugin-registry.js` projects them into `studio.generated.mjs`, one table, so the Studio imports one thing.
+
+**The gate:** a new `checkPluginMigration` arm, `studioNamesPlugin`, run by the existing ownership gate in `npm test`. It is not a new CI job. It counts plugin names (taken from the manifests, never a hand list) in code lines under `docs/src/{components,lib,playground}` and `lib/core`, skipping comments and the catalog files it lists. It starts as a ratchet. Its baseline is whatever the gate counts on its first run, per name occurrence; the audit's 64 is a hand count per mechanism, so the gate's number will differ. The baseline must reach 0 by the last PR. An added name fails it, and so does a count the baseline still holds but the code no longer reaches.
+
+### 3.1 `insert`, `label`, `editor`: what the Studio shows
+
+```jsonc
+"fences": { "mermaid": { "as": "code",
+  "label": "Diagram", "insert": { "hint": "A flowchart, sequence or state chart", "icon": "git-fork", "starter": "flowchart LR\n  A --> B" },
+  "editor": { "grammar": "highlight" } } }         // the CodeMirror language comes from the plugin's own highlight role
+// NEW: label, insert, editor. Class stems REUSE the existing render.figureClasses
+// (plugin.schema.json:375-379, gated by drawnFigureClasses at budget 0), widened to cover code-shape and door-attr.
+```
+
+This replaces:
+
+- the Insert menu's hand entries (`InsertControls.tsx:125-127`, `:154-158`);
+- `fence-catalog` and the ComposeView CSS list;
+- `chat-figures` `FIGURE_LANGS`;
+- `code-commands`, `code-shape` and `door-attr` class stems;
+- the playground's Mermaid language.
+
+`icon` names a shape from the drawn-icon set, not a typed glyph (HARD RULE #29). Inline kinds take the same `insert` field.
+
+### 3.2 `assets`: stylesheets and fonts a plugin needs in a document
+
+```jsonc
+"assets": { "styles": ["katex-css"], "fonts": "katex-fonts", "when": "used" }
+```
+
+`assets` adds no new file list. It **names keys of the existing `vendor` block**, which already pins `katex-css` and `katex-fonts` with their sha256, and it reuses `payload`'s `when` vocabulary. The only new thing is the role: "this vendor file belongs in a document's `<style>` / `@font-face`".
+
+The host gives each surface one function, `pluginAssets(deckSource) → [{ plugin, styleUrl, fontFaces }]`, driven by `detect`. It is the one input for:
+
+- preview frames, the present window and the warm-up;
+- the CSP subresource list;
+- `theme-fetch`'s font-face list;
+- share-export's font inlining, the player's capabilities and the Export-to-Marp bundle.
+
+`katexUrl` goes away. Two #22 consequences:
+
+- an asset stylesheet that lands in a `<style>` of an assembled document goes through `sanitizeStyleText` at **one** call site, where today share-export has its own;
+- the vendor `sha256` pins already in the manifest stay the integrity check.
+
+### 3.3 `check`: diagnosing a fence before it draws
+
+A **new role**, `<name>.check.js` exporting `check(body, ctx) → Promise<Diagnostic[]>`. It runs in the browser's draw frame, which is where `mermaid-parse` already runs. The Studio calls `pluginChecks(deck)` once for every plugin that declares `check`, and feeds the results to:
+
+- the Studio's grounding;
+- the model's prompt, under a channel named by the plugin's `title`;
+- the lint panel.
+
+Diagnostic IDs keep the `<plugin>/<id>` namespace.
+
+**Why `check` is not a `lint` rule (HARD RULE #7).** A `lint` rule is pure and synchronous and runs through `lint-core.js`. A Mermaid parse needs the library, which loads asynchronously in a browser frame. So `check` stays a separate role, and its results never enter `lint-core` or the lint panel. They go to the model's grounding and to the figure's own error surface. Anything that can be checked synchronously from the source stays a `lint` rule.
+
+`services.remoteRefs(body) → Ref[]` is a declared service. The door, the gallery gate and `remote-ref.js` run it for every fence a plugin owns, so Mermaid's forbidden-directive list moves into the plugin, beside the library it describes.
+
+### 3.4 The Studio export uses the bake contract
+
+`deck-export.js` already waits on `[data-lattice-hydrate]`. Its figure bake selects `[data-lattice-figure]`, never `pre[data-lattice-hydrate="mermaid"]`. It cannot read `bake.generated.js`: that table is Node-only and lazily requires a subprocess bake. So the build writes a **browser-safe projection**, `figures` in `studio.generated.mjs`, built from each plugin's `hostApi` (Mermaid's `shared/baked-figure-tag` is already listed there). The export imports that table, not the plugin folder. **Exported bytes must not move.** A byte-identical Studio PDF of the diagram gallery is that PR's evidence; if a single byte moves, the PR stops for the owner's sign-off.
+
+### 3.5 Anima moves into its plugin
+
+`docs/src/lib/anima/{compile,hydrate,backends,schema}` moves to `lib/plugins/anima/` as:
+
+- a `hydrate` pass (the runtime drives it through `passes.generated.js`, as it drives Mermaid's);
+- `styles` (`.anima-prehide` leaves `single-slide-render.ts`);
+- a `draw` entry.
+
+DeckPreview and PlaygroundApp stop mounting it by name. This is the largest slice and the one most likely to move pixels, so it goes last and carries a pixel check of the motion gallery.
+
+## 4. Inline-typed plugins: a first-class part of the contract
+
+Math's `$…$` is the model for this pattern, and pills (`` `{LIVE}` ``), checks, sparks, icons and avatars are already in it. The contract has two ways to declare it today:
+
+- **delimiter-typed**: `syntax` with `kind: "inline"` and `triggers` (math's `$`);
+- **tagged inline code**: `inline` (pills, untagged; icons `^{…}`).
+
+Both are in-tree only (§4.10 of the 2026-09-27 note). What is missing is what a **surface** needs, and a security contract written down in one place.
+
+**One declaration covers both forms:**
+
+```jsonc
+"syntax": { "math_inline": { "kind": "inline", "triggers": ["$"], "anchor": { "after": "escape" },   // shipped today
+  "atomic": true,                         // NEW: the editor, find/replace, spellcheck and the model's edits treat the span as one unit
+  "editor": { "node": "atom", "preview": "render" },   // NEW: or "record" + slot, as pills already use
+  "marker": "inline" } }                  // NEW: the host wraps the output in data-lattice-inline="math"
+```
+
+The name is `atomic`, not `opaque`: `opaque` already exists with another meaning (block rules only: "lint-core skips it", `plugin.schema.json:528-530`).
+
+**What the host then guarantees, and what the Studio stops doing:**
+
+- **One install.** Compose's raw-block, the boundary parser and the engine all install inline rules through `host-grammar.mjs`, in the host's order, with each rule's declared anchor. `raw-block.ts`'s by-name lookup goes away.
+- **One scanner.** `deck-find.ts` asks the host which source ranges are opaque (`opaqueRanges(source)`, built from `detect` and the parser). It writes no `$` scanner of its own.
+- **One marker.** Rendered output is wrapped by the host in `<span data-lattice-inline="<name>">`. Fit, trim, read-aloud and relationships select the marker and call the plugin's declared `plainText` service. `lib/core` stops knowing `.katex`.
+
+### 4.1 Security, under HARD RULE #22
+
+Inline syntax is the most exposed shape: it runs on every slide, over prose anyone can paste. The contract makes these six points **build- and test-checked**, not habits:
+
+1. **Trust channel.** `syntax` and `inline` code load only from `lib/plugins/`. Zip, Studio, AI-made and npm plugins cannot carry either (2026-09-27 §4.10; 2026-10-16 threat model §6). Unchanged, restated as part of the contract.
+2. **Output is untrusted at every gated sink.** HARD RULE #22 names four sink shapes, each gated by `checkPreviewHtmlSinks`:
+   - a preview builder, which owes `sanitizeSlideHtml`;
+   - a whole-document `<style>`, which owes `sanitizeStyleText`;
+   - a CSS re-wrap;
+   - a post-sanitize injection.
+
+   A plugin's output reaches the Studio, the playground, `--player` and the Export-to-Marp bundle only through those. **The CLI's plain `.html`, and the PDF, PPTX and PNG captured from it, are the documented exception.** They keep the deck's own HTML live by design (sink note §10, §14), so on the CLI the inline contract leans on points 1 and 3, not on a sanitizer.
+
+   **One allowlist, owned by the plugin.** KaTeX's output vocabulary is written down three times today:
+   - `ADD_TAGS` in `lib/core/sanitize-slide-html.mjs:69` (`semantics`, `annotation`);
+   - `KATEX_VOCABULARY` in `lib/plugins/host-katex-wall.js`;
+   - `KATEX_ALLOWLIST` and `canonicalKatexHtml` in `lib/export/marp-bundle-math.js:189,529`.
+
+   The contract moves them into one manifest field, which all three read:
+   ```jsonc
+   "sanitize": { "tags": ["semantics", "annotation"], "attrs": ["encoding"], "why": "KaTeX 'htmlAndMathml' emits MathML for screen readers" }
+   ```
+   The build refuses an entry with no `why`. That makes #22's "a new allowlist entry carries its justification" mechanical, and the field replaces three lists rather than adding a fourth.
+3. **Library limits are declared once.** A manifest field, `limits`, holds the limits that keep a library safe:
+   - **KaTeX on the CLI** already runs inside a wall: `host-katex-wall.js` runs it in QuickJS/WebAssembly with a 128 MB memory cap, a 256 KB stack and 5,000 ms per formula, then checks the output against its vocabulary. Those numbers move into `limits`.
+   - **KaTeX in a browser** has no wall. `katex-browser-stub.js` calls KaTeX directly with its defaults: `trust: false`, which already blocks `\href`, `\url`, `\includegraphics` and `\htmlClass`; `maxExpand` of 1000; and `maxSize` unbounded. **That is the one real gap.** The browser render gets an explicit `maxExpand` and `maxSize` from `limits`, and the time budget the host already applies.
+   - **Mermaid**: its `securityLevel` goes in the same field.
+4. **Hostile fixtures are part of conformance.** Every inline plugin's `fixtures.md` carries a `## hostile` group, run by the existing conformance harness:
+   - a script breakout (`$\text{</span><script>}$`);
+   - a `javascript:` link (`$\href{javascript:alert(1)}{x}$`);
+   - an expansion bomb (`\def\a{\a\a}`);
+   - a `` `{x" onmouseover="…}` `` pill.
+
+   Each must render inert (escaped source or the declared `degradesTo`) and stay inside the time budget. The resolver refuses an inline plugin with no hostile group.
+5. **Diagnostics are text.** `ctx.report` detail renders as text, never markup. Unchanged, now listed.
+6. **Collisions and swallowed triggers fail the build** (2026-09-27 §4.4). Unchanged, now listed.
+
+## 5. The design voice: one port every library adapter reads
+
+**Amended 2026-12-04 (§0):** S5 keeps size and faces. The color half below lands on #3562, where the owner chose "Mermaid derives its colors from core tokens"; S5 reads what #3562 ships rather than building a second color path.
+
+**`lib/theme/voice.js`**, beside #3663's `lib/theme/contract.js`. It holds the roles a library sees, as data, in **two halves that resolve differently**.
+
+**Color: read by token, validated against the contract.**
+
+```js
+VOICE.color = {
+  text:    { ink: 'text-body',    ground: 'bg' },
+  heading: { ink: 'text-heading', ground: 'bg' },
+  muted:   { ink: 'text-muted',   ground: 'bg' },
+  error:   { ink: 'warn',         ground: 'bg' },
+  catLabel: (n) => ({ ink: 'cat-on-fill', ground: `cat-${n}-fill` }),   // a label sits on its fill, not on the canvas
+  // … one row per (ink, ground) a library actually paints; Mermaid's subcontainer grounds included
+}
+```
+
+Each role is an `{ink, ground}` pair, and a unit test checks every pair against #3663's `contractPairs()`, which is keyed `ink|ground` exactly as `check-seam.js` keys it. That is the reuse (HARD RULE #15): the voice adds no second contrast list, and no library can paint a pair the theme never promised. **What it does not do:** it proves the voice table sits inside the contract. It does not prove what Mermaid actually paints. #3663's stated limit, that JS-set inks are reachable only by rendering, still stands, and its rendered-cell matrix (session C) remains the proof.
+
+**Size: derived from the venue, not read as a token.** `--fs-meta` resolves to a container-relative `calc(N * cqi * --fs-scale * …)`. The CLI bake's `:root` regex has no layout and cannot turn that into the literal px Mermaid's `themeVariables` need. So size is not a token read. A text role names its `--fs-*` role (`tick → --fs-meta`, `title → --fs-h3`, …), and the px a library receives is that role's ratio times the venue factor the chart family already uses: `ctx.textScale` (`lib/transformers/chart-text-venue.js`, typography.md §"Chart text follows the venue"). One mechanism, already shipped and already documented, now shared with the libraries.
+
+**Faces** are read by token (`--font-body`, `--font-label`, `--font-mono`), which both readers can resolve.
+
+**One resolver, two readers, three states.** `resolveVoice(read)` takes the host's existing `ctx.token` in the browser (finally used) and the bake's existing `readToken` on the CLI. A read is one of:
+
+- `resolved`;
+- `pending`: the preview's load-bearing `''`, which keeps a slow webview retrying instead of painting black (`mermaid.hydrate.js:225-229`);
+- `missing`: a `voice/missing-token` diagnostic plus the contract's fallback, replacing the bake's silent `#000000`.
+
+A second parity test runs **both real readers** on rendered palettes, light and dark, across the themes. The existing fake-reader test stays: it checks the map, which is its stated job.
+
+**What adapters may do:** read `ctx.voice` (bake and hydrate) for type and palette. A new ownership arm, `adapterReadsVoice`, refuses these in `lib/plugins/**` adapter JS:
+
+- `getComputedStyle`;
+- `'--` token strings;
+- `font-family` literals;
+- px font literals.
+
+It excludes `vendor/`, and it lists the reads that are layout measurement, not voice: the flowchart and state-chart layouts, `standalone-svg.js` and `figure-scope.mjs`.
+
+**Sizes overturn a documented choice.** typography.md:325-330 keeps Mermaid "independent of the scale" on purpose, and :319 anchors KaTeX's em to the scaling container. Moving Mermaid's 14, 18, 20 and 22px onto `--fs-*` roles via `textScale` reverses the first. That is a canonical doc's meaning, so it is part of the owner's plan approval, not something a PR decides alone. KaTeX's em anchoring already follows the scale and stays.
+
+**Fonts:** a library never picks a face. KaTeX keeps its math faces (a math face is part of the notation, not a theme choice), declared once as `assets.fonts` with `role: "notation"`. Its surrounding text and error box take `voice.type.body`. d3's `sans-serif` is overridden through `voice.type.tick` (#3664's fix, folded in).
+
+**Adapters that move onto it:**
+
+- `mermaid-theme-map.js` (its `MERMAID_VAR_MAP` becomes voice role → Mermaid key, and its px literals become `--fs-*` roles);
+- function-plot (its `--fs-meta` probe and the 45 go);
+- anima `paint.ts` (it moves with §3.5);
+- the chart family's text-width table, which becomes keyed by the theme's resolved face, not a shipped face name.
+
+**This changes exported bytes.** Mermaid at 14px moves to `--fs-meta`, and pie text moves to roles. So that PR stops for the owner's sign-off with dark and light renders of the diagram and chart galleries.
+
+## 6. What this note does not change
+
+- Section transforms and deck-wide passes stay first-party (2026-09-27 §4.3).
+- The trust channels stay as they are. No new channel may carry code.
+- `math: false` stays as a shim.
+- No new CI job or hook: both new arms run inside the existing ownership gate in `npm test`.
+- #3663's contract, fence and baselines are read, never edited. A change to them goes through the fence (`tools/lib/fence.js`).
+
+## 7. Independent check (HARD RULE #25, one `checker`)
+
+The checker found 13 issues, and all are applied above:
+
+1. The four #22 sink shapes were misnamed, and the CLI `.html` exception was missing (§4.1 point 2).
+2. KaTeX's vocabulary already exists three times. `sanitize` now replaces those lists rather than adding a fourth.
+3. The CLI KaTeX wall was missing. The limits gap is browser-only (§4.1 point 3).
+4. `classStems` duplicated `figureClasses`. It is reused.
+5. `assets` duplicated `vendor`. It now names vendor keys.
+6. `opaque` clashed with an existing field. The new field is `atomic`, and the note marks which fields are new.
+7. `bake.generated.js` is Node-only. The export now reads a browser-safe `figures` projection (§3.4).
+8. typography.md already covers chart text through `textScale`. The note reuses it and states the reversal it proposes.
+9. A CLI reader cannot resolve a cqi size. Size is now derived from the venue factor (§5).
+10. The contract has no pair IDs. Voice roles are `{ink, ground}` pairs checked against `contractPairs()`, and the note no longer claims to close #3663's rendering limit.
+11. The preview's `''` is load-bearing. It is kept as the `pending` state.
+12. `check` overlapped `lint`. The reason it is a separate role is now stated.
+13. `adapterReadsVoice` would have caught vendor code and layout measurement. Both are excluded.
+
+
+## 8. As built
+
+### 8.1 S1: the table and the ratchet
+
+**`lib/plugins/studio.generated.mjs`**, projected by `tools/build-plugin-registry.js` with the other generated tables.
+Plain frozen data; it ships in the Studio's startup JavaScript, so it holds only what a surface reads. S1 projects every
+fence (its plugin, its `body` grammar, its alias names, and `drawn`: `pass` or `browser` when a browser draws it); S2 adds
+the fields of §3.1.
+
+**`studioNamesPlugin`**, the plugin migration's tenth arm (`tools/check-ownership.js`), run by
+`test/unit/plugins/migration-ratchet.test.js` and `checkPluginMigration` in the ownership gate. No new CI job. Its
+envelope, as built:
+
+- **Where:** code under `docs/src/{components,lib,playground}` and `lib/core`. Comments are blanked with TypeScript's
+  scanner, so a `//` inside a string is not a comment. Tests, generated files, `.d.ts` and vendored `dist/` builds are
+  exempt, and so are two catalogs: `docs/src/lib/nav.mjs` (the site's navigation) and
+  `docs/src/lib/architect-knowledge.js` (the model's knowledge text).
+- **What:** names read from the manifests, never a hand list. For every plugin that brings a fence or a library
+  (`fences`, `payload`, `vendor`): its name, its fences and aliases, the npm packages it vendors, and its payload's
+  global. Each counts in four spellings: as itself (`'mermaid'`, `data-lang=mermaid`), as a camelCase prefix
+  (`katexUrl`), inside a camelCase word (`ensureKatex`), and in CONSTANT_CASE (`KATEX_VOCABULARY`).
+- **Not counted:** a name right after a Markdown fence opener (```` ```mermaid ```` in a sample deck is authored content),
+  a name after `layout=` (a component), a capitalized name that is a JavaScript global (`Math`), and a name that is also a
+  component (`math` is `lib/components/math/math` too, so the bare word is ambiguous; the math plugin is counted through
+  `katex`). Plugins whose names are plain words and that bring no fence or library (`code`, `image`, `pills`, the
+  inline kinds) are outside it: no static count can tell `'image'` the media kind from `'image'` the plugin. The inline
+  kinds' own row in §2.1 is closed by its slices, not by this count.
+- **The baseline** is per occurrence, `tools/studio-plugin-names-baseline.json`: each file's count per name, held
+  exactly. A new name fails; so does a count the code no longer reaches. `npm run studio-names:bless` writes it and
+  refuses to raise any count.
+
+**The first count:** 474 names in 77 files at `683489f` (katex 214, mermaid 143, anima 100, function-plot 14,
+latticeplot 3). The audit's 64 is a hand count per mechanism; this is per occurrence, so the two differ, as §3 said they
+would.
+
+### 8.2 Cites re-checked on `683489f`
+
+`katexUrl` is in 33 files; `ctx.token` has 0 callers; the Insert menu names `mermaid`, `math` and `functionplot` at
+`InsertControls.tsx:125-127`; `MERMAID_VAR_MAP` is at `mermaid-theme-map.js:71`; the ComposeView CSS list is at
+`ComposeView.tsx:4125`; `RUNTIME_CLASS_STEMS` is at `code-shape.mjs:545` and `RUNTIME_CLASS_PART` at
+`door-attr.mjs:74`. The other §2.1 cites are the draft's, read at `0acb9ab9`; each later slice re-reads the ones it
+builds on.
+
+## References
+
+- #3666, the line's issue: the plan, the draft of this note and the owner's answers.
+- `engineering/decisions/2026-09-27-plugin-system.md` (the spine and the migration ratchet, §7).
+- `engineering/decisions/2026-11-01-plugin-contract-hollywood.md` (the host calls; the plugin owns its dependencies).
+- `spec/LPM.md` §3.3 and §12; `lib/plugins/README.md`.

@@ -45,6 +45,10 @@
  *                                        engine registers with lib/core/plugin-data.js.
  *   lib/plugins/data-probe.generated.mjs  ESM. Each data plugin's `detect` and on-demand file, for a
  *                                        browser surface that fetches the data before rendering.
+ *   lib/plugins/studio.generated.mjs    ESM, data only. What the Studio and the site show of each plugin: every
+ *                                        fence (its plugin, body grammar, aliases and whether a browser
+ *                                        draws it), so no surface under docs/src or lib/core names a plugin
+ *                                        (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).
  *   lib/plugins/meta.generated.mjs      ESM, data only. The slide-metadata vocabulary: the `meta` plugin's
  *                                        fields and markers plus every plugin's registers. The ONE source
  *                                        of the comment-directive key lists (lib/core/meta-keys.mjs reads it).
@@ -106,6 +110,7 @@ const META_FILE = path.join(PLUGINS_DIR, 'meta.generated.mjs');
 const DETECT_FILE = path.join(PLUGINS_DIR, 'detect.generated.mjs');
 const PROVIDERS_FILE = path.join(PLUGINS_DIR, 'providers.generated.mjs');
 const LINT_FILE = path.join(PLUGINS_DIR, 'lint.generated.js');
+const STUDIO_FILE = path.join(PLUGINS_DIR, 'studio.generated.mjs');
 
 /** Every `lib/plugins/<folder>/` holding a `*.manifest.json`, `_`-prefixed folders skipped. */
 function listPlugins() {
@@ -1128,6 +1133,34 @@ export const META_HOST_REGISTERS = ${freeze(recordRegisters().map(({ key, values
 `;
 }
 
+/**
+ * What the Studio and the site show of each plugin, as one table (2026-11-29-studio-reaches-plugins-through-the-contract.md
+ * §3): a surface reads this instead of naming a plugin. Plain frozen data; it ships in the Studio's startup JavaScript, so it
+ * carries no prose a surface does not read.
+ *   STUDIO_FENCES  every fence a plugin declares, in the resolver's order: its plugin, its body grammar (what colors it in an
+ *                  editor), its alias names, and `drawn`: 'pass' or 'browser' when a browser draws it from its code block or
+ *                  placeholder, else null.
+ */
+function renderStudio(ordered) {
+  const fences = [];
+  for (const p of ordered) {
+    const m = p.manifest;
+    const exec = m.render?.exec?.hydrate;
+    const drawn = exec === 'pass' ? 'pass' : (exec === 'browser' || m.contributes.hydrate) ? 'browser' : null;
+    for (const [tag, d] of Object.entries(m.contributes.fences || {})) {
+      fences.push({ tag, plugin: m.name, body: d.body, aliases: (d.aliases || []).map((a) => a.name), drawn });
+    }
+  }
+  const freeze = (v) => (Array.isArray(v)
+    ? `/* @__PURE__ */ Object.freeze([${v.map(freeze).join(', ')}])`
+    : v && typeof v === 'object'
+      ? `/* @__PURE__ */ Object.freeze({ ${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${/^[a-z]\w*$/i.test(k) ? k : JSON.stringify(k)}: ${freeze(x)}`).join(', ')} })`
+      : JSON.stringify(v));
+  return `${HEADER('What the Studio and the site show of each plugin. Plain data; read it instead of naming a plugin.')}
+export const STUDIO_FENCES = ${freeze(fences)};
+`;
+}
+
 /** @param {{ reservedFences?: Set<string> }} [opts] — `reservedFences` overrides the installed highlight.js set (tests). */
 async function build(opts = {}) {
   const listed = listPlugins();
@@ -1178,6 +1211,7 @@ async function build(opts = {}) {
       [DETECT_FILE, renderDetect(ordered, exportsByName)],
       [PROVIDERS_FILE, renderProviders(ordered)],
       [LINT_FILE, renderLint(ordered)],
+      [STUDIO_FILE, renderStudio(ordered)],
     ],
   };
 }
@@ -1198,7 +1232,7 @@ async function main() {
     return;
   }
   for (const [file, text] of result.files) fs.writeFileSync(file, text);
-  if (!silent) process.stdout.write(`plugin registry: ${result.count} plugin(s) → lib/plugins/{grammar,registry,blocks,hydrate,passes,styles,bake,source,drawn,drawn-library,draw-frame-libraries,draw-host-adapters,draw-shims,draw-kinds,draw-warm,extension-points,inline,services,dispatch,registers,data,data-probe,meta,detect,providers,lint}.generated.*\n`);
+  if (!silent) process.stdout.write(`plugin registry: ${result.count} plugin(s) → lib/plugins/{grammar,registry,blocks,hydrate,passes,styles,bake,source,drawn,drawn-library,draw-frame-libraries,draw-host-adapters,draw-shims,draw-kinds,draw-warm,extension-points,inline,services,dispatch,registers,data,data-probe,meta,detect,providers,lint,studio}.generated.*\n`);
 }
 
 if (require.main === module) {
