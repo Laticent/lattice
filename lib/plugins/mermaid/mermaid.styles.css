@@ -1056,8 +1056,15 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) svg[aria-roledescription="flowchart-v2"] g.nodes > g.node > g.label-container > :is(path, circle, ellipse, polygon, rect)[fill="none"] {
   stroke: var(--accent) !important;
 }
+/* The hand-drawn look's HATCH: rough.js draws a node's fill as hachure lines (this first path), and a pale
+ * opaque tint reads as no fill at all once it is cut into lines (`--accent-soft` measured 1.07-1.14:1 against
+ * the page). So the hatch is a see-through wash of the accent, the one computed form the T5 rule allows: 30%
+ * puts each line 1.55-1.56:1 off a light page and 1.76-2.12:1 off a dark one (indaco, cuoio, carbone), where the
+ * 30% accent mix it replaced sat at 1.53-1.94:1, and the label over a line keeps 7.5:1 or better. Sketch only:
+ * the flat look's node fill above stays `--accent-soft`. Gated by test/unit/mermaid/sketch-hatch.test.js. */
 :is(section, figure) svg[aria-roledescription="flowchart-v2"] g.nodes > g.rough-node > g:first-of-type > path:first-child {
-  stroke: var(--accent-soft) !important;
+  /* seam: graphic the hand-drawn hatch lines of a node's fill; the label is a separate element */
+  stroke: color-mix(in srgb, var(--accent) 30%, transparent) !important;
 }
 :is(section, figure) svg[aria-roledescription="flowchart-v2"] g.nodes > g.rough-node > g:first-of-type > path:last-child {
   stroke: var(--accent) !important;

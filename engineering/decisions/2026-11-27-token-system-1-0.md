@@ -728,8 +728,12 @@ loads later and wins. Names follow `names.md` line 85.
   `diagram-ink-contrast.test.js` judges `taskTextDarkColor` on all three state bars, and
   `diagram-nontext-contrast.test.js` composites a wash over the canvas instead of skipping it.
 - **The CSS mixes.** The 12 mind-map branch lines read `--cat-N-mark`, the category's edge tier (one hue with its fill
-  since T4, §9.9). The flowchart node tint reads `--accent-soft` (was a 14% accent mix into `--bg`), and its
-  hand-drawn hachure the same (was 30%). The parse-error box is a `--fail-bg` wash over `--bg-alt`, as longhands (#1528).
+  since T4, §9.9). The flowchart node tint reads `--accent-soft` (was a 14% accent mix into `--bg`). Its
+  hand-drawn hatch (`drawing: sketch`, rough.js's hachure lines) does not: a pale opaque tint cut into thin lines
+  vanished (1.07-1.14:1 against the page, 1.00 in most palettes), so the hatch is a 30% see-through wash of
+  `--accent`, which puts each line 1.55-1.56:1 off a light page and 1.76-2.12:1 off a dark one in indaco, cuoio
+  and carbone (the 30% accent mix it replaced: 1.53-1.94:1), worst 1.48:1 over all palettes, with a label over a
+  line at 5.19:1 or better (test/unit/mermaid/sketch-hatch.test.js, floor 1.4:1). The parse-error box is a `--fail-bg` wash over `--bg-alt`, as longhands (#1528).
 - **Also moved off them:** the native flowchart and state chart read `--muted-mark` and `--text-heading` directly; the
   Studio generator and `REQUIRED_TOKENS` no longer carry the 17, and neither does `spec/THEME-1.0.md` §4.1 or its
   conformance fixtures (T7 rewrites the spec).
