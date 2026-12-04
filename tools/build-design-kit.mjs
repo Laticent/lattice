@@ -82,8 +82,9 @@ export const WEB_Z_PLANES = [
   ['tooltip', 600, 'tooltips, always on top', 'Marks'],
 ];
 
-// The card shadow: design/design-principles.md §1.8 allows blur 8-16px at opacity 0.03-0.06. The
-// midpoint, in the light ink's hue; on a dark canvas it reads as nothing, which is the intent.
+// The card shadow: design/design-principles.md §1.8 allows blur 8-16px at opacity 0.03-0.06. Blur
+// 12px (the middle) at 0.05, in the light ink's hue; on a dark canvas it reads as nothing, which is
+// the intent.
 export const WEB_SHADOW_CARD = '0 2px 12px rgb(10 22 40 / 0.05)';
 
 /** Read repo text with a BOM stripped and CRLF folded, so `^---` and heading anchors hold. */
@@ -417,7 +418,7 @@ function readme(kit) {
 function pluginManifests() {
   const description = "Lattice's design system: medium-neutral taste, tokens, type, color, space and voice, the review loops that hold a surface to 10/10, and a web adapter.";
   const manifest = { name: 'laticent-design', description, version: '1.0.0', author: { name: 'Laticent' }, homepage: 'https://lattice.style', license: LICENSE_ID };
-  const marketplace = { name: 'laticent-design', owner: { name: 'Laticent' }, plugins: [{ name: 'laticent-design', source: './', description }] };
+  const marketplace = { name: 'laticent-design', owner: { name: 'Laticent' }, metadata: { description }, plugins: [{ name: 'laticent-design', source: './', description }] };
   return { manifest, marketplace };
 }
 

@@ -22,9 +22,10 @@ Check each pair on its **worst** surface: a card's text against `--bg-alt`, not 
 ## The rules
 
 - **Never muted on muted.** Quiet text goes on a full-contrast surface.
-- **A soft fill is a wash, not a surface step.** `--accent-soft` may equal `--bg-alt` (the indaco
-  starter's dark mode does), so a soft element on a card can vanish. On a card, give it a `--border`
-  hairline or use the bold `--accent`.
+- **A soft fill is a wash, not a surface step.** `--accent-soft` may match `--bg` and `--bg-alt`
+  (in the indaco starter it measures 1.14:1 or less against both, in light and dark), so a soft element
+  can vanish. Give it a `--border` hairline (3:1 on
+  `--bg-alt` in both modes) or use the bold `--accent`.
 - **Never derive text by opacity.** A 70% tier of a curated ink spends the margin the curation bought.
   Make hierarchy with size and weight.
 - **A fill carries its paired ink.** `--accent` → `--on-accent`; `--cat-N-fill` → `--cat-on-fill`.
