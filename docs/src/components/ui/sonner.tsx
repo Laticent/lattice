@@ -7,6 +7,7 @@ import {
 } from "lucide-react"
 import * as React from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { useSiteMode } from "@/lib/use-site-mode"
 
 // The one toast primitive. Scaffolded from the canonical shadcn CLI
 // (`shadcn add sonner`, style new-york) and adapted to this repo's stack — only
@@ -47,21 +48,9 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 //     controls at 390px, among them Markdown source, Chat, Present and Share), and seven nightly e2e specs lost their
 //     clicks to a toast (run 46014549714). The owner chose the bottom again. A message whose surface needs the top
 //     asks for it per message (`notify(…, { position })`): the Share sheet raises its failures there.
-function useMode(): "light" | "dark" {
-  const [mode, setMode] = React.useState<"light" | "dark">("light")
-  React.useEffect(() => {
-    const read = () =>
-      setMode(document.documentElement.getAttribute("data-mode") === "dark" ? "dark" : "light")
-    read()
-    const obs = new MutationObserver(read)
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] })
-    return () => obs.disconnect()
-  }, [])
-  return mode
-}
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const mode = useMode() // (1) data-mode, not next-themes
+  const mode = useSiteMode() // (1) data-mode, not next-themes
 
   return (
     <Sonner

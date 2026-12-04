@@ -4,6 +4,7 @@ import DeckPreview from '@/components/DeckPreview';
 import { CodeField } from '@/components/studio/CodeField';
 import { Button } from '@/components/ui/button';
 import { PillTabs } from '@/components/ui/pill-tabs';
+import { useSiteMode } from '@/lib/use-site-mode';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 
@@ -31,6 +32,7 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The preview follows the site's palette by default. `startMode` pins the light/
 // dark canvas so a page teaching dark mode can open dark; the reader can flip it
 // back either way with the header toggle.
+
 
 export type CraftLabKind = 'theme' | 'css' | 'none';
 
@@ -90,6 +92,11 @@ export function CraftLab({
 	const [pane, setPane] = React.useState<'css' | 'markdown'>(kind === 'none' ? 'markdown' : 'css');
 	// undefined = follow the site's light/dark; a value pins the preview's canvas.
 	const [mode, setMode] = React.useState<'light' | 'dark' | undefined>(startMode);
+	// The canvas on screen. Unpinned, the preview follows the site, so the toggle has to read
+	// the site too: it said "Dark" on a dark page, offering the canvas already showing (owner,
+	// from a real iPhone).
+	const siteMode = useSiteMode();
+	const shown = mode ?? siteMode;
 
 	const hasCss = kind !== 'none';
 	const dirty = cssText !== css || mdText !== markdown;
@@ -149,12 +156,30 @@ export function CraftLab({
 					<Button
 						variant="ghost"
 						size="sm"
-						onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')}
-						aria-label={mode === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
-						title={mode === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
+						onClick={() => setMode(shown === 'dark' ? 'light' : 'dark')}
+						aria-label={shown === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
+						title={shown === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
 					>
-						{mode === 'dark' ? <Sun className="size-3.5" aria-hidden="true" /> : <Moon className="size-3.5" aria-hidden="true" />}
-						{mode === 'dark' ? 'Light' : 'Dark'}
+						{/* Unpinned, the label comes from CSS (`dark:`), which knows the site's mode at first
+						    paint. The lab hydrates when scrolled into view, and until then React's
+						    server render cannot know the reader's mode, so a dark page showed "Dark". */}
+						{mode ? (
+							<>
+								{mode === 'dark' ? <Sun className="size-3.5" aria-hidden="true" /> : <Moon className="size-3.5" aria-hidden="true" />}
+								{mode === 'dark' ? 'Light' : 'Dark'}
+							</>
+						) : (
+							<>
+								<span className="inline-flex items-center gap-1.5 dark:hidden">
+									<Moon className="size-3.5" aria-hidden="true" />
+									Dark
+								</span>
+								<span className="hidden items-center gap-1.5 dark:inline-flex">
+									<Sun className="size-3.5" aria-hidden="true" />
+									Light
+								</span>
+							</>
+						)}
 					</Button>
 					</>
 					) : null}
