@@ -26,9 +26,10 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the focused site se
 		document.body.append(probe);
 		const accentRgb = getComputedStyle(probe).color;
 		probe.remove();
-		return { outline: s.outlineStyle, font: Number.parseFloat(s.fontSize), rule: wrap.borderBottomColor, accentRgb };
+		return { outline: s.outlineStyle, font: Number.parseFloat(s.fontSize), rule: wrap.borderBottomColor, shadow: wrap.boxShadow, accentRgb };
 	});
 	expect(seen.outline, 'no outline outside the field for the dialog to clip').toBe('none');
 	expect(seen.rule, 'the wrapper shows focus in the accent').toBe(seen.accentRgb);
+	expect(seen.shadow, 'a 2px focus line, not a recolored hairline').toContain('inset');
 	expect(seen.font, 'iOS zooms on a focused field under 16px').toBeGreaterThanOrEqual(16);
 });
