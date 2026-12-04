@@ -15,7 +15,7 @@ export const PUBLISHED_SCHEMAS: Readonly<Record<string, string>> = Object.freeze
 	'forms/frame.schema.json': 'lib/forms/schema/frame.schema.json',
 	'forms/tile.schema.json': 'lib/forms/schema/tile.schema.json',
 	'front-matter.schema.json': 'dist/schemas/front-matter.schema.json',
-	'ltt-1.0.schema.json': 'docs/src/lib/ltt/ltt.schema.json',
+	'ltt-1.0.schema.json': 'docs/src/lib/battuta/ltt.schema.json',
 	'motion.manifest.schema.json': 'lib/motion/motion.schema.json',
 	'plugin.schema.json': 'lib/plugins/plugin.schema.json',
 	'theme.manifest.schema.json': 'themes/theme.schema.json',

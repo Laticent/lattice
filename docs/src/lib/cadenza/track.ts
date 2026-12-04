@@ -5,7 +5,7 @@
 // estimated start/end ms and a char offset back into the source text. This is the
 // timeline the cursor scans and vtt serializes; it owns no audio and no DOM.
 
-import type { CaptionTrack, Cue, Word } from '@laticent/ltt';
+import type { CaptionTrack, Cue, Word } from '@laticent/battuta';
 import { clipTrailingMs, estimateWordMs, FINAL_LENGTHEN_MS, interCueGapMs, type Pace, pauseAfter } from './cadence.js';
 import { type AcronymRegistry, spokenAt } from './normalize.js';
 import { splitParagraphs, splitWords } from './segment.js';
@@ -14,7 +14,7 @@ import type { TermMap } from './terms.js';
 import { wordMatches } from './terms.js';
 
 // The data model — `Word`, `Cue`, `CaptionTrack` — is the core of the Lattice Timing Track and
-// lives in `@laticent/ltt`, the one place a type in that format is defined
+// lives in `@laticent/battuta`, the one place a type in that format is defined
 // (engineering/decisions/2026-09-24-lattice-timing-track.md §6). Re-exported here so every
 // importer of `./track` and of Cadenza's index keeps compiling unchanged.
 export type { CaptionTrack, Cue, Word };
@@ -210,6 +210,6 @@ export function buildTrack(text: string, opts: BuildOptions = {}): CaptionTrack 
   return { cues, durationMs: cues.length ? cues[cues.length - 1].endMs : 0 };
 }
 
-// The core check moved to `@laticent/ltt` with the types it checks; `validateLtt` runs it on
+// The core check moved to `@laticent/battuta` with the types it checks; `validateLtt` runs it on
 // every segment. Re-exported so `require('@laticent/cadenza').validateTrack` keeps working.
-export { validateTrack } from '@laticent/ltt';
+export { validateTrack } from '@laticent/battuta';

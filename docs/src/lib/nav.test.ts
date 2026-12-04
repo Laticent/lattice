@@ -60,8 +60,8 @@ describe('nav model', () => {
 		expect(isCurrent(docs, '/lattice/studio/')).toBe(false);
 	});
 
-	it('lists every workspace library, LTT, Markup, Lastra and Segno Languages included, and LTT under Specs as well', () => {
-		expect(labels(librariesNav(url))).toEqual(['Suono', 'Cadenza', 'Vetrina', 'Lente', 'Trama', 'Segno', 'Calco', 'Tavola', 'Fuoco', 'Mosaico', 'Veduta', 'Fluido', 'Filo', 'Squadra', 'LTT', 'Markup', 'Lastra', 'Segno Languages']);
+	it('lists every workspace library, Battuta, Ordito, Lastra and Segno Languages included, and LTT under Specs', () => {
+		expect(labels(librariesNav(url))).toEqual(['Suono', 'Cadenza', 'Vetrina', 'Lente', 'Trama', 'Segno', 'Calco', 'Tavola', 'Fuoco', 'Mosaico', 'Veduta', 'Fluido', 'Filo', 'Squadra', 'Battuta', 'Ordito', 'Lastra', 'Segno Languages']);
 		expect(labels(specsNav(url))).toEqual(['LFM 1.0', 'Diagnostic Protocol', 'LTT 1.0']);
 		for (const s of specsNav(url)) expect(s.href).toMatch(/\/spec\/[a-z]+\/$/);
 	});
@@ -121,7 +121,7 @@ describe('nav model', () => {
 		for (const name of unlisted) expect(published, `${name} is in \`unlisted\` but is not a published workspace`).toContain(name);
 		const engineDeps = Object.keys(JSON.parse(readFileSync(join(root, 'packages', 'lattice', 'package.json'), 'utf8')).dependencies ?? {});
 		for (const name of unlisted) expect(engineDeps, `${name} is in \`unlisted\` but @laticent/lattice does not depend on it`).toContain(name);
-		// A spec's reference implementation counts: @laticent/ltt is listed under Specs (spec audit §8.5).
+		// A spec's reference implementation counts: @laticent/battuta is listed under Specs (spec audit §8.5).
 		const listed = new Set([...librariesNav(url), ...specsNav(url)].map((l) => l.pkg).filter((p) => p !== '@laticent/lattice'));
 		expect([...listed].sort()).toEqual(published.filter((p) => !unlisted.includes(p)).sort());
 	});

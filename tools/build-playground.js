@@ -97,7 +97,7 @@ const oneMarkdownItPlugin = {
   },
 };
 
-// ONE copy of each workspace library, for the same reason as markdown-it above. `@laticent/markup`, `@laticent/segno`
+// ONE copy of each workspace library, for the same reason as markdown-it above. `@laticent/ordito`, `@laticent/segno`
 // and the rest once shipped `require` (dist/index.cjs) and `import` (dist/index.mjs) builds (ES modules only since
 // 2026-11-23, so this plugin is now a guard that a CommonJS build can never come back); lib/authoring/lint-core.js
 // `require`s markup while lib/diagnostics/slice-equivalence-core.mjs `import`s it, and esbuild honored each condition,

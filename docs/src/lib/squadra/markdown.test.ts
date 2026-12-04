@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BlockParser, deckModel } from '../segno-markdown/index';
+import { BlockParser, deckModel } from '../segno-languages/index';
 import { compileRuleset, editsFix, fix, lint } from './index';
 import { type MarkdownTree, markdownLanguage } from './markdown';
 import type { CodeRule, Node } from './types';

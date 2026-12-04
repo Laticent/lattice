@@ -8,7 +8,7 @@
 // renderer options + current palette, so Share hands off real artifacts rather
 // than a toast.
 
-import { splitSections } from '@laticent/markup';
+import { splitSections } from '@laticent/ordito';
 import { deriveKatexProviderUrl, ensureKatexProvider } from '@/lib/ensure-katex';
 import { mayWantMeasuredSplit } from '@/lib/fit-pack-wanted';
 import { ensureEngine } from '@/lib/load-engine';
@@ -365,7 +365,7 @@ type SlideNoteRecord = {
 	handout: string | null;
 };
 
-/** The depth-aware `<section>` walker (docs/src/lib/markup/sections.ts), via the authoring bundle. */
+/** The depth-aware `<section>` walker (docs/src/lib/ordito/sections.ts), via the authoring bundle. */
 type SplitSectionsCore = (html: string) => { type: 'gap' | 'section'; openTag?: string; inner?: string; cls?: string }[];
 
 /**

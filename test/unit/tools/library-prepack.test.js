@@ -15,7 +15,7 @@ const { APACHE_2_SHA256, stageLicense } = require('../../../tools/library-prepac
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const LIBS = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).workspaces.filter((w) => w.startsWith('docs/src/lib/'));
-const APACHE_TEXT = fs.readFileSync(path.join(ROOT, 'docs', 'src', 'lib', 'ltt', 'LICENSE'));
+const APACHE_TEXT = fs.readFileSync(path.join(ROOT, 'docs', 'src', 'lib', 'battuta', 'LICENSE'));
 const AGPL_TEXT = fs.readFileSync(path.join(ROOT, 'LICENSE'));
 
 // The libraries that stay AGPL-3.0-only: Calco and Trama are product features the owner keeps

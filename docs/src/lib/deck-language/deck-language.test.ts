@@ -9,7 +9,7 @@ import type { SyntaxNode, Tree } from '@lezer/common';
 import { Tree as LezerTree } from '@lezer/common';
 import { describe, expect, it } from 'vitest';
 import { deckModel, updateDeckModel } from '../../../../lib/core/deck-model.mjs';
-import { InlineParser } from '../segno-markdown/inline';
+import { InlineParser } from '../segno-languages/inline';
 import { deckInlineOptions } from './deck-inline.mjs';
 import { deckMarkdown, deckNodeSet, deckTree, deckTreeStats, modelOf } from './deck-language';
 

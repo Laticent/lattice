@@ -19,7 +19,7 @@ test('the hash covers what computes an estimate, and nothing that only reads one
 	for (const f of ['track.ts', 'cadence.ts', 'normalize.ts', 'segment.ts', 'lexicon.ts', 'symbols.ts']) {
 		assert.ok(files.includes(`docs/src/lib/cadenza/${f}`), `${f} computes the estimate`);
 	}
-	for (const f of ['docs/src/lib/cadenza/cursor.ts', 'docs/src/lib/cadenza/vtt.ts', 'docs/src/lib/cadenza/engine-hash.ts', 'docs/src/lib/ltt/validate.ts']) {
+	for (const f of ['docs/src/lib/cadenza/cursor.ts', 'docs/src/lib/cadenza/vtt.ts', 'docs/src/lib/cadenza/engine-hash.ts', 'docs/src/lib/battuta/validate.ts']) {
 		assert.ok(!files.includes(f), `${f} does not change an estimate`);
 	}
 	assert.ok(!files.some((f) => f.endsWith('.test.ts')));

@@ -167,8 +167,8 @@ const datasets = [
   // more times so it carries real weight in the row.
   { name: 'hub-spoke (gallery + tiered x3)', src: hubSpokeDeck(3), theme: 'indaco' },
   // A pasted slide of UNCLOSED raw HTML, the shape a hostile or broken deck brings: 8,000
-  // `<div>` lines that never close make an 8,000-deep open-element stack in @laticent/markup's
-  // walk (docs/src/lib/markup/tags.ts `walkStack`). The walk scanned that stack for each tag and
+  // `<div>` lines that never close make an 8,000-deep open-element stack in @laticent/ordito's
+  // walk (docs/src/lib/ordito/tags.ts `walkStack`). The walk scanned that stack for each tag and
   // took 0.8 s here, 3.4 s at 16k (followups.d/3051-p9); it skips a scan whose target is not
   // open now. The row holds that path, which no gallery reaches.
   { name: 'unclosed html (div x8000)', src: `---\ntheme: indaco\n---\n\n# Pasted\n\n${'<div>\n'.repeat(8000)}`, theme: 'indaco' },

@@ -98,7 +98,7 @@ describe('resolveSource', () => {
   const fail = () => { throw new Error('exit 1'); };
   const ctx = (answers, over = {}) => ({
     git: fakeGit(answers), cutoffs: new Set(), isShallow: false,
-    renderInputs: ['package.json', 'package-lock.json', 'docs/src/lib/markup'], blessFrom, ...over,
+    renderInputs: ['package.json', 'package-lock.json', 'docs/src/lib/ordito'], blessFrom, ...over,
   });
   const ok = { status: '', log: `aaaa1111\t${BLESS}`, 'rev-parse': '68f1cd042d9a0000', diff: '' };
 
@@ -111,7 +111,7 @@ describe('resolveSource', () => {
     const r = m.resolveSource('x.pdf', ctx({ ...ok, diff: (args) => { seen = args; fail(); } }));
     assert.equal(r.depsChanged, true);
     // Working tree, not HEAD: the sha is the only revision, and the workspaces are inputs.
-    assert.deepEqual(seen, ['diff', '--quiet', '68f1cd042d9a0000', '--', 'package.json', 'package-lock.json', 'docs/src/lib/markup']);
+    assert.deepEqual(seen, ['diff', '--quiet', '68f1cd042d9a0000', '--', 'package.json', 'package-lock.json', 'docs/src/lib/ordito']);
   });
 
   test('a non-bless writer is its own source, with nightly false', () => {
@@ -152,16 +152,16 @@ describe('renderBuildSteps and staleSteps', () => {
     assert.deepEqual(m.renderBuildSteps(scripts), ['build-segno-grammar.js', 'build-alpha-lib.js', 'build-zeta-lib.js',
       'build-css.js', 'build-default-bundle.js', 'build-dagre-bundle.js', 'build-callout-browser.js', 'build-pdf-compose.js']);
     // An old tree without a step simply lacks it.
-    assert.deepEqual(m.renderBuildSteps(['build-css.js', 'build-markup-lib.js']), ['build-markup-lib.js', 'build-css.js']);
+    assert.deepEqual(m.renderBuildSteps(['build-css.js', 'build-ordito-lib.js']), ['build-ordito-lib.js', 'build-css.js']);
   });
 
   test('staleSteps names each step whose check throws', () => {
     const ran = [];
-    const stale = m.staleSteps(['build-markup-lib.js', 'build-css.js', 'build-pdf-compose.js'], (step) => {
+    const stale = m.staleSteps(['build-ordito-lib.js', 'build-css.js', 'build-pdf-compose.js'], (step) => {
       ran.push(step);
       if (step !== 'build-css.js') throw new Error('stale');
     });
-    assert.deepEqual(stale, ['markup', 'pdf-compose']);
+    assert.deepEqual(stale, ['ordito', 'pdf-compose']);
     assert.equal(ran.length, 3, 'every step is checked, not only up to the first failure');
   });
 });
@@ -187,15 +187,15 @@ describe('linkTreeModules', () => {
       fs.symlinkSync(path.join(repo, 'docs', 'src', 'lib', 'renamed'), path.join(repo, 'node_modules', '@laticent', 'renamed'));
       fs.mkdirSync(path.join(repo, 'docs', 'node_modules'), { recursive: true });
       // The tree: one workspace under its own name.
-      fs.mkdirSync(path.join(tree, 'docs', 'src', 'lib', 'markup'), { recursive: true });
-      fs.writeFileSync(path.join(tree, 'package.json'), JSON.stringify({ workspaces: ['docs/src/lib/markup'] }));
-      fs.writeFileSync(path.join(tree, 'docs', 'src', 'lib', 'markup', 'package.json'), JSON.stringify({ name: '@laticent/markup-old' }));
+      fs.mkdirSync(path.join(tree, 'docs', 'src', 'lib', 'ordito'), { recursive: true });
+      fs.writeFileSync(path.join(tree, 'package.json'), JSON.stringify({ workspaces: ['docs/src/lib/ordito'] }));
+      fs.writeFileSync(path.join(tree, 'docs', 'src', 'lib', 'ordito', 'package.json'), JSON.stringify({ name: '@laticent/ordito-old' }));
 
       const linked = bt.linkTreeModules(repo, tree);
       const nm = path.join(tree, 'node_modules');
-      assert.deepEqual([...linked], ['@laticent/markup-old']);
+      assert.deepEqual([...linked], ['@laticent/ordito-old']);
       assert.equal(fs.realpathSync(path.join(nm, 'leftpad')), fs.realpathSync(path.join(repo, 'node_modules', 'leftpad')));
-      assert.equal(fs.realpathSync(path.join(nm, '@laticent', 'markup-old')), fs.realpathSync(path.join(tree, 'docs', 'src', 'lib', 'markup')));
+      assert.equal(fs.realpathSync(path.join(nm, '@laticent', 'ordito-old')), fs.realpathSync(path.join(tree, 'docs', 'src', 'lib', 'ordito')));
       assert.equal(fs.existsSync(path.join(nm, '@laticent', 'renamed')), false, "this checkout's own workspace must not leak into the tree");
       assert.equal(fs.realpathSync(path.join(tree, 'docs', 'node_modules')), fs.realpathSync(path.join(repo, 'docs', 'node_modules')));
     } finally {

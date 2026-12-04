@@ -2153,7 +2153,7 @@ const NARRATION_DOC = `<!DOCTYPE html>
 /** One narrated slide as the Studio's bake hands it over: the narration text, the Cadenza track
  *  built from it, and one clip per cue (null for a cue with no audio). */
 const { buildTrack } = require('@laticent/cadenza');
-const { unpack, validateLtt } = require('@laticent/ltt');
+const { unpack, validateLtt } = require('@laticent/battuta');
 const CLIP_HASH = `sha256:${'ab'.repeat(32)}`;
 const VOICE = { model: 'm', voice: 'v', speed: 1 };
 const said = (text, clips = []) => ({ text, track: buildTrack(text), clips });

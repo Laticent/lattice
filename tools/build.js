@@ -101,13 +101,13 @@ const STEPS = [
   { label: 'setting labels (docs/src/lib/setting-labels.generated.ts)', script: 'build-setting-labels.js' },
   { label: 'Segno notation parser (generated source)', script: 'build-segno-grammar.js' },
   { label: 'Segno library dist (ESM + .d.ts)', script: 'build-segno-lib.js', uncommitted: true },
-  // Markup, balanced-HTML string walking: the engine's transformers and the code plugin require it for the
+  // Ordito, balanced-HTML string walking: the engine's transformers and the code plugin require it for the
   // code-line split, so it builds before anything that bundles lib/.
-  { label: 'Markup library dist (ESM + .d.ts)', script: 'build-markup-lib.js', uncommitted: true },
-  // Segno-markdown, the deck model (2026-10-22-segno-deck-pipeline.md P2): lib/core/slide-boundaries.mjs and
+  { label: 'Ordito library dist (ESM + .d.ts)', script: 'build-ordito-lib.js', uncommitted: true },
+  // Segno Languages, the deck model (2026-10-22-segno-deck-pipeline.md P2): lib/core/slide-boundaries.mjs and
   // lib/core/section-source-split.js read every slide boundary through it, so it builds before anything that
   // loads lib/core.
-  { label: 'Segno-markdown library dist (ESM + .d.ts)', script: 'build-segno-markdown-lib.js', uncommitted: true },
+  { label: 'Segno Languages library dist (ESM + .d.ts)', script: 'build-segno-languages-lib.js', uncommitted: true },
   // Mosaico, the box-packing library (2026-10-16-mosaico-layout-library.md). FOREGROUND and this
   // early because the collage transform requires `@laticent/mosaico` at load time, so any step
   // that loads the component transforms (the runtime, the CLI, the docs-site cores) needs its dist/.
@@ -257,12 +257,12 @@ const STEPS = [
   // The LTT format package (2026-09-24-lattice-timing-track.md §6). Ordered before Cadenza,
   // which depends on it — though Cadenza's build inlines it from SOURCE (build-cadenza-lib.js),
   // so the two run in parallel with no join between them. What reads this dist/ is root CJS
-  // (`require('@laticent/ltt')` from lib/core/), the emulator bundle, which inlines it, and an
+  // (`require('@laticent/battuta')` from lib/core/), the emulator bundle, which inlines it, and an
   // npm publish.
-  // Guardrail G1: the LTT JSON Schema is GENERATED from docs/src/lib/ltt/types.ts and
+  // Guardrail G1: the LTT JSON Schema is GENERATED from docs/src/lib/battuta/types.ts and
   // committed, so build:check fails when a type changes without it. Reads source only.
-  { label: 'LTT JSON Schema (docs/src/lib/ltt/ltt.schema.json)', script: 'build-ltt-schema.js' },
-  { label: 'LTT library dist (ESM + .d.ts)', script: 'build-ltt-lib.js', uncommitted: true },
+  { label: 'LTT JSON Schema (docs/src/lib/battuta/ltt.schema.json)', script: 'build-ltt-schema.js' },
+  { label: 'Battuta library dist (ESM + .d.ts)', script: 'build-battuta-lib.js', uncommitted: true },
   // Cadenza's dist/ must exist on disk BEFORE read-along-core bundles it in.
   { label: 'Cadenza library dist (ESM + .d.ts)', script: 'build-cadenza-lib.js', uncommitted: true },
   { label: 'Vetrina library dist (ESM + .d.ts)', script: 'build-vetrina-lib.js', uncommitted: true },
@@ -362,7 +362,7 @@ const STEPS = [
 // audited, so parallelizing further risks output collisions this narrow slice
 // avoids by construction).
 const BACKGROUND_LABELS = new Set([
-  'LTT library dist (ESM + .d.ts)',
+  'Battuta library dist (ESM + .d.ts)',
   'Cadenza library dist (ESM + .d.ts)',
   'Vetrina library dist (ESM + .d.ts)',
   'Lente library dist (ESM + .d.ts)',
@@ -385,7 +385,7 @@ const BACKGROUND_LABELS = new Set([
 // serial form, is already on the record: the bootstrap loop below hit
 // `Could not resolve "@laticent/cadenza"` for exactly this reason.
 //
-// build-cli.js joined the set when the CLI bundle began inlining `@laticent/ltt` and
+// build-cli.js joined the set when the CLI bundle began inlining `@laticent/battuta` and
 // `@laticent/cadenza` (tools/build-cli.js INLINE_PACKAGES): it now reads both dists, and it
 // runs ahead of player-core, so it is the first consumer and the one that does the joining.
 const JOIN_BEFORE_SCRIPTS = new Set(['build-cli.js', 'build-player-core.js', 'build-read-along-core.js']);

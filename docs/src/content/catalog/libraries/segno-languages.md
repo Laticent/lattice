@@ -16,13 +16,13 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/segno-markdown/README.md
+    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/segno-languages/README.md
     note: Every export, the tape's layout, the bounds and how to build and test it.
   - label: The design
     href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-22-segno-deck-pipeline.md
     note: The four-stage Segno deck pipeline, with the parity and speed measurements for each stage that has landed.
   - label: markdown-it's license
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/segno-markdown/LICENSE.markdown-it.md
+    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/segno-languages/LICENSE.markdown-it.md
     note: The block rules are ported from markdown-it, under its MIT license.
 ---
 
@@ -52,7 +52,7 @@ Install it:
 npm install @laticent/segno-languages
 ```
 
-> Segno Languages publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/segno-markdown`, the folder's old name.
+> Segno Languages publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/segno-languages`, the folder's old name.
 
 Import the Markdown language from its subpath. Make one parser per configuration and reuse it; the defaults are CommonMark with HTML blocks and tables:
 

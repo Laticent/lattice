@@ -14,15 +14,15 @@ its npm package.
 
 | Package | Folder |
 |---|---|
+| `@laticent/battuta` | `docs/src/lib/battuta/` |
 | `@laticent/cadenza` | `docs/src/lib/cadenza/` |
 | `@laticent/filo` | `docs/src/lib/filo/` |
 | `@laticent/fuoco` | `docs/src/lib/fuoco/` |
 | `@laticent/lastra` | `docs/src/lib/lastra/` |
-| `@laticent/ltt` | `docs/src/lib/ltt/` |
-| `@laticent/markup` | `docs/src/lib/markup/` |
 | `@laticent/mosaico` | `docs/src/lib/mosaico/` |
+| `@laticent/ordito` | `docs/src/lib/ordito/` |
 | `@laticent/segno` | `docs/src/lib/segno/` |
-| `@laticent/segno-languages` | `docs/src/lib/segno-markdown/` |
+| `@laticent/segno-languages` | `docs/src/lib/segno-languages/` |
 | `@laticent/squadra` | `docs/src/lib/squadra/` |
 | `@laticent/suono` | `docs/src/lib/suono/` |
 | `@laticent/tavola` | `docs/src/lib/tavola/` |
@@ -32,7 +32,7 @@ its npm package.
 Two of them carry third-party code under its own permissive terms, which travel with the package:
 
 - `@laticent/segno-languages` ports parsing rules from markdown-it (MIT). Its terms:
-  `docs/src/lib/segno-markdown/LICENSE.markdown-it.md`.
+  `docs/src/lib/segno-languages/LICENSE.markdown-it.md`.
 - `@laticent/lastra`'s JPEG decoder and encoder are based in part on libjpeg-turbo and the work of
   the Independent JPEG Group (the IJG License and the Modified 3-clause BSD License). Their terms:
   `docs/src/lib/lastra/decode/LICENSE.libjpeg-turbo.md` and `decode/README.ijg.txt`.
@@ -68,9 +68,9 @@ for the engine assets Lattice embeds in a deck it renders. Read its §Limits for
 ## CC-BY-4.0: the specifications
 
 The specifications in `spec/` and their conformance cases (`spec/conformance/`, and the LTT fixtures in
-`docs/src/lib/ltt/conformance/`, which `spec/LTT-1.0.md` names as its tests) are licensed
+`docs/src/lib/battuta/conformance/`, which `spec/LTT-1.0.md` names as its tests) are licensed
 under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/), as each document's **License**
-line says. A library that implements a specification (for example `@laticent/ltt` for
+line says. A library that implements a specification (for example `@laticent/battuta` for
 `spec/LTT-1.0.md`) is licensed as its own row above says, not as the specification is.
 
 ## Third-party code in the engine

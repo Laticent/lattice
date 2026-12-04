@@ -307,7 +307,7 @@ cannot reach a later token or the parser's rules. `token.content` is the token's
 fence's body.
 
 - A renderer MUST NOT keep state in closures; the engine reuses its parser across renders.
-- A renderer MUST escape author text it writes into markup (`escapeHtml`, `escapeAttr` from `@laticent/markup`).
+- A renderer MUST escape author text it writes into markup (`escapeHtml`, `escapeAttr` from `@laticent/ordito`).
 - A fence whose figure is drawn in the browser returns a placeholder built with
   `ctx.hydrateAttrs(token.content)` (§6).
 - A sandboxed renderer (the code-package door) that declares `contributes.returns` (§3.3) MAY
@@ -616,7 +616,7 @@ the author's own bullets (a `contact` field, a `qr` link). It never comes from i
 mechanisms hold it:
 
 - **The readers.** A built-in pass that reads rendered slide text (`textContent`, a walk over `<li>`s, a regex over
-  a section's HTML) and writes an address reads through `maskPluginSubtrees` (`@laticent/markup`: it blanks plugin
+  a section's HTML) and writes an address reads through `maskPluginSubtrees` (`@laticent/ordito`: it blanks plugin
   subtrees and keeps offsets) or skips `closest('[data-lattice-plugin]')`. The QR, video and runtime readers do so
   on the engine's HTML pass and the runtime's DOM pass alike. Three HTML halves (`logo-marks`, `team-profile`,
   `collage`) rely instead on the door being the registry's LAST pass, which a test pins: no shipped HTML pass sees a

@@ -15,7 +15,7 @@ const fs     = require('fs');
 const os     = require('os');
 
 const { writePptx } = require('../../../lib/export/pptx-export');
-const { removeTags } = require('@laticent/markup');
+const { removeTags } = require('@laticent/ordito');
 
 // A minimal valid 1×1 PNG — enough to embed as slide media.
 const ONE_PX_PNG = Buffer.from(

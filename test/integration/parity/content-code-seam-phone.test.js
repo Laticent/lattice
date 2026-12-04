@@ -20,7 +20,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { splitSections, removeTags } = require('@laticent/markup');
+const { splitSections, removeTags } = require('@laticent/ordito');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const TALL = ['deck · deck-wide-component [kpi]', 'names a COMPONENT deck-wide', 'It is ignored.', 'fix: Name the layout per slide', 'run with'];

@@ -11,7 +11,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createEngine } = require('../../../lib/engine');
-const { splitSections } = require('@laticent/markup');
+const { splitSections } = require('@laticent/ordito');
 const { blockSpans, deriveAxis, splitEnvelope, chromeOf } = require('../../../lib/core/split-envelope');
 const { planSlide } = require('@laticent/fluido');
 

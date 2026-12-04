@@ -14,7 +14,7 @@ const work = (fn: () => unknown) => {
 	const r = charReads(fn);
 	return r.scanned + r.reads;
 };
-// The patterns the gate's path runs. They live in docs/src (the tag tokenizer in @laticent/markup), outside
+// The patterns the gate's path runs. They live in docs/src (the tag tokenizer in @laticent/ordito), outside
 // tools/regex-census.json's lib/**, so each is named here with recheck's own verdict (`npm run regex:census -- --check`).
 const SAFE = 'recheck 4.6.2 (automaton): safe; docs/src, outside the lib/** census';
 const allow = {

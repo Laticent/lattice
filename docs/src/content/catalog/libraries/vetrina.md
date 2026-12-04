@@ -12,7 +12,7 @@ facts:
   - { k: Package, v: '@laticent/vetrina' }
   - { k: Status, v: Coming to npm with Lattice 1.0 }
   - { k: Runs in, v: "The browser, any framework" }
-  - { k: Dependencies, v: One — '@laticent/ltt'. React optional }
+  - { k: Dependencies, v: One — '@laticent/battuta'. React optional }
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README

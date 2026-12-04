@@ -122,7 +122,7 @@ describe('focus — HTML kernel (applyToHtml)', () => {
     assert.match(out, /<li class="lat-focus">a/);
   });
 
-  // splitCodeLines itself is @laticent/markup's, tested there (docs/src/lib/markup/code-lines.test.ts).
+  // splitCodeLines itself is @laticent/ordito's, tested there (docs/src/lib/ordito/code-lines.test.ts).
 
   test('line N is source line N after a multi-line comment (was off by one)', () => {
     const code = '<span class="hljs-keyword">const</span> a = 1;\n<span class="hljs-comment">/* two\nlines */</span>\nlet b = 2;\n';

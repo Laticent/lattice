@@ -5598,35 +5598,35 @@
   "body": [
    [
     "The types, one definition of each",
-    "`docs/src/lib/ltt/types.ts` (package `@laticent/ltt`)"
+    "`docs/src/lib/battuta/types.ts` (package `@laticent/battuta`)"
    ],
    [
     "The JSON Schema",
-    "`docs/src/lib/ltt/ltt.schema.json`, **generated** from the types by `tools/build-ltt-schema.js`. `npm run build:check` fails when the two differ. Do not edit it by hand."
+    "`docs/src/lib/battuta/ltt.schema.json`, **generated** from the types by `tools/build-ltt-schema.js`. `npm run build:check` fails when the two differ. Do not edit it by hand."
    ],
    [
     "The validator",
-    "`validateLtt` in `docs/src/lib/ltt/validate.ts`"
+    "`validateLtt` in `docs/src/lib/battuta/validate.ts`"
    ],
    [
     "The two encodings",
-    "`pack` / `unpack` in `docs/src/lib/ltt/encode.ts`"
+    "`pack` / `unpack` in `docs/src/lib/battuta/encode.ts`"
    ],
    [
     "The staleness hash's input",
-    "`segmentHashInput` in `docs/src/lib/ltt/hash.ts`"
+    "`segmentHashInput` in `docs/src/lib/battuta/hash.ts`"
    ],
    [
     "The cursor (time → word, and re-timing to a clip)",
-    "`makeCursor` in `docs/src/lib/ltt/cursor.ts`. Cadenza re-exports it."
+    "`makeCursor` in `docs/src/lib/battuta/cursor.ts`. Cadenza re-exports it."
    ],
    [
     "The timing functions",
-    "`positionAt` and `timeline` in `docs/src/lib/ltt/position.ts`"
+    "`positionAt` and `timeline` in `docs/src/lib/battuta/position.ts`"
    ],
    [
     "The conformance fixtures",
-    "`docs/src/lib/ltt/conformance/*.json`: sample files, each with its expected timeline and the expected position at chosen times"
+    "`docs/src/lib/battuta/conformance/*.json`: sample files, each with its expected timeline and the expected position at chosen times"
    ],
    [
     "The deck producer",
@@ -5707,7 +5707,7 @@
   ],
   "body": [
    [
-    "`docs/src/lib/ltt/position.test.ts`",
+    "`docs/src/lib/battuta/position.test.ts`",
     "the fixtures, against the source"
    ],
    [
@@ -5715,7 +5715,7 @@
     "the fixtures, against the inlined copy the player ships, plain and after an esbuild minify"
    ],
    [
-    "`docs/src/lib/ltt/inlined.test.ts`",
+    "`docs/src/lib/battuta/inlined.test.ts`",
     "the fixtures, after rolldown (Vite 8's bundler) minifies the package on its own. Not the whole app bundle, which only the Studio e2e reaches"
    ],
    [

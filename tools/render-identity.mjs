@@ -145,7 +145,7 @@ function withRefTree(ref, fn) {
   execFileSync('git', ['worktree', 'add', '--detach', '--quiet', dir, ref], { cwd: ROOT });
   try {
     // Third-party dependencies are shared; the workspace libraries (@laticent/*) are the OTHER tree's own, so a change
-    // inside a library (a move into @laticent/markup, a rewritten reader) is part of what is compared.
+    // inside a library (a move into @laticent/ordito, a rewritten reader) is part of what is compared.
     const nm = path.join(dir, 'node_modules');
     fs.mkdirSync(path.join(nm, '@laticent'), { recursive: true });
     for (const e of fs.readdirSync(path.join(ROOT, 'node_modules'))) {

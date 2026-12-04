@@ -5,7 +5,7 @@
 // so it composes with the primitive and the fluent builder (scene() is defined as
 // storyboard(seed, this.toData()) — one interpreter, no drift).
 
-import type { CaptionTrack } from '@laticent/ltt';
+import type { CaptionTrack } from '@laticent/battuta';
 import { findCueWord, type NarrationHandle, type Narrator, SILENT_NARRATOR } from './narrate.js';
 import { CAPTION_FADE_MS, resolvePacing } from './pacing.js';
 import { holdUntil } from './recipes.js';

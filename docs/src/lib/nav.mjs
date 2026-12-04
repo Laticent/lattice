@@ -81,8 +81,8 @@ export function catalogNav(url) {
 // published to npm as `pkg` (engineering/decisions/2026-10-08-library-audit.md). Each has a demo
 // at /libraries/<slug>/ and a Learn page beside it; the hub and both pages are built from
 // src/content/catalog/libraries/<slug>.md, in the same order as this list (nav.test.ts holds
-// both lines). LTT is listed here AND under specsNav: it is a format first, @laticent/ltt is its
-// reference implementation (spec audit §8.5), and every published library joins the family
+// both lines). Battuta is listed here and LTT under specsNav: the format comes first, and Battuta
+// (@laticent/battuta) is its reference implementation (spec audit §8.5), and every published library joins the family
 // (owner ruling 2026-11-23, first-npm-release §9). nav.test.ts fails when a workspace package is
 // missing from both lists, which is how LTT and Tavola once went unlisted. Anima is internal (no
 // package, no build), so it is not listed. Every published library has a page, so nav.test.ts's
@@ -107,8 +107,8 @@ export function librariesNav(url) {
 		lib(url, 'Fluido', '@laticent/fluido', 'Content that fits any box, and breaks only where it may'),
 		lib(url, 'Filo', '@laticent/filo', 'One undo history for every way a document changes'),
 		lib(url, 'Squadra', '@laticent/squadra', 'Lint and fix text, with rules that have to prove they work'),
-		lib(url, 'LTT', '@laticent/ltt', 'When each word of a narration is spoken'),
-		lib(url, 'Markup', '@laticent/markup', 'HTML read as a string, ended where a browser would'),
+		lib(url, 'Battuta', '@laticent/battuta', 'When each word of a narration is spoken'),
+		lib(url, 'Ordito', '@laticent/ordito', 'HTML read as a string, ended where a browser would'),
 		lib(url, 'Lastra', '@laticent/lastra', 'Read, clean, resize and re-encode a picture'),
 		lib(url, 'Segno Languages', '@laticent/segno-languages', "A deck's structure, read again only where it changed", 'segno-languages'),
 	];
@@ -137,13 +137,13 @@ export function pluginsNav(url) {
 
 // The public SPECS published on the site (spec/*.md, projected by tools/build-spec-docs.js), drawn
 // as the home page's Specs group. `pkg` is each spec's reference implementation, so the workspace
-// check in nav.test.ts counts @laticent/ltt here. A spec still in draft (LPM) is not
+// check in nav.test.ts counts @laticent/battuta here. A spec still in draft (LPM) is not
 // listed until it is ratified and published.
 export function specsNav(url) {
 	return [
 		{ label: 'LFM 1.0', href: url('spec/lfm/'), match: ['spec/lfm'], pkg: '@laticent/lattice', desc: 'The Markdown dialect decks are written in', cta: 'Read the spec' },
 		{ label: 'Diagnostic Protocol', href: url('spec/diagnostics/'), match: ['spec/diagnostics'], pkg: '@laticent/lattice', desc: 'Findings and fixes a linter reports', cta: 'Read the spec' },
-		{ label: 'LTT 1.0', href: url('spec/ltt/'), match: ['spec/ltt'], pkg: '@laticent/ltt', desc: 'When each word of a narration is spoken', cta: 'Read the spec' },
+		{ label: 'LTT 1.0', href: url('spec/ltt/'), match: ['spec/ltt'], pkg: '@laticent/battuta', desc: 'When each word of a narration is spoken', cta: 'Read the spec' },
 	];
 }
 

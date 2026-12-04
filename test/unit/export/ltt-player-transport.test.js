@@ -18,7 +18,7 @@ const path = require('node:path');
 const { buildPlayerHtml } = require('../../../lib/export/html-player.js');
 const { JSDOM } = require('jsdom');
 
-const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../docs/src/lib/ltt/conformance/deck-captions-only.json'), 'utf8'));
+const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../docs/src/lib/battuta/conformance/deck-captions-only.json'), 'utf8'));
 
 /** A clock the test owns: setTimeout, rAF, Date.now and performance.now all read it.
  *
@@ -61,7 +61,7 @@ function installClock(window) {
 }
 
 test('the exported player arrives on every slide when timeline() says, and stops when it ends', async () => {
-	const { timeline, unpack } = await import('@laticent/ltt');
+	const { timeline, unpack } = await import('@laticent/battuta');
 	// A three-slide deck narrated with the fixture's own tracks: slide 2 is silent (a hold segment).
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
 <section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section>
@@ -120,7 +120,7 @@ test('the exported player arrives on every slide when timeline() says, and stops
 // wait. `lattice video` refused the spike's tone-voiced Q3 export for exactly that — the last two
 // slides 35 ms late against a 33.8 ms bound, cue drift 0 until one zero gap and 4 ms after it.
 test('a zero breath does not cost a timer: slides stay on timeline() through contiguous cues', async () => {
-	const { timeline, unpack } = await import('@laticent/ltt');
+	const { timeline, unpack } = await import('@laticent/battuta');
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
 <section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section>
 <section data-lattice-slide="2" id="2" class="content"><h2>Two</h2></section>
@@ -262,7 +262,7 @@ test('a silent LAST slide the viewer moves to ends narration, as reaching the en
 // the same as the first test's: every slide arrives when timeline() — over the LTT with measuredMs
 // filled, which is what the capture writes — says it does, and each cue logs its start at its onset.
 test('render mode times every voiced cue by its measured clip, on timeline(), without playing audio', async () => {
-	const { timeline, unpack, pack, positionAt } = await import('@laticent/ltt');
+	const { timeline, unpack, pack, positionAt } = await import('@laticent/battuta');
 	const { buildTrack } = await import('@laticent/cadenza');
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
 <section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section>

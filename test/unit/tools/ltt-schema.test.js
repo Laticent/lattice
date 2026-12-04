@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const Ajv2020 = require('ajv/dist/2020').default;
 const { buildTrack } = require('@laticent/cadenza');
-const { validateLtt } = require('@laticent/ltt');
+const { validateLtt } = require('@laticent/battuta');
 const { generate, render, OUT } = require('../../../tools/build-ltt-schema.js');
 
 const schema = JSON.parse(fs.readFileSync(OUT, 'utf8'));
@@ -168,7 +168,7 @@ describe('the staleness hash is one definition for every producer', () => {
   // package (which a browser uses with crypto.subtle) or in a Node digest — fails here before two
   // producers come to disagree and flag every segment stale.
   const { createHash } = require('node:crypto');
-  const { segmentHashInput } = require('@laticent/ltt');
+  const { segmentHashInput } = require('@laticent/battuta');
   const digest = (s) => `sha256:${createHash('sha256').update(s, 'utf8').digest('hex')}`;
   const inputs = { pace: 'moderate', engine: `sha256:${'0'.repeat(64)}`, viewport: { w: 1440, h: 900 } };
   // = sha256sum of the input string below, computed independently of this code.

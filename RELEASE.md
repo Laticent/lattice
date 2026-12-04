@@ -30,7 +30,7 @@
 ## What a release is
 
 A release is a set of npm versions plus one git tag per package,
-`<name>@<version>` (`@laticent/lattice@1.0.0`, `@laticent/ltt@0.1.0`), each on
+`<name>@<version>` (`@laticent/lattice@1.0.0`, `@laticent/battuta@0.1.0`), each on
 the merged release commit. When the engine is among them it also gets
 `v<version>` (`v1.0.0`), which names its GitHub Release and the showcase zip.
 **npm is the source of truth**: Release (publish) publishes whatever is missing
@@ -97,7 +97,7 @@ the root's `$puppeteer` override needs a root dependency of the same range
   nothing else. That includes the workspace libraries the engine imports
   (`@laticent/segno`, `trama`, `cadenza`, `calco`, `ltt`, `mosaico`, `fluido`, `squadra`, `markup`, `lastra`, `segno-languages`).
   The bundled CLI inlines nine of them (`INLINE_PACKAGES` in `tools/build-cli.js`); it
-  still `require`s `@laticent/markup` and `@laticent/segno-languages`, so the CLI needs those
+  still `require`s `@laticent/ordito` and `@laticent/segno-languages`, so the CLI needs those
   two installed like any other dependency. A library a plugin keeps a committed copy of
   (Mermaid and its CLI render page, ZenUML, KaTeX, function-plot) is a
   `devDependency`: the build refreshes the copy from it, and no install

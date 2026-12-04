@@ -227,7 +227,7 @@ test('the major-bump check agrees with @changesets/parse on the forms it accepts
     '\n---\n"@laticent/lattice": major\n---\n\nA blank line first.\n',
     '---\n"@laticent/lattice": major # yes\n---\n\nA YAML comment.\n',
     '---\r\n"@laticent/lattice": major\r\n---\r\n\r\nCRLF.\r\n',
-    '---\n"@laticent/lattice": minor\n"@laticent/ltt": major\n---\n\nTwo packages.\n',
+    '---\n"@laticent/lattice": minor\n"@laticent/battuta": major\n---\n\nTwo packages.\n',
     '---\n"@laticent/lattice": patch # not major\n---\n\nA comment that says major.\n',
     '---\n"@laticent/lattice": minor\n---\n\nA minor.\n',
     '---\n---\n\nNo bump.\n',

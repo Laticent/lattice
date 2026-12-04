@@ -230,7 +230,7 @@ function loadSegno() {
   const esbuild = require('esbuild');
   const dir = path.resolve(__dirname, '../../../docs/src/lib/segno');
   const r = esbuild.buildSync({
-    stdin: { contents: "export { generate } from './codegen.ts'; export * from './index.ts'; export { makeHtmlGrammar } from '../segno-markdown/html/grammar.ts';", resolveDir: dir, loader: 'ts' },
+    stdin: { contents: "export { generate } from './codegen.ts'; export * from './index.ts'; export { makeHtmlGrammar } from '../segno-languages/html/grammar.ts';", resolveDir: dir, loader: 'ts' },
     bundle: true, write: false, format: 'cjs', platform: 'node', tsconfigRaw: '{}', logLevel: 'silent',
   });
   const mod = { exports: {} };
