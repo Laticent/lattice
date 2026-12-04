@@ -57,6 +57,7 @@ is a version of that one sentence. The question to ask of any assertion: does it
 | `offset-geometry` | — | (a wrong measurement that shows under load, not an F shape; `docs/e2e` only) an element's `.offsetTop` / `.offsetLeft`, which drops the preview frame's padding; the gate skips `visualViewport.offsetTop`. Added 2026-11-17 |
 | `clock-resume` | F7 | `<page>.clock.resume()`, after which a frame born later runs ahead and a later `pauseAt` throws. Added 2026-11-17 |
 | `tree-write` | F7 | a write, append, mkdir, copy, rename, symlink or delete inside the repository's own `lib/` or `examples/`. The gate reads the destination argument and works out where it lands from the repository root or the file's own folder (`__dirname`, `import.meta`), so a `..` counts against the file's real depth. Added 2026-11-17 |
+| `scratch-git` | F7 | a test file that runs `git init` or `git clone` (an argv to `execFileSync` / `spawnSync` / `spawn`, a shell string to `execSync`, or a local wrapper around one) and does not load `test/helpers/scratch-git.js`. Under a hook's `GIT_DIR` such a repo stages, commits to and reconfigures the real one. Budget 0, never baselined, and `// flaky-ok:` does not excuse it. Added 2026-12-04, the owner's "scratch gate yes" after #3805 moved all 16 such files onto the helper |
 
 **The three shapes added 2026-11-17** are the traps `engineering/testing.md` Part 3 names, each of which had already
 turned a build red: `offsetTop` (#3252, #3253), the fake clock's `resume()` (#3250) and a test writing into the tree

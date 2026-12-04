@@ -440,6 +440,11 @@ new repo to that folder, and removes every folder it made when the process exits
 process (a hook, a CLI) that runs git in the scratch repo; a file that runs git only in scratch repos calls
 `isolateProcess()` so the tools it calls in-process see no hook variables or global config either.
 
+**Gated.** `checkFlakyTests` counts a `git init` or `git clone` in a test file that does not load the helper as the
+`scratch-git` shape, at budget 0 and never baselined. It reads an argv to `execFileSync` / `spawnSync` / `spawn`, a shell
+string to `execSync` and a local wrapper such as `(...a) => execFileSync('git', a)`; it cannot see a git call inside
+`sh -c`, or an argv built in a variable.
+
 **If you were hit.** Check three things, and push nothing until they are clean:
 
 - `git diff --cached --stat` lists files you never staged: `git reset -q` unstages them and leaves the working tree

@@ -9354,6 +9354,12 @@ function checkSecuritySpineCensus(errors, sanctions = SANCTIONED_SPINE_READERS, 
 //                       depends on a value (`test.skip(browserName !== 'webkit', …)`, `{ skip: skipWithoutChrome(chrome) }`) is a
 //                       scoped test and is not counted.
 //   focused-test    HARD RULE #33. `.only` (or `{ only: true }`), which drops every other test in its file. Budget 0, no exemption.
+//   scratch-git     #3805. A test file that runs `git init` or `git clone` (an argv to execFileSync / spawnSync / spawn, a
+//                       shell string to execSync, or a local wrapper such as `const git = (...a) => execFileSync('git', a)`)
+//                       and does not load test/helpers/scratch-git.js. Loading it drops a hook's GIT_DIR / GIT_WORK_TREE and
+//                       caps git's upward search, which is what keeps a scratch repo off the real one. Budget 0, never
+//                       baselined, and `// flaky-ok:` does not excuse it. Not seen: a git call inside `sh -c`, a template
+//                       string that puts a value before the subcommand, and an argv built in a variable.
 //
 // PARSED with TypeScript, as checkE2ESleeps is, so a comment or a string never counts and a named duration
 // (`setTimeout(r, SETTLE_MS)`) does. A line that is right as it is says so: `// flaky-ok: <why>` on the line (a deadline
@@ -9379,7 +9385,7 @@ const FLAKY_TEST_FILE = (rel) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(rel) || /
 const FLAKY_TEST_SKIP = /(?:^|\/)(?:node_modules|dist|fixtures?)\//;
 const FLAKY_OK = /\/\/\s*flaky-ok:\s*\S/;
 const SLEEP_HELPERS = new Set(['sleep', 'delay', 'wait', 'pause']);
-const FLAKY_TRIGGER = /\.\s*(?:skip|fixme|todo|only|fail)\s*\(|\b(?:skip|todo|only)['"]?\s*:|setTimeout|waitForTimeout|\b(?:sleep|delay|wait|pause)\(|Math\.random|performance\.now|Date\.now|hrtime|getEntries(?:ByType|ByName)?\s*\(|offset(?:Top|Left)|\.resume\s*\(|(?:write|append|copy)File|output(?:File|Json)|writeJson|\b(?:cpSync|cp|renameSync|rename|mkdirSync|mkdir|rmSync|rm|unlinkSync|unlink|symlinkSync|symlink|createWriteStream)\s*\(/;
+const FLAKY_TRIGGER = /\.\s*(?:skip|fixme|todo|only|fail)\s*\(|\b(?:skip|todo|only)['"]?\s*:|setTimeout|waitForTimeout|\b(?:sleep|delay|wait|pause)\(|Math\.random|performance\.now|Date\.now|hrtime|getEntries(?:ByType|ByName)?\s*\(|offset(?:Top|Left)|\.resume\s*\(|(?:write|append|copy)File|output(?:File|Json)|writeJson|\b(?:cpSync|cp|renameSync|rename|mkdirSync|mkdir|rmSync|rm|unlinkSync|unlink|symlinkSync|symlink|createWriteStream)\s*\(|['"`]git\b/;
 
 /** The shape counts of one test file's source. `rel` decides whether `waitForTimeout` is this census's (outside docs/e2e). */
 function flakyTestHits(text, rel = 'test/x.test.js') {
@@ -9818,6 +9824,63 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
     const dest = WRITE_ARG0.test(name) ? n.arguments[0] : WRITE_ARG1.test(name) ? n.arguments[1] : null;
     if (dest && intoTree(dest)) add('tree-write', n);
   });
+
+  // scratch-git (#3805): a test that runs `git init` or `git clone` and does not load test/helpers/scratch-git.js.
+  // Under a hook, `git rebase --exec` or a linked worktree, the test inherits GIT_DIR and GIT_WORK_TREE, and a scratch
+  // repo built with the inherited environment stages, commits to and reconfigures the repo they name. Loading the helper
+  // is what makes any init safe: it drops those variables and caps git's upward search at the temp folder. Counted with
+  // `bump`, so `// flaky-ok:` does not excuse it; budget 0, never baselined.
+  if (!/(?:require\(|\bfrom\s*|import\()\s*['"][^'"]*\/scratch-git(?:\.js)?['"]/.test(sf.text)) {
+    const GIT_SPAWN = /^(?:execFileSync|execFile|spawnSync|spawn)$/;
+    const OPT_WITH_VALUE = /^(?:-C|-c|--git-dir|--work-tree|--namespace)$/;
+    // git's subcommand in an argv list, past the global options; `spread` when a wrapper's own arguments come first.
+    const subcommand = (elems) => {
+      for (let i = 0; i < elems.length; i++) {
+        const el = elems[i];
+        if (ts.isSpreadElement(el)) return { spread: el.expression };
+        const t = strText(el);
+        if (t == null) return null;
+        if (OPT_WITH_VALUE.test(t)) { i++; continue; }
+        if (!t.startsWith('-')) return { name: t };
+      }
+      return null;
+    };
+    const isGitSpawn = (n) => ts.isCallExpression(n) && GIT_SPAWN.test(calleeName(n)) && strText(n.arguments[0]) === 'git';
+    const isInit = (sub) => !!sub && /^(?:init|clone)$/.test(sub.name || '');
+    // A wrapper: a function that spawns git with its own parameters as the argv (`(...a) => execFileSync('git', a)`, or
+    // `['-C', dir, ...args]`), so `git('init')` through it is a bare init too.
+    const wrappers = new Set();
+    each(sf, (fn) => {
+      if (!(ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn)) || !fn.body) return;
+      const params = new Set(fn.parameters.filter((p) => ts.isIdentifier(p.name)).map((p) => p.name.text));
+      if (!params.size) return;
+      each(fn.body, (n) => {
+        if (!isGitSpawn(n)) return;
+        const a = n.arguments[1];
+        const sub = a && ts.isArrayLiteralExpression(a) ? subcommand(a.elements) : null;
+        const passed = a && ts.isIdentifier(a) ? a : sub?.spread && ts.isIdentifier(sub.spread) ? sub.spread : null;
+        if (passed && params.has(passed.text)) wrappers.add(fn);
+      });
+    });
+    const isWrapper = (callee) => {
+      const init = ts.isIdentifier(callee) ? resolve(callee) : null;
+      return !!init && (wrappers.has(init) || wrappers.has(init.parent));
+    };
+    each(sf, (n) => {
+      if (!ts.isCallExpression(n)) return;
+      let hit = false;
+      if (isGitSpawn(n)) {
+        const a = n.arguments[1];
+        hit = !!a && ts.isArrayLiteralExpression(a) && isInit(subcommand(a.elements));
+      } else if (/^(?:execSync|exec)$/.test(calleeName(n))) {
+        const t = strText(n.arguments[0]);
+        hit = t != null && /^\s*git\s+(?:-[Cc]\s+\S+\s+)*(?:init|clone)\b/.test(t);
+      } else if (isWrapper(n.expression)) {
+        hit = isInit(subcommand(n.arguments));
+      }
+      if (hit) bump('scratch-git');
+    });
+  }
   return out;
 }
 
@@ -9850,6 +9913,19 @@ function flakyTestFindings(tree, baseline) {
     for (const shape of new Set([...Object.keys(got), ...Object.keys(want)])) {
       const g = got[shape] || 0;
       const w = want[shape] || 0;
+      if (shape === 'scratch-git') {
+        // Budget 0, never baselined (owner, 2026-12-04, "scratch gate yes"): #3805 moved every scratch repo onto the helper.
+        if (w) errors.push(`tools/flaky-test-baseline.json lists ${w} scratch-git for ${file}; that shape is never baselined. Delete the entry.`);
+        if (g) {
+          errors.push(
+            `scratch git repo in ${file}: ${g} \`git init\` / \`git clone\` without test/helpers/scratch-git.js — under a hook's ` +
+            `GIT_DIR it stages, commits to and reconfigures the real repo (#3805). Build the repo with scratchRepo(prefix, { t }) ` +
+            `from test/helpers/scratch-git.js, or require the helper before a git call that builds one ` +
+            `(engineering/testing.md, "A scratch git repo that stages the real one").`,
+          );
+        }
+        continue;
+      }
       if (shape === 'disabled-test' || shape === 'focused-test') {
         // Budget 0, never baselined: a backlog of switched-off tests is exactly what HARD RULE #33 forbids.
         if (w) errors.push(`tools/flaky-test-baseline.json lists ${w} ${shape} for ${file}; that shape is never baselined (HARD RULE #33). Delete the entry.`);

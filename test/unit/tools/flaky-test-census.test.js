@@ -394,3 +394,31 @@ describe('the guide-named shapes: offset-geometry, clock-resume, tree-write', ()
     });
   });
 });
+
+describe('scratch-git: a git init or clone without the scratch-git helper (#3805)', () => {
+  const G = (src) => flakyTestHits(src)['scratch-git'] || 0;
+  const SPAWN = "execFileSync('git', ['init', '-q'], { cwd: d });";
+
+  test('an argv, a shell string and a local wrapper each count', () => {
+    assert.equal(G(SPAWN), 1);
+    assert.equal(G("spawnSync('git', ['-C', d, '-c', 'a=b', 'clone', 'x', 'y']);"), 1, 'past the global options');
+    assert.equal(G("execSync('git init -q');"), 1);
+    assert.equal(G("execSync('git -C /tmp/x init');"), 1);
+    assert.equal(G("const git = (...a) => execFileSync('git', a, { cwd: d });\ngit('init', '-q', '-b', 'main');"), 1);
+    assert.equal(G("const g = (...a) => execFileSync('git', ['-c', 'user.email=t', ...a]);\ng('init');"), 1);
+    assert.equal(G("function git(...a) { return execFileSync('git', a); }\ngit('-c', 'a=b', 'init');"), 1);
+  });
+
+  test('loading the helper exempts the file; read-only git, a string and a comment do not count', () => {
+    assert.equal(G(`const { scratchRepo } = require('../../helpers/scratch-git.js');\n${SPAWN}`), 0);
+    assert.equal(G(`import { scratchRepo } from '../../test/helpers/scratch-git.js';\n${SPAWN}`), 0);
+    assert.equal(G("execFileSync('git', ['ls-files'], { cwd: ROOT });\nconst git = (...a) => execFileSync('git', a);\ngit('status');"), 0);
+    assert.equal(G(`const s = "git init";\n// ${SPAWN}`), 0);
+  });
+
+  test('budget 0: a flaky-ok mark does not excuse it, and the baseline may not hold it', () => {
+    assert.equal(G(`${SPAWN} // flaky-ok: a scratch repo`), 1);
+    assert.match(flakyTestFindings({ 'test/a.test.js': { 'scratch-git': 1 } }, {}).join('\n'), /scratch git repo in test\/a\.test\.js: 1 .*scratchRepo/);
+    assert.match(flakyTestFindings({}, { 'test/a.test.js': { 'scratch-git': 1 } }).join('\n'), /never baselined/);
+  });
+});
