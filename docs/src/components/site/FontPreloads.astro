@@ -29,14 +29,17 @@
 // mounted the same way for the same reason); this file exists so the preloads
 // are not forked across it (HARD RULE #15).
 //
-// FILES, NOT FACES — which is why three links cover twelve `@font-face` blocks.
-// Each family's vendored weights are the SAME variable file stored under
-// per-weight names (every Outfit weight is md5 `fdf9c509…`, upright Playfair
-// 400/700 is `ef05b30d…`, mono 400/500/600 is one 31432-byte file), and
-// `fonts.css`'s blocks each pin a different position on that one file's weight
-// axis. Vite content-hashes and dedupes, so importing 600/700/400 here resolves
-// to the three assets the whole site is served from — which is why the built
-// href reads `outfit-300` and `playfair-display-400`, the dedup winner's name.
+// FILES, NOT FACES — which is why three links cover the upright `@font-face`
+// blocks. Each family's site faces are ONE variable file: Outfit is
+// `outfit-600.woff2` (md5 `fdf9c509…`, the same bytes as 300 and 500) under a
+// single `font-weight: 100 900` face; upright Playfair 400/700 is `ef05b30d…`;
+// mono 400/500/600 is one 31432-byte file. Vite content-hashes and dedupes, so
+// importing 600/700/400 here resolves to the three assets the site is served
+// from — which is why the built href reads `outfit-300` and
+// `playfair-display-400`, the dedup winner's name. `outfit-400` and `outfit-700`
+// are STATIC instances for the deck embedder, a separate file each: a site face
+// pointed at one of them is a face no page preloads, which is the defect #3785
+// found (body text in the fallback on every docs page). The spec fails it.
 //
 // Vite hands back the SAME hashed, base-aware URL that `styles/fonts.css`
 // resolves its own relative `url()` to. That identity is the whole point: a
