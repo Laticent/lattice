@@ -32,14 +32,14 @@ const oldCss = readFileSync(join(here, 'drift.css'), 'utf8');
 // ── The copy deck (plan §6), in one place so the review reads it here and in the note ──────────
 const COPY = {
 	h1: ['You tell the story.', 'The room gets it.'],
-	lead1: 'Write it like a memo. Lattice designs each slide as you go, to a boardroom standard.',
+	lead1: 'Write it like a memo. Lattice designs each slide as you go.',
 	fine: 'Free and open source. Nothing to install. Exports to PowerPoint and PDF. The assistant helps only when you ask.',
-	heroLine: 'Wednesday night · board at 9:00 AM',
+	heroLine: 'Wednesday, 9:00 PM · board at 9:00 AM',
 	// [scene line, caption, frame time in the sketch's 12 s timeline]; the last beat is the room.
 	beats: [
-		['Wednesday night · board at 9:00 AM', 'You write. The slide keeps up.', 7900],
-		['Wednesday night · board at 9:00 AM', 'The assistant sharpens it. You approve.', 10400],
-		['Thursday · 9:00 AM · the boardroom', 'You look up. They’re already with you.', 11700],
+		['Wednesday, 9:00 PM · board at 9:00 AM', 'You write. The slide keeps up.', 7900],
+		['Wednesday, 9:00 PM · board at 9:00 AM', 'The assistant sharpens it. You approve.', 10400],
+		['Thursday, 9:00 AM · the boardroom', 'You walk in ready.', 11700],
 	],
 	moments: {
 		'The board reads the decision, not the decoration.': 'The pack went out on Tuesday. They skimmed it before you stood up.',
@@ -50,23 +50,23 @@ const COPY = {
 		'The team sees the plan, the risk and the code on one page.': 'One review, and every team wants its detail on the slide.',
 	},
 	s3: {
-		line: 'Wednesday, 9:40 PM · four people, four parts',
+		line: 'Wednesday, 9:40 PM',
 		head: 'Four people wrote it. It reads as one deck.',
-		moment: 'Finance, sales, product and operations each sent their part.',
-		beside: 'Set your colors and logo once, and every part comes out on brand. Share a link and write it together.',
+		body: 'Set your colors and logo once, and every part comes out on brand.',
 	},
 	s4: {
-		line: 'Wednesday, 10:20 PM · tomorrow’s room has a wall screen',
+		line: 'Wednesday, 10:20 PM',
 		head: 'Find out tonight, not in the room.',
-		moment: 'The slide looked fine on your laptop. Pick the screen it will be shown on, and see what the back row sees.',
-		beside: 'Lattice checks every slide against that screen, and shows you the fix.',
+		body: 'The slide looked fine on your laptop. Lattice checks it against tomorrow’s screen and shows you the fix.',
 	},
 	s5: {
-		line: 'Thursday, 9:02 AM · they look up at slide two',
-		beside: 'Lattice has a layout for each job a slide does. Pick the job, and it draws your list in the layout built for it.',
+		line: 'Thursday, 9:02 AM',
+		head: 'Slide two. They have it in seconds.',
+		body: 'A paragraph makes them hunt for the point. A slide built for one idea puts it in front of them.',
 	},
 	s7: {
-		line: 'Thursday, 9:40 AM · the last slide',
+		line: 'Thursday, 9:40 AM',
+		fine: 'Free and open source. Nothing to install. Walk in ready.',
 		body: 'You look up. They’re already with you.',
 		rooms: 'Pitching clients, teaching, raising money? See a finished deck:',
 		decks: [
@@ -82,13 +82,11 @@ const COPY = {
 // from the HTML (measure.json: protoCssBytes), not counted against the HTML ceiling.
 const PROTO_CSS = `
 .st-line{margin:0 0 12px;font-family:var(--font-mono);font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-.st-beside{margin:14px 0 0;padding-left:14px;border-left:3px solid var(--accent);font-size:16px;line-height:1.55;color:var(--text-body)}
-.st-beside b{color:var(--accent);font-weight:600}
 .st-moment{margin:0 0 6px;font-size:15px;line-height:1.5;color:var(--text-muted)}
 .st-scene{display:grid;grid-template-columns:minmax(0,1fr);gap:20px 48px;grid-template-areas:"line" "head" "pic" "body" "demo"}
 .st-scene>.st-line{grid-area:line;margin:0}.st-scene>h2{grid-area:head;margin:0}.st-scene>.st-pic{grid-area:pic;min-width:0}
 .st-scene>.st-body{grid-area:body;max-width:62ch}.st-scene>.st-demo{grid-area:demo;min-width:0}
-.st-body>p{margin:0;font-size:17px;line-height:1.6;color:var(--text-body)}.st-body>p.st-beside{margin-top:14px;font-size:16px}
+.st-body>p{margin:0;font-size:17px;line-height:1.6;color:var(--text-body)}
 @media (min-width:1024px){
  .st-scene{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"line line" "head head" "body pic" "demo demo"}
  .st-scene.st-wide{grid-template-columns:minmax(0,1fr);grid-template-areas:"line" "head" "body" "pic"}
@@ -98,7 +96,9 @@ const PROTO_CSS = `
 }
 .st-fine{margin:0;font-size:13px;color:var(--text-muted)}
 .st-closebox{display:grid;justify-items:center;gap:18px;max-width:62ch;margin-inline:auto;text-align:center}.st-closebox>*{margin:0}
-.st-footdoors{padding-block:8px 24px}
+.st-footdoors{padding-block:8px 24px}.st-footdoors .st-rooms{margin:0 0 10px}
+.st-pair{display:grid;gap:20px 32px;align-items:start}@media (min-width:1024px){.st-pair{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}}
+.st-after .wt-body{grid-template-columns:minmax(0,1fr)}.st-after .wt-pv{border:0}.st-after *{animation:none!important}.st-after .wt-t1{display:none}@media (min-width:1024px){.st-after .wt-st{font-size:22px}.st-after .wt-ax{font-size:12px}}.st-after .wt-t2,.st-after .wt-b,.st-after .wt-ax span{opacity:1!important;transform:none!important}
 .wt-cap>span{display:grid;flex:1;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.st-mark{font-size:12.5px;line-height:1.35;color:var(--text-muted);padding-top:6px;border-top:2px solid var(--border)}.st-mark.on{color:var(--text-heading);border-top-color:var(--accent)}
 .st-rooms{font-size:14px;color:var(--text-muted)}.st-rooms a,.st-more{color:var(--accent);font-weight:600}.st-more{grid-column:1 / -1;font-size:15px}
 .st-footdoors .st-quiet{margin-top:0}
@@ -145,7 +145,6 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		if (html != null) e.innerHTML = html;
 		return e;
 	};
-	const besideHtml = (t, label) => (label ? `<b>Lattice, beside you.</b> ${t}` : t);
 	if (withCss) {
 		document.head.append(el('style', null, PROTO_CSS + oldCss + TW_SHIM));
 		document.head.lastChild.id = 'proto-css';
@@ -201,11 +200,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		const carouselIntro = wrap.children[1];
 		const carousel = wrap.lastElementChild;
 		const scene = el('div', 'st-scene lx-ui');
-		const body = el(
-			'div',
-			'st-body',
-			`<p>${COPY.s3.moment}</p><p class="st-beside">${besideHtml(COPY.s3.beside, true)}</p>`,
-		);
+		const body = el('div', 'st-body', `<p>${COPY.s3.body}</p>`);
 		// The swatch row leaves (round 2): the drift picture is the scene's one before and after.
 		carouselIntro.remove();
 		carousel.remove();
@@ -220,7 +215,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		const venue = wrap.lastElementChild;
 		const scene = el('div', 'st-scene st-wide lx-ui');
 		const head = el('h2', h2class, COPY.s4.head);
-		const body = el('div', 'st-body', `<p>${COPY.s4.moment}</p><p class="st-beside">${besideHtml(COPY.s4.beside)}</p>`);
+		const body = el('div', 'st-body', `<p>${COPY.s4.body}</p>`);
 		const pic = el('div', 'st-pic');
 		pic.append(venue);
 		scene.append(el('p', 'st-line', COPY.s4.line), head, pic, body);
@@ -233,15 +228,20 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		const wrap = $('.wrap', sayMore);
 		const head = $('h2', wrap);
 		head.className = h2class;
-		const thesis = head.nextElementSibling;
-		const picker = wrap.children[1];
-		const scene = el('div', 'st-scene lx-ui');
-		const body = el('div', 'st-body');
-		body.append(thesis, el('p', 'st-beside', besideHtml(COPY.s5.beside)));
-		const demo = el('div', 'st-demo');
-		demo.append(picker);
-		picker.style.marginTop = '8px';
-		scene.append(el('p', 'st-line', COPY.s5.line), head, el('div', 'st-pic', pictures.memo), body, demo);
+		head.textContent = COPY.s5.head;
+		const scene = el('div', 'st-scene st-wide lx-ui');
+		const body = el('div', 'st-body', `<p>${COPY.s5.body}</p>`);
+		// Round 4: the memo beside the slide it becomes, the hero's own waterfall with the same
+		// numbers. The job picker leaves for a link; one example, and it is the same story.
+		const after = el(
+			'figure',
+			'wt lx-ui m-0 st-after',
+			'<div class="wt-win"><div class="wt-bar"><b>After · one slide</b></div><div class="wt-body"><div class="wt-pv"></div></div></div>',
+		);
+		$('.wt-pv', after).append($('.wt-slide', wt).cloneNode(true));
+		const pic = el('div', 'st-pic st-pair', pictures.memo);
+		pic.append(after);
+		scene.append(el('p', 'st-line', COPY.s5.line), head, body, pic);
 		wrap.replaceChildren(scene);
 	}
 
@@ -255,15 +255,15 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 			`<div class="wrap"><div class="lx-ui st-closebox"><p class="st-line">${COPY.s7.line}</p>` +
 			`<h2 class="${h2class}">${COPY.s7.ask.split('. ').map((t, i, a) => `<span class="block">${t}${i < a.length - 1 ? '.' : ''}</span>`).join(' ')}</h2>` +
 			`<p class="m-0 text-[17px] text-foreground" style="line-height:1.6">${COPY.s7.body}</p><div class="st-acts2"></div>` +
-			`<p class="st-fine">${COPY.fine}</p>` +
-			`<p class="st-rooms">${COPY.s7.rooms} ${COPY.s7.decks.map(([h, t]) => `<a href="${h}">${t}</a>`).join(', ')}.</p></div></div>`;
+			`<p class="st-fine">${COPY.s7.fine}</p></div></div>`;
 		$('.st-acts2', s7).append(start);
 		// The FAQ doors and the Laticent form move to the footer (round 2): one headline, one button.
 		const foot = $('footer');
 		const strip = el(
 			'div',
 			'wrap st-footdoors',
-			'<p class="st-quiet"><span>Before you start:</span><a href="/faq/#where-are-my-decks-kept">Where your decks are kept</a><a href="/faq/#can-i-bring-in-a-powerpoint-or-a-pdf">PowerPoint</a><a href="/faq/#what-does-the-ai-do-and-what-cant-it-do">What the assistant can touch</a></p>',
+			`<p class="st-rooms">${COPY.s7.rooms} ${COPY.s7.decks.map(([h, t]) => `<a href="${h}">${t}</a>`).join(', ')}.</p>` +
+				'<p class="st-quiet"><span>Before you start:</span><a href="/faq/#where-are-my-decks-kept">Where your decks are kept</a><a href="/faq/#can-i-bring-in-a-powerpoint-or-a-pdf">PowerPoint</a><a href="/faq/#what-does-the-ai-do-and-what-cant-it-do">What the assistant can touch</a></p>',
 		);
 		if (form) strip.append(form);
 		if (foot) foot.prepend(strip);
@@ -352,6 +352,8 @@ function plainVenue() {
 	};
 	more('#st-3', 'Try a laptop, a TV or an auditorium →', '/studio/?new=1');
 	more('#st-4', 'See every layout →', '/components/');
+	// Round 4: the demos stop explaining themselves; the picture and the warning carry it.
+	for (const q of document.querySelectorAll('#st-3 p.mb-1')) q.style.display = 'none';
 }
 
 function measureWords() {

@@ -1,24 +1,24 @@
 {
   "base": "http://localhost:4321/",
-  "when": "2026-12-04T11:55:40.767Z",
+  "when": "2026-12-04T12:16:58.766Z",
   "bytes": {
     "builtHtml": 113536,
     "serializedBefore": 113347,
-    "serializedAfter": 74347,
-    "delta": -39000,
-    "prototypeHtml": 74536,
+    "serializedAfter": 72945,
+    "delta": -40402,
+    "prototypeHtml": 73134,
     "ceiling": 118169.6,
     "mainSectionsBefore": 64675,
     "sectionsAfter": {
-      "st-1": 6332,
-      "st-2": 9582,
-      "st-3": 3405,
-      "st-4": 3097,
-      "st-5": 1936
+      "st-1": 6290,
+      "st-2": 9407,
+      "st-3": 3272,
+      "st-4": 2117,
+      "st-5": 1610
     },
     "scriptsBefore": 17,
     "scriptsAdded": -1,
-    "protoCssBytes": 6646,
+    "protoCssBytes": 6931,
     "restoredPicturesCssBytes": 4289
   },
   "today": {
@@ -26,8 +26,8 @@
   },
   "first390": {
     "viewport": 844,
-    "wordsInFirstScreen": 68,
-    "wordsBetweenHeaderAndSketch": 50,
+    "wordsInFirstScreen": 65,
+    "wordsBetweenHeaderAndSketch": 47,
     "h1": [
       177,
       277
@@ -45,18 +45,18 @@
       744
     ]
   },
-  "pageHeight390": 5641,
+  "pageHeight390": 4884,
   "sceneHeights390": {
-    "st-1": 1151,
-    "st-2": 1075,
-    "st-3": 1200,
-    "st-4": 1205,
-    "st-5": 455
+    "st-1": 1134,
+    "st-2": 965,
+    "st-3": 968,
+    "st-4": 856,
+    "st-5": 351
   },
   "first1440": {
     "viewport": 900,
-    "wordsInFirstScreen": 142,
-    "wordsBetweenHeaderAndSketch": 18,
+    "wordsInFirstScreen": 134,
+    "wordsBetweenHeaderAndSketch": 19,
     "h1": [
       198,
       373
@@ -74,13 +74,13 @@
       452
     ]
   },
-  "pageHeight1440": 4218,
+  "pageHeight1440": 3918,
   "sceneHeights1440": {
-    "st-1": 586,
+    "st-1": 606,
     "st-2": 701,
-    "st-3": 999,
-    "st-4": 1059,
-    "st-5": 498
+    "st-3": 885,
+    "st-4": 859,
+    "st-5": 458
   },
   "h1Lines": {
     "1024": [
