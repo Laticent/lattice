@@ -1,6 +1,7 @@
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import type { CloseScreen } from './close-slides';
+import { whenIdle } from './when-idle';
 
 export type CloseScreensData = {
 	screens: CloseScreen[];
@@ -25,10 +26,21 @@ function lightDelay(i: number): string {
 	return `${Number.isFinite(at) && at > 0 ? Math.max(0, beat - (performance.now() - at)) : beat}ms`;
 }
 
-export default function CloseScreens({ data }: { data: CloseScreensData }) {
+// The order the screens draw in when staged: the center first, then the sides.
+const ORDER = [1, 0, 2];
+
+/** `staged`: preloading ahead of the reader, so draw one screen per idle moment (the engine boots
+ *  once, then each slide is its own short task) instead of all three in one long stall. */
+export default function CloseScreens({ data, staged }: { data: CloseScreensData; staged: boolean }) {
 	const [lit, setLit] = React.useState<(string | null)[]>([null, null, null]);
+	const [shown, setShown] = React.useState(1);
+	const count = staged ? shown : ORDER.length;
 	const onFirst = React.useMemo(
-		() => [0, 1, 2].map((i) => () => setLit((l) => (l[i] ? l : l.map((v, j) => (j === i ? lightDelay(i) : v))))),
+		() =>
+			[0, 1, 2].map((i) => () => {
+				setLit((l) => (l[i] ? l : l.map((v, j) => (j === i ? lightDelay(i) : v))));
+				whenIdle(() => setShown((n) => Math.max(n, ORDER.indexOf(i) + 2)));
+			}),
 		[],
 	);
 	const options = React.useMemo(
@@ -47,7 +59,7 @@ export default function CloseScreens({ data }: { data: CloseScreensData }) {
 					aria-hidden="true"
 				>
 					<div className="cl-glass">
-						<DeckPreview options={options} sample={sc.deck} drawn={sc.drawn} active frame="tile" onFirstRender={onFirst[i]} className="live-host pointer-events-none relative m-0 aspect-video w-full overflow-hidden" aria-label={sc.room} />
+						{ORDER.indexOf(i) >= count ? <span className="block aspect-video w-full bg-card" /> : <DeckPreview options={options} sample={sc.deck} drawn={sc.drawn} active frame="tile" onFirstRender={onFirst[i]} className="live-host pointer-events-none relative m-0 aspect-video w-full overflow-hidden" aria-label={sc.room} />}
 					</div>
 				</div>
 			))}

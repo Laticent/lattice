@@ -1,6 +1,8 @@
 import * as React from 'react';
+import { decide, readSignals } from '@/lib/prefetch-engine';
 import type { CloseScreensData } from './CloseScreens';
 import type { VenueDemoData } from './VenueDemo';
+import { whenIdle } from './when-idle';
 
 // The thin, EAGER half of the below-the-fold venue demo. The home page sits under an eager-JS
 // ceiling (check-route-budget.mjs), and the demo's body (three DeckPreviews and the verdicts) costs
@@ -69,15 +71,43 @@ export function VenueDemoLive({ data }: { data: VenueDemoData }) {
 	);
 }
 
+/**
+ * True once the page has loaded and the browser is idle: the close preloads its live slides then,
+ * long before a reader scrolls down. Never under a Save-Data, reduced-data or 2G signal
+ * (prefetch-engine.ts `decide`, the funnel's own rule); the near-view backstop still applies there.
+ */
+function useIdleAfterLoad(): boolean {
+	const [idle, setIdle] = React.useState(false);
+	React.useEffect(() => {
+		if (decide(readSignals(), true) === 'off') return;
+		let cancel = () => {};
+		const go = () => {
+			cancel = whenIdle(() => setIdle(true));
+		};
+		if (document.readyState === 'complete') go();
+		else window.addEventListener('load', go, { once: true });
+		return () => {
+			window.removeEventListener('load', go);
+			cancel();
+		};
+	}, []);
+	return idle;
+}
+
 /** The close's three live screens (sections.tsx `Close`). Until the body loads, three blank screens
  *  hold the fan, so the stage never jumps and the power-on has something to light. */
 export function CloseScreensLive({ data }: { data: CloseScreensData }) {
 	// The wrapper is `display: contents` (the screens must be the stage's own grid items), and a box-less
 	// element never intersects; so the observer watches a sentinel that fills the stage instead.
 	const ref = React.useRef<HTMLSpanElement>(null);
-	// Three viewports ahead: a phone needs seconds to boot the engine and draw three slides, so they
-	// start well before the reader arrives.
-	const near = useNear(ref, '300% 0px');
+	// Preloaded live, never a poster: a phone needs seconds to boot the engine and draw three live
+	// slides, so they render once the page has loaded and the browser is idle, long before a reader
+	// scrolls down; one slide per idle moment (CloseScreens `staged`), so no single task stalls the
+	// hero sketch for long. Three viewports ahead is the backstop, and it draws the rest at once.
+	// The engine bundle itself is already in the HTTP cache (EngineWarm, allowEager).
+	const idle = useIdleAfterLoad();
+	const close = useNear(ref, '300% 0px');
+	const near = close || idle;
 	const blank = (
 		<>
 			{[1, 2, 3].map((i) => (
@@ -92,7 +122,7 @@ export function CloseScreensLive({ data }: { data: CloseScreensData }) {
 			<span ref={ref} className="pointer-events-none absolute inset-0" aria-hidden="true" />
 			{near ? (
 				<React.Suspense fallback={blank}>
-					<CloseScreens data={data} />
+					<CloseScreens data={data} staged={!close} />
 				</React.Suspense>
 			) : (
 				blank
