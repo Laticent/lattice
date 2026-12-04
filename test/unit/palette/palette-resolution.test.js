@@ -5,7 +5,7 @@
  *   1. CLI arg            (cliArg)
  *   2. LATTICE_PALETTE    (env)
  *   3. Front-matter `theme:`
- *   4. Default 'indaco'
+ *   4. Default DEFAULT_PALETTE (lib/core/default-palette.js)
  *
  * Higher tiers override lower. Each test asserts both the resolved
  * `name` and the `source` (so a regression that flips precedence is
@@ -159,7 +159,7 @@ describe('palette-resolution', () => {
     for (const bad of ['../../etc/passwd', 'a b', 'foo/bar', '..']) {
       const r = resolvePalette({ md: `---\ntheme: ${bad}\n---\n\n# T\n`, env: {} });
       assert.equal(r.source, 'default', `${bad} must not resolve as a palette`);
-      assert.equal(r.name, 'indaco');
+      assert.equal(r.name, DEFAULT);
     }
   });
 

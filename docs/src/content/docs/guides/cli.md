@@ -124,7 +124,7 @@ npx lattice packages list --type theme
 ```
 
 A palette on the command line beats the `LATTICE_PALETTE` environment variable,
-which beats the deck's `theme:`. The default is `indaco`.
+which beats the deck's `theme:`. The default is `cuoio`.
 
 ### Make a PowerPoint
 

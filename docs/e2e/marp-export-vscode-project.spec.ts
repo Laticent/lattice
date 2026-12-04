@@ -92,3 +92,23 @@ test('a Studio Marp export carries the build-prepared engine stylesheet and its 
 	const fonts = names.filter((n) => /\/fonts\/[^/]+$/.test(n)).map((n) => n.split('/').pop()).sort();
 	expect(fonts, 'the fonts are the ones the prepared sheet asks for').toEqual(facts.fonts.map((f: { to: string }) => f.to.split('/').pop()).sort());
 });
+
+// A DECK THAT NAMES NO THEME EXPORTS IN THE DEFAULT PALETTE (#1895). The CLI and the Studio fell back to different
+// palettes; lib/core/default-palette.js declares the engine's default. The Studio hands the export its own palette,
+// which starts from site-chrome's DEFAULT_PALETTE, so this real-Studio run fails if that drifts from the engine's.
+test('a Studio Marp export of a deck with no theme bundles the default palette', async ({ page }) => {
+	test.slow();
+	const { DEFAULT_PALETTE } = (await import('../../lib/core/default-palette.js')).default;
+	await gotoStudio(page);
+	await setEditorContent(page, '# Quarterly review\n\n---\n\n## Next steps\n');
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const [file] = await Promise.all([page.waitForEvent('download'), shareExport(page, 'marp')]);
+	const path = await file.path();
+	const out = process.env.LATTICE_EVIDENCE_DIR;
+	if (out) fs.copyFileSync(path, `${out}/no-theme-${file.suggestedFilename()}`);
+	const { default: JSZip } = await import('jszip');
+	const names = Object.keys((await JSZip.loadAsync(fs.readFileSync(path))).files);
+	const themes = names.filter((n) => /\/themes\/[^/]+\.css$/.test(n)).map((n) => n.split('/').pop());
+	expect(themes, `the bundle's themes (had: ${themes.join(', ')})`).toContain(`${DEFAULT_PALETTE}.css`);
+	expect(themes).not.toContain('indaco.css');
+});
