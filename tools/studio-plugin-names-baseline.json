@@ -10,20 +10,8 @@
     "docs/src/components/craft/CraftLab.astro": {
       "katex": 3
     },
-    "docs/src/components/landing/FieldCardsLive.tsx": {
-      "katex": 3
-    },
-    "docs/src/components/landing/RestyleShowcase.tsx": {
-      "katex": 3
-    },
     "docs/src/components/landing/SlideExpandDialog.tsx": {
       "katex": 4
-    },
-    "docs/src/components/landing/SlideJobs.tsx": {
-      "katex": 4
-    },
-    "docs/src/components/landing/StudioPreview.tsx": {
-      "katex": 3
     },
     "docs/src/components/landing/VenueDemo.tsx": {
       "katex": 4
