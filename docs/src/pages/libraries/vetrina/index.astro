@@ -42,7 +42,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			.stage { margin: 26px 0 0; background: var(--stage); border: 1px solid var(--line); border-radius: 18px;
 				box-shadow: var(--shadow); padding: clamp(22px, 4vw, 36px); position: relative; }
 			/* The mini dashboard the walkthrough drives — real widgets, real state. */
-			.board { display: grid; gap: 14px; max-width: 480px; margin: 0 auto; }
+			.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 480px; margin: 0 auto; }
 			.board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 			.metric { display: flex; flex-direction: column; gap: 2px; }
 			.metric-label { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }

@@ -76,41 +76,21 @@
 	src: url('../playground/fonts/playfair-display-700-italic.woff2') format('woff2');
 }
 
-/* ── Outfit — body ── */
+/* ── Outfit — body ──
+ * ONE face for every weight: `outfit-600.woff2` is the variable file (wght 100–900), and the
+ * weights the site paints (300 to 700) are positions on its axis. Do not point a weight at
+ * `outfit-400` or `outfit-700`: those are STATIC instances, kept for the deck embedder
+ * (playground/font-embed.js), and a separate file no page preloads. Under `optional` an
+ * unpreloaded face is a face the first visit never gets: that is how the body text (400) and
+ * bold (700) rendered the fallback on every docs page until #3785. One file, one preload
+ * (components/site/FontPreloads.astro), and `font-preload.spec.ts` fails a page that fetches
+ * a face it did not preload. */
 @font-face {
 	font-family: 'Outfit';
 	font-style: normal;
-	font-weight: 300;
-	font-display: optional;
-	src: url('../playground/fonts/outfit-300.woff2') format('woff2');
-}
-@font-face {
-	font-family: 'Outfit';
-	font-style: normal;
-	font-weight: 400;
-	font-display: optional;
-	src: url('../playground/fonts/outfit-400.woff2') format('woff2');
-}
-@font-face {
-	font-family: 'Outfit';
-	font-style: normal;
-	font-weight: 500;
-	font-display: optional;
-	src: url('../playground/fonts/outfit-500.woff2') format('woff2');
-}
-@font-face {
-	font-family: 'Outfit';
-	font-style: normal;
-	font-weight: 600;
+	font-weight: 100 900;
 	font-display: optional;
 	src: url('../playground/fonts/outfit-600.woff2') format('woff2');
-}
-@font-face {
-	font-family: 'Outfit';
-	font-style: normal;
-	font-weight: 700;
-	font-display: optional;
-	src: url('../playground/fonts/outfit-700.woff2') format('woff2');
 }
 
 /* ── JetBrains Mono — code ── */

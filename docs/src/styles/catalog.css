@@ -229,6 +229,8 @@
 }
 .cat-group {
 	display: grid;
+	/* minmax(0, …): an auto track grows to its widest card's minimum and widens the page at 320 px. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 14px;
 }
 .cat-group-title {
@@ -438,6 +440,7 @@
 .cat-step code,
 .cat-prose :not(pre) > code,
 .cat-table code {
+	overflow-wrap: anywhere;
 	padding: 1px 5px;
 	border-radius: 5px;
 	background: color-mix(in srgb, var(--accent) 9%, transparent);
@@ -665,6 +668,8 @@
 .cat-prose ul,
 .cat-prose ol {
 	display: grid;
+	/* minmax(0, …): a list item holding long inline code must not widen the column at 320 px. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.45em;
 	padding-left: 1.3em;
 }

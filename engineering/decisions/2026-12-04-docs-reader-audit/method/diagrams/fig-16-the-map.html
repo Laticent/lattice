@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.cols { display: grid; grid-template-columns: 0.82fr 60px 1.38fr; gap: 0; align-items: start; }
+.colh { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; margin-bottom: 12px; align-items: center; }
+.bar span { padding: 2px 9px; border-radius: 999px; background: var(--panel); color: var(--ink); } .bar .sep { background: none; color: var(--line); padding: 0 2px; } .bar .new { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.grp { display: grid; grid-template-columns: 1fr auto; padding: 7px 12px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink); }
+.grp:first-child { border-top: 0; } .grp i { font-style: normal; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--muted); }
+.box { background: #fff; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+.box h3 { margin: 0; padding: 8px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); background: var(--panel); border-bottom: 1px solid var(--line); font-weight: 500; }
+.fold { border-top: 2px dashed var(--weak) !important; position: relative; } .fold::after { content: 'below the sidebar fold at 1440 × 900'; position: absolute; right: 40px; top: -10px; background: #fff; color: var(--weak); font-size: 11px; font-family: 'JetBrains Mono', monospace; padding: 0 6px; }
+.arrow { display: grid; place-items: center; font-size: 34px; color: var(--accent); padding-top: 250px; }
+.hub { background: var(--accent); color: #fff; border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; }
+.hub b { color: #fff; font-family: 'Playfair Display', serif; font-size: 24px; } .hub div { font-size: 14.5px; opacity: .92; }
+.paths { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.p { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.p .t { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 21px; color: var(--ink); } .p .w { font-size: 13px; color: var(--muted); font-family: 'JetBrains Mono', monospace; letter-spacing: .03em; }
+.p ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; color: var(--body); }
+.p li { padding-left: 16px; position: relative; } .p li::before { content: ''; position: absolute; left: 0; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+.p li.ad::before { background: linear-gradient(90deg, var(--part) 50%, #fff 50%); box-shadow: inset 0 0 0 1.5px var(--part); } .p li.nw::before { background: #fff; box-shadow: inset 0 0 0 2px var(--weak); }
+.p.shelf { background: var(--panel); }
+.sh { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
+.legend { display: flex; gap: 22px; font-size: 14px; margin-top: 16px; color: var(--body); align-items: center; }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; } .lg.e { background: var(--good); } .lg.a { background: linear-gradient(90deg, var(--part) 50%, #fff 50%); box-shadow: inset 0 0 0 1.5px var(--part); } .lg.n { box-shadow: inset 0 0 0 2px var(--weak); }
+</style></head><body><div class="frame">
+<p class="kicker">The map · the same 204 pages, sorted by what the reader came to do</p>
+<h1>Today the docs are sorted by what a thing is. The reader arrives with something to do.</h1>
+<p class="sub">Four paths you follow in order, and two shelves you dip into. No page is deleted; about a dozen are new, and most of those are built from material that already exists.</p>
+<div class="cols">
+<div>
+  <p class="colh">Today · by artifact</p>
+  <div class="bar"><span>Studio</span><span>Playground</span><span class="sep">|</span><span>Docs</span><span>Components</span><span>Features</span><span>Comparison</span><span>Libraries</span><span>Plugins</span></div>
+  <div class="box"><h3>Docs sidebar · 61 pages, 9 groups, all open</h3>
+    <div class="grp"><span>Introduction</span><i>4</i></div><div class="grp"><span>Get started</span><i>1</i></div><div class="grp"><span>Guides</span><i>5</i></div><div class="grp"><span>Typography</span><i>3</i></div><div class="grp"><span>Inline elements</span><i>9</i></div><div class="grp fold"><span>Reference</span><i>8</i></div><div class="grp"><span>Craft</span><i>25</i></div><div class="grp"><span>The model</span><i>2</i></div><div class="grp"><span>Specification</span><i>4</i></div>
+  </div>
+  <div class="box"><h3>Outside “Docs” · 143 pages, not in site search</h3>
+    <div class="grp"><span>Components</span><i>81</i></div><div class="grp"><span>Libraries</span><i>37</i></div><div class="grp"><span>Plugins</span><i>23</i></div><div class="grp"><span>Features, Comparison</span><i>2</i></div>
+  </div>
+</div>
+<div class="arrow">→</div>
+<div>
+  <p class="colh">Proposed · by what you came to do</p>
+  <div class="hub"><b>What did you come to do?</b><div>The Docs front door. Four paths and two shelves, each one sentence and one live slide.</div></div>
+  <div class="paths">
+    <div class="p"><div class="t">Make a deck</div><div class="w">in the Studio · no Markdown</div><ul><li class="nw">Start a deck · Check it · Present it · Share it</li><li class="ad">Pick the right slide · Make it look like your team</li><li class="ad">Where your decks live (from the FAQ and Privacy)</li><li>17 Studio lessons, linked for the first time</li></ul></div>
+    <div class="p"><div class="t">Write in Markdown</div><div class="w">an editor, the command line, version control</div><ul><li class="ad">Render your first deck · How a deck is written</li><li>Inline elements (9) · Deck settings · Plugins (23)</li><li>Check, render and share from the command line</li><li class="nw">Write it with an AI assistant</li></ul></div>
+    <div class="p"><div class="t">Make it yours</div><div class="w">brand, type, backdrop, your own layout</div><ul><li class="ad">Pick a look: palettes, type sets, finishes, shown</li><li>Typography (3) · Craft: themes, components, finishes (25)</li><li class="ad">The no-code route first: the Studio’s workbenches</li></ul></div>
+    <div class="p"><div class="t">Build with code</div><div class="w">libraries, plugins, the engine, the format</div><ul><li>Libraries (37) · Writing a code package</li><li>Specifications (4) · The model (2)</li><li class="nw">Embed the engine · Give Lattice to your AI agent</li></ul></div>
+  </div>
+  <p class="sh">Two shelves</p>
+  <div class="paths">
+    <div class="p shelf"><div class="t">Look it up</div><ul><li>Layouts A to Z (81) · Front matter · CLI · Switches</li><li>Cheat sheets (3) · Glossary · Questions and answers</li></ul></div>
+    <div class="p shelf"><div class="t">Why Lattice</div><ul><li>What is Lattice? · Principles · The story</li><li>Comparison · Features</li><li class="ad">Trust: privacy, licenses, accessibility, in one place</li></ul></div>
+  </div>
+  <div class="legend"><span><i class="lg e"></i>exists, moves as it is</span><span><i class="lg a"></i>exists, needs rework</span><span><i class="lg n"></i>new page</span></div>
+</div>
+</div>
+</div></body></html>

@@ -1,0 +1,205 @@
+page,shell today,words,phone screens (390),H1,what it shows,closing section,top bar marks,in site search,sideways px at 390,sideways px at 320,proposed path,proposed kind,proposed change
+/comparison/,Features / Comparison,3612,22.9,A serious deck shouldn’t be a gamble. Making one shouldn’t need a designer.,image,,Comparison,no,0,0,Why Lattice,story,"Keep; its buttons open the Playground, not the Studio"
+/components/,Layouts,1944,16.6,"Every layout, one click from a live preview.",none,,Components,no,0,15,Look it up,hub,Adapt: a picture of each layout; enter site search
+/components/anchor/closing/,Layouts,1484,11.4,closing,live slide (Specimen),RELATED,Components + ANCHOR,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/anchor/divider/,Layouts,991,7.2,divider,live slide (Specimen),RELATED,Components + ANCHOR,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/anchor/title/,Layouts,1229,9.6,title,live slide (Specimen),RELATED,Components + ANCHOR,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/anchor/topic/,Layouts,1831,10.1,topic,live slide (Specimen),RELATED,Components + ANCHOR,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/bar/,Layouts,1689,10.9,bar,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/bullet/,Layouts,1637,10.7,bullet,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/ep-curve/,Layouts,670,5.2,ep-curve,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/flowchart/,Layouts,1516,11.1,flowchart,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/funnel/,Layouts,802,5.8,funnel,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/gantt/,Layouts,2319,12.8,gantt,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/heatmap/,Layouts,1617,8.5,heatmap,live slide (Specimen),RELATED,Components + CHART,no,3,74,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/histogram/,Layouts,746,5.6,histogram,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/hub-spoke/,Layouts,1820,12.2,hub-spoke,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/journey/,Layouts,1228,9.1,journey,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/kanban/,Layouts,1141,8.2,kanban,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/line/,Layouts,2017,11.8,line,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/map/,Layouts,1369,10.2,map,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/matrix-grid/,Layouts,1510,10.9,matrix-grid,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/piechart/,Layouts,960,6.4,piechart,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/progress/,Layouts,756,5.8,progress,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/quadrant/,Layouts,1662,12.2,quadrant,live slide (Specimen),RELATED,Components + CHART,no,0,8,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/radar/,Layouts,1576,12.9,radar,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/risk-matrix/,Layouts,594,4.3,risk-matrix,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/roadmap/,Layouts,1578,9.4,roadmap,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/scatter/,Layouts,1635,10,scatter,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/slope/,Layouts,1772,11.3,slope,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/stacked-bar/,Layouts,1825,11.1,stacked-bar,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/state-chart/,Layouts,1798,14,state-chart,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/timeline-list/,Layouts,720,5.4,timeline-list,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/tower/,Layouts,700,5.1,tower,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/waterfall/,Layouts,1521,9.7,waterfall,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/chart/word-cloud/,Layouts,947,7.4,word-cloud,live slide (Specimen),RELATED,Components + CHART,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/code/code/,Layouts,725,4.8,code,live slide (Specimen),RELATED,Components + CODE,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/code/compare-code/,Layouts,718,5.1,compare-code,live slide (Specimen),RELATED,Components + CODE,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/comparison/compare-prose/,Layouts,1590,11,compare-prose,live slide (Specimen),RELATED,Components + Comparison + COMPARISON,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/comparison/decision/,Layouts,809,5.9,decision,live slide (Specimen),RELATED,Components + Comparison + COMPARISON,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/comparison/matrix-2x2/,Layouts,847,5.6,matrix-2x2,live slide (Specimen),RELATED,Components + Comparison + COMPARISON,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/comparison/pricing/,Layouts,1249,8.6,pricing,live slide (Specimen),RELATED,Components + Comparison + COMPARISON,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/comparison/redline/,Layouts,1505,9.2,redline,live slide (Specimen),RELATED,Components + Comparison + COMPARISON,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/comparison/split-compare/,Layouts,1285,8.3,split-compare,live slide (Specimen),RELATED,Components + Comparison + COMPARISON,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/comparison/table/,Layouts,1043,6.1,table,live slide (Specimen),RELATED,Components + Comparison + COMPARISON,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/comparison/verdict-grid/,Layouts,1011,6.6,verdict-grid,live slide (Specimen),RELATED,Components + Comparison + COMPARISON,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/connect/contact/,Layouts,625,4.5,contact,live slide (Specimen),RELATED,Components + CONNECT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/connect/gift-card/,Layouts,464,3.4,gift-card,live slide (Specimen),RELATED,Components + CONNECT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/connect/wifi/,Layouts,512,4.2,wifi,live slide (Specimen),RELATED,Components + CONNECT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/diagram/diagram/,Layouts,526,4.2,diagram,live slide (Specimen),RELATED,Components + DIAGRAM,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/evidence/kpi/,Layouts,1351,10,kpi,live slide (Specimen),RELATED,Components + EVIDENCE,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/evidence/stats/,Layouts,858,5.9,stats,live slide (Specimen),RELATED,Components + EVIDENCE,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/imagery/collage/,Layouts,1305,9.5,collage,live slide (Specimen),RELATED,Components + IMAGERY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/imagery/image/,Layouts,2953,19.5,image,live slide (Specimen),RELATED,Components + IMAGERY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/imagery/scene/,Layouts,1517,8.9,scene,live slide (Specimen),RELATED,Components + IMAGERY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/imagery/video/,Layouts,1071,6.7,video,live slide (Specimen),RELATED,Components + IMAGERY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/actors/,Layouts,666,4.8,actors,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/agenda/,Layouts,1638,9.8,agenda,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/cards-grid/,Layouts,1057,7.5,cards-grid,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/cards-stack/,Layouts,834,6.1,cards-stack,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/checklist/,Layouts,701,4.7,checklist,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/glossary/,Layouts,701,5.2,glossary,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/inventory/,Layouts,1173,8.3,inventory,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/list-tabular/,Layouts,1715,12.4,list-tabular,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/list/,Layouts,1226,8.2,list,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/logo-wall/,Layouts,1226,8.2,logo-wall,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/q-and-a/,Layouts,1325,9.1,q-and-a,live slide (Specimen),RELATED,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/inventory/team-profile/,Layouts,1755,10.6,team-profile,live slide (Specimen),,Components + INVENTORY,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/layout/columns/,Layouts,499,4.3,columns,live slide (Specimen),RELATED,Components + LAYOUT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/layout/rows/,Layouts,428,3.9,rows,live slide (Specimen),RELATED,Components + LAYOUT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/legal/authority-chain/,Layouts,1511,9.4,authority-chain,live slide (Specimen),RELATED,Components + LEGAL,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/legal/citation-card/,Layouts,1213,8,citation-card,live slide (Specimen),RELATED,Components + LEGAL,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/legal/obligation-matrix/,Layouts,1689,9.9,obligation-matrix,live slide (Specimen),RELATED,Components + LEGAL,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/legal/policy-recommendation/,Layouts,1387,9.2,policy-recommendation,live slide (Specimen),RELATED,Components + LEGAL,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/legal/regulatory-update/,Layouts,1206,9.3,regulatory-update,live slide (Specimen),RELATED,Components + LEGAL,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/legal/statute-stack/,Layouts,1182,7.8,statute-stack,live slide (Specimen),RELATED,Components + LEGAL,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/math/math/,Layouts,1997,13.7,math,live slide (Specimen),RELATED,Components + MATH,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/progression/cycle/,Layouts,790,5,cycle,live slide (Specimen),RELATED,Components + PROGRESSION,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/progression/list-steps/,Layouts,2036,14,list-steps,live slide (Specimen),RELATED,Components + PROGRESSION,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/statement/big-number/,Layouts,756,5,big-number,live slide (Specimen),RELATED,Components + STATEMENT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/statement/content/,Layouts,724,4.9,content,live slide (Specimen),RELATED,Components + STATEMENT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/statement/premise/,Layouts,1235,7.5,premise,live slide (Specimen),RELATED,Components + STATEMENT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/statement/quote/,Layouts,665,4.7,quote,live slide (Specimen),RELATED,Components + STATEMENT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/components/statement/split-panel/,Layouts,3468,22,split-panel,live slide (Specimen),RELATED,Components + STATEMENT,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
+/craft/,Docs (Starlight),715,4.5,Make it yours,none,,(none),yes,0,0,Make it yours,hub,Adapt: lead with the look and the no-code route
+/craft/components/anatomy/,Docs (Starlight),1294,8.1,Component anatomy,live slide (CraftLab),Next,Components,yes,0,0,Make it yours,concept,Keep
+/craft/components/capacity/,Docs (Starlight),563,4.4,How much fits,live slide (CraftLab),Next,Components,yes,0,0,Make it yours,concept,Keep
+/craft/components/checklist/,Docs (Starlight),563,4.8,Ship your component,none,Where to go next,Components,yes,0,0,Make it yours,reference,Keep
+/craft/components/css-rules/,Docs (Starlight),941,5.9,The three CSS rules,live slide (CraftLab),Next,Components,yes,0,0,Make it yours,concept,Keep
+/craft/components/first-component/,Docs (Starlight),1015,6.7,Build your first component,live slide (CraftLab),Next,Components,yes,0,0,Make it yours,start,Keep
+/craft/components/slots/,Docs (Starlight),623,4.8,Slots and the skeleton,live slide (CraftLab),Next,Components,yes,0,0,Make it yours,concept,Keep
+/craft/examples/component/,Docs (Starlight),854,5.4,A finished component,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,reference,Keep
+/craft/examples/finish/,Docs (Starlight),647,4.3,A finished finish,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,reference,Keep
+/craft/examples/theme/,Docs (Starlight),562,4,A finished theme,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,reference,Keep
+/craft/finishes/anatomy/,Docs (Starlight),741,4.9,Finish anatomy,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
+/craft/finishes/checklist/,Docs (Starlight),542,4.2,Ship your finish,none,Where to go next,(none),yes,0,0,Make it yours,reference,Keep
+/craft/finishes/first-finish/,Docs (Starlight),804,5.6,Build your first finish,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,start,Keep
+/craft/finishes/layers/,Docs (Starlight),1137,7.4,The four layers,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
+/craft/finishes/screen-and-print/,Docs (Starlight),573,4.4,Screen and print,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
+/craft/glossary/,Docs (Starlight),1119,9.2,Glossary,none,,(none),yes,0,0,Make it yours,reference,Keep
+/craft/themes/anatomy/,Docs (Starlight),847,5.7,Theme anatomy,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
+/craft/themes/categorical/,Docs (Starlight),919,5.5,Colors for charts and diagrams,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
+/craft/themes/checklist/,Docs (Starlight),987,7.6,Ship your theme,none,Where to go next,(none),yes,0,0,Make it yours,reference,Keep
+/craft/themes/contrast/,Docs (Starlight),607,4.2,Contrast and readability,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
+/craft/themes/first-theme/,Docs (Starlight),874,6.1,Build your first theme,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,start,Keep
+/craft/themes/light-dark/,Docs (Starlight),671,4.8,Light and dark,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
+/craft/themes/rest/,Docs (Starlight),784,4.9,The rest of the colors,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
+/craft/themes/tokens/,Docs (Starlight),764,5.3,The token tour,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
+/craft/troubleshooting/,Docs (Starlight),1033,6.1,When something looks wrong,none,Still stuck,(none),yes,0,0,Make it yours,guide,Keep
+/faq/,Docs (Starlight),753,4.7,Questions and answers,none,,(none),yes,0,0,Why Lattice,reference,Keep; linked from every Make a deck page
+/features/,Features / Comparison,960,7.8,"Everything Lattice does, in one place.",none,,Features,no,0,0,Why Lattice,reference,"Refresh: it still says ""No GUI"""
+/getting-started/,Docs (Starlight),659,5.4,Getting started,none,What to read next,Docs,yes,0,0,Write in Markdown,start,Split: the browser start moves to Make a deck; one install story; show the first slide
+/guides/authoring/,Docs (Starlight),4121,24,Authoring decks,none,Where to go next,Docs,yes,0,0,Write in Markdown,guide,"Split: Studio how-tos move to Make a deck; the rest becomes ""How a deck is written"""
+/guides/cli/,Docs (Starlight),4549,29.3,Using the command line,none,What to read next,Docs,yes,0,0,Write in Markdown,guide,Keep
+/guides/code-packages/,Docs (Starlight),2633,15.5,Writing a code package,none,What to read next,Docs,yes,0,0,Build with code,guide,Keep; moves path
+/guides/deck-settings/,Docs (Starlight),1352,9.2,Deck settings,live slide (CraftLab),Next,Docs,yes,0,0,Write in Markdown,guide,Keep
+/guides/inline/,Docs (Starlight),624,4.6,Things you put in a line,live slide (CraftLab),Next,Docs,yes,0,0,Write in Markdown,guide,Keep; shares one tab bar with its plugin demo and Learn page
+/guides/inline/avatars-cheat-sheet/,Docs (Starlight),542,5.6,Avatars cheat sheet,none,,Docs,yes,0,0,Look it up,reference,Keep; becomes the Look up face of its concept
+/guides/inline/avatars/,Docs (Starlight),1185,9.3,Avatars,live slide (CraftLab),Next,Docs,yes,0,0,Write in Markdown,guide,Keep; shares one tab bar with its plugin demo and Learn page
+/guides/inline/sparks-cheat-sheet/,Docs (Starlight),623,5.8,Sparks cheat sheet,none,,Docs,yes,0,0,Look it up,reference,Keep; becomes the Look up face of its concept
+/guides/inline/sparks/,Docs (Starlight),1710,11.9,Sparks,live slide (CraftLab),Next,Docs,yes,0,0,Write in Markdown,guide,Keep; shares one tab bar with its plugin demo and Learn page
+/guides/status/,Docs (Starlight),765,5.8,Saying status on a slide,live slide (CraftLab),,Docs,yes,0,0,Write in Markdown,guide,Keep; shares one tab bar with its plugin demo and Learn page
+/guides/status/answers/,Docs (Starlight),1236,8.3,The six answers,live slide (CraftLab),Next,Docs,yes,0,0,Write in Markdown,guide,Keep; shares one tab bar with its plugin demo and Learn page
+/guides/status/cheat-sheet/,Docs (Starlight),568,6,Cheat sheet,none,,Docs,yes,0,0,Look it up,reference,Keep; becomes the Look up face of its concept
+/guides/status/component-pills/,Docs (Starlight),1117,8,Pills a component places,live slide (CraftLab),Next,Docs,yes,0,0,Write in Markdown,guide,Keep; shares one tab bar with its plugin demo and Learn page
+/guides/status/marks-in-layouts/,Docs (Starlight),1387,10.4,Marks in layouts,live slide (CraftLab),Next,Docs,yes,0,0,Write in Markdown,guide,Keep; shares one tab bar with its plugin demo and Learn page
+/guides/status/pills/,Docs (Starlight),1209,8.2,Pills you place,live slide (CraftLab),Next,Docs,yes,0,0,Write in Markdown,guide,Keep; shares one tab bar with its plugin demo and Learn page
+/guides/status/upgrading/,Docs (Starlight),480,4,Upgrading an older deck,none,Next,Docs,yes,0,0,Write in Markdown,guide,Keep
+/guides/themes/,Docs (Starlight),838,5.7,Themes & palettes,none,,Docs,yes,0,0,Make it yours,guide,Adapt: show the palettes side by side
+/introduction/,Docs (Starlight),908,5.8,What is Lattice?,none,Where to go next,Docs,yes,0,0,Why Lattice,story,Refresh: add the Studio; derive the layout count
+/libraries/,Catalog,1412,11,"18 small libraries, each for one job.",none,,Libraries,no,0,0,Build with code,hub,Keep
+/libraries/cadenza/,Library demo (stands alone),394,2.6,Cadenza,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/cadenza/learn/,Catalog,1129,9,Cadenza,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/calco/,Library demo (stands alone),359,2.4,Calco,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/calco/learn/,Catalog,1022,8.2,Calco,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/filo/,Library demo (stands alone),486,3.3,Filo,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/filo/learn/,Catalog,1661,11.8,Filo,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/fluido/,Library demo (stands alone),512,3.2,Fluido,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/fluido/learn/,Catalog,964,6.5,Fluido,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/fuoco/,Library demo (stands alone),489,3.6,Fuoco,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/fuoco/learn/,Catalog,1369,10.3,Fuoco,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/lastra/,Library demo (stands alone),265,2.4,Lastra,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/lastra/learn/,Catalog,1090,8.5,Lastra,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/lente/,Library demo (stands alone),301,2.3,Lente,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/lente/learn/,Catalog,1125,8.7,Lente,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/ltt/,Library demo (stands alone),993,3,LTT,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/ltt/learn/,Catalog,1103,8.6,LTT,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/markup/,Library demo (stands alone),348,3,Markup,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/markup/learn/,Catalog,1056,8.4,Markup,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/mosaico/,Library demo (stands alone),829,4.7,Mosaico,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/mosaico/learn/,Catalog,975,6.9,Mosaico,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/segno-languages/,Library demo (stands alone),321,2.5,Segno Languages,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/segno-languages/learn/,Catalog,1335,10.2,Segno Languages,none,Go deeper,Libraries,no,0,6,Build with code,show and tell,Keep; enter site search
+/libraries/segno/,Library demo (stands alone),864,7.5,Segno,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/segno/learn/,Catalog,1142,8.9,Segno,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/squadra/,Library demo (stands alone),393,3.1,Squadra,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/squadra/learn/,Catalog,1602,11.7,Squadra,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/suono/,Library demo (stands alone),317,2.3,Suono,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/suono/learn/,Catalog,1171,8.5,Suono,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/tavola/,Library demo (stands alone),389,3,Tavola,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/tavola/learn/,Catalog,1237,9.4,Tavola,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/trama/,Library demo (stands alone),349,2.9,Trama,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/trama/learn/,Catalog,1212,8.7,Trama,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/veduta/,Library demo (stands alone),170,1.6,Veduta,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/veduta/learn/,Catalog,978,7.8,Veduta,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/vetrina/,Library demo (stands alone),340,2.5,Vetrina,bespoke demo,,(no site header),no,0,43,Build with code,show and tell,Keep: stands alone by design
+/libraries/vetrina/learn/,Catalog,1035,8.3,Vetrina,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/model/concepts/,Docs (Starlight),962,10.3,The concept map — Function · Form · Substance · Finish,diagram,,Docs,yes,0,0,Build with code,concept,"Adapt: picture first, motion started by the reader, name the reader"
+/model/form-model/,Docs (Starlight),1159,9.1,The Form model — Frame · Cell · Tile,diagram,,Docs,yes,0,0,Build with code,concept,Adapt: name the reader; the diagrams come before the tables
+/overview/,Docs (Starlight),306,3.3,Overview,none,Where to go next,Docs,yes,0,0,Front door,hub,Rewrite: ask what the reader came to do; name the Studio
+/plugins/,Catalog,1270,10.1,Plugins teach your Markdown new tricks.,none,,Plugins,no,0,12,Write in Markdown,hub,Keep
+/plugins/avatars/,Catalog,288,3.4,Avatars,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/avatars/learn/,Catalog,805,6.9,Avatars,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/checks/,Catalog,299,3.5,Checks,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/checks/learn/,Catalog,787,6.4,Checks,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/code/,Catalog,297,3.5,Code,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/code/learn/,Catalog,958,7.7,Code,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/function-plot/,Catalog,284,3.4,Function plots,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/function-plot/learn/,Catalog,752,6.5,Function plots,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/icons/,Catalog,285,3.4,Icons,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/icons/learn/,Catalog,802,6.9,Icons,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/image/,Catalog,293,3.5,Images,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/image/learn/,Catalog,871,7.2,Images,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/math/,Catalog,287,3.5,Math,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/math/learn/,Catalog,793,6.4,Math,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/mermaid/,Catalog,283,3.5,Mermaid,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/mermaid/learn/,Catalog,850,7.2,Mermaid,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/pills/,Catalog,311,3.5,Pills,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/pills/learn/,Catalog,888,6.8,Pills,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/sparks/,Catalog,283,3.4,Sparks,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/sparks/learn/,Catalog,940,7.2,Sparks,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/plugins/video/,Catalog,322,3.6,Video,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
+/plugins/video/learn/,Catalog,1085,8.1,Video,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
+/principles/,Docs (Starlight),2881,13.6,Principles,none,Where to go next,Docs,yes,0,0,Why Lattice,story,Keep; add the opening and the close
+/privacy/,Docs (Starlight),446,3.3,Privacy,none,,(none),yes,0,0,Why Lattice,reference,"Adapt: one Trust page (privacy, storage, licenses, accessibility)"
+/reference/cli/,Docs (Starlight),3809,29.7,CLI reference,none,,(none),yes,0,0,Look it up,reference,Keep
+/reference/front-matter/,Docs (Starlight),3621,34.8,Front-matter reference,none,,(none),yes,0,0,Look it up,reference,Keep
+/reference/switches/,Docs (Starlight),744,8.5,Switches,none,,(none),yes,0,0,Look it up,reference,Keep
+/spec/diagnostics/,Docs (Starlight),10772,83.7,LFM Diagnostic Protocol,none,,Docs,yes,0,0,Build with code,reference,Keep
+/spec/lfm/,Docs (Starlight),7891,52,LFM 1.0 — the specification,none,,Docs,yes,0,0,Build with code,reference,Keep
+/spec/ltt/,Docs (Starlight),4998,30,LTT 1.0 — the Lattice Timing Track,none,,Docs,yes,0,0,Build with code,reference,Keep
+/spec/understanding-lfm/,Docs (Starlight),841,5.3,Understanding LFM,none,Where to go next,Docs,yes,0,0,Build with code,concept,Keep; linked from Write in Markdown
+/story/,Docs (Starlight),561,3.3,The story,none,,Docs,yes,0,0,Why Lattice,story,Keep; add the opening and the close
+/typography/,Docs (Starlight),599,4.7,Typography,live slide (CraftLab),Learn more,(none),yes,0,0,Make it yours,guide,Keep; also a step on Make a deck
+/typography/anywhere/,Docs (Starlight),443,2.9,Typography anywhere,none,,(none),yes,0,0,Make it yours,concept,Keep
+/typography/concepts/,Docs (Starlight),1511,9.7,How we think about type,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep

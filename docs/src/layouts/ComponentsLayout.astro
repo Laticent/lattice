@@ -82,7 +82,7 @@ const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
 				<ComponentNav catalog={catalog} lenses={lenses} groups={navGroups} current={current} />
 			</aside>
 			<button class="cnav-scrim" id="cnav-scrim" aria-hidden="true" tabindex="-1"></button>
-			<main class="clayout-main">
+			<main class="clayout-main" data-pagefind-body>
 				<slot />
 			</main>
 		</div>

@@ -37,7 +37,8 @@ export function contentNav(url) {
 		{
 			label: 'Docs',
 			href: url('overview/'),
-			match: ['overview', 'introduction', 'principles', 'story', 'getting-started', 'guides', 'model', 'spec'],
+			// Every top-level entry under src/content/docs/ (nav.test.ts holds the list to the folder).
+			match: ['overview', 'introduction', 'principles', 'story', 'getting-started', 'guides', 'craft', 'typography', 'model', 'spec', 'reference', 'faq', 'privacy'],
 			desc: 'Guides, the model, the LFM spec',
 		},
 		{ label: 'Components', href: url('components/'), match: ['components'], desc: 'Every layout, live' },
@@ -165,6 +166,12 @@ export function findableNav(url) {
 
 // True when the current request path falls inside an item's section, so the
 // same logic drives "you are here" on every surface (docs pages light up Docs).
-export function isCurrent(item, pathname) {
-	return item.match.some((seg) => pathname.includes('/' + seg));
+// A `match` entry is a path PREFIX after the deploy base (`guides`, or
+// `libraries/suono`), never a segment anywhere in the path: `/craft/components/…`
+// is Docs, not Components, and `/components/comparison/…` is Components, not
+// Comparison.
+export function isCurrent(item, pathname, base = '/') {
+	const root = base.endsWith('/') ? base : `${base}/`;
+	const rest = `${pathname.startsWith(root) ? pathname.slice(root.length) : pathname.replace(/^\/+/, '')}/`;
+	return item.match.some((m) => rest.startsWith(`${m}/`));
 }

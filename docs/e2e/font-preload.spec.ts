@@ -112,3 +112,51 @@ for (const [route, surface] of [
 		}
 	});
 }
+
+/**
+ * EVERY FACE A PAGE PAINTS IS A FACE IT PRELOADED — on one page of each shell.
+ *
+ * The two-mount test above counts links; it cannot see a face that no link covers. That is how
+ * the docs' body text (Outfit 400) and bold (700) shipped in the fallback on every first visit:
+ * `fonts.css` pointed those two weights at static files that are NOT the variable file the one
+ * Outfit preload fetches, and the catalog hubs, the Learn pages and Features had no preload at
+ * all (docs reader audit, `engineering/decisions/2026-12-04-docs-reader-audit.md` §5.9; #3785).
+ *
+ * So this reads what the page actually did: every woff2 the page fetched (Resource Timing) must
+ * be a URL its head preloads. A preloaded file shows once, as `link`; a face the stylesheet asks
+ * for that no link covers shows as `css`, and that is a face `font-display: optional` will not
+ * use on a first visit. (The live slides render in iframes, whose fonts are their own.)
+ * One route per shell: the docs zone, a layout page, a catalog hub, a Learn page, a plugin demo,
+ * Features, Comparison, the home page.
+ */
+for (const route of [
+	'/overview/',
+	'/guides/authoring/',
+	'/components/comparison/verdict-grid/',
+	'/libraries/',
+	'/libraries/suono/learn/',
+	'/plugins/math/',
+	'/features/',
+	'/comparison/',
+	'/',
+]) {
+	test(`@smoke @crosswidth @webkit-phone @webkit-tablet @gecko ${route} preloads every face it paints`, async ({ page }) => {
+		await page.goto(route, { waitUntil: 'load' });
+		await page.evaluate(() => document.fonts.ready);
+		const { preloaded, fetched } = await page.evaluate(() => {
+			const abs = (h: string) => new URL(h, location.href).href;
+			return {
+				preloaded: [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => abs(l.getAttribute('href') ?? '')),
+				fetched: (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+					.filter((e) => /\.woff2(\?|$)/.test(e.name))
+					.map((e) => e.name),
+			};
+		});
+		expect(fetched.length, `${route} fetched no webfont at all: the selector or the build changed`).toBeGreaterThan(0);
+		const missing = fetched.filter((f) => !preloaded.includes(f));
+		expect(
+			missing,
+			`${route} paints with ${missing.map((m) => m.split('/').pop()).join(', ')} but does not preload it. Under \`font-display: optional\` that face never shows on a first visit. Point the face at a file FontPreloads.astro preloads, or preload it.`,
+		).toEqual([]);
+	});
+}

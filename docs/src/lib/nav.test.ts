@@ -21,7 +21,8 @@ import { appsNav, catalogNav, contentNav, findableNav, isCurrent, librariesNav, 
 //   • the menus carry two catalog links (Libraries, Plugins), never the individual
 //     entries, and each entry matches its catalog file (src/content/catalog/).
 
-const url = (p: string) => `/lattice/${p}`;
+const BASE = '/lattice/';
+const url = (p: string) => `${BASE}${p}`;
 const labels = (items: { label: string }[]) => items.map((l) => l.label);
 
 describe('nav model', () => {
@@ -56,8 +57,31 @@ describe('nav model', () => {
 	it('marks a section current from any page inside it', () => {
 		const docs = contentNav(url).find((l) => l.label === 'Docs');
 		if (!docs) throw new Error('the Docs entry vanished from contentNav');
-		expect(isCurrent(docs, '/lattice/guides/authoring/')).toBe(true);
-		expect(isCurrent(docs, '/lattice/studio/')).toBe(false);
+		expect(isCurrent(docs, '/lattice/guides/authoring/', BASE)).toBe(true);
+		expect(isCurrent(docs, '/lattice/studio/', BASE)).toBe(false);
+	});
+
+	it('marks one section, by the first segment after the base, never a segment deeper in', () => {
+		const current = (path: string) => [...contentNav(url), ...catalogNav(url)].filter((l) => isCurrent(l, path, BASE)).map((l) => l.label);
+		// A Craft page about components is a docs page; a comparison layout is a layout.
+		expect(current('/lattice/craft/components/build-a-component/')).toEqual(['Docs']);
+		expect(current('/lattice/components/comparison/verdict-grid/')).toEqual(['Components']);
+		expect(current('/lattice/comparison/')).toEqual(['Comparison']);
+		expect(current('/lattice/')).toEqual([]);
+		// The same rule holds at the root base the site deploys under.
+		const docs = contentNav(url).find((l) => l.label === 'Docs');
+		expect(docs && isCurrent(docs, '/typography/', '/')).toBe(true);
+	});
+
+	it('lights Docs from every top-level folder and page of the docs collection', () => {
+		const docs = contentNav(url).find((l) => l.label === 'Docs');
+		if (!docs) throw new Error('the Docs entry vanished from contentNav');
+		const root = resolve(dirname(fileURLToPath(import.meta.url)), '../content/docs');
+		const sections = readdirSync(root)
+			.map((f) => f.replace(/\.mdx?$/, ''))
+			.filter((f) => f !== '404');
+		expect(sections.length).toBeGreaterThan(10);
+		for (const s of sections) expect(isCurrent(docs, `/lattice/${s}/`, BASE), `/${s}/ should mark Docs`).toBe(true);
 	});
 
 	it('lists every workspace library, Battuta, Ordito, Lastra and Segno Languages included, and LTT under Specs', () => {
@@ -80,10 +104,10 @@ describe('nav model', () => {
 
 	it('lights Libraries or Plugins from any page inside its hub', () => {
 		const [libs, plugins] = catalogNav(url);
-		expect(isCurrent(libs, '/lattice/libraries/')).toBe(true);
-		expect(isCurrent(libs, '/lattice/libraries/trama/learn/')).toBe(true);
-		expect(isCurrent(plugins, '/lattice/plugins/math/')).toBe(true);
-		expect(isCurrent(libs, '/lattice/studio/')).toBe(false);
+		expect(isCurrent(libs, '/lattice/libraries/', BASE)).toBe(true);
+		expect(isCurrent(libs, '/lattice/libraries/trama/learn/', BASE)).toBe(true);
+		expect(isCurrent(plugins, '/lattice/plugins/math/', BASE)).toBe(true);
+		expect(isCurrent(libs, '/lattice/studio/', BASE)).toBe(false);
 	});
 
 	it('matches every library and plugin to its catalog file, in the hub order', () => {
@@ -131,8 +155,8 @@ describe('nav model', () => {
 			// The label in lower case, words joined by a hyphen: "Segno Languages" lives at segno-languages/.
 			const slug = l.label.toLowerCase().replaceAll(' ', '-');
 			expect(l.href).toBe(url(`libraries/${slug}/`));
-			expect(isCurrent(l, `/lattice/libraries/${slug}/`)).toBe(true);
-			expect(isCurrent(l, `/lattice/libraries/${slug}/learn/`)).toBe(true);
+			expect(isCurrent(l, `/lattice/libraries/${slug}/`, BASE)).toBe(true);
+			expect(isCurrent(l, `/lattice/libraries/${slug}/learn/`, BASE)).toBe(true);
 		}
 	});
 });

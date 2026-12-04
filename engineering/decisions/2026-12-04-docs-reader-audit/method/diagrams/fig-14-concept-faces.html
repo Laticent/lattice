@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+table { border-collapse: separate; border-spacing: 5px; width: 100%; table-layout: fixed; }
+th { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 4px 12px; font-weight: 500; }
+th b { display: block; font-family: 'Playfair Display', serif; font-size: 22px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+td { padding: 9px 12px; border-radius: 8px; font-size: 14px; line-height: 1.3; border: 1px solid transparent; font-family: 'JetBrains Mono', monospace; font-variant-ligatures: none; }
+td.c { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 16px; color: var(--ink); background: #fff; border-color: var(--line); }
+td.e { background: var(--good-soft); border-color: #bcd6c6; color: var(--ink); } td.n { background: var(--weak-soft); border-color: #e3b9af; color: var(--weak); } td.x { background: var(--part-soft); border-color: #e6d2a4; color: var(--ink); }
+td.r { font-family: 'Outfit', sans-serif; font-size: 14.5px; color: var(--body); background: transparent; }
+.tabs { display: inline-flex; gap: 3px; padding: 4px; border-radius: 999px; border: 1px solid var(--line); background: #fff; margin: 4px 0 20px; }
+.tabs span { padding: 6px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--ink); } .tabs .on { background: var(--accent); color: #fff; }
+.rule { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 20px; }
+.rule div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; font-size: 15px; line-height: 1.4; } .rule b { font-family: 'Playfair Display', serif; font-size: 19px; display: block; margin-bottom: 2px; }
+</style></head><body><div class="frame">
+<p class="kicker">“Should every concept have a page?” · a census of nine concepts</p>
+<h1>A concept has up to four faces. Some have all four in two places; the Studio’s have none.</h1>
+<p class="sub">The library pages already pair a demo with a Learn page. Make that the rule for every concept: one home, one tab bar, and only the faces a named reader needs.</p>
+<div class="tabs"><span class="on">Show</span><span>Tell</span><span>Do</span><span>Look up</span></div>
+<table>
+<tr><th style="width:250px">Concept</th><th><b>Show</b>a live demo</th><th><b>Tell</b>how it works</th><th><b>Do</b>a guide or exercise</th><th><b>Look up</b>the exact spelling</th><th style="width:330px">Today</th></tr>
+<tr><td class="c">Sparks</td><td class="e">/plugins/sparks/</td><td class="e">/plugins/sparks/learn/</td><td class="e">/guides/inline/sparks/</td><td class="e">…/sparks-cheat-sheet/</td><td class="r">Four pages, two shells, no shared tabs</td></tr>
+<tr><td class="c">Status marks</td><td class="e">/plugins/checks/</td><td class="e">/plugins/checks/learn/</td><td class="e">/guides/status/answers/ + 2</td><td class="e">/guides/status/cheat-sheet/</td><td class="r">Six pages, two shells</td></tr>
+<tr><td class="c">Avatars</td><td class="e">/plugins/avatars/</td><td class="e">/plugins/avatars/learn/</td><td class="e">/guides/inline/avatars/</td><td class="e">…/avatars-cheat-sheet/</td><td class="r">Four pages, two shells</td></tr>
+<tr><td class="c">A layout (80 of them)</td><td class="e">the page’s live slide</td><td class="e">When to use, When not</td><td class="n">—</td><td class="e">Slots, Capacity</td><td class="r">One page; the pattern to keep</td></tr>
+<tr><td class="c">A library (18)</td><td class="e">the demo page</td><td class="e">the Learn page</td><td class="e">“How to use it”</td><td class="x">on GitHub</td><td class="r">Demo and Learn tabs; reference leaves the site</td></tr>
+<tr><td class="c">Themes and palettes</td><td class="x">a header picker only</td><td class="e">/craft/themes/anatomy/</td><td class="e">/craft/themes/first-theme/</td><td class="e">checklist, glossary</td><td class="r">Told and taught, never shown side by side</td></tr>
+<tr><td class="c">Compose (the Studio’s editor)</td><td class="n">—</td><td class="n">—</td><td class="x">lessons, unlinked</td><td class="x">one FAQ answer</td><td class="r">The default editor; named on 4 pages</td></tr>
+<tr><td class="c">Present · Share · Coach</td><td class="n">—</td><td class="n">—</td><td class="x">lessons, unlinked</td><td class="x">the FAQ covers Share only</td><td class="r">No page; pending since the September audit</td></tr>
+<tr><td class="c">The four-axis model</td><td class="x">a 3D scroll sequence</td><td class="e">/model/concepts/</td><td class="n">—</td><td class="n">—</td><td class="r">A page with no named reader</td></tr>
+</table>
+<div class="rule">
+  <div><b>A concept earns a page when…</b>you can name the reader, the moment they meet it, and what they can do after reading that they could not do before.</div>
+  <div><b>If you cannot write those three lines…</b>it is a glossary entry: one definition, and a link to the page where the reader meets it.</div>
+  <div><b>One concept, one home.</b>Its faces share one tab bar, as Demo and Learn do today. Other pages link to it; they do not explain it again.</div>
+</div>
+</div></body></html>

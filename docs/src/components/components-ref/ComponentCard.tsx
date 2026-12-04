@@ -14,9 +14,9 @@ export function ComponentCard({ item, href }: { item: CatalogItem; href: string 
 	return (
 		<Card asChild className="gap-3 py-4 transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-0.5 hover:border-primary hover:shadow-lg">
 			<a href={href} className="no-underline">
-				<div className="flex items-baseline justify-between gap-2 px-4">
+				<div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 px-4">
 					<h3 className="m-0 font-mono text-base text-[var(--text-heading)]">{item.name}</h3>
-					<div className="flex shrink-0 gap-1">
+					<div className="flex shrink-0 flex-wrap gap-1">
 						{([
 							['Function', item.function],
 							['Form', item.form],
