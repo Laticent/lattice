@@ -272,12 +272,15 @@ async function bothHold(pair: Pair, want: (s: string) => boolean, message: strin
 // (nightly 47274639830: two failed offers, then 58 s of nothing). docs/patches/@trystero-p2p+core+0.26.0.patch clears
 // the mark, as 0.27.0 does; the other side's next announcement then brings a fresh offer from whichever side offers.
 const OFFER_FAILURES = 10;
-test.describe('joining a live session', () => {
+// One describe per tag, as below: desktop runs the @gecko one (its grepInvert drops a title that names @webkit).
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`joining a live session ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
+	// As the Filo describes below: Firefox on CI runs in the nightly's firefox-webrtc job.
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
 	test('a guest still joins when the first offers fail, on the next announcement', async ({ browser }, info) => {
 		// Ten: each of Trystero's five relays (`defaultRedundancy`) meets a failed offer and its one retry, so on 0.26.0
 		// unpatched every relay is left marked and nothing is left to recover through, as on the nightly (five errors).
-		const pair = await liveSession(browser, info, { offerFailures: OFFER_FAILURES });
+		const pair = await liveSession(await sessionBrowser(browser), info, { offerFailures: OFFER_FAILURES });
 		const failed = (p: Page) => p.evaluate(() => (window as unknown as { __offersFailed: number }).__offersFailed);
 		expect(Math.max(await failed(pair.host), await failed(pair.guest)), 'witness: the offering side used up every failure, then connected').toBe(OFFER_FAILURES);
 	});
