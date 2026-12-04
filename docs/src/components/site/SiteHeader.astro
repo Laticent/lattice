@@ -41,7 +41,7 @@ const base = import.meta.env.BASE_URL;
 const url = (p) => joinBase(base, p);
 const here = Astro.url.pathname;
 
-const annotate = (items) => items.map((l) => ({ ...l, current: isCurrent(l, here) }));
+const annotate = (items) => items.map((l) => ({ ...l, current: isCurrent(l, here, base) }));
 const apps = annotate(appsNav(url));
 const content = annotate(contentNav(url));
 const catalog = annotate(catalogNav(url));
