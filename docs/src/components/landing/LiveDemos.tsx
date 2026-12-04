@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { CloseScreensData } from './CloseScreens';
 import type { VenueDemoData } from './VenueDemo';
 
 // The thin, EAGER half of the below-the-fold venue demo. The home page sits under an eager-JS
@@ -12,6 +13,7 @@ import type { VenueDemoData } from './VenueDemo';
 // placeholder holds its space, so the page below does not jump when it arrives.
 
 const VenueDemo = React.lazy(() => import('./VenueDemo'));
+const CloseScreens = React.lazy(() => import('./CloseScreens'));
 
 /** True once `ref` comes within `margin` of the viewport (and stays true). */
 function useNear(ref: React.RefObject<HTMLElement | null>, margin = '1000px'): boolean {
@@ -64,5 +66,35 @@ export function VenueDemoLive({ data }: { data: VenueDemoData }) {
 		<Deferred label="Loading the venue demo">
 			<VenueDemo data={data} />
 		</Deferred>
+	);
+}
+
+/** The close's three live screens (sections.tsx `Close`). Until the body loads, three blank screens
+ *  hold the fan, so the stage never jumps and the power-on has something to light. */
+export function CloseScreensLive({ data }: { data: CloseScreensData }) {
+	// The wrapper is `display: contents` (the screens must be the stage's own grid items), and a box-less
+	// element never intersects; so the observer watches a sentinel that fills the stage instead.
+	const ref = React.useRef<HTMLSpanElement>(null);
+	const near = useNear(ref);
+	const blank = (
+		<>
+			{[1, 2, 3].map((i) => (
+				<span key={i} className={`cl-screen cl-s${i}`} aria-hidden="true">
+					<span className="block aspect-video w-full bg-card" />
+				</span>
+			))}
+		</>
+	);
+	return (
+		<div className="contents">
+			<span ref={ref} className="pointer-events-none absolute inset-0" aria-hidden="true" />
+			{near ? (
+				<React.Suspense fallback={blank}>
+					<CloseScreens data={data} />
+				</React.Suspense>
+			) : (
+				blank
+			)}
+		</div>
 	);
 }
