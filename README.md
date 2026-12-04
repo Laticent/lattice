@@ -141,6 +141,7 @@ The package also exposes these named entry points:
 | `@laticent/lattice/themes/<name>.css` | `dist/palettes/<name>.css` | one theme's **tokens**, imports resolved, for a bundler (Vite, webpack) or your own UI. Not a slide renderer on its own: to show slides, use `render()` from `@laticent/lattice`, or the packed pair below (see the themes guide) |
 | `@laticent/lattice/slides.css` | `dist/slides.css` | the **packed slide form**: the engine scaffold and CSS scoped to `article.lattice > section`, plus the 16:9 slide box. Link it with one `themes/<name>.slides.css`, around the markup `render()` returns. 16:9 only, no panes (use `render()`'s own `css` for those) |
 | `@laticent/lattice/themes/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one theme's tokens moved from `:root` onto every slide, so a theme swap is a different second `<link>` with no second render |
+| `@laticent/lattice/themes/<name>.theme.css` | `themes/<name>/<name>.css` | one theme's **theme file**: `@theme <name>` and `@import 'lattice'`. Register it with `addThemes` (or a Marp theme set); a bundler stops on its import |
 | `@laticent/lattice/themes/<name>.manifest.json` | `themes/<name>/<name>.manifest.json` | one theme's manifest: its name, role, tier and modes |
 | `@laticent/lattice/components.json` | `dist/docs/components.json` | the machine record of every component: slots, skeletons, variants, capacity |
 | `lattice` bin (not an import path) | `dist/lattice.js` | the bundled CLI renderer / PDF exporter (`npx lattice deck.md out.pdf`). Run it; don't `require` it — it reads the process's arguments and exits. `dist/lattice-min.js` is its minified twin, shipped in the tarball and the release zip but not exported |
@@ -164,9 +165,9 @@ style yourself:
 To show slides, render them with `render()` from `@laticent/lattice`
 instead; the note below says why.
 
-> **The theme stylesheets are tokens, not slide renderers.** The source
-> files under `themes/` are Marp theme files (each declares `@theme <name>`
-> and pulls the engine in with `@import 'lattice'`) and are not exported.
+> **The theme stylesheets are tokens, not slide renderers.** A theme file
+> (`themes/<name>.theme.css`) declares `@theme <name>` and pulls the engine in
+> with `@import 'lattice'`, which only the engine and a Marp theme set resolve.
 > The flattened `dist/lattice-default.css` and each
 > `@laticent/lattice/themes/<name>.css` resolve that import at build time,
 > so they load in a browser or a bundler without error. **They are not slide

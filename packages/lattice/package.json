@@ -38,6 +38,7 @@
     "./default": "./dist/lattice-default.css",
     "./default/min": "./dist/lattice-default-min.css",
     "./themes/*.css": "./dist/palettes/*.css",
+    "./themes/*.theme.css": "./themes/*/*.css",
     "./themes/*.manifest.json": "./themes/*/*.manifest.json",
     "./components.json": "./dist/docs/components.json",
     "./package.json": "./package.json"

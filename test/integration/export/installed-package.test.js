@@ -135,10 +135,32 @@ describe('export: an installed @laticent/lattice renders with only what it decla
       assert.notEqual(r.status, 0, `${spec} still resolves`);
       assert.match(r.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/, spec);
     }
-    for (const spec of ['@laticent/lattice/themes/cuoio.css', '@laticent/lattice/themes/cuoio.slides.css', '@laticent/lattice/themes/cuoio.manifest.json', '@laticent/lattice/components.json']) {
+    for (const spec of ['@laticent/lattice/themes/cuoio.css', '@laticent/lattice/themes/cuoio.slides.css', '@laticent/lattice/themes/cuoio.theme.css', '@laticent/lattice/themes/cuoio.manifest.json', '@laticent/lattice/components.json']) {
       const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
       assert.equal(r.status, 0, `${spec} does not resolve:\n${r.stderr}`);
     }
+  });
+
+  // The themes guide's Node recipe ("Using a palette in a web app"), run on the tarball: register the engine and
+  // the theme files, render a dark slide. Registering the token-only `themes/<name>.css` instead composed 11 KB with
+  // no component CSS and no error (the #3806 checker's finding), so this asserts the engine CSS is in the output.
+  test("the themes guide's addThemes recipe renders with the engine's CSS", { timeout: TIMEOUT }, () => {
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', [
+      "import fs from 'node:fs';",
+      "import { createRequire } from 'node:module';",
+      "import engine from '@laticent/lattice';",
+      "const require = createRequire(import.meta.url);",
+      "const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');",
+      "engine.addThemes([",
+      "  { name: 'lattice', css: read('@laticent/lattice/css') },",
+      "  { name: 'cuoio', css: read('@laticent/lattice/themes/cuoio.theme.css') },",
+      "  { name: 'cuoio-dark', css: read('@laticent/lattice/themes/cuoio-dark.theme.css') },",
+      "]);",
+      "const { css } = engine.render('# Hello', 'cuoio-dark');",
+      "process.stdout.write(String(css.length));",
+    ].join('\n')], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(Number(r.stdout) > 200_000, `the recipe composed ${r.stdout} bytes of CSS: the engine's own CSS is missing`);
   });
 
   // The root import is a library import. It once resolved to the CLI bundle, which parsed the

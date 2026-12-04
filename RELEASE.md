@@ -80,7 +80,7 @@ the root's `$puppeteer` override needs a root dependency of the same range
   `test/integration/export/installed-package.test.js` fails if a
   `require` or `import` of the root does not return. Consumers reach the
   engine's other surfaces through named subpaths (`/css`,
-  `/runtime`, `/themes/<name>.css`, `/themes/<name>.manifest.json` and
+  `/runtime`, `/themes/<name>.css`, `/themes/<name>.theme.css`, `/themes/<name>.manifest.json` and
   `/components.json`). The root is the only engine path. There
   is deliberately no `./lib/*` or `./dist/*` wildcard: a wildcard makes
   every internal file public API.

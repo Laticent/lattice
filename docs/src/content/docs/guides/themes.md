@@ -37,10 +37,12 @@ tokens, light or dark.
 
 ## Using a palette in a web app
 
-A theme file such as `@laticent/lattice/themes/indaco.css` is a **Marp theme**.
-Its first rule is `@import 'lattice'`, which only Marp's theme set resolves, so
-a bundler stops on it: Vite fails with `[postcss] ENOENT: no such file or
-directory, open 'lattice'`, and webpack with `Can't resolve 'lattice'`.
+Each theme ships in three forms. `@laticent/lattice/themes/indaco.theme.css` is
+the **theme file**: it names itself with `@theme indaco` and pulls the engine in
+with `@import 'lattice'`, which only the engine and Marp's theme set resolve, so
+a bundler stops on it. `themes/indaco.css` is the same palette's tokens with
+every import resolved, for a bundler; `themes/indaco.slides.css` scopes those
+tokens to each slide.
 
 What to import depends on what the page does.
 
@@ -60,8 +62,8 @@ const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');
 
 engine.addThemes([
   { name: 'lattice', css: read('@laticent/lattice/css') },
-  { name: 'cuoio', css: read('@laticent/lattice/themes/cuoio.css') },
-  { name: 'cuoio-dark', css: read('@laticent/lattice/themes/cuoio-dark.css') },
+  { name: 'cuoio', css: read('@laticent/lattice/themes/cuoio.theme.css') },
+  { name: 'cuoio-dark', css: read('@laticent/lattice/themes/cuoio-dark.theme.css') },
 ]);
 const { html, css } = engine.render(markdown, 'cuoio-dark');
 // Put `css` in a <style> and `html` in the page. For a dark palette, give the

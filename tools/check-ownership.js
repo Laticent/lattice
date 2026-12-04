@@ -928,8 +928,8 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
 // file is the Marp theme the Marp kit and the Export-to-Marp bundle carry (minified, as
 // `dist/themes/<name>-min.css`), and Marpit THROWS without the
 // directive — where a missing `@size` merely degraded to the default box. Identity
-// has to travel with the bytes; geometry did not. (Until #3776 the source file was
-// also a package export; 1.0 exports the built `dist/palettes/` file under that name.)
+// has to travel with the bytes; geometry did not. The package also exports the source file as
+// `@laticent/lattice/themes/<name>.theme.css` (#3776), the form `addThemes` registers.
 // See engineering/decisions/2026-08-16-theme-identity-ownership.md.
 const THEME_DIRECTIVE_RE = /@theme\s+([A-Za-z0-9_-]+)/;
 function checkThemeIdentity(errors, themesDir = THEMES_DIR) {
