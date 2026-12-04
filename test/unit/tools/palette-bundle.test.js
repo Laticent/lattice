@@ -1,6 +1,6 @@
 /**
  * dist/palettes/<name>.css — each shipped theme's tokens with its imports resolved, published as
- * `@laticent/lattice/palette/<name>.css` (tools/build-default-bundle.js). A bundler cannot import
+ * `@laticent/lattice/themes/<name>.css` (tools/build-default-bundle.js). A bundler cannot import
  * the Marp theme file, whose `@import 'lattice'` Vite reads as a file path; the palette form is
  * what a Vite user imports after the engine. The Vite build itself is driven in
  * docs/src/lib/published-palette.test.ts, the one suite that has Vite installed.
@@ -92,14 +92,14 @@ function exportsResolver(t) {
 
 test('the published subpath resolves through the package exports, from Node', (t) => {
   // The Vite half lives in the docs suite, which CI runs only when docs-facing paths change; this
-  // arm runs on every PR, so a broken `./palette/*.css` entry in package.json fails here first.
+  // arm runs on every PR, so a broken `./themes/*.css` entry in package.json fails here first.
   const resolve = exportsResolver(t);
   for (const name of ['cuoio', 'cuoio-dark', 'a11y-achromatopsia']) {
-    assert.equal(resolve(`@laticent/lattice/palette/${name}.css`), `dist/palettes/${name}.css`);
+    assert.equal(resolve(`@laticent/lattice/themes/${name}.css`), `dist/palettes/${name}.css`);
   }
 });
 
-// THE PACKED SLIDE FORM: slides.css + palette/<name>.slides.css (followups.d/2580). Measured against
+// THE PACKED SLIDE FORM: slides.css + themes/<name>.slides.css (followups.d/2580). Measured against
 // the CLI by tools/palette-slide-parity.js (51/51 slides, indaco and cuoio-dark, linked and through Vite).
 test('packedSlides: one slide-scoped palette per shipped theme, and the engine sheet sizes the slide', () => {
   const { packedSlides } = require('../../../tools/build-default-bundle.js');
@@ -131,5 +131,5 @@ test('packedSlides: a light palette pins color-scheme on the slide itself, not o
 test('the packed slides.css and palettes resolve through the package exports, from Node', (t) => {
   const resolve = exportsResolver(t);
   assert.equal(resolve('@laticent/lattice/slides.css'), 'dist/slides.css');
-  assert.equal(resolve('@laticent/lattice/palette/indaco.slides.css'), 'dist/palettes/indaco.slides.css');
+  assert.equal(resolve('@laticent/lattice/themes/indaco.slides.css'), 'dist/palettes/indaco.slides.css');
 });

@@ -925,10 +925,11 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
 // gate is what makes them projections rather than independent copies.
 //
 // Why `@theme` stays in the source CSS at all, when `@size` did not: the source
-// file is itself a published artifact. `@laticent/lattice/themes/<name>.css` is a
-// package export README.md documents as "a Marp theme file", and Marpit THROWS
-// without the directive — where a missing `@size` merely degraded to the default
-// box. Identity has to travel with the bytes; geometry did not.
+// file is the Marp theme the Marp kit and the Export-to-Marp bundle carry (minified, as
+// `dist/themes/<name>-min.css`), and Marpit THROWS without the
+// directive — where a missing `@size` merely degraded to the default box. Identity
+// has to travel with the bytes; geometry did not. (Until #3776 the source file was
+// also a package export; 1.0 exports the built `dist/palettes/` file under that name.)
 // See engineering/decisions/2026-08-16-theme-identity-ownership.md.
 const THEME_DIRECTIVE_RE = /@theme\s+([A-Za-z0-9_-]+)/;
 function checkThemeIdentity(errors, themesDir = THEMES_DIR) {

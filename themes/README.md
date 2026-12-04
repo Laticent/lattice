@@ -15,9 +15,9 @@ touching color values.
 
 Each palette is a folder: `themes/<name>/<name>.css` beside
 `themes/<name>/<name>.manifest.json`, the same shape as every other Lattice
-package. The published import path is still flat:
-`@laticent/lattice/themes/<name>.css` resolves to the folder's file through
-the package's `exports` map.
+package. The source file is a Marp theme file and is not exported. The
+package's import path, `@laticent/lattice/themes/<name>.css`, resolves to the
+built copy with its imports resolved (`dist/palettes/<name>.css`).
 
 If you're here to author a new palette: skip to **The five-minute
 path** below. The diagrams above it explain the model the engine has

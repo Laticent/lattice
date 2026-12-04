@@ -122,9 +122,23 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.equal(r.stdout.trim(), `lattice ${PKG.version}`);
   });
 
-  test('the engine export loads', { timeout: TIMEOUT }, () => {
-    const r = nodeIn("require('@laticent/lattice/engine')");
-    assert.equal(r.status, 0, `require('@laticent/lattice/engine') failed:\n${r.stderr}`);
+  test('the engine loads from the package root', { timeout: TIMEOUT }, () => {
+    const r = nodeIn("require('@laticent/lattice')");
+    assert.equal(r.status, 0, `require('@laticent/lattice') failed:\n${r.stderr}`);
+  });
+
+  // 1.0 ships one name per thing (#3776): the root is the engine, `themes/` the palettes,
+  // `components.json` the catalog. The duplicate and leaked paths must not resolve.
+  test('the retired subpaths are not exported (failing arm of the export map)', { timeout: TIMEOUT }, () => {
+    for (const spec of ['@laticent/lattice/engine', '@laticent/lattice/palette/cuoio.css', '@laticent/lattice/dist/lattice-emoji.css', '@laticent/lattice/dist/docs/components.json', '@laticent/lattice/themes/README.md']) {
+      const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
+      assert.notEqual(r.status, 0, `${spec} still resolves`);
+      assert.match(r.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/, spec);
+    }
+    for (const spec of ['@laticent/lattice/themes/cuoio.css', '@laticent/lattice/themes/cuoio.slides.css', '@laticent/lattice/themes/cuoio.manifest.json', '@laticent/lattice/components.json']) {
+      const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
+      assert.equal(r.status, 0, `${spec} does not resolve:\n${r.stderr}`);
+    }
   });
 
   // The root import is a library import. It once resolved to the CLI bundle, which parsed the
@@ -134,7 +148,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
   test('the root import is the engine and returns to its caller (require and import)', { timeout: TIMEOUT }, () => {
     const cjs = nodeIn([
       "const root = require('@laticent/lattice');",
-      "if (root !== require('@laticent/lattice/engine')) throw new Error('root is not the engine export');",
+      "if (typeof root.createEngine !== 'function') throw new Error('root is not the engine');",
       "if (typeof root.render !== 'function') throw new Error('root has no render()');",
       "process.stdout.write('RETURNED');",
     ].join('\n'));
@@ -142,7 +156,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.equal(cjs.stdout, 'RETURNED', `require('@laticent/lattice') printed to stdout:\n${cjs.stdout}`);
     const esm = spawnSync(process.execPath, ['--input-type=module', '-e', [
       "const root = await import('@laticent/lattice');",
-      "if (root.default !== (await import('@laticent/lattice/engine')).default) throw new Error('import is not the engine export');",
+      "if (typeof root.default.createEngine !== 'function') throw new Error('import is not the engine');",
       "if (typeof root.default.render !== 'function') throw new Error('import has no render()');",
       "process.stdout.write('RETURNED');",
     ].join('\n')], { cwd: dir, encoding: 'utf8' });
@@ -159,11 +173,9 @@ describe('export: an installed @laticent/lattice renders with only what it decla
       "import { createRequire } from 'node:module';",
       "import * as ns from '@laticent/lattice';",
       "import { render, geometry, addThemes, hasTheme, languages, createEngine } from '@laticent/lattice';",
-      "import { render as engineRender, createEngine as engineCreate } from '@laticent/lattice/engine';",
       "const required = createRequire(import.meta.url)('@laticent/lattice');",
       "if (required !== ns.default) throw new Error('require and import return different objects');",
       "if (render !== required.render || createEngine !== required.createEngine) throw new Error('a named export is not the engine function');",
-      "if (engineRender !== render || engineCreate !== createEngine) throw new Error('./engine names differ from the root');",
       "for (const f of [geometry, addThemes, hasTheme, languages]) if (f === undefined) throw new Error('a named export is missing');",
       "const names = (o) => Object.keys(o).filter((k) => k !== 'default' && k !== 'module.exports').sort().join(',');",
       "if (names(ns) !== Object.keys(required).sort().join(',')) throw new Error('names differ: import ' + names(ns) + ' / require ' + Object.keys(required).sort());",
@@ -223,7 +235,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
 
   test('without a declared library the engine fails, and the bundled CLI still renders (failing arm)', { timeout: TIMEOUT }, () => {
     fs.rmSync(path.join(nm, '@laticent', 'segno'), { recursive: true, force: true });
-    const r = nodeIn("require('@laticent/lattice/engine')");
+    const r = nodeIn("require('@laticent/lattice')");
     assert.notEqual(r.status, 0, 'the engine loaded with @laticent/segno removed');
     assert.match(r.stderr, /@laticent\/segno/);
     const cli = render('again.html');

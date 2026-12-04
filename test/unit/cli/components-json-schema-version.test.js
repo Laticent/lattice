@@ -2,7 +2,7 @@
  * Unit: `dist/docs/components.json` keeps every field it has published, or bumps `schemaVersion`
  * (initiative #3531, E2 #3522).
  *
- * The npm package exports the file (`@laticent/lattice/dist/docs/components.json`), so tools outside
+ * The npm package exports the file (`@laticent/lattice/components.json`), so tools outside
  * this repository read its fields. The policy (design/design-system.md §7): a NEW field keeps
  * `schemaVersion`; REMOVING or RENAMING a field bumps it.
  *

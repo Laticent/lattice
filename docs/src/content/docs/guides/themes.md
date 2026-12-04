@@ -53,7 +53,7 @@ manifest's `extends` names its parent):
 ```js
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import engine from '@laticent/lattice/engine';
+import engine from '@laticent/lattice';
 
 const require = createRequire(import.meta.url);
 const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');
@@ -75,11 +75,11 @@ browser paints a white canvas, which shows through the slide's top rule.
 
 **To use a palette's tokens in your own UI, import the palette.** Every shipped
 theme has a palette of the same name, dark variants included: the theme's
-tokens with its imports resolved, so `palette/cuoio-dark.css` carries cuoio's
+tokens with its imports resolved, so `themes/cuoio-dark.css` carries cuoio's
 tokens and then the dark canvas pin. It imports cleanly in Vite and webpack:
 
 ```js
-import '@laticent/lattice/palette/indaco.css';
+import '@laticent/lattice/themes/indaco.css';
 ```
 
 Importing the engine's CSS beside it (`@laticent/lattice/css`) also builds, but
@@ -94,7 +94,7 @@ second import, with no second render:
 
 ```js
 import '@laticent/lattice/slides.css';
-import '@laticent/lattice/palette/cuoio-dark.slides.css';
+import '@laticent/lattice/themes/cuoio-dark.slides.css';
 ```
 
 Linked from `dist/` and built through Vite 8.2.2, the pair drew the same 51

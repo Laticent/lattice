@@ -129,16 +129,17 @@ The package also exposes these named entry points:
 |---|---|---|
 | `@laticent/lattice/default` | `dist/lattice-default.css` | **zero-config default** — engine + the cuoio palette, flattened into one stylesheet that loads without a theme set. Not a slide renderer on its own (see the note below) |
 | `@laticent/lattice/default/min` | `dist/lattice-default-min.css` | minified zero-config default, for production or a CDN |
-| `@laticent/lattice` (`.`) · `@laticent/lattice/engine` | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/lattice'` names each export, and `require('@laticent/lattice')` returns the same engine object in Node 22.17+. Known limits: the "Using the engine from code" section of the 1.0 release notes |
+| `@laticent/lattice` (`.`) | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/lattice'` names each export, and `require('@laticent/lattice')` returns the same engine object in Node 22.17+. Known limits: the "Using the engine from code" section of the 1.0 release notes |
 | `@laticent/lattice/runtime` | `dist/lattice-runtime.js` | the preview / web-export runtime transforms |
 | `@laticent/lattice/runtime/min` | `dist/lattice-runtime-min.js` | minified runtime — production / CDN drop-in (no inline source map). **Not self-sufficient:** ship `dist/lattice-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
 | — | `dist/lattice-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |
 | `@laticent/lattice/css` | `dist/lattice.css` | the engine bundle — **palette-blind** (components only, no color tokens) |
 | `@laticent/lattice/css/min` | `dist/lattice-min.css` | minified engine bundle (Marp `@theme`/`@size` directives preserved) |
-| `@laticent/lattice/palette/<name>.css` | `dist/palettes/<name>.css` | one palette's **tokens**, imports resolved, for a bundler (Vite, webpack) or your own UI. Not a slide renderer on its own: to show slides, use `render()` from `@laticent/lattice/engine`, or the packed pair below (see the themes guide) |
-| `@laticent/lattice/slides.css` | `dist/slides.css` | the **packed slide form**: the engine scaffold and CSS scoped to `article.lattice > section`, plus the 16:9 slide box. Link it with one `palette/<name>.slides.css`, around the markup `render()` returns. 16:9 only, no panes (use `render()`'s own `css` for those) |
-| `@laticent/lattice/palette/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one palette's tokens moved from `:root` onto every slide, so a palette swap is a different second `<link>` with no second render |
-| `@laticent/lattice/themes/<name>.css` | `themes/<name>/<name>.css` | one palette — a **Marp theme file**, not a standalone stylesheet; a bundler stops on its `@import 'lattice'` |
+| `@laticent/lattice/themes/<name>.css` | `dist/palettes/<name>.css` | one theme's **tokens**, imports resolved, for a bundler (Vite, webpack) or your own UI. Not a slide renderer on its own: to show slides, use `render()` from `@laticent/lattice`, or the packed pair below (see the themes guide) |
+| `@laticent/lattice/slides.css` | `dist/slides.css` | the **packed slide form**: the engine scaffold and CSS scoped to `article.lattice > section`, plus the 16:9 slide box. Link it with one `themes/<name>.slides.css`, around the markup `render()` returns. 16:9 only, no panes (use `render()`'s own `css` for those) |
+| `@laticent/lattice/themes/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one theme's tokens moved from `:root` onto every slide, so a theme swap is a different second `<link>` with no second render |
+| `@laticent/lattice/themes/<name>.manifest.json` | `themes/<name>/<name>.manifest.json` | one theme's manifest: its name, role, tier and modes |
+| `@laticent/lattice/components.json` | `dist/docs/components.json` | the machine record of every component: slots, skeletons, variants, capacity |
 | `lattice` bin (not an import path) | `dist/lattice.js` | the bundled CLI renderer / PDF exporter (`npx lattice deck.md out.pdf`). Run it; don't `require` it — it reads the process's arguments and exits. `dist/lattice-min.js` is its minified twin, shipped in the tarball and the release zip but not exported |
 
 The `-min` variants are byte-for-byte render-faithful to their unminified
@@ -147,7 +148,7 @@ minified bundle still registers as a theme. Pick the unminified files for
 debugging (the CLI/runtime carry source maps; the CSS keeps comments) and
 the `-min` files for production / CDN delivery.
 
-**The default theme is cuoio** (warm leather/cream). In a Marp deck,
+**The default theme is cuoio** (warm leather/cream). In a deck,
 `theme: cuoio` selects it; with no theme chosen, decks render against the
 engine's neutral built-in tokens. Outside Marp, the flattened default
 loads as one stylesheet with no theme set, for your own UI or a page you
@@ -157,21 +158,20 @@ style yourself:
 <link rel="stylesheet" href="…/@laticent/lattice/default">  <!-- engine + cuoio -->
 ```
 
-To show slides, render them with `render()` from `@laticent/lattice/engine`
+To show slides, render them with `render()` from `@laticent/lattice`
 instead; the note below says why.
 
-> **Per-theme files are Marp theme files, not drop-in CSS.** Each declares
-> `@theme <name>` and pulls the engine in by name (`@import 'lattice'`),
-> which only Marp's theme set resolves — a browser `<link>` to a *theme
-> file* can't resolve it, and `dist/lattice.css` alone is palette-blind.
-> The flattened `dist/lattice-default.css` and the per-palette
-> `@laticent/lattice/palette/<name>.css` resolve that import at build time,
+> **The theme stylesheets are tokens, not slide renderers.** The source
+> files under `themes/` are Marp theme files (each declares `@theme <name>`
+> and pulls the engine in with `@import 'lattice'`) and are not exported.
+> The flattened `dist/lattice-default.css` and each
+> `@laticent/lattice/themes/<name>.css` resolve that import at build time,
 > so they load in a browser or a bundler without error. **They are not slide
 > renderers.** Neither sizes the slide, and their tokens resolve once on the
 > page root, so a `dark` slide keeps the light canvas: measured against the
 > CLI's render, the engine-plus-palette stylesheet matched none of 51 slides.
 > To show slides in a web page, render them with `render()` from
-> `@laticent/lattice/engine`, which composes the stylesheet each slide needs
+> `@laticent/lattice`, which composes the stylesheet each slide needs
 > and matched the CLI on all 51. The recipe is in the themes guide
 > (`docs/src/content/docs/guides/themes.md`, "Using a palette in a web app").
 
@@ -332,7 +332,7 @@ expects to find beside it:
 The two stylesheets load the engine and a palette's tokens, but they do not
 compose a slide the way the renderer does: nothing sizes the slide, and a
 `dark` slide keeps the light canvas. For slide markup you render yourself, take
-the stylesheet from `render()` in `@laticent/lattice/engine` instead (the themes
+the stylesheet from `render()` in `@laticent/lattice` instead (the themes
 guide, "Using a palette in a web app", has the recipe and the measurement).
 
 **Order matters, and so does the third tag.** Mermaid and dagre install globals the
