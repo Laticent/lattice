@@ -244,7 +244,11 @@ describe('theme-contrast', () => {
         '#11223344',                                  // 8-digit hex — legal CSS, not readable here
         'color-mix(in oklab, #333333 90%, #ffffff)',  // left unresolved by resolveVars
         'var(--nope)',                                // a chain the resolver could not close
-        'rgb(51 51 51)', 'oklch(0.4 0 0)', 'transparent', 'currentColor',
+        // rgb(), hsl(), oklch() and the named colors are MEASURED since THEME 1.0's T7; their see-through and
+        // out-of-gamut forms, and a value too long to tokenize, are not.
+        'rgb(51 51 51 / 50%)', 'oklch(0.4 0.5 30)', 'x'.repeat(300), 'transparent', 'currentColor',
+        // An Infinity hue once came back #NaNNaNNaN and threw out of contrastRatio; Chrome rejects the trailing dot.
+        'hsl(1e400 100% 50%)', 'hsl(1e306turn 100% 50%)', 'rgb(2. 0 0)', 'rgb(5.e1 0 0)', 'rgb(50%, 0, 0)', 'hsl(120, 100, 50)',
         '', '   ', 'periwinkle', '#12345', 12345, null, undefined, {},
       ];
       for (const value of hostile) {
@@ -302,13 +306,15 @@ describe('theme-contrast', () => {
    * NOTHING was measured — not that one row was.
    */
   describe('an unreadable palette is not a clean one', () => {
+    // The note's map was all `oklch(50% 0.1 250)`; since THEME 1.0's T7 an in-gamut oklch() is measured, so the
+    // same hole is pinned with a value that still cannot be: a color-mix() of two colors.
     const allOklch = () => {
       const map = {};
-      for (const n of requiredTokenList()) map[n] = 'oklch(50% 0.1 250)';
+      for (const n of requiredTokenList()) map[n] = 'color-mix(in oklab, #336699 50%, #ffffff)';
       return map;
     };
 
-    test('a 118-token map of oklch() does NOT return ok:true', () => {
+    test('a 142-token map of color-mix() does NOT return ok:true', () => {
       const map = allOklch();
       // 107 when the note measured it; 108 since `--seq-500` joined the contract
       // (the sequential ramp's anchor — the base's `var(--accent)` fallback is
@@ -325,10 +331,11 @@ describe('theme-contrast', () => {
       // (`--on-status` out: it repeated `--on-mark` in every palette); 128 since a status line or text paints its slide
       // ink (the five `--X-solid-edge` out); 118 since Mermaid's colors left the theme for the plugin's own
       // aliases (`--diagram-stroke`/`-line`/`-accent-warm`, the six containment tokens and
-      // `--diagram-critical` out; token system 1.0, #3562). The count is pinned deliberately: it is the
+      // `--diagram-critical` out; token system 1.0, #3562); 142 since THEME 1.0 required chart slots 9-12 and the two
+      // ramps (`--seq-N`, `--on-seq-N`, `--div-N`, `--on-div-N`; T7). The count is pinned deliberately: it is the
       // tripwire for the map silently SHRINKING, which is what would make the
       // "nothing was measured" finding unreproducible.
-      assert.equal(Object.keys(map).length, 118, 'the full contract, as the note measured it');
+      assert.equal(Object.keys(map).length, 142, 'the full contract, as the note measured it');
       for (const level of ['gate', 'full']) {
         const a = auditBoth(map, { level });
         assert.equal(a.ok, false, `${level}: an unreadable palette must not report AA`);
@@ -339,12 +346,20 @@ describe('theme-contrast', () => {
     });
 
     test('the other hand-edit arrivals are unreadable too, and say which operand', () => {
-      for (const value of ['color-mix(in srgb, #fff 50%, #000)', 'rgb(10 20 30)', 'hsl(200 50% 40%)', 'rebeccapurple', '#aabbcc80', 'var(--nope)']) {
+      for (const value of ['color-mix(in srgb, #fff 50%, #000)', 'rgb(10 20 30 / 0.5)', 'hsl(200 50% 40% / 40%)', 'transparent', '#aabbcc80', 'var(--nope)']) {
         const map = { ...INKS, bg: value, 'text-heading': '#000000' };
         const row = auditVars(map, { mode: 'light' }).results.find((r) => r.role === 'heading' && r.fill === 'bg');
         assert.equal(row.status, 'skipped', `${value} must not be measured`);
         assert.deepEqual(row.unreadable, ['bg'], `${value} must name the operand`);
       }
+    });
+
+    test('rgb(), hsl(), a named color and an in-gamut oklch() ARE measured, comments trimmed', () => {
+      for (const [value, hex] of [['rgb(10 20 30)', '#0a141e'], ['rgb(10, 20, 30)', '#0a141e'], ['hsl(200 50% 40%)', '#337799'],
+        ['rebeccapurple', '#663399'], ['oklch(100% 0 0)', '#ffffff'], [' /* ink */ rgb(0 0 0 / 1) ', '#000000']]) {
+        assert.equal(readableHex(value), hex, value);
+      }
+      assert.equal(readableHex('oklch(90% 0.4 150)'), null, 'outside sRGB: a browser gamut-maps it');
     });
 
     test('a FULLY OPAQUE 8- or 4-digit hex IS measured — it is exactly the 6-digit color', () => {

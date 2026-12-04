@@ -1,0 +1,13 @@
+{
+  "title": "A strong category color that does not stand 3:1 off the page fails Rule 1, though its ink reads on it",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "expect": {
+    "ok": false,
+    "blocked": false,
+    "errors": [
+      "contrast-strong"
+    ],
+    "warnings": []
+  }
+}

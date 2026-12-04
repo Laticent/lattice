@@ -39,8 +39,12 @@ function deckCss() {
   return out;
 }
 
+// THEME 1.0's conformance case for escaped property names is a hostile input, not a shipped sheet: the old walk drops a
+// declaration whose name is escaped (`--chart-cat\31`), and CSS keeps it. It is read the new way, pinned below.
+const ESCAPED_NAME_CASE = 'spec/conformance/theme/escaped-name.css';
+
 test('the two read every shipped sheet the same', () => {
-  const files = ls('*.css');
+  const files = ls('*.css').filter((f) => f !== ESCAPED_NAME_CASE);
   files.push('node_modules/katex/dist/katex.min.css');
   let copied = 0;
   for (const f of files) {
@@ -49,6 +53,14 @@ test('the two read every shipped sheet the same', () => {
     assert.ok(same(css), f);
   }
   assert.ok(copied >= 10, `sheets with a :root copy: ${copied}`);
+});
+
+test('an escaped custom property name is copied, as CSS reads it', () => {
+  const css = fs.readFileSync(path.join(ROOT, ESCAPED_NAME_CASE), 'utf8');
+  const copy = rootTokenCopy(css);
+  assert.match(copy, /--chart-cat\\31:/);
+  assert.match(copy, /--chart-cat1\\32:/);
+  assert.doesNotMatch(legacy.tokenCopy(css), /--chart-cat\\31:/, 'the old walk drops it; this case is why it is exempt');
 });
 
 // No shipped deck's own CSS sets a `:root` custom property today (measured: every block's copy is ''), so this pins the

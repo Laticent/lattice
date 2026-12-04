@@ -4974,14 +4974,7 @@ const SANCTIONED_FALLBACK_READS = [
       '(#3562) the same hue (cat-ramps.test.js, one hue per slot). So the fallback carries the read\'s full 4.5:1 contract. ' +
       'It replaced a color-mix toward the heading ink (T5). T6 folds the two names into one.',
   })),
-  ...Array.from({ length: 5 }, (_, i) => ({
-    token: `on-seq-${i + 1}`,
-    fallback: `heatmap-step${i + 1}-ink`,
-    why:
-      'the ink on a sequential step. Without it the read lands on --heatmap-stepN-ink, the ink the same palette solved ' +
-      'against the same cell (tools/derive-chart-cat-ink.js, AA on its own fill), so the contract holds; --seq-N equals ' +
-      'that cell on every shipped palette (cat-ramps.test.js).',
-  })),
+  // (`on-seq-N` left this ledger when THEME 1.0 required it, spec/THEME-1.0.md §4.1: a required token is not a fallback-only read.)
   {
     token: 'risk-critical-step-ink',
     fallback: 'fail-on-mark',

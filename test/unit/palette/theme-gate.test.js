@@ -22,11 +22,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { gateThemeCss, BASE_THEME, ENGINE_THEME_IMPORT_RE, ENGINE_DEFAULTED_TOKENS } = require('../../../lib/theme/gate.js');
+const { gateThemeCss, BASE_THEME, ENGINE_THEME_IMPORT_RE, ENGINE_DEFAULTED_TOKENS, CORE_CONTRAST_RULES } = require('../../../lib/theme/gate.js');
 const { findCssImports } = require('../../../lib/core/css-scan.js');
 const { THEME_NAME_IMPORT_RE } = require('../../../lib/engine/themes.js');
 const { parseTheme, themeRecordView } = require('../../../lib/theme/parse.js');
-const { deriveTheme, requiredTokenList } = require('../../../lib/theme/derive.js');
+const { deriveTheme, requiredTokenList, REQUIRED_TOKENS } = require('../../../lib/theme/derive.js');
 const { serializeTheme } = require('../../../lib/theme/serialize.js');
 const { STARTERS, getStarter } = require('../../../lib/theme/starters.js');
 
@@ -48,9 +48,16 @@ const COUNTED_BY_COMMENT = ['a11y-achromatopsia.css', 'a11y-base.css', 'a11y-deu
 const beyondCount = r => errors(r).filter(f => f.check !== 'countBackstop');
 const rules = r => errors(r).map(f => f.rule);
 
-/** A minimal self-contained theme: every contract token at `:root`, plus a header. */
-function fullTheme(extra = '') {
-  const decls = requiredTokenList().map(n => `  --${n}: #808080;`).join('\n');
+/**
+ * A minimal self-contained theme: every contract token at `:root`, plus a header. Gray, except where the two contrast
+ * rules (spec/THEME-1.0.md §4.3) need a pair to read: a white page, deep category solids under white, black ink on a
+ * gray pale color or ramp step.
+ */
+const probeValue = (n) => (n === 'bg' || n === 'on-mark' ? '#FFFFFF'
+  : /^chart-cat\d+$/.test(n) ? '#1F3A93'
+    : n === 'cat-on-fill' || /^on-(seq|div)-\d$/.test(n) ? '#000000' : '#808080');
+function fullTheme(extra = '', overrides = {}) {
+  const decls = requiredTokenList().map(n => `  --${n}: ${overrides[n] ?? probeValue(n)};`).join('\n');
   return `/* @theme probe */\n@import 'lattice';\n\n:root {\n${decls}\n}\n${extra}`;
 }
 
@@ -379,5 +386,84 @@ describe('theme gate — the pinned constants', () => {
       assert.equal(ENGINE_THEME_IMPORT_RE.exec(imp.raw)[2], m[2], `${stmt}: gate and resolver must read the same name`);
     }
     assert.equal(allowed, 4, 'the four well-formed spellings, and only those');
+  });
+});
+
+/**
+ * spec/THEME-1.0.md §4.3, pair by pair. The pairs are written here from REQUIRED_TOKENS (every category solid, pale
+ * color and ramp step the contract requires), not read back from CORE_CONTRAST_RULES, so a rule list that drops a slot
+ * or a ramp fails: the dropped pair's break goes uncaught.
+ */
+describe('theme gate — the two contrast rules, pair by pair', () => {
+  const pairs = [
+    ...REQUIRED_TOKENS.chart.filter((n) => /^chart-cat\d+$/.test(n)).flatMap((n) => [[n, 'bg'], ['on-mark', n]]),
+    ...REQUIRED_TOKENS.categorical.filter((n) => /^cat-\d+-fill$/.test(n)).map((n) => ['cat-on-fill', n]),
+    ...REQUIRED_TOKENS.ramps.filter((n) => !n.startsWith('on-')).map((n) => [`on-${n}`, n]),
+  ];
+  const key = ([ink, ground]) => `${ink} on ${ground}`;
+  const contrast = (r) => r.findings.filter((f) => f.rule.startsWith('contrast'));
+
+  test('the rules check exactly the 12 solids, 12 pale colors and 10 ramp steps the contract requires', () => {
+    assert.equal(pairs.length, 24 + 12 + 10);
+    assert.deepEqual(CORE_CONTRAST_RULES.map((r) => key([r.ink, r.ground])).sort(), pairs.map(key).sort());
+  });
+
+  test('the probe theme meets both rules', () => {
+    assert.deepEqual(contrast(gateThemeCss(fullTheme())).map((f) => f.message), []);
+  });
+
+  for (const [ink, ground] of pairs) {
+    test(`${ink} on ${ground} at 1:1 is caught`, () => {
+      const r = gateThemeCss(fullTheme('', { [ground]: probeValue(ink) }));
+      assert.ok(contrast(r).some((f) => f.level === 'error' && f.message.startsWith(`--${ink} on --${ground} is 1.00:1`)),
+        `${key([ink, ground])} broke unseen: ${contrast(r).map((f) => f.message).join(' | ')}`);
+    });
+  }
+});
+
+describe('theme gate — a missing 1.0 token says why it is required', () => {
+  test('a 1.0 addition is required so the theme owns the job; an older token is required because nothing else paints it', () => {
+    const drop = (css, name) => css.split('\n').filter((l) => !l.startsWith(`  --${name}:`)).join('\n');
+    const r = gateThemeCss(drop(drop(fullTheme(), 'chart-cat9'), 'accent'));
+    const msg = (n) => r.findings.find((f) => f.rule === 'token-missing' && f.message.startsWith(`--${n} `))?.message ?? '';
+    assert.match(msg('chart-cat9'), /THEME 1\.0 requires it so the theme owns the job/);
+    assert.doesNotMatch(msg('chart-cat9'), /invalid value/);
+    assert.match(msg('accent'), /gives it no default/);
+  });
+});
+
+describe('theme gate — a core color outside the root body is an error, wherever it hides', () => {
+  const shapes = {
+    'a rule nested in :root': ':root { & { --chart-cat1: #ffffff; } }',
+    'a non-root :root selector': ':root:not(.zz) { --chart-cat1: #ffffff; }',
+    body: 'body { --chart-cat1: #ffffff; }',
+    html: 'html { --chart-cat1: #ffffff; }',
+    'the universal selector': '* { --chart-cat1: #ffffff; }',
+    section: 'section { --chart-cat1: #ffffff; }',
+    'a bare declaration in @scope': '@scope (.x) { --chart-cat1: #ffffff; }',
+    '@media': '@media all { :root { --chart-cat1: #ffffff; } }',
+    '@supports': '@supports (color: red) { :root { --chart-cat1: #ffffff; } }',
+    '@layer': '@layer l { :root { --chart-cat1: #ffffff; } }',
+  };
+  for (const [where, extra] of Object.entries(shapes)) {
+    test(where, () => {
+      const r = gateThemeCss(fullTheme(extra));
+      assert.ok(r.findings.some((f) => f.level === 'error' && ['contrast-scoped', 'contrast-conditional'].includes(f.rule) && f.message.startsWith('--chart-cat1 ')),
+        r.findings.map((f) => f.rule).join(', '));
+      assert.equal(r.ok, false);
+    });
+  }
+});
+
+describe('theme gate — a composing theme is measured against what it inherits', () => {
+  const parent = fullTheme().replace('/* @theme probe */', '/* @theme parent */');
+  const child = "/* @theme kid */\n@import 'parent';\n:root { --on-mark: #1F3A93; }";
+  test('with the parent in reach, an --on-mark override that matches the solids fails Rule 1', () => {
+    const r = gateThemeCss(child, { knownThemes: [BASE_THEME, 'parent'], parentCss: (n) => (n === 'parent' ? parent : null) });
+    assert.ok(r.findings.some((f) => f.rule === 'contrast-strong'));
+  });
+  test('with the parent out of reach, the half-declared pairs are unmeasured, never passed', () => {
+    const r = gateThemeCss(child, { knownThemes: [BASE_THEME, 'parent'] });
+    assert.deepEqual([...new Set(r.findings.map((f) => f.rule))], ['contrast-unmeasured']);
   });
 });

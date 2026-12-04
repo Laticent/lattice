@@ -1,0 +1,13 @@
+{
+  "title": "A core color declared inside an at-rule is an error: a browser applies it, and the check cannot measure it",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "expect": {
+    "ok": false,
+    "blocked": false,
+    "errors": [
+      "contrast-conditional"
+    ],
+    "warnings": []
+  }
+}

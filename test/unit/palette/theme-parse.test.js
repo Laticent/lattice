@@ -256,9 +256,9 @@ describe('theme-parse — the generator half', () => {
     const view = themeRecordView(parseTheme(css));
     // The optional syntax roles derivation also solves (derive.js OPTIONAL_TOKENS) are outside the
     // required contract too, and written in the syntax block, ahead of the extras.
+    // (Chart slots 9-12 and the two ramps joined the required contract with THEME 1.0's T7 amendment.)
     const { OPTIONAL_TOKENS } = require('../../../lib/theme/derive.js');
-    // So are chart slots 9-12 and the two ramps (token system T4), each in its own block, in the order written.
-    assert.deepEqual(view.tokens.filter((t) => !t.contract).map((t) => t.name), [...OPTIONAL_TOKENS.syntax, ...OPTIONAL_TOKENS.chart, ...OPTIONAL_TOKENS.ramps, ...Object.keys(extras)]);
+    assert.deepEqual(view.tokens.filter((t) => !t.contract).map((t) => t.name), [...OPTIONAL_TOKENS.syntax, ...Object.keys(extras)]);
     assert.equal(view.tokens.length, Object.keys(map).length + Object.keys(extras).length);
   });
 
@@ -604,5 +604,13 @@ describe('theme-parse — hazards', () => {
       // is one file. `themes/ardesia-dark/ardesia-dark.css` declares zero tokens and is correct.
       assert.deepEqual(themeTokenMap(parseTheme(readTheme('ardesia-dark.css'))), {});
     });
+  });
+});
+
+describe('token names are read as CSS reads them', () => {
+  const { themeTokenMap: map } = require('../../../lib/theme/parse.js');
+  test('an escape decodes, an escaped colon stays in the name, and an escaped trailing space is kept', () => {
+    assert.deepEqual(Object.keys(map(parseTheme(':root { --chart-cat\\31: #000; --a\\:b: red; --chart-cat\\31\\ : #111; }'))),
+      ['chart-cat1', 'a:b', 'chart-cat1 ']);
   });
 });

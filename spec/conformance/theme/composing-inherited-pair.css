@@ -1,0 +1,6 @@
+/* @theme composing-inherited-pair */
+@import 'specimen';
+
+:root {
+  --chart-cat4: #eeeeee;
+}

@@ -1,0 +1,7 @@
+/* @theme composing-strong */
+@import 'specimen';
+
+:root {
+  --bg: #ffffff;
+  --chart-cat4: #eeeeee;
+}

@@ -1,0 +1,16 @@
+{
+  "title": "A composing theme that overrides only --on-mark is measured against the solids it inherits, and fails Rule 1",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "knownThemes": ["lattice", "specimen"],
+  "parents": { "specimen": "complete" },
+  "expect": {
+    "ok": false,
+    "blocked": false,
+    "composes": true,
+    "errors": [
+      "contrast-strong"
+    ],
+    "warnings": []
+  }
+}

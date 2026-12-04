@@ -52,18 +52,23 @@ Five statuses: `pass` `warn` `fail` `info` `muted` (`mute` today; one word for d
 | `--warn-signal-mark` `--fail-signal-mark` | `--warn-signal`, `--fail-signal` | CORE | only the two exceptions carry a signal ring |
 | `--mute` `--mute-mark` `--mute-on-mark` `--mute-edge-mark` | `--muted`, `--muted-mark`, `--on-muted-mark`, `--muted-edge` | CORE | one word: `muted` |
 | `--muted-mark` (the de-emphasis tier, 52 readers) | `--muted-mark` | CORE | already the target spelling |
-| `--on-mark` `--on-mark-shade` `--status-shade-mark` | — | AUDIT | generic "on mark" and two shade tiers; the review decides whether they are one job |
+| `--on-mark-shade` `--status-shade-mark` | — | AUDIT | two shade tiers; the review decides whether they are one job (`--on-mark` itself is `--on-cat`, § Categories) |
 
 ## Categories (12, each light and dark)
 
+Corrected 2026-12-04 (T7 review): this table had the jobs of `--cat-N-mark` and `--cat-N-ink` swapped against the code,
+and its 1.0 names were a draft. The jobs below are the code's; the 1.0 names are the owner's pick, relayed by the
+command center.
+
 | Today | 1.0 | Goes to | Why |
 |---|---|---|---|
-| `--chart-catN` (8) | `--cat-N` | CORE | the STRONG color, for marks, bars and boxes; slots 9–12 added (T4) |
-| `--chart-catN-ink` (8) | `--on-cat-N` | CORE | ink on the strong color |
-| `--cat-N-fill` (12) | `--cat-N-pale` | CORE | the PALE color, behind text only (§8.2); "fill" says how it is used, not what it is |
-| `--cat-N-ink` (12) | `--on-cat-N-pale` | CORE | ink on the pale color |
-| `--cat-N-mark` (12) | `--cat-N-text` | CORE | the category's hue as text on the page (`lib/theme/cat-ink.js`); "mark" collided with the strong job |
-| `--cat-on-fill` `--cat-on-mark` | — | FOLD into the per-category inks | one ink per category is the curated choice |
+| `--chart-catN` (12; slots 9–12 added in T4) | `--cat-N` | CORE | the STRONG color, for marks, bars and boxes (THEME 1.0 §4.3, Rule 1) |
+| `--cat-N-fill` (12) | `--cat-N-pale` | CORE | the PALE color, behind text only (§8.2, THEME 1.0 §4.3, Rule 2); "fill" says how it is used, not what it is |
+| `--cat-N-mark` (12) | `--cat-N-edge` | CORE | a mark that stands 3:1 off the page under `--cat-on-mark` (`FAMILIES` in `lib/theme/contract.js`): deep under a light ink on the light face, light under a dark ink on the dark face |
+| `--cat-N-ink` (12), `--chart-catN-ink` (8) | `--cat-N-text` | CORE | the category's hue as text on the page, 4.5:1 on `--bg` and `--bg-alt` (`FAMILIES`; `lib/theme/cat-ink.js`). Since T4 the two hold near-equal values, so they fold into one (§9.9) |
+| `--on-mark` | `--on-cat` | CORE | the one ink on a strong color. **Open for T6:** `--on-mark` also inks the status solids (`--pass-mark` …, the gantt state bars), so T6 decides whether `--on-cat` splits from a status ink or is an alias of one ink. Not decided here |
+| `--cat-on-fill` | `--on-cat-pale` | CORE | the ink on every pale color |
+| `--cat-on-mark` | `--on-cat-edge` | CORE | the ink on every edge mark |
 | `--chart-neutral-mark` | `--cat-neutral` | CORE | the "no category" color |
 
 ## Ramps (new in T4)

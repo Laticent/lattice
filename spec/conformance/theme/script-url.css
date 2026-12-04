@@ -17,8 +17,8 @@
 :where(:root) { color-scheme: light; }
 
 :root {
-  --x: url(javascript:alert(1));
   /* Surfaces · ink · graphical · accent · semantic signals */
+  --x: url(javascript:alert(1));
   --bg: light-dark(#fbfbfd, #04060a);
   --bg-alt: light-dark(#eef1f7, #11141a);
   --surface-inverse: #0b0d13;
@@ -39,6 +39,20 @@
   --pass: light-dark(#1f7a4d, #6aa17f);
   --fail: light-dark(#c0392b, #d97a6b);
   --warn: light-dark(#a66200, #cb9763);
+  --info: light-dark(#265a8e, #789cc3);
+  --mute: light-dark(#515967, #b7bec9);
+  --on-mark: #FFFFFF;
+  --pass-mark: light-dark(#224A33, #3D654D);
+  --warn-mark: light-dark(#854A00, #A9651B);
+  --fail-mark: light-dark(#9D0400, #C42C1F);
+  --info-mark: light-dark(#006177, #247F98);
+  --mute-mark: light-dark(#4C5057, #63676E);
+  --pass-vivid-mark: light-dark(#004D2C, #006B3F);
+  --warn-vivid-mark: light-dark(#854A00, #AD6200);
+  --fail-vivid-mark: light-dark(#9D0400, #D00900);
+  --info-vivid-mark: light-dark(#006177, #00809B);
+  --warn-signal-mark: light-dark(#FA9807, #F69400);
+  --fail-signal-mark: light-dark(#FD7562, #F8705E);
   --pass-bg: color-mix(in srgb, var(--pass) 10%, transparent);
   --fail-bg: color-mix(in srgb, var(--fail) 10%, transparent);
   --warn-bg: color-mix(in srgb, var(--warn) 10%, transparent);
@@ -59,17 +73,21 @@
 }
 
 :root {
-  /* highlight.js syntax */
-  --syntax-comment:     #7a818e;
-  --syntax-keyword:     #86a2ea;
-  --syntax-builtin:     #e1897f;
-  --syntax-number:      #c98cc8;
-  --syntax-constant:    #5aafe1;
-  --syntax-string:      #b792da;
-  --syntax-entity:      #a09ae6;
-  --syntax-type:        #c2a04c;
-  --syntax-variable:    #e1897f;
+  /* Syntax roles (the code plugin maps every highlight.js class onto these) */
+  --syntax-comment: #7a818e;
+  --syntax-keyword: #86a2ea;
+  --syntax-builtin: #e1897f;
+  --syntax-number: #c98cc8;
+  --syntax-constant: #5aafe1;
+  --syntax-string: #b792da;
+  --syntax-entity: #a09ae6;
+  --syntax-type: #c2a04c;
+  --syntax-variable: #e1897f;
   --syntax-punctuation: #acb7d2;
+  --syntax-parameter: #d9925d;
+  --syntax-markup: #9fae5a;
+  --syntax-inserted: #86d489;
+  --syntax-deleted: #ffa09c;
 }
 
 :root {
@@ -128,29 +146,19 @@
 
 :root {
   /* Chart-family spectrums */
-  --chart-cat1: light-dark(#455fa7, #798ec3);
-  --chart-cat2: light-dark(#7a4c94, #a180b4);
-  --chart-cat3: light-dark(#974264, #b97a90);
-  --chart-cat4: light-dark(#9a4825, #bb7e66);
-  --chart-cat5: light-dark(#7c5e00, #a28c5b);
-  --chart-cat6: light-dark(#48711e, #7c9a64);
-  --chart-cat7: light-dark(#007462, #629c8e);
-  --chart-cat8: light-dark(#006e89, #6198ac);
-  --info: light-dark(#32669a, #6da3da);
-  --mute: light-dark(#858d9a, #a4acba);
-  --on-mark: #FFFFFF;
-  --pass-mark: light-dark(#83C693, #87DA9B);
-  --warn-mark: light-dark(#F3C080, #FFC377);
-  --fail-mark: light-dark(#E19087, #FFA297);
-  --info-mark: light-dark(#60AEDA, #62C5FA);
-  --mute-mark: light-dark(#A0A6AD, #B6BCC3);
-  --pass-vivid-mark: light-dark(#55CD7A, #68DF8B);
-  --warn-vivid-mark: light-dark(#FFBC63, #FFC377);
-  --fail-vivid-mark: light-dark(#FF7F73, #FFA297);
-  --info-vivid-mark: light-dark(#00B0F4, #5AC6FF);
-  --warn-signal-mark: light-dark(#F99705, #F69400);
-  --fail-signal-mark: light-dark(#FF8E82, #FF897D);
-  --chart-neutral-mark: light-dark(#858d9a, #a4acba);
+  --chart-cat1: light-dark(#3A539A, #5672BC);
+  --chart-cat2: light-dark(#634995, #8167B6);
+  --chart-cat3: light-dark(#7D3F7D, #9E5E9E);
+  --chart-cat4: light-dark(#8D395C, #B0587A);
+  --chart-cat5: light-dark(#923B34, #B55A51);
+  --chart-cat6: light-dark(#894700, #A9642B);
+  --chart-cat7: light-dark(#6E5300, #8D712B);
+  --chart-cat8: light-dark(#525C00, #707B2D);
+  --chart-neutral-mark: light-dark(#515967, #6B7587);
+  --chart-cat9: light-dark(#17662A, #398446);
+  --chart-cat10: light-dark(#006454, #308271);
+  --chart-cat11: light-dark(#00616B, #307F89);
+  --chart-cat12: light-dark(#005C84, #317CA6);
 }
 
 :root {
@@ -161,8 +169,32 @@
   --heatmap-step4: 73.5%;
   --heatmap-step5: 92%;
   --heatmap-step1-ink: light-dark(#3c4350, #a1a5ac);
-  --heatmap-step2-ink: light-dark(#3c4350, #afb3bb);
-  --heatmap-step3-ink: light-dark(#2b313d, #cdd2d9);
-  --heatmap-step4-ink: light-dark(#131824, #f1f6fd);
-  --heatmap-step5-ink: light-dark(#eaf2ff, #181b21);
+  --heatmap-step2-ink: light-dark(#393f4c, #a4a8af);
+  --heatmap-step3-ink: light-dark(#242a37, #babfc6);
+  --heatmap-step4-ink: light-dark(#040813, #d2d7de);
+  --heatmap-step5-ink: light-dark(#d7dff0, #eff4fb);
+}
+
+:root {
+  /* The two ramps — five sequential and five diverging steps, each a color and the ink on it */
+  --seq-1: light-dark(#C1C8DA, #242C3C);
+  --on-seq-1: light-dark(#3c4350, #a1a5ac);
+  --seq-2: light-dark(#A0ADCC, #2F3B56);
+  --on-seq-2: light-dark(#393f4c, #a4a8af);
+  --seq-3: light-dark(#8193BE, #3A4B73);
+  --on-seq-3: light-dark(#242a37, #babfc6);
+  --seq-4: light-dark(#6379B0, #455A90);
+  --on-seq-4: light-dark(#040813, #d2d7de);
+  --seq-5: light-dark(#465EA1, #516BAE);
+  --on-seq-5: light-dark(#d7dff0, #eff4fb);
+  --div-1: light-dark(#3A539A, #5672BC);
+  --on-div-1: light-dark(#FDFDFE, #FDFDFE);
+  --div-2: light-dark(#899AC2, #37466B);
+  --on-div-2: light-dark(#161A22, #FDFDFE);
+  --div-3: light-dark(#E1E3E7, #1A1E23);
+  --on-div-3: light-dark(#161A22, #FDFDFE);
+  --div-4: light-dark(#B7947C, #5E412D);
+  --on-div-4: light-dark(#161A22, #FDFDFE);
+  --div-5: light-dark(#894700, #A66128);
+  --on-div-5: light-dark(#FDFDFE, #FDFDFE);
 }
