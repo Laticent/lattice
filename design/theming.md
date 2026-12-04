@@ -48,8 +48,8 @@ contains:
    the universal semantic palette + diagram overrides).
 3. A `:root` block defining color tokens used by `lattice.css` (surfaces,
    ink, accents, semantic signals).
-4. A `:root` block defining `--scheme-dark-*` tokens used by the `section.dark`
-   variant for cover/divider/closing slides on a dark canvas.
+4. The ramps (`--seq-1..9`, `--div-1..9` with their `--on-` inks, and `--seq-text-1..4`), built by
+   `node tools/curate-chart-solids.js --ramps`, never typed (spec/THEME-1.0.md §4.1).
 5. A `:root` block defining `--syntax-*` tokens for code-block syntax colors.
 6. A `:root` block defining `--c-*` tokens — the categorical palette
    (12-slot paired light/dark cycle, paired ink, structural stroke/line,
@@ -148,24 +148,9 @@ for the authoring contract.
 
 ### Dark variant (slide reskin)
 
-| Token | Role |
-|---|---|
-| `--scheme-dark-bg`, `--scheme-dark-bg-alt`, `--scheme-dark-border` | Surfaces |
-| `--scheme-dark-text-heading`, `--scheme-dark-text-body`, `--scheme-dark-text-display` | Ink |
-| `--scheme-dark-text-secondary` | Dark side of the secondary content tier |
-| `--scheme-dark-text-label`, `--scheme-dark-text-muted` | Label / chrome |
-
-These tokens are inputs to the surface tokens via `light-dark()` — see
-the [Dark mode](#dark-mode) section below. They also remain available
-directly for any layout (e.g. `section.title`) that wants the dark canvas
-regardless of the deck's color-scheme.
-
-## Dark mode
-
-The dark canvas is driven by the native CSS `color-scheme` cascade plus
-`light-dark()` resolution on the surface tokens. No engine plugins, no
-class-list surgery, no per-renderer logic — the same mechanism works in
-marp-cli, the lattice emulator, and the VS Code Marp preview.
+There are no separate dark tokens. Every surface and ink token is a `light-dark()` pair that carries its dark value
+inside it, so a `dark` slide (or a `-dark` theme, which flips `color-scheme`) resolves every pair to its dark side
+(spec/THEME-1.0.md §4.2). The `--scheme-dark-*` inputs that used to feed the pairs left with THEME 1.0.
 
 ### Authoring paths
 
@@ -388,24 +373,26 @@ character by setting the override hooks at `:root`, each a
 | `--pass-mark` / `--warn-mark` / `--fail-mark` | the light-face status FILLS (the dark face uses the ink); see `base.tokens.css` § STATUS, IN TWO JOBS |
 | `--on-cat` | the ink on a CATEGORY fill and the neutral: white (near-black on an `a11y-*` dark face) |
 | `--on-mark` | the ink on a STATUS fill where a theme curates no triplet: the same white as `--on-cat` in every shipped theme |
-| `--pass-on-mark` … `--mute-on-mark`, `--pass-edge-mark` … `--mute-edge-mark`, `--pass-vivid-edge-mark` … `--info-vivid-edge-mark` | THE STATUS TRIPLET: the ink on each status fill and its border. A brand theme sets them: on light its paper and the fill itself, on dark the one ink `--on-mark` and the status ink `--X`; unset, they default to `--on-mark` and the status ink `--X` (engineering/decisions/2026-11-16-status-triplets.md; solve with `node tools/curate-status-triplets.js`) |
+| `--on-pass-mark` … `--on-mute-mark`, `--pass-edge` … `--mute-edge`, `--pass-vivid-edge` … `--info-vivid-edge` | THE STATUS TRIPLET: the ink on each status fill and its border. A brand theme sets them: on light its paper and the fill itself, on dark the one ink `--on-mark` and the status ink `--X`; unset, they default to `--on-mark` and the status ink `--X` (engineering/decisions/2026-11-16-status-triplets.md; solve with `node tools/curate-status-triplets.js`) |
 
 The `var()` indirection means a theme always wins, and it need only set the
 slots it wants to flavor.
 
 ### The two ramps (`--seq-N`, `--div-N`)
 
-Every base palette declares two five-step ramps, each step a real color and the ink that reads on it, so
-nothing mixes at render time (`engineering/decisions/2026-11-27-token-system-1-0.md` §8.2):
+Every base palette declares two nine-step ramps, each step a real color and the ink that reads on it, a "no data"
+fill for each, and four text tiers, so nothing mixes at render time (spec/THEME-1.0.md §4.1; token note §9.12):
 
 | Tokens | What it is |
 |---|---|
-| `--seq-1` … `--seq-5`, `--on-seq-1` … `--on-seq-5` | the sequential ramp, low to high: the heatmap's five stops exactly as it paints them, and the ink solved for each |
-| `--div-1` … `--div-5`, `--on-div-1` … `--on-div-5` | the diverging scale: 1 and 5 are two of the palette's own category solids (the first, and the one farthest from it, seen through an a11y palette's own condition), 3 is the heatmap's neutral, 2 and 4 the halfway mixes |
+| `--seq-1` … `--seq-9`, `--on-seq-1` … `--on-seq-9` | the sequential ramp, near the page to deep, and the ink solved for each step; the heatmap paints 1, 3, 5, 7, 9 |
+| `--div-1` … `--div-9`, `--on-div-1` … `--on-div-9` | the diverging ramp: 1 the negative end, 9 the positive end, 5 the neutral middle. The ends are two real hues of the palette's own (two categories, else its fail and pass marks), never a gray, at one chroma; mirrored steps stand apart. A palette with no two hues (the grayscale a11y set, the print band) gets the lightness ramp: light below the middle, dark above it |
+| `--seq-empty`, `--div-empty` | each ramp's "no data" fill: a map's land and a heatmap's empty cell. Every step clears its ramp's empty fill by 1.25:1; `--div-empty` clears the page by 1.15:1. A component never signals "no data" by color alone: the map and the heatmap draw a dotted edge on it |
+| `--seq-text-1` … `--seq-text-4` | the ramp's hue as words on the page (a word cloud's weights), 4.5:1 on `--bg` and `--bg-alt` |
 
-`node tools/curate-chart-solids.js` writes them once into a marked `RAMPS` block; it leaves a palette that already
-has one alone unless you pass `--ramps`, so a hand-tuned step stays tuned. `cat-ramps.test.js` holds every step's
-ink at 4.5:1, the sequential steps climbing away from the slide, and the diverging middle nearest the slide.
+One algorithm builds them all (`lib/theme/ramps.js`), and `node tools/curate-chart-solids.js --ramps` commits the hex
+into a marked `RAMPS` block (the print band: `tools/derive-chart-cat-ink.js`). Never hand-edit a step:
+`test/unit/palette/ramps.test.js` holds every property and that the block is what the algorithm builds.
 
 **The per-theme curation rationale — the shared "port categoricals, reuse
 status" recipe, and how each curated theme expresses it on its own
@@ -635,8 +622,7 @@ Then, in order of impact:
    decorative half now has its own token, `--muted-mark`, at the 3:1
    graphical floor — so a rule, hairline or empty mark reads `--muted-mark`
    and anything with glyphs in it reads `--text-muted`. Author both as
-   `light-dark()` pairs (`--text-muted` → `var(--scheme-dark-text-muted)`,
-   `--muted-mark` → `var(--scheme-dark-muted-mark)`) so the dark variant
+   `light-dark()` pairs, each carrying its dark value, so the dark variant
    resolves automatically. `checkMutedTierFloors` gates both floors; run
    `node tools/contrast-audit.js` to verify. It also gates a CEILING on the two
    quiet TEXT tiers — `--text-muted` and `--text-secondary` must each sit at
@@ -655,8 +641,8 @@ Then, in order of impact:
 6. **Diagram colors**: nothing to declare. Mermaid aliases the core roles
    (`engineering/mermaid.md` §Colors); override a `--mermaid-*` token only to
    tune your diagrams.
-7. **Dark-variant tokens** (`--scheme-dark-bg`, `--scheme-dark-text-*`, etc).
-   Consumed by every `light-dark()` pair above and by `section.dark`.
+7. **Ramps** (`--seq-N`, `--div-N`, `--seq-text-N`): run
+   `node tools/curate-chart-solids.js --ramps`; never type them.
 8. **Semantic signals** (`--pass`, `--fail`, `--warn`). Usually the same
    green/red/amber across palettes; override if your brand specifies.
 

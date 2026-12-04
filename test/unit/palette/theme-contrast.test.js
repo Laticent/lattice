@@ -314,7 +314,7 @@ describe('theme-contrast', () => {
       return map;
     };
 
-    test('a 143-token map of color-mix() does NOT return ok:true', () => {
+    test('a 144-token map of color-mix() does NOT return ok:true', () => {
       const map = allOklch();
       // 107 when the note measured it; 108 since `--seq-500` joined the contract
       // (the sequential ramp's anchor — the base's `var(--accent)` fallback is
@@ -332,10 +332,12 @@ describe('theme-contrast', () => {
       // ink (the five `--X-solid-edge` out); 118 since Mermaid's colors left the theme for the plugin's own
       // aliases (`--diagram-stroke`/`-line`/`-accent-warm`, the six containment tokens and
       // `--diagram-critical` out; token system 1.0, #3562); 142 since THEME 1.0 required chart slots 9-12 and the two
-      // ramps (`--seq-N`, `--on-seq-N`, `--div-N`, `--on-div-N`; T7); 143 since `--on-cat` split from `--on-mark` (T6). The count is pinned deliberately: it is the
+      // ramps (`--seq-N`, `--on-seq-N`, `--div-N`, `--on-div-N`; T7); 143 since `--on-cat` split from `--on-mark` (T6); 142 since THEME 1.0's ramps took nine steps and four text tiers (+30) and the
+      // heatmap's ten stop tokens, `--seq-500` and the ten `--scheme-dark-*` left (-21), and the status inks and edges
+      // were renamed (no count change); 144 since each ramp named its "no data" fill (`--seq-empty`, `--div-empty`). The count is pinned deliberately: it is the
       // tripwire for the map silently SHRINKING, which is what would make the
       // "nothing was measured" finding unreproducible.
-      assert.equal(Object.keys(map).length, 143, 'the full contract, as the note measured it');
+      assert.equal(Object.keys(map).length, 144, 'the full contract, as the note measured it');
       for (const level of ['gate', 'full']) {
         const a = auditBoth(map, { level });
         assert.equal(a.ok, false, `${level}: an unreadable palette must not report AA`);

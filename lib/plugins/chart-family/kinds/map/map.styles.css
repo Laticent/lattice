@@ -3,23 +3,20 @@
  *
  * The kernel (map.transform.js) emits a <div class="map-figure"> holding an
  * SVG basemap (one <path> per region) and a legend (swatch · name · value).
- * All color lives here so the kernel stays palette-blind: choropleth regions
- * carry a `--mix` percentage and ride a single-hue ramp off --chart-cat-1-hue;
+ * All color lives in the theme so the kernel stays palette-blind: a choropleth
+ * region carries its class as `data-ramp` (1..9) and paints that step of the
+ * theme's sequential ramp, `--seq-N` (THEME 1.0 §4.1; nothing here mixes a color);
  * highlight regions carry a `--region-hue` var-reference into a --catN slot;
  * unnamed regions take the neutral base fill. Unlayered like every other
  * component file (broad @layer activation is blocked — see cascade.md). */
 
 :is(section.map, figure.chart-frame) .map-figure {
-  /* The neutral fill an unnamed region takes — and the ANCHOR the choropleth
-   * ramp mixes the hue into, so every valued region reads as "neutral + N%
-   * hue". That keeps the ramp monotonic ABOVE the neutral in both light and
-   * dark: a low value can never sink darker than an empty region the way a
-   * mix-toward-`--bg` ramp does on a dark canvas. */
-  --map-base: var(--div-3, light-dark(#E6E7EA, #020203)); /* the theme's ramp neutral: 16% of --muted-mark over --bg, solved once (T5) */
-  /* THE RAMP'S HUE AND INK: a sequential ramp rides one hue, the first category unless a palette names another with
-   * --ramp-hue / --ramp-ink. Carbone does: its chart cycle leads with blue so a chart's "no status" does not read as
-   * on track (#3360 D2), and its ramps keep the green they were tuned for. The finishes' ramp rules read these too. */
-  --chart-ramp-hue: var(--ramp-hue, var(--chart-cat-1-hue, light-dark(#0053B3, #2B73D6)));
+  /* The land an unnamed region takes: the sequential ramp's "no data" fill, `--seq-empty` (16% of the muted mark over
+   * the page, curated by tools/curate-chart-solids.js). Every --seq-N clears it by 1.25:1 (lib/theme/ramps.js), so
+   * the faintest class never sinks into the land. A diverging map's land is `--div-empty` (the rule below). */
+  --map-base: var(--seq-empty, light-dark(#E6E7EA, #020203));
+  /* THE RAMP'S EDGE INK, for the one finish that draws a region's edge in it (etch): the first category's ink unless
+   * a palette names another with --ramp-ink. An edge, not a ramp step. */
   --chart-ramp-ink: var(--ramp-ink, var(--chart-cat-1-ink, light-dark(#0053B3, #2B73D6)));
   width: 100%;
   height: 100%;
@@ -32,8 +29,7 @@
   /* Also define --map-base on the SVG itself (not just .map-figure): Read·Article
    * re-hosts the bare .map-svg outside .map-figure, so the choropleth/neutral
    * regions need the base anchor on an ancestor that survives the re-host. */
-  --map-base: var(--div-3, light-dark(#E6E7EA, #020203)); /* the theme's ramp neutral: 16% of --muted-mark over --bg, solved once (T5) */
-  --chart-ramp-hue: var(--ramp-hue, var(--chart-cat-1-hue, light-dark(#0053B3, #2B73D6)));
+  --map-base: var(--seq-empty, light-dark(#E6E7EA, #020203));
   --chart-ramp-ink: var(--ramp-ink, var(--chart-cat-1-ink, light-dark(#0053B3, #2B73D6)));
   min-width: 0;
   /* Width-driven (a world map is wide-short): FILL the 70% canvas zone so the
@@ -75,13 +71,49 @@
   stroke-linejoin: round;
 }
 
-/* Choropleth — one sequential ramp off --chart-ramp-hue (the first category unless the palette names another), mixed into the neutral
- * base (--map-base) so low values read as a faint tint of the hue OVER the
- * empty fill, never below it. The kernel sets --mix (a color-mix percentage)
- * per region: low → faint hue, high → saturated. Low→high on the ramp. */
-:is(section.map, figure.chart-frame) .map-region--on {
-  fill: color-mix(in oklab, var(--chart-ramp-hue) var(--mix), var(--map-base));
+/* NO DATA, never by color alone (spec/THEME-1.0.md §4.1). On a choropleth and a diverging map, a region with no row is
+ * a region nobody measured, and the kernel stamps it `map-region--empty` with the ramp it sits on (`data-empty`). It
+ * keeps the land fill of its ramp (`--seq-empty`, `--div-empty`) and trades the solid edge for a DOTTED one in the
+ * muted ink, the heatmap's empty-cell mark: it survives grayscale, print and every CVD palette, where a fill alone
+ * would be one more lightness among the ramp's. A highlight map's unnamed land is the ground of a set, not a missing
+ * value, so it keeps the solid edge. The dash is in CSS px: the family rule's `vector-effect: non-scaling-stroke`
+ * re-scopes the dash array with the width. */
+:is(section.map, figure.chart-frame) .map-region--empty {
+  stroke: var(--muted-mark);
+  stroke-dasharray: 1 1.5;
 }
+:is(section.map, figure.chart-frame) .map-region--empty[data-empty="div"] { fill: var(--div-empty); }
+
+/* Choropleth — the theme's sequential ramp, one step per class. The kernel stamps each named region's class as
+ * `data-ramp` (1..9, equal intervals over the map's range; map.transform.js `rampClass`) and these rules paint that
+ * step. A chart finish repaints a step as another step (its step table, chart-family.styles.generated.css). One rule
+ * per step, because `attr()` cannot feed a custom property in any shipped engine. */
+:is(section.map, figure.chart-frame) .map-region--on[data-ramp="1"] { fill: var(--seq-1); }
+:is(section.map, figure.chart-frame) .map-region--on[data-ramp="2"] { fill: var(--seq-2); }
+:is(section.map, figure.chart-frame) .map-region--on[data-ramp="3"] { fill: var(--seq-3); }
+:is(section.map, figure.chart-frame) .map-region--on[data-ramp="4"] { fill: var(--seq-4); }
+:is(section.map, figure.chart-frame) .map-region--on[data-ramp="5"] { fill: var(--seq-5); }
+:is(section.map, figure.chart-frame) .map-region--on[data-ramp="6"] { fill: var(--seq-6); }
+:is(section.map, figure.chart-frame) .map-region--on[data-ramp="7"] { fill: var(--seq-7); }
+:is(section.map, figure.chart-frame) .map-region--on[data-ramp="8"] { fill: var(--seq-8); }
+:is(section.map, figure.chart-frame) .map-region--on[data-ramp="9"] { fill: var(--seq-9); }
+
+/* Diverging (`map diverging`) — the theme's diverging ramp, one step per class. The kernel stamps each named region's
+ * class as `data-div` (1..9: 1 the negative end, 5 the neutral middle, 9 the positive end; symmetric equal intervals
+ * around zero, shared/diverging.js `divStep`) and these rules paint that step. A finish repaints a step through its
+ * diverging step table, which never crosses the middle (chart-family.styles.generated.css).
+ *
+ * A region at the center (`--div-5`) and a region with no row (`--div-empty`, dotted) are two fills and two edges:
+ * the middle stands 1.25:1 off the empty land (lib/theme/ramps.js). */
+:is(section.map, figure.chart-frame) .map-region--div[data-div="1"] { fill: var(--div-1); }
+:is(section.map, figure.chart-frame) .map-region--div[data-div="2"] { fill: var(--div-2); }
+:is(section.map, figure.chart-frame) .map-region--div[data-div="3"] { fill: var(--div-3); }
+:is(section.map, figure.chart-frame) .map-region--div[data-div="4"] { fill: var(--div-4); }
+:is(section.map, figure.chart-frame) .map-region--div[data-div="5"] { fill: var(--div-5); }
+:is(section.map, figure.chart-frame) .map-region--div[data-div="6"] { fill: var(--div-6); }
+:is(section.map, figure.chart-frame) .map-region--div[data-div="7"] { fill: var(--div-7); }
+:is(section.map, figure.chart-frame) .map-region--div[data-div="8"] { fill: var(--div-8); }
+:is(section.map, figure.chart-frame) .map-region--div[data-div="9"] { fill: var(--div-9); }
 
 /* Categories (a set, not a magnitude): each named region is its category SOLID, the same flat color a pie wedge or
  * a bar of that category wears (chart-family.styles.css § THE SOLID TIER). The kernel sets --region-hue to the
@@ -93,7 +125,7 @@
 /* ── Legend ───────────────────────────────────────────────────────────────
  * The key is now SVG-native (legend-svg-key.js → `.chart-key-*`, styled in
  * lib/plugins/chart-family/chart-family.styles.css): the kernel emits swatch <rect>s whose fills
- * mirror the region fills (highlight hue / choropleth ramp), group headings as
+ * mirror the region fills (highlight hue / choropleth step), group headings as
  * `.chart-key-head` rows, and unmatched names as a hollow `?` chip. The old HTML
  * `.map-legend` / `.map-swatch` rules are retired with it; the `.map-region-*`
  * fills below are unchanged. See 2026-06-13-svg-native-legend.md. */

@@ -787,8 +787,8 @@ state, `--chart-catN-ink` stays as it is). Pixels do not move; the before/after 
   curated). §9.9 called it near-equal to `--cat-N-ink`; measured, 12 of 12 slots differ in all 14 brand palettes
   (ardesia slot 1, `#3B5B6F`/`#799BB1` against `#00577D`/`#B6D1E2`; onyx's chart text is the solid's red, its
   `--cat-1-ink` a gray), equal in the four a11y palettes. It is not in the crosswalk.
-- **Held for the owner: four registry rows that fold two tokens** (spec §4.1 says so). Measured on the tree, 18 palettes
-  × 2 faces:
+- **Held for the owner: four registry rows that fold two tokens** (spec §4.1 says so; three settled since, in **The
+  ramps**, below). Measured on the tree, 18 palettes × 2 faces:
   - `--mute` family → `--muted`: `--mute-mark` would become the existing `--muted-mark`, which differs in 36 of 36
     readings (ardesia light `#5C6568` against `#757572`); `--muted` is also the docs site's own shadcn token.
   - The status inks and edges (`--pass-on-mark` → `--on-pass-mark`, `--pass-edge-mark` → `--pass-edge` …) are pure
@@ -798,6 +798,55 @@ state, `--chart-catN-ink` stays as it is). Pixels do not move; the before/after 
     mechanism (a forced-dark slide reads `--bg` under `color-scheme: dark` instead of a second token).
   - `--seq-500` and `--heatmap-step*` → `--seq-N`: `--seq-500` equals no `--seq-N` in 36 of 36 readings (ardesia light
     `#1F1F1F` against `--seq-3` `#8496A1`); the heatmap steps are percentages the finishes still read (§9.10).
-- **Out of scope:** the ramp inks' and the plugins' names, already settled.
+- **Out of scope:** the plugins' names, already settled.
+
+**The ramps (2026-12-04, the owner's rulings on #3562: "the one and only sequence is the source for map, heatmap and
+any others"; "recreate the seq … 10/10, exceptional contrast, a sustainable contract").** The ramp is `--seq-N`,
+`--on-seq-N` and `--seq-text-N` (with `--div-N` / `--on-div-N`), and one rule governs it: **components choose a step;
+colors come only from theme tokens; no render-time color math** (spec §4.1).
+
+- **Nine steps,** ColorBrewer's ceiling for a classed scale (Brewer and Harrower, 2003). `--seq-1..9`, `--div-1..9` (5
+  the neutral middle), a "no data" fill per ramp (`--seq-empty`, `--div-empty`), and four text tiers `--seq-text-1..4`.
+- **One algorithm, every palette** (`lib/theme/ramps.js`; `tools/curate-chart-solids.js --ramps` is the one place it runs
+  for a shipped palette and commits the hex; `lib/theme/derive.js` runs it for a generated theme). Held as properties by
+  `test/unit/palette/ramps.test.js`, each with a failing arm: L strictly monotone and evenly spaced, near the page to
+  deep (light) or near the dark page to bright (dark), in the ramp hue (`--ramp-hue`, else `--cat-1`), chroma on one
+  arc (`chromaArc`) capped at C 0.16 and reduced, never clipped, at the sRGB edge; neighbors 0.04 OKLab apart; step 1
+  off the page and the empty cell; the deep end 3:1 on the page; each step's ink at 4.5:1 and at 7:1 wherever black or
+  white could reach it, the theme's own heading ink first, solved along its hue (and tinted toward the ramp hue when
+  that costs no contrast) only where needed; the order intact under deuteranopia, protanopia and tritanopia; the
+  diverging halves symmetric in L (the lightness ramp: one monotone order); every step 1.25:1 off its empty fill;
+  mirrored steps 0.08 apart. The text tiers clear 4.5:1 on `--bg` and `--bg-alt`, the top one 7:1. The print
+  band is built the same way on the print page. The a11y palettes' ramp hue is a gray, so their sequential ramps are
+  luminance-only, which is their documented purpose; their diverging ramps take the status hues each one keeps.
+- **The diverging and "no data" rulings (2026-12-04, the owner's review of the ramp sheets).** (1) *The ends are hues.*
+  Onyx's farthest category was achromatic, so its gain side painted gray. `divergingEnds` now takes only a category
+  whose OKLCH chroma, seen through the palette's condition, is at least `HUE_FLOOR` (0.04): the low end is the first
+  such category, the high end the one farthest from it as the ramp paints the pair, measured as the least OKLab distance
+  across normal vision and the three dichromacies (a colorblind palette: its own condition). With fewer than two such
+  categories it takes the theme's fail and pass marks (the a11y CVD palettes: their categories are grays by design);
+  with neither, the lightness ramp (a11y-achromatopsia, the print band). Both halves paint one chroma, the lower end's,
+  held to 0.12..0.16, so a gain and a loss read equally strong. (2) *Two empty tokens.* `--seq-empty` is the land every
+  palette painted, kept exactly; `--div-empty` is that land lifted to 1.15:1 off the page where it sat closer (the dark
+  faces of onyx, the a11y set, ardesia, burgundy and mustard). `--div-5` is a value at the center, moved off the land by
+  the low-end floor, no longer the empty fill. A component never signals "no data" by color alone: the heatmap's empty
+  cell keeps its dotted edge and a magnitude map's unnamed region gains one. (3) *Mirrored steps* (k and 10 − k) stand
+  0.08 OKLab apart under the palette's own condition; where there is no hue, the lightness ramp runs light below the
+  middle and dark above it, so they differ in L (the a11y palettes' and the print band's halves had been identical
+  grays). (4) *The low-end floor:* every step clears its ramp's empty fill by 1.25:1 on both faces (onyx dark's step 1
+  had read 1.14:1). Rules 2 and 4 are gate rows (`contrast-empty`, spec §4.3 Rule 3); all four are properties in
+  `ramps.test.js`, each with a failing arm.
+- **Readers.** The map classes a value into nine equal intervals (`rampClass`) and stamps `data-ramp`; the heatmap
+  classes into five quantile stops and stamps the odd steps (1, 3, 5, 7, 9); the word cloud's gradient reads
+  `--seq-text-4..1`. Each paints `--seq-N` under `--on-seq-N`.
+- **The finishes map a step to a step** (`STEP_TABLE`, tools/build-chart-finish-css.js): pigment the identity; etch
+  1,2,2,3,3,4,4,5,5 (a heatmap's stops on 1-5); tone 2,3,3,4,5,5,6,6,7 (on 2,3,5,6,7). A map's classes merge pairwise
+  under etch and tone by design; a heatmap's stops never merge. `chart-finish: tone ink` and `tone accent` no longer
+  recolor a ramp: it paints the theme's one sequence.
+- **Retired:** `--heatmap-step1..5` and their `-ink` (and the print band's), `--mix`, the base's `--seq-50..900` and
+  their poles, the ten `--scheme-dark-*` (each theme's dark values now sit inside its `light-dark()` pairs; spec §4.2),
+  and `--seq-500` → `--seq-text-1`. Renamed: `--X-on-mark` → `--on-X-mark`, `--X-edge-mark` → `--X-edge`,
+  `--X-vivid-edge-mark` → `--X-vivid-edge` (pass, warn, fail, info, mute; crosswalk `PAIRS_1_0`). The `--mute` row is
+  still held.
 - **The release check.** `test/unit/spec/theme-conformance.test.js` ("spec/THEME-1.0.md §4.1 names exactly the tokens the
   code requires") fails when `REQUIRED_TOKENS` and the §4.1 table disagree, marks included; it runs in `npm test`.

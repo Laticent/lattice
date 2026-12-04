@@ -34,7 +34,8 @@ Use when the question is 'where does this concentrate', not 'how do these compar
 - A blank cell is a crossing nobody measured, and paints as one. That is the normal case for a ragged matrix, not an authoring error.
 - Up to 12 columns and 10 rows. Past that the cells stop carrying a readable value; consolidate a long tail rather than shrinking the grid.
 - One unit across the whole matrix. The affix is read from the values and printed once in the description.
-- **Values are binned into five tones, so near-equal cells share one.** The ramp is quantized rather than continuous — that is what lets the printed value keep AA contrast on every palette. The bands are cut at the matrix's own quantiles, so a skewed table still uses the whole ramp, but tone is not linear in value: the number in the cell is exact, the tone is a band. If a reader has to tell two close values apart by color, the comparison belongs on an axis.
+- **Values are binned into five tones, so near-equal cells share one.** The ramp is quantized rather than continuous — that is what lets the printed value keep AA contrast on every palette: each tone is a step of the theme's nine-step ramp (steps 1, 3, 5, 7 and 9) with the ink the theme measured on it. The bands are cut at the matrix's own quantiles, so a skewed table still uses the whole ramp, but tone is not linear in value: the number in the cell is exact, the tone is a band. If a reader has to tell two close values apart by color, the comparison belongs on an axis.
+- **`diverging` colors a signed matrix around zero, on all nine steps of the theme's diverging ramp.** The larger of the highest value and the lowest value's distance from zero sets the reach; the span from minus the reach to plus the reach is cut into nine equal classes, not quantiles, because the claim is the distance from zero. A cell within a ninth of the reach of zero paints the neutral middle (`--div-5`), a negative value paints toward `--div-1`, a positive one toward `--div-9`, and a −3 and a +3 sit on mirrored steps. All-positive data uses only the middle and the positive half. With `scale`, the key names each step a cell uses by the values it holds, positive end first. A label set does not name diverging steps yet: its keys are the five sequential bands. An empty cell takes the diverging ramp's own "no data" fill (`--div-empty`), which the middle clears by 1.25:1, and keeps its dotted edge, so a cell at zero and a cell nobody measured never read alike.
 - The band key is OPT-IN. Add `scale` to the slide and the chart names each of the five ramp bands by the range of values that band actually holds. It sits beside the grid on a wide slide and under it on a squarer one, whichever leaves the grid larger.
 - To name the bands yourself, write a label set in an inline-code span above the table: `[{1, Cold}, {3, Warm}, {5, Hot}]`. The KEY IS THE RAMP STEP, 1 through 5 — not a value from your data. Name only the steps that carry meaning; the rest keep their derived range.
 - The ramp is cut at the matrix's own quantiles, so which step a value lands in depends on the whole matrix. If a step you named carries no cells, its label is dropped and the description says so — check the rendered key rather than assuming step 2 is 'the second-smallest value'.
@@ -86,6 +87,25 @@ Renders the band key beside the grid, naming each ramp step by the range of valu
 | Feb 2026 | 100 | 58 | 44 | 41 |
 | Mar 2026 | 100 | 71 | 59 | 55 |
 | Apr 2026 | 100 | 69 | 57 |  |
+```
+
+### `diverging`
+
+Colors a SIGNED matrix by sign around zero on the theme's diverging ramp — below zero one hue, above it the other, near zero the neutral middle; reach for it when the cells are a change or a variance and the question is which way each one moved.
+
+```markdown
+<!-- @meta{layout=heatmap, class=diverging scale} -->
+
+`Net revenue retention · change vs last year, points`
+
+## Retention fell in the mid-market and rose at the top.
+
+|  | Q1 | Q2 | Q3 | Q4 |
+| --- | --: | --: | --: | --: |
+| Enterprise | +4.1 | +5.2 | +6.0 | +6.8 |
+| Mid-market | -1.2 | -3.4 | -5.1 | -6.3 |
+| SMB | +0.4 | -0.6 | +1.8 | +2.2 |
+| Public sector | +2.5 | +0.3 | -0.2 | +3.1 |
 ```
 
 ## Universal modifiers

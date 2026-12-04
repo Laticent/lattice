@@ -209,8 +209,10 @@ describe('check-ownership', () => {
       for (const n of RETIRED_TOKEN_NAMES) {
         assert.ok(n.startsWith('--'), `retired name ${n} must be a --prefixed token`);
       }
+      // `--dark-bg` is not here: the `--dark-*` → `--scheme-dark-*` pairs left the crosswalk with THEME 1.0's ramps,
+      // whose `--scheme-dark-*` targets were dropped (lib/tokens/crosswalk.js), so an author's own `--dark-bg` is free.
       for (const n of ['--c1-light', '--c12-dark', '--c-stroke', '--c-ink-light',
-        '--c-warm-light', '--bg-dark', '--dark-bg', '--scale-500']) {
+        '--c-warm-light', '--bg-dark', '--scale-500', '--seq-500', '--pass-on-mark', '--pass-edge-mark']) {
         assert.ok(RETIRED_TOKEN_NAMES.has(n), `expected ${n} to be retired`);
       }
       // the deliberately-kept names must NOT be retired

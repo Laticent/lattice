@@ -53,10 +53,6 @@ const CONTRACT = [
   'accent-soft', 'on-accent', 'code-text',
   // semantic signals
   'pass', 'fail', 'warn', 'pass-bg', 'fail-bg', 'warn-bg',
-  // dark variant
-  'scheme-dark-bg', 'scheme-dark-bg-alt', 'scheme-dark-border', 'scheme-dark-text-heading',
-  'scheme-dark-text-body', 'scheme-dark-text-display', 'scheme-dark-text-secondary',
-  'scheme-dark-text-label', 'scheme-dark-text-muted',
   // highlight.js
   'syntax-comment', 'syntax-keyword', 'syntax-builtin', 'syntax-number',
   'syntax-constant', 'syntax-string', 'syntax-entity', 'syntax-type', 'syntax-variable',
@@ -64,12 +60,9 @@ const CONTRACT = [
   // categorical band scale (12 paired slots) + role tokens
   ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-pale`, `cat-${i + 1}-edge`]).flat(),
   'on-cat-pale', 'on-cat-edge',
-  // The sequential ramp's anchor. The other nine stops derive from it in
-  // lattice.css, so this is a curated seam and not an engine-derived tier: the
-  // base's `--seq-500: var(--accent)` fallback keeps a palette painting, but the
-  // dark --accent is near-white by design and the derived stops then land
-  // 1.08-1.90:1 apart (#1697). A palette owns its own anchor.
-  'seq-500',
+  // The ramps and the text tiers (spec/THEME-1.0.md §4.1): the engine declares none of them, so a palette owns all.
+  ...Array.from({ length: 9 }, (_, i) => [`seq-${i + 1}`, `on-seq-${i + 1}`, `div-${i + 1}`, `on-div-${i + 1}`]).flat(),
+  'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',
   // chart family
   'cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5',
   'cat-6', 'cat-7', 'cat-8', 'cat-neutral',

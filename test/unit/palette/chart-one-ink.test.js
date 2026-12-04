@@ -12,7 +12,7 @@
  *      shipped palette), and no rule re-points it;
  *   2. every category and the neutral sits on the far side of that ink: darker than a white ink, brighter than the
  *      near-black one the colorblind palettes wear on the dark face (how far, the 7:1 and 4.6:1 bars, is
- *      chart-solids.test.js). A STATUS fill sits on the far side of ITS OWN ink, `--X-on-mark` (THE STATUS TRIPLET,
+ *      chart-solids.test.js). A STATUS fill sits on the far side of ITS OWN ink, `--on-X-mark` (THE STATUS TRIPLET,
  *      engineering/decisions/2026-11-16-status-triplets.md): a brand palette's status ink is its paper on the light
  *      face, and on the dark one the one ink `--on-mark`, where its status fills are chart solids like its categories;
  *      a palette that curates no triplet keeps `--on-mark` on both faces, so for it nothing changed;
@@ -101,7 +101,7 @@ describe('one ink: every fill sits under the one ink', () => {
             if (lightInk ? L(c(t)) >= L(ink) : L(c(t)) <= L(ink)) bad.push(`--${t} is not on the far side of the ink`);
           }
           for (const t of fills) {
-            const own = resolve(`var(--${t.split('-')[0]}-on-mark, var(--on-mark))`, vars, mode);
+            const own = resolve(`var(--on-${t.split('-')[0]}-mark, var(--on-mark))`, vars, mode);
             if (L(own) > 0.5 ? L(c(t)) >= L(own) : L(c(t)) <= L(own)) bad.push(`--${t} is not on the far side of its own ink`);
           }
           assert.deepEqual(bad, []);
@@ -122,7 +122,7 @@ describe('one ink: each signal ring stands off the neighbor opposite it', () => 
           for (const s of ['warn', 'fail']) {
             const ring = c(`${s}-signal`);
             const fill = c(intensity === 'vivid' ? `${s}-mark-vivid` : `${s}-mark`);
-            const brightFill = L(fill) > L(resolve(`var(--${s}-on-mark, var(--on-mark))`, vars, mode));
+            const brightFill = L(fill) > L(resolve(`var(--on-${s}-mark, var(--on-mark))`, vars, mode));
             const r = contrast(ring, fill);
             const bg = contrast(ring, c('bg'));
             if (brightFill ? L(ring) >= L(fill) : L(ring) <= L(fill)) bad.push(`--${s}-signal is not at the opposite lightness to its fill`);

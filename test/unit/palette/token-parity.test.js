@@ -38,9 +38,6 @@ const CONTRACT = [
   'text-body', 'text-secondary', 'text-label', 'text-muted', 'muted-mark', 'accent',
   'accent-soft', 'on-accent', 'code-text',
   'pass', 'fail', 'warn', 'pass-bg', 'fail-bg', 'warn-bg',
-  'scheme-dark-bg', 'scheme-dark-bg-alt', 'scheme-dark-border', 'scheme-dark-text-heading',
-  'scheme-dark-text-body', 'scheme-dark-text-display', 'scheme-dark-text-secondary',
-  'scheme-dark-text-label', 'scheme-dark-text-muted', 'scheme-dark-muted-mark',
   'syntax-comment', 'syntax-keyword', 'syntax-builtin', 'syntax-number',
   'syntax-constant', 'syntax-string', 'syntax-entity', 'syntax-type', 'syntax-variable',
   'syntax-parameter', 'syntax-markup', 'syntax-punctuation',
@@ -48,12 +45,10 @@ const CONTRACT = [
   'on-cat-pale', 'on-cat-edge',
   // No Mermaid color: the Mermaid plugin aliases these roles itself (`--mermaid-*`,
   // lib/plugins/mermaid/mermaid.global.css), so a theme declares none (token system 1.0, #3562).
-  // The sequential ramp's anchor. Required despite the engine declaring a
-  // fallback (`--seq-500: var(--accent)`), because that fallback is the defect:
-  // a dark --accent is near-white on a near-black canvas by design, so the nine
-  // stops lattice.css derives from it collapse to 1.08-1.90:1 apart (#1697).
-  // Headroom is a property of the anchor, and only the palette can own it.
-  'seq-500',
+  // The ramps and the text tiers (spec/THEME-1.0.md §4.1): the engine declares none of them, so only the palette can
+  // own them. test/unit/palette/ramps.test.js holds their properties.
+  ...Array.from({ length: 9 }, (_, i) => [`seq-${i + 1}`, `on-seq-${i + 1}`, `div-${i + 1}`, `on-div-${i + 1}`]).flat(),
+  'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',
   'cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5',
   'cat-6', 'cat-7', 'cat-8', 'cat-neutral',
   // the status inks beyond the trio, and the one ink on every chart fill

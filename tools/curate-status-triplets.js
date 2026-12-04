@@ -510,12 +510,12 @@ function tokens(sol, facts) {
   // status ink.
   for (const s of ALL) {
     v[`${s}-mark`] = [sol.light.muted[s], sol.dark.muted[s]];
-    v[`${s}-edge-mark`] = [sol.light.muted[s], `var(--${s})`];
-    v[`${s}-on-mark`] = [facts.light.text, facts.dark.ink];
+    v[`${s}-edge`] = [sol.light.muted[s], `var(--${s})`];
+    v[`on-${s}-mark`] = [facts.light.text, facts.dark.ink];
   }
   for (const s of ['pass', 'warn', 'fail', 'info']) {
     v[`${s}-mark-vivid`] = [sol.light.vivid[s], sol.dark.vivid[s]];
-    v[`${s}-vivid-edge-mark`] = [sol.light.vivid[s], `var(--${s})`];
+    v[`${s}-vivid-edge`] = [sol.light.vivid[s], `var(--${s})`];
   }
   const r = rings(sol, facts);
   // What a mark ON a status solid steps toward, away from its ink: the ink is light on both faces, so black on both.
@@ -534,16 +534,16 @@ function audit(theme, facts, baseline, keep) {
     for (const [intensity, tok] of [['muted', (s) => `${s}-mark`], ['vivid', (s) => (s === 'mute' ? 'mute-mark' : `${s}-mark-vivid`)]]) {
       const fills = {};
       for (const s of ALL) {
-        const f = pick(tok(s), dark), ink = pick(`${s}-on-mark`, dark);
+        const f = pick(tok(s), dark), ink = pick(`on-${s}-mark`, dark);
         fills[s] = f;
-        if (!f || !ink) { bad.push(`${face} ${intensity} --${tok(s)} or --${s}-on-mark does not resolve`); continue; }
+        if (!f || !ink) { bad.push(`${face} ${intensity} --${tok(s)} or --on-${s}-mark does not resolve`); continue; }
         // Dark is a chart solid: 3:1 off the slide (its status-ink edge stands it off rows and cards), the one ink at 4.6:1.
         const grounds = dark ? [{ name: 'the slide', hex: bg }] : facts[face].surfaces(s, f);
         const floor = dark ? DARK_OFF_SLIDE : FILL_MIN;
         for (const x of grounds) if (cr(f, x.hex) < floor) bad.push(`${face} ${intensity} --${tok(s)} ${cr(f, x.hex).toFixed(2)}:1 against ${x.name} ${x.hex} (floor ${floor})`);
         const inkMin = dark ? CAT_DARK : INK_MIN;
-        if (cr(ink, f) < inkMin) bad.push(`${face} ${intensity} --${s}-on-mark ${cr(ink, f).toFixed(2)}:1 on its fill (floor ${inkMin})`);
-        if (dark && ink !== facts.dark.ink) bad.push(`dark --${s}-on-mark is ${ink}, not the one ink ${facts.dark.ink}`);
+        if (cr(ink, f) < inkMin) bad.push(`${face} ${intensity} --on-${s}-mark ${cr(ink, f).toFixed(2)}:1 on its fill (floor ${inkMin})`);
+        if (dark && ink !== facts.dark.ink) bad.push(`dark --on-${s}-mark is ${ink}, not the one ink ${facts.dark.ink}`);
       }
       if (TRIO.every((s) => fills[s]) && !separationOk(theme, intensity, face, fills, baseline, keep)) bad.push(`${face} ${intensity}: the trio keeps less than ${keep} of its recorded colorblind separation`);
       if (!dark && TRIO.every((s) => fills[s])) {
@@ -578,8 +578,8 @@ function audit(theme, facts, baseline, keep) {
       }
       // The light ink is the slide's paper: a hex copy of `--bg`, so a theme that later changes its slide must re-solve.
       if (!dark) for (const st of ['pass', 'warn', 'fail', 'info', 'mute']) {
-        const ink = pick(`${st}-on-mark`, false);
-        if (ink && bg && ink.toUpperCase() !== bg.toUpperCase()) bad.push(`light --${st}-on-mark is ${ink}, not the slide's paper ${bg}: re-solve`);
+        const ink = pick(`on-${st}-mark`, false);
+        if (ink && bg && ink.toUpperCase() !== bg.toUpperCase()) bad.push(`light --on-${st}-mark is ${ink}, not the slide's paper ${bg}: re-solve`);
       }
       // Deferred recedes: on light it is never the darkest of done, blocked and itself (the lowest priority, shouting).
       if (!dark && fills.mute && fills.pass && fills.fail && !(theme in SPREAD_EXEMPT)) {
@@ -593,7 +593,7 @@ function audit(theme, facts, baseline, keep) {
       const af = accentFloor(theme, face);
       for (const s of TRIO) if (fills[s] && facts[face].accent && oklabDistance(fills[s], facts[face].accent) < af) bad.push(`${face} ${intensity} --${tok(s)} sits ${oklabDistance(fills[s], facts[face].accent).toFixed(3)} from the accent (floor ${af})`);
       for (const s of ALL) {
-        const e = pick(intensity === 'vivid' && s !== 'mute' ? `${s}-vivid-edge-mark` : `${s}-edge-mark`, dark);
+        const e = pick(intensity === 'vivid' && s !== 'mute' ? `${s}-vivid-edge` : `${s}-edge`, dark);
         const want = dark ? pick(s, true) : fills[s];
         if (e !== want) bad.push(`${face} ${intensity} the edge of --${tok(s)} is not ${dark ? `its status ink --${s}` : 'the fill itself'} (${e} vs ${want})`);
       }
@@ -611,8 +611,8 @@ function audit(theme, facts, baseline, keep) {
   // SHADE: what a mark ON a status solid steps toward lies away from the status ink, so a chip or a critical band never
   // steps toward its own text (the red team's state-chart finding).
   for (const [face, dark] of [['light', false], ['dark', true]]) {
-    const shade = pick('status-shade-mark', dark), ink = pick('pass-on-mark', dark);
-    if (!shade || !ink) { bad.push(`${face} --status-shade-mark or --pass-on-mark does not resolve`); continue; }
+    const shade = pick('status-shade-mark', dark), ink = pick('on-pass-mark', dark);
+    if (!shade || !ink) { bad.push(`${face} --status-shade-mark or --on-pass-mark does not resolve`); continue; }
     if (cr(shade, ink) < 7) bad.push(`${face} --status-shade-mark ${shade} sits ${cr(shade, ink).toFixed(2)}:1 from the status ink ${ink}; it must step away from it (floor 7)`);
   }
   return bad;

@@ -58,10 +58,29 @@
  * cuoio negative bar painted a bronze edge around a teal fill. */
 :is(section.bar, figure.chart-frame) .bar-cat .bar-mark { stroke: var(--mark-ink, var(--chart-cat-1-ink)); }
 
-/* `diverging` encodes the SIGN, not the category, so it overrides the lane
- * rotation (higher specificity, and later in the file). Two hues far apart on
- * the wheel so the side a bar falls on is legible even at a glance — and blue /
- * rose rather than green / red, because "above plan" is not always good news
- * and a chart should not decide that for the author. */
-:is(section.bar, figure.chart-frame) .bar-signed .bar-up { stroke: var(--chart-cat-1-ink); }
-:is(section.bar, figure.chart-frame) .bar-signed .bar-down { stroke: var(--chart-cat-2-ink); }
+/* `diverging` encodes the SIGN, not the category, so it paints the theme's
+ * DIVERGING RAMP rather than a category: below zero `--div-2`, at or above it
+ * `--div-8` (the kernel stamps the step as `data-div`; shared/diverging.js
+ * `signStep`). The ramp's low end, `--div-1`, is the negative one, as an axis
+ * reads. The theme builds the two ends from the pair of its categories that
+ * stand farthest apart, so the side a bar falls on is legible at a glance,
+ * and no category is spent on a sign. A step is a flat fill with no edge, as
+ * a map region's or a heatmap cell's is: the step IS the color, and a second
+ * color around it would be one the ramp did not choose. The key swatch of a
+ * grouped diverging chart (a tornado) carries the same class and step, so it
+ * paints by the same rule. One rule per step, because `attr()` cannot feed a
+ * custom property in any shipped engine; a finish repaints a step through its
+ * diverging step table (chart-family.styles.generated.css).
+ *
+ * A FILL IN CSS IS RIGHT HERE, and only here: a diverging bar carries no
+ * gradient attribute (the kernel mints none for it), so nothing is thrown away. */
+:is(section.bar, figure.chart-frame) .bar-signed :is(.bar-up, .bar-down), :is(section.bar, figure.chart-frame) .chart-key-swatch.bar-mark--div { stroke: none; }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="1"] { fill: var(--div-1); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="2"] { fill: var(--div-2); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="3"] { fill: var(--div-3); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="4"] { fill: var(--div-4); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="5"] { fill: var(--div-5); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="6"] { fill: var(--div-6); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="7"] { fill: var(--div-7); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="8"] { fill: var(--div-8); }
+:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="9"] { fill: var(--div-9); }

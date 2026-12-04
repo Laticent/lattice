@@ -241,7 +241,7 @@ test('a slide canvas is 100% opaque in every theme', () => {
 	// The frame traces the slide's alpha: a see-through canvas would show the host through the
 	// slide and put the edge under it. The engine paints `section` with `--bg`, and the title /
 	// closing / divider panels with `--bg-inverse` (→ `--brand-canvas`); the dark scheme
-	// resolves `--bg` through `--scheme-dark-bg`. None of them may carry alpha.
+	// resolves `--bg` through its own `light-dark()` arm. None of them may carry alpha.
 	const TOKENS = /(?:^|[{;\s])--(bg|scheme-dark-bg|brand-canvas|bg-inverse|print-bg|print-bg-inverse)\s*:\s*([^;}]+)[;}]/gm;
 	const ALPHA = /transparent|#[0-9a-f]{4}\b|#[0-9a-f]{8}\b|rgba\(|hsla\(|\/\s*[\d.]+%?\s*\)|color-mix\([^)]*transparent/i;
 	const files = [...walk('themes'), ...walk('lib/base'), ...walk('lib/tokens')].filter((f) => f.endsWith('.css'));
@@ -254,6 +254,7 @@ test('a slide canvas is 100% opaque in every theme', () => {
 			if (ALPHA.test(value)) offenders.push(`${rel}: --${m[1]}: ${value.trim()}`);
 		}
 	}
-	assert.ok(seen > 40, `scanned the canvas tokens (${seen})`);
+	// 38 since the ten `--scheme-dark-bg` declarations folded into their themes' `--bg` pairs (THEME 1.0's ramps).
+	assert.ok(seen > 30, `scanned the canvas tokens (${seen})`);
 	assert.deepEqual(offenders, [], 'a theme gives the slide a see-through canvas');
 });

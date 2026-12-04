@@ -27,7 +27,7 @@ load-bearing; the review decides keep or drop).
 | `--text-display` `--text-heading` `--text-body` `--text-secondary` `--text-label` `--text-muted` | unchanged | CORE | already role names |
 | `--on-inverse-muted` | `--on-bg-inverse-muted` | CORE, optional | done T6: the core keeps it (owner); one theme declares it, the chrome falls back to `--text-muted` |
 | `--on-dark-primary` `--on-dark-secondary` `--on-dark-ghost` `--on-dark-watermark` | `--on-bg-inverse`, `--on-bg-inverse-secondary`, `-ghost`, `-watermark` | CORE, optional (`--on-bg-inverse`); helpers (the other three) | done T6: the core keeps `--on-bg-inverse` (owner); the engine defaults all four, and the three rungs are renamed with it so the family keeps one spelling, outside the spec |
-| `--scheme-dark-*` (10) | the dark half of their light names | FOLD, **held for the owner** (T6) | color mode is not a name (§3 rule 4); the values agree (0 of 180 differ), the readers' mechanism changes (token note §9.12) |
+| `--scheme-dark-*` (10) | the dark half of their light names | FOLD, done (token note §9.12, ramps): each theme writes the value inside its `light-dark()` pair; dropped from the spec and `REQUIRED_TOKENS`, `dropped-token` names it | color mode is not a name (§3 rule 4); the values agree (0 of 180 differ) |
 | `--bg-warm-mid` | — | dropped | done T6: no engine file read it; its one reader was each declaring theme's own `--accent-soft` dark arm (9 of 14), which now holds the value, so no pixel moves |
 
 ## Accent and brand
@@ -47,11 +47,11 @@ Five statuses: `pass` `warn` `fail` `info` `muted` (`mute` today; one word for d
 | `--pass` | `--pass` | CORE | the strong color |
 | `--pass-bg` | `--pass-bg` | CORE | pale background behind text |
 | `--pass-mark` | `--pass-mark` | CORE | the color of a graphic mark |
-| `--pass-on-mark` | `--on-pass-mark` | CORE, **held for the owner** (T6: its mute member waits on the mute row, §9.12) | ink on a surface is `--on-{surface}` |
+| `--pass-on-mark` … `--mute-on-mark` | `--on-pass-mark` … `--on-mute-mark` | CORE, done (token note §9.12, ramps; mute renamed in place, its row still held) | ink on a surface is `--on-{surface}` |
 | `--pass-vivid-mark` | `--pass-mark-vivid` | CORE, done T6 | variant after the role |
-| `--pass-edge-mark` `--pass-vivid-edge-mark` | `--pass-edge`, `--pass-edge-vivid` | CORE, **held for the owner** (T6, with `--pass-on-mark`) | |
+| `--pass-edge-mark` `--pass-vivid-edge-mark` (pass … info; mute has no vivid) | `--pass-edge`, `--pass-vivid-edge` | CORE, done (token note §9.12, ramps; the owner's brief named `--X-vivid-edge`) | an edge needs no `-mark` |
 | `--warn-signal-mark` `--fail-signal-mark` | `--warn-signal`, `--fail-signal` | CORE, done T6 | only the two exceptions carry a signal ring |
-| `--mute` `--mute-mark` `--mute-on-mark` `--mute-edge-mark` | `--muted`, `--muted-mark`, `--on-muted-mark`, `--muted-edge` | CORE, **held for the owner** (T6: `--mute-mark` would fold into the existing `--muted-mark`, a different color in 36 of 36 readings; §9.12) | one word: `muted` |
+| `--mute` `--mute-mark` `--on-mute-mark` `--mute-edge` | `--muted`, `--muted-mark`, `--on-muted-mark`, `--muted-edge` | CORE, **held for the owner** (T6: `--mute-mark` would fold into the existing `--muted-mark`, a different color in 36 of 36 readings; §9.12) | one word: `muted` |
 | `--muted-mark` (the de-emphasis tier, 52 readers) | `--muted-mark` | CORE | already the target spelling |
 | `--on-mark-shade` `--status-shade-mark` | unchanged | helpers | done T6: helpers, out of the spec (owner); `--on-mark` itself split, § Categories |
 
@@ -76,9 +76,12 @@ command center.
 
 | Today | 1.0 | Goes to | Why |
 |---|---|---|---|
-| `--heatmap-stepN` (percentages), `--heatmap-stepN-ink` | `--seq-N`, `--on-seq-N` (N 1–5) | CORE, **held for the owner** (T6: a fold; the finishes still read the percentages) | real colors, solver-written once and reviewed |
-| `--seq-500`, `--seq-pole-low` `--seq-pole-high`, `--ramp-hue` `--ramp-ink` | — | FOLD into `--seq-N`, **held for the owner** (T6: `--seq-500` equals no step in 36 of 36 readings; §9.12) | four spellings of one ramp today |
-| — | `--div-N`, `--on-div-N` (N 1–5, 3 the middle) | CORE | the diverging scale, new |
+| `--heatmap-stepN` (percentages), `--heatmap-stepN-ink` | `--seq-N`, `--on-seq-N` (N 1–9) | CORE, done (token note §9.12, ramps): dropped; the heatmap paints `--seq-1`, `-3`, `-5`, `-7`, `-9`, and the finishes map a step to a step | real colors, built by one algorithm (lib/theme/ramps.js) |
+| `--seq-500` | `--seq-text-1` | CORE, done (token note §9.12, ramps): the word cloud's text tiers are `--seq-text-1..4`, built with the ramp | text on the page is its own job |
+| `--seq-50` … `--seq-900` (base-derived), `--seq-pole-low` `--seq-pole-high` | — | dropped (token note §9.12, ramps) | no component computes a ramp color |
+| `--ramp-hue` `--ramp-ink` | unchanged | helpers: the algorithm's input hue (`--ramp-hue`) and etch's ramp edge (`--ramp-ink`) | |
+| — | `--div-N`, `--on-div-N` (N 1–9, 5 the middle) | CORE | the diverging scale, new |
+| `--div-5` as the empty cell | `--seq-empty`, `--div-empty` | CORE (token note §9.12, the "no data" ruling): one "no data" fill per ramp; `--seq-empty` keeps the old `--div-5` value exactly, `--div-empty` is lifted 1.15:1 off the page; `--div-5` is now only the diverging middle | a value at the center and a region nobody measured are two jobs |
 | `--risk-critical-keep` `--risk-critical-shade-keep` `--risk-critical-step-ink` | unchanged | helpers | done T6: helpers, out of the spec (owner); the chart family's file is still their natural home |
 
 ## Spectrum, code, plugins

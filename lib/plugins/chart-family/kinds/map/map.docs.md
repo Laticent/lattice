@@ -8,7 +8,7 @@
 
 **Tags** `metric` · `proportion` · `overview` · `visual`
 
-Use when the story is geographic — program reach, service territories, where the grants landed, the regions you operate in. Author a value per named region (full name, postal/ISO code, or a common alias); choropleth shades each region on a single-hue ramp (low→high), while `highlight` gives each named region its own categorical color. The default basemap is the **world** (Equal Earth projection); add `us` (or `usa`) for the US-states map. On the world map you can also name a continent, a bloc (`European Union`, `ASEAN`), or a stated category (`Global South`, `Global North`, `Global South — Africa`) and the kernel fills every member. Because the term is contested, two sourced views of the Global South ship: `Global South` (G77 + China) and `Global South — Brandt Line` (the 1980 North–South divide) — pick the framing your deck argues. Regions the basemap can't match are reported in the legend, never silently dropped.
+Use when the story is geographic — program reach, service territories, where the grants landed, the regions you operate in. Author a value per named region (full name, postal/ISO code, or a common alias); choropleth classes each region's value into one of nine equal-interval steps of the theme's sequential ramp (low→high), `diverging` classes a SIGNED value around zero on the theme's diverging ramp (negative one hue, positive the other, near zero the neutral middle), while `highlight` gives each named region its own categorical color. The default basemap is the **world** (Equal Earth projection); add `us` (or `usa`) for the US-states map. On the world map you can also name a continent, a bloc (`European Union`, `ASEAN`), or a stated category (`Global South`, `Global North`, `Global South — Africa`) and the kernel fills every member. Because the term is contested, two sourced views of the Global South ship: `Global South` (G77 + China) and `Global South — Brandt Line` (the 1980 North–South divide) — pick the framing your deck argues. Regions the basemap can't match are reported in the legend, never silently dropped.
 
 ## Agent contract
 
@@ -27,6 +27,7 @@ Use when the story is geographic — program reach, service territories, where t
 - **`world`.** The story spans multiple countries — program reach, service territories, grants — the default basemap, spelled out.
 - **`us`.** The story is entirely within the United States — swaps to the US-states basemap with insets.
 - **`highlight`.** The regions are a SET, not a ranked magnitude — membership matters (pilot states, regions served), not a gradient of values.
+- **`diverging`.** The values are SIGNED around zero (change, variance, net flow) and the story is which way each region moved and how far, not where the most is.
 - **`robinson`.** A more familiar, traditional-atlas world silhouette fits the deck's visual tone better than the default. Note this trades away area accuracy: Equal Earth (the default) is area-preserving by construction, so `robinson` is a LESS area-faithful compromise projection, not a more faithful one — pick it for the recognizable shape, not for improved area accuracy.
 - **`grouped`.** Whole blocs, continents, or categories should fill as one unit (European Union, ASEAN) rather than spelling out every member country.
 
@@ -39,6 +40,8 @@ Use when the story is geographic — program reach, service territories, where t
 
 - Region names resolve by full name, ISO/postal code, or common alias — the resolver accepts any mix, but picking one convention per chart keeps the legend readable.
 - Choropleth values must share one consistent unit/scale across all regions — the ramp maps low→high over the full authored range, so mixing e.g. raw counts and percentages skews the gradient.
+- **Values are classed into nine equal steps.** The range from the lowest value to the highest is cut into nine equal intervals, and each region paints its interval's step of the theme's ramp (`--seq-1` … `--seq-9`); the key shows each region's step. A single value (or all-equal values) paints the top step. Under `chart-finish: etch` or `tone`, two neighboring steps can share a color by design (etch keeps the quiet lower half, tone a banded middle); use the default `pigment` when every class must stay apart.
+- **`diverging` classes around zero, symmetrically.** The larger of the highest value and the lowest value's distance from zero sets the reach; the span from minus the reach to plus the reach is cut into nine equal classes, so a region within a ninth of the reach of zero paints the neutral middle (`--div-5`), a negative value paints toward `--div-1` and a positive one toward `--div-9`, and a −3 and a +3 sit on mirrored steps. All-positive data uses only the middle and the positive half. A region with no row is "no data": it stands on the diverging ramp's empty fill (`--div-empty`, which the middle clears by 1.25:1) under a dotted edge, the mark a choropleth's unnamed land carries too, so "no data" and "at zero" never read alike.
 
 ## When to use
 
@@ -118,6 +121,24 @@ Category fills instead of values.
 - Nigeria `West Africa`
 - India `South Asia`
 - Brazil `Latin America`
+```
+
+### `diverging` — diverging
+
+Signed values around zero on the theme's diverging ramp: below zero one hue, above it the other, near zero the neutral middle.
+
+```markdown
+<!-- @meta{layout=map, class=us diverging} -->
+
+## diverging colors each state by which way it moved.
+
+- California `+6.2`
+- Texas `+4.1`
+- Florida `+2.7`
+- New York `-0.3`
+- Illinois `-2.4`
+- Ohio `-4.8`
+- Michigan `-5.6`
 ```
 
 ### `robinson` — robinson

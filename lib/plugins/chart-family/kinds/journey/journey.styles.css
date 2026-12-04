@@ -37,16 +37,17 @@
  * ──────────────────────────────────────────────────────────────────── */
 
 :root {
-  /* Mood ramp — the theme's SEQUENTIAL RAMP, `--seq-1` (pain, faintest) to `--seq-5` (delight, strongest). Mood is a
+  /* Mood ramp — the theme's SEQUENTIAL RAMP at the odd steps, `--seq-1` (pain, faintest) to `--seq-9` (delight,
+   * strongest), the five the heatmap paints, so two neighboring moods sit two steps apart (THEME 1.0 §4.1). Mood is a
    * scale, not a category set and not a status, so it takes one hue: three unrelated hues read as three categories,
-   * and a green-amber-red ramp would read as pass/warn/fail. The theme solves the ramp once (tools/curate-chart-solids.js),
-   * so the journey reads five real colors instead of mixing its own (token system T5, #3562). The faint end can sit
+   * and a green-amber-red ramp would read as pass/warn/fail. The theme builds the ramp once (lib/theme/ramps.js),
+   * so the journey reads five real colors instead of mixing its own. The faint end can sit
    * under 3:1 on purpose: a face's expression and the mood number carry the value, the color is the redundant cue. */
-  --journey-mood-hue: var(--seq-5, light-dark(#1F60B8, #88A8D8));
-  --journey-mood-5: var(--seq-5, light-dark(#1F60B8, #88A8D8));
-  --journey-mood-4: var(--seq-4, light-dark(#4A7CC4, #6881A5));
-  --journey-mood-3: var(--seq-3, light-dark(#7197CF, #4A5B76));
-  --journey-mood-2: var(--seq-2, light-dark(#98B2D9, #2E384A));
+  --journey-mood-hue: var(--seq-9, light-dark(#1F60B8, #88A8D8));
+  --journey-mood-5: var(--seq-9, light-dark(#1F60B8, #88A8D8));
+  --journey-mood-4: var(--seq-7, light-dark(#4A7CC4, #6881A5));
+  --journey-mood-3: var(--seq-5, light-dark(#7197CF, #4A5B76));
+  --journey-mood-2: var(--seq-3, light-dark(#98B2D9, #2E384A));
   --journey-mood-1: var(--seq-1, light-dark(#BFCDE2, #141922));
   /* Paired INK for the mood scale (#1263): the mood as small TEXT on --bg (the heatmap's mood badge), where the
    * graphical ramp above can sit under AA. The theme's first category as text, `--cat-1-text`, gated at AA on both slide
@@ -123,11 +124,11 @@
  * grayscale cat-marks / ink surfaces. Keep in SYNC with the :root block above.
  * (Print-only; light/dark output is untouched.) */
 section.print.journey {
-  --journey-mood-hue: var(--seq-5, light-dark(#1F60B8, #88A8D8));
-  --journey-mood-5: var(--seq-5, light-dark(#1F60B8, #88A8D8));
-  --journey-mood-4: var(--seq-4, light-dark(#4A7CC4, #6881A5));
-  --journey-mood-3: var(--seq-3, light-dark(#7197CF, #4A5B76));
-  --journey-mood-2: var(--seq-2, light-dark(#98B2D9, #2E384A));
+  --journey-mood-hue: var(--seq-9, light-dark(#1F60B8, #88A8D8));
+  --journey-mood-5: var(--seq-9, light-dark(#1F60B8, #88A8D8));
+  --journey-mood-4: var(--seq-7, light-dark(#4A7CC4, #6881A5));
+  --journey-mood-3: var(--seq-5, light-dark(#7197CF, #4A5B76));
+  --journey-mood-2: var(--seq-3, light-dark(#98B2D9, #2E384A));
   --journey-mood-1: var(--seq-1, light-dark(#BFCDE2, #141922));
   /* Paired INK for the mood scale (#1263): the mood as small TEXT on --bg (the heatmap's mood badge), where the
    * graphical ramp above can sit under AA. One hue, like the ramp: the theme's first ink (`--cat-1-text`, gated at AA)

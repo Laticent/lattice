@@ -62,8 +62,8 @@ function checklistBlock(name) {
  *   1. Brand axis        — 3-5 hex anchors along one hue. Single source
  *                          of truth; drives accent, bg-inverse, spectrum.
  *   2. Surfaces / ink    — light-dark() pairs for bg, bg-alt, border,
- *                          text-* tokens. Edit the LIGHT side here; the
- *                          DARK side resolves to --scheme-dark-* below.
+ *                          text-* tokens. Edit BOTH sides here: each pair
+ *                          carries its dark value inline.
  *   3. Accent            — most-seen color after ink. Must clear 4.5:1
  *                          on --bg AND on --accent-soft.
  *   4. Categorical cycle  — --cat-1-pale..--cat-12-pale paired with
@@ -87,20 +87,13 @@ function checklistBlock(name) {
  *                          with node tools/curate-chart-solids.js. Verify
  *                          distinguishability with:
  *                            node tools/contrast-audit.js ${name}
- *   7. Dark-variant      — --scheme-dark-* tokens, the DARK side of every
- *                          light-dark() pair above.
- *   8. Semantic signals  — --pass / --fail / --warn. Usually inherit.
- *   9. Sequential ramp   — --seq-500, the anchor lattice.css derives the other
- *                          nine stops from (word-cloud gradient, heat/intensity
- *                          ramps). It is a light-dark() PAIR and only the LIGHT
- *                          arm tracks your brand automatically (it reads
- *                          var(--brand-accent)); the DARK arm is still indaco's
- *                          blue literal. Re-anchor it in YOUR hue at OKLab
- *                          L 0.68 — mid-range, because the stops travel toward
- *                          WHITE on a dark canvas and an anchor parked near
- *                          that pole leaves them nowhere to go. Then verify
- *                          where the stops LAND, not where the anchor sits:
- *                            node tools/composed-contrast.js ${name}
+ *   7. Semantic signals  — --pass / --fail / --warn. Usually inherit.
+ *   8. Ramps             — --seq-1..9, --div-1..9 (each with its --on- ink)
+ *                          and --seq-text-1..4 are BUILT, not authored: after
+ *                          the chart palette above, run
+ *                            node tools/curate-chart-solids.js --ramps
+ *                          and it writes them from your ramp hue (--ramp-hue,
+ *                          else --cat-1), pages and inks (lib/theme/ramps.js).
  *
  * The DIAGRAM OVERRIDES section in lattice.css consumes --diagram-*
  * by name, so per-diagram CSS picks up your values automatically.
@@ -123,14 +116,9 @@ function transformPalette(src, name) {
     [/The default Lattice palette — cool indigo\./,           'indigo description block'],
     [/This file is the canonical palette template/,           'canonical-template block'],
     [/\*\/\s*\n@import\s+'lattice'/,                          'header-to-@import boundary'],
-    // Checklist item 9 tells the author the ramp anchor's light arm tracks the
-    // brand by reference and its DARK arm is a literal they must re-anchor. That
-    // is a claim about this template's shape, so it is asserted rather than
-    // assumed: if indaco ever pairs the anchor differently — a second var(), a
-    // flat single value like carbone's — the instruction stops being true and
-    // the scaffolder should be revisited, not silently ship a wrong checklist.
-    [/--seq-500:\s*light-dark\(\s*var\(--brand-accent\)\s*,\s*#[0-9A-Fa-f]{3,8}\s*\)/,
-                                                              'sequential ramp anchor (--seq-500 light-dark pair)'],
+    // Checklist item 8 tells the author the ramps are built by the curation tool. That is a claim about this
+    // template's shape (it carries the tool's block), so it is asserted rather than assumed.
+    [/RAMPS — curated by tools\/curate-chart-solids\.js/,     'curated ramps block'],
   ];
   for (const [re, label] of checks) {
     if (!re.test(src)) {

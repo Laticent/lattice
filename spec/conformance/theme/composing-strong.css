@@ -2,6 +2,6 @@
 @import 'specimen';
 
 :root {
-  --bg: #ffffff;
+  --bg: light-dark(#ffffff, #04060a);
   --cat-4: #eeeeee;
 }

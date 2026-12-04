@@ -1072,13 +1072,29 @@ chart color one unless `chart-finish:` names a second word. `ink` draws every ch
 ink, so a chart reads as one ink in stepped shades, dark on a light slide and light on a dark one.
 `accent` draws it in the theme's accent. Either way the names and edges are drawn in the same
 color, which every built-in palette holds at 4.5:1 or better against the slide, in both modes, and
-the strongest step clears 3:1. Status colors keep their own hues, as under every finish.
+the strongest step clears 3:1. Status colors keep their own hues, as under every finish. A **ramp**
+(a map choropleth, a heatmap) keeps the theme's own sequence too: a source does not recolor it, so a
+map or a heatmap under `tone ink` or `tone accent` paints exactly what it paints under plain `tone`.
 
 | Second `chart-finish:` word | Token | Tone draws in |
 |---|---|---|
 | *(none)* | *(none)* | chart color one. **The default** (omit the word). |
 | `ink` | `chart-finish-ink` | the heading ink (`--text-heading`) |
 | `accent` | `chart-finish-accent` | the theme's accent (`--accent`) |
+
+**A ramp under a finish: a step table.** A map or a heatmap paints the theme's nine-step sequential
+ramp (`--seq-1` … `--seq-9`, THEME 1.0 §4.1), and a finish never mixes a color of its own: it maps a
+step to a step and paints that step under the ink the theme measured on it (`--on-seq-N`).
+
+| Finish | Step 1 … 9 paints | A heatmap's five stops (steps 1, 3, 5, 7, 9) paint | Its character |
+|---|---|---|---|
+| `pigment` | 1, 2, 3, 4, 5, 6, 7, 8, 9 | 1, 3, 5, 7, 9 | the full ramp, deep end included |
+| `etch` | 1, 2, 2, 3, 3, 4, 4, 5, 5 | 1, 2, 3, 4, 5 | the quiet lower half, under its doubled edge |
+| `tone` | 2, 3, 3, 4, 5, 5, 6, 6, 7 | 2, 3, 5, 6, 7 | banded: a lifted floor and a held top |
+
+A map has nine classes, so under `etch` and `tone` two neighboring classes share a step **by design**:
+the finish trades class resolution for its look, and the key shows the same merge, so nothing
+misreads. A heatmap's five stops never merge. Need every class apart on a map: use `pigment`.
 
 ```markdown
 ---
@@ -1593,8 +1609,8 @@ base.modifiers.css, "The slide's EDGE".
 **What sits behind the slide in a preview is the APP.** The frame's own `html, body` is
 `transparent` (`docs/src/playground/single-slide-render.ts`), and so is `iframe.live`
 (`docs/src/styles/landing.css`): an opaque fill there would make every slide a rectangle to
-the frame's filter. A slide's own canvas is always opaque — every theme's `--bg`,
-`--scheme-dark-bg`, `--brand-canvas` and `--bg-inverse` is a solid color, and
+the frame's filter. A slide's own canvas is always opaque — every theme's `--bg` (both
+faces), `--brand-canvas` and `--bg-inverse` is a solid color, and
 `test/unit/tools/slide-frame-hosts.test.js` fails on one that is not — so the only place
 the backdrop shows is the arc a rounded corner cuts away. Record:
 `engineering/decisions/2026-09-25-one-slide-frame.md`.

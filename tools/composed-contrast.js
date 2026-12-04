@@ -14,9 +14,9 @@
  *     hue can be re-tuned and gain nothing.
  *   · its `.split` / `.stacked` / `.three-col` cards put that band on ANOTHER
  *     own-hue tint (4–5% over `--bg-alt`), two own-hue layers deep.
- *   · `word-cloud gradient` paints `--seq-700/500/400` — stops the BASE derives
- *     from the palette's anchor in OKLab — as word fills. contrast-audit skips the
- *     `lattice` @import entirely, so it never sees a base-derived ink at all.
+ *   · `word-cloud gradient` paints `--seq-text-1..4` — the theme's text tiers —
+ *     as word fills. (Until THEME 1.0 the base derived them from an anchor, and
+ *     contrast-audit, which skips the `lattice` @import, never saw them at all.)
  *
  * That blind spot is the root cause this file exists to close. It was measured on
  * #1640, when the palette winning the cascade was still a proposal: five brand
@@ -186,16 +186,16 @@ const REGRESSION_EPSILON = 0.01;
 
 /**
  * One `.chart-status` pill as a scored surface: the status's flat fill (the base's `--X-mark`) under that status's own
- * ink `--X-on-mark` (THE STATUS TRIPLET; `--on-mark` on a theme that curates none), at AA 4.5:1 on both faces. `requires` pins the fill, the ink and the state's hue mapping in the component CSS, so a retune of any of
+ * ink `--on-X-mark` (THE STATUS TRIPLET; `--on-mark` on a theme that curates none), at AA 4.5:1 on both faces. `requires` pins the fill, the ink and the state's hue mapping in the component CSS, so a retune of any of
  * them reddens the gate instead of silently re-pointing what is measured. */
 const TRIO_STATES = ['pass', 'warn', 'fail'];
 /**
  * THE STATUS TRIPLET (engineering/decisions/2026-11-16-status-triplets.md): the ink ON a status solid is that status's
- * own, `--X-on-mark` (base default `--on-mark`, so a palette that curates none is scored exactly as before), held to AA
+ * own, `--on-X-mark` (base default `--on-mark`, so a palette that curates none is scored exactly as before), held to AA
  * 4.5:1 on both faces. The stricter floors an `a11y-*` palette keeps on its one ink (7:1 on the light face) are pinned
  * where they live, test/unit/palette/chart-solids.test.js.
  */
-const statusInk = (state) => `--${state}-on-mark`;
+const statusInk = (state) => `--on-${state}-mark`;
 const TRIPLET_MIN = 4.5;
 
 function pillStop(state) {
@@ -212,7 +212,7 @@ function pillStop(state) {
       /\.chart-status \{[^}]*background: var\(--chart-status-hue\);[^}]*color: var\(--status-on-ink\);/,
       new RegExp(`--chart-status-hue: var\\(--state-${state}-hue\\)`),
       [BASETOKENS, new RegExp(`--state-${state}-hue: var\\((?:--_state-${state}-hue, var\\()?--${state}-mark\\)`)],
-      [BASETOKENS, new RegExp(`--state-${state}-on-ink: var\\(--${state}-on-mark\\)`)],
+      [BASETOKENS, new RegExp(`--state-${state}-on-ink: var\\(--on-${state}-mark\\)`)],
       new RegExp(`--status-on-ink: var\\(--state-${state}-on-ink\\)`),
     ],
   };
@@ -363,23 +363,17 @@ const SURFACES = [
     src: REDLINE,
     requires: [/\.stacked\.stacked > \.cell-stage > blockquote:nth-of-type\(1\)\s*\{/],
   },
-  // ── word-cloud gradient · the base-derived sequential ramp as word fills ──
-  // The four stops the heat ramp paints, keyed off weight (>=4.5 / >=3.5 / >=2.5 /
-  // >=1.5). Measured on the component's own gallery slide the lower three render at
-  // 56px / 38.3px / 23.5px at weight 700 and the top tier larger still — WCAG large
-  // text on all four, so the bar is 3:1. The variant's `sizeSpread` is [14, 76], so a
-  // cloud whose weight->size mapping put a ramp tier under 18.66px would owe 4.5
-  // instead; no shipped deck does, and the sizes above are from a render rather than
-  // from the config. `--seq-900` joined the set with #1697, which moved the top tier
-  // off `var(--accent)` and onto the ramp — while that tier was a brand hue this
-  // gate could not score it as a ramp stop, and contrast-audit scores --accent
-  // against the canvas anyway.
-  ...['900', '700', '600', '500'].map((stop) => ({
-    id: `word-cloud/seq-${stop}`,
-    ctx: `word-cloud gradient: the --seq-${stop} word fill on the canvas`,
-    base: '--bg', groups: [], ink: `--seq-${stop}`, min: 4.5,
+  // ── word-cloud gradient · the theme's text tiers as word fills ──
+  // The four tiers the gradient paints, keyed off weight (>=4.5 / >=3.5 / >=2.5 / >=1.5): `--seq-text-4` … `-1`, the
+  // ramp hue as words (lib/theme/ramps.js `textTiers`, THEME 1.0 §4.1). Text, so 4.5:1 on the canvas: the >=1.5 tier
+  // can set below the 18.66px large-text threshold (`sizeFromWeight` reaches 18.2px), so it owes the full AA bar.
+  // test/unit/palette/ramps.test.js holds the rest (bg-alt, the top tier at 7:1, the order).
+  ...['4', '3', '2', '1'].map((tier) => ({
+    id: `word-cloud/seq-text-${tier}`,
+    ctx: `word-cloud gradient: the --seq-text-${tier} word fill on the canvas`,
+    base: '--bg', groups: [], ink: `--seq-text-${tier}`, min: 4.5,
     src: WORDCLOUD,
-    requires: [new RegExp(`return 'var\\(--seq-${stop}\\)'`)],
+    requires: [new RegExp(`return 'var\\(--seq-text-${tier}\\)'`)],
   })),
   // ── policy-recommendation · the stance badge, and the ask's label on its ground ──
   // A stance that is a status paints its badge as a status MARK: the status solid under the one ink
@@ -455,7 +449,7 @@ const SURFACES = [
       },
       {
         id: `kpi/${slug}-on-tile`, ctx: `${ctx}: the pill's 1px rim in the status edge against the tile (the chip's edge)`,
-        base: tile, groups: [], ink: `--${state}-edge-mark`, min: 3,
+        base: tile, groups: [], ink: `--${state}-edge`, min: 3,
         src: KPI, requires: [...shared, /\.lat-pill \{\s*box-shadow: 0 0 0 1px var\(--kpi-pill-rim, transparent\);/],
       },
     ];
@@ -521,7 +515,7 @@ const SURFACES = [
   ...['pass', 'warn', 'fail'].map((state) => ({
     id: `checklist/${state}-rim`,
     ctx: `checklist: the ${state} disc's rim (the status edge) on its --${state}-bg wash`,
-    base: '--bg', groups: [{ bg: `--${state}-bg` }], ink: `--${state}-edge-mark`, min: 3,
+    base: '--bg', groups: [{ bg: `--${state}-bg` }], ink: `--${state}-edge`, min: 3,
     src: CHECKLIST,
     requires: [
       new RegExp(`li\\.state\\.${state} \\{\\s*--state-color:var\\(--state-${state}-hue\\);[^}]*--state-edge:var\\(--state-${state}-edge\\);`),
@@ -658,7 +652,7 @@ const SURFACES = [
     ctx: 'risk-matrix .risk-key-marker[critical]: the key number on the critical band\'s fill',
     base: '--bg',
     groups: [{ bg: 'light-dark(color-mix(in oklab, var(--fail-mark-vivid) var(--risk-critical-shade-keep, 82%), var(--status-shade-mark)), color-mix(in oklab, var(--fail-mark-vivid) 82%, var(--status-shade-mark)))' }],
-    ink: '--fail-on-mark',
+    ink: '--on-fail-mark',
     min: 4.5,
     src: 'lib/plugins/chart-family/kinds/risk-matrix/risk-matrix.styles.css',
     requires: [

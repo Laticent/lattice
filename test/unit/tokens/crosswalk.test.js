@@ -30,12 +30,12 @@ describe('crosswalk transforms', () => {
     assert.doesNotMatch(out, /c1-light/);
   });
 
-  test('flipTheme respects token boundaries (c1 ≠ c10, dark-bg ≠ dark-bg-alt)', () => {
+  test('flipTheme respects token boundaries (c1 ≠ c10, cat-1-fill ≠ print-cat-1-fill, pass-edge-mark ≠ pass-vivid-edge-mark)', () => {
     assert.match(flipTheme('--c1-light:#a'), /^--cat-1-pale:#a$/);
     assert.match(flipTheme('--c10-light:#a'), /^--cat-10-pale:#a$/);
-    const o = flipTheme('--dark-bg:#a; --dark-bg-alt:#b');
-    assert.match(o, /--scheme-dark-bg:#a/);
-    assert.match(o, /--scheme-dark-bg-alt:#b/);
+    const o = flipTheme('--cat-1-fill:#a; --print-cat-1-fill:#b');
+    assert.match(o, /^--cat-1-pale:#a; --print-cat-1-pale:#b$/);
+    assert.equal(flipTheme('--pass-edge-mark:#a; --pass-vivid-edge-mark:#b'), '--pass-edge:#a; --pass-vivid-edge:#b');
   });
 
   test('flip renames consumers and drops the now self-referential aliases', () => {
@@ -50,15 +50,16 @@ describe('crosswalk transforms', () => {
   test('PAIRS is the complete historical map (every group present, no dupes)', () => {
     const olds = PAIRS.map((p) => p.old);
     const news = PAIRS.map((p) => p.new);
-    // 26 categorical + 3 diagram-structural + 8 lifecycle + 10 surfaces + 10 seq + 12 syntax roles = 69, then
-    // THEME 1.0's 103 (token system T6, PAIRS_1_0)
-    assert.equal(PAIRS.length, 172);
-    assert.equal(PAIRS_1_0.length, 103);
-    assert.deepEqual(PAIRS.slice(-103), PAIRS_1_0, 'PAIRS ends with the 1.0 renames');
-    assert.equal(new Set(olds).size, 172, 'no duplicate old name');
+    // 26 categorical + 3 diagram-structural + 8 lifecycle + 1 surface + 1 seq + 12 syntax roles = 51, then THEME 1.0's
+    // 119 (token system T6, PAIRS_1_0). The surfaces' `--dark-*` and nine of the ten `--scale-*` left with THEME 1.0's
+    // ramps: their targets are dropped, and a pair may not point at a name that no longer exists.
+    assert.equal(PAIRS.length, 170);
+    assert.equal(PAIRS_1_0.length, 119);
+    assert.deepEqual(PAIRS.slice(-119), PAIRS_1_0, 'PAIRS ends with the 1.0 renames');
+    assert.equal(new Set(olds).size, 170, 'no duplicate old name');
     // Two generations of one name land on the same 1.0 name (`--c1-light` and `--cat-1-fill` are both `--cat-1-pale`):
-    // the 24 old categorical slots, their two inks, and `--bg-dark` / `--surface-inverse`.
-    assert.equal(new Set(news).size, 172 - 27, 'a new name repeats only where two old generations meet');
+    // the 24 old categorical slots, their two inks, `--bg-dark` / `--surface-inverse`, and `--scale-500` / `--seq-500`.
+    assert.equal(new Set(news).size, 170 - 28, 'a new name repeats only where two old generations meet');
     assert.ok(!olds.some((o) => news.includes(o)), 'no new name is itself retired, so one pass lands on the 1.0 name');
     // spot-check one from each group
     assert.ok(olds.includes('c1-light') && olds.includes('c-stroke'));
@@ -83,7 +84,19 @@ describe('crosswalk — a theme written before THEME 1.0 migrates and conforms',
     }
   });
 
-  test('flipTheme rewrites every old name, adds --on-cat beside --on-mark, and the result passes gateThemeCss', () => {
+  // What a rename cannot give a pre-1.0 theme: the ramps' four new steps each, the two "no data" fills and the text tiers, which THEME 1.0
+  // BUILDS (tools/curate-chart-solids.js --ramps, lib/theme/ramps.js) rather than renames. A migrated theme conforms
+  // once it is curated; until then the gate names exactly these, and nothing else.
+  const GROWTH = [
+    ...[6, 7, 8, 9].flatMap((n) => [`seq-${n}`, `on-seq-${n}`, `div-${n}`, `on-div-${n}`]),
+    // `--seq-text-1` is not here: the old theme's `--seq-500` renames into it.
+    'seq-text-2', 'seq-text-3', 'seq-text-4',
+    // Each ramp's "no data" fill: the old theme's empty cell was its middle (`--div-3`), so a rename cannot split it.
+    'seq-empty', 'div-empty',
+  ].sort();
+  const missingNames = (css) => gateThemeCss(css).findings.map((f) => (f.rule === 'token-missing' ? /--([a-z0-9-]+)/.exec(f.message)[1] : f.rule)).sort();
+
+  test('flipTheme rewrites every old name, adds --on-cat beside --on-mark, and the result lacks only what THEME 1.0 builds', () => {
     const out = flipTheme(OLD);
     // A comment is prose: it keeps the names it was written with (migrate.js reads tokens, never comments).
     const code = out.replace(/\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\//g, '');
@@ -91,9 +104,7 @@ describe('crosswalk — a theme written before THEME 1.0 migrates and conforms',
     const ink = (name) => out.match(new RegExp(`--${name}\\s*:\\s*([^;]+);`))?.[1].trim();
     assert.ok(ink('on-mark'), 'the old theme declares --on-mark');
     assert.equal(ink('on-cat'), ink('on-mark'), 'the split gives --on-cat the value --on-mark had, so no pixel moves');
-    const r = gateThemeCss(out);
-    assert.deepEqual(r.findings, []);
-    assert.equal(r.ok, true);
+    assert.deepEqual(missingNames(out), GROWTH);
     assert.equal(flipTheme(out), out, 'idempotent');
   });
 
@@ -106,7 +117,7 @@ describe('crosswalk — a theme written before THEME 1.0 migrates and conforms',
     const { fixAllDetailed } = require('../../../lib/authoring/lint-core');
     const { buildVocab } = require('../../../lib/authoring/lint');
     const { text } = fixAllDetailed(OLD, { ...buildVocab(), sourceKind: 'css' }, undefined, ['retired-token', 'on-mark-split']);
-    assert.equal(gateThemeCss(text).ok, true, 'the fixed theme conforms');
+    assert.deepEqual(missingNames(text), GROWTH, 'the fixed theme lacks only what THEME 1.0 builds');
     assert.equal(text, flipTheme(OLD), 'lint --fix and flipTheme are one implementation, so they write the same bytes');
   });
 

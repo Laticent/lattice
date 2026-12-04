@@ -76,14 +76,10 @@ The engine reads the file once. Authors edit one file.
 │     --accent, --accent-soft, --on-accent                                           │
 │                                                                                    │
 │   /* semantic signals */    ─ --pass / --fail / --warn (+ -bg)                     │
-│   /* seq ramp */            ─ --seq-500 anchor; derives 9 stops                    │
+│   /* ramps */               ─ --seq-1..9, --div-1..9, --seq-text-1..4 (built)      │
 │   /* on-dark tints */       ─ derived from white via color-mix                     │
 │   /* spectrum gradient */   ─ optional decorative ribbon                           │
 │ }                                                                                  │
-│                                                                                    │
-│ :root {                                                                            │
-│   /* dark-variant tokens */ ─ --scheme-dark-bg, --scheme-dark-text-* …             │
-│ }                            consumed by light-dark() above                        │
 │                                                                                    │
 │ :root { /* hljs tokens */ } ─ code syntax colors                                  │
 │ section .hljs-keyword { … } ─ + the rules that apply them                          │
@@ -263,8 +259,8 @@ What to change, in order of impact:
 4. **Diagram colors: nothing to declare.** The Mermaid plugin derives them
    from your core roles (`engineering/mermaid.md` §Colors). Declare a
    `--mermaid-*` token only if you want to tune your diagrams.
-5. **Dark variant tokens** (`--scheme-dark-*`). Used by `section.dark` and by
-   the dark sides of every `light-dark(…)` pair.
+5. **Ramps.** Run `node tools/curate-chart-solids.js --ramps`: it builds `--seq-1..9`, `--div-1..9` and
+   `--seq-text-1..4` from your ramp hue. Every dark value lives inside its `light-dark(…)` pair.
 
 You can ignore everything else on a first pass. The DIAGRAM OVERRIDES
 section in `lattice.css` will work unchanged because every rule
@@ -298,9 +294,9 @@ reads the plugin's `--mermaid-*` tokens, which follow your core roles.
                                               mode, so the ink must FLIP to
                                               var(--text-heading)
 
-   One slide is dark but the title shows      section.title pulls --scheme-dark-*
-   wrong colors                              tokens directly; your dark
-                                              variant block is incomplete
+   One slide is dark but the title shows      a light-dark() pair is missing its
+   wrong colors                              dark value, or a token is a single
+                                              color where it needs a pair
 ```
 
 For deeper triage see `engineering/gotchas.md`.

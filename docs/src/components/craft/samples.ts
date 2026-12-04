@@ -218,9 +218,8 @@ export const THEME_EVERGREEN = `/* @theme evergreen
   --code-text:    light-dark(#EAF3F0, #EAF3F0);
   --syntax-comment: light-dark(#7FA79E, #7FA79E);
 
-  /* Sequential ramp anchor — mid-range on BOTH canvases, or the nine stops
-   * the engine derives from it bunch against one end. */
-  --seq-500: light-dark(#2E8B79, #35A08C);
+  /* The ramps (--seq-1..9, --div-1..9, --seq-text-1..4) are built, not typed:
+   * node tools/curate-chart-solids.js --ramps writes them into this file. */
 }
 `;
 

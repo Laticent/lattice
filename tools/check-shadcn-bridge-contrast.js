@@ -9,7 +9,7 @@
  *   • shadcn `--accent` (hover/active surface) = mix(bg-alt → accent, 14% oklab)
  * Plus every theme pairing the site chrome PAINTS, scored where the site paints it:
  * primary button text, card body, muted caption, destructive (= the theme's `--fail`
- * ink and its `--fail-mark` / `--fail-on-mark` pill), the five status kinds as ink,
+ * ink and its `--fail-mark` / `--on-fail-mark` pill), the five status kinds as ink,
  * dot and pill, the asides and tip on their grounds, the text tiers, and the docs
  * Card icon tile (the category chip: on-fill glyph on the fill, mark rim).
  *
@@ -60,13 +60,13 @@ function parsePalettes(css) {
 }
 
 /** The site's destructive mapping, read from the bridge so the gate scores what ships. It
- *  must be the theme's blocked status: `--fail` as the ink, `--fail-mark` under `--fail-on-mark`
+ *  must be the theme's blocked status: `--fail` as the ink, `--fail-mark` under `--on-fail-mark`
  *  as the pill. A fixed red here is the defect this replaced (one value per mode, every palette). */
 function checkDestructiveMapping(css) {
 	const want = {
 		'--color-destructive': 'var(--fail)',
 		'--color-destructive-mark': 'var(--fail-mark)',
-		'--color-destructive-foreground': 'var(--fail-on-mark)',
+		'--color-destructive-foreground': 'var(--on-fail-mark)',
 	};
 	const bad = [];
 	for (const [name, value] of Object.entries(want)) {
@@ -105,11 +105,11 @@ function main() {
 			['accent hover text (heading/lx-ui-accent)', t('--text-heading'), lxAccent, AA, false],
 			['destructive ink (fail/bg)', t('--fail'), t('--bg'), AA, false],
 			['destructive ink (fail/bg-alt)', t('--fail'), t('--bg-alt'), AA, false],
-			['destructive pill (fail-on-mark/fail-mark)', t('--fail-on-mark'), t('--fail-mark'), AA, false],
+			['destructive pill (on-fail-mark/fail-mark)', t('--on-fail-mark'), t('--fail-mark'), AA, false],
 			...STATUS.flatMap((s) => [
 				[`${s} ink on canvas (${s}/bg)`, t(`--${s}`), t('--bg'), AA, false],
 				[`${s} ink on card (${s}/bg-alt)`, t(`--${s}`), t('--bg-alt'), AA, false],
-				[`${s} pill (${s}-on-mark/${s}-mark)`, t(`--${s}-on-mark`), t(`--${s}-mark`), AA, false],
+				[`${s} pill (on-${s}-mark/${s}-mark)`, t(`--on-${s}-mark`), t(`--${s}-mark`), AA, false],
 				[`${s} dot (${s}-mark/bg)`, t(`--${s}-mark`), t('--bg'), AA_GRAPHIC, false],
 			]),
 			// Starlight asides sit on --bg-alt with the title, icon and rule in the status ink: the `ink on card` rows above.

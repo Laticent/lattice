@@ -42,16 +42,6 @@ const LEDGER = {
       'is opaque, and the theme\'s pale status tier (--pass-bg …) is a see-through wash; T5 measured a washed card ' +
       'going out as a picture. An opaque pale status color curated by the theme (1.0 core, §8.2) settles it.',
   },
-  'lib/plugins/chart-family/kinds/heatmap/heatmap.styles.css': {
-    count: 2,
-    why: '--heatmap-pole (twice): the dark-face pole lifted halfway to white. Only the etch and tone finishes read it ' +
-      '(the default cells paint --seq-N); it goes with the owner\'s ruling on the finish layer.',
-  },
-  'lib/plugins/chart-family/kinds/map/map.styles.css': {
-    count: 1,
-    why: 'the choropleth region: a continuous ramp (--mix per region), and every finish, pigment included, repaints it. ' +
-      'Reading --seq-N means classing the map into five steps; it goes with the finish ruling.',
-  },
   'lib/plugins/chart-family/kinds/risk-matrix/risk-matrix.styles.css': {
     count: 2,
     why: 'the critical band, a step past the vivid fail fill. No core token holds it (T1 marks --risk-critical-* AUDIT); ' +

@@ -12,7 +12,7 @@
  *   2. a solid on the slide >= 3:1 against `--bg` (WCAG 1.4.11, a graphical object), by itself: no rim rescues it.
  *
  * THE STATUS TRIPLET (engineering/decisions/2026-11-16-status-triplets.md) changes the STATUS rows on a brand palette's
- * LIGHT face: its text is that status's own ink (`--X-on-mark`, the slide's paper), held to AA 4.5:1, and the solid
+ * LIGHT face: its text is that status's own ink (`--on-X-mark`, the slide's paper), held to AA 4.5:1, and the solid
  * clears 4.5:1 against the slide (the DISTANCE floor), not 3:1, so it reads from the back of a lit hall. On the DARK
  * face a status is a chart solid like the categories beside it (the owner's call: one design language there), under
  * the one ink and the bars above, edged in its status ink. Whether a face curates the triplet is read from its tokens
@@ -42,7 +42,7 @@ const DISTANCE = 4.5;
  * that curates none keeps the slide-ink edge and so the one-ink bars above (every dark face, and every a11y face). */
 const curatesTriplet = (theme, m) => {
   const vars = loadThemeChain(theme);
-  const fill = resolve('var(--pass-mark)', vars, m), edge = resolve('var(--pass-edge-mark, var(--pass))', vars, m);
+  const fill = resolve('var(--pass-mark)', vars, m), edge = resolve('var(--pass-edge, var(--pass))', vars, m);
   return Boolean(fill && edge && JSON.stringify(fill) === JSON.stringify(edge));
 };
 /**
@@ -52,8 +52,8 @@ const curatesTriplet = (theme, m) => {
  */
 const STATUS = ['pass', 'warn', 'fail', 'info', 'mute'];
 const INTENSITIES = {
-  muted: (s) => ({ t: `${s}-mark`, ink: `${s}-on-mark`, status: true }),
-  vivid: (s) => ({ t: s === 'mute' ? 'mute-mark' : `${s}-mark-vivid`, ink: `${s}-on-mark`, status: true }),
+  muted: (s) => ({ t: `${s}-mark`, ink: `on-${s}-mark`, status: true }),
+  vivid: (s) => ({ t: s === 'mute' ? 'mute-mark' : `${s}-mark-vivid`, ink: `on-${s}-mark`, status: true }),
 };
 const SOLIDS = (intensity) => [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ t: `chart-cat-${n}-hue`, ink: 'on-cat' })),

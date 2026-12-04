@@ -68,13 +68,13 @@ test('the dark-face audit holds a status to the chart-solid contract', () => {
   assert.deepEqual(run({}), [], 'indaco as shipped');
   const darkOf = (tok) => V0[tok].replace(/^light-dark\((#[0-9A-Fa-f]{6}),.*$/, '$1');
   const arms = {
-    'a glowing fill under the one ink': [{ 'pass-mark': `light-dark(${darkOf('pass-mark')}, #85C67C)` }, /pass-on-mark .*on its fill/],
+    'a glowing fill under the one ink': [{ 'pass-mark': `light-dark(${darkOf('pass-mark')}, #85C67C)` }, /on-pass-mark .*on its fill/],
     'a fill too deep to stand off the slide': [{ 'fail-mark': `light-dark(${darkOf('fail-mark')}, #3A0A10)` }, /fail-mark.*against the slide/],
-    'a night ink instead of the one ink': [{ 'warn-on-mark': 'light-dark(#FFFFFF, #001D33)' }, /warn-on-mark/],
-    'an edge in the fill instead of the status ink': [{ 'pass-edge-mark': V0['pass-mark'] }, /edge of --pass-mark is not its status ink/],
+    'a night ink instead of the one ink': [{ 'on-warn-mark': 'light-dark(#FFFFFF, #001D33)' }, /on-warn-mark/],
+    'an edge in the fill instead of the status ink': [{ 'pass-edge': V0['pass-mark'] }, /edge of --pass-mark is not its status ink/],
     'a shade that steps toward the ink': [{ 'status-shade-mark': 'light-dark(#000000, #FFFFFF)' }, /dark --status-shade-mark/],
     // The light ink is the slide's paper, copied as a hex; one that no longer equals it is stale.
-    'a light ink that is not the paper': [{ 'pass-on-mark': V0['pass-on-mark'].replace(/^light-dark\(#[0-9A-Fa-f]{6}/, 'light-dark(#FAFAFA') }, /light --pass-on-mark is #FAFAFA, not the slide's paper/],
+    'a light ink that is not the paper': [{ 'on-pass-mark': V0['on-pass-mark'].replace(/^light-dark\(#[0-9A-Fa-f]{6}/, 'light-dark(#FAFAFA') }, /light --on-pass-mark is #FAFAFA, not the slide's paper/],
   };
   for (const [name, [patch, re]] of Object.entries(arms)) assert.ok(run(patch).some((b) => re.test(b)), `${name}: ${run(patch).join(' | ')}`);
 });

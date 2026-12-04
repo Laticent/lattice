@@ -1,5 +1,5 @@
 /**
- * Unit: the categories and the two ramps every theme carries at 1.0 (token system T4, #3562;
+ * Unit: the categories every theme carries at 1.0 (token system T4, #3562;
  * engineering/decisions/2026-11-27-token-system-1-0.md §8.2).
  *
  *   1. TWELVE STRONG SOLIDS. Every palette that owns a chart cycle declares `--cat-1` … `--cat-12`, and slots
@@ -11,10 +11,7 @@
  *   3. NEW SLOTS STAY APART. Slots 9-12 stand at least a just-noticeable step (OKLab) from every other slot, on both
  *      faces, and never closer than they were first solved (a raise-only table). The texture-first palettes are exempt,
  *      as in cat-adjacency-floor.test.js.
- *   4. TWO RAMPS. Every base palette declares `--seq-1..5` / `--on-seq-1..5` and `--div-1..5` / `--on-div-1..5`; every
- *      step carries its ink at 4.5:1; the sequential steps climb away from the slide; the diverging middle (3) is the
- *      step nearest the slide and its two ends stand apart; and each `--seq-N` is the color the heatmap paints at
- *      stop N, so a renderer that reads the ramp paints what it paints today.
+ *   The two ramps and the text tiers are test/unit/palette/ramps.test.js's (THEME 1.0 §4.1).
  *
  * If this fails on a value, re-run `node tools/curate-chart-solids.js` (with `--ramps` for the ramps), then
  * `node tools/derive-chart-cat-ink.js` and `node tools/derive-cat-ink.js`. Do not lower a bar.
@@ -23,7 +20,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr.js');
 const { contrastRatio, hexToOklch, oklabDistance } = require('../../../lib/core/color.js');
-const { declaredVars, paletteSource, rampPalettes, chartCyclePalettes, rampSide } = require('../../../tools/derive-chart-cat-ink.js');
+const { declaredVars, paletteSource, rampPalettes, chartCyclePalettes } = require('../../../tools/derive-chart-cat-ink.js');
 const { mergedVars, listAllThemes } = require('../../../tools/composed-contrast.js');
 
 const SLOTS = 12;
@@ -124,83 +121,6 @@ describe('one hue per slot', () => {
       if (least < bar - 0.002) bad.push(`${t}: a new slot sits ${least.toFixed(4)} from another, under ${bar.toFixed(4)}`);
       if (!NEW_SLOT_FROZEN.has(t)) bad.push(`${t}: no frozen distance; add it to NEW_SLOT_FROZEN`);
       else if (least < NEW_SLOT_FROZEN.get(t) - 0.002) bad.push(`${t}: a new slot eroded from ${NEW_SLOT_FROZEN.get(t)} to ${least.toFixed(4)}`);
-    }
-    assert.deepEqual(bad, []);
-  });
-});
-
-describe('the two ramps', () => {
-  const steps = [1, 2, 3, 4, 5];
-
-  test('every base palette declares both ramps, and every theme resolves them', () => {
-    const missing = [];
-    for (const theme of listAllThemes()) {
-      const v = mergedVars(theme);
-      for (const r of ['seq', 'div']) {
-        for (const n of steps) {
-          for (const token of [`${r}-${n}`, `on-${r}-${n}`]) {
-            for (const dark of FACES) if (!isHex(resolveTokenExpr(v[token], v, dark))) missing.push(`${theme} --${token} ${face(dark)}`);
-          }
-        }
-      }
-    }
-    assert.deepEqual(missing, []);
-  });
-
-  test('every step carries its ink at 4.5:1', () => {
-    const bad = [];
-    for (const t of palettes) {
-      for (const dark of FACES) {
-        for (const r of ['seq', 'div']) {
-          for (const n of steps) {
-            const c = contrastRatio(read(t, `${r}-${n}`, dark), read(t, `on-${r}-${n}`, dark));
-            if (c < 4.5) bad.push(`${t} ${face(dark)} --${r}-${n}: ${c.toFixed(2)}:1`);
-          }
-        }
-      }
-    }
-    assert.deepEqual(bad, []);
-  });
-
-  test('the sequential ramp climbs away from the slide, step by step', () => {
-    const bad = [];
-    for (const t of palettes) {
-      for (const dark of FACES) {
-        const bg = read(t, 'bg', dark);
-        const off = steps.map((n) => contrastRatio(read(t, `seq-${n}`, dark), bg));
-        for (let i = 1; i < off.length; i += 1) if (!(off[i] > off[i - 1])) bad.push(`${t} ${face(dark)}: step ${i + 1} ${off[i].toFixed(2)} <= step ${i} ${off[i - 1].toFixed(2)}`);
-      }
-    }
-    assert.deepEqual(bad, []);
-  });
-
-  test('each sequential step is the color the heatmap paints at that stop', () => {
-    const bad = [];
-    for (const t of palettes) {
-      for (const dark of FACES) {
-        const side = rampSide(vars[t], dark);
-        for (const n of steps) {
-          const painted = resolveTokenExpr(`color-mix(in oklab, ${side.hue} ${vars[t][`heatmap-step${n}`]}, ${side.anchor})`, vars[t], dark);
-          const d = oklabDistance(painted, read(t, `seq-${n}`, dark));
-          if (d > 0.002) bad.push(`${t} ${face(dark)} --seq-${n} is ${d.toFixed(4)} from the heatmap's stop ${n}`);
-          const ink = read(t, `heatmap-step${n}-ink`, dark);
-          if (ink && ink.toUpperCase() !== read(t, `on-seq-${n}`, dark).toUpperCase()) bad.push(`${t} ${face(dark)} --on-seq-${n} is not the heatmap's stop-${n} ink`);
-        }
-      }
-    }
-    assert.deepEqual(bad, []);
-  });
-
-  test('the diverging middle is the step nearest the slide, and its two ends stand apart', () => {
-    const bad = [];
-    for (const t of palettes) {
-      for (const dark of FACES) {
-        const bg = read(t, 'bg', dark);
-        const off = steps.map((n) => contrastRatio(read(t, `div-${n}`, dark), bg));
-        if (Math.min(...off) !== off[2]) bad.push(`${t} ${face(dark)}: the middle is not the step nearest the slide (${off.map((x) => x.toFixed(2)).join(', ')})`);
-        const ends = oklabDistance(read(t, 'div-1', dark), read(t, 'div-5', dark));
-        if (ends < 0.09) bad.push(`${t} ${face(dark)}: the ends are ${ends.toFixed(3)} apart`);
-      }
     }
     assert.deepEqual(bad, []);
   });

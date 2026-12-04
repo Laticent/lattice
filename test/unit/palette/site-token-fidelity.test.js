@@ -40,7 +40,7 @@ const sets = blocks(css);
 describe('site token fidelity', () => {
   test('every family the site paints with reaches every palette and mode', () => {
     const families = [
-      ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((s) => [s, `${s}-mark`, `${s}-on-mark`]),
+      ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((s) => [s, `${s}-mark`, `on-${s}-mark`]),
       'pass-bg', 'warn-bg', 'fail-bg',
       ...Array.from({ length: 12 }, (_, i) => ['pale', 'edge', 'text'].map((t) => `cat-${i + 1}-${t}`)).flat(),
       'on-cat-pale', 'on-cat-edge',

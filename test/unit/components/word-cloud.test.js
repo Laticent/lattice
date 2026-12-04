@@ -220,18 +220,14 @@ describe('word-cloud', () => {
     assert.equal(colors.size, 6, 'six consecutive ranks at weight 3 should yield 6 distinct hues');
   });
 
-  test('colorForWord: heat-ramp maps weight bands to seq-N', () => {
+  test('colorForWord: heat-ramp maps weight bands to the theme\'s text tiers', () => {
     const opts = VARIANT_OPTS.gradient;
-    // Tiers 5-2 are ramp stops, so the encoding is ordered by construction; only
-    // the quiet floor sits off the ramp. A `var(--accent)` here would be the
-    // pre-#1697 map, whose top tier was a brand hue of arbitrary lightness.
-    assert.equal(colorForWord(1, 5, opts),   'var(--seq-900)');
-    assert.equal(colorForWord(1, 4, opts),   'var(--seq-700)');
-    // The ramp FLOOR is --seq-500, not --seq-400: the >=1.5 tier can render below
-    // the 18.66px large-text threshold, so it owes 4.5:1 as ordinary text, and
-    // --seq-400 (a 22% mix toward the canvas) measured 3.17:1 there.
-    assert.equal(colorForWord(1, 3, opts),   'var(--seq-600)');
-    assert.equal(colorForWord(1, 2, opts),   'var(--seq-500)');
+    // Tiers 5-2 are the theme's text tiers (--seq-text-4 … -1, THEME 1.0 §4.1), ordered in lightness by construction
+    // and each at 4.5:1 on the page (test/unit/palette/ramps.test.js); only the quiet floor sits off them.
+    assert.equal(colorForWord(1, 5, opts),   'var(--seq-text-4)');
+    assert.equal(colorForWord(1, 4, opts),   'var(--seq-text-3)');
+    assert.equal(colorForWord(1, 3, opts),   'var(--seq-text-2)');
+    assert.equal(colorForWord(1, 2, opts),   'var(--seq-text-1)');
     assert.equal(colorForWord(1, 1, opts),   'var(--text-muted)');
   });
 

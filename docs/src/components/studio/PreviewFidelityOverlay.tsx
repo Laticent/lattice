@@ -339,17 +339,17 @@ function Overlay() {
 type Tone = 'pass' | 'fail' | 'warn' | 'muted';
 
 // A verdict chip — one computed answer. The status tones are FILLED pills drawn the way a deck
-// draws a status pill: the theme's `--X-mark` under its `--X-on-mark` (2026-11-16-status-triplets.md),
+// draws a status pill: the theme's `--X-mark` under its `--on-X-mark` (2026-11-16-status-triplets.md),
 // AA on every palette and mode (tools/check-shadcn-bridge-contrast.js), so an a11y palette gets
 // its own blue/amber/gray. Verbatim from ViewportDebugOverlay's Chip.
 function Chip({ label, value, tone }: { label: string; value: string; tone: Tone }) {
 	const filled =
 		tone === 'pass'
-			? 'border-transparent bg-[var(--pass-mark)] text-[var(--pass-on-mark)]'
+			? 'border-transparent bg-[var(--pass-mark)] text-[var(--on-pass-mark)]'
 			: tone === 'fail'
-				? 'border-transparent bg-[var(--fail-mark)] text-[var(--fail-on-mark)]'
+				? 'border-transparent bg-[var(--fail-mark)] text-[var(--on-fail-mark)]'
 				: tone === 'warn'
-					? 'border-transparent bg-[var(--warn-mark)] text-[var(--warn-on-mark)]'
+					? 'border-transparent bg-[var(--warn-mark)] text-[var(--on-warn-mark)]'
 					: 'border-border text-muted-foreground';
 	return (
 		<span className={`inline-flex items-baseline gap-1 rounded-md border px-1.5 py-0.5 text-[10px] ${filled}`}>

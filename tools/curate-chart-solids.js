@@ -22,7 +22,7 @@
  * design: on the dark face every chart fill is BRIGHT under a near-black ink (still one ink per slide), and they solve
  * their status fills as a trio that clears every colorblind floor (test/unit/palette/cvd-trio-floor.test.js).
  *
- * A BRAND theme that curates THE STATUS TRIPLET (it declares `--pass-on-mark`; engineering/decisions/2026-11-16-status-
+ * A BRAND theme that curates THE STATUS TRIPLET (it declares `--on-pass-mark`; engineering/decisions/2026-11-16-status-
  * triplets.md) owns its status fills, rings and inks through tools/curate-status-triplets.js, so this tool leaves its
  * status block alone and solves only its categories and neutral. The `a11y-*` palettes are solved here as before.
  *
@@ -51,8 +51,9 @@ const THEMES_DIR = path.join(ROOT, 'themes');
 const FAMILY = path.join(ROOT, 'lib', 'plugins', 'chart-family', 'chart-family.styles.css');
 
 /** The solvers and their bars are shared with the Studio's generator (lib/theme/chart-solids.js). */
-const { deepFill, midFill, brightFill, solveStatusSet, divergingRamp, divergingEnds, DARK_INK, TEXT_ON_SOLID, CAT_DARK } = require('../lib/theme/chart-solids.js');
-const { rampFor, rampSide, rampPalettes, heatmapAnchor, RAMP_END } = require('./derive-chart-cat-ink.js');
+const { deepFill, midFill, brightFill, solveStatusSet, DARK_INK, TEXT_ON_SOLID, CAT_DARK } = require('../lib/theme/chart-solids.js');
+const { rampsFor, divergingEnds, ALL_VIEWS, RAMP_STEPS } = require('../lib/theme/ramps.js');
+const { rampPalettes, heatmapAnchor, END: INK_END } = require('./derive-chart-cat-ink.js');
 
 /** Twelve category solids (token note §8.2): slots 1-8 were curated first; 9-12 are seeded once by `slotSeed` below. */
 const CATS = Array.from({ length: 12 }, (_, i) => `cat-${i + 1}`);
@@ -316,7 +317,7 @@ function solveTheme(theme) {
   // Status: only a theme that owns its trio declares fills; one that inherits wears its owner's. One ink: the status
   // fills carry `--on-mark`, the same ink as the categories. A colorblind palette always declares its set, `a11y-base` included: it turns the dark face around
   // (bright fills under a near-black ink), so the brand set it would inherit from its parent would carry the wrong ink.
-  const triplet = !a11y && owns('pass-on-mark');
+  const triplet = !a11y && owns('on-pass-mark');
   if ((owns('pass') || a11y) && !triplet) {
     const darkFace = [R(raw.bg, true), R(raw['bg-alt'], true)].filter(isHex);
     const hue = Object.fromEntries(['pass', 'warn', 'fail', 'info', 'mute'].map((s) => [s, hexToOklch(arm(s, false)).h]));
@@ -363,40 +364,55 @@ function dropSeed(css, seed) {
 }
 
 /* ── The ramps ───────────────────────────────────────────────────────────────
- * Two five-step scales every base palette declares (token note §8.2), each step a color and the ink on it, solved
- * here ONCE and committed: a palette that already declares `--seq-1` keeps its ramps unless `--ramps` asks again,
- * so a hand-tuned step stays tuned (test/unit/palette/cat-ramps.test.js holds it to the bar).
- *   - `--seq-N` / `--on-seq-N`: the heatmap's five stops as they paint today (tools/derive-chart-cat-ink.js
- *     `rampFor`: the pole mixed into the heatmap's neutral at each stop), with the ink already solved for each.
- *   - `--div-N` / `--on-div-N`: lib/theme/chart-solids.js `divergingRamp`, ends from the palette's own solids
- *     (`divergingEnds`, seen through a colorblind palette's own condition), the heatmap's neutral in the middle.
+ * Every base palette's two nine-step ramps and its four text tiers (THEME 1.0 §4.1; token note §9.12), built by ONE
+ * algorithm (lib/theme/ramps.js) and committed here as hex, so nothing mixes at render time. This is the one place it
+ * runs for a shipped palette; `--ramps` re-runs it. Inputs per canvas: the ramp hue (`--ramp-hue`, else `--cat-1`), the
+ * page and the alternate page, the theme's two text inks (`--text-heading` on each face), the diverging ends (the
+ * theme's own hues `divergingEnds` picks: two categories, else its fail and pass marks, else none and the lightness
+ * ramp; seen through a colorblind palette's own condition) and the empty fill, the land the map and the heatmap have
+ * always painted, kept exactly as `--seq-empty`.
  */
 const RAMPS_BEGIN = '/* ── RAMPS — curated by tools/curate-chart-solids.js ──';
 const RAMPS_END = '  /* ── end ramps ── */';
 
+/**
+ * The empty fill a palette already commits, per face, or null for a palette with none yet: `--seq-empty` once the
+ * block carries it; before that, the diverging middle that was the empty cell (`--div-5` of a nine-step block, `--div-3`
+ * of a five-step one).
+ */
+function declaredNeutral(theme) {
+  const own = stripComments(fs.readFileSync(path.join(THEMES_DIR, theme, `${theme}.css`), 'utf8'));
+  const name = /--seq-empty\s*:/.test(own) ? 'seq-empty' : /--div-9\s*:/.test(own) ? 'div-5' : 'div-3';
+  const m = own.match(new RegExp(`--${name}\\s*:\\s*light-dark\\(\\s*(#[0-9A-Fa-f]{6})\\s*,\\s*(#[0-9A-Fa-f]{6})\\s*\\)\\s*;`));
+  return m ? [m[1].toUpperCase(), m[2].toUpperCase()] : null;
+}
+
 function solveRamps(theme) {
   const raw = declaredVars(theme);
   const R = (expr, dark) => resolveTokenExpr(expr, raw, dark);
-  const { mixes, inks } = rampFor(theme);
-  const faces = [false, true].map((dark) => {
-    const side = rampSide(raw, dark);
-    const seq = mixes.map((m, i) => ({
-      color: R(`color-mix(in oklab, ${side.hue} ${m}%, ${side.anchor})`, dark).toUpperCase(),
-      ink: (dark ? inks[i].dark : inks[i].light).toUpperCase(),
-    }));
-    return { dark, seq, anchor: heatmapAnchor(raw, dark) };
-  });
-  const solids = (dark) => CATS.slice(0, 8).map((c) => R(raw[c], dark));
   const type = theme.slice('a11y-'.length);
+  const a11y = theme.startsWith('a11y-');
   const see = SIMULATED_TYPES.includes(type) ? (x) => simulate(x, type) : (x) => x;
-  const [lo, hi] = divergingEnds(solids(false), see);
-  const headings = [R(raw['text-heading'], false), R(raw['text-heading'], true)].filter(isHex);
-  for (const f of faces) {
-    const s = solids(f.dark);
-    if (![...s, f.anchor].every(isHex)) throw new Error(`${theme}: a solid or --muted-mark did not resolve for the ramps`);
-    f.div = divergingRamp({ low: s[lo - 1], high: s[hi - 1], mid: f.anchor, inks: headings });
-  }
-  return { faces, ends: [lo, hi] };
+  const cats = CATS.slice(0, 8).map((c) => ({ name: c, hex: R(raw[c], false) }));
+  const status = raw['fail-mark'] && raw['pass-mark'] ? { fail: R(raw['fail-mark'], false), pass: R(raw['pass-mark'], false) } : {};
+  // A brand palette's ends are the pair every reader can split; a colorblind palette's, the pair its own reader can.
+  const ends = divergingEnds(cats, status, { see, views: a11y ? [see] : ALL_VIEWS });
+  const neutral = declaredNeutral(theme);
+  const inks = { dark: R(raw['text-heading'], false), light: R(raw['text-heading'], true) };
+  const faces = [false, true].map((dark, i) => ({
+    dark,
+    ...rampsFor({
+      rampHue: R(raw['ramp-hue'] ?? raw['cat-1'], dark),
+      divSource: ends.source,
+      divEnds: ends.low ? [R(raw[ends.low], dark), R(raw[ends.high], dark)] : null,
+      neutral: neutral ? neutral[i] : heatmapAnchor(raw, dark),
+      bg: R(raw.bg, dark),
+      bgAlt: R(raw['bg-alt'], dark),
+      inks,
+      dark,
+    }),
+  }));
+  return { faces, ends };
 }
 
 function renderRamps({ faces, ends }) {
@@ -404,18 +420,25 @@ function renderRamps({ faces, ends }) {
   const pair = (a, b) => `light-dark(${a}, ${b})`;
   const lines = [
     `  ${RAMPS_BEGIN}`,
-    '   * Five steps each, a color and the ink on it (engineering/decisions/2026-11-27-token-system-1-0.md §8.2).',
-    '   * --seq-N: the heatmap\'s five stops, low to high. --div-N: 1 and 5 the two ends (categories ' + `${ends[0]} and ${ends[1]}),`,
-    '   * 3 the middle. Solved once; hand-tune a step if you like, the palette gates hold it (cat-ramps.test.js). */',
+    '   * Nine steps each, a color and the ink on it, and four text tiers (THEME 1.0 §4.1; token note §9.12), built by',
+    '   * lib/theme/ramps.js. --seq-N: near the page to deep; the heatmap paints 1, 3, 5, 7, 9. --div-N: 1 and 9 the',
+    ends.low
+      ? `   * two ends (--${ends.low} and --${ends.high}), 5 the neutral middle. --seq-empty / --div-empty: each ramp's "no data" fill.`
+      : '   * low end to the high end in lightness alone (no two hues to give). --seq-empty / --div-empty: each ramp\'s "no data" fill.',
+    '   * --seq-text-N: the ramp hue as words on the page.',
+    '   * Do not hand-edit: re-run `node tools/curate-chart-solids.js --ramps`; test/unit/palette/ramps.test.js gates it. */',
   ];
-  for (let i = 0; i < 5; i += 1) {
+  for (let i = 0; i < RAMP_STEPS; i += 1) {
     lines.push(`  --seq-${i + 1}: ${pair(L.seq[i].color, D.seq[i].color)};`);
     lines.push(`  --on-seq-${i + 1}: ${pair(L.seq[i].ink, D.seq[i].ink)};`);
   }
-  for (let i = 0; i < 5; i += 1) {
+  for (let i = 0; i < RAMP_STEPS; i += 1) {
     lines.push(`  --div-${i + 1}: ${pair(L.div[i].color, D.div[i].color)};`);
     lines.push(`  --on-div-${i + 1}: ${pair(L.div[i].ink, D.div[i].ink)};`);
   }
+  lines.push(`  --seq-empty: ${pair(L.seqEmpty, D.seqEmpty)};`);
+  lines.push(`  --div-empty: ${pair(L.divEmpty, D.divEmpty)};`);
+  for (let i = 0; i < 4; i += 1) lines.push(`  --seq-text-${i + 1}: ${pair(L.text[i].color, D.text[i].color)};`);
   lines.push(RAMPS_END);
   return `${lines.join('\n')}\n`;
 }
@@ -427,10 +450,16 @@ function writeRamps(css, block, theme) {
     const end = css.indexOf(RAMPS_END, at) + RAMPS_END.length + 1;
     return css.slice(0, start) + block + css.slice(end);
   }
-  const anchor = css.indexOf(RAMP_END);
-  if (anchor === -1) throw new Error(`${theme}: no heatmap ramp block to put the ramps after`);
-  const lineEnd = css.indexOf('\n', anchor) + 1;
-  return css.slice(0, lineEnd) + block + css.slice(lineEnd);
+  // A palette gaining its ramps: after the categorical ink block, else at the end of its first :root block.
+  const anchor = css.indexOf(INK_END);
+  if (anchor !== -1) {
+    const lineEnd = css.indexOf('\n', anchor) + 1;
+    return css.slice(0, lineEnd) + block + css.slice(lineEnd);
+  }
+  const rootAt = css.indexOf(':root {');
+  const closeAt = rootAt === -1 ? -1 : css.indexOf('\n}', rootAt);
+  if (closeAt === -1) throw new Error(`${theme}: no :root block to put the ramps in`);
+  return css.slice(0, closeAt + 1) + block + css.slice(closeAt + 1);
 }
 
 function main() {
@@ -488,4 +517,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { solveRamps, renderRamps, RAMPS_BEGIN, RAMPS_END, solveTheme, solveCvdTrio, CATS, STATES, NEUTRAL, ON_SOLID, STATUS_SEEDS };
+module.exports = { solveRamps, renderRamps, declaredNeutral, RAMPS_BEGIN, RAMPS_END, solveTheme, solveCvdTrio, CATS, STATES, NEUTRAL, ON_SOLID, STATUS_SEEDS };

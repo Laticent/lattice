@@ -59,20 +59,6 @@
 }
 
 :root {
-  /* Dark-variant tokens (section.dark + light-dark() dark sides) */
-  --scheme-dark-bg: #04060a;
-  --scheme-dark-bg-alt: #11141a;
-  --scheme-dark-border: #272a30;
-  --scheme-dark-text-heading: #fdfdfe;
-  --scheme-dark-text-body: #a1a5ac;
-  --scheme-dark-text-display: #fdfdfe;
-  --scheme-dark-text-secondary: #90949a;
-  --scheme-dark-text-label: #aac3ff;
-  --scheme-dark-text-muted: #7b7f85;
-  --scheme-dark-muted-mark: #bcc2cc;
-}
-
-:root {
   /* Syntax roles (the code plugin maps every highlight.js class onto these) */
   --syntax-comment: #7a818e;
   --syntax-keyword: #86a2ea;
@@ -140,11 +126,6 @@
 }
 
 :root {
-  /* Sequential ramp anchor (the other nine stops derive in lattice.css) */
-  --seq-500: light-dark(#2d4ed8, #6a91ff);
-}
-
-:root {
   /* Chart-family spectrums */
   --cat-1: light-dark(#3A539A, #5672BC);
   --cat-2: light-dark(color-mix(in srgb, #634995 60%, transparent), #8167B6);
@@ -162,39 +143,47 @@
 }
 
 :root {
-  /* Heatmap ramp — five stop positions and the ink solved against each stop's fill */
-  --heatmap-step1: 18%;
-  --heatmap-step2: 36.5%;
-  --heatmap-step3: 55%;
-  --heatmap-step4: 73.5%;
-  --heatmap-step5: 92%;
-  --heatmap-step1-ink: light-dark(#3c4350, #a1a5ac);
-  --heatmap-step2-ink: light-dark(#393f4c, #a4a8af);
-  --heatmap-step3-ink: light-dark(#242a37, #babfc6);
-  --heatmap-step4-ink: light-dark(#040813, #d2d7de);
-  --heatmap-step5-ink: light-dark(#d7dff0, #eff4fb);
-}
-
-:root {
-  /* The two ramps — five sequential and five diverging steps, each a color and the ink on it */
+  /* The ramps — nine sequential and nine diverging steps, each a color and the ink on it, a "no data" fill each, and four text tiers */
   --seq-1: light-dark(#C1C8DA, #242C3C);
   --on-seq-1: light-dark(#3c4350, #a1a5ac);
-  --seq-2: light-dark(#A0ADCC, #2F3B56);
-  --on-seq-2: light-dark(#393f4c, #a4a8af);
-  --seq-3: light-dark(#8193BE, #3A4B73);
-  --on-seq-3: light-dark(#242a37, #babfc6);
-  --seq-4: light-dark(#6379B0, #455A90);
-  --on-seq-4: light-dark(#040813, #d2d7de);
-  --seq-5: light-dark(#465EA1, #516BAE);
-  --on-seq-5: light-dark(#d7dff0, #eff4fb);
+  --seq-2: light-dark(#C1C8DA, #242C3C);
+  --on-seq-2: light-dark(#3c4350, #a1a5ac);
+  --seq-3: light-dark(#A0ADCC, #2F3B56);
+  --on-seq-3: light-dark(#393f4c, #a4a8af);
+  --seq-4: light-dark(#A0ADCC, #2F3B56);
+  --on-seq-4: light-dark(#393f4c, #a4a8af);
+  --seq-5: light-dark(#8193BE, #3A4B73);
+  --on-seq-5: light-dark(#242a37, #babfc6);
+  --seq-6: light-dark(#8193BE, #3A4B73);
+  --on-seq-6: light-dark(#242a37, #babfc6);
+  --seq-7: light-dark(#6379B0, #455A90);
+  --on-seq-7: light-dark(#040813, #d2d7de);
+  --seq-8: light-dark(#6379B0, #455A90);
+  --on-seq-8: light-dark(#040813, #d2d7de);
+  --seq-9: light-dark(#465EA1, #516BAE);
+  --on-seq-9: light-dark(#d7dff0, #eff4fb);
   --div-1: light-dark(#3A539A, #5672BC);
   --on-div-1: light-dark(#FDFDFE, #FDFDFE);
-  --div-2: light-dark(#899AC2, #37466B);
-  --on-div-2: light-dark(#161A22, #FDFDFE);
-  --div-3: light-dark(#E1E3E7, #1A1E23);
+  --div-2: light-dark(#3A539A, #5672BC);
+  --on-div-2: light-dark(#FDFDFE, #FDFDFE);
+  --div-3: light-dark(#899AC2, #37466B);
   --on-div-3: light-dark(#161A22, #FDFDFE);
-  --div-4: light-dark(#B7947C, #5E412D);
+  --div-4: light-dark(#899AC2, #37466B);
   --on-div-4: light-dark(#161A22, #FDFDFE);
-  --div-5: light-dark(#894700, #A66128);
-  --on-div-5: light-dark(#FDFDFE, #FDFDFE);
+  --div-5: light-dark(#E1E3E7, #1A1E23);
+  --on-div-5: light-dark(#161A22, #FDFDFE);
+  --div-6: light-dark(#E1E3E7, #1A1E23);
+  --on-div-6: light-dark(#161A22, #FDFDFE);
+  --div-7: light-dark(#B7947C, #5E412D);
+  --on-div-7: light-dark(#161A22, #FDFDFE);
+  --div-8: light-dark(#B7947C, #5E412D);
+  --on-div-8: light-dark(#161A22, #FDFDFE);
+  --div-9: light-dark(#894700, #A66128);
+  --on-div-9: light-dark(#FDFDFE, #FDFDFE);
+  --seq-text-1: light-dark(#161a22, #fdfdfe);
+  --seq-text-2: light-dark(#161a22, #fdfdfe);
+  --seq-text-3: light-dark(#161a22, #fdfdfe);
+  --seq-text-4: light-dark(#161a22, #fdfdfe);
+  --seq-empty: light-dark(#E1E3E7, #0B0D12);
+  --div-empty: light-dark(#BBBBBB, #333333);
 }

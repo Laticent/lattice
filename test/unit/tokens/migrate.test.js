@@ -126,7 +126,7 @@ describe('3. only THEME 1.0\'s renames are read', () => {
 
   test('failing arm: the historical map WOULD rename them onto live engine tokens, which is why lint does not use it', () => {
     const flipped = migrate(PRIVATE, { kind: 'deck', pairs: PAIRS, splits: [] }).text;
-    assert.match(flipped, /--scheme-dark-bg: #000/);
+    assert.match(flipped, /--seq-text-1: 1/);
     assert.match(flipped, /--mermaid-line: red/);
   });
 });

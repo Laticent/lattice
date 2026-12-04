@@ -23,7 +23,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
      @import, so it has never scored one at all. The derived stop is where a
      ramp anchor fails, not the anchor: an arm that reads beautifully itself can
      still land `--seq-700` under 3:1, or land it so close to `--seq-500` that
-     the two tiers stop being two (#1697).
+     the two tiers stop being two (#1697). (Retired by THEME 1.0's ramps: the
+     word cloud reads curated `--seq-text-1..4` and the base derives no stops.)
      **The DEPTH of that tint is a weak lever, and cutting it has a floor.** Measured
      over all 32 palettes against `composed-contrast`'s own `evalSurface`: a uniform
      `--{pass,warn,fail}-bg` at 12% leaves 74 pairs below their bar, at 8% 56, and at
@@ -70,8 +71,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   computed-style reading. And prefer not to spend alpha at all —
   `base.tokens.css`'s own rule is "spend size or weight, not alpha."
 - **Triggered by:** curating a status hue against the canvas; adding an `opacity`
-  for de-emphasis on text; setting a `--seq-500` anchor without checking the STOPS
-  the ramp derives from it.
+  for de-emphasis on text; (before THEME 1.0's ramps) setting a `--seq-500` anchor
+  without checking the STOPS the ramp derived from it.
 - **Commits:** the surface gate + the redline/palette fixes it found (#1640); the
   canvas-relative ramp + the fifteen re-anchored dark arms (#1697).
 
@@ -522,7 +523,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   embedder that did not follow `@import` at all lost onyx's contribution entirely. A review
   harness composed `dist/themes/a11y-achromatopsia-min.css` with a hard-coded "a11y-* also
   needs a11y-base" special case — which is one level short, because **`a11y-base` itself
-  `@import`s `onyx`**, and onyx is where `--scheme-dark-bg: #000000` is declared. The a11y
+  `@import`s `onyx`**, and onyx is where the dark `--bg` (`#000000`) is declared. The a11y
   palettes declare no `--bg` of their own; they pin `color-scheme: light` and let the engine
   pair resolve. So a dark slide got the engine default's navy canvas instead of black:
   measured `rgb(0,29,51)` in the harness against `rgb(0,0,0)` from a real render — a whole

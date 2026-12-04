@@ -4952,18 +4952,15 @@ function noSafeDefaultTokens({ themeTokens, rootDefaults, slideDefaults, mapDefa
  * contract the read needs. `--cat-N-text`'s did not — that is the whole lesson.
  */
 const SANCTIONED_FALLBACK_READS = [
-  ...[['ramp-hue', 'chart-cat-1-hue'], ['ramp-ink', 'chart-cat-1-ink']].map(([token, fallback]) => ({
-    token,
-    fallback,
+  {
+    token: 'ramp-ink',
+    fallback: 'chart-cat-1-ink',
     why:
-      'a sequential ramp\'s hue and ink (heatmap, map choropleth), OPTIONAL by design: a palette names one only when it ' +
-      'wants its ramps on a hue other than its first category. Without one the read lands on the first category\'s ' +
-      'own hue or ink, which is exactly what every ramp painted before the hook existed, so a palette that does not ' +
-      'name one (and a Studio-generated theme) keeps its behavior; tools/derive-chart-cat-ink.js solves the heatmap ' +
-      'step inks against the same pole. Carbone names its green (#3360 D2: its chart cycle leads with blue so "no ' +
-      'status" does not read as on track; its ramps keep the 6.53:1 light top step they were tuned for). Held by ' +
-      'chart-finish-reach --check.',
-  })),
+      'a sequential ramp\'s EDGE ink (the line etch draws round a heatmap cell or a map region), OPTIONAL by design: a ' +
+      'palette names one only when its ramp rides a hue other than its first category (carbone names its green, #3360 ' +
+      'D2). Without one the read lands on the first category\'s own ink, which is the edge every ramp drew before the ' +
+      'hook existed. The ramp\'s FILLS read no hook: they are the theme\'s curated --seq-N (THEME 1.0 §4.1).',
+  },
   ...Array.from({ length: 8 }, (_, i) => ({
     token: `chart-cat${i + 1}-ink`,
     fallback: `cat-${i + 1}-text`,
@@ -4977,11 +4974,11 @@ const SANCTIONED_FALLBACK_READS = [
   // (`on-seq-N` left this ledger when THEME 1.0 required it, spec/THEME-1.0.md §4.1: a required token is not a fallback-only read.)
   {
     token: 'risk-critical-step-ink',
-    fallback: 'fail-on-mark',
+    fallback: 'on-fail-mark',
     why:
       'the risk matrix critical key number, read only where relative color is missing (Safari 17.5-17.x, Firefox ' +
       '120-127). The step ink is OPTIONAL by design: a palette names one only when its one curated ink does not clear ' +
-      'its darker dark-face critical band (the a11y palettes name black). Without one the read lands on --fail-on-mark, ' +
+      'its darker dark-face critical band (the a11y palettes name black). Without one the read lands on --on-fail-mark, ' +
       'the fail ink, which is the same text-on-the-fail-fill contract and the exact ink main painted this number with, ' +
       'so a palette that does not name one keeps its behavior. Held by chart-finish-css.test.js (4.5:1 on both faces of every ' +
       'a11y palette).',
@@ -11922,21 +11919,23 @@ function contractTokenCount() {
   // CONTRACT array can't skew the literal/spread counts below.
   const body = m[1].replace(/\/\/[^\n]*/g, '');
   // Fail closed on any spread we don't model. The ONLY understood construct is a
-  // single `...Array.from({ length: N }, …)`. A `...SHARED_CONST` spread, or a
-  // second Array.from, would silently under/over-count and defeat the check — so
-  // if the spread count doesn't match exactly one recognized Array.from, bail to
-  // null (→ the caller's loud "could not derive… structural change?" error).
+  // `...Array.from({ length: N }, …)` written on ONE line, its names the template
+  // literals on that line (N each). A `...SHARED_CONST` spread, an Array.from that
+  // spans lines, or a template outside one would silently under/over-count and
+  // defeat the check — so any of those bails to null (→ the caller's loud "could
+  // not derive… structural change?" error).
+  const lines = body.split('\n');
   const spreads = (body.match(/\.\.\./g) || []).length;
-  const arrayFroms = [...body.matchAll(/Array\.from\(\s*\{\s*length:\s*(\d+)\s*\}/g)];
-  if (spreads !== arrayFroms.length || arrayFroms.length > 1) return null;
+  const fromLines = lines.filter((l) => /Array\.from\(\s*\{\s*length:\s*\d+\s*\}/.test(l));
+  if (spreads !== fromLines.length || fromLines.some((l) => (l.match(/\.\.\./g) || []).length !== 1)) return null;
+  if (lines.some((l) => !fromLines.includes(l) && /`/.test(l))) return null;
   // Every quoted literal must be token-shaped (lowercase, digits, `-`, `_`). A
   // quote that ISN'T a token name means the structure changed and the count would
   // be wrong — bail to null (honest "fix the parser") rather than return a
   // plausible-but-wrong number that misdirects the fix to the skill.
   const quotedLits = body.match(/'[^']*'/g) || [];
   if (quotedLits.some((q) => !/^'[a-z0-9_-]+'$/.test(q))) return null;
-  const templates = (body.match(/`[^`]*`/g) || []).length;      // names generated per iteration
-  const generated = arrayFroms.length ? Number(arrayFroms[0][1]) * templates : 0;
+  const generated = fromLines.reduce((n, l) => n + Number(/length:\s*(\d+)/.exec(l)[1]) * (l.match(/`[^`]*`/g) || []).length, 0);
   return quotedLits.length + generated;
 }
 
@@ -14414,7 +14413,6 @@ function checkMutedTierFloors(errors, themesDir = THEMES_DIR) {
     const own = fs.readFileSync(path.join(themesDir, name, `${name}.css`), 'utf8');
     for (const [text, mark] of [
       ['--text-muted', '--muted-mark'],
-      ['--scheme-dark-text-muted', '--scheme-dark-muted-mark'],
     ]) {
       const declaresText = new RegExp(`^\\s*${text}\\s*:`, 'm').test(own);
       const declaresMark = new RegExp(`^\\s*${mark}\\s*:`, 'm').test(own);
@@ -15812,7 +15810,7 @@ function checkDanglingTokenReads(errors, dirs = {}) {
       'the surface looks themed and never is (--chart-2 did this across 15 files and 36 palette x mode rows, #1688); ' +
       'without one the undefined property invalidates the WHOLE declaration at computed-value time, so the element ' +
       'drops to its initial value rather than to the previous rule. Point the read at a token that exists — the ' +
-      'status is --pass/--warn/--fail/--info/--mute (ink) and --X-mark under --X-on-mark (a filled pill), the neutrals ' +
+      'status is --pass/--warn/--fail/--info/--mute (ink) and --X-mark under --on-X-mark (a filled pill), the neutrals ' +
       'are --text-heading/--text-body/--text-muted, and Tailwind BRIDGE names (--card, --muted-foreground) are ' +
       'spelled --color-* in styles/tailwind.css so they work in a CLASS but not in a raw var(). If the read is ' +
       'deliberate, add it to SANCTIONED_DANGLING_TOKEN_READS with what the fallback lands on and why that is the ' +

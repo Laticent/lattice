@@ -58,7 +58,7 @@ A theme is one CSS file that declares **CSS custom properties (tokens) only** an
 `@import 's lattice`. Two ideas do the heavy lifting:
 
 1. **`light-dark()` pairs.** Every surface/ink/accent token is written as
-   `light-dark(<light>, var(--scheme-dark-*))`. The browser resolves the function
+   `light-dark(<light>, <dark>)`, both values inside the pair. The browser resolves the function
    against the active `color-scheme`. That is why the **dark variant is 3 lines** —
    it just flips `color-scheme: dark` and every pair resolves to its dark side.
 2. **Role names, never color names or tier suffixes.** Tokens are named for the
@@ -131,7 +131,10 @@ A theme is one CSS file that declares **CSS custom properties (tokens) only** an
       pattern instead of flat color. Undeclared = flat color, byte-identical for a
       hue-based theme. This is the universal channel from
       `engineering/textures.md` — declare the 12 tokens, nothing else.
-   6. **Dark-variant inputs** — the `--scheme-dark-*` block feeding the pairs.
+   6. **Ramps** — `node tools/curate-chart-solids.js --ramps` builds `--seq-1..9`,
+      `--div-1..9` (each with its `--on-` ink), the two "no data" fills `--seq-empty` /
+      `--div-empty` and `--seq-text-1..4` from your ramp hue and your own hues (the
+      diverging ends are two of your categories, never a gray).
    7. **Semantic signals** — `--pass` / `--warn` / `--fail` (keep warn clearly
       separated from fail).
 3. **Annotate contrast ratios in comments** next to each ink token — house
@@ -139,7 +142,7 @@ A theme is one CSS file that declares **CSS custom properties (tokens) only** an
 4. **Build & verify both canvases**: render the baseline gallery and a Mermaid deck
    in light and dark. Give the manifest **`"role": "base"`**: `test/unit/palette/token-parity.test.js`
    builds its `THEMES` list from the manifests (`baseThemeNames()` in `test/helpers/palette.js`),
-   so that one field is what enrolls your theme in the full 93-token contract. There is no list
+   so that one field is what enrolls your theme in the full 122-token contract. There is no list
    to edit there. Add the theme's two stylesheets to `.vscode/settings.json` under
    `markdown.marp.themes`, which is still a hand list. The theme contract
    (`lib/theme/contract.js`) needs no edit either: `test/unit/palette/theme-contract.test.js`
@@ -167,17 +170,17 @@ A base palette's spine (from `themes/indaco/indaco.css`):
   --brand-canvas: #0B3A34; --brand-accent: #0E8C7A; --brand-bright: #17B89E;
 
   /* Surfaces — light-dark() pairs */
-  --bg:              light-dark(#FBFDFC, var(--scheme-dark-bg));
-  --bg-alt:          light-dark(#EEF5F3, var(--scheme-dark-bg-alt));
-  --border:          light-dark(#CBDBD6, var(--scheme-dark-border));
+  --bg:              light-dark(#FBFDFC, #0C1A17);
+  --bg-alt:          light-dark(#EEF5F3, #12241F);
+  --border:          light-dark(#CBDBD6, #2C4440);
   --bg-inverse: light-dark(#0A211D, #EAF3F0);   /* required core token */
 
   /* Ink ramp — every content tier clears AA (ratio in the comment) */
-  --text-heading:   light-dark(#0A211D, var(--scheme-dark-text-heading));   /* 17:1 */
-  --text-body:      light-dark(#1C2E2A, var(--scheme-dark-text-body));      /* 11:1 */
-  --text-secondary: light-dark(#3A4E49, var(--scheme-dark-text-secondary)); /* AA   */
-  --text-muted:     light-dark(#5A6A66, var(--scheme-dark-text-muted));     /* AA — quiet TEXT */
-  --muted-mark:     light-dark(#6B7B77, var(--scheme-dark-muted-mark));     /* 3:1 — DECORATION */
+  --text-heading:   light-dark(#0A211D, #EAF3F0);   /* 17:1 */
+  --text-body:      light-dark(#1C2E2A, #C9D8D4);      /* 11:1 */
+  --text-secondary: light-dark(#3A4E49, #A9BCB7); /* AA   */
+  --text-muted:     light-dark(#5A6A66, #8EA29D);     /* AA — quiet TEXT */
+  --muted-mark:     light-dark(#6B7B77, #7E928D);     /* 3:1 — DECORATION */
 
   /* Accent — clears contrast vs --bg AND vs --accent-soft */
   --accent:      light-dark(#0E8C7A, #17B89E);
@@ -221,22 +224,21 @@ A base palette's spine (from `themes/indaco/indaco.css`):
  * (inert on every packed path — that was a live 1.00:1 panel edge, #1797).
  * engineering/decisions/2026-08-24-status-trio-single-root.md */
 
-:root { /* the --scheme-dark-* inputs consumed by the pairs above */
-  --scheme-dark-bg: #0C1A17; --scheme-dark-bg-alt: #12241F; /* … */
-}
+/* The ramps are BUILT, not typed: `node tools/curate-chart-solids.js --ramps` writes
+ * --seq-1..9, --div-1..9 (each with its --on- ink), --seq-empty, --div-empty and --seq-text-1..4 into this file
+ * from the ramp hue (--ramp-hue, else --cat-1), the pages and the heading inks. */
 ```
 
 The **11 required core tokens** — `build:check` fails without these, defined
 *directly*, not inherited: `--bg`, `--bg-alt`, `--border`, `--text-heading`,
 `--text-body`, `--text-secondary`, `--text-muted`, `--muted-mark`, `--accent`,
 `--accent-soft`, `--bg-inverse`. (`checkMutedTierFloors` fails a palette that
-authors `--text-muted` without its `--muted-mark` sibling, and each `--scheme-dark-*`
-half likewise. It also fails one whose `--text-muted` OR `--text-secondary` sits
+authors `--text-muted` without its `--muted-mark` sibling, on either face. It also fails one whose `--text-muted` OR `--text-secondary` sits
 within OKLab 0.030 of `--text-body` — a quiet tier has to be quieter, and a contrast
 floor alone cannot say that.)
 
 But those 11 are the floor, not the contract. A **from-scratch theme must define
-the full 93-token contract directly** (the `CONTRACT` list in
+the full 122-token contract directly** (the `CONTRACT` list in
 `test/unit/palette/token-parity.test.js`) or the untuned tokens fall back to
 indaco's cascade values and your deck renders code, diagrams, and categoricals in
 *indaco's* colors — a mediocre "indaco in disguise" that still lints clean. Beyond
@@ -252,20 +254,10 @@ value with `ensureContrast` (`lib/core/color.js`) — OKLCH, hue and chroma held
 rather than by eye. Also define **all 12**
 `--cat-N-pale` / `--cat-N-edge` pairs (the skeleton shows only cat-1); `--text-display`,
 `--text-label`, `--code-text`; `--pass-bg` / `--fail-bg` / `--warn-bg`; the
-`--scheme-dark-*` block; the `--cat-1..12` / `--cat-neutral` chart palette (one hue per category, matching its `--cat-N-*` tiers), the two ramps `--seq-1..5` / `--div-1..5` with their `--on-*` inks; `--on-cat`, the ink on every category solid, and `--on-mark`, the ink on every status solid (the same white); the status inks `--pass` … `--mute`; the status FILLS `--pass-mark` … `--mute-mark` and their vivid twins, the two exceptions' SIGNAL rings `--warn-signal` and `--fail-signal`, and each status's ink and edge, `--X-on-mark` / `--X-edge-mark` / `--X-vivid-edge-mark` (THE STATUS TRIPLET: deep fills on light, each 4.5:1 off its slide, card, hero tile, row tint and kanban card, so keep `--X-bg` a quiet tint; on dark, chart solids that match your categories, under the one ink; run `node tools/curate-status-triplets.js` rather than picking them by eye, engineering/decisions/2026-11-16-status-triplets.md); the one ink on every CATEGORY fill, `--on-mark`, white (`node tools/curate-chart-solids.js`); and
-`--seq-500`, the sequential ramp's anchor. That last one is a `light-dark()`
-**pair**, and BOTH arms must sit mid-range on their own canvas — the engine
-derives nine more stops from it, receding toward `--seq-pole-low` and advancing
-toward `--seq-pole-high`, and those poles are canvas-relative, so on a dark
-canvas the loud stops climb toward WHITE. An anchor parked near a pole has
-nowhere left to travel and the tiers collapse into each other while every one of
-them still clears the canvas. Re-anchor the dark arm at **OKLab L 0.68** in your
-own hue — the mid-range where the weaker of the two adjacent perceptual steps is
-largest subject to every painted stop clearing 3:1 — and check where the stops
-LAND, not where the anchor sits: `node tools/composed-contrast.js <name>`.
+`--cat-1..12` / `--cat-neutral` chart palette (one hue per category, matching its `--cat-N-*` tiers), the two nine-step ramps `--seq-1..9` / `--div-1..9` with their `--on-*` inks, their "no data" fills `--seq-empty` / `--div-empty`, and the four text tiers `--seq-text-1..4` (built, not typed: `node tools/curate-chart-solids.js --ramps`, THEME 1.0 §4.1); `--on-cat`, the ink on every category solid, and `--on-mark`, the ink on every status solid (the same white); the status inks `--pass` … `--mute`; the status FILLS `--pass-mark` … `--mute-mark` and their vivid twins, the two exceptions' SIGNAL rings `--warn-signal` and `--fail-signal`, and each status's ink and edge, `--on-X-mark` / `--X-edge` / `--X-vivid-edge` (THE STATUS TRIPLET: deep fills on light, each 4.5:1 off its slide, card, hero tile, row tint and kanban card, so keep `--X-bg` a quiet tint; on dark, chart solids that match your categories, under the one ink; run `node tools/curate-status-triplets.js` rather than picking them by eye, engineering/decisions/2026-11-16-status-triplets.md); the one ink on every CATEGORY fill, `--on-mark`, white (`node tools/curate-chart-solids.js`).
 **Note:** `token-parity` only checks the themes *listed* in its `THEMES` array — so
 until you add your theme there, a passing `npm test` does **not** prove the contract
-is complete. The 12 `--cat-N-texture` tokens are **not** in this 93-token contract —
+is complete. The 12 `--cat-N-texture` tokens are **not** in this 122-token contract —
 texture is an *optional* adoption channel (recipe step 5), declared only by a
 monochrome/CVD theme.
 
@@ -332,11 +324,10 @@ The **dark variant in full** — this is the whole file:
       per-slide `<!-- @meta{class=dark} -->` while the pinned chips stay put.
 - [ ] `<name>-dark.css` is the 3-line wrapper.
 - [ ] Gallery + mermaid gallery rendered in light AND dark and looked at.
-- [ ] Full 93-token contract defined directly (not just the 11 core) — all 12
-      `--cat-*` pairs, all `--syntax-*`, `--chart-*`, `--seq-500`.
-- [ ] `--seq-500`'s DARK arm re-anchored at OKLab L 0.68 in your own hue (not the
-      dark `--accent`, which is near-white by design and leaves the derived stops
-      1.08-1.90:1 apart) — `node tools/composed-contrast.js <name>` green.
+- [ ] Full 122-token contract defined directly (not just the 11 core) — all 12
+      `--cat-*` pairs, all `--syntax-*`, `--chart-*`, the ramps.
+- [ ] Ramps built with `node tools/curate-chart-solids.js --ramps`, never typed —
+      `node --test test/unit/palette/ramps.test.js` green.
 - [ ] Manifest declares `"role": "base"` (token-parity derives its `THEMES` from that, so
       nothing is added to the test); both stylesheets added to `.vscode/settings.json`;
       `node --test test/unit/palette/*.test.js` green.

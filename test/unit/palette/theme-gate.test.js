@@ -51,11 +51,13 @@ const rules = r => errors(r).map(f => f.rule);
 /**
  * A minimal self-contained theme: every contract token at `:root`, plus a header. Gray, except where the two contrast
  * rules (spec/THEME-1.0.md §4.3) need a pair to read: a white page, deep category solids under white, black ink on a
- * gray pale color or ramp step.
+ * gray pale color or ramp step, a black text tier on the page, and a light "no data" fill each ramp's gray steps and
+ * the page stand off.
  */
 const probeValue = (n) => (n === 'bg' || n === 'on-mark' || n === 'on-cat' ? '#FFFFFF'
+  : n === 'seq-empty' || n === 'div-empty' ? '#D0D0D0'
   : /^cat-\d+$/.test(n) || /^(pass|warn|fail|info|mute)-mark$/.test(n) ? '#1F3A93'
-    : n === 'on-cat-pale' || /^on-(seq|div)-\d$/.test(n) ? '#000000' : '#808080');
+    : n === 'on-cat-pale' || /^on-(seq|div)-\d$/.test(n) || /^seq-text-\d$/.test(n) ? '#000000' : '#808080');
 function fullTheme(extra = '', overrides = {}) {
   const decls = requiredTokenList().map(n => `  --${n}: ${overrides[n] ?? probeValue(n)};`).join('\n');
   return `/* @theme probe */\n@import 'lattice';\n\n:root {\n${decls}\n}\n${extra}`;
@@ -394,22 +396,26 @@ describe('theme gate — the pinned constants', () => {
  * color and ramp step the contract requires), not read back from CORE_CONTRAST_RULES, so a rule list that drops a slot
  * or a ramp fails: the dropped pair's break goes uncaught.
  */
-describe('theme gate — the two contrast rules, pair by pair', () => {
+describe('theme gate — the contrast rules, pair by pair', () => {
   const pairs = [
     ...REQUIRED_TOKENS.chart.filter((n) => /^cat-\d+$/.test(n)).flatMap((n) => [[n, 'bg'], ['on-cat', n]]),
     ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info|mute)-mark$/.test(n)).map((n) => ['on-mark', n]),
     ...REQUIRED_TOKENS.categorical.filter((n) => /^cat-\d+-pale$/.test(n)).map((n) => ['on-cat-pale', n]),
-    ...REQUIRED_TOKENS.ramps.filter((n) => !n.startsWith('on-')).map((n) => [`on-${n}`, n]),
+    ...REQUIRED_TOKENS.ramps.filter((n) => /^(seq|div)-\d$/.test(n)).map((n) => [`on-${n}`, n]),
+    ...REQUIRED_TOKENS.ramps.filter((n) => /^seq-text-\d$/.test(n)).map((n) => [n, 'bg']),
+    // Rule 3: every step off its ramp's "no data" fill, and the diverging one off the page.
+    ...REQUIRED_TOKENS.ramps.filter((n) => /^(seq|div)-\d$/.test(n)).map((n) => [n, `${n.split('-')[0]}-empty`]),
+    ...REQUIRED_TOKENS.ramps.filter((n) => n === 'div-empty').map((n) => [n, 'bg']),
   ];
   const key = ([ink, ground]) => `${ink} on ${ground}`;
   const contrast = (r) => r.findings.filter((f) => f.rule.startsWith('contrast'));
 
-  test('the rules check exactly the 12 solids, the 5 status solids, 12 pale colors and 10 ramp steps the contract requires', () => {
-    assert.equal(pairs.length, 24 + 5 + 12 + 10);
+  test('the rules check exactly the 12 solids, the 5 status solids, 12 pale colors, 18 ramp steps, 4 text tiers and the 19 "no data" pairs the contract requires', () => {
+    assert.equal(pairs.length, 24 + 5 + 12 + 18 + 4 + 18 + 1);
     assert.deepEqual(CORE_CONTRAST_RULES.map((r) => key([r.ink, r.ground])).sort(), pairs.map(key).sort());
   });
 
-  test('the probe theme meets both rules', () => {
+  test('the probe theme meets every rule', () => {
     assert.deepEqual(contrast(gateThemeCss(fullTheme())).map((f) => f.message), []);
   });
 

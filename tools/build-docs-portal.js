@@ -228,7 +228,7 @@ const PORTAL_TOKENS = [
   // Status is FIVE kinds, not three (2026-10-24-status-is-one-system.md), each a TRIPLET
   // of text ink, mark and the ink drawn on that mark (2026-11-16-status-triplets.md), plus
   // the pass/warn/fail row tints (`--{s}-bg`) that only the trio declares.
-  ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((s) => [`${s}-mark`, `${s}-on-mark`]),
+  ...['pass', 'warn', 'fail', 'info', 'mute'].flatMap((s) => [`${s}-mark`, `on-${s}-mark`]),
   'info', 'mute',
   'pass-bg', 'warn-bg', 'fail-bg',
   // The 12-slot categorical contract: fill, mark and ink are three tiers of ONE hue, and
@@ -710,7 +710,7 @@ function resolvePalettes() {
     }
     // (A site-derived `--{pass,warn,fail}-fill` tier used to be derived here: the status hue
     // darkened until white text cleared AA, one value for both modes. Every theme now curates that
-    // pill itself, `--X-mark` under `--X-on-mark` (2026-11-16-status-triplets.md), so the site paints
+    // pill itself, `--X-mark` under `--on-X-mark` (2026-11-16-status-triplets.md), so the site paints
     // the theme's pill and invents none. engineering/decisions/2026-11-28-site-token-fidelity.md.)
     // The editor SYNTAX INK tier, per mode against that mode's own canvas pair. Seeded
     // from tokens that are NOT all on PORTAL_TOKENS (`--syntax-string` / `--syntax-number`),
