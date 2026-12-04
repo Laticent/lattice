@@ -146,8 +146,8 @@ terms:
 
 One entry covers the forms a deck writes: `CROs`, `CRO's`, `CRO-led`, `CRO/CFO`, and
 `DERBY` in a title (a lower-case or Capitalized key matches its other cases; `CRO` stays
-case-exact). `acronyms:` and `lexicon:` are older names for `terms:` and still work;
-`lint:deck` offers to move them.
+case-exact). The old names `acronyms:` and `lexicon:` do nothing now: `lint:deck` reports
+each as an error, and `lint:deck --fix` moves it to `terms:`.
 
 **The timing model** (the Cadenza engine — pure, deterministic, offline, no AI):
 a prosody-grounded estimate (≈150 wpm, ~200 ms/syllable, pauses graded by boundary

@@ -2,7 +2,6 @@
   "$comment": "Every name the 1.0 registries list. An entry may be retired (deprecated) in a minor; removing one is a major (spec/EXTENDING-1.0.md §3). test/unit/tools/registry-names.test.js holds the built registries to this list. Add names freely; never delete one in a 1.x.",
   "version": "1.0",
   "frontMatterKeys": [
-    "acronyms",
     "agenda",
     "ai-lang",
     "align",
@@ -65,7 +64,6 @@
     "lens-default",
     "lens-defaults",
     "lenses",
-    "lexicon",
     "lfm",
     "lift",
     "logo",

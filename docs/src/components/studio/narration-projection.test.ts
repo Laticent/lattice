@@ -111,7 +111,7 @@ describe('projectDeckSpeech on a `glossary: auto` deck (the REAL engine render)'
 		const engine = require('../../../../lib/engine/index.js') as { render: (md: string, theme: string) => { html: string } };
 		const { appendAutoGlossary } = await import('../../../../lib/core/glossary-auto.mjs');
 		const source = [
-			'---\nglossary: auto\nacronyms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }\n---\n\n# ARR grew',
+			'---\nglossary: auto\nterms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }\n---\n\n# ARR grew',
 			'## Divider slide\n\nThe second slide.',
 		].join('\n\n---\n\n');
 		html.current = engine.render(appendAutoGlossary(source), 'lattice').html;

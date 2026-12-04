@@ -607,7 +607,7 @@ describe('notes-core: the say channel (@say)', () => {
       'say:',
       '  1: Front matter secret caption one.',
       '  3: Another front-matter caption, keyed by slide.',
-      'acronyms:',
+      'terms:',
       '  ARR: annual recurring revenue',
       '---',
       '',
@@ -631,8 +631,8 @@ describe('notes-core: the say channel (@say)', () => {
     assert.doesNotMatch(out, /^say:/m, 'the captions: key itself is gone');
     // everything else survives
     assert.match(out, /theme: indaco/, 'a sibling front-matter key before captions survives');
-    assert.match(out, /acronyms:/, 'a sibling front-matter key after captions survives');
-    assert.match(out, /ARR: annual recurring revenue/, "the acronyms block's body survives");
+    assert.match(out, /terms:/, 'a sibling front-matter key after captions survives');
+    assert.match(out, /ARR: annual recurring revenue/, "the terms block's body survives");
     assert.match(out, /Remember to pause/, 'the private comment is left to --strip-notes');
     assert.match(out, /@alt\{A pie chart/, 'the alt text is preserved');
     assert.match(out, /_class: title/, 'a directive comment is preserved');

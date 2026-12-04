@@ -3343,11 +3343,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const setDeckName = (v: string) => settingsWrite('Deck name', (s) => writeFrontMatterLine(s, 'title', v.trim() || null));
 	const setHeaderText = (v: string) => settingsWrite('Header', (s) => writeFrontMatterLine(s, 'header', v.trim() || null));
 	const setFooterText = (v: string) => settingsWrite('Footer', (s) => writeFrontMatterLine(s, 'footer', v.trim() || null));
-	// The deck's TERM registry: `terms:` plus the older `acronyms:` and `lexicon:` it absorbed, as one
-	// list (2026-11-16-terms-registry.md). Committing writes the one `terms:` block and drops the two
-	// aliases, losslessly, through the settings funnel (Undo toast + reactivity).
+	// The deck's TERM registry, `terms:`, as one list (2026-11-16-terms-registry.md). Committing writes
+	// the one `terms:` block, losslessly, through the settings funnel (Undo toast + reactivity).
 	const terms = React.useMemo(() => termEntries(fm), [fm]);
-	const setTerms = (entries: [string, TermEntry][]) => settingsWrite('Terms', (s) => setFrontMatterTerms(s, entries, ['acronyms', 'lexicon']));
+	const setTerms = (entries: [string, TermEntry][]) => settingsWrite('Terms', (s) => setFrontMatterTerms(s, entries));
 	// Rail OFF → `progress-track: … off`; ON → drop the word. Either way the legacy `class: no-progress`
 	// goes, so the deck says it in one place (non-destructive to any other author classes).
 	const toggleDeckRail = () => settingsWrite(deckRail ? 'Progress Track off' : 'Progress Track on', (s) => writeRail(removeClassTokens(s, 'no-progress'), { show: deckRail ? 'off' : undefined }));

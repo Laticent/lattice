@@ -318,14 +318,11 @@ export function isOnRequestKey(k: { key: string; group?: string }): boolean {
 	return (k.group != null && ON_REQUEST_GROUPS.has(k.group)) || k.key === 'debug';
 }
 
-/** Older spellings the `terms:` row absorbs (lib/core/glossary-auto.mjs, set_terms): named on that row, not given their own. */
-export const TERM_ALIASES: readonly string[] = ['lexicon', 'acronyms'];
-
 /** The FRONT MATTER block's rows: one per key the chat may set, then the on-request keys by name. */
 export function promptFrontMatter(keys: readonly { key: string; info: string; group?: string }[]): string {
 	const rows = keys
-		.filter((k) => !isOnRequestKey(k) && !TERM_ALIASES.includes(k.key))
-		.map((k) => `- ${k.key}: ${oneLine(k.info, 140)}${k.key === 'terms' ? ` (${TERM_ALIASES.map((a) => `\`${a}:\``).join(' and ')} are older names for it, read the same way)` : ''}`);
+		.filter((k) => !isOnRequestKey(k))
+		.map((k) => `- ${k.key}: ${oneLine(k.info, 140)}`);
 	const onRequest = keys.filter(isOnRequestKey).map((k) => k.key);
 	if (onRequest.length) rows.push(`- Also read, for export, preview and raw CSS (read_front_matter describes each): ${onRequest.join(', ')}.`);
 	return rows.join('\n');

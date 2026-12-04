@@ -4,7 +4,7 @@ import { type PatternJob, type PatternRunner, runPattern } from '../../lib/deck-
 import { getFrontMatter } from '../../lib/front-matter';
 import { agentLibrary, agentLibraryInventory } from './agent-library';
 import { applyProposedEditsChecked, chatAgentDeps, loadArchitectAuthoring } from './architect';
-import { type AgentComplete, type AgentLibrary, buildAgentSystem, CANON_CARD_LINE, createToolbox, deckBrief, deckForTurn, deckSlides, GUIDE_TOPICS, INLINE_DECK_CHARS, isBlockKey, isOnRequestKey, mdSections, proposalFromDraft, runAgentLoop, slideWords, TERM_ALIASES, type ToolCall } from './architect-agent';
+import { type AgentComplete, type AgentLibrary, buildAgentSystem, CANON_CARD_LINE, createToolbox, deckBrief, deckForTurn, deckSlides, GUIDE_TOPICS, INLINE_DECK_CHARS, isBlockKey, isOnRequestKey, mdSections, proposalFromDraft, runAgentLoop, slideWords, type ToolCall } from './architect-agent';
 import { checkerNote, finalizeAgent, init as initChatAgent } from './chat-agent';
 import { FRONT_MATTER_KEYS } from './editor-complete';
 
@@ -169,13 +169,8 @@ describe('the toolbox', () => {
 			const info = FRONT_MATTER_KEYS.find((k) => k.key === key)?.info ?? '';
 			expect(await tb.run('read_front_matter', JSON.stringify({ key })), key).toContain(`${key}: ${info}`);
 		}
-		// The two older spellings of terms: are named on its row and still read in full.
-		const terms = sys.split('\n').find((l) => l.startsWith('- terms: ')) ?? '';
-		for (const alias of TERM_ALIASES) {
-			expect(terms).toContain(`\`${alias}:\``);
-			expect(sys).not.toContain(`\n- ${alias}: `);
-			expect(await tb.run('read_front_matter', JSON.stringify({ key: alias }))).toContain(`${alias}: Older name for terms:`);
-		}
+		// The two retired names for terms: are not offered to the model at all.
+		for (const old of ['lexicon', 'acronyms']) expect(sys).not.toContain(`${old}:`);
 	});
 
 	it('cuts a long row at a word, never inside one', () => {
@@ -232,18 +227,14 @@ describe('the toolbox', () => {
 
 	// #3208 item 1: the agent edits the nested `terms:` map, losslessly, and the author reviews one
 	// block row (2026-11-16-terms-registry.md).
-	it('set_terms merges into one terms: block, absorbs the older keys, and proposes one block row each', async () => {
-		const src = DECK.replace('theme: indaco\n', 'theme: indaco # kept\nacronyms:\n  CRO: chief revenue officer\n');
+	it('set_terms merges into the one terms: block and proposes one block row', async () => {
+		const src = DECK.replace('theme: indaco\n', 'theme: indaco # kept\nterms:\n  CRO: { expansion: chief revenue officer }\n');
 		const tb = toolbox({ source: src });
 		const out = await tb.run('set_terms', JSON.stringify({ set: [{ term: 'Derby', pronounce: 'Darby' }, { term: 'CRO', pronounce: 'C R O' }], summary: 'Fixed two pronunciations.' }));
 		expect(out).toContain('2 entries');
 		expect(tb.draft).toContain('theme: indaco # kept\nterms:\n  CRO:\n    expansion: "chief revenue officer"\n    pronounce: "C R O"\n  Derby: Darby\n---');
-		expect(tb.draft).not.toContain('acronyms:');
 		const rows = tb.proposal().filter((e) => e.action === 'frontmatter');
-		expect(rows.map((e) => [e.key, e.block, e.value === null])).toEqual([
-			['terms', true, false],
-			['acronyms', true, true],
-		]);
+		expect(rows.map((e) => [e.key, e.block, e.value === null])).toEqual([['terms', true, false]]);
 		// The review applies those rows to the ORIGINAL deck and lands on exactly the draft.
 		const { applyEditsChecked } = await import('./architect');
 		expect(applyEditsChecked(src, rows).source).toBe(tb.draft);

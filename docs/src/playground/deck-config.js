@@ -61,9 +61,9 @@ const FIELD_DEFAULTS = {
   // still honored) so the deck needs no separators; 'rule' opts back to `---`-only.
   split: 'headings',
   // `glossary` opts the deck into the auto-glossary: a reference-appendix slide built from
-  // the `acronyms:` registry's `definition` fields (lib/core/glossary-auto.mjs, #920). Off
+  // the `terms:` registry's `definition` fields (lib/core/glossary-auto.mjs, #920). Off
   // (default → omitted) / `auto`. Surfaced as a boolean, like `pagination`; the canonical
-  // written value is `auto`. No-op unless the deck's `acronyms:` registry defines a term.
+  // written value is `auto`. No-op unless the deck's `terms:` registry defines a term.
   glossary: 'off',
   // `lift` opts the deck into card ELEVATION — the "Struck" box-shadow that lifts card
   // surfaces (cards-grid, kpi tiles, stats, …) off the slide (lib/core/resolve-card-lift.js).

@@ -59,7 +59,7 @@ import { narration } from '@laticent/cadenza';
 
 const n = narration('Revenue grew to $4.2M. We beat plan by eight points.')
   .pace('moderate')
-  .lexicon(deckLexicon)
+  .terms(deckTerms)
   .calibration(voiceState);   // derive the pace multiplier from a measured voice
 
 const track  = n.toTrack();                          // === buildTrack(text, options)

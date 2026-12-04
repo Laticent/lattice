@@ -4,10 +4,9 @@ size: 4k
 theme: indaco
 pagination: true
 header: "Halcyon Re · Northwind Mutual 2027 renewal"
-lexicon:
+terms:
   1/1: January first
-acronyms:
-  AY: accident year
+  AY: { expansion: accident year }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

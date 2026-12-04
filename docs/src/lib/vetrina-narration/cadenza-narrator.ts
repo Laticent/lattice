@@ -29,11 +29,7 @@ export interface CadenzaNarratorOptions {
 	// or from its own registry. Each means what it means to `buildTrack`, and the parity test in
 	// cadenza-narrator.test.ts holds one sentence to the same timings through the deck producer and
 	// both narrators (2026-09-24-lattice-timing-track.md §8 step 1).
-	/** Author acronym registry (term → spoken expansion); the author wins. */
-	acronyms?: BuildOptions['acronyms'];
-	/** Read-aloud lexicon (token → spoken form); beats the built-in symbol commons. */
-	lexicon?: BuildOptions['lexicon'];
-	/** The deck's term registry (`termsSpokenMap`), which beats both maps above on a clash. */
+	/** The deck's term registry (`termsSpokenMap`): written key → what the voice says; the author wins. */
 	terms?: BuildOptions['terms'];
 	/** Language tag. A non-English line skips the English lexicon and number expansion. */
 	lang?: string;
@@ -81,12 +77,12 @@ const TRACK_CACHE_MAX = 256;
  *  from being needed. */
 function trackCache(options: CadenzaNarratorOptions): { trackFor: (text: string) => CaptionTrack; clear: () => void } {
 	const pace: Pace = options.pace ?? 'moderate';
-	const { acronyms, lexicon, terms, lang, emphasis } = options;
+	const { terms, lang, emphasis } = options;
 	const cache = new Map<string, CaptionTrack>();
 	const trackFor = (text: string): CaptionTrack => {
 		let t = cache.get(text);
 		if (!t) {
-			t = buildTrack(text, { pace, acronyms, lexicon, terms, lang, emphasis: emphasis?.(text) });
+			t = buildTrack(text, { pace, terms, lang, emphasis: emphasis?.(text) });
 			if (cache.size >= TRACK_CACHE_MAX) cache.delete(cache.keys().next().value as string);
 			cache.set(text, t);
 		}
@@ -217,7 +213,7 @@ export interface VoicedNarratorOptions extends CadenzaNarratorOptions {
 	 * with a key passes its TTS through; a host without one passes anything that is audio.
 	 * `durationMs` is the estimate's length, for a producer that wants to match it.
 	 *
-	 * It receives the RAW line. When the host passes `acronyms` or `lexicon`, the estimate times
+	 * It receives the RAW line. When the host passes `terms`, the estimate times
 	 * their expansions, so a voice that does not apply the same expansions will not follow the
 	 * word timing inside the line (the measured clip still corrects the line's total length).
 	 * Hand your TTS the same registry, or expand the text before you speak it.

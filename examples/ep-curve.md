@@ -4,9 +4,9 @@ theme: indaco
 pagination: true
 header: "Lattice · EP curve"
 meta: "EP curve"
-acronyms:
-  OEP: occurrence exceedance probability
-  AEP: aggregate exceedance probability
+terms:
+  OEP: { expansion: occurrence exceedance probability }
+  AEP: { expansion: aggregate exceedance probability }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

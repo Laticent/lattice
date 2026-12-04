@@ -4,7 +4,7 @@ theme: indaco
 size: 16:9
 pagination: true
 header: "Lattice · State chart polish"
-lexicon:
+terms:
   "4.5:1": 4.5 to 1
 ---
 

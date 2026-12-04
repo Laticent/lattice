@@ -4,8 +4,8 @@ theme: indaco
 pagination: true
 header: "Lattice · the universal coda"
 footer: "One cell for the trailing beats"
-acronyms:
-  ROW: row
+terms:
+  ROW: { expansion: row }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

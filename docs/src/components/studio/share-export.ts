@@ -1584,7 +1584,7 @@ export async function shareCaptions(
 	// The docs render (`renderMarkdown`) never runs the emulator's Fit-Spine autosplit, so
 	// `sections` is 1:1 with the shown authored slides. A deck whose slides SPLIT exports a `.vtt`
 	// that differs from the CLI's by design (the CLI paginates; splitting is intrinsic since 2026-07-29).
-	const terms = resolveNarrationMod.termsSpokenMap(source); // `terms:` + the `acronyms:` / `lexicon:` it absorbs
+	const terms = resolveNarrationMod.termsSpokenMap(source); // the deck's `terms:` registry
 	const lang = resolveNarrationMod.frontMatterLang(source); // non-English → bypass English say-as (#919)
 	// Project the ALREADY-rendered sections (no second full render — projected[i] ≡ sections[i]
 	// by construction). Failure leaves the projection empty, exactly as the CLI's does

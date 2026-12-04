@@ -4,9 +4,9 @@ theme: indaco
 pagination: true
 header: "Lattice · heatmap motion"
 motion: on
-acronyms:
-  EMEA: Europe, the Middle East and Africa
-  APAC: Asia Pacific
+terms:
+  EMEA: { expansion: "Europe, the Middle East and Africa" }
+  APAC: { expansion: Asia Pacific }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

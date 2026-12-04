@@ -208,7 +208,7 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		// guard, every slide fell back to rendering alone and numbered itself 1, while the PDF numbered
 		// it right (followups.d/2436-p3-preview-page-number-glossary-auto.md). The glossary sits AFTER
 		// the authored slides, so section k is still slide k.
-		const GLOSSARY_DECK = '---\npagination: true\nglossary: auto\nacronyms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }\n---\n\n<!-- @meta{header=Q3, carry} -->\n\nOne\n\n---\n\nTwo\n\n---\n\nThree\n';
+		const GLOSSARY_DECK = '---\npagination: true\nglossary: auto\nterms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }\n---\n\n<!-- @meta{header=Q3, carry} -->\n\nOne\n\n---\n\nTwo\n\n---\n\nThree\n';
 		const WITH_GLOSSARY = `<article class="lattice">\n${section(1, 4, 'One')}\n${section(2, 4, 'Two')}\n${section(3, 4, 'Three')}\n${section(4, 4, 'Glossary')}\n</article>`;
 		const calls: string[] = [];
 		(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (_pg: unknown, md: string) => {
@@ -231,7 +231,7 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 	});
 
 	it('a one-slide `glossary: auto` deck still keeps only its slide, not the glossary after it', async () => {
-		const ONE = '---\nglossary: auto\nacronyms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }\n---\n\n<!-- @meta{header=Q3, carry} -->\n\nOne\n';
+		const ONE = '---\nglossary: auto\nterms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }\n---\n\n<!-- @meta{header=Q3, carry} -->\n\nOne\n';
 		mockRender(`<article class="lattice">\n${section(1, 2, 'One')}\n${section(2, 2, 'Glossary')}\n</article>`);
 		const r = createSingleSlideRenderer(opts);
 		const host = mountHost();

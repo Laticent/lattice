@@ -10,13 +10,13 @@ test.before(async () => {
 });
 
 // Auto-glossary (#920): a `glossary: auto` deck grows a reference-appendix slide built from the
-// acronym registry's `definition` fields, reusing the shipped `glossary` component. These pin the
+// term registry's `definition` fields, reusing the shipped `glossary` component. These pin the
 // transform's contract; the parity suite / real CLI export prove it renders to a term/definition table.
 const fm = (body, tail = '\n\n# Deck\n\nBody.\n') => `---\n${body}\n---${tail}`;
 
 const REGISTRY = [
   'glossary: auto',
-  'acronyms:',
+  'terms:',
   '  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs yearly." }',
   '  CAC: { expansion: customer acquisition cost, definition: "Cost to win one customer." }',
   '  GTM: go to market', // expansion-only, no definition
@@ -48,7 +48,7 @@ test('glossaryEntries: only defined terms, sorted alphabetically; expansion-only
 
 test('glossaryEntries: sorts case-insensitively', () => {
   const entries = glossaryEntries(
-    fm(['glossary: auto', 'acronyms:', '  zeta: { expansion: z, definition: "last" }', '  Alpha: { expansion: a, definition: "first" }'].join('\n')),
+    fm(['glossary: auto', 'terms:', '  zeta: { expansion: z, definition: "last" }', '  Alpha: { expansion: a, definition: "first" }'].join('\n')),
   );
   assert.deepEqual(entries.map((e) => e.term), ['Alpha', 'zeta']);
 });
@@ -75,14 +75,14 @@ test('appendAutoGlossary: appends a glossary slide and strips the trigger (idemp
   assert.ok(!/^\s*glossary:/m.test(out.match(/^---[\s\S]*?---/)[0]));
   // …so re-running is a no-op (renders the literal slide once, never regenerates).
   assert.equal(appendAutoGlossary(out), out);
-  // …and the acronyms block is untouched (only the trigger line was removed).
+  // …and the terms block is untouched (only the trigger line was removed).
   assert.match(out, /ARR: \{ expansion: annual recurring revenue/);
 });
 
 test('appendAutoGlossary: no-op without the trigger, or with the trigger but no defined terms', () => {
-  const noTrigger = fm('acronyms:\n  ARR: { expansion: annual recurring revenue, definition: "x" }');
+  const noTrigger = fm('terms:\n  ARR: { expansion: annual recurring revenue, definition: "x" }');
   assert.equal(appendAutoGlossary(noTrigger), noTrigger); // no `glossary: auto`
-  const noDefs = fm('glossary: auto\nacronyms:\n  GTM: go to market'); // expansion-only
+  const noDefs = fm('glossary: auto\nterms:\n  GTM: go to market'); // expansion-only
   assert.equal(appendAutoGlossary(noDefs), noDefs); // nothing to define → no slide
   const noRegistry = fm('glossary: auto\ntheme: indaco');
   assert.equal(appendAutoGlossary(noRegistry), noRegistry);
@@ -118,7 +118,7 @@ test('withoutAutoGlossary: drops exactly the trailing glossary entry, and only t
 // Reading text reads at --fs-body at every venue (2026-09-29-one-reading-size-per-venue.md), so a
 // glossary with more terms than the room's budget pages instead of clipping. The budget is the
 // glossary component's measured venueCapacity (venue-capacity.generated.js).
-const manyTerms = (n) => `acronyms:\n${Array.from({ length: n }, (_, i) => `  T${String(i).padStart(2, '0')}: { expansion: term ${i}, definition: "A short definition for term number ${i}." }`).join('\n')}\nglossary: auto`;
+const manyTerms = (n) => `terms:\n${Array.from({ length: n }, (_, i) => `  T${String(i).padStart(2, '0')}: { expansion: term ${i}, definition: "A short definition for term number ${i}." }`).join('\n')}\nglossary: auto`;
 const glossarySlides = (out) => (out.match(/<!-- @meta\{layout=glossary\} -->/g) || []).length;
 
 test('appendAutoGlossary: a glossary past the venue budget pages, evenly', () => {
@@ -184,7 +184,7 @@ test('appendAutoGlossary: a non-wide deck keeps one glossary slide (auto-split p
 });
 
 test('appendAutoGlossary: definitions past the longest measured length page more, not clip', () => {
-  const long = (n) => `acronyms:\n${Array.from({ length: n }, (_, i) => `  L${String(i).padStart(2, '0')}: { expansion: long ${i}, definition: "${Array.from({ length: 32 }, () => 'word').join(' ')}." }`).join('\n')}\nglossary: auto`;
+  const long = (n) => `terms:\n${Array.from({ length: n }, (_, i) => `  L${String(i).padStart(2, '0')}: { expansion: long ${i}, definition: "${Array.from({ length: 32 }, () => 'word').join(' ')}." }`).join('\n')}\nglossary: auto`;
   const at16 = glossarySlides(appendAutoGlossary(fm(`venue: hall\n${manyTerms(9)}`)));
   const at32 = glossarySlides(appendAutoGlossary(fm(`venue: hall\n${long(9)}`)));
   assert.ok(at32 > at16, `32-word definitions: ${at32} pages vs ${at16}`);

@@ -5,9 +5,9 @@ const deck = (fm: string, body = '# One\n\n---\n\n# Two\n') => `---\n${fm}\n---\
 
 describe('deck reset: only the keys the pane changed go back', () => {
 	it('groups a key with its indented lines, and keeps comments as their own entries', () => {
-		const e = fmEntries('theme: cuoio\nlexicon:\n  a: b\n  c: d\n# a note\npagination: true');
-		expect(e.map((x) => x.key)).toEqual(['theme', 'lexicon', null, 'pagination']);
-		expect(e[1].lines).toEqual(['lexicon:', '  a: b', '  c: d']);
+		const e = fmEntries('theme: cuoio\nterms:\n  a: b\n  c: d\n# a note\npagination: true');
+		expect(e.map((x) => x.key)).toEqual(['theme', 'terms', null, 'pagination']);
+		expect(e[1].lines).toEqual(['terms:', '  a: b', '  c: d']);
 	});
 
 	it('names the keys a write added, removed or changed', () => {
@@ -36,8 +36,8 @@ describe('deck reset: only the keys the pane changed go back', () => {
 	});
 
 	it('restores a block-valued key whole', () => {
-		const base = deck('lexicon:\n  KPI: key performance indicator');
-		const now = deck('lexicon:\n  KPI: changed\n  ARR: annual');
+		const base = deck('terms:\n  KPI: key performance indicator');
+		const now = deck('terms:\n  KPI: changed\n  ARR: annual');
 		expect(revertKeys(now, base, touchedKeys(base, now))).toBe(base);
 	});
 

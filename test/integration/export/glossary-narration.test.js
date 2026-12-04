@@ -23,7 +23,7 @@ const DECK = `---
 theme: indaco
 glossary: auto
 closing: true
-acronyms:
+terms:
   ARR: { expansion: annual recurring revenue, definition: "Revenue the business can expect to recur." }
 ---
 

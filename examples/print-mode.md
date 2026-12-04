@@ -4,8 +4,8 @@ theme: indaco
 pagination: true
 color-mode: print
 header: "Lattice · Print mode"
-acronyms:
-  CDN: content delivery network
+terms:
+  CDN: { expansion: content delivery network }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

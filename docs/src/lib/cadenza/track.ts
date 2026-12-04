@@ -7,9 +7,8 @@
 
 import type { CaptionTrack, Cue, Word } from '@laticent/battuta';
 import { clipTrailingMs, estimateWordMs, FINAL_LENGTHEN_MS, interCueGapMs, type Pace, pauseAfter } from './cadence.js';
-import { type AcronymRegistry, spokenAt } from './normalize.js';
+import { spokenAt } from './normalize.js';
 import { splitParagraphs, splitWords } from './segment.js';
-import type { LexiconMap } from './symbols.js';
 import type { TermMap } from './terms.js';
 import { wordMatches } from './terms.js';
 
@@ -40,19 +39,14 @@ export interface BuildOptions {
   /** Optional emphasis map over `text`. Omitted (the default) reproduces the pre-emphasis timeline
    *  byte for byte. Overlapping spans resolve to the HIGHEST weight covering a word. */
   emphasis?: readonly EmphasisSpan[];
-  /** The deck's author-supplied acronym registry (term → spoken expansion). Author wins. */
-  acronyms?: AcronymRegistry;
   /** The deck's language tag (Marp `lang:`). A non-English deck bypasses the English
    *  lexicon + number/period expansion (the author registry still applies) — #919. */
   lang?: string;
   /** Per-voice pace calibration multiplier (default 1); scales the syllable estimate to a
    *  measured voice rate. See `calibrate.ts` and the per-voice-calibration decision doc. */
   rateScale?: number;
-  /** The deck's read-aloud lexicon (`lexicon:` front-matter): token (glyph or whole word) → spoken
-   *  form, beating the built-in Speech Symbol Commons. Author wins — see symbols.ts. */
-  lexicon?: LexiconMap;
-  /** The deck's TERM registry (`terms:` front-matter, absorbing `acronyms:` and `lexicon:`): written
-   *  key → what the voice says. Beats both on a clash; one matcher reads all three (terms.ts). */
+  /** The deck's TERM registry (`terms:` front-matter): written key → what the voice says ("" silences),
+   *  beating the built-in dictionary and Speech Symbol Commons. Author wins — see terms.ts. */
   terms?: TermMap;
 }
 
@@ -111,13 +105,10 @@ function weightEndingIn(spans: readonly EmphasisSpan[], from: number, to: number
 }
 
 /** The registry keys that are several words with a period inside one of them: the only keys a sentence
- *  split can cut in two. Read from all three registries, as the matcher reads them. */
+ *  split can cut in two. */
 function dottedPhraseKeys(opts: BuildOptions): string[] {
   const out: string[] = [];
-  for (const map of [opts.terms, opts.acronyms, opts.lexicon]) {
-    if (!map) continue;
-    for (const key of map.keys()) if (/\.\s/.test(key.trim())) out.push(key);
-  }
+  for (const key of opts.terms?.keys() ?? []) if (/\.\s/.test(key.trim())) out.push(key);
   return out;
 }
 
@@ -158,7 +149,7 @@ export function buildTrack(text: string, opts: BuildOptions = {}): CaptionTrack 
 
       // `spokenAt` needs the words either side (the direction dedupe, a short month beside a
       // date), which only this loop can see — `toSpoken` is per-token and cannot look around.
-      const spoken = spokenAt(displays, i, { acronyms: opts.acronyms, lang: opts.lang, lexicon: opts.lexicon, terms: opts.terms });
+      const spoken = spokenAt(displays, i, { lang: opts.lang, terms: opts.terms });
       const pause = pauseAfter(display);
       // Phrase-final lengthening: a word before a boundary (it carries trailing punctuation)
       // stretches, so its highlight holds a beat longer instead of the cursor running ahead.

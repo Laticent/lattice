@@ -2,7 +2,7 @@
  * Unit: lib/engine/directives.js `parseFrontMatter` reads only TOP-LEVEL keys as directives (#2050).
  *
  * It used to read every line through `line.trim()`, so a key nested under a block (`lenses:`,
- * `acronyms:`) that shares a name with a KNOWN_DIRECTIVES entry became the deck's directive:
+ * `terms:`) that shares a name with a KNOWN_DIRECTIVES entry became the deck's directive:
  * a lens with id `footer` printed its registry, approval digest included, in every footer.
  */
 
@@ -99,7 +99,7 @@ describe('a repeated top-level key reads as its LAST line everywhere, and lint w
   });
 
   test('a repeated block key reads its LAST block, and the warning says so', () => {
-    const found = core.lintTextWith(fm(['lexicon:', '  foo: bar', 'lexicon:', '  baz: qux']), {}).filter((f) => f.rule === 'duplicate-key');
+    const found = core.lintTextWith(fm(['terms:', '  foo: bar', 'terms:', '  baz: qux']), {}).filter((f) => f.rule === 'duplicate-key');
     assert.equal(found.length, 1);
     assert.match(found[0].message, /the last wins\./);
   });
@@ -156,7 +156,7 @@ describe('a repeated key: every writer and stripper acts on EVERY top-level line
   test('the auto glossary strips every `glossary:` line, so a second pass adds nothing', async () => {
     const { appendAutoGlossary } = await import('../../../lib/core/glossary-auto.mjs');
     for (const head of [['glossary: auto', 'glossary: auto'], ['glossary: off', 'glossary: auto']]) {
-      const deck = `---\n${head.join('\n')}\nacronyms:\n  ARR: { expansion: annual recurring revenue, definition: \"Revenue that recurs yearly.\" }\n---\n\n# A\n\nOur ARR rose.\n`;
+      const deck = `---\n${head.join('\n')}\nterms:\n  ARR: { expansion: annual recurring revenue, definition: \"Revenue that recurs yearly.\" }\n---\n\n# A\n\nOur ARR rose.\n`;
       const once = appendAutoGlossary(deck);
       assert.doesNotMatch(once, /^glossary/m, head.join(' / '));
       assert.equal(appendAutoGlossary(once), once, head.join(' / '));
@@ -165,7 +165,7 @@ describe('a repeated key: every writer and stripper acts on EVERY top-level line
 
   test('an indented-only `glossary: auto` is the trigger the reader reads, so the strip removes it too', async () => {
     const { appendAutoGlossary } = await import('../../../lib/core/glossary-auto.mjs');
-    const deck = '---\n  glossary: auto\nacronyms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs yearly." }\n---\n\n# A\n\nOur ARR rose.\n';
+    const deck = '---\n  glossary: auto\nterms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs yearly." }\n---\n\n# A\n\nOur ARR rose.\n';
     const once = appendAutoGlossary(deck);
     assert.notEqual(once, deck);
     assert.equal(appendAutoGlossary(once), once);

@@ -111,10 +111,8 @@ export interface LttInputs {
 	deckPace?: LttDeckPace;
 	/** The deck's language tag (Marp `lang:`). */
 	lang?: string;
-	/** Hash of the deck's `lexicon:` map. */
-	lexicon?: LttHash;
-	/** Hash of the deck's acronym registry. */
-	acronyms?: LttHash;
+	/** Hash of the deck's `terms:` map. */
+	terms?: LttHash;
 	/** Tours only: the screen a recorded run's timing depended on. */
 	viewport?: LttViewport;
 	/** Tours only: the motion tier a recorded run played at. */

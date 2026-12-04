@@ -3,7 +3,7 @@ marp: true
 theme: cuoio
 pagination: true
 header: "Lattice · list-steps converge contrast"
-lexicon:
+terms:
   "4.5:1": four and a half to one
   "3.51:1": three point five one to one
 ---

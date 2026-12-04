@@ -981,7 +981,7 @@ describe('lint-core: lexicon-single-letter-key is deprecated (2026-11-16-terms-r
   // hazard this warned about cannot happen and the deck linter no longer emits it.
   test('a single-letter, digit or non-ASCII letter key no longer warns', () => {
     for (const fm of ['e: EEK', '"2": two', 'é: ay']) {
-      const findings = core.lintTextWith(`---\nlexicon:\n  ${fm}\n---\n\n# Deck\n`, vocab);
+      const findings = core.lintTextWith(`---\nterms:\n  ${fm}\n---\n\n# Deck\n`, vocab);
       assert.equal(findings.some((f) => f.rule === 'lexicon-single-letter-key'), false, fm);
     }
   });

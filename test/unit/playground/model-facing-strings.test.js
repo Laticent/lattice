@@ -38,7 +38,7 @@ describe('model-facing strings (#3531)', () => {
   });
 
   test('the glossary blurb names the registry it reads', () => {
-    // lib/core/glossary-auto.mjs builds from `terms:`, which absorbs `acronyms:` (2026-11-16-terms-registry.md).
+    // lib/core/glossary-auto.mjs builds from `terms:` (2026-11-16-terms-registry.md).
     assert.match(DECK_SETTING_PROSE.glossary.info, /built from the terms: definitions/);
     assert.doesNotMatch(DECK_SETTING_PROSE.glossary.info, /acronyms:/);
   });

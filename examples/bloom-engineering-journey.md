@@ -4,9 +4,9 @@ size: 16:9
 theme: indaco
 pagination: true
 profile: teaching
-acronyms:
-  TCO: total cost of ownership
-  II: two
+terms:
+  TCO: { expansion: total cost of ownership }
+  II: { expansion: two }
 ---
 
 <!-- @meta{layout=title, class=silent spectrum} -->

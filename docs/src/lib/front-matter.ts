@@ -12,7 +12,7 @@
 // was destructive by construction, and a writer that can silently delete a user's
 // YAML comments, `_`-prefixed keys and block scalars must not remain reachable.
 // See `engineering/decisions/2026-07-29-front-matter-lossless-writers.md`.
-// The NESTED-block writers (`lexicon:`, `acronyms:`, `terms:`) went lossless too in #1257: each
+// The NESTED-block writers (`terms:` and the generic child-map writer) went lossless too in #1257: each
 // splices only its own block (`writeFrontMatterBlock`), so the re-emitter they used is gone.
 
 // The engine's copy of the package's fence (@laticent/segno-languages/front-matter), byte for byte the same code: every
@@ -263,7 +263,7 @@ export function frontMatterKeySpan(source: string, key: string): { start: number
 		const head = line.match(/^(\s*)([A-Za-z][\w-]*)[ \t]*:[ \t]*$/); // a bare `key:` (or `key :`, as `parseFm` reads it) — no value
 		if (head) {
 			// Look ahead for indented children WITHOUT consuming: a header that owns them is a
-			// nested block (`finish-override:`, `lexicon:`) that `parseFm` never flattens into
+			// nested block (`finish-override:`, `terms:`) that `parseFm` never flattens into
 			// pairs, so its children can't be the flat key we're looking for either.
 			const base = head[1].length;
 			let j = i;
@@ -381,8 +381,8 @@ export function writeFrontMatterLine(source: string, key: string, value: string 
  * inside the block belong to it; trailing blank lines after the last child do not. Null when the key
  * has no root line.
  *
- * The block twin of `frontMatterKeySpan`, built for #1257: the nested writers (`lexicon:`,
- * `acronyms:`, `terms:`) used to rebuild the whole front matter through `parseFm`/`emitFm`, which
+ * The block twin of `frontMatterKeySpan`, built for #1257: the nested writers (`terms:` and the
+ * generic child-map writer) used to rebuild the whole front matter through `parseFm`/`emitFm`, which
  * dropped comments, `_class:`, `style: |` bodies and key order. With the span they replace their own
  * lines and leave every other byte alone.
  */
@@ -418,7 +418,7 @@ export function frontMatterBlockSpan(source: string, key: string): { start: numb
  * Set (or, with `children === null` or empty, remove) ONE root-level nested block **losslessly**:
  * `key:` plus the given child lines (already indented). Every byte outside the block survives — the
  * same contract `writeFrontMatterLine` keeps for a flat key. The line the reader reads is the one
- * replaced, block or inline-flow line (`acronyms: {}`); with neither, the block is appended before the
+ * replaced, block or inline-flow line (`terms: {}`); with neither, the block is appended before the
  * closing `---` (or a new front matter is prepended). REMOVAL takes every root copy of the key, so an
  * earlier, dead repeat cannot come back to life once the last one is gone. The line ending is kept.
  */
@@ -473,10 +473,9 @@ const termKey = (term: string) =>
 	BARE_TERM_RE.test(term) && /[\p{L}\p{N}]/u.test(term) && !TERM_FIELDS.has(term) ? term : term.includes('"') ? `'${term}'` : `"${term}"`;
 
 /**
- * Set (or, with no entries, remove) the deck's `terms:` block, losslessly. `alsoRemove` names the
- * older keys this write supersedes (`acronyms`, `lexicon`): the Studio's Terms editor shows all three
- * as one list, so saving it writes the one canonical block and removes the aliases it absorbed. An
- * entry with no field is dropped; later duplicates win, in first-seen order.
+ * Set (or, with no entries, remove) the deck's `terms:` block, losslessly. `alsoRemove` names other
+ * root blocks this write removes in the same edit. An entry with no field is dropped; later duplicates
+ * win, in first-seen order.
  */
 export function setFrontMatterTerms(source: string, entries: Iterable<[string, TermEntry]>, alsoRemove: readonly string[] = []): string {
 	const seen = new Map<string, TermEntry>();
@@ -616,11 +615,10 @@ export function withPrintCanvas(source: string): string {
 
 /**
  * Set (or, with empty `entries`, remove) a NESTED child-map block — a bare `key:` header with
- * indented `"child": value` lines. This is the shape the narration keys use (`lexicon:` token →
- * spoken, and `acronyms:` term → spoken); `writeFrontMatterLine` handles only flat scalars and
- * can't express it. Lossless since #1257: it splices only this block's lines, so comments, `_class:`,
- * `style: |`, key order and CRLF all survive (`writeFrontMatterBlock`). The reader is
- * `lexiconMap` / `parseNarrationFrontMatter` (resolve-narration). Entries emit in order; the
+ * indented `"child": value` lines (`terms:` token → spoken is one); `writeFrontMatterLine` handles
+ * only flat scalars and can't express it. Lossless since #1257: it splices only this block's lines, so comments, `_class:`,
+ * `style: |`, key order and CRLF all survive (`writeFrontMatterBlock`). For `terms:` the reader is
+ * `termEntries` (resolve-narration). Entries emit in order; the
  * child KEY is always quoted (a token can be `:` or whitespace-adjacent), the VALUE quoted only
  * when needed — an empty value emits `""`, the explicit "silence this token" form. Drops any prior
  * form of the key (a nested block OR a flat/inline-flow scalar of the same name) before writing.
@@ -633,55 +631,4 @@ export function setFrontMatterBlock(source: string, key: string, entries: Iterab
 	const child = [...entries].map(([k, v]) => `  "${esc(String(k))}": ${quoteIfNeeded(String(v))}`);
 	// Lossless since #1257: only this block's own lines change (`writeFrontMatterBlock`).
 	return writeFrontMatterBlock(source, key, child);
-}
-
-/** One acronym registry entry: the spoken expansion (required) + an optional glossary definition. */
-export interface AcronymEntry {
-	expansion: string;
-	definition?: string;
-}
-
-/** A term is emitted UNQUOTED (parseAcronyms' header grammar is `[A-Za-z0-9][\w.&/-]*`, which does
- *  NOT accept a quoted key — unlike the lexicon, whose glyph keys must be quoted). */
-const ACRONYM_TERM_RE = /^[A-Za-z0-9][\w.&/-]*$/;
-
-/**
- * Set (or, with empty `entries`, remove) the `acronyms:` block — term → { expansion, definition? }.
- * Distinct from `setFrontMatterBlock` because an acronym value is a STRUCTURED entry, not a flat
- * scalar: with no definition it emits the string shorthand (`CRO: chief revenue officer`), and with
- * one it emits the block-object form the parser reads comma-safely:
- *
- *   acronyms:
- *     CRO: chief revenue officer
- *     EBITDA:
- *       expansion: ee bit dah
- *       definition: "Earnings before interest, taxes, depreciation, and amortization."
- *
- * The reader is `parseNarrationFrontMatter(...).acronyms` (resolve-narration). Preserves flat
- * directives, any OTHER nested block (incl. `lexicon:`), and the body. An entry with an invalid term
- * or an empty expansion is dropped (the parser would skip it too). Later duplicate terms win.
- */
-export function setFrontMatterAcronyms(source: string, entries: Iterable<[string, AcronymEntry]>): string {
-	// De-dupe by term (last wins, mirroring the parser), preserving first-seen order.
-	const seen = new Map<string, AcronymEntry>();
-	for (const [rawTerm, entry] of entries) {
-		const term = String(rawTerm ?? '').trim();
-		const expansion = String(entry?.expansion ?? '').trim();
-		// `expansion`/`definition` are reserved block-object field names — `parseAcronyms` skips them
-		// as standalone terms, so emitting one would silently vanish on read. Reject to match the reader.
-		if (!ACRONYM_TERM_RE.test(term) || !expansion || term === 'expansion' || term === 'definition') continue;
-		seen.set(term, { expansion, definition: String(entry?.definition ?? '').trim() || undefined });
-	}
-	const child: string[] = [];
-	for (const [term, entry] of seen) {
-		if (entry.definition) {
-			child.push(`  ${term}:`);
-			child.push(`    expansion: ${quoteIfNeeded(entry.expansion)}`);
-			child.push(`    definition: ${quoteIfNeeded(entry.definition)}`);
-		} else {
-			child.push(`  ${term}: ${quoteIfNeeded(entry.expansion)}`);
-		}
-	}
-	// Lossless since #1257: only this block's own lines change (`writeFrontMatterBlock`).
-	return writeFrontMatterBlock(source, 'acronyms', child);
 }

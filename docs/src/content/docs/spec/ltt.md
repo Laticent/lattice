@@ -98,7 +98,7 @@ find it again.
 
 **`inputs`.** Every input that changes timing, for the whole file: `engine` (a
 content hash of the timing engine, never its package version), `pace`,
-and optionally `lang`, `lexicon` and `acronyms`. A deck may also carry
+and optionally `lang` and `terms` (a hash of the deck's `terms:` map). A deck may also carry
 `deckPace`. A tour may also carry `viewport`, `motion` and `stagePace`, the
 screen and motion a recorded run depended on. A deck never carries the tour
 inputs, and a tour never carries `deckPace`.

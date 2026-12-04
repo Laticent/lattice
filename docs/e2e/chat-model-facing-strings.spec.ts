@@ -12,7 +12,7 @@ import { expect, gotoStudio, openArchitect, openChatAtWidth, test } from './stud
 //   · a full-slide photo is `image` with `class=full-bleed`; there is no `bleed` layout.
 //   · the deck canon names no `escalateTo` field, which the model never sees.
 //   · the language directive keeps `@meta{…}` records untranslated, not `_class` directives.
-//   · `glossary:` is built from `terms:`, which absorbs `acronyms:`.
+//   · `glossary:` is built from `terms:`.
 //   · the edit-block protocol (the Coach's finding fix, not the chat agent) asks for the slide from its `@meta{…}` line
 //     and names no ```chart fence.
 

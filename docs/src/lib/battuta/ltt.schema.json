@@ -227,12 +227,8 @@
           "description": "The deck's language tag (Marp `lang:`).",
           "type": "string"
         },
-        "lexicon": {
-          "description": "Hash of the deck's `lexicon:` map.",
-          "$ref": "#/$defs/LttHash"
-        },
-        "acronyms": {
-          "description": "Hash of the deck's acronym registry.",
+        "terms": {
+          "description": "Hash of the deck's `terms:` map.",
           "$ref": "#/$defs/LttHash"
         },
         "viewport": {

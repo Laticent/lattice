@@ -244,8 +244,7 @@ function check(ltt: unknown, out: string[]): string[] {
 		checkEnum(inputs.pace, PACES, 'inputs.pace', out);
 		if ('deckPace' in inputs) checkEnum(inputs.deckPace, DECK_PACES, 'inputs.deckPace', out);
 		if ('lang' in inputs && !isStr(inputs.lang)) out.push('inputs.lang is not a string');
-		if ('lexicon' in inputs) checkHash(inputs.lexicon, 'inputs.lexicon', out);
-		if ('acronyms' in inputs) checkHash(inputs.acronyms, 'inputs.acronyms', out);
+		if ('terms' in inputs) checkHash(inputs.terms, 'inputs.terms', out);
 		if ('motion' in inputs) checkEnum(inputs.motion, MOTIONS, 'inputs.motion', out);
 		if ('stagePace' in inputs && !(Number.isFinite(inputs.stagePace) && (inputs.stagePace as number) >= 0)) out.push('inputs.stagePace is not a non-negative number');
 		if ('viewport' in inputs) {

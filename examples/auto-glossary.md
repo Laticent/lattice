@@ -4,12 +4,12 @@ theme: indaco
 pagination: true
 footer: "Laticent · auto-glossary"
 glossary: auto
-acronyms:
+terms:
   ARR: { expansion: annual recurring revenue, definition: "Revenue a business can reliably expect to recur every year." }
   NDR: { expansion: net dollar retention, definition: "The share of last year's revenue kept and expanded, before new sales." }
   CAC: { expansion: customer acquisition cost, definition: "The average sales and marketing spend to win one new customer." }
   GTM: { expansion: go to market, definition: "The plan for how a product reaches and wins its customers." }
-  KPI: key performance indicator
+  KPI: { expansion: key performance indicator }
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -28,7 +28,7 @@ Add `glossary: auto` to the front matter and the acronym registry's definitions 
 
 ## You already wrote the definitions.
 
-The `acronyms:` registry (the one that teaches narration how to say `ARR` in full) carries an optional one-sentence `definition` per term. Until now it was stored and never shown.
+The `terms:` registry (the one that teaches narration how to say `ARR` in full) carries an optional one-sentence `definition` per term. Until now it was stored and never shown.
 
 ---
 

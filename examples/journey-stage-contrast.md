@@ -3,8 +3,8 @@ marp: true
 theme: indaco
 pagination: true
 header: "Lattice · journey stage contrast"
-acronyms:
-  CI: continuous integration
+terms:
+  CI: { expansion: continuous integration }
 ---
 
 <!-- @meta{layout=title, header="", footer=Title slide · title} -->

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { CHROME, expect, gotoStudio, openDeckSettingsAt, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
 
-// Deck setup → Speech → Terms: ONE list over `terms:` and the `acronyms:` / `lexicon:` it absorbed
+// Deck setup → Speech → Terms: ONE list over `terms:`
 // (engineering/decisions/2026-11-16-terms-registry.md). The unit tier covers the editor in jsdom and
 // the writer byte for byte; what only the real Studio can answer is whether the panel reaches the
 // list at every shipped width, fits it without sideways scroll, and writes the deck through the real
@@ -11,9 +11,8 @@ const DECK = [
 	'---',
 	'# legal signed off on this footer',
 	'theme: indaco',
-	'acronyms:',
-	'  CRO: chief revenue officer',
-	'lexicon:',
+	'terms:',
+	'  CRO: { expansion: chief revenue officer }',
 	'  Derby: Darby',
 	'---',
 	'',
@@ -33,7 +32,7 @@ async function savedDeck(page: Page): Promise<string> {
 
 // Every shipped width, from the one project (the house pattern: library-image-metadata.spec.ts).
 for (const width of [1440, 820, 390]) {
-	test(`at ${width}px the Terms list shows both older keys, fits, and saves terms: losslessly`, async ({ page }, info) => {
+	test(`at ${width}px the Terms list shows every term, fits, and saves terms: losslessly`, async ({ page }, info) => {
 		// The source editor is a separate pane at phone width, so the deck goes in at desktop width and
 		// the window then narrows to the width under test.
 		await page.setViewportSize({ width: 1440, height: 900 });

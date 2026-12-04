@@ -6,10 +6,10 @@ color-mode: dark
 pagination: true
 profile: teaching
 header: "The Seven Steps · Problem to code"
-acronyms:
-  AND: and
-  IT: it
-  WORKED: worked
+terms:
+  AND: { expansion: and }
+  IT: { expansion: it }
+  WORKED: { expansion: worked }
 ---
 
 <!-- @meta{layout=title, class=silent spectrum} -->
