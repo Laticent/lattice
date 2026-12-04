@@ -154,9 +154,17 @@
  * focus affordance (see `PanelSearch` in ui/panel.tsx). It is deliberately an
  * attribute, not a utility class — the opt-out has to live in the same
  * unlayered breath as the rule it opts out of. */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not([data-focus-ring='container']) {
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not([data-focus-ring='container'], [data-slot='command-input']) {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
+}
+/* Every command-style search field (ui/command.tsx) opts out by its slot, and its wrapper
+ * paints the focus: the dialog clips anything outside the field, so the outline above showed
+ * as a gold box cut off at the top (site search, a real iPhone). A wrapper whose field already
+ * says `data-focus-ring='container'` styles its own box and ring (the Studio's palette, the
+ * language picker, the component picker), so it is left alone. */
+[data-slot='command-input-wrapper']:not(:has(> [data-focus-ring='container'])):focus-within {
+	border-bottom-color: var(--accent);
 }
 
 /* Text-fragment highlight (deep links, `#:~:text=`) — tinted to the accent

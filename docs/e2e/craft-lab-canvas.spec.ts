@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test';
 //
 // An unpinned lab follows the site's light/dark mode, but its button read only the lab's own
 // pin, so on a dark page it said "Dark" while the slide was already dark (owner, from a real
-// iPhone, on /guides/deck-settings/). The button now reads the site's mode when unpinned.
+// iPhone, on /guides/deck-settings/). Unpinned, the label now comes from the site's mode by CSS,
+// so it is right before the lab hydrates, and the button's name follows it.
 
 const LAB = 'A slide overriding the deck';
 
@@ -26,13 +27,17 @@ for (const [scheme, offer] of [
 			await page.goto('/guides/deck-settings/', { waitUntil: 'load' });
 			await expect(page.locator('html')).toHaveAttribute('data-mode', scheme);
 			const toggle = page.locator('figure.craft-lab').filter({ hasText: LAB }).getByRole('button', { name: /canvas/ });
+			const other = offer === 'Light' ? 'Dark' : 'Light';
+			// The rendered text: the other half is `display: none`, so innerText holds one word.
+			const offers = (word: string) => expect(toggle).toHaveText(word, { useInnerText: true });
 			// Before hydration too: the label is right from the first paint.
-			await expect(toggle).toHaveText(offer, { useInnerText: true });
+			await offers(offer);
 			await readyLab(page, LAB);
-			await expect(toggle).toHaveText(offer, { useInnerText: true });
+			await offers(offer);
 			await expect(toggle).toHaveAccessibleName(`Show the ${offer.toLowerCase()} canvas`);
 			await toggle.click();
-			await expect(toggle).toHaveText(offer === 'Light' ? 'Dark' : 'Light', { useInnerText: true });
+			await offers(other);
+			await expect(toggle).toHaveAccessibleName(`Show the ${other.toLowerCase()} canvas`);
 		});
 	});
 }

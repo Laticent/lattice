@@ -1,10 +1,9 @@
-import { Maximize2, Moon, RotateCcw, Sun } from 'lucide-react';
+import { Moon, RotateCcw, Sun } from 'lucide-react';
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { CodeField } from '@/components/studio/CodeField';
 import { Button } from '@/components/ui/button';
 import { PillTabs } from '@/components/ui/pill-tabs';
-import { useSiteMode } from '@/lib/use-site-mode';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 
@@ -99,8 +98,18 @@ export function CraftLab({
 	const [mode, setMode] = React.useState<'light' | 'dark' | undefined>(startMode);
 	// The canvas on screen. Unpinned, the preview follows the site, so the toggle has to read
 	// the site too: it said "Dark" on a dark page, offering the canvas already showing (owner,
-	// from a real iPhone).
-	const siteMode = useSiteMode();
+	// from a real iPhone). The visible label is CSS (below); the name and the click read
+	// `<html data-mode>`, watched here. Kept local: a hook shared with the toaster moved chunks
+	// that every page loads at startup (docs-build route budget, #3792).
+	const [siteMode, setSiteMode] = React.useState<'light' | 'dark'>('light');
+	React.useEffect(() => {
+		const html = document.documentElement;
+		const read = () => setSiteMode(html.getAttribute('data-mode') === 'dark' ? 'dark' : 'light');
+		read();
+		const obs = new MutationObserver(read);
+		obs.observe(html, { attributes: true, attributeFilter: ['data-mode'] });
+		return () => obs.disconnect();
+	}, []);
 	const shown = mode ?? siteMode;
 	const [Expand, setExpand] = React.useState<typeof import('@/components/landing/SlideExpandDialog').default | null>(null);
 	const [expanded, setExpanded] = React.useState(false);
@@ -174,9 +183,9 @@ export function CraftLab({
 						aria-label={shown === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
 						title={shown === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
 					>
-						{/* Unpinned, the label comes from CSS (`dark:`), which knows the site's mode at first
-						    paint. The lab hydrates when scrolled into view, and until then React's
-						    server render cannot know the reader's mode, so a dark page showed "Dark". */}
+						{/* Pinned, React knows the canvas. Unpinned, the label comes from CSS (`dark:`), which
+						    knows the site's mode at first paint: the lab hydrates when scrolled into view, and
+						    React's server render cannot know the reader's mode, so a dark page showed "Dark". */}
 						{mode ? (
 							<>
 								{mode === 'dark' ? <Sun className="size-3.5" aria-hidden="true" /> : <Moon className="size-3.5" aria-hidden="true" />}
@@ -198,7 +207,10 @@ export function CraftLab({
 					</>
 					) : null}
 					<Button ref={expandBtn} variant="ghost" size="icon-sm" onClick={openExpand} aria-label={`Expand the slide: ${label}`} title="Expand the slide">
-						<Maximize2 className="size-4" aria-hidden="true" />
+						{/* The home page's expand glyph, a CSS mask (chrome-icons.css), not a lucide-react
+						    component: importing one here split it into a chunk the Playground loads at
+						    startup (docs-build route budget). */}
+						<span aria-hidden="true" className="size-4 bg-current [mask:var(--icon-maximize)_center/contain_no-repeat]" />
 					</Button>
 				</div>
 			</div>
