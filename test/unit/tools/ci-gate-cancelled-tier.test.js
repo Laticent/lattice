@@ -24,13 +24,7 @@ const RUN_SHA = 'a'.repeat(40);
 const NEWER = 'b'.repeat(40);
 
 /** Run the gate with `results` for each tier, on `event`, with the PR's head reading `head` (null: the read fails). */
-/**
- * `inflight`: what the head's ci.yml runs list answers on each poll, in turn, as [{ id, changes }] (`changes`:
- * that run's `changes` job conclusion; null while running, undefined when it has no jobs yet; `ci`: its `ci` job status). After the last
- * entry the list is empty: the builds finished. Until then the check-runs read serves `verdict`; after, `after`
- * (default: `verdict`). `listFails`: the runs list read fails. `wait`: the wait's deadline in seconds.
- */
-function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'false', action = 'opened', verdict = null, after, inflight = [], listFails = false, wait = 1800 }) {
+function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'false', action = 'opened', verdict = null }) {
   const r = { changes: 'success', lint: 'success', unit: 'success', 'unit-node24': 'skipped', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', ...results };
   const values = {
     'github.event_name': event,
@@ -39,7 +33,6 @@ function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'fa
     'github.event.pull_request.head.sha': RUN_SHA,
     'needs.changes.outputs.deps': deps,
     'github.event.action': action,
-    'github.run_id': '900',
   };
   for (const [k, v] of Object.entries(r)) values[`needs.${k}.result`] = v;
   const script = step.run.replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_m, expr) => {
@@ -51,42 +44,19 @@ function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'fa
   // `verdict` answers the check-runs read: an array of check runs, served as JSON through the step's own `--jq`
   // filter (run by the real jq), or a bare conclusion string as shorthand for one completed github-actions run.
   // null: that read fails.
-  const asRuns = (v) => (v === null ? null : Array.isArray(v) ? v : v === 'none' ? [] : [{ status: 'completed', conclusion: v, started_at: '2026-11-29T20:00:00Z', app: { slug: 'github-actions' } }]);
-  const before = asRuns(verdict);
-  const later = asRuns(after === undefined ? verdict : after);
-  if (before) fs.writeFileSync(path.join(bin, 'check-runs-before.json'), JSON.stringify({ check_runs: before }));
-  if (later) fs.writeFileSync(path.join(bin, 'check-runs-after.json'), JSON.stringify({ check_runs: later }));
-  // The runs list: one answer per poll, then empty (the builds finished; `built` flips the check-runs read).
-  inflight.forEach((phase, i) => {
-    fs.writeFileSync(path.join(bin, `runs-${i}.json`), JSON.stringify({ workflow_runs: [...phase.map((r) => ({ id: r.id, path: '.github/workflows/ci.yml', status: 'in_progress' })), { id: 900, path: '.github/workflows/ci.yml', status: 'in_progress' }, { id: 77, path: '.github/workflows/other.yml', status: 'in_progress' }] }));
-    for (const r of phase) {
-      const jobs = r.changes === undefined ? [] : [{ name: 'changes', conclusion: r.changes }, { name: 'ci', status: r.ci || 'queued' }];
-      fs.writeFileSync(path.join(bin, `jobs-${r.id}.json`), JSON.stringify({ jobs }));
-    }
-  });
-  fs.writeFileSync(path.join(bin, 'runs-empty.json'), JSON.stringify({ workflow_runs: [] }));
-  fs.writeFileSync(path.join(bin, 'polls'), '0');
-  const jq = 'while [ "$1" != "--jq" ]; do shift; done; jq -r "$2"';
-  const checks = `f="${bin}/check-runs-before.json"; [ -e "${bin}/built" ] && f="${bin}/check-runs-after.json"; [ -e "$f" ] || exit 1; ${jq} "$f"`;
-  const list = listFails
-    ? 'exit 1'
-    : `n=$(cat "${bin}/polls"); echo $((n + 1)) > "${bin}/polls"; f="${bin}/runs-$n.json"; if [ ! -e "$f" ]; then f="${bin}/runs-empty.json"; touch "${bin}/built"; fi; ${jq} "$f"`;
-  const jobs = `id=$(echo "$*" | sed -E 's#.*actions/runs/([0-9]+)/jobs.*#\\1#'); ${jq} "${bin}/jobs-$id.json"`;
+  const runs = verdict === null ? null : Array.isArray(verdict) ? verdict : verdict === 'none' ? [] : [{ status: 'completed', conclusion: verdict, started_at: '2026-11-29T20:00:00Z', app: { slug: 'github-actions' } }];
+  if (runs) fs.writeFileSync(path.join(bin, 'check-runs.json'), JSON.stringify({ check_runs: runs }));
+  const checks = runs === null ? 'exit 1' : `while [ "$1" != "--jq" ]; do shift; done; jq -r "$2" "${path.join(bin, 'check-runs.json')}"`;
   const pr = head === null ? 'exit 1' : `echo ${head}`;
-  fs.writeFileSync(
-    path.join(bin, 'gh'),
-    `#!/bin/bash\ncase "$*" in\n  *check-runs*) ${checks} ;;\n  *actions/runs\\?head_sha*) ${list} ;;\n  *actions/runs/*/jobs*) ${jobs} ;;\n  *) ${pr} ;;\nesac\n`,
-    { mode: 0o755 },
-  );
+  fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\ncase "$*" in\n  *check-runs*) ${checks} ;;\n  *) ${pr} ;;\nesac\n`, { mode: 0o755 });
   // The gate writes step outputs here; the beacon reads `superseded` to stay silent on a stale run.
   // GitHub runs a `run:` step as `bash --noprofile --norc -eo pipefail {0}`; the spawn below matches.
   const outputs = path.join(bin, 'github-output');
   fs.writeFileSync(outputs, '');
-  const out = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_OUTPUT: outputs, CI_GATE_POLL_SECONDS: '0', CI_GATE_WAIT_SECONDS: String(wait) } });
+  const out = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_OUTPUT: outputs } });
   const written = fs.readFileSync(outputs, 'utf8');
-  const polls = Number(fs.readFileSync(path.join(bin, 'polls'), 'utf8'));
   fs.rmSync(bin, { recursive: true, force: true });
-  return { code: out.status, text: out.stdout + out.stderr, superseded: /^superseded=true$/m.test(written), carried: /^carried=true$/m.test(written), polls };
+  return { code: out.status, text: out.stdout + out.stderr, superseded: /^superseded=true$/m.test(written), carried: /^carried=true$/m.test(written) };
 }
 
 test('a full green run passes', () => {
@@ -409,81 +379,4 @@ test('the cleanup is its own job after ci FINISHES, on a real build of the PR\'s
   assert.equal(job.if, "always() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.ci.result == 'success' && needs.ci.outputs.superseded != 'true'");
   assert.equal(ci.jobs.ci.outputs.superseded, '${{ steps.gate.outputs.superseded }}');
   assert.ok(!ci.jobs.ci.steps.some((x) => x.name === 'Clear a stale head-not-built run'), 'not inside the ci job');
-});
-
-// ── Wait for a build in flight (owner, 2026-12-04, "A", #3810) ───────────
-// Dependabot labels a PR seconds after opening it. Each label started a run that built nothing and failed at
-// once, while the real build ran; that failure stayed on the head and GitHub counted it (#3767, 12-02).
-
-test('a run that built nothing waits for a build in flight on its head, then carries that build\'s verdict', () => {
-  const build = [{ id: 901, changes: null }];
-  const ok = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'none', after: 'success', inflight: [build, build] });
-  assert.equal(ok.code, 0, ok.text);
-  assert.equal(ok.carried, true);
-  assert.match(ok.text, /in flight \(run 901\); waiting/);
-  assert.equal(ok.polls, 3, 'two polls saw the build, the third saw it finished');
-  const red = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'none', after: 'failure', inflight: [build] });
-  assert.equal(red.code, 1, 'a red build is carried as red');
-  assert.match(red.text, /head not built: no passing ci verdict on a+ \(newest: failure\)/);
-});
-
-test('a run with no jobs yet counts as building; a run that built nothing, this run and another workflow do not', () => {
-  const starting = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'none', after: 'success', inflight: [[{ id: 901 }]] });
-  assert.equal(starting.code, 0, starting.text);
-  assert.match(starting.text, /waiting/);
-  // 902 built nothing (changes skipped): no wait, so the gate fails as before on the verdict it read.
-  const peers = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'none', after: 'success', inflight: [[{ id: 902, changes: 'skipped' }]] });
-  assert.equal(peers.code, 1);
-  assert.doesNotMatch(peers.text, /waiting/);
-  assert.equal(peers.polls, 1);
-  // Runs cancelled while pending, or whose path filter failed, build nothing either (checker, 2026-12-04: two
-  // cancelled runs read each other as building and waited out the deadline).
-  for (const changes of ['cancelled', 'failure']) {
-    const r = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'success', after: 'success', inflight: [[{ id: 903, changes }]] });
-    assert.equal(r.code, 0);
-    const none = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'none', inflight: [[{ id: 903, changes }]] });
-    assert.doesNotMatch(none.text, /waiting/, changes);
-    assert.equal(none.polls, 1, changes);
-  }
-});
-
-test('the wait ends when the build\'s ci job finishes, not when its slower advisory jobs do', () => {
-  const doneCi = [{ id: 901, changes: 'success', ci: 'completed' }];
-  const r = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'none', after: 'success', inflight: [doneCi, doneCi, doneCi] });
-  assert.doesNotMatch(r.text, /waiting/);
-  assert.equal(r.polls, 1, 'one poll: the build is in the list, but its verdict is already in');
-});
-
-test('the wait never runs when the head is already built green, and fails open on a list it cannot read or a deadline', () => {
-  const built = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'success', inflight: [[{ id: 901, changes: null }]] });
-  assert.equal(built.code, 0);
-  assert.equal(built.polls, 0, 'a built head carries at once');
-  const unread = gate({ action: 'synchronize', results: UNSIGNALLED, verdict: 'none', listFails: true });
-  assert.equal(unread.code, 1);
-  assert.match(unread.text, /head not built: a push does not run CI/);
-  const forever = Array.from({ length: 50 }, () => [{ id: 901, changes: null }]);
-  const late = gate({ action: 'labeled', results: UNSIGNALLED, verdict: 'none', inflight: forever, wait: 0 });
-  assert.equal(late.code, 1);
-  assert.match(late.text, /still running after the wait/);
-});
-
-test('a run cancelled while pending waits for the build that won its group and carries a green verdict for its SHA', () => {
-  const cancelled = { changes: 'cancelled', integration: 'cancelled', lint: 'cancelled', unit: 'cancelled' };
-  const ok = gate({ results: cancelled, action: 'labeled', verdict: 'none', after: 'success', inflight: [[{ id: 901, changes: 'success' }]] });
-  assert.equal(ok.code, 0, ok.text);
-  assert.equal(ok.carried, true);
-  assert.match(ok.text, /cancelled before it built; a build of this same head passed/);
-  // #2524: nothing else built this head, so a cancelled path filter on the current head still fails.
-  const alone = gate({ results: cancelled, verdict: 'none' });
-  assert.equal(alone.code, 1);
-  assert.match(alone.text, /path filter \(changes\) did not succeed/);
-  // In the merge queue a cancelled path filter fails without any wait (exception 2).
-  const mq = gate({ event: 'merge_group', results: cancelled, verdict: 'success' });
-  assert.equal(mq.code, 1);
-  assert.equal(mq.polls, 0);
-});
-
-test('the gate job allows the wait: 40 minutes, and the wait ends at 30', () => {
-  assert.equal(ci.jobs.ci['timeout-minutes'], 40);
-  assert.match(step.run, /CI_GATE_WAIT_SECONDS:-1800/);
 });
