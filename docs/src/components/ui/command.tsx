@@ -96,6 +96,13 @@ function CommandInput({
     // inherited 16px. Leaving a dead 14px declaration in place implies a size that
     // never applies — and 16px is what keeps iOS Safari from zooming the viewport on
     // focus, so the inherited value is the one we want anyway. Do not "restore" it.
+    //
+    // FOCUS: the WRAPPER shows it (its bottom rule turns the accent) and the field draws no
+    // outline. Both rules live in native-widgets.css, keyed on these `data-slot`s, beside the
+    // site-wide outline they opt out of: that outline sits 2px OUTSIDE the field, and the
+    // dialog's `overflow-hidden` cut it off at the top, a gold box clipped on a real iPhone in
+    // the site's search. CSS, not a class here, because this file loads at startup on every
+    // page and the route budget counts its bytes.
     <div
       data-slot="command-input-wrapper"
       className="flex items-center gap-2 border-b px-3"

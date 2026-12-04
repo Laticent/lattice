@@ -1,10 +1,12 @@
-// Component-page Specimen: a live preview that flips to an in-browser editor.
+// Component-page Specimen: a live preview that switches to an in-browser editor.
 //
 // One surface, two faces. The preview face renders the component's sample live
 // through the playground engine and tracks the topbar (palette + light/dark).
-// "Edit" flips the surface to a CodeMirror source face (auto-height, no inner
+// "Edit" switches the surface to a CodeMirror source face (auto-height, no inner
 // scroll — the whole markdown is visible); typing re-renders the preview in the
-// background so the flip back is instant. Edits are ephemeral (kept in
+// background so the switch back is instant. The switch never animates: a docs
+// page is read and returned to, so a 3D turn between faces only delays the
+// reader (engineering/decisions/2026-12-04-docs-reader-audit.md §6.6). Edits are ephemeral (kept in
 // sessionStorage so a reload survives, reset on demand); "Open in Playground"
 // hands the current source off to the full playground.
 //
@@ -18,10 +20,7 @@ import { createEditor } from './editor.js';
 import { createSingleSlideRenderer } from './single-slide-render';
 
 const PLAYGROUND_HREF = joinBase(import.meta.env.BASE_URL || '/', 'playground/');
-const FLIP_MS = 350; // keep in sync with @keyframes ll-flip in components.css
 const _SOURCE_KEY = 'lattice-docs-pg-source'; // shared handoff key the playground reads
-
-const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 export function initSpecimen() {
   const dataEl = document.getElementById('specimen-data');
@@ -29,7 +28,6 @@ export function initSpecimen() {
   if (!dataEl || !root) return;
   const data = JSON.parse(dataEl.textContent);
 
-  const stage = root.querySelector('.specimen-stage');
   const previewFace = root.querySelector('.specimen-face.preview');
   const sourceFace = root.querySelector('.specimen-face.source');
   const previewHost = root.querySelector('.specimen-preview-host');
@@ -153,28 +151,10 @@ export function initSpecimen() {
     if (isSource && state.editor) state.editor.focus();
   }
 
-  let flipping = false;
-  function flipTo(face) {
-    if (face === state.face || flipping) {
-      if (face !== state.face) showFace(face);
-      return;
-    }
-    if (prefersReducedMotion || !stage) {
-      showFace(face);
-      return;
-    }
-    flipping = true;
-    stage.classList.add('flipping');
-    // Swap faces at the edge-on midpoint so the change isn't visible.
-    setTimeout(() => showFace(face), FLIP_MS / 2);
-    setTimeout(() => {
-      stage.classList.remove('flipping');
-      flipping = false;
-    }, FLIP_MS);
-  }
-
   faceBtns.forEach((b) => {
-    b.addEventListener('click', () => flipTo(b.dataset.face));
+    b.addEventListener('click', () => {
+      if (b.dataset.face !== state.face) showFace(b.dataset.face);
+    });
   });
 
   // Show the selected variant's caption (if any) under the variant bar.
@@ -199,7 +179,7 @@ export function initSpecimen() {
     for (const b of root.querySelectorAll('.specimen-variant')) {
       b.classList.toggle('is-active', b.dataset.variantSelect === key);
     }
-    if (state.face === 'source') flipTo('preview');
+    if (state.face === 'source') showFace('preview');
     else render();
   }
 

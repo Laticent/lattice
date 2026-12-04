@@ -1,0 +1,81 @@
+
+:root{--bg:#FBF8F3;--panel:#F4EEE5;--line:#D8CEBF;--ink:#1E1912;--body:#40382E;--muted:#6F6557;--accent:#7A5512;--accent-soft:#EFE3C8;--weak:#A23B2A}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--body);font-family:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;background:#fff;padding:8px 12px;border:2px solid var(--accent);border-radius:8px;z-index:5}
+.shell{display:grid;grid-template-columns:minmax(0,1fr);max-width:1480px;margin:0 auto;padding:28px 20px 96px}
+main{min-width:0}
+main>p,main>ul,main>ol,main>blockquote{max-width:34em}
+main>h1,main>h2,main>h3,main>h4,main>pre{max-width:44rem}
+.kicker{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 10px;max-width:none}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;color:var(--ink);font-weight:700;letter-spacing:-.005em;text-wrap:balance}
+h1{font-size:clamp(34px,5.2vw,52px);line-height:1.08;margin:0 0 14px}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.15;margin:72px 0 14px;padding-top:28px;border-top:1px solid var(--line)}
+h3{font-size:clamp(20px,2.4vw,24px);line-height:1.25;margin:44px 0 10px}
+h3 em,h2 em{font-family:'Outfit',system-ui,sans-serif;font-style:normal;font-weight:500;font-size:14px;letter-spacing:.02em;color:var(--muted)}
+p{margin:0 0 16px}
+ul,ol{margin:0 0 16px;padding-left:1.25em}
+li{margin:0 0 8px}
+li>ul,li>ol{margin-top:8px}
+b,strong{color:var(--ink);font-weight:600}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,.table-wrap:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+code{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:max(12.5px,.84em);background:var(--panel);border:1px solid #E6DCCD;border-radius:5px;padding:.08em .32em;overflow-wrap:anywhere}
+pre{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:14.5px;line-height:1.55}
+pre code{background:none;border:0;padding:0;font-size:inherit;overflow-wrap:normal}
+.table-wrap{max-width:100%;overflow-x:auto;margin:8px 0 26px;border:1px solid var(--line);border-radius:10px;background:#fff;
+  background-image:linear-gradient(to right,#fff 30%,rgba(255,255,255,0)),linear-gradient(to left,#fff 30%,rgba(255,255,255,0)),linear-gradient(to right,rgba(30,25,18,.16),rgba(30,25,18,0)),linear-gradient(to left,rgba(30,25,18,.16),rgba(30,25,18,0));
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:36px 100%,36px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
+main>.table-wrap{max-width:min(100%,1180px)}
+main>.table-wrap.wide{max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid #EAE1D3}
+th{font-weight:600;color:var(--ink);background:rgba(244,238,229,.75);font-size:13.5px;letter-spacing:.02em;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td:first-child{color:var(--ink)}
+.wide table{font-size:14px}
+.wide td,.wide th{padding:8px 10px}
+figure{margin:28px 0 30px;max-width:min(100%,1320px)}
+.fig-open{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:zoom-in;overflow:hidden}
+.fig-open img{display:block;width:100%;height:auto}
+figcaption{font-size:15px;line-height:1.45;color:var(--muted);margin-top:10px;max-width:40em}
+figcaption .hint{white-space:nowrap}
+.toc{font-size:15px;line-height:1.35;margin:0 0 28px}
+.toc summary{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);cursor:pointer;padding:10px 0;min-height:44px;display:flex;align-items:center}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc li{margin:0}
+.toc a{display:block;padding:7px 0;color:var(--body);text-decoration:none}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+.toc .d3 a{padding-left:16px;color:var(--muted);font-size:14px}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--bg);color:var(--body)}
+dialog::backdrop{background:rgba(30,25,18,.6)}
+dialog .stage{position:absolute;inset:60px 0 56px 0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;padding:0 16px}
+dialog .stage img{display:block;width:max(100%,1400px);height:auto;margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+dialog .close{position:absolute;top:10px;right:14px;min-height:44px;min-width:88px;font:inherit;font-size:16px;font-weight:500;color:#fff;background:var(--accent);border:0;border-radius:999px;cursor:pointer}
+dialog .close:active{transform:scale(.97)}
+dialog .cap{position:absolute;left:16px;right:16px;bottom:10px;margin:0;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:1180px){
+  .shell{grid-template-columns:260px minmax(0,1fr);column-gap:56px;padding:44px 40px 120px}
+  .toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;margin:0;padding-right:6px}
+  .toc summary{pointer-events:none;list-style:none;padding-top:0;min-height:0;margin-bottom:8px}
+  .toc summary::-webkit-details-marker{display:none}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  h2{margin-top:56px}
+  table{font-size:14.5px}
+  .wide table{font-size:13.5px}
+  th,td{padding:9px 11px}
+  .table-wrap.many table{min-width:560px}
+  .table-wrap.wide table{min-width:820px}
+}
+@media print{
+  .toc,.skip,dialog,figcaption .hint{display:none}
+  body{background:#fff;font-size:11pt}
+  .shell{display:block;padding:0}
+  figure,.table-wrap,pre{break-inside:avoid}
+  .table-wrap{overflow:visible;border:0;background:none}
+  h2{break-after:avoid}
+}

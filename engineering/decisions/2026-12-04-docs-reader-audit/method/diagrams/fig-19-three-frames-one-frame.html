@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.cols { display: grid; grid-template-columns: 1fr 1.18fr; gap: 34px; align-items: start; }
+.colh { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+.fr { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+.bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 13px; color: var(--ink); min-height: 40px; }
+.sp { flex: 1; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--panel2); }
+.seg span { padding: 3px 10px; font-size: 12.5px; } .seg .on { background: #fff; font-weight: 600; }
+.btn { border: 1px solid var(--line); border-radius: 7px; padding: 3px 10px; font-size: 12.5px; background: #fff; white-space: nowrap; }
+.btn.acc { border-color: transparent; color: var(--accent); font-weight: 600; background: transparent; }
+.btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.body { display: grid; grid-template-columns: 150px 1fr; gap: 14px; padding: 12px; align-items: center; }
+.slide { aspect-ratio: 16/9; background: linear-gradient(180deg, #fff, #fbf6ec); border: 1px solid var(--line); border-radius: 4px; position: relative; }
+.slide::before { content: ''; position: absolute; left: 10%; top: 18%; width: 52%; height: 9%; background: var(--ink); opacity: .82; border-radius: 2px; }
+.slide::after { content: ''; position: absolute; left: 10%; right: 10%; top: 42%; height: 34%; background: repeating-linear-gradient(90deg, var(--accent-soft) 0 30%, transparent 30% 35%); border-radius: 2px; }
+.meta { font-size: 14px; color: var(--body); line-height: 1.4; }
+.meta .nm { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 19px; color: var(--ink); }
+.miss { color: var(--weak); font-weight: 600; } .has { color: var(--good); font-weight: 600; }
+.code { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); background: var(--panel); border-top: 1px solid var(--line); padding: 7px 12px; }
+/* proposed */
+.pro { background: #fff; border: 2px solid var(--accent); border-radius: 14px; overflow: hidden; }
+.pro .bar { background: var(--panel); min-height: 46px; font-size: 14px; }
+.pro .ttl { font-weight: 600; } .pro .fact { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+.stage { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0; }
+.stage .sl { padding: 16px; background: var(--panel); }
+.stage .src { border-left: 1px solid var(--line); padding: 12px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: var(--body); background: #fff; }
+.src, .code, .fact { font-variant-ligatures: none; } .src .c { color: var(--muted); } .src .k { color: var(--accent); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: #fff; align-items: center; }
+.try { padding: 9px 14px; border-top: 1px solid var(--line); background: var(--accent-soft); font-size: 14px; color: var(--ink); }
+.callouts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-top: 16px; }
+.co { font-size: 14.5px; line-height: 1.4; color: var(--body); padding-left: 30px; position: relative; }
+.co i { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-style: normal; font-size: 12.5px; font-weight: 600; display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; }
+.n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-family: 'JetBrains Mono', monospace; margin-right: 4px; }
+</style></head><body><div class="frame">
+<p class="kicker">Finding 4 and its fix · how a real slide is shown</p>
+<h1>Three frames today, each with its own buttons. One frame, one row of verbs.</h1>
+<p class="sub">Every part of the proposed frame already ships in one of the three. The work is to make them one component, not to invent one.</p>
+<div class="cols">
+<div>
+  <p class="colh">Today</p>
+  <div class="fr"><div class="bar"><span class="seg"><span class="on">Preview</span><span>Edit</span></span><span class="sp"></span><span class="mono" style="font-size:11.5px;color:var(--muted)">1 slide</span><span class="btn">Reset</span><span class="btn acc">Open in Playground →</span></div>
+    <div class="body"><div class="slide"></div><div class="meta"><div class="nm">Specimen</div>91 pages: every layout page and plugin demo.<br>The slide <b>or</b> its source, never both. The switch is a 350 ms 3D flip, and the page jumps by up to 737 px.<br><span class="miss">No Expand. No Copy. No Studio.</span></div></div>
+    <div class="code">docs/src/components/Specimen.astro · playground/specimen.js</div></div>
+  <div class="fr"><div class="bar"><b>A theme, and a slide wearing it</b><span class="sp"></span><span class="seg"><span class="on">CSS</span><span>Slide</span></span><span class="btn">Reset</span><span class="btn">Dark</span></div>
+    <div class="body"><div class="slide"></div><div class="meta"><div class="nm">CraftLab</div>30 pages: Craft, Typography, the inline guides.<br><span class="has">Slide and source together; the slide repaints as you type; a “Try this” line.</span><br><span class="miss">No Expand. No Copy. No way out to a real deck.</span></div></div>
+    <div class="code">docs/src/components/craft/CraftLab.tsx</div></div>
+  <div class="fr"><div class="bar"><b>A board update</b><span class="mono" style="font-size:11.5px;color:var(--muted)">theme: cuoio</span><span class="sp"></span><span class="btn">Expand</span></div>
+    <div class="body"><div class="slide"></div><div class="meta"><div class="nm">LiveFrame</div>The home page only, eight frames.<br><span class="has">Says what the slide is. Expand by button or tap, with pinch zoom to 4×.</span><br><span class="miss">No source. No editing.</span></div></div>
+    <div class="code">docs/src/components/landing/LiveFrame.tsx · SlideExpandDialog</div></div>
+</div>
+<div>
+  <p class="colh">Proposed · one “live slide” frame, used by all three</p>
+  <div class="pro">
+    <div class="bar"><span class="n">1</span><span class="ttl">Options scored against shared criteria</span><span class="fact">verdict-grid · holds 2 to 4</span><span class="sp"></span><span class="btn">Expand</span></div>
+    <div class="stage"><div class="sl"><div class="slide"></div></div>
+      <div class="src"><span class="n">2</span><span class="c">&lt;!-- @meta{layout=verdict-grid} --&gt;</span><br><br><span class="k">##</span> Which option meets the criteria.<br><br>- Option one<br>&nbsp;&nbsp;- [x] First criterion<br>&nbsp;&nbsp;- [!] Second criterion<br>&nbsp;&nbsp;- Why the checks land this way.<br>- Option two …</div></div>
+    <div class="try"><span class="n">4</span><b>Try this.</b> Change the first [x] to [!] and watch the mark, and the verdict, change.</div>
+    <div class="acts"><span class="n">3</span><span class="btn">Copy</span><span class="btn">Reset</span><span class="btn">Dark</span><span class="sp"></span><span class="btn acc">See every variant →</span><span class="btn pri">Start a deck with this →</span></div>
+  </div>
+  <div class="callouts">
+    <div class="co"><i>1</i><b>Caption bar.</b> What the slide is, one fact, and Expand: always visible, a tap on the slide does the same. From LiveFrame.</div>
+    <div class="co"><i>2</i><b>Slide and source together.</b> Side by side when the frame is wide, stacked when it is not. Nothing flips, and nothing below it moves. From CraftLab.</div>
+    <div class="co"><i>3</i><b>One row of verbs, in one order.</b> A frame shows only the verbs that apply; a verb never changes its name or its place.</div>
+    <div class="co"><i>4</i><b>The exercise sits on the frame.</b> One line that says what to change and what to watch. From CraftLab.</div>
+    <div class="co" style="grid-column: 1 / -1"><i>5</i><b>On a phone,</b> the source starts closed behind “Show the Markdown”, and Expand opens the slide full screen with pinch zoom, so 5 px text is one tap from readable. <b>Switches are instant:</b> no flip, no fade.</div>
+  </div>
+</div>
+</div>
+</div></body></html>

@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.tile { padding: 22px 22px 18px; }
+.num { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 54px; line-height: 1; color: var(--ink); letter-spacing: -0.02em; }
+.num small { font-size: 26px; color: var(--muted); font-weight: 700; }
+.lab { font-size: 17px; color: var(--ink); font-weight: 600; margin-top: 10px; line-height: 1.3; }
+.ev { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+.tile.good { background: var(--good-soft); border-color: #b9d3c3; } .tile.good .num { color: var(--good); }
+.tile.weak .num { color: var(--weak); }
+.tile.part .num { color: var(--part); }
+</style></head><body><div class="frame">
+<p class="kicker">The docs today · measured on the built site, commit c813e83</p>
+<h1>204 pages, five shells, and no stated reader.</h1>
+<p class="sub">Eight numbers from the census. Each is counted from the built pages or the rendered DOM; §2 says how.</p>
+<div class="grid">
+  <div class="card tile weak"><div class="num">5</div><div class="lab">page shells</div><div class="ev">Docs, Components, Catalog, library demo, Features and Comparison. Five H1 sizes, three footers, two phone menus.</div></div>
+  <div class="card tile weak"><div class="num">3</div><div class="lab">ways to frame a live slide</div><div class="ev">Specimen on 91 pages, CraftLab on 30, LiveFrame on the home page only. Three action sets, none shared.</div></div>
+  <div class="card tile weak"><div class="num">5<small> px</small></div><div class="lab">slide text on a phone</div><div class="ev">Median size inside every docs slide frame at 390 px. No docs frame has Expand; the home page's does.</div></div>
+  <div class="card tile weak"><div class="num">61<small> / 204</small></div><div class="lab">pages the site search can find</div><div class="ev">The index holds only the Starlight pages. “waterfall” returns the timing-track spec, not the waterfall layout.</div></div>
+  <div class="card tile part"><div class="num">28<small> / 61</small></div><div class="lab">docs pages that light “Docs” in the top bar</div><div class="ev">27 light nothing, 6 light “Components”. Eight layout pages light two items at once.</div></div>
+  <div class="card tile part"><div class="num">95<small> vs 5</small></div><div class="lab">pages that hand off to the Playground vs the Studio</div><div class="ev">The home page’s main button opens the Studio. The four Introduction pages never name it.</div></div>
+  <div class="card tile part"><div class="num">8</div><div class="lab">names for “where next”</div><div class="ev">Next, Where to go next, What to read next, Learn more, Go deeper, Related, More plugins, Still stuck. 43 pages have none.</div></div>
+  <div class="card tile good"><div class="num">1<small> / 206</small></div><div class="lab">pages that scroll sideways between 390 and 1920 px</div><div class="ev">And that one by 3 px, at 390. Six widths in Chromium, two in WebKit. Six more pages break at 320.</div></div>
+</div>
+</div></body></html>

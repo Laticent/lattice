@@ -16,6 +16,12 @@ export type ExpandSlide = {
 	slideMarkdown?: string;
 	/** A palette that is not the page's own (the restyle carousel's current one). */
 	paletteOverride?: string;
+	/** A pinned light/dark canvas (a docs lab the reader flipped); absent, it follows the site. */
+	modeOverride?: 'light' | 'dark';
+	/** A raw theme the slide is drawn in (a docs lab's edited theme CSS). */
+	extraTheme?: { name: string; css: string };
+	/** Component or finish CSS laid after the theme (a docs lab's edited CSS). */
+	extraCss?: string;
 };
 
 const registry = new Map<string, () => ExpandSlide | null>();

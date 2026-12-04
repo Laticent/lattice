@@ -17,6 +17,7 @@ import '../styles/landing.css';
 import SiteHeader from '../components/site/SiteHeader.astro';
 import PerfOverlay from '../components/site/PerfOverlay.astro';
 import StorageOverlay from '../components/site/StorageOverlay.astro';
+import FontPreloads from '../components/site/FontPreloads.astro';
 import PwaHead from '../components/site/PwaHead.astro';
 import PageMeta from '../components/site/PageMeta.astro';
 import { readFileSync } from 'node:fs';
@@ -149,8 +150,10 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<PageMeta title="Features — the full Lattice capability catalog" description={featuresDescription} />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
-		{/* Manifest + service-worker registration (this page has its own head,
-		    so it doesn't go through <ResourceHints>). */}
+		{/* This page has its own head, so it doesn't go through <ResourceHints>:
+		    the font preloads and the manifest + service-worker registration
+		    are mounted here directly. */}
+		<FontPreloads />
 		<PwaHead />
 		<script is:inline>
 			(function () {
@@ -196,7 +199,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 	<body>
 		<SiteHeader palettes={palettes} />
 
-		<main>
+		<main data-pagefind-body>
 			<!-- Hero — kept short on purpose; this page is a reference, not a pitch. -->
 			<section class="py-[clamp(40px,5vw,72px)] pb-[clamp(20px,3vw,36px)]">
 				<div class="wrap max-w-[60rem]">

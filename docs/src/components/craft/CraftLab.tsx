@@ -31,6 +31,12 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The preview follows the site's palette by default. `startMode` pins the light/
 // dark canvas so a page teaching dark mode can open dark; the reader can flip it
 // back either way with the header toggle.
+//
+// EXPAND (owner, from a real iPhone): at 390px the slide is about 330px across and
+// its body text a few pixels tall. The expand button opens the same slide large in
+// the home page's expand dialog (landing/SlideExpandDialog.tsx, #15): the site's
+// own dialog sized to the window, not the browser's full screen, with pinch zoom.
+// It renders the lab's CURRENT state (edits, canvas, theme), live.
 
 export type CraftLabKind = 'theme' | 'css' | 'none';
 
@@ -90,6 +96,30 @@ export function CraftLab({
 	const [pane, setPane] = React.useState<'css' | 'markdown'>(kind === 'none' ? 'markdown' : 'css');
 	// undefined = follow the site's light/dark; a value pins the preview's canvas.
 	const [mode, setMode] = React.useState<'light' | 'dark' | undefined>(startMode);
+	// The canvas on screen. Unpinned, the preview follows the site, so the toggle has to read
+	// the site too: it said "Dark" on a dark page, offering the canvas already showing (owner,
+	// from a real iPhone). The visible label is CSS (below); the name and the click read
+	// `<html data-mode>`, watched here. Kept local: a hook shared with the toaster moved chunks
+	// that every page loads at startup (docs-build route budget, #3792).
+	const [siteMode, setSiteMode] = React.useState<'light' | 'dark'>('light');
+	React.useEffect(() => {
+		const html = document.documentElement;
+		const read = () => setSiteMode(html.getAttribute('data-mode') === 'dark' ? 'dark' : 'light');
+		read();
+		const obs = new MutationObserver(read);
+		obs.observe(html, { attributes: true, attributeFilter: ['data-mode'] });
+		return () => obs.disconnect();
+	}, []);
+	const shown = mode ?? siteMode;
+	const [Expand, setExpand] = React.useState<typeof import('@/components/landing/SlideExpandDialog').default | null>(null);
+	const [expanded, setExpanded] = React.useState(false);
+	const expandBtn = React.useRef<HTMLButtonElement>(null);
+	const openExpand = () => {
+		void import('@/components/landing/SlideExpandDialog').then((m) => {
+			setExpand(() => m.default);
+			setExpanded(true);
+		});
+	};
 
 	const hasCss = kind !== 'none';
 	const dirty = cssText !== css || mdText !== markdown;
@@ -149,15 +179,39 @@ export function CraftLab({
 					<Button
 						variant="ghost"
 						size="sm"
-						onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')}
-						aria-label={mode === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
-						title={mode === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
+						onClick={() => setMode(shown === 'dark' ? 'light' : 'dark')}
+						aria-label={shown === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
+						title={shown === 'dark' ? 'Show the light canvas' : 'Show the dark canvas'}
 					>
-						{mode === 'dark' ? <Sun className="size-3.5" aria-hidden="true" /> : <Moon className="size-3.5" aria-hidden="true" />}
-						{mode === 'dark' ? 'Light' : 'Dark'}
+						{/* Pinned, React knows the canvas. Unpinned, the label comes from CSS (`dark:`), which
+						    knows the site's mode at first paint: the lab hydrates when scrolled into view, and
+						    React's server render cannot know the reader's mode, so a dark page showed "Dark". */}
+						{mode ? (
+							<>
+								{mode === 'dark' ? <Sun className="size-3.5" aria-hidden="true" /> : <Moon className="size-3.5" aria-hidden="true" />}
+								{mode === 'dark' ? 'Light' : 'Dark'}
+							</>
+						) : (
+							<>
+								<span className="inline-flex items-center gap-1.5 dark:hidden">
+									<Moon className="size-3.5" aria-hidden="true" />
+									Dark
+								</span>
+								<span className="hidden items-center gap-1.5 dark:inline-flex">
+									<Sun className="size-3.5" aria-hidden="true" />
+									Light
+								</span>
+							</>
+						)}
 					</Button>
 					</>
 					) : null}
+					<Button ref={expandBtn} variant="ghost" size="icon-sm" onClick={openExpand} aria-label={`Expand the slide: ${label}`} title="Expand the slide">
+						{/* The home page's expand glyph, a CSS mask (chrome-icons.css), not a lucide-react
+						    component: importing one here split it into a chunk the Playground loads at
+						    startup (docs-build route budget). */}
+						<span aria-hidden="true" className="size-4 bg-current [mask:var(--icon-maximize)_center/contain_no-repeat]" />
+					</Button>
 				</div>
 			</div>
 			{/* STACKED, not side by side. The docs content column is ~720px wide, so a
@@ -202,6 +256,24 @@ export function CraftLab({
 					<CodeField value={mdText} onChange={setMdText} language="markdown" ariaLabel={`${label} — slide source`} className="border-0" />
 				)}
 			</div>
+			{Expand && expanded ? (
+				<Expand
+					data={options}
+					slide={{
+						title: label,
+						sample: mdText,
+						drawn,
+						paletteOverride: kind === 'theme' ? LAB_THEME : undefined,
+						modeOverride: mode,
+						extraTheme,
+						extraCss,
+					}}
+					onClose={() => {
+						setExpanded(false);
+						requestAnimationFrame(() => expandBtn.current?.focus());
+					}}
+				/>
+			) : null}
 		</figure>
 	);
 }
