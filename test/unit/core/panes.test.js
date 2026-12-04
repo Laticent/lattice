@@ -296,7 +296,7 @@ test('an engine keeps a bounded number of pane-scoped sheets', () => {
   const e = engine();
   const kinds = ['list', 'table', 'bar', 'line', 'stats', 'kpi', 'quote', 'agenda', 'checklist', 'glossary'];
   for (const k of kinds) e.render(`## T\n\n<!-- @meta{pane=${k}} -->\n\n- a \`1\`\n\n<!-- @meta{pane=content} -->\n\nx\n`);
-  const paneSheets = [...e.themes._cssCache.keys()].filter((k) => !k.endsWith('\u0000'));
+  const paneSheets = [...require('../../../lib/engine/test-seams.js').engineThemes(e)._cssCache.keys()].filter((k) => !k.endsWith('\u0000'));
   assert.ok(paneSheets.length <= 8, `${paneSheets.length} pane sheets cached`);
 });
 

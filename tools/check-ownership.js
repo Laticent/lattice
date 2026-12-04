@@ -1282,7 +1282,7 @@ function checkThemeRegistrationCallSites(
           }
         }
 
-        // The raw store is reachable as `engine.themes` (lib/engine/index.js returns it),
+        // The raw store (lib/engine/themes.js) is reachable inside the engine,
         // so `themes.add(css)` is a third door to the same behavior. Two arguments is the
         // named contract; one is the searched form.
         if (method === 'add' && ts.isPropertyAccessExpression(callee)

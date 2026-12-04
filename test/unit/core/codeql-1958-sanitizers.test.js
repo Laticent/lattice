@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 
 const { removeTags, stripTags, plainText } = require('@laticent/markup');
 const { detailNote } = require('../../../lib/plugins/chart-family/shared/mark-detail');
-const { stripDebugAttrs } = require('../../../lib/engine/index.js');
+const { stripDebugAttrs } = require('../../../lib/engine/debug-attrs.js');
 const { assertLinearRegexes } = require('../../helpers/regex-trace');
 
 test('removeTags strips to a fixed point, so a stripped tag cannot splice a new one together', () => {

@@ -108,6 +108,18 @@ test("the package's root is the ES entry, and the only engine path (#3776)", () 
 	assert.deepEqual(others, [], 'a second subpath names the engine; 1.0 has one');
 });
 
+// THE PUBLIC API IS SIX NAMES (#3776; README.md "The engine API"). A name added to the engine object, or to an
+// engine createEngine() returns, publishes it on npm for the life of 1.x; it must be documented first.
+test('the engine publishes exactly the documented names', () => {
+	const engine = require(ENGINE);
+	const PUBLIC = ['addThemes', 'createEngine', 'geometry', 'hasTheme', 'languages', 'render'];
+	assert.deepEqual(Object.keys(engine).sort(), PUBLIC);
+	assert.deepEqual(Object.keys(engine.createEngine()).sort(), PUBLIC.filter((n) => n !== 'createEngine'));
+	const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+	const table = readme.slice(readme.indexOf('### The engine API'), readme.indexOf('### Render to PDF'));
+	for (const name of PUBLIC) assert.match(table, new RegExp('`' + name + '[`(]'), `README.md's engine API table does not document ${name}`);
+});
+
 test('nothing the engine loads uses top-level await', async () => {
 	for (const entry of [ENTRY, ...TARGETS.map((f) => path.join(ROOT, f))]) {
 		const { errors, inputs } = await walk(entry);

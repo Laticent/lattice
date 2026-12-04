@@ -40,6 +40,7 @@ import { META_KIT } from '../../lib/cli/migrate-meta.mjs';
 import { slideClassValue } from '../../lib/core/class-entries.mjs';
 import remoteRef from '../../lib/core/remote-ref.js';
 import latticeEngine from '../../lib/engine/index.js';
+import { engineThemes } from '../../lib/engine/test-seams.js';
 import api from '../../lib/playground/index.js';
 
 // THE MATH MODULE IS FOUND AT RUN TIME, THEN DESTRUCTURED WITH FALLBACKS — deliberately.
@@ -373,7 +374,7 @@ async function renderTier() {
     // is measured browser-side by `npm run perf:frame`, not here, where a warm loop
     // would otherwise report cache-hit speed and hide any cold-compose regression.
     main.add(d.name, () => {
-      rawEngine.themes._cssCache.clear();
+      engineThemes(rawEngine)._cssCache.clear();
       // The math typeset memo (lib/plugins/math/math.render.js) is cleared for the SAME reason
       // and it matters most on the `math` row: leaving it warm would report
       // cache-hit speed on ~90% of that deck's cost and hide any cold regression

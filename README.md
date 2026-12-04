@@ -180,6 +180,19 @@ source, `dist/`, `themes/`, and the authoring docs. Regression-baseline
 PDFs and per-bucket galleries stay in git but are excluded from the
 package.
 
+### The engine API
+
+`@laticent/lattice` exports six names; this list is the whole public API.
+
+| Name | What it does |
+|---|---|
+| `render(markdown, theme?)` | Renders a deck. Returns `{ html, css, width, height }`: the slides, the stylesheet each one needs, and the slide box in px |
+| `geometry(markdown, theme?)` | The slide box `{ width, height }` in px that `render()` would use, without rendering: for a host that fits slides to a screen |
+| `addThemes(entries)` | Registers palettes, each `{ name, css }`, so a deck can name them in `theme:` |
+| `hasTheme(name)` | Whether a palette of that name is registered |
+| `languages` | The code-highlighting languages the engine knows (`has`, `list`), shared by every engine |
+| `createEngine(opts?)` | A fresh engine with its own palettes, for a host that needs two at once. The other names are the default engine's |
+
 ### Render to PDF, PPTX, ODP, or PNG
 
 The `lattice` command emits all of them from one source —

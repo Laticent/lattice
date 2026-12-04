@@ -2274,7 +2274,7 @@ const bakeServices = {
   print: WANT_PRINT,
   paletteUsesTexture: PALETTE_USES_TEXTURE,
   orientation: orientationFor(resolveSize((sizeDirective((mdForBake.match(FRONT_MATTER_RE) || [''])[0]) || [])[1] || 'hd')).name,
-  paneOrientations: (src) => require('./lib/engine').paneOrientations(src),
+  paneOrientations: (src) => require('./lib/engine/doors.js').paneOrientations(require('./lib/engine'), src),
   browser: { path: CHROME_EXEC, args: OFFLINE_ARGS },
   readToken: readScopeToken,
   scopeKey: diagramScopeKey,

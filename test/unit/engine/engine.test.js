@@ -17,6 +17,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createEngine } = require('../../../lib/engine');
+const { engineThemes } = require('../../../lib/engine/test-seams.js');
 const { applyBackdropToHtml } = require('../../../lib/integrations/markdown-it/plugins');
 const { composeCss, parseSizes, scaffold, orientationFor, orientationCss } = require('../../../lib/engine/css');
 
@@ -218,7 +219,7 @@ describe('lattice-engine: contract', () => {
     const eng = createEngine();
     eng.addThemes(['/* @theme lattice\n * @size hd 1280px 720px */\nsection { color: #111; }']);
     eng.addThemes(["/* @theme cuoio */\n@import 'lattice';\n:root { --accent: #840; }"]);
-    const { themes } = eng;
+    const themes = engineThemes(eng);
     const a = themes.cssFor('cuoio');
     const b = themes.cssFor('cuoio');
     assert.equal(a, b); // stable output on repeat
