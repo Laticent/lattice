@@ -1,12 +1,12 @@
 {
   "base": "http://localhost:4321/",
-  "when": "2026-12-04T04:19:41.186Z",
+  "when": "2026-12-04T04:26:53.645Z",
   "bytes": {
     "builtHtml": 113536,
     "serializedBefore": 113347,
-    "serializedAfter": 115239,
-    "delta": 1892,
-    "prototypeHtml": 115428,
+    "serializedAfter": 115293,
+    "delta": 1946,
+    "prototypeHtml": 115482,
     "ceiling": 118169.6,
     "mainSectionsBefore": 64675,
     "sectionsAfter": {
@@ -16,11 +16,11 @@
       "st-4": 3484,
       "st-5": 3079,
       "st-6": 1956,
-      "st-7": 3563
+      "st-7": 3617
     },
     "scriptsBefore": 17,
     "scriptsAdded": -1,
-    "protoCssBytes": 6361,
+    "protoCssBytes": 6468,
     "restoredPicturesCssBytes": 4289
   },
   "today": {
@@ -28,7 +28,7 @@
   },
   "first390": {
     "viewport": 844,
-    "wordsInFirstScreen": 107,
+    "wordsInFirstScreen": 70,
     "wordsBetweenHeaderAndSketch": 54,
     "h1": [
       177,
@@ -40,16 +40,16 @@
     ],
     "sketchWindow": [
       538,
-      741
+      909
     ],
     "sketchSlide": [
       595,
-      699
+      773
     ]
   },
-  "pageHeight390": 8749,
+  "pageHeight390": 8915,
   "sceneHeights390": {
-    "st-1": 970,
+    "st-1": 1135,
     "st-2": 1197,
     "st-3": 1768,
     "st-4": 1366,
@@ -121,6 +121,9 @@
     ]
   },
   "shots": [
+    "beat-1-390-light.png",
+    "beat-2-390-light.png",
+    "beat-3-390-light.png",
     "beat-4-390-light.png",
     "first-screen-390-light.png",
     "scene-1-390-light.png",
@@ -130,6 +133,9 @@
     "scene-5-390-light.png",
     "scene-6-390-light.png",
     "scene-7-390-light.png",
+    "beat-1-390-dark.png",
+    "beat-2-390-dark.png",
+    "beat-3-390-dark.png",
     "beat-4-390-dark.png",
     "first-screen-390-dark.png",
     "scene-1-390-dark.png",

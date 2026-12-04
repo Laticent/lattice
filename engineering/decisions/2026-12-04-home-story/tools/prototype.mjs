@@ -117,20 +117,23 @@ const PROTO_CSS = `
 .st-mini>i{display:block;height:3px;border-radius:2px;background:var(--text-muted);opacity:.5}
 .st-mini em{position:absolute;right:5px;bottom:3px;font-style:normal;font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--accent)}
 .st-rows b{display:inline-flex;align-items:center;gap:6px}.st-rows small{font-size:11px;font-weight:500;color:var(--text-muted)}
-@container (max-width:460px){.st-q4 .st-q4b{grid-template-columns:minmax(0,1fr)}}
+
 .st-scene>h2,.st-close h2{text-wrap:balance}.st-close .wrap>div{margin-inline:auto}
 .st-chat{display:grid;gap:8px;align-content:start;font-size:12px;color:var(--text-body)}
 .st-chat .st-ask2{justify-self:end;max-width:90%;padding:6px 9px;border-radius:10px;background:var(--accent);color:var(--bg)}
 .st-rows{display:grid;gap:4px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
 .st-rows span{display:flex;justify-content:space-between;gap:8px}.st-rows code{flex:none;white-space:nowrap;font-size:11px;color:var(--text-muted)}
 .st-rows b{justify-self:start;margin-top:4px;padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--bg);font-size:11px}
-.wt-body.st-room{--stage:var(--text-heading);--on-stage:var(--bg);gap:12px 22px;padding:18px;background:var(--stage);grid-template-columns:minmax(0,1fr) 150px;align-items:center}\n[data-mode=dark] .wt-body.st-room{--stage:color-mix(in srgb,black 45%,var(--bg));--on-stage:var(--text-heading)}\n.wt-body.st-room>.wt-pv{grid-column:1;border:0}\n.st-tag{position:absolute;top:-9px;left:10px;z-index:1;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}\n.st-room .wt-tab{background:none;color:var(--on-stage);box-shadow:inset 0 0 0 1px currentColor}\n@container (max-width:460px){.wt-body.st-room{grid-template-columns:minmax(0,1fr);padding:16px 12px 12px}.st-you{grid-column:1;grid-template-columns:auto 1fr 64px;align-items:center;gap:4px 10px}.st-you>b{grid-column:1 / -1}.st-you span{display:none}.st-you i{grid-column:2}.st-you u{grid-column:3;grid-row:2 / span 3;width:100%}.wt-body.st-room .wt-ax{display:none}}
+.wt-body.st-room{--stage:var(--text-heading);--on-stage:var(--bg);gap:12px 22px;padding:18px;background:var(--stage);grid-template-columns:minmax(0,1fr) 150px;align-items:center}\n[data-mode=dark] .wt-body.st-room{--stage:color-mix(in srgb,black 45%,var(--bg));--on-stage:var(--text-heading)}\n.wt-body.st-room>.wt-pv{grid-column:1;border:0}\n.st-tag{position:absolute;top:-9px;left:10px;z-index:1;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}\n.st-room .wt-tab{background:none;color:var(--on-stage);box-shadow:inset 0 0 0 1px currentColor}\n
 .st-you{grid-column:2;display:grid;gap:6px;padding:10px;border:1px solid color-mix(in srgb,var(--on-stage) 35%,transparent);border-radius:10px;color:var(--on-stage);font-size:11px;line-height:1.35}
 .st-you b,.st-them b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
 .st-you span{font-size:11px;opacity:.75}.st-you i{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--on-stage) 55%,transparent)}
 .st-you u{position:relative;display:grid;align-content:start;gap:3px;aspect-ratio:16/9;width:78%;padding:6px;border-radius:3px;background:var(--bg);text-decoration:none}.st-you u s{display:block;height:3px;width:60%;background:var(--text-heading)}.st-you u q{display:flex;align-items:end;gap:3px;height:18px;margin-top:4px}.st-you u q::before,.st-you u q::after{content:'';flex:1;background:var(--accent);height:60%}.st-you u q::after{height:100%;opacity:.6}
 .st-them{grid-column:1 / -1;display:flex;gap:5px;align-items:center;color:var(--on-stage)}
 .st-them b{margin-right:8px}.st-them i{display:block;flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--on-stage) 22%,transparent)}.st-them i.on{background:var(--accent)}
+/* Phone rules last: a container query adds no specificity, so it must follow the rules it overrides. */
+@container (max-width:460px){.st-q4 .st-q4b{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:460px){.wt-body.st-room{grid-template-columns:minmax(0,1fr);padding:16px 12px 12px}.st-you{grid-column:1;grid-template-columns:auto 1fr 64px;align-items:center;gap:4px 10px}.st-you>b{grid-column:1 / -1}.st-you span{display:none}.st-you i{grid-column:2}.st-you u{grid-column:3;grid-row:2 / span 3;width:100%}.wt-body.st-room .wt-ax{display:none}}
 `;
 
 // The utilities the two restored pictures use that today's Tailwind build no longer emits (the
@@ -274,7 +277,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 			`<div class="wrap"><div class="lx-ui" style="max-width:62ch"><p class="st-line">${COPY.s7.line}</p><h2 class="${h2class}">${COPY.s7.head}</h2>` +
 			`<p class="m-0 text-[17px] text-foreground" style="line-height:1.6">${COPY.s7.body}</p>` +
 			`<blockquote><p>“${COPY.s7.quote}”</p><cite>${COPY.s7.who} · <a href="/story/">Read the story</a></cite></blockquote>` +
-			`<h2 class="${h2class} st-ask">${COPY.s7.ask}</h2><div class="st-acts2"></div>` +
+			`<h2 class="${h2class} st-ask">${COPY.s7.ask.split('. ').map((t, i, a) => `<span class="block">${t}${i < a.length - 1 ? '.' : ''}</span>`).join(' ')}</h2><div class="st-acts2"></div>` +
 			`<p class="st-fine" style="margin-top:14px">${COPY.fine}</p>` +
 			'<p class="st-quiet"><span>Before you start:</span><a href="/faq/#where-are-my-decks-kept">Where your decks are kept</a><a href="/faq/#can-i-bring-in-a-powerpoint-or-a-pdf">PowerPoint</a><a href="/faq/#what-does-the-ai-do-and-what-cant-it-do">What the assistant can touch</a></p>' +
 			'<div class="st-wait"></div></div></div>';
@@ -454,7 +457,7 @@ for (const [w, h] of [
 		for (const beat of [0, 1, 2, 3]) {
 			await page.evaluate(showBeat, { beat, COPY });
 			await sleep(300);
-			if (beat === 3 || w === 1440) {
+			{
 				const f = `beat-${beat + 1}-${tag}.png`;
 				await page.locator('#st-1 figure.wt').screenshot({ path: join(OUT, f) });
 				shots.push(f);

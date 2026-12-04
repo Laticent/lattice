@@ -264,7 +264,7 @@ close and its quiet row 2 KB, six moment lines 0.6 KB, the two restored pictures
 it stops and asks, as the route-budget rules say; this plan asks for no raise. Startup JavaScript: none
 added.
 
-**Measured on the prototype (§16):** 115,428 bytes of HTML, 1,892 bytes over today's 113,536 and 2,742
+**Measured on the prototype (§16):** 115,482 bytes of HTML, 1,946 bytes over today's 113,536 and 2,688
 bytes under the 115.4 KB ceiling (118,170 bytes). The estimate above was about 1.9 KB low. PR 2 builds to this number
 or below; the scene lines and the "beside you" lines are where it trims first.
 
@@ -448,16 +448,16 @@ start." are removed; the waitlist form moves into the close.
 
 | Check (§13) | Today | Prototype | Bar |
 |---|---:|---:|---|
-| Home HTML, bytes | 113,536 | **115,428** | under 118,170 (115.4 KB), no raise |
+| Home HTML, bytes | 113,536 | **115,482** | under 118,170 (115.4 KB), no raise |
 | Words between the header and the sketch, 390 × 844 | 95 | **54** | ≤ 55 |
-| The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (595 to 699 px of 844) | whole slide |
+| The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (595 to 773 px of 844) | whole slide |
 | Primary button on the first phone screen | yes | **yes** (387 to 427 px) | |
 | H1 sentences, lines each at 1024 / 1440 / 1920 px | 1 and 2 | **1 and 1** at all three | one line each |
-| Phone page height, 390 px, islands loaded | 9,300 px | **8,749 px** | ≤ 9,300 |
+| Phone page height, 390 px, islands loaded | 9,300 px | **8,915 px** | ≤ 9,300 |
 | Desktop page height, 1440 px | 7,110 px (audit) | 6,878 px | |
 | Startup JavaScript added | | **0** (`scriptsAdded` −1: one island fewer) | 0 |
 
-The prototype's CSS is 6.4 KB, plus 4.3 KB for the two restored pictures (`tools/drift.css`), before
+The prototype's CSS is 6.5 KB, plus 4.3 KB for the two restored pictures (`tools/drift.css`), before
 compression. The numbers in this section are the last run's `data/prototype-measure.json`, which
 also holds the storyboards' run; rerun the script and they regenerate together. In the build it goes in `landing.css`, a stylesheet, so it does not count against the
 HTML ceiling.
@@ -467,7 +467,7 @@ HTML ceiling.
 | Scene | Files |
 |---|---|
 | The first screen | `first-screen-<width>-<mode>.jpg` |
-| 1 · the hero, its four beats | `beats-1440-light.jpg`, `beats-1440-dark.jpg`; the resting frame (the room) in `scene-1-*` |
+| 1 · the hero, its four beats | `beats-<width>-<mode>.jpg`; the resting frame (the room) in `scene-1-*` |
 | 2 · Who's in the room?, with the moment lines | `scene-2-*` |
 | 3 · Tuesday, with the drift picture back | `scene-3-*` |
 | 4 · Wednesday, 10:20 PM, the venue demo | `scene-4-*` |
@@ -498,7 +498,7 @@ plan's placeholders, not readers' words.
 
 ### 16.1 The review panel
 
-Five reviewers read the prototype cold (§9, slice 1): a sales-and-marketing lead, `prose-checker`,
+Five reviewers read the prototype cold (§9, slice 1; their reports: `data/review-panel.md`): a sales-and-marketing lead, `prose-checker`,
 a visual and motion reviewer, `inversion` and `fact-checker`. None saw this plan's reasoning; the
 fact-checker read the claims tables.
 
@@ -514,9 +514,9 @@ fact-checker read the claims tables.
 | PowerPoint, install and "where do my decks go" are the first objections and sit at the end | sales, inversion | The small print under the buttons: "Free and open source. No account, nothing to install. Export to PDF or PowerPoint. Your decks are yours." The FAQ row stays in the close |
 | The room beat inverts in dark mode | visual | The stage stays dark in both modes |
 | "Their screen" reads as the progress bar's label; the next slide is an empty box | visual | A "Their screen" tag on the slide; a drawn next slide; the bar reads "Slide 2 of 6" |
-| The room beat crowds a phone | visual | On a phone "your screen" stacks under the slide and the axis labels drop |
+| The room beat crowds a phone | visual | On a phone "your screen" stacks under the slide, which grows, and the axis labels drop |
 | The scene 6 sketch is below the hero's craft and shows "Applied" against "waits for your Apply" | visual | Thumbnails with a title and a motif, the three changed slides outlined, 11 px floor, "Apply all" waiting, the chat under the strip on a phone |
-| Headline orphans ("it did.", "room.") | visual | `text-wrap: balance` on scene headlines |
+| Headline orphans ("it did.", "room.") | visual | `text-wrap: balance` on scene headlines; the close's last ask sets one sentence per line, as the H1 does |
 | The close sits in the left half at 1440 | visual | Centered at 62ch |
 
 **What it found that is right but not this slice's.**
