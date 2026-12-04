@@ -280,21 +280,29 @@ export function cardHead(rows, before, pr) {
   return null;
 }
 
-/**
- * True when anything but blank lines or a closing fence follows the digest's rows in `text`: a note or
- * a question after the digest, which a bare "all" might be answering instead (checker A2). PURE.
- */
-export function digestTail(text) {
-  const lines = text.split('\n');
-  const at = lines.findIndex((l) => l.trim() === DIGEST_MARKER);
-  if (at < 0) return false;
-  return digestRows(text).rest.some((l) => l.trim() && l.trim() !== '```');
+/** The newest assistant row before `before` whose text holds a merge digest; -1 when none does. */
+function lastDigest(rows, before) {
+  for (let i = before - 1; i >= 0; i--) if (rows[i]?.type === 'assistant' && hasDigest(textOf(rows[i]))) return i;
+  return -1;
 }
 
-/** The newest assistant row before `before` that says something in text (a tool call alone does not). */
-function lastSaid(rows, before) {
-  for (let i = before - 1; i >= 0; i--) if (rows[i]?.type === 'assistant' && textOf(rows[i]).trim()) return i;
-  return -1;
+/**
+ * Did the session ask the owner anything after the digest at row `at` and before row `before`: a line
+ * ending in "?" after the digest's rows, in the digest's own message or a later one, or a question
+ * dialog (AskUserQuestion)? A bare "all" might answer that question, so the gate refuses. PURE.
+ */
+function askedSince(rows, at, before, digestText) {
+  // A line ending in "?", or an ask with no "?" ("Tell me which.", "Say A or B.", "Pick one").
+  const ASKS = /\b(?:tell me|let me know|reply with|say (?:a|b|yes|no|which)|pick (?:one|a|b)|choose|which one|your call)\b/i;
+  // Any "?" or "？" anywhere, not only at a line's end: "**Re-run all, or just #3360?**", "…? 🙏" (red-team, #3727).
+  const asks = (t) => t.split('\n').some((l) => /[?？]/.test(l) || ASKS.test(l));
+  // The digest's own message: the lines before the marker and the lines after its rows (red-team, #3727).
+  const lines = digestText.split('\n');
+  const mark = lines.findIndex((l) => l.trim() === DIGEST_MARKER);
+  if (asks(lines.slice(0, Math.max(0, mark)).join('\n')) || asks(digestRows(digestText).rest.join('\n'))) return true;
+  return rows.slice(at + 1, before).some(
+    (r) => r?.type === 'assistant' && (asks(textOf(r)) || (Array.isArray(r.message?.content) && r.message.content.some((c) => c?.type === 'tool_use' && c.name === 'AskUserQuestion'))),
+  );
 }
 
 /** The session's `AskUserQuestion` calls, id → the call's input, so an answer can be tied to a real one. */
@@ -658,16 +666,41 @@ function typedWord(rows, i, said, pr) {
   const all = ALL_FORM.exec(said);
   if (all) {
     if (numbers(all[1]).has(pr)) return { allow: false, reason: `the owner excluded #${pr} ("all but")` };
-    // "all" answers only the digest the session said last, right before it (design v4 phase 1,
-    // owner's "A", event 88a9ec6d; it replaces 2026-11-27's "however much text came between"): a
-    // bare "all" sent after anything else the session said, an unrelated question, never counts.
-    const at = lastSaid(rows, i);
+    // "all" answers the NEWEST merge digest in the session, even when other messages follow it (owner,
+    // 2026-12-03, #3727 P4, event 3da19ec1: "all" was refused twice on 2026-12-02 because a status line
+    // came after the digest). What keeps it safe: each PR is still bound to the head its digest row
+    // showed; an owner message about the PR since the digest voids it (below); and if the session ASKED
+    // anything after the digest's rows, "all" may be answering that instead, so it refuses (checker A2).
+    const at = lastDigest(rows, i);
     const text = at < 0 ? '' : textOf(rows[at]);
-    if (!hasDigest(text)) return { allow: false, reason: '"all" counts only as the answer to a merge digest the session posted right before it; post the digest again' };
-    if (digestTail(text)) return { allow: false, reason: '"all" counts only when the merge digest is the last thing the session said, and text follows it; post the digest on its own' };
+    if (!hasDigest(text)) return { allow: false, reason: '"all" counts only as the answer to a merge digest this session posted; post the digest again' };
+    if (askedSince(rows, at, i, text)) return { allow: false, reason: '"all" may answer the question the session asked after the merge digest, not the digest; post the digest again, with no question after it' };
+    // The session said something about this PR after the digest ("#3755 CI red on rerun"): the digest
+    // row no longer tells the whole story, so "all" does not cover it (inversion, #3727).
+    // A warning names a PR by branch or title as often as by number ("oracle-ledger went red; do not
+    // merge it"): any warning word after the digest is doubt, and refuses for every PR (red-team, #3727).
+    const WARNS = /\b(?:red|fail(?:ed|ing|s|ure)?|broke|broken|break(?:s|ing)?|hold|holding|do not merge|don'?t merge|do not land|don'?t land|revert(?:ed)?|block(?:ed|s|ing)?|eject(?:ed)?|conflict(?:s|ed)?|regress(?:ed|ion)?|flak(?:y|e)|not ready|not safe|unsafe|leave (?:it|them|that|this) out|skip|wait on|did not pass|didn'?t pass|not pass|errored|error|timed out|timeout|not green)\b|(?:❌|🔴|⚠\uFE0F?|⛔)/iu;
+    // The digest's own message too: its lines before the marker and after the rows, except held rows
+    // (`#3442 — head … — CI red` under "Held:"), which speak only for their own PR (red-team, #3727).
+    const dl = text.split('\n');
+    const mk = dl.findIndex((l) => l.trim() === DIGEST_MARKER);
+    const notes = [...dl.slice(0, Math.max(0, mk)), ...digestRows(text).rest].filter((l) => !rowOf(l));
+    // Any warning note holds every PR: a note can name one PR by number and another by branch or title
+    // ("#3360 is red, and so is oracle-ledger"), so scoping it to its numbers lets one through (red-team, #3727).
+    const noted = notes.find((l) => WARNS.test(l));
+    if (noted) return { allow: false, reason: `the merge digest itself warns ("${noted.trim().slice(0, 60)}"), so "all" may not hold; post the digest again` };
+    const warned = rows.slice(at + 1, i).find((r) => r?.type === 'assistant' && WARNS.test(textOf(r)));
+    if (warned) return { allow: false, reason: `the session warned after the merge digest ("${textOf(warned).trim().slice(0, 60)}"), so "all" may not hold; post the digest again` };
+    const told = rows.slice(at + 1, i).some((r) => r?.type === 'assistant' && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))));
+    if (told) return { allow: false, reason: `the session wrote about #${pr} after the merge digest, so "all" does not cover it; post the digest again` };
     // The owner named this PR after the digest ("hold #N"): "all" no longer speaks for it.
     const named = rows.slice(at + 1, i).some((r) => isTyped(r) && new RegExp(`#?\\b${pr}\\b`).test(numbersOf(textOf(r))));
     if (named) return { allow: false, reason: `the owner wrote about #${pr} after the digest, so "all" does not cover it; ask again` };
+    // An owner statement since the digest that holds ("hold the oracle-ledger one" names it without a
+    // number): "all" after it is doubt, so the gate refuses (red-team, #3727). Words about other PRs,
+    // questions and acknowledgements pass, as they do for any approval (holdWord).
+    const held = rows.slice(at + 1, i).find((r) => isTyped(r) && holdWord(normalize(textOf(r)), pr)?.hold);
+    if (held) return { allow: false, reason: `the owner said "${normalize(textOf(held)).slice(0, 60)}" after the merge digest, so "all" may not cover #${pr}; ask again` };
     const head = digestHead(text, pr);
     return head
       ? { allow: true, head, reason: `the owner answered "all" to the newest merge digest, which listed #${pr} at ${head}` }

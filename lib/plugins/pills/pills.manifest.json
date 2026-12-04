@@ -31,7 +31,9 @@
   "contributes": {
     "inline": {
       "pill": {
-        "untagged": true
+        "untagged": true,
+        "label": "Pill",
+        "insert": { "order": 1, "hint": "A status label or tag", "icon": "tag" }
       }
     },
     "services": [

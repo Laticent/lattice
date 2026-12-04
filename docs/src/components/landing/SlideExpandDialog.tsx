@@ -3,6 +3,7 @@ import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { attachPreviewZoom, type PreviewZoomHandle } from '@/lib/preview-zoom';
+import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import type { ExpandSlide } from './slide-expand-bus';
 
 // The expanded slide: the site's shared dialog (#15), the slide drawn live and large through the
@@ -16,13 +17,8 @@ import type { ExpandSlide } from './slide-expand-bus';
 // up to 4x, and a drag pans. The slide's iframe takes no pointer events here (it is a static
 // slide), so the gesture reaches the zoom surface instead of the slide's own document.
 
-export type SlideExpandDialogData = {
-	themeBase: string;
-	runtimeUrl: string;
-	engineUrl: string;
-	dagreUrl: string;
-	katexUrl: string;
-};
+// The renderer's own option fields, so a docs lab can pass its options straight through.
+export type SlideExpandDialogData = Pick<SingleSlideOptions, 'themeBase' | 'runtimeUrl' | 'engineUrl' | 'dagreUrl' | 'katexUrl'>;
 
 export default function SlideExpandDialog({
 	data,
@@ -61,10 +57,15 @@ export default function SlideExpandDialog({
 			handle.dispose();
 		};
 	}, [view]);
+	// The width is capped by the window's HEIGHT too: the slide is 16:9 and the dialog's own
+	// chrome (title row, hint row, padding) is under 8rem, so a phone held sideways (844x390)
+	// fits the whole slide instead of pushing the title and close button off the screen. On a
+	// screen under 30rem tall the hint row goes and the padding tightens, so the chrome is
+	// 3.5rem and the slide gets most of the height (about 520px across on a sideways iPhone).
 	return (
 		<Dialog open onOpenChange={(o) => !o && onClose()}>
 			<DialogContent
-				className="max-w-[calc(100%-1rem)] gap-3 p-3 pt-13 sm:max-w-[min(92vw,1280px)] sm:p-5 sm:pt-12"
+				className="max-w-[calc(100%-1rem)] gap-3 p-3 pt-13 sm:max-w-[min(92vw,1280px,calc((100dvh_-_8rem)_*_16_/_9))] sm:p-5 sm:pt-12 [@media(max-height:30rem)]:max-w-[min(92vw,calc((100dvh_-_3.5rem)_*_16_/_9))] [@media(max-height:30rem)]:p-2 [@media(max-height:30rem)]:pt-10"
 				onCloseAutoFocus={(e) => e.preventDefault()}
 				showCloseButton={false}
 			>
@@ -88,6 +89,9 @@ export default function SlideExpandDialog({
 						active
 						frame="stage"
 						paletteOverride={slide.paletteOverride}
+						modeOverride={slide.modeOverride}
+						extraTheme={slide.extraTheme}
+						extraCss={slide.extraCss}
 						{...(slide.slideIndex !== undefined
 							? { slideIndex: slide.slideIndex, slideCount: slide.slideCount, slideMarkdown: slide.slideMarkdown }
 							: {})}
@@ -95,7 +99,7 @@ export default function SlideExpandDialog({
 						aria-label={`${slide.title}, rendered by Lattice`}
 					/>
 				</div>
-				<div className="flex min-h-8 items-center justify-between gap-3 text-[13px] text-muted-foreground">
+				<div className={`flex min-h-8 items-center justify-between gap-3 text-[13px] text-muted-foreground ${zoomed ? '' : '[@media(max-height:30rem)]:hidden'}`}>
 					<span>
 						<span className="pointer-coarse:hidden">Ctrl + scroll or pinch to zoom.</span>
 						<span className="hidden pointer-coarse:inline">Pinch to zoom; drag to move.</span>

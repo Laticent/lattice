@@ -1,0 +1,2 @@
+390x844 {"vh":844,"sketchTop":756,"wordsInFirstScreen":106,"wordsInHeader":1,"wordsBetweenHeaderAndSketch":95}
+1440x900 {"vh":900,"sketchTop":310,"wordsInFirstScreen":158,"wordsInHeader":15,"wordsBetweenHeaderAndSketch":32}

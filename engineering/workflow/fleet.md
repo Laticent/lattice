@@ -87,6 +87,49 @@ the owner for a bigger allowance, through a new plan. The rules and their limits
 Born 2026-11-29. Before it, a line's sequence and budget were whatever its coordinator
 chose to write down, and every ceiling raise was a reset PR of its own with the owner's OK.
 
+## 🔮 Oracle — one view of the whole fleet's work
+
+The owner approved it on 2026-12-01 (event `7dc70b5e-3811-47e2-ab7a-d80550b4d718`). Two sessions built the
+same thing, a session tested on code a newer merge had rewritten, and a plan card showed a merged PR as
+open. The oracle reads every line of work at once, so those surface before anyone spends on them.
+Code: `tools/oracle-core.mjs` (pure), `tools/oracle.mjs` (`npm run oracle`), and the command center's
+`/oracle` word (`tools/cc-query.mjs`).
+
+**Goals are data.** Every brief's context carries three lines: `goal` (what the line delivers, in plain
+words), `waits_on` (the `#N` it needs merged first, or `none`) and `unblocks` (the `#N` waiting on it, or
+`none`). The continuation card prints them (`none written` when a brief leaves them out, which the ledger
+then shows), and the living comment's BATON block repeats them as `goal:`, `waits on:` and `unblocks:`,
+where `parseLiving` reads them. `goal` and `waits_on` are **required** (owner, 2026-12-03): `npm run card` refuses a brief
+without them, `none` included, because while they were optional no session wrote them and the oracle's duplicate-goal
+and gate-opened checks had nothing to read. A 🗺️ plan card can carry
+the same three fields, and it must name its **prior work**: the earlier work the line builds on or
+replaces. A plan whose `prior_work` is empty or `none` is refused.
+
+**`npm run oracle -- prior "<words>"`** finds that prior work. It searches the decision notes
+(`engineering/decisions/`), the capabilities list (`dist/engineering/capabilities.md`, after
+`npm run build`), `followups.d/`, and closed PRs (one GitHub search). Run it before planning a line.
+
+**`npm run oracle -- ledger`** prints one block per line of work, built fresh and never committed: its
+goal, live sessions, open PRs and how many files they touch, what it waits on, what it unblocks, and which
+other line needs it.
+
+**`/oracle` (or `npm run oracle -- pass`)** is the pass: about 25 lines under six headings, each item
+tagged `decide` (the owner's call) or `route` (the command center sends one line to a session):
+
+| Heading | What it finds | Source |
+|---|---|---|
+| overlaps | two PRs on different lines in the same files | `npm run conflicts -- --json` |
+| duplicate goals | the same written goal on two lines | the living comments' `goal:` |
+| stale plans | a plan row whose claimed PR state GitHub no longer agrees with, or a `#N` the plan names that merged or closed after the plan's last edit | the newest 🗺️ plan card on each PR, and on each issue a live session's `plan:issue-N` tag names |
+| superseded | PRs merged after an open PR's last push that rewrote its files | the last two days' merges and their files |
+| expired facts | a shared fact past its expiry | the "Fleet facts" issue (oracle PR 2) |
+| gates opened | `waits on: #N` where #N merged; a merged `raise-for: #N` raise whose #N closed unmerged (the raise rule from #3719) | living comments; `git log origin/main` |
+
+The pass and the ledger count only PRs pushed in the last 7 days; an older open PR belongs to the
+stale-PR desk. Each heading shows 3 items; `/oracle all` (or `--all`) shows every item and every PR.
+A source that cannot be read (GitHub, `npm run conflicts`, main's log) prints `not read: <why>` under its
+heading, never `none`.
+
 ## 🛰️ Fleet board — every session at a glance, on demand
 
 The owner runs many sessions at once. The 🚦 📋 🎯 ❓ cards each describe ONE
@@ -263,7 +306,8 @@ holds the desk's lane, emoji, title, kind and skill; its session tag is
 `desk:<lane>` and its workers' is `origin:desk-<lane>`, both read from the lane.
 A **standing** desk owns one kind of problem and runs `/desk-<lane>` (the table
 below). A **line** desk owns one line of work and has no skill: today 🧩 Meta,
-🗄️ Storage, 📐 Fit, 🔤 Segno, 🎨 Presets, 🔁 Workflow and 🖼️ Goldens. `npm run card` names a
+🗄️ Storage, 📐 Fit, 🔤 Segno, 🎨 Presets, 🔁 Workflow, 🖼️ Goldens, 🔎 Discovery and
+🔌 Plugin Contract. `npm run card` names a
 fleet item from it (`desk: <lane>` prints `🚢 Release Desk`), and
 `test/unit/tools/fleet-meta.test.js` fails when a skill's emoji, heading or tag,
 this table or `/fleet desk <lane>` drifts from it, or when two desks share an

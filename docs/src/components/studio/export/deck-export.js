@@ -42,6 +42,7 @@ import contentPolicy from '../../../../../lib/core/content-policy.js';
 import { cornerSurvivesExport } from '../../../../../lib/core/corner-export-capability.mjs';
 import cssTokensLib from '../../../../../lib/core/css-tokens.js';
 import dataBlockCore from '../../../../../lib/core/data-block.js';
+import defaultPaletteCore from '../../../../../lib/core/default-palette.js';
 import fontPolicyCore from '../../../../../lib/core/font-policy.js';
 import frontMatterKeyCore from '../../../../../lib/core/front-matter-key.js';
 import imagePolicyCore from '../../../../../lib/core/image-policy.js';
@@ -395,7 +396,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	const { withSlideOnlySpotted } = await import('../../../../../lib/core/marp-slide-only.mjs');
 	// A saved library theme is not one the VS Code-shaped stylesheet was built from, so that bundle registers the full themes
 	// with VS Code and must not link the stylesheet too (it would apply the engine's rules again, after the theme's own).
-	const chosen = (palette || 'indaco').toLowerCase();
+	const chosen = (palette || defaultPaletteCore.DEFAULT_PALETTE).toLowerCase();
 	const saved = extraTheme?.css && String(extraTheme.name || '').toLowerCase() === chosen ? extraTheme : null;
 	const { withMarpDirectivesOnly } = await import('../../../../../lib/export/marp-directives.mjs');
 	// One pass per line, in the shared order. The lift runs on the UNSPLIT body, before the split bake, as the CLI's does:

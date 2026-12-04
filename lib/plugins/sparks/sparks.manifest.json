@@ -31,7 +31,9 @@
   "contributes": {
     "inline": {
       "spark": {
-        "sigil": "~"
+        "sigil": "~",
+        "label": "Spark",
+        "insert": { "order": 2, "hint": "A word-sized chart", "icon": "chart-line" }
       }
     },
     "registers": {

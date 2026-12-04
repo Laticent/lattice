@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PREPARED_THEME_FILE } from '../../lib/theme-font-urls.mjs';
 import { lazyPanel, type Warmable, warmPanels } from './lazy-panel';
 import { startStudioWarmUp, WARM_FONT_FILES, warmable } from './studio-warm';
 
@@ -93,8 +94,8 @@ describe('startStudioWarmUp — fonts', () => {
 	it('appends one step per font, after every other warm-up, fetching the frame\'s own URL at low priority', async () => {
 		const fetch = fetchStub();
 		const queue = queueFor({ themeBase: '/playground/v/f1/themes/' });
-		expect(queue).toHaveLength(5 + WARM_FONT_FILES.length);
-		await queue[5].load();
+		expect(queue).toHaveLength(6 + WARM_FONT_FILES.length);
+		await queue[6].load();
 		expect(fetch).toHaveBeenCalledTimes(1);
 		expect(fetch.mock.calls[0][0]).toBe(`/playground/v/f1/themes/fonts/${WARM_FONT_FILES[0]}.woff2`);
 		expect(fetch.mock.calls[0][1]).toMatchObject({ priority: 'low' });
@@ -107,7 +108,7 @@ describe('startStudioWarmUp — fonts', () => {
 			show = r;
 		});
 		const queue = queueFor({ themeBase: '/playground/v/f2/themes/', firstSlide });
-		const loading = Promise.all(queue.slice(5).map((w) => w.load()));
+		const loading = Promise.all(queue.slice(6).map((w) => w.load()));
 		// Drain the microtasks the loaders queued: none may reach fetch while the slide is still pending.
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(fetch).not.toHaveBeenCalled();
@@ -138,13 +139,47 @@ describe('startStudioWarmUp — fonts', () => {
 			quiet,
 			lite: () => false,
 		});
-		const loading = queue[5].load();
+		const loading = queue[6].load();
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(quiet).toHaveBeenCalledTimes(1);
 		expect(fetch).not.toHaveBeenCalled();
 		quietNow();
 		await loading;
 		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
+	it('warms the theme the reading view renders with, after the first slide: the prepared base sheet, the palette and Cuoio', async () => {
+		// The default deck's preview never fetches these (#3645), so without this step the reading view has no theme offline.
+		const fetch = fetchStub();
+		document.documentElement.setAttribute('data-palette', 'onyx');
+		try {
+			let show: () => void = () => {};
+			const firstSlide = new Promise<void>((r) => {
+				show = r;
+			});
+			const queue = queueFor({ themeBase: '/playground/v/s1/themes/', firstSlide });
+			const loading = queue[5].load();
+			for (let i = 0; i < 10; i++) await Promise.resolve();
+			expect(fetch).not.toHaveBeenCalled();
+			show();
+			await loading;
+			const urls = fetch.mock.calls.map(([u]) => u);
+			expect(urls).toContain(`/playground/v/s1/themes/${PREPARED_THEME_FILE}`);
+			expect(urls).toContain('/playground/v/s1/themes/onyx.css');
+			// A deck whose own front matter names Cuoio previews from the precomposed sheet whatever the site palette.
+			expect(urls).toContain('/playground/v/s1/themes/cuoio.css');
+		} finally {
+			document.documentElement.removeAttribute('data-palette');
+		}
+	});
+
+	it('queues the theme step after every other warm-up and before the fonts, since it waits for a quiet moment', async () => {
+		const fetch = fetchStub();
+		const queue = queueFor({ themeBase: '/playground/v/s2/themes/', katexUrl: '/k.js', foundryUsed: true });
+		// clip, hide, compose, present, read, KaTeX, Foundry, then the theme, then one step per font.
+		expect(queue).toHaveLength(8 + WARM_FONT_FILES.length);
+		await queue[7].load();
+		expect(fetch.mock.calls.map(([u]) => u)).toContain(`/playground/v/s2/themes/${PREPARED_THEME_FILE}`);
 	});
 
 	it('warms no font under Save-Data', () => {

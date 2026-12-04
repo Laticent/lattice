@@ -23,7 +23,9 @@
   "contributes": {
     "inline": {
       "icon": {
-        "sigil": "^"
+        "sigil": "^",
+        "label": "Icon",
+        "insert": { "order": 4, "hint": "A small picture from the icon set", "icon": "braces" }
       }
     },
     "services": [

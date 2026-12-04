@@ -1,0 +1,155 @@
+{
+  "base": "http://localhost:4321/",
+  "when": "2026-12-04T13:58:48.638Z",
+  "bytes": {
+    "builtHtml": 113536,
+    "serializedBefore": 113347,
+    "serializedAfter": 73008,
+    "delta": -40339,
+    "prototypeHtml": 73197,
+    "ceiling": 118169.6,
+    "mainSectionsBefore": 64675,
+    "sectionsAfter": {
+      "st-1": 6312,
+      "st-2": 9398,
+      "st-3": 3272,
+      "st-4": 2116,
+      "st-5": 1915
+    },
+    "scriptsBefore": 17,
+    "scriptsAdded": -1,
+    "protoCssBytes": 7023,
+    "restoredPicturesCssBytes": 4289
+  },
+  "today": {
+    "pageHeight390": 9300
+  },
+  "first390": {
+    "viewport": 844,
+    "wordsInFirstScreen": 64,
+    "wordsBetweenHeaderAndSketch": 51,
+    "h1": [
+      177,
+      277
+    ],
+    "startButton": [
+      360,
+      400
+    ],
+    "sketchWindow": [
+      530,
+      1015
+    ],
+    "sketchSlide": [
+      585,
+      763
+    ]
+  },
+  "pageHeight390": 4988,
+  "sceneHeights390": {
+    "st-1": 1153,
+    "st-2": 965,
+    "st-3": 968,
+    "st-4": 856,
+    "st-5": 491
+  },
+  "first1440": {
+    "viewport": 900,
+    "wordsInFirstScreen": 134,
+    "wordsBetweenHeaderAndSketch": 21,
+    "h1": [
+      198,
+      373
+    ],
+    "startButton": [
+      465,
+      505
+    ],
+    "sketchWindow": [
+      239,
+      493
+    ],
+    "sketchSlide": [
+      296,
+      452
+    ]
+  },
+  "pageHeight1440": 4011,
+  "sceneHeights1440": {
+    "st-1": 606,
+    "st-2": 701,
+    "st-3": 885,
+    "st-4": 859,
+    "st-5": 583
+  },
+  "h1Lines": {
+    "1024": [
+      [
+        "You tell the story.",
+        1
+      ],
+      [
+        "The room gets it.",
+        1
+      ]
+    ],
+    "1440": [
+      [
+        "You tell the story.",
+        1
+      ],
+      [
+        "The room gets it.",
+        1
+      ]
+    ],
+    "1920": [
+      [
+        "You tell the story.",
+        1
+      ],
+      [
+        "The room gets it.",
+        1
+      ]
+    ]
+  },
+  "shots": [
+    "beat-1-390-light.png",
+    "beat-2-390-light.png",
+    "beat-3-390-light.png",
+    "first-screen-390-light.png",
+    "scene-1-390-light.png",
+    "scene-2-390-light.png",
+    "scene-3-390-light.png",
+    "scene-4-390-light.png",
+    "scene-5-390-light.png",
+    "beat-1-390-dark.png",
+    "beat-2-390-dark.png",
+    "beat-3-390-dark.png",
+    "first-screen-390-dark.png",
+    "scene-1-390-dark.png",
+    "scene-2-390-dark.png",
+    "scene-3-390-dark.png",
+    "scene-4-390-dark.png",
+    "scene-5-390-dark.png",
+    "beat-1-1440-light.png",
+    "beat-2-1440-light.png",
+    "beat-3-1440-light.png",
+    "first-screen-1440-light.png",
+    "scene-1-1440-light.png",
+    "scene-2-1440-light.png",
+    "scene-3-1440-light.png",
+    "scene-4-1440-light.png",
+    "scene-5-1440-light.png",
+    "beat-1-1440-dark.png",
+    "beat-2-1440-dark.png",
+    "beat-3-1440-dark.png",
+    "first-screen-1440-dark.png",
+    "scene-1-1440-dark.png",
+    "scene-2-1440-dark.png",
+    "scene-3-1440-dark.png",
+    "scene-4-1440-dark.png",
+    "scene-5-1440-dark.png"
+  ]
+}

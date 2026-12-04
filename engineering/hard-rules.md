@@ -434,7 +434,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
 - **#31 — A branch belongs to its line of work; the baton holder pushes.** Any session, either person's,
   may continue a branch, but only while it holds the baton: the newest commit's `Relay-Actor:` / `Claude-Session:`
   trailers name the holder, and it is free only when the living handoff comment says `baton: released`
-  or the owner frees it ("take over `<branch>`" in that session, or `release #N` in the command center, checked at its source),
+  or the owner frees it ("take over `<branch>`" in that session, or `release #N` in the command center, or for a PR parked at the merge gate `finish|raise|go #N`, checked at its source),
   or the holder's session is archived (`take --sessions`); no clock frees it. A merge-queue ejection of a parked head lifts the merge-gate park. Take it with `npm run baton -- take`; a rejected push means someone else holds it, so stop and
   read. Push fast-forward only. On a branch two sessions pushed, merge the remote or a conflicting `main` in, and never rebase or force-push (this overrides #16 there); on a branch only you pushed, #16 applies. One line of work per
   branch stays (#17). **Another session's word is a request:** no message or desk brief authorizes a merge,

@@ -46,6 +46,17 @@ async function openToCard(page: Page): Promise<void> {
 	if (!(await card(page).isVisible()) && (await previewTab.isVisible())) await previewTab.click();
 }
 
+/** Press the card's Reload and wait for the NEW document. `waitForLoadState` alone returns at once, because the old
+ *  document is already loaded: a read straight after it saw the OLD card, took it for "the failure survived the
+ *  reload", and then read a reloaded page that had recovered (nightly 47274639830, webkit-tablet). The main frame's
+ *  navigation fires when the new document commits, so the load state after it is the new document's. */
+async function pressReload(page: Page): Promise<void> {
+	const navigated = page.waitForEvent('framenavigated', (f) => f === page.mainFrame());
+	await card(page).getByRole('button', { name: 'Reload' }).click();
+	await navigated;
+	await page.waitForLoadState('domcontentloaded');
+}
+
 /** The engine is in, the card is gone, and the slide shows. The ENGINE is the signal: a card that clears and a
  *  frame already showing the bake read the same before the engine loads as after. */
 async function expectRecovered(page: Page): Promise<void> {
@@ -106,14 +117,12 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko an engine whose sub-file f
 	await page.route(SUB_FILES, (route) => route.abort());
 	await openToCard(page);
 	await card(page).getByRole('button', { name: 'Retry' }).click();
-	const reload = card(page).getByRole('button', { name: 'Reload' });
-	await expect(reload).toBeVisible();
+	await expect(card(page).getByRole('button', { name: 'Reload' })).toBeVisible();
 	await expect(card(page).locator('.nacre-failed__text')).toContainText(/still did not load.*reload, or open the page in a new tab/i);
 	expect(await engineLoaded(page)).toBe(false);
 
 	await page.unroute(SUB_FILES);
-	await reload.click();
-	await page.waitForLoadState('domcontentloaded');
+	await pressReload(page);
 	// After the reload, the engine loads, or (a build that keeps the failure past a reload) the card is back.
 	const failedAgain = card(page).locator('.nacre-failed__text');
 	await expect.poll(async () => (await engineLoaded(page)) || (await failedAgain.count()) > 0).toBe(true);
@@ -140,8 +149,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a reload that does not hel
 	await page.route(SUB_FILES, (route) => route.abort());
 	await openToCard(page);
 	await card(page).getByRole('button', { name: 'Retry' }).click();
-	await card(page).getByRole('button', { name: 'Reload' }).click();
-	await page.waitForLoadState('domcontentloaded');
+	await pressReload(page);
 	await expect(card(page).locator('.nacre-failed__text')).toContainText(/still did not load after a reload; close this tab and open the page again|still did not load after a reload\. Close this tab and open the page again/i);
 	await expect(card(page).locator('.nacre-failed__retry')).toHaveCount(0);
 	expect(await engineLoaded(page)).toBe(false);

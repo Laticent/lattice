@@ -1,0 +1,92 @@
+{
+  "failed1440": [
+    "404 http://localhost:4321/favicon.ico"
+  ],
+  "journeys1440": [
+    "boardroom",
+    "pitch",
+    "briefing",
+    "lecture",
+    "mission",
+    "review",
+    "code"
+  ],
+  "journeys390": [
+    "boardroom",
+    "pitch",
+    "briefing",
+    "lecture",
+    "mission",
+    "review",
+    "code"
+  ],
+  "text": {
+    "secs": [
+      {
+        "head": "You tell the story. Lattice designs the deck.",
+        "visibleWords": 184,
+        "allWords": 142,
+        "imgs": 0,
+        "iframes": 0,
+        "links": 2,
+        "buttons": 0
+      },
+      {
+        "head": "Who\u2019s in the room?",
+        "visibleWords": 137,
+        "allWords": 571,
+        "imgs": 0,
+        "iframes": 1,
+        "links": 20,
+        "buttons": 13
+      },
+      {
+        "head": "Every deck looks like it came from the same team \u2014 because i",
+        "visibleWords": 113,
+        "allWords": 122,
+        "imgs": 0,
+        "iframes": 0,
+        "links": 0,
+        "buttons": 19
+      },
+      {
+        "head": "People decide in seconds. Give them a slide, not a paragraph",
+        "visibleWords": 148,
+        "allWords": 138,
+        "imgs": 0,
+        "iframes": 0,
+        "links": 0,
+        "buttons": 0
+      },
+      {
+        "head": "The same deck, without installing anything.",
+        "visibleWords": 190,
+        "allWords": 178,
+        "imgs": 0,
+        "iframes": 0,
+        "links": 2,
+        "buttons": 1
+      },
+      {
+        "head": "The standard is set before you write, and checked while you ",
+        "visibleWords": 148,
+        "allWords": 135,
+        "imgs": 0,
+        "iframes": 0,
+        "links": 0,
+        "buttons": 0
+      },
+      {
+        "head": "Where to start.",
+        "visibleWords": 75,
+        "allWords": 65,
+        "imgs": 0,
+        "iframes": 0,
+        "links": 3,
+        "buttons": 1
+      }
+    ],
+    "mainVisibleWords": 995,
+    "heroText": "For decks that go to the board, the client, the committee.\n\nYou tell the story.\nLattice designs the deck.\n\nWrite what you mean, as you would a memo. Lattice designs every slide to a boardroom standard, and every deck your team sends matches. Want help? An AI assistant drafts and tightens. By default, nothing changes until you apply it.\n\nStart a deck, free\nSee a finished deck (PDF)\n\nFree and open source. No account. Your decks are yours.\n\n1\nChoose a layout\n2\nWrite. The slide keeps up.\n3\nThe assistant sharpens it. You approve.\nQ3 board update\nWrite\nPresent\ncontent\nwaterfall\n\nRevenue grew 22% this year.\n\nLast year\n$12.0M\nNew customers\n+$3.1M\nPrice\n+$0.8M\nChurn\n\u2212$1.2M\nCurrency\n\u2212$0.1M\nThis year\n$14.6M\nSearch 80 slides: water\nBig number\nWaterfall\nFunnel\nSteps\nChat\n\nMake the headline say why.\n\nSlide 1 \u00b7 headline\nApply\nApplied\n\nRevenue grew 22% this year.\nNew customers drove most of the growth.\n\nLast year\nNew customers\nPrice\nChurn\nCurrency\nThis year\nNew slide\nA sketch of the Studio: you write, Lattice designs, and the assistant helps only when you ask.\nPause"
+  }
+}

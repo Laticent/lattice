@@ -20,11 +20,9 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-
-for (const k of Object.keys(process.env)) if (k.startsWith('GIT_')) delete process.env[k];
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const REPO = path.join(__dirname, '..', '..', '..');
 const HOOK = path.join(REPO, '.claude', 'hooks', 'warn-needless-catchup.sh');
@@ -32,18 +30,10 @@ const bash = (command, extra = {}) => JSON.stringify({ tool_name: 'Bash', tool_i
 
 /** A scratch repo with tools/queue-precheck.sh, feat one commit ahead, main one ahead. */
 function repo({ conflict = false, level = false } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catchup-'));
+  const { dir, git } = scratchRepo('catchup-');
   fs.mkdirSync(path.join(dir, 'tools'));
   fs.copyFileSync(path.join(REPO, 'tools', 'queue-precheck.sh'), path.join(dir, 'tools', 'queue-precheck.sh'));
-  const git = (...a) => {
-    const r = spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
-    if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}`);
-  };
   const write = (f, s) => fs.writeFileSync(path.join(dir, f), s);
-  git('init', '-q', '-b', 'main');
-  git('config', 'user.email', 't@t');
-  git('config', 'user.name', 't');
-  git('config', 'commit.gpgsign', 'false');
   write('a.txt', 'one\ntwo\nthree\n');
   git('add', '-A');
   git('commit', '-q', '-m', 'base');
@@ -197,7 +187,7 @@ describe('warn-needless-catchup — never blocks', () => {
     'outside a git repo': bash('git rebase origin/main'),
   })) {
     test(label, () => {
-      const dir = label === 'outside a git repo' ? fs.mkdtempSync(path.join(os.tmpdir(), 'nogit-')) : REPO;
+      const dir = label === 'outside a git repo' ? scratchRepo('nogit-', { init: false }).dir : REPO;
       assert.equal(fire(payload, dir).code, 0);
     });
   }

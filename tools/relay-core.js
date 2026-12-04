@@ -104,7 +104,7 @@ function parseTrailers(message) {
 /**
  * Read the living comment's BATON block: the first fenced block of a body that STARTS with the
  * marker. A comment that merely quotes the marker is not a living comment.
- * @returns {{released: boolean, gate: string|null, pause: string|null, holder: string|null, session: string|null, since: string|null, checkpoint: string|null, head: string|null, next: string|null}|null}
+ * @returns {{released: boolean, gate: string|null, pause: string|null, holder: string|null, session: string|null, since: string|null, checkpoint: string|null, head: string|null, next: string|null, goal: string|null, waitsOn: string|null, unblocks: string|null}|null}
  */
 function parseLiving(body) {
   if (typeof body !== 'string' || !body.startsWith(MARKER)) return null;
@@ -129,6 +129,9 @@ function parseLiving(body) {
     checkpoint: line('checkpoint'),
     head: head && /^[0-9a-f]{7,40}$/.test(head) ? head : null,
     next: line('next'),
+    goal: line('goal'),
+    waitsOn: line('waits on'),
+    unblocks: line('unblocks'),
   };
 }
 
@@ -175,7 +178,9 @@ function setLivingLine(body, key, value) {
 }
 
 /** The BATON block that heads the living comment. Plain `key: value` lines so parseLiving reads it. */
-function livingHeader({ baton, holder, since, checkpoint, head, next }) {
+function livingHeader({ baton, holder, since, checkpoint, head, next, goals = null }) {
+  // The oracle's lines (tools/oracle-core.mjs), from the brief's context: goal, waits on, unblocks.
+  const goalLines = goals ? [`goal: ${goals.goal}`, `waits on: ${goals.waits_on}`, `unblocks: ${goals.unblocks}`] : [];
   return [
     MARKER,
     '**🔁 Relay handoff** · one comment, edited in place at every checkpoint (`npm run card -- --living`)',
@@ -187,6 +192,7 @@ function livingHeader({ baton, holder, since, checkpoint, head, next }) {
     `checkpoint: ${checkpoint}`,
     `head: ${head}`,
     `next: ${next}`,
+    ...goalLines,
     '```',
   ].join('\n');
 }
@@ -272,11 +278,26 @@ function livingComment(api, pr, login) {
   return c ? { id: c.id, body: c.body, updatedAt: Date.parse(c.updated_at), url: c.html_url } : null;
 }
 
-/** The holder: the newest of `commits` (newest first, `{message}`) whose trailers name a session. */
+/** A baton claim (tools/baton.js `claim`): an empty commit whose subject is exactly this. */
+const CLAIM_SUBJECT = 'chore(relay): take the baton';
+const isClaim = (message) => String(message || '').split(/\r?\n/)[0].trim() === CLAIM_SUBJECT;
+
+/**
+ * The holder: the newest session on a first-parent line (`commits`, newest first). Each commit may carry `side`, the message of its second
+ * parent when it is a merge. A merge with no trailer of its own whose side parent is a baton CLAIM
+ * names that claim's session: `baton take` pushes the claim and then tells the taker to merge it into
+ * their local work, so the claim is the newest act on the line (#3727, 2026-12-03: two `--no-edit`
+ * merges handed the baton back to a session two rotations old). Any other side parent, a merged-in
+ * rescue ref above all, still never names the holder: a rescue's tip is its session's work, not a claim.
+ */
 function holderOf(commits) {
   for (const c of commits) {
     const t = parseTrailers(c.message);
     if (t.session) return t;
+    if (c.side && isClaim(c.side)) {
+      const s = parseTrailers(c.side);
+      if (s.session) return s;
+    }
   }
   return { actor: null, session: null };
 }
@@ -291,7 +312,10 @@ function tipHolder(commits, tipSha) {
   const bySha = new Map((commits || []).map((c) => [c.sha, c]));
   if (!bySha.has(tipSha)) return null;
   const line = [];
-  for (let c = bySha.get(tipSha); c && line.length <= bySha.size; c = bySha.get(c.parents?.[0]?.sha)) line.push({ message: c.commit?.message || '' });
+  for (let c = bySha.get(tipSha); c && line.length <= bySha.size; c = bySha.get(c.parents?.[0]?.sha)) {
+    const side = bySha.get(c.parents?.[1]?.sha);
+    line.push({ message: c.commit?.message || '', side: side?.commit?.message });
+  }
   return { sha: tipSha, ...holderOf(line) };
 }
 
@@ -312,15 +336,19 @@ function readHead(branch, { fetch }) {
   }
   // --first-parent: the line's own history. A merged-in rescue ref (or any side branch) must not make its
   // commits' session the holder.
-  const log = git('log', '--first-parent', '-200', '--format=%H%x1f%ct%x1f%B%x1e', `origin/main..origin/${branch}`);
+  const log = git('log', '--first-parent', '-200', '--format=%H%x1f%ct%x1f%P%x1f%B%x1e', `origin/main..origin/${branch}`);
   if (log.status !== 0) throw new RelayError(`git log origin/main..origin/${branch} failed (shallow clone?)`);
   const commits = log.stdout
     .split('\x1e')
     .map((r) => r.replace(/^\n/, ''))
     .filter((r) => r.includes('\x1f'))
     .map((r) => {
-      const [sha, ct, ...rest] = r.split('\x1f');
-      return { sha, committedAt: Number(ct) * 1000, message: rest.join('\x1f') };
+      const [sha, ct, parents, ...rest] = r.split('\x1f');
+      const message = rest.join('\x1f');
+      // A trailer-less merge: read its side parent's message, so a merged-in baton claim names the holder.
+      const side = parents.split(' ')[1];
+      const sideMsg = side && !parseTrailers(message).session ? git('log', '-1', '--format=%B', side) : null;
+      return { sha, committedAt: Number(ct) * 1000, message, side: sideMsg?.status === 0 ? sideMsg.stdout : undefined };
     });
   if (!commits.length) return { exists: true, head: null };
   // committedAt: when the tip was committed, so a relayed owner's word older than the tip frees nothing.
@@ -399,6 +427,17 @@ function trustedLiving(parsed, comment, head) {
  * of it is spent and the head cannot merge again until a push changes it, so the park no longer protects
  * anything: the command center may hand the branch to another session (owner, 2026-12-01).
  */
+/**
+ * Is the branch parked at the merge gate right now? Only the tip holder's own living comment counts
+ * (trustedLiving: a gate line under another session's holder line is anyone's writing, since every
+ * session shares one login), and only when its gate names the current tip: a gate line left from an
+ * earlier park, with the holder working again since, is not a park (red-team, #3727). PURE.
+ */
+function isParked(parsed, comment, head) {
+  const gate = trustedLiving(parsed, comment, head)?.gate;
+  return Boolean(gate && head?.sha && head.sha.startsWith(gate));
+}
+
 function applyGate(verdict, { gate, head, me, override = false, ejected = '' }) {
   if (!gate || !head?.sha.startsWith(gate) || verdict.state === 'held' || override) return verdict;
   if (me && verdict.holder === me) return verdict;
@@ -423,7 +462,9 @@ function nextStep(card) {
  * for (#3410's second section; the brief's sections 2-5, engineering/workflow/relay.md §Session rotation).
  */
 function buildLivingBody({ cardText, card, extra = {}, holder, since, checkpoint, head, signatureLine, baton = 'held', gate = null }) {
-  let header = livingHeader({ baton, holder, since, checkpoint, head, next: nextStep(card) });
+  const c = card?.context;
+  const goals = c?.goal ? { goal: c.goal, waits_on: c.waits_on || 'none', unblocks: c.unblocks || 'none' } : null;
+  let header = livingHeader({ baton, holder, since, checkpoint, head, next: nextStep(card), goals });
   if (gate) header = setLivingLine(header, 'gate', `parked at ${gate}`);
   const parts = [header, '', cardText];
   const list = (title, items) => {
@@ -482,7 +523,7 @@ function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env,
 module.exports = {
   ROSTER_PATH, loadRoster, resolveActor, sessionId, signature, HOW_TO_SET,
   MARKER, REPO, RelayError, parseTrailers, parseLiving, batonVerdict, setLivingLine, livingHeader, ago, rescueRef, parseRescueRefs, trustedLiving,
-  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readBaton, applyGate, ejectedAt, tipHolder,
+  ghApi, authLogin, prForBranch, livingComment, holderOf, readHead, readBaton, applyGate, ejectedAt, tipHolder, isParked,
   FOOTER, nextStep, buildLivingBody, postLiving,
 };
 

@@ -34,7 +34,9 @@
         "shortcut": "["
       },
       "check": {
-        "named": true
+        "named": true,
+        "label": "Check",
+        "insert": { "order": 5, "hint": "A yes, no or partly answer", "icon": "circle-check" }
       }
     },
     "services": [

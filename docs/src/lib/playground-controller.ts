@@ -7,6 +7,11 @@
 // those irreducible, scar-tissued pieces are WRAPPED, never reimplemented.
 
 
+// A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
+import defaultPaletteCore from '../../../lib/core/default-palette.js';
+
+const { DEFAULT_PALETTE } = defaultPaletteCore;
+
 export type VariantDoc = { key: string; label: string; caption: string; sample: string };
 export type CatalogEntry = { skeleton: string; sample: string; variants: VariantDoc[] };
 export type Catalog = Record<string, CatalogEntry>;
@@ -386,14 +391,14 @@ export function renderSig(theme: string, mode: string, w: number, h: number): st
  * is persisted across sessions and seeded onto `data-palette` before hydration; a
  * value that names a retired/renamed theme would 404 its theme CSS and blank the
  * preview (the "blank in my browser, fine in private browsing" report). Returns the
- * palette unchanged when it is still registered, else a safe default (`indaco` when
+ * palette unchanged when it is still registered, else a safe default (`DEFAULT_PALETTE` when
  * present, else the first known palette). An empty vocabulary (the test harness, or
  * before the palette list loads) is a pass-through — we can't judge validity, so we
  * don't override.
  */
 export function sanitizePalette(palette: string, valid: string[]): string {
 	if (!valid.length || valid.includes(palette)) return palette;
-	return valid.includes('cuoio') ? 'cuoio' : valid[0];
+	return valid.includes(DEFAULT_PALETTE) ? DEFAULT_PALETTE : valid[0];
 }
 
 /** One slide's vertical band inside the preview filmstrip, in the frame document's own

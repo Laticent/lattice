@@ -9,7 +9,6 @@
 // has to respect. Between soft and hard it only WARNS, which is what keeps routine PRs
 // off the one ledger line every Studio PR used to edit.
 
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -43,6 +42,8 @@ import {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
+// Requiring it drops the git variables a hook exports, so explanationFiles() reads only the scratch repo.
+const { scratchRepo } = require('../../test/helpers/scratch-git.js');
 
 const SLACK_PCT = 0.05;
 const budget = { eagerJsGz: { soft: 660_000, hard: 700_000 }, htmlRaw: { soft: 192_000, hard: 200_000 } };
@@ -330,16 +331,12 @@ describe('plan allowance', () => {
 
 	// The git wiring, on a throwaway repository (the checker's findings 1, 2 and 7).
 	it('reads added, earlier and changed files from git, and throws on a base git cannot read', () => {
-		const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'route-budget-git-'));
-		const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+		const { dir: repo, git } = scratchRepo('route-budget-git-', { branch: null });
 		const write = (name, text) => {
 			fs.mkdirSync(path.join(repo, 'docs/route-budget.d'), { recursive: true });
 			fs.writeFileSync(path.join(repo, 'docs/route-budget.d', name), text);
 		};
 		try {
-			git('init', '-q');
-			git('config', 'user.email', 'test@example.invalid');
-			git('config', 'user.name', 'test');
 			write('README.md', 'the README is never a fragment');
 			write('old.md', file('old.md', 15_000).text);
 			write('plain.md', 'studio: +5\nwhy');

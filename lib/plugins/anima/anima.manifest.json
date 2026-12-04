@@ -8,7 +8,11 @@
   "description": "Carry an Anima scene spec (JSON) from an ```anima fence to the scene slide, which the docs site's Anima host animates on the HTML and present surfaces. The PDF keeps the authored poster.",
   "contributes": {
     "fences": {
-      "anima": { "body": "json" }
+      "anima": {
+        "body": "json",
+        "label": "Motion",
+        "editor": { "layout": "scene", "note": "An Anima scene spec (JSON). Pairs with `_class: scene`." }
+      }
     }
   },
   "render": {

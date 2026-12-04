@@ -137,10 +137,10 @@ for (const [label, bin] of CLIS) {
       const dir = tmp('nested');
       fs.writeFileSync(path.join(dir, 'deck.md'), '# No theme named\n');
       const out = path.join(dir, 'new', 'sub', 'deck.lattice');
-      const r = cli([path.join(dir, 'deck.md'), out, '-p', 'cuoio'], tmp('home'), NO_BROWSER);
+      const r = cli([path.join(dir, 'deck.md'), out, '-p', 'indaco'], tmp('home'), NO_BROWSER);
       assert.equal(r.status, 0, r.stderr);
       assert.ok(fs.existsSync(out), 'written into a folder that did not exist');
-      assert.match(r.stderr, /\.lattice: -p cuoio does not change the deck this \.lattice carries, which re-opens in the default theme, indaco/);
+      assert.match(r.stderr, /\.lattice: -p indaco does not change the deck this \.lattice carries, which re-opens in the default theme, cuoio/);
     });
 
     test('a .lattice output carries a deck whose size this CLI does not know, and says nothing about a browser', { timeout: TIMEOUT }, async () => {

@@ -79,6 +79,7 @@
   "test/integration/export/plugin-fence-door.test.js": 41.5,
   "test/integration/export/present-mode.test.js": 11.6,
   "test/integration/export/raw-section-quoted.test.js": 6.5,
+  "test/integration/export/read-slide-pointer-events.test.js": 1,
   "test/integration/export/read-slide-svg-text.test.js": 1,
   "test/integration/export/rehost-remote-oracle.test.js": 3.9,
   "test/integration/export/reopenable.test.js": 46.8,

@@ -85,6 +85,15 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
     refuses({ line: line(w), event: typedEvent(w) }, /not, as the whole turn/);
   });
   test('a takeover of another branch', () => refuses({ line: line('take over claude/y'), event: typedEvent('take over claude/y') }, /names claude\/y/));
+  test('a go-ahead that names a PARKED PR frees it: finish, raise, go, with or without # (#3727 P5)', () => {
+    for (const w of ['finish 3427', 'finish #3427', 'raise #3427', 'go #3427']) assert.equal(check({ line: line(w), event: typedEvent(w), parked: true }).ok, true, w);
+    assert.equal(check({ line: line('Release #3427'), event: typedEvent('Release #3427') }).ok, true, 'release frees parked or not');
+    // failing arm: a PR that is not parked is never taken on "raise #N", a routine order to its holder
+    for (const w of ['finish 3427', 'raise #3427', 'go #3427']) refuses({ line: line(w), event: typedEvent(w) }, /frees only a PR parked at the merge gate/);
+  });
+  test('a bare go-ahead, or one naming another PR, frees nothing (#3727 P5 failing arms)', () => {
+    for (const w of ['go', 'yes', 'finish', 'finish it', 'go ahead', 'raise #12', 'finish 12', 'go on #3427 later']) refuses({ line: line(w), event: typedEvent(w) }, /not, as the whole turn|does not name #3427/);
+  });
   test('a release that does not name this PR', () => refuses({ line: line('release #12'), event: typedEvent('release #12') }, /does not name #3427/));
   test('a replayed old word: typed before the tip was committed', () => refuses({ tipAt: T_TYPED + MIN }, /before the branch tip/));
   test('typed before the living comment\'s since:', () => refuses({ sinceAt: T_TYPED + MIN }, /since:/));

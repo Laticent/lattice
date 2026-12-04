@@ -121,7 +121,7 @@ async function goOffline(page: Page, server: import('node:http').Server): Promis
 	}
 }
 
-test('Present and the reading view open offline after a session that never opened them', async ({ page }) => {
+const presentAndReadOffline = async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
 	const { server, origin, hits } = await serveDist();
 	try {
@@ -149,7 +149,11 @@ test('Present and the reading view open offline after a session that never opene
 		server.closeAllConnections();
 		server.close();
 	}
-});
+};
+// The reading view is a tablet-and-up stop (a phone has no Read), so its WebKit arm runs at iPad size: the surface
+// #3749's real-iPad check covered, here on every nightly.
+test('Present and the reading view open offline after a session that never opened them', presentAndReadOffline);
+test('Present and the reading view open offline after a session that never opened them (WebKit) @webkit-tablet', presentAndReadOffline);
 
 test('Foundry opens offline after a deploy-fresh session, for a browser that has used it', async ({ page }) => {
 	test.setTimeout(180_000);
@@ -271,7 +275,7 @@ async function expectLoaded(page: Page, what: string): Promise<void> {
 // chunk is cached. The cases above prove each warm-up in isolation; this one is what would have
 // caught Compose, which no single-surface case covered. A new on-demand surface belongs in this
 // list: `grep -rn "React.lazy(\|lazyPanel(" docs/src` is the census.
-test('every on-demand Studio surface opens offline after a session that opened none of them', async ({ page }) => {
+const everySurfaceOffline = async ({ page }: { page: Page }) => {
 	test.setTimeout(300_000);
 	const { server, origin } = await serveDist();
 	try {
@@ -317,7 +321,9 @@ test('every on-demand Studio surface opens offline after a session that opened n
 		server.closeAllConnections();
 		server.close();
 	}
-});
+};
+test('every on-demand Studio surface opens offline after a session that opened none of them', everySurfaceOffline);
+test('every on-demand Studio surface opens offline after a session that opened none of them (WebKit) @webkit-tablet', everySurfaceOffline);
 
 // Compose is a primary tab on a phone, and before it was warmed, tapping it offline replaced the
 // whole Studio with the chunk-load card: found on a real iPhone against the PR preview, then

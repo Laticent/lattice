@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import SiteHeader from '../components/site/SiteHeader.astro';
 import ResourceHints from '../components/site/ResourceHints.astro';
+import FontPreloads from '../components/site/FontPreloads.astro';
 import RuntimeWarm from '../components/site/RuntimeWarm.astro';
 import EngineWarm from '../components/site/EngineWarm.astro';
 import PwaHead from '../components/site/PwaHead.astro';
@@ -39,7 +40,9 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		{specimen && <ResourceHints />}
+		{/* Every catalog page paints in the site faces, so every one preloads them; a page
+		    with a specimen gets them through ResourceHints with the rest of its warm-up. */}
+		{specimen ? <ResourceHints /> : <FontPreloads />}
 		{specimen && <RuntimeWarm />}
 		<PageMeta type="article" title={title} description={description} />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
@@ -62,7 +65,7 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 	<body class="cat-body">
 		<SiteHeader palettes={palettes} />
 		<slot name="subbar" />
-		<main>
+		<main data-pagefind-body>
 			<slot />
 		</main>
 		<footer class="foot">

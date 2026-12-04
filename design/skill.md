@@ -69,7 +69,7 @@ npx lattice -o output.pdf -p cuoio examples/gallery-jargon.md
 `npx lattice` runs the copy installed in this clone or project. With no install, write
 `npx @laticent/lattice`: the unscoped `lattice` package on npm is unrelated.
 
-Palette resolution precedence: CLI flag > positional palette > `LATTICE_PALETTE` env > deck front matter `theme:` > default `indaco`. Run `npx lattice --help` for the full reference. Exit codes: `0` success, `1` usage/file/render error.
+Palette resolution precedence: CLI flag > positional palette > `LATTICE_PALETTE` env > deck front matter `theme:` > default `cuoio`. Run `npx lattice --help` for the full reference. Exit codes: `0` success, `1` usage/file/render error.
 
 The 2nd positional accepts either an output path or a `.css` path; if it ends in `.css` the CLI treats it as a custom layout CSS and shifts the remaining args right (backward-compat with the old 3-arg form).
 

@@ -220,6 +220,28 @@ starlight-menu-button[aria-expanded='true'] button {
 	--ec-frm-edActTabIndTopCol: var(--accent);
 	--ec-frm-inlBtnBrd: var(--accent);
 	--ec-frm-inlBtnFg: var(--accent);
+	/* The site's copy glyph (Lucide `copy`, the icon set every other control uses), not
+	 * Expressive Code's own, whose cut corner read as a different icon. */
+	--ec-frm-copyIcon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E");
+}
+
+/* The copy button's glyph is 16px at every size, like every other icon on the site.
+ * Expressive Code insets the glyph by a fixed 0.475rem, so it grows with the button:
+ * on a touch screen the button is 2.5rem and the glyph was 25px, a gold block over the
+ * code (owner, from a real iPhone). Here the inset is a percentage of the button, so
+ * the glyph stays 16px whether the button is 32px (hover) or 40px (touch). On touch
+ * the visible box also draws at 32px; the 40px tap target is unchanged. */
+.expressive-code .copy button::after {
+	margin: 0;
+	inset: calc(50% - 0.5rem);
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}
+@media (hover: none) {
+	.expressive-code .copy button::before,
+	.expressive-code .copy button div {
+		inset: 0.25rem;
+	}
 }
 
 /* ── Site nav group inside the mobile sidebar menu ──────────────────────────

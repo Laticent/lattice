@@ -20,10 +20,11 @@ describe('figureSample', () => {
 	it('wraps a mermaid body in a mermaid fence on a diagram slide', () => {
 		expect(figureSample('mermaid', 'flowchart LR\n A-->B\n', '')).toBe('<!-- @meta{layout=diagram} -->\n\n```mermaid\nflowchart LR\n A-->B\n```\n');
 	});
-	it('wraps math in a display block on the math layout', () => {
-		const out = figureSample('math', 'E = mc^2', '') as string;
-		expect(out).toContain('$$\nE = mc^2\n$$');
-		expect(out).toContain('<!-- @meta{layout=math} -->');
+	it('wraps math in its own fence on the math layout (the same as a $$ block)', () => {
+		expect(figureSample('math', 'E = mc^2', '')).toBe('<!-- @meta{layout=math} -->\n\n```math\nE = mc^2\n```\n');
+	});
+	it('draws a plot on the content layout, the layout its plugin names for a figure alone', () => {
+		expect(figureSample('functionplot', '{ "data": [{ "fn": "x" }] }', '')).toMatch(/^<!-- @meta\{layout=content\} -->\n\n```functionplot\n/);
 	});
 	it('maps the latticeplot alias onto functionplot', () => {
 		expect(figureSample('latticeplot', '{ "data": [{ "fn": "x^2" }] }', '')).toContain('```functionplot\n');

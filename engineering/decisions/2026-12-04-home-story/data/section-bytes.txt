@@ -1,0 +1,15 @@
+hero          6277 B
+rooms        22150 B
+brand        16968 B
+say-more      3272 B
+studio        6055 B
+quality       5847 B
+next-steps    4895 B
+quality: three cards <ol>: 2079
+say-more: three beats <dl>: 832
+hero: steps <ol>: 372
+next steps section: 4895
+studio section: 6055
+brand: buttons 19 bytes 6357
+rooms: panels found 7 [2078, 2028, 2156, 2058, 2065, 2110, 3269]
+total main 65464 document 113536 outside main 48072

@@ -32,6 +32,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { readFrontMatterTheme } = require('../lib/core/resolve-palette');
+const { DEFAULT_PALETTE } = require('../lib/core/default-palette');
 const { pluginKindFolders } = require('../lib/packages/fs.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -48,7 +49,7 @@ function readGalleries(root = ROOT) {
 			if (!comp.isDirectory() || comp.name.startsWith('_')) continue;
 			const file = path.join(base, bucket.name, comp.name, `${comp.name}.gallery.md`);
 			if (!fs.existsSync(file)) continue;
-			const theme = readFrontMatterTheme(fs.readFileSync(file, 'utf8')) || 'indaco';
+			const theme = readFrontMatterTheme(fs.readFileSync(file, 'utf8')) || DEFAULT_PALETTE;
 			out.push({ file: path.relative(root, file).split(path.sep).join('/'), dir: `lib/components/${bucket.name}/${comp.name}/`, theme });
 		}
 	}
@@ -56,7 +57,7 @@ function readGalleries(root = ROOT) {
 	for (const k of pluginKindFolders(base)) {
 		const file = path.join(k.parent, k.name, `${k.name}.gallery.md`);
 		if (!fs.existsSync(file)) continue;
-		const theme = readFrontMatterTheme(fs.readFileSync(file, 'utf8')) || 'indaco';
+		const theme = readFrontMatterTheme(fs.readFileSync(file, 'utf8')) || DEFAULT_PALETTE;
 		const dir = `${path.relative(root, path.join(k.parent, k.name)).split(path.sep).join('/')}/`;
 		out.push({ file: path.relative(root, file).split(path.sep).join('/'), dir, theme });
 	}
@@ -116,7 +117,9 @@ function sampleExamples(root = ROOT, n = 40) {
 	const rest = [];
 	for (const f of decks) {
 		const h = head(f);
-		const theme = [...h.matchAll(/^theme[ \t]*:[ \t]*['"]?([\w-]+)/gm)].pop()?.[1] || 'indaco';
+		const theme = [...h.matchAll(/^theme[ \t]*:[ \t]*['"]?([\w-]+)/gm)].pop()?.[1] || DEFAULT_PALETTE;
+		// `indaco` here is the theme most examples DECLARE (376 of 413), not the default palette: the
+		// sample keeps every deck in a rarer theme, and fills the rest from the common one.
 		if (theme !== 'indaco' || /^(?:finish|mode):/m.test(h)) chosen.add(f);
 		else rest.push(f);
 	}

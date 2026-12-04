@@ -1,0 +1,370 @@
+{
+  "light-1440": {
+    "metrics": {
+      "pageHeight": 7110,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "sections": [
+        {
+          "i": 0,
+          "top": 61,
+          "height": 722,
+          "head": "You tell the story. Lattice designs the deck."
+        },
+        {
+          "i": 1,
+          "top": 783,
+          "height": 850,
+          "head": "Who’s in the room?"
+        },
+        {
+          "i": 2,
+          "top": 1634,
+          "height": 1285,
+          "head": "Every deck looks like it came from the same team — because it did."
+        },
+        {
+          "i": 3,
+          "top": 2919,
+          "height": 1165,
+          "head": "People decide in seconds. Give them a slide, not a paragraph."
+        },
+        {
+          "i": 4,
+          "top": 4083,
+          "height": 902,
+          "head": "The same deck, without installing anything."
+        },
+        {
+          "i": 5,
+          "top": 4985,
+          "height": 1441,
+          "head": "The standard is set before you write, and checked while you do."
+        },
+        {
+          "i": 6,
+          "top": 6426,
+          "height": 538,
+          "head": "Where to start."
+        }
+      ],
+      "ctaBottom": 675,
+      "sketchTop": 310,
+      "sketchBottom": 564,
+      "h1": {
+        "top": 198,
+        "bottom": 447,
+        "fontSize": "68px"
+      }
+    },
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "light-820": {
+    "metrics": {
+      "pageHeight": 8191,
+      "scrollWidth": 820,
+      "innerWidth": 820,
+      "innerHeight": 1180,
+      "sections": [
+        {
+          "i": 0,
+          "top": 61,
+          "height": 931,
+          "head": "You tell the story. Lattice designs the deck."
+        },
+        {
+          "i": 1,
+          "top": 992,
+          "height": 1233,
+          "head": "Who’s in the room?"
+        },
+        {
+          "i": 2,
+          "top": 2225,
+          "height": 1063,
+          "head": "Every deck looks like it came from the same team — because it did."
+        },
+        {
+          "i": 3,
+          "top": 3287,
+          "height": 1265,
+          "head": "People decide in seconds. Give them a slide, not a paragraph."
+        },
+        {
+          "i": 4,
+          "top": 4553,
+          "height": 1167,
+          "head": "The same deck, without installing anything."
+        },
+        {
+          "i": 5,
+          "top": 5720,
+          "height": 1748,
+          "head": "The standard is set before you write, and checked while you do."
+        },
+        {
+          "i": 6,
+          "top": 7468,
+          "height": 494,
+          "head": "Where to start."
+        }
+      ],
+      "ctaBottom": 477,
+      "sketchTop": 597,
+      "sketchBottom": 912,
+      "h1": {
+        "top": 160,
+        "bottom": 273,
+        "fontSize": "44.28px"
+      }
+    },
+    "errors": []
+  },
+  "light-390": {
+    "metrics": {
+      "pageHeight": 9300,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "sections": [
+        {
+          "i": 0,
+          "top": 61,
+          "height": 1289,
+          "head": "You tell the story. Lattice designs the deck."
+        },
+        {
+          "i": 1,
+          "top": 1350,
+          "height": 1155,
+          "head": "Who’s in the room?"
+        },
+        {
+          "i": 2,
+          "top": 2505,
+          "height": 1060,
+          "head": "Every deck looks like it came from the same team — because it did."
+        },
+        {
+          "i": 3,
+          "top": 3566,
+          "height": 1301,
+          "head": "People decide in seconds. Give them a slide, not a paragraph."
+        },
+        {
+          "i": 4,
+          "top": 4867,
+          "height": 1303,
+          "head": "The same deck, without installing anything."
+        },
+        {
+          "i": 5,
+          "top": 6170,
+          "height": 1991,
+          "head": "The standard is set before you write, and checked while you do."
+        },
+        {
+          "i": 6,
+          "top": 8162,
+          "height": 844,
+          "head": "Where to start."
+        }
+      ],
+      "ctaBottom": 550,
+      "sketchTop": 756,
+      "sketchBottom": 1241,
+      "h1": {
+        "top": 177,
+        "bottom": 318,
+        "fontSize": "38px"
+      }
+    },
+    "errors": []
+  },
+  "dark-1440": {
+    "metrics": {
+      "pageHeight": 7110,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "sections": [
+        {
+          "i": 0,
+          "top": 61,
+          "height": 722,
+          "head": "You tell the story. Lattice designs the deck."
+        },
+        {
+          "i": 1,
+          "top": 783,
+          "height": 850,
+          "head": "Who’s in the room?"
+        },
+        {
+          "i": 2,
+          "top": 1634,
+          "height": 1285,
+          "head": "Every deck looks like it came from the same team — because it did."
+        },
+        {
+          "i": 3,
+          "top": 2919,
+          "height": 1165,
+          "head": "People decide in seconds. Give them a slide, not a paragraph."
+        },
+        {
+          "i": 4,
+          "top": 4083,
+          "height": 902,
+          "head": "The same deck, without installing anything."
+        },
+        {
+          "i": 5,
+          "top": 4985,
+          "height": 1441,
+          "head": "The standard is set before you write, and checked while you do."
+        },
+        {
+          "i": 6,
+          "top": 6426,
+          "height": 538,
+          "head": "Where to start."
+        }
+      ],
+      "ctaBottom": 675,
+      "sketchTop": 310,
+      "sketchBottom": 564,
+      "h1": {
+        "top": 198,
+        "bottom": 447,
+        "fontSize": "68px"
+      }
+    },
+    "errors": []
+  },
+  "dark-820": {
+    "metrics": {
+      "pageHeight": 8191,
+      "scrollWidth": 820,
+      "innerWidth": 820,
+      "innerHeight": 1180,
+      "sections": [
+        {
+          "i": 0,
+          "top": 61,
+          "height": 931,
+          "head": "You tell the story. Lattice designs the deck."
+        },
+        {
+          "i": 1,
+          "top": 992,
+          "height": 1233,
+          "head": "Who’s in the room?"
+        },
+        {
+          "i": 2,
+          "top": 2225,
+          "height": 1063,
+          "head": "Every deck looks like it came from the same team — because it did."
+        },
+        {
+          "i": 3,
+          "top": 3287,
+          "height": 1265,
+          "head": "People decide in seconds. Give them a slide, not a paragraph."
+        },
+        {
+          "i": 4,
+          "top": 4553,
+          "height": 1167,
+          "head": "The same deck, without installing anything."
+        },
+        {
+          "i": 5,
+          "top": 5720,
+          "height": 1748,
+          "head": "The standard is set before you write, and checked while you do."
+        },
+        {
+          "i": 6,
+          "top": 7468,
+          "height": 494,
+          "head": "Where to start."
+        }
+      ],
+      "ctaBottom": 477,
+      "sketchTop": 597,
+      "sketchBottom": 912,
+      "h1": {
+        "top": 160,
+        "bottom": 273,
+        "fontSize": "44.28px"
+      }
+    },
+    "errors": []
+  },
+  "dark-390": {
+    "metrics": {
+      "pageHeight": 9300,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "sections": [
+        {
+          "i": 0,
+          "top": 61,
+          "height": 1289,
+          "head": "You tell the story. Lattice designs the deck."
+        },
+        {
+          "i": 1,
+          "top": 1350,
+          "height": 1155,
+          "head": "Who’s in the room?"
+        },
+        {
+          "i": 2,
+          "top": 2505,
+          "height": 1060,
+          "head": "Every deck looks like it came from the same team — because it did."
+        },
+        {
+          "i": 3,
+          "top": 3566,
+          "height": 1301,
+          "head": "People decide in seconds. Give them a slide, not a paragraph."
+        },
+        {
+          "i": 4,
+          "top": 4867,
+          "height": 1303,
+          "head": "The same deck, without installing anything."
+        },
+        {
+          "i": 5,
+          "top": 6170,
+          "height": 1991,
+          "head": "The standard is set before you write, and checked while you do."
+        },
+        {
+          "i": 6,
+          "top": 8162,
+          "height": 844,
+          "head": "Where to start."
+        }
+      ],
+      "ctaBottom": 550,
+      "sketchTop": 756,
+      "sketchBottom": 1241,
+      "h1": {
+        "top": 177,
+        "bottom": 318,
+        "fontSize": "38px"
+      }
+    },
+    "errors": []
+  }
+}

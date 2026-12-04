@@ -24,7 +24,7 @@
  *                                                       list_sessions output: a holder it shows archived has
  *                                                       freed its lock (owner, 2026-12-01)
  *   npm run baton -- take    [branch] --relay '<relay line>' --event <file> --sessions <file> [--digest <file>]
- *                                                       the owner's "take over" or "release #N", relayed from
+ *                                                       the owner's "take over" or "release #N" (parked: finish|raise|go #N), relayed from
  *                                                       the command center: checked at its source (the files
  *                                                       hold this session's own get_event, list_sessions and,
  *                                                       for "release all", list_events output), then --override
@@ -243,7 +243,7 @@ function currentBranch() {
  * Check a relayed owner's word against the files this session wrote from its own tool calls.
  * @returns {{ok: boolean, problems?: string[], words?: string, eventId?: string}}
  */
-function checkRelayed(o, { branch, pr, head, parsed, readFile }) {
+function checkRelayed(o, { branch, pr, head, parsed, comment, readFile }) {
   const load = (flag, file) => {
     let text;
     try {
@@ -263,6 +263,8 @@ function checkRelayed(o, { branch, pr, head, parsed, readFile }) {
     // No commits beyond main: nothing older to protect. A tip with no readable time fails closed (NaN).
     tipAt: head ? (Number.isFinite(head.committedAt) ? head.committedAt : Number.NaN) : null,
     sinceAt: parsed?.since ? Date.parse(parsed.since) : null,
+    // finish|raise|go #N free only a PR parked at the merge gate (relay-word.js RELEASE_FORM).
+    parked: relay.isParked(parsed, comment, head),
   });
 }
 
@@ -284,7 +286,7 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
     let relayedWord = null;
     if (o.relay) {
       // Fail closed: any miss leaves the verdict as read, and says why.
-      const r = checkRelayed(o, { branch, pr, head, parsed, readFile });
+      const r = checkRelayed(o, { branch, pr, head, parsed, comment, readFile });
       if (!r.ok) {
         out(`baton for ${where}: the relayed word is NOT the owner's, so it frees nothing:`);
         for (const p of r.problems) out(`  - ${p}`);

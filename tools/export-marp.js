@@ -77,6 +77,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { DEFAULT_PALETTE } = require('../lib/core/default-palette');
 const { bakeSplits, bakeHidden, stripPaneMarkers } = require('../lib/core/bake-splits');
 const { liftImageBgImages } = require('../lib/core/bg-image-lift');
 const { recordsToComments } = require('../lib/core/meta-door.mjs');
@@ -446,7 +447,7 @@ function main(argv) {
   // (with math off, a `---` inside `$$` splits there as in the engine) and rides into the bundle.
   const admission = require('../lib/plugins/host-grammar.mjs').admitPlugins(src, { defaults: defaultPlugins, disabled: disabledPlugins });
   require('../lib/core/boundary-parser.mjs').setBoundaryPluginsOff(admission.off);
-  const palette = (paletteArg || readTheme(src) || 'indaco').toLowerCase();
+  const palette = (paletteArg || readTheme(src) || DEFAULT_PALETTE).toLowerCase();
   const name = path.basename(deckPath).replace(/\.md$/i, '');
   // Every PATH in the bundle — the directory, the deck file, and the commands the
   // generated package.json/README name it with — uses the sanitized slug, so a

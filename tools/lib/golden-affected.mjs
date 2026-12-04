@@ -18,7 +18,10 @@
 // It errs toward rendering MORE: an unknown path under lib/ counts as shared. A deck whose
 // only change is a shared input is NOT rendered here; ~200 decks is a nightly budget, not a
 // per-PR one, and the nightly bless covers them. The cap bounds the per-PR cost; whatever
-// it drops is counted and reported, never silently skipped (HARD RULE #25).
+// it drops is counted and reported, never silently skipped (HARD RULE #25). The cap counts
+// every render, deck or gallery·mood: a PR that edited 130 decks once rendered all 130 with no
+// bound and hit the job's 25-minute timeout (#2826). A new deck (a PR's own demo, HARD RULE #9)
+// is spent first so its PDF is always linked; edited decks and galleries then split what is left.
 
 // Paths that cannot change how any golden renders.
 import { readFileSync } from 'node:fs';
@@ -94,7 +97,7 @@ export function renderRelevantChanges(changed, readBase, readHead) {
   return changed.filter((f) => f !== 'package.json');
 }
 
-// The per-PR render cap (gallery × mood renders). golden-diff renders at most this many;
+// The per-PR render cap (deck renders plus gallery × mood renders). golden-diff renders at most this many;
 // the env GOLDEN_DIFF_RENDER_CAP overrides it there. One constant, so nothing that reasons
 // about what a PR rendered can disagree with what it did.
 export const DEFAULT_RENDER_CAP = 40;
@@ -120,21 +123,23 @@ const BUCKET_FILE_RE = /^lib\/components\/([^/]+)\/[^/]+$/;
  * @param {object}   corpus
  * @param {string[]} corpus.galleries    repo-relative `*.gallery.md` paths
  * @param {string[]} corpus.deckGoldens  repo-relative committed deck-golden `.pdf` paths
- * @param {number}   [corpus.cap]        max gallery renders (gallery × mood); default 40
+ * @param {number}   [corpus.cap]        max renders (decks + gallery × mood); default 40
  * @param {(md: string) => string|null} [corpus.newDeckPdf]  for a deck markdown with NO
  *        committed PDF yet: the PDF it should produce, or null when it is not a deck.
  *        Pull requests no longer commit PDFs (goldens step 3), so a new deck has none, and
  *        without this it would never be rendered on its PR.
- * @returns {{ galleries: string[], decks: string[], omitted: string[], scope: 'none'|'targeted'|'shared', reasons: string[] }}
- *   galleries — `*.gallery.md` to render in both moods (within the cap)
- *   decks     — deck-golden `.pdf` paths to render
- *   omitted   — galleries the cap dropped (left to the nightly bless)
+ * @returns {{ galleries: string[], decks: string[], omitted: string[], omittedDecks: string[], scope: 'none'|'targeted'|'shared', reasons: string[] }}
+ *   galleries    — `*.gallery.md` to render in both moods (within the cap)
+ *   decks        — deck-golden `.pdf` paths to render (within the cap, new decks first)
+ *   omitted      — galleries the cap dropped (left to the nightly bless)
+ *   omittedDecks — decks the cap dropped (left to the nightly bless)
  */
 export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT_RENDER_CAP, newDeckPdf = () => null }) {
   const gallerySet = new Set(galleries);
   const deckSet = new Set(deckGoldens);
   const wantGalleries = new Set();
   const decks = new Set();
+  const newDecks = new Set();
   const reasons = [];
   let shared = false;
 
@@ -156,7 +161,7 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
     }
     if (f.endsWith('.md')) {
       const pdf = newDeckPdf(f);
-      if (pdf) { decks.add(pdf); continue; }
+      if (pdf) { decks.add(pdf); newDecks.add(pdf); continue; }
     }
     if (f.endsWith('.pdf')) continue; // committed PDFs are golden-diff's other path
     const comp = f.match(COMPONENT_RE);
@@ -209,12 +214,27 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
   const isBucket = (g) => /^lib\/components\/([^/]+)\/\1\.gallery\.md$/.test(g);
   const ordered = [...wantGalleries].sort((a, b) => Number(isBucket(b)) - Number(isBucket(a)) || a.localeCompare(b));
   const perGallery = 2; // light + dark
-  const fit = Math.max(0, Math.floor(cap / perGallery));
+  // New decks first, then the decks the PR edited, then galleries, then any edited decks still
+  // waiting. An edited deck is a change the author made on purpose; a gallery is a guess about
+  // what a shared file reaches. But 130 edited decks must not starve every gallery, so edited
+  // decks take at most half of what the new decks leave while any gallery wants a render.
+  const budget = Math.max(0, cap);
+  const isNew = (d) => newDecks.has(d);
+  const deckOrder = [...decks].sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || a.localeCompare(b));
+  const keptNew = deckOrder.filter(isNew).slice(0, budget);
+  const edited = deckOrder.filter((d) => !isNew(d));
+  const room = budget - keptNew.length;
+  const firstEdited = edited.slice(0, ordered.length ? Math.floor(room / 2) : room);
+  const fit = Math.floor((room - firstEdited.length) / perGallery);
+  const keptGalleries = ordered.slice(0, fit);
+  const left = room - firstEdited.length - keptGalleries.length * perGallery;
+  const keptDecks = new Set([...keptNew, ...edited.slice(0, firstEdited.length + left)]);
   const scope = shared ? 'shared' : ordered.length || decks.size ? 'targeted' : 'none';
   return {
-    galleries: ordered.slice(0, fit),
-    decks: [...decks].sort(),
+    galleries: keptGalleries,
+    decks: [...keptDecks].sort(),
     omitted: ordered.slice(fit),
+    omittedDecks: deckOrder.filter((d) => !keptDecks.has(d)),
     scope,
     reasons,
   };

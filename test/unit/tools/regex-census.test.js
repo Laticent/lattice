@@ -10,9 +10,8 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 const own = require('../../../tools/check-ownership.js');
 const { traceRegexes, assertLinearRegexes, normalKey } = require('../../helpers/regex-trace');
 const { differ } = require('../../helpers/regex-differential');
@@ -21,15 +20,14 @@ const { regexLiterals, regexLiteralTree, regexCensusFindings, checkRegexCensus }
 
 /** A scratch git repository holding `files` ({ path: text }), with a census table beside it. */
 function scratch(files, table) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'regex-census-'));
+  const { dir: root, git } = scratchRepo('regex-census-');
   for (const [rel, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     fs.writeFileSync(path.join(root, rel), text);
   }
   const file = path.join(root, 'regex-census.json');
   fs.writeFileSync(file, JSON.stringify(table));
-  execFileSync('git', ['init', '-q'], { cwd: root });
-  execFileSync('git', ['add', '-A'], { cwd: root });
+  git('add', '-A');
   return { root, file };
 }
 const run = (files, table) => {
@@ -98,7 +96,7 @@ describe('regex census — the gate', () => {
   });
 
   test('without git the census refuses once, and does not call every verdict stale', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'regex-nogit-'));
+    const { dir: root } = scratchRepo('regex-nogit-', { init: false });
     const file = path.join(root, 'regex-census.json');
     fs.writeFileSync(file, JSON.stringify({ backlog: {}, verdicts: { '/a/': 'safe' } }));
     const errors = [];

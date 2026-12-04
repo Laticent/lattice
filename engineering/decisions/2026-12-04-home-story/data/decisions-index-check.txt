@@ -1,0 +1,5 @@
+$ node tools/build-decisions-index.js --check   (both notes copied to engineering/decisions/ for the run, then removed)
+decisions-index OK — 846 notes, each well-formed.
+exit: 0
+- ☐ [2026-12-04-home-story-audit.md](../../engineering/decisions/2026-12-04-home-story-audit.md) — Audit of the home page as a story: the page is well made, and its hero is still Lattice.
+- ☐ [2026-12-04-home-story-plan.md](../../engineering/decisions/2026-12-04-home-story-plan.md) — A plan to make the visitor the hero of the home page: one deck, followed through one week of a presenter's life.

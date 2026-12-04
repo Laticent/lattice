@@ -3,22 +3,32 @@
 //
 // Pure and DOM-free so it is unit-tested alone. How the figure is drawn, and why a pool of frames
 // rather than a frame per figure or a bake, is `engineering/decisions/2026-10-12-chat-figures-bakeoff.md`.
+//
+// The figure fences are read from the plugins (lib/plugins/studio.generated.mjs): every fence a plugin
+// offers in the Insert menu (`insert`), under its name and its aliases, drawn on the layout its `insert.layout`
+// names. No plugin is named here (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).
+import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 
-/** The fence languages the chat draws, and what each one is. `latticeplot` is the deprecated alias
- *  of `functionplot`, accepted because a model trained on older docs still writes it. */
-export const FIGURE_LANGS: Readonly<Record<string, 'mermaid' | 'math' | 'functionplot' | 'slide'>> = {
-	mermaid: 'mermaid',
-	math: 'math',
-	functionplot: 'functionplot',
-	latticeplot: 'functionplot',
-	lattice: 'slide',
-};
+/** A figure the chat draws: a plugin's fence, or a whole slide (`lattice`). */
+type Figure = { tag: string; label: string; layout: string } | { tag: null; label: 'Slide'; layout: null };
+
+const SLIDE: Figure = { tag: null, label: 'Slide', layout: null };
+
+/** The fence languages the chat draws, lower-cased, and what each one is. A deprecated alias is accepted,
+ *  because a model trained on older docs still writes it. A `Map`, so a prototype key is never a figure. */
+const FIGURES: ReadonlyMap<string, Figure> = new Map<string, Figure>([
+	...STUDIO_FENCES.filter((f) => f.insert && f.label).flatMap((f): [string, Figure][] => {
+		const figure: Figure = { tag: f.tag, label: f.label as string, layout: f.insert?.layout ?? 'content' };
+		return [f.tag, ...f.aliases].map((name) => [name, figure]);
+	}),
+	['lattice', SLIDE],
+]);
 
 /** A figure larger than this stays a code block. A model that pastes a whole deck into a fence
  *  should read as source, not as a slow draw. */
 export const MAX_FIGURE_CHARS = 8000;
 
-export const isFigureLang = (lang: string): boolean => Object.hasOwn(FIGURE_LANGS, lang.toLowerCase());
+export const isFigureLang = (lang: string): boolean => FIGURES.has(lang.toLowerCase());
 
 /** A fence long enough that nothing inside it can close it early. */
 function fenceFor(code: string): string {
@@ -32,33 +42,20 @@ function fenceFor(code: string): string {
  * too large to draw.
  */
 export function figureSample(lang: string, code: string, frontMatter: string): string | null {
-	const kind = FIGURE_LANGS[lang.toLowerCase()];
-	if (!kind || !Object.hasOwn(FIGURE_LANGS, lang.toLowerCase()) || code.length > MAX_FIGURE_CHARS || !code.trim()) return null;
+	const figure = FIGURES.get(lang.toLowerCase());
+	if (!figure || code.length > MAX_FIGURE_CHARS || !code.trim()) return null;
 	const body = code.replace(/\s+$/, '');
-	switch (kind) {
-		case 'slide': {
-			// One slide: a model that writes several is shown the first. The author's own `---` rule
-			// would otherwise start a second slide that the tile cannot show.
-			const first = body.split(/^---\s*$/m)[0].trim();
-			return first ? `${frontMatter}${first}\n` : null;
-		}
-		case 'mermaid': {
-			const f = fenceFor(body);
-			return `${frontMatter}<!-- @meta{layout=diagram} -->\n\n${f}mermaid\n${body}\n${f}\n`;
-		}
-		case 'math':
-			// The `math` layout is the one built to give a hero equation the room; `content` set it as small
-			// text in a corner.
-			return `${frontMatter}<!-- @meta{layout=math} -->\n\n$$\n${body}\n$$\n`;
-		case 'functionplot': {
-			const f = fenceFor(body);
-			return `${frontMatter}<!-- @meta{layout=content} -->\n\n${f}functionplot\n${body}\n${f}\n`;
-		}
+	if (figure.tag === null) {
+		// One slide: a model that writes several is shown the first. The author's own `---` rule
+		// would otherwise start a second slide that the tile cannot show.
+		const first = body.split(/^---\s*$/m)[0].trim();
+		return first ? `${frontMatter}${first}\n` : null;
 	}
+	// The plugin's own fence (an alias is written as its canonical name), on the layout the plugin names
+	// for a figure alone: an equation gets the `math` layout's room, where `content` set it small in a corner.
+	const f = fenceFor(body);
+	return `${frontMatter}<!-- @meta{layout=${figure.layout}} -->\n\n${f}${figure.tag}\n${body}\n${f}\n`;
 }
 
 /** What the caption says the figure is. */
-export const figureLabel = (lang: string): string => {
-	const kind = FIGURE_LANGS[lang.toLowerCase()];
-	return kind === 'slide' ? 'Slide' : kind === 'mermaid' ? 'Diagram' : kind === 'math' ? 'Equation' : kind === 'functionplot' ? 'Plot' : lang;
-};
+export const figureLabel = (lang: string): string => FIGURES.get(lang.toLowerCase())?.label ?? lang;
