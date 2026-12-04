@@ -1,11 +1,14 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/public/lattice-lockup-dark.svg">
-    <img alt="Lattice" src="docs/public/lattice-lockup.svg" width="440">
+    <img alt="Lattice Style" src="docs/public/lattice-lockup.svg" width="440">
   </picture>
 </p>
 
-# Lattice
+# Lattice Style
+
+**Lattice Style** ([lattice.style](https://lattice.style/)) is the product, and **Laticent** is the brand behind it.
+On npm it is `@laticent/lattice`; the command is `lattice`.
 
 A Markdown slide-deck engine for boardroom-quality decks — PDF, HTML, PPTX, ODP, or PNG sets.
 
@@ -25,7 +28,7 @@ authority chains, and obligation matrices; analysts get radar, quadrant,
 and KPI components. More than fifty components, one syntax you already
 know — no drawing tools, no boxes, no pasted screenshots.
 
-Lattice is the engine at the heart of **Laticent** — the project born
+Lattice Style is the first product of **Laticent**, the project born
 from a refusal to keep fighting the slide tools we all use, one that
 builds deck-quality documents with the discipline of a design system.
 ([Read the story](#why-laticent-exists).) Laticent is also the name of the
@@ -456,7 +459,7 @@ runtime (`dist/lattice-runtime.js`).
 
 ## The Laticent project
 
-Lattice is the engine at the core of **Laticent**, a project that
+Lattice Style is the product at the core of **Laticent**, the brand that
 publishes tools for crafting deck-quality documents. The repositories
 (current and planned) live at
 [github.com/Laticent](https://github.com/Laticent):

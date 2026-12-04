@@ -1,7 +1,7 @@
 {
   "name": "@laticent/lattice",
   "version": "1.0.0-rc.1",
-  "description": "A slide deck engine for boardroom-quality PDFs from Markdown. Author every slide as plain Markdown lists; render it as KaTeX math, gantt/kanban/roadmaps, all 25 Mermaid diagram types, native charts, and legal layouts — 80 components, 14 palettes, WCAG AA throughout. Lattice is the engine layer of the Laticent deck system; decks can also export to Marp for recipients who prefer that tool.",
+  "description": "Lattice Style, by Laticent: a slide-deck engine that renders boardroom-quality PDF, HTML, PowerPoint and PNG decks from plain Markdown, with charts, Mermaid diagrams, KaTeX math, roadmaps, legal layouts and WCAG AA themes.",
   "keywords": [
     "slides",
     "presentation",
