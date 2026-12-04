@@ -267,14 +267,14 @@ async function bothHold(pair: Pair, want: (s: string) => boolean, message: strin
 	await expect.poll(async () => want(await sourceOf(pair.guest)), { message: `guest: ${message}`, timeout: 20_000 }).toBe(true);
 }
 
-// A guest whose first offer fails must still reach the host. Trystero 0.26.0 left a relay marked "offer pending" when the
+// A session whose first offers fail must still connect. Trystero 0.26.0 left a relay marked "offer pending" when the
 // offer failed, so every later announcement from the host was ignored and the guest sat on "Nobody answered" for good
 // (nightly 47274639830: two failed offers, then 58 s of nothing). docs/patches/@trystero-p2p+core+0.26.0.patch clears
-// the mark, as 0.27.0 does; the host's next announcement then brings a fresh offer.
+// the mark, as 0.27.0 does; the other side's next announcement then brings a fresh offer from whichever side offers.
 const OFFER_FAILURES = 10;
 test.describe('joining a live session', () => {
 	test.describe.configure({ timeout: 180_000 });
-	test("a guest whose first offers fail still joins, on the host's next announcement", async ({ browser }, info) => {
+	test('a guest still joins when the first offers fail, on the next announcement', async ({ browser }, info) => {
 		// Ten: each of Trystero's five relays (`defaultRedundancy`) meets a failed offer and its one retry, so on 0.26.0
 		// unpatched every relay is left marked and nothing is left to recover through, as on the nightly (five errors).
 		const pair = await liveSession(browser, info, { offerFailures: OFFER_FAILURES });
