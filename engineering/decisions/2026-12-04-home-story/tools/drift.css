@@ -1,0 +1,102 @@
+/* Home-page room cards and drift picture (RoomCards / DriftDemo in
+ * components/landing/sections.tsx). Plain classes rather than Tailwind utilities
+ * for the same reason the old library cards used them: these elements repeat (six
+ * cards, eight mini slides), every utility string repeats with them, and the home
+ * page's raw HTML has a hard ceiling in docs/route-budget.json. Values match the
+ * Tailwind bridge they replace (bg-card = --bg-alt, text-primary = --accent).
+ * Spacing is padding and gap, never margin. */
+.room-title {
+	margin: 0;
+	padding-bottom: 4px;
+	/* The display face, matching what the card titles always rendered in: the old
+	 * `font-[family-name:var(--font-body)]` utility never applied over the h3 base. */
+	font-family: var(--font-display);
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	color: var(--text-heading);
+}
+.room-who { margin: 0; padding-bottom: 8px; font-size: 13.5px; font-weight: 500; color: var(--text-muted); }
+.room-outcome { margin: 0; padding-bottom: 8px; font-size: 15.5px; font-weight: 600; line-height: 1.45; color: var(--text-heading); }
+.room-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 14px; }
+.room-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: var(--accent);
+	text-decoration: none;
+}
+.room-link:hover,
+.room-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.room-link .ico-arrow { width: 14px; height: 14px; }
+
+.drift-mini {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: 3px;
+	padding: 12px 14px 14px;
+	box-shadow: 0 1px 2px color-mix(in srgb, var(--text-heading) 10%, transparent);
+}
+/* A left rule pushes the content in, the way a sidebar accent does on a real slide. */
+.drift-mini[data-rule='left'] { padding-left: 20px; }
+.drift-rule { --drift-rule: 3px; position: absolute; }
+.drift-rule[data-edge='top'] { top: 0; right: 0; left: 0; height: var(--drift-rule); }
+.drift-rule[data-edge='bottom'] { right: 0; bottom: 0; left: 0; height: var(--drift-rule); }
+.drift-rule[data-edge='left'] { top: 0; bottom: 0; left: 0; width: var(--drift-rule); }
+/* The logo: a drawn diamond (HARD RULE #29 — never a typed glyph). */
+.drift-logo {
+	--drift-logo: 9px;
+	position: absolute;
+	width: var(--drift-logo);
+	height: var(--drift-logo);
+	border: 1.5px solid var(--text-heading);
+	transform: rotate(45deg);
+}
+.drift-logo[data-at='tr'] { top: 9px; right: 10px; }
+.drift-logo[data-at='tl'] { top: 9px; left: 12px; }
+.drift-logo[data-at='bl'] { bottom: 9px; left: 10px; }
+/* The title clears the logo's corner so the two never touch. */
+.drift-mini:has(.drift-logo[data-at='tr']) .drift-title { padding-right: 18px; }
+.drift-mini:has(.drift-logo[data-at='tl']) .drift-title { padding-left: 16px; }
+.drift-mini:has(.drift-page[data-at='tr']) .drift-title { padding-right: 16px; }
+.drift-title { color: var(--text-heading); line-height: 1.15; }
+.drift-chart {
+	display: flex;
+	flex: 1;
+	align-items: flex-end;
+	gap: 5px;
+	min-height: 0;
+	width: 62%;
+	padding-bottom: 6px;
+}
+.drift-chart[data-align='center'] { align-self: center; }
+.drift-col { flex: 1; border-radius: 1px; }
+.drift-list { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.drift-list[data-align='center'] { align-items: center; }
+.drift-item { display: flex; align-items: center; gap: 6px; width: 78%; }
+.drift-list[data-align='center'] .drift-item { justify-content: center; }
+.drift-dot { flex: none; width: 5px; height: 5px; border-radius: 999px; }
+.drift-line { height: 5px; border-radius: 999px; background: var(--border); }
+.drift-page {
+	position: absolute;
+	font-family: var(--font-mono);
+	font-size: 9px;
+	line-height: 1;
+	color: var(--text-muted);
+}
+.drift-page[data-at='br'] { right: 10px; bottom: 8px; }
+.drift-page[data-at='bl'] { bottom: 8px; left: 12px; }
+.drift-page[data-at='tr'] { top: 8px; right: 10px; }
+/* At two columns on a phone a slide is about 170px wide, and a two-line title
+ * ("Risks and next steps") leaves room for two list lines, not three. */
+@media (max-width: 639px) {
+	.drift-item:nth-child(3) { display: none; }
+}

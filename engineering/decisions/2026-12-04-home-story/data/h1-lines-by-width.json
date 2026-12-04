@@ -1,0 +1,92 @@
+{
+ "1024": {
+  "font": "55.296px",
+  "col": 449,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ },
+ "1100": {
+  "font": "59.4px",
+  "col": 484,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ },
+ "1180": {
+  "font": "63.72px",
+  "col": 521,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ },
+ "1280": {
+  "font": "68px",
+  "col": 519,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ },
+ "1366": {
+  "font": "68px",
+  "col": 517,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ },
+ "1440": {
+  "font": "68px",
+  "col": 516,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ },
+ "1536": {
+  "font": "68px",
+  "col": 516,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ },
+ "1680": {
+  "font": "68px",
+  "col": 516,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ },
+ "1920": {
+  "font": "68px",
+  "col": 516,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ },
+ "2560": {
+  "font": "68px",
+  "col": 516,
+  "sentences": [
+   "You tell the story. => 1 line(s)",
+   "Lattice designs the deck. => 2 line(s)"
+  ],
+  "leadLines": 5
+ }
+}

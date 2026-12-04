@@ -1,0 +1,149 @@
+### hero
+For decks that go to the board, the client, the committee.
+ You tell the story. Lattice designs the deck.
+Write what you mean, as you would a memo. Lattice designs every slide to a boardroom standard, and every deck your team sends matches. Want help? An AI assistant drafts and tightens. By default, nothing changes until you apply it.
+ Start a deck, free See a finished deck (PDF)
+Free and open source. No account. Your decks are yours.
+ Choose a layout
+ Write. The slide keeps up.
+ The assistant sharpens it. You approve.
+ A sketch of the Studio: you write, Lattice designs, and the assistant helps only when you ask.
+ Pause Play
+
+### rooms
+Who’s in the room?
+ Choose your audience to see a slide built for that room.
+Who’s in the room? Your choice changes the example below. 
+Board and investors 
+Clients 
+Public sector 
+Students 
+Donors 
+Specialists 
+I build with code
+The boardroom
+Executives, finance, founders
+The board reads the decision, not the decoration.
+ Verdict grid
+Score the options, name the call, explain the change: each has its own layout, and every page of the board pack matches.
+ Start a deck in the Studio See a full board update (PDF) 
+Ask the assistant: Turn this paragraph into the decision slide.
+The pitch
+Sales and marketing teams
+Every rep sends a deck that looks like the brand.
+ Funnel
+Show where the pipeline leaks, then your pricing, customers and quotes. Any deck exports to PowerPoint with text you can edit.
+ Start a deck in the Studio See a full sales deck (PDF) 
+Ask the assistant: Tighten every slide to one idea.
+The briefing
+Government and the public sector
+Members see the recommendation and its evidence in one view.
+ Policy recommendation
+A recommendation with its evidence cited, a regulatory update, a risk matrix. Every layout meets WCAG AA contrast, and the engine runs offline on your own machine.
+ Start a deck in the Studio See a full policy briefing (PDF) 
+Ask the assistant: Check every slide before the committee sees it.
+The lecture hall
+Faculty, researchers, students
+Students follow the argument one step at a time.
+ Math
+Math notation, plots, diagrams and a glossary. Free and open source, so each lecture is yours to keep, share and reuse next term.
+ Start a deck in the Studio See a full lecture (PDF) 
+Ask the assistant: Split this proof into steps, one per slide.
+The mission
+Nonprofits and foundations
+Donors see what their gift did.
+ Stats
+Impact numbers, a map of the places you serve, and the people who do the work. It’s free, so the donor report looks professional without a design budget.
+ Start a deck in the Studio See a full annual impact report (PDF) 
+Ask the assistant: Make these numbers a chart.
+The review
+Engineers, lawyers, analysts, project leads
+The team sees the plan, the risk and the code on one page.
+ Gantt chart
+Project timelines, flowcharts, code changes, stacked legal clauses and radar charts, each drawn the way its field expects. 80 layouts in all.
+ Start a deck in the Studio See a full project status review (PDF) 
+Ask the assistant: Find every ‘Q3’ and make it ‘Q4’.
+I build with code
+A text file in, a polished PDF out
+The same engine from the command line, your editor, or your own app.
+ The slide at the top, as text Markdown
+ <!-- @meta{layout=waterfall} -->
+ ## New customers drove most of the growth.
+ - Last year `$12.0M`
+ - New customers `+$3.1M`
+ - Price `+$0.8M`
+ - Churn `-$1.2M`
+ - Currency `-$0.1M`
+ - This year `$14.6M`
+Write Markdown and render a PDF, PowerPoint, PNG or web page with one command, on your laptop or in CI.
+Open specs and licenses: the deck format, the checks’ findings and narration timing are published under CC-BY-4.0. The engine is 18 framework-free libraries under AGPL-3.0-only, and the Lattice Output Exception 1.2 lets you share the decks you render on terms of your choice. Coming from Marp or Slidev? You keep Markdown and gain 80 named layouts and checks that know them.
+Ask your own AI agent: Write a deck from this README.
+ Instructions for your agent Get started with the command line How Lattice compares 
+Figures on the sample slides are illustrative. Apart from the sketch at the top, every slide on this page is drawn live by the engine we ship; the Studio’s welcome deck and the full layout gallery are Lattice decks too.
+
+### brand
+Your brand, on every deck
+Every deck looks like it came from the same team — because it did.
+ Even with a template, every slide in a slide tool is a blank canvas, so the headline font on page 4 drifts from
+ page 5 and the brand color wanders between two shades. Lattice removes the canvas. You choose meaning; the engine
+ owns the pixels.
+Change one setting. Every deck follows. Set your colors and logo once, and every deck your team makes comes out on brand, light or dark. Below, one quarterly review cycles through every theme: the colors change; the words, numbers and layout don’t.
+ Deck settings theme: indaco
+Indaco
+
+### say-more
+Say more with less
+People decide in seconds. Give them a slide, not a paragraph.
+A deck has one job: to move what you know into the heads of the people who decide. A paragraph makes them hunt for the point; a slide built for one idea puts it in front of them.
+One idea per slide.
+Each idea gets a layout built for it, and Lattice warns you when a slide runs long.
+Show it instead of saying it.
+Pick a funnel, a timeline or a map, and Lattice draws your list as one. No drawing tool.
+Spend the hour on the argument.
+The design is finished before you start, so the time goes into what you are saying.
+ What does this slide need to do? Choose a job to see the layout built for it. This slide is live, not a picture.
+
+### studio
+Write, review, present — in the browser
+The same deck, without installing anything.
+The Studio runs the same engine that makes the PDF. Decks save in this browser; export a copy any time.
+Write and check
+Write like a document, beside a live preview of the finished slide. Lattice names each problem and underlines where to fix it. Share a link and edit together, up to four people at once.
+Ask
+The assistant drafts, tightens and checks, with your own AI account or a model on your device. By default each change waits for you to apply it, and any change can be undone. Lattice still does the design, and everything works with the assistant off.
+Present and share
+Your notes and next slide on your screen, the deck on theirs. Export a PDF, a PowerPoint or a single web page that works offline.
+ The welcome deck 7 slides
+This is the deck the Studio opens on. Edit any slide, or start your own.
+ Open the Studio Or start a new deck 
+Your work is yours: export any deck, or save a copy of everything you’ve written, in one click.
+
+### quality
+Quality, built in
+The standard is set before you write, and checked while you do.
+Prevents
+The look cannot drift.
+Type comes in 12 fixed sizes, and every color comes from your theme.
+Detects
+Lattice flags a problem slide before anyone sees it.
+It names the problem and the fix: a slide too full for the room, or a layout given the wrong content.
+Assesses
+The Studio scores how the deck reads.
+It grades structure, writing, brevity, framing, data and pacing against the kind of deck it is (general, teaching or mission).
+The same slide, on four screens.
+Choose where this five-number slide will be shown. A bigger screen needs bigger type, so Lattice sets it larger, and never shrinks it back to squeeze a slide in. Watch what the checks say when the slide is too full, and what the fix looks like.
+
+### next-steps
+Where to start.
+Make your first deck
+The Studio runs in your browser, with nothing to install and no account.
+ Open the Studio 
+Get an email when Laticent, the desktop app, ships.
+Email address
+Email me
+See a finished deck
+Every layout in one Lattice deck, as a PDF.
+ Open the gallery 
+Questions?
+Where your decks are kept, what you can export, what the AI can and can’t do, and the licenses.
+ Read the FAQ
