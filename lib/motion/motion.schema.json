@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lattice.laticent.io/motion.manifest.schema.json",
+  "$id": "https://lattice.style/schemas/motion.manifest.schema.json",
   "title": "Lattice motion manifest",
   "description": "A shipped motion PACKAGE (engineering/decisions/2026-09-23-portable-packages.md §3.3, §5). The manifest owns the name and the Library card's text; the sibling <name>.scene.json is the Anima scene, <name>.poster.svg the still a PDF freezes, and <name>.art.svg the drawing an `svg` scene animates. A deck never names a motion package: the Studio's Insert copies the poster and the scene into the deck, so removing a package never breaks a deck. tools/build-packages-index.js generates lib/motion/scenes.generated.js, the list the Studio's Library reads, from these files.",
   "type": "object",
