@@ -1068,6 +1068,27 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** never, while GitHub treats skipped as success.
 - **Commits:** #3659.
 
+## A run that built nothing failed beside a build still running, and the failure outlived the build
+
+- **Symptom:** a PR's build is green, yet the PR reads `blocked`: its head also carries one or two
+  `ci` runs that failed "head not built" within seconds of the build starting. Dependabot PRs hit it
+  every time, because Dependabot labels a PR seconds after opening it, and each label starts a run.
+- **Cause:** GitHub counts every check suite's `ci` run on a head, and a run that built nothing
+  read the head's verdict before the build had one. #3773 (2026-12-02) re-ran such runs after the
+  build went green (`ci-clear-stale`), but every PR that failed before then kept the red runs
+  (#3766, #3767).
+- **Mitigation:** the gate's `wait_for_build` (owner's "A", 2026-12-04, #3810). A run that built
+  nothing, or one cancelled while pending, waits for a ci.yml run still building on the same head,
+  up to 30 minutes, until that build's `ci` job finishes, then reads the head's verdict. A run
+  whose `changes` skipped, was cancelled or failed is never waited on, so such runs never wait on
+  each other. `ci-clear-stale` stays for a run that failed before any build started (a push, then a
+  later `ci:run`). For an old head: add `ci:run`. `ci-gate-cancelled-tier.test.js` runs the wait
+  against a stub `gh`.
+- **Triggered by:** a label, a push or a second `ci:run` while a build of the same head runs.
+- **Removable when:** GitHub reads only the newest suite, or a run that built nothing can stay
+  off the head.
+- **Commits:** #3773, #3810.
+
 ## A cache saved on a PR run helps no other PR, and every save spends the repo's full 10 GB budget
 
 - **Symptom:** a new `actions/cache` step shows hits on re-runs of one PR and misses on every
