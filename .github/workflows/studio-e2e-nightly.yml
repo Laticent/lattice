@@ -87,7 +87,7 @@ jobs:
     # One job ran the whole suite and hit its 45-minute step every scheduled night from 2026-09-22 (on 2026-10-28 it
     # reached test 509 of 2,118). Eight legs were about 23 minutes each in October; by December they ran 30 to 44 minutes
     # on a normal runner, and the same tests run 0.73x to 1.46x as fast from one runner to the next, so a slow runner put
-    # a different leg over the step in 7 of the 9 nightlies to 2026-12-04 (runs 47274639830 and 47034041742 measured
+    # a leg over the step in 8 of the 9 nightlies to 2026-12-04 (runs 47274639830 and 47034041742 measured
     # about 560 worker-minutes of tests). Twelve legs is about 23 minutes each on a normal runner and about 34 on the
     # slowest seen. Each leg runs one time-balanced twelfth (E2E_SHARD=K/12) and uploads its own report and verdict, and
     # the `e2e-report` job below reads all twelve and files or stands down the ONE rolling issue. Re-derive the count
