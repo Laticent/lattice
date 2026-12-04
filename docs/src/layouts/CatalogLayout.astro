@@ -62,7 +62,7 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 	<body class="cat-body">
 		<SiteHeader palettes={palettes} />
 		<slot name="subbar" />
-		<main>
+		<main data-pagefind-body>
 			<slot />
 		</main>
 		<footer class="foot">
