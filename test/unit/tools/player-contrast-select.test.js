@@ -53,7 +53,7 @@ test('the real tree: 75 galleries, each owned by a directory that exists', () =>
 	const real = readGalleries();
 	assert.ok(real.length >= 75, `only ${real.length} galleries`);
 	for (const g of real) assert.match(g.file, /^lib\/(?:components\/[^/]+|plugins\/[^/]+\/kinds)\/([^/]+)\/\1\.gallery\.md$/);
-	assert.ok(real.every((g) => g.theme), 'every gallery resolves a theme (default indaco)');
+	assert.ok(real.every((g) => g.theme), 'every gallery resolves a theme (default: the default palette)');
 	assert.ok(NON_RENDER.length > 0);
 });
 

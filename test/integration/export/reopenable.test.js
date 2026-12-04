@@ -190,14 +190,14 @@ describe('--reopenable (CLI)', () => {
   // `-p` themes the render, not the deck, so the `.lattice` re-opens in another theme. Both
   // arms run: a warning that fired on every `-p` would pass the first and fail the second.
   test('-p on a deck that names another theme warns, naming both themes and the fix', { timeout: TIMEOUT }, () => {
-    const r = exportDeck(path.join(tmp(), 'deck.pdf'), ['-q', '-p', 'cuoio']);
-    assert.match(r.stderr, /--reopenable: this export is themed cuoio by -p cuoio, but the embedded deck re-opens in the default theme, indaco/);
-    assert.match(r.stderr, /put `theme: cuoio` in the deck's front matter/);
+    const r = exportDeck(path.join(tmp(), 'deck.pdf'), ['-q', '-p', 'indaco']);
+    assert.match(r.stderr, /--reopenable: this export is themed indaco by -p indaco, but the embedded deck re-opens in the default theme, cuoio/);
+    assert.match(r.stderr, /put `theme: indaco` in the deck's front matter/);
   });
 
   test('-p is silent when the deck already names that theme', { timeout: TIMEOUT }, () => {
-    const deck = DECK.replace('title: Halcyon quarterly', 'title: Halcyon quarterly\ntheme: cuoio');
-    const r = exportDeck(path.join(tmp(), 'deck.pptx'), ['-q', '-p', 'cuoio'], {}, deck);
+    const deck = DECK.replace('title: Halcyon quarterly', 'title: Halcyon quarterly\ntheme: indaco');
+    const r = exportDeck(path.join(tmp(), 'deck.pptx'), ['-q', '-p', 'indaco'], {}, deck);
     assert.doesNotMatch(r.stderr, /--reopenable:/);
   });
 

@@ -470,7 +470,7 @@ Move the sensors up the bank, and check them after every storm.
 					src.setSelectionRange(Math.min(sel, shown.length), Math.min(sel, shown.length));
 				}
 				$('#editorMeta').textContent = `${shown.length.toLocaleString()} chars`;
-				themeSel.value = fm(shown, 'theme') || 'indaco';
+				themeSel.value = fm(shown, 'theme') || 'cuoio';
 				sizeIn.value = fm(shown, 'size') || '16';
 				sizeOut.textContent = `${sizeIn.value}px`;
 				numSw.setAttribute('aria-checked', String(fm(shown, 'numbers') === 'on'));

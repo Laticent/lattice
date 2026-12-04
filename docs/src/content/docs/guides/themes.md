@@ -14,7 +14,7 @@ Set `theme:` in the deck's front matter:
 
 ```yaml
 ---
-theme: indaco   # cool indigo (default)
+theme: cuoio    # warm leather (default)
 ---
 ```
 

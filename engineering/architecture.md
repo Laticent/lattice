@@ -466,8 +466,8 @@ The renderer expects this layout relative to its own location:
 ```text
 lattice.js
 themes/
-  indaco.css     (default palette; or whatever palette is named)
-  cuoio.css
+  cuoio.css      (default palette; or whatever palette is named)
+  indaco.css
 lattice.css      (passed as argv[2])
 ```
 
