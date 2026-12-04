@@ -1,0 +1,7 @@
+326:⚠ check:route-budget — home eagerJsGz: 305.8KB is 21.1KB over its soft target 284.7KB; 20.2KB left before the ceiling 326.0KB.
+327:⚠ check:route-budget — home engineJsGz: 649.6KB is 16.6KB over its soft target 633.0KB; 46.7KB left before the ceiling 696.3KB.
+328:⚠ check:route-budget — home htmlRaw: 110.9KB is 6.0KB over its soft target 104.9KB; 4.5KB left before the ceiling 115.4KB.
+348:  home             eagerJsGz        305.8KB   284.7KB   326.0KB
+349:  home             engineJsGz       649.6KB   633.0KB   696.3KB
+350:  home             htmlRaw          110.9KB   104.9KB   115.4KB
+351:  home             chunks                66

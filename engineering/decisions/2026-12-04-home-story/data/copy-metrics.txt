@@ -1,0 +1,74 @@
+words per section (server-rendered copy, all journey panels, aria-hidden sketch drawing excluded):
+  hero          111
+  rooms         634
+  brand         110
+  say-more      144
+  studio        189
+  quality       144
+  next-steps     75
+  TOTAL       1407
+
+  14  brand & product nouns: Lattice
+  14  brand & product nouns: Studio
+   6  brand & product nouns: engine
+        -> ['engine', 'engine', 'engine', 'engine', 'engine', 'engine']
+  15  brand & product nouns: assistant|AI
+  12  brand & product nouns: layout(s)
+        -> ['layout', 'layout', 'layout', 'layouts', 'layout', 'layouts', 'layout', 'layout', 'layout', 'layout', 'layout', 'layout']
+  67  brand & product nouns: deck(s)|slide(s)
+  51  visitor: you|your|yours
+  26  the room: board|client(s)|committee|donor(s)|student(s)|audience|members|people|team|rep(s)
+   5  outcome verbs: decide|decision|understand|approve(d)|persuade|win|yes
+        -> ['approve', 'decision', 'decision', 'decide', 'decide']
+   1  time & effort in the visitor life: night|evening|weekend|deadline|late|hours?|minutes?|morning|tonight|tomorrow|Friday|Monday
+        -> ['hour']
+   0  feeling: confiden\w+|proud|calm|sure|nervous|afraid|fear|worr\w+|stress\w*|relie\w+|trust\w*|embarrass\w*|dread\w*
+   2  career & life: career|promot\w+|raise|boss|manager|job|home|family|kids|dinner|sleep
+        -> ['job', 'job']
+   0  proof from people: quotation attributed to a user, a named customer, a number of users
+
+sentences (>=3 words): 145
+  subject = Lattice / product part: 19
+     - Lattice designs the deck.
+     - Lattice designs every slide to a boardroom standard, and every deck your team sends matches.
+     - An AI assistant drafts and tightens.
+     - The assistant sharpens it.
+     - The engine is 18 framework-free libraries under AGPL-3.0-only, and the Lattice Output Exception 1.2 lets you s
+     - Lattice removes the canvas.
+     - The design is finished before you start, so the time goes into what you are saying.
+     - The Studio runs the same engine that makes the PDF.
+     - Lattice names each problem and underlines where to fix it.
+     - The assistant drafts, tightens and checks, with your own AI account or a model on your device.
+     - Lattice still does the design, and everything works with the assistant off.
+     - The standard is set before you write, and checked while you do.
+     - The look cannot drift.
+     - Type comes in 12 fixed sizes, and every color comes from your theme.
+     - Lattice flags a problem slide before anyone sees it.
+     - It names the problem and the fix: a slide too full for the room, or a layout given the wrong content.
+     - The Studio scores how the deck reads.
+     - It grades structure, writing, brevity, framing, data and pacing against the kind of deck it is (general, teach
+     - The Studio runs in your browser, with nothing to install and no account.
+  subject = You / Your: 8
+     - You tell the story.
+     - Your decks are yours.
+     - Your choice changes the example below.
+     - You keep Markdown and gain 80 named layouts and checks that know them.
+     - Your brand, on every deck
+     - You choose meaning; the engine
+     - Your notes and next slide on your screen, the deck on theirs.
+     - Your work is yours: export any deck, or save a copy of everything you’ve written, in one click.
+  imperative to the visitor (operate the tool): 42
+  subject = the room (audience): 13
+     - Executives, finance, founders
+     - The board reads the decision, not the decoration.
+     - Sales and marketing teams
+     - Every rep sends a deck that looks like the brand.
+     - Government and the public sector
+     - Members see the recommendation and its evidence in one view.
+     - Faculty, researchers, students
+     - Students follow the argument one step at a time.
+     - Nonprofits and foundations
+     - Donors see what their gift did.
+     - Engineers, lawyers, analysts, project leads
+     - The team sees the plan, the risk and the code on one page.
+     - People decide in seconds.

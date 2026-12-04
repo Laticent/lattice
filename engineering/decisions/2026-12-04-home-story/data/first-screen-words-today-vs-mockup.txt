@@ -1,0 +1,3 @@
+today    {"vh":844,"sketchTop":756,"wordsInFirstScreen":106,"wordsInHeader":1,"wordsBetweenHeaderAndSketch":95}
+proposed {"vh":844,"sketchTop":440,"wordsInFirstScreen":86,"wordsInHeader":1,"wordsBetweenHeaderAndSketch":50}
+proposed rects {"win":[440,925],"slide":[495,673],"cta":[344,384],"h1":[161,261]}
