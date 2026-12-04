@@ -346,9 +346,9 @@ export function currentSlide(page: Page): Locator {
  * listeners, so the click is swallowed and the next assertion fails much later blaming the wrong
  * thing. This is what a fixed post-`goto` sleep was standing in for.
  *
- * Asks the control's OWN island, never a global count: `/` keeps two below-fold islands
- * (StudioPreview, RestyleShowcase) unhydrated forever, so `astro-island[ssr]` never reaches zero
- * there. Fails CLOSED — a control with no island ancestor is not "ready" by default, or this
+ * Asks the control's OWN island, never a global count: a page can keep a below-fold
+ * `client:visible` island unhydrated forever (`/` did, until #3783), so `astro-island[ssr]` need
+ * never reach zero. Fails CLOSED — a control with no island ancestor is not "ready" by default, or this
  * silently becomes a no-op the day the chrome moves out of an island (the #780 drift class).
  *
  * TWO conditions, because the island attribute ALONE FIRES TOO EARLY (#1815, measured).

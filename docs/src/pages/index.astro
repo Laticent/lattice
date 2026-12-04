@@ -3,43 +3,24 @@
 // renders full-bleed with the engine's own tokens instead of Starlight chrome.
 // The docs pages (/getting-started, /introduction, …) stay 100% Starlight.
 //
-// Phase 4 of the shadcn migration: the marketing sections are React + Tailwind +
-// shadcn. Astro owns the page shell (head, topbar, footer, the engine <script>);
-// React owns the content. Static sections (hero copy, the journeys picker, next-step
-// cards, section heads) render SERVER-SIDE with NO client: directive → zero JS.
-// Only the genuinely interactive bits hydrate (the hero's walkthrough is CSS): the Studio preview, the journeys' live room slides
-// (FieldCardsLive), the restyle carousel (RestyleShowcase), and the slide-jobs picker
-// and venue demo (LiveDemos.tsx: client:only shells that lazy-load their bodies). Each WRAPS the irreducible engine via the shared
-// <DeckPreview> bridge (src/components/DeckPreview.tsx → src/playground/single-slide-render.ts)
-// — it never reimplements the engine render.
+// The page tells one deck's week (engineering/decisions/2026-12-04-home-story-plan.md, round 4):
+// the hero on Wednesday night, three scenes, then Thursday's close. Astro owns the page shell
+// (head, topbar, footer, the scripts); React owns the content. Every section renders SERVER-SIDE
+// with NO client: directive (zero JS) except the venue demo (VenueDemoLive, a client:only shell
+// that lazy-loads its body) and the expand dialog (SlideExpand). Both WRAP the irreducible engine
+// via the shared <DeckPreview> bridge (src/components/DeckPreview.tsx →
+// src/playground/single-slide-render.ts); neither reimplements the engine render.
 // See engineering/decisions/2026-06-09-shadcn-migration.md §0.
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import '../styles/landing.css';
 import SiteHeader from '../components/site/SiteHeader.astro';
-import { HeroActions, HeroCopy } from '../components/landing/HeroCopy.tsx';
+import { HeroActions, HeroCopy, HeroFine } from '../components/landing/HeroCopy.tsx';
 import { HeroWalkthrough } from '../components/landing/HeroWalkthrough.tsx';
-import {
-	Journeys,
-	ROOM_EXPAND_TITLES,
-	NextSteps,
-	nextStepsFor,
-	QualityLayers,
-	SayMoreSection,
-	SectionHead,
-	StudioActions,
-	StudioCopy,
-	StudioTrust,
-} from '../components/landing/sections.tsx';
-import FieldCardsLive from '../components/landing/FieldCardsLive.tsx';
-import { BRAND_SLIDE, HERO_SLIDE, ROOM_SLIDES, SLIDE_JOBS } from '../components/landing/room-decks';
-import { scorecardHalves, typeSizeCount, venueFindings } from '../components/landing/engine-facts';
-import RestyleShowcase from '../components/landing/RestyleShowcase.tsx';
-import { SlideJobsLive, VenueDemoLive } from '../components/landing/LiveDemos.tsx';
-import StudioPreview from '../components/landing/StudioPreview.tsx';
+import { Close, DriftDemo, FooterDoors, MemoToSlide, Scene } from '../components/landing/sections.tsx';
+import { venueScene } from '../components/landing/engine-facts';
+import { VenueDemoLive } from '../components/landing/LiveDemos.tsx';
 import SlideExpand from '../components/landing/SlideExpand.tsx';
-import { DECKS } from '../components/studio/decks';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { joinBase } from '../lib/base-url.mjs';
 import ResourceHints from '../components/site/ResourceHints.astro';
@@ -48,15 +29,10 @@ import SiteSchema from '../components/site/SiteSchema.astro';
 import { HOME_HEAD_LINKS } from '../lib/discovery.mjs';
 import EngineWarm from '../components/site/EngineWarm.astro';
 import PlaygroundWarm from '../components/site/PlaygroundWarm.astro';
-import { sourceHasDrawnFence } from '../../../lib/plugins/drawn-probe.mjs';
 
 // Astro evaluates this frontmatter at build time with cwd = docs/, so anchor
 // repo reads to cwd (import.meta.url is unreliable once the page is bundled).
 const docsRoot = process.cwd();
-const repoRoot = join(docsRoot, '..');
-const require = createRequire(import.meta.url);
-const { loadAll } = require(join(repoRoot, 'lib/components', 'index.js'));
-const manifests = loadAll();
 
 // Base-path-safe URL builder (project pages live under /lattice/).
 const base = import.meta.env.BASE_URL;
@@ -69,172 +45,22 @@ const pg = assetBase();
 // source of truth (themes/*.css via build-landing-tokens.js), no duplication.
 const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
-const titleCase = (s) => s.replace(/(^|-)(\w)/g, (_, sep, c) => (sep ? ' ' : '') + c.toUpperCase());
 
-// The "I build with code" journey prints the REAL text that produced the hero's
-// rendered slide, so "write this, get this" is literally true. The text is a
-// board decision authored for the home page (room-decks.ts HERO_SLIDE), not a
-// manifest sample: a sample describes its own layout, and the hero is the first
-// slide every visitor sees (positioning audit §12).
-const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const heroSource = HERO_SLIDE.trim();
-const heroCodeHtml = heroSource
-	.split('\n')
-	.map((line) => {
-		let cls = 'ln-dim';
-		if (/^<!--\s*(?:_class|@meta\{)/.test(line)) cls = 'ln-class';
-		else if (/^#{1,6}\s/.test(line)) cls = 'ln-h';
-		// A list line's leading dash is the chart's row marker; it takes the accent, as Compose draws it.
-		const list = /^- /.test(line);
-		const text = list ? `<span class="ln-dash">-</span> ${escapeHtml(line.slice(2))}` : escapeHtml(line) || ' ';
-		return `<span class="${cls}">${text}</span>`;
-	})
-	.join('\n');
-
-// "Your brand, one line" demo = ONE slide (room-decks.ts BRAND_SLIDE) re-rendered live through every
-// palette. Swatch colors are each palette's light `--accent`, read from the
-// generated tokens CSS (the same source the topbar selector lists).
-// The four accessibility palettes are named for the condition (a11y-deuteranopia),
-// which reads as jargon to a business visitor — the carousel landed on "A11y
-// Deuteranopia" in the third scoring round. Say what they are for.
-const A11Y_LABELS = {
-	'a11y-deuteranopia': 'Color-blind safe (red-green)',
-	'a11y-protanopia': 'Color-blind safe (red-blind)',
-	'a11y-tritanopia': 'Color-blind safe (blue-yellow)',
-	'a11y-achromatopsia': 'Color-blind safe (grayscale)',
-};
-const paletteLabel = (name) => A11Y_LABELS[name] ?? titleCase(name);
-// Brand palettes first, then the four color-blind-safe ones as their own group, so the
-// swatch rail reads as two sets and the carousel cycles them in the order shown.
-const modeToken = (name, mode, token) =>
-	tokensCss.match(new RegExp(`\\[data-palette="${name}"\\]\\[data-mode="${mode}"\\]\\{[^}]*?--${token}:(#[0-9A-Fa-f]{3,8})`))?.[1];
-const lightToken = (name, token) => modeToken(name, 'light', token);
-const paletteAccents = [...palettes.filter((n) => !n.startsWith('a11y-')), ...palettes.filter((n) => n.startsWith('a11y-'))].map(
-	(name) => {
-		const a11y = name.startsWith('a11y-');
-		const accent = lightToken(name, 'accent') ?? '#888888';
-		// The swatch: the accent over half the dot, two more of the palette's colors over the
-		// rest. The four color-blind-safe palettes share their accent and chart hues, so their
-		// swatches show their status colors instead, which set grayscale and blue-yellow apart.
-		// Red-green and red-blind share every light token, so those two swatches match. Built here,
-		// not in the island, because the home route sits at its eagerJsGz ceiling.
-		// Dark mode gets the palette's DARK colors: the light accents of ten palettes are
-		// near-black, and on a dark page those swatches read as switched off (#3765, owner's
-		// phone recording, 2026-12-02).
-		// The color-blind-safe palettes stay light in dark mode (white page, black accent), so on a
-		// dark page their swatch shows that white page, not a black half that reads as off.
-		const swatch = (mode) => {
-			const a = (a11y && mode === 'dark' ? modeToken(name, mode, 'bg') : modeToken(name, mode, 'accent')) ?? accent;
-			const c1 = modeToken(name, mode, a11y ? 'pass' : 'chart-cat1');
-			const c2 = modeToken(name, mode, a11y ? 'warn' : 'chart-cat2');
-			return c1 && c2 ? `conic-gradient(${a} 0 50%, ${c1} 50% 75%, ${c2} 75% 100%)` : a;
-		};
-		return { name, label: paletteLabel(name), accent, fill: swatch('light'), fillDark: swatch('dark'), a11y };
-	},
-);
-
-// Live-render data: the islands render the hero, the field cards, and the
-// restyle demo through the engine runtime so they follow the selected palette +
-// light/dark, instead of being baked-in-indaco static images.
-// A fence a runtime draws (Mermaid's), by the plugin registry's fence names — never narrower than
-// what the CLI bakes (`~~~`, indented and blockquoted fences count).
-const needsDrawn = (s) => sourceHasDrawnFence(s || '');
-
-// The six audience-room cards each render a REAL slide live (no static image)
-// through the same engine runtime the hero + carousel use. The sources live in
-// room-decks.ts.
-const cardData = Object.fromEntries(
-	Object.entries(ROOM_SLIDES).map(([key, sample]) => [key, { sample, drawn: needsDrawn(sample), title: ROOM_EXPAND_TITLES[key] ?? key }]),
-);
-
-// Shared engine endpoints handed to every live island. `engineUrl` is the
-// ~554KB-gz render bundle: it is no longer loaded eagerly in <head> — each
-// island loads it on demand (load-engine.ts, via the bridge's whenReady) when
-// it first needs to render, so the static hero text paints first.
+// Shared engine endpoints handed to the live islands. `engineUrl` is the render bundle: it is not
+// loaded eagerly in <head>; each island loads it on demand (load-engine.ts, via the bridge's
+// whenReady) when it first needs to render. Mermaid, dagre and KaTeX are the locally vendored
+// copies the Playground and the Studio use (sync-playground-assets), never a CDN.
 const themeBase = url(pg + 'themes/');
 const runtimeUrl = url(pg + 'lattice-runtime.js');
 const engineUrl = url(engineAsset());
-// Locally-vendored Mermaid + KaTeX, the same copies the Playground and the Studio
-// use, staged by sync-playground-assets. The landing page DOES render diagrams —
-// `needsDrawn` above gates the `diagram` field card on ```mermaid (via CARD_COMPONENTS) — so
-// without these the most-visited page on the site fetched a floating `mermaid@11`
-// from jsdelivr with no `integrity`: third-party code execution a firewall or an
-// offline reader can refuse, on every one of those renders.
-// The dagre layout engine, split out of the runtime bundle so a landing visitor with
-// no state chart on screen does not fetch it. The islands below hand it to the
-// renderer, which emits the tag only for a slide that carries a drawn machine.
 const dagreUrl = url(pg + 'lattice-dagre.js');
 const katexUrl = url(pg + 'katex/katex.min.css');
-
-const fieldCardsData = { cards: cardData, themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl };
-const restyleData = {
-	sample: BRAND_SLIDE,
-	drawn: needsDrawn(BRAND_SLIDE),
-	palettes: paletteAccents,
-	themeBase,
-	runtimeUrl,
-	engineUrl,
-	dagreUrl,
-	katexUrl,
-};
-
-// The Studio section's live proof. Every displayed string is DERIVED from the
-// Studio's own deck module at build time — the deck the Studio actually boots
-// into — so the landing can't drift from the app. The slide count comes from
-// `slides.length`, deliberately NOT from the deck's hand-written `meta` string,
-// which can rot independently. Same counts policy as `manifests.length` above:
-// exact where it is generated (copy doc §7.3).
-const studioDeck = DECKS[0];
-// Slide 3, "Everything you need to ship, already designed.", not the cover: the cover's title
-// ("Markdown for the boardroom") is the one piece of jargon the round-2 copy pass took off
-// the rest of the page, and the stats slide shows the engine's own design at a glance.
-const STUDIO_SLIDE = 2;
-const studioSample = studioDeck.slides[STUDIO_SLIDE];
-const studioData = {
-	sample: studioSample,
-	slideNumber: STUDIO_SLIDE + 1,
-	drawn: needsDrawn(studioSample),
-	slideCount: studioDeck.slides.length,
-	themeBase,
-	runtimeUrl,
-	engineUrl,
-	dagreUrl,
-	katexUrl,
-};
-
-// "What does this slide need to do?" — six live slides, one per job, picked one at a time.
-const slideJobsData = {
-	drawn: SLIDE_JOBS.map((j) => needsDrawn(j.sample)),
-	themeBase,
-	runtimeUrl,
-	engineUrl,
-	dagreUrl,
-	katexUrl,
-};
-
-// The quality section: three layers, every name and count read from the engine
-// (engine-facts.ts), and the venue demo with lint's own verdict at each of the four rooms,
-// computed here at build time. engine-facts.test.ts pins both.
-const scorecard = scorecardHalves();
-// Only the verdicts travel as props; the island composes the decks from room-decks.ts.
-const venueData = {
-	venues: venueFindings().map(({ venue, label, who, one, split }) => ({ venue, label, who, one, split })),
-	themeBase,
-	runtimeUrl,
-	engineUrl,
-	dagreUrl,
-	katexUrl,
-};
-
-// The Output Exception's version, from the license file itself ("LATTICE OUTPUT EXCEPTION,
-// version 1.2"), so the builders panel names the exception that ships.
-const exceptionHead = readFileSync(join(repoRoot, 'LICENSE-EXCEPTIONS'), 'utf8').split('\n')[0];
-const outputExceptionVersion = exceptionHead.match(/version\s+([\d.]+)/i)?.[1] ?? '';
-if (!outputExceptionVersion) throw new Error(`index.astro: no version in LICENSE-EXCEPTIONS' first line: ${exceptionHead}`);
-
-// The three next-step cards live in sections.tsx with the rest of the landing copy.
 const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl };
-const nextSteps = nextStepsFor(url);
+
+// The venue scene: lint's verdict at a conference screen, in plain words, computed here at build
+// time (engine-facts.ts) and pinned by engine-facts.test.ts. The island composes the decks.
+const venueData = { scene: venueScene(), ...expandData };
+const newDeckHref = url('studio/') + '?new=1';
 ---
 
 <!doctype html>
@@ -248,12 +74,10 @@ const nextSteps = nextStepsFor(url);
 		    link with that download. Locally it cost the hero's first slide ~0.2 s and Lighthouse
 		    ~2 s of LCP; on the real CDN both were unchanged within noise (§7). Neutral there, a
 		    win locally, and one download fewer: the iframe fetches the runtime when it needs it. */}
-		{/* The description is the hero's pitch in one sentence, outcome first and the assistant
-		    second (round 2, owner: no Markdown, AI as the second point). It replaces the 2026-11-28
-		    "copy 2" wording that led with Compose and named Markdown as Source. */}
+		{/* The share card tells the hero's story (plan §13, item 6): the H1, then the lead and the small print. */}
 		<PageMeta
-			title="Lattice — You tell the story. Lattice designs the deck."
-			description="Write what you mean; Lattice designs every slide to a boardroom standard, so every deck your team sends matches. An optional AI assistant helps when you ask. Free and open source."
+			title="Lattice — You tell the story. The room gets it."
+			description="Write what you mean, like a memo. Lattice designs each slide as you go, and every deck your team sends matches. Free and open source; the assistant helps only when you ask."
 		/>
 		<SiteSchema />
 		{/* Where an agent starts (#3522 E2-S01): the authoring entry, in the initial HTML. The
@@ -282,142 +106,76 @@ const nextSteps = nextStepsFor(url);
 		<SiteHeader palettes={palettes} />
 
 		<main>
-			{/* Hero — THREE grid children. Below lg the DOM order rules: copy → actions → demo, so a
-			     phone keeps both buttons on the first screen. At lg the copy and actions sit in column 1
-			     and the Studio demo spans both rows of column 2. */}
+			{/* Hero — FOUR grid children. Below lg the DOM order rules: copy → actions → sketch → small
+			     print, so a phone keeps both buttons on the first screen. At lg the copy, actions and small
+			     print stack in column 1 and the sketch spans all three rows of column 2. */}
 			<section class="py-[clamp(48px,7vw,96px)] pb-[clamp(40px,5vw,72px)]">
 				<div class="wrap grid grid-cols-1 items-center gap-x-[clamp(28px,4vw,56px)] gap-y-7 lg:grid-cols-[0.96fr_1.04fr]">
 					<div class="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-end"><HeroCopy /></div>
 					<div class="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
-						<HeroActions newDeckHref={url('studio/') + '?new=1'} galleryHref={url('gallery.pdf')} />
+						<HeroActions newDeckHref={newDeckHref} deckHref={url('examples/board-update.pdf')} />
 					</div>
-					{/* The walkthrough: a CSS line drawing of the Studio, four steps, AI last (round 2). */}
-					<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2"><HeroWalkthrough />
+					{/* The walkthrough: a CSS drawing of the Studio, three beats (write, the assistant, the room). */}
+					<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-3"><HeroWalkthrough />
 						{/* Hold the sketch on frame 0 from the first paint; the module script at the end of the body
 						     releases it once it is seen. Set here, inline, because that module runs deferred and the
 						     animation would already be under way (checker, #3765). */}
-						<script is:inline>document.querySelector('.wt')?.classList.add('wt-hold');</script></div>
+						<script is:inline>document.getElementById('wt-hero')?.classList.add('wt-hold');</script></div>
+					<div class="min-w-0 lg:col-start-1 lg:row-start-3 lg:self-start"><HeroFine /></div>
 				</div>
 			</section>
 
-			{/* Who's in the room? — visitors pick their audience (#3763; redesign note §4): six rooms
-			     and "I build with code". Zero JS: radios and :has() in landing.css. FieldCardsLive fills
-			     the shown panel's live slide; hidden panels render when first chosen. */}
+			{/* Wednesday, 9:40 PM — the team's slides arrive, already matching. */}
 			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
-					<SectionHead title="Who’s in the room?">
-						Choose your audience to see a slide built for that room.
-					</SectionHead>
-					<Journeys url={url} layoutCount={manifests.length} outputExceptionVersion={outputExceptionVersion} codeHtml={heroCodeHtml} />
-					<p class="m-0 mt-8 max-w-[62ch] text-[13.5px] leading-[1.6] text-muted-foreground">
-						Figures on the sample slides are illustrative. Apart from the sketch at the top, every slide on this page is
-						drawn live by the engine we ship; the Studio’s{' '}
-						<a class="font-semibold text-primary hover:underline" href={url('studio/')}>welcome deck</a> and the{' '}
-						<a class="font-semibold text-primary hover:underline" href={url('gallery.pdf')} target="_blank" rel="noopener">full layout gallery</a>{' '}
-						are Lattice decks too.
-					</p>
+					<Scene
+						line="Wednesday, 9:40 PM"
+						title="Your team’s slides arrive. They already match."
+						body="Set your colors and logo once. Lattice does the rest."
+					>
+						<DriftDemo />
+					</Scene>
 				</div>
-				<FieldCardsLive client:idle data={fieldCardsData} />
 			</section>
 
-			{/* Your brand, on every deck — third, after the rooms (round 2, sales review: consistency
-			     is why a team adopts Lattice). The protected heading and "You choose meaning; the engine
-			     owns the pixels." stay verbatim (audit §9); the restyle carousel shows the claim. */}
+			{/* Wednesday, 10:20 PM — the venue check, live: the slide as it renders on a conference screen,
+			     lint's verdict in plain words, and the fix. */}
 			<section class="py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
-					<SectionHead eyebrow="Your brand, on every deck" title="Every deck looks like it came from the same team — because it did.">
-						Even with a template, every slide in a slide tool is a blank canvas, so the headline font on page 4 drifts from
-						page 5 and the brand color wanders between two shades. Lattice removes the canvas. You choose meaning; the engine
-						owns the pixels.
-					</SectionHead>
-					<div class="mt-[clamp(40px,5vw,64px)] mb-6 max-w-[62ch]">
-						{/* One headline per section: the protected line above is the claim, so this opens the lead in
-						     bold instead of stacking a second heading under it (owner's score review, #3765). */}
-						<p class="m-0 text-[17px] text-foreground">
-							<strong class="font-semibold text-[var(--text-heading)]">Change one setting. Every deck follows.</strong> Set your colors and logo once, and every deck your team makes comes out on brand, light or dark. Below, one
-							quarterly review cycles through every theme: the colors change; the words, numbers and layout don’t.
-						</p>
-					</div>
-					<RestyleShowcase client:visible={{ rootMargin: '1000px' }} data={restyleData} />
-				</div>
-			</section>
-
-			{/* Say more with less — the communication thesis and the slide-jobs picker: what a deck is
-			     FOR, then one live slide per job. See 2026-10-28-home-positioning-audit.md §5. */}
-			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
-				<div class="wrap">
-					<SayMoreSection />
-					<div class="mt-[clamp(32px,4vw,56px)]">
-						<p class="m-0 mb-4 max-w-[62ch] text-[17px] leading-[1.6] text-foreground">
-							<span class="font-semibold text-[var(--text-heading)]">What does this slide need to do?</span> Choose a job to
-							see the layout built for it. This slide is live, not a picture.
-						</p>
-						{/* client:only: the shell (LiveDemos.tsx) loads the picker when it nears the
-						     viewport; the fallback holds its space until then. */}
-						<SlideJobsLive client:only="react" data={slideJobsData}>
+					<Scene
+						wide
+						line="Wednesday, 10:20 PM"
+						title="Find out tonight, not in the room."
+						body="It looked fine on your laptop. Lattice checks each slide against the screen they’ll see. Fix it tonight."
+						more={{ href: newDeckHref, label: 'Try a laptop, a TV or an auditorium' }}
+					>
+						<VenueDemoLive client:only="react" data={venueData}>
 							<div slot="fallback" class="lx-ui min-w-0" aria-hidden="true">
-								<div class="h-10 w-full rounded-lg bg-[var(--bg-alt)]"></div>
-								<div class="mt-4 aspect-video w-full max-w-[720px] rounded-xl border border-border bg-card"></div>
+								<div class="aspect-video w-full max-w-[720px] rounded-xl border border-border bg-card"></div>
 							</div>
-						</SlideJobsLive>
-					</div>
+						</VenueDemoLive>
+					</Scene>
 				</div>
 			</section>
 
-			{/* The Studio — how working in it feels, with the assistant in its Ask row. Plain
-			     background; the panel supplies its own inset bg-card. Astro owns the panel and grid;
-			     React owns the content, so the preview is a SIBLING island, not a child. Three grid
-			     children: below lg the order reads prose, preview, buttons. */}
+			{/* Thursday, 9:02 AM — the memo beside the slide it becomes. */}
+			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
+				<div class="wrap">
+					<Scene
+						wide
+						line="Thursday, 9:02 AM"
+						title="Slide two. They get it in seconds."
+						body="A paragraph makes them hunt for the point. A slide built for one idea puts it in front of them."
+						more={{ href: url('components/'), label: 'See every layout' }}
+					>
+						<MemoToSlide />
+					</Scene>
+				</div>
+			</section>
+
+			{/* Thursday, 9:40 AM — the close: the payoff, every room, one button. */}
 			<section class="py-[clamp(48px,6vw,88px)]">
-				<div class="wrap">
-					<div class="rounded-2xl border border-border bg-card p-[clamp(20px,3vw,40px)] text-card-foreground shadow-sm">
-						<div class="grid grid-cols-1 items-start gap-x-[clamp(24px,3vw,44px)] gap-y-7 lg:grid-cols-[1.05fr_1fr]">
-							<div class="min-w-0 lg:col-start-1 lg:row-start-1"><StudioCopy /></div>
-							<div class="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-								<StudioPreview client:visible={{ rootMargin: '1000px' }} data={studioData} />
-							</div>
-							<div class="min-w-0 lg:col-start-1 lg:row-start-2">
-								<StudioActions studioHref={url('studio/')} newDeckHref={url('studio/') + '?new=1'} />
-							</div>
-						</div>
-						<StudioTrust />
-					</div>
-				</div>
-			</section>
-
-			{/* Quality — what PREVENTS drift, what DETECTS a broken rule, what ASSESSES the deck, then
-			     the detecting layer at work on one slide on four screens (VenueDemo). Every name, count
-			     and warning is the engine's, read at build time (engine-facts.ts) and pinned by its test. */}
-			<section class="border-t border-border py-[clamp(48px,6vw,88px)]">
-				<div class="wrap">
-					<SectionHead eyebrow="Quality, built in" title="The standard is set before you write, and checked while you do." />
-					<QualityLayers typeSizes={typeSizeCount()} profiles={scorecard.profiles} />
-					<div class="mt-[clamp(40px,5vw,64px)] mb-5 max-w-[62ch]">
-						<h3 class="m-0 pb-2 font-[family-name:var(--font-display)] text-[clamp(22px,2.4vw,30px)] leading-[1.15] tracking-[-0.01em] text-[var(--text-heading)]">
-							The same slide, on four screens.
-						</h3>
-						<p class="m-0 text-[17px] text-foreground">
-							Choose where this five-number slide will be shown. A bigger screen needs bigger type, so Lattice sets it larger,
-							and never shrinks it back to squeeze a slide in. Watch what the checks say when the slide is too full, and
-							what the fix looks like.
-						</p>
-					</div>
-					<VenueDemoLive client:only="react" data={venueData}>
-						<div slot="fallback" class="lx-ui min-w-0" aria-hidden="true">
-							<div class="h-10 w-full rounded-lg bg-[var(--bg-alt)]"></div>
-							<div class="mt-4 aspect-video w-full max-w-[720px] rounded-xl border border-border bg-card"></div>
-						</div>
-					</VenueDemoLive>
-				</div>
-			</section>
-
-			{/* Next steps — plain with a top rule, not muted: the footer below is muted. Three doors:
-			     the Studio, a finished deck, the FAQ (redesign note §6). */}
-			<section class="border-t border-border py-[clamp(48px,6vw,88px)]">
-				<div class="wrap">
-					<SectionHead title="Where to start." />
-					<NextSteps links={nextSteps} />
-				</div>
+				<div class="wrap"><Close url={url} newDeckHref={newDeckHref} /></div>
 			</section>
 			{/* Opens any LiveFrame's slide large (its button, or a tap on the slide). Only the
 			     click listener is startup JavaScript; the dialog loads on the first click. */}
@@ -425,6 +183,7 @@ const nextSteps = nextStepsFor(url);
 		</main>
 
 		<footer class="foot">
+			<FooterDoors url={url} />
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
 					<img class="brand-logo" src={url('lattice-mark-min.svg')} alt="" width="26" height="26" />
@@ -469,7 +228,7 @@ const nextSteps = nextStepsFor(url);
 		     its first frame until the fonts are in AND most of the window is on screen, then restarts it
 		     from 0. Without this script (or with reduced motion) the sketch behaves as before: CSS only. */}
 		<script>
-			const wt = document.querySelector<HTMLElement>('.wt');
+			const wt = document.getElementById('wt-hero');
 			const win = wt?.querySelector<HTMLElement>('.wt-win');
 			if (wt && win && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
 				const seen = new Promise<void>((resolve) => {

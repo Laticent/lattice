@@ -12,13 +12,17 @@ import { expect, type Page, test } from '@playwright/test';
 // Tagged @parity: desktop, and the touch projects at 1440, 820 and 390 (playwright.config.ts).
 // The phone cue ("Expand" on the frame's button) is checked where the pointer is coarse.
 
-const FRAME_BUTTON = 'Expand the slide: Verdict grid';
+// The venue scene's first frame: the home page's one live slide (home story, #3783). Its island loads
+// its body when it nears the viewport, so the scene's headline is scrolled to first.
+const FRAME_BUTTON = 'Expand the slide: Before · one slide';
+const SCENE = 'Find out tonight, not in the room.';
 
 async function openExpanded(page: Page) {
 	await page.goto('/');
 	// The expand listener is an island hydrated at idle; a click before it hydrates opens nothing.
 	// Astro drops the island's `ssr` attribute once it has hydrated: that is the signal (#32).
 	await expect(page.locator('astro-island[component-url*="SlideExpand"]')).not.toHaveAttribute('ssr', /.*/);
+	await page.getByRole('heading', { name: SCENE }).scrollIntoViewIfNeeded();
 	const button = page.getByRole('button', { name: FRAME_BUTTON });
 	await button.scrollIntoViewIfNeeded();
 	await button.click();
@@ -63,6 +67,7 @@ test('@parity on a phone, the frame button says "Expand"', async ({ page }) => {
 	const { width } = page.viewportSize() ?? { width: 0 };
 	test.skip(!test.info().project.use.hasTouch || width > 640, 'the worded cue is for a touch phone only');
 	await page.goto('/');
+	await page.getByRole('heading', { name: SCENE }).scrollIntoViewIfNeeded();
 	const button = page.getByRole('button', { name: FRAME_BUTTON });
 	await button.scrollIntoViewIfNeeded();
 	const cue = await button.evaluate((el) => getComputedStyle(el, '::before').content);

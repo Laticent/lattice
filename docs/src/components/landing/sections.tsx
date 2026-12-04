@@ -1,18 +1,18 @@
 import { ArrowRight } from 'lucide-react';
 import type * as React from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { AGENT_ENTRY } from '@/lib/discovery.mjs';
-import { librariesNav } from '@/lib/nav.mjs';
-import { slideFrameStyle } from '@/lib/slide-frame';
-import { LiveFrame } from './LiveFrame';
+import { WaterfallSlide } from './HeroWalkthrough';
 
 // Static marketing sections — rendered to HTML server-side (NO client:
 // directive → zero JS). They use the bridged shadcn token utilities (bg-card,
 // text-foreground, text-muted-foreground, border, text-primary…), so a palette
-// or light/dark switch on <html> re-themes them for free. The interactive bits
-// (the restyle carousel, the journey slides, the expand dialog) are separate
-// React islands that DO hydrate.
+// or light/dark switch on <html> re-themes them for free. The one interactive bit
+// (the venue demo and its expand dialog) is a separate island that DOES hydrate.
+//
+// The page tells one deck's week (engineering/decisions/2026-12-04-home-story-plan.md, round 4):
+// the hero on Wednesday night, three scenes (9:40 PM, 10:20 PM, Thursday 9:02 AM), then the close
+// at 9:40 AM. Each scene is a clock line, one headline, one short paragraph and one picture.
 //
 // Copy contract: marketing surfaces say "layout"; reference docs say
 // "component". Code-styled names (`big-number`) appear only where the copy
@@ -51,502 +51,366 @@ export function SectionHead({
 	);
 }
 
-// ── "Say more with less" ────────────────────────────────────────────────────
-// The communication thesis, in words, directly under the hero that SHOWS it: the
-// memo-to-waterfall before/after moved up into the hero in the third scoring
-// round, so this band states the idea and its three beats and does not repeat the
-// demonstration. See engineering/decisions/2026-10-28-home-positioning-audit.md §5, §15.
-// Under it, the SlideJobs island shows the vocabulary grouped by the job a slide does
-// (compare, explain, quantify, sequence, teach, decide), one live slide at a time.
-const SAY_MORE_BEATS: { lead: string; body: string }[] = [
-	{
-		lead: 'One idea per slide.',
-		body: 'Each idea gets a layout built for it, and Lattice warns you when a slide runs long.',
-	},
-	{
-		lead: 'Show it instead of saying it.',
-		body: 'Pick a funnel, a timeline or a map, and Lattice draws your list as one. No drawing tool.',
-	},
-	{
-		lead: 'Spend the hour on the argument.',
-		body: 'The design is finished before you start, so the time goes into what you are saying.',
-	},
-];
+// ── A scene ─────────────────────────────────────────────────────────────────
+// The clock line, the headline, one paragraph, the picture, and (optionally) one quiet link to
+// the rest. `wide` stacks the picture under the words; otherwise they sit side by side at lg.
+// The h2 matches SectionHead's.
+const H2 =
+	'm-0 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]';
 
-export function SayMoreSection() {
+export function Scene({
+	line,
+	title,
+	body,
+	wide,
+	more,
+	children,
+}: {
+	line: string;
+	title: string;
+	body: string;
+	wide?: boolean;
+	more?: { href: string; label: string };
+	children: React.ReactNode;
+}) {
 	return (
-		<div className="lx-ui grid grid-cols-1 items-start gap-x-[clamp(24px,3vw,44px)] gap-y-8 lg:grid-cols-[1fr_1.05fr]">
-			<div className="min-w-0">
-				<div className="mb-3">
-					<Eyebrow>Say more with less</Eyebrow>
-				</div>
-				<h2 className="m-0 pb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
-					People decide in seconds. Give them a slide, not a paragraph.
-				</h2>
-				<p className="m-0 text-[17px] leading-[1.6] text-foreground">
-					A deck has one job: to move what you know into the heads of the people who decide. A paragraph makes them hunt
-					for the point; a slide built for one idea puts it in front of them.
-				</p>
-			</div>
-			<dl className="m-0 flex min-w-0 flex-col gap-4 lg:pt-10">
-				{SAY_MORE_BEATS.map((b) => (
-					<div key={b.lead}>
-						<dt className="text-[17px] font-semibold text-[var(--text-heading)]">{b.lead}</dt>
-						<dd className="m-0 text-[15.5px] leading-[1.55] text-foreground">{b.body}</dd>
-					</div>
-				))}
-			</dl>
+		<div className={wide ? 'st-scene st-wide lx-ui' : 'st-scene lx-ui'}>
+			<p className="st-line">{line}</p>
+			<h2 className={H2}>{title}</h2>
+			<p className="st-body">{body}</p>
+			<div className="st-pic">{children}</div>
+			{more && (
+				<a className="st-more" href={more.href}>
+					{more.label} <ArrowRight aria-hidden="true" className="ico-arrow" />
+				</a>
+			)}
 		</div>
 	);
 }
 
-// ── "Who's in the room?" — pick your journey ───────────────────────────────
-// The audience by the ROOM a deck is for, not the author's job title (positioning audit §6),
-// as a chooser right under the hero (#3763: "let visitors pick their journey"; redesign note
-// §4). Six rooms plus "I build with code", which sits apart because a developer is not the
-// audience in the room.
-//
-// Zero JS: seven radios and seven panels, server-rendered; landing.css shows the panel whose
-// radio is checked (`:has()`), and every panel shows, in order, where `:has()` is missing.
-// A room panel names its room, who presents there and the outcome, holds the room's live slide
-// (a `data-live-card` host that FieldCardsLive fills once the panel is shown), what to ask the
-// Studio's chat there, and two doors. Every ask maps to a chat tool that ships
-// (design/skills/studio.md §What the chat can do). The links go to the Studio, where the chat
-// lives, not the Playground, which has none.
-//
-// Repeated parts use the plain classes in landing.css, not Tailwind strings, because seven
-// panels repeat every utility and the home page's raw HTML has a hard ceiling
-// (docs/route-budget.json).
-
-type Room = {
-	live: string;
-	choice: string;
-	/** The layout's plain name, for the frame's caption bar. */
-	layoutName: string;
-	room: string;
-	who: string;
-	outcome: string;
-	body: React.ReactNode;
-	ask: string;
-	deck: { label: string; path: string };
+// ── Drift picture ───────────────────────────────────────────────────────────
+// The blank-canvas problem SHOWN, not described: four slides four people made on
+// blank canvases, beside the same four slides from one Lattice palette. Both scoring
+// reviewers in the third round found the contrast with blank-canvas tools told in
+// prose only, and the 2026-11 polish pass found the first drawing too polite: both
+// rows read as the same beige cards. So the drifted row now drifts the way real
+// decks do, loud enough to see in a second: the title face, size and alignment, the
+// brand color (a second hue, a washed-out tint), the rule's weight and edge, the
+// logo's corner, the background, and the page number all wander. The aligned row
+// holds every one of them still.
+// An illustration, drawn in CSS from the page's own tokens so it follows the palette
+// and light/dark like everything else; no hex (HARD RULE #3's spirit on a docs
+// surface), no typed glyphs (#29): the logo is a drawn diamond.
+type Corner = 'tl' | 'tr' | 'bl' | 'br' | 'none';
+type MiniSlide = {
+	title: string;
+	/** The page number, so the row reads as one deck: pages 4 to 7. */
+	page: number;
+	font: string;
+	size: string;
+	align: 'left' | 'center' | 'right';
+	weight: string;
+	upper?: boolean;
+	/** The brand rule: its color, which edge it sits on, and how thick it is. */
+	rule: { color: string; edge: 'top' | 'left' | 'bottom' | 'none'; px: number };
+	bg: string;
+	/** The color the body marks are drawn in. */
+	ink: string;
+	body: 'chart' | 'list';
+	bodyAlign: 'start' | 'center';
+	logo: Corner;
+	logoPx: number;
+	pageAt: Corner;
 };
 
-
-const ROOMS: Room[] = [
+// Two of the wrong colors are the palette's own second and fifth chart hues, so the
+// drift is a different hue in every palette, never one fixed off-brand color.
+const DRIFTED: MiniSlide[] = [
 	{
-		live: 'boardroom',
-		choice: 'Board and investors',
-		layoutName: 'Verdict grid',
-		room: 'The boardroom',
-		who: 'Executives, finance, founders',
-		outcome: 'The board reads the decision, not the decoration.',
-		body: 'Score the options, name the call, explain the change: each has its own layout, and every page of the board pack matches.',
-		ask: 'Turn this paragraph into the decision slide.',
-		deck: { label: 'a full board update', path: 'corporate/board-update' },
+		title: 'Q3 revenue',
+		page: 4,
+		font: 'var(--font-display)',
+		size: '15px',
+		align: 'left',
+		weight: '700',
+		rule: { color: 'var(--accent)', edge: 'top', px: 3 },
+		bg: 'var(--bg)',
+		ink: 'var(--accent)',
+		body: 'chart',
+		bodyAlign: 'start',
+		logo: 'tr',
+		logoPx: 9,
+		pageAt: 'br',
 	},
 	{
-		live: 'pitch',
-		choice: 'Clients',
-		layoutName: 'Funnel',
-		room: 'The pitch',
-		who: 'Sales and marketing teams',
-		outcome: 'Every rep sends a deck that looks like the brand.',
-		body: 'Show where the pipeline leaks, then your pricing, customers and quotes. Any deck exports to PowerPoint with text you can edit.',
-		ask: 'Tighten every slide to one idea.',
-		deck: { label: 'a full sales deck', path: 'corporate/sales-deck' },
+		title: 'Pipeline update',
+		page: 5,
+		font: 'var(--font-body)',
+		size: '10.5px',
+		align: 'center',
+		weight: '600',
+		upper: true,
+		rule: { color: 'var(--chart-cat2)', edge: 'top', px: 8 },
+		bg: 'var(--bg-alt)',
+		ink: 'var(--chart-cat2)',
+		body: 'chart',
+		bodyAlign: 'center',
+		logo: 'bl',
+		logoPx: 13,
+		pageAt: 'none',
 	},
 	{
-		live: 'briefing',
-		choice: 'Public sector',
-		layoutName: 'Policy recommendation',
-		room: 'The briefing',
-		who: 'Government and the public sector',
-		outcome: 'Members see the recommendation and its evidence in one view.',
-		body: 'A recommendation with its evidence cited, a regulatory update, a risk matrix. Every layout meets WCAG AA contrast, and the engine runs offline on your own machine.',
-		ask: 'Check every slide before the committee sees it.',
-		deck: { label: 'a full policy briefing', path: 'government-public/policy-briefing' },
+		title: 'Hiring Plan',
+		page: 6,
+		font: 'ui-serif, Georgia, serif',
+		size: '18px',
+		align: 'left',
+		weight: '400',
+		rule: { color: 'var(--chart-cat5)', edge: 'left', px: 5 },
+		bg: 'var(--accent-soft)',
+		ink: 'var(--text-muted)',
+		body: 'list',
+		bodyAlign: 'start',
+		logo: 'tl',
+		logoPx: 7,
+		pageAt: 'bl',
 	},
 	{
-		live: 'lecture',
-		choice: 'Students',
-		layoutName: 'Math',
-		room: 'The lecture hall',
-		who: 'Faculty, researchers, students',
-		outcome: 'Students follow the argument one step at a time.',
-		body: 'Math notation, plots, diagrams and a glossary. Free and open source, so each lecture is yours to keep, share and reuse next term.',
-		ask: 'Split this proof into steps, one per slide.',
-		deck: { label: 'a full lecture', path: 'academic/lecture' },
-	},
-	{
-		live: 'mission',
-		choice: 'Donors',
-		layoutName: 'Stats',
-		room: 'The mission',
-		who: 'Nonprofits and foundations',
-		outcome: 'Donors see what their gift did.',
-		body: 'Impact numbers, a map of the places you serve, and the people who do the work. It’s free, so the donor report looks professional without a design budget.',
-		ask: 'Make these numbers a chart.',
-		deck: { label: 'a full annual impact report', path: 'nonprofit/impact-annual-report' },
-	},
-	{
-		live: 'review',
-		choice: 'Specialists',
-		layoutName: 'Gantt chart',
-		room: 'The review',
-		who: 'Engineers, lawyers, analysts, project leads',
-		outcome: 'The team sees the plan, the risk and the code on one page.',
-		body: '', // filled in Journeys with the live layout count
-		ask: 'Find every ‘Q3’ and make it ‘Q4’.',
-		deck: { label: 'a full project status review', path: 'general-team/project-status' },
+		title: 'risks & next steps',
+		page: 7,
+		font: 'ui-monospace, monospace',
+		size: '11.5px',
+		align: 'right',
+		weight: '500',
+		rule: { color: 'color-mix(in srgb, var(--accent) 35%, var(--bg))', edge: 'bottom', px: 2 },
+		bg: 'var(--bg)',
+		ink: 'color-mix(in srgb, var(--accent) 45%, var(--bg))',
+		body: 'list',
+		bodyAlign: 'center',
+		logo: 'none',
+		logoPx: 0,
+		pageAt: 'tr',
 	},
 ];
+const ALIGNED: MiniSlide[] = DRIFTED.map((m, i) => ({
+	...m,
+	title: ['Q3 revenue', 'Pipeline update', 'Hiring plan', 'Risks and next steps'][i],
+	font: 'var(--font-display)',
+	size: '14px',
+	align: 'left',
+	weight: '700',
+	upper: false,
+	rule: { color: 'var(--accent)', edge: 'top', px: 3 },
+	bg: 'var(--bg)',
+	ink: 'var(--accent)',
+	bodyAlign: 'start',
+	logo: 'tr',
+	logoPx: 9,
+	pageAt: 'br',
+}));
 
-/** The expanded slide's title per room key, for FieldCardsLive (index.astro passes it in). */
-export const ROOM_EXPAND_TITLES: Record<string, string> = Object.fromEntries(
-	ROOMS.map((r) => [r.live, `${r.room} · ${r.layoutName}`]),
-);
+// The chart's four bar heights, as a share of the body box. The same data on both
+// rows: only the drawing drifts, never the numbers.
+const MINI_BARS = [38, 56, 47, 82];
 
-const CODE = 'code';
-
-function JourneyLinks({ links }: { links: { href: string; label: string; external?: boolean }[] }) {
+function MiniBody({ m }: { m: MiniSlide }) {
+	if (m.body === 'chart') {
+		return (
+			<span aria-hidden="true" className="drift-chart" data-align={m.bodyAlign}>
+				{MINI_BARS.map((h, i) => (
+					<span
+						key={h}
+						className="drift-col"
+						// The last bar is the one the title is about, so it carries the full ink;
+						// the others are a tint of it, as a real chart slide would draw them.
+						style={{
+							height: `${h}%`,
+							background: i === MINI_BARS.length - 1 ? m.ink : `color-mix(in srgb, ${m.ink} 45%, transparent)`,
+						}}
+					/>
+				))}
+			</span>
+		);
+	}
 	return (
-		<div className="room-links">
-			{links.map((l) => (
-				<a
-					key={l.href}
-					className="room-link"
-					href={l.href}
-					{...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
-				>
-					{l.label} <ArrowRight aria-hidden="true" className="ico-arrow" />
-				</a>
+		<span aria-hidden="true" className="drift-list" data-align={m.bodyAlign}>
+			{[72, 58, 64].map((w) => (
+				<span key={w} className="drift-item">
+					<span className="drift-dot" style={{ background: m.ink }} />
+					<span className="drift-line" style={{ width: `${w}%` }} />
+				</span>
 			))}
-		</div>
+		</span>
 	);
 }
 
-export function Journeys({
-	url,
-	layoutCount,
-	outputExceptionVersion,
-	codeHtml,
-}: { url: (p: string) => string; layoutCount: number; outputExceptionVersion: string; codeHtml: string }) {
-	const rooms = ROOMS.map((r) =>
-		r.live === 'review'
-			? {
-					...r,
-					body: `Project timelines, flowcharts, code changes, stacked legal clauses and radar charts, each drawn the way its field expects. ${layoutCount} layouts in all.`,
-				}
-			: r,
-	);
+// Each row is introduced before it is shown: its label, then one line naming what to
+// look at, then the pictures (owner, 2026-11-28: "introduce, then look at the row").
+function MiniSlideRow({ slides, label, caption }: { slides: MiniSlide[]; label: string; caption: string }) {
 	return (
-		<div className="journeys lx-ui">
-			<fieldset className="journey-picker">
-				<legend className="sr-only">Who’s in the room? Your choice changes the example below.</legend>
-				{[...rooms.map((r) => ({ key: r.live, label: r.choice })), { key: CODE, label: 'I build with code' }].map(
-					(c, i) => (
-						<span key={c.key} className="journey-option" data-code={c.key === CODE ? '' : undefined}>
-							<input
-								type="radio"
-								name="journey"
-								id={`journey-${c.key}`}
-								value={c.key}
-								defaultChecked={i === 0}
-								className="journey-input sr-only"
+		<div className="min-w-0">
+			<p className="m-0 mb-1 font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+				{label}
+			</p>
+			<p className="m-0 mb-3 text-[14px] text-foreground">{caption}</p>
+			<ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 sm:grid-cols-4">
+				{slides.map((m) => (
+					<li key={m.page} className="drift-mini" style={{ background: m.bg }} data-rule={m.rule.edge}>
+						{m.rule.edge !== 'none' && (
+							<span
+								aria-hidden="true"
+								className="drift-rule"
+								data-edge={m.rule.edge}
+								style={{ background: m.rule.color, ['--drift-rule' as string]: `${m.rule.px}px` }}
 							/>
-							<label htmlFor={`journey-${c.key}`} className="journey-choice">
-								{c.label}
-							</label>
+						)}
+						{m.logo !== 'none' && (
+							<span
+								aria-hidden="true"
+								className="drift-logo"
+								data-at={m.logo}
+								style={{ ['--drift-logo' as string]: `${m.logoPx}px` }}
+							/>
+						)}
+						<span
+							className="drift-title"
+							style={{
+								fontFamily: m.font,
+								fontSize: m.size,
+								fontWeight: m.weight,
+								textAlign: m.align,
+								textTransform: m.upper ? 'uppercase' : undefined,
+							}}
+						>
+							{m.title}
 						</span>
-					),
-				)}
-			</fieldset>
-			{rooms.map((r) => (
-				<div key={r.live} className="journey-panel" data-journey={r.live}>
-					<div className="journey-head">
-						<h3 className="room-title">{r.room}</h3>
-						<p className="room-who">{r.who}</p>
-						<p className="journey-outcome">{r.outcome}</p>
-					</div>
-					{/* Live-preview host — filled by FieldCardsLive (data-live-card), which also
-					    registers it for expanding. A slide frame (docs/src/lib/slide-frame.ts): it
-					    never shapes the slide. */}
-					<LiveFrame className="journey-slide" title={r.layoutName} expandId={`room-${r.live}`}>
-						<div
-							className="live-host relative aspect-video overflow-hidden"
-							data-slide-frame
-							style={slideFrameStyle('tile')}
-							data-live-card={r.live}
-							role="img"
-							aria-label={`A sample slide for ${r.room.toLowerCase()}`}
-						/>
-					</LiveFrame>
-					<div className="journey-rest">
-						<p className="journey-body">{r.body}</p>
-						<JourneyLinks
-							links={[
-								{ href: `${url('studio/')}?new=1`, label: 'Start a deck in the Studio' },
-								{ href: url(`examples/${r.deck.path.split('/').pop()}.pdf`), label: `See ${r.deck.label} (PDF)`, external: true },
-							]}
-						/>
-						{/* The assistant is the second point (owner, round 2): a small line under the
-						    doors, not a bubble before them. */}
-						<p className="journey-ask">
-							Ask the assistant: <q>{r.ask}</q>
-						</p>
-					</div>
-				</div>
-			))}
-			{/* The developer journey. It holds what the home page's main scroll no longer says
-			    (#3763: no Markdown, no install talk): the protected line "A text file in, a polished
-			    PDF out" (audit §9; it headed the hero until the owner's D1), the Markdown text
-			    behind the hero's slide, the open formats and libraries, the licenses, and the agent
-			    entry that the discovery gate requires on this page (home-agent-entry.mjs). */}
-			<div className="journey-panel" data-journey={CODE}>
-				<div className="journey-head">
-					<h3 className="room-title">I build with code</h3>
-					<p className="room-who">A text file in, a polished PDF out</p>
-					<p className="journey-outcome">The same engine from the command line, your editor, or your own app.</p>
-				</div>
-				{/* The source in the same frame as every slide on the page (owner, #3765: a bare block on a
-				    dark page blended in beside framed slides). No expand: the text is already full size. */}
-				<figure className="journey-slide journey-code live-frame">
-					<figcaption className="live-frame-bar">
-						<span className="live-frame-title">The slide at the top, as text</span>
-						<span className="live-frame-meta">Markdown</span>
-					</figcaption>
-					<div className="live-frame-body">
-						<pre>
-							{/* Pre-highlighted server-side in index.astro; spans carry .ln-* classes. */}
-							<code
-								// biome-ignore lint/security/noDangerouslySetInnerHtml: source is escaped + highlighted server-side in index.astro.
-								dangerouslySetInnerHTML={{ __html: codeHtml }}
-							/>
-						</pre>
-					</div>
-				</figure>
-				<div className="journey-rest">
-					<p className="journey-body">
-						Write Markdown and render a PDF, PowerPoint, PNG or web page with one command, on your laptop or in CI.
-					</p>
-					<p className="journey-body">
-						Open specs and licenses: the deck format, the checks’ findings and narration timing are{' '}
-						<a href={url('spec/lfm/')}>published</a> under CC-BY-4.0. The engine is{' '}
-						<a href={url('libraries/')}>{librariesNav(url).length} framework-free libraries</a> under AGPL-3.0-only, and
-						the <a href="https://github.com/Laticent/lattice/blob/main/LICENSE-EXCEPTIONS">Lattice Output Exception {outputExceptionVersion}</a>{' '}
-						lets you share the decks you render on terms of your choice. Coming from Marp or Slidev? You keep Markdown
-						and gain {layoutCount} named layouts and checks that know them.
-					</p>
-					<p className="journey-ask">
-						Ask your own AI agent: <q>Write a deck from this README.</q>
-					</p>
-					<div className="room-links">
-						<a className="room-link" href={url(AGENT_ENTRY.slice(1))} data-agent-entry="">
-							Instructions for your agent <ArrowRight aria-hidden="true" className="ico-arrow" />
-						</a>
-						<a className="room-link" href={url('getting-started/')}>
-							Get started with the command line <ArrowRight aria-hidden="true" className="ico-arrow" />
-						</a>
-						<a className="room-link" href={url('comparison/#vs-marp')}>
-							How Lattice compares <ArrowRight aria-hidden="true" className="ico-arrow" />
-						</a>
-					</div>
-				</div>
-			</div>
+						<MiniBody m={m} />
+						{m.pageAt !== 'none' && (
+							<span aria-hidden="true" className="drift-page" data-at={m.pageAt}>
+								{m.page}
+							</span>
+						)}
+					</li>
+				))}
+			</ul>
 		</div>
 	);
 }
 
-// ── Quality, in three layers ────────────────────────────────────────────────
-// What keeps a deck on standard, told as three layers that each do a different job
-// (owner's next-round brief, item 4), so no layer is credited with another's work:
-//   PREVENTS — the type scale and the theme: no slide can pick its own size or color.
-//   DETECTS  — the linter: an author can still break a rule, and it names which.
-//   ASSESSES — the Studio's Deck read: Craft (Structure, Writing craft, Contract) and
-//              Style (Brevity, Framing, Data, Pacing) against the deck's profile.
-// Every name and count is the engine's, read at build time (engine-facts.ts) and pinned
-// by engine-facts.test.ts: never an invented category like "Visual consistency: Passed".
-// "Contract" is glossed in place because it is the Studio's own label, and the reader
-// here owns how a company presents, not how a linter works. The VenueDemo island under
-// these cards is the DETECTS layer at work on a real slide.
-export function QualityLayers({
-	typeSizes,
-	profiles,
-}: { typeSizes: number; profiles: string[] }) {
-	// "general, teaching or mission": a deck is one kind, so "or", and no serial comma (the page's style).
-	const kinds = profiles.length < 2 ? profiles.join('') : `${profiles.slice(0, -1).join(', ')} or ${profiles[profiles.length - 1]}`;
-	const layers: { step: string; title: string; body: React.ReactNode }[] = [
-		{
-			step: 'Prevents',
-			title: 'The look cannot drift.',
-			body: `Type comes in ${typeSizes} fixed sizes, and every color comes from your theme.`,
-		},
-		{
-			step: 'Detects',
-			title: 'Lattice flags a problem slide before anyone sees it.',
-			body: 'It names the problem and the fix: a slide too full for the room, or a layout given the wrong content.',
-		},
-		{
-			step: 'Assesses',
-			title: 'The Studio scores how the deck reads.',
-			body: `It grades structure, writing, brevity, framing, data and pacing against the kind of deck it is (${kinds.toLowerCase()}).`,
-		},
-	];
+export function DriftDemo() {
 	return (
-		// biome-ignore lint/a11y/noRedundantRoles: list-style:none makes WebKit drop the implicit list role — the explicit role restores the list for VoiceOver.
-		<ol role="list" className="m-0 grid list-none grid-cols-1 gap-[18px] p-0 md:grid-cols-3">
-			{layers.map((l) => (
-				<li key={l.step} className="min-w-0">
-					<Card className="h-full gap-0 py-0">
-						<CardContent className="px-6 py-[22px]">
-							<p className="m-0 mb-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-primary">
-								{l.step}
-							</p>
-							<h3 className="m-0 pb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-[var(--text-heading)]">
-								{l.title}
-							</h3>
-							<p className="m-0 text-[15px] leading-[1.55] text-foreground">{l.body}</p>
-						</CardContent>
-					</Card>
-				</li>
-			))}
-		</ol>
+		<figure
+			className="lx-ui m-0 flex flex-col gap-7 rounded-xl border border-border bg-muted p-[clamp(16px,2.5vw,28px)]"
+			aria-label="An illustration: the same four slides made on blank canvases, then in Lattice"
+		>
+			<MiniSlideRow
+				slides={DRIFTED}
+				label="Four people, four blank canvases"
+				caption="Each author picks the title font, the brand color, the logo's corner and the page number, so no two slides match."
+			/>
+			<MiniSlideRow
+				slides={ALIGNED}
+				label="The same four slides, made in Lattice"
+				caption="Your palette, your logo, your layouts: Lattice applies them the same way on every slide, whoever writes it."
+			/>
+		</figure>
 	);
 }
 
-// ── The Studio section ──────────────────────────────────────────────────────
-// Where the visitor sees how working in the Studio feels, right after they picked their room
-// (redesign note §5). Three rows, never four: a phone pays for every row (owner pick, PR 2964
-// D2). The Ask row is the page's one plain account of the AI: it drafts and fixes on the
-// author's own account or an on-device model, Review mode (the default) holds each change for
-// Apply, any change can be undone, and Lattice itself never picks a layout. That last line
-// does the job the "Bring your own model" eyebrow did before it left with its section, bounded
-// as the owner set it (2026-11-28, "copy 1": the same text and palette give the same design).
-//
-// These exports are ALL server-rendered, zero JS. `index.astro` owns the panel and the grid,
-// and places `StudioCopy`, the `StudioPreview` island and `StudioActions` into it as siblings:
-// a `client:` island passed as `children` to a server-rendered React component throws during
-// SSR. See engineering/decisions/2026-07-30-landing-studio-promotion.md §3.2.
-const STUDIO_ROWS: { label: string; body: React.ReactNode }[] = [
-	{
-		label: 'Write and check',
-		// The checks are the ones the command line runs (coach-core.ts runs lintCore + reviewCore);
-		// the editor underlines each finding where the fix goes.
-		body: 'Write like a document, beside a live preview of the finished slide. Lattice names each problem and underlines where to fix it. Share a link and edit together, up to four people at once.',
-	},
-	{
-		label: 'Ask',
-		// Each verb is a chat tool that ships (design/skills/studio.md §What the chat can do):
-		// edit_slides, replace_text, check_deck. Review is the default mode; Auto applies at once
-		// and History undoes it, so the row says "undo", never "nothing changes without you".
-		body: 'The assistant drafts, tightens and checks, with your own AI account or a model on your device. By default each change waits for you to apply it, and any change can be undone. Lattice still does the design, and everything works with the assistant off.',
-	},
-	{
-		label: 'Present and share',
-		body: 'Your notes and next slide on your screen, the deck on theirs. Export a PDF, a PowerPoint or a single web page that works offline.',
-	},
+
+// ── Thursday, 9:02 AM: the memo beside the slide it becomes ──────────────────
+// The memo a decision-maker skims past (it was the hero's "before" until #3765), beside the
+// hero's own waterfall at rest: the same six numbers, so the pair is one story, not two.
+export function MemoToSlide() {
+	return (
+		<div className="st-pair">
+			<figure className="m-0 rounded-xl border border-border bg-card px-4 py-3 text-card-foreground">
+				<figcaption className="mb-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+					Before · the memo
+				</figcaption>
+				<p className="m-0 text-[13.5px] leading-[1.55] text-muted-foreground">
+					Revenue grew from $12.0M last year to $14.6M. New customers added $3.1M and price increases $0.8M, partly
+					offset by churn, which cost $1.2M, and currency, a further $0.1M. In short, growth came mainly from new
+					customers, and churn is now the largest drag.
+				</p>
+			</figure>
+			<figure className="wt wt-still m-0" aria-label="After: the same numbers as one waterfall slide">
+				<div className="wt-win" aria-hidden="true">
+					<div className="wt-bar">
+						<b>After · one slide</b>
+					</div>
+					<div className="wt-body">
+						<div className="wt-pv">
+							<WaterfallSlide />
+						</div>
+					</div>
+				</div>
+			</figure>
+		</div>
+	);
+}
+
+// ── The close: Thursday, 9:40 AM ──────────────────────────────────────────────
+// The payoff, then the turn to every room (the board is the example, not the audience), three
+// finished decks, one button. The decks are the exemplars sync-portal.mjs stages at /examples/.
+export const CLOSE_DECKS: [string, string][] = [
+	['sales-deck', 'a sales deck'],
+	['lecture', 'a lecture'],
+	['impact-annual-report', 'an impact report'],
 ];
 
-// The section's prose: eyebrow, headline, lead, and the three capability rows.
-//
-// Astro owns the panel and the grid around it (so the live preview can sit
-// beside this as a SIBLING island — a `client:` island nested inside a
-// server-rendered React component's children is not a shape Astro supports),
-// exactly as the hero already splits HeroCopy / HeroPreview.
-//
-// The CTAs are deliberately NOT here — they are their own grid child
-// (`StudioActions`) so that when the grid stacks below `lg`, the button lands
-// directly under the preview rather than above it. The impulse to open the
-// Studio peaks the moment the visitor has seen the slide; a scroll between the
-// proof and the button spends that impulse.
-export function StudioCopy() {
+export function Close({ url, newDeckHref }: { url: (p: string) => string; newDeckHref: string }) {
 	return (
-		<div className="lx-ui min-w-0">
-			<div className="mb-3">
-						{/* The same six words as nav.mjs's Studio `desc`, so a visitor who
-						    opened the mobile menu and a visitor who scrolled learn one phrase. */}
-						<Eyebrow>Write, review, present — in the browser</Eyebrow>
-					</div>
-					{/* Reader-facing, like every other H2 on this page ("Your field already
-					    has a notation", "Change one line. Restyle the whole deck."). An
-					    earlier draft read "The Studio puts the engine in a window." — the
-					    only H2 whose subject AND object were both Lattice internals, and
-					    "puts X in a window" is developer idiom for wrapping a library in a
-					    GUI. The engine-subordination that answers "yet another web slide
-					    app" is carried by the lead below, where it belongs. */}
-					<h2 className="m-0 pb-3.5 font-[family-name:var(--font-display)] text-[clamp(28px,3.4vw,42px)] leading-[1.08] tracking-[-0.02em] text-[var(--text-heading)]">
-						The same deck, without installing anything.
-					</h2>
-					{/* No "renderer" — the page already owns one word for this and it is
-					    "engine"; a second name one line under the H2 reads as a second
-					    thing. No second "command line" either (the Review row carries it).
-					    And not "a deck library": the Studio's Library holds themes,
-					    components and finishes — decks live in the workspace, so the old
-					    wording named a real surface that holds something else. */}
-					<p className="m-0 mb-6 max-w-[46ch] text-[17px] leading-[1.6] text-foreground">
-						The Studio runs the same engine that makes the PDF. Decks save in this browser; export a copy any time.
-					</p>
-
-					{/* Three beats, in the plain voice of the hero lead.
-					    Three rather than four: mobile pays for every row. */}
-					<dl className="m-0 flex flex-col gap-3">
-						{STUDIO_ROWS.map((r) => (
-							<div key={r.label} className="flex flex-col gap-0.5 sm:flex-row sm:gap-2.5">
-								<dt className="flex-none text-[15px] font-semibold text-[var(--text-heading)] sm:w-[8.5rem]">
-									{r.label}
-								</dt>
-								<dd className="m-0 text-[15px] leading-[1.5] text-foreground">{r.body}</dd>
-							</div>
-						))}
-					</dl>
-
-		</div>
-	);
-}
-
-// The section's CTAs — its own grid child so the stacked (< lg) order puts the
-// button immediately under the live preview. See StudioCopy's note.
-export function StudioActions({ studioHref, newDeckHref }: { studioHref: string; newDeckHref: string }) {
-	return (
-		<div className="lx-ui flex flex-wrap items-center gap-x-5 gap-y-3">
-			<Button asChild size="lg" className="max-sm:w-full">
-				<a href={studioHref}>
-					Open the Studio <ArrowRight aria-hidden="true" />
+		<div className="st-closebox lx-ui">
+			<p className="st-line">Thursday, 9:40 AM</p>
+			<h2 className={H2}>
+				<span className="block">You know what to say.</span> <span className="block">Now show them.</span>
+			</h2>
+			<p className="text-[17px] leading-[1.6] text-foreground">You look up. They’re already with you.</p>
+			<p className="st-every">Every room is the boardroom.</p>
+			<p className="st-rooms">
+				Pitching clients, teaching, raising money? See a finished deck for your room:{' '}
+				{CLOSE_DECKS.map(([file, label], i) => (
+					<span key={file}>
+						<a href={url(`examples/${file}.pdf`)} target="_blank" rel="noopener">
+							{label}
+						</a>
+						{i < CLOSE_DECKS.length - 1 ? ', ' : '.'}
+					</span>
+				))}
+			</p>
+			<Button asChild size="lg">
+				<a href={newDeckHref}>
+					Start a deck, free <ArrowRight aria-hidden="true" />
 				</a>
 			</Button>
-			{/* py-2 inline-block keeps this tap target ≥44px on a phone. */}
-			<a
-				className="inline-block py-2 text-[14px] font-semibold text-primary hover:underline focus-visible:underline"
-				href={newDeckHref}
-			>
-				{/* "a new deck", not "a blank deck": `?new=1` seeds a title slide
-				    (studio-store `newDeckSource`), so "blank" promised something the
-				    click does not deliver. */}
-				Or start a new deck <ArrowRight aria-hidden="true" className="inline size-3.5" />
-			</a>
+			<p className="text-[13px] text-muted-foreground">Free and open source. Nothing to install.</p>
 		</div>
 	);
 }
 
-// The section's trust footer, under the panel's rows and actions.
-//
-// It deliberately carries NO eyebrow and does not name the nav's `Preview`
-// badge. An earlier draft opened with "Why the nav says Preview" and "The Studio
-// is still growing" — which is the move the 2026-07-02 review already killed for
-// the Marp disclaimer on getting-started: it answers a question no newcomer
-// asked and plants a doubt they did not have, at headline weight. It also had no
-// gate tying it to `nav.mjs`'s badge, so the day the badge is dropped the
-// homepage would have quietly started lying. The payload below does all of the
-// trust work with none of the doubt, and stays true whatever the nav says.
-export function StudioTrust() {
+// ── Footer doors ──────────────────────────────────────────────────────────────
+// What the main scroll no longer answers in passing: three FAQ answers, the developer door (the
+// command line, the comparison, and the agent entry the discovery gate requires on this page,
+// home-agent-entry.mjs), and the Laticent waitlist.
+export function FooterDoors({ url }: { url: (p: string) => string }) {
 	return (
-		<div className="lx-ui mt-6 max-w-[62ch]">
-			{/* "One click saves a copy" — the whole-workspace backup genuinely is one
-			    click; an export is two (open Share, pick a format), so the earlier
-			    "everything you write exports … in one click" overstated it. */}
-			<p className="m-0 text-[15px] leading-[1.55] text-foreground">
-				Your work is yours: export any deck, or save a copy of everything you’ve written, in one click.
+		<div className="wrap st-footdoors lx-ui">
+			<p className="st-quiet">
+				<span>Before you start:</span>
+				<a href={url('faq/#where-are-my-decks-kept')}>Where your decks are kept</a>
+				<a href={url('faq/#can-i-bring-in-a-powerpoint-or-a-pdf')}>Bringing in PowerPoint</a>
+				<a href={url('faq/#what-does-the-ai-do-and-what-cant-it-do')}>What the assistant can touch</a>
 			</p>
+			<p className="st-quiet">
+				<span>Building with code:</span>
+				<a href={url(AGENT_ENTRY.slice(1))} data-agent-entry="">
+					Instructions for your agent
+				</a>
+				<a href={url('getting-started/')}>The command line</a>
+				<a href={url('comparison/#vs-marp')}>How Lattice compares</a>
+			</p>
+			<WaitlistForm />
 		</div>
 	);
 }
@@ -563,7 +427,7 @@ export function WaitlistForm() {
 			method="post"
 			target="_blank"
 			rel="noopener"
-			className="mt-4 border-t border-border pt-4"
+			className="st-form"
 		>
 			<p className="m-0 mb-2 text-[13.5px] text-foreground">
 				Get an email when <span className="font-semibold text-[var(--text-heading)]">Laticent</span>, the desktop app,
@@ -595,77 +459,3 @@ export function WaitlistForm() {
 	);
 }
 
-// ── Next-step cards ─────────────────────────────────────────────────────────
-// Three doors (redesign note §6): the Studio, a finished deck, and the FAQ, where the
-// questions the home page no longer answers in passing now live (storage, exports, the AI,
-// licenses). The developer door is the "I build with code" journey near the top; the layouts
-// show in "Say more with less". The Laticent waitlist rides on the Studio card. The base-aware
-// `url` helper is passed in so the module stays free of `import.meta.env`.
-type NextStep = { href: string; title: string; body: React.ReactNode; cta: string; form?: boolean; external?: boolean };
-
-export function nextStepsFor(url: (p: string) => string): NextStep[] {
-	return [
-		{
-			href: url('studio/'),
-			title: 'Make your first deck',
-			body: 'The Studio runs in your browser, with nothing to install and no account.',
-			cta: 'Open the Studio',
-			form: true,
-		},
-		{
-			href: url('gallery.pdf'),
-			title: 'See a finished deck',
-			body: 'Every layout in one Lattice deck, as a PDF.',
-			cta: 'Open the gallery',
-			external: true,
-		},
-		{
-			href: url('faq/'),
-			title: 'Questions?',
-			body: 'Where your decks are kept, what you can export, what the AI can and can’t do, and the licenses.',
-			cta: 'Read the FAQ',
-		},
-	];
-}
-
-export function NextSteps({ links }: { links: NextStep[] }) {
-	return (
-		<div className="grid grid-cols-1 gap-[18px] md:grid-cols-3">
-			{links.map((l) =>
-				l.form ? (
-					<div
-						key={l.href + l.title}
-						className="flex flex-col rounded-xl border border-border bg-card p-[26px] text-card-foreground shadow-sm"
-					>
-						<h3 className="m-0 pb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
-							{l.title}
-						</h3>
-						<p className="m-0 mb-3.5 text-[15px] text-foreground">{l.body}</p>
-						<a
-							href={l.href}
-							className="group inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline"
-						>
-							{l.cta} <ArrowRight aria-hidden="true" className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-						</a>
-						<WaitlistForm />
-					</div>
-				) : (
-					<a
-						key={l.href + l.title}
-						href={l.href}
-						{...(l.external ? { target: '_blank', rel: 'noopener' } : {})}
-						className="group block rounded-xl border border-border bg-card p-[26px] text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
-					>
-						<h3 className="m-0 pb-2 font-[family-name:var(--font-body)] text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">
-							{l.title}
-						</h3>
-						<p className="m-0 mb-3.5 text-[15px] text-foreground">{l.body}</p>
-						<span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary">
-							{l.cta} <ArrowRight aria-hidden="true" className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-						</span>
-					</a>
-				),
-			)}
-		</div>
-	);
-}

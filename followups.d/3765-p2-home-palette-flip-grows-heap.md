@@ -18,6 +18,9 @@ where     — the islands that re-render on `data-palette` / `data-mode`: `Field
             MutationObserver re-renders every shown room slide), the hero's `DeckPreview`, and
             `RestyleShowcase`, all through `single-slide-render`. Which one holds the nodes is not
             yet known; `--snapshot` names the retaining constructor.
+            Since the home story (#3783) the room slides, the carousel and the hero's live slide are gone:
+            the only islands left that re-render on a flip are the venue scene's three `DeckPreview`s,
+            so a re-measure there isolates `DeckPreview`/`single-slide-render`.
 done when — a palette-only cycle reads `flat` for nodes, listeners and retainedHeap at `--k 16`.
 evidence  — `npm run torture -- --scenario studio --cycle landing --k 16` with `LANDING_CYCLE` cut to
             the palette flip alone, run 2026-12-02 against each build:

@@ -119,7 +119,6 @@ const ALLOWED = [
   ['docs/src/lib/compose/markdown-clipboard.ts', 1, 'guard', "a paste heuristic, 'does this text look like Markdown': a directive or an `@name{` comment is one signal among many; it reads no value"],
   ['docs/src/lib/compose/pane-model.ts', 1, 'writer', "tells a directive line from a pane pill in a component skeleton when Compose builds a pane; slice C writes the skeletons and decides their record form"],
   ['docs/src/lib/compose/raw-block.ts', 1, 'guard', "a security guard: a foreign page's raw block may not set slide attributes with a `_` directive comment (comment-block.ts refuses records)"],
-  ['docs/src/pages/index.astro', 1, 'guard', "a syntax-highlight hint on the home page's hero source: it colors the class line, a `_class` comment or a `@meta{` record; the hero's class itself is read through class-entries `slideClassValue`"],
   ['docs/src/playground/context-sources.js', 1, 'cursor', "value completion for the directive key typed on the cursor's line, inside an unclosed comment; slice B owns completion (record values: `recordCompletion`)"],
   ['docs/src/playground/single-slide-render.ts', 2, 'guard', "raw, over-matching probes that decide whether a preview needs the whole deck; each has its record arm (`recordHasWord`, the `carry` probe), pinned by single-slide-render.deck-context.test.ts"],
   ['docs/src/playground/slide-context.js', 4, 'cursor', "completion triggers on the line before the cursor, inside an unclosed `_class:`, `_focusStyle:` or `_focus:` comment; slice B owns completion (records: `recordCompletion`)"],

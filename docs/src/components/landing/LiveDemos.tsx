@@ -1,20 +1,16 @@
 import * as React from 'react';
-import type { SlideJobsData } from './SlideJobs';
 import type { VenueDemoData } from './VenueDemo';
 
-// The thin, EAGER half of the two below-the-fold demos (the slide-jobs picker and the venue
-// demo). The home page sits a few KB under its eager-JS ceiling (check-route-budget.mjs), and
-// each demo's body (Radix tabs, two DeckPreviews, the lint verdicts) costs more than that. So
-// this module is all the page loads up front: it waits until a demo is within about a screen (1000px) of
-// the viewport, then imports the body with a dynamic import(), which the budget rightly does not
-// count as eager. Both shells live in ONE module so the page references one small chunk.
+// The thin, EAGER half of the below-the-fold venue demo. The home page sits under an eager-JS
+// ceiling (check-route-budget.mjs), and the demo's body (three DeckPreviews and the verdicts) costs
+// more than it should load up front. So this module is all the page loads first: it waits until
+// the demo is within about a screen (1000px) of the viewport, then imports the body with a dynamic
+// import(), which the budget rightly does not count as eager.
 //
-// The islands mount `client:only` (index.astro): the bodies' server-rendered tab markup cost
-// the page about 40KB of HTML, past the home route's htmlRaw ceiling, for content a visitor
-// only sees after scrolling. Until a body paints, a sized placeholder holds its space, so the
-// page below does not jump when it arrives.
+// The island mounts `client:only` (index.astro): server-rendered, the body's markup would cost
+// the page HTML for content a visitor only sees after scrolling. Until the body paints, a sized
+// placeholder holds its space, so the page below does not jump when it arrives.
 
-const SlideJobs = React.lazy(() => import('./SlideJobs'));
 const VenueDemo = React.lazy(() => import('./VenueDemo'));
 
 /** True once `ref` comes within `margin` of the viewport (and stays true). */
@@ -42,13 +38,12 @@ function useNear(ref: React.RefObject<HTMLElement | null>, margin = '1000px'): b
 	return near;
 }
 
-/** The space a demo takes before it paints: its tab row and one 16:9 slide. */
+/** The space the demo takes before it paints: one 16:9 slide. */
 export function DemoPlaceholder({ label }: { label: string }) {
 	return (
 		<div className="lx-ui min-w-0" aria-busy="true">
 			<span className="sr-only">{label}</span>
-			<div className="h-10 w-full rounded-lg bg-[var(--bg-alt)]" />
-			<div className="mt-4 aspect-video w-full max-w-[720px] rounded-xl border border-border bg-card" />
+			<div className="aspect-video w-full max-w-[720px] rounded-xl border border-border bg-card" />
 		</div>
 	);
 }
@@ -61,14 +56,6 @@ function Deferred({ label, children }: { label: string; children: React.ReactNod
 		<div ref={ref} className="min-w-0">
 			{near ? <React.Suspense fallback={placeholder}>{children}</React.Suspense> : placeholder}
 		</div>
-	);
-}
-
-export function SlideJobsLive({ data }: { data: SlideJobsData }) {
-	return (
-		<Deferred label="Loading the live slides">
-			<SlideJobs data={data} />
-		</Deferred>
 	);
 }
 

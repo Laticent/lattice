@@ -47,12 +47,12 @@
     "home": {
       "html": "index.html",
       "eagerJsGz": {
-        "soft": 291531,
-        "hard": 333824
+        "soft": 148421,
+        "hard": 163263
       },
       "htmlRaw": {
-        "soft": 107411,
-        "hard": 118152
+        "soft": 72679,
+        "hard": 79947
       },
       "engineJsGz": {
         "soft": 648151,

@@ -1246,10 +1246,10 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	const { themeBase, runtimeUrl, engineUrl, specimen, chromeless, liveLayout } = opts;
 	// Refcount membership for the shared whole-deck memo (see dispose()). Claimed on the first
 	// RENDER, never at construction — because construction is not paired 1:1 with a dispose.
-	// `FieldCardsLive` and `RestyleShowcase` both write `useRef(createSingleSlideRenderer(...))`,
+	// The old home page's room cards and restyle carousel (retired in #3783) both wrote `useRef(createSingleSlideRenderer(...))`,
 	// and JavaScript evaluates that argument on EVERY render while `useRef` keeps only the first
 	// instance; each pairs it with exactly one dispose. Counting at construction therefore drifted
-	// upward once per re-render — and `RestyleShowcase` auto-cycles every 2.6s, so the landing
+	// upward once per re-render — and the carousel auto-cycled every 2.6s, so the landing
 	// page's count would climb forever and the memo would never be released. Only the harmless
 	// direction (the count cannot reach zero early), but it made a benign React idiom load-bearing
 	// for module-level state, which the next host would break again with no gate to catch it.
@@ -2618,7 +2618,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// host — see lib/core/swap-kind.mjs for why POSITION is not identity, and for
 				// the four ways comparing `slideIndex` alone said `in-place` for a navigation.
 				//
-				// A caller with no `slideIndex` (LayoutStudio, Foundry, FieldCardsLive — they
+				// A caller with no `slideIndex` (LayoutStudio, Foundry — they
 				// render one specimen, not a deck) gets a `null` key, which is an unknown, which
 				// is a reflow. That is the same conservative answer the old `'alone'` sentinel
 				// gave those callers; what it never gave was a correct answer for the deck ones.
