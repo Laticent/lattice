@@ -348,8 +348,8 @@ async function runAxe(page: import('@playwright/test').Page, within?: string) {
  * then runs on the finished frame, which is also what reduced motion shows. If the keyframes move and a frame lands
  * in a fade, the scan reports it: red, never hidden.
  *
- * The page's own script resets the timeline to 0 when it releases the hold (`index.astro`), so the frames are pinned
- * only once `.wt-hold` is gone. A hold that never lifts makes `/` report SCAN FAILED.
+ * The page's own script resets the timeline to 0 when it releases the hold (`index.astro`, once 60% of the sketch is on
+ * screen), so the frames are pinned only once `.wt-hold` is gone. A hold that never lifts makes `/` report SCAN FAILED.
  */
 const WALKTHROUGH_FRAMES_MS = [0, 1500, 7800, 10400];
 
@@ -395,6 +395,9 @@ test('@a11y the website has no axe findings at this width, in either color mode'
 				await openReady(page, settle, route);
 				if (route === '/') {
 					// WALKTHROUGH_FRAMES_MS above: each step of the hero sketch at rest, then the page on its finished frame.
+					// The hold lifts when 60% of the sketch is on screen; at 390 px it is not at load, so scroll it in
+					// as a visitor would, then back to the top so the page scan below sees the page as before.
+					await page.locator('.wt-win').scrollIntoViewIfNeeded();
 					await page.waitForFunction(() => !document.querySelector('.wt.wt-hold'));
 					for (const ms of WALKTHROUGH_FRAMES_MS) {
 						await pinWalkthrough(page, ms);
@@ -404,6 +407,7 @@ test('@a11y the website has no axe findings at this width, in either color mode'
 						}
 					}
 					await pinWalkthrough(page, 'end');
+					await page.evaluate(() => window.scrollTo(0, 0));
 				}
 				const { results, ariaHidden } = await runAxe(page);
 				for (const f of collect(results, hit, width, ariaHidden)) {
