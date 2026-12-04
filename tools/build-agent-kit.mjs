@@ -1311,7 +1311,7 @@ function authoringReadme(files, layoutCount) {
     ...FRONT_MATTER,
     '```',
     '',
-    '`theme:` picks the palette: `indaco` is the default, and `cuoio`, `onyx` and the rest of',
+    '`theme:` picks the palette: `cuoio` is the default, and `indaco`, `onyx` and the rest of',
     'the palettes in `../skills/theme.md` work the same way. Add `color-mode: dark` for the',
     'dark version. `pagination:` turns on page numbers.',
     '',
@@ -1543,7 +1543,7 @@ function skeletonFor(cat, name) {
  * The four front-matter lines every deck opens with. One shape, no choices.
  *
  * LATTICE'S OWN FRONT MATTER. No `marp: true`: Lattice renders the deck itself, and the
- * key is read only by Marp. `indaco` is the engine's default palette.
+ * key is read only by Marp. The theme is the default palette (lib/core/default-palette.js).
  *
  * This said `marp: true` + `theme: cuoio` from 2026-09-05 to 2026-11-17, because the
  * kit's only no-install render route was the Marp kit, which registers three palettes.
@@ -1551,7 +1551,7 @@ function skeletonFor(cat, name) {
  * now `npx @laticent/lattice`, which knows every palette, and Marp is one export page
  * (`render/lattice-export-to-marp.md`). See engineering/decisions/2026-11-17-agent-pack.md.
  */
-const FRONT_MATTER = ['---', 'theme: indaco', 'pagination: true', '---'];
+const FRONT_MATTER = ['---', `theme: ${require('../lib/core/default-palette.js').DEFAULT_PALETTE}`, 'pagination: true', '---'];
 
 /**
  * The rules that make a deck STRUCTURALLY wrong rather than merely plain. Every
@@ -1880,7 +1880,7 @@ function instructionsMax(traps) {
     ...traps.map((t) => `- ${t}`),
     '',
     'FRONT MATTER YOU MAY SET',
-    '- `theme:` the palette. `indaco` is the default; `cuoio` and `onyx` are two others.',
+    '- `theme:` the palette. `cuoio` is the default; `indaco` and `onyx` are two others.',
     '- `color-mode: dark` for the dark version of the palette.',
     '- `pagination: true` numbers the slides.',
     '- `size:` defaults to `hd` (1280x720). Leave it alone unless asked.',
@@ -2712,7 +2712,7 @@ function uploadBundles(components, files, examples, layoutCount) {
       '',
       ...fenced(FRONT_MATTER.join('\n')),
       '',
-      '`theme:` picks the palette (`indaco` is the default) and `color-mode: dark` gives the',
+      '`theme:` picks the palette (`cuoio` is the default) and `color-mode: dark` gives the',
       'dark version.',
       '',
       '## What a good deck looks like',

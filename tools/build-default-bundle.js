@@ -47,7 +47,7 @@ const { minifyCss } = require('./minify-css');
 
 const ROOT = path.join(__dirname, '..');
 const ENGINE = path.join(ROOT, 'dist', 'lattice.css');
-const DEFAULT_THEME = 'cuoio';
+const { DEFAULT_PALETTE: DEFAULT_THEME } = require('../lib/core/default-palette');
 const THEME = path.join(ROOT, 'themes', DEFAULT_THEME, `${DEFAULT_THEME}.css`);
 const OUTPUT = path.join(ROOT, 'dist', 'lattice-default.css');
 const MIN_OUTPUT = path.join(ROOT, 'dist', 'lattice-default-min.css');

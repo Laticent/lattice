@@ -125,6 +125,9 @@ try { katexCssAbsPath = require('./lib/core/payload-path.js').vendorPath('math',
 // dependency its manifest names. Emitted only for the plugins a deck uses.
 
 // ── Help / version (handled before positional parsing) ─────────────────────
+// The default palette, declared once (lib/core/default-palette.js); the help text below names it.
+const { DEFAULT_PALETTE } = require('./lib/core/default-palette');
+
 function listAvailablePalettes() {
   try {
     return themeEntries(path.join(PKG_ROOT, 'themes'))
@@ -422,7 +425,7 @@ PALETTE RESOLUTION (highest precedence first)
   1. CLI palette positional argument
   2. LATTICE_PALETTE environment variable
   3. Deck front-matter \`theme:\` directive
-  4. Default 'indaco'
+  4. Default '${DEFAULT_PALETTE}'
 
   Available palettes: ${listAvailablePalettes()}
 
@@ -1314,7 +1317,7 @@ if (v1Slides.length) {
 // Resolve palette name from the precedence chain (CLI > env > front
 // matter > default). Logic lives in lib/resolve-palette.js so it can
 // be unit-tested in isolation; see test/unit/palette-resolution.test.js.
-const { resolvePalette, readFrontMatterTheme, DEFAULT: DEFAULT_PALETTE } = require('./lib/core/resolve-palette');
+const { resolvePalette, readFrontMatterTheme } = require('./lib/core/resolve-palette');
 // THE theme graph, from the manifests — never re-derived from the stylesheets.
 const { themeChain, flattenCssImports } = require('./lib/theme/chain.mjs');
 const { THEME_EDGES } = require('./lib/theme/edges.generated.mjs');

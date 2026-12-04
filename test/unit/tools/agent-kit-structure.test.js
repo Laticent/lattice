@@ -894,7 +894,7 @@ test('agent kit structure', { skip }, async (t) => {
 		assert.ok(tokens <= 990, `start.md is ${tokens} o200k tokens, over its 990 budget (1,500 on Claude's count)`);
 		const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'lattice', 'package.json'), 'utf8'));
 		assert.ok(start.startsWith(`# Write a Lattice deck (engine ${version})\n`), 'start.md names the engine version it describes');
-		assert.match(start, /^theme: indaco$/m);
+		assert.match(start, new RegExp(`^theme: ${require('../../../lib/core/default-palette').DEFAULT_PALETTE}$`, 'm'), 'start.md teaches the default palette');
 		assert.doesNotMatch(start, /^marp:/m);
 		assert.doesNotMatch(start, /_class/, 'start.md teaches the slide record, not the retired directive');
 		assert.match(start, /`<!-- @meta\{layout=NAME\} -->`/);

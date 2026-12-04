@@ -75,7 +75,7 @@ const OUT_DIR = path.join(ROOT, 'dist', 'marp-kit');
 const DECK = 'Sample-Deck.md';
 
 /** The default palette. Named, not "some themes" — a deck says `theme: cuoio`. */
-const THEME = 'cuoio';
+const { DEFAULT_PALETTE: THEME } = require('../lib/core/default-palette');
 
 /**
  * Files copied verbatim. `from` is repo-relative, `to` is kit-relative.
