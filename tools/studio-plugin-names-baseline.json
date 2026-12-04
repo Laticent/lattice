@@ -22,7 +22,7 @@
     },
     "docs/src/components/studio/StudioShell.tsx": {
       "anima": 1,
-      "katex": 2,
+      "katex": 4,
       "mermaid": 1
     },
     "docs/src/components/studio/architect-agent.ts": {
@@ -78,13 +78,13 @@
       "anima": 1
     },
     "docs/src/components/studio/share-export.ts": {
-      "katex": 33
+      "katex": 37
     },
     "docs/src/components/studio/shipped-scenes.ts": {
       "anima": 1
     },
     "docs/src/components/studio/studio-warm.ts": {
-      "katex": 4
+      "katex": 9
     },
     "docs/src/lib/calco/reader.ts": {
       "katex": 1
@@ -108,7 +108,7 @@
       "katex": 1
     },
     "docs/src/lib/render-engine.ts": {
-      "katex": 4
+      "katex": 7
     },
     "docs/src/lib/theme-fetch.ts": {
       "katex": 23

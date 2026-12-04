@@ -435,20 +435,25 @@ As designed in §3.2, with these as-built details:
    library. The staged path is the vendor path less `vendor/` (`katex/katex.min.css`), the address the site has
    always served, so no surface's URL changed. The plan's `pluginAssets(uses)` takes the runtime URL too, because
    the address is beside the runtime.
-3. **What went.** `katexUrl` is gone from every page, island, bridge, frame builder and test. The preview,
-   the Stage, the single-slide frame, the Read pane and the Share export read the reader. The CSP's
-   `katexUrl` option became `assetUrls` (a list); the CLI never passed it, so its policy is unchanged. A
-   `typesetterUrl` remains: it is KaTeX's JS bundle (`lattice-katex.js`), loaded by `ensure-katex.ts`, which the
-   audit routes to the generic payload loader, not to `assets`.
-4. **#22: one call site.** The Share export sanitizes the plugin's sheet once, as it enters (after its fonts are
-   inlined, before it is split into faces and rules), and the two `sanitizeStyleText` calls that guarded those
-   halves downstream are gone. KaTeX's sheet holds no `</style`, so the guard returns it unchanged and the export's
-   bytes do not move.
-5. **The ratchet** now scans `docs/src/pages` too, as §8.1 promised. The features page and the Plugins hub are
-   catalogs; the anima prototype (`proto/anima.astro`, 5) entered the baseline as new coverage
-   (`npm run studio-names:bless -- --admit`, which only takes a file the baseline never held). The count fell from
-   441 names in 73 files to 350 in 57.
-6. **In-tree only:** the zip door refuses `assets` with `payload` and `vendor`.
+3. **What went.** `katexUrl`, the stylesheet's URL, is gone from every page, island, bridge, frame builder and test.
+   The preview, the Stage, the single-slide frame, the Read pane and the Share export read the reader. The CSP's
+   `katexUrl` option became `assetUrls` (a list); the CLI never passed it, so its policy is unchanged. The name
+   `katexUrl` survives in the warm-up, `render-engine.ts` and `shareMarp`, where it is a DIFFERENT file: KaTeX's JS
+   bundle (`lattice-katex.js`), loaded by `ensure-katex.ts`, which the audit routes to the generic payload loader, not
+   to `assets`. Those names stay, and the ratchet keeps counting them.
+4. **Only the live previews link the sheet.** `buildSrcdoc` takes `pluginStyles`, an opt-in that the preview
+   (`deck-render.js`) and the Playground's measuring frame set: the callers that passed `katexUrl` before. The Studio's
+   export capture, Print and the player's measuring frame never linked it and take their math faces from the theme
+   (`ensureKatexFaces`), so they still do not, and their bytes cannot move through this change (the checker's finding).
+5. **#22: the guard stays at each sink.** The plan said the asset sheet would be sanitized at one call site. Built
+   that way (once, where the sheet entered the Share export), the checker showed it was weaker: `splitKatexSheet`
+   rejoins the text on either side of each `@font-face` block, so a `<` before a face and `/style>` after it come out
+   of the split as a live terminator. So the export guards the rules and the faces each at its own `<style>`, as it
+   did before, and the census stays at 5. One call site per sink is the real invariant; one per sheet is not safe here.
+6. **The ratchet** now scans `docs/src/pages` too, as §8.1 promised. The features page and the Plugins hub are
+   catalogs; the anima prototype (`proto/anima.astro`, 5) entered the baseline by hand in the same commit, as new
+   coverage. The count fell from 441 names in 73 files to 364 in 57, all by migration.
+7. **In-tree only:** the zip door refuses `assets` with `payload` and `vendor`.
 
 ### 8.4 Cites re-checked on `683489f`
 

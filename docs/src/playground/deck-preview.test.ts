@@ -12,8 +12,10 @@ const base = {
 	css: 'section{}',
 	mode: 'light' as const,
 	geom: { w: 1280, h: 720 },
-	// The math plugin's stylesheet is read from beside this runtime (lib/plugins/plugin-assets.mjs): /katex/katex.min.css.
+	// The math plugin's stylesheet is read from beside this runtime (lib/plugins/plugin-assets.mjs): /katex/katex.min.css,
+	// for a live preview (`pluginStyles`), the callers that linked it before #3666 S3.
 	runtimeUrl: '/rt.js',
+	pluginStyles: true,
 };
 
 describe('buildSrcdoc — the slide edge', () => {
@@ -94,6 +96,12 @@ describe('buildSrcdoc — asset gating', () => {
 	// re-derives. With the CDN fallbacks deleted there is nothing behind an absent URL, so
 	// "inject nothing" is the only correct behavior.
 	// See engineering/decisions/2026-09-03-self-hosted-runtime-deps.md.
+	it('an export capture, Print or a measuring frame (no `pluginStyles`) links no plugin stylesheet, as before #3666 S3', () => {
+		const doc = buildSrcdoc({ ...base, pluginStyles: false, html: '<section id="1"><span class="katex">x</span></section>' });
+		expect(doc).not.toContain('katex.min.css');
+		expect(doc).not.toContain('rel="stylesheet"');
+	});
+
 	it('a math deck with NO runtime URL injects no stylesheet at all — never an empty href', () => {
 		const doc = buildSrcdoc({
 			...base,

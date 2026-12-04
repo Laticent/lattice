@@ -27,7 +27,7 @@ import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence
 import { unwrapFlatSheet } from '../../../../lib/export/unwrap-flat-sheet.mjs';
 import iconFallbackCore from '../../../../lib/fonts/icon-fallback.js';
 import { math as MATH_DETECT } from '../../../../lib/plugins/detect.generated.mjs';
-import { pluginAssets } from '../../../../lib/plugins/plugin-assets.mjs';
+import { pluginAssets, pluginAssetsUsed } from '../../../../lib/plugins/plugin-assets.mjs';
 import { getFrontMatter, mergeClassTokens, stripFrontMatter, withPrintCanvas, writeFrontMatterLine } from '../../lib/front-matter';
 import { samplesBaseFor } from '../../lib/samples-base';
 import type { StudioComponent } from './component-library';
@@ -927,9 +927,7 @@ export async function shareHtmlPlayer(
 				}),
 			),
 		);
-		// THE ONE GUARD for a plugin's document stylesheet (HARD RULE #22): it lands in this export's `<style>` elements, so
-		// it is sanitized once, here, as it enters, and the faces and rules split from it are already safe text.
-		({ faces: katexFaces, rules: katexRules } = coreMod.splitKatexSheet(sanitizeStyleText(coreMod.inlineKatexFonts(katexText, (f) => b64.get(f) ?? null))));
+		({ faces: katexFaces, rules: katexRules } = coreMod.splitKatexSheet(coreMod.inlineKatexFonts(katexText, (f) => b64.get(f) ?? null)));
 	}
 
 	// Narration. Projected from THESE sections rather than from a second render, so
@@ -1040,9 +1038,10 @@ export async function shareHtmlPlayer(
 		a11yDefs: coreMod.texturePatternDefs(coreMod.texturePrefixesReferencedIn(`${deckStyle}\n${slides}`)),
 		slides,
 		// As the CLI writes them: the rules in `#lattice-katex`, the faces after the text faces in the one font block.
-		// Sanitized where the sheet entered (above).
-		katexLink: katexRules.trim() ? `<style id="lattice-katex">${katexRules}</style>` : sheetAsset ? '<link rel="stylesheet" href="katex.min.css">' : '',
-		katexFacesCss: katexFaces,
+		// Guarded AT EACH SINK (HARD RULE #22), after the split: splitting rejoins the text on either side of every
+		// `@font-face` block, so a sheet guarded before the split could come out of it holding a live `</style>`.
+		katexLink: katexRules.trim() ? `<style id="lattice-katex">${sanitizeStyleText(katexRules)}</style>` : pluginAssetsUsed(out.html).length ? '<link rel="stylesheet" href="katex.min.css">' : '',
+		katexFacesCss: katexFaces ? sanitizeStyleText(katexFaces) : '',
 	});
 
 	// The packer's browser half: the shared prune kernel's page and the CLI's own glyph subsetter
@@ -1345,8 +1344,8 @@ export async function shareMarp(options: SingleSlideOptions, source: string, nam
 	// so load it first. If it will not load, the export still goes out: each equation ships as TeX
 	// text (fail closed), and the toast below counts them.
 	if (sourceHasMath(source)) {
-		const typesetterUrl = deriveKatexProviderUrl();
-		if (typesetterUrl) await ensureKatexProvider(typesetterUrl).catch(() => {});
+		const katexUrl = deriveKatexProviderUrl();
+		if (katexUrl) await ensureKatexProvider(katexUrl).catch(() => {});
 	}
 	const removed = await ex.exportMarp(embedFinishInMarkdown(photos?.source ?? source, finishClass, finishCss), name, palette, options.themeBase, { includeAgent: true, files: photos?.files, overflowMarker: overflowMarker ?? loadSettings().overflowMarker, extraTheme: extra, components: [...components], pluginsOff: deckPluginsOff(source) });
 	return withOffFences([marpExportNote(removed), latticePhotoNote(named, true, photos)].filter(Boolean).join('; ') || undefined, source);

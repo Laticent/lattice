@@ -231,6 +231,11 @@ export function buildSrcdoc({
 	mode,
 	geom,
 	runtimeUrl,
+	// Link the plugins' document stylesheets (KaTeX's) the markup needs, read from beside `runtimeUrl`
+	// (lib/plugins/plugin-assets.mjs). OPT-IN, for the live previews only: they are the callers that linked
+	// KaTeX's sheet before #3666 S3. The export capture, Print and the player's measuring frame never did, and
+	// take their math faces from the theme (theme-fetch's `ensureKatexFaces`), so their bytes stay as they were.
+	pluginStyles = false,
 	// The dagre layout engine (`dist/lattice-dagre-min.js`). Same contract as the one
 	// above: no default, and no URL means "omit the tag". It used to be inlined into
 	// lattice-runtime.js, which put 25.9 KiB gzipped on every reader of every deck for
@@ -355,7 +360,7 @@ export function buildSrcdoc({
 	// below (`previewDiagramsAttr`), and the fence probe comes from the plugin registry.
 	// A plugin's document stylesheets (its manifest's `assets`, beside the runtime: lib/plugins/plugin-assets.mjs) — only the
 	// plugins whose output the deck holds, so a plain deck pulls none.
-	const assetUrls = pluginStyleUrls(runtimeUrl, deck ? deck.assets : html);
+	const assetUrls = pluginStyles ? pluginStyleUrls(runtimeUrl, deck ? deck.assets : html) : [];
 	const needsDrawn = deck ? deck.drawn : markupHasDrawnFence(html);
 	// The graph charts' model attributes, not their classes: only a state chart's DEFAULT
 	// variant emits `data-sc-model`, and it is the only variant the browser pass draws (the
@@ -369,7 +374,7 @@ export function buildSrcdoc({
 		// what the parser has not already reached (#1753).
 		(csp ? previewCspMeta({ assetUrls, webOrigins, blocked: [...(deck ? deck.blocked : web.blocked), ...remoteRef.webRefsInCss(css)] }) : '') +
 		// No runtime URL means no tag (`pluginStyleLinks` returns ''), never an empty `href` and never a CDN.
-		pluginStyleLinks(runtimeUrl, deck ? deck.assets : html) +
+		(pluginStyles ? pluginStyleLinks(runtimeUrl, deck ? deck.assets : html) : '') +
 		// Guarded too, though `fontCss` is ours (previewFontFaceCss over a static table of
 		// bundled .woff2). `buildSrcdoc` is EXPORTED and has external callers, so "ours" is
 		// a property of today's call sites, not of this function — and the #22 gate is

@@ -614,7 +614,7 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 		// Underpainting (lib/core/image-painting.js). The export capture and Print build with
 		// `buildSrcdoc` directly and never set it.
 		// writeSrcdoc, not `frame.srcdoc =`: a rewrite keeps Firefox's service worker serving the frame offline (lib/srcdoc-write.js).
-		writeSrcdoc(frame, buildSrcdoc({ html: sanitizeSlideHtml(docHtml), css, mode, geom, ...opts, ...(deck ? { deck } : {}) }).replace('<html ', `<html data-lattice-write="${st.writeId}" data-lattice-live-media `));
+		writeSrcdoc(frame, buildSrcdoc({ html: sanitizeSlideHtml(docHtml), css, mode, geom, pluginStyles: true, ...opts, ...(deck ? { deck } : {}) }).replace('<html ', `<html data-lattice-write="${st.writeId}" data-lattice-live-media `));
 	}
 	st.frameSig = contentSig;
 	st.restyleSig = restyleSig;
