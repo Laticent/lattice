@@ -112,3 +112,77 @@ x^2 with no closer
 - renders `<annotation encoding="application/x-tex">e^{i\pi} + 1 = 0</annotation>`
 - renders `<annotation encoding="application/x-tex">x^2</annotation>`
 - detect true
+
+## a huge rule is held to the size limit
+
+A hostile formula asks for a box a million em wide. KaTeX clamps any size an author sets by hand
+to `KATEX_LIMITS.maxSize` (`shared/katex-limits.mjs`), on every render path. The source itself
+stays in the MathML annotation, so the bullets test the drawn width, not the text.
+
+```markdown
+$\rule{1000000em}{1em}$
+```
+
+- renders `class="mord katex-rule"`
+- omits `border-right-width:1000000em`
+- detect true
+
+## a huge kern or hspace is held to the size limit
+
+```markdown
+$a\kern1000000em b\hspace{1000000em}c$
+```
+
+- renders `class="mspace"`
+- omits `margin-right:1000000em`
+- detect true
+
+## an expansion bomb stops as KaTeX's own error
+
+A macro that doubles itself on every expansion. KaTeX stops it at its expansion limit and draws its
+own error, in milliseconds. The `katex-error` shows KaTeX stopped it, not the wall: a formula the
+wall has to stop (memory, stack or time) shows its escaped source with no error class.
+
+```markdown
+$\def\a{\a\a}\a$
+```
+
+- renders `class="katex-error"`
+- renders `Too many expansions`
+- detect true
+
+## 600 expansions pass KaTeX's default and stop at the declared limit
+
+KaTeX's own default allows 1000 expansions; `KATEX_LIMITS.maxExpand` allows 500. This formula runs
+600, so it renders under the default and errors under the declared limit.
+
+```markdown
+$\def\z{x}\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z\z$
+```
+
+- renders `class="katex-error"`
+- renders `Too many expansions`
+- detect true
+
+## a javascript link stays inert
+
+`trust` is off, so `\href` draws as error text and no link reaches the slide.
+
+```markdown
+$\href{javascript:alert(1)}{click}$
+```
+
+- renders `class="katex"`
+- omits `<a `
+- omits `href=`
+- detect true
+
+## a span-closing script in the source stays text
+
+```markdown
+$\text{</span><script>alert(1)</script>}$ and $x</span><script>alert(2)</script>$
+```
+
+- renders `&lt;/span&gt;&lt;script&gt;alert(1)&lt;/script&gt;`
+- omits `<script`
+- detect true

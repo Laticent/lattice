@@ -6,7 +6,8 @@
 // it shows is the shape of the formula, not the slide's typesetting. The slide preview beside it draws the real thing.
 //
 // The result is parsed through DOMPurify (HARD RULE #22's reasoning: the TeX can come from a shared deck, and KaTeX's output
-// is markup). `trust` is off, so `\href`, `\includegraphics` and the like stay inert; the sanitizer is the second wall.
+// is markup). `trust` is off, so `\href`, `\includegraphics` and the like stay inert; the sanitizer is the second wall. The
+// size and expansion limits are the bundle's own: it applies the math plugin's `KATEX_LIMITS` to every call.
 //
 // Until the bundle has loaded `drawMath` returns null and the caller shows the TeX source; `onMathReady` says when to redraw.
 
@@ -51,7 +52,7 @@ export function drawMath(tex: string, display: boolean): DocumentFragment | null
 	if (!katex) return null;
 	let html: string;
 	try {
-		html = katex.renderToString(tex, { output: 'mathml', displayMode: display, throwOnError: false, trust: false, strict: 'ignore', maxExpand: 1000 });
+		html = katex.renderToString(tex, { output: 'mathml', displayMode: display, throwOnError: false, trust: false, strict: 'ignore' });
 	} catch {
 		return null;
 	}
