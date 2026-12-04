@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { act } from 'react';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster } from '@/components/ui/sonner';
 import { __resetNotify, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction } from '@/lib/notify';
@@ -38,6 +39,10 @@ describe('the message kernel, against real Sonner', () => {
 		vi.useFakeTimers(FAKE);
 	});
 	afterEach(() => {
+		// Sonner's store is a module singleton that outlives the <Toaster> `cleanup()` unmounts, and
+		// since 2.0.8 a newly mounted Toaster REPLAYS every toast still active in it. Dismiss them all,
+		// so each test starts from an empty store rather than the previous test's pills.
+		toast.dismiss();
 		cleanup();
 		vi.useRealTimers();
 	});
