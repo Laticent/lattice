@@ -461,16 +461,16 @@ git history (round 3 at `3ddc3a9f`) and in §16.2.
 
 | Check (§13) | Today | Prototype | Bar |
 |---|---:|---:|---|
-| Home HTML, bytes | 113,536 | **73,162** | under 118,170 (115.4 KB), no raise |
+| Home HTML, bytes | 113,536 | **73,228** | under 118,170 (115.4 KB), no raise |
 | Words between the header and the sketch, 390 × 844 | 95 | **51** | ≤ 55 |
 | The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (585 to 763 px of 844) | whole slide |
 | Primary button on the first phone screen | yes | **yes** (360 to 400 px) | |
 | H1 sentences, lines each at 1024 / 1440 / 1920 px | 1 and 2 | **1 and 1** at all three | one line each |
-| Phone page height, 390 px, islands loaded | 9,300 px | **4,903 px** | ≤ 9,300 |
-| Desktop page height, 1440 px | 7,110 px (audit) | 3,918 px | |
+| Phone page height, 390 px, islands loaded | 9,300 px | **4,988 px** | ≤ 9,300 |
+| Desktop page height, 1440 px | 7,110 px (audit) | 4,011 px | |
 | Startup JavaScript added | | **0** (`scriptsAdded` −1: islands fewer) | 0 |
 
-Most of the 40 KB of HTML saved is the audience section's six live slides. The prototype's CSS is 6.9 KB, plus 4.3 KB for the two restored pictures (`tools/drift.css`), before
+Most of the 40 KB of HTML saved is the audience section's six live slides. The prototype's CSS is 7.0 KB, plus 4.3 KB for the two restored pictures (`tools/drift.css`), before
 compression. The numbers in this section are the last run's `data/prototype-measure.json`, which
 also holds the storyboards' run; rerun the script and they regenerate together. In the build it goes in `landing.css`, a stylesheet, so it does not count against the
 HTML ceiling.
@@ -506,7 +506,8 @@ plan's placeholders, not readers' words.
 - The venue demo's warning reads in plain words in the prototype ("Too full for a conference
   screen: 5 tiles, room for 4." and "Fix: Split it into two slides"), edited after it hydrates. PR 2
   makes that change in the component, with its test.
-- The finished-deck line, the FAQ row and the waitlist form sit at the top of the footer.
+- The close turns from the board to every room, then offers three finished decks for other rooms
+  before its button. The FAQ row and the waitlist form sit at the top of the footer.
 
 **The copy deck.** The words as they now stand are the `COPY` object at the top of
 `tools/prototype.mjs`; where they differ from §6, the prototype is current. PR 2 builds from it.
@@ -624,7 +625,7 @@ read by me against their published principles, not by a cold reader. No agents.
 | Scene 4's headline lectures | Nike lens, owner's OK | "Slide two. They get it in seconds." (was protected; the owner changed it) |
 | The payoff line said twice; the fine print twice | both lenses | Beat 3 reads "You walk in ready."; "You look up. They're already with you." only in the close |
 | No ownable short line | Nike lens, brand 6 | "You walk in ready." on the room beat |
-| The finished-deck line crowds the close | Apple lens | Moved to the footer |
+| The page reads as boardroom only | owner | The board stays the one story; the close adds "Every room is the boardroom." (Nike lens, round 1) and, before its button, "Pitching clients, teaching, raising money? See a finished deck for your room:" with three decks (Apple lens, round 2) |
 
 **Read aloud.** The owner asked that the page read aloud exceptionally well. Every line was read
 aloud; seven tripped and changed:

@@ -68,7 +68,8 @@ const COPY = {
 		line: 'Thursday, 9:40 AM',
 		fine: 'Free and open source. Nothing to install.',
 		body: 'You look up. They’re already with you.',
-		rooms: 'Pitching clients, teaching, raising money? See a finished deck:',
+		every: 'Every room is the boardroom.',
+		rooms: 'Pitching clients, teaching, raising money? See a finished deck for your room:',
 		decks: [
 			['/examples/sales-deck.pdf', 'a sales deck'],
 			['/examples/lecture.pdf', 'a lecture'],
@@ -96,11 +97,11 @@ const PROTO_CSS = `
 }
 .st-fine{margin:0;font-size:13px;color:var(--text-muted)}
 .st-closebox{display:grid;justify-items:center;gap:18px;max-width:62ch;margin-inline:auto;text-align:center}.st-closebox>*{margin:0}
-.st-footdoors{padding-block:8px 24px}.st-footdoors .st-rooms{margin:0 0 10px}
+.st-footdoors{padding-block:8px 24px}.st-every{font-family:var(--font-display);font-size:clamp(20px,2vw,26px);font-weight:600;color:var(--text-heading)}
 .st-pair{display:grid;gap:20px 32px;align-items:start}@media (min-width:1024px){.st-pair{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}}
 .st-after .wt-body{grid-template-columns:minmax(0,1fr)}.st-after .wt-pv{border:0}.st-after *{animation:none!important}.st-after .wt-t1{display:none}@media (min-width:1024px){.st-after .wt-st{font-size:22px}.st-after .wt-ax{font-size:12px}}.st-after .wt-t2,.st-after .wt-b,.st-after .wt-ax span{opacity:1!important;transform:none!important}
 .wt-cap>span{display:grid;flex:1;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.st-mark{font-size:12.5px;line-height:1.35;color:var(--text-muted);padding-top:6px;border-top:2px solid var(--border)}.st-mark.on{color:var(--text-heading);border-top-color:var(--accent)}
-.st-rooms{font-size:14px;color:var(--text-muted)}.st-rooms a,.st-more{color:var(--accent);font-weight:600}.st-more{grid-column:1 / -1;font-size:15px}
+.st-rooms{font-size:15px;color:var(--text-body);text-wrap:balance}.st-rooms a,.st-more{color:var(--accent);font-weight:600}.st-more{grid-column:1 / -1;font-size:15px}
 .st-footdoors .st-quiet{margin-top:0}
 .st-close cite a,.st-quiet a{color:var(--accent);font-weight:600}
 .st-quiet{display:flex;flex-wrap:wrap;gap:8px 20px;margin:28px 0 0;padding:16px 0 0;border-top:1px solid var(--border);font-size:14px;color:var(--text-muted)}
@@ -254,7 +255,11 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		s7.innerHTML =
 			`<div class="wrap"><div class="lx-ui st-closebox"><p class="st-line">${COPY.s7.line}</p>` +
 			`<h2 class="${h2class}">${COPY.s7.ask.split('. ').map((t, i, a) => `<span class="block">${t}${i < a.length - 1 ? '.' : ''}</span>`).join(' ')}</h2>` +
-			`<p class="m-0 text-[17px] text-foreground" style="line-height:1.6">${COPY.s7.body}</p><div class="st-acts2"></div>` +
+			`<p class="m-0 text-[17px] text-foreground" style="line-height:1.6">${COPY.s7.body}</p>` +
+			// The board is the example, not the audience (round 4): the turn to every room, then its doors.
+			`<p class="st-every">${COPY.s7.every}</p>` +
+			`<p class="st-rooms">${COPY.s7.rooms} ${COPY.s7.decks.map(([h, t]) => `<a href="${h}">${t}</a>`).join(', ')}.</p>` +
+			'<div class="st-acts2"></div>' +
 			`<p class="st-fine">${COPY.s7.fine}</p></div></div>`;
 		$('.st-acts2', s7).append(start);
 		// The FAQ doors and the Laticent form move to the footer (round 2): one headline, one button.
@@ -262,8 +267,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		const strip = el(
 			'div',
 			'wrap st-footdoors',
-			`<p class="st-rooms">${COPY.s7.rooms} ${COPY.s7.decks.map(([h, t]) => `<a href="${h}">${t}</a>`).join(', ')}.</p>` +
-				'<p class="st-quiet"><span>Before you start:</span><a href="/faq/#where-are-my-decks-kept">Where your decks are kept</a><a href="/faq/#can-i-bring-in-a-powerpoint-or-a-pdf">PowerPoint</a><a href="/faq/#what-does-the-ai-do-and-what-cant-it-do">What the assistant can touch</a></p>',
+			'<p class="st-quiet"><span>Before you start:</span><a href="/faq/#where-are-my-decks-kept">Where your decks are kept</a><a href="/faq/#can-i-bring-in-a-powerpoint-or-a-pdf">PowerPoint</a><a href="/faq/#what-does-the-ai-do-and-what-cant-it-do">What the assistant can touch</a></p>',
 		);
 		if (form) strip.append(form);
 		if (foot) foot.prepend(strip);
