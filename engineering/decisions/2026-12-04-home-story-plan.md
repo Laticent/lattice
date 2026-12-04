@@ -368,6 +368,12 @@ page; the sentence stays on `/story/`. The hero's resting frame moves from the r
 beat; pick 2's `beat` still holds. In round 4 (§16.3) the owner asked for every improvement, which
 changes scene 4's protected headline to "Slide two. They get it in seconds."
 
+**Decided, 2026-12-04, later** (owner, same session): (1) the copy: "the best outcome", left to the
+session; of the Apple and Nike rewrites only the venue scene's "Fix it tonight." is taken (§16.3).
+(2) "Build the real page": the design is approved, and PR 2 builds it, with real Studio frames in place
+of the sketch where they read better. (3) "We land the new page and then we get feedback": slice 0's
+before-reads are dropped; the five readers read the page as built (slice 7).
+
 The options as they were put:
 
 1. **The H1's second sentence.**
@@ -461,7 +467,7 @@ git history (round 3 at `3ddc3a9f`) and in §16.2.
 
 | Check (§13) | Today | Prototype | Bar |
 |---|---:|---:|---|
-| Home HTML, bytes | 113,536 | **73,228** | under 118,170 (115.4 KB), no raise |
+| Home HTML, bytes | 113,536 | **73,214** | under 118,170 (115.4 KB), no raise |
 | Words between the header and the sketch, 390 × 844 | 95 | **51** | ≤ 55 |
 | The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (585 to 763 px of 844) | whole slide |
 | Primary button on the first phone screen | yes | **yes** (360 to 400 px) | |
@@ -636,7 +642,7 @@ aloud; seven tripped and changed:
 | "board at 9:00 AM" | "the board meets at 9:00 AM" | clipped aloud |
 | "Four people wrote it. It reads as one deck." | "Your team's slides arrive. They already match." | who the four were was never said |
 | "…every part comes out on brand." | "Set your colors and logo once. Every slide matches, whoever writes it." | "on brand" is jargon |
-| "…against tomorrow's screen…" | "…against the screen in tomorrow's room…" | a screen has no tomorrow |
+| "…against tomorrow's screen…" | "…against the screen they'll see. Fix it tonight." | a screen has no tomorrow; the Nike lens's ending is shorter aloud |
 | "They have it in seconds." | "They get it in seconds." | echoes the H1's "gets it" |
 | "…Nothing to install. Walk in ready." | "…Nothing to install." | a tagline in the small print reads as a slip |
 

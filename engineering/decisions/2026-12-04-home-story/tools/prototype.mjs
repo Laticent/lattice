@@ -57,7 +57,7 @@ const COPY = {
 	s4: {
 		line: 'Wednesday, 10:20 PM',
 		head: 'Find out tonight, not in the room.',
-		body: 'It looked fine on your laptop. Lattice checks each slide against the screen in tomorrow’s room, and shows you the fix.',
+		body: 'It looked fine on your laptop. Lattice checks each slide against the screen they’ll see. Fix it tonight.',
 	},
 	s5: {
 		line: 'Thursday, 9:02 AM',
