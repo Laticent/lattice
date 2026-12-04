@@ -306,7 +306,8 @@ holds the desk's lane, emoji, title, kind and skill; its session tag is
 `desk:<lane>` and its workers' is `origin:desk-<lane>`, both read from the lane.
 A **standing** desk owns one kind of problem and runs `/desk-<lane>` (the table
 below). A **line** desk owns one line of work and has no skill: today 🧩 Meta,
-🗄️ Storage, 📐 Fit, 🔤 Segno, 🎨 Presets, 🔁 Workflow and 🖼️ Goldens. `npm run card` names a
+🗄️ Storage, 📐 Fit, 🔤 Segno, 🎨 Presets, 🔁 Workflow, 🖼️ Goldens, 🔎 Discovery and
+🔌 Plugin Contract. `npm run card` names a
 fleet item from it (`desk: <lane>` prints `🚢 Release Desk`), and
 `test/unit/tools/fleet-meta.test.js` fails when a skill's emoji, heading or tag,
 this table or `/fleet desk <lane>` drifts from it, or when two desks share an

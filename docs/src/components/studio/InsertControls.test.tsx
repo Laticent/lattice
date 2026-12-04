@@ -62,6 +62,19 @@ describe('InsertControls — what it offers', () => {
 		expect(screen.getByText('Add to a line of text')).toBeTruthy();
 	});
 
+	it('before the inline editors load, offers every inline kind in the same order, each saying why it waits', async () => {
+		const view = mount(CONTENT);
+		caretIn(view, 'Lead', true);
+		render(<InsertControls view={view} getKernels={() => null} getSource={() => CONTENT} getFences={() => undefined} />);
+		await userEvent.setup().click(screen.getByRole('button', { name: 'Insert' }));
+		await screen.findByRole('menuitem', { name: /^Table/ });
+		const names = screen.getAllByRole('menuitem').map((e) => e.textContent ?? '');
+		const labels = ['Table', 'Code', 'Diagram', 'Equation', 'Plot', 'Pill', 'Spark', 'Avatar', 'Icon', 'Check'];
+		expect(names).toHaveLength(labels.length);
+		for (const [i, label] of labels.entries()) expect(names[i].startsWith(label), names[i]).toBe(true);
+		for (const name of ['Pill', 'Spark', 'Avatar', 'Icon', 'Check']) expect(disabled(name), name).toBe(true);
+	});
+
 	it('offers the Image door only when the Library can be reached', async () => {
 		const first = setup(CONTENT, 'Lead');
 		await first.open();

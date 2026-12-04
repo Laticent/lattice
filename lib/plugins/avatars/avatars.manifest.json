@@ -20,7 +20,9 @@
   "contributes": {
     "inline": {
       "avatar": {
-        "sigil": "!"
+        "sigil": "!",
+        "label": "Avatar",
+        "insert": { "order": 3, "hint": "A person, drawn from their name", "icon": "user-round" }
       }
     },
     "services": [

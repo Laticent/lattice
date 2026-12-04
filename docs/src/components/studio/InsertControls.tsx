@@ -16,7 +16,7 @@
 //     so there is one write path. The blockers are read when the menu opens, from the live editor state.
 //   · The two doors that open a surface of their own (an image from the Library) are handed in as callbacks.
 
-import { Atom, Braces, ChartLine, CircleCheck, Clapperboard, GitFork, Grid2x2Plus, Image as ImageIcon, LineChart, Link2, Puzzle, Shapes, SquareCode, Tag, UserRound } from 'lucide-react';
+import { Clapperboard, Grid2x2Plus, Image as ImageIcon, Link2, Puzzle, Shapes, SquareCode } from 'lucide-react';
 import { isInTable } from 'prosemirror-tables';
 import type { EditorView } from 'prosemirror-view';
 import * as React from 'react';
@@ -24,12 +24,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { defaultFenceTag, insertFence, isInCode, type SlideFences, slideTakesCode } from '@/lib/compose/code-commands';
 import { deckFenceTags, LATTICE_FENCES } from '@/lib/compose/fence-catalog';
 import { insertImageBlocker } from '@/lib/compose/image-objects';
-import { type InlineKernels, type InsertKind, insertBlocker, insertObject, installedPluginKinds, pluginInsertPlan, pluginStarter } from '@/lib/compose/inline-objects';
+import { type InlineKernels, type InsertKind, insertBlocker, insertObject, installedPluginKinds, isInsertKind, pluginInsertPlan, pluginStarter } from '@/lib/compose/inline-objects';
 import { linkBlocker } from '@/lib/compose/link-commands';
 import { slideTakesTable } from '@/lib/compose/registers';
 import { insertStarterTable } from '@/lib/compose/table-commands';
 import { notify } from '@/lib/notify';
 import { hasFinePointer } from '@/lib/use-breakpoint';
+import { STUDIO_FENCES, STUDIO_INLINE_INSERTS } from '../../../../lib/plugins/studio.generated.mjs';
+import { insertIcon } from './insert-icons';
 
 type Entry = {
 	id: string;
@@ -43,6 +45,14 @@ type Entry = {
 };
 
 const fenceStarter = (tag: string) => LATTICE_FENCES.find((f) => f.tag === tag)?.starter;
+
+const byOrder = (a: { order: number; label: string }, b: { order: number; label: string }) => a.order - b.order || a.label.localeCompare(b.label);
+
+/** The fences plugins offer in the Insert menu (`insert`, spec/LPM.md §3.3), in their order. */
+const PLUGIN_FENCE_INSERTS = STUDIO_FENCES.flatMap((f) => (f.insert && f.label ? [{ tag: f.tag, label: f.label, ...f.insert }] : [])).sort(byOrder);
+
+/** The inline kinds plugins offer in the Insert menu, in their order: those Compose can start from a sample of its own. */
+const PLUGIN_INLINE_INSERTS = STUDIO_INLINE_INSERTS.flatMap((k) => (isInsertKind(k.kind) ? [{ ...k, kind: k.kind as InsertKind }] : [])).sort(byOrder);
 
 /** The blocker for a block that needs a place to sit: not locked, not in a table cell. */
 function blockBlocker(view: EditorView, what: string): string | null {
@@ -122,9 +132,8 @@ export function InsertControls({
 				}),
 			},
 			fence('code', 'Code', 'A code block, colored for its language', SquareCode, null),
-			fence('diagram', 'Diagram', 'A flowchart, sequence or state chart', GitFork, 'mermaid'),
-			fence('equation', 'Equation', 'Math, typeset', Atom, 'math'),
-			fence('plot', 'Plot', 'A function graph', LineChart, 'functionplot'),
+			// Each fence a plugin offers (`insert` in its manifest), in its order. No plugin is named here.
+			...PLUGIN_FENCE_INSERTS.map((f) => fence(f.label.toLowerCase(), f.label, f.hint, insertIcon(f.icon), f.tag)),
 			...(onInsertImage
 				? [
 						{
@@ -151,11 +160,9 @@ export function InsertControls({
 						},
 					]
 				: []),
-			inline('pill', 'Pill', 'A status label or tag', Tag),
-			inline('spark', 'Spark', 'A word-sized chart', ChartLine),
-			inline('avatar', 'Avatar', 'A person, drawn from their name', UserRound),
-			inline('icon', 'Icon', 'A small picture from the icon set', Braces),
-			...(kernels?.check ? [inline('check', 'Check', 'A yes, no or partly answer', CircleCheck)] : []),
+			// Each inline kind a plugin offers, in its order. A kind whose plugin is not loaded has no kernel and is not offered;
+			// with no kernels yet, every kind is offered and its blocker says why it waits.
+			...PLUGIN_INLINE_INSERTS.filter((k) => !kernels || k.kind in kernels).map((k) => inline(k.kind, k.label, k.hint, insertIcon(k.icon))),
 			...(onInsertLink
 				? [
 						{

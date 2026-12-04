@@ -1,5 +1,6 @@
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import fenceLanguagesCore from '../../../../lib/core/fence-languages.js';
+import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 
 const { fenceLanguages, looksLikeShellScript, normalizeInfo, SCRIPT_TAGS, SESSION_TAGS } = fenceLanguagesCore;
 
@@ -64,23 +65,32 @@ export type HljsManifest = {
 };
 
 /**
- * The engine's own fenced sub-languages.
+ * The engine's own fenced sub-languages: every fence a plugin declares, read from the plugins
+ * (lib/plugins/studio.generated.mjs), never named here
+ * (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.1).
  *
- * Every one is registered as an LFM fence in `dist/docs/grammar.json`, which
- * `tools/build-docs-portal.js` derives from the plugin packages that render them
- * (lib/plugins/; Mermaid is still a hand row there), each with the BODY grammar that
- * colors it. The labels and notes are this picker's own words, so they stay here.
+ * Each row's words are the plugin's: its `label`, its `editor.note`, the `insert.starter` the Insert menu
+ * writes, and its fence `body`, the grammar that colors it (`dist/docs/grammar.json` records the same).
+ * The fences the Insert menu offers come first, in its order; the rest follow in the registry's order.
  *
  * `latticeFencesCovered` (below) pins that every tag the registry lists appears here,
- * and the body pin asserts the two sets are equal, so a fourth engine fence cannot
+ * and the body pin asserts the two sets are equal, so a new engine fence cannot
  * ship without the picker learning it and cannot arrive uncolored.
  */
-export const LATTICE_FENCES: readonly FenceOption[] = Object.freeze([
-	{ tag: 'mermaid', label: 'Diagram', highlight: 'mermaid', starter: 'flowchart LR\n  A[Plan] --> B[Build] --> C[Ship]', note: 'Mermaid — flowcharts, sequences, state charts. Pairs with `_class: diagram`.' },
-	{ tag: 'anima', label: 'Motion', highlight: 'json', note: 'An Anima scene spec (JSON). Pairs with `_class: scene`.' },
-	{ tag: 'functionplot', label: 'Plot', highlight: 'json', aliases: ['latticeplot'], starter: '{ "data": [{ "fn": "x^2" }] }', note: 'A function-plot config (JSON). Pairs with `_class: math`.' },
-	{ tag: 'math', label: 'Equation', highlight: 'tex', starter: 'E = mc^2', note: 'Display math in TeX, typeset by KaTeX — the same as a `$$` block.' },
-]);
+export const LATTICE_FENCES: readonly FenceOption[] = Object.freeze(
+	[...STUDIO_FENCES]
+		.sort((a, b) => (a.insert?.order ?? Number.MAX_SAFE_INTEGER) - (b.insert?.order ?? Number.MAX_SAFE_INTEGER))
+		.map((f): FenceOption =>
+			Object.freeze({
+				tag: f.tag,
+				...(f.label ? { label: f.label } : {}),
+				highlight: f.body,
+				...(f.aliases.length ? { aliases: [...f.aliases] } : {}),
+				...(f.insert?.starter ? { starter: f.insert.starter } : {}),
+				...(f.note ? { note: f.note } : {}),
+			}),
+		),
+);
 
 /** Deliberately uncolored. Offered, not implied — twelve shipped fences ask for it. */
 export const PLAIN_FENCE: FenceOption = Object.freeze({ tag: 'text', label: 'Plain', note: 'No highlighting — the fence renders as undifferentiated mono.' });

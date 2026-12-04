@@ -20,7 +20,8 @@ const MANIFEST: HljsManifest = {
 
 describe('the Lattice group', () => {
 	it('carries every engine sub-language, and each one is named for what it draws', () => {
-		expect(LATTICE_FENCES.map((f) => f.tag)).toEqual(['mermaid', 'anima', 'functionplot', 'math']);
+		// The Insert menu's fences first, in its order (each plugin's `insert.order`), then the rest.
+		expect(LATTICE_FENCES.map((f) => f.tag)).toEqual(['mermaid', 'math', 'functionplot', 'anima']);
 		for (const f of LATTICE_FENCES) {
 			expect(f.label).toBeTruthy();
 			expect(f.highlight, `${f.tag} must declare the grammar that colors it`).toBeTruthy();
