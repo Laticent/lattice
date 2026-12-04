@@ -3,8 +3,8 @@ status: proposed
 summary: >
   A plan to make the visitor the hero of the home page: one deck, followed through one week of a presenter's life.
   Each scene is shown in the animated-wireframe language the hero sketch already uses, with Lattice given one line.
-  Keeps the sketch, the rooms, the live demos and every protected line; changes the protagonist. Includes draft copy
-  for every scene, the cuts that pay for them, the other first-touch surfaces, six decisions for the owner and the checks.
+  The owner approved round 4 of the prototype for the build: five scenes, one evening, a close that turns to every
+  room. Includes the copy, the cuts that pay for them, the other first-touch surfaces, the owner's decisions and the checks.
 ---
 
 # Home page story plan: the visitor is the hero
@@ -13,6 +13,14 @@ summary: >
 `2026-12-04-home-story-audit.md` · the next round of `2026-12-02-home-redesign.md` · evidence in
 `2026-12-04-home-story/`: the first mockups in `storyboards/`, the slice 1 prototype in `prototype/`,
 measured by `tools/prototype.mjs` (§16)*
+
+> **Read §12, §16 and §16.3 first.** The owner approved round 4 of the prototype (§16.3) and later
+> decisions (§12). Where §1 to §15 differ, those win: the page has five scenes, not seven (no "Who's in
+> the room?" section, no scene 6 sketch, no founder's sentence, no principle 12 close); the readers read
+> the page once it is built, not before (§2, §9 slice 0, §10, §13 item 4 and §15 still describe
+> before-and-after reads); the hero stays an animated drawing; and the numbers PR 2 builds to are §16's,
+> not §6's estimate. §1 to §15 keep the reasoning. Scene numbers: §6 counts seven scenes; §16 counts the
+> five on the page (1 hero, 2 Wednesday 9:40 PM, 3 the venue, 4 Thursday, 5 the close).
 
 ## 1. The answer first
 
@@ -269,9 +277,10 @@ close and its quiet row 2 KB, six moment lines 0.6 KB, the two restored pictures
 it stops and asks, as the route-budget rules say; this plan asks for no raise. Startup JavaScript: none
 added.
 
-**Measured on the prototype (§16):** 115,482 bytes of HTML, 1,946 bytes over today's 113,536 and 2,688
-bytes under the 115.4 KB ceiling (118,170 bytes). The estimate above was about 1.9 KB low. PR 2 builds to this number
-or below; the scene lines and the "beside you" lines are where it trims first.
+**Measured on the round 1 prototype:** 115,482 bytes of HTML, 1,946 bytes over today's 113,536 and
+2,688 bytes under the 115.4 KB ceiling (118,170 bytes). **Superseded:** round 4 measures 73,197 bytes
+(§16), because the audience section and its six live slides leave. PR 2 builds to §16's number, with
+room to spare.
 
 ### Every claim, and what backs it
 
@@ -370,8 +379,9 @@ changes scene 4's protected headline to "Slide two. They get it in seconds."
 
 **Decided, 2026-12-04, later** (owner, same session): (1) the copy: "the best outcome", left to the
 session; of the Apple and Nike rewrites only the venue scene's "Fix it tonight." is taken (§16.3).
-(2) "Build the real page": the design is approved, and PR 2 builds it, with real Studio frames in place
-of the sketch where they read better. (3) "We land the new page and then we get feedback": slice 0's
+(2) "Build the real page": the design is approved, and PR 2 builds it. Asked next, the owner kept the
+hero an animated drawing of the Studio, made faithful to it, with the word "sketch" dropped
+("Drawing, made faithful"), over real screenshots. (3) "We land the new page and then we get feedback": slice 0's
 before-reads are dropped; the five readers read the page as built (slice 7).
 
 The options as they were put:
@@ -453,7 +463,7 @@ The options as they were put:
 
 ## 16. The prototype (slice 1)
 
-Every scene of §6 applied to the page built from `main` at `691de1e3`, by
+Every scene of the round 4 page (§16.3; five scenes, numbered as on the page) applied to the page built from `main` at `691de1e3`, by
 `2026-12-04-home-story/tools/prototype.mjs` (Playwright, Chromium 157). The page itself is the
 real build: the live slides, the venue demo and the job picker are the shipped islands. What the
 script adds: the new copy, the scene lines, the room beat, the progress marks, the close, and the
@@ -467,9 +477,9 @@ git history (round 3 at `3ddc3a9f`) and in §16.2.
 
 | Check (§13) | Today | Prototype | Bar |
 |---|---:|---:|---|
-| Home HTML, bytes | 113,536 | **73,214** | under 118,170 (115.4 KB), no raise |
+| Home HTML, bytes | 113,536 | **73,197** | under 118,170 (115.4 KB), no raise |
 | Words between the header and the sketch, 390 × 844 | 95 | **51** | ≤ 55 |
-| The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (585 to 763 px of 844) | whole slide |
+| The sketch's slide within the first 844 px of a phone, headless Chromium | no (window at 756 px) | **yes** (585 to 763 px of 844) | whole slide |
 | Primary button on the first phone screen | yes | **yes** (360 to 400 px) | |
 | H1 sentences, lines each at 1024 / 1440 / 1920 px | 1 and 2 | **1 and 1** at all three | one line each |
 | Phone page height, 390 px, islands loaded | 9,300 px | **4,988 px** | ≤ 9,300 |
@@ -491,6 +501,11 @@ HTML ceiling.
 | 3 · Wednesday, 10:20 PM, the venue demo at one screen | `scene-3-*` |
 | 4 · Thursday, 9:02 AM, the memo beside the slide it becomes | `scene-4-*` |
 | 5 · The close | `scene-5-*` |
+
+**The first-screen row is the full 844 px screen height, not what a visitor sees.** Safari's bars on a
+real 390 × 844 iPhone leave about 660 to 750 px, and the slide ends at 763 px, so on a real phone the
+slide's foot may sit just under the fold. UNVERIFIED (#23): a real phone can only load the built page,
+so PR 2 checks it on an iPhone and trims the hero's top if the slide does not clear the fold.
 
 **What a static prototype cannot show.** Motion: the room beat is drawn as a frozen frame, and PR 2
 animates it on the hero's one timeline, with Pause and reduced
@@ -611,7 +626,8 @@ that decides is the five readers (§10), not these scores.
 
 **Open for the owner, from round 3.** The Nike lens hears scene 4's protected headline "People
 decide in seconds. Give them a slide, not a paragraph." as a lecture and offers "Slide two. They have
-it in seconds."; it also offers "Walk in ready." as the brand's short line. Neither is taken.
+it in seconds."; it also offers "Walk in ready." as the brand's short line. Round 4 (§16.3) took both,
+on the owner's word: the headline, and "You walk in ready." on the room beat.
 
 **The agent budget.** Rounds 2 and 3 took four agents, two over this line's ten, on the owner's OK.
 
@@ -641,7 +657,7 @@ aloud; seven tripped and changed:
 | "Write it like a memo." | "Write what you mean, like a memo." | "it" pointed at nothing |
 | "board at 9:00 AM" | "the board meets at 9:00 AM" | clipped aloud |
 | "Four people wrote it. It reads as one deck." | "Your team's slides arrive. They already match." | who the four were was never said |
-| "…every part comes out on brand." | "Set your colors and logo once. Every slide matches, whoever writes it." | "on brand" is jargon |
+| "…every part comes out on brand." | "Set your colors and logo once. Lattice does the rest." | "on brand" is jargon, and the picture's own caption already says every slide matches, whoever writes it |
 | "…against tomorrow's screen…" | "…against the screen they'll see. Fix it tonight." | a screen has no tomorrow; the Nike lens's ending is shorter aloud |
 | "They have it in seconds." | "They get it in seconds." | echoes the H1's "gets it" |
 | "…Nothing to install. Walk in ready." | "…Nothing to install." | a tagline in the small print reads as a slip |

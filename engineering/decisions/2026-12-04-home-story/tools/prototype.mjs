@@ -9,7 +9,7 @@
 //
 // Writes <out>/measure.json (bytes, words before the sketch, H1 lines, page heights) and one
 // PNG per scene, width and mode. The two pictures the plan brings back from git (the drift
-// picture and the memo card, both cut in #3765) are rendered from 210be186 by render-old.mjs
+// picture and the memo card, both cut in #3765) are rendered from 210be186 by render-old.tsx
 // into pictures.json beside this file.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -29,7 +29,7 @@ mkdirSync(OUT, { recursive: true });
 const pictures = JSON.parse(readFileSync(join(here, 'pictures.json'), 'utf8'));
 const oldCss = readFileSync(join(here, 'drift.css'), 'utf8');
 
-// ── The copy deck (plan §6), in one place so the review reads it here and in the note ──────────
+// ── The copy deck (round 4, plan §16.3), in one place so the review reads it here and in the note ──────────
 const COPY = {
 	h1: ['You tell the story.', 'The room gets it.'],
 	lead1: 'Write what you mean, like a memo. Lattice designs each slide as you go.',
@@ -52,7 +52,7 @@ const COPY = {
 	s3: {
 		line: 'Wednesday, 9:40 PM',
 		head: 'Your team’s slides arrive. They already match.',
-		body: 'Set your colors and logo once. Every slide matches, whoever writes it.',
+		body: 'Set your colors and logo once. Lattice does the rest.',
 	},
 	s4: {
 		line: 'Wednesday, 10:20 PM',
@@ -192,7 +192,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		if (m) o.before(el('p', 'st-moment', m));
 	}
 
-	// Scene 3 · Tuesday: the brand section becomes a scene; the drift picture comes back
+	// Scene 2 on the page · Wednesday, 9:40 PM: the brand section becomes a scene; the drift picture comes back
 	brand.id = 'st-3';
 	{
 		const wrap = $('.wrap', brand);
@@ -273,7 +273,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		if (foot) foot.prepend(strip);
 	}
 
-	// Order (round 3): hero, Wednesday afternoon, Wednesday night, Thursday, the close. Three sections
+	// Order (round 3): hero, Wednesday 9:40 PM, Wednesday 10:20 PM, Thursday, the close. Three sections
 	// leave; the audience choice becomes one line of finished decks in the close.
 	studio.remove();
 	nextSteps.remove();
@@ -294,7 +294,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 	return main.querySelectorAll(':scope > section').length;
 }
 
-// Show one beat of the hero: 0-2 freeze the real sketch at its frame; 3 is the room beat. Nothing
+// Show one beat of the hero: 0-1 freeze the real sketch at its frame; the last (2) is the room beat. Nothing
 // is re-parented (that would restart its animation on frame 0): the room's two panels are added
 // to the sketch's own body, and the editor is hidden.
 function showBeat({ beat, COPY }) {

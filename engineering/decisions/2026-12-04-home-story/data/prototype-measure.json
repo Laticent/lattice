@@ -1,17 +1,17 @@
 {
   "base": "http://localhost:4321/",
-  "when": "2026-12-04T13:49:41.957Z",
+  "when": "2026-12-04T13:58:48.638Z",
   "bytes": {
     "builtHtml": 113536,
     "serializedBefore": 113347,
-    "serializedAfter": 73025,
-    "delta": -40322,
-    "prototypeHtml": 73214,
+    "serializedAfter": 73008,
+    "delta": -40339,
+    "prototypeHtml": 73197,
     "ceiling": 118169.6,
     "mainSectionsBefore": 64675,
     "sectionsAfter": {
       "st-1": 6312,
-      "st-2": 9415,
+      "st-2": 9398,
       "st-3": 3272,
       "st-4": 2116,
       "st-5": 1915
