@@ -67,7 +67,7 @@ const TONE_D = [92, 78, 66, 56, 47, 40, 34, 29];
 // blue taken toward white keeps a fifth of its chroma and reads grey (a journey stage bar, a flowchart node). The base
 // is the tone hue ITSELF lifted to near-white with 30% of its color (relative color, so it waits behind the same
 // @supports guard as the text inks; an engine without it keeps the plain canvas, the old look). It is NOT a theme token:
-// `--cat-1-fill` is the palette's slot-1 fill, a different hue from `--chart-cat-1-hue` on most themes (atelier, laguna,
+// `--cat-1-pale` is the palette's slot-1 fill, a different hue from `--chart-cat-1-hue` on most themes (atelier, laguna,
 // crepuscolo), and a base of another hue dragged every pale step toward it (the checker, #2908). The dark ladder mixes
 // toward the canvas.
 const TONE_BASE_REL = 'oklab(from var(--finish-one) 0.97 calc(a * 0.3) calc(b * 0.3))';
@@ -887,7 +887,7 @@ function build({ mergeGuards = true } = {}) {
       // workstream lane and horizon card, read by its pill, its stripe and its card rule. The
       // `.roadmap` inside :where() matches the finished section itself, so no other table on
       // the slide is reached and the head keeps (0,1,1).
-      // The phase pill's text is `--cat-on-mark`, solved for the shipped phase colors, not the
+      // The phase pill's text is `--on-cat-edge`, solved for the shipped phase colors, not the
       // one hue: on it the a11y themes' dark faces read 1.54:1 and burgundy dark 4.44:1. So the
       // pill picks black or white from its own ground, as every other text-bearing mark does,
       // and the whole re-point waits on the engine that can pick it (TEXT WAITS, below).
@@ -1200,10 +1200,10 @@ function build({ mergeGuards = true } = {}) {
       // (the share of the fail fill kept, 82% by default). An a11y palette whose dark-face bands are so bright that 18%
       // only lands critical between low and medium (achromatopsia: low 0.39, critical 0.49, medium 0.59 luminance) keeps
       // less, so critical is the DARKEST band there, last in the order as it is on the light face and in print.
-      const CRITICAL_DARK = 'color-mix(in oklab, var(--fail-vivid-mark) var(--risk-critical-keep, 82%), var(--bg))';
+      const CRITICAL_DARK = 'color-mix(in oklab, var(--fail-mark-vivid) var(--risk-critical-keep, 82%), var(--bg))';
       // On the light face the step's size is `--risk-critical-shade-keep` (82% by default): a monochromacy palette, which
       // reads severity by lightness alone, keeps less so critical clears high (a11y-achromatopsia, 40%).
-      const CRITICAL = `light-dark(color-mix(in oklab, var(--fail-vivid-mark) var(--risk-critical-shade-keep, 82%), var(--status-shade-mark)), ${CRITICAL_DARK})`;
+      const CRITICAL = `light-dark(color-mix(in oklab, var(--fail-mark-vivid) var(--risk-critical-shade-keep, 82%), var(--status-shade-mark)), ${CRITICAL_DARK})`;
       w(rule(name, '.risk-cell[data-band="critical"]', [`fill: ${CRITICAL}`, 'stroke: var(--bg)', 'stroke-width: 1.2']));
       // A timeline's dots are hollow rings by default; pigment is the solid finish, so its dot is filled with its own ink.
       w(rule(name, '.timeline-dot', ['--timeline-dot-fill: var(--timeline-dot-ink)']));

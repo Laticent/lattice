@@ -55,7 +55,7 @@
 "['auto', 'left']":[null,null,null],
 "['bg','fail']":[null,null,null],
 "['dark']":[null,null,null],
-"['diagram-critical','cat-on-mark']":[null,null,null],
+"['diagram-critical','on-cat-edge']":[null,null,null],
 "['indaco','cuoio']":[null,null,null],
 "['lattice']":[null,null,null],
 "[()]":[null,null,null],

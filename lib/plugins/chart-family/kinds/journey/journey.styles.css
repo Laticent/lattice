@@ -49,19 +49,19 @@
   --journey-mood-2: var(--seq-2, light-dark(#98B2D9, #2E384A));
   --journey-mood-1: var(--seq-1, light-dark(#BFCDE2, #141922));
   /* Paired INK for the mood scale (#1263): the mood as small TEXT on --bg (the heatmap's mood badge), where the
-   * graphical ramp above can sit under AA. The theme's first category as text, `--cat-1-ink`, gated at AA on both slide
+   * graphical ramp above can sit under AA. The theme's first category as text, `--cat-1-text`, gated at AA on both slide
    * surfaces; one ink for every mood, since the number and the face carry the value. */
-  --journey-mood-5-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-mood-4-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-mood-3-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-mood-2-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-mood-1-ink: var(--cat-1-ink, var(--cat-1-mark));
+  --journey-mood-5-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-4-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-3-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-2-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-1-ink: var(--cat-1-text, var(--cat-1-edge));
 
   /* Surfaces */
-  --journey-stage-bg:   color-mix(in srgb, var(--surface-inverse) 32%, transparent);
+  --journey-stage-bg:   color-mix(in srgb, var(--bg-inverse) 32%, transparent);
   /* THE STAGE BAR IS CANVAS-DERIVED, NOT DARK — so its ink is canvas-derived too (#1702).
    *
-   * The recipe above is `--bg-alt` DEEPENED toward `--surface-inverse`, weighted 70/30
+   * The recipe above is `--bg-alt` DEEPENED toward `--bg-inverse`, weighted 70/30
    * toward the canvas. It therefore tracks whichever canvas it is on, and lands in a
    * different place on each of the three:
    *
@@ -71,11 +71,11 @@
    *
    * An earlier comment here claimed the mix gave "always a dark surface on BOTH
    * canvases". That was false on the light canvas and on the print band, and pinning
-   * the ink to the always-light `--on-dark-primary` on the strength of it shipped
+   * the ink to the always-light `--on-bg-inverse` on the strength of it shipped
    * 92%-white labels on a mid slate: 1.87:1 in indaco against a 3:1 floor, and 31 of
    * 64 palette x mode pairs below 3:1 — EVERY light-mode pair. Only dark mode was ever
    * right. (The claim was not baseless: it was fixing a real dark-mode defect, where
-   * `--on-accent` collapses onto `--surface-inverse` at ~2.5:1. It over-corrected past
+   * `--on-accent` collapses onto `--bg-inverse` at ~2.5:1. It over-corrected past
    * light mode.)
    *
    * `--text-heading` is the ink the canvas already solves for, so it follows the fill
@@ -85,8 +85,8 @@
    * honest ROLE token, since the stage bar heads the group of task chips beneath it.
    *
    * `section.print` ALREADY does exactly this, one layer down — it remaps
-   * `--on-dark-primary: var(--print-text-heading)` (base.modifiers.css) precisely
-   * because its `--surface-inverse` is a light #ECECEC. So print's rendered ink is
+   * `--on-bg-inverse: var(--print-text-heading)` (base.modifiers.css) precisely
+   * because its `--bg-inverse` is a light #ECECEC. So print's rendered ink is
    * unchanged by this edit; the fix generalizes what the print band had already
    * special-cased.
    *
@@ -115,7 +115,7 @@
 }
 
 /* PRINT — re-resolve the derived ramp/surfaces against the print band.
- * The tokens above are declared at :root, so their var(--cat-N-mark)/var(--bg-alt)
+ * The tokens above are declared at :root, so their var(--cat-N-edge)/var(--bg-alt)
  * substitute against :ROOT's colored values — a custom property that references
  * another resolves at its DECLARATION scope, so section.print's remap (on the
  * section) can't reach a :root-declared derived token. Re-declaring the SAME
@@ -130,17 +130,17 @@ section.print.journey {
   --journey-mood-2: var(--seq-2, light-dark(#98B2D9, #2E384A));
   --journey-mood-1: var(--seq-1, light-dark(#BFCDE2, #141922));
   /* Paired INK for the mood scale (#1263): the mood as small TEXT on --bg (the heatmap's mood badge), where the
-   * graphical ramp above can sit under AA. One hue, like the ramp: the theme's first ink (`--cat-1-ink`, gated at AA)
+   * graphical ramp above can sit under AA. One hue, like the ramp: the theme's first ink (`--cat-1-text`, gated at AA)
    * at pain, deepening toward the heading ink at delight. Both ends clear AA, so every blend between them does. */
-  --journey-mood-5-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-mood-4-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-mood-3-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-mood-2-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-mood-1-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-stage-bg:   color-mix(in srgb, var(--surface-inverse) 32%, transparent);
+  --journey-mood-5-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-4-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-3-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-2-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-1-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-stage-bg:   color-mix(in srgb, var(--bg-inverse) 32%, transparent);
   /* Canvas-derived ink for a canvas-derived fill — see the :root block (#1702). On the
    * print band this re-resolves to `--print-text-heading`, which is what the former
-   * `var(--on-dark-primary)` already resolved to here (section.print remaps it), so the
+   * `var(--on-bg-inverse)` already resolved to here (section.print remaps it), so the
    * print output is unchanged. */
   --journey-stage-fg:   var(--text-heading);
   --journey-task-bg:    var(--bg-alt);
@@ -210,12 +210,12 @@ section.journey .journey-actor-dot {
   border-radius: 50%;
   background: var(--actor-color);
   /* The initial is words on the actor's categorical mark, so it takes the categorical on-mark ink the
-   * contract promises on every --cat-N-mark (4.5:1). It was --on-accent, promised only on --accent.
+   * contract promises on every --cat-N-edge (4.5:1). It was --on-accent, promised only on --accent.
    * A chart finish is always on, and every finish (pigment, etch, tone) sets this initial's ink with
    * !important behind a relative-color @supports guard. Where the guard fails (WebKit 17.x, Chrome before
    * relative color) this line paints the initial, so the seam gate keeps scoring it. */
-  color: var(--cat-on-mark);
-  /* seam: ground cat-{n}-mark (--actor-color is set inline by journey.transform.js from JOURNEY_ACTOR_PALETTE, always a --cat-N-mark) */
+  color: var(--on-cat-edge);
+  /* seam: ground cat-{n}-edge (--actor-color is set inline by journey.transform.js from JOURNEY_ACTOR_PALETTE, always a --cat-N-edge) */
   font-size: 0.85cqi; /* cqi-ok: actor initials fit inside a fixed 1.45cqi disc */
   font-weight: 700;
   line-height: 1;
@@ -407,14 +407,14 @@ section.journey .journey-stage {
 }
 /* Categorical accent rotation across sections — same 8-step palette
  * used by roadmap and chart-family for cross-deck consistency. */
-section.journey .journey-stage[data-section="0"] { --section-accent: var(--cat-1-mark); }
-section.journey .journey-stage[data-section="1"] { --section-accent: var(--cat-2-mark); }
-section.journey .journey-stage[data-section="2"] { --section-accent: var(--cat-3-mark); }
-section.journey .journey-stage[data-section="3"] { --section-accent: var(--cat-4-mark); }
-section.journey .journey-stage[data-section="4"] { --section-accent: var(--cat-5-mark); }
-section.journey .journey-stage[data-section="5"] { --section-accent: var(--cat-6-mark); }
-section.journey .journey-stage[data-section="6"] { --section-accent: var(--cat-7-mark); }
-section.journey .journey-stage[data-section="7"] { --section-accent: var(--cat-8-mark); }
+section.journey .journey-stage[data-section="0"] { --section-accent: var(--cat-1-edge); }
+section.journey .journey-stage[data-section="1"] { --section-accent: var(--cat-2-edge); }
+section.journey .journey-stage[data-section="2"] { --section-accent: var(--cat-3-edge); }
+section.journey .journey-stage[data-section="3"] { --section-accent: var(--cat-4-edge); }
+section.journey .journey-stage[data-section="4"] { --section-accent: var(--cat-5-edge); }
+section.journey .journey-stage[data-section="5"] { --section-accent: var(--cat-6-edge); }
+section.journey .journey-stage[data-section="6"] { --section-accent: var(--cat-7-edge); }
+section.journey .journey-stage[data-section="7"] { --section-accent: var(--cat-8-edge); }
 section.journey .journey-stage::before {
   content: "";
   position: absolute;
@@ -916,12 +916,12 @@ section.journey .journey-vstage-name {
   border-top: 3px solid var(--section-accent, var(--accent));  /* sanctioned: top accent rule, resolution-stable hairline */
   text-align: center;
 }
-section.journey .journey-vstage[data-section="0"] { --section-accent: var(--cat-1-mark); }
-section.journey .journey-vstage[data-section="1"] { --section-accent: var(--cat-2-mark); }
-section.journey .journey-vstage[data-section="2"] { --section-accent: var(--cat-3-mark); }
-section.journey .journey-vstage[data-section="3"] { --section-accent: var(--cat-4-mark); }
-section.journey .journey-vstage[data-section="4"] { --section-accent: var(--cat-5-mark); }
-section.journey .journey-vstage[data-section="5"] { --section-accent: var(--cat-6-mark); }
+section.journey .journey-vstage[data-section="0"] { --section-accent: var(--cat-1-edge); }
+section.journey .journey-vstage[data-section="1"] { --section-accent: var(--cat-2-edge); }
+section.journey .journey-vstage[data-section="2"] { --section-accent: var(--cat-3-edge); }
+section.journey .journey-vstage[data-section="3"] { --section-accent: var(--cat-4-edge); }
+section.journey .journey-vstage[data-section="4"] { --section-accent: var(--cat-5-edge); }
+section.journey .journey-vstage[data-section="5"] { --section-accent: var(--cat-6-edge); }
 
 /* A STAGE IS ONE OBJECT ON A SPLIT PAGE (owner's call, 2026-09-02).
  *

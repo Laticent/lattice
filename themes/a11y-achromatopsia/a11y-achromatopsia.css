@@ -85,12 +85,13 @@
    * that order (pass lightest), and the default 82% left critical 1.09:1 under high. 40% puts it 1.20:1 under; the
    * trio's own floor (0.11 OKLab apart, under white at 7:1) caps fail's lightness, so even black reaches only 1.22:1. */
   --risk-critical-shade-keep: 40%;
-  --warn-signal-mark: light-dark(#E3AB00, #8A6700);
-  --fail-signal-mark: light-dark(#BD4101, #DE602F);
+  --warn-signal: light-dark(#E3AB00, #8A6700);
+  --fail-signal: light-dark(#BD4101, #DE602F);
   --info-mark: light-dark(#125E82, #68ADD4);
   --mute-mark: light-dark(#544F54, #B5AEB5);
   --on-mark: light-dark(#FFFFFF, #1A1A1A);
-  --chart-neutral-mark: light-dark(#575757, #A5A5A5);
+  --on-cat: light-dark(#FFFFFF, #1A1A1A);
+  --cat-neutral: light-dark(#575757, #A5A5A5);
 
   /* ── Syntax colors for the SLIDE's code panel (#1715) ─────────────────────
    * Until now this palette declared NONE, so a11y-base's import of onyx handed
@@ -120,7 +121,7 @@
    * 0.0643) — both are quiet by design and that pair is checkSyntaxContrast's to police.
    *
    * THE PANEL IS AN INVERTED SURFACE, which decides the seeds. --code-bg
-   * resolves to --surface-inverse (#000000, inherited from onyx) while this
+   * resolves to --bg-inverse (#000000, inherited from onyx) while this
    * palette forces color-scheme:light — so these are built from the DARK side of
    * its curated status pair, not the light side the rest of the palette renders.
    * The light-mode --pass (#004982 on deuteranopia) would be 1.5:1 here.

@@ -59,11 +59,11 @@ section .functionplot .function-plot .line-0 {
   stroke-width: calc(2.5px / var(--fp-scale, 1)) !important;
 }
 section .functionplot .function-plot .line-1 {
-  stroke: var(--cat-4-mark, var(--text-heading)) !important;
+  stroke: var(--cat-4-edge, var(--text-heading)) !important;
   stroke-width: calc(2.5px / var(--fp-scale, 1)) !important;
 }
 section .functionplot .function-plot .line-2 {
-  stroke: var(--cat-7-mark, var(--muted-mark)) !important;
+  stroke: var(--cat-7-edge, var(--muted-mark)) !important;
   stroke-width: calc(2.5px / var(--fp-scale, 1)) !important;
 }
 section .functionplot .function-plot :is(.line-3, .line-4, .line-5) {

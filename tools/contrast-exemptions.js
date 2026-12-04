@@ -47,8 +47,8 @@
  * made the wrong call available. It is not decoration: the stamp is there so a reader and
  * a room can tell WHICH SECTION THEY ARE IN, which is content, and content does not get
  * excused from a ratio for being large. The tell was in the ink ramp all along —
- * `--on-dark-watermark` is the 12% DECORATION rung, and the ramp's own rule is that text
- * on a dark panel takes primary or secondary. Rebound to `--on-dark-secondary` (worst
+ * `--on-bg-inverse-watermark` is the 12% DECORATION rung, and the ramp's own rule is that text
+ * on a dark panel takes primary or secondary. Rebound to `--on-bg-inverse-secondary` (worst
  * case 7.17:1 across the shipped palettes) with the CSS `opacity` dropped, it clears AA
  * on its own and needs nothing from this file.
  *
@@ -62,7 +62,7 @@ const SANCTIONED_CONTRAST_EXEMPTIONS = [
     id: 'decorative-oversized-glyph',
     why: [
       'Two ornaments, one shape: the 440px section letter on `split-panel watermark`',
-      '(painted with `--on-dark-watermark`, white at 12% alpha by contract) and the 660px',
+      '(painted with `--on-bg-inverse-watermark`, white at 12% alpha by contract) and the 660px',
       'opening quotation mark on `split-panel pullquote`. Both are single glyphs set far',
       'above reading size, sitting behind or beside the content as typographic texture —',
       'incidental decoration, which WCAG 1.4.3 exempts from the ratio. Neither can be',

@@ -34,7 +34,7 @@ const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'themes');
 const THEMES = baseThemeNames();
 
 const CONTRACT = [
-  'bg', 'bg-alt', 'surface-inverse', 'border', 'text-display', 'text-heading',
+  'bg', 'bg-alt', 'bg-inverse', 'border', 'text-display', 'text-heading',
   'text-body', 'text-secondary', 'text-label', 'text-muted', 'muted-mark', 'accent',
   'accent-soft', 'on-accent', 'code-text',
   'pass', 'fail', 'warn', 'pass-bg', 'fail-bg', 'warn-bg',
@@ -44,8 +44,8 @@ const CONTRACT = [
   'syntax-comment', 'syntax-keyword', 'syntax-builtin', 'syntax-number',
   'syntax-constant', 'syntax-string', 'syntax-entity', 'syntax-type', 'syntax-variable',
   'syntax-parameter', 'syntax-markup', 'syntax-punctuation',
-  ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-fill`, `cat-${i + 1}-mark`]).flat(),
-  'cat-on-fill', 'cat-on-mark',
+  ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-pale`, `cat-${i + 1}-edge`]).flat(),
+  'on-cat-pale', 'on-cat-edge',
   // No Mermaid color: the Mermaid plugin aliases these roles itself (`--mermaid-*`,
   // lib/plugins/mermaid/mermaid.global.css), so a theme declares none (token system 1.0, #3562).
   // The sequential ramp's anchor. Required despite the engine declaring a
@@ -54,15 +54,15 @@ const CONTRACT = [
   // stops lattice.css derives from it collapse to 1.08-1.90:1 apart (#1697).
   // Headroom is a property of the anchor, and only the palette can own it.
   'seq-500',
-  'chart-cat1', 'chart-cat2', 'chart-cat3', 'chart-cat4', 'chart-cat5',
-  'chart-cat6', 'chart-cat7', 'chart-cat8', 'chart-neutral-mark',
+  'cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5',
+  'cat-6', 'cat-7', 'cat-8', 'cat-neutral',
   // the status inks beyond the trio, and the one ink on every chart fill
   'info', 'mute', 'on-mark',
   // the status FILLS in both intensities and the two exceptions' SIGNAL rings
   // (base.tokens.css § STATUS, IN TWO JOBS)
   'pass-mark', 'warn-mark', 'fail-mark', 'info-mark', 'mute-mark',
-  'pass-vivid-mark', 'warn-vivid-mark', 'fail-vivid-mark', 'info-vivid-mark',
-  'warn-signal-mark', 'fail-signal-mark',
+  'pass-mark-vivid', 'warn-mark-vivid', 'fail-mark-vivid', 'info-mark-vivid',
+  'warn-signal', 'fail-signal',
 ];
 
 function ownTokens(name) {

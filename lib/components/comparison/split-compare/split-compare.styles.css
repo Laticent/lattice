@@ -19,7 +19,7 @@ section.split-compare { --_panel-w:30%; --_panel-used: min(calc(var(--_panel-w) 
 /* WIDTH — the same two words as split-panel, scaling this layout's own default (split-panel.styles.css § WIDTH). */
 section.split-compare.panel-narrow { --_panel-scale: 0.8; }
 section.split-compare.panel-wide { --_panel-scale: 1.3; }
-section.split-compare .compare-left { width:var(--_panel-used); flex-shrink:0; background:var(--surface-inverse); display:flex; flex-direction:column; justify-content:center; padding:var(--sp-xl) var(--sp-lg); position:relative; }
+section.split-compare .compare-left { width:var(--_panel-used); flex-shrink:0; background:var(--bg-inverse); display:flex; flex-direction:column; justify-content:center; padding:var(--sp-xl) var(--sp-lg); position:relative; }
 /* ── THE SLIDE'S TOP EDGE — one rule, two segments (2026-08-18) ─────────────
  * Same defect and same fix as `split-panel` (see the long note in
  * lib/components/statement/split-panel/split-panel.styles.css): the section's
@@ -57,9 +57,9 @@ section.split-compare:is(.no-spectrum, .spectrum-left, .spectrum-right,
 section.split-compare.accent .compare-right {
   background-image: linear-gradient(var(--accent), var(--accent));
 }
-section.split-compare .compare-left .frame-label { display:block; font-size:var(--fs-meta); font-family:var(--font-label); text-transform:uppercase; letter-spacing:0.14em; color:var(--on-dark-secondary); padding-bottom:var(--sp-sm); }
-section.split-compare .compare-left h2 { font-size:var(--fs-h3); color:var(--on-dark-primary); font-weight:800; line-height:var(--lh-tight); margin:0; padding-bottom:var(--sp-md); }
-section.split-compare .compare-left p { font-size:var(--fs-body); font-family:var(--font-body); color:var(--on-dark-secondary); line-height:var(--lh-snug); margin:0; }
+section.split-compare .compare-left .frame-label { display:block; font-size:var(--fs-meta); font-family:var(--font-label); text-transform:uppercase; letter-spacing:0.14em; color:var(--on-bg-inverse-secondary); padding-bottom:var(--sp-sm); }
+section.split-compare .compare-left h2 { font-size:var(--fs-h3); color:var(--on-bg-inverse); font-weight:800; line-height:var(--lh-tight); margin:0; padding-bottom:var(--sp-md); }
+section.split-compare .compare-left p { font-size:var(--fs-body); font-family:var(--font-body); color:var(--on-bg-inverse-secondary); line-height:var(--lh-snug); margin:0; }
 /* Bottom padding clears the footer / pagination chrome (section::after sits at
  * bottom:1.875cqi and rises ~1.2cqi) so the verdict card never bleeds into it. */
 /* overflow:clip completes the flex cell-tree contract (2026-06-26): min-height:0
@@ -146,7 +146,7 @@ section.split-compare > .cell-stage {
 /* ── The running header's ink follows the field under it — same contract as split-panel ──
  *
  * `.compare-left` is the same shape as split-panel's `.panel-left`: a full-height opaque
- * `--surface-inverse` field docked at the very corner `section header` is pinned to. Once
+ * `--bg-inverse` field docked at the very corner `section header` is pinned to. Once
  * base.modifiers.css lifts chrome to `z-index: 3` the header renders here for the first
  * time, and it arrives carrying `--text-muted`, which is tuned for the canvas: measured on
  * the rendered gallery, `#6B7F9A` on `#003D66` at 2.76:1 on all five variants that ship a
@@ -161,7 +161,7 @@ section.split-compare > .cell-stage {
  * measured per component rather than on a representative deck.
  *
  * No variant repoints `.compare-left`'s fill, so one rule covers the family. */
-section.split-compare :is(header, footer) { color: var(--on-dark-secondary); }
+section.split-compare :is(header, footer) { color: var(--on-bg-inverse-secondary); }
 
 /* ── THE RUNNING CHROME HAS A BUDGET: the rail it starts on ──────────────────────────────
  * Same contract, same reasons, as split-panel (see the long note at the foot of
@@ -188,12 +188,12 @@ section.split-compare:not([data-orientation="portrait"]):not([data-orientation="
 /* ── A FINISH PAINTS BOTH SIDES; THE RAIL KEEPS ITS FIELD ─────────────────────────────────
  * Same contract as split-panel's finish block (see the note at the foot of
  * split-panel.styles.css): the section is an ordinary finish slide, the options zone has no
- * background so that finish shows through it, and the rail keeps its `--surface-inverse` field
+ * background so that finish shows through it, and the rail keeps its `--bg-inverse` field
  * and paints the finish re-mixed for that field (base.finish.css § FINISH SURFACES). Without a
  * painted finish nothing here matches. */
 section.split-compare.finish:not(.no-finish, .no-backdrop, .print) .compare-right { background-color: transparent; }
 section.split-compare.finish:not(.no-finish, .no-backdrop, .print) .compare-left {
-  --fin-canvas: var(--surface-inverse);
+  --fin-canvas: var(--bg-inverse);
   background-image: var(--fin-surface-image);
   background-size: var(--fin-surface-size);
   background-position: var(--fin-surface-position);

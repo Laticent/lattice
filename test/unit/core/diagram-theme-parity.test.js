@@ -292,7 +292,7 @@ describe('the map itself', () => {
     const tokens = diagramThemeTokens();
     assert.equal(new Set(tokens).size, tokens.length, 'must be deduped');
     // Spot-check the tokens whose wiring carries hard-won reasoning.
-    for (const t of ['mermaid-container', 'mermaid-container-edge', 'cat-on-fill', 'mermaid-stroke', 'fail']) {
+    for (const t of ['mermaid-container', 'mermaid-container-edge', 'on-cat-pale', 'mermaid-stroke', 'fail']) {
       assert.ok(tokens.includes(t), `--${t} must be read by the map`);
     }
     // Everything the map reads is a real declaration site, not a typo: each name

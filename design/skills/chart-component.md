@@ -25,7 +25,7 @@ whose kernel emits SVG through the shared `.chart-frame` dispatcher.
 > Read the **`dataviz` skill first** for the medium-agnostic method (form
 > heuristic, color formula, mark specs). This skill is how that method is realized
 > in Lattice: its "swap the placeholder palette" step becomes the theme's
-> `--chart-catN` override hooks; its "runnable validator" becomes
+> `--cat-N` override hooks; its "runnable validator" becomes
 > `test/unit/palette/chart-contrast.test.js`.
 
 ---
@@ -122,13 +122,13 @@ token model); the kernels' shared helpers stay in `lib/plugins/chart-family/shar
 Charts own **their own two spectrums**, decoupled from the engine-wide `--cat-*`
 palette:
 
-- **Categorical — `--chart-cat1..8` (8 slots, cap 6 in practice).** Each slot has
+- **Categorical — `--cat-1..8` (8 slots, cap 6 in practice).** Each slot has
   THREE levels derived from one hue, and a kernel consumes a level rather than
   building one: `--chart-cat-N-fill` is a restrained tint, `--chart-cat-N-body`
   the vivid 82% solid most marks paint, `--chart-cat-N-ink` the saturated
   mark/border. All three `color-mix` the hue toward the canvas on light and
   toward black on dark — **never into `--bg`, which muddies warm hues to brown.**
-  **Every level shares the hue.** A theme overrides by setting `--chart-catN` at
+  **Every level shares the hue.** A theme overrides by setting `--cat-N` at
   `:root`; untuned themes inherit the Apple-inspired master set.
   **`-body` exists because this rule was already written here and five of ten
   call sites broke it anyway.** The 82% level had no token, so the recipe was
@@ -139,7 +139,7 @@ palette:
 - **Semantic / status — `--state-{pass,warn,fail,info,mute}-*`**, seeded from the
   base status fills `--pass-mark` … `--mute-mark` (the hue) and inks `--pass` … `--mute`
   (a status drawn as a line or text) that every theme curates. Text on a category fill reads
-  `--chart-on-mark`, which is `--on-mark`: one ink (`engineering/chart-styling.md` §3). Text on a STATUS fill reads that
+  `--chart-on-mark`, which is `--on-cat`: one ink (`engineering/chart-styling.md` §3). Text on a STATUS fill reads that
   status's own ink, `--status-on-ink` (set per `[data-s]` member, the theme's `--X-on-mark`), and a status shape's border
   reads `--state-X-edge`: the theme's status triplet (`engineering/decisions/2026-11-16-status-triplets.md`). A status is told apart by its drawn mark
   (`lib/core/status-marks.js`) and, for at risk and blocked, the signal ring; draw the mark on any new status shape.

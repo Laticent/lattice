@@ -240,9 +240,9 @@ test('every rule that moves or drops the spectrum bar says which edge it now own
 test('a slide canvas is 100% opaque in every theme', () => {
 	// The frame traces the slide's alpha: a see-through canvas would show the host through the
 	// slide and put the edge under it. The engine paints `section` with `--bg`, and the title /
-	// closing / divider panels with `--surface-inverse` (→ `--brand-canvas`); the dark scheme
+	// closing / divider panels with `--bg-inverse` (→ `--brand-canvas`); the dark scheme
 	// resolves `--bg` through `--scheme-dark-bg`. None of them may carry alpha.
-	const TOKENS = /(?:^|[{;\s])--(bg|scheme-dark-bg|brand-canvas|surface-inverse|print-bg|print-surface-inverse)\s*:\s*([^;}]+)[;}]/gm;
+	const TOKENS = /(?:^|[{;\s])--(bg|scheme-dark-bg|brand-canvas|bg-inverse|print-bg|print-bg-inverse)\s*:\s*([^;}]+)[;}]/gm;
 	const ALPHA = /transparent|#[0-9a-f]{4}\b|#[0-9a-f]{8}\b|rgba\(|hsla\(|\/\s*[\d.]+%?\s*\)|color-mix\([^)]*transparent/i;
 	const files = [...walk('themes'), ...walk('lib/base'), ...walk('lib/tokens')].filter((f) => f.endsWith('.css'));
 	let seen = 0;

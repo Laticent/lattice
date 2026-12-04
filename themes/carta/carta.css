@@ -35,7 +35,7 @@
   /* ── Surfaces — warm paper ─────────────────────────────────────────── */
   --bg:       light-dark(#FAF7F0, var(--scheme-dark-bg));      /* paper canvas   */
   --bg-alt:   light-dark(#F1EBDF, var(--scheme-dark-bg-alt));  /* card sheet     */
-  --surface-inverse:  var(--brand-canvas);
+  --bg-inverse:  var(--brand-canvas);
   --border:   light-dark(#8F8676, var(--scheme-dark-border));  /* warm hairline  */
 
   /* ── Ink ramp — warm near-black → sepia-gray ───────────────────────── */
@@ -50,8 +50,8 @@
   /* ── Accent — fountain-pen ink blue ────────────────────────────────── */
   --accent:      light-dark(var(--brand-accent), #9DB8DC);
   --accent-soft: light-dark(#E9E7F0, #1F2C3D);
-  --code-inline-fg: light-dark(#34507E, var(--accent));
-  --on-accent:   light-dark(#FFFFFF, var(--surface-inverse));
+  --code-inline: light-dark(#34507E, var(--accent));
+  --on-accent:   light-dark(#FFFFFF, var(--bg-inverse));
 
   /* ── Semantic signals ──────────────────────────────────────────────── */
   /* The trio is carta's own, curated on its cream/charcoal surfaces — NOT a
@@ -91,13 +91,13 @@
   --pass-mark: light-dark(#3E5D3A, #477051);
   --warn-mark: light-dark(#875814, #AD6200);
   --fail-mark: light-dark(#861E1D, #D02949);
-  --pass-vivid-mark: light-dark(#325D2C, #007839);
-  --warn-vivid-mark: light-dark(#8A5600, #AD6200);
-  --fail-vivid-mark: light-dark(#9E0012, #DB0043);
-  --warn-signal-mark: light-dark(#FFA93F, #FBAF00);
-  --fail-signal-mark: light-dark(#FF7177, #FF7C4C);
+  --pass-mark-vivid: light-dark(#325D2C, #007839);
+  --warn-mark-vivid: light-dark(#8A5600, #AD6200);
+  --fail-mark-vivid: light-dark(#9E0012, #DB0043);
+  --warn-signal: light-dark(#FFA93F, #FBAF00);
+  --fail-signal: light-dark(#FF7177, #FF7C4C);
   --info-mark: light-dark(#164376, #297CA6);
-  --info-vivid-mark: light-dark(#004485, #007DAF);
+  --info-mark-vivid: light-dark(#004485, #007DAF);
   --mute-mark: light-dark(#625E58, #747069);
   /* THE STATUS TRIPLET (engineering/decisions/2026-11-16-status-triplets.md): the text and mark ON each status
    * fill, and its border. Light: the slide's own paper, and the fill itself (it clears 4.5:1 against every surface).
@@ -142,7 +142,6 @@
   --seq-500: light-dark(var(--brand-accent), #809ABD);
 
   /* ── Dark-panel ramp — warm ────────────────────────────────────────── */
-  --bg-warm-mid:   #211C15;
   --code-text:     #E7DDC9;     /* code text on warm charcoal             */
 
   /* ── Spectrum ribbon — ink → sepia ─────────────────────────────────── */
@@ -196,71 +195,71 @@
 :root {
   /* Categorical fills — inherited verbatim from indaco (contrast-proven).
    * Warming these to the paper is tracked as polish; see the decisions doc. */
-  --cat-1-fill:  light-dark(#BCD5EC, #006398);
-  --cat-2-fill:  light-dark(#FFD7C6, #993D00);
-  --cat-3-fill:  light-dark(#B9D2B5, #2E6F00);
-  --cat-4-fill:  light-dark(#F0D0E1, #953170);
-  --cat-5-fill:  light-dark(#D1C5DC, #7142A0);
-  --cat-6-fill:  light-dark(#B6E1DA, #006D60);
-  --cat-7-fill:  light-dark(#D6CDC3, #835100);
-  --cat-8-fill:  light-dark(#ADD4DD, #006A79);
-  --cat-9-fill:  light-dark(#E2C7C8, #A02E41);
-  --cat-10-fill: light-dark(#D9C7DC, #774A7F);
-  --cat-11-fill: light-dark(#CCDAF6, #3057B1);
-  --cat-12-fill: light-dark(#CDD0BF, #5C6400);
+  --cat-1-pale:  light-dark(#BCD5EC, #006398);
+  --cat-2-pale:  light-dark(#FFD7C6, #993D00);
+  --cat-3-pale:  light-dark(#B9D2B5, #2E6F00);
+  --cat-4-pale:  light-dark(#F0D0E1, #953170);
+  --cat-5-pale:  light-dark(#D1C5DC, #7142A0);
+  --cat-6-pale:  light-dark(#B6E1DA, #006D60);
+  --cat-7-pale:  light-dark(#D6CDC3, #835100);
+  --cat-8-pale:  light-dark(#ADD4DD, #006A79);
+  --cat-9-pale:  light-dark(#E2C7C8, #A02E41);
+  --cat-10-pale: light-dark(#D9C7DC, #774A7F);
+  --cat-11-pale: light-dark(#CCDAF6, #3057B1);
+  --cat-12-pale: light-dark(#CDD0BF, #5C6400);
 
-  --cat-1-mark:   light-dark(#2E608A, #D4DFE8);
-  --cat-2-mark:   light-dark(#84380F, #E6D6CF);
-  --cat-3-mark:   light-dark(#53824C, #DDE9DB);
-  --cat-4-mark:   light-dark(#6F1A51, #E4D2DB);
-  --cat-5-mark:   light-dark(#7E6899, #E5E0ED);
-  --cat-6-mark:   light-dark(#1B7369, #D4E3E0);
-  --cat-7-mark:   light-dark(#6B4000, #E4D7CA);
-  --cat-8-mark:   light-dark(#00606F, #CCDFE4);
-  --cat-9-mark:   light-dark(#A9575F, #F2DDDE);
-  --cat-10-mark:  light-dark(#895C91, #E8DDEA);
-  --cat-11-mark:  light-dark(#3057B1, #CCDAF6);
-  --cat-12-mark:  light-dark(#5C6400, #CDD0BF);
+  --cat-1-edge:   light-dark(#2E608A, #D4DFE8);
+  --cat-2-edge:   light-dark(#84380F, #E6D6CF);
+  --cat-3-edge:   light-dark(#53824C, #DDE9DB);
+  --cat-4-edge:   light-dark(#6F1A51, #E4D2DB);
+  --cat-5-edge:   light-dark(#7E6899, #E5E0ED);
+  --cat-6-edge:   light-dark(#1B7369, #D4E3E0);
+  --cat-7-edge:   light-dark(#6B4000, #E4D7CA);
+  --cat-8-edge:   light-dark(#00606F, #CCDFE4);
+  --cat-9-edge:   light-dark(#A9575F, #F2DDDE);
+  --cat-10-edge:  light-dark(#895C91, #E8DDEA);
+  --cat-11-edge:  light-dark(#3057B1, #CCDAF6);
+  --cat-12-edge:  light-dark(#5C6400, #CDD0BF);
 
   /* ── CATEGORICAL ON-CANVAS INK — generated by tools/derive-cat-ink.js ──
    * The categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue and
-   * chroma as --cat-N-mark; lightness solved until it clears AA on both slide
+   * chroma as --cat-N-edge; lightness solved until it clears AA on both slide
    * surfaces. Do not hand-edit: re-run the generator after re-hueing a mark.
    * Gated by checkCatContrast (layer 4) on light, dark and the print band. */
-  --cat-1-ink:   light-dark(#2E608A, #D4DFE8);
-  --cat-2-ink:   light-dark(#84380F, #E6D6CF);
-  --cat-3-ink:   light-dark(#45733E, #DDE9DB);
-  --cat-4-ink:   light-dark(#6F1A51, #E4D2DB);
-  --cat-5-ink:   light-dark(#715B8B, #E5E0ED);
-  --cat-6-ink:   light-dark(#1B7369, #D4E3E0);
-  --cat-7-ink:   light-dark(#6B4000, #E4D7CA);
-  --cat-8-ink:   light-dark(#00606F, #CCDFE4);
-  --cat-9-ink:   light-dark(#A15058, #F2DDDE);
-  --cat-10-ink:  light-dark(#85588D, #E8DDEA);
-  --cat-11-ink:  light-dark(#3057B1, #CCDAF6);
-  --cat-12-ink:  light-dark(#5C6400, #CDD0BF);
+  --cat-1-text:   light-dark(#2E608A, #D4DFE8);
+  --cat-2-text:   light-dark(#84380F, #E6D6CF);
+  --cat-3-text:   light-dark(#45733E, #DDE9DB);
+  --cat-4-text:   light-dark(#6F1A51, #E4D2DB);
+  --cat-5-text:   light-dark(#715B8B, #E5E0ED);
+  --cat-6-text:   light-dark(#1B7369, #D4E3E0);
+  --cat-7-text:   light-dark(#6B4000, #E4D7CA);
+  --cat-8-text:   light-dark(#00606F, #CCDFE4);
+  --cat-9-text:   light-dark(#A15058, #F2DDDE);
+  --cat-10-text:  light-dark(#85588D, #E8DDEA);
+  --cat-11-text:  light-dark(#3057B1, #CCDAF6);
+  --cat-12-text:  light-dark(#5C6400, #CDD0BF);
   /* ── end categorical on-canvas ink ── */
 
-  --cat-on-fill: var(--text-heading);
-  --cat-on-mark:  light-dark(#FFFFFF, #0A1628);
+  --on-cat-pale: var(--text-heading);
+  --on-cat-edge:  light-dark(#FFFFFF, #0A1628);
 
   /* Chart palette — inherited from indaco. */
-  --chart-cat1: light-dark(#005D8F, #2E7AAE);
-  --chart-cat2: light-dark(#953B00, #B75A2C);
-  --chart-cat3: light-dark(#0A4E00, #45833C);
-  --chart-cat4: light-dark(#953170, #B7508E);
-  --chart-cat5: light-dark(#6E3F9D, #8D5FBF);
-  --chart-cat6: light-dark(#095C54, #398077);
-  --chart-cat7: light-dark(#7C4C00, #9D6A2C);
-  --chart-cat8: light-dark(#00616F, #307F8E);
-  --chart-cat9: light-dark(#8C323E, #B65761);
-  --chart-cat10: light-dark(#733A7D, #9A5FA4);
-  --chart-cat11: light-dark(#315198, #5073BD);
-  --chart-cat12: light-dark(#545B00, #717A2C);
+  --cat-1: light-dark(#005D8F, #2E7AAE);
+  --cat-2: light-dark(#953B00, #B75A2C);
+  --cat-3: light-dark(#0A4E00, #45833C);
+  --cat-4: light-dark(#953170, #B7508E);
+  --cat-5: light-dark(#6E3F9D, #8D5FBF);
+  --cat-6: light-dark(#095C54, #398077);
+  --cat-7: light-dark(#7C4C00, #9D6A2C);
+  --cat-8: light-dark(#00616F, #307F8E);
+  --cat-9: light-dark(#8C323E, #B65761);
+  --cat-10: light-dark(#733A7D, #9A5FA4);
+  --cat-11: light-dark(#315198, #5073BD);
+  --cat-12: light-dark(#545B00, #717A2C);
 
   /* ── CHART CATEGORICAL INK — generated by tools/derive-chart-cat-ink.js ──
    * The chart categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue
-   * and chroma as --chart-catN; lightness solved until it clears AA on both slide
+   * and chroma as --cat-N; lightness solved until it clears AA on both slide
    * surfaces. Read via --chart-cat-N-ink in the chart family, which falls back to
    * its own derivation for a palette with no chart cycle. Do not hand-edit: re-run
    * the generator after re-hueing a seed. Gated by `derive-chart-cat-ink.js --check` (inside build:check). */
@@ -328,7 +327,8 @@
   --info: light-dark(#494972, #AEBCDC);
   --mute: light-dark(#5D513E, #B6AB93);
   --on-mark: #FFFFFF;
-  --chart-neutral-mark: light-dark(#635744, #7F735F);
+  --on-cat: #FFFFFF;
+  --cat-neutral: light-dark(#635744, #7F735F);
 }
 
 /* The status trio is declared ONCE, at plain `:root` above — #1527's cascade flip

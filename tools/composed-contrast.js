@@ -155,7 +155,7 @@ const KANBAN_CARD = 'light-dark(var(--bg-alt), color-mix(in oklab, var(--bg-alt)
 // The inline-code chip's ink, spelled as base.elements.css spells it. Its own background
 // is `currentColor` at 10%, which resolves to exactly this — so the band moves with the
 // ink, the `redline` shape one layer deeper.
-const CHIP_INK = 'var(--code-inline-fg, var(--accent))';
+const CHIP_INK = 'var(--code-inline, var(--accent))';
 
 /**
  * The bar for the split frames' panel-edge mark, and why it is NOT 3:1.
@@ -169,11 +169,11 @@ const CHIP_INK = 'var(--code-inline-fg, var(--accent))';
  *
  * The shipped population is bimodal with an empty band between: thirteen theme·mode
  * pairs sit at 1.00-1.11 (the achromatic palettes, where `--accent` IS
- * `--surface-inverse` — the same paint, no edge at all), and the next worst is
+ * `--bg-inverse` — the same paint, no edge at all), and the next worst is
  * crepuscolo at 1.86. 1.5 sits in that gap, so it separates "indistinguishable" from
  * "quiet but present" without being tuned to any one palette. It is a FLOOR against
  * invisibility, not an accessibility claim; the categorical marks that DO carry
- * information (`--cat-N-mark` on `--cat-N-fill`) are gated separately and properly by
+ * information (`--cat-N-edge` on `--cat-N-pale`) are gated separately and properly by
  * checkCatContrast. engineering/decisions/2026-08-18-split-frame-edge-ownership.md
  */
 const PANEL_EDGE_MIN = 1.5;
@@ -251,7 +251,7 @@ const SURFACES = [
   // ── split frames · the panel's own top-edge mark on the panel fill ────────
   // NOT text: a 4px structural rule, so the bar is WCAG 1.4.11's non-text 3:1 rather
   // than 4.5. It is here because the mark's default is `--accent` and the panel fill is
-  // `--surface-inverse` — on an ACHROMATIC palette those are the same paint. onyx
+  // `--bg-inverse` — on an ACHROMATIC palette those are the same paint. onyx
   // measured 1.00:1 (`#000000` on `#000000`) and the panel half shipped with no top
   // edge at all; ardesia / concrete / atelier were within a few points of it. Before
   // 2026-08-18 the visible edge over the panel came from the section's spectrum
@@ -260,7 +260,7 @@ const SURFACES = [
   {
     id: 'split-panel/edge-mark',
     ctx: 'split-panel: the panel top-edge mark on the featured panel fill',
-    base: '--surface-inverse', groups: [],
+    base: '--bg-inverse', groups: [],
     ink: 'var(--panel-mark, var(--panel-edge-mark))', min: PANEL_EDGE_MIN,
     src: SPLITPANEL,
     requires: [/\.panel-left::after\s*\{[^}]*background:\s*var\(--panel-mark, var\(--panel-edge-mark\)\)/],
@@ -268,7 +268,7 @@ const SURFACES = [
   {
     id: 'split-compare/edge-mark',
     ctx: 'split-compare: the panel top-edge mark on the featured panel fill',
-    base: '--surface-inverse', groups: [],
+    base: '--bg-inverse', groups: [],
     ink: 'var(--panel-mark, var(--panel-edge-mark))', min: PANEL_EDGE_MIN,
     src: SPLITCOMPARE,
     requires: [/\.compare-left::after\s*\{[^}]*background:\s*var\(--panel-mark, var\(--panel-edge-mark\)\)/],
@@ -433,11 +433,11 @@ const SURFACES = [
   // the trio collapses under achromatopsia (0.1174 to 0.034 when last measured).
   ...[
     ['warn-pill', 'warn', '--bg-alt', 'kpi.ops: the warn pill on the --bg-alt tile',
-      /section\.kpi\.ops[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal-mark\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
+      /section\.kpi\.ops[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
     ['hero-pass-pill', 'pass', '--accent-soft', 'kpi (default/briefing): the pass pill on the accent-soft hero tile',
       /section\.kpi\.briefing[^{]*\{[^}]*--lat-pill-edge: var\(--state-pass-hue\);\s*--kpi-pill-rim: var\(--state-pass-edge\);[^}]*--lat-pill-bg: var\(--state-pass-hue\);[^}]*--lat-pill-ink: var\(--state-pass-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-check-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
     ['hero-warn-pill', 'warn', '--accent-soft', 'kpi.attention: the warn pill on the accent-soft hero tile',
-      /section\.kpi\.attention[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal-mark\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
+      /section\.kpi\.attention[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
   ].flatMap(([slug, state, tile, ctx, pin]) => {
     const shared = [
       pin,
@@ -585,7 +585,7 @@ const SURFACES = [
     ink: CHIP_INK, min: 4.5,
     src: ELEMENTS,
     requires: [
-      /section code\s*\{[^}]*color:\s*var\(--code-inline-fg, var\(--accent\)\)/,
+      /section code\s*\{[^}]*color:\s*var\(--code-inline, var\(--accent\)\)/,
       /section code\s*\{[^}]*background:\s*var\(--code-inline-bg, color-mix\(in srgb, currentColor 10%, transparent\)\)/,
       [KANBAN, /\.kanban-card\s*\{[^}]*background:\s*light-dark\(\s*var\(--bg-alt\),\s*color-mix\(in oklab, var\(--bg-alt\) 88%, white\)\)/],
     ],
@@ -643,10 +643,10 @@ const SURFACES = [
     ...pillStop(state),
     id: `chart/status-pill-${state}-vivid`,
     ctx: `chart-family .color-intensity-vivid .chart-status[${state}]: the status ink on the vivid fill`,
-    groups: [{ bg: `var(--${state}-vivid-mark)` }],
+    groups: [{ bg: `var(--${state}-mark-vivid)` }],
     ink: statusInk(state),
     requires: [
-      [BASETOKENS, new RegExp(`\\.color-intensity-vivid \\{[^}]*--_state-${state}-hue: var\\(--${state}-vivid-mark\\)`)],
+      [BASETOKENS, new RegExp(`\\.color-intensity-vivid \\{[^}]*--_state-${state}-hue: var\\(--${state}-mark-vivid\\)`)],
       [BASETOKENS, new RegExp(`--state-${state}-hue: var\\(--_state-${state}-hue, var\\(--${state}-mark\\)\\)`)],
     ],
   })),
@@ -657,12 +657,12 @@ const SURFACES = [
     id: 'risk-matrix/critical-key',
     ctx: 'risk-matrix .risk-key-marker[critical]: the key number on the critical band\'s fill',
     base: '--bg',
-    groups: [{ bg: 'light-dark(color-mix(in oklab, var(--fail-vivid-mark) var(--risk-critical-shade-keep, 82%), var(--status-shade-mark)), color-mix(in oklab, var(--fail-vivid-mark) 82%, var(--status-shade-mark)))' }],
+    groups: [{ bg: 'light-dark(color-mix(in oklab, var(--fail-mark-vivid) var(--risk-critical-shade-keep, 82%), var(--status-shade-mark)), color-mix(in oklab, var(--fail-mark-vivid) 82%, var(--status-shade-mark)))' }],
     ink: '--fail-on-mark',
     min: 4.5,
     src: 'lib/plugins/chart-family/kinds/risk-matrix/risk-matrix.styles.css',
     requires: [
-      /\.risk-key-marker\[data-band="critical"\] \{\s*fill: light-dark\(color-mix\(in oklab, var\(--fail-vivid-mark\) var\(--risk-critical-shade-keep, 82%\), var\(--status-shade-mark\)\), color-mix\(in oklab, var\(--fail-vivid-mark\) 82%, var\(--status-shade-mark\)\)\);/,
+      /\.risk-key-marker\[data-band="critical"\] \{\s*fill: light-dark\(color-mix\(in oklab, var\(--fail-mark-vivid\) var\(--risk-critical-shade-keep, 82%\), var\(--status-shade-mark\)\), color-mix\(in oklab, var\(--fail-mark-vivid\) 82%, var\(--status-shade-mark\)\)\);/,
       /\.risk-key-number:is\(\[data-band="high"\], \[data-band="critical"\]\) \{ fill: var\(--state-fail-on-ink\); \}/,
     ],
   },

@@ -203,9 +203,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   the player never depends on a custom property resolving to another custom property
   (fatal on an older in-app WebKit). The map it flattened against was built by scanning
   the WHOLE stylesheet, last declaration wins — but the last declaration of a token is
-  often a COMPONENT-scoped one. `section.print{--surface-inverse: var(--print-surface-inverse)}`
-  is the last `--surface-inverse` in the bundle, so `--on-accent: light-dark(#F0EDE6,
-  var(--surface-inverse))` flattened its dark arm to the print band's `#ECECEC`, and the
+  often a COMPONENT-scoped one. `section.print{--bg-inverse: var(--print-bg-inverse)}`
+  is the last `--bg-inverse` in the bundle, so `--on-accent: light-dark(#F0EDE6,
+  var(--bg-inverse))` flattened its dark arm to the print band's `#ECECEC`, and the
   whole `--on-accent-*` family followed. Same mechanism gave `--state-pass-hue` the print
   band's gray and every `--chart-cat-N-hue` a grayscale value in dark mode.
 - **Fix:** the map is scoped to `:root`-subject blocks (`rootScopedDecls`), the same

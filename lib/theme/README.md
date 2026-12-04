@@ -79,11 +79,11 @@ paper. Both are derived now, and the gate is what keeps the next one from
 becoming a render bug. See
 `engineering/decisions/2026-08-10-no-safe-default-token-contract.md`.
 
-`--code-inline-fg` joined them on 2026-08-17, and it is worth knowing why it was
+`--code-inline` joined them on 2026-08-17, and it is worth knowing why it was
 on the *other* list for so long. It was filed under "decorative extras" — but the
 inline-code chip is TEXT, held to 4.5:1, and the engine default it leaned on was
 `var(--accent)`, an area token held to the 3:1 graphical floor with no text
-contract at all. That is the `--cat-N-ink` shape exactly: an ink degrading onto a
+contract at all. That is the `--cat-N-text` shape exactly: an ink degrading onto a
 value repaired for a weaker purpose. It shipped a chip at 4.36:1 on a card. Being
 "decorative" is a claim about the element, not about the contrast contract its ink
 has to meet. See `engineering/decisions/2026-08-17-dark-surface-ink.md`.

@@ -369,7 +369,7 @@ describe('heatmap — every shipped palette carries an AA-clean ramp', () => {
   });
   test('the PRINT band carries its own ramp, and every pair clears AA there', () => {
     // THE THIRD CANVAS. `section.print` is not a color-scheme flip — it remaps
-    // --bg, --muted-mark and --chart-cat1 to the universal --print-* band, so
+    // --bg, --muted-mark and --cat-1 to the universal --print-* band, so
     // every input to the fill moves while light-dark() stays on its light arm.
     // Before the band had its own ramp, the theme's ink painted on the print
     // fill: 47 of 95 pairs below AA, worst 1.40:1 on `carbone` — worse than the

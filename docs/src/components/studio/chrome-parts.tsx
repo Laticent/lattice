@@ -449,7 +449,7 @@ export function ActivityRail({
 			<BarIcon label="Workspace settings" hint="Workspace settings" caption="Setup" onClick={onWorkspace}><SettingsCog className="size-[18px]" /></BarIcon>
 			{/* The account chip. Fixed chrome, not deck content: the initials are a constant in
 			    this file, so the shell draws exactly what the app draws. */}
-			<span className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-[var(--surface-inverse)] text-[12px] font-bold text-white">SA</span>
+			<span className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-[var(--bg-inverse)] text-[12px] font-bold text-white">SA</span>
 		</nav>
 	);
 }

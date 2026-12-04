@@ -18,7 +18,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 //      report "system"); like every other `ui/` component here, we read the
 //      repo's own `data-mode` attribute instead. Same one-line role, no new dep.
 //   2. SURFACE — the base paints the light `--popover` panel. Studio toasts are
-//      deliberately the dark `--surface-inverse` pill in BOTH color modes, so a
+//      deliberately the dark `--bg-inverse` pill in BOTH color modes, so a
 //      toast reads as a transient system message, not a panel (this preserves the
 //      look of the hand-rolled pills it replaces). To return to the canonical
 //      panel, swap the `--normal-*` block for the shadcn defaults and drop
@@ -101,10 +101,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       style={
         {
           // (2) the inverse pill, via the CSS vars Sonner reads for a default toast.
-          "--normal-bg": "var(--surface-inverse)",
-          // The engine's on-dark ink: --surface-inverse is dark on every palette and mode.
-          "--normal-text": "var(--on-dark-primary)",
-          "--normal-border": "color-mix(in srgb, var(--on-dark-primary) 16%, transparent)",
+          "--normal-bg": "var(--bg-inverse)",
+          // The engine's on-dark ink: --bg-inverse is dark on every palette and mode.
+          "--normal-text": "var(--on-bg-inverse)",
+          "--normal-border": "color-mix(in srgb, var(--on-bg-inverse) 16%, transparent)",
           "--border-radius": "9999px",
           // (3) Tappable over a modal. A Radix dialog sets `pointer-events: none` on <body>
           // while it is open, and the toaster lives in <body>, so a toast's button showed
@@ -142,7 +142,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           // description color to a hardcoded `#3f3f3f` in an unconditional base rule
           // (`[data-sonner-toast][data-styled='true'] [data-description]`, sonner
           // 2.0.7), overridden only under its dark theme. We paint the toast the dark
-          // `--surface-inverse` in BOTH modes, so in light mode that near-black landed
+          // `--bg-inverse` in BOTH modes, so in light mode that near-black landed
           // on a near-black pill: 1.07:1 on indaco, and 1.6-2.0:1 across the other
           // palettes — unreadable everywhere. Dark mode was fine (`#e8e8e8`, 9.2:1),
           // which is why it survived review: the bug existed only in the mode most

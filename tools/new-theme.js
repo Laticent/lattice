@@ -60,18 +60,18 @@ function checklistBlock(name) {
  * impact (see themes/README.md for the rationale on each):
  *
  *   1. Brand axis        — 3-5 hex anchors along one hue. Single source
- *                          of truth; drives accent, surface-inverse, spectrum.
+ *                          of truth; drives accent, bg-inverse, spectrum.
  *   2. Surfaces / ink    — light-dark() pairs for bg, bg-alt, border,
  *                          text-* tokens. Edit the LIGHT side here; the
  *                          DARK side resolves to --scheme-dark-* below.
  *   3. Accent            — most-seen color after ink. Must clear 4.5:1
  *                          on --bg AND on --accent-soft.
- *   4. Categorical cycle  — --cat-1-fill..--cat-12-fill paired with
- *                          --cat-1-mark..--cat-12-mark, plus the inks
- *                          --cat-on-fill / --cat-on-mark. Each is a FLIPPING
+ *   4. Categorical cycle  — --cat-1-pale..--cat-12-pale paired with
+ *                          --cat-1-edge..--cat-12-edge, plus the inks
+ *                          --on-cat-pale / --on-cat-edge. Each is a FLIPPING
  *                          light-dark() tier of one hue: fill = light-dark(
  *                          pale, jewel); mark = light-dark(deep, pale). The
- *                          inks FLIP too (--cat-on-fill: var(--text-heading)).
+ *                          inks FLIP too (--on-cat-pale: var(--text-heading)).
  *                          Holds the three-layer contract (mark-vs-bg >=3:1,
  *                          ink-vs-fill >=4.5:1, fill != mark) — checkCatContrast
  *                          gates it, both modes. See design/skills/theme.md.
@@ -79,10 +79,10 @@ function checklistBlock(name) {
  *                          aliases of the roles above (--mermaid-*, in
  *                          lib/plugins/mermaid/mermaid.global.css); a theme
  *                          may override one to tune its diagrams.
- *   6. Chart palette     — --chart-cat1..--chart-cat8 and --chart-neutral-mark (deep
+ *   6. Chart palette     — --cat-1..--cat-8 and --cat-neutral (deep
  *                          fills under white --on-mark), the deep status fills
  *                          --pass-mark … --mute-mark with their -vivid twins,
- *                          the --warn/--fail-signal-mark
+ *                          the --warn/--fail-signal
  *                          rings, all under the same --on-mark. Solve them
  *                          with node tools/curate-chart-solids.js. Verify
  *                          distinguishability with:

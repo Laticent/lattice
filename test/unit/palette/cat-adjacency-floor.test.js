@@ -7,7 +7,7 @@
  * same for the twelve-slot categorical cycle, which is the larger population, and a red team
  * found the reason it was easy to miss: the two tools that could have covered it each say the
  * OTHER one does. `tools/cvd-audit.js` excludes pale-fill pairs because "contrast-audit already
- * covers normal distinctness"; `tools/contrast-audit.js` says the curated `--cat-N-fill` slots
+ * covers normal distinctness"; `tools/contrast-audit.js` says the curated `--cat-N-pale` slots
  * are "NOT re-audited here" and points at `checkCatContrast`, whose only distance floors are
  * fill-vs-mark within ONE slot. The loop closes with nobody holding the token.
  *
@@ -19,7 +19,7 @@
  * modes, every theme.
  *
  * WHY THE TIER IS DERIVED AND NOT NAMED — the correction that makes the numbers mean anything.
- * #1864 measures `--cat-N-fill` on `indaco` at ΔE 0.013 and reads the ramp as broken. §5 says to
+ * #1864 measures `--cat-N-pale` on `indaco` at ΔE 0.013 and reads the ramp as broken. §5 says to
  * measure the mark instead. **Both assume the saturated tier is the same token in both modes,
  * and it is not — the two tiers SWAP by canvas.** Measured over the catalog, as chroma maxima
  * and lightness midpoints:
@@ -31,7 +31,7 @@
  *   mark dark         0.053               0.869     <- wash
  *
  * The flip is correct and deliberate: on a dark canvas the roles must swap or one tier is
- * invisible against its ground (`design/theming.md` says the `--cat-on-*` inks flip for the same
+ * invisible against its ground (`design/theming.md` says the `--on-cat-*` inks flip for the same
  * reason). But it means a gate naming a TOKEN measures the wash in one mode and the code in the
  * other. Reading the wrong tier is not a rounding error — on `indaco` the fill gives 0.013 and
  * the mark gives 0.1549, a factor of twelve, and the difference between "the ramp is broken" and
@@ -41,10 +41,10 @@
  * is a quiet surface a label sits on while the saturated tier carries identity beside it — and on
  * most surfaces that is true. **It is false on the Mermaid pie**, which is a documented supported
  * type: `lib/plugins/mermaid/mermaid.styles.css` paints all twelve wedges from
- * `var(--cat-N-texture, var(--cat-N-fill))` and declares NO stroke, so the separator is Mermaid's
+ * `var(--cat-N-texture, var(--cat-N-pale))` and declares NO stroke, so the separator is Mermaid's
  * own white spacer and the per-slot mark is not on screen at all. There the wash IS the whole
  * discrimination channel, for twelve categories. Same on `list-steps`' categorical badges, which
- * are `background: var(--cat-N-fill)` on a `border-radius:999px` pseudo-element with no border —
+ * are `background: var(--cat-N-pale)` on a `border-radius:999px` pseudo-element with no border —
  * and which cannot be rescued by texture, because `--cat-N-texture` resolves to `url(#…)`, an SVG
  * paint server that a CSS `background` cannot use.
  *
@@ -62,7 +62,7 @@
  * AND THE DEFICIT IS NOT A LAW OF COLOR. An earlier draft of this file was going to record "12
  * slots at 0.15 is unreachable"; a red team measured that false and it is worth stating here so
  * nobody re-derives it. Greedy packing of sRGB in OKLab reaches 25 mutually-distinct colors at
- * ΔE 0.15; holding the fill's own gated contract (≥4.5:1 against `--cat-on-fill`) still reaches
+ * ΔE 0.15; holding the fill's own gated contract (≥4.5:1 against `--on-cat-pale`) still reaches
  * 15. What actually binds is an UNSTATED CHROMA CEILING — indaco's fills sit at C ≤ 0.056 — and
  * inside indaco's own wash band at that ceiling there is room for 15 slots at ΔE 0.05 and 7 at
  * 0.075, against a shipped minimum of 0.0130. The ramp is roughly 4x below what its own restraint
@@ -186,8 +186,8 @@ function measure(theme) {
     }
     return out;
   };
-  const fill = read('fill');
-  const mark = read('mark');
+  const fill = read('pale');
+  const mark = read('edge');
   if (fill.some((h) => !h) || mark.some((h) => !h)) return null;
   const chromaMax = (hexes) => Math.max(...hexes.map((h) => hexToOklch(h).C));
   const satIsFill = chromaMax(fill) > chromaMax(mark);

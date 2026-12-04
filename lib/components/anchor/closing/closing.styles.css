@@ -11,10 +11,10 @@
 /* align-items (horizontal, this is a flex column) + the h2/p text-align read the headline
  * seam (`headline-align:` register). `auto`/no register → the fallback `center` — byte-identical to
  * the centered closing bookend. */
-/* `color-scheme: dark` rides with `--surface-inverse` — see the note on `section.title`.
+/* `color-scheme: dark` rides with `--bg-inverse` — see the note on `section.title`.
  * Without it this bookend's own accent heading measured 2.06:1 on indaco (light-canvas
  * `--accent` on the dark field), and every unnamed inherited ink was equally exposed. */
-section.closing { justify-content:center; align-items:var(--headline-justify, center); background:var(--surface-inverse); color-scheme: dark; }
+section.closing { justify-content:center; align-items:var(--headline-justify, center); background:var(--bg-inverse); color-scheme: dark; }
 section.closing { border-top: none; --_edge-t: 1; --_bar-t: 0px; --_bar-room-t: 0px; /* owns its top edge: no bar room to hold */ }
 section.closing hr { margin:0; }
 /* The shared sovereign-bookend measures (base.tokens.css), mirroring title.
@@ -35,7 +35,7 @@ section.closing hr { margin:0; }
  * ink is named here, where the panel is, exactly as `h2` above names it. */
 section.closing h1 { font-size:var(--fs-h1); color:var(--text-display); max-width:var(--measure-bookend-heading); text-wrap:balance; margin:0; padding-bottom:var(--sp-sm); text-align:var(--headline-align, center); }
 section.closing h2 { font-size:var(--fs-h1); color:var(--text-display); max-width:var(--measure-bookend-heading); text-wrap:balance; margin:0; padding-bottom:var(--sp-sm); text-align:var(--headline-align, center); }
-section.closing p  { color:var(--on-dark-secondary); font-size:var(--fs-message); font-style:italic; max-width:var(--measure-bookend-lede); text-wrap:balance; margin:0; padding-top:var(--sp-md); text-align:var(--headline-align, center); }
+section.closing p  { color:var(--on-bg-inverse-secondary); font-size:var(--fs-message); font-style:italic; max-width:var(--measure-bookend-lede); text-wrap:balance; margin:0; padding-top:var(--sp-md); text-align:var(--headline-align, center); }
 
 /* Mirror of title: the inline-code paragraph after the heading is the
  * eyebrow, rendered visually ABOVE the heading via flex order (overriding
@@ -64,7 +64,7 @@ section.closing h2 + p:has(> code:only-child):not(:where([data-prose])) > code {
   font-weight: var(--eyebrow-weight);
   letter-spacing: var(--eyebrow-tracking);
   text-transform: var(--eyebrow-case);
-  color: var(--on-dark-secondary);
+  color: var(--on-bg-inverse-secondary);
   background: none;
   border: none;
   padding: 0;
@@ -72,9 +72,9 @@ section.closing h2 + p:has(> code:only-child):not(:where([data-prose])) > code {
 }
 
 /* ── spectrum — mirrors title.spectrum: a generated gradient bar reading
- * the theme's own `--chart-catN` input tokens directly (not the scoped
+ * the theme's own `--cat-N` input tokens directly (not the scoped
  * `--chart-cat-N-hue`, which resolves to nothing outside `.chart-frame`;
- * not `--cat-N-mark`, which collapses to washed-out near-white on a dark
+ * not `--cat-N-edge`, which collapses to washed-out near-white on a dark
  * bookend canvas — see title.styles.css for both, empirically confirmed).
  * See title.styles.css for why this must be CSS-generated (no authoring
  * hook exists for a real closing-body <hr>) and why it's a `::before` +
@@ -92,12 +92,12 @@ section.closing.spectrum::before {
   padding-top: var(--sp-lg);
   background: linear-gradient(
     90deg,
-    var(--chart-cat1, light-dark(#0A6CE0, #2E8BFF)),
-    var(--chart-cat2, light-dark(#C2670A, #FFA630)),
-    var(--chart-cat3, light-dark(#1E9E48, #34D058)),
-    var(--chart-cat4, light-dark(#9333D6, #BE5AF2)),
-    var(--chart-cat5, light-dark(#0E96AE, #3FC8E0)),
-    var(--chart-cat6, light-dark(#E11D48, #FF4D6A))
+    var(--cat-1, light-dark(#0A6CE0, #2E8BFF)),
+    var(--cat-2, light-dark(#C2670A, #FFA630)),
+    var(--cat-3, light-dark(#1E9E48, #34D058)),
+    var(--cat-4, light-dark(#9333D6, #BE5AF2)),
+    var(--cat-5, light-dark(#0E96AE, #3FC8E0)),
+    var(--cat-6, light-dark(#E11D48, #FF4D6A))
   );
   background-clip: content-box;
   border-radius: 2px;
@@ -127,13 +127,13 @@ section.closing :is(ul,ol) {
  * list is a shrink-to-fit column (align-items is always flex-start/center/
  * flex-end, never stretch), so it still tracks its widest row. */
 section.closing :is(ul,ol) li {
-  color:var(--on-dark-secondary);
+  color:var(--on-bg-inverse-secondary);
   font-size:var(--fs-message); font-style:normal;
   line-height:var(--lh-snug); text-align:var(--headline-align, center);
   max-width:var(--measure-bookend-lede);
 }
 /* Inline-code chips ride on-dark already — base.modifiers.css rebinds
- * `section.closing code` to --on-dark-primary, so the wash follows the
+ * `section.closing code` to --on-bg-inverse, so the wash follows the
  * light ink on the dark canvas. The index variant below only resizes it. */
 
 /* ── index — the list-bearing closing (component variant) ──────────────────

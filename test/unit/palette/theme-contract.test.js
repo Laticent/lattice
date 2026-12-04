@@ -68,7 +68,7 @@ describe('theme contract: every theme, both modes', () => {
 
   test('a graphic pair carries the 3:1 bar and is marked graphic, so the seam gate can refuse it as text', () => {
     const graphic = contractPairs().filter((p) => p[4] === 'graphic');
-    assert.ok(graphic.some(([ink, ground]) => ink === 'cat-1-mark' && ground === 'bg'));
+    assert.ok(graphic.some(([ink, ground]) => ink === 'cat-1-edge' && ground === 'bg'));
     assert.ok(graphic.every((p) => p[3] < 4.5));
     assert.ok(contractPairs().filter((p) => p[4] === 'text').every((p) => p[3] >= 4.5));
   });

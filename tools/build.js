@@ -285,7 +285,7 @@ const STEPS = [
   { label: 'read-along-core bundle (docs site)', script: 'build-read-along-core.js', uncommitted: true },
   // Capability index — reads package.json scripts + tools/ headers (source,
   // not built artifacts), so order-independent; grouped with the generators.
-  // Curated categorical on-canvas ink — regenerates the --cat-N-ink block in each
+  // Curated categorical on-canvas ink — regenerates the --cat-N-text block in each
   // palette from that palette's own mark cycle (hue + chroma held, lightness solved
   // for AA). Reads theme SOURCE only, so it is order-independent; it must simply run
   // before anything that copies themes/ into dist/.

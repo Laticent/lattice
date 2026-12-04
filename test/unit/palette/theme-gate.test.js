@@ -53,9 +53,9 @@ const rules = r => errors(r).map(f => f.rule);
  * rules (spec/THEME-1.0.md §4.3) need a pair to read: a white page, deep category solids under white, black ink on a
  * gray pale color or ramp step.
  */
-const probeValue = (n) => (n === 'bg' || n === 'on-mark' ? '#FFFFFF'
-  : /^chart-cat\d+$/.test(n) ? '#1F3A93'
-    : n === 'cat-on-fill' || /^on-(seq|div)-\d$/.test(n) ? '#000000' : '#808080');
+const probeValue = (n) => (n === 'bg' || n === 'on-mark' || n === 'on-cat' ? '#FFFFFF'
+  : /^cat-\d+$/.test(n) || /^(pass|warn|fail|info|mute)-mark$/.test(n) ? '#1F3A93'
+    : n === 'on-cat-pale' || /^on-(seq|div)-\d$/.test(n) ? '#000000' : '#808080');
 function fullTheme(extra = '', overrides = {}) {
   const decls = requiredTokenList().map(n => `  --${n}: ${overrides[n] ?? probeValue(n)};`).join('\n');
   return `/* @theme probe */\n@import 'lattice';\n\n:root {\n${decls}\n}\n${extra}`;
@@ -396,15 +396,16 @@ describe('theme gate — the pinned constants', () => {
  */
 describe('theme gate — the two contrast rules, pair by pair', () => {
   const pairs = [
-    ...REQUIRED_TOKENS.chart.filter((n) => /^chart-cat\d+$/.test(n)).flatMap((n) => [[n, 'bg'], ['on-mark', n]]),
-    ...REQUIRED_TOKENS.categorical.filter((n) => /^cat-\d+-fill$/.test(n)).map((n) => ['cat-on-fill', n]),
+    ...REQUIRED_TOKENS.chart.filter((n) => /^cat-\d+$/.test(n)).flatMap((n) => [[n, 'bg'], ['on-cat', n]]),
+    ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info|mute)-mark$/.test(n)).map((n) => ['on-mark', n]),
+    ...REQUIRED_TOKENS.categorical.filter((n) => /^cat-\d+-pale$/.test(n)).map((n) => ['on-cat-pale', n]),
     ...REQUIRED_TOKENS.ramps.filter((n) => !n.startsWith('on-')).map((n) => [`on-${n}`, n]),
   ];
   const key = ([ink, ground]) => `${ink} on ${ground}`;
   const contrast = (r) => r.findings.filter((f) => f.rule.startsWith('contrast'));
 
-  test('the rules check exactly the 12 solids, 12 pale colors and 10 ramp steps the contract requires', () => {
-    assert.equal(pairs.length, 24 + 12 + 10);
+  test('the rules check exactly the 12 solids, the 5 status solids, 12 pale colors and 10 ramp steps the contract requires', () => {
+    assert.equal(pairs.length, 24 + 5 + 12 + 10);
     assert.deepEqual(CORE_CONTRAST_RULES.map((r) => key([r.ink, r.ground])).sort(), pairs.map(key).sort());
   });
 
@@ -424,31 +425,31 @@ describe('theme gate — the two contrast rules, pair by pair', () => {
 describe('theme gate — a missing 1.0 token says why it is required', () => {
   test('a 1.0 addition is required so the theme owns the job; an older token is required because nothing else paints it', () => {
     const drop = (css, name) => css.split('\n').filter((l) => !l.startsWith(`  --${name}:`)).join('\n');
-    const r = gateThemeCss(drop(drop(fullTheme(), 'chart-cat9'), 'accent'));
+    const r = gateThemeCss(drop(drop(fullTheme(), 'cat-9'), 'accent'));
     const msg = (n) => r.findings.find((f) => f.rule === 'token-missing' && f.message.startsWith(`--${n} `))?.message ?? '';
-    assert.match(msg('chart-cat9'), /THEME 1\.0 requires it so the theme owns the job/);
-    assert.doesNotMatch(msg('chart-cat9'), /invalid value/);
+    assert.match(msg('cat-9'), /THEME 1\.0 requires it so the theme owns the job/);
+    assert.doesNotMatch(msg('cat-9'), /invalid value/);
     assert.match(msg('accent'), /gives it no default/);
   });
 });
 
 describe('theme gate — a core color outside the root body is an error, wherever it hides', () => {
   const shapes = {
-    'a rule nested in :root': ':root { & { --chart-cat1: #ffffff; } }',
-    'a non-root :root selector': ':root:not(.zz) { --chart-cat1: #ffffff; }',
-    body: 'body { --chart-cat1: #ffffff; }',
-    html: 'html { --chart-cat1: #ffffff; }',
-    'the universal selector': '* { --chart-cat1: #ffffff; }',
-    section: 'section { --chart-cat1: #ffffff; }',
-    'a bare declaration in @scope': '@scope (.x) { --chart-cat1: #ffffff; }',
-    '@media': '@media all { :root { --chart-cat1: #ffffff; } }',
-    '@supports': '@supports (color: red) { :root { --chart-cat1: #ffffff; } }',
-    '@layer': '@layer l { :root { --chart-cat1: #ffffff; } }',
+    'a rule nested in :root': ':root { & { --cat-1: #ffffff; } }',
+    'a non-root :root selector': ':root:not(.zz) { --cat-1: #ffffff; }',
+    body: 'body { --cat-1: #ffffff; }',
+    html: 'html { --cat-1: #ffffff; }',
+    'the universal selector': '* { --cat-1: #ffffff; }',
+    section: 'section { --cat-1: #ffffff; }',
+    'a bare declaration in @scope': '@scope (.x) { --cat-1: #ffffff; }',
+    '@media': '@media all { :root { --cat-1: #ffffff; } }',
+    '@supports': '@supports (color: red) { :root { --cat-1: #ffffff; } }',
+    '@layer': '@layer l { :root { --cat-1: #ffffff; } }',
   };
   for (const [where, extra] of Object.entries(shapes)) {
     test(where, () => {
       const r = gateThemeCss(fullTheme(extra));
-      assert.ok(r.findings.some((f) => f.level === 'error' && ['contrast-scoped', 'contrast-conditional'].includes(f.rule) && f.message.startsWith('--chart-cat1 ')),
+      assert.ok(r.findings.some((f) => f.level === 'error' && ['contrast-scoped', 'contrast-conditional'].includes(f.rule) && f.message.startsWith('--cat-1 ')),
         r.findings.map((f) => f.rule).join(', '));
       assert.equal(r.ok, false);
     });
@@ -457,10 +458,15 @@ describe('theme gate — a core color outside the root body is an error, whereve
 
 describe('theme gate — a composing theme is measured against what it inherits', () => {
   const parent = fullTheme().replace('/* @theme probe */', '/* @theme parent */');
-  const child = "/* @theme kid */\n@import 'parent';\n:root { --on-mark: #1F3A93; }";
-  test('with the parent in reach, an --on-mark override that matches the solids fails Rule 1', () => {
+  const child = "/* @theme kid */\n@import 'parent';\n:root { --on-cat: #1F3A93; }";
+  test('with the parent in reach, an --on-cat override that matches the solids fails Rule 1', () => {
     const r = gateThemeCss(child, { knownThemes: [BASE_THEME, 'parent'], parentCss: (n) => (n === 'parent' ? parent : null) });
     assert.ok(r.findings.some((f) => f.rule === 'contrast-strong'));
+  });
+  test('with the parent in reach, an --on-mark override that matches the status solids fails Rule 1 too', () => {
+    const kid = "/* @theme kid */\n@import 'parent';\n:root { --on-mark: #1F3A93; }";
+    const r = gateThemeCss(kid, { knownThemes: [BASE_THEME, 'parent'], parentCss: (n) => (n === 'parent' ? parent : null) });
+    assert.ok(r.findings.some((f) => f.rule === 'contrast-strong' && /on-mark/.test(f.message)), JSON.stringify(r.findings));
   });
   test('with the parent out of reach, the half-declared pairs are unmeasured, never passed', () => {
     const r = gateThemeCss(child, { knownThemes: [BASE_THEME, 'parent'] });

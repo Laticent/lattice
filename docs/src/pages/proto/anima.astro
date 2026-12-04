@@ -26,9 +26,9 @@
     --muted: #9aa0a8;
     /* scene tokens in the real Lattice light-dark() form */
     --accent: light-dark(#8a672e, #e8b23a);
-    --cat-2-mark: light-dark(#2e608a, #5fb0c8);
-    --cat-4-mark: light-dark(#8a3e2e, #d07a5a);
-    --cat-6-mark: light-dark(#3e7a5a, #6fc39a);
+    --cat-2-edge: light-dark(#2e608a, #5fb0c8);
+    --cat-4-edge: light-dark(#8a3e2e, #d07a5a);
+    --cat-6-edge: light-dark(#3e7a5a, #6fc39a);
     --text-muted: light-dark(#555, #9aa0a8);
   }
   * { box-sizing: border-box; }
@@ -51,7 +51,7 @@
   button { background: #26262e; color: var(--ink); border: 1px solid var(--border);
     border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer; }
   button:hover { background: #30303a; }
-  a { color: var(--cat-2-mark); }
+  a { color: var(--cat-2-edge); }
 </style>
 </head>
 <body>
@@ -86,9 +86,9 @@
     camera: { rotate: [-0.55, -0.6, 0] },
     elements: [
       { id: 'rig', shape: 'group', motion: [{ verb: 'spin', axis: 'y', period: 4000 }], children: [
-        { id: 'ring', shape: 'ellipse', color: 'var(--cat-2-mark)', props: { diameter: 150, stroke: 10 }, transform: { rotate: [1.5708, 0, 0] } },
+        { id: 'ring', shape: 'ellipse', color: 'var(--cat-2-edge)', props: { diameter: 150, stroke: 10 }, transform: { rotate: [1.5708, 0, 0] } },
         { id: 'rotor', shape: 'cone', color: 'var(--accent)', props: { diameter: 74, length: 96, stroke: 1 }, transform: { at: [0, -18, 0], rotate: [-1.2, 0, 0] } },
-        { id: 'bead', shape: 'shape', color: 'var(--cat-4-mark)', props: { stroke: 26 }, transform: { at: [75, 0, 0] }, motion: [{ verb: 'orbit', axis: 'y', period: 2000 }] },
+        { id: 'bead', shape: 'shape', color: 'var(--cat-4-edge)', props: { stroke: 26 }, transform: { at: [75, 0, 0] }, motion: [{ verb: 'orbit', axis: 'y', period: 2000 }] },
       ] },
       { id: 'base', shape: 'box', color: 'var(--text-muted)', props: { width: 130, height: 12, depth: 130 }, transform: { at: [0, 78, 0] }, motion: [{ verb: 'reveal', at: 0, span: 0.4 }] },
     ],
@@ -105,11 +105,11 @@
   const flow = parseScene({
     source: 'svg', duration: 3600, hero: 1, asset: 'flow',
     elements: [
-      { id: 'n1', pathRef: 'n1', color: 'var(--cat-2-mark)', motion: [{ verb: 'draw', span: 1 }] },
+      { id: 'n1', pathRef: 'n1', color: 'var(--cat-2-edge)', motion: [{ verb: 'draw', span: 1 }] },
       { id: 'a1', pathRef: 'a1', color: 'var(--text-muted)', motion: [{ verb: 'draw', span: 1 }] },
       { id: 'n2', pathRef: 'n2', color: 'var(--accent)', motion: [{ verb: 'draw', span: 1 }] },
       { id: 'a2', pathRef: 'a2', color: 'var(--text-muted)', motion: [{ verb: 'draw', span: 1 }] },
-      { id: 'n3', pathRef: 'n3', color: 'var(--cat-6-mark)', motion: [{ verb: 'draw', span: 1 }] },
+      { id: 'n3', pathRef: 'n3', color: 'var(--cat-6-edge)', motion: [{ verb: 'draw', span: 1 }] },
     ],
   });
 

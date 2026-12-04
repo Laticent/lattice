@@ -30,9 +30,9 @@ section .lat-icon {
   --icon-inset:calc(0.2 * var(--icon-tile-h));
   --icon-stroke:2;
   --icon-weight:400;
-  --icon-hue:var(--chart-cat1);
-  --icon-ink:var(--chart-cat1-ink, var(--cat-1-ink, var(--cat-1-mark)));
-  --icon-pale:var(--cat-1-fill);
+  --icon-hue:var(--cat-1);
+  --icon-ink:var(--chart-cat1-ink, var(--cat-1-text, var(--cat-1-edge)));
+  --icon-pale:var(--cat-1-pale);
   --icon-tile:var(--icon-ink);
   --icon-edge:var(--icon-ink);
   --icon-line:var(--bg);
@@ -160,18 +160,18 @@ section .lat-pill[role='img'] > .lat-pill-glyph { padding-right:0; }
 
 /* A color slot: its category's solid, text ink and pale tier, one hue for all twelve slots (token
  * system T4/T5, #3562) — the spark's recipe. */
-section .lat-icon[data-c='c1']   { --icon-hue:var(--chart-cat1); --icon-ink:var(--chart-cat1-ink, var(--cat-1-ink, var(--cat-1-mark))); --icon-pale:var(--cat-1-fill); }
-section .lat-icon[data-c='c2']   { --icon-hue:var(--chart-cat2); --icon-ink:var(--chart-cat2-ink, var(--cat-2-ink, var(--cat-2-mark))); --icon-pale:var(--cat-2-fill); }
-section .lat-icon[data-c='c3']   { --icon-hue:var(--chart-cat3); --icon-ink:var(--chart-cat3-ink, var(--cat-3-ink, var(--cat-3-mark))); --icon-pale:var(--cat-3-fill); }
-section .lat-icon[data-c='c4']   { --icon-hue:var(--chart-cat4); --icon-ink:var(--chart-cat4-ink, var(--cat-4-ink, var(--cat-4-mark))); --icon-pale:var(--cat-4-fill); }
-section .lat-icon[data-c='c5']   { --icon-hue:var(--chart-cat5); --icon-ink:var(--chart-cat5-ink, var(--cat-5-ink, var(--cat-5-mark))); --icon-pale:var(--cat-5-fill); }
-section .lat-icon[data-c='c6']   { --icon-hue:var(--chart-cat6); --icon-ink:var(--chart-cat6-ink, var(--cat-6-ink, var(--cat-6-mark))); --icon-pale:var(--cat-6-fill); }
-section .lat-icon[data-c='c7']   { --icon-hue:var(--chart-cat7); --icon-ink:var(--chart-cat7-ink, var(--cat-7-ink, var(--cat-7-mark))); --icon-pale:var(--cat-7-fill); }
-section .lat-icon[data-c='c8']   { --icon-hue:var(--chart-cat8); --icon-ink:var(--chart-cat8-ink, var(--cat-8-ink, var(--cat-8-mark))); --icon-pale:var(--cat-8-fill); }
-section .lat-icon[data-c='c9']   { --icon-hue:var(--cat-9-mark); --icon-ink:var(--cat-9-mark); --icon-pale:var(--cat-9-fill); }
-section .lat-icon[data-c='c10'] { --icon-hue:var(--cat-10-mark); --icon-ink:var(--cat-10-mark); --icon-pale:var(--cat-10-fill); }
-section .lat-icon[data-c='c11'] { --icon-hue:var(--cat-11-mark); --icon-ink:var(--cat-11-mark); --icon-pale:var(--cat-11-fill); }
-section .lat-icon[data-c='c12'] { --icon-hue:var(--cat-12-mark); --icon-ink:var(--cat-12-mark); --icon-pale:var(--cat-12-fill); }
+section .lat-icon[data-c='c1']   { --icon-hue:var(--cat-1); --icon-ink:var(--chart-cat1-ink, var(--cat-1-text, var(--cat-1-edge))); --icon-pale:var(--cat-1-pale); }
+section .lat-icon[data-c='c2']   { --icon-hue:var(--cat-2); --icon-ink:var(--chart-cat2-ink, var(--cat-2-text, var(--cat-2-edge))); --icon-pale:var(--cat-2-pale); }
+section .lat-icon[data-c='c3']   { --icon-hue:var(--cat-3); --icon-ink:var(--chart-cat3-ink, var(--cat-3-text, var(--cat-3-edge))); --icon-pale:var(--cat-3-pale); }
+section .lat-icon[data-c='c4']   { --icon-hue:var(--cat-4); --icon-ink:var(--chart-cat4-ink, var(--cat-4-text, var(--cat-4-edge))); --icon-pale:var(--cat-4-pale); }
+section .lat-icon[data-c='c5']   { --icon-hue:var(--cat-5); --icon-ink:var(--chart-cat5-ink, var(--cat-5-text, var(--cat-5-edge))); --icon-pale:var(--cat-5-pale); }
+section .lat-icon[data-c='c6']   { --icon-hue:var(--cat-6); --icon-ink:var(--chart-cat6-ink, var(--cat-6-text, var(--cat-6-edge))); --icon-pale:var(--cat-6-pale); }
+section .lat-icon[data-c='c7']   { --icon-hue:var(--cat-7); --icon-ink:var(--chart-cat7-ink, var(--cat-7-text, var(--cat-7-edge))); --icon-pale:var(--cat-7-pale); }
+section .lat-icon[data-c='c8']   { --icon-hue:var(--cat-8); --icon-ink:var(--chart-cat8-ink, var(--cat-8-text, var(--cat-8-edge))); --icon-pale:var(--cat-8-pale); }
+section .lat-icon[data-c='c9']   { --icon-hue:var(--cat-9-edge); --icon-ink:var(--cat-9-edge); --icon-pale:var(--cat-9-pale); }
+section .lat-icon[data-c='c10'] { --icon-hue:var(--cat-10-edge); --icon-ink:var(--cat-10-edge); --icon-pale:var(--cat-10-pale); }
+section .lat-icon[data-c='c11'] { --icon-hue:var(--cat-11-edge); --icon-ink:var(--cat-11-edge); --icon-pale:var(--cat-11-pale); }
+section .lat-icon[data-c='c12'] { --icon-hue:var(--cat-12-edge); --icon-ink:var(--cat-12-edge); --icon-pale:var(--cat-12-pale); }
 
 /* Inside a pill the icon leads the label, in the pill's own ink, drawn 1.15em square. The
  * pill decides the frame (§ 6): an icon there is always bare.

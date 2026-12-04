@@ -281,7 +281,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   declaration was present and correct on every surface, and resolved to the same wrong digit
   on one of them. **Assert what a rule PRODUCES, not that it is declared.**
 - **A SECOND defect was hiding behind the first, and it is the more interesting one.**
-  Once the numeral drew, it measured **1.4:1** — inked `--on-dark-watermark`, the 12%
+  Once the numeral drew, it measured **1.4:1** — inked `--on-bg-inverse-watermark`, the 12%
   DECORATION rung of the on-dark ramp, under a CSS `opacity: 0.85`. It had been written
   that way as a watermark ghost, and it read as one; it was briefly sanctioned in
   `tools/contrast-exemptions.js` on that reading. That was wrong. The stamp is how a
@@ -290,7 +290,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   *text on a dark panel uses primary or secondary; ghost draws lines*
   (`base.tokens.css`, `engineering/decisions/2026-08-11-on-dark-ink-tiers.md`), and the
   `closing` eyebrow had already been moved off `ghost` for exactly this. Rebound to
-  `--on-dark-secondary` / `--text-secondary` — verbatim what the eyebrow beside it
+  `--on-bg-inverse-secondary` / `--text-secondary` — verbatim what the eyebrow beside it
   takes — with the `opacity` dropped rather than re-tuned, it measures 5.05:1 (cuoio,
   light canvas) to 11.79:1 (onyx). **The reusable tell:** a run that is faint, oversized
   and resembles an ornament already on an exemption list is not thereby an ornament. Ask

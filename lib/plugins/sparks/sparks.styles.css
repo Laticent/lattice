@@ -19,7 +19,7 @@
  * `--spark-tile` (the frame's fill), `--spark-edge` (its border), the ink (`color`, which every
  * line, dot and ring arc draws in) and `--spark-body` (what bars, an area and a bullet's value
  * are filled with). All four derive from `--spark-hue` and its curated `--spark-ink` (`c4` →
- * `--chart-cat4` / `--chart-cat4-ink`, below) or the text's ink when the spark names no color, so every look is on brand in every theme.
+ * `--cat-4` / `--chart-cat4-ink`, below) or the text's ink when the spark names no color, so every look is on brand in every theme.
  * The names are the chart family's three finishes (engineering/chart-styling.md §3):
  *   pigment  the hue is the TILE — a hue-bodied tile, an ink edge, the marks in the ink
  *   etch  the hue is the LINE — a clear tile, ink edge and marks, bodies a light wash
@@ -62,9 +62,9 @@ section .lat-spark {
   /* The look's one color, and the four parts spent from it (the `pigment` values here). A spark
    * that names no color is `c1`, the deck's first chart hue (owner's call, 2026-09-28: a
    * colorless spark matches the first series of any chart beside it). */
-  --spark-hue:var(--chart-cat1);
-  --spark-ink:var(--chart-cat1-ink, var(--cat-1-ink, var(--cat-1-mark)));
-  --spark-pale:var(--cat-1-fill);
+  --spark-hue:var(--cat-1);
+  --spark-ink:var(--chart-cat1-ink, var(--cat-1-text, var(--cat-1-edge)));
+  --spark-pale:var(--cat-1-pale);
   color:var(--spark-ink);
   --spark-tile:var(--spark-pale);
   --spark-edge:var(--spark-ink);
@@ -173,24 +173,24 @@ section .lat-spark-dot {
 /* "Now" is the accent in every spark on a slide, whatever the line's color. */
 section .lat-spark-dot.s-end { --spark-dot:calc(var(--spark-stroke) * 3.8); background:var(--accent); }
 
-/* A color slot spends its category's three theme colors: the solid (`--chart-catN`), the text ink
- * (`--chart-catN-ink`) and the pale tier (`--cat-N-fill`). Since the token system's T4 (#3562) these
+/* A color slot spends its category's three theme colors: the solid (`--cat-N`), the text ink
+ * (`--chart-catN-ink`) and the pale tier (`--cat-N-pale`). Since the token system's T4 (#3562) these
  * are one hue in every theme, and the hue a chart beside the spark paints the same slot (`c1` is the
- * default). Slots 9-12 draw in the category's text tier (`--cat-N-mark`, the same hue) until the chart
+ * default). Slots 9-12 draw in the category's text tier (`--cat-N-edge`, the same hue) until the chart
  * family reads slots 9-12 (a spark's ink draws strokes, never text, so the mark's 3:1 graphical floor is
  * its contract). Nothing here mixes a color of its own. */
-section .lat-spark[data-c='c1']   { --spark-hue:var(--chart-cat1); --spark-ink:var(--chart-cat1-ink, var(--cat-1-ink, var(--cat-1-mark))); --spark-pale:var(--cat-1-fill); }
-section .lat-spark[data-c='c2']   { --spark-hue:var(--chart-cat2); --spark-ink:var(--chart-cat2-ink, var(--cat-2-ink, var(--cat-2-mark))); --spark-pale:var(--cat-2-fill); }
-section .lat-spark[data-c='c3']   { --spark-hue:var(--chart-cat3); --spark-ink:var(--chart-cat3-ink, var(--cat-3-ink, var(--cat-3-mark))); --spark-pale:var(--cat-3-fill); }
-section .lat-spark[data-c='c4']   { --spark-hue:var(--chart-cat4); --spark-ink:var(--chart-cat4-ink, var(--cat-4-ink, var(--cat-4-mark))); --spark-pale:var(--cat-4-fill); }
-section .lat-spark[data-c='c5']   { --spark-hue:var(--chart-cat5); --spark-ink:var(--chart-cat5-ink, var(--cat-5-ink, var(--cat-5-mark))); --spark-pale:var(--cat-5-fill); }
-section .lat-spark[data-c='c6']   { --spark-hue:var(--chart-cat6); --spark-ink:var(--chart-cat6-ink, var(--cat-6-ink, var(--cat-6-mark))); --spark-pale:var(--cat-6-fill); }
-section .lat-spark[data-c='c7']   { --spark-hue:var(--chart-cat7); --spark-ink:var(--chart-cat7-ink, var(--cat-7-ink, var(--cat-7-mark))); --spark-pale:var(--cat-7-fill); }
-section .lat-spark[data-c='c8']   { --spark-hue:var(--chart-cat8); --spark-ink:var(--chart-cat8-ink, var(--cat-8-ink, var(--cat-8-mark))); --spark-pale:var(--cat-8-fill); }
-section .lat-spark[data-c='c9']   { --spark-hue:var(--cat-9-mark); --spark-ink:var(--cat-9-mark); --spark-pale:var(--cat-9-fill); }
-section .lat-spark[data-c='c10']  { --spark-hue:var(--cat-10-mark); --spark-ink:var(--cat-10-mark); --spark-pale:var(--cat-10-fill); }
-section .lat-spark[data-c='c11']  { --spark-hue:var(--cat-11-mark); --spark-ink:var(--cat-11-mark); --spark-pale:var(--cat-11-fill); }
-section .lat-spark[data-c='c12']  { --spark-hue:var(--cat-12-mark); --spark-ink:var(--cat-12-mark); --spark-pale:var(--cat-12-fill); }
+section .lat-spark[data-c='c1']   { --spark-hue:var(--cat-1); --spark-ink:var(--chart-cat1-ink, var(--cat-1-text, var(--cat-1-edge))); --spark-pale:var(--cat-1-pale); }
+section .lat-spark[data-c='c2']   { --spark-hue:var(--cat-2); --spark-ink:var(--chart-cat2-ink, var(--cat-2-text, var(--cat-2-edge))); --spark-pale:var(--cat-2-pale); }
+section .lat-spark[data-c='c3']   { --spark-hue:var(--cat-3); --spark-ink:var(--chart-cat3-ink, var(--cat-3-text, var(--cat-3-edge))); --spark-pale:var(--cat-3-pale); }
+section .lat-spark[data-c='c4']   { --spark-hue:var(--cat-4); --spark-ink:var(--chart-cat4-ink, var(--cat-4-text, var(--cat-4-edge))); --spark-pale:var(--cat-4-pale); }
+section .lat-spark[data-c='c5']   { --spark-hue:var(--cat-5); --spark-ink:var(--chart-cat5-ink, var(--cat-5-text, var(--cat-5-edge))); --spark-pale:var(--cat-5-pale); }
+section .lat-spark[data-c='c6']   { --spark-hue:var(--cat-6); --spark-ink:var(--chart-cat6-ink, var(--cat-6-text, var(--cat-6-edge))); --spark-pale:var(--cat-6-pale); }
+section .lat-spark[data-c='c7']   { --spark-hue:var(--cat-7); --spark-ink:var(--chart-cat7-ink, var(--cat-7-text, var(--cat-7-edge))); --spark-pale:var(--cat-7-pale); }
+section .lat-spark[data-c='c8']   { --spark-hue:var(--cat-8); --spark-ink:var(--chart-cat8-ink, var(--cat-8-text, var(--cat-8-edge))); --spark-pale:var(--cat-8-pale); }
+section .lat-spark[data-c='c9']   { --spark-hue:var(--cat-9-edge); --spark-ink:var(--cat-9-edge); --spark-pale:var(--cat-9-pale); }
+section .lat-spark[data-c='c10']  { --spark-hue:var(--cat-10-edge); --spark-ink:var(--cat-10-edge); --spark-pale:var(--cat-10-pale); }
+section .lat-spark[data-c='c11']  { --spark-hue:var(--cat-11-edge); --spark-ink:var(--cat-11-edge); --spark-pale:var(--cat-11-pale); }
+section .lat-spark[data-c='c12']  { --spark-hue:var(--cat-12-edge); --spark-ink:var(--cat-12-edge); --spark-pale:var(--cat-12-pale); }
 
 /* ── Sketch — the tile and the marks, drawn by hand ─────────────────
  * A spark (sparks.inline.js) is enrolled as a rough-ink structure (`kind: 'spark'`,

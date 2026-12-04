@@ -8,7 +8,7 @@
  * component stylesheet is bundled BEFORE base.modifiers.css — so without an
  * exemption the deck-wide canvas wins and the frame loses the surface it drew for
  * itself. That shipped: under `color-mode: dark`, `divider` lost its vertical
- * spectrum rail and `title`/`closing` lost `--surface-inverse`.
+ * spectrum rail and `title`/`closing` lost `--bg-inverse`.
  *
  * THE INVARIANT IS ABOUT ORDER, NOT ABOUT PAINTING. "Paints its own canvas" is
  * necessary but not sufficient, and the difference is a real frame in this tree:

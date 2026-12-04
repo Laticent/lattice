@@ -880,7 +880,7 @@ canvases are too far apart for one value — which, on this evidence, is rare.
 |---|---|---|---|
 | `gridColor` | `--mermaid-done` | `--muted-mark` | a pale gantt BAR FILL used as a LINE; 1.30:1 on 49 of 64 |
 | `noteBorderColor` | `--mermaid-today` | `--mermaid-stroke` | the gantt TODAY MARKER's hue used as a note's border |
-| `quadrantInternalBorderStrokeFill`, `quadrantPointFill` | `--cat-8-mark` | `--cat-on-fill` | a SIBLING of the quadrant fills, used ON them |
+| `quadrantInternalBorderStrokeFill`, `quadrantPointFill` | `--cat-8-edge` | `--on-cat-pale` | a SIBLING of the quadrant fills, used ON them |
 
 The first two undo a **documented value reuse** in `lib/base/base.tokens.css` group 3
 ("the grid borrows the `done` tone; the note border borrows the `today` highlight").
@@ -956,13 +956,13 @@ hunting for a theme key that does not exist:
 `--mermaid-container`, boundary `--mermaid-container-edge`, label ink `--mermaid-on-container` (and
 the `-subcontainer` trio one rung in). Not `--bg-alt`, which is the deck's *card*
 fill; not `--mermaid-stroke`, which doesn't flip with color-scheme and so went
-dark-on-dark; not `--cat-on-fill`, which is the *categorical* tier's ink. The distinction matters because a
+dark-on-dark; not `--on-cat-pale`, which is the *categorical* tier's ink. The distinction matters because a
 cluster sits *behind* the categorical node fills and must not compete with them,
 which is a different job from a card sitting on the canvas. `--mermaid-container` is
 part of the 96-token per-theme contract, so every theme curates it (they differ
 sharply — indaco `#E8F0F7`, concrete `#A8A8A8`). This only reaches PLAIN
 clusters: a `.section-N` cluster (mindmap, timeline, kanban) is overridden to
-`--cat-N-fill` by `mermaid.css`'s band cycle.
+`--cat-N-pale` by `mermaid.css`'s band cycle.
 
 **A flowchart's nodes are one family, not a category cycle.** Sankey and treemap color
 each node from the categorical palette by its position, because there each node IS a
@@ -1212,25 +1212,25 @@ Diagram text comes from **three** tokens, chosen by what the text sits on:
 
 | site | token | examples |
 |---|---|---|
-| on a categorical **fill** (the pale band) | `--cat-on-fill` | node label, gantt bar, pie slice, sequence actor, band |
-| on a categorical **mark** (the saturated band) | `--cat-on-mark` | gitgraph branch label |
+| on a categorical **fill** (the pale band) | `--on-cat-pale` | node label, gantt bar, pie slice, sequence actor, band |
+| on a categorical **mark** (the saturated band) | `--on-cat-edge` | gitgraph branch label |
 | on the **canvas** (`--bg` / `--bg-alt`) | `--text-heading` | diagram title, pie legend, quadrant axis labels, gantt margin text |
 
 The mark tier joined last (#1348). `gitBranchLabel0-7` sits on `git0-7`, which is
-fed from `--cat-1..8-mark`, and was being inked with `--cat-on-fill` — ink curated
+fed from `--cat-1..8-edge`, and was being inked with `--on-cat-pale` — ink curated
 for the *pale* band, used on the saturated one, at 1.2:1 to 3.0:1 in every palette
-and both schemes. `--cat-on-mark` already existed and is already gated ≥4.5:1
-against every `--cat-N-mark`; nothing had ever pointed at it. Note the scope
+and both schemes. `--on-cat-edge` already existed and is already gated ≥4.5:1
+against every `--cat-N-edge`; nothing had ever pointed at it. Note the scope
 honestly: this fixes the **baked** SVG. On a Lattice slide `mermaid.css` repaints
-the branch chip with `--cat-N-fill` and its text with `--cat-on-fill` (both
+the branch chip with `--cat-N-pale` and its text with `--on-cat-pale` (both
 `!important`), so the slide already showed a matched pair and is unchanged — the
 baked values are what matters wherever our CSS does not ride along.
 
 It used to be one token for the first and third. That is invisible on 27 of the 32 palettes,
-where `--cat-on-fill` is declared as `var(--text-heading)` — and wrong on the
+where `--on-cat-pale` is declared as `var(--text-heading)` — and wrong on the
 `a11y-*` family, which **pins** its categorical tier mode-invariant (fixed pale
 chips carrying the CVD textures) while the canvas still flips. In a dark context
-that gives `--cat-on-fill: #000000` on a `#000000` canvas: 1.00:1.
+that gives `--on-cat-pale: #000000` on a `#000000` canvas: 1.00:1.
 
 **Flowchart edge labels are the exception, and they need CSS.** Mermaid paints
 node labels and edge labels from a single rule (`.label text, span`), so no

@@ -11,7 +11,7 @@
  * Light-mode and dark-mode are tested separately by parsing each palette
  * twice (light-dark() resolution flips on the second pass). The test runs
  * against indaco + cuoio as representative curated palettes. NOTE: many themes
- * override --cat-on-mark / --cat-N-mark (per-theme tag inks), so they are NOT
+ * override --on-cat-edge / --cat-N-edge (per-theme tag inks), so they are NOT
  * covered by the indaco run — their categorical contrast is gated across ALL
  * shipped themes by checkCatContrast (tools/check-ownership.js, via build:check),
  * and the all-theme slide-surface pairs by theme-surface-aa.test.js.
@@ -98,23 +98,23 @@ describe('contrast', () => {
   // lib/core/color.js (imported at the top) — the single source the Theme
   // Studio shares. The values they produce are unchanged.
 
-  // The categorical (--cat-N-fill / --cat-on-fill, --cat-N-mark / --cat-on-mark), card-tag and
+  // The categorical (--cat-N-pale / --on-cat-pale, --cat-N-edge / --on-cat-edge), card-tag and
   // --text-heading pairs this file once checked on indaco + cuoio are now part of the theme contract
   // (lib/theme/contract.js), scored on every theme in every declared mode by
   // test/unit/palette/theme-contract.test.js.
   const AA_THRESHOLD = 4.5;
 
   // ── Chrome on a dark bookend panel ──────────────────────────────────────
-  // Title, closing and divider slides paint --surface-inverse and declare color-scheme: dark
+  // Title, closing and divider slides paint --bg-inverse and declare color-scheme: dark
   // (base.modifiers.css), so their header, footer and page number read the dark-scheme muted ink,
-  // or a theme's --on-inverse-muted when it sets one. That chrome is 15 px text and owes AA on the
+  // or a theme's --on-bg-inverse-muted when it sets one. That chrome is 15 px text and owes AA on the
   // panel. Indaco's panel (#003D66) is the lightest in the repo and its dark muted ink measured
-  // 3.5:1 there before --on-inverse-muted existed (found by tools/type-voice-audit.mjs, 2026-11-09).
+  // 3.5:1 there before --on-bg-inverse-muted existed (found by tools/type-voice-audit.mjs, 2026-11-09).
   const themeNames = fs.readdirSync(path.join(__dirname, '..', '..', '..', 'themes'))
     .filter((d) => fs.existsSync(path.join(__dirname, '..', '..', '..', 'themes', d, `${d}.css`)));
   // The token alone is not what renders: the rule in base.modifiers.css points the three chrome inks at it. Without
   // the rule the chrome reads --text-muted again, and the token test above would still pass.
-  test('contrast: the bookend rule points header, footer and page number at --on-inverse-muted', () => {
+  test('contrast: the bookend rule points header, footer and page number at --on-bg-inverse-muted', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'base', 'base.modifiers.css'), 'utf8');
     // `cover-light` (the light cover, lib/core/resolve-cover-layout.js) is carved out inside the `:where()`, so the rule
     // still weighs (0,1,1); a light cover keeps the light canvas's own chrome ink.
@@ -122,21 +122,21 @@ describe('contrast', () => {
     assert.ok(at >= 0, 'the bookend chrome rule is missing from base.modifiers.css');
     const body = css.slice(at, css.indexOf('}', at));
     for (const v of ['header', 'footer', 'pagination']) {
-      assert.match(body, new RegExp(`--marp-slide-${v}-color:\\s*var\\(--on-inverse-muted,`), `--marp-slide-${v}-color`);
+      assert.match(body, new RegExp(`--marp-slide-${v}-color:\\s*var\\(--on-bg-inverse-muted,`), `--marp-slide-${v}-color`);
     }
   });
   for (const name of themeNames) {
     for (const mode of ['light', 'dark']) {
-      test(`contrast: ${name} (${mode}) bookend chrome clears AA on --surface-inverse`, () => {
+      test(`contrast: ${name} (${mode}) bookend chrome clears AA on --bg-inverse`, () => {
         const vars = loadPaletteWithImports(name, mode);
         const dark = loadPaletteWithImports(name, 'dark');
-        const panel = vars['surface-inverse'];
-        const ink = vars['on-inverse-muted'] || dark['text-muted'];
+        const panel = vars['bg-inverse'];
+        const ink = vars['on-bg-inverse-muted'] || dark['text-muted'];
         // A theme written in oklch() or color-mix() would slip past a skip, so a non-hex pair fails and asks for a resolver.
-        assert.ok(panel && ink, `${name} (${mode}): no --surface-inverse or chrome ink to measure`);
+        assert.ok(panel && ink, `${name} (${mode}): no --bg-inverse or chrome ink to measure`);
         assert.ok(/^#[0-9a-f]{6}$/i.test(panel) && /^#[0-9a-f]{6}$/i.test(ink), `${name} (${mode}): ${panel} / ${ink} is not a plain hex pair; resolve it before measuring`);
         const ratio = contrastRatio(panel, ink);
-        assert.ok(ratio >= AA_THRESHOLD, `${name} (${mode}): bookend chrome ${ink} on --surface-inverse ${panel} = ${ratio.toFixed(2)}:1, under ${AA_THRESHOLD}:1`);
+        assert.ok(ratio >= AA_THRESHOLD, `${name} (${mode}): bookend chrome ${ink} on --bg-inverse ${panel} = ${ratio.toFixed(2)}:1, under ${AA_THRESHOLD}:1`);
       });
     }
   }
@@ -164,8 +164,8 @@ describe('contrast', () => {
     }
     // On-fill ink on every categorical fill; on-mark ink on every mark (bars carry white).
     for (let i = 1; i <= 12; i++) {
-      check('print-cat-on-fill', `print-cat-${i}-fill`, vars[`print-cat-${i}-fill`]);
-      check('print-cat-on-mark', `print-cat-${i}-mark`, vars[`print-cat-${i}-mark`]);
+      check('print-on-cat-pale', `print-cat-${i}-pale`, vars[`print-cat-${i}-pale`]);
+      check('print-on-cat-edge', `print-cat-${i}-edge`, vars[`print-cat-${i}-edge`]);
     }
     check('print-on-accent', 'print-accent', vars['print-accent']);
     assert.deepEqual(failures, [], `Print band WCAG AA failures:\n  ${failures.join('\n  ')}`);

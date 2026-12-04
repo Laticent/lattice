@@ -9,7 +9,7 @@
  * COLOR SPLIT. The bar's FILL is the family's canonical rectangular wash, minted
  * as SVG <defs> gradients by cartesian.js `buildFillDefs` — its stops name
  * `var(--chart-cat-N-hue)`, so the kernel stays palette-blind (HARD RULE #3) and
- * a theme that re-tunes --chart-catN re-tunes the bars. A `fill` declaration
+ * a theme that re-tunes --cat-N re-tunes the bars. A `fill` declaration
  * here would BEAT that presentation attribute and throw the gradient away, so
  * this file deliberately sets no fill on a mark; it owns the saturated ink EDGE,
  * which is the half of the canonical recipe CSS can carry.

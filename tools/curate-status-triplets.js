@@ -110,7 +110,7 @@ const WINDOW = 0.16;
 const MUTE_APART = { pass: 0.07, warn: 0.09, info: 0.07 };
 /** The near-neutral chroma deferred may drop to where the theme's tinted gray cannot clear all three. */
 const MUTE_GRAY_C = 0.012;
-/** Light blocked keeps at least this from the theme's first category (chart-cat1, also a chart's "no status"). */
+/** Light blocked keeps at least this from the theme's first category (cat-1, also a chart's "no status"). */
 const CAT1_APART = 0.07;
 const cat1Floor = (theme) => CAT1_EXEMPT[theme]?.floor ?? CAT1_APART;
 const CAT1_EXEMPT = Object.fromEntries([['burgundy', 'a wine red (#8E293E)'], ['magnolia', 'a garnet (#813743)']].map(([t, what]) => [t, {
@@ -163,7 +163,7 @@ const KANBAN = {
 
 function themeFacts(theme, V = mergedVars(theme)) {
   const get = (t, dark) => { const v = resolveTokenExpr(V[t], V, dark); return /^#[0-9a-f]{6}$/i.test(String(v).trim()) ? String(v).trim().toUpperCase() : null; };
-  const anchors = Object.keys(V).filter((k) => /^brand-|^accent$|^chart-cat[1-8]$/.test(k)).map((k) => [k, get(k, false)]).filter((x) => x[1]);
+  const anchors = Object.keys(V).filter((k) => /^brand-|^accent$|^cat-[1-8]$/.test(k)).map((k) => [k, get(k, false)]).filter((x) => x[1]);
   const anchor = {};
   for (const [s, [center, half]] of Object.entries(BAND)) {
     let best = null;
@@ -211,11 +211,11 @@ function themeFacts(theme, V = mergedVars(theme)) {
       const seen = new Set();
       return all.filter(([, h]) => !seen.has(h) && seen.add(h)).map(([name, h]) => ({ name, hex: h }));
     };
-    return { bg, text: get('bg', dark), accent: get('accent', dark), cat1: get('chart-cat1', dark), surfaces };
+    return { bg, text: get('bg', dark), accent: get('accent', dark), cat1: get('cat-1', dark), surfaces };
   };
   // The palette's strength, as tools/curate-chart-solids.js reads it: the mean chroma of its first six categories
   // against a typical palette's. A muted palette's status stays muted beside its categories, a rich one's rich.
-  const catC = [1, 2, 3, 4, 5, 6].map((i) => get(`chart-cat${i}`, false)).filter((v) => /^#[0-9a-f]{6}$/i.test(v)).map((v) => hexToOklch(v).C);
+  const catC = [1, 2, 3, 4, 5, 6].map((i) => get(`cat-${i}`, false)).filter((v) => /^#[0-9a-f]{6}$/i.test(v)).map((v) => hexToOklch(v).C);
   const strength = Math.min(1.2, Math.max(0.75, catC.reduce((a, c) => a + c, 0) / catC.length / 0.11));
   // The dark face: a chart solid is held against the slide alone, and its ring against every dark surface (as
   // chart-solids holds it); the cards are where a ring sits nearest the slide's lightness.
@@ -514,14 +514,14 @@ function tokens(sol, facts) {
     v[`${s}-on-mark`] = [facts.light.text, facts.dark.ink];
   }
   for (const s of ['pass', 'warn', 'fail', 'info']) {
-    v[`${s}-vivid-mark`] = [sol.light.vivid[s], sol.dark.vivid[s]];
+    v[`${s}-mark-vivid`] = [sol.light.vivid[s], sol.dark.vivid[s]];
     v[`${s}-vivid-edge-mark`] = [sol.light.vivid[s], `var(--${s})`];
   }
   const r = rings(sol, facts);
   // What a mark ON a status solid steps toward, away from its ink: the ink is light on both faces, so black on both.
   v['status-shade-mark'] = ['#000000', '#000000'];
-  v['warn-signal-mark'] = [r.warn[0], sol.dark.rings.warn];
-  v['fail-signal-mark'] = [r.fail[0], sol.dark.rings.fail];
+  v['warn-signal'] = [r.warn[0], sol.dark.rings.warn];
+  v['fail-signal'] = [r.fail[0], sol.dark.rings.fail];
   return v;
 }
 
@@ -531,7 +531,7 @@ function audit(theme, facts, baseline, keep) {
   const pick = (t, dark) => facts.get(t, dark);
   for (const [face, dark] of [['light', false], ['dark', true]]) {
     const bg = facts[face].bg;
-    for (const [intensity, tok] of [['muted', (s) => `${s}-mark`], ['vivid', (s) => (s === 'mute' ? 'mute-mark' : `${s}-vivid-mark`)]]) {
+    for (const [intensity, tok] of [['muted', (s) => `${s}-mark`], ['vivid', (s) => (s === 'mute' ? 'mute-mark' : `${s}-mark-vivid`)]]) {
       const fills = {};
       for (const s of ALL) {
         const f = pick(tok(s), dark), ink = pick(`${s}-on-mark`, dark);
@@ -567,7 +567,7 @@ function audit(theme, facts, baseline, keep) {
       }
       // Blocked stands off the first category, which a chart also paints as "no status" (onyx's once sat 0.048 from it).
       if (!dark && fills.fail && facts.light.cat1 && oklabDistance(fills.fail, facts.light.cat1) < cat1Floor(theme) - 0.002) {
-        bad.push(`light ${intensity} --${tok('fail')} sits ${oklabDistance(fills.fail, facts.light.cat1).toFixed(3)} from --chart-cat1 (floor ${cat1Floor(theme)})`);
+        bad.push(`light ${intensity} --${tok('fail')} sits ${oklabDistance(fills.fail, facts.light.cat1).toFixed(3)} from --cat-1 (floor ${cat1Floor(theme)})`);
       }
       // Pilot stands clear of done, at risk and blocked on light (concrete's, pushed deep, once sat 0.053 from its done).
       if (!dark && fills.info) {
@@ -599,13 +599,13 @@ function audit(theme, facts, baseline, keep) {
       }
     }
     for (const s of ['warn', 'fail']) {
-      const ring = pick(`${s}-signal-mark`, dark);
-      for (const t of [`${s}-mark`, `${s}-vivid-mark`]) {
+      const ring = pick(`${s}-signal`, dark);
+      for (const t of [`${s}-mark`, `${s}-mark-vivid`]) {
         const f = pick(t, dark);
         const onFill = dark ? SIGNAL_DARK_FILL : SIGNAL;
-        if (ring && f && cr(ring, f) < onFill) bad.push(`${face} --${s}-signal-mark ${cr(ring, f).toFixed(2)}:1 on --${t} (floor ${onFill})`);
+        if (ring && f && cr(ring, f) < onFill) bad.push(`${face} --${s}-signal ${cr(ring, f).toFixed(2)}:1 on --${t} (floor ${onFill})`);
       }
-      if (dark && ring) for (const g of facts.dark.ringGrounds) if (cr(ring, g) < SIGNAL) bad.push(`dark --${s}-signal-mark ${cr(ring, g).toFixed(2)}:1 off ${g === bg ? 'the slide' : `--bg-alt ${g}`} (floor ${SIGNAL})`);
+      if (dark && ring) for (const g of facts.dark.ringGrounds) if (cr(ring, g) < SIGNAL) bad.push(`dark --${s}-signal ${cr(ring, g).toFixed(2)}:1 off ${g === bg ? 'the slide' : `--bg-alt ${g}`} (floor ${SIGNAL})`);
     }
   }
   // SHADE: what a mark ON a status solid steps toward lies away from the status ink, so a chip or a critical band never
@@ -653,14 +653,14 @@ function main() {
       const [theme, face] = key.split(':');
       const facts = themeFacts(theme);
       const dark = face === 'dark';
-      const near = Math.min(...TRIO.flatMap((s) => [`${s}-mark`, `${s}-vivid-mark`]).map((t) => oklabDistance(facts.get(t, dark), facts[face].accent)));
+      const near = Math.min(...TRIO.flatMap((s) => [`${s}-mark`, `${s}-mark-vivid`]).map((t) => oklabDistance(facts.get(t, dark), facts[face].accent)));
       if (near >= ACCENT_MIN) { failed++; console.log(`ACCENT_EXEMPT ${key} is stale: the face now sits ${near.toFixed(3)} from its accent, past the full floor`); }
     }
   }
   if (o.check && !o.themes.length) {
     for (const [theme, { spread }] of Object.entries(SPREAD_EXEMPT)) {
       const facts = themeFacts(theme);
-      const gap = Math.min(...[['pass-mark', 'warn-mark', 'fail-mark'], ['pass-vivid-mark', 'warn-vivid-mark', 'fail-vivid-mark']]
+      const gap = Math.min(...[['pass-mark', 'warn-mark', 'fail-mark'], ['pass-mark-vivid', 'warn-mark-vivid', 'fail-mark-vivid']]
         .map(([, w, f]) => hexToOklch(facts.get(w, false)).L - hexToOklch(facts.get(f, false)).L));
       if (gap >= LIGHT_SPREAD) { failed++; console.log(`SPREAD_EXEMPT ${theme} is stale: its light face now spreads ${gap.toFixed(3)}, the full ${LIGHT_SPREAD}`); }
       else if (gap < spread - 0.006) { failed++; console.log(`SPREAD_EXEMPT ${theme} spreads ${gap.toFixed(3)}, below its named ${spread}`); }
@@ -668,8 +668,8 @@ function main() {
     // A cat1 exemption is stale once the theme's light blocked (both intensities) clears the full floor anyway.
     for (const theme of Object.keys(CAT1_EXEMPT)) {
       const facts = themeFacts(theme);
-      const d = Math.min(...['fail-mark', 'fail-vivid-mark'].map((t) => oklabDistance(facts.get(t, false), facts.light.cat1)));
-      if (d >= CAT1_APART) { failed++; console.log(`CAT1_EXEMPT ${theme} is stale: its light blocked now sits ${d.toFixed(3)} from --chart-cat1, the full ${CAT1_APART}`); }
+      const d = Math.min(...['fail-mark', 'fail-mark-vivid'].map((t) => oklabDistance(facts.get(t, false), facts.light.cat1)));
+      if (d >= CAT1_APART) { failed++; console.log(`CAT1_EXEMPT ${theme} is stale: its light blocked now sits ${d.toFixed(3)} from --cat-1, the full ${CAT1_APART}`); }
     }
     // A hue exemption is stale once a blocked inside the red range would clear the theme's cat1 floor: the hue is then
     // re-solved without it and compared.

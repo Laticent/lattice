@@ -738,3 +738,66 @@ loads later and wins. Names follow `names.md` line 85.
   Studio generator and `REQUIRED_TOKENS` no longer carry the 17, and neither does `spec/THEME-1.0.md` §4.1 or its
   conformance fixtures (T7 rewrites the spec).
 - **Not gated:** a composite nested three or more deep stacks more washes than the two the gates measure.
+
+### 9.12 T6 as built (2026-12-04, #3562)
+
+The rename sweep, on the owner's "names: corrected" and the rulings of 2026-12-04 (the `--on-mark` split; the AUDIT
+rows; round 2: composing themes keep their own choices, the fix cannot break a theme or a deck, the spec states the end
+state, `--chart-catN-ink` stays as it is). Pixels do not move; the before/after renders are the evidence.
+
+| Was | Now |
+|---|---|
+| `--chart-catN` | `--cat-N` |
+| `--cat-N-fill` · `--cat-N-mark` · `--cat-N-ink` | `--cat-N-pale` · `--cat-N-edge` · `--cat-N-text` |
+| `--cat-on-fill` · `--cat-on-mark` | `--on-cat-pale` · `--on-cat-edge` |
+| `--chart-neutral-mark` | `--cat-neutral` |
+| `--surface-inverse` | `--bg-inverse` |
+| `--on-dark-primary` · `-secondary` · `-ghost` · `-watermark` | `--on-bg-inverse` · `--on-bg-inverse-secondary` · `-ghost` · `-watermark` |
+| `--on-inverse-muted` | `--on-bg-inverse-muted` |
+| `--pass-vivid-mark` … `--info-vivid-mark` | `--pass-mark-vivid` … `--info-mark-vivid` |
+| `--warn-signal-mark` · `--fail-signal-mark` | `--warn-signal` · `--fail-signal` |
+| `--code-inline-fg` | `--code-inline` |
+| print band: `--print-cat-N-fill` · `-mark` · `-ink`, `--print-cat-on-fill` · `-on-mark`, `--print-surface-inverse` | `--print-cat-N-pale` · `-edge` · `-text`, `--print-on-cat-pale` · `-edge`, `--print-bg-inverse` |
+| `--bg-warm-mid` | dropped: its one reader, the declaring theme's `--accent-soft` dark arm, holds the value |
+| `--on-mark` | kept for the status solids; `--on-cat` (new, required) inks the category solids and the neutral |
+
+- **The split.** Every theme declares `--on-cat` as a literal at its `--on-mark` value (never `var(--on-mark)`: a
+  composing theme's override of one must not move the other, owner, round 2); the base and the print band do too. The
+  chart family's `--chart-on-mark` reads `--on-cat`: category and neutral text, tower shares, hub-spoke and bubble
+  values, the unstated state tile and risk key, and a gantt caption on an unstated bar, which the stylesheet paints the
+  neutral solid (the kernel's mute paint server is only the fallback for a reader without the stylesheet, where no
+  caption ink applies either). Status inks stay on `--on-mark`: the base's status triplet defaults, the chart family's
+  `--status-on-ink` default, a gantt caption inside a status bar, the Mermaid gantt states and critText, the KPI pill and
+  policy marks. THEME 1.0's Rule 1 measures each: `--on-cat` on the twelve category solids, `--on-mark` on the five
+  status solids (`--pass-mark` … `--mute-mark`); a conformance case breaks each (`composing-on-cat`, `composing-on-mark`).
+- **Two readers moved with the split, at equal values.** The chart family's `--status-on-ink` default reads
+  `var(--on-mark)` (it read `var(--chart-on-mark)`), and a new gantt rule paints a caption inside a status bar
+  (`[data-s]`) in `--on-mark`. So a deck that overrides `--chart-on-mark` no longer moves the status inks, only the
+  category ones.
+- **A token dropped with no successor** (`--bg-warm-mid`, crosswalk `DROPPED_1_0`) is a lint warning, `dropped-token`,
+  with no fix: there is nothing to rename it to.
+- **The migration is one implementation.** `lib/tokens/migrate.js` reads CSS through the shared tokenizer
+  (`lib/core/css-tokens.js`): a rename touches an ident token only, a split reads a declaration from its `:` to the `;`
+  or `}` that ends it, so a multi-line value is copied whole, and comments, strings, prose, backticks and fences are
+  never read. `flipTheme` and lint (`retired-token`, error; `on-mark-split`, warning) both call it; the test asserts
+  they write the same bytes. Lint reads only THEME 1.0's pairs (`PAIRS_1_0`, the print band included), so an author's
+  `--dark-bg` is never renamed onto `--scheme-dark-bg`. The split never runs where the file (a theme, or every CSS
+  region of a deck) declares `--on-cat` anywhere. Linear: one tokenizer pass per region (test/unit/tokens/migrate.test.js).
+- **`--chart-catN-ink` stays as it is** (owner, round 2: "keep things as they are"; the chart and Mermaid palettes are
+  curated). §9.9 called it near-equal to `--cat-N-ink`; measured, 12 of 12 slots differ in all 14 brand palettes
+  (ardesia slot 1, `#3B5B6F`/`#799BB1` against `#00577D`/`#B6D1E2`; onyx's chart text is the solid's red, its
+  `--cat-1-ink` a gray), equal in the four a11y palettes. It is not in the crosswalk.
+- **Held for the owner: four registry rows that fold two tokens** (spec §4.1 says so). Measured on the tree, 18 palettes
+  × 2 faces:
+  - `--mute` family → `--muted`: `--mute-mark` would become the existing `--muted-mark`, which differs in 36 of 36
+    readings (ardesia light `#5C6568` against `#757572`); `--muted` is also the docs site's own shadcn token.
+  - The status inks and edges (`--pass-on-mark` → `--on-pass-mark`, `--pass-edge-mark` → `--pass-edge` …) are pure
+    renames, but their fifth member is mute's (`--on-muted-mark` would name ink on `--muted-mark`, which it is not),
+    and 15 code sites loop the five statuses as one name pattern. Held with the mute row so the family moves once.
+  - `--scheme-dark-*` → the dark arm of each light name: the values agree (0 of 180 differ), but the readers change
+    mechanism (a forced-dark slide reads `--bg` under `color-scheme: dark` instead of a second token).
+  - `--seq-500` and `--heatmap-step*` → `--seq-N`: `--seq-500` equals no `--seq-N` in 36 of 36 readings (ardesia light
+    `#1F1F1F` against `--seq-3` `#8496A1`); the heatmap steps are percentages the finishes still read (§9.10).
+- **Out of scope:** the ramp inks' and the plugins' names, already settled.
+- **The release check.** `test/unit/spec/theme-conformance.test.js` ("spec/THEME-1.0.md §4.1 names exactly the tokens the
+  code requires") fails when `REQUIRED_TOKENS` and the §4.1 table disagree, marks included; it runs in `npm test`.

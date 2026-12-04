@@ -140,5 +140,5 @@ test('the detector catches a mix, a relative color and a nested wash, and lets a
   assert.equal(formulaDeclarations('a { fill: oklch(from var(--x) calc(l * 0.5) c h); }').length, 1);
   assert.equal(formulaDeclarations('a { fill: color-mix(in srgb, color-mix(in oklab, var(--x) 50%, white) 10%, transparent); }').length, 1);
   assert.equal(formulaDeclarations('a { fill: color-mix(in srgb, var(--x) 10%, transparent); }').length, 0);
-  assert.equal(formulaDeclarations('a { fill: var(--cat-1-fill, light-dark(#C4D6EF, #051B3B)); }').length, 0);
+  assert.equal(formulaDeclarations('a { fill: var(--cat-1-pale, light-dark(#C4D6EF, #051B3B)); }').length, 0);
 });

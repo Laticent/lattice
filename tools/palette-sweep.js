@@ -189,7 +189,7 @@ const SHEET_TEXT = (startMark) => {
  *
  * The read is done through a dedicated, empty probe element styled `background:var(--bg);
  * color:var(--text-body)` rather than off a slide: a slide's own background may be a finish,
- * a gradient or `--surface-inverse`, none of which answer "did this palette's tokens take".
+ * a gradient or `--bg-inverse`, none of which answer "did this palette's tokens take".
  * The element carries no text, so the contrast PROBE — which walks text runs — never sees it.
  */
 const READ_PAINT = (probeId) => {

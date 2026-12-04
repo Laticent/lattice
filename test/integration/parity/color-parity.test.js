@@ -88,13 +88,13 @@ function renderProbeHtml(theme) {
 // The bridge-fed tokens (what the Mermaid bridge reads), now under the universal
 // vocabulary. All flat `light-dark()` → exact match expected.
 const BRIDGE_TOKENS = [
-  ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-fill`),
-  ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-mark`),
-  'cat-on-fill', 'cat-on-mark',
+  ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-pale`),
+  ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-edge`),
+  'on-cat-pale', 'on-cat-edge',
   'mermaid-stroke', 'mermaid-line',
   'mermaid-active', 'mermaid-active-mark', 'mermaid-done', 'mermaid-done-mark',
   'mermaid-critical', 'mermaid-critical-mark', 'mermaid-today', 'mermaid-note',
-  'bg', 'bg-alt', 'surface-inverse', 'text-heading',
+  'bg', 'bg-alt', 'bg-inverse', 'text-heading',
 ];
 
 const THEMES = ['indaco', 'cuoio'];

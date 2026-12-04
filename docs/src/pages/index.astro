@@ -125,8 +125,8 @@ const paletteAccents = [...palettes.filter((n) => !n.startsWith('a11y-')), ...pa
 		// dark page their swatch shows that white page, not a black half that reads as off.
 		const swatch = (mode) => {
 			const a = (a11y && mode === 'dark' ? modeToken(name, mode, 'bg') : modeToken(name, mode, 'accent')) ?? accent;
-			const c1 = modeToken(name, mode, a11y ? 'pass' : 'chart-cat1');
-			const c2 = modeToken(name, mode, a11y ? 'warn' : 'chart-cat2');
+			const c1 = modeToken(name, mode, a11y ? 'pass' : 'cat-1');
+			const c2 = modeToken(name, mode, a11y ? 'warn' : 'cat-2');
 			return c1 && c2 ? `conic-gradient(${a} 0 50%, ${c1} 50% 75%, ${c2} 75% 100%)` : a;
 		};
 		return { name, label: paletteLabel(name), accent, fill: swatch('light'), fillDark: swatch('dark'), a11y };

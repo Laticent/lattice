@@ -289,7 +289,7 @@ section.chart-frame:not(.form) {
  * decoupled from the engine-wide cN accents (which still drive roadmap /
  * journey / legal / decision) — Apple-inspired, well-spaced hues, each a deep
  * fill under white text with a matching mid-tone on the dark face (one
- * ink, below). Themes flavor it by setting `--chart-catN`
+ * ink, below). Themes flavor it by setting `--cat-N`
  * (see below). Components consume only --catN-fill / --catN-ink and stay
  * palette-blind. Eight slots — past ~6 categories perceptual distinction
  * collapses (Wong 2011), so charts should consolidate rather than cycle on. */
@@ -305,46 +305,46 @@ section.word-cloud,
    * solved by tools/curate-chart-solids.js). The hues are well-spaced around
    * the wheel, Apple-inspired, not copied.
    *
-   * Theme-overridable: a theme sets `--chart-catN` (same light-dark shape) at
+   * Theme-overridable: a theme sets `--cat-N` (same light-dark shape) at
    * :root to flavor the spectrum to its character; the var() indirection lets
    * the theme always win, and untuned themes inherit this master set. */
-  --chart-cat-1-hue: var(--chart-cat1, light-dark(#0053B3, #2B73D6));  /* blue   */
-  --chart-cat-2-hue: var(--chart-cat2, light-dark(#894600, #A9642B));  /* orange */
-  --chart-cat-3-hue: var(--chart-cat3, light-dark(#006628, #2F8445));  /* green  */
-  --chart-cat-4-hue: var(--chart-cat4, light-dark(#841DC5, #9B51D6));  /* purple */
-  --chart-cat-5-hue: var(--chart-cat5, light-dark(#006071, #307F90));  /* teal   */
-  --chart-cat-6-hue: var(--chart-cat6, light-dark(#B30033, #D6374F));  /* rose   */
-  --chart-cat-7-hue: var(--chart-cat7, light-dark(#715200, #90702C));  /* gold   */
-  --chart-cat-8-hue: var(--chart-cat8, light-dark(#4946C6, #6265E7));  /* indigo */
+  --chart-cat-1-hue: var(--cat-1, light-dark(#0053B3, #2B73D6));  /* blue   */
+  --chart-cat-2-hue: var(--cat-2, light-dark(#894600, #A9642B));  /* orange */
+  --chart-cat-3-hue: var(--cat-3, light-dark(#006628, #2F8445));  /* green  */
+  --chart-cat-4-hue: var(--cat-4, light-dark(#841DC5, #9B51D6));  /* purple */
+  --chart-cat-5-hue: var(--cat-5, light-dark(#006071, #307F90));  /* teal   */
+  --chart-cat-6-hue: var(--cat-6, light-dark(#B30033, #D6374F));  /* rose   */
+  --chart-cat-7-hue: var(--cat-7, light-dark(#715200, #90702C));  /* gold   */
+  --chart-cat-8-hue: var(--cat-8, light-dark(#4946C6, #6265E7));  /* indigo */
 
-  /* THE PALE TIER is the theme's: a category's pale color is `--cat-N-fill`, which since token system T4 (#3562) is
-   * the same hue as `--chart-catN` in every theme (cat-ramps.test.js). It used to be computed here, 24% of the solid
+  /* THE PALE TIER is the theme's: a category's pale color is `--cat-N-pale`, which since token system T4 (#3562) is
+   * the same hue as `--cat-N` in every theme (cat-ramps.test.js). It used to be computed here, 24% of the solid
    * mixed into the page and 40% into black on a dark slide; T5 reads the theme's instead. A theme with no cycle lands
    * on the family's own pale pair, solved once from the engine hues above (no mixing at render time). */
-  --chart-cat-1-fill: var(--cat-1-fill, light-dark(#C4D6EF, #051B3B));
-  --chart-cat-2-fill: var(--cat-2-fill, light-dark(#E4D1C4, #2C1605));
-  --chart-cat-3-fill: var(--cat-3-fill, light-dark(#C6D9C9, #06200C));
-  --chart-cat-4-fill: var(--cat-4-fill, light-dark(#E0CEF5, #28103B));
-  --chart-cat-5-fill: var(--cat-5-fill, light-dark(#C6D7DB, #061F24));
-  --chart-cat-6-fill: var(--cat-6-fill, light-dark(#F4CBCB, #3B0810));
-  --chart-cat-7-fill: var(--cat-7-fill, light-dark(#DCD3C4, #241A05));
-  --chart-cat-8-fill: var(--cat-8-fill, light-dark(#CED4F5, #161740));
+  --chart-cat-1-fill: var(--cat-1-pale, light-dark(#C4D6EF, #051B3B));
+  --chart-cat-2-fill: var(--cat-2-pale, light-dark(#E4D1C4, #2C1605));
+  --chart-cat-3-fill: var(--cat-3-pale, light-dark(#C6D9C9, #06200C));
+  --chart-cat-4-fill: var(--cat-4-pale, light-dark(#E0CEF5, #28103B));
+  --chart-cat-5-fill: var(--cat-5-pale, light-dark(#C6D7DB, #061F24));
+  --chart-cat-6-fill: var(--cat-6-pale, light-dark(#F4CBCB, #3B0810));
+  --chart-cat-7-fill: var(--cat-7-pale, light-dark(#DCD3C4, #241A05));
+  --chart-cat-8-fill: var(--cat-8-pale, light-dark(#CED4F5, #161740));
 
   /* THE TEXT-SAFE INK for the categorical cycle: a category's hue as TEXT on the slide, AA on --bg and --bg-alt.
    * A palette that curates a chart cycle commits `--chart-catN-ink` (tools/derive-chart-cat-ink.js, the shared solver
    * in lib/theme/cat-ink.js: the seed's hue and chroma held, lightness moved until it clears both surfaces). One that
-   * does not lands on `--cat-N-ink`, the same job by the same solver, and since token system T4 the same hue; that
+   * does not lands on `--cat-N-text`, the same job by the same solver, and since token system T4 the same hue; that
    * one's mandated fallback is the mark (checkCatInkFallback). The family used to mix its own fallback toward the
    * heading ink (#1536 records why that sheared the hue); T5 (#3562) reads the theme's instead, and the ledger in
    * tools/check-ownership.js (SANCTIONED_FALLBACK_READS) records the hop. */
-  --chart-cat-1-ink: var(--chart-cat1-ink, var(--cat-1-ink, var(--cat-1-mark)));
-  --chart-cat-2-ink: var(--chart-cat2-ink, var(--cat-2-ink, var(--cat-2-mark)));
-  --chart-cat-3-ink: var(--chart-cat3-ink, var(--cat-3-ink, var(--cat-3-mark)));
-  --chart-cat-4-ink: var(--chart-cat4-ink, var(--cat-4-ink, var(--cat-4-mark)));
-  --chart-cat-5-ink: var(--chart-cat5-ink, var(--cat-5-ink, var(--cat-5-mark)));
-  --chart-cat-6-ink: var(--chart-cat6-ink, var(--cat-6-ink, var(--cat-6-mark)));
-  --chart-cat-7-ink: var(--chart-cat7-ink, var(--cat-7-ink, var(--cat-7-mark)));
-  --chart-cat-8-ink: var(--chart-cat8-ink, var(--cat-8-ink, var(--cat-8-mark)));
+  --chart-cat-1-ink: var(--chart-cat1-ink, var(--cat-1-text, var(--cat-1-edge)));
+  --chart-cat-2-ink: var(--chart-cat2-ink, var(--cat-2-text, var(--cat-2-edge)));
+  --chart-cat-3-ink: var(--chart-cat3-ink, var(--cat-3-text, var(--cat-3-edge)));
+  --chart-cat-4-ink: var(--chart-cat4-ink, var(--cat-4-text, var(--cat-4-edge)));
+  --chart-cat-5-ink: var(--chart-cat5-ink, var(--cat-5-text, var(--cat-5-edge)));
+  --chart-cat-6-ink: var(--chart-cat6-ink, var(--cat-6-text, var(--cat-6-edge)));
+  --chart-cat-7-ink: var(--chart-cat7-ink, var(--cat-7-text, var(--cat-7-edge)));
+  --chart-cat-8-ink: var(--chart-cat8-ink, var(--cat-8-text, var(--cat-8-edge)));
 
   /* The mix target for the categorical SVG gradients (pie wedges, quadrant
    * zones — emitted inline by the transforms). Light canvas mixes the hue into
@@ -411,7 +411,7 @@ section.word-cloud,
  *
  * What HAS shipped is the input it was waiting on. The two reasons a body is
  * held — a ramp, because scaling it deletes the magnitude (spend-rules.md 1d),
- * and a text-bearing mark, because --cat-on-mark was solved against a
+ * and a text-bearing mark, because --on-cat-edge was solved against a
  * full-strength mark — are now DECLARED per mark rather than inferred, in each
  * manifest's `kernel.marks`: `paint`, `encodes` and `bears`, one row per mark
  * class. That is where the retreat number will be read from when it lands.
@@ -520,25 +520,26 @@ section.word-cloud,
  * other component, which each theme spaces for the colorblind floors (cvd-trio-floor.test.js). The signal is the bright ring an exception wears (§ THE SIGNAL RING below). */
 section.chart-frame,
 .chart-frame {
-  --state-warn-signal: var(--warn-signal-mark);
-  --state-fail-signal: var(--fail-signal-mark);
+  --state-warn-signal: var(--warn-signal);
+  --state-fail-signal: var(--fail-signal);
 
   /* ── THE SOLID TIER ──────────────────────────────────────────────────────────
    * Every chart concept has ONE flat solid: a category is `--chart-cat-N-hue`, a status `--state-X-hue`, and a
-   * mark with neither `--chart-neutral-hue`. Text on a category and the neutral is `--chart-on-mark`, which is `--on-mark`:
+   * mark with neither `--chart-neutral-hue`. Text on a category and the neutral is `--chart-on-mark`, which is `--on-cat`:
    * white, and near-black on an `a11y-*` dark face. ONE INK, so two charts on one slide never wear two text colors. Text on
-   * a STATUS solid is that status's own ink, `--status-on-ink` (§ THE STATUS TRIPLET, per member, below), which is the same
-   * one ink on a theme that curates no triplet. Where a category
+   * a STATUS solid is that status's own ink, `--status-on-ink` (§ THE STATUS TRIPLET, per member, below), which is
+   * `--on-mark` on a theme that curates no triplet. Where a category
    * and a status share a hue, the status is told apart by its drawn MARK and, for an exception, its SIGNAL ring.
-   * Each theme curates the seeds (`--chart-catN`, the base's status fills, edges and signals, `--chart-neutral-mark`, and
+   * Each theme curates the seeds (`--cat-N`, the base's status fills, edges and signals, `--cat-neutral`, and
    * the inks) so white clears 7:1 on every light-face solid and 4.6:1 on every dark-face one, and every solid has a
    * 3:1 boundary off the canvas: tools/curate-chart-solids.js seeded them, and test/unit/palette/chart-solids.test.js
    * and chart-one-ink.test.js hold every palette to it. No chart mixes or grades its own fill. */
-  --chart-neutral-hue: var(--chart-neutral-mark, light-dark(#4F5863, #697686));
-  --chart-on-mark: var(--on-mark);
-  /* The ink ON a status solid, per member (§ THE STATUS TRIPLET, per member, below). The frame's own value is the one
-   * ink, so an element that names no status (a neutral bar's caption, an unstated tile's numeral) still has one. */
-  --status-on-ink: var(--chart-on-mark);
+  --chart-neutral-hue: var(--cat-neutral, light-dark(#4F5863, #697686));
+  --chart-on-mark: var(--on-cat);
+  /* The ink ON a status solid, per member (§ THE STATUS TRIPLET, per member, below). The frame's own value is the
+   * status solids' one ink, `--on-mark` (the same white as `--on-cat` in every shipped theme), so an element that names
+   * no status (a neutral bar's caption, an unstated tile's numeral) still has one. */
+  --status-on-ink: var(--on-mark);
 
   /* THE PALE STATUS TIER: a status behind text, read from the theme's own pale status color (`--pass-bg` …; the
    * engine base gives `--info-bg` and `--mute-bg` the same 10% see-through wash a theme gives the other three). The

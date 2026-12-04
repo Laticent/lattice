@@ -75,12 +75,13 @@
    * 68% makes it the darkest band (1.8:1 below the next), last in the order as on the light face and in print, and
    * light enough that black clears it for the key number (4.75:1 or more). */
   --risk-critical-keep: 68%;
-  --warn-signal-mark: light-dark(#E79F00, #6F4A00);
-  --fail-signal-mark: light-dark(#FE746D, #C43F3D);
+  --warn-signal: light-dark(#E79F00, #6F4A00);
+  --fail-signal: light-dark(#FE746D, #C43F3D);
   --info-mark: light-dark(#125E82, #68ADD4);
   --mute-mark: light-dark(#544F54, #B5AEB5);
   --on-mark: light-dark(#FFFFFF, #1A1A1A);
-  --chart-neutral-mark: light-dark(#575757, #A5A5A5);
+  --on-cat: light-dark(#FFFFFF, #1A1A1A);
+  --cat-neutral: light-dark(#575757, #A5A5A5);
   /* Diagram alarm — a deep-red attention signal (not a green/red pair). */
 
   /* ── Syntax colors for the SLIDE's code panel (#1715) ─────────────────────
@@ -111,7 +112,7 @@
    * 0.0643) — both are quiet by design and that pair is checkSyntaxContrast's to police.
    *
    * THE PANEL IS AN INVERTED SURFACE, which decides the seeds. --code-bg
-   * resolves to --surface-inverse (#000000, inherited from onyx) while this
+   * resolves to --bg-inverse (#000000, inherited from onyx) while this
    * palette forces color-scheme:light — so these are built from the DARK side of
    * its curated status pair, not the light side the rest of the palette renders.
    * The light-mode --pass (#004982 on deuteranopia) would be 1.5:1 here.

@@ -27,18 +27,18 @@ Beyond the groups on [the token tour](/craft/themes/tokens/), define:
 | Also required | Count | Notes |
 |---|---|---|
 | `--syntax-*` code syntax colors | 12 | each readable on `--code-bg` |
-| `--cat-N-fill` / `--cat-N-mark` | 12 pairs | the [categorical cycle](/craft/themes/categorical/) |
-| `--cat-N-ink` | 12 | generated, not hand-picked |
-| `--chart-cat1…8`, `--chart-neutral-mark` | 9 | the chart family's own palette |
-| `--info`, `--mute`, `--on-mark` | 3 | the status colors beyond pass/warn/fail, and the one ink on every chart fill |
-| `--pass-mark` … `--mute-mark`, their `-vivid` twins, `--warn-signal-mark`, `--fail-signal-mark` | 11 | the deep status fills in both intensities, and the two exceptions' signal rings (run `node tools/curate-chart-solids.js` rather than picking them) |
+| `--cat-N-pale` / `--cat-N-edge` | 12 pairs | the [categorical cycle](/craft/themes/categorical/) |
+| `--cat-N-text` | 12 | generated, not hand-picked |
+| `--cat-1…8`, `--cat-neutral` | 9 | the chart family's own palette |
+| `--info`, `--mute`, `--on-mark`, `--on-cat` | 4 | the status colors beyond pass/warn/fail, the ink on every status fill, and the ink on every category fill |
+| `--pass-mark` … `--mute-mark`, their `-vivid` twins, `--warn-signal`, `--fail-signal` | 11 | the deep status fills in both intensities, and the two exceptions' signal rings (run `node tools/curate-chart-solids.js` rather than picking them) |
 | `--scheme-dark-*` | 10 | the dark inputs your pairs read |
 | `--pass-bg` / `--warn-bg` / `--fail-bg` | 3 | tinted signal grounds |
 | `--seq-500` | 1 | anchors a ten-step gradient ramp |
 | `--text-label`, `--code-text` | 2 | the accent-hued label tier, and code text |
 
 The exact list is the `CONTRACT` array in
-`test/unit/palette/token-parity.test.js`. The twelve `--cat-N-ink` values
+`test/unit/palette/token-parity.test.js`. The twelve `--cat-N-text` values
 sit outside it and have their own gate.
 
 ### Three worth reading twice
@@ -72,9 +72,9 @@ diagrams, but you never have to.
 - [ ] The file declares no `@size` — the page box belongs to the engine.
 - [ ] All eleven core tokens set directly: `--bg`, `--bg-alt`, `--border`,
       `--text-heading`, `--text-body`, `--text-secondary`, `--text-muted`,
-      `--muted-mark`, `--accent`, `--accent-soft`, `--surface-inverse`.
+      `--muted-mark`, `--accent`, `--accent-soft`, `--bg-inverse`.
 - [ ] Every surface, ink and accent token is a `light-dark()` pair.
-- [ ] `--cat-on-fill` and `--cat-on-mark` flip with the canvas.
+- [ ] `--on-cat-pale` and `--on-cat-edge` flip with the canvas.
 - [ ] The categorical three-layer contract holds in both canvases.
 - [ ] `node tools/derive-cat-ink.js` run and its output committed.
 - [ ] `--seq-500`'s dark half re-anchored mid-range, checked with

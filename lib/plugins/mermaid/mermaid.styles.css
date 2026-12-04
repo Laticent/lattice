@@ -396,7 +396,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   /* Decorative background grid, NOT a category — stays a flat tint (a texture
      pattern here reads as speckle behind the plot). Universal texture channel
      deliberately skipped. See 2026-07-16-universal-texture-channel.md. */
-  fill: var(--cat-1-fill) !important;
+  fill: var(--cat-1-pale) !important;
   fill-opacity: 0.25 !important;
   stroke: var(--mermaid-stroke) !important;
   stroke-opacity: 0.20 !important;
@@ -418,22 +418,22 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   fill-opacity: 0.28 !important;
   stroke-width: 2.5 !important;
 }
-:is(section, figure) .radarCurve-0 { fill: var(--cat-1-mark) !important; stroke: var(--cat-1-mark) !important; }
-:is(section, figure) .radarCurve-1 { fill: var(--cat-2-mark) !important; stroke: var(--cat-2-mark) !important; }
-:is(section, figure) .radarCurve-2 { fill: var(--cat-3-mark) !important; stroke: var(--cat-3-mark) !important; }
-:is(section, figure) .radarCurve-3 { fill: var(--cat-4-mark) !important; stroke: var(--cat-4-mark) !important; }
-:is(section, figure) .radarCurve-4 { fill: var(--cat-5-mark) !important; stroke: var(--cat-5-mark) !important; }
-:is(section, figure) .radarCurve-5 { fill: var(--cat-6-mark) !important; stroke: var(--cat-6-mark) !important; }
-:is(section, figure) .radarCurve-6 { fill: var(--cat-7-mark) !important; stroke: var(--cat-7-mark) !important; }
-:is(section, figure) .radarCurve-7 { fill: var(--cat-8-mark) !important; stroke: var(--cat-8-mark) !important; }
-:is(section, figure) .radarLegendBox-0 { fill: var(--cat-1-mark) !important; }
-:is(section, figure) .radarLegendBox-1 { fill: var(--cat-2-mark) !important; }
-:is(section, figure) .radarLegendBox-2 { fill: var(--cat-3-mark) !important; }
-:is(section, figure) .radarLegendBox-3 { fill: var(--cat-4-mark) !important; }
-:is(section, figure) .radarLegendBox-4 { fill: var(--cat-5-mark) !important; }
-:is(section, figure) .radarLegendBox-5 { fill: var(--cat-6-mark) !important; }
-:is(section, figure) .radarLegendBox-6 { fill: var(--cat-7-mark) !important; }
-:is(section, figure) .radarLegendBox-7 { fill: var(--cat-8-mark) !important; }
+:is(section, figure) .radarCurve-0 { fill: var(--cat-1-edge) !important; stroke: var(--cat-1-edge) !important; }
+:is(section, figure) .radarCurve-1 { fill: var(--cat-2-edge) !important; stroke: var(--cat-2-edge) !important; }
+:is(section, figure) .radarCurve-2 { fill: var(--cat-3-edge) !important; stroke: var(--cat-3-edge) !important; }
+:is(section, figure) .radarCurve-3 { fill: var(--cat-4-edge) !important; stroke: var(--cat-4-edge) !important; }
+:is(section, figure) .radarCurve-4 { fill: var(--cat-5-edge) !important; stroke: var(--cat-5-edge) !important; }
+:is(section, figure) .radarCurve-5 { fill: var(--cat-6-edge) !important; stroke: var(--cat-6-edge) !important; }
+:is(section, figure) .radarCurve-6 { fill: var(--cat-7-edge) !important; stroke: var(--cat-7-edge) !important; }
+:is(section, figure) .radarCurve-7 { fill: var(--cat-8-edge) !important; stroke: var(--cat-8-edge) !important; }
+:is(section, figure) .radarLegendBox-0 { fill: var(--cat-1-edge) !important; }
+:is(section, figure) .radarLegendBox-1 { fill: var(--cat-2-edge) !important; }
+:is(section, figure) .radarLegendBox-2 { fill: var(--cat-3-edge) !important; }
+:is(section, figure) .radarLegendBox-3 { fill: var(--cat-4-edge) !important; }
+:is(section, figure) .radarLegendBox-4 { fill: var(--cat-5-edge) !important; }
+:is(section, figure) .radarLegendBox-5 { fill: var(--cat-6-edge) !important; }
+:is(section, figure) .radarLegendBox-6 { fill: var(--cat-7-edge) !important; }
+:is(section, figure) .radarLegendBox-7 { fill: var(--cat-8-edge) !important; }
 
 /* ──────────────────────────────────────────────────────────────────────
  * EDGE LABELS — ink that pairs with the CANVAS, not with a node chip
@@ -443,11 +443,11 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * themeVariable can serve both. They sit on opposite surfaces: a node label
  * on a categorical chip, an edge label on `edgeLabelBackground` (= --bg).
  *
- * On 27 palettes that is invisible, because `--cat-on-fill` is declared as
+ * On 27 palettes that is invisible, because `--on-cat-pale` is declared as
  * `var(--text-heading)` and one value happens to suit both. The `a11y-*`
  * family PINS its categorical tier mode-invariant — fixed pale chips
  * carrying CVD-safe textures — while the canvas still flips, so in a dark
- * context `--cat-on-fill` is #000000 (right, on those pale chips) and --bg
+ * context `--on-cat-pale` is #000000 (right, on those pale chips) and --bg
  * is #000000 too. Flowchart edge labels rendered black on black and
  * disappeared outright; verified on a11y-deuteranopia.
  *
@@ -524,44 +524,44 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * so every diagram type lands on a tested-contrast band.
  */
 :is(section, figure) .cluster.section--1 rect, :is(section, figure) .section--1 rect,
-:is(section, figure) .section--1 path, :is(section, figure) .section--1 circle { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section--1 text, :is(section, figure) .section--1 tspan, :is(section, figure) .section--1 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section--1 path, :is(section, figure) .section--1 circle { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section--1 text, :is(section, figure) .section--1 tspan, :is(section, figure) .section--1 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-0 rect, :is(section, figure) .section-0 rect,
-:is(section, figure) .section-0 path, :is(section, figure) .section-0 circle { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-0 text, :is(section, figure) .section-0 tspan, :is(section, figure) .section-0 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-0 path, :is(section, figure) .section-0 circle { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-0 text, :is(section, figure) .section-0 tspan, :is(section, figure) .section-0 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-1 rect, :is(section, figure) .section-1 rect,
-:is(section, figure) .section-1 path, :is(section, figure) .section-1 circle { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-1 text, :is(section, figure) .section-1 tspan, :is(section, figure) .section-1 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-1 path, :is(section, figure) .section-1 circle { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-1 text, :is(section, figure) .section-1 tspan, :is(section, figure) .section-1 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-2 rect, :is(section, figure) .section-2 rect,
-:is(section, figure) .section-2 path, :is(section, figure) .section-2 circle { fill: var(--cat-3-texture, var(--cat-3-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-2 text, :is(section, figure) .section-2 tspan, :is(section, figure) .section-2 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-2 path, :is(section, figure) .section-2 circle { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-2 text, :is(section, figure) .section-2 tspan, :is(section, figure) .section-2 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-3 rect, :is(section, figure) .section-3 rect,
-:is(section, figure) .section-3 path, :is(section, figure) .section-3 circle { fill: var(--cat-4-texture, var(--cat-4-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-3 text, :is(section, figure) .section-3 tspan, :is(section, figure) .section-3 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-3 path, :is(section, figure) .section-3 circle { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-3 text, :is(section, figure) .section-3 tspan, :is(section, figure) .section-3 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-4 rect, :is(section, figure) .section-4 rect,
-:is(section, figure) .section-4 path, :is(section, figure) .section-4 circle { fill: var(--cat-5-texture, var(--cat-5-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-4 text, :is(section, figure) .section-4 tspan, :is(section, figure) .section-4 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-4 path, :is(section, figure) .section-4 circle { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-4 text, :is(section, figure) .section-4 tspan, :is(section, figure) .section-4 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-5 rect, :is(section, figure) .section-5 rect,
-:is(section, figure) .section-5 path, :is(section, figure) .section-5 circle { fill: var(--cat-6-texture, var(--cat-6-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-5 text, :is(section, figure) .section-5 tspan, :is(section, figure) .section-5 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-5 path, :is(section, figure) .section-5 circle { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-5 text, :is(section, figure) .section-5 tspan, :is(section, figure) .section-5 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-6 rect, :is(section, figure) .section-6 rect,
-:is(section, figure) .section-6 path, :is(section, figure) .section-6 circle { fill: var(--cat-7-texture, var(--cat-7-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-6 text, :is(section, figure) .section-6 tspan, :is(section, figure) .section-6 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-6 path, :is(section, figure) .section-6 circle { fill: var(--cat-7-texture, var(--cat-7-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-6 text, :is(section, figure) .section-6 tspan, :is(section, figure) .section-6 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-7 rect, :is(section, figure) .section-7 rect,
-:is(section, figure) .section-7 path, :is(section, figure) .section-7 circle { fill: var(--cat-8-texture, var(--cat-8-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-7 text, :is(section, figure) .section-7 tspan, :is(section, figure) .section-7 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-7 path, :is(section, figure) .section-7 circle { fill: var(--cat-8-texture, var(--cat-8-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-7 text, :is(section, figure) .section-7 tspan, :is(section, figure) .section-7 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-8 rect, :is(section, figure) .section-8 rect,
-:is(section, figure) .section-8 path, :is(section, figure) .section-8 circle { fill: var(--cat-9-texture, var(--cat-9-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-8 text, :is(section, figure) .section-8 tspan, :is(section, figure) .section-8 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-8 path, :is(section, figure) .section-8 circle { fill: var(--cat-9-texture, var(--cat-9-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-8 text, :is(section, figure) .section-8 tspan, :is(section, figure) .section-8 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-9 rect, :is(section, figure) .section-9 rect,
-:is(section, figure) .section-9 path, :is(section, figure) .section-9 circle { fill: var(--cat-10-texture, var(--cat-10-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-9 text, :is(section, figure) .section-9 tspan, :is(section, figure) .section-9 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-9 path, :is(section, figure) .section-9 circle { fill: var(--cat-10-texture, var(--cat-10-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-9 text, :is(section, figure) .section-9 tspan, :is(section, figure) .section-9 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-10 rect, :is(section, figure) .section-10 rect,
-:is(section, figure) .section-10 path, :is(section, figure) .section-10 circle { fill: var(--cat-11-texture, var(--cat-11-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-10 text, :is(section, figure) .section-10 tspan, :is(section, figure) .section-10 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-10 path, :is(section, figure) .section-10 circle { fill: var(--cat-11-texture, var(--cat-11-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-10 text, :is(section, figure) .section-10 tspan, :is(section, figure) .section-10 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 :is(section, figure) .cluster.section-11 rect, :is(section, figure) .section-11 rect,
-:is(section, figure) .section-11 path, :is(section, figure) .section-11 circle { fill: var(--cat-12-texture, var(--cat-12-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .section-11 text, :is(section, figure) .section-11 tspan, :is(section, figure) .section-11 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .section-11 path, :is(section, figure) .section-11 circle { fill: var(--cat-12-texture, var(--cat-12-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .section-11 text, :is(section, figure) .section-11 tspan, :is(section, figure) .section-11 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 
 
 
@@ -574,7 +574,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) .node .basic.label-container,
 :is(section, figure) .node .outer-path {
   /* seam: graphic a node's shape, whose class merely contains 'label'; the words are a separate element */
-  fill: var(--cat-1-texture, var(--cat-1-fill)) !important;
+  fill: var(--cat-1-texture, var(--cat-1-pale)) !important;
   stroke: var(--mermaid-stroke) !important;
 }
 
@@ -590,39 +590,39 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * so older renders inherit the same contract.
  */
 :is(section, figure) .section-type-0 rect, :is(section, figure) .section0 rect,
-:is(section, figure) .task-type-0 rect,    section .task0 rect    { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; }
+:is(section, figure) .task-type-0 rect,    section .task0 rect    { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; }
 :is(section, figure) .section-type-0 text, :is(section, figure) .section0 text,
-:is(section, figure) .task-type-0 text,    section .task0 text    { fill: var(--cat-on-fill) !important; }
+:is(section, figure) .task-type-0 text,    section .task0 text    { fill: var(--on-cat-pale) !important; }
 
 :is(section, figure) .section-type-1 rect, :is(section, figure) .section1 rect,
-:is(section, figure) .task-type-1 rect,    section .task1 rect    { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; }
+:is(section, figure) .task-type-1 rect,    section .task1 rect    { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; }
 :is(section, figure) .section-type-1 text, :is(section, figure) .section1 text,
-:is(section, figure) .task-type-1 text,    section .task1 text    { fill: var(--cat-on-fill) !important; }
+:is(section, figure) .task-type-1 text,    section .task1 text    { fill: var(--on-cat-pale) !important; }
 
 :is(section, figure) .section-type-2 rect, :is(section, figure) .section2 rect,
-:is(section, figure) .task-type-2 rect,    section .task2 rect    { fill: var(--cat-3-texture, var(--cat-3-fill)) !important; }
+:is(section, figure) .task-type-2 rect,    section .task2 rect    { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; }
 :is(section, figure) .section-type-2 text, :is(section, figure) .section2 text,
-:is(section, figure) .task-type-2 text,    section .task2 text    { fill: var(--cat-on-fill) !important; }
+:is(section, figure) .task-type-2 text,    section .task2 text    { fill: var(--on-cat-pale) !important; }
 
-:is(section, figure) .section-type-3 rect, :is(section, figure) .task-type-3 rect { fill: var(--cat-4-texture, var(--cat-4-fill)) !important; }
-:is(section, figure) .section-type-3 text, :is(section, figure) .task-type-3 text { fill: var(--cat-on-fill) !important; }
-:is(section, figure) .section-type-4 rect, :is(section, figure) .task-type-4 rect { fill: var(--cat-5-texture, var(--cat-5-fill)) !important; }
-:is(section, figure) .section-type-4 text, :is(section, figure) .task-type-4 text { fill: var(--cat-on-fill) !important; }
-:is(section, figure) .section-type-5 rect, :is(section, figure) .task-type-5 rect { fill: var(--cat-6-texture, var(--cat-6-fill)) !important; }
-:is(section, figure) .section-type-5 text, :is(section, figure) .task-type-5 text { fill: var(--cat-on-fill) !important; }
-:is(section, figure) .section-type-6 rect, :is(section, figure) .task-type-6 rect { fill: var(--cat-7-texture, var(--cat-7-fill)) !important; }
-:is(section, figure) .section-type-6 text, :is(section, figure) .task-type-6 text { fill: var(--cat-on-fill) !important; }
-:is(section, figure) .section-type-7 rect, :is(section, figure) .task-type-7 rect { fill: var(--cat-8-texture, var(--cat-8-fill)) !important; }
-:is(section, figure) .section-type-7 text, :is(section, figure) .task-type-7 text { fill: var(--cat-on-fill) !important; }
+:is(section, figure) .section-type-3 rect, :is(section, figure) .task-type-3 rect { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; }
+:is(section, figure) .section-type-3 text, :is(section, figure) .task-type-3 text { fill: var(--on-cat-pale) !important; }
+:is(section, figure) .section-type-4 rect, :is(section, figure) .task-type-4 rect { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; }
+:is(section, figure) .section-type-4 text, :is(section, figure) .task-type-4 text { fill: var(--on-cat-pale) !important; }
+:is(section, figure) .section-type-5 rect, :is(section, figure) .task-type-5 rect { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; }
+:is(section, figure) .section-type-5 text, :is(section, figure) .task-type-5 text { fill: var(--on-cat-pale) !important; }
+:is(section, figure) .section-type-6 rect, :is(section, figure) .task-type-6 rect { fill: var(--cat-7-texture, var(--cat-7-pale)) !important; }
+:is(section, figure) .section-type-6 text, :is(section, figure) .task-type-6 text { fill: var(--on-cat-pale) !important; }
+:is(section, figure) .section-type-7 rect, :is(section, figure) .task-type-7 rect { fill: var(--cat-8-texture, var(--cat-8-pale)) !important; }
+:is(section, figure) .section-type-7 text, :is(section, figure) .task-type-7 text { fill: var(--on-cat-pale) !important; }
 
 :is(section, figure) .journey-section text { font-weight: 600 !important; }
-:is(section, figure) .legend text { fill: var(--cat-on-fill) !important; }
+:is(section, figure) .legend text { fill: var(--on-cat-pale) !important; }
 
 /* ── MINDMAP ──
  * Mindmap reads cScale verbatim with no transformation. cScale inputs
  * are mid-tone (L≈60) so kanban lighten lands well, but mindmap renders
  * them at full saturation. Override mindmap level fills to pale band
- * tints; --cat-on-fill stays AA against each band.
+ * tints; --on-cat-pale stays AA against each band.
  *
  * ONE BRANCH, ONE CATEGORY: `section-N` → `--cat-(N+1)`, the same map the
  * branch edges use below, so a branch's boxes and its lines always land on one
@@ -643,18 +643,18 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  *   - `>` (direct child) keeps the fill off the hand-drawn shapes below, whose
  *     paths sit one group deeper.
  */
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-0 > :is(rect, circle, polygon, path) { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-1 > :is(rect, circle, polygon, path) { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-2 > :is(rect, circle, polygon, path) { fill: var(--cat-3-texture, var(--cat-3-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-3 > :is(rect, circle, polygon, path) { fill: var(--cat-4-texture, var(--cat-4-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-4 > :is(rect, circle, polygon, path) { fill: var(--cat-5-texture, var(--cat-5-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-5 > :is(rect, circle, polygon, path) { fill: var(--cat-6-texture, var(--cat-6-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-6 > :is(rect, circle, polygon, path) { fill: var(--cat-7-texture, var(--cat-7-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-7 > :is(rect, circle, polygon, path) { fill: var(--cat-8-texture, var(--cat-8-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-8 > :is(rect, circle, polygon, path) { fill: var(--cat-9-texture, var(--cat-9-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-9 > :is(rect, circle, polygon, path) { fill: var(--cat-10-texture, var(--cat-10-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-10 > :is(rect, circle, polygon, path) { fill: var(--cat-11-texture, var(--cat-11-fill)) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-11 > :is(rect, circle, polygon, path) { fill: var(--cat-12-texture, var(--cat-12-fill)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-0 > :is(rect, circle, polygon, path) { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-1 > :is(rect, circle, polygon, path) { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-2 > :is(rect, circle, polygon, path) { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-3 > :is(rect, circle, polygon, path) { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-4 > :is(rect, circle, polygon, path) { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-5 > :is(rect, circle, polygon, path) { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-6 > :is(rect, circle, polygon, path) { fill: var(--cat-7-texture, var(--cat-7-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-7 > :is(rect, circle, polygon, path) { fill: var(--cat-8-texture, var(--cat-8-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-8 > :is(rect, circle, polygon, path) { fill: var(--cat-9-texture, var(--cat-9-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-9 > :is(rect, circle, polygon, path) { fill: var(--cat-10-texture, var(--cat-10-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-10 > :is(rect, circle, polygon, path) { fill: var(--cat-11-texture, var(--cat-11-pale)) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-11 > :is(rect, circle, polygon, path) { fill: var(--cat-12-texture, var(--cat-12-pale)) !important; }
 /* The same branch map under `drawing: sketch` (Mermaid's `look: 'handDrawn'`).
  * Every shape except the default rounded bar becomes `g.rough-node >
  * g:first-of-type > path, path`: a stroked hachure bundle, then the outline.
@@ -663,18 +663,18 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * that section's `path:last-child` rule. The position cycle there skips
  * mindmap, so this is the only rule that colors a hand-drawn mindmap node.
  */
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-0 > g:first-of-type > path:first-child { stroke: var(--cat-1-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-1 > g:first-of-type > path:first-child { stroke: var(--cat-2-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-2 > g:first-of-type > path:first-child { stroke: var(--cat-3-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-3 > g:first-of-type > path:first-child { stroke: var(--cat-4-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-4 > g:first-of-type > path:first-child { stroke: var(--cat-5-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-5 > g:first-of-type > path:first-child { stroke: var(--cat-6-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-6 > g:first-of-type > path:first-child { stroke: var(--cat-7-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-7 > g:first-of-type > path:first-child { stroke: var(--cat-8-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-8 > g:first-of-type > path:first-child { stroke: var(--cat-9-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-9 > g:first-of-type > path:first-child { stroke: var(--cat-10-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-10 > g:first-of-type > path:first-child { stroke: var(--cat-11-fill) !important; }
-:is(section, figure) svg.mindmapDiagram .mindmap-node.section-11 > g:first-of-type > path:first-child { stroke: var(--cat-12-fill) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-0 > g:first-of-type > path:first-child { stroke: var(--cat-1-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-1 > g:first-of-type > path:first-child { stroke: var(--cat-2-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-2 > g:first-of-type > path:first-child { stroke: var(--cat-3-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-3 > g:first-of-type > path:first-child { stroke: var(--cat-4-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-4 > g:first-of-type > path:first-child { stroke: var(--cat-5-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-5 > g:first-of-type > path:first-child { stroke: var(--cat-6-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-6 > g:first-of-type > path:first-child { stroke: var(--cat-7-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-7 > g:first-of-type > path:first-child { stroke: var(--cat-8-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-8 > g:first-of-type > path:first-child { stroke: var(--cat-9-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-9 > g:first-of-type > path:first-child { stroke: var(--cat-10-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-10 > g:first-of-type > path:first-child { stroke: var(--cat-11-pale) !important; }
+:is(section, figure) svg.mindmapDiagram .mindmap-node.section-11 > g:first-of-type > path:first-child { stroke: var(--cat-12-pale) !important; }
 /* Root node: Mermaid emits classes "section-root" AND "section--1"
  * (note double-dash = minus one). Both have hardcoded fills:
  *   .section-root → #C20000 (red — alarm color, wrong for root)
@@ -697,27 +697,27 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   color: var(--on-accent) !important;
 }
 :is(section, figure) .mindmap-node text, :is(section, figure) .mindmap-node tspan, :is(section, figure) .mindmap-node foreignObject * {
-  fill: var(--cat-on-fill) !important;
-  color: var(--cat-on-fill) !important;
+  fill: var(--on-cat-pale) !important;
+  color: var(--on-cat-pale) !important;
 }
 
 /* ── PIE — universal texture channel ──
  * Mermaid pie slices (path.pieCircle, a pieOuterCircle <circle> precedes them) are
  * painted from the --cat FILL ramp, cycling mod-12. This is the canonical pie fill
- * rule: --cat-N-texture (a url(#…) a theme opts into) wins, else the flat --cat-N-fill
+ * rule: --cat-N-texture (a url(#…) a theme opts into) wins, else the flat --cat-N-pale
  * — so pie textures for a11y/onyx/concrete and is byte-identical for every other theme. */
-:is(section, figure) .pieCircle:nth-of-type(12n+1) { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+2) { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+3) { fill: var(--cat-3-texture, var(--cat-3-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+4) { fill: var(--cat-4-texture, var(--cat-4-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+5) { fill: var(--cat-5-texture, var(--cat-5-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+6) { fill: var(--cat-6-texture, var(--cat-6-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+7) { fill: var(--cat-7-texture, var(--cat-7-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+8) { fill: var(--cat-8-texture, var(--cat-8-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+9) { fill: var(--cat-9-texture, var(--cat-9-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+10) { fill: var(--cat-10-texture, var(--cat-10-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n+11) { fill: var(--cat-11-texture, var(--cat-11-fill)) !important; }
-:is(section, figure) .pieCircle:nth-of-type(12n)    { fill: var(--cat-12-texture, var(--cat-12-fill)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+1) { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+2) { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+3) { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+4) { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+5) { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+6) { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+7) { fill: var(--cat-7-texture, var(--cat-7-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+8) { fill: var(--cat-8-texture, var(--cat-8-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+9) { fill: var(--cat-9-texture, var(--cat-9-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+10) { fill: var(--cat-10-texture, var(--cat-10-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n+11) { fill: var(--cat-11-texture, var(--cat-11-pale)) !important; }
+:is(section, figure) .pieCircle:nth-of-type(12n)    { fill: var(--cat-12-texture, var(--cat-12-pale)) !important; }
 
 /* ── GITGRAPH ARROW FILLS ──
  * Mermaid's gitgraph emits .arrow0..N with a "stroke" declaration but no
@@ -730,15 +730,15 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 }
 
 /* Gitgraph branch label pills — band fills, paired dark text. */
-:is(section, figure) rect.branchLabelBkg.label0 { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) rect.branchLabelBkg.label1 { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) rect.branchLabelBkg.label2 { fill: var(--cat-3-texture, var(--cat-3-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) rect.branchLabelBkg.label3 { fill: var(--cat-4-texture, var(--cat-4-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) rect.branchLabelBkg.label4 { fill: var(--cat-5-texture, var(--cat-5-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) rect.branchLabelBkg.label5 { fill: var(--cat-6-texture, var(--cat-6-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) rect.branchLabelBkg.label6 { fill: var(--cat-7-texture, var(--cat-7-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) rect.branchLabelBkg.label7 { fill: var(--cat-8-texture, var(--cat-8-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) g.branchLabel text, :is(section, figure) .branchLabel text { fill: var(--cat-on-fill) !important; }
+:is(section, figure) rect.branchLabelBkg.label0 { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) rect.branchLabelBkg.label1 { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) rect.branchLabelBkg.label2 { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) rect.branchLabelBkg.label3 { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) rect.branchLabelBkg.label4 { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) rect.branchLabelBkg.label5 { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) rect.branchLabelBkg.label6 { fill: var(--cat-7-texture, var(--cat-7-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) rect.branchLabelBkg.label7 { fill: var(--cat-8-texture, var(--cat-8-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) g.branchLabel text, :is(section, figure) .branchLabel text { fill: var(--on-cat-pale) !important; }
 
 /* ── TREEMAP ──
  * Leaf cycles use the band ladder; section containers stay near-white so
@@ -747,28 +747,28 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * per-cycle hues win.
  */
 :is(section, figure) .treemapSection rect, :is(section, figure) .treemapNode rect { fill: var(--bg-alt) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) g.leaf0x rect.treemapLeaf { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) g.leaf1x rect.treemapLeaf { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) g.leaf2x rect.treemapLeaf { fill: var(--cat-3-texture, var(--cat-3-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) g.leaf3x rect.treemapLeaf { fill: var(--cat-4-texture, var(--cat-4-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) g.leaf4x rect.treemapLeaf { fill: var(--cat-5-texture, var(--cat-5-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) g.leaf5x rect.treemapLeaf { fill: var(--cat-6-texture, var(--cat-6-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) g.leaf6x rect.treemapLeaf { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) g.leaf7x rect.treemapLeaf { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) g.leaf0x rect.treemapLeaf { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) g.leaf1x rect.treemapLeaf { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) g.leaf2x rect.treemapLeaf { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) g.leaf3x rect.treemapLeaf { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) g.leaf4x rect.treemapLeaf { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) g.leaf5x rect.treemapLeaf { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) g.leaf6x rect.treemapLeaf { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) g.leaf7x rect.treemapLeaf { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--mermaid-stroke) !important; }
 :is(section, figure) rect.treemapLeaf { fill-opacity: 1 !important; }
-:is(section, figure) .treemapLabel, :is(section, figure) .treemapNode text, :is(section, figure) .treemapLeaf text { fill: var(--cat-on-fill) !important; }
+:is(section, figure) .treemapLabel, :is(section, figure) .treemapNode text, :is(section, figure) .treemapLeaf text { fill: var(--on-cat-pale) !important; }
 
 /* ── C4 ──
  * C4 has a hardcoded official palette (#08427B, #1168BD, etc.) that
  * ignores themeVariables. Override the box fills to band tokens.
  */
-:is(section, figure) .person, :is(section, figure) .person_ext { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .system, :is(section, figure) .system_ext { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .container, :is(section, figure) .container_ext { fill: var(--cat-3-texture, var(--cat-3-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .component, :is(section, figure) .component_ext { fill: var(--cat-4-texture, var(--cat-4-fill)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .person, :is(section, figure) .person_ext { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .system, :is(section, figure) .system_ext { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .container, :is(section, figure) .container_ext { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .component, :is(section, figure) .component_ext { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; stroke: var(--mermaid-stroke) !important; }
 :is(section, figure) .person text, :is(section, figure) .system text, :is(section, figure) .container text, :is(section, figure) .component text,
 :is(section, figure) .person_ext text, :is(section, figure) .system_ext text, :is(section, figure) .container_ext text, :is(section, figure) .component_ext text,
-:is(section, figure) text.legendW, :is(section, figure) text.legendT { fill: var(--cat-on-fill) !important; }
+:is(section, figure) text.legendW, :is(section, figure) text.legendT { fill: var(--on-cat-pale) !important; }
 
 /* C4 emits group classes like .person-man, .person-woman, .system-other,
  * .container-db, .component-queue, .boundary, etc. — wider than the bare
@@ -778,7 +778,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) g[class*="person"] > rect, :is(section, figure) g[class*="system"] > rect,
 :is(section, figure) g[class*="container"] > rect, :is(section, figure) g[class*="component"] > rect,
 :is(section, figure) g[class*="boundary"] > rect, :is(section, figure) g[class*="node-bkg"] > rect {
-  fill: var(--cat-1-texture, var(--cat-1-fill)) !important;
+  fill: var(--cat-1-texture, var(--cat-1-pale)) !important;
   stroke: var(--mermaid-stroke) !important;
 }
 /* All text/lines/paths inside any C4 SVG (scoped via :has() so non-C4
@@ -787,7 +787,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) svg:has(g[class*="person"]) tspan,
 :is(section, figure) svg:has(g[class*="system"]) text,
 :is(section, figure) svg:has(g[class*="system"]) tspan {
-  fill: var(--cat-on-fill) !important;
+  fill: var(--on-cat-pale) !important;
 }
 /* Not inside a rough node: since Mermaid 11.17 a sketch C4 box is `g.rough-node`, whose
  * unclassed paths are rough.js's hachure and outline, colored by the c4 config keys
@@ -826,7 +826,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
   transform: translate(-50%, calc(-50% - 1.85em - 5px));
 }
 :is(section, figure) text.legendW, :is(section, figure) text.legendT, :is(section, figure) .legend text, :is(section, figure) .legend tspan {
-  fill: var(--cat-on-fill) !important;
+  fill: var(--on-cat-pale) !important;
 }
 
 
@@ -837,21 +837,21 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * contrast.
  */
 :is(section, figure) .venn-set-0, :is(section, figure) g.venn-set-0 path, :is(section, figure) .venn-set-0 path {
-  fill: var(--cat-1-texture, var(--cat-1-fill)) !important;
+  fill: var(--cat-1-texture, var(--cat-1-pale)) !important;
   fill-opacity: 1 !important;
   stroke: var(--mermaid-stroke) !important;
   stroke-width: 2 !important;
   stroke-opacity: 1 !important;
 }
 :is(section, figure) .venn-set-1, :is(section, figure) g.venn-set-1 path, :is(section, figure) .venn-set-1 path {
-  fill: var(--cat-2-texture, var(--cat-2-fill)) !important;
+  fill: var(--cat-2-texture, var(--cat-2-pale)) !important;
   fill-opacity: 1 !important;
   stroke: var(--mermaid-stroke) !important;
   stroke-width: 2 !important;
   stroke-opacity: 1 !important;
 }
 :is(section, figure) .venn-set-2, :is(section, figure) g.venn-set-2 path, :is(section, figure) .venn-set-2 path {
-  fill: var(--cat-3-texture, var(--cat-3-fill)) !important;
+  fill: var(--cat-3-texture, var(--cat-3-pale)) !important;
   fill-opacity: 1 !important;
   stroke: var(--mermaid-stroke) !important;
   stroke-width: 2 !important;
@@ -916,12 +916,12 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) path.mouth, :is(section, figure) line.mouth {
   stroke: var(--mermaid-line) !important;
 }
-:is(section, figure) circle.actor-0 { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) circle.actor-1 { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) circle.actor-2 { fill: var(--cat-3-texture, var(--cat-3-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) circle.actor-3 { fill: var(--cat-4-texture, var(--cat-4-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) circle.actor-4 { fill: var(--cat-5-texture, var(--cat-5-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) circle.actor-5 { fill: var(--cat-6-texture, var(--cat-6-fill)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) circle.actor-0 { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) circle.actor-1 { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) circle.actor-2 { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) circle.actor-3 { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) circle.actor-4 { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) circle.actor-5 { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; stroke: var(--mermaid-stroke) !important; }
 /* Legend titles inherit actor color via <title> SVG element; force their
  * text-bearing tspans to read on the brand palette. */
 :is(section, figure) .legend > title, :is(section, figure) title { fill: var(--text-heading) !important; }
@@ -957,7 +957,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * NODES carry the distinct colors; the link ribbons ("tentacles") are
  * connective tissue tied to c1 — the brand/lead color every other
  * diagram opens on — at reduced opacity so overlapping flows stay
- * legible and the node bars remain the primary read. --cat-1-fill is a
+ * legible and the node bars remain the primary read. --cat-1-pale is a
  * light-dark() pair, so the ribbons flip with the canvas.
  *
  * NOT SANKEY-ONLY. The same position cycle is what colors state and ER nodes
@@ -968,16 +968,16 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * (`.section-N`, above), never by position. `:where()` adds no specificity, so
  * every other diagram keeps exactly the paint it had.
  */
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(1)  > rect { fill: var(--cat-1-texture, var(--cat-1-fill))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(2)  > rect { fill: var(--cat-2-texture, var(--cat-2-fill))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(3)  > rect { fill: var(--cat-3-texture, var(--cat-3-fill))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(4)  > rect { fill: var(--cat-4-texture, var(--cat-4-fill))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(5)  > rect { fill: var(--cat-5-texture, var(--cat-5-fill))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(6)  > rect { fill: var(--cat-6-texture, var(--cat-6-fill))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(7)  > rect { fill: var(--cat-7-texture, var(--cat-7-fill))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(8)  > rect { fill: var(--cat-8-texture, var(--cat-8-fill))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(9)  > rect { fill: var(--cat-1-texture, var(--cat-1-fill))  !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(10) > rect { fill: var(--cat-2-texture, var(--cat-2-fill))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(1)  > rect { fill: var(--cat-1-texture, var(--cat-1-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(2)  > rect { fill: var(--cat-2-texture, var(--cat-2-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(3)  > rect { fill: var(--cat-3-texture, var(--cat-3-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(4)  > rect { fill: var(--cat-4-texture, var(--cat-4-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(5)  > rect { fill: var(--cat-5-texture, var(--cat-5-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(6)  > rect { fill: var(--cat-6-texture, var(--cat-6-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(7)  > rect { fill: var(--cat-7-texture, var(--cat-7-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(8)  > rect { fill: var(--cat-8-texture, var(--cat-8-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(9)  > rect { fill: var(--cat-1-texture, var(--cat-1-pale))  !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.node:nth-of-type(10) > rect { fill: var(--cat-2-texture, var(--cat-2-pale))  !important; stroke: var(--mermaid-stroke) !important; }
 /* ── ROUGH NODE FILL — the same categorical cycle, under the hand-drawn look ──
  * `drawing: sketch` bakes Mermaid's `look: 'handDrawn'` (lib/core/diagram-look.js),
  * which swaps the node renderer: `g.node > rect` becomes
@@ -999,7 +999,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * attribute means there is nothing to inherit), and setting `fill` on the paths
  * turns each squiggle into a filled blob.
  *
- * TEXTURE IS DELIBERATELY ABSENT here — this cycle names `--cat-N-fill` with no
+ * TEXTURE IS DELIBERATELY ABSENT here — this cycle names `--cat-N-pale` with no
  * `--cat-N-texture` fallback, unlike its classic sibling above. A pattern
  * paint-server sampled through a 4px variable-width stroke reads as speckle, not
  * a tile (the same reason the sankey ribbons below stay on a flat color). That
@@ -1008,19 +1008,19 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * redundant encoding, so those decks keep classic shapes and this block never
  * matches. Measured: four distinct tiles collapse to four grays 5% apart.
  */
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(1) > g:first-of-type > path:first-child { stroke: var(--cat-1-fill) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(2) > g:first-of-type > path:first-child { stroke: var(--cat-2-fill) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(3) > g:first-of-type > path:first-child { stroke: var(--cat-3-fill) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(4) > g:first-of-type > path:first-child { stroke: var(--cat-4-fill) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(5) > g:first-of-type > path:first-child { stroke: var(--cat-5-fill) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(6) > g:first-of-type > path:first-child { stroke: var(--cat-6-fill) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(7) > g:first-of-type > path:first-child { stroke: var(--cat-7-fill) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(8) > g:first-of-type > path:first-child { stroke: var(--cat-8-fill) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(9) > g:first-of-type > path:first-child { stroke: var(--cat-1-fill) !important; }
-:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(10) > g:first-of-type > path:first-child { stroke: var(--cat-2-fill) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(1) > g:first-of-type > path:first-child { stroke: var(--cat-1-pale) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(2) > g:first-of-type > path:first-child { stroke: var(--cat-2-pale) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(3) > g:first-of-type > path:first-child { stroke: var(--cat-3-pale) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(4) > g:first-of-type > path:first-child { stroke: var(--cat-4-pale) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(5) > g:first-of-type > path:first-child { stroke: var(--cat-5-pale) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(6) > g:first-of-type > path:first-child { stroke: var(--cat-6-pale) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(7) > g:first-of-type > path:first-child { stroke: var(--cat-7-pale) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(8) > g:first-of-type > path:first-child { stroke: var(--cat-8-pale) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(9) > g:first-of-type > path:first-child { stroke: var(--cat-1-pale) !important; }
+:is(section, figure) :where(svg:not(.mindmapDiagram)) g.nodes > g.rough-node:nth-of-type(10) > g:first-of-type > path:first-child { stroke: var(--cat-2-pale) !important; }
 :is(section, figure) g.nodes > g.rough-node > g:first-of-type > path:last-child { stroke: var(--mermaid-stroke) !important; }
 :is(section, figure) g.node-labels text, :is(section, figure) g.nodes text {
-  fill: var(--cat-on-fill) !important;
+  fill: var(--on-cat-pale) !important;
 }
 /* ── FLOWCHART NODES ARE ONE FAMILY, NOT A CATEGORY CYCLE ──
  * The position cycle above was written for sankey and treemap, where each node IS a
@@ -1032,8 +1032,8 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * A flowchart's nodes are steps of ONE process, so they share one paint: a pale tint of
  * the theme's `--accent` with an `--accent` outline, inked `--text-heading`. The tint is
  * the theme's own `--accent-soft`, which follows the color mode; the ink is the
- * canvas ink, not `--cat-on-fill`, because the fill is now canvas-family (on the texture
- * palettes `--cat-on-fill` is pinned dark for pale chips, and this tint is not one).
+ * canvas ink, not `--on-cat-pale`, because the fill is now canvas-family (on the texture
+ * palettes `--on-cat-pale` is pinned dark for pale chips, and this tint is not one).
  * No texture: the nodes encode no category, so there is nothing to make redundant.
  * An author `classDef` / `style` keeps the meaning it had (Mermaid writes it inline,
  * and the cycle above overrode it with `!important` exactly as this rule does).
@@ -1122,8 +1122,8 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) g.link path, :is(section, figure) g.links path {
   /* Ribbons are connective tissue tied to c1 at reduced opacity — a flat COLOR,
    * NOT the texture channel: a pattern paint-server sampled through a thin,
-   * variable-width stroke reads as speckle, not a tint. So stay on --cat-1-fill. */
-  stroke: var(--cat-1-fill) !important;
+   * variable-width stroke reads as speckle, not a tint. So stay on --cat-1-pale. */
+  stroke: var(--cat-1-pale) !important;
   stroke-opacity: 0.4 !important;
   fill: none !important;
 }
@@ -1133,11 +1133,11 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * brand band-1 + paired dark text.
  */
 :is(section, figure) rect.packetBlock {
-  fill: var(--cat-1-texture, var(--cat-1-fill)) !important;
+  fill: var(--cat-1-texture, var(--cat-1-pale)) !important;
   stroke: var(--mermaid-stroke) !important;
 }
 :is(section, figure) text.packetLabel, :is(section, figure) text.packetByte, :is(section, figure) text.packetTitle {
-  fill: var(--cat-on-fill) !important;
+  fill: var(--on-cat-pale) !important;
 }
 
 /* ── ARCHITECTURE ──
@@ -1151,7 +1151,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 :is(section, figure) g.architecture-groups rect:not(.background):not(.node-bkg),
 :is(section, figure) g.architecture-services rect:not(.background):not(.node-bkg),
 :is(section, figure) g.architecture-service rect:not(.background):not(.node-bkg) {
-  fill: var(--cat-1-texture, var(--cat-1-fill)) !important;
+  fill: var(--cat-1-texture, var(--cat-1-pale)) !important;
   stroke: var(--mermaid-stroke) !important;
 }
 :is(section, figure) g.architecture-groups path.edge,
@@ -1184,7 +1184,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 }
 :is(section, figure) g.architecture-groups text, :is(section, figure) g.architecture-groups tspan,
 :is(section, figure) g.architecture-service text, :is(section, figure) g.architecture-service tspan {
-  fill: var(--cat-on-fill) !important;
+  fill: var(--on-cat-pale) !important;
 }
 
 /* ── ER ROW-RECT EVEN/ODD ──
@@ -1239,7 +1239,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * both the file labels and the tree connectors vanish. Re-point at the flipping
  * tokens: dark on a light canvas (unchanged from baked black), light on a dark
  * canvas (now visible). The !important beats Mermaid's un-important inline rule. */
-:is(section, figure) .treeView-node-label { fill: var(--cat-on-fill) !important; }
+:is(section, figure) .treeView-node-label { fill: var(--on-cat-pale) !important; }
 :is(section, figure) .treeView-node-line  { stroke: var(--mermaid-line) !important; }
 
 /* ── MINDMAP BRANCH EDGES (per-section color, the category's edge tier) ──
@@ -1248,7 +1248,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * at the SAME category its nodes fill with (`--cat-(N+1)`, see §MINDMAP), so a
  * branch's line and boxes read as one hue.
  *
- * The line reads `--cat-N-mark`, the category's EDGE tier: strokes, borders and
+ * The line reads `--cat-N-edge`, the category's EDGE tier: strokes, borders and
  * mindmap lines, held to 3:1 on the slide by the palette gates. Since token
  * system T4 (#3562) a category's tiers share one hue, so the line and its boxes
  * agree without the lightness-only mix this rule used to compute. Gray palettes
@@ -1258,18 +1258,18 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * Scoped to svg.mindmapDiagram so no other diagram's edges are touched.
  */
 :is(section, figure) svg.mindmapDiagram .section-edge--1,
-:is(section, figure) svg.mindmapDiagram .section-edge-0 { stroke: var(--cat-1-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-1 { stroke: var(--cat-2-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-2 { stroke: var(--cat-3-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-3 { stroke: var(--cat-4-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-4 { stroke: var(--cat-5-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-5 { stroke: var(--cat-6-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-6 { stroke: var(--cat-7-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-7 { stroke: var(--cat-8-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-8 { stroke: var(--cat-9-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-9 { stroke: var(--cat-10-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-10 { stroke: var(--cat-11-mark) !important; }
-:is(section, figure) svg.mindmapDiagram .section-edge-11 { stroke: var(--cat-12-mark) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-0 { stroke: var(--cat-1-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-1 { stroke: var(--cat-2-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-2 { stroke: var(--cat-3-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-3 { stroke: var(--cat-4-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-4 { stroke: var(--cat-5-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-5 { stroke: var(--cat-6-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-6 { stroke: var(--cat-7-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-7 { stroke: var(--cat-8-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-8 { stroke: var(--cat-9-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-9 { stroke: var(--cat-10-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-10 { stroke: var(--cat-11-edge) !important; }
+:is(section, figure) svg.mindmapDiagram .section-edge-11 { stroke: var(--cat-12-edge) !important; }
 
 
 /* ── TIMELINE diagram overrides (Mermaid) — relocated from the retired
@@ -1295,30 +1295,30 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * types that use bare `.section-N` (mindmap, kanban via .cluster) keep
  * their existing mappings.
  */
-:is(section, figure) .timeline-node.section--1 rect, :is(section, figure) .timeline-node.section--1 path, :is(section, figure) .timeline-node.section--1 circle { fill: var(--cat-1-texture, var(--cat-1-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section--1 text, :is(section, figure) .timeline-node.section--1 tspan, :is(section, figure) .timeline-node.section--1 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-0 rect, :is(section, figure) .timeline-node.section-0 path, :is(section, figure) .timeline-node.section-0 circle { fill: var(--cat-2-texture, var(--cat-2-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-0 text, :is(section, figure) .timeline-node.section-0 tspan, :is(section, figure) .timeline-node.section-0 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-1 rect, :is(section, figure) .timeline-node.section-1 path, :is(section, figure) .timeline-node.section-1 circle { fill: var(--cat-3-texture, var(--cat-3-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-1 text, :is(section, figure) .timeline-node.section-1 tspan, :is(section, figure) .timeline-node.section-1 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-2 rect, :is(section, figure) .timeline-node.section-2 path, :is(section, figure) .timeline-node.section-2 circle { fill: var(--cat-4-texture, var(--cat-4-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-2 text, :is(section, figure) .timeline-node.section-2 tspan, :is(section, figure) .timeline-node.section-2 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-3 rect, :is(section, figure) .timeline-node.section-3 path, :is(section, figure) .timeline-node.section-3 circle { fill: var(--cat-5-texture, var(--cat-5-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-3 text, :is(section, figure) .timeline-node.section-3 tspan, :is(section, figure) .timeline-node.section-3 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-4 rect, :is(section, figure) .timeline-node.section-4 path, :is(section, figure) .timeline-node.section-4 circle { fill: var(--cat-6-texture, var(--cat-6-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-4 text, :is(section, figure) .timeline-node.section-4 tspan, :is(section, figure) .timeline-node.section-4 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-5 rect, :is(section, figure) .timeline-node.section-5 path, :is(section, figure) .timeline-node.section-5 circle { fill: var(--cat-7-texture, var(--cat-7-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-5 text, :is(section, figure) .timeline-node.section-5 tspan, :is(section, figure) .timeline-node.section-5 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-6 rect, :is(section, figure) .timeline-node.section-6 path, :is(section, figure) .timeline-node.section-6 circle { fill: var(--cat-8-texture, var(--cat-8-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-6 text, :is(section, figure) .timeline-node.section-6 tspan, :is(section, figure) .timeline-node.section-6 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-7 rect, :is(section, figure) .timeline-node.section-7 path, :is(section, figure) .timeline-node.section-7 circle { fill: var(--cat-9-texture, var(--cat-9-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-7 text, :is(section, figure) .timeline-node.section-7 tspan, :is(section, figure) .timeline-node.section-7 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-8 rect, :is(section, figure) .timeline-node.section-8 path, :is(section, figure) .timeline-node.section-8 circle { fill: var(--cat-10-texture, var(--cat-10-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-8 text, :is(section, figure) .timeline-node.section-8 tspan, :is(section, figure) .timeline-node.section-8 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-9 rect, :is(section, figure) .timeline-node.section-9 path, :is(section, figure) .timeline-node.section-9 circle { fill: var(--cat-11-texture, var(--cat-11-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-9 text, :is(section, figure) .timeline-node.section-9 tspan, :is(section, figure) .timeline-node.section-9 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
-:is(section, figure) .timeline-node.section-10 rect, :is(section, figure) .timeline-node.section-10 path, :is(section, figure) .timeline-node.section-10 circle { fill: var(--cat-12-texture, var(--cat-12-fill)) !important; stroke: var(--mermaid-stroke) !important; }
-:is(section, figure) .timeline-node.section-10 text, :is(section, figure) .timeline-node.section-10 tspan, :is(section, figure) .timeline-node.section-10 span { fill: var(--cat-on-fill) !important; color: var(--cat-on-fill) !important; }
+:is(section, figure) .timeline-node.section--1 rect, :is(section, figure) .timeline-node.section--1 path, :is(section, figure) .timeline-node.section--1 circle { fill: var(--cat-1-texture, var(--cat-1-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section--1 text, :is(section, figure) .timeline-node.section--1 tspan, :is(section, figure) .timeline-node.section--1 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-0 rect, :is(section, figure) .timeline-node.section-0 path, :is(section, figure) .timeline-node.section-0 circle { fill: var(--cat-2-texture, var(--cat-2-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-0 text, :is(section, figure) .timeline-node.section-0 tspan, :is(section, figure) .timeline-node.section-0 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-1 rect, :is(section, figure) .timeline-node.section-1 path, :is(section, figure) .timeline-node.section-1 circle { fill: var(--cat-3-texture, var(--cat-3-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-1 text, :is(section, figure) .timeline-node.section-1 tspan, :is(section, figure) .timeline-node.section-1 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-2 rect, :is(section, figure) .timeline-node.section-2 path, :is(section, figure) .timeline-node.section-2 circle { fill: var(--cat-4-texture, var(--cat-4-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-2 text, :is(section, figure) .timeline-node.section-2 tspan, :is(section, figure) .timeline-node.section-2 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-3 rect, :is(section, figure) .timeline-node.section-3 path, :is(section, figure) .timeline-node.section-3 circle { fill: var(--cat-5-texture, var(--cat-5-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-3 text, :is(section, figure) .timeline-node.section-3 tspan, :is(section, figure) .timeline-node.section-3 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-4 rect, :is(section, figure) .timeline-node.section-4 path, :is(section, figure) .timeline-node.section-4 circle { fill: var(--cat-6-texture, var(--cat-6-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-4 text, :is(section, figure) .timeline-node.section-4 tspan, :is(section, figure) .timeline-node.section-4 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-5 rect, :is(section, figure) .timeline-node.section-5 path, :is(section, figure) .timeline-node.section-5 circle { fill: var(--cat-7-texture, var(--cat-7-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-5 text, :is(section, figure) .timeline-node.section-5 tspan, :is(section, figure) .timeline-node.section-5 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-6 rect, :is(section, figure) .timeline-node.section-6 path, :is(section, figure) .timeline-node.section-6 circle { fill: var(--cat-8-texture, var(--cat-8-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-6 text, :is(section, figure) .timeline-node.section-6 tspan, :is(section, figure) .timeline-node.section-6 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-7 rect, :is(section, figure) .timeline-node.section-7 path, :is(section, figure) .timeline-node.section-7 circle { fill: var(--cat-9-texture, var(--cat-9-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-7 text, :is(section, figure) .timeline-node.section-7 tspan, :is(section, figure) .timeline-node.section-7 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-8 rect, :is(section, figure) .timeline-node.section-8 path, :is(section, figure) .timeline-node.section-8 circle { fill: var(--cat-10-texture, var(--cat-10-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-8 text, :is(section, figure) .timeline-node.section-8 tspan, :is(section, figure) .timeline-node.section-8 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-9 rect, :is(section, figure) .timeline-node.section-9 path, :is(section, figure) .timeline-node.section-9 circle { fill: var(--cat-11-texture, var(--cat-11-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-9 text, :is(section, figure) .timeline-node.section-9 tspan, :is(section, figure) .timeline-node.section-9 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
+:is(section, figure) .timeline-node.section-10 rect, :is(section, figure) .timeline-node.section-10 path, :is(section, figure) .timeline-node.section-10 circle { fill: var(--cat-12-texture, var(--cat-12-pale)) !important; stroke: var(--mermaid-stroke) !important; }
+:is(section, figure) .timeline-node.section-10 text, :is(section, figure) .timeline-node.section-10 tspan, :is(section, figure) .timeline-node.section-10 span { fill: var(--on-cat-pale) !important; color: var(--on-cat-pale) !important; }
 
 /* ── TIMELINE EVENT WRAPPER ──
  * Mermaid wraps every timeline event in <g class="eventWrapper"> and pins
@@ -1379,7 +1379,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 
 /* ── CONTAINMENT LABEL INK ──
  * A subgraph title sits ON the container, so it takes the containment tier's ink
- * rather than --cat-on-fill (the CATEGORICAL tier's, which it borrowed because
+ * rather than --on-cat-pale (the CATEGORICAL tier's, which it borrowed because
  * Mermaid paints this with `titleColor`). Done in CSS, not by re-pointing
  * titleColor, because that variable also paints DIAGRAM titles — moving it would
  * restyle far more than the cluster. */

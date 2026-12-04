@@ -79,12 +79,12 @@ describe('the id contract, for every asset kind', () => {
 		// CSS while the editor shows a derivation that no longer produces it.
 		const saved = await saveStudioTheme({
 			name: 'midnight', label: 'Midnight', essentials: { accent: '#123456' }, css: '/* @theme midnight */ a{}',
-			overrides: { 'cat-1-fill': { light: '#abcdef' } }, rampStrategy: 'analogous',
+			overrides: { 'cat-1-pale': { light: '#abcdef' } }, rampStrategy: 'analogous',
 		});
-		expect(saved.overrides).toEqual({ 'cat-1-fill': { light: '#abcdef' } });
+		expect(saved.overrides).toEqual({ 'cat-1-pale': { light: '#abcdef' } });
 		expect(saved.rampStrategy).toBe('analogous');
 		const [read] = await listStudioThemes();
-		expect(read.overrides).toEqual({ 'cat-1-fill': { light: '#abcdef' } });
+		expect(read.overrides).toEqual({ 'cat-1-pale': { light: '#abcdef' } });
 		expect(read.rampStrategy).toBe('analogous');
 	});
 

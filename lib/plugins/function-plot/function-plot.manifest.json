@@ -40,8 +40,8 @@
   "tokens": [
     "--accent",
     "--border",
-    "--cat-4-mark",
-    "--cat-7-mark",
+    "--cat-4-edge",
+    "--cat-7-edge",
     "--chart-text-face",
     "--font-mono",
     "--fp-scale",

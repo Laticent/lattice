@@ -48,7 +48,7 @@ const THEMES = themeEntries(THEMES_DIR)
 // --accent-soft-body) are excluded — they derive from a seam the theme owns. ──
 const CONTRACT = [
   // surfaces + ink
-  'bg', 'bg-alt', 'surface-inverse', 'border', 'text-display', 'text-heading',
+  'bg', 'bg-alt', 'bg-inverse', 'border', 'text-display', 'text-heading',
   'text-body', 'text-secondary', 'text-label', 'text-muted', 'accent',
   'accent-soft', 'on-accent', 'code-text',
   // semantic signals
@@ -62,8 +62,8 @@ const CONTRACT = [
   'syntax-constant', 'syntax-string', 'syntax-entity', 'syntax-type', 'syntax-variable',
   'syntax-parameter', 'syntax-markup', 'syntax-punctuation',
   // categorical band scale (12 paired slots) + role tokens
-  ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-fill`, `cat-${i + 1}-mark`]).flat(),
-  'cat-on-fill', 'cat-on-mark',
+  ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-pale`, `cat-${i + 1}-edge`]).flat(),
+  'on-cat-pale', 'on-cat-edge',
   // The sequential ramp's anchor. The other nine stops derive from it in
   // lattice.css, so this is a curated seam and not an engine-derived tier: the
   // base's `--seq-500: var(--accent)` fallback keeps a palette painting, but the
@@ -71,13 +71,13 @@ const CONTRACT = [
   // 1.08-1.90:1 apart (#1697). A palette owns its own anchor.
   'seq-500',
   // chart family
-  'chart-cat1', 'chart-cat2', 'chart-cat3', 'chart-cat4', 'chart-cat5',
-  'chart-cat6', 'chart-cat7', 'chart-cat8', 'chart-neutral-mark',
-  // the status inks beyond the trio, and the one ink on every chart fill
-  'info', 'mute', 'on-mark',
+  'cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5',
+  'cat-6', 'cat-7', 'cat-8', 'cat-neutral',
+  // the status inks beyond the trio, the ink on every status fill, and the ink on every category fill
+  'info', 'mute', 'on-mark', 'on-cat',
   // the status FILLS in both intensities (base.tokens.css § STATUS, IN TWO JOBS)
   'pass-mark', 'warn-mark', 'fail-mark', 'info-mark', 'mute-mark',
-  'pass-vivid-mark', 'warn-vivid-mark', 'fail-vivid-mark', 'info-vivid-mark',
+  'pass-mark-vivid', 'warn-mark-vivid', 'fail-mark-vivid', 'info-mark-vivid',
 ];
 
 // ── Color math (identical to chart-contrast.test.js) ───────────────────────
@@ -182,7 +182,7 @@ function scoreTheme(name, dist) {
     if (!bg || !th) continue;
     const cats = [];
     for (let i = 1; i <= 8; i++) {
-      const rgb = resolve(vars[`chart-cat${i}`], vars, mode);
+      const rgb = resolve(vars[`cat-${i}`], vars, mode);
       if (rgb) cats.push({ i, rgb, fill: resolve(vars[`cat${i}-fill`], vars, mode) });
     }
     const states = ['pass', 'warn', 'fail', 'info', 'mute']

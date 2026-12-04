@@ -10,7 +10,7 @@ tests: spec/conformance/theme/ tools/theme-conformance.js
 **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (this document and its shared test cases)
 
 A **theme** is the palette a deck renders in. Lattice's layouts never name a color: every color
-they paint is a CSS custom property, a **token**, such as `--accent` or `--cat-3-fill`. A theme
+they paint is a CSS custom property, a **token**, such as `--accent` or `--cat-3-pale`. A theme
 supplies the tokens, so one deck can be restyled by changing one line. This spec says what a
 theme file holds, which tokens it must declare, and what a reader must refuse, so another tool
 can write a theme Lattice renders, or render a deck in a Lattice theme.
@@ -63,17 +63,17 @@ around the tokens.
 
 | Job | What the theme picks | Tokens |
 |---|---|---|
-| Surfaces | the page, the alternate page, the inverse surface, the border | `--bg` `--bg-alt` `--surface-inverse` `--border` |
+| Surfaces | the page, the alternate page, the inverse surface, the border; optionally the inks on the inverse surface | `--bg` `--bg-alt` `--bg-inverse` `--border`; `--on-bg-inverse` `--on-bg-inverse-muted` (optional) |
 | Text | display, heading, body, secondary, label, muted | `--text-*` |
 | Accent | the accent, the soft accent, the ink on each | `--accent` `--accent-soft` `--on-accent` `--on-accent-soft` |
 | Status | pass, warn, fail, info, muted: each an ink on the page and a solid; pass, warn and fail also a pale background (the engine washes info's and muted's from their inks) | `--pass` … `--mute`, `--pass-mark` … `--mute-mark`, `--pass-bg` `--fail-bg` `--warn-bg` |
-| Categories 1 to 12 | a **strong** color (a mark: a bar, a line, a box), a **pale** color (behind text only), and the ink on each | strong `--chart-catN` under `--on-mark`; pale `--cat-N-fill` under `--cat-on-fill` |
+| Categories 1 to 12 | a **strong** color (a mark: a bar, a line, a box), a **pale** color (behind text only), and the ink on each | strong `--cat-N` under `--on-cat`; pale `--cat-N-pale` under `--on-cat-pale` |
 | Sequential ramp | five steps, each a color and the ink on it | `--seq-1` … `--seq-5`, `--on-seq-1` … `--on-seq-5` |
 | Diverging ramp | five steps, two ends through a middle (step 3), each a color and the ink on it | `--div-1` … `--div-5`, `--on-div-1` … `--on-div-5` |
-| Code | the inline code ink, and the highlighting roles | `--code-inline-fg`, `--syntax-*` |
+| Code | the inline code ink, and the highlighting roles | `--code-inline`, `--syntax-*` |
 
-A category also carries two more tiers: `--cat-N-mark`, a mark that stands off the page under `--cat-on-mark` (deep
-under a light ink on the light face, light under a dark ink on the dark face), and `--cat-N-ink`, the category's hue
+A category also carries two more tiers: `--cat-N-edge`, a mark that stands off the page under `--on-cat-edge` (deep
+under a light ink on the light face, light under a dark ink on the dark face), and `--cat-N-text`, the category's hue
 as text on the page. §4.3 holds the strong and pale colors and the ramps to two contrast rules.
 
 **One ramp spelling survives.** `--seq-N` is the sequential ramp. Two older spellings of the same ramp stay in the
@@ -83,8 +83,14 @@ table for now, `--seq-500` and the ‡ `--heatmap-step*` tokens; the token regis
 **The registry.** The token table below is the full list a self-contained theme owes, and `REQUIRED_TOKENS` in
 `lib/theme/derive.js` is its source: a test holds the two equal. The token registry,
 `engineering/decisions/2026-11-27-token-system-1-0/names.md`, lists every token a theme declares today, its job and
-its 1.0 name. The names here are today's: the rename sweep (the token note's T6) gives every token its registry name,
-in this spec and the code together, and freezes the names at 1.0.
+its 1.0 name. The names in this section are the registry's 1.0 names (the token note's T6), and they are frozen at 1.0:
+a name changes only with a major version of this spec (§8). `lib/tokens/crosswalk.js` maps every earlier name to its
+1.0 name, and `lattice lint --fix theme.css` rewrites a theme written in the earlier names (§9). Four registry rows still
+give a token in this section another name, and wait on the owner because each would fold two tokens into one: `--mute`
+and its tiers (`--mute-mark` would become the existing `--muted-mark`, a different color in every theme); the status
+inks and edges that go with them (`--pass-on-mark` … `--pass-edge-mark` …); the `--scheme-dark-*` band (into the dark
+arm of each light name); and `--seq-500` with the ‡ `--heatmap-step*` (into `--seq-N`). The names below stand until
+those rows are settled, and a change to them is a change to this spec.
 
 A theme that imports the engine (a **self-contained** theme) MUST declare every token in the
 table below, except the ones marked †, which the engine defaults, and ‡, which every reader
@@ -94,44 +100,51 @@ contrast the token was meant to guarantee is not checked against its surface.
 
 A token marked * is also an error when missing, for a different reason: 1.0 requires it so the theme owns the job,
 whether or not anything reads it yet. A required token need not have a reader today. Where the engine reads one, its
-fallback paints until the theme declares it; `--chart-cat9` to `--chart-cat12` have no reader yet.
+fallback paints until the theme declares it; `--cat-9` to `--cat-12` have no reader yet.
 
 A theme that imports another theme (a **composing** theme) inherits that theme's tokens and may
 override any subset of them.
 
 | Group | Tokens |
 |---|---|
-| Surfaces | `--bg` `--bg-alt` `--surface-inverse` `--border` |
-| Ink | `--text-display` `--text-heading` `--text-body` `--text-secondary` `--text-label` `--text-muted` `--code-inline-fg` |
+| Surfaces | `--bg` `--bg-alt` `--bg-inverse` `--border` |
+| Ink | `--text-display` `--text-heading` `--text-body` `--text-secondary` `--text-label` `--text-muted` `--code-inline` |
 | Graphical ink | `--muted-mark` |
 | Accent | `--accent` `--accent-soft` `--on-accent` `--on-accent-soft` † `--accent-soft-body` † |
-| Status | `--pass` `--fail` `--warn` `--info` `--mute` `--on-mark` `--pass-mark` `--warn-mark` `--fail-mark` `--info-mark` `--mute-mark` `--pass-vivid-mark` `--warn-vivid-mark` `--fail-vivid-mark` `--info-vivid-mark` `--warn-signal-mark` `--fail-signal-mark` `--pass-bg` `--fail-bg` `--warn-bg` |
+| Status | `--pass` `--fail` `--warn` `--info` `--mute` `--on-mark` `--pass-mark` `--warn-mark` `--fail-mark` `--info-mark` `--mute-mark` `--pass-mark-vivid` `--warn-mark-vivid` `--fail-mark-vivid` `--info-mark-vivid` `--warn-signal` `--fail-signal` `--pass-bg` `--fail-bg` `--warn-bg` |
 | The dark face | `--scheme-dark-bg` `--scheme-dark-bg-alt` `--scheme-dark-border` `--scheme-dark-text-heading` `--scheme-dark-text-body` `--scheme-dark-text-display` `--scheme-dark-text-secondary` `--scheme-dark-text-label` `--scheme-dark-text-muted` `--scheme-dark-muted-mark` |
-| Categorical slots | `--cat-1-fill` `--cat-2-fill` `--cat-3-fill` `--cat-4-fill` `--cat-5-fill` `--cat-6-fill` `--cat-7-fill` `--cat-8-fill` `--cat-9-fill` `--cat-10-fill` `--cat-11-fill` `--cat-12-fill` `--cat-1-mark` `--cat-2-mark` `--cat-3-mark` `--cat-4-mark` `--cat-5-mark` `--cat-6-mark` `--cat-7-mark` `--cat-8-mark` `--cat-9-mark` `--cat-10-mark` `--cat-11-mark` `--cat-12-mark` `--cat-1-ink` `--cat-2-ink` `--cat-3-ink` `--cat-4-ink` `--cat-5-ink` `--cat-6-ink` `--cat-7-ink` `--cat-8-ink` `--cat-9-ink` `--cat-10-ink` `--cat-11-ink` `--cat-12-ink` `--cat-on-fill` `--cat-on-mark` |
+| Categorical slots | `--cat-1-pale` `--cat-2-pale` `--cat-3-pale` `--cat-4-pale` `--cat-5-pale` `--cat-6-pale` `--cat-7-pale` `--cat-8-pale` `--cat-9-pale` `--cat-10-pale` `--cat-11-pale` `--cat-12-pale` `--cat-1-edge` `--cat-2-edge` `--cat-3-edge` `--cat-4-edge` `--cat-5-edge` `--cat-6-edge` `--cat-7-edge` `--cat-8-edge` `--cat-9-edge` `--cat-10-edge` `--cat-11-edge` `--cat-12-edge` `--cat-1-text` `--cat-2-text` `--cat-3-text` `--cat-4-text` `--cat-5-text` `--cat-6-text` `--cat-7-text` `--cat-8-text` `--cat-9-text` `--cat-10-text` `--cat-11-text` `--cat-12-text` `--on-cat-pale` `--on-cat-edge` |
 | Heatmap ramp | `--heatmap-step1` ‡ `--heatmap-step2` ‡ `--heatmap-step3` ‡ `--heatmap-step4` ‡ `--heatmap-step5` ‡ `--heatmap-step1-ink` ‡ `--heatmap-step2-ink` ‡ `--heatmap-step3-ink` ‡ `--heatmap-step4-ink` ‡ `--heatmap-step5-ink` ‡ |
 | Spectrum | `--spectrum` `--spectrum-vertical` `--spectrum-end` |
 | Sequential | `--seq-500` |
 | Ramps | `--seq-1` * `--seq-2` * `--seq-3` * `--seq-4` * `--seq-5` * `--on-seq-1` * `--on-seq-2` * `--on-seq-3` * `--on-seq-4` * `--on-seq-5` * `--div-1` * `--div-2` * `--div-3` * `--div-4` * `--div-5` * `--on-div-1` * `--on-div-2` * `--on-div-3` * `--on-div-4` * `--on-div-5` * |
 | Code highlighting | `--syntax-comment` `--syntax-keyword` `--syntax-builtin` `--syntax-number` `--syntax-constant` `--syntax-string` `--syntax-entity` `--syntax-type` `--syntax-variable` `--syntax-punctuation` |
-| Charts | `--chart-cat1` `--chart-cat2` `--chart-cat3` `--chart-cat4` `--chart-cat5` `--chart-cat6` `--chart-cat7` `--chart-cat8` `--chart-cat9` * `--chart-cat10` * `--chart-cat11` * `--chart-cat12` * `--chart-neutral-mark` |
+| Charts | `--cat-1` `--cat-2` `--cat-3` `--cat-4` `--cat-5` `--cat-6` `--cat-7` `--cat-8` `--cat-9` * `--cat-10` * `--cat-11` * `--cat-12` * `--cat-neutral` `--on-cat` |
 
 † the engine defaults it (`ENGINE_DEFAULTED_TOKENS`). ‡ every reader has a fallback
 (`FALLBACK_ONLY_TOKENS`). * required from 1.0, so the theme owns the job (`OWNED_AT_1_0_TOKENS`). All three live in
 `lib/theme/gate.js`, and a test holds this table to them.
 
-**Status has two jobs, chart colors are SOLIDS, and every solid carries one ink.** `--pass` `--warn` `--fail`
+**Two inks on the inverse surface are optional.** `--on-bg-inverse` is the text on `--bg-inverse` (a title or
+divider panel), and `--on-bg-inverse-muted` the chrome on it (header, footer, page number). The engine defaults the
+first and the chrome falls back to the dark face's `--text-muted`, so neither is in the table below; a theme that
+declares one owns it.
+
+**Status has two jobs, chart colors are SOLIDS, and each kind of solid carries one ink.** `--pass` `--warn` `--fail`
 `--info` `--mute` are the status as INK on the slide: each clears 4.5:1 as text on `--bg` and `--bg-alt`.
 `--pass-mark` … `--mute-mark` are the status as a FILL a label sits on, in the default `muted` intensity, and the
 `-vivid` set is the `vivid` one (`color-intensity: vivid`; `--mute-mark` has none). Every chart fill, a status, one of
-the twelve `--chart-catN` or `--chart-neutral-mark`, is DEEP: text on it is white (`--on-mark`, the one ink). In
+the twelve `--cat-N` or `--cat-neutral`, is DEEP: text on it is white. A category solid and the neutral carry
+`--on-cat`; a status solid carries `--on-mark`. Lattice's themes give the two the same value, so two charts on one slide
+wear one text color; a theme MAY part them. In
 Lattice's themes it reads at 7:1 on the light face and 4.5:1 on the dark face, and the fill clears 3:1 against `--bg`
 by itself; §4.3's 4.5:1 and 3:1 are what every theme MUST meet.
 A status drawn as a line or as text paints its ink, `--pass` … `--mute`, so it needs no token of its own.
-`--warn-signal-mark` and `--fail-signal-mark` are the rings an at-risk or blocked shape
+`--warn-signal` and `--fail-signal` are the rings an at-risk or blocked shape
 wears, at the opposite lightness to its fill: bright on a deep fill, clearing 3:1 against the fill on the light face
 and against `--bg` on the dark face; deep on an `a11y-` palette's bright dark-face fill, clearing 3:1 against the
 fill. The status fills of an `a11y-` palette stay apart for its own colorblind condition; on the dark face an `a11y-`
-palette's chart fills are BRIGHT under a near-black `--on-mark` (still one ink per slide), and its
+palette's chart fills are BRIGHT under a near-black `--on-cat` and `--on-mark` (still one ink per slide), and its
 rings deep.
 
 The code-highlighting tokens name ROLES, not a highlighter's classes: Lattice's code plugin maps
@@ -161,12 +174,14 @@ Each rule holds on every face. A reader measures a token's value on that face (t
 followed) and computes the WCAG 2 contrast ratio. The floors are WCAG's: 4.5:1 for text and 3:1 for a graphical
 object (WCAG 1.4.11), `TEXT_FLOOR` and `GRAPHICAL_FLOOR` in `lib/tokens/contracts.js`.
 
-1. **A strong color is a mark.** Each `--chart-catN`, N from 1 to 12, MUST stand 3:1 or more against `--bg`, and
-   `--on-mark` MUST read on it at 4.5:1 or more. So a renderer can draw it as a bar, a line or a box, with or without
+1. **A strong color is a mark.** Each `--cat-N`, N from 1 to 12, MUST stand 3:1 or more against `--bg`, and
+   `--on-cat` MUST read on it at 4.5:1 or more. So a renderer can draw it as a bar, a line or a box, with or without
    a label on it. Lattice's own themes go further on the light face, 7:1 under the ink: slots 1 to 8 in
-   `test/unit/palette/chart-solids.test.js`, slots 9 to 12 in `test/unit/palette/cat-ramps.test.js`.
-2. **A pale color and a ramp step carry their ink.** `--cat-on-fill` MUST read at 4.5:1 or more on each
-   `--cat-N-fill`, and each `--on-seq-N` and `--on-div-N` on its step, `--seq-N` and `--div-N`. A pale color has no
+   `test/unit/palette/chart-solids.test.js`, slots 9 to 12 in `test/unit/palette/cat-ramps.test.js`. The status solids
+   carry the other ink: `--on-mark` MUST read at 4.5:1 or more on each of `--pass-mark` `--warn-mark` `--fail-mark`
+   `--info-mark` `--mute-mark`.
+2. **A pale color and a ramp step carry their ink.** `--on-cat-pale` MUST read at 4.5:1 or more on each
+   `--cat-N-pale`, and each `--on-seq-N` and `--on-div-N` on its step, `--seq-N` and `--div-N`. A pale color has no
    floor against the page, so it is a background for text, never a mark on the page.
 
 The rules are two because the jobs measure apart. Measured on the 33 shipped themes, both modes (2026-12-04): every
@@ -184,12 +199,12 @@ and one under another selector or in a nested rule as `contrast-scoped`. It meas
 chain that leaves the theme or runs past 8 steps, is a `contrast-unmeasured` warning: that pair is unchecked, not
 passed (§7). It checks every pair a theme declares a token of. A self-contained theme declares them all. A composing
 theme that overrides one token of a pair is measured against the token it inherits, read from its parent theme
-(`parentCss`, the host's registry), since overriding `--on-mark` alone can break 24 pairs; when the parent is out of
+(`parentCss`, the host's registry), since overriding `--on-cat` alone can break 24 pairs; when the parent is out of
 reach, that pair is `contrast-unmeasured`. A pair a composing theme declares none of is its parent's, checked there. The shipped themes are held to the same pairs in both modes, through their imports, by
 `test/unit/palette/chart-solids.test.js`, `cat-ramps.test.js` and `theme-contract.test.js`.
 
-The other two category tiers SHOULD meet their own contract: `--cat-N-mark` stands 3:1 off `--bg` under `--cat-on-mark`
-at 4.5:1, and `--cat-N-ink` reads at 4.5:1 on `--bg` and `--bg-alt` (`design/theming.md` § The categorical contrast
+The other two category tiers SHOULD meet their own contract: `--cat-N-edge` stands 3:1 off `--bg` under `--on-cat-edge`
+at 4.5:1, and `--cat-N-text` reads at 4.5:1 on `--bg` and `--bg-alt` (`design/theming.md` § The categorical contrast
 contract, `FAMILIES` in `lib/theme/contract.js`). `checkCatContrast` in `tools/check-ownership.js` gates them for the
 shipped themes.
 
@@ -256,3 +271,4 @@ and skips those two.
 | 1.0 | 2026-10-08 | First version, written from the reference implementation (spec audit §8.1). Waits on the owner's sign-off. |
 | 1.0 (draft amended) | 2026-10-15 | Before sign-off, the code-highlighting tokens were renamed (the ten `--hljs-*` this spec required, and two more the engine read) to role names (`--syntax-keyword`, …; `built_in` → `builtin`, `literal` → `constant`, `title` → `entity`) and four optional roles were documented, because the engine stopped naming its highlighter (`engineering/decisions/2026-10-15-code-plugin.md`). The owner chose to amend the unsigned draft rather than version it. `lib/tokens/crosswalk.js` renames an old theme mechanically. |
 | 1.0 (draft amended) | 2026-12-04 | The additive half of the token note's §8.2 core, on the owner's go of §9.8 (`engineering/decisions/2026-11-27-token-system-1-0.md`, T7): §4.1 names the core's eight jobs, requires `--chart-cat9` to `--chart-cat12` and both 5-step ramps with their inks (`--seq-N`, `--on-seq-N`, `--div-N`, `--on-div-N`, marked *), and cites the token registry. **Contrast becomes conformance; it was not part of 1.0.** §4.3 makes the two rules normative, with an error for a core color outside a root rule's own body; §7 says an unmeasured pair leaves conformance undetermined. New shared cases cover each. A self-contained theme written before this misses those 24 tokens. The names stay today's; the rename sweep (T6) renames them in this spec and the code together. |
+| 1.0 (draft amended) | 2026-12-04 | The names, frozen (the token note's T6, `engineering/decisions/2026-11-27-token-system-1-0.md` §9.12): the category set takes its registry names, `--chart-catN` → `--cat-N`, `--cat-N-fill` → `--cat-N-pale`, `--cat-N-mark` → `--cat-N-edge`, `--cat-N-ink` → `--cat-N-text`, `--cat-on-fill` → `--on-cat-pale`, `--cat-on-mark` → `--on-cat-edge`. `--on-mark` splits: the new required `--on-cat` inks the category solids and the neutral, `--on-mark` keeps the status solids, and Rule 1 measures each on the solids it inks. The inverse surface's inks are named for it, `--surface-inverse` → `--bg-inverse`, `--on-dark-primary` → `--on-bg-inverse` (and its `-secondary`, `-ghost`, `-watermark` rungs) and `--on-inverse-muted` → `--on-bg-inverse-muted`, the two inks §4.1 lists as optional. A variant follows its role: `--X-vivid-mark` → `--X-mark-vivid`, `--warn-signal-mark` / `--fail-signal-mark` → `--warn-signal` / `--fail-signal`. `--chart-neutral-mark` → `--cat-neutral`, `--code-inline-fg` → `--code-inline`. Four registry rows that would fold two tokens wait on the owner (§4.1). Every earlier name is in `lib/tokens/crosswalk.js`, and `lattice lint --fix` rewrites a theme or a deck that uses one, and declares `--on-cat` beside a `--on-mark` where the file declares no `--on-cat`. A self-contained theme written before this misses `--on-cat` and every renamed token until it is migrated. |

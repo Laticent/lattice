@@ -318,7 +318,7 @@ finish (#2305).
 draws in `var(--field-accent)`, which defaults to `var(--accent)`. The six split covers
 paint `var(--accent)` as their field, so the accent would vanish there. Those covers
 set `--field-accent: var(--on-accent)`, and a `cat-N` tinted cover sets
-`var(--cat-on-fill)`. A saved Studio finish reads the same slot, with `var(--accent)`
+`var(--on-cat-pale)`. A saved Studio finish reads the same slot, with `var(--accent)`
 as its fallback. `test/integration/invariants/finish-ink-matrix.test.js` holds every
 cover shape × mode × theme at 3:1 or better. Add `no-finish` to the authored slide to
 keep its whole run clean.
@@ -1090,7 +1090,7 @@ A source means something only under `tone`: pigment and etch draw every category
 hue, so `chart-finish: etch ink` draws nothing differently, and `lint:deck` says so
 (`chart-finish-source-needs-tone`). The two words go in either order, one per axis.
 
-Each theme curates both sets (`--pass-mark` … and `--pass-vivid-mark` …). On a light slide every
+Each theme curates both sets (`--pass-mark` … and `--pass-mark-vivid` …). On a light slide every
 fill clears 4.5:1 against everything it sits on (the slide, a card, its own row tint), and its text
 is the slide's paper; on a dark slide text on every fill clears 4.6:1. For a reader who is colorblind,
 pick one of the `a11y-*` palettes: they keep the one set that clears every colorblind floor,
@@ -1277,7 +1277,7 @@ them alone: `compare-prose axis`, whose label is the card's title, and list-step
 layout. A placement class on the same slide wins over it (`decision banner-tag card-tag-foot` draws
 foot tags), and a slide's own `banner-tag` wins over the deck's placement word (`card-tag: corner`
 leaves a `banner-tag` slide as a band). The list-steps `capsule` pill is the `inline` tag,
-centered, with a pill radius, in the categorical `--cat-N-mark` tier, so the `card-tag:` words
+centered, with a pill radius, in the categorical `--cat-N-edge` tier, so the `card-tag:` words
 restyle it too. `lint:deck` suggests `card-tag-band` in place of `banner-tag` (`tag-alias`, advisory).
 
 `large` costs room: every tagged card reserves the bigger tag's height above its body, and the
@@ -1594,7 +1594,7 @@ base.modifiers.css, "The slide's EDGE".
 `transparent` (`docs/src/playground/single-slide-render.ts`), and so is `iframe.live`
 (`docs/src/styles/landing.css`): an opaque fill there would make every slide a rectangle to
 the frame's filter. A slide's own canvas is always opaque — every theme's `--bg`,
-`--scheme-dark-bg`, `--brand-canvas` and `--surface-inverse` is a solid color, and
+`--scheme-dark-bg`, `--brand-canvas` and `--bg-inverse` is a solid color, and
 `test/unit/tools/slide-frame-hosts.test.js` fails on one that is not — so the only place
 the backdrop shows is the arc a rounded corner cuts away. Record:
 `engineering/decisions/2026-09-25-one-slide-frame.md`.

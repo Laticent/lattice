@@ -610,7 +610,7 @@ describe('theme-parse — hazards', () => {
 describe('token names are read as CSS reads them', () => {
   const { themeTokenMap: map } = require('../../../lib/theme/parse.js');
   test('an escape decodes, an escaped colon stays in the name, and an escaped trailing space is kept', () => {
-    assert.deepEqual(Object.keys(map(parseTheme(':root { --chart-cat\\31: #000; --a\\:b: red; --chart-cat\\31\\ : #111; }'))),
-      ['chart-cat1', 'a:b', 'chart-cat1 ']);
+    assert.deepEqual(Object.keys(map(parseTheme(':root { --cat-\\31: #000; --a\\:b: red; --cat-\\31\\ : #111; }'))),
+      ['cat-1', 'a:b', 'cat-1 ']);
   });
 });

@@ -36,10 +36,10 @@
   "tokens": [
     "--accent",
     "--border",
-    "--cat-1-mark",
-    "--cat-2-mark",
-    "--cat-3-mark",
-    "--cat-on-mark",
+    "--cat-1-edge",
+    "--cat-2-edge",
+    "--cat-3-edge",
+    "--on-cat-edge",
     "--text-heading"
   ],
   "render": {

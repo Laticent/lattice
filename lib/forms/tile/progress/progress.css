@@ -35,7 +35,7 @@ section.form .tile-progress {
  * `color-scheme`, so a dark-mode deck gets a light pill without a rule of its own.
  *
  * A dark DIVIDER is the one canvas where the ink is the display ink: the divider pins
- * `color-scheme: dark` over `--surface-inverse`, and `--text-display` is the ink every palette
+ * `color-scheme: dark` over `--bg-inverse`, and `--text-display` is the ink every palette
  * guarantees against it. Its rest marks are that ink at low strength rather than `--muted-mark`,
  * which a theme may define as a fixed mid-tone that disappears into the field. */
 section:is(.form, .divider) {

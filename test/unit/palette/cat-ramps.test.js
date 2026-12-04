@@ -2,8 +2,8 @@
  * Unit: the categories and the two ramps every theme carries at 1.0 (token system T4, #3562;
  * engineering/decisions/2026-11-27-token-system-1-0.md §8.2).
  *
- *   1. TWELVE STRONG SOLIDS. Every palette that owns a chart cycle declares `--chart-cat1` … `--chart-cat12`, and slots
- *      9-12 meet the bar slots 1-8 meet (chart-solids.test.js): white text (`--on-mark`) at 7:1 on the light face and
+ *   1. TWELVE STRONG SOLIDS. Every palette that owns a chart cycle declares `--cat-1` … `--cat-12`, and slots
+ *      9-12 meet the bar slots 1-8 meet (chart-solids.test.js): white text (`--on-cat`) at 7:1 on the light face and
  *      4.5:1 on the dark one, and the solid stands 3:1 off the slide on both, so it can be a bar, a line or a box.
  *   2. ONE HUE PER SLOT. A category's strong, pale, text and ink tiers are one hue (the 2026-07-15 categorical
  *      contract). A tier that carries color sits within `HUE_TOL` of its solid's hue, on both faces. A gray tier has no
@@ -63,7 +63,7 @@ describe('twelve strong category solids', () => {
     for (const theme of listAllThemes()) {
       const v = mergedVars(theme);
       for (let n = 1; n <= SLOTS; n += 1) {
-        for (const dark of FACES) if (!isHex(resolveTokenExpr(v[`chart-cat${n}`], v, dark))) missing.push(`${theme} --chart-cat${n} ${face(dark)}`);
+        for (const dark of FACES) if (!isHex(resolveTokenExpr(v[`cat-${n}`], v, dark))) missing.push(`${theme} --cat-${n} ${face(dark)}`);
       }
     }
     assert.deepEqual(missing, []);
@@ -73,10 +73,10 @@ describe('twelve strong category solids', () => {
     const bad = [];
     for (const t of owners) {
       for (const dark of FACES) {
-        const ink = read(t, 'on-mark', dark);
+        const ink = read(t, 'on-cat', dark);
         const bg = read(t, 'bg', dark);
         for (let n = 9; n <= SLOTS; n += 1) {
-          const solid = read(t, `chart-cat${n}`, dark);
+          const solid = read(t, `cat-${n}`, dark);
           const text = contrastRatio(solid, ink);
           const off = contrastRatio(solid, bg);
           if (text < (dark ? 4.5 : 7)) bad.push(`${t} ${face(dark)} slot ${n}: ink ${text.toFixed(2)}:1`);
@@ -93,9 +93,9 @@ describe('one hue per slot', () => {
     const bad = [];
     for (const t of owners) {
       for (let n = 1; n <= SLOTS; n += 1) {
-        const slot = FACES.map((d) => hexToOklch(read(t, `chart-cat${n}`, d))).sort((a, b) => b.C - a.C)[0];
+        const slot = FACES.map((d) => hexToOklch(read(t, `cat-${n}`, d))).sort((a, b) => b.C - a.C)[0];
         if (slot.C < SOLID_CHROMATIC) continue;
-        for (const token of [`chart-cat${n}`, `chart-cat${n}-ink`, `cat-${n}-fill`, `cat-${n}-mark`, `cat-${n}-ink`]) {
+        for (const token of [`cat-${n}`, `chart-cat${n}-ink`, `cat-${n}-pale`, `cat-${n}-edge`, `cat-${n}-text`]) {
           for (const dark of FACES) {
             const x = read(t, token, dark);
             if (!x) { bad.push(`${t} --${token} ${face(dark)} did not resolve`); continue; }
@@ -116,7 +116,7 @@ describe('one hue per slot', () => {
       let floor = Infinity;
       let least = Infinity;
       for (const dark of FACES) {
-        const s = Array.from({ length: SLOTS }, (_, i) => read(t, `chart-cat${i + 1}`, dark));
+        const s = Array.from({ length: SLOTS }, (_, i) => read(t, `cat-${i + 1}`, dark));
         for (let i = 0; i < 8; i += 1) for (let j = i + 1; j < 8; j += 1) floor = Math.min(floor, oklabDistance(s[i], s[j]));
         for (let i = 8; i < SLOTS; i += 1) for (let j = 0; j < SLOTS; j += 1) if (j !== i) least = Math.min(least, oklabDistance(s[i], s[j]));
       }

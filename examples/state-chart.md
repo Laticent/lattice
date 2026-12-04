@@ -148,7 +148,7 @@ How a draft moves from author to archive.
 
 ## Why a native state chart.
 
-Mermaid's `stateDiagram-v2` works, but theming it cleanly requires a CSS override cascade with `!important` (see `docs/theming.md`). The native chart uses palette tokens directly — `var(--cat-1-fill)`, `var(--mermaid-stroke)`, `var(--mermaid-line)`, `var(--cat-on-fill)` — and inherits dark / light, every theme, automatically. No mmdc subprocess, no opaque SVG class names, no version coupling. Composite states are a sub-list; parallel regions, history states and guards are not in the grammar. When you need those, `<!-- _class: diagram -->` is the Mermaid escape hatch.
+Mermaid's `stateDiagram-v2` works, but theming it cleanly requires a CSS override cascade with `!important` (see `docs/theming.md`). The native chart uses palette tokens directly — `var(--cat-1-pale)`, `var(--mermaid-stroke)`, `var(--mermaid-line)`, `var(--on-cat-pale)` — and inherits dark / light, every theme, automatically. No mmdc subprocess, no opaque SVG class names, no version coupling. Composite states are a sub-list; parallel regions, history states and guards are not in the grammar. When you need those, `<!-- _class: diagram -->` is the Mermaid escape hatch.
 
 ---
 

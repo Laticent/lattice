@@ -83,14 +83,14 @@ section.actors > .cell-stage > ol > li > .lat-pill:not([data-c]) {
 }
 /* Categorical rotation across items (cycle of 8). Sets --actor-hue on the <li>; the pill's edge
  * and the row marker (border-left on the <li>) take the same hue. */
-section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+1) { --actor-hue:var(--cat-1-mark); }
-section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+2) { --actor-hue:var(--cat-2-mark); }
-section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+3) { --actor-hue:var(--cat-3-mark); }
-section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+4) { --actor-hue:var(--cat-4-mark); }
-section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+5) { --actor-hue:var(--cat-5-mark); }
-section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+6) { --actor-hue:var(--cat-6-mark); }
-section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+7) { --actor-hue:var(--cat-7-mark); }
-section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n)   { --actor-hue:var(--cat-8-mark); }
+section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+1) { --actor-hue:var(--cat-1-edge); }
+section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+2) { --actor-hue:var(--cat-2-edge); }
+section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+3) { --actor-hue:var(--cat-3-edge); }
+section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+4) { --actor-hue:var(--cat-4-edge); }
+section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+5) { --actor-hue:var(--cat-5-edge); }
+section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+6) { --actor-hue:var(--cat-6-edge); }
+section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n+7) { --actor-hue:var(--cat-7-edge); }
+section.actors > .cell-stage > :is(ul, ol) > li:nth-child(8n)   { --actor-hue:var(--cat-8-edge); }
 /* The accent left-border picks up the same hue as the chip. */
 section.actors > .cell-stage > :is(ul, ol) > li {
   border-left-color:var(--actor-hue, var(--accent));

@@ -52,7 +52,7 @@
  *       first: the ribbon shipped identical stops, so the fade that is elegant on
  *       graphite was a near-black bar across every light slide. The lime tip was
  *       still there, which is what made it easy to miss.);
- *     · --surface-inverse is DARK on both faces, so the code block keeps its
+ *     · --bg-inverse is DARK on both faces, so the code block keeps its
  *       terminal register and all twelve --syntax-* values stay valid.
  *
  * Design contract
@@ -68,7 +68,7 @@
  *
  * THE CYCLES ALTERNATE, they do not walk the wheel
  * ───────────────────────────────────────────────
- *   Both categorical cycles (--cat-N-*, --chart-catN) used to step around the hue
+ *   Both categorical cycles (--cat-N-*, --cat-N) used to step around the hue
  *   wheel in order: green, emerald, cyan, blue, indigo... Every neighbor was the
  *   next hue over, so series 1-2-3 read as three greens and a flowchart as mint on
  *   mint. The closest adjacent pair measured 0.056 OKLab on the diagram marks and
@@ -112,7 +112,7 @@
    * the split-panel fill; carbone's terminal register is the most recognizable
    * thing it owns, so the light face keeps a graphite block rather than inverting
    * to paper. The twelve --syntax-* values are curated on it and stay valid. */
-  --surface-inverse:  light-dark(#0E0E10, #0E0E10);
+  --bg-inverse:  light-dark(#0E0E10, #0E0E10);
   --border:   light-dark(#818486, var(--scheme-dark-border));  /* 3.49 / 3.52 hairline */
 
   /* ── Ink ramp ──────────────────────────────────────────────────────── */
@@ -137,11 +137,11 @@
    * the surface, so the ink is measured against a ground made FROM it: --accent's
    * #037829 lands 4.55 on --bg's chip and 4.17 on --bg-alt's — the second below AA.
    * Darkened one step, hue held: 5.16 / 4.73. The dark arm is unchanged. */
-  --code-inline-fg: light-dark(#006E24, var(--accent)); /* 5.16/4.73 light · 8.85/7.53 dark */
+  --code-inline: light-dark(#006E24, var(--accent)); /* 5.16/4.73 light · 8.85/7.53 dark */
   /* Accent is always bright; corner-tag text needs dark bg-tinted ink. */
-  /* CURATED PER FACE, not var(--surface-inverse). The dark face pairs near-black on
+  /* CURATED PER FACE, not var(--bg-inverse). The dark face pairs near-black on
    * bright lime (10.95:1); the light face pairs WHITE on the darkened lime (5.64:1).
-   * Bound to --surface-inverse this went dark-on-dark the moment the canvas flipped —
+   * Bound to --bg-inverse this went dark-on-dark the moment the canvas flipped —
    * the measured #1527 hole (a `confidential` stamp at 2.60:1). */
   --on-accent:   light-dark(#FFFFFF, #0E0E10);       /* 5.64 / 12.15 */
 
@@ -175,13 +175,13 @@
   --pass-mark: light-dark(#365D3B, #48704C);
   --warn-mark: light-dark(#855612, #AD6200);
   --fail-mark: light-dark(#9C0012, #D02C2E);
-  --pass-vivid-mark: light-dark(#265F2F, #007828);
-  --warn-vivid-mark: light-dark(#8E5300, #AD6200);
-  --fail-vivid-mark: light-dark(#9E0012, #DB001E);
-  --warn-signal-mark: light-dark(#F0AE46, #F6B500);
-  --fail-signal-mark: light-dark(#FF7177, #FF777B);
+  --pass-mark-vivid: light-dark(#265F2F, #007828);
+  --warn-mark-vivid: light-dark(#8E5300, #AD6200);
+  --fail-mark-vivid: light-dark(#9E0012, #DB001E);
+  --warn-signal: light-dark(#F0AE46, #F6B500);
+  --fail-signal: light-dark(#FF7177, #FF777B);
   --info-mark: light-dark(#0056AA, #1E7CA9);
-  --info-vivid-mark: light-dark(#0056AA, #007DAF);
+  --info-mark-vivid: light-dark(#0056AA, #007DAF);
   --mute-mark: light-dark(#586273, #696D74);
   /* THE STATUS TRIPLET (engineering/decisions/2026-11-16-status-triplets.md): the text and mark ON each status
    * fill, and its border. Light: the slide's own paper, and the fill itself (it clears 4.5:1 against every surface).
@@ -250,11 +250,10 @@
   --seq-pole-high: light-dark(black, white);
   --seq-500: light-dark(#007F2B, #4AB15B);   /* 4.79 on the light canvas */
 
-  /* The corner tag paints --cat-2-mark, which the reordered cycle makes BLUE: the
+  /* The corner tag paints --cat-2-edge, which the reordered cycle makes BLUE: the
    * lime/blue pair is the first contrast a carbone deck shows. */
 
   /* ── Dark-panel ramp ───────────────────────────────────────────────── */
-  --bg-warm-mid:   #0E0E10;
   --code-text:     #DCDCD7;
 
   /* ── Spectrum — black → graphite → lime ────────────────────────────── */
@@ -304,65 +303,65 @@
   --scheme-dark-text-label:   var(--brand-accent);
   --scheme-dark-text-display: #F5F5F2;
 
-  /* The split frames paint their top-edge mark on --surface-inverse, which is
+  /* The split frames paint their top-edge mark on --bg-inverse, which is
    * graphite on BOTH faces (see the header). --accent's light arm is a dark green
    * and disappears on it, so the mark is pinned to the bright lime for both —
    * the panel is dark wherever it appears. engineering/decisions/2026-08-18-split-frame-edge-ownership.md */
   --panel-edge-mark:         light-dark(var(--brand-accent), var(--brand-accent));
 
   /* ── Numbered band scale (--c1..12) — Mermaid cScale / gitgraph, the
-   * corner --tag-bg (var(--cat-2-mark)), and the actors-pill ladder all
+   * corner --tag-bg (var(--cat-2-edge)), and the actors-pill ladder all
    * consume these. Each slot is a FLIPPING pair of one hue, per the three-layer
    * contract: the light face is a pale chromatic fill under a deep edge, the dark
    * face a deep graphite fill under a vivid pigment. The light arms hold each dark
    * mark's own hue and solve only lightness, the same method derive-cat-ink.js
    * uses. Measured on the light face: mark-vs-canvas 4.37-4.45 (floor 3.0),
-   * heading ink on fill 12.89-13.53 (floor 4.5), --cat-on-mark white on mark
+   * heading ink on fill 12.89-13.53 (floor 4.5), --on-cat-edge white on mark
    * 4.72-4.80 (floor 4.5), fill/mark L-separation 0.309-0.352. The fills are the
    * mark's own hue at OKLCH L 0.89 / C 0.055, and the ORDER is most-distinct-first
    * (header, "THE CYCLES ALTERNATE"). Measured on the graphite canvas #F6F6F7. */
-  --cat-1-fill:  light-dark(#C7DCFF, #34425A); --cat-1-mark:  light-dark(#396BC3, #7EADFF);  /* green   */
-  --cat-2-fill:  light-dark(#C5E5C6, #254227); --cat-2-mark:  light-dark(#008A27, #2BAC41);  /* blue    */
-  --cat-3-fill:  light-dark(#FBD0BE, #54352A); --cat-3-mark:  light-dark(#C24E07, #F07840);  /* orange  */
-  --cat-4-fill:  light-dark(#DDD4FC, #3C3356); --cat-4-mark:  light-dark(#8557DC, #9A6EF5);  /* violet  */
-  --cat-5-fill:  light-dark(#B1E5F0, #2C4950); --cat-5-mark:  light-dark(#007E90, #3BC8E0);  /* cyan    */
-  --cat-6-fill:  light-dark(#FBCCD7, #522F3A); --cat-6-mark:  light-dark(#CA3E71, #E85A8A);  /* magenta */
-  --cat-7-fill:  light-dark(#EDD8B2, #54452B); --cat-7-mark:  light-dark(#966C00, #F5B832);  /* amber   */
-  --cat-8-fill:  light-dark(#ECD0F0, #452D49); --cat-8-mark:  light-dark(#A848B6, #B656C4);  /* indigo  */
-  --cat-9-fill:  light-dark(#BEDEFE, #253F57); --cat-9-mark:  light-dark(#007ACA, #1E9EFF);  /* coral   */
-  --cat-10-fill: light-dark(#D2D8FF, #3E425A); --cat-10-mark: light-dark(#6067AC, #A5AFFF);  /* emerald */
-  --cat-11-fill: light-dark(#F7CCE3, #4E3040); --cat-11-mark: light-dark(#B74A8C, #D666A8);  /* purple  */
-  --cat-12-fill: light-dark(#FDCDCD, #603E3F); --cat-12-mark: light-dark(#B14C53, #FFB0B1);  /* lime    */
+  --cat-1-pale:  light-dark(#C7DCFF, #34425A); --cat-1-edge:  light-dark(#396BC3, #7EADFF);  /* green   */
+  --cat-2-pale:  light-dark(#C5E5C6, #254227); --cat-2-edge:  light-dark(#008A27, #2BAC41);  /* blue    */
+  --cat-3-pale:  light-dark(#FBD0BE, #54352A); --cat-3-edge:  light-dark(#C24E07, #F07840);  /* orange  */
+  --cat-4-pale:  light-dark(#DDD4FC, #3C3356); --cat-4-edge:  light-dark(#8557DC, #9A6EF5);  /* violet  */
+  --cat-5-pale:  light-dark(#B1E5F0, #2C4950); --cat-5-edge:  light-dark(#007E90, #3BC8E0);  /* cyan    */
+  --cat-6-pale:  light-dark(#FBCCD7, #522F3A); --cat-6-edge:  light-dark(#CA3E71, #E85A8A);  /* magenta */
+  --cat-7-pale:  light-dark(#EDD8B2, #54452B); --cat-7-edge:  light-dark(#966C00, #F5B832);  /* amber   */
+  --cat-8-pale:  light-dark(#ECD0F0, #452D49); --cat-8-edge:  light-dark(#A848B6, #B656C4);  /* indigo  */
+  --cat-9-pale:  light-dark(#BEDEFE, #253F57); --cat-9-edge:  light-dark(#007ACA, #1E9EFF);  /* coral   */
+  --cat-10-pale: light-dark(#D2D8FF, #3E425A); --cat-10-edge: light-dark(#6067AC, #A5AFFF);  /* emerald */
+  --cat-11-pale: light-dark(#F7CCE3, #4E3040); --cat-11-edge: light-dark(#B74A8C, #D666A8);  /* purple  */
+  --cat-12-pale: light-dark(#FDCDCD, #603E3F); --cat-12-edge: light-dark(#B14C53, #FFB0B1);  /* lime    */
 
   /* ── CATEGORICAL ON-CANVAS INK — generated by tools/derive-cat-ink.js ──
    * The categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue and
-   * chroma as --cat-N-mark; lightness solved until it clears AA on both slide
+   * chroma as --cat-N-edge; lightness solved until it clears AA on both slide
    * surfaces. Do not hand-edit: re-run the generator after re-hueing a mark.
    * Gated by checkCatContrast (layer 4) on light, dark and the print band. */
-  --cat-1-ink:   light-dark(#3566BE, #7EADFF);
-  --cat-2-ink:   light-dark(#007A21, #2BAC41);
-  --cat-3-ink:   light-dark(#B44600, #F07840);
-  --cat-4-ink:   light-dark(#7C4CD1, #A175FD);
-  --cat-5-ink:   light-dark(#007384, #3BC8E0);
-  --cat-6-ink:   light-dark(#BD3167, #EB5D8D);
-  --cat-7-ink:   light-dark(#896200, #F5B832);
-  --cat-8-ink:   light-dark(#9F40AD, #C969D7);
-  --cat-9-ink:   light-dark(#006BB2, #1E9EFF);
-  --cat-10-ink:  light-dark(#5D63A8, #A5AFFF);
-  --cat-11-ink:  light-dark(#AC4083, #D868AA);
-  --cat-12-ink:  light-dark(#AD484F, #FFB0B1);
+  --cat-1-text:   light-dark(#3566BE, #7EADFF);
+  --cat-2-text:   light-dark(#007A21, #2BAC41);
+  --cat-3-text:   light-dark(#B44600, #F07840);
+  --cat-4-text:   light-dark(#7C4CD1, #A175FD);
+  --cat-5-text:   light-dark(#007384, #3BC8E0);
+  --cat-6-text:   light-dark(#BD3167, #EB5D8D);
+  --cat-7-text:   light-dark(#896200, #F5B832);
+  --cat-8-text:   light-dark(#9F40AD, #C969D7);
+  --cat-9-text:   light-dark(#006BB2, #1E9EFF);
+  --cat-10-text:  light-dark(#5D63A8, #A5AFFF);
+  --cat-11-text:  light-dark(#AC4083, #D868AA);
+  --cat-12-text:  light-dark(#AD484F, #FFB0B1);
   /* ── end categorical on-canvas ink ── */
 }
 
 :root {
-  --cat-on-fill: var(--text-heading);
-  --cat-on-mark:  light-dark(#FFFFFF, #0A0A0A);   /* 4.72-4.80 / AAA on the mark */
+  --on-cat-pale: var(--text-heading);
+  --on-cat-edge:  light-dark(#FFFFFF, #0A0A0A);   /* 4.72-4.80 / AAA on the mark */
 
 }
 
 /* ── highlight.js syntax tokens ────────────────────────────────────────
  * Cool terminal palette adapted for Carbone's dark code block background
- * (--surface-inverse: #0E0E10, near-black graphite + lime/graphite spectrum ribbon
+ * (--bg-inverse: #0E0E10, near-black graphite + lime/graphite spectrum ribbon
  * at bottom). Greens, cyans, and cool blues anchor the electric-green
  * identity; a restrained steel and violet for structural roles; warm amber
  * kept to a single accent so the terminal register never feels warm.
@@ -407,26 +406,26 @@
    * distinct-first. Blue leads and the electric-green identity is second, so a
    * chart's "no status" (the first category) does not read as on track. All
    * clear ≥3:1 on --bg #1A1A1C. */
-  --chart-cat1: light-dark(#0E50BE, #3070E1);  /* bright blue    -- cool complement 4.74 / 5.37 */
-  --chart-cat2: light-dark(#114D1B, #48814C);  /* electric green -- brand anchor   4.83 / 8.26 */
+  --cat-1: light-dark(#0E50BE, #3070E1);  /* bright blue    -- cool complement 4.74 / 5.37 */
+  --cat-2: light-dark(#114D1B, #48814C);  /* electric green -- brand anchor   4.83 / 8.26 */
   /* The sequential ramps (heatmap, map choropleth) keep the green they were tuned for (--chart-ramp-hue,
    * heatmap.styles.css and map.styles.css): blue as the heatmap's pole cut the light top step from 6.53:1 to 4.79:1 against an empty cell. */
-  --ramp-hue: var(--chart-cat2);
+  --ramp-hue: var(--cat-2);
   --ramp-ink: var(--chart-cat2-ink);
-  --chart-cat3: light-dark(#973A00, #B9592B);  /* vivid orange   -- warm opposite   4.77 / 6.18 */
-  --chart-cat4: light-dark(#603EC2, #7B5EE4);  /* vivid indigo                      4.63 / 4.66 */
-  --chart-cat5: light-dark(#00606E, #317F8E);  /* vivid cyan                        4.76 / 8.71 */
-  --chart-cat6: light-dark(#A91956, #CC4072);  /* vivid magenta                     4.67 / 5.18 */
-  --chart-cat7: light-dark(#715100, #91702C);  /* amber-gold                        4.62 / 9.75 */
-  --chart-cat8: light-dark(#843390, #A654B2);  /* vivid purple                      4.64 / 5.25 */
-  --chart-cat9: light-dark(#005894, #3079B8);
-  --chart-cat10: light-dark(#46499F, #666CC6);
-  --chart-cat11: light-dark(#872E65, #B1558B);
-  --chart-cat12: light-dark(#922B37, #BD535A);
+  --cat-3: light-dark(#973A00, #B9592B);  /* vivid orange   -- warm opposite   4.77 / 6.18 */
+  --cat-4: light-dark(#603EC2, #7B5EE4);  /* vivid indigo                      4.63 / 4.66 */
+  --cat-5: light-dark(#00606E, #317F8E);  /* vivid cyan                        4.76 / 8.71 */
+  --cat-6: light-dark(#A91956, #CC4072);  /* vivid magenta                     4.67 / 5.18 */
+  --cat-7: light-dark(#715100, #91702C);  /* amber-gold                        4.62 / 9.75 */
+  --cat-8: light-dark(#843390, #A654B2);  /* vivid purple                      4.64 / 5.25 */
+  --cat-9: light-dark(#005894, #3079B8);
+  --cat-10: light-dark(#46499F, #666CC6);
+  --cat-11: light-dark(#872E65, #B1558B);
+  --cat-12: light-dark(#922B37, #BD535A);
 
   /* ── CHART CATEGORICAL INK — generated by tools/derive-chart-cat-ink.js ──
    * The chart categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue
-   * and chroma as --chart-catN; lightness solved until it clears AA on both slide
+   * and chroma as --cat-N; lightness solved until it clears AA on both slide
    * surfaces. Read via --chart-cat-N-ink in the chart family, which falls back to
    * its own derivation for a palette with no chart cycle. Do not hand-edit: re-run
    * the generator after re-hueing a seed. Gated by `derive-chart-cat-ink.js --check` (inside build:check). */
@@ -510,7 +509,8 @@
   --info: light-dark(#134E8B, #89C1FF);   /* vivid sky-blue -- mark, >=3:1 on both faces */
   --mute: light-dark(#4F5459, #A8AEB5);   /* cool mid-gray  -- mark, >=3:1 on both faces */
   --on-mark: #FFFFFF;
-  --chart-neutral-mark: light-dark(#545658, #737577);
+  --on-cat: #FFFFFF;
+  --cat-neutral: light-dark(#545658, #737577);
 }
 
 /* The status trio is declared ONCE, at plain `:root` above — #1527's cascade flip

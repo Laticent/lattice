@@ -145,7 +145,7 @@
  *                     colors only. That constraint is the reason this ramp is
  *                     quantized; lib/theme/cat-ink.js § solveHeatmapRamp records it.
  *   --heatmap-stepN-ink  the ink solved against the fill that stop actually paints,
- *                     as a light-dark() pair — the same shape --cat-on-mark uses.
+ *                     as a light-dark() pair — the same shape --on-cat-edge uses.
  *
  * THE FALLBACKS ARE NOT A SECOND RAMP. Every SHIPPED palette carries a generated
  * block — all 19 bases, the 14 variant-darks inheriting theirs — so nothing in

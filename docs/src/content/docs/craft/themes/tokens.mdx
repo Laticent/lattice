@@ -33,7 +33,7 @@ Four colors, and every slide is built on them.
 --bg:              #FBFCFE;  /* the slide itself */
 --bg-alt:          #EEF2F8;  /* cards, panels, alternate table rows */
 --border:          #CBD6E4;  /* hairlines between things */
---surface-inverse: #0A1628;  /* the dark bookends: title, divider, closing */
+--bg-inverse: #0A1628;  /* the dark bookends: title, divider, closing */
 ```
 
 `--bg` and `--bg-alt` want to be **close together**. A card should read as a
@@ -41,7 +41,7 @@ slightly raised area of the same paper, not as a second color. If you can
 name the difference between them ("the cards are gray"), they are too far
 apart.
 
-`--surface-inverse` is the odd one out: it is the dark panel your title and
+`--bg-inverse` is the odd one out: it is the dark panel your title and
 closing slides paint on, and it stays dark even in a light deck. Think of
 it as the cover of the document.
 
@@ -90,7 +90,7 @@ hairline, an empty-cell tick, a faint wash: decoration, held to a lower
 readability floor precisely because nothing is spelled in it.
 
 **`--text-display` is for the dark surface only.** It pairs with
-`--surface-inverse`, not with `--bg`.
+`--bg-inverse`, not with `--bg`.
 
 ## Accent — the brand
 

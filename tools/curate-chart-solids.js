@@ -5,7 +5,7 @@
  * ONE INK. Every chart fill carries WHITE text (`--on-mark`, on a category and a status alike), so two charts side by side
  * never wear two text colors (engineering/chart-styling.md §3):
  *
- *   - a CATEGORY (`--chart-catN`) or the neutral (`--chart-neutral-mark`) is a DEEP fill: 7:1 under white on the light face;
+ *   - a CATEGORY (`--cat-N`) or the neutral (`--cat-neutral`) is a DEEP fill: 7:1 under white on the light face;
  *     on the dark face a mid-tone that white still clears at 4.6:1 and that stands off the dark slide.
  *   - a STATUS (`--pass-mark` … `--mute-mark`) is deep too, in its own hue at its own chroma: done a quiet sage, at
  *     risk a burnt orange, blocked a crimson, info a deep cyan-blue, deferred a deep gray, in two intensities
@@ -13,7 +13,7 @@
  *
  * A status that shares a category's hue is told apart by what the chart family adds to it, not by its fill: every
  * status carries its drawn MARK (lib/core/status-marks.js), and the two exceptions, at risk and blocked, carry a
- * SIGNAL ring (`--warn-signal-mark`, `--fail-signal-mark`): the bright amber and coral-red, 3:1 off their fill. A
+ * SIGNAL ring (`--warn-signal`, `--fail-signal`): the bright amber and coral-red, 3:1 off their fill. A
  * status drawn as a line or text paints the theme's own status ink (`--pass` … `--mute`), so it needs no seed here.
  *
  * Each move keeps a seed's hue and moves lightness (and chroma, only down, when a hue leaves the sRGB gamut). The
@@ -55,7 +55,7 @@ const { deepFill, midFill, brightFill, solveStatusSet, divergingRamp, divergingE
 const { rampFor, rampSide, rampPalettes, heatmapAnchor, RAMP_END } = require('./derive-chart-cat-ink.js');
 
 /** Twelve category solids (token note §8.2): slots 1-8 were curated first; 9-12 are seeded once by `slotSeed` below. */
-const CATS = Array.from({ length: 12 }, (_, i) => `chart-cat${i + 1}`);
+const CATS = Array.from({ length: 12 }, (_, i) => `cat-${i + 1}`);
 /** A tier under this OKLCH chroma is a gray, and a gray has no hue to agree or disagree with. A pale tier at C 0.02 still
  * reads as a tint (cuoio's light fills), so the line sits low. */
 const CHROMATIC = 0.015;
@@ -65,14 +65,14 @@ const SOLID_CHROMATIC = 0.015;
 const HUE_TOL = 10;
 const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 const LITERAL_PAIR = /^light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)$/;
-const NEUTRAL = 'chart-neutral-mark';
+const NEUTRAL = 'cat-neutral';
 const ON_SOLID = 'on-mark';
 const TRIO = ['pass', 'warn', 'fail'];
 const STATES = [...TRIO, 'info', 'mute'];
 const FILL = (s) => `${s}-mark`;
-const VIVID = (s) => `${s}-vivid-mark`;
+const VIVID = (s) => `${s}-mark-vivid`;
 /** Every status seed a trio-owning theme declares. `--mute-mark` has no vivid: a neutral has no intensity. */
-const SIGNAL_OF = (s) => `${s}-signal-mark`;
+const SIGNAL_OF = (s) => `${s}-signal`;
 const STATUS_SEEDS = [...STATES.map(FILL), ...['pass', 'warn', 'fail', 'info'].map(VIVID), ...['warn', 'fail'].map(SIGNAL_OF)];
 /** Retired: amber is no longer the one status with its own ink; a status ink is `--on-mark`, and a status line or
  * text is the slide ink, so neither keeps a token of its own. */
@@ -188,11 +188,11 @@ function solveCvdTrio(hue, aim, min, type, surfaces, ink = WHITE, ordered = fals
  */
 function slotSeedFor(n, { raw, R, a11y, strongLight, strongDark, theme }) {
   const val = (t, dark) => (raw[t] ? R(raw[t], dark) : null);
-  const mark = val(`cat-${n}-mark`, false);
-  const tiers = [`cat-${n}-mark`, `cat-${n}-fill`].flatMap((t) => [val(t, false), val(t, true)]).filter(isHex);
+  const mark = val(`cat-${n}-edge`, false);
+  const tiers = [`cat-${n}-edge`, `cat-${n}-pale`].flatMap((t) => [val(t, false), val(t, true)]).filter(isHex);
   const chromatic = tiers.filter((x) => hexToOklch(x).C >= CHROMATIC);
   if (a11y) {
-    if (!isHex(mark)) throw new Error(`${theme}: --cat-${n}-mark did not resolve, so slot ${n} has no seed`);
+    if (!isHex(mark)) throw new Error(`${theme}: --cat-${n}-edge did not resolve, so slot ${n} has no seed`);
     return mark;
   }
   if (!chromatic.length) {
@@ -236,11 +236,11 @@ function slotSeedFor(n, { raw, R, a11y, strongLight, strongDark, theme }) {
 
 /**
  * ONE HUE PER SLOT (engineering/decisions/2026-07-15-categorical-token-contract.md: fill and mark are tiers of ONE hue).
- * A slot's hue is its solid's (the face with more chroma). Every pale (`--cat-N-fill`) or text (`--cat-N-mark`) arm that strays more than
+ * A slot's hue is its solid's (the face with more chroma). Every pale (`--cat-N-pale`) or text (`--cat-N-edge`) arm that strays more than
  * `HUE_TOL` from it turns to that hue at its own lightness and chroma (chroma gives way only at the sRGB gamut), then
  * moves lightness only as far as it must to keep the contrast the arm had against its ink, and a mark against the
  * slide. A gray arm, a slot whose solid is a gray, and a tier the theme writes as anything but two literals are left
- * alone. Re-run `node tools/derive-cat-ink.js` after, which re-solves `--cat-N-ink` from the marks.
+ * alone. Re-run `node tools/derive-cat-ink.js` after, which re-solves `--cat-N-text` from the marks.
  */
 function oneHue({ raw, R, own, owns, strongLight, strongDark }) {
   const out = {};
@@ -255,7 +255,7 @@ function oneHue({ raw, R, own, owns, strongLight, strongDark }) {
     // can sit just under `CHROMATIC` while its dark face plainly has a hue (ardesia's olive, atelier's verdigris).
     const slot = [strong, strongDark[i]].map(hexToOklch).sort((a, b) => b.C - a.C)[0];
     if (slot.C < SOLID_CHROMATIC) return;
-    for (const tier of ['fill', 'mark']) {
+    for (const tier of ['pale', 'edge']) {
       const token = `cat-${i + 1}-${tier}`;
       const m = owns(token) && (own.match(new RegExp(`--${token}\\s*:\\s*([^;]+);`)) || [])[1]?.trim().match(LITERAL_PAIR);
       if (!m) continue;
@@ -263,7 +263,7 @@ function oneHue({ raw, R, own, owns, strongLight, strongDark }) {
         const o = hexToOklch(x);
         if (o.C < CHROMATIC || hueGap(o.h, slot.h) <= HUE_TOL) return x.toUpperCase();
         let y = oklchToHex({ L: o.L, C: o.C, h: slot.h }).toUpperCase();
-        y = keep(y, x, R(raw[tier === 'fill' ? 'cat-on-fill' : 'cat-on-mark'], !!dark), 4.5);
+        y = keep(y, x, R(raw[tier === 'fill' ? 'on-cat-pale' : 'on-cat-edge'], !!dark), 4.5);
         if (tier === 'mark') y = keep(y, x, R(raw.bg, !!dark), 3);
         return y;
       });
@@ -437,7 +437,7 @@ function main() {
   const report = process.argv.includes('--report');
   const owners = fs.readdirSync(THEMES_DIR).filter((d) => {
     const f = path.join(THEMES_DIR, d, `${d}.css`);
-    return fs.existsSync(f) && /--(chart-cat1|pass)\s*:/.test(stripComments(fs.readFileSync(f, 'utf8')));
+    return fs.existsSync(f) && /--(cat-1|pass)\s*:/.test(stripComments(fs.readFileSync(f, 'utf8')));
   }).sort();
   let changed = 0;
   let total = 0;
@@ -451,7 +451,7 @@ function main() {
     // A new category or neutral seed lands after the last chart seed the theme owns; a new status seed after its fills.
     const lastCat = [...CATS].reverse().find(mine);
     let catAnchor = lastCat ? `--${lastCat}:` : null;
-    let statusAnchor = mine('fail-vivid-mark') ? '--fail-vivid-mark:' : mine('fail-mark') ? '--fail-mark:' : '--on-mark:';
+    let statusAnchor = mine('fail-mark-vivid') ? '--fail-mark-vivid:' : mine('fail-mark') ? '--fail-mark:' : '--on-mark:';
     for (const [seed, value] of Object.entries(solved)) {
       const current = (own.match(new RegExp(`--${seed}\\s*:\\s*([^;]+);`)) || [])[1]?.trim();
       total += 1;

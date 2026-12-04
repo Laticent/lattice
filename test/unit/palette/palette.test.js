@@ -21,17 +21,17 @@ describe('palette', () => {
     'bg', 'bg-alt', 'text-heading',
 
     // Non-flipping ink: paired with --cN-light fills (dark) and --cN-dark
-    // fills (white-ish). Themes can override --cat-on-mark to a cream
+    // fills (white-ish). Themes can override --on-cat-edge to a cream
     // off-white if pure #FFFFFF feels icy on warm-deep slots.
-    'cat-on-fill', 'cat-on-mark',
+    'on-cat-pale', 'on-cat-edge',
 
     // Categorical cycle (12 paired slots)
-    'cat-1-fill',  'cat-2-fill',  'cat-3-fill',  'cat-4-fill',
-    'cat-5-fill',  'cat-6-fill',  'cat-7-fill',  'cat-8-fill',
-    'cat-9-fill',  'cat-10-fill', 'cat-11-fill', 'cat-12-fill',
-    'cat-1-mark',   'cat-2-mark',   'cat-3-mark',   'cat-4-mark',
-    'cat-5-mark',   'cat-6-mark',   'cat-7-mark',   'cat-8-mark',
-    'cat-9-mark',   'cat-10-mark',  'cat-11-mark',  'cat-12-mark',
+    'cat-1-pale',  'cat-2-pale',  'cat-3-pale',  'cat-4-pale',
+    'cat-5-pale',  'cat-6-pale',  'cat-7-pale',  'cat-8-pale',
+    'cat-9-pale',  'cat-10-pale', 'cat-11-pale', 'cat-12-pale',
+    'cat-1-edge',   'cat-2-edge',   'cat-3-edge',   'cat-4-edge',
+    'cat-5-edge',   'cat-6-edge',   'cat-7-edge',   'cat-8-edge',
+    'cat-9-edge',   'cat-10-edge',  'cat-11-edge',  'cat-12-edge',
 
     // Mermaid's own colors (stroke, line, gantt states, notes, containment) are no
     // longer theme tokens: the plugin aliases core roles (`--mermaid-*`,

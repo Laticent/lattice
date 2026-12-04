@@ -22,7 +22,7 @@ axis each — that is the whole of "different yet similar."
 ## The shared spine — what every curation does
 
 1. **Two spectrums, same hooks.** Every theme curates the same two token sets
-   through the same `:root` hooks: `--chart-cat1..12` (categorical) and the base
+   through the same `:root` hooks: `--cat-1..12` (categorical) and the base
    status solids `--pass` `--warn` `--fail` `--info` `--mute` (semantic). A theme sets only the
    slots it wants to flavor; the `var()` indirection means the theme always
    wins, and unset slots inherit the default.
@@ -109,7 +109,7 @@ of these followed:
    eight well-spaced hues (cuoio, indaco) — or does its identity forbid a
    chromatic spectrum, so categories must differ by *value* (onyx)? Decide this
    first; it determines everything below.
-2. **Port `--chart-cat1..8`** from the theme's *own* `--cN` pigment spectrum
+2. **Port `--cat-1..8`** from the theme's *own* `--cN` pigment spectrum
    (most-distinct-first), so charts and the theme's Mermaid diagrams speak one
    color language. Eight slots max; past ~6, consolidate rather than cycle.
 3. **Reuse the base status solids** — the chart family reads the theme's own

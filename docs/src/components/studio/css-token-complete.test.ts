@@ -29,7 +29,7 @@ describe('tokenNameAt', () => {
 describe('cssTokenCompletion', () => {
 	it('offers the palette contract and the type scale after var(--', async () => {
 		const got = await labels('section.x { color: var(--');
-		expect(got).toEqual(expect.arrayContaining(['--accent', '--text-heading', '--bg', '--chart-cat1', '--fs-body']));
+		expect(got).toEqual(expect.arrayContaining(['--accent', '--text-heading', '--bg', '--cat-1', '--fs-body']));
 	});
 	it('offers every type token the ownership gate accepts, and no other --fs- name', async () => {
 		const got = (await labels('h2 { font-size: var(--')).filter((l) => l.startsWith('--fs-'));

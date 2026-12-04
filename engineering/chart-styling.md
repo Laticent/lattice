@@ -116,11 +116,11 @@ and a slide can pin its own with `_class: chart-finish-<name>`.
 ### The solids — the base every finish styles
 
 Every chart concept has **one flat solid**, curated per theme: a category is `--chart-cat-N-hue`
-(seed `--chart-catN`), a status `--state-X-hue` (seed the base status FILL `--X-mark`), and a mark with
-neither `--chart-neutral-hue` (seed `--chart-neutral-mark`).
+(seed `--cat-N`), a status `--state-X-hue` (seed the base status FILL `--X-mark`), and a mark with
+neither `--chart-neutral-hue` (seed `--cat-neutral`).
 
 **One ink for categories; a curated ink per status.** Every CATEGORY fill and the neutral is DEEP enough to carry
-white text (`--chart-on-mark`, which is `--on-mark`: one token, declared once on the frame and never re-pointed). At
+white text (`--chart-on-mark`, which is `--on-cat`: one token, declared once on the frame and never re-pointed). At
 most two charts share a slide, and two text colors side by side read as two systems, so a category's ink never changes
 with the kind. A STATUS fill wears its theme's STATUS TRIPLET instead (engineering/decisions/2026-11-16-status-
 triplets.md): the fill, the ink on it (`--X-on-mark`, read as `--status-on-ink` per member) and its edge
@@ -140,8 +140,8 @@ brand green bar and a "done" bar can look alike. Two things separate them:
   masks the `--mark-*-bold` token; live, pilot and decision carry a dot, because every finish draws an unstated mark in
   the first hue and the theme's info blue (their color) can match it. The shape also reaches a reader who sees no
   color.
-- **the SIGNAL ring.** The two exceptions, at risk and blocked, wear a ring in the classic hue (`--warn-signal-mark`
-  amber, `--fail-signal-mark` coral-red; § THE SIGNAL RING in `chart-family.styles.css`), the status color at the
+- **the SIGNAL ring.** The two exceptions, at risk and blocked, wear a ring in the classic hue (`--warn-signal`
+  amber, `--fail-signal` coral-red; § THE SIGNAL RING in `chart-family.styles.css`), the status color at the
   opposite lightness to its fill. Nothing else rings, so a ring means "exception" on every chart. It is an outline
   that takes no space: 1.3 hairlines wide (`--chart-ring`), and 1.3 times the edge wherever a finish widens a
   status mark's edge (etch, tone; and etch's risk cells), so the ring is always the heavier line; drawn INSIDE the shape, so it never grows a mark or covers
@@ -169,7 +169,7 @@ The contract, held for every palette in both modes and both intensities by
 
 **Two intensities** (`color-intensity: muted | vivid`, `lib/core/resolve-chart-finish.js`). Muted is `--X-mark`, the
 default: done a quiet SAGE, the exceptions carrying the color as an amber and a red. Vivid is
-`--X-vivid-mark`, which `base.tokens.css` swaps in under `.color-intensity-vivid` (§ THE STATUS FILL ON THIS SLIDE):
+`--X-mark-vivid`, which `base.tokens.css` swaps in under `.color-intensity-vivid` (§ THE STATUS FILL ON THIS SLIDE):
 every status more saturated, for a deck that celebrates its wins. Both keep the same ink (the theme's status
 triplet: the slide's paper on a light face, white on a dark one), and the rings are shared. The register sets every status fill on the slide, so a checklist disc, a kpi pill or a policy badge takes
 the same intensity as the chart beside it (`engineering/decisions/2026-10-24-status-is-one-system.md`).
@@ -369,7 +369,7 @@ measurement, and most undo a defect a render or the adversarial review found:
   signal lines take the hue (not its text ink, which is neon on dark) 38 to 42% toward the slide.
 - **Tone's ladder keeps its color at the pale end and its floor on a dark slide.** On a light slide the ladder mixes toward
   the tone hue itself lifted to near-white with 30% of its color (`oklab(from …)`, behind the relative-color guard; an
-  engine without relative color keeps the plain canvas) instead of white. A theme token cannot serve: `--cat-1-fill` is
+  engine without relative color keeps the plain canvas) instead of white. A theme token cannot serve: `--cat-1-pale` is
   the palette's slot-1 fill, a different hue from the tone hue on most themes, and an early base built on it dragged
   atelier's, laguna's and crepuscolo's pale steps to olive, pink and yellow. Mixed toward white, a pale tint of a deep blue
   kept a fifth of its chroma and read grey, which made a journey stage bar, a flowchart node and a matrix
@@ -535,7 +535,7 @@ as marks. A roadmap's phase
 color is one of these: each phase column, workstream lane and horizon card sets
 `--phase-accent`, which its pill, stripe and card rule read. Under tone it joins
 the one hue, and the pill takes black or white from its new ground, because its
-shipped `--cat-on-mark` read 1.54:1 there on the a11y themes' dark faces. Swept
+shipped `--on-cat-edge` read 1.54:1 there on the a11y themes' dark faces. Swept
 over all 18 themes in both schemes, every pill and phase label clears 4.5:1
 (worst 4.65).
 
@@ -678,8 +678,8 @@ assumes hue is available breaks there and nowhere else.
 - **An INHERITED custom property loses to the element's own declaration**, and no
   specificity beats that. A palette declares in `:root`; anything `chart-family.styles.css`
   declares on `.chart-frame` itself is out of a palette's reach that way. That is why a
-  palette curates the chart SOLIDS through seeds the family READS (`--chart-catN`,
-  `--pass`…`--mute`, `--chart-neutral-mark`, `--on-mark`) and never sets the consumed
+  palette curates the chart SOLIDS through seeds the family READS (`--cat-N`,
+  `--pass`…`--mute`, `--cat-neutral`, `--on-mark`) and never sets the consumed
   token. The gradient wash this note used to describe (`--chart-fill-top-*`, overridable as
   `--palette-fill-*`, and flattened by concrete because no ink cleared its mid-tone canvas)
   is retired: every fill is a flat solid with its own curated ink.

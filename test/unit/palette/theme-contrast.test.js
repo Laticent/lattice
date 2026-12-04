@@ -41,16 +41,16 @@ describe('theme-contrast', () => {
   test('auditVars flags a failing pair and passes a clean one', () => {
     const clean = {
       bg: '#ffffff', 'bg-alt': '#ffffff', 'text-heading': '#000000',
-      'cat-on-mark': '#ffffff', ...INKS,
+      'on-cat-edge': '#ffffff', ...INKS,
     };
     // add 12 light + 12 deep pairs that all pass, plus the on-canvas ink tier the
     // contract carries since #1457 (the same hue as LABEL TEXT on --bg / --bg-alt)
     for (let i = 1; i <= 12; i++) {
-      clean[`cat-${i}-fill`] = '#f4f4f4';
-      clean[`cat-${i}-mark`] = '#222222';
-      clean[`cat-${i}-ink`] = '#222222';
+      clean[`cat-${i}-pale`] = '#f4f4f4';
+      clean[`cat-${i}-edge`] = '#222222';
+      clean[`cat-${i}-text`] = '#222222';
     }
-    clean['cat-on-fill'] = '#111111';
+    clean['on-cat-pale'] = '#111111';
     const ok = auditVars(clean, { mode: 'light', level: 'gate' });
     assert.ok(ok.ok, JSON.stringify(ok.failures.concat(ok.missing)));
 
@@ -71,15 +71,15 @@ describe('theme-contrast', () => {
     const vars = {
       bg: 'light-dark(#ffffff, #000000)', 'bg-alt': 'light-dark(#ffffff, #000000)',
       'text-heading': 'light-dark(#000000, #050505)',
-      'cat-on-fill': '#000000', 'cat-on-mark': '#ffffff',
+      'on-cat-pale': '#000000', 'on-cat-edge': '#ffffff',
       'text-body': 'light-dark(#333333, #dddddd)',
       'text-secondary': 'light-dark(#5a5a5a, #b4b4b4)',
       'text-muted': 'light-dark(#767676, #949494)',
     };
     for (let i = 1; i <= 12; i++) {
-      vars[`cat-${i}-fill`] = '#f4f4f4';
-      vars[`cat-${i}-mark`] = '#222222';
-      vars[`cat-${i}-ink`] = 'light-dark(#222222, #dddddd)'; // flips with the canvas
+      vars[`cat-${i}-pale`] = '#f4f4f4';
+      vars[`cat-${i}-edge`] = '#222222';
+      vars[`cat-${i}-text`] = 'light-dark(#222222, #dddddd)'; // flips with the canvas
     }
     const both = auditBoth(vars, { level: 'gate' });
     assert.ok(both.light.ok);
@@ -96,9 +96,9 @@ describe('theme-contrast', () => {
   describe('separation rows', () => {
     const withInks = (over = {}) => ({
       bg: '#ffffff', 'bg-alt': '#ffffff', 'text-heading': '#000000',
-      'cat-on-fill': '#111111', 'cat-on-mark': '#ffffff',
+      'on-cat-pale': '#111111', 'on-cat-edge': '#ffffff',
       ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap((i) => [
-        [`cat-${i}-fill`, '#f4f4f4'], [`cat-${i}-mark`, '#222222'], [`cat-${i}-ink`, '#222222'],
+        [`cat-${i}-pale`, '#f4f4f4'], [`cat-${i}-edge`, '#222222'], [`cat-${i}-text`, '#222222'],
       ])),
       ...INKS,
       ...over,
@@ -274,7 +274,7 @@ describe('theme-contrast', () => {
         'text-secondary': 'light-dark(#5a5a5a, #b4b4b4)',
         'text-muted': 'light-dark(#767676, #dddddd)',
         ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) =>
-          [`cat-${i}-ink`, 'light-dark(#222222, #dddddd)'])),
+          [`cat-${i}-text`, 'light-dark(#222222, #dddddd)'])),
       };
       const both = auditBoth(vars);
       assert.equal(both.light.results.find((r) => r.role === 'muted-separation').status, 'pass');
@@ -314,7 +314,7 @@ describe('theme-contrast', () => {
       return map;
     };
 
-    test('a 142-token map of color-mix() does NOT return ok:true', () => {
+    test('a 143-token map of color-mix() does NOT return ok:true', () => {
       const map = allOklch();
       // 107 when the note measured it; 108 since `--seq-500` joined the contract
       // (the sequential ramp's anchor — the base's `var(--accent)` fallback is
@@ -323,19 +323,19 @@ describe('theme-contrast', () => {
       // solved against them, which are on the contract rather than a var()
       // fallback because the ink sits on a SATURATED FILL where --text-body is
       // wrong by construction; 117 since the status solids moved to the base
-      // (five `--chart-state-*` out; `--chart-neutral-mark`, `--info`, `--mute`,
+      // (five `--chart-state-*` out; `--cat-neutral`, `--info`, `--mute`,
       // `--on-mark` in); 121 since the light-face status fills and `--on-warn` joined it; 125 since their vivid set did;
       // 132 since text color took over the kind (`--on-warn` and `--on-warn-vivid` out; `--on-status`, `--info-mark`,
-      // `--mute-mark`, `--info-vivid-mark` and the five `--X-solid-edge` in); 134 since one ink gave the two exceptions
-      // a ring (`--warn-signal-mark`, `--fail-signal-mark`); 133 since the status fills took the one ink
+      // `--mute-mark`, `--info-mark-vivid` and the five `--X-solid-edge` in); 134 since one ink gave the two exceptions
+      // a ring (`--warn-signal`, `--fail-signal`); 133 since the status fills took the one ink
       // (`--on-status` out: it repeated `--on-mark` in every palette); 128 since a status line or text paints its slide
       // ink (the five `--X-solid-edge` out); 118 since Mermaid's colors left the theme for the plugin's own
       // aliases (`--diagram-stroke`/`-line`/`-accent-warm`, the six containment tokens and
       // `--diagram-critical` out; token system 1.0, #3562); 142 since THEME 1.0 required chart slots 9-12 and the two
-      // ramps (`--seq-N`, `--on-seq-N`, `--div-N`, `--on-div-N`; T7). The count is pinned deliberately: it is the
+      // ramps (`--seq-N`, `--on-seq-N`, `--div-N`, `--on-div-N`; T7); 143 since `--on-cat` split from `--on-mark` (T6). The count is pinned deliberately: it is the
       // tripwire for the map silently SHRINKING, which is what would make the
       // "nothing was measured" finding unreproducible.
-      assert.equal(Object.keys(map).length, 142, 'the full contract, as the note measured it');
+      assert.equal(Object.keys(map).length, 143, 'the full contract, as the note measured it');
       for (const level of ['gate', 'full']) {
         const a = auditBoth(map, { level });
         assert.equal(a.ok, false, `${level}: an unreadable palette must not report AA`);

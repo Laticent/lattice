@@ -191,7 +191,7 @@ describe('bless-palette-baselines · the table parser', () => {
     // resolving on graphite, so most of its residue is not residue any more. What remained
     // of carbone was two `policy-recommendation/amend-badge` rows, retired by #2887 (below). Its
     // `kanban/card-code-chip` pair went a different way and was FIXED, not re-frozen —
-    // `--code-inline-fg` inherited `var(--accent)` and the chip is a 10% wash of that same
+    // `--code-inline` inherited `var(--accent)` and the chip is a 10% wash of that same
     // value, so the ink was scored against a ground made from itself at 4.17 on --bg-alt.
     // engineering/decisions/2026-08-25-status-trio-joint-solve-model.md
     // 14 -> 10 (#2887): the four `policy-recommendation` amend/oppose badge rows went stale when a status stance

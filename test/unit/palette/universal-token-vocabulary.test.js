@@ -20,9 +20,9 @@ const { loadPalette } = require('../../helpers/palette');
 // lands; the flip later removes the corresponding old names elsewhere.
 const VOCAB = {
   'phase 1 · categorical': [
-    ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-fill`),
-    ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-mark`),
-    'cat-on-fill', 'cat-on-mark',
+    ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-pale`),
+    ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-edge`),
+    'on-cat-pale', 'on-cat-edge',
   ],
   // Phase 2's diagram names now resolve from the Mermaid plugin's aliases (`--mermaid-*`, #3562);
   // `--diagram-accent-warm` had no reader and was dropped.
@@ -33,7 +33,7 @@ const VOCAB = {
     'mermaid-critical', 'mermaid-critical-mark', 'mermaid-today', 'mermaid-note',
   ],
   'phase 4 · surfaces / scheme': [
-    'surface-inverse',
+    'bg-inverse',
     'scheme-dark-bg', 'scheme-dark-bg-alt', 'scheme-dark-border',
     'scheme-dark-text-heading', 'scheme-dark-text-body', 'scheme-dark-text-display',
   ],

@@ -120,7 +120,7 @@ test('blocked stands off the first category, which a chart also paints as no sta
   assert.deepEqual(run({}), [], 'onyx as shipped');
   const dark = O0['fail-mark'].replace(/^light-dark\(#[0-9A-Fa-f]{6},\s*(#[0-9A-Fa-f]{6})\)$/, '$1');
   const bad = run({ 'fail-mark': `light-dark(#9E001A, ${dark})` });
-  assert.ok(bad.some((b) => /light muted --fail-mark sits .* from --chart-cat1/.test(b)), bad.join(' | '));
+  assert.ok(bad.some((b) => /light muted --fail-mark sits .* from --cat-1/.test(b)), bad.join(' | '));
 });
 
 test('a surface the tool cannot resolve stops it rather than being skipped', () => {

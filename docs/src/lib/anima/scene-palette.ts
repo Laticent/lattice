@@ -40,7 +40,7 @@
 //      concrete: it probes `getComputedStyle` on a span parented to the host, so `var(--text)`
 //      resolved to the host's own text color. A phantom color was WRONG, never invisible.
 //   2. The list is a recommendation, so enforcing it punishes correct scenes. `var(--fail)`,
-//      `var(--chart-cat1)`, `var(--cat-3-ink)` and `var(--code-bg)` are all real engine tokens
+//      `var(--cat-1)`, `var(--cat-3-text)` and `var(--code-bg)` are all real engine tokens
 //      that render correctly and are not on this list. Enforcement turned a correct red part
 //      into flat `#888888`.
 //
@@ -58,17 +58,17 @@ export const SCENE_COLOR_TOKENS = [
   'var(--text-body)',
   'var(--text-muted)',
   'var(--border)',
-  'var(--cat-1-mark)',
-  'var(--cat-2-mark)',
-  'var(--cat-3-mark)',
-  'var(--cat-4-mark)',
-  'var(--cat-5-mark)',
-  'var(--cat-6-mark)',
-  'var(--cat-7-mark)',
-  'var(--cat-8-mark)',
-  'var(--cat-9-mark)',
-  'var(--cat-10-mark)',
-  'var(--cat-11-mark)',
-  'var(--cat-12-mark)',
+  'var(--cat-1-edge)',
+  'var(--cat-2-edge)',
+  'var(--cat-3-edge)',
+  'var(--cat-4-edge)',
+  'var(--cat-5-edge)',
+  'var(--cat-6-edge)',
+  'var(--cat-7-edge)',
+  'var(--cat-8-edge)',
+  'var(--cat-9-edge)',
+  'var(--cat-10-edge)',
+  'var(--cat-11-edge)',
+  'var(--cat-12-edge)',
 ] as const;
 export type SceneColor = (typeof SCENE_COLOR_TOKENS)[number];

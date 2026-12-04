@@ -86,7 +86,7 @@ encodes large alpha-fading gradients toward transparent-black → a muddy gray c
 **Mix toward `var(--fin-canvas)`, never `var(--bg)` directly.** `--fin-canvas` is the
 surface THIS SLIDE paints, and it defaults to `var(--bg)` — so on an ordinary slide the
 two are the same value and nothing changes. They differ on the three inverse bookends
-(`title`, `closing`, a non-`light` `divider`), which paint `--surface-inverse` while
+(`title`, `closing`, a non-`light` `divider`), which paint `--bg-inverse` while
 keeping `color-scheme: light`. A finish written against `var(--bg)` composites a
 light-canvas wash over those dark surfaces and the white display text disappears — a
 `finish:` deck's title slide exported as a nearly blank page (#1656). Using the canvas

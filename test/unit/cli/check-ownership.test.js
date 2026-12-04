@@ -2756,15 +2756,15 @@ describe('check-ownership', () => {
 
     test('catResolve follows light-dark() arms and var() chains to a hex', () => {
       const map = new Map([
-        ['--cat-1-fill', 'light-dark(#bee0e5, #0e5a63)'],
-        ['--cat-on-fill', 'var(--text-heading)'],
+        ['--cat-1-pale', 'light-dark(#bee0e5, #0e5a63)'],
+        ['--on-cat-pale', 'var(--text-heading)'],
         ['--text-heading', 'light-dark(#0E2F33, var(--scheme-dark-text-heading))'],
         ['--scheme-dark-text-heading', '#EFE8D7'],
       ]);
-      assert.equal(catResolve(map, '--cat-1-fill', 'light'), '#bee0e5');
-      assert.equal(catResolve(map, '--cat-1-fill', 'dark'), '#0e5a63');
-      assert.equal(catResolve(map, '--cat-on-fill', 'light'), '#0e2f33'); // through var → light-dark
-      assert.equal(catResolve(map, '--cat-on-fill', 'dark'), '#efe8d7');  // through var → var → hex
+      assert.equal(catResolve(map, '--cat-1-pale', 'light'), '#bee0e5');
+      assert.equal(catResolve(map, '--cat-1-pale', 'dark'), '#0e5a63');
+      assert.equal(catResolve(map, '--on-cat-pale', 'light'), '#0e2f33'); // through var → light-dark
+      assert.equal(catResolve(map, '--on-cat-pale', 'dark'), '#efe8d7');  // through var → var → hex
     });
 
     test('catResolve splits light-dark on the TOP-LEVEL comma, not one nested in an arm', () => {
@@ -2775,7 +2775,7 @@ describe('check-ownership', () => {
       // The light arm is a color-mix() whose own commas sit INSIDE the arm. It must
       // resolve to the real 50/50 oklab blend of #aabbcc and #ddeeff — not to a hex
       // silently harvested from inside the mix (#aabbcc, what the naive split gave),
-      // and no longer to null: since --cat-N-ink the resolver evaluates color-mix().
+      // and no longer to null: since --cat-N-text the resolver evaluates color-mix().
       assert.equal(catResolve(map, '--x', 'light'), '#c3d4e5');
       // dark arm is a plain hex and must resolve correctly despite the commas in the light arm.
       assert.equal(catResolve(map, '--x', 'dark'), '#123456');
@@ -2797,12 +2797,12 @@ describe('check-ownership', () => {
     });
 
     test('the ink gate bites: an undiluted mark used as on-canvas ink is below AA', () => {
-      // The #1263 defect, in miniature — `atelier` light, --cat-4-mark painted raw
+      // The #1263 defect, in miniature — `atelier` light, --cat-4-edge painted raw
       // as `color:` on the `math.theorem` blockquote's --bg-alt. The whole point of
-      // --cat-N-ink is that this pair clears 4.5:1 instead.
+      // --cat-N-text is that this pair clears 4.5:1 instead.
       assert.ok(catContrast('#478400', '#e5e0d2') < CAT_TEXT_FLOOR, 'the raw mark fails AA on --bg-alt');
-      const map = new Map([['--cat-4-ink', 'light-dark(#3C6A1A, #B6D98A)']]);
-      assert.ok(catContrast(catResolve(map, '--cat-4-ink', 'light'), '#e5e0d2') >= CAT_TEXT_FLOOR,
+      const map = new Map([['--cat-4-text', 'light-dark(#3C6A1A, #B6D98A)']]);
+      assert.ok(catContrast(catResolve(map, '--cat-4-text', 'light'), '#e5e0d2') >= CAT_TEXT_FLOOR,
         'the curated ink clears AA on the same surface');
     });
 
@@ -2833,7 +2833,7 @@ describe('check-ownership', () => {
       const { checkCatInkDeclared } = require('../../../tools/check-ownership');
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-ink-declared-'));
       try {
-        const cycle = Array.from({ length: 12 }, (_, i) => `  --cat-${i + 1}-mark: #123456;`).join('\n');
+        const cycle = Array.from({ length: 12 }, (_, i) => `  --cat-${i + 1}-edge: #123456;`).join('\n');
         fs.writeFileSync(path.join(dir, 'noink.css'), `:root{\n${cycle}\n}`);
         const errors = [];
         checkCatInkDeclared(errors, dir);
@@ -2842,7 +2842,7 @@ describe('check-ownership', () => {
         assert.match(errors[0], /missing 12 of its 12 on-canvas ink slots/);
 
         // …and stays silent once the cycle is there.
-        const inks = Array.from({ length: 12 }, (_, i) => `  --cat-${i + 1}-ink: #123456;`).join('\n');
+        const inks = Array.from({ length: 12 }, (_, i) => `  --cat-${i + 1}-text: #123456;`).join('\n');
         fs.writeFileSync(path.join(dir, 'noink.css'), `:root{\n${cycle}\n${inks}\n}`);
         const clean = [];
         checkCatInkDeclared(clean, dir);
@@ -2864,7 +2864,7 @@ describe('check-ownership', () => {
       const oneBad = marks.map((m, i) => (i === 4 ? '#30B030' : m));
       const pairs = catInkCollapsePairs(oneBad, marks);
       assert.equal(pairs.length, 1);
-      assert.match(pairs[0], /--cat-2-ink\/--cat-5-ink/);
+      assert.match(pairs[0], /--cat-2-text\/--cat-5-text/);
       // Inks that simply ARE the marks are never a collapse.
       assert.deepEqual(catInkCollapsePairs(marks, marks), []);
       // And an inherited near-tie is exempt: concrete dark ships two marks ~2/255
@@ -2878,21 +2878,21 @@ describe('check-ownership', () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-ink-fallback-'));
       try {
         const at = path.join(dir, 'x.styles.css');
-        fs.writeFileSync(at, 'a { color: var(--cat-3-ink); }');
+        fs.writeFileSync(at, 'a { color: var(--cat-3-text); }');
         const bare = [];
         checkCatInkFallback(bare, dir);
         assert.equal(bare.length, 1, 'a bare read must be flagged');
         assert.match(bare[0], /x\.styles\.css:1/);
 
         // The slot numbers have to agree — this typo would paint category 3 in 7's hue.
-        fs.writeFileSync(at, 'a { color: var(--cat-3-ink, var(--cat-7-mark)); }');
+        fs.writeFileSync(at, 'a { color: var(--cat-3-text, var(--cat-7-edge)); }');
         const mismatched = [];
         checkCatInkFallback(mismatched, dir);
         assert.equal(mismatched.length, 1, 'a mismatched slot number must be flagged');
 
         // The correct spelling passes, including a deeper nested fallback.
-        fs.writeFileSync(at, 'a { color: var(--cat-3-ink, var(--cat-3-mark)); }\n' +
-                             'b { color: var(--cat-4-ink, var(--cat-4-mark, var(--accent))); }');
+        fs.writeFileSync(at, 'a { color: var(--cat-3-text, var(--cat-3-edge)); }\n' +
+                             'b { color: var(--cat-4-text, var(--cat-4-edge, var(--accent))); }');
         const clean = [];
         checkCatInkFallback(clean, dir);
         assert.deepEqual(clean, []);
@@ -3316,7 +3316,7 @@ describe('no-safe-default token gate (#1457)', () => {
 
   test('exit 2 — giving every read a var() fallback silences it', () => {
     // A read WITH a fallback never enters `bareReads` at all; that is the mechanism
-    // by which --cat-N-ink (no :root default anywhere, gated by checkCatInkFallback)
+    // by which --cat-N-text (no :root default anywhere, gated by checkCatInkFallback)
     // is correctly absent from this gate's findings.
     assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: new Map([['bg', cssRead('lib/x.css:2')]]) })), []);
   });
@@ -3360,7 +3360,7 @@ describe('no-safe-default token gate (#1457)', () => {
     );
   });
 
-  // A fallback is only as safe as what it RESOLVES to. `var(--x, var(--cat-1-fill))`
+  // A fallback is only as safe as what it RESOLVES to. `var(--x, var(--cat-1-pale))`
   // is safe because the chain lands on a contract token; `var(--x, )` and
   // `var(--x, var(--never-declared))` are both invalid at computed-value time.
   test('a fallback CHAIN is rescued only when it lands on something that resolves', () => {
@@ -3377,7 +3377,7 @@ describe('no-safe-default token gate (#1457)', () => {
   //
   // Exit 2 (give the read a var() fallback) is HARD-RULE-#3-legal, costs ten seconds, and
   // permanently removes the token from the gate's view. That is the exact construction
-  // that produced the defect the gate exists to prevent: --cat-N-ink had a fallback at
+  // that produced the defect the gate exists to prevent: --cat-N-text had a fallback at
   // every read and was STILL missing from the generator for a year. These pin the ledger
   // that makes taking the exit a recorded decision — and, like every allowlist in this
   // file, that it fails on a STALE entry as well as an unlisted one.
@@ -3418,17 +3418,17 @@ describe('no-safe-default token gate (#1457)', () => {
       // The finding that made this arm exist: re-point one read at a different-contract
       // token and every OTHER arm stays green — the chain still resolves, the token is
       // still fallback-only, the sanction is still live — while the recorded justification
-      // silently becomes false. That is the --cat-N-ink construction.
+      // silently becomes false. That is the --cat-N-text construction.
       const { checkNoSafeDefaultTokens, SANCTIONED_FALLBACK_READS } = require('../../../tools/check-ownership');
       const entry = SANCTIONED_FALLBACK_READS.find((e) => e.token === 'cat-1-texture');
       assert.ok(entry, 'expected a --cat-1-texture sanction to mutate');
       const real = entry.fallback;
-      entry.fallback = 'cat-1-mark';
+      entry.fallback = 'cat-1-edge';
       try {
         const errors = [];
         checkNoSafeDefaultTokens(errors);
         assert.ok(
-          errors.some((e) => /falls back to --cat-1-mark, but/.test(e)),
+          errors.some((e) => /falls back to --cat-1-edge, but/.test(e)),
           `a sanction naming the wrong fallback must fail; got: ${errors.join(' | ') || '(no errors)'}`,
         );
       } finally {
@@ -3437,10 +3437,10 @@ describe('no-safe-default token gate (#1457)', () => {
     });
 
     // The evasion the red team found: `bareVarReads` used to SKIP any chain bottoming out in
-    // a literal, so `var(--cat-1-texture, var(--cat-1-mark, transparent))` re-pointed the read
+    // a literal, so `var(--cat-1-texture, var(--cat-1-edge, transparent))` re-pointed the read
     // at a different-contract token and every arm stayed green — while the committed
     // justification, which says it lands on the same-role fill and NOT on a mark, went false.
-    // That is the --cat-N-ink construction, inside the change built to surface it. And it is
+    // That is the --cat-N-text construction, inside the change built to surface it. And it is
     // the form `checkNoSafeDefaultTokens`'s own remediation text recommends.
     test('a literal-TAILED fallback chain is still compared against the sanction', () => {
       const litRead = (where, chain) => [{ where, kind: 'css', rootRead: false, chain, endsLiteral: true }];
@@ -3459,7 +3459,7 @@ describe('no-safe-default token gate (#1457)', () => {
 
     // The line between the two literal-terminated shapes. `var(--x, var(--y, transparent))`
     // HOPS THROUGH a token, and that hop is what can silently drift onto a different
-    // contract — the --cat-N-ink defect. `var(--x, color-mix(… var(--text-heading)))` has no
+    // contract — the --cat-N-text defect. `var(--x, color-mix(… var(--text-heading)))` has no
     // hop: the fallback is the value, written at the read, with no second token to drift
     // onto. Requiring a ledger row for the second would tax the safest form of the pattern.
     // Live example of the second: --chart-catN-ink (chart-family.styles.css).
@@ -3592,7 +3592,7 @@ describe('no-safe-default token gate (#1457)', () => {
     const { diagramThemeTokens } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
     const tokens = diagramThemeTokens();
     assert.ok(tokens.includes('mermaid-container'), 'the map must still read the containment fill');
-    assert.ok(tokens.includes('cat-1-mark'), 'and a joinVars-only token must be present');
+    assert.ok(tokens.includes('cat-1-edge'), 'and a joinVars-only token must be present');
     const reads = mermaidMapTokenReads(['mermaid-container'], 'map.js');
     assert.deepEqual([...reads.keys()], ['mermaid-container']);
     assert.equal(reads.get('mermaid-container')[0].kind, 'map');

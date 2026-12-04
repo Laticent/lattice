@@ -40,7 +40,7 @@ function deckCss() {
 }
 
 // THEME 1.0's conformance case for escaped property names is a hostile input, not a shipped sheet: the old walk drops a
-// declaration whose name is escaped (`--chart-cat\31`), and CSS keeps it. It is read the new way, pinned below.
+// declaration whose name is escaped (`--cat-\31`), and CSS keeps it. It is read the new way, pinned below.
 const ESCAPED_NAME_CASE = 'spec/conformance/theme/escaped-name.css';
 
 test('the two read every shipped sheet the same', () => {
@@ -58,9 +58,9 @@ test('the two read every shipped sheet the same', () => {
 test('an escaped custom property name is copied, as CSS reads it', () => {
   const css = fs.readFileSync(path.join(ROOT, ESCAPED_NAME_CASE), 'utf8');
   const copy = rootTokenCopy(css);
-  assert.match(copy, /--chart-cat\\31:/);
-  assert.match(copy, /--chart-cat1\\32:/);
-  assert.doesNotMatch(legacy.tokenCopy(css), /--chart-cat\\31:/, 'the old walk drops it; this case is why it is exempt');
+  assert.match(copy, /--cat-\\31:/);
+  assert.match(copy, /--cat-1\\32:/);
+  assert.doesNotMatch(legacy.tokenCopy(css), /--cat-\\31:/, 'the old walk drops it; this case is why it is exempt');
 });
 
 // No shipped deck's own CSS sets a `:root` custom property today (measured: every block's copy is ''), so this pins the

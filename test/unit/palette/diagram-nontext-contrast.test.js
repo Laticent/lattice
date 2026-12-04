@@ -181,7 +181,7 @@ describe('baked diagram graphics clear the 3:1 non-text floor', () => {
           `${failures.join('\n  ')}\n` +
           'A Mermaid SVG bakes its colors, so no CSS can rescue this after the fact. Either the key is ' +
           'fed from the wrong tier in lib/plugins/mermaid/shared/mermaid-theme-map.js — a stroke drawn on the CANVAS wants ' +
-          'a canvas-curated token, one drawn on a categorical FILL wants --cat-on-fill — or the palette ' +
+          'a canvas-curated token, one drawn on a categorical FILL wants --on-cat-pale — or the palette ' +
           'needs to curate the token so it clears both of its canvases.');
       });
     }

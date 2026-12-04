@@ -135,7 +135,7 @@ describe('chart-family.styles.generated.css', () => {
     assert.ok(rules.length >= 1, 'a critical band fill');
     for (const body of rules) {
       if (!/--risk-critical-shade-keep, 82%\)/.test(body)) continue;
-      assert.match(body, /light-dark\(color-mix\(in oklab, var\(--fail-vivid-mark\) var\(--risk-critical-shade-keep, 82%\), var\(--status-shade-mark\)\), color-mix\(in oklab, var\(--fail-vivid-mark\) var\(--risk-critical-keep, 82%\), var\(--bg\)\)\)/);
+      assert.match(body, /light-dark\(color-mix\(in oklab, var\(--fail-mark-vivid\) var\(--risk-critical-shade-keep, 82%\), var\(--status-shade-mark\)\), color-mix\(in oklab, var\(--fail-mark-vivid\) var\(--risk-critical-keep, 82%\), var\(--bg\)\)\)/);
     }
   });
 
@@ -285,7 +285,7 @@ describe('chart-family.styles.generated.css', () => {
     assert.equal(t['--finish-base'], 'var(--bg)', 'unguarded, the light base is the canvas');
     assert.equal(t['--finish-base-d'], 'var(--bg)');
     assert.match(css, /@supports \(color: color\(from light-dark\(red, red\)[^{]*\{\nsection\.chart-finish-tone,\nfigure\.chart-finish-tone,\n:is\(section, figure\)\.chart-finish-tone \.chart-frame \{\n {2}--finish-base: oklab\(from var\(--finish-one\) /);
-    assert.doesNotMatch(css, /--cat-1-fill/, 'the tone base comes from the tone hue, never the palette slot fill');
+    assert.doesNotMatch(css, /--cat-1-pale/, 'the tone base comes from the tone hue, never the palette slot fill');
   });
 
   test('tone gives journey personas eight distinct, spaced ladder steps', () => {
@@ -703,7 +703,7 @@ describe('chart-family.styles.generated.css', () => {
   // A roadmap's phase color (column, lane, horizon card) is a container color that its pill,
   // stripe and card rule all read. Under tone it joins the one hue, scoped to the roadmap so no
   // other table on the slide moves, and the pill picks its ink from its new ground: its shipped
-  // `--cat-on-mark` read 1.54:1 on the one hue on the a11y themes' dark faces.
+  // `--on-cat-edge` read 1.54:1 on the one hue on the a11y themes' dark faces.
   test('a roadmap phase is re-pointed under tone, and its pill picks its own ink', () => {
     const head = 'section.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card))';
     const at = css.indexOf(head);

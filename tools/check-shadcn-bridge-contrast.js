@@ -119,13 +119,13 @@ function main() {
 			['text-secondary on card', t('--text-secondary'), t('--bg-alt'), AA, false],
 			['text-label on canvas', t('--text-label'), t('--bg'), AA, false],
 			['text-label on card', t('--text-label'), t('--bg-alt'), AA, false],
-			// Docs Card icon tiles: the category chip (lattice.css) — glyph --cat-on-fill on the fill, rim the mark.
+			// Docs Card icon tiles: the category chip (lattice.css) — glyph --on-cat-pale on the fill, rim the mark.
 			...Array.from({ length: 12 }, (_, i) => [
 				// AA, not 3:1: the contract promises text-grade ink on a fill, and the docs say so.
-				`card tile glyph (cat-on-fill/cat-${i + 1}-fill)`, t('--cat-on-fill'), t(`--cat-${i + 1}-fill`), AA, false,
+				`card tile glyph (on-cat-pale/cat-${i + 1}-pale)`, t('--on-cat-pale'), t(`--cat-${i + 1}-pale`), AA, false,
 			]),
 			...Array.from({ length: 12 }, (_, i) => [
-				`card tile rim (cat-${i + 1}-mark/bg)`, t(`--cat-${i + 1}-mark`), t('--bg'), AA_GRAPHIC, false,
+				`card tile rim (cat-${i + 1}-edge/bg)`, t(`--cat-${i + 1}-edge`), t('--bg'), AA_GRAPHIC, false,
 			]),
 			['card body (body/bg-alt)', t('--text-body'), t('--bg-alt'), AA, false],
 			['muted caption (muted/bg-alt)', t('--text-muted'), t('--bg-alt'), AA_SECONDARY, true],

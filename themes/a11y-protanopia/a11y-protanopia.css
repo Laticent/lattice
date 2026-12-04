@@ -46,12 +46,13 @@
   --pass-mark: light-dark(#1B4268, #9EBEE0);
   --warn-mark: light-dark(#764F00, #FEB42E);
   --fail-mark: light-dark(#7C000F, #FF847C);
-  --warn-signal-mark: light-dark(#E79F00, #8A5D00);
-  --fail-signal-mark: light-dark(#E45C57, #A31B22);
+  --warn-signal: light-dark(#E79F00, #8A5D00);
+  --fail-signal: light-dark(#E45C57, #A31B22);
   --info-mark: light-dark(#125E82, #68ADD4);
   --mute-mark: light-dark(#544F54, #B5AEB5);
   --on-mark: light-dark(#FFFFFF, #1A1A1A);
-  --chart-neutral-mark: light-dark(#575757, #A5A5A5);
+  --on-cat: light-dark(#FFFFFF, #1A1A1A);
+  --cat-neutral: light-dark(#575757, #A5A5A5);
 
   /* ── Syntax colors for the SLIDE's code panel (#1715) ─────────────────────
    * Until now this palette declared NONE, so a11y-base's import of onyx handed
@@ -81,7 +82,7 @@
    * 0.0643) — both are quiet by design and that pair is checkSyntaxContrast's to police.
    *
    * THE PANEL IS AN INVERTED SURFACE, which decides the seeds. --code-bg
-   * resolves to --surface-inverse (#000000, inherited from onyx) while this
+   * resolves to --bg-inverse (#000000, inherited from onyx) while this
    * palette forces color-scheme:light — so these are built from the DARK side of
    * its curated status pair, not the light side the rest of the palette renders.
    * The light-mode --pass (#004982 on deuteranopia) would be 1.5:1 here.

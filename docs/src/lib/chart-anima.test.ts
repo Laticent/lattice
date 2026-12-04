@@ -65,12 +65,12 @@ describe('chartToScene', () => {
   });
 
   it('highlights a flagged mark: an inline emphasis stroke + a highlight verb', () => {
-    const out = chartToScene(FUNNEL, { highlightMarks: [0], highlightColor: 'var(--cat-3-mark)' });
+    const out = chartToScene(FUNNEL, { highlightMarks: [0], highlightColor: 'var(--cat-3-edge)' });
     const bar0 = out?.scene.elements.find((e) => e.id === 'bar-0');
     expect(bar0?.motion?.some((m) => m.verb === 'highlight')).toBe(true);
     // the inline stroke override is baked into the asset (wins over the chart's CSS stroke)
     expect(out?.asset).toContain('id="bar-0"');
-    expect(out?.asset).toMatch(/stroke:\s*var\(--cat-3-mark\)/);
+    expect(out?.asset).toMatch(/stroke:\s*var\(--cat-3-edge\)/);
     // a non-highlighted band gets NO highlight verb
     const bar1 = out?.scene.elements.find((e) => e.id === 'bar-1');
     expect(bar1?.motion?.some((m) => m.verb === 'highlight')).toBe(false);

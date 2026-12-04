@@ -134,8 +134,8 @@ function isSingle(v: unknown): boolean {
 // THE DATA-VIZ BAND — the categorical colors charts + Mermaid cycle through,
 // hue-rotated off the accent and AA-repaired. Surfaced as click-to-select strips
 // in the token tree; edited in the inspector. (#G3b)
-const SERIES_TOKENS = Array.from({ length: 8 }, (_, i) => `chart-cat${i + 1}`);
-const CAT_TOKENS = Array.from({ length: 12 }, (_, i) => i + 1); // → cat-N-fill / cat-N-mark
+const SERIES_TOKENS = Array.from({ length: 8 }, (_, i) => `cat-${i + 1}`);
+const CAT_TOKENS = Array.from({ length: 12 }, (_, i) => i + 1); // → cat-N-pale / cat-N-edge
 const DIAGRAM_TOKENS: { token: string; label: string }[] = [
 	{ token: 'info', label: 'Status · info' },
 	{ token: 'mute', label: 'Status · muted' },
@@ -143,17 +143,18 @@ const DIAGRAM_TOKENS: { token: string; label: string }[] = [
 	{ token: 'warn-mark', label: 'Status fill · warn' },
 	{ token: 'fail-mark', label: 'Status fill · fail' },
 	{ token: 'info-mark', label: 'Status fill · info' },
-	{ token: 'warn-vivid-mark', label: 'Status fill · warn (vivid)' },
-	{ token: 'on-mark', label: 'Ink on a fill' },
+	{ token: 'warn-mark-vivid', label: 'Status fill · warn (vivid)' },
+	{ token: 'on-mark', label: 'Ink on a status fill' },
+	{ token: 'on-cat', label: 'Ink on a category fill' },
 ];
 // Friendly label for any band token (the inspector's caption).
 function bandLabel(token: string): string {
-	const s = token.match(/^chart-cat(\d+)$/);
+	const s = token.match(/^cat-(\d+)$/);
 	if (s) return `Series ${s[1]}`;
-	const cf = token.match(/^cat-(\d+)-fill$/);
-	if (cf) return `Categorical ${cf[1]} · fill`;
-	const cm = token.match(/^cat-(\d+)-mark$/);
-	if (cm) return `Categorical ${cm[1]} · mark`;
+	const cf = token.match(/^cat-(\d+)-pale$/);
+	if (cf) return `Categorical ${cf[1]} · pale`;
+	const cm = token.match(/^cat-(\d+)-edge$/);
+	if (cm) return `Categorical ${cm[1]} · edge`;
 	return DIAGRAM_TOKENS.find((d) => d.token === token)?.label ?? token;
 }
 
@@ -1561,10 +1562,10 @@ function BandStrips({ map, overrides, mode, selId, onPick }: { map: Record<strin
 				{SERIES_TOKENS.map((t) => <BandChip key={t} token={t} color={repr(t)} selected={selId === t} overridden={overrides[t] != null} onPick={onPick} />)}
 			</StripRow>
 			<StripRow label="Cat · fill">
-				{CAT_TOKENS.map((i) => { const t = `cat-${i}-fill`; return <BandChip key={t} token={t} color={repr(t)} selected={selId === t} overridden={overrides[t] != null} onPick={onPick} />; })}
+				{CAT_TOKENS.map((i) => { const t = `cat-${i}-pale`; return <BandChip key={t} token={t} color={repr(t)} selected={selId === t} overridden={overrides[t] != null} onPick={onPick} />; })}
 			</StripRow>
 			<StripRow label="Cat · mark">
-				{CAT_TOKENS.map((i) => { const t = `cat-${i}-mark`; return <BandChip key={t} token={t} color={repr(t)} selected={selId === t} overridden={overrides[t] != null} onPick={onPick} />; })}
+				{CAT_TOKENS.map((i) => { const t = `cat-${i}-edge`; return <BandChip key={t} token={t} color={repr(t)} selected={selId === t} overridden={overrides[t] != null} onPick={onPick} />; })}
 			</StripRow>
 			<StripRow label="Diagram">
 				{DIAGRAM_TOKENS.map((d) => <BandChip key={d.token} token={d.token} color={repr(d.token)} selected={selId === d.token} overridden={overrides[d.token] != null} onPick={onPick} />)}

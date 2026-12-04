@@ -10,7 +10,7 @@
  * class), so nothing leaks page-wide. A guard test asserts preflight stays off.
  *
  * THEMING — ONE source of palette truth. The Lattice tokens
- * (--bg / --accent / --text-* / --chart-cat* on <html>, switched by
+ * (--bg / --accent / --text-* / --cat-* on <html>, switched by
  * data-palette + data-mode, generated from themes/*.css) drive everything.
  * shadcn's semantic color utilities are mapped onto those tokens below
  * (@theme inline), so switching palette or mode re-themes every shadcn
@@ -85,7 +85,7 @@
 	 * is the filled pill each theme curates (2026-11-16-status-triplets.md). Every palette ships both,
 	 * per mode; the site invents no red of its own. */
 	/* The engine's on-dark ink (generated from lib/base/base.tokens.css), for text on a dark panel. */
-	--color-on-dark: var(--on-dark-primary);
+	--color-on-dark: var(--on-bg-inverse);
 
 	--color-destructive: var(--fail);
 	--color-destructive-mark: var(--fail-mark);
@@ -96,11 +96,11 @@
 	--color-ring: var(--accent);
 
 	/* Charts reuse the palette's own 8 curated categorical hues. */
-	--color-chart-1: var(--chart-cat1);
-	--color-chart-2: var(--chart-cat2);
-	--color-chart-3: var(--chart-cat3);
-	--color-chart-4: var(--chart-cat4);
-	--color-chart-5: var(--chart-cat5);
+	--color-chart-1: var(--cat-1);
+	--color-chart-2: var(--cat-2);
+	--color-chart-3: var(--cat-3);
+	--color-chart-4: var(--cat-4);
+	--color-chart-5: var(--cat-5);
 
 	--color-sidebar: var(--bg-alt);
 	--color-sidebar-foreground: var(--text-body);

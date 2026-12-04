@@ -88,7 +88,7 @@ section h5 + p:has(> code:only-child):not(:where([data-prose])) > code {
  * slip the deck lint already flags; it should not also silently erase the label. */
 section.title   :is(h1, h2) + p:has(> code:only-child):not(:where([data-prose])),
 section.divider :is(h1, h2) + p:has(> code:only-child):not(:where([data-prose])),
-section.closing :is(h1, h2) + p:has(> code:only-child):not(:where([data-prose])) { color: var(--on-dark-secondary); }
+section.closing :is(h1, h2) + p:has(> code:only-child):not(:where([data-prose])) { color: var(--on-bg-inverse-secondary); }
 /* divider.light is the bright-canvas variant (former subtopic) — the dark-canvas
  * eyebrow color above would render near-invisible on it, so reset to the
  * standard muted ink and center it. */
@@ -97,7 +97,7 @@ section.divider.light h2 + p:has(> code:only-child):not(:where([data-prose])) { 
 /* .dark modifier: the subtitle uses --text-secondary, a light-dark() pair, and
  * section.dark flips color-scheme:dark — so it resolves to its dark-canvas value
  * automatically. No extra rule needed. (The bookends above hardcode
- * --on-dark-secondary because they paint a dark bg WITHOUT flipping
+ * --on-bg-inverse-secondary because they paint a dark bg WITHOUT flipping
  * color-scheme; see engineering/decisions/2026-06-05-token-structure-audit.md.) */
 
 /* ── Bookend tables — the same on-dark binding, for the universal treatment ──
@@ -105,7 +105,7 @@ section.divider.light h2 + p:has(> code:only-child):not(:where([data-prose])) { 
  * treatment, and it names the LIGHT-canvas inks (--text-body, --text-label) the
  * way the rest of the base layer does. On the three dark bookends that is the
  * exact failure the block above exists to prevent. (HISTORICAL: these bookends used to
- * paint --surface-inverse WITHOUT flipping color-scheme, so an element whose ink was not
+ * paint --bg-inverse WITHOUT flipping color-scheme, so an element whose ink was not
  * named explicitly inherited light-canvas ink onto a dark panel. They now declare
  * `color-scheme: dark` — see the re-assertion block further down — which fixes the general
  * case. This binding is kept because it names the ink explicitly, which is clearer at the
@@ -123,8 +123,8 @@ section.divider.light h2 + p:has(> code:only-child):not(:where([data-prose])) { 
  * component styling its own table. Written with `:is()` rather than a class
  * chained onto `section`, which is the form checkUniversalTableGuard reads as a
  * claim; see that gate's coverage boundary. */
-section:is(.title, .divider:not(.light), .closing) > table thead th { color: var(--on-dark-secondary); }
-section:is(.title, .divider:not(.light), .closing) > table td { color: var(--on-dark-primary); }
+section:is(.title, .divider:not(.light), .closing) > table thead th { color: var(--on-bg-inverse-secondary); }
+section:is(.title, .divider:not(.light), .closing) > table td { color: var(--on-bg-inverse); }
 
 
 /* ── EYEBROW (inline-code paragraph) ─────────────────────────────────────────
@@ -193,7 +193,7 @@ section p:has(> code:only-child):not(:where([data-prose])):has(+ pre) > code {
 section.title   p:has(> code:only-child):not(:where([data-prose])):has(+ h1) > code,
 section.title   p:has(> code:only-child):not(:where([data-prose])):has(+ h2) > code,
 section.divider p:has(> code:only-child):not(:where([data-prose])):has(+ h1) > code,
-section.divider p:has(> code:only-child):not(:where([data-prose])):has(+ h2) > code { color: var(--on-dark-secondary); }
+section.divider p:has(> code:only-child):not(:where([data-prose])):has(+ h2) > code { color: var(--on-bg-inverse-secondary); }
 /* A bookend's eyebrow scales with its heading (rule 7: half the heading), so it is not stranded
  * at label size above display type. title and closing say the same in their own after-heading
  * eyebrow rules; divider.light is a content-size heading and keeps the content size. */
@@ -206,8 +206,8 @@ section.divider:not(.light) p:has(> code:only-child):not(:where([data-prose])):h
 /* divider.light bright-canvas variant — reset eyebrow ink off the dark-canvas color. */
 section.divider.light p:has(> code:only-child):not(:where([data-prose])):has(+ h1) > code,
 section.divider.light p:has(> code:only-child):not(:where([data-prose])):has(+ h2) > code { color: var(--text-secondary); }
-/* `closing` takes --on-dark-secondary, exactly like `title` and `divider` above.
- * It used to name --on-dark-ghost, the documented "very muted decorative chrome"
+/* `closing` takes --on-bg-inverse-secondary, exactly like `title` and `divider` above.
+ * It used to name --on-bg-inverse-ghost, the documented "very muted decorative chrome"
  * rung, for a real content label: measured 2.49:1 on indaco and 2.67–2.91:1 on
  * every other palette — a sub-AA eyebrow in all 14, and the dimmest text on the
  * slide. A wrong rung, not a wrong value; the sibling bookends already inked the
@@ -220,7 +220,7 @@ section.divider.light p:has(> code:only-child):not(:where([data-prose])):has(+ h
  * draft did.
  * See engineering/decisions/2026-08-11-on-dark-ink-tiers.md. */
 section.closing p:has(> code:only-child):not(:where([data-prose])):has(+ h1) > code,
-section.closing p:has(> code:only-child):not(:where([data-prose])):has(+ h2) > code { color: var(--on-dark-secondary); }
+section.closing p:has(> code:only-child):not(:where([data-prose])):has(+ h2) > code { color: var(--on-bg-inverse-secondary); }
 /* Dark modifier (any layout + dark class) */
 /* THE EYEBROW'S INK FOLLOWS THE RESOLVED GROUND, not the `.dark` class. (#2158)
  *
@@ -246,7 +246,7 @@ section.dark:where(:not(.light):not(.color-light), .title, .closing) p:has(> cod
 section.dark:where(:not(.light):not(.color-light), .title, .closing) p:has(> code:only-child):not(:where([data-prose])):has(+ h5) > code,
 section.dark:where(:not(.light):not(.color-light), .title, .closing) p:has(> code:only-child):not(:where([data-prose])):has(+ ul) > code,
 section.dark:where(:not(.light):not(.color-light), .title, .closing) p:has(> code:only-child):not(:where([data-prose])):has(+ ol) > code,
-section.dark:where(:not(.light):not(.color-light), .title, .closing) p:has(> code:only-child):not(:where([data-prose])):has(+ pre) > code { color: var(--on-dark-secondary); }
+section.dark:where(:not(.light):not(.color-light), .title, .closing) p:has(> code:only-child):not(:where([data-prose])):has(+ pre) > code { color: var(--on-bg-inverse-secondary); }
 
 
 /* ── KEY INSIGHT ──────────────────────────────────────────────
@@ -1017,7 +1017,7 @@ section.print {
   color-scheme: light;              /* pin so any light-dark() input resolves predictably */
   --bg: var(--print-bg);
   --bg-alt: var(--print-bg-alt);
-  --surface-inverse: var(--print-surface-inverse);
+  --bg-inverse: var(--print-bg-inverse);
   --border: var(--print-border);
   --text-display: var(--print-text-display);
   --text-heading: var(--print-text-heading);
@@ -1040,36 +1040,36 @@ section.print {
   --accent-soft-body: var(--print-text-body);
   /* Bookends (title/divider/closing) flip from dark flood to light framed panel,
    * so their white-based on-dark ink tier must invert to dark ink too. */
-  --on-dark-primary: var(--print-text-heading);
-  --on-dark-secondary: var(--print-text-secondary);
-  --on-dark-ghost: var(--print-text-muted);
-  --on-dark-watermark: color-mix(in srgb, black 10%, transparent);
+  --on-bg-inverse: var(--print-text-heading);
+  --on-bg-inverse-secondary: var(--print-text-secondary);
+  --on-bg-inverse-ghost: var(--print-text-muted);
+  --on-bg-inverse-watermark: color-mix(in srgb, black 10%, transparent);
   --pass: var(--print-pass);
   --warn: var(--print-warn);
   --fail: var(--print-fail);
-  --cat-1-fill: var(--print-cat-1-fill);   --cat-2-fill: var(--print-cat-2-fill);
-  --cat-3-fill: var(--print-cat-3-fill);   --cat-4-fill: var(--print-cat-4-fill);
-  --cat-5-fill: var(--print-cat-5-fill);   --cat-6-fill: var(--print-cat-6-fill);
-  --cat-7-fill: var(--print-cat-7-fill);   --cat-8-fill: var(--print-cat-8-fill);
-  --cat-9-fill: var(--print-cat-9-fill);   --cat-10-fill: var(--print-cat-10-fill);
-  --cat-11-fill: var(--print-cat-11-fill); --cat-12-fill: var(--print-cat-12-fill);
-  --cat-on-fill: var(--print-cat-on-fill);
-  --cat-1-mark: var(--print-cat-1-mark);   --cat-2-mark: var(--print-cat-2-mark);
-  --cat-3-mark: var(--print-cat-3-mark);   --cat-4-mark: var(--print-cat-4-mark);
-  --cat-5-mark: var(--print-cat-5-mark);   --cat-6-mark: var(--print-cat-6-mark);
-  --cat-7-mark: var(--print-cat-7-mark);   --cat-8-mark: var(--print-cat-8-mark);
-  --cat-9-mark: var(--print-cat-9-mark);   --cat-10-mark: var(--print-cat-10-mark);
-  --cat-11-mark: var(--print-cat-11-mark); --cat-12-mark: var(--print-cat-12-mark);
-  --cat-on-mark: var(--print-cat-on-mark);
+  --cat-1-pale: var(--print-cat-1-pale);   --cat-2-pale: var(--print-cat-2-pale);
+  --cat-3-pale: var(--print-cat-3-pale);   --cat-4-pale: var(--print-cat-4-pale);
+  --cat-5-pale: var(--print-cat-5-pale);   --cat-6-pale: var(--print-cat-6-pale);
+  --cat-7-pale: var(--print-cat-7-pale);   --cat-8-pale: var(--print-cat-8-pale);
+  --cat-9-pale: var(--print-cat-9-pale);   --cat-10-pale: var(--print-cat-10-pale);
+  --cat-11-pale: var(--print-cat-11-pale); --cat-12-pale: var(--print-cat-12-pale);
+  --on-cat-pale: var(--print-on-cat-pale);
+  --cat-1-edge: var(--print-cat-1-edge);   --cat-2-edge: var(--print-cat-2-edge);
+  --cat-3-edge: var(--print-cat-3-edge);   --cat-4-edge: var(--print-cat-4-edge);
+  --cat-5-edge: var(--print-cat-5-edge);   --cat-6-edge: var(--print-cat-6-edge);
+  --cat-7-edge: var(--print-cat-7-edge);   --cat-8-edge: var(--print-cat-8-edge);
+  --cat-9-edge: var(--print-cat-9-edge);   --cat-10-edge: var(--print-cat-10-edge);
+  --cat-11-edge: var(--print-cat-11-edge); --cat-12-edge: var(--print-cat-12-edge);
+  --on-cat-edge: var(--print-on-cat-edge);
   /* The on-canvas categorical ink follows the band too — it is a real per-theme
    * token now, so it needs the same remap fill and mark get. Without it a printed
    * slide showed a gray rule beside a full-hue theme label. */
-  --cat-1-ink: var(--print-cat-1-ink);     --cat-2-ink: var(--print-cat-2-ink);
-  --cat-3-ink: var(--print-cat-3-ink);     --cat-4-ink: var(--print-cat-4-ink);
-  --cat-5-ink: var(--print-cat-5-ink);     --cat-6-ink: var(--print-cat-6-ink);
-  --cat-7-ink: var(--print-cat-7-ink);     --cat-8-ink: var(--print-cat-8-ink);
-  --cat-9-ink: var(--print-cat-9-ink);     --cat-10-ink: var(--print-cat-10-ink);
-  --cat-11-ink: var(--print-cat-11-ink);   --cat-12-ink: var(--print-cat-12-ink);
+  --cat-1-text: var(--print-cat-1-text);     --cat-2-text: var(--print-cat-2-text);
+  --cat-3-text: var(--print-cat-3-text);     --cat-4-text: var(--print-cat-4-text);
+  --cat-5-text: var(--print-cat-5-text);     --cat-6-text: var(--print-cat-6-text);
+  --cat-7-text: var(--print-cat-7-text);     --cat-8-text: var(--print-cat-8-text);
+  --cat-9-text: var(--print-cat-9-text);     --cat-10-text: var(--print-cat-10-text);
+  --cat-11-text: var(--print-cat-11-text);   --cat-12-text: var(--print-cat-12-text);
   --mermaid-stroke: var(--print-mermaid-stroke);
   --mermaid-line: var(--print-mermaid-line);
   --mermaid-active: var(--print-mermaid-active);
@@ -1086,19 +1086,19 @@ section.print {
   --mermaid-subcontainer-edge: var(--print-mermaid-subcontainer-edge);
   --mermaid-on-container: var(--print-mermaid-on-container);
   --mermaid-on-subcontainer: var(--print-mermaid-on-subcontainer);
-  /* Chart series ride the theme's --chart-catN source (the .chart-frame hues
-   * derive from it via var(--chart-catN)), so remap the source to gray here. */
-  --chart-cat1: var(--print-chart-1); --chart-cat2: var(--print-chart-2);
-  --chart-cat3: var(--print-chart-3); --chart-cat4: var(--print-chart-4);
-  --chart-cat5: var(--print-chart-5); --chart-cat6: var(--print-chart-6);
-  --chart-cat7: var(--print-chart-7); --chart-cat8: var(--print-chart-8);
-  --chart-cat9: var(--print-chart-9); --chart-cat10: var(--print-chart-10);
-  --chart-cat11: var(--print-chart-11); --chart-cat12: var(--print-chart-12);
+  /* Chart series ride the theme's --cat-N source (the .chart-frame hues
+   * derive from it via var(--cat-N)), so remap the source to gray here. */
+  --cat-1: var(--print-chart-1); --cat-2: var(--print-chart-2);
+  --cat-3: var(--print-chart-3); --cat-4: var(--print-chart-4);
+  --cat-5: var(--print-chart-5); --cat-6: var(--print-chart-6);
+  --cat-7: var(--print-chart-7); --cat-8: var(--print-chart-8);
+  --cat-9: var(--print-chart-9); --cat-10: var(--print-chart-10);
+  --cat-11: var(--print-chart-11); --cat-12: var(--print-chart-12);
   /* A palette's ramp hue and ink (--ramp-hue / --ramp-ink, carbone) resolve on :root, so they would carry the screen
    * color past the remap above; reset them so a printed ramp falls back to the first category's print gray, as before. */
   --ramp-hue: initial;
   --ramp-ink: initial;
-  /* …and the chart cycle's INK follows the band for the same reason the --cat-N-ink
+  /* …and the chart cycle's INK follows the band for the same reason the --cat-N-text
    * block above does. It used to ride along for free, being derived from
    * --chart-cat-N-hue; it is a committed per-theme token now (#1536), so it must be
    * remapped explicitly or the seed inherits straight through and a printed slide
@@ -1139,23 +1139,24 @@ section.print {
   --info: var(--print-info);
   --mute: var(--print-mute);
   --on-mark: var(--print-on-mark);
+  --on-cat: var(--print-on-cat);
   --pass-mark: var(--print-pass-mark);
   --warn-mark: var(--print-warn-mark);
   --fail-mark: var(--print-fail-mark);
-  --pass-vivid-mark: var(--print-pass-mark);
-  --warn-vivid-mark: var(--print-warn-mark);
-  --fail-vivid-mark: var(--print-fail-mark);
-  --warn-signal-mark: var(--print-signal);
-  --fail-signal-mark: var(--print-signal);
+  --pass-mark-vivid: var(--print-pass-mark);
+  --warn-mark-vivid: var(--print-warn-mark);
+  --fail-mark-vivid: var(--print-fail-mark);
+  --warn-signal: var(--print-signal);
+  --fail-signal: var(--print-signal);
   --info-mark: var(--print-info-mark);
-  --info-vivid-mark: var(--print-info-mark);
+  --info-mark-vivid: var(--print-info-mark);
   --mute-mark: var(--print-mute-mark);
   /* The print band's status fills keep the one print ink and the slide-ink border: a theme's curated triplet
    * (`--X-on-mark`, `--X-edge-mark`) is put back to the pre-triplet pair here, in the print inks. */
   --pass-on-mark: var(--print-on-mark); --warn-on-mark: var(--print-on-mark); --fail-on-mark: var(--print-on-mark); --info-on-mark: var(--print-on-mark); --mute-on-mark: var(--print-on-mark);
   --pass-edge-mark: var(--print-pass); --warn-edge-mark: var(--print-warn); --fail-edge-mark: var(--print-fail); --info-edge-mark: var(--print-info); --mute-edge-mark: var(--print-mute);
   --pass-vivid-edge-mark: var(--print-pass); --warn-vivid-edge-mark: var(--print-warn); --fail-vivid-edge-mark: var(--print-fail); --info-vivid-edge-mark: var(--print-info);
-  --chart-neutral-mark: var(--print-mute);
+  --cat-neutral: var(--print-mute);
   --seq-500: var(--print-seq-500);
   /* …and the ramp's POLES with it. The base pair is `light-dark()` so the ramp
    * follows the canvas (#1697), and this band ALREADY pins `color-scheme: light`
@@ -1171,7 +1172,7 @@ section.print {
   --seq-pole-high: black;
   /* Chrome: inline-code chips + the Marp header/footer are theme-accent-tinted;
    * ink them so nothing but content carries tone. */
-  --code-inline-fg: var(--print-text-body);
+  --code-inline: var(--print-text-body);
   --marp-slide-header-color: var(--print-text-muted);
   --marp-slide-footer-color: var(--print-text-muted);
   /* Code panel → light framed ink (a dark syntax panel prints as a muddy toner
@@ -1285,7 +1286,7 @@ section.color-inherited {
 /* ── A DARK PANEL RE-ASSERTS ITS SCHEME, AFTER the canvas registers ──────────────────
  * THE POSITION OF THIS BLOCK IS THE WHOLE POINT. It must stay below every rule above.
  *
- * The bookend components declare `color-scheme: dark` beside the `--surface-inverse` they
+ * The bookend components declare `color-scheme: dark` beside the `--bg-inverse` they
  * paint, which is the honest place for it. But `section.title` and `section.color-light`
  * are both (0,1,1), and the bundle emits this file AFTER the component sheets — so at
  * equal specificity, source order hands the win to the register. Measured before this
@@ -1299,7 +1300,7 @@ section.color-inherited {
  * `color-*` registers set a SCHEME and paint nothing (see base.finish.css — a
  * `title light` deliberately keeps its inverse panel). The panel is therefore still dark
  * no matter which register is on, so on-dark ink is not a preference, it is the only
- * legible answer. `--surface-inverse` is a constant dark hex in all 32 shipped themes,
+ * legible answer. `--bg-inverse` is a constant dark hex in all 32 shipped themes,
  * verified — there is no theme where deferring to the register would be right.
  *
  * `.print` DOES win, and must: it remaps the surface to the ink-on-white band, so the
@@ -1330,11 +1331,11 @@ section.divider:not(.light):not(.print) {
 /* CHROME ON THE DARK PANEL takes the panel's muted ink, when the theme names one. The bands read the
  * Marp chrome colors, which base.tokens.css maps to `--text-muted`, and on these panels that resolves
  * to the theme's dark-scheme muted ink, tuned for its dark CANVAS. Every theme but one paints the panel
- * near-black, so the two agree. Indaco paints it brand navy (#003D66, the lightest --surface-inverse in
+ * near-black, so the two agree. Indaco paints it brand navy (#003D66, the lightest --bg-inverse in
  * the repo), where its dark muted ink measured 3.5:1, under AA for 15 px text (found by
  * tools/type-voice-audit.mjs, 2026-11-09). Lifting that ink everywhere was measured and rejected: the
  * first passing value sits 1.01:1 from the theme's secondary ink, so muted and secondary would merge on
- * every dark surface. So a theme may name `--on-inverse-muted`, read only here, and a theme that names
+ * every dark surface. So a theme may name `--on-bg-inverse-muted`, read only here, and a theme that names
  * nothing renders exactly as before (the fallback is the mapping base.tokens.css already makes). The
  * print block above remaps the same three tokens the same way; `.print` is excluded here as there.
  * Gated by test/unit/palette/contrast.test.js ("bookend chrome clears AA"), every theme, both modes.
@@ -1345,9 +1346,9 @@ section.divider:not(.light):not(.print) {
  * author's chrome color away on every bookend slide in every theme (found by the checker, 2026-11-09).
  * It still beats the (0,0,1) `section` mapping in base.tokens.css, which is all it has to beat. */
 section:where(.title:not(.cover-light), .closing:not(.cover-light), .divider:not(.light)):not(.print) {
-  --marp-slide-header-color: var(--on-inverse-muted, var(--text-muted));
-  --marp-slide-footer-color: var(--on-inverse-muted, var(--text-muted));
-  --marp-slide-pagination-color: var(--on-inverse-muted, var(--text-muted));
+  --marp-slide-header-color: var(--on-bg-inverse-muted, var(--text-muted));
+  --marp-slide-footer-color: var(--on-bg-inverse-muted, var(--text-muted));
+  --marp-slide-pagination-color: var(--on-bg-inverse-muted, var(--text-muted));
 }
 
 /* ── THE LIGHT COVER (`cover-layout: light` → `cover-light`, title and closing only) ────────────────
@@ -1386,9 +1387,9 @@ section:is(.title, .closing).cover-light:not(.print) {
   background: var(--bg);
   color-scheme: light;
   --text-display: var(--text-heading);
-  --on-dark-primary: var(--text-heading);
-  --on-dark-secondary: var(--text-secondary);
-  --on-dark-ghost: var(--text-muted);
+  --on-bg-inverse: var(--text-heading);
+  --on-bg-inverse-secondary: var(--text-secondary);
+  --on-bg-inverse-ghost: var(--text-muted);
   --deck-logo-filter: initial;
   --deck-logo-opacity: initial;
 }
@@ -1396,7 +1397,7 @@ section:is(.title, .closing).cover-light:not(.print) {
 
 /* ── INLINE-CODE INK on dark islands ──
  * title/divider/closing bookends and the split-panel / split-compare dark rails paint a
- * dark surface via --surface-inverse, and the chip's default ink (--accent) is a
+ * dark surface via --bg-inverse, and the chip's default ink (--accent) is a
  * light-canvas value, so without help the chip reads as a bright box on a dark field.
  *
  * THE BOOKENDS AND THE RAILS ARE NOT THE SAME CASE, though they look it. A bookend is a
@@ -1417,9 +1418,9 @@ section.divider code,
 section.closing code,
 section.split-panel:not(.metric, .steps, .watermark, .cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) .panel-left code,
 section.split-panel.metric .panel-right code,
-/* split-compare's rail paints the SAME `--surface-inverse` as the two above and was simply
+/* split-compare's rail paints the SAME `--bg-inverse` as the two above and was simply
  * missing from this list. That was latent while the chip rode `--accent`, and stopped being
- * latent the moment themes' own `--code-inline-fg` started reaching the page: a theme
+ * latent the moment themes' own `--code-inline` started reaching the page: a theme
  * deepens that ink for a light CARD, i.e. darker, which on a dark rail is the wrong
  * direction. Measured worsening on this surface — mustard 3.65:1 → 2.49:1, and six other
  * themes with it. A regression tipped by a change elsewhere is still a regression to fix
@@ -1428,30 +1429,30 @@ section.split-panel.metric .panel-right code,
  * `section` under the section's scheme, so flipping a descendant's scheme cannot move them.
  * That asymmetry is why sections take the scheme and rails take an explicit ink. */
 section.split-compare .compare-left code,
-/* `topic` paints --surface-inverse in every mode and was simply missing from this list, the
+/* `topic` paints --bg-inverse in every mode and was simply missing from this list, the
  * same way it was missing from base.finish.css until #2294. Measured on the `--player`
  * export's light toggle, indaco: an inline chip on a topic slide read 1.79:1 --
  * rgb(0,101,153) on rgb(0,61,102), the brand accent on the inverse panel. */
 section.topic code {
-  --code-inline-fg: var(--on-dark-primary);
+  --code-inline: var(--on-bg-inverse);
 }
 /* ── split-panel's panel is not always the inverse field ──
  * The line above used to read `section.split-panel:not(.metric) .panel-left code`, i.e. every
- * variant but `metric` — and three of those do not paint `--surface-inverse`. `.steps` paints
+ * variant but `metric` — and three of those do not paint `--bg-inverse`. `.steps` paints
  * the LIGHT `--bg-alt`, and `cat-1…cat-8` paint a categorical tint, so the chip rendered white
  * on a light field: a formula in `examples/system-design-foundations.md` (pp. 125, 183) was
  * the visible case (followups.d/2327). `.watermark` paints `--accent`, where white only passed
  * by luck of the palette. Each field now takes the ink its own text already uses: `.steps`
  * keeps the canvas default (no rule), `.watermark` the curated `--on-accent`, and a category
- * tint `--cat-on-fill`, the ink the categorical contract guarantees at AA on every tint. */
+ * tint `--on-cat-pale`, the ink the categorical contract guarantees at AA on every tint. */
 section.split-panel.watermark .panel-left code {
-  --code-inline-fg: var(--on-accent);
+  --code-inline: var(--on-accent);
 }
 section.split-panel:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) .panel-left code {
-  --code-inline-fg: var(--cat-on-fill);
+  --code-inline: var(--on-cat-pale);
 }
 /* ── THE ACCENT COVERS ARE A DARK ISLAND TOO, and their ink is --on-accent, not
- * --on-dark-primary (#2292). A cover floods `var(--accent)`, which is a HUE rather than a
+ * --on-bg-inverse (#2292). A cover floods `var(--accent)`, which is a HUE rather than a
  * dark neutral, and every theme curates --on-accent for AAA against its own accent in both
  * modes -- that is the whole point of the token. The chip's default ink is `var(--accent)`,
  * so on a cover it was the accent ON the accent: measured, indaco, 1.16:1 as exported and
@@ -1464,19 +1465,19 @@ section.split-panel:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .
  * --on-accent would be wrong. The classes name the accent field exactly. */
 section:is(.decision-cover, .compare-code-cover, .compare-split-cover,
            .list-tabular-cover, .split-panel-cover, .lat-split-cover) code {
-  --code-inline-fg: var(--on-accent);
+  --code-inline: var(--on-accent);
 }
 /* …except a split-panel cover in a CATEGORY: it floods `--panel-fill`, the category tint, not
  * the accent (split-panel.styles.css § AUTO-SPLIT), so `--on-accent` put a white chip on a
  * light pink/peach tint — measured 1.45–1.70:1 on a square `cat-3` run, where the same
- * formula on the unsplit panel reads. Same ink as that panel: `--cat-on-fill`. Keyed on the
+ * formula on the unsplit panel reads. Same ink as that panel: `--on-cat-pale`. Keyed on the
  * `data-split-mods` stamp, the only way the modifier reaches a split page. */
 section.split-panel-cover:is([data-split-mods~="cat-1"], [data-split-mods~="cat-2"], [data-split-mods~="cat-3"], [data-split-mods~="cat-4"], [data-split-mods~="cat-5"], [data-split-mods~="cat-6"], [data-split-mods~="cat-7"], [data-split-mods~="cat-8"]) code {
-  --code-inline-fg: var(--cat-on-fill);
+  --code-inline: var(--on-cat-pale);
 }
 /* divider.light is the bright-canvas variant — keep the brand-accent ink. */
 section.divider.light code {
-  --code-inline-fg: var(--accent);
+  --code-inline: var(--accent);
 }
 
 
@@ -1912,7 +1913,7 @@ section.heat > .cell-stage > ul > li.state.pass,
 section.heat > .cell-stage > ol > li.state.pass,
 section.heat .lat-state.pass,
 section.heat td .state.pass,
-section.heat td.cell-state.state-shipped { --state-color:var(--state-fail-hue); --state-ink:var(--fail); --state-signal:var(--fail-signal-mark); --state-glyph-mark:var(--state-fail-on-ink); --state-edge:var(--state-fail-edge); }
+section.heat td.cell-state.state-shipped { --state-color:var(--state-fail-hue); --state-ink:var(--fail); --state-signal:var(--fail-signal); --state-glyph-mark:var(--state-fail-on-ink); --state-edge:var(--state-fail-edge); }
 
 /* half → caution (unchanged, but redeclared for symmetry and so per-layout
  * source-order overrides under .heat resolve to the universal palette) */
@@ -1922,7 +1923,7 @@ section.heat > .cell-stage > ul > li.state.warn,
 section.heat > .cell-stage > ol > li.state.warn,
 section.heat .lat-state.warn,
 section.heat td .state.warn,
-section.heat td.cell-state.state-wip { --state-color:var(--state-warn-hue); --state-ink:var(--warn); --state-signal:var(--warn-signal-mark); --state-glyph-mark:var(--state-warn-on-ink); --state-edge:var(--state-warn-edge); }
+section.heat td.cell-state.state-wip { --state-color:var(--state-warn-hue); --state-ink:var(--warn); --state-signal:var(--warn-signal); --state-glyph-mark:var(--state-warn-on-ink); --state-edge:var(--state-warn-edge); }
 
 /* empty → relief */
 section.heat > ul > li.state.fail,
@@ -2007,8 +2008,8 @@ section.state-cells:not(.obligation-matrix):not(.matrix-grid) td .state {
     inset 0 0 0 var(--state-ring-inner-w) var(--state-signal, var(--state-ink));
 }
 section.state-cells:not(.obligation-matrix):not(.matrix-grid) td .state.pass { --state-color:var(--state-pass-hue); --state-ink:var(--pass); --state-signal:initial; --state-glyph-mark:var(--state-pass-on-ink); --state-edge:var(--state-pass-edge); }
-section.state-cells:not(.obligation-matrix):not(.matrix-grid) td .state.warn { --state-color:var(--state-warn-hue); --state-ink:var(--warn); --state-signal:var(--warn-signal-mark); --state-glyph-mark:var(--state-warn-on-ink); --state-edge:var(--state-warn-edge); }
-section.state-cells:not(.obligation-matrix):not(.matrix-grid) td .state.fail { --state-color:var(--state-fail-hue); --state-ink:var(--fail); --state-signal:var(--fail-signal-mark); --state-glyph-mark:var(--state-fail-on-ink); --state-edge:var(--state-fail-edge); }
+section.state-cells:not(.obligation-matrix):not(.matrix-grid) td .state.warn { --state-color:var(--state-warn-hue); --state-ink:var(--warn); --state-signal:var(--warn-signal); --state-glyph-mark:var(--state-warn-on-ink); --state-edge:var(--state-warn-edge); }
+section.state-cells:not(.obligation-matrix):not(.matrix-grid) td .state.fail { --state-color:var(--state-fail-hue); --state-ink:var(--fail); --state-signal:var(--fail-signal); --state-glyph-mark:var(--state-fail-on-ink); --state-edge:var(--state-fail-edge); }
 section.state-cells:not(.obligation-matrix):not(.matrix-grid) td .state.skip { --state-color:var(--muted-mark); --state-ink:var(--muted-mark); --state-signal:initial; --state-glyph-mark:var(--bg); --state-edge:initial; }
 section.state-cells:not(.obligation-matrix):not(.matrix-grid) td .state.todo,
 section.state-cells:not(.obligation-matrix):not(.matrix-grid) td .state.unknown { --state-color:var(--muted-mark); --state-ink:var(--muted-mark); --state-signal:initial; --state-glyph-mark:var(--bg); --state-edge:initial; }
@@ -2114,20 +2115,20 @@ section.obligation-matrix.pills:not(.heat) td:not(:first-child),
 section.obligation-matrix.pills:not(.heat) tbody tr:nth-child(odd) td:not(:first-child) { background:none; }
 
 /* .lanes — categorical row stripes. */
-/* Paired INK for the text uses (#1263). The hue token above stays on --cat-N-mark,
+/* Paired INK for the text uses (#1263). The hue token above stays on --cat-N-edge,
  * which is gated at the 3:1 WCAG 1.4.11 NON-TEXT bar its border/stroke/fill role is
  * scoped to. The label drawn in it is small text and needs 4.5:1, which the raw mark
  * misses on 372 of 1536 theme x mode x slot x surface pairs (worst 1.28:1).
- * --cat-N-ink is the shared on-canvas tier that clears the floor while keeping the
+ * --cat-N-text is the shared on-canvas tier that clears the floor while keeping the
  * hue; see lib/base/base.tokens.css. Stroke keeps the mark, text takes the ink. */
-section.obligation-matrix.lanes tbody tr:nth-child(8n+1) > td:first-child { --lane-hue:var(--cat-1-mark); --lane-ink:var(--cat-1-ink, var(--cat-1-mark)); }
-section.obligation-matrix.lanes tbody tr:nth-child(8n+2) > td:first-child { --lane-hue:var(--cat-2-mark); --lane-ink:var(--cat-2-ink, var(--cat-2-mark)); }
-section.obligation-matrix.lanes tbody tr:nth-child(8n+3) > td:first-child { --lane-hue:var(--cat-3-mark); --lane-ink:var(--cat-3-ink, var(--cat-3-mark)); }
-section.obligation-matrix.lanes tbody tr:nth-child(8n+4) > td:first-child { --lane-hue:var(--cat-4-mark); --lane-ink:var(--cat-4-ink, var(--cat-4-mark)); }
-section.obligation-matrix.lanes tbody tr:nth-child(8n+5) > td:first-child { --lane-hue:var(--cat-5-mark); --lane-ink:var(--cat-5-ink, var(--cat-5-mark)); }
-section.obligation-matrix.lanes tbody tr:nth-child(8n+6) > td:first-child { --lane-hue:var(--cat-6-mark); --lane-ink:var(--cat-6-ink, var(--cat-6-mark)); }
-section.obligation-matrix.lanes tbody tr:nth-child(8n+7) > td:first-child { --lane-hue:var(--cat-7-mark); --lane-ink:var(--cat-7-ink, var(--cat-7-mark)); }
-section.obligation-matrix.lanes tbody tr:nth-child(8n)   > td:first-child { --lane-hue:var(--cat-8-mark); --lane-ink:var(--cat-8-ink, var(--cat-8-mark)); }
+section.obligation-matrix.lanes tbody tr:nth-child(8n+1) > td:first-child { --lane-hue:var(--cat-1-edge); --lane-ink:var(--cat-1-text, var(--cat-1-edge)); }
+section.obligation-matrix.lanes tbody tr:nth-child(8n+2) > td:first-child { --lane-hue:var(--cat-2-edge); --lane-ink:var(--cat-2-text, var(--cat-2-edge)); }
+section.obligation-matrix.lanes tbody tr:nth-child(8n+3) > td:first-child { --lane-hue:var(--cat-3-edge); --lane-ink:var(--cat-3-text, var(--cat-3-edge)); }
+section.obligation-matrix.lanes tbody tr:nth-child(8n+4) > td:first-child { --lane-hue:var(--cat-4-edge); --lane-ink:var(--cat-4-text, var(--cat-4-edge)); }
+section.obligation-matrix.lanes tbody tr:nth-child(8n+5) > td:first-child { --lane-hue:var(--cat-5-edge); --lane-ink:var(--cat-5-text, var(--cat-5-edge)); }
+section.obligation-matrix.lanes tbody tr:nth-child(8n+6) > td:first-child { --lane-hue:var(--cat-6-edge); --lane-ink:var(--cat-6-text, var(--cat-6-edge)); }
+section.obligation-matrix.lanes tbody tr:nth-child(8n+7) > td:first-child { --lane-hue:var(--cat-7-edge); --lane-ink:var(--cat-7-text, var(--cat-7-edge)); }
+section.obligation-matrix.lanes tbody tr:nth-child(8n)   > td:first-child { --lane-hue:var(--cat-8-edge); --lane-ink:var(--cat-8-text, var(--cat-8-edge)); }
 section.obligation-matrix.lanes tbody tr > td:first-child {
   border-left:4px solid var(--lane-hue, var(--accent));
   color:var(--lane-ink, var(--text-heading));
@@ -2249,12 +2250,12 @@ section.compare-prose.mirror > .cell-stage > :is(ul, ol) {
  * IT IS INK, NOT DECORATION, and that decides its color. The stamp exists so a reader
  * and a room can tell which section they are in — it is the only thing on the slide
  * that says so once the headline has scrolled past in memory. It was inked
- * `--on-dark-watermark` (the 12% DECORATION rung) at `opacity: 0.85` and measured
+ * `--on-bg-inverse-watermark` (the 12% DECORATION rung) at `opacity: 0.85` and measured
  * 1.4:1: present, and not readable. That is the wrong-rung binding
  * `engineering/decisions/2026-08-11-on-dark-ink-tiers.md` is about, and the `closing`
  * eyebrow had already been moved off `ghost` for exactly it. The ramp's own rule is
  * "text on a dark panel uses primary or secondary; ghost draws lines" — so the stamp
- * takes `--on-dark-secondary` on the dark divider and `--text-secondary` on
+ * takes `--on-bg-inverse-secondary` on the dark divider and `--text-secondary` on
  * `divider.light`, which is verbatim what the eyebrow BESIDE it already uses (see the
  * before-heading eyebrow rules above). Secondary's worst case across the shipped
  * palettes is 7.17:1.
@@ -2438,7 +2439,7 @@ section.divider.numbered :is(h1, h2)::after {
   /* The rule stops just past mid-canvas — 9.375 + 45 = 54.375cqi of 100 — which leaves
    * the top-RIGHT corner entirely to the deck logo. */
   width: calc(var(--_sec-1cqi, 1cqi) * 45);
-  border-bottom: 1px solid var(--on-dark-ghost);
+  border-bottom: 1px solid var(--on-bg-inverse-ghost);
   padding-bottom: var(--_mark-rule-gap);
   /* EXPLICIT, because the pseudo inherits the heading's alignment: `divider.light`
    * centers, and a centered numeral inside a 45cqi box floats to the middle of its own
@@ -2478,7 +2479,7 @@ section.divider.numbered :is(h1, h2)::after {
    * on every panel; secondary is 76%, worst case 7.17:1 across the shipped palettes.
    * Inking the NUMERAL at ghost would be the wrong-rung binding this modifier already
    * shipped once. */
-  color: var(--on-dark-secondary);
+  color: var(--on-bg-inverse-secondary);
   pointer-events: none;
   /* The heading is the CARRIER, not the anchor: `position: absolute` resolves against
    * the nearest positioned ancestor, which is the section (`base.elements.css` sets
@@ -3069,7 +3070,7 @@ section.lattice-exporting .fit-culprit { outline: none !important; }
  * `--deck-logo-filter` here rather than repeating the values, so the two dark-canvas
  * rules in this file cannot drift apart the way the layout-class selector list drifted
  * from the canvas it claimed to describe (#2149). A theme that paints an unusually deep
- * `--surface-inverse` can retune the brightness here without touching a selector.
+ * `--bg-inverse` can retune the brightness here without touching a selector.
  *
  * DECLARED ON `:root` ALONE, deliberately. The neighboring `:root, section` idiom in
  * base.tokens.css is load-bearing there because those values carry a `var()` that must
@@ -3080,7 +3081,7 @@ section.lattice-exporting .fit-culprit { outline: none !important; }
  *
  * NAMED `-inverse`, NOT `-on-dark`: HARD RULE #11 retires a token whose name ends in a
  * color-scheme word, and `checkRetiredTokenNames` rejects one on sight. `inverse` is the
- * engine's own word for this ground (`--surface-inverse`) and it is a ROLE — the treatment
+ * engine's own word for this ground (`--bg-inverse`) and it is a ROLE — the treatment
  * a mark takes when the canvas is inverted — which is what the rule asks for. */
 :root {
   --deck-logo-filter-inverse: grayscale(1) brightness(2.4) contrast(1.1);
@@ -3186,7 +3187,7 @@ section.logo-accent { --logo-tint: var(--accent); }
 section.logo-ink { --logo-tint: var(--text-heading); }
 section.logo-muted { --logo-tint: var(--text-muted); }
 section.logo-canvas { --logo-tint: var(--bg); }
-section.logo-inverse { --logo-tint: var(--surface-inverse); }
+section.logo-inverse { --logo-tint: var(--bg-inverse); }
 section.logo-accent-ink { --logo-tint: color-mix(in srgb, var(--accent) 50%, var(--text-heading)); }
 section.logo-accent-canvas { --logo-tint: color-mix(in srgb, var(--accent) 50%, var(--bg)); }
 section.logo-ink-canvas { --logo-tint: color-mix(in srgb, var(--text-heading) 50%, var(--bg)); }
@@ -3588,9 +3589,9 @@ section[data-split-role="body"] .split-lifted .split-feat-lede {
 /* PRINT — the accent flood becomes the bookends' light framed panel. In the print band
    `--accent` remaps to ink (#1A1A1A, "accent is text-bearing → ink, not hue") and
    `--on-accent` to #FFFFFF, so the rule above would paint a full page of near-black toner
-   carrying white text — exactly what `--print-surface-inverse`'s own comment rules out
+   carrying white text — exactly what `--print-bg-inverse`'s own comment rules out
    ("bookend panels → light framed, not a toner-heavy flood"). `title`, `divider` and
-   `closing` all flood `var(--surface-inverse)` and let print's remap of the ink tiers do the
+   `closing` all flood `var(--bg-inverse)` and let print's remap of the ink tiers do the
    rest; the split cover is the same kind of full-bleed field, so in print it follows them
    rather than inventing a third answer. Caught by the trio on a real print render — the blue
    field became a black page between two ink-on-white slides. Palette-blind (#3): every value
@@ -3605,7 +3606,7 @@ section[data-split-role="body"] .split-lifted .split-feat-lede {
    text on a white page at 1.00:1, a blank sheet. The role stamp is what all six share
    (split-envelope.js `withRole`), so the print answer is keyed on the role, exactly as the
    cover-chrome contrast block below is. */
-section.print[data-split-role="cover"] { background: var(--surface-inverse); }
+section.print[data-split-role="cover"] { background: var(--bg-inverse); }
 section.print[data-split-role="cover"],
 section.print[data-split-role="cover"] .split-feat-h { color: var(--text-heading); }
 section.print[data-split-role="cover"] .split-feat-eye,
