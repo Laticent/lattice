@@ -9358,8 +9358,12 @@ function checkSecuritySpineCensus(errors, sanctions = SANCTIONED_SPINE_READERS, 
 //                       shell string to execSync, or a local wrapper such as `const git = (...a) => execFileSync('git', a)`)
 //                       and does not load test/helpers/scratch-git.js. Loading it drops a hook's GIT_DIR / GIT_WORK_TREE and
 //                       caps git's upward search, which is what keeps a scratch repo off the real one. Budget 0, never
-//                       baselined, and `// flaky-ok:` does not excuse it. Not seen: a git call inside `sh -c`, a template
-//                       string that puts a value before the subcommand, and an argv built in a variable.
+//                       baselined, and `// flaky-ok:` does not excuse it. Loading the helper is read from the syntax tree (an
+//                       `import`, a `require` or `import()` of a path ending helpers/scratch-git), never from a comment.
+//                       Not seen: a value before the subcommand (`git -C ${dir} init`), a shell chain (`cd x && git init`),
+//                       `sh -c`, an argv built in a variable, a renamed import (`execFileSync as run`), `execa`, a wrapper
+//                       that takes the argv as one array or a non-string first argument, a wrapper passed in or calling
+//                       another, and a `git init` that runs before the file's `require` of the helper.
 //
 // PARSED with TypeScript, as checkE2ESleeps is, so a comment or a string never counts and a named duration
 // (`setTimeout(r, SETTLE_MS)`) does. A line that is right as it is says so: `// flaky-ok: <why>` on the line (a deadline
@@ -9830,7 +9834,16 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
   // repo built with the inherited environment stages, commits to and reconfigures the repo they name. Loading the helper
   // is what makes any init safe: it drops those variables and caps git's upward search at the temp folder. Counted with
   // `bump`, so `// flaky-ok:` does not excuse it; budget 0, never baselined.
-  if (!/(?:require\(|\bfrom\s*|import\()\s*['"][^'"]*\/scratch-git(?:\.js)?['"]/.test(sf.text)) {
+  // The exemption reads the syntax tree, so a comment or a string that names the helper does not count: an `import` (with
+  // or without bindings) or a `require` / `import()` call whose module path ends in helpers/scratch-git.
+  const HELPER = /(?:^|\/)helpers\/scratch-git(?:\.js)?$/;
+  let loadsHelper = false;
+  each(sf, (n) => {
+    if (loadsHelper) return;
+    if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && HELPER.test(n.moduleSpecifier.text)) loadsHelper = true;
+    else if (ts.isCallExpression(n) && (n.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(n.expression) && n.expression.text === 'require')) && HELPER.test(strText(n.arguments[0]) || '')) loadsHelper = true;
+  });
+  if (!loadsHelper) {
     const GIT_SPAWN = /^(?:execFileSync|execFile|spawnSync|spawn)$/;
     const OPT_WITH_VALUE = /^(?:-C|-c|--git-dir|--work-tree|--namespace)$/;
     // git's subcommand in an argv list, past the global options; `spread` when a wrapper's own arguments come first.
@@ -9847,6 +9860,21 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
     };
     const isGitSpawn = (n) => ts.isCallExpression(n) && GIT_SPAWN.test(calleeName(n)) && strText(n.arguments[0]) === 'git';
     const isInit = (sub) => !!sub && /^(?:init|clone)$/.test(sub.name || '');
+    // `execSync` / `exec` running a shell string; never `RegExp.prototype.exec` (`/re/.exec(s)`).
+    const isShell = (n) => {
+      const e = n.expression;
+      if (ts.isIdentifier(e)) return /^(?:execSync|exec)$/.test(e.text);
+      return ts.isPropertyAccessExpression(e) && /^(?:execSync|exec)$/.test(e.name.text) && ts.isIdentifier(e.expression) && /^(?:child_process|cp|childProcess)$/.test(e.expression.text);
+    };
+    // The text a shell string starts with: a literal, a template's head before its first value, or the left-most
+    // literal of a `+` chain. `git init ${dir}` reads as `git init `; `git -C ${dir} init` stays unseen.
+    const leadText = (e) => {
+      if (!e) return null;
+      if (ts.isTemplateExpression(e)) return e.head.text;
+      if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.PlusToken) return leadText(e.left);
+      if (ts.isParenthesizedExpression(e)) return leadText(e.expression);
+      return strText(e);
+    };
     // A wrapper: a function that spawns git with its own parameters as the argv (`(...a) => execFileSync('git', a)`, or
     // `['-C', dir, ...args]`), so `git('init')` through it is a bare init too.
     const wrappers = new Set();
@@ -9872,9 +9900,9 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
       if (isGitSpawn(n)) {
         const a = n.arguments[1];
         hit = !!a && ts.isArrayLiteralExpression(a) && isInit(subcommand(a.elements));
-      } else if (/^(?:execSync|exec)$/.test(calleeName(n))) {
-        const t = strText(n.arguments[0]);
-        hit = t != null && /^\s*git\s+(?:-[Cc]\s+\S+\s+)*(?:init|clone)\b/.test(t);
+      } else if (isShell(n)) {
+        const t = leadText(n.arguments[0]);
+        hit = t != null && /^\s*git\s+(?:(?:-[Cc]\s+\S+|--(?:git-dir|work-tree)(?:=|\s+)\S+)\s+)*(?:init|clone)\b/.test(t);
       } else if (isWrapper(n.expression)) {
         hit = isInit(subcommand(n.arguments));
       }

@@ -442,8 +442,9 @@ process (a hook, a CLI) that runs git in the scratch repo; a file that runs git 
 
 **Gated.** `checkFlakyTests` counts a `git init` or `git clone` in a test file that does not load the helper as the
 `scratch-git` shape, at budget 0 and never baselined. It reads an argv to `execFileSync` / `spawnSync` / `spawn`, a shell
-string to `execSync` and a local wrapper such as `(...a) => execFileSync('git', a)`; it cannot see a git call inside
-`sh -c`, or an argv built in a variable.
+string to `execSync` (a template such as `` `git init ${dir}` `` included) and a local wrapper such as
+`(...a) => execFileSync('git', a)`. It cannot see `git -C ${dir} init`, a shell chain, `sh -c` or an argv built in a
+variable; the header of `checkFlakyTests` lists every limit.
 
 **If you were hit.** Check three things, and push nothing until they are clean:
 

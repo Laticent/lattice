@@ -45,7 +45,7 @@ is a version of that one sentence. The question to ask of any assertion: does it
 
 ## How the rule is held
 
-**The gate counts nine shapes** (three for #32 here, three more the testing guide names below, three for #33) in every committed test file: every `*.test.*` and `*.spec.*`, and every file under
+**The gate counts ten shapes** (three for #32 here, three more the testing guide names below, three for #33, one for #3805) in every committed test file: every `*.test.*` and `*.spec.*`, and every file under
 `docs/e2e/` (helpers such as `studio-fixture.ts` included); fixtures aside. It **parses** each file with TypeScript, as
 `checkE2ESleeps` does, so a comment or a string never counts and a named duration does.
 
