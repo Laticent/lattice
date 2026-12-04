@@ -187,6 +187,14 @@ npm script and its comment listed 46 changed slides the PR could not have moved.
 skips the base render. The list is an allowlist, so `version` (which `lattice-emulator.js`
 reads) and any key nobody listed still count.
 
+**The cap counts decks too.** A deck render and a gallery·mood render each spend one of the
+40. A new deck (a PR's own demo, HARD RULE #9) is spent first, so its PDF is always linked;
+edited decks then take at most half of what is left while any gallery wants a render, the
+galleries take the rest, and the job's summary and `report.json` list every deck it dropped as
+left to the nightly bless; the PR comment carries the list whenever it posts (a run that moved no
+pixels on a PR with no earlier comment posts none, `ci.yml`'s comment step). Before this, decks were uncapped: #2826 edited about 130 and the job ran silent until its
+25-minute timeout, so it posted no comment at all.
+
 **Feature decks (HARD RULE #9).** CI renders a PR's new or changed decks and publishes the
 PDFs to the existing `ci-drift-images` orphan branch, which already hosts the montages. The
 PR comment links them. The reviewer still opens a PDF from the PR, and the nightly bless
