@@ -23,7 +23,7 @@ async function search(page: import('@playwright/test').Page, q: string) {
 	}, q);
 }
 
-test('@smoke site search holds every documentation page, and finds a layout by its name', async ({ page, request }) => {
+test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko site search holds every documentation page, and finds a layout by its name', async ({ page, request }) => {
 	const entry = await (await request.get('/pagefind/pagefind-entry.json')).json();
 	expect(entry.languages.en.page_count, 'the search index lost pages: a shell dropped data-pagefind-body').toBeGreaterThanOrEqual(186);
 

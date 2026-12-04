@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 // left behind before any timer or frame runs. A face that is swapped later (by a timeout or an
 // animation) is still hidden at that moment, and this fails.
 
-test('@smoke the Specimen switches between slide and source instantly, with nothing on the stage animating', async ({ page }) => {
+test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Specimen switches between slide and source instantly, with nothing on the stage animating', async ({ page }) => {
 	await page.goto('/components/statement/big-number/', { waitUntil: 'load' });
 	const root = page.locator('.specimen').first();
 	await expect(root.locator('.specimen-face.preview')).toBeVisible();

@@ -140,7 +140,7 @@ for (const route of [
 	'/comparison/',
 	'/',
 ]) {
-	test(`@smoke ${route} preloads every face it paints`, async ({ page }) => {
+	test(`@smoke @crosswidth @webkit-phone @webkit-tablet @gecko ${route} preloads every face it paints`, async ({ page }) => {
 		await page.goto(route, { waitUntil: 'load' });
 		await page.evaluate(() => document.fonts.ready);
 		const { preloaded, fetched } = await page.evaluate(() => {

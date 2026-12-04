@@ -17,7 +17,7 @@ for (const route of [
 	'/libraries/vetrina/',
 	'/plugins/',
 ]) {
-	test(`@smoke ${route} is no wider than a 320 px window`, async ({ page }) => {
+	test(`@smoke @crosswidth @webkit-phone @webkit-tablet @gecko ${route} is no wider than a 320 px window`, async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 720 });
 		await page.goto(route, { waitUntil: 'load' });
 		await page.evaluate(() => document.fonts.ready);
