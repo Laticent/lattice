@@ -32,13 +32,13 @@ const oldCss = readFileSync(join(here, 'drift.css'), 'utf8');
 // ── The copy deck (plan §6), in one place so the review reads it here and in the note ──────────
 const COPY = {
 	h1: ['You tell the story.', 'The room gets it.'],
-	lead1: 'Write it like a memo. Lattice designs each slide as you go.',
+	lead1: 'Write what you mean, like a memo. Lattice designs each slide as you go.',
 	fine: 'Free and open source. Nothing to install. Exports to PowerPoint and PDF. The assistant helps only when you ask.',
-	heroLine: 'Wednesday, 9:00 PM · board at 9:00 AM',
+	heroLine: 'Wednesday, 9:00 PM · the board meets at 9:00 AM',
 	// [scene line, caption, frame time in the sketch's 12 s timeline]; the last beat is the room.
 	beats: [
-		['Wednesday, 9:00 PM · board at 9:00 AM', 'You write. The slide keeps up.', 7900],
-		['Wednesday, 9:00 PM · board at 9:00 AM', 'The assistant sharpens it. You approve.', 10400],
+		['Wednesday, 9:00 PM · the board meets at 9:00 AM', 'You write. The slide keeps up.', 7900],
+		['Wednesday, 9:00 PM · the board meets at 9:00 AM', 'The assistant sharpens it. You approve.', 10400],
 		['Thursday, 9:00 AM · the boardroom', 'You walk in ready.', 11700],
 	],
 	moments: {
@@ -51,22 +51,22 @@ const COPY = {
 	},
 	s3: {
 		line: 'Wednesday, 9:40 PM',
-		head: 'Four people wrote it. It reads as one deck.',
-		body: 'Set your colors and logo once, and every part comes out on brand.',
+		head: 'Your team’s slides arrive. They already match.',
+		body: 'Set your colors and logo once. Every slide matches, whoever writes it.',
 	},
 	s4: {
 		line: 'Wednesday, 10:20 PM',
 		head: 'Find out tonight, not in the room.',
-		body: 'The slide looked fine on your laptop. Lattice checks it against tomorrow’s screen and shows you the fix.',
+		body: 'It looked fine on your laptop. Lattice checks each slide against the screen in tomorrow’s room, and shows you the fix.',
 	},
 	s5: {
 		line: 'Thursday, 9:02 AM',
-		head: 'Slide two. They have it in seconds.',
+		head: 'Slide two. They get it in seconds.',
 		body: 'A paragraph makes them hunt for the point. A slide built for one idea puts it in front of them.',
 	},
 	s7: {
 		line: 'Thursday, 9:40 AM',
-		fine: 'Free and open source. Nothing to install. Walk in ready.',
+		fine: 'Free and open source. Nothing to install.',
 		body: 'You look up. They’re already with you.',
 		rooms: 'Pitching clients, teaching, raising money? See a finished deck:',
 		decks: [

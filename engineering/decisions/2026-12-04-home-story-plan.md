@@ -366,7 +366,7 @@ approved in the same event and is on #3783.
 (§16.2). That cuts the founder's sentence from the home page, which reverses pick 4's `yes` for this
 page; the sentence stays on `/story/`. The hero's resting frame moves from the room to the writing
 beat; pick 2's `beat` still holds. In round 4 (§16.3) the owner asked for every improvement, which
-changes scene 4's protected headline to "Slide two. They have it in seconds."
+changes scene 4's protected headline to "Slide two. They get it in seconds."
 
 The options as they were put:
 
@@ -461,12 +461,12 @@ git history (round 3 at `3ddc3a9f`) and in §16.2.
 
 | Check (§13) | Today | Prototype | Bar |
 |---|---:|---:|---|
-| Home HTML, bytes | 113,536 | **73,134** | under 118,170 (115.4 KB), no raise |
-| Words between the header and the sketch, 390 × 844 | 95 | **47** | ≤ 55 |
-| The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (566 to 744 px of 844) | whole slide |
+| Home HTML, bytes | 113,536 | **73,162** | under 118,170 (115.4 KB), no raise |
+| Words between the header and the sketch, 390 × 844 | 95 | **51** | ≤ 55 |
+| The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (585 to 763 px of 844) | whole slide |
 | Primary button on the first phone screen | yes | **yes** (360 to 400 px) | |
 | H1 sentences, lines each at 1024 / 1440 / 1920 px | 1 and 2 | **1 and 1** at all three | one line each |
-| Phone page height, 390 px, islands loaded | 9,300 px | **4,884 px** | ≤ 9,300 |
+| Phone page height, 390 px, islands loaded | 9,300 px | **4,903 px** | ≤ 9,300 |
 | Desktop page height, 1440 px | 7,110 px (audit) | 3,918 px | |
 | Startup JavaScript added | | **0** (`scriptsAdded` −1: islands fewer) | 0 |
 
@@ -496,7 +496,7 @@ plan's placeholders, not readers' words.
 - On a phone the hero reads: the line above the H1, the H1, the lead, the buttons, the sketch with
   its three progress marks, then the small print. The assistant's line lives in the small print.
 - The hero rests on the writing beat, so reduced motion shows words becoming a slide. The scene
-  line reads "Wednesday, 9:00 PM · board at 9:00 AM" on beats 1 and 2 and "Thursday, 9:00 AM · the
+  line reads "Wednesday, 9:00 PM · the board meets at 9:00 AM" on beats 1 and 2 and "Thursday, 9:00 AM · the
   boardroom" on the room beat. The clock then runs forward: 9:40 PM, 10:20 PM, 9:02 AM, 9:40 AM.
 - Each scene's picture comes before its paragraph on a phone. On a desktop the paragraph sits
   beside the picture, and the venue demo runs full width below at one screen, with a link to the
@@ -618,13 +618,26 @@ read by me against their published principles, not by a cold reader. No agents.
 |---|---|---|
 | Each scene stacks six layers | Apple lens, restraint 6 | Each scene keeps the time, the headline, one picture and one sentence; the "beside you" lines go |
 | Scene lines carry extra words | cutting pass | Time only: "Wednesday, 9:40 PM", "Wednesday, 10:20 PM", "Thursday, 9:02 AM", "Thursday, 9:40 AM" |
-| The lead asserts what the picture should prove | cutting pass | "Write it like a memo. Lattice designs each slide as you go." |
+| The lead asserts what the picture should prove | cutting pass | "Write what you mean, like a memo. Lattice designs each slide as you go." |
 | The venue demo explains itself | Apple lens | Its two paragraphs leave; the before, the plain warning and the after stay |
 | The slope chart sits alone, its caption repeats it | Apple lens | The memo beside the slide it becomes |
-| Scene 4's headline lectures | Nike lens, owner's OK | "Slide two. They have it in seconds." (was protected; the owner changed it) |
+| Scene 4's headline lectures | Nike lens, owner's OK | "Slide two. They get it in seconds." (was protected; the owner changed it) |
 | The payoff line said twice; the fine print twice | both lenses | Beat 3 reads "You walk in ready."; "You look up. They're already with you." only in the close |
-| No ownable short line | Nike lens, brand 6 | "Walk in ready." closes the close's small print |
+| No ownable short line | Nike lens, brand 6 | "You walk in ready." on the room beat |
 | The finished-deck line crowds the close | Apple lens | Moved to the footer |
+
+**Read aloud.** The owner asked that the page read aloud exceptionally well. Every line was read
+aloud; seven tripped and changed:
+
+| Was | Now | Why |
+|---|---|---|
+| "Write it like a memo." | "Write what you mean, like a memo." | "it" pointed at nothing |
+| "board at 9:00 AM" | "the board meets at 9:00 AM" | clipped aloud |
+| "Four people wrote it. It reads as one deck." | "Your team's slides arrive. They already match." | who the four were was never said |
+| "…every part comes out on brand." | "Set your colors and logo once. Every slide matches, whoever writes it." | "on brand" is jargon |
+| "…against tomorrow's screen…" | "…against the screen in tomorrow's room…" | a screen has no tomorrow |
+| "They have it in seconds." | "They get it in seconds." | echoes the H1's "gets it" |
+| "…Nothing to install. Walk in ready." | "…Nothing to install." | a tagline in the small print reads as a slip |
 
 **Still the build's, not the prototype's:** a real Studio frame in the hero, its motion, and pictures
 large enough to read on a phone (the drift cards). The bar that decides is the five readers.
