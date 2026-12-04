@@ -119,7 +119,7 @@ async function closeChat(page: Page) {
 
 async function useBuiltIn(page: Page) {
 	await page.getByTestId('chat-model-card').getByRole('button', { name: /Change/ }).click();
-	await page.getByRole('group', { name: 'Chat model source' }).getByRole('radio', { name: /On-device/ }).click();
+	await page.getByRole('radiogroup', { name: 'Chat model source' }).getByRole('radio', { name: /On-device/ }).click();
 	await page.locator('div.rounded-xl', { hasText: 'Browser built-in' }).getByRole('button', { name: 'Use' }).click();
 }
 
@@ -138,7 +138,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the chat and voice selecti
 	await useBuiltIn(page);
 	await expect(ws.chat.getByTestId('chat-model-card-name')).toHaveText('Browser built-in model');
 	await ws.voice.getByRole('button', { name: /Change/ }).click();
-	await page.getByRole('group', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
+	await page.getByRole('radiogroup', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
 	await expect(ws.voice.getByTestId('voice-model-card-name')).toHaveText(/^Kokoro/);
 
 	await page.reload();
@@ -333,7 +333,7 @@ test('@crosswidth @webkit-tablet @gecko the voice selection is independent of th
 	expect(await stored(page, 'lattice-studio-voice-selection')).toMatchObject({ provider: 'openrouter', voice: 'af_bella' });
 	// And the other way round: changing the voice leaves chat alone.
 	await ws.voice.getByRole('button', { name: /Change/ }).click();
-	await page.getByRole('group', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
+	await page.getByRole('radiogroup', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
 	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ provider: 'prompt-api' });
 });
 

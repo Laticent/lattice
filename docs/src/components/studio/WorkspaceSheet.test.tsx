@@ -384,7 +384,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 		await openVoice(user, sheet);
 		expect(await sheet.findByRole('combobox', { name: 'Cloud TTS voice' })).toBeInTheDocument();
 		await openChat(user, sheet);
-		await user.click(within(sheet.getByRole('group', { name: 'Chat model source' })).getByRole('radio', { name: /On-device/ }));
+		await user.click(within(sheet.getByRole('radiogroup', { name: 'Chat model source' })).getByRole('radio', { name: /On-device/ }));
 		expect(sheet.getByRole('combobox', { name: 'Cloud TTS voice' })).toBeInTheDocument();
 		expect(sheet.queryByRole('combobox', { name: 'On-device TTS voice' })).not.toBeInTheDocument();
 		expect(readVoiceSelection().provider).toBe('openrouter');
@@ -393,7 +393,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 	it('choosing the voice engine selects it, active at once', async () => {
 		const { user, sheet } = openSheet();
 		await openVoice(user, sheet);
-		await user.click(within(sheet.getByRole('group', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
+		await user.click(within(sheet.getByRole('radiogroup', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
 		expect(readVoiceSelection()).toMatchObject({ source: 'device', provider: 'kokoro' });
 		expect(await sheet.findByRole('combobox', { name: 'On-device TTS voice' })).toBeInTheDocument();
 	});
@@ -524,7 +524,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 	it('disables the on-device TTS voice/speed/preview controls until the on-device voice is loaded', async () => {
 		const { user, sheet } = openSheet();
 		await openVoice(user, sheet);
-		await user.click(within(sheet.getByRole('group', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
+		await user.click(within(sheet.getByRole('radiogroup', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
 		expect(await sheet.findByRole('combobox', { name: 'On-device TTS voice' })).toBeDisabled();
 		expect(sheet.getByRole('slider', { name: 'Speech speed' })).toBeDisabled();
 		expect(sheet.getByRole('button', { name: /Play sample/ })).toBeDisabled();
@@ -551,7 +551,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 		voiceAvailSpy.mockReturnValue({ rung: 'kokoro', openRouterReady: true, kokoroReady: true, kokoroCached: true, kokoroSupported: true, webgpu: false, speechAllowed: false });
 		const { user, sheet } = openSheet();
 		await openVoice(user, sheet);
-		await user.click(within(sheet.getByRole('group', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
+		await user.click(within(sheet.getByRole('radiogroup', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
 		expect(await sheet.findByRole('combobox', { name: 'On-device TTS voice' })).not.toBeDisabled();
 		expect(sheet.getByRole('slider', { name: 'Speech speed' })).not.toBeDisabled();
 		expect(sheet.getByRole('button', { name: /Play sample/ })).not.toBeDisabled();
