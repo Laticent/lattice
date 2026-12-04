@@ -25,6 +25,7 @@
     { "lane": "presets", "emoji": "🎨", "title": "Presets", "kind": "line", "skill": null },
     { "lane": "workflow", "emoji": "🔁", "title": "Workflow", "kind": "line", "skill": null },
     { "lane": "goldens", "emoji": "🖼️", "title": "Goldens", "kind": "line", "skill": null },
-    { "lane": "discovery", "emoji": "🔎", "title": "Discovery", "kind": "line", "skill": null }
+    { "lane": "discovery", "emoji": "🔎", "title": "Discovery", "kind": "line", "skill": null },
+    { "lane": "plugins", "emoji": "🔌", "title": "Plugin Contract", "kind": "line", "skill": null }
   ]
 }

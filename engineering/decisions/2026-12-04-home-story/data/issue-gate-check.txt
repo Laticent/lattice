@@ -1,0 +1,11 @@
+summary    => "The home page tells Lattice's story to the visitor. Tell the visitor's story instead, with Lattice at their si… [341 chars]"
+swimlane   => "- `engineering/decisions/2026-12-02-home-redesign.md`: the page as built. This is its next round. - `engineeri… [366 chars]"
+acceptance => "1. On a 390 × 844 phone the first screen shows the H1, the primary button and the whole slide of the sketch, w… [1420 chars]"
+area       => "area:website"
+type       => "type:feat"
+priority   => "priority:high"
+notes      => "#### What is wrong, measured  The page is good work, and its hero is still Lattice.  - **The grammar.** In the… [8247 chars]"
+apply-form-labels would add: [ 'area:website', 'type:feat', 'priority:high' ]
+triage with no labels: {"add":["status:backlog"],"remove":[],"notices":0}
+triage with labels  : {"add":[],"remove":[],"notices":0}
+body chars: 10707 (GitHub limit 65536)

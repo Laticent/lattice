@@ -115,6 +115,52 @@ describe('golden-affected — shared changes', () => {
   });
 });
 
+describe('golden-affected — the cap covers decks too (#2826 timed out on 130 decks)', () => {
+  const deckNames = (n) => Array.from({ length: n }, (_, i) => `examples/d${String(i).padStart(3, '0')}`);
+  const plan = (n, extra = [], opts = {}) =>
+    affectedGoldens([...extra, ...deckNames(n).map((d) => `${d}.md`)], { galleries: [], deckGoldens: deckNames(n).map((d) => `${d}.pdf`), cap: 40, ...opts });
+  for (const n of [50, 130]) {
+    test(`${n} changed decks render at most the cap and report the rest`, async () => {
+      await load();
+      const r = plan(n);
+      assert.equal(r.decks.length, 40);
+      assert.equal(r.omittedDecks.length, n - 40);
+      assert.equal(new Set([...r.decks, ...r.omittedDecks]).size, n, 'every deck is rendered or reported, none lost');
+    });
+  }
+  test('a new deck is rendered first, even when a shared change and edited decks fill the cap', async () => {
+    await load();
+    const r = plan(130, ['lib/core/fit.js', 'examples/new.md'], {
+      galleries: GALLERIES, cap: 6, newDeckPdf: (md) => (md === 'examples/new.md' ? 'examples/new.pdf' : null),
+    });
+    assert.ok(r.decks.includes('examples/new.pdf'));
+    assert.equal(r.omittedDecks.includes('examples/new.pdf'), false);
+    assert.equal(r.decks.length + r.galleries.length * 2, 6);
+  });
+  test('edited decks render beside a shared change and do not starve the galleries', async () => {
+    await load();
+    const one = plan(1, ['lib/core/fit.js'], { galleries: GALLERIES, cap: 6 });
+    assert.deepEqual(one.decks, ['examples/d000.pdf']);
+    assert.ok(one.galleries.length >= 1);
+    const wide = plan(130, ['lib/core/fit.js'], { galleries: GALLERIES, cap: 6 });
+    assert.ok(wide.galleries.length >= 1, 'edited decks leave room for galleries');
+    assert.ok(wide.decks.length >= 1);
+    assert.ok(wide.decks.length + wide.galleries.length * 2 <= 6);
+  });
+  test('with three renders left, edited decks leave a gallery its two', async () => {
+    await load();
+    const r = plan(130, ['lib/core/fit.js'], { galleries: GALLERIES, cap: 3 });
+    assert.equal(r.decks.length, 1);
+    assert.equal(r.galleries.length, 1);
+  });
+  test('under the cap nothing is omitted', async () => {
+    await load();
+    const r = plan(2);
+    assert.deepEqual(r.decks, ['examples/d000.pdf', 'examples/d001.pdf']);
+    assert.deepEqual(r.omittedDecks, []);
+  });
+});
+
 describe('golden-affected — nothing to render', () => {
   for (const f of [
     'lib/authoring/lint-core.js',

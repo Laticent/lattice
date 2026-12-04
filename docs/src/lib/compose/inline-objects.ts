@@ -772,6 +772,9 @@ const INSERT_PLANS: Record<InsertKind, InsertPlan> = {
 	check: { noun: 'check', afterWord: false, sample: (k, label) => (k.check?.read(CHECK_SAMPLE) ? ((label && k.check.edit(CHECK_SAMPLE, { label })) || CHECK_SAMPLE) : null) },
 };
 
+/** Is this an inline kind Insert can start from a sample of its own? A plugin's `insert` entry for any other kind is not shown. */
+export const isInsertKind = (kind: string): kind is InsertKind => Object.hasOwn(INSERT_PLANS, kind);
+
 /** What "Insert → Check" writes: the first answer, which the panel then changes. */
 export const CHECK_SAMPLE = '@check{pass}';
 

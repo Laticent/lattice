@@ -429,6 +429,15 @@ describe('the gate for a plugin’s one script', () => {
     assert.deepEqual([...PLUGIN_DATA_CONTRIBUTIONS], ['fences', 'inline', 'styles', 'diagnostics', 'returns']);
   });
 
+  test('refuses the Studio fields on a fence (`label`, `editor`, `insert`): they put words into the Studio\'s own menus', () => {
+    for (const extra of [{ label: 'Gantt' }, { editor: { note: 'x' } }, { insert: { order: 1, hint: 'x', icon: 'tag', starter: 'x' } }]) {
+      const why = refusePluginCode(plugin({}, { contributes: { fences: { gantt: { body: 'text', ...extra } }, styles: true } }));
+      assert.match(why, new RegExp(`its fence gantt declares ${Object.keys(extra)[0]}, which only a plugin in this repository may hold \\(a plugin that arrives as data declares body, aliases, placeholder, as\\)`));
+    }
+    assert.match(refusePluginCode(plugin({}, { contributes: { fences: { gantt: { body: 'text', future: 1 } }, styles: true } })), /declares future/, 'an allowlist: a key nobody named is refused');
+    assert.equal(refusePluginCode(plugin()), null, 'the same fence without them is admitted');
+  });
+
   test('refuses `hostApi`: a plugin that arrives as data names no files for the engine to import', () => {
     assert.match(refusePluginCode(plugin({}, { hostApi: ['x.inline.js'] })), /declares `hostApi`, which only a plugin in this repository may hold/);
   });

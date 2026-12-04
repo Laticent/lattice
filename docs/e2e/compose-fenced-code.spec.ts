@@ -164,13 +164,16 @@ test('the picker leads with the Lattice fence languages, whatever the deck uses'
 
 	await page.locator('.cs-code-chip').first().click();
 	// Two thirds of the fences we ship are `mermaid`, and it is not a programming
-	// language — so the engine's own three lead the list rather than sitting at
+	// language — so the engine's own fences lead the list rather than sitting at
 	// position 97 of an alphabetical 192.
 	const groups = page.locator('[cmdk-group-heading]');
 	await expect(groups.first()).toHaveText('Lattice');
-	for (const tag of ['mermaid', 'anima', 'functionplot']) {
-		await expect(page.getByRole('option', { name: new RegExp(tag) })).toBeVisible();
-	}
+	// Read from the plugins (lib/plugins/studio.generated.mjs): the fences the Insert menu offers first, in its
+	// order (each plugin's `insert.order`), then the rest (engineering/decisions/2026-11-29-…-contract.md §8.2).
+	const lattice = page.locator('[cmdk-group]').first().getByRole('option');
+	await expect(lattice).toHaveCount(4);
+	const rows = await lattice.allInnerTexts();
+	expect(rows.map((r) => r.trim().split(/\s/)[0])).toEqual(['mermaid', 'math', 'functionplot', 'anima']);
 });
 
 test('Tab indents inside a fence instead of throwing focus out of the editor', async ({ page }) => {
