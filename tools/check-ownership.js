@@ -8261,6 +8261,9 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
  * `image`, `pills`, the inline kinds) are outside the vocabulary: no static count can tell `'image'` the media kind from
  * `'image'` the plugin. Tests, generated files and vendored `dist/` builds are exempt.
  *
+ * KNOWN LIMITS: in JSX text a URL's `//` reads as a line comment, so a name after it on that line is not counted; and the
+ * scan covers the three roots above in script files, not docs/src/pages or CSS (the note §8.1 says when that widens).
+ *
  * THE BASELINE is per occurrence: tools/studio-plugin-names-baseline.json holds each file's count per name, and the gate
  * holds every count EXACTLY. A new name in any file fails; so does a count the baseline holds that the code no longer
  * reaches, so the baseline moves down in the PR that earned it. It reaches empty by the line's last PR (#3666, S7).

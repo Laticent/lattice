@@ -37,16 +37,9 @@
       "mermaid": 5
     },
     "docs/src/components/studio/ComposeView.tsx": {
-      "anima": 1,
-      "function-plot": 1,
-      "latticeplot": 1,
-      "mermaid": 2
-    },
-    "docs/src/components/studio/ImageSetOptionsPanel.tsx": {
       "mermaid": 1
     },
-    "docs/src/components/studio/InsertControls.tsx": {
-      "function-plot": 1,
+    "docs/src/components/studio/ImageSetOptionsPanel.tsx": {
       "mermaid": 1
     },
     "docs/src/components/studio/ReadArticle.tsx": {
@@ -67,11 +60,6 @@
     "docs/src/components/studio/asset-bundle.ts": {
       "anima": 3,
       "mermaid": 2
-    },
-    "docs/src/components/studio/chat-figures.ts": {
-      "function-plot": 7,
-      "latticeplot": 1,
-      "mermaid": 6
     },
     "docs/src/components/studio/export/deck-export.js": {
       "mermaid": 8
@@ -142,17 +130,6 @@
     "docs/src/lib/chart-anima.ts": {
       "anima": 10
     },
-    "docs/src/lib/compose/code-commands.ts": {
-      "anima": 1,
-      "function-plot": 1,
-      "mermaid": 1
-    },
-    "docs/src/lib/compose/fence-catalog.ts": {
-      "anima": 2,
-      "function-plot": 2,
-      "latticeplot": 1,
-      "mermaid": 3
-    },
     "docs/src/lib/compose/math-draw.ts": {
       "katex": 9
     },
@@ -211,9 +188,7 @@
       "mermaid": 26
     },
     "lib/core/code-shape.mjs": {
-      "function-plot": 1,
-      "katex": 1,
-      "mermaid": 1
+      "katex": 1
     },
     "lib/core/content-policy.js": {
       "mermaid": 4

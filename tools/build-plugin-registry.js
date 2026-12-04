@@ -459,6 +459,28 @@ function checkProviderTemplates(ordered) {
   return problems;
 }
 
+/** The Studio fields' cross-checks the schema cannot make: a layout names a component, an inline `insert` has a `label`. */
+function checkStudioFields(ordered) {
+  const problems = [];
+  const components = new Set();
+  const compRoot = path.join(ROOT, 'lib', 'components');
+  for (const b of fs.readdirSync(compRoot, { withFileTypes: true })) {
+    if (b.isDirectory()) for (const c of fs.readdirSync(path.join(compRoot, b.name), { withFileTypes: true })) if (c.isDirectory()) components.add(c.name);
+  }
+  for (const p of ordered) {
+    for (const [tag, d] of Object.entries(p.manifest.contributes.fences || {})) {
+      for (const [field, layout] of [['editor.layout', d.editor?.layout], ['insert.layout', d.insert?.layout]]) {
+        if (layout !== undefined && !components.has(layout)) problems.push(`plugin "${p.manifest.name}" fence "${tag}": ${field} "${layout}" names no component in lib/components`);
+      }
+      if ((d.insert || d.editor) && !d.label) problems.push(`plugin "${p.manifest.name}" fence "${tag}": \`insert\` and \`editor\` need a \`label\``);
+    }
+    for (const [kind, d] of Object.entries(p.manifest.contributes.inline || {})) {
+      if (d.insert && !d.label) problems.push(`plugin "${p.manifest.name}" inline kind "${kind}": \`insert\` needs a \`label\``);
+    }
+  }
+  return problems;
+}
+
 function renderProviders(ordered) {
   const rows = ordered.filter((p) => (p.manifest.contributes.providers || []).length)
     .map((p) => `  ${JSON.stringify(p.manifest.name)}: ${JSON.stringify(p.manifest.contributes.providers)},`);
@@ -1139,16 +1161,23 @@ export const META_HOST_REGISTERS = ${freeze(recordRegisters().map(({ key, values
  * carries no prose a surface does not read.
  *   STUDIO_FENCES  every fence a plugin declares, in the resolver's order: its plugin, its body grammar (what colors it in an
  *                  editor), its alias names, and `drawn`: 'pass' or 'browser' when a browser draws it from its code block or
- *                  placeholder, else null.
+ *                  placeholder, else null. With S2's fields (spec/LPM.md §3.3, 0.14-draft): `label`, `layout` and `note`
+ *                  (from `editor`) and `insert`. Every row carries every key, null where the manifest is silent, so a
+ *                  TypeScript reader sees one row shape rather than a union that hides the optional keys.
+ *   STUDIO_INLINE_INSERTS  every inline kind a plugin offers in the Insert menu: its kind, plugin, label, order, hint, icon.
  */
 function renderStudio(ordered) {
   const fences = [];
+  const inline = [];
   for (const p of ordered) {
     const m = p.manifest;
     const exec = m.render?.exec?.hydrate;
     const drawn = exec === 'pass' ? 'pass' : (exec === 'browser' || m.contributes.hydrate) ? 'browser' : null;
     for (const [tag, d] of Object.entries(m.contributes.fences || {})) {
-      fences.push({ tag, plugin: m.name, body: d.body, aliases: (d.aliases || []).map((a) => a.name), drawn });
+      fences.push({ tag, plugin: m.name, body: d.body, aliases: (d.aliases || []).map((a) => a.name), drawn, label: d.label ?? null, layout: d.editor?.layout ?? null, note: d.editor?.note ?? null, insert: d.insert ? { order: d.insert.order, hint: d.insert.hint, icon: d.insert.icon, starter: d.insert.starter, layout: d.insert.layout ?? null } : null });
+    }
+    for (const [kind, d] of Object.entries(m.contributes.inline || {})) {
+      if (d.insert) inline.push({ kind, plugin: m.name, label: d.label, order: d.insert.order, hint: d.insert.hint, icon: d.insert.icon });
     }
   }
   const freeze = (v) => (Array.isArray(v)
@@ -1158,6 +1187,8 @@ function renderStudio(ordered) {
       : JSON.stringify(v));
   return `${HEADER('What the Studio and the site show of each plugin. Plain data; read it instead of naming a plugin.')}
 export const STUDIO_FENCES = ${freeze(fences)};
+
+export const STUDIO_INLINE_INSERTS = ${freeze(inline)};
 `;
 }
 
@@ -1178,7 +1209,7 @@ async function build(opts = {}) {
   if (errors.length) return { errors, warnings };
   const byName = new Map(listed.map((p) => [p.manifest.name, p]));
   const ordered = order.map((n) => byName.get(n));
-  const providerProblems = checkProviderTemplates(ordered);
+  const providerProblems = [...checkProviderTemplates(ordered), ...checkStudioFields(ordered)];
   if (providerProblems.length) return { errors: providerProblems, warnings };
   return {
     errors: [],
@@ -1242,4 +1273,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { build, reservedFenceNames, shippedFenceClaims };
+module.exports = { build, reservedFenceNames, shippedFenceClaims, renderStudio, checkStudioFields };

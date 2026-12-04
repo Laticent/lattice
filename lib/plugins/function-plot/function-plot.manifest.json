@@ -15,7 +15,13 @@
   },
   "contributes": {
     "fences": {
-      "functionplot": { "aliases": [{ "name": "latticeplot", "deprecated": true }], "body": "json" }
+      "functionplot": {
+        "aliases": [{ "name": "latticeplot", "deprecated": true }],
+        "body": "json",
+        "label": "Plot",
+        "editor": { "layout": "math", "note": "A function-plot config (JSON). Pairs with `_class: math`." },
+        "insert": { "order": 3, "hint": "A function graph", "icon": "line-chart", "layout": "content", "starter": "{ \"data\": [{ \"fn\": \"x^2\" }] }" }
+      }
     },
     "hydrate": {},
     "styles": true,

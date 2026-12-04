@@ -11,7 +11,7 @@ summary: >
 
 # The Studio reaches plugins through the contract: one hosting spine, one plugin contract (2026-11-29)
 
-**Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 is built (§8). Line
+**Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 are built (§8). Line
 `studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). The audit (§2) was read at `main`
 `0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4).
 
@@ -369,6 +369,11 @@ envelope, as built:
   `katex`). Plugins whose names are plain words and that bring no fence or library (`code`, `image`, `pills`, the
   inline kinds) are outside it: no static count can tell `'image'` the media kind from `'image'` the plugin. The inline
   kinds' own row in §2.1 is closed by its slices, not by this count.
+- **Narrower than §3's rule, for now.** §3 says no code under `docs/src` names a plugin; the gate scans the three roots
+  the plan named, in script files. `docs/src/pages/*.astro` (`studio.astro` and `playground.astro` carry `katexUrl`) and
+  `docs/src/styles/*.css` are outside it. S3 widens the scan to `docs/src/pages` in the PR that removes `katexUrl`, so
+  that widening lands with a falling count. **Known limit:** in JSX text, a URL's `//` reads as a line comment, so a
+  name after it on the same line is not counted (none in the tree at the first count).
 - **The baseline** is per occurrence, `tools/studio-plugin-names-baseline.json`: each file's count per name, held
   exactly. A new name fails; so does a count the code no longer reaches. `npm run studio-names:bless` writes it and
   refuses to raise any count.
@@ -377,10 +382,51 @@ envelope, as built:
 latticeplot 3). The audit's 64 is a hand count per mechanism; this is per occurrence, so the two differ, as §3 said they
 would.
 
-### 8.2 Cites re-checked on `683489f`
+### 8.2 S2: `label`, `editor`, `insert`
 
-`katexUrl` is in 33 files; `ctx.token` has 0 callers; the Insert menu names `mermaid`, `math` and `functionplot` at
-`InsertControls.tsx:125-127`; `MERMAID_VAR_MAP` is at `mermaid-theme-map.js:71`; the ComposeView CSS list is at
+As designed in §3.1, with three changes found while building it:
+
+1. **No `editor.grammar`.** A fence's `body` already names the grammar that colors it (`mermaid`, `json`, `tex`), and
+   it is what the Compose picker used. Reusing it (HARD RULE #15) left `editor` for what a source editor says about the
+   fence: `layout` (the layout the one-line hint names) and `note` (the line under the picker row).
+2. **`insert.order` and `insert.layout`.** `order` keeps the Insert menu in the order it had. `layout` is the layout a
+   slide made for the figure alone takes, which the chat's figure tile reads. It differs from `editor.layout` on purpose:
+   a plot pairs with the `math` layout, and the chat has always drawn it on `content`.
+3. **The class stems read `drawn`, not `figureClasses`.** `render.figureClasses` is the drawn plugin's output class,
+   counted as a selector by `drawnFigureClasses` at budget 0. Adding `functionplot` there would count the math
+   component's `.functionplot` rule; adding `katex` would count `lib/core`'s `.katex` selectors, which are S6's. So
+   `code-shape.mjs` takes the browser-drawn fence names from `STUDIO_FENCES` (`drawn`), and `katex` stays a host
+   typesetter stem beside `mjx` and `hljs` until S3's `assets` names it. **`door-attr.mjs` waits for S4:** the CLI's
+   sanitizer page inlines it with exactly one import rewritten (`lib/packages/code-door-worker.js`,
+   `DOOR_ATTR_IMPORT`), so it cannot import the table; its stems move with `services.remoteRefs`, which already
+   reaches it through `remote-ref.js`.
+4. **Every row carries every key.** A field a manifest leaves out projects as `null`, so a TypeScript reader sees one
+   row shape, not a union that hides the optional keys.
+5. **The picker's order follows the Insert menu.** The fences the Insert menu offers come first, by `insert.order`
+   (Diagram, Equation, Plot), then the rest (Motion). Before, Motion was second.
+6. **The chat writes an equation as a `math` fence**, the plugin's own, where it wrote a `$$` block. The two render the
+   same (the math plugin's fence is documented as "the same as a `$$` block"); the figure tile is not exported.
+7. **Before the inline editors load, Insert offers Check too**, disabled and saying why, like Pill, Spark, Avatar and
+   Icon. Before, Check alone was hidden until then. A kind is offered once its editors load if the Studio has them
+   (`InsertControls.test.tsx` pins both orders).
+8. **The zip door takes an allowlist of fence keys** (`body`, `aliases`, `placeholder`, `as`), as it already did for
+   inline kinds, so a field added for in-tree plugins is refused until it is named on purpose.
+
+Each field is in-tree only (`spec/LPM.md` §3.3, 0.14-draft): `lib/core/code-shape.mjs` refuses a zip plugin's fence that
+carries one.
+
+### 8.3 What S2 replaced
+
+The Insert menu's fence and inline entries (`InsertControls.tsx`, their icons through `insert-icons.ts`, keyed by icon
+name), `LATTICE_FENCES` (`fence-catalog.ts`), the ComposeView CSS list of engine fences (now `pre.cs-code[data-figure]`,
+set from `isEngineFence`), `FIGURE_LANGS` (`chat-figures.ts`), `ENGINE_FENCE_CLASS` (`code-commands.ts`), and the plugin
+half of `RUNTIME_CLASS_STEMS` (`code-shape.mjs`). The ratchet's baseline moved down in the same commit: 474 → 441 names,
+77 → 73 files.
+
+### 8.4 Cites re-checked on `683489f`
+
+`katexUrl` is in 33 files; `ctx.token` has 0 callers; the Insert menu named `mermaid`, `math` and `functionplot` at
+`InsertControls.tsx:125-127` (S2 removed them); `MERMAID_VAR_MAP` is at `mermaid-theme-map.js:71`; the ComposeView CSS list is at
 `ComposeView.tsx:4125`; `RUNTIME_CLASS_STEMS` is at `code-shape.mjs:545` and `RUNTIME_CLASS_PART` at
 `door-attr.mjs:74`. The other §2.1 cites are the draft's, read at `0acb9ab9`; each later slice re-reads the ones it
 builds on.

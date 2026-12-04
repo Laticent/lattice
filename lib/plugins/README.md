@@ -387,8 +387,9 @@ committed files — never edit them:
 - `drawn.generated.mjs` — the code fences a browser runtime draws, and each such plugin's
   `payload` (plain data; `drawn-probe.mjs` is the hand-written reader browser surfaces import)
 - `studio.generated.mjs` — what the Studio and the site show of each plugin: every fence, its
-  plugin, body grammar, aliases and whether a browser draws it (plain data; a surface reads it
-  instead of naming a plugin)
+  plugin, body grammar, aliases, whether a browser draws it, and its in-tree Studio fields
+  (`label`, `editor`, `insert`); and every inline kind's Insert entry (plain data; a surface reads
+  it instead of naming a plugin; spec/LPM.md §12, 0.14-draft)
 
 The resolver also holds the manifest to the files for the phase-B contributions: a declared fence
 has a renderer and no renderer is undeclared, `hydrate` ⇔ a self-contained `<name>.hydrate.js`
