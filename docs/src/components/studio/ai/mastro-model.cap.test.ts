@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { __resetRetiredForTests, outOfCreditAt } from '../../../lib/model-retired.js';
 import { describeModelError } from '../model-error';
-import { affordableTokens, createArchitectModel, isKeyLimitRefusal, MIN_AFFORDABLE_REPLY } from './architect-model.js';
+import { affordableTokens, createMastroModel, isKeyLimitRefusal, MIN_AFFORDABLE_REPLY } from './mastro-model.js';
 
 // A key with its own spending limit (a gift link's key): OpenRouter refuses a request whose worst
 // case it cannot cover and says how many tokens it can. Measured live on 2026-11-10 with a $0.05
@@ -38,7 +38,7 @@ describe('a capped key that cannot cover the full reply ceiling', () => {
 
 	it('asks again, once, for what the key can afford, and the reply comes back', async () => {
 		const bodies = stub(refusal(3333), ok());
-		const m = createArchitectModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
+		const m = createMastroModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
 		const text = await m.complete({ messages: [{ role: 'user', content: 'hi' }] });
 		expect(text).toBe('ready');
 		expect(bodies.map((b) => b.max_tokens)).toEqual([16384, Math.floor(3333 * 0.95)]);
@@ -46,7 +46,7 @@ describe('a capped key that cannot cover the full reply ceiling', () => {
 
 	it('does not retry when too little is left for a useful reply, and says the key is used up', async () => {
 		const bodies = stub(refusal(Math.ceil(MIN_AFFORDABLE_REPLY / 0.95) - 1));
-		const m = createArchitectModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
+		const m = createMastroModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
 		const err = await m.complete({ messages: [{ role: 'user', content: 'hi' }], surfaceErrors: true }).catch((e: Error) => e);
 		expect(bodies).toHaveLength(1);
 		const said = describeModelError(String((err as Error).message), 'openrouter');
@@ -57,14 +57,14 @@ describe('a capped key that cannot cover the full reply ceiling', () => {
 
 	it('retries only once: a second refusal stands', async () => {
 		const bodies = stub(refusal(3333), refusal(3000));
-		const m = createArchitectModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
+		const m = createMastroModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
 		await expect(m.complete({ messages: [{ role: 'user', content: 'hi' }], surfaceErrors: true })).rejects.toThrow(/402/);
 		expect(bodies).toHaveLength(2);
 	});
 
 	it('leaves any other 402 alone: an empty account still reads as out of credits', async () => {
 		const bodies = stub(new Response(JSON.stringify({ error: { code: 402, message: 'Insufficient credits' } }), { status: 402 }));
-		const m = createArchitectModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
+		const m = createMastroModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
 		const err = await m.complete({ messages: [{ role: 'user', content: 'hi' }], surfaceErrors: true }).catch((e: Error) => e);
 		expect(bodies).toHaveLength(1);
 		expect(describeModelError(String((err as Error).message), 'openrouter')).toMatch(/out of credits/);
@@ -72,7 +72,7 @@ describe('a capped key that cannot cover the full reply ceiling', () => {
 
 	it('a fully spent key (OpenRouter answers 403 "Key limit exceeded") reads as used up, not as a rejected connection', async () => {
 		stub(new Response(JSON.stringify({ error: { code: 403, message: 'Key limit exceeded (total limit). Manage it using https://openrouter.ai/workspaces/default/keys/abc' } }), { status: 403 }));
-		const m = createArchitectModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
+		const m = createMastroModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
 		const err = await m.complete({ messages: [{ role: 'user', content: 'hi' }], surfaceErrors: true }).catch((e: Error) => e);
 		const said = describeModelError(String((err as Error).message), 'openrouter');
 		expect(said).toMatch(/used up its spending limit/);
@@ -82,7 +82,7 @@ describe('a capped key that cannot cover the full reply ceiling', () => {
 
 	it('an ACCOUNT short of credit (the same "can only afford" words, pointing at settings/credits) still reads as out of credits', async () => {
 		stub(new Response(JSON.stringify({ error: { code: 402, message: 'This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 300. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account' } }), { status: 402 }));
-		const m = createArchitectModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
+		const m = createMastroModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
 		const err = await m.complete({ messages: [{ role: 'user', content: 'hi' }], surfaceErrors: true }).catch((e: Error) => e);
 		const said = describeModelError(String((err as Error).message), 'openrouter');
 		expect(said).toMatch(/out of credits/);
@@ -92,7 +92,7 @@ describe('a capped key that cannot cover the full reply ceiling', () => {
 
 	it('a used-up KEY does not raise the account "out of credit" mark the Workspace shows with "Add billing"', async () => {
 		stub(refusal(100));
-		const m = createArchitectModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
+		const m = createMastroModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
 		await m.complete({ messages: [{ role: 'user', content: 'hi' }], surfaceErrors: true }).catch(() => {});
 		expect(outOfCreditAt('openrouter')).toBeNull();
 	});
@@ -107,7 +107,7 @@ describe('a capped key that cannot cover the full reply ceiling', () => {
 	it('a documented account-balance 402 (limit_source openrouter_credits) reads as out of credits, and a key-limit one as used up', async () => {
 		const doc = (source: string) => new Response(JSON.stringify({ error: { code: 402, message: 'Insufficient credits', metadata: { limit_source: source, remedy_hint: 'Add credits' } } }), { status: 402 });
 		stub(doc('openrouter_credits'));
-		const m = createArchitectModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
+		const m = createMastroModel({ getSettings: () => ({}), defaultMaxTokens: 16384 });
 		const account = await m.complete({ messages: [{ role: 'user', content: 'hi' }], surfaceErrors: true }).catch((e: Error) => e);
 		expect(describeModelError(String((account as Error).message), 'openrouter')).toMatch(/out of credits/);
 		stub(doc('openrouter_key_limit'));

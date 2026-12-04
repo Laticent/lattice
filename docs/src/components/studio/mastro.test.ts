@@ -3,8 +3,8 @@ import { readOpenRouterKey } from '@/lib/openrouter-key.js';
 import { deckCanon } from '@/playground/authoring-core.generated.js';
 import { selectChat } from '../../lib/model-selection.js';
 import { saveOpenRouterKey } from './api-key';
-import { agentTurnUsd, applyDeckEdit, applyProposedEditsChecked, architectModel, architectSpend, buildChatSystem, CANON_TOKENS_EST, CHAT_MAX_TOKENS, CHAT_OUTPUT_EST, chatSystemTokens, cloudBudgetBlock, deckSystem, estimateUsd, estTokens, generateComponent, generateFinish, generateTheme, loadArchitectAuthoring, loadChatAgent, normalizeGeneration, refineComponent, refineSelection, requestFindingFix, resumePendingAuth, runArchitect, setBudget, withStudioVoice } from './architect';
 import { suggestFor } from './Editor';
+import { agentTurnUsd, applyDeckEdit, applyProposedEditsChecked, buildChatSystem, CANON_TOKENS_EST, CHAT_MAX_TOKENS, CHAT_OUTPUT_EST, chatSystemTokens, cloudBudgetBlock, deckSystem, estimateUsd, estTokens, generateComponent, generateFinish, generateTheme, loadChatAgent, loadMastroAuthoring, mastroModel, mastroSpend, normalizeGeneration, refineComponent, refineSelection, requestFindingFix, resumePendingAuth, runMastro, setBudget, withStudioVoice } from './mastro';
 import { saveInstructions, saveOnDeviceInstructions, saveSettings } from './studio-store';
 
 afterEach(() => {
@@ -139,7 +139,7 @@ describe('withStudioVoice — language + instructions injection', () => {
 // persona + edit-block protocol are identical across tiers (the parser needs the grammar).
 // The canon lives in the lint core, which the Studio loads after first paint; every model call
 // awaits it, and these tests do the same.
-beforeAll(() => loadArchitectAuthoring());
+beforeAll(() => loadMastroAuthoring());
 
 describe('the canon readout before the lint core loads', () => {
 	it('prices the canon by the size of the real text', () => {
@@ -165,7 +165,7 @@ describe('deckSystem — tiered canon by model', () => {
 	it('every tier keeps the persona and the edit-block protocol', () => {
 		for (const generation of ['openrouter', 'prompt-api', 'webllm', 'universal', 'transformers']) {
 			const sys = deckSystem(generation);
-			expect(sys).toContain('Lattice Architect');
+			expect(sys).toContain('Mastro');
 			expect(sys.toLowerCase()).toContain('edit'); // the EDIT_PROTOCOL grammar the parser needs
 		}
 	});
@@ -223,14 +223,14 @@ describe('suggestFor — the shared "did you mean"', () => {
 	});
 });
 
-describe('setBudget — the cap the architect honors', () => {
+describe('setBudget — the cap Mastro honors', () => {
 	it('persists a cap + mode, and clears the cap at 0', () => {
 		setBudget(5, 'stop');
-		let s = architectSpend();
+		let s = mastroSpend();
 		expect(s.cap).toBe(5);
 		expect(s.mode).toBe('stop');
 		setBudget(null, 'alert');
-		s = architectSpend();
+		s = mastroSpend();
 		expect(s.cap).toBe(0);
 		expect(s.mode).toBe('alert');
 	});
@@ -350,12 +350,12 @@ describe('cloudBudgetBlock — which model’s price', () => {
 	});
 });
 
-describe('runArchitect — honest offline degradation', () => {
+describe('runMastro — honest offline degradation', () => {
 	it('returns `offline` when no model is connected (the floor)', async () => {
 		// No OpenRouter key, no on-device model in the test env → the floor. The
-		// architect must NOT fabricate an edit; it reports offline so the UI can
+		// Mastro must NOT fabricate an edit; it reports offline so the UI can
 		// point the author at Workspace instead of faking a change.
-		const out = await runArchitect('<!-- @meta{layout=title} -->\n\n# Hello', 'Rewrite slide 1.');
+		const out = await runMastro('<!-- @meta{layout=title} -->\n\n# Hello', 'Rewrite slide 1.');
 		expect(out.status).toBe('offline');
 	});
 });
@@ -422,7 +422,7 @@ describe('generateComponent — silent gate-repair', () => {
 		return { name: 'mock', async complete() { return replies[Math.min(i++, replies.length - 1)]; }, async embed() { return null; } };
 	};
 	async function withBackend(replies: unknown[], run: () => Promise<void>) {
-		const m = (await architectModel()) as unknown as { __setBackend: (b: unknown) => void };
+		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend(seqBackend(replies));
 		try { await run(); } finally { m.__setBackend(null); } // reset so sibling tests see the floor
 	}
@@ -455,7 +455,7 @@ describe('generateComponent — silent gate-repair', () => {
 
 	it('does not call the model to repair a first draft that is already gate-clean', async () => {
 		let calls = 0;
-		const m = (await architectModel()) as unknown as { __setBackend: (b: unknown) => void };
+		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend({ name: 'mock', async complete() { calls++; return CLEAN; }, async embed() { return null; } });
 		try {
 			const out = await generateComponent('a clean panel', []);
@@ -487,14 +487,14 @@ describe('generateComponent — effort dial (design self-refine)', () => {
 		return { name: 'mock', async complete() { return replies[Math.min(i++, replies.length - 1)]; }, async embed() { return null; } };
 	};
 	async function withBackend(replies: unknown[], run: () => Promise<void>) {
-		const m = (await architectModel()) as unknown as { __setBackend: (b: unknown) => void };
+		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend(seqBackend(replies));
 		try { await run(); } finally { m.__setBackend(null); }
 	}
 
 	it('low effort runs ZERO refine rounds — one call, no design pass', async () => {
 		let calls = 0;
-		const m = (await architectModel()) as unknown as { __setBackend: (b: unknown) => void };
+		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend({ name: 'mock', async complete() { calls++; return GEN; }, async embed() { return null; } });
 		try {
 			const out = await generateComponent('three kpis', [], undefined, { effort: 'low' });
@@ -580,7 +580,7 @@ describe('refineComponent — author-directed nudge', () => {
 		// The model returns the nudged draft (a bolder accent); refineComponent coerces +
 		// gate-repairs it and hands back the ok outcome.
 		const bolder = { ...current, css: 'section.kpi-trio > .cell-stage { color:var(--accent); font-size:var(--fs-hero); }' };
-		const m = (await architectModel()) as unknown as { __setBackend: (b: unknown) => void };
+		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		let calls = 0;
 		m.__setBackend({ name: 'mock', async complete() { calls++; return bolder; }, async embed() { return null; } });
 		try {
@@ -599,7 +599,7 @@ describe('refineComponent — author-directed nudge', () => {
 	it('returns `nochange` when the model echoes the draft unchanged (no-op guard)', async () => {
 		// The model applied nothing and handed the same component back — refineComponent must
 		// not claim a refine that didn't happen; the author's draft already stands.
-		const m = (await architectModel()) as unknown as { __setBackend: (b: unknown) => void };
+		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend({ name: 'mock', async complete() { return current; }, async embed() { return null; } });
 		try {
 			const out = await refineComponent('make it bolder', current);
@@ -616,7 +616,7 @@ describe('refineSelection — honest selection refine', () => {
 		expect((await refineSelection('shorten', '   \n  ')).status).toBe('nochange');
 	});
 	it('returns `offline` with no model connected (the floor) — never a fabricated rewrite', async () => {
-		// Same honesty contract as runArchitect: no model → no rewrite, just a
+		// Same honesty contract as runMastro: no model → no rewrite, just a
 		// signal the UI can act on (point at Workspace), not a faked change.
 		const out = await refineSelection('polish', 'Tighten this sentence please.');
 		expect(out.status).toBe('offline');
@@ -680,12 +680,12 @@ describe('chat output ceiling vs. the priced expectation', () => {
 describe('the Studio\'s default cloud model', () => {
 	it('falls back to the Sonnet ~latest alias — matching what the picker tells the author', async () => {
 		selectChat({ provider: 'openrouter', model: '' }); // no deliberate pick
-		const m = await architectModel();
+		const m = await mastroModel();
 		expect(m?.openRouterModel()).toBe('~anthropic/claude-sonnet-latest');
 	});
 
 	it('is an ALIAS, not a pinned version — a pinned id 404s when that version retires', async () => {
-		const m = await architectModel();
+		const m = await mastroModel();
 		expect(m?.openRouterModel()).toMatch(/^~/);
 	});
 });
@@ -744,7 +744,7 @@ describe('chatSystemTokens — the price strip counts the prompt it actually sen
 });
 
 describe('agentTurnUsd — the readout quotes a question AND an edit, at the typical turn', () => {
-	// The model lives in the lazy agent module; architect.ts forwards once it has loaded.
+	// The model lives in the lazy agent module; mastro.ts forwards once it has loaded.
 	beforeAll(() => loadChatAgent());
 	const grounding = { catalog: [], findings: [] };
 	const price = { promptPerM: 2, completionPerM: 10 }; // Sonnet 5.5, the default model
@@ -848,7 +848,7 @@ describe('theme + component AI — a failed model call names its cause', () => {
 		async embed() { return null; },
 	});
 	async function withThrow(message: string, run: () => Promise<void>, name?: string) {
-		const m = (await architectModel()) as unknown as { __setBackend: (b: unknown) => void };
+		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend(throwing(message, name));
 		try { await run(); } finally { m.__setBackend(null); }
 	}
@@ -974,7 +974,7 @@ describe('resumePendingAuth — a failed OAuth return says so', () => {
 describe('generateFinish — a real JSON reply survives the adapter', () => {
 	const REPLY = '{"name":"blueprint-calm","wash":{"type":"corner-glow","intensity":8},"texture":{"type":"grid","intensity":5,"scale":24},"mark":{"type":"none","placement":"top-left"},"edge":{"type":"none","intensity":3}}';
 	async function withBackend(b: unknown, run: () => Promise<void>) {
-		const m = (await architectModel()) as unknown as { __setBackend: (b: unknown) => void };
+		const m = (await mastroModel()) as unknown as { __setBackend: (b: unknown) => void };
 		m.__setBackend(b);
 		try { await run(); } finally { m.__setBackend(null); }
 	}

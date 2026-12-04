@@ -16,7 +16,7 @@
 export const OR_CACHE_KEY = 'lattice-db-or-cache'; // prompt-caching opt-out (default on)
 // NOTE: the Drawing-Board-era standing-instructions key ('lattice-db-architect-instructions')
 // used to be read here. The Studio keeps its own instructions in `lattice-studio-instructions`
-// (studio-store) and deliberately does NOT adopt the old one (see architect.ts), so the reader
+// (studio-store) and deliberately does NOT adopt the old one (see mastro.ts), so the reader
 // and the key were removed rather than left looking live — governance's "delete everything"
 // clears the orphaned key.
 const DEDUP_KEY = 'lattice-db-dedup'; // component-gen dedup suggestions (default on)
@@ -56,7 +56,7 @@ const readN = (store, key) => { try { return store ? Number(store.getItem(key)) 
 // Keyed `<use>|<route>`; a caller that does not name its use is the chat model on its route.
 const SPEND_BY_USE_KEY = 'lattice-studio-spend-by-use';
 let currentChatRoute = () => '';
-/** The chat selection's route, for spend a caller does not attribute itself (set by architect-model). */
+/** The chat selection's route, for spend a caller does not attribute itself (set by mastro-model). */
 export function setChatRouteReader(fn) { currentChatRoute = fn; }
 function bookUse(use, cost) {
   const ss = globalThis.sessionStorage;

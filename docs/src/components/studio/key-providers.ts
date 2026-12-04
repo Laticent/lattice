@@ -4,7 +4,7 @@
 // Imports nothing at runtime, so the Workspace sheet and the model picker can label the provider
 // without loading the save path, and a test that mocks `./api-key` still has these.
 
-import type { CloudProvider } from './architect';
+import type { CloudProvider } from './mastro';
 
 /** What the API key tab needs to know about each provider. Kept here, not in the lazy adapter chunk, so the tab draws without loading it. */
 export const KEY_PROVIDER_INFO: Record<CloudProvider, { label: string; shape: RegExp; shapeNote: string; placeholder: string; keysUrl: string; keysHost: string; billingUrl: string }> = {

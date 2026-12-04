@@ -7299,7 +7299,7 @@ const SANCTIONED_EOL_BOUNDARIES = [
        + 'fence search instead. The nightly agent-pack eval judges what this returns.',
   },
   {
-    file: 'docs/src/components/studio/ai/architect-edits.js',
+    file: 'docs/src/components/studio/ai/mastro-edits.js',
     why: 'parseEdits — a model reply is external input and models emit CRLF. Carries the pattern '
        + 'inline rather than importing the helper: this is plain JS loaded directly by '
        + '`node --test`, so it cannot import a `.ts` file.',
@@ -15646,7 +15646,7 @@ const SANCTIONED_DANGLING_TOKEN_READS = [
     token: '--token',
     why:
       'not a CSS read at all — the literal string "var(--token)" as PROSE. It appears in landing copy ' +
-      'teaching the palette-blind rule, in Studio helper text, and inside the Architect/Anima LLM ' +
+      'teaching the palette-blind rule, in Studio helper text, and inside Mastro/Anima LLM ' +
       'prompts that tell a model to emit palette tokens rather than hex. There is no element whose ' +
       'color depends on it, so there is nothing to resolve.',
   },
@@ -15836,7 +15836,7 @@ function checkDanglingTokenReads(errors, dirs = {}) {
  * the part's `fill:` is dropped at computed-value time. This gate narrows the search to
  * `lib/**.css` + `dist/**.css` — the CSS a rendered deck actually carries.
  *
- * The vocabulary is the validator's allow-set AND the source of the Architect prompt's
+ * The vocabulary is the validator's allow-set AND the source of the Mastro prompt's
  * examples (`SCENE_COLOR_TOKENS`, docs/src/lib/anima/scene-palette.ts), so one wrong entry
  * both teaches a model a dead color and green-lights it on the way back in. That pairing
  * is what shipped `var(--text)` in the prompt for months (#1688).
@@ -15864,7 +15864,7 @@ function checkAnimaColorVocabulary(errors) {
   // THE ARRAY BODY MUST BE STRING LITERALS AND NOTHING ELSE, or this gate is one level of
   // indirection away from useless. A spread (`...EXTRA_TOKENS,`) or a template literal
   // (`` `var(--${'text'})` ``) puts entries into SCENE_COLOR_TOKENS — and therefore into the
-  // Architect prompt, which is generated from it — that the scan never sees. That is not a
+  // Mastro prompt, which is generated from it — that the scan never sees. That is not a
   // theoretical hole: `...['var(--syntax-keyword-ink)']` would smuggle THIS CHANGE'S OWN
   // docs-only tier into the scene vocabulary, where `checkDanglingTokenReads` would also pass
   // it (that gate accepts a token declared anywhere, docs/src included) and a slide would render
@@ -15876,7 +15876,7 @@ function checkAnimaColorVocabulary(errors) {
     errors.push(
       'checkAnimaColorVocabulary: SCENE_COLOR_TOKENS contains something other than plain string ' +
       `literals (leftover: ${JSON.stringify(residue.slice(0, 60))}). A spread, a template literal or ` +
-      'a computed entry puts tokens into the list — and into the Architect prompt built from it — ' +
+      'a computed entry puts tokens into the list — and into the Mastro prompt built from it — ' +
       'that this gate cannot see, which is the #1688 defect coming back through its own gate. ' +
       'Write the entries out as quoted literals.',
     );

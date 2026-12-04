@@ -2,7 +2,7 @@
 // fold, finalize) with a scripted backend standing in for OpenRouter. No network.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { selectChat } from '../../lib/model-selection.js';
-import { architectModel, chatComplete, requestFindingFix } from './architect';
+import { chatComplete, mastroModel, requestFindingFix } from './mastro';
 
 type Opts = { messages: { role: string }[]; tools?: unknown[]; toolChoice?: string; onToolCalls?: (c: unknown[]) => void; onToolStart?: (n: string) => void; onToken?: (t: string) => void };
 type Hooks = { __setBackend: (b: unknown) => void };
@@ -10,12 +10,12 @@ type Hooks = { __setBackend: (b: unknown) => void };
 const DECK = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=title} -->\n# Q3 review\n\n---\n\n<!-- @meta{layout=content} -->\n## Next\n\n- Hire two';
 
 async function withBackend(complete: (o: Opts) => Promise<string>) {
-	const m = (await architectModel()) as unknown as Hooks;
+	const m = (await mastroModel()) as unknown as Hooks;
 	m.__setBackend({ name: 'openrouter', complete, async embed() { return null; } });
 }
 
 afterEach(async () => {
-	((await architectModel()) as unknown as Hooks).__setBackend(null);
+	((await mastroModel()) as unknown as Hooks).__setBackend(null);
 });
 
 describe('chatComplete — the cloud agent', () => {
@@ -92,7 +92,7 @@ describe('chatComplete — activity labels (the status line is never blank)', ()
 
 describe('the transport never swaps the model on a tools request', () => {
 	it('a "no endpoints" 404 on a tools request reaches the caller, with no retry on the default model', async () => {
-		const { createArchitectModel } = await import('./ai/architect-model.js');
+		const { createMastroModel } = await import('./ai/mastro-model.js');
 		localStorage.setItem('lattice-db-or-key', 'test-key');
 		selectChat({ provider: 'openrouter', model: 'some/model-without-tool-choice' });
 		const sent: string[] = [];
@@ -102,7 +102,7 @@ describe('the transport never swaps the model on a tools request', () => {
 			return new Response('{"error":{"message":"No endpoints found that can handle the requested parameters.","code":404}}', { status: 404 });
 		}) as unknown as typeof fetch;
 		try {
-			const m = createArchitectModel({ getSettings: () => ({}) });
+			const m = createMastroModel({ getSettings: () => ({}) });
 			await expect(m.complete({ messages: [{ role: 'user', content: 'hi' }], tools: [{ type: 'function', function: { name: 'x', parameters: {} } }] })).rejects.toThrow(/404/);
 			expect(sent).toEqual(['some/model-without-tool-choice']);
 		} finally {
@@ -148,7 +148,7 @@ describe('a failed request says why, instead of an empty reply', () => {
 // The independent checker's findings on the shipped agent (decision note §9, continuation).
 describe('checker pass: failures name their cause', () => {
 	it('an error OpenRouter sends inside a 200 stream rejects a tools request instead of ending as an empty reply', async () => {
-		const { createArchitectModel } = await import('./ai/architect-model.js');
+		const { createMastroModel } = await import('./ai/mastro-model.js');
 		localStorage.setItem('lattice-db-or-key', 'test-key');
 		const realFetch = globalThis.fetch;
 		const frames = [
@@ -167,7 +167,7 @@ describe('checker pass: failures name their cause', () => {
 				{ status: 200 },
 			)) as unknown as typeof fetch;
 		try {
-			const m = createArchitectModel({ getSettings: () => ({}) });
+			const m = createMastroModel({ getSettings: () => ({}) });
 			const calls: unknown[] = [];
 			await expect(m.complete({ messages: [{ role: 'user', content: 'hi' }], tools: [{ type: 'function', function: { name: 'x', parameters: {} } }], onToken: () => {}, onToolCalls: (c: unknown[]) => calls.push(...c) })).rejects.toThrow(/OpenRouter error 502: .*Provider disconnected/);
 			// The half-streamed call never reaches the agent.
@@ -215,7 +215,7 @@ describe('checker pass: failures name their cause', () => {
 	it('a Stop during a round that streamed only a tool call is still priced and reconciled', async () => {
 		const spend = await import('./ai/spend.js');
 		const before = spend.readSpend().session;
-		const m = (await architectModel()) as unknown as Hooks & { openRouterGenerationCost?: (id: string) => Promise<number>; openRouterModelPrice?: () => unknown };
+		const m = (await mastroModel()) as unknown as Hooks & { openRouterGenerationCost?: (id: string) => Promise<number>; openRouterModelPrice?: () => unknown };
 		const looked: string[] = [];
 		const ctl = new AbortController();
 		let n = 0;
@@ -264,7 +264,7 @@ describe('checker pass: failures name their cause', () => {
 	async function settle(round2: Round2, exactCost?: (id: string) => Promise<number>) {
 		const spend = await import('./ai/spend.js');
 		const before = spend.readSpend().session;
-		const m = (await architectModel()) as unknown as Hooks & { openRouterModelPrice?: () => unknown; openRouterGenerationCost?: unknown };
+		const m = (await mastroModel()) as unknown as Hooks & { openRouterModelPrice?: () => unknown; openRouterGenerationCost?: unknown };
 		const ctl = new AbortController();
 		let n = 0;
 		const seen: { tools: string } = { tools: '' };
@@ -406,7 +406,7 @@ describe('checker pass: failures name their cause', () => {
 	it('a first round that streamed and then dropped is charged, though the turn ends blocked', async () => {
 		const spend = await import('./ai/spend.js');
 		const before = spend.readSpend().session;
-		const m = (await architectModel()) as unknown as Hooks & { openRouterModelPrice?: () => unknown; openRouterGenerationCost?: unknown };
+		const m = (await mastroModel()) as unknown as Hooks & { openRouterModelPrice?: () => unknown; openRouterGenerationCost?: unknown };
 		const orig = { price: m.openRouterModelPrice, cost: m.openRouterGenerationCost };
 		m.openRouterModelPrice = () => ({ promptPerM: 3, completionPerM: 15 });
 		m.openRouterGenerationCost = undefined;
@@ -446,11 +446,11 @@ describe('checker pass: failures name their cause', () => {
 	});
 
 	it('a Stop on the one-shot path is priced at the exact generation cost, not its estimate', async () => {
-		// A model that refuses tools falls to the one-shot path (architect.ts). Stopped mid-stream there, the turn is
+		// A model that refuses tools falls to the one-shot path (mastro.ts). Stopped mid-stream there, the turn is
 		// booked at an estimate, then the generation id's exact cost replaces it: the twin of the agent path above.
 		const spend = await import('./ai/spend.js');
 		const before = spend.readSpend().session;
-		const m = (await architectModel()) as unknown as Hooks & { openRouterGenerationCost?: (id: string) => Promise<number>; openRouterModelPrice?: () => unknown };
+		const m = (await mastroModel()) as unknown as Hooks & { openRouterGenerationCost?: (id: string) => Promise<number>; openRouterModelPrice?: () => unknown };
 		const looked: string[] = [];
 		const ctl = new AbortController();
 		m.__setBackend({
@@ -489,7 +489,7 @@ describe('checker pass: failures name their cause', () => {
 
 describe('the transport reports a tool call the moment its name arrives', () => {
 	it('fires onToolStart once per call, before the arguments finish, and leaves the call clean', async () => {
-		const { createArchitectModel } = await import('./ai/architect-model.js');
+		const { createMastroModel } = await import('./ai/mastro-model.js');
 		localStorage.setItem('lattice-db-or-key', 'test-key');
 		const frames = [
 			{ id: 'g1', choices: [{ delta: { tool_calls: [{ index: 0, id: 'c1', function: { name: 'edit_', arguments: '' } }] } }] },
@@ -501,7 +501,7 @@ describe('the transport reports a tool call the moment its name arrives', () => 
 		const realFetch = globalThis.fetch;
 		globalThis.fetch = (async () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })) as unknown as typeof fetch;
 		try {
-			const m = createArchitectModel({ getSettings: () => ({}) });
+			const m = createMastroModel({ getSettings: () => ({}) });
 			const started: string[] = [];
 			let calls: unknown[] = [];
 			await m.complete({ messages: [{ role: 'user', content: 'hi' }], onToken: () => {}, tools: [{ type: 'function', function: { name: 'edit_slides', parameters: {} } }], onToolStart: (n: string) => started.push(n), onToolCalls: (c: unknown[]) => (calls = c) });

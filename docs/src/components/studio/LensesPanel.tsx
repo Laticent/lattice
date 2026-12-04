@@ -53,7 +53,7 @@ function lensStatus(slides: string[], reg: LensRegistry, lens: LensDef): { statu
 	return { status: lens.approved === approvalHash(slides, reg, lens.id) ? 'approved' : 'drifted', members };
 }
 
-// Badge = a SHORT word (fits the narrow Architect column, ~200px) + a `title` tooltip carrying the full
+// Badge = a SHORT word (fits the narrow Mastro column, ~200px) + a `title` tooltip carrying the full
 // meaning; the expanded body repeats it in plain words. Keeping the pill to one word is what stops the
 // lens name from wrapping in the collapsed row.
 const STATUS_COPY: Record<LensStatus, { label: string; full: string; tone: string }> = {
@@ -409,7 +409,7 @@ function LensRow({
 
 	return (
 		<li className={cn('rounded-lg border bg-background', isActive ? 'border-[var(--accent)]' : 'border-border')}>
-			{/* Header: two lines so it never clips in the narrow Architect column — the lens NAME on top,
+			{/* Header: two lines so it never clips in the narrow Mastro column — the lens NAME on top,
 			    then its reader count + a short status pill. The whole header toggles the editor. */}
 			<button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-2 px-2.5 py-2 text-left">
 				<LensIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />

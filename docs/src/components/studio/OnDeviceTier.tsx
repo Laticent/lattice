@@ -4,7 +4,7 @@ import { Announce } from '@/lib/announce';
 import { isLiteDevice } from '@/lib/device-lite.js';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
-import { type ArchitectStatus, loadUniversalModel, setStudioTier, summonWebLLM, type TierProgress } from './architect';
+import { loadUniversalModel, type MastroStatus, setStudioTier, summonWebLLM, type TierProgress } from './mastro';
 
 // The on-device chat models, as choices of the ONE chat selection (model spine,
 // engineering/decisions/2026-11-07-studio-model-spine.md): Use selects it, and it answers at
@@ -26,7 +26,7 @@ const RUNGS: { tier: Tier; title: string; detail: string; download?: string }[] 
 	{ tier: 'universal', title: 'Universal (Transformers.js)', detail: 'Runs everywhere on WASM.', download: '~350MB' },
 ];
 
-export function OnDeviceTier({ status }: { status: ArchitectStatus }) {
+export function OnDeviceTier({ status }: { status: MastroStatus }) {
 	const [state, setState] = React.useState<Record<Tier, RungState>>({
 		'prompt-api': { phase: 'idle', pct: 0 },
 		webllm: { phase: 'idle', pct: 0 },

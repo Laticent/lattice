@@ -3,13 +3,13 @@ import skillIndex from '../../../../design/skills/index.json';
 import { type PatternJob, type PatternRunner, runPattern } from '../../lib/deck-find-pattern';
 import { getFrontMatter } from '../../lib/front-matter';
 import { agentLibrary, agentLibraryInventory } from './agent-library';
-import { applyProposedEditsChecked, chatAgentDeps, loadArchitectAuthoring } from './architect';
-import { type AgentComplete, type AgentLibrary, buildAgentSystem, CANON_CARD_LINE, createToolbox, deckBrief, deckForTurn, deckSlides, GUIDE_TOPICS, INLINE_DECK_CHARS, isBlockKey, isOnRequestKey, mdSections, proposalFromDraft, runAgentLoop, slideWords, type ToolCall } from './architect-agent';
 import { checkerNote, finalizeAgent, init as initChatAgent } from './chat-agent';
 import { FRONT_MATTER_KEYS } from './editor-complete';
+import { applyProposedEditsChecked, chatAgentDeps, loadMastroAuthoring } from './mastro';
+import { type AgentComplete, type AgentLibrary, buildAgentSystem, CANON_CARD_LINE, createToolbox, deckBrief, deckForTurn, deckSlides, GUIDE_TOPICS, INLINE_DECK_CHARS, isBlockKey, isOnRequestKey, mdSections, proposalFromDraft, runAgentLoop, slideWords, type ToolCall } from './mastro-agent';
 
 beforeAll(async () => {
-	await loadArchitectAuthoring();
+	await loadMastroAuthoring();
 	initChatAgent(chatAgentDeps());
 });
 
@@ -75,7 +75,7 @@ describe('the system prompt', () => {
 	});
 
 	it('states the card-nesting rule once: the contract keeps it, the shorter canon copy is dropped (#3531)', async () => {
-		const { deckCanon } = await loadArchitectAuthoring();
+		const { deckCanon } = await loadMastroAuthoring();
 		const canon = String(deckCanon.DECK_CANON);
 		// The filter is keyed on the canon's own line: if the canon rewords it, this goes red instead of duplicating again.
 		expect(canon.split('\n').some((l) => l.startsWith(CANON_CARD_LINE))).toBe(true);
@@ -236,7 +236,7 @@ describe('the toolbox', () => {
 		const rows = tb.proposal().filter((e) => e.action === 'frontmatter');
 		expect(rows.map((e) => [e.key, e.block, e.value === null])).toEqual([['terms', true, false]]);
 		// The review applies those rows to the ORIGINAL deck and lands on exactly the draft.
-		const { applyEditsChecked } = await import('./architect');
+		const { applyEditsChecked } = await import('./mastro');
 		expect(applyEditsChecked(src, rows).source).toBe(tb.draft);
 	});
 
@@ -340,7 +340,7 @@ describe('the toolbox', () => {
 			['replace', 1],
 			['replace', 2],
 		]);
-		const { applyEditsChecked } = await import('./architect');
+		const { applyEditsChecked } = await import('./mastro');
 		expect(applyEditsChecked(OCT, rows).source).toBe(tb.draft);
 	});
 
@@ -459,7 +459,7 @@ describe('the toolbox', () => {
 			['replace', 2],
 			['replace', 4],
 		]);
-		const { applyEditsChecked } = await import('./architect');
+		const { applyEditsChecked } = await import('./mastro');
 		expect(deckSlides(applyEditsChecked(src, rows).source)).toEqual(deckSlides(tb.draft));
 	});
 

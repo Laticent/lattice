@@ -805,7 +805,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			return 'Could not update the decks. Try again; the old name keeps working in the meantime.';
 		}
 	}
-	/** A draft description for one photo, from the connected model. The model and the budget live in the Architect
+	/** A draft description for one photo, from the connected model. The model and the budget live in Mastro
 	 *  bridge, loaded only now: a Library that never asks for a suggestion never pays for it. */
 	async function suggestDescription(a: MediaRecord): Promise<{ text: string; name?: string } | { note: string }> {
 		const { suggestPhotoDescription, imageSettings } = await import('./suggest-photo-description');

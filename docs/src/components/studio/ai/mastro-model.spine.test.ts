@@ -3,7 +3,7 @@ import { __resetRetiredForTests } from '../../../lib/model-retired.js';
 import { __resetSelectionForTests, CHAT_SELECTION_KEY, readChatSelection, readVoiceSelection, selectChat, selectVoice } from '../../../lib/model-selection.js';
 import { __resetOpenRouterKeyForTests, openRouterKeySettled } from '../../../lib/openrouter-key.js';
 import { fakeKey } from '../../../test/fake-key';
-import { createArchitectModel } from './architect-model.js';
+import { createMastroModel } from './mastro-model.js';
 
 // The model spine, chat half: the stored selection answers, or it says why it cannot. It never
 // falls down a ladder to another backend or provider, and one chat turn runs on one pinned
@@ -49,7 +49,7 @@ function fakeOpenRouter(calls: string[], { heal }: { heal?: string } = {}) {
 }
 
 function make(): Model {
-	return createArchitectModel({ getSettings: () => ({}) }) as unknown as Model;
+	return createMastroModel({ getSettings: () => ({}) }) as unknown as Model;
 }
 
 beforeEach(() => {
@@ -363,7 +363,7 @@ describe('model spine — a retired version heals within its family', () => {
 describe('model spine — AI off stops a call on its own route', () => {
 	it('a route call answers from the floor and the image reader reads off', async () => {
 		selectChat({ provider: 'openrouter', model: 'anthropic/claude-sonnet-5.5' });
-		const m = createArchitectModel({ getSettings: () => ({ modelEnabled: false }) }) as unknown as Model & { imageReader: () => { state: string } };
+		const m = createMastroModel({ getSettings: () => ({ modelEnabled: false }) }) as unknown as Model & { imageReader: () => { state: string } };
 		const calls: string[] = [];
 		m.__setOpenRouter(fakeOpenRouter(calls));
 		await m.complete({ messages: [{ role: 'user', content: 'hi' }], route: 'openrouter', model: 'anthropic/claude-sonnet-5.5' });

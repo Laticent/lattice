@@ -235,7 +235,7 @@ lint:deck`** (`reviewText` in `lib/authoring/review-core.js`) — on by default,
 `--no-review` to skip. They are the sibling of the lint footgun checks: **lint
 catches what renders *wrong*; review catches what renders fine but *communicates
 poorly*.** Review findings are `suggestion` severity — they **never fail the
-build**; they are guidance. The Studio Architect panel and the **scorecard** (five
+build**; they are guidance. The Studio Coach panel and the **scorecard** (five
 categories — Structure · Clarity · Data · Pacing · Contract — plus a letter grade)
 aggregate them. Crucial framing: the scorecard measures **the absence of detected
 problems, not the presence of brilliance** — a clean scorecard is *necessary, not

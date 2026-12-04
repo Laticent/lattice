@@ -470,7 +470,7 @@ describe('availability dropping under a switch that is on', () => {
 		voiceAvailability.mockResolvedValue({ rung: 'openrouter-tts', openRouterReady: true, kokoroReady: false, kokoroCached: false, kokoroSupported: true, webgpu: false, speechAllowed: false });
 		const emitted = statefulPanel({ captions: true, audio: true, voice: VOICE, allowPartial: false });
 		await waitFor(() => expect(voiceAvailability).toHaveBeenCalled());
-		// The key disconnects elsewhere; architect-model emits this.
+		// The key disconnects elsewhere; mastro-model emits this.
 		voiceAvailability.mockResolvedValue({ rung: 'silent', openRouterReady: false, kokoroReady: false, kokoroCached: false, kokoroSupported: true, webgpu: false, speechAllowed: false });
 		await act(async () => { window.dispatchEvent(new Event('db-model-changed')); });
 		await waitFor(() => expect(document.body.textContent ?? '').toMatch(/Your voice model cannot speak right now/));

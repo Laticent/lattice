@@ -47,13 +47,13 @@ const statusSpy = vi.hoisted(() => vi.fn((): Record<string, unknown> => ({ ready
 // (triggering a re-lint), the way the real edit would.
 const applySpy = vi.hoisted(() => vi.fn((src: string, _edit: unknown) => `${src}\n<!-- edited -->`));
 // The shell applies a fix through the edit kernel directly (#3644); the spy stands in for it there.
-vi.mock('./ai/architect-edits.js', async (importOriginal) => ({ ...(await importOriginal<object>()), applyEdit: applySpy }));
+vi.mock('./ai/mastro-edits.js', async (importOriginal) => ({ ...(await importOriginal<object>()), applyEdit: applySpy }));
 // The shell reads a fix's estimate from ai-cost (#3644).
 vi.mock('./ai-cost', () => ({ estTokens: () => 0, estimateUsd: (_text: string, price: { promptPerM: number | null } | null) => (price?.promptPerM == null ? null : 0.004) }));
-vi.mock('./architect', async () => {
+vi.mock('./mastro', async () => {
 	const React = await import('react');
 	return {
-	ArchitectStatusProbe: ({ onStatus }: { onStatus: (s: unknown) => void }) => {
+	MastroStatusProbe: ({ onStatus }: { onStatus: (s: unknown) => void }) => {
 		// The real hook returns a stable state object; the spy returns a fresh one per call, so key on its content.
 		const s = statusSpy();
 		const key = JSON.stringify(s);
@@ -62,14 +62,14 @@ vi.mock('./architect', async () => {
 	},
 	requestFindingFix: fixSpy,
 	applyDeckEdit: applySpy,
-	useArchitectStatus: statusSpy,
+	useMastroStatus: statusSpy,
 	estimateUsd: (_text: string, price: { promptPerM: number | null; completionPerM: number | null } | null) => (price?.promptPerM == null ? null : 0.004),
 	refineSelection: vi.fn(async () => ({ status: 'offline' })),
 	REFINE_ACTIONS: [],
-	runArchitect: vi.fn(async () => ({ status: 'offline' })),
+	runMastro: vi.fn(async () => ({ status: 'offline' })),
 	chatComplete: vi.fn(async () => ({ status: 'offline' })),
 	resumePendingAuth: vi.fn(async () => false),
-	architectSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
+	mastroSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 	setBudget: vi.fn(),
 	connectOpenRouter: vi.fn(),
 	disconnectOpenRouter: vi.fn(),
@@ -79,7 +79,7 @@ vi.mock('./architect', async () => {
 	setStudioTier: vi.fn(async () => {}),
 	summonWebLLM: vi.fn(async () => false),
 	loadUniversalModel: vi.fn(async () => false),
-	architectAccount: vi.fn(async () => null),
+	mastroAccount: vi.fn(async () => null),
 	};
 });
 

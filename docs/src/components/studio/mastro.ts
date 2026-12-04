@@ -4,21 +4,21 @@
 // the derived tokens — so the delivered palette is always AA-clean.
 import Fuse from 'fuse.js';
 import * as React from 'react';
-import { applyEdit, applyEditChecked, diffLines, EDIT_PROTOCOL, numberSlides, parseEdits, sliceSlide, slideCount, splitTopLevel } from '@/components/studio/ai/architect-edits.js';
-import { requestSlideFix } from '@/components/studio/ai/architect-fix.js';
-import { cosineRank } from '@/components/studio/ai/architect-retrieval.js';
+import { applyEdit, applyEditChecked, diffLines, EDIT_PROTOCOL, numberSlides, parseEdits, sliceSlide, slideCount, splitTopLevel } from '@/components/studio/ai/mastro-edits.js';
+import { requestSlideFix } from '@/components/studio/ai/mastro-fix.js';
+import { cosineRank } from '@/components/studio/ai/mastro-retrieval.js';
 import { orSupportsCache } from '@/components/studio/ai/or-cache.js';
 import { buildCanonContext } from '@/components/studio/ai/presentation-canon.js';
 import { buildRefinePrompt, cleanRewrite, REFINE_ACTIONS } from '@/components/studio/ai/refine.js';
 import { adjustSpend, budgetStatus, getSpendDeck, readBudgetCap, readBudgetFloor, readBudgetMode, readCachingEnabled, readDedupEnabled, readSpend, recordSpend } from '@/components/studio/ai/spend.js';
-import { AUTHORING_RULES, buildLatticePrimer, layoutBlock } from '@/lib/architect-knowledge.js';
+import { AUTHORING_RULES, buildLatticePrimer, layoutBlock } from '@/lib/mastro-knowledge.js';
 import { frontMatterBlockText, getFrontMatter, innerFrontMatter, setFrontMatterTerms, writeFrontMatterBlock, writeFrontMatterLine } from '../../lib/front-matter';
 import { readChatSelection } from '../../lib/model-selection.js';
 import { estimateUsd, estTokens } from './ai-cost';
-import type { AgentRawEdit, DeckCheck, ToolCall } from './architect-agent';
-import { FLOOR_STATUS, seedReadiness, seedStatus } from './architect-seed';
 import { FINISHES } from './finish-catalog';
 import { EDGE_TYPES, MARK_TYPES, PLACEMENTS, TEXTURE_TYPES, WASH_TYPES } from './finish-generate';
+import type { AgentRawEdit, DeckCheck, ToolCall } from './mastro-agent';
+import { FLOOR_STATUS, seedReadiness, seedStatus } from './mastro-seed';
 import { BUILTIN_PALETTES } from './palettes';
 import { type ContentPart, type GroundMsg, groundMessages, type MsgContent, type ReferenceDoc, refDocsTokens } from './reference-doc';
 import { deckOutputLang, languageDirective } from './studio-language';
@@ -54,9 +54,9 @@ export { REF_DOC_ACCEPT, readReferenceDoc } from './reference-doc';
 export { estimateUsd, estTokens, FLOOR_STATUS, REFINE_ACTIONS, seedStatus };
 export type RefineActionId = 'polish' | 'formalize' | 'elaborate' | 'shorten';
 
-// Studio Architect — the HONEST AI layer. It wraps the production architect model
-// (architect-model.js: OpenRouter cloud → in-browser tiers → deterministic floor)
-// and the edit protocol (architect-edits.js). The contract is honesty:
+// Studio Mastro — the HONEST AI layer. It wraps the production Mastro model
+// (mastro-model.js: OpenRouter cloud → in-browser tiers → deterministic floor)
+// and the edit protocol (mastro-edits.js). The contract is honesty:
 //   - With a model CONNECTED, an action runs a real completion, parses the edit
 //     blocks, and applies them to the source — a real, reviewable change.
 //   - With NO model (the floor), it does NOT fake an edit; it reports `offline`
@@ -73,17 +73,17 @@ export type RefineActionId = 'polish' | 'formalize' | 'elaborate' | 'shorten';
 // tokens) — a long system prompt makes a tiny local model lose the thread, so it gets the
 // load-bearing rules only. The persona + EDIT_PROTOCOL are IDENTICAL across tiers (the
 // parser needs the edit-block grammar regardless of tier).
-const SYSTEM_PERSONA = 'You are the Lattice Architect, a boardroom deck editor.\n\n';
+const SYSTEM_PERSONA = 'You are Mastro, a boardroom deck editor.\n\n';
 
 // The canon and the deck profiles live in the lint core, which loads after first paint through the
 // lint door (engineering/decisions/2026-10-14-engine-spine.md §5). This module is on the Studio's
-// startup path, so it loads them on demand: every model call awaits `loadArchitectAuthoring()`
+// startup path, so it loads them on demand: every model call awaits `loadMastroAuthoring()`
 // first, and the token readout prices the canon by its measured size until they land.
 type AuthoringDoor = Awaited<ReturnType<typeof import('@/playground/authoring-door.js')['loadAuthoring']>>;
 let authoring: AuthoringDoor | null = null;
 let authoringLoad: Promise<AuthoringDoor> | null = null;
 /** Load the canon and deck profiles. Every model call awaits this before building a prompt. */
-export function loadArchitectAuthoring(): Promise<AuthoringDoor> {
+export function loadMastroAuthoring(): Promise<AuthoringDoor> {
 	if (!authoringLoad) {
 		authoringLoad = import('@/playground/authoring-door.js').then((door) => door.loadAuthoring()).then((m) => (authoring = m));
 		authoringLoad.catch(() => {
@@ -93,11 +93,11 @@ export function loadArchitectAuthoring(): Promise<AuthoringDoor> {
 	return authoringLoad;
 }
 function loadedAuthoring(): AuthoringDoor {
-	if (!authoring) throw new Error('architect: the deck canon is not loaded; await loadArchitectAuthoring() first');
+	if (!authoring) throw new Error('mastro: the deck canon is not loaded; await loadMastroAuthoring() first');
 	return authoring;
 }
 // The canon's size in tokens, for the readout before the lint core lands (measured 2026-11-27 with
-// estTokens: DECK_CANON 1024, DECK_CANON_SHORT 283; architect.test.ts holds these to the real text).
+// estTokens: DECK_CANON 1024, DECK_CANON_SHORT 283; mastro.test.ts holds these to the real text).
 export const CANON_TOKENS_EST = { cloud: 1024, short: 283 };
 
 export function deckSystem(generation: string): string {
@@ -108,7 +108,7 @@ export function deckSystem(generation: string): string {
 
 // ── Studio voice ────────────────────────────────────────────────────────────
 // The output language + the author's standing instructions, merged into the
-// system turn of every DECK-CONTENT call (runArchitect / refineSelection /
+// system turn of every DECK-CONTENT call (runMastro / refineSelection /
 // chatComplete / requestFindingFix). DELIBERATELY NOT applied to theme/component
 // generation: that output is a structural contract (slugs, CSS, manifest keys,
 // `@meta{layout=…}` names) that must stay canonical English to pass the gates and resolve
@@ -116,7 +116,7 @@ export function deckSystem(generation: string): string {
 // is the deck's AI-OUTPUT language (`deckOutputLang`): its `ai-lang:` override, else
 // its document `lang:`, else the workspace default — DISTINCT from the document
 // language the exports stamp, so a translation lens can diverge them. Every deck-
-// content path threads it: the source-bearing paths (runArchitect, chatComplete,
+// content path threads it: the source-bearing paths (runMastro, chatComplete,
 // requestFindingFix) resolve it from their own `source`; the fragment paths
 // (refineSelection, generateDescription) receive it from their caller.
 // See engineering/decisions/2026-07-14-language-settings.md.
@@ -181,7 +181,7 @@ export function withStudioVoice(messages: Msg[], generation: string = 'openroute
 /** A model whose `complete` injects the Studio voice — for bridges that build
  *  their messages internally (e.g. requestSlideFix). `deckLang` threads the deck's
  *  `lang:` override through to the language directive. */
-function voicedModel(model: ArchitectModel, generation: string, deckLang?: string): ArchitectModel {
+function voicedModel(model: MastroModel, generation: string, deckLang?: string): MastroModel {
 	return { ...model, complete: (o) => model.complete({ ...o, messages: withStudioVoice(o.messages, generation, deckLang) }) };
 }
 
@@ -194,7 +194,7 @@ type Usage = {
 	completion_tokens_details?: { reasoning_tokens?: number };
 };
 
-/** A catalog entry, the shape architect-model.js `listOpenRouterModels()` yields. */
+/** A catalog entry, the shape mastro-model.js `listOpenRouterModels()` yields. */
 export type ORModel = {
 	id: string;
 	name: string;
@@ -232,7 +232,7 @@ export type ORPrice = {
 	contextLength?: number | null;
 };
 
-/** The generation-ladder availability flags `architect-model.js` reports. */
+/** The generation-ladder availability flags `mastro-model.js` reports. */
 export type ModelAvailability = {
 	generation: string;
 	promptApi: string; // 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'unknown'
@@ -267,7 +267,7 @@ export type CloudProvider = 'openrouter' | 'openai' | 'gemini' | 'anthropic';
 /** Download progress for an on-device tier (0–1 fraction + a status line). */
 export type TierProgress = { progress: number; text?: string; status?: string };
 
-export type ArchitectModel = {
+export type MastroModel = {
 	complete: (o: { messages: { role: string; content: MsgContent }[]; json?: boolean; fallback?: string; onUsage?: (u: Usage) => void; onToken?: (t: string) => void; onGenerationId?: (id: string) => void; onFinishReason?: (r: string) => void; signal?: AbortSignal; maxTokens?: number; plugins?: unknown[]; cacheTtl?: string; tools?: readonly unknown[]; toolChoice?: 'auto' | 'none'; onToolCalls?: (calls: ToolCall[]) => void; onToolStart?: (name: string) => void; onReasoning?: (t: string) => void; cacheTail?: boolean; model?: string; route?: string; reasoningEffort?: 'low' | 'medium' | 'high'; surfaceErrors?: boolean }) => Promise<string>;
 	// The authoritative cost of a generation by its stream id — corrects an aborted turn's estimate.
 	openRouterGenerationCost?: (id: string) => Promise<number | null>;
@@ -308,7 +308,7 @@ export type ArchitectModel = {
 	openRouterModel: () => string;
 	setOpenRouterModel: (id: string, provider?: CloudProvider) => void;
 	/** Fix the backend + model for one chat turn; the returned model answers and reads on them. */
-	pin?: () => Promise<ArchitectModel>;
+	pin?: () => Promise<MastroModel>;
 	/** Select a tier: 'auto' (the cloud provider), 'prompt-api' | 'webllm' | 'universal', or 'floor'. */
 	setTier: (name: string) => void;
 	summon: (onProgress?: (p: TierProgress) => void, signal?: AbortSignal) => Promise<boolean>;
@@ -330,18 +330,18 @@ export const CHAT_OUTPUT_EST = 4096;
 /** Shown when the transport reports the reply was cut off at the output ceiling. */
 export const TRUNCATION_NOTE = 'This reply hit its length ceiling and stopped early — anything after that point never arrived. Ask for fewer slides per turn, or pick a model with more output room.';
 
-let modelPromise: Promise<ArchitectModel | null> | null = null;
-/** The single shared architect model (lazy — backends touch window). */
-export function architectModel(): Promise<ArchitectModel | null> {
+let modelPromise: Promise<MastroModel | null> | null = null;
+/** The single shared Mastro model (lazy — backends touch window). */
+export function mastroModel(): Promise<MastroModel | null> {
 	if (!modelPromise) {
-		modelPromise = import('@/components/studio/ai/architect-model.js')
+		modelPromise = import('@/components/studio/ai/mastro-model.js')
 			// Who answers is the stored chat selection (lib/model-selection.js), never a ladder.
 			// defaultModel: DELIBERATELY NOT PASSED. The Studio used to override it to the
 			// cheap Haiku alias on the reasoning that "the user upgrades deliberately" — but
 			// the Workspace picker sitting right next to it has always told the author
 			// "Defaults to Claude Sonnet", so an author who never opened the picker got a
 			// model the UI denied they were using. Two defaults in two files is how that
-			// drifts; there is now ONE, `DEFAULT_OR_MODEL` in architect-model.js (the Sonnet
+			// drifts; there is now ONE, `DEFAULT_OR_MODEL` in mastro-model.js (the Sonnet
 			// `~*-latest` alias — OpenRouter resolves it server-side, so it can't rot when a
 			// version is retired the way a pinned id 404s "No endpoints found").
 			// defaultMaxTokens: an output ceiling so a runaway reply can't blow the budget.
@@ -362,7 +362,7 @@ export function architectModel(): Promise<ArchitectModel | null> {
 				// The direct-provider keys are sealed the same way (§7 step 2, §9). Read through `in`:
 				// a test that mocks this module without the export must still get a model.
 				if ('loadProviderKey' in m) await Promise.all(['openai', 'gemini', 'anthropic'].map((p) => m.loadProviderKey(p)));
-				return m.createArchitectModel({ getSettings: () => ({}), defaultMaxTokens: CHAT_OUTPUT_EST }) as ArchitectModel;
+				return m.createMastroModel({ getSettings: () => ({}), defaultMaxTokens: CHAT_OUTPUT_EST }) as MastroModel;
 			})
 			.catch(() => null);
 	}
@@ -423,22 +423,22 @@ export function applyEditsChecked(source: string, edits: RawEdit[]): EditRun {
 	return { source: next, applied, slides, refusals };
 }
 
-export type ArchitectOutcome =
+export type MastroOutcome =
 	| { status: 'applied'; source: string; applied: number; note: string }
 	| { status: 'advice'; note: string }
 	| { status: 'offline' }
 	| { status: 'blocked'; note: string };
 
 /**
- * Run one architect instruction against the deck. Returns the edited source +
+ * Run one Mastro instruction against the deck. Returns the edited source +
  * count when a connected model proposes edits, the model's advice when it only
  * advises, `offline` when no model is connected, or `blocked` when the user's
  * hard budget cap (mode: 'stop') is reached on the cloud tier — so the UI degrades
  * honestly and never spends real credit past the guardrail.
  */
-export async function runArchitect(source: string, instruction: string, docs?: ReferenceDoc[]): Promise<ArchitectOutcome> {
-	await loadArchitectAuthoring();
-	const model = await architectModel();
+export async function runMastro(source: string, instruction: string, docs?: ReferenceDoc[]): Promise<MastroOutcome> {
+	await loadMastroAuthoring();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
 	if (generation === 'floor') return { status: 'offline' };
@@ -497,7 +497,7 @@ export type RefineOutcome =
  */
 export async function refineSelection(action: RefineActionId, text: string, deckLang?: string): Promise<RefineOutcome> {
 	if (!text.trim()) return { status: 'nochange' };
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
 	if (generation === 'floor') return { status: 'offline' };
@@ -558,7 +558,7 @@ export function buildDescriptionPrompt(slideSource: string): Msg[] {
  */
 export async function generateDescription(slideSource: string, deckLang?: string): Promise<RefineOutcome> {
 	if (!String(slideSource).trim()) return { status: 'nochange' };
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
 	// Accuracy matters (a wrong alt is worse than none), so require the cloud tier —
@@ -632,7 +632,7 @@ export type ThemeGenOutcome =
  */
 export async function generateTheme(current: ThemeEssentials, prompt: string, docs?: ReferenceDoc[]): Promise<ThemeGenOutcome> {
 	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a look to generate a theme.' };
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
 	if (generation === 'floor') return { status: 'offline' };
@@ -725,7 +725,7 @@ export const FINISH_SYSTEM = [
  */
 export async function generateFinish(prompt: string): Promise<FinishGenOutcome> {
 	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a finish to generate one.' };
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
 	if (generation === 'floor') return { status: 'offline' };
@@ -798,7 +798,7 @@ export type DrawingGenOutcome = { status: 'ok'; svg: string } | { status: 'offli
  */
 export async function generateDrawing(prompt: string): Promise<DrawingGenOutcome> {
 	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a drawing to generate one.' };
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
 	if (generation === 'floor') return { status: 'offline' };
@@ -963,7 +963,7 @@ const corpusText = (c: DedupCatalog[number]) => `${c.name} — ${c.description |
  * (Safari/mobile/no-CDN/model-off); (3) the pure `rankSimilar` token-overlap as a
  * final floor. Returns the top `limit` near neighbors. Never throws.
  */
-async function dedupComponents(prompt: string, catalog: DedupCatalog, model: ArchitectModel, limit = 3): Promise<ComponentSimilar[]> {
+async function dedupComponents(prompt: string, catalog: DedupCatalog, model: MastroModel, limit = 3): Promise<ComponentSimilar[]> {
 	if (!prompt.trim() || !catalog.length) return [];
 	const toSimilar = (c: DedupCatalog[number], score: number): ComponentSimilar => ({ name: c.name, bucket: c.bucket || '', description: c.description || '', score });
 	// 1. Embeddings — the primary signal, but ONLY if the embedder is already warm.
@@ -1019,7 +1019,7 @@ type GatedDraft = { draft: ComponentDraft; findings: ComponentFinding[]; errorCo
 // repair passes stay silent). Factored so both the first draft AND each design-refine
 // candidate can be brought to compliance through the identical path.
 async function repairToClean(
-	model: ArchitectModel,
+	model: MastroModel,
 	initial: GatedDraft,
 	generation: string,
 	onRefining?: (pass: number, issues: number) => void,
@@ -1062,7 +1062,7 @@ async function repairToClean(
 // if it is clean AND rated higher than the best so far. The original is the fallback if
 // no round yields a clean, higher-rated candidate. Budget-guarded per round.
 async function improveDesign(
-	model: ArchitectModel,
+	model: MastroModel,
 	start: GatedDraft,
 	generation: string,
 	rounds: number,
@@ -1163,7 +1163,7 @@ export async function generateComponent(
 	opts?: { onStatus?: (s: ComponentGenStatus) => void; effort?: ComponentEffort },
 ): Promise<ComponentGenOutcome> {
 	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a component to generate one.' };
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
 	if (generation === 'floor') return { status: 'offline' };
@@ -1267,7 +1267,7 @@ export async function refineComponent(
 	opts?: { onStatus?: (s: ComponentGenStatus) => void },
 ): Promise<ComponentGenOutcome> {
 	if (!instruction.trim()) return { status: 'nochange', note: 'Describe a change to refine.' };
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
 	if (generation === 'floor') return { status: 'offline' };
@@ -1330,7 +1330,7 @@ export type FixOutcome =
  * prop) so the rewrite respects each layout's authoring contract.
  */
 export async function requestFindingFix(source: string, finding: Finding, catalog: unknown[]): Promise<FixOutcome> {
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
 	if (generation === 'floor') return { status: 'offline' };
@@ -1348,7 +1348,7 @@ export async function requestFindingFix(source: string, finding: Finding, catalo
 		});
 		if (!res) return { status: 'nochange' };
 		// A block the parser couldn't trust is not "no change" — say why, same as the chat.
-		// `architect-fix.js` is untyped JS, so its union widens here; narrow it explicitly.
+		// `mastro-fix.js` is untyped JS, so its union widens here; narrow it explicitly.
 		const fix = res as { before?: string; after?: string; edit?: RawEdit; problem?: string };
 		if (fix.problem) return { status: 'nochange', note: fix.problem };
 		if (!fix.edit || fix.before == null || fix.after == null) return { status: 'nochange' };
@@ -1517,7 +1517,7 @@ export function buildChatSystem(generation: string, grounding?: ChatGrounding, f
 }
 
 /**
- * One turn of the Architect chat. Runs the conversation through the connected
+ * One turn of the Mastro chat. Runs the conversation through the connected
  * model with the deck in context; if the reply proposes edit blocks, returns the
  * resulting source + a line diff for a review-then-apply card (nothing is applied
  * here). Degrades to `offline`/`blocked` honestly — never a fabricated answer.
@@ -1533,8 +1533,8 @@ export const FACT_GUARD =
 export async function chatComplete(history: ChatTurn[], source: string, docs?: ReferenceDoc[], opts?: ChatOptions): Promise<ChatResult> {
 	// This turn's charges book under the deck it was sent from, even if the author switches decks before it ends.
 	const turnDeck = getSpendDeck();
-	await loadArchitectAuthoring();
-	const base = await architectModel();
+	await loadMastroAuthoring();
+	const base = await mastroModel();
 	if (!base) return { status: 'offline' };
 	// PIN the backend and model for the whole turn: every agent round answers on them, and the
 	// reply, its cost and the chip are credited to them, even if the author switches mid-turn.
@@ -1571,7 +1571,7 @@ export async function chatComplete(history: ChatTurn[], source: string, docs?: R
 			// Drop an empty part: with no grounding the tail is '', and an empty text block
 			// is a 400 from Anthropic-family endpoints. Unreachable from today's only caller
 			// (StudioShell always passes a grounding object) but `grounding` is optional on
-			// both this signature and ArchitectChat's props, so the next caller would trip it.
+			// both this signature and MastroChat's props, so the next caller would trip it.
 			? ([{ type: 'text', text: staticPrefix }, { type: 'text', text: dynamicTail }] as ContentPart[]).filter(
 					(p) => p.type !== 'text' || p.text,
 				)
@@ -1738,8 +1738,8 @@ export function isProposedEditStale(source: string, edit: ProposedEdit): boolean
 	return sliceSlide(source, edit.slide).trim() !== edit.before.trim();
 }
 
-// The latest fetched spend context (wallet + key acct), cached from useArchitectStatus
-// so the SYNC architectSpend()/gate can watch the REAL balance, not just the self-cap.
+// The latest fetched spend context (wallet + key acct), cached from useMastroStatus
+// so the SYNC mastroSpend()/gate can watch the REAL balance, not just the self-cap.
 let _wallet: ORCredits | null = null;
 let _keyAcct: ORAccount | null = null;
 function rememberSpendContext(wallet: ORCredits | null, keyAcct: ORAccount | null): void {
@@ -1757,7 +1757,7 @@ function bindingAccount(): { remaining: number; limit: number | null } | null {
 }
 
 /** Real session spend + the budget gauge — now watching the binding real balance, not just the self-cap. */
-export function architectSpend() {
+export function mastroSpend() {
 	try {
 		const s = readSpend();
 		const cap = readBudgetCap();
@@ -1771,8 +1771,8 @@ export function architectSpend() {
 }
 
 /** The account wallet (credits / usage / balance), fetched live. */
-export async function architectCredits(): Promise<ORCredits | null> {
-	const m = await architectModel();
+export async function mastroCredits(): Promise<ORCredits | null> {
+	const m = await mastroModel();
 	if (!m) return null;
 	try {
 		return (await m.openRouterCredits()) ?? null;
@@ -1826,7 +1826,7 @@ export function chatAgentDeps(): import('./chat-agent').ChatAgentDeps {
 export function loadChatAgent(): Promise<ChatAgentModule> {
 	if (!chatAgentLoad)
 		chatAgentLoad = import('./chat-agent').then(async (m) => {
-			await loadArchitectAuthoring();
+			await loadMastroAuthoring();
 			await m.init(chatAgentDeps());
 			chatAgentMod = m;
 			try {
@@ -1858,7 +1858,7 @@ export function chatSystemTokens(generation: string, grounding?: ChatGrounding, 
 	}
 	if (!authoring) {
 		// Same shape as the agent case above: start the load, price the canon by its measured size.
-		loadArchitectAuthoring().catch(() => {});
+		loadMastroAuthoring().catch(() => {});
 		const canon = generation === 'openrouter' ? CANON_TOKENS_EST.cloud : CANON_TOKENS_EST.short;
 		const stat = estTokens(SYSTEM_PERSONA + EDIT_PROTOCOL) + canon;
 		return cached ? Math.ceil(stat * CACHE_READ_RATE) : stat;
@@ -1881,11 +1881,11 @@ export function agentTurnUsd(price: ORPrice | null, grounding: ChatGrounding | u
 }
 
 
-// The cloud budget gate, shared by every architect action: blocks when already over
+// The cloud budget gate, shared by every Mastro action: blocks when already over
 // the cap/balance, AND — in hard-stop mode — refuses a call whose ESTIMATE would
 // breach the self-cap, so a single large request can't overshoot. Returns a note, or null.
-export async function cloudBudgetBlock(model: ArchitectModel, promptText: string, extraTokens = 0, maxOut = CHAT_OUTPUT_EST, extraUsd = 0, priceModelId?: string, route?: string): Promise<string | null> {
-	const s = architectSpend();
+export async function cloudBudgetBlock(model: MastroModel, promptText: string, extraTokens = 0, maxOut = CHAT_OUTPUT_EST, extraUsd = 0, priceModelId?: string, route?: string): Promise<string | null> {
+	const s = mastroSpend();
 	if (s.status.blocked) return 'Budget cap reached — raise it in Workspace → Spend, or switch tier.';
 	if (s.mode === 'stop' && s.cap > 0) {
 		// The hard stop prices THIS call's ceiling — its job is to refuse a call that could
@@ -1916,7 +1916,7 @@ export async function cloudBudgetBlock(model: ArchitectModel, promptText: string
 	return null;
 }
 
-// The shared budget keys (lattice-db-*) the spend gauge + the architect gate read.
+// The shared budget keys (lattice-db-*) the spend gauge + Mastro gate read.
 const BUDGET_CAP_KEY = 'lattice-db-budget-cap';
 const BUDGET_MODE_KEY = 'lattice-db-budget-mode';
 /** Set (or clear with cap ≤ 0) the session budget cap + enforcement mode. */
@@ -1930,7 +1930,7 @@ export function setBudget(cap: number | null, mode: 'alert' | 'stop'): void {
 	}
 }
 
-export type ArchitectStatus = {
+export type MastroStatus = {
 	ready: boolean;
 	generation: string;
 	modelName: string | null;
@@ -1961,11 +1961,11 @@ export type ArchitectStatus = {
 	readiness?: ChatReadiness;
 };
 
-// seedReadiness, seedStatus and FLOOR_STATUS live in architect-seed.ts: the shell paints the seed at startup without
+// seedReadiness, seedStatus and FLOOR_STATUS live in mastro-seed.ts: the shell paints the seed at startup without
 // loading this module (#3644).
 
 // The universal Transformers.js backend reports its active name as 'transformers'
-// (architect-model.js), but the Studio's tier vocabulary — the chat selection's provider,
+// (mastro-model.js), but the Studio's tier vocabulary — the chat selection's provider,
 // setStudioTier, the UI's ON_DEVICE_TIERS / "active" checks — is 'universal'. Normalize at
 // this boundary so the active-tier badge + helper reflect the truth.
 export function normalizeGeneration(generation: string): string {
@@ -1980,7 +1980,7 @@ export function normalizeGeneration(generation: string): string {
 /**
  * When a status read's catalog fill last failed (`performance.now()`, which the wall clock cannot move; -Infinity =
  * never). A read within CATALOG_FILL_RETRY_MS of it does not ask at once, because `listModels` forgets a failed fetch
- * and eight mounted panels refreshing would each start one. It asks when the backoff ends instead (`useArchitectStatus`
+ * and eight mounted panels refreshing would each start one. It asks when the backoff ends instead (`useMastroStatus`
  * schedules that). A BACKOFF, not a permanent stop: a fill switched off for the page's life left a page that loaded
  * offline naming the model by its id after the network came back (the checker's review of this fix), and a skipped
  * read that nothing re-ran did the same until the next refresh (the card grader).
@@ -1988,10 +1988,10 @@ export function normalizeGeneration(generation: string): string {
 let catalogFillFailedAt = Number.NEGATIVE_INFINITY;
 const CATALOG_FILL_RETRY_MS = 30_000;
 
-export function useArchitectStatus(pulse = 0, enabled = true): ArchitectStatus {
+export function useMastroStatus(pulse = 0, enabled = true): MastroStatus {
 	// The first frame paints the STORED selection (read synchronously), so nothing reflows when the
 	// model module arrives: only its readiness changes, in place.
-	const [state, setState] = React.useState<ArchitectStatus>(seedStatus);
+	const [state, setState] = React.useState<MastroStatus>(seedStatus);
 	// Overlapping refreshes (several `db-model-changed` in a burst) may settle out of order; only
 	// the newest one may paint.
 	const seq = React.useRef(0);
@@ -2006,7 +2006,7 @@ export function useArchitectStatus(pulse = 0, enabled = true): ArchitectStatus {
 		const refresh = async () => {
 			const mine = ++seq.current;
 			const stale = () => canceled || mine !== seq.current;
-			const m = await architectModel();
+			const m = await mastroModel();
 			if (!m || stale()) return;
 			try {
 				await m.refreshAvailability?.();
@@ -2134,7 +2134,7 @@ export function useArchitectStatus(pulse = 0, enabled = true): ArchitectStatus {
 
 /** The OpenRouter catalog (id/name/pricing/ctx/vision), or [] when unavailable. */
 export async function listStudioModels(): Promise<ORModel[]> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	if (!m) return [];
 	try {
 		return await m.listOpenRouterModels();
@@ -2145,7 +2145,7 @@ export async function listStudioModels(): Promise<ORModel[]> {
 
 /** One route's model list (the image reader can sit on another route than chat), or [] when unavailable. */
 export async function listRouteModels(provider: string): Promise<ORModel[]> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	if (!m) return [];
 	try {
 		return await (m.listModelsOn ? m.listModelsOn(provider) : m.listOpenRouterModels());
@@ -2156,25 +2156,25 @@ export async function listRouteModels(provider: string): Promise<ORModel[]> {
 
 /** The currently-selected OpenRouter model id (the connect-time default until set). */
 export async function currentStudioModel(): Promise<string | null> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	return m?.openRouterModel?.() ?? null;
 }
 
 /** Choose the active OpenRouter model — announces `db-model-changed` for live UI. */
 export async function setStudioModel(id: string): Promise<void> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	m?.setOpenRouterModel?.(id);
 }
 
 /** Force a generation tier ('floor' | 'prompt-api' | 'webllm' | 'universal' | 'auto'). */
 export async function setStudioTier(name: string): Promise<void> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	m?.setTier?.(name);
 }
 
 /** Summon WebLLM (~1GB, WebGPU). Resolves true once loaded; never throws to the UI. */
 export async function summonWebLLM(onProgress?: (p: TierProgress) => void, signal?: AbortSignal): Promise<boolean> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	if (!m) return false;
 	try {
 		return await m.summon(onProgress, signal);
@@ -2185,7 +2185,7 @@ export async function summonWebLLM(onProgress?: (p: TierProgress) => void, signa
 
 /** Load the universal Transformers.js tier (~350MB WASM, runs everywhere). */
 export async function loadUniversalModel(onProgress?: (p: TierProgress) => void, signal?: AbortSignal): Promise<boolean> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	if (!m) return false;
 	try {
 		return await m.loadUniversal(onProgress, signal);
@@ -2195,8 +2195,8 @@ export async function loadUniversalModel(onProgress?: (p: TierProgress) => void,
 }
 
 /** The authoritative OpenRouter account readout (usage + remaining credit), or null. */
-export async function architectAccount(): Promise<ORAccount | null> {
-	const m = await architectModel();
+export async function mastroAccount(): Promise<ORAccount | null> {
+	const m = await mastroModel();
 	if (!m) return null;
 	try {
 		return (await m.openRouterAccount()) ?? null;
@@ -2207,7 +2207,7 @@ export async function architectAccount(): Promise<ORAccount | null> {
 
 /** Start the OpenRouter one-click OAuth (PKCE) — navigates to the auth page. */
 export async function connectOpenRouter(): Promise<void> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	if (!m) throw new Error('AI model unavailable in this environment.');
 	const callback = location.href.split('?')[0];
 	const url = await m.beginOpenRouterAuth(callback);
@@ -2249,7 +2249,7 @@ async function resumeOnce(): Promise<AuthResume> {
 	const code = params.get('code');
 	const error = params.get('error');
 	if (!code && !error) return { status: 'none' };
-	const m = await architectModel();
+	const m = await mastroModel();
 	if (!m) return { status: 'none' };
 	if (!m.hasPendingOpenRouterAuth()) return { status: 'none' };
 	// The author started a sign-in and came back with no code: OpenRouter sends `?error=`
@@ -2294,15 +2294,15 @@ async function resumeOnce(): Promise<AuthResume> {
 }
 
 export async function disconnectOpenRouter(): Promise<void> {
-	const m = await architectModel();
+	const m = await mastroModel();
 	m?.disconnectOpenRouter?.();
 }
 
 
 /** The live AI status, reported up. The shell mounts this only once Coach, chat or a selection needs the status,
  *  so the model layer stays off the startup path (#3644); until then it paints `seedStatus()`. */
-export function ArchitectStatusProbe({ onStatus }: { onStatus: (status: ArchitectStatus) => void }): null {
-	const status = useArchitectStatus();
+export function MastroStatusProbe({ onStatus }: { onStatus: (status: MastroStatus) => void }): null {
+	const status = useMastroStatus();
 	React.useEffect(() => onStatus(status), [status, onStatus]);
 	return null;
 }

@@ -1,4 +1,4 @@
-// What the Architect did on a turn, as one sentence under its reply.
+// What Mastro did on a turn, as one sentence under its reply.
 //
 // The toolbox logs short phrases ("read about the kpi layout", "checked the deck"). They used to
 // be joined with " · " and read as a row of labels in layout names; an author following along

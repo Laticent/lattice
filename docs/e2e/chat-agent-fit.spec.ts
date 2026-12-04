@@ -60,7 +60,7 @@ test('an overfull draft slide comes back flagged from a real render, and holds t
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
 	await openChat(page);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('Put every item on slide 2.');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('Put every item on slide 2.');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText('The checker says slide 2 overflows')).toBeVisible({ timeout: 60_000 });
 
@@ -130,7 +130,7 @@ test('a deck that renders more sections than slides is measured whole, and repor
 	await gotoStudio(page);
 	await setEditorContent(page, SPLIT_DECK);
 	await openChat(page);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('Fill slide 1.');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('Fill slide 1.');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText('The checker reported fit by section.')).toBeVisible({ timeout: 60_000 });
 

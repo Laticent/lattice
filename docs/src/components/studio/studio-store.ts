@@ -1180,7 +1180,7 @@ export function mapCheckpointSources(deckId: string, fn: (source: string) => str
 	return mapCheckpoints(deckId, fn);
 }
 
-// ── Architect chat history (per deck) ──────────────────────────────────────
+// ── Mastro chat history (per deck) ──────────────────────────────────────
 // Threads live in IndexedDB (chat-store.ts); CHAT_PREFIX is their legacy localStorage key and fallback,
 // re-exported here for the storage-overlay drift test and the prefix sweeps below.
 export { CHAT_PREFIX };
@@ -1188,7 +1188,7 @@ export { CHAT_PREFIX };
 const CHAT_CAP = 60;
 
 /** A reviewable, re-appliable proposed edit persisted on an assistant turn. Structural
- *  (matches architect.ts ProposedEdit) so the store doesn't import the AI module. `raw`
+ *  (matches mastro.ts ProposedEdit) so the store doesn't import the AI module. `raw`
  *  is re-fed to applyEdit against the CURRENT deck at Apply-time — never a stale snapshot. */
 export type ChatProposal = {
 	label: string;
@@ -1353,7 +1353,7 @@ export function saveChat(deckId: string, messages: ChatMessage[]): Promise<boole
 	return writeChat(deckId, [withoutOldTraces(kept, CHAT_TRACE_KEEP), withoutOldTraces(kept, 3), withoutOldTraces(kept, 0)]);
 }
 
-// The unsent chat draft, per deck — so a closed (or unmounted) Architect panel
+// The unsent chat draft, per deck — so a closed (or unmounted) Mastro panel
 // keeps what the author was typing. Paired with the persisted history above, the
 // chat's full state survives the panel going away (the activity-bar model closes
 // it entirely; nothing should be lost on the way out).
@@ -1886,7 +1886,7 @@ export function markBackupNudged(now: number): void {
 }
 
 // Standing instructions — a free-text voice prefix the AI honors on every
-// DECK-CONTENT call (kept beside language; both ride through architect's
+// DECK-CONTENT call (kept beside language; both ride through Mastro's
 // withStudioVoice). Empty by default, so an untouched field injects nothing.
 // Stored as a RAW string (not JSON) — the format the Workspace drawer has always
 // written, so existing values keep working.

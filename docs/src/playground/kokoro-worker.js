@@ -12,7 +12,7 @@
 //
 // kokoro-js stays CDN-loaded at runtime (no npm dep) — the `/* @vite-ignore */`
 // keeps Vite from trying to bundle the CDN URL; it's a runtime dynamic import,
-// exactly like architect-model's main-thread fallback.
+// exactly like mastro-model's main-thread fallback.
 //
 // It posts raw Float32 PCM back (transferable) so the main thread encodes the WAV
 // — no dependency on a particular RawAudio.toBlob() shape. Mirrors voice-model's

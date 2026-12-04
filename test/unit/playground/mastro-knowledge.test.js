@@ -10,7 +10,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 async function load() {
-  return import('../../../docs/src/lib/architect-knowledge.js');
+  return import('../../../docs/src/lib/mastro-knowledge.js');
 }
 
 const SAMPLE = [

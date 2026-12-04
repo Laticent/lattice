@@ -1,9 +1,9 @@
 import type { APIRequestContext } from '@playwright/test';
 import { disposeRelay, injectOpenRouter, LIVE_KEY, routeOpenRouterViaNode } from '../openrouter-live';
-import { checkpointLabels, expect, gotoStudio, openArchitect, openChat, persistedSource, setEditorContent, test, toastText } from '../studio-fixture';
+import { checkpointLabels, expect, gotoStudio, openChat, openCoach, persistedSource, setEditorContent, test, toastText } from '../studio-fixture';
 
 // AI-assisted productivity, against a LIVE OpenRouter model. These scenarios
-// close the honest-offline gap: with a key present the Architect must produce a
+// close the honest-offline gap: with a key present Mastro must produce a
 // REAL outcome — the deck source actually changes AND a History checkpoint is
 // saved — never the silent floor. (A bad key degrades to advice/no-op with no
 // error toast by design, so every oracle here asserts the change itself.)
@@ -12,11 +12,11 @@ import { checkpointLabels, expect, gotoStudio, openArchitect, openChat, persiste
 // keyless runs skip with a reason and the #691 honest-offline specs keep
 // covering the no-key path. Mind the flip side: in a keyed environment a plain
 // `npm run test:e2e` runs this tier too — real paid calls plus live-model
-// nondeterminism (`--grep-invert ai-architect` for a deterministic-only run).
+// nondeterminism (`--grep-invert ai-mastro` for a deterministic-only run).
 // Cost: four tests, one Haiku-tier completion each over a 2-slide deck —
 // roughly a cent a run, with the Studio's own hard-stop budget cap armed as
 // the runaway guard.
-test.skip(!LIVE_KEY, 'OPEN_ROUTER_KEY not set — live AI scenarios skip; the no-key degradation is covered by architect/refine/workspace specs');
+test.skip(!LIVE_KEY, 'OPEN_ROUTER_KEY not set — live AI scenarios skip; the no-key degradation is covered by mastro/refine/workspace specs');
 
 // The key must never reach artifacts: no trace, no video, no failure
 // screenshots for this file (the config turns screenshots on at failure).
@@ -64,12 +64,12 @@ function sessionTokens(page: import('@playwright/test').Page): Promise<number> {
 	return page.evaluate(() => Number(window.sessionStorage.getItem('lattice-db-spend-session-tok') ?? '0'));
 }
 
-test('Architect per-finding AI fix edits the deck source and checkpoints the undo path', async ({ page }) => {
+test('Mastro per-finding AI fix edits the deck source and checkpoints the undo path', async ({ page }) => {
 	// The Coach offers a per-finding "Fix" that proposes a reviewable diff (the
 	// standalone "Rewrite lead" chip was removed — per-finding fix + chat are the
 	// deck-edit AI actions now).
 	const before = await persistedSource(page);
-	await openArchitect(page);
+	await openCoach(page);
 
 	// PREMISE FIRST (#1781). The chip only exists if the deterministic scorer raised a
 	// slide-scoped finding, so assert that finding rather than discovering its absence
@@ -105,7 +105,7 @@ test('Architect per-finding AI fix edits the deck source and checkpoints the und
 test('Chat: an instructed edit arrives as a diff and Apply lands it in the source', async ({ page }) => {
 	await openChat(page);
 
-	const input = page.getByRole('textbox', { name: 'Message the Architect' });
+	const input = page.getByRole('textbox', { name: 'Message Mastro' });
 	// "the heading", not "the h1/h2 heading": slide 2 is a `closing`, whose only heading
 	// is an h2, and the deck has no h1 anywhere. Asked for a heading it could not find,
 	// the live model reasonably answers with a clarifying question instead of an edit
@@ -134,7 +134,7 @@ test('Chat: an instructed edit arrives as a diff and Apply lands it in the sourc
 // The activity line proves which tool ran: a model that rewrote the slides instead fails here.
 test('Chat: a word change across the deck is one replace, staged for Apply', async ({ page }) => {
 	await openChat(page);
-	const input = page.getByRole('textbox', { name: 'Message the Architect' });
+	const input = page.getByRole('textbox', { name: 'Message Mastro' });
 	await input.fill('Change the word "program" to "initiative" everywhere in the deck. Change nothing else.');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 
@@ -142,7 +142,7 @@ test('Chat: a word change across the deck is one replace, staged for Apply', asy
 	const apply = page.getByRole('button', { name: /^Apply( all)?$/ });
 	await expect(apply).toBeVisible({ timeout: 120_000 });
 	expect(await persistedSource(page)).toContain('program');
-	// The replace tool's own activity line (architect-agent.ts `replaceText`'s note).
+	// The replace tool's own activity line (mastro-agent.ts `replaceText`'s note).
 	await expect(page.getByText(/replaced "program/i).first()).toBeAttached();
 
 	await apply.click();

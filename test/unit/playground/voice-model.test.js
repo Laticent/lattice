@@ -1,5 +1,5 @@
 // Unit coverage for the VoiceModel adapter (the read-aloud voice ladder). Like
-// architect-model.test.js, this exercises the ladder + byte source with a scripted
+// mastro-model.test.js, this exercises the ladder + byte source with a scripted
 // rung and no real audio device or model — the parts that must be correct without
 // hardware: WAV framing, rung selection, and that the byte source (synthOne /
 // synthSample) always resolves (the silent floor) and drives synth() with the

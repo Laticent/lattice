@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { extractSvg } from '@/components/studio/architect';
+import { extractSvg } from '@/components/studio/mastro';
 import { intake } from './svg-intake';
 
 // DESCRIBE'S CONTRACT: the model supplies a SOURCE, not a trusted one.

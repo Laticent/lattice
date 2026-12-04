@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __clearPendingNotices, ArchitectChat } from './ArchitectChat';
+import { __clearPendingNotices, MastroChat } from './MastroChat';
 
 // A reply in flight always says what it is doing — on EVERY turn, not only the first.
 //
@@ -16,16 +16,16 @@ let hold: (v: { status: string; reply: string; proposed: null }) => void = () =>
 let script: (o: Opts) => void = () => {};
 
 const chatSpy = vi.hoisted(() => vi.fn());
-vi.mock('./architect', () => ({
+vi.mock('./mastro', () => ({
 	chatComplete: chatSpy,
-	useArchitectStatus: () => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null, price: { promptPerM: 1, completionPerM: 2 } }),
+	useMastroStatus: () => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null, price: { promptPerM: 1, completionPerM: 2 } }),
 	applyProposedEditsChecked: () => ({ source: '', applied: 0, refusals: [] }),
 	estimateUsd: () => 0.004,
 	CHAT_OUTPUT_EST: 4096,
 	chatSystemTokens: () => 0,
 	agentTurnUsd: () => null,
 	CHAT_MAX_TOKENS: 16384,
-	architectSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
+	mastroSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 }));
 
 const props = { deckId: 'deck-1', source: '# One\n', aiReady: true, onApply: () => {}, onConnect: () => {} };
@@ -54,22 +54,22 @@ afterEach(() => {
 
 const send = async (text: string) => {
 	const user = userEvent.setup();
-	await user.type(screen.getByLabelText('Message the Architect'), text);
+	await user.type(screen.getByLabelText('Message Mastro'), text);
 	await user.click(screen.getByRole('button', { name: 'Send' }));
 };
 const status = () => screen.getByTestId('chat-live-status').textContent;
 
-describe('Architect chat — the live status line', () => {
+describe('Mastro chat — the live status line', () => {
 	it('says Thinking before the first token', async () => {
 		script = () => {};
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		await send('hello');
 		expect(status()).toBe('Thinking…');
 	});
 
 	it('says Writing while prose streams, so a later turn is never silent', async () => {
 		script = (o) => o.onToken?.("I'll read the slides.");
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		await send('hello');
 		expect(status()).toBe('Writing…');
 	});
@@ -80,7 +80,7 @@ describe('Architect chat — the live status line', () => {
 			o = x;
 			x.onToken?.("I'll read the slides.");
 		};
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		await send('hello');
 
 		await act(async () => o.onActivity?.('Reading slides…'));
@@ -96,7 +96,7 @@ describe('Architect chat — the live status line', () => {
 
 	it('goes away when the turn commits', async () => {
 		script = (o) => o.onToken?.('Done.');
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		await send('hello');
 		await act(async () => hold({ status: 'ok', reply: 'Done.', proposed: null }));
 		expect(screen.queryByTestId('chat-live-status')).toBeNull();
@@ -106,7 +106,7 @@ describe('Architect chat — the live status line', () => {
 		vi.useFakeTimers({ shouldAdvanceTime: true });
 		try {
 			script = () => {};
-			render(<ArchitectChat {...props} />);
+			render(<MastroChat {...props} />);
 			await send('hello');
 			await act(async () => {
 				vi.advanceTimersByTime(16_000);

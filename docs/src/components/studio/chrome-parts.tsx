@@ -430,7 +430,7 @@ export function ActivityRail({
 	return (
 		<nav aria-label="Studio panels" className={cn('flex w-[52px] shrink-0 flex-col items-center gap-0.5 border-r border-border bg-card py-2', className)}>
 			{/* The tool-panel group — ONE mutually-exclusive left slot, ordered by likely
-			    reach: the Architect (coach/chat), the Library (assets to insert), and the
+			    reach: Mastro (coach/chat), the Library (assets to insert), and the
 			    reader-views Lenses. Clicking the active one closes it; clicking another
 			    switches the slot. Library + Lenses are first-class panels here, not a
 			    sheet-from-a-globals-icon and not a tab inside the AI coach. */}

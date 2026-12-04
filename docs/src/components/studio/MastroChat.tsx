@@ -2,14 +2,13 @@ import DOMPurify from 'dompurify';
 import { ArrowUp, Check, Eye, FilePlus2, Lock, MessageCircle, RotateCcw, Share2, Sparkles, Square, TriangleAlert, Unlock, Zap } from 'lucide-react';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
-import { slideCount as deckSlideCount } from '@/components/studio/ai/architect-edits.js';
+import { slideCount as deckSlideCount } from '@/components/studio/ai/mastro-edits.js';
 import { orSupportsCache } from '@/components/studio/ai/or-cache.js';
 import { readCachingEnabled } from '@/components/studio/ai/spend.js';
 import { Textarea } from '@/components/ui/textarea';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { frontMatterBlock } from '../../lib/front-matter';
-import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type ChatTurn, chatComplete, listStudioModels, useArchitectStatus } from './architect';
 import { ChangeCard } from './ChangeCard';
 import { ChatActivityRow } from './ChatActivityRow';
 import { ChatAttach } from './ChatAttach';
@@ -30,6 +29,7 @@ import { addChatPhotos, addChatVideo, discardChatVideo, MAX_CHAT_PHOTOS, photoDa
 import { THINKING } from './chat-status';
 import { chatLoaded, hydrateChat } from './chat-store';
 import { holdWarmUps } from './first-slide';
+import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type ChatTurn, chatComplete, listStudioModels, useMastroStatus } from './mastro';
 import { classifyMedia, LIBRARY_MEDIA_ACCEPT } from './media-import';
 import type { MediaRecord } from './media-store';
 import { refreshAssetUrls, setActiveAssetDeck } from './media-urls';
@@ -40,7 +40,7 @@ import { REF_DOC_ACCEPT } from './reference-doc';
 import { useReferenceDoc } from './reference-doc-ui';
 import { type ChatMessage, type ChatPhoto, type ChatProposal, type ChatVideo, hasAnswerAfterConnect, loadChat, loadChatDraft, loadChatMode, markAnswerAfterConnect, type StoredChatMode, saveChat, saveChatDraft, saveChatMode, takeAnswerAfterConnect } from './studio-store';
 
-// The Architect chat (Converse) — a real conversational thread. Replies STREAM in
+// The Mastro chat (Converse) — a real conversational thread. Replies STREAM in
 // token-by-token (rAF-coalesced), render as on-brand Markdown (prose sanitized with
 // DOMPurify; fenced code as React ChatCodeBlock so a crafted reply can't inject HTML
 // and the Copy button survives sanitization), and when the model proposes edits the
@@ -185,7 +185,7 @@ function LiveReply({ store, thoughts, deck, activity, onGrow }: { store: ReturnT
 	return (
 		<div className="flex flex-col gap-1.5">
 			<div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-				<Sparkles className="size-3 animate-pulse text-[var(--accent)]" /> Architect
+				<Sparkles className="size-3 animate-pulse text-[var(--accent)]" /> Mastro
 			</div>
 			{text !== '' && (
 				<div className="text-[12.5px] leading-relaxed text-foreground">
@@ -211,7 +211,7 @@ function CompactedDivider({ info }: { info: NonNullable<ChatMessage['compacted']
 				{info.count} earlier messages compacted · about {Math.round(info.saved / 100) / 10}K tokens lighter each turn
 			</summary>
 			<p className="mt-1.5 whitespace-pre-wrap leading-snug text-foreground">{info.summary}</p>
-			<p className="mt-1 text-[10.5px]">This briefing is what the Architect reads in place of those messages.</p>
+			<p className="mt-1 text-[10.5px]">This briefing is what Mastro reads in place of those messages.</p>
 		</details>
 	);
 }
@@ -319,7 +319,7 @@ export function __clearPendingNotices() {
 	publishNotices();
 }
 
-export function ArchitectChat({ costSlot, deckId, source, aiReady, grounding, onApply, onPreview, onAutoApply, liveSession, onCreateDeck, onConnect, onManageDocs, onBusyChange, onShareTurn }: { costSlot?: HTMLElement | null; deckId: string; source: string; aiReady: boolean; grounding?: ChatGrounding; /** Apply an AI edit. `opts` carries the History label for the card's one entry and the undo step's label; returns that entry's id, so the card relabels it next time instead of adding another. */ onApply: (next: string, opts?: ChatApplyOpts) => unknown; /** Show a proposed deck in the Studio's preview without applying it; null closes it. Absent: the card offers no preview. */ onPreview?: (draft: ChatDraft | null) => void; /** Auto's apply: saves the History checkpoint FIRST and resolves false (applying nothing) when it cannot, or when the deck moved meanwhile. Absent → Auto behaves as Review. */ onAutoApply?: (next: string) => Promise<boolean>; /** A live session is open: Auto behaves as Review, so no AI edit reaches the room without a press. */ liveSession?: boolean; /** Create and open a deck the author confirmed from a chat card; returns its id, or null when it was not created. */ onCreateDeck?: (title: string, markdown: string) => string | null; onConnect: () => void; onManageDocs?: () => void; /** Live: whether a turn is in flight, so the room can see "asking the AI" (never what is asked). */ onBusyChange?: (busy: boolean) => void; /** Live: share one finished turn with the session as a card. Absent outside a session. */ onShareTurn?: ((turn: { ask: string; answer: string }) => void) | null }) {
+export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApply, onPreview, onAutoApply, liveSession, onCreateDeck, onConnect, onManageDocs, onBusyChange, onShareTurn }: { costSlot?: HTMLElement | null; deckId: string; source: string; aiReady: boolean; grounding?: ChatGrounding; /** Apply an AI edit. `opts` carries the History label for the card's one entry and the undo step's label; returns that entry's id, so the card relabels it next time instead of adding another. */ onApply: (next: string, opts?: ChatApplyOpts) => unknown; /** Show a proposed deck in the Studio's preview without applying it; null closes it. Absent: the card offers no preview. */ onPreview?: (draft: ChatDraft | null) => void; /** Auto's apply: saves the History checkpoint FIRST and resolves false (applying nothing) when it cannot, or when the deck moved meanwhile. Absent → Auto behaves as Review. */ onAutoApply?: (next: string) => Promise<boolean>; /** A live session is open: Auto behaves as Review, so no AI edit reaches the room without a press. */ liveSession?: boolean; /** Create and open a deck the author confirmed from a chat card; returns its id, or null when it was not created. */ onCreateDeck?: (title: string, markdown: string) => string | null; onConnect: () => void; onManageDocs?: () => void; /** Live: whether a turn is in flight, so the room can see "asking the AI" (never what is asked). */ onBusyChange?: (busy: boolean) => void; /** Live: share one finished turn with the session as a card. Absent outside a session. */ onShareTurn?: ((turn: { ask: string; answer: string }) => void) | null }) {
 	const [messages, setMessages] = React.useState<ChatMessage[]>(() => loadChat(deckId));
 	// The deck whose stored thread `messages` was loaded from (chat-store.ts reads IndexedDB after the
 	// first render). Until it is this deck, nothing is saved and nothing is sent: the thread on screen
@@ -415,7 +415,7 @@ export function ArchitectChat({ costSlot, deckId, source, aiReady, grounding, on
 	const [addingPhotos, setAddingPhotos] = React.useState(false);
 	const addingRef = React.useRef(false);
 	const refDoc = useReferenceDoc(onManageDocs);
-	const status = useArchitectStatus(pulse);
+	const status = useMastroStatus(pulse);
 
 	// What a figure in a reply needs to draw as the open deck would: the render context the shell
 	// already hands the chat for its fit check, plus the deck's own front-matter block. Keyed on the
@@ -454,7 +454,7 @@ export function ArchitectChat({ costSlot, deckId, source, aiReady, grounding, on
 		const el = scrollRef.current;
 		if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
 	};
-	// The newest change card, while it is the last thing in the thread (ArchitectChat's card section below).
+	// The newest change card, while it is the last thing in the thread (MastroChat's card section below).
 	const lastCardRef = React.useRef<HTMLDivElement>(null);
 	const followLive = React.useCallback(() => {
 		const el = scrollRef.current;
@@ -1189,7 +1189,7 @@ export function ArchitectChat({ costSlot, deckId, source, aiReady, grounding, on
 					) : (
 						<div className="flex flex-col gap-1.5">
 							<div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-								<Sparkles className="size-3 text-[var(--accent)]" /> Architect
+								<Sparkles className="size-3 text-[var(--accent)]" /> Mastro
 							</div>
 							<div data-chat-prose className="text-[12.5px] leading-relaxed text-foreground">
 								<AssistantBody text={m.content} streaming={false} />
@@ -1300,7 +1300,7 @@ export function ArchitectChat({ costSlot, deckId, source, aiReady, grounding, on
 						}}
 						rows={1}
 						placeholder={aiReady ? 'Ask or instruct…' : 'Connect a model to chat…'}
-						aria-label="Message the Architect"
+						aria-label="Message Mastro"
 						className={CHAT_COMPOSER_TEXT}
 					/>
 					<div className={CHAT_COMPOSER_BAR}>

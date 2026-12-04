@@ -613,7 +613,7 @@ function ChatText({ text, onSlide }: { text: string; onSlide: (i: number) => voi
 }
 
 /**
- * One chat line, drawn as a bubble — the Architect chat's shape, so the two chats read as one
+ * One chat line, drawn as a bubble — the Mastro chat's shape, so the two chats read as one
  * product: your own lines on the right in the primary color, everyone else's on the left on the
  * muted surface with their name in their session color. A run of lines from one person shows the
  * name and the time once (session time, in the viewer's zone). A line the host has not echoed yet

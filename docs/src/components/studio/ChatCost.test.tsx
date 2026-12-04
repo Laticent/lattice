@@ -13,14 +13,14 @@ const MODELS = [
 	{ id: 'anthropic/claude-sonnet-5.5', name: 'Anthropic: Claude Sonnet 5.5', promptPerM: 3, completionPerM: 15, contextLength: 200000, vision: true },
 	{ id: 'google/gemini-3-flash', name: 'Google: Gemini 3 Flash', promptPerM: 0.3, completionPerM: 2.5, contextLength: 1000000, vision: true },
 ];
-vi.mock('./architect', () => ({
-	useArchitectStatus: () => ({ ready: true, generation: 'openrouter', openRouterReady: true, modelId: 'anthropic/claude-sonnet-5.5', modelName: 'Claude Sonnet 5.5', price: { promptPerM: 3, completionPerM: 15 } }),
-	architectSpend: () => ({ total: 6, session: 6.08, totalTokens: 0, sessionTokens: 0, cap: 10, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
+vi.mock('./mastro', () => ({
+	useMastroStatus: () => ({ ready: true, generation: 'openrouter', openRouterReady: true, modelId: 'anthropic/claude-sonnet-5.5', modelName: 'Claude Sonnet 5.5', price: { promptPerM: 3, completionPerM: 15 } }),
+	mastroSpend: () => ({ total: 6, session: 6.08, totalTokens: 0, sessionTokens: 0, cap: 10, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 	agentTurnUsd: () => ({ question: 0.018, edit: 0.024 }),
 	listStudioModels: async () => MODELS,
 	setStudioModel: setModel,
 	setStudioTier: setTier,
-	architectModel: async () => ({ switchProvider }),
+	mastroModel: async () => ({ switchProvider }),
 }));
 vi.mock('@/lib/notify', () => ({ notify: () => {} }));
 

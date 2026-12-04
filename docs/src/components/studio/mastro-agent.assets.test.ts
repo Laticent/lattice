@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { type AgentAssets, type AssetInfo, cleanCaption, MAX_VIEWS_PER_TURN } from './agent-assets';
-import { chatAgentDeps, loadArchitectAuthoring } from './architect';
-import { type AgentComplete, type AgentLibrary, chatOfferedTools, createToolbox, runAgentLoop, type ToolCall } from './architect-agent';
 import { init as initChatAgent } from './chat-agent';
+import { chatAgentDeps, loadMastroAuthoring } from './mastro';
+import { type AgentComplete, type AgentLibrary, chatOfferedTools, createToolbox, runAgentLoop, type ToolCall } from './mastro-agent';
 
 beforeAll(async () => {
-	await loadArchitectAuthoring();
+	await loadMastroAuthoring();
 	initChatAgent(chatAgentDeps());
 });
 

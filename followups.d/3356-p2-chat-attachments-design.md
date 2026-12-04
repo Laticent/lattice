@@ -23,7 +23,7 @@ why now   — The owner's expectations (2026-11-22, verbatim intent):
             file parser.
 where     — design note in engineering/decisions/; the per-model limits table in lib/models.config.json beside
             MODELS.openrouter.chatFeatured / chatValue (or-catalog.js), each limit with its source URL;
-            architecture.input_modalities from the OpenRouter catalog (architect-model.js listOpenRouterModels reads only
+            architecture.input_modalities from the OpenRouter catalog (mastro-model.js listOpenRouterModels reads only
             image and video today; it also lists file and audio).
 done when — the owner has confirmed the design note; then: a drop target; .lattice/.pptx sent as text; the accept
             list follows the picked model's input_modalities; over-limit files are refused with a message naming the

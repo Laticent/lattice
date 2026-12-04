@@ -155,7 +155,7 @@ test('agent kit structure', { skip }, async (t) => {
 		const { COMPONENT_CANON } = require(path.join(ROOT, 'lib', 'layout', 'ai.js'));
 		assert.ok(doc.includes(String(THEME_CANON).trim()), 'THEME_CANON missing or altered');
 		assert.ok(doc.includes(String(COMPONENT_CANON).trim()), 'COMPONENT_CANON missing or altered');
-		// FINISH_SYSTEM is deliberately NOT shipped: it lives in architect.ts, which
+		// FINISH_SYSTEM is deliberately NOT shipped: it lives in mastro.ts, which
 		// imports fuse.js and react from the docs workspace, and loading that in a
 		// root-only `npm ci` broke the whole install. The kit must SAY so rather than
 		// leave a reader wondering why three of four canons are here.
@@ -342,7 +342,7 @@ test('agent kit structure', { skip }, async (t) => {
 	await t.test('the cross-cutting rules ship in full', async () => {
 		const rules = fs.readFileSync(path.join(KIT, 'authoring', 'rules.md'), 'utf8');
 		const { AUTHORING_RULES } = await import(
-			path.join(ROOT, 'docs', 'src', 'lib', 'architect-knowledge.js')
+			path.join(ROOT, 'docs', 'src', 'lib', 'mastro-knowledge.js')
 		);
 		for (const rule of AUTHORING_RULES) {
 			assert.ok(

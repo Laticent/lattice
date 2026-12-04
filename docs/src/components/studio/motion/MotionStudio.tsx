@@ -17,9 +17,9 @@
 
 import { ArrowUp, Check, Clipboard, Cloud, Download, Loader2, Sparkles, Upload } from 'lucide-react';
 import * as React from 'react';
-import { connectOpenRouter, generateDrawing, useArchitectStatus } from '@/components/studio/architect';
 import { REFUSAL_PREFIX } from '@/components/studio/library/asset-store.js';
 import { findNameClash } from '@/components/studio/library/save-guard';
+import { connectOpenRouter, generateDrawing, useMastroStatus } from '@/components/studio/mastro';
 import { type StudioScene, saveStudioScene, slugify } from '@/components/studio/scene-library';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -435,7 +435,7 @@ export function MotionStudio({
  *  labeled, and a keyboard or screen-reader user reaches it by Tab. */
 function Empty({ paste, setPaste, busy, replacing, describe, setDescribe, generating, onDescribe, onOpenWorkspace, onCancel, onLoad, onExample }: { paste: string; setPaste: (v: string) => void; busy: boolean; replacing?: boolean; describe: string; setDescribe: (v: string) => void; generating: boolean; onDescribe: (text: string) => void; onOpenWorkspace?: () => void; onCancel?: () => void; onLoad: (raw: string) => void; onExample: () => void }) {
 	const [over, setOver] = React.useState(false);
-	const status = useArchitectStatus();
+	const status = useMastroStatus();
 	const modelReady = status.ready;
 	return (
 		// A labelled REGION rather than a bare div: dropping a file is a pointer-only affordance that

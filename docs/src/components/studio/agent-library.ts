@@ -9,7 +9,7 @@
 // (`dist/agent-kit/`) is generated from the same files; reading them directly means the
 // Studio needs no build step to stay current.
 
-import type { AgentLibrary } from './architect-agent';
+import type { AgentLibrary } from './mastro-agent';
 
 type Loader = () => Promise<string>;
 

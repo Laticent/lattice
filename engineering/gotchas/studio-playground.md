@@ -1373,13 +1373,13 @@ never turn "passed in headless" into "works on iOS."
 
 ## A chat panel's state lands on whichever deck is on screen when the turn ends
 
-- **Symptom:** In the Studio's Architect panel, a turn started on deck-1 that
+- **Symptom:** In the Studio's Mastro panel, a turn started on deck-1 that
   finishes while the author is looking at deck-2 leaves its residue in deck-2:
   the streaming bubble painted there, the composer stuck showing **Stop**, or —
   the last of the three — "Connect a model in Workspace → AI" / "Spend blocked" /
   "Something went wrong" appearing in a transcript that asked for nothing. The
   offline case also **opened the Workspace sheet** over that deck.
-- **Cause:** `ArchitectChat` renders ONE deck at a time but keeps ONE turn in
+- **Cause:** `MastroChat` renders ONE deck at a time but keeps ONE turn in
   flight across a deck switch — that is the survival contract (`#1787`, the
   2026-07-19 migration note's K2), not an accident. So every write a turn makes
   after `await chatComplete(...)` resolves lands in a component that may be
@@ -1677,11 +1677,11 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — never. Measure with `Performance.getMetrics` (`TaskDuration`, `LayoutCount`) over a 3 s window with the CPU slowed 4x; record video and trace off, because Playwright's screen recording copies every frame and made 4K look nine times slower than it is.
 - **Commits** — the PR that added `present-rail-compositor.fixed.md`.
 
-## The Architect chat hangs while a reply streams, and gets worse the longer the thread is
+## The Mastro chat hangs while a reply streams, and gets worse the longer the thread is
 
-- **Symptom** — typing, scrolling and slide changes stall while the Architect writes. A fresh thread is fine; the fifth turn of the same thread is not. On the built Studio at 4x CPU throttle, turn 1 produced 6 long tasks and turn 5 produced hundreds, nearly one per frame.
+- **Symptom** — typing, scrolling and slide changes stall while Mastro writes. A fresh thread is fine; the fifth turn of the same thread is not. On the built Studio at 4x CPU throttle, turn 1 produced 6 long tasks and turn 5 produced hundreds, nearly one per frame.
 - **Cause** — the streamed text was panel state, set on every painted frame, so each frame re-rendered the whole panel. The render body ran `DOMPurify.sanitize` over the HTML of every message in the transcript, settled or not, so a frame cost work proportional to the thread. The same pass ran on every keystroke in the composer. Pinning the transcript to the bottom on every frame also yanked a reader who had scrolled up.
-- **Mitigation** — the in-flight reply lives in `createLiveStore` (`ArchitectChat.tsx`) and only `LiveReply` subscribes to it, so a frame re-renders that one bubble. `AssistantBody` and `ProseHtml` are `React.memo`, and `ProseHtml` sanitizes once per distinct html string. `createPaintScheduler` paints at most once a frame and waits three times the measured cost of the last frame (capped at 300 ms), so a slow machine keeps most of the main thread for input. `studio.chat-stream-cost.test.tsx` counts sanitizer passes, which is the work that scaled, rather than timing anything.
+- **Mitigation** — the in-flight reply lives in `createLiveStore` (`MastroChat.tsx`) and only `LiveReply` subscribes to it, so a frame re-renders that one bubble. `AssistantBody` and `ProseHtml` are `React.memo`, and `ProseHtml` sanitizes once per distinct html string. `createPaintScheduler` paints at most once a frame and waits three times the measured cost of the last frame (capped at 300 ms), so a slow machine keeps most of the main thread for input. `studio.chat-stream-cost.test.tsx` counts sanitizer passes, which is the work that scaled, rather than timing anything.
 - **Triggered by** — any chat turn on a deck with an existing thread; any keystroke in the composer.
 - **Removable when** — never. A new surface that streams text into a React tree must keep the text out of the parent's state.
 - **Commits** — the PR that added `studio.chat-stream-cost.test.tsx`; decision note `engineering/decisions/2026-10-19-studio-main-thread-jank.md`.

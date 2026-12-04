@@ -6,10 +6,10 @@ import { figureLabel, figureSample } from './chat-figures';
 import { PooledThumbFace } from './preview-pool';
 import type { ExtraTheme } from './share-export';
 
-// A fenced figure in an Architect reply, drawn instead of printed: a mermaid diagram, an equation,
+// A fenced figure in a Mastro reply, drawn instead of printed: a mermaid diagram, an equation,
 // a plot, or a whole Lattice slide. The reply's own fence is the source; the author can flip to it.
 //
-// DRAWN BY A POOL, NOT A FRAME PER FIGURE. `ArchitectChat` wraps its transcript in a `PreviewPool`
+// DRAWN BY A POOL, NOT A FRAME PER FIGURE. `MastroChat` wraps its transcript in a `PreviewPool`
 // of its own and each figure is a tile in it, so a conversation with forty figures holds about four
 // live documents. Measured against one iframe each and against baking to SVG in
 // engineering/decisions/2026-10-12-chat-figures-bakeoff.md (+95 to +159 MB at 40 figures against

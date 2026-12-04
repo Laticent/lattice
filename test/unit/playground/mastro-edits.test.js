@@ -10,7 +10,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 async function load() {
-  return import('../../../docs/src/components/studio/ai/architect-edits.js');
+  return import('../../../docs/src/components/studio/ai/mastro-edits.js');
 }
 
 // THE SEPARATOR IS BLANK-LINE-FLANKED, and that is not cosmetic.
@@ -409,7 +409,7 @@ describe('fence-aware slide boundaries', () => {
 });
 
 // ── The chat-churn regressions (2026-08-04) ─────────────────────────────────
-// Five failures that all presented the same way to the author: the Architect said it
+// Five failures that all presented the same way to the author: Mastro said it
 // had done something, the app agreed, and the deck hadn't moved (or had moved WRONG).
 // Each case below is a transcript reproduction, not a hypothetical.
 // See engineering/decisions/2026-08-04-chat-edit-protocol.md.

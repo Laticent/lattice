@@ -275,7 +275,7 @@ export function assetNamesIn(source: string): string[] {
  * The name → `data:` URI map an EXPORT renders with, for the photos `source` names and the open deck
  * may see. A `blob:` URL cannot be used here: it dies with the tab, so a saved file would ship a dead
  * link. (A capture frame on its own can draw one: the camera reads a `blob:` picture's bytes itself,
- * lib/core/slide-camera.mjs `toDataUri`, which is how the Architect's fit check and `render_slide` draw
+ * lib/core/slide-camera.mjs `toDataUri`, which is how Mastro's fit check and `render_slide` draw
  * with the live map, share-export.ts `DeckPhotos`.) Only
  * the photos the deck names are read, and each is encoded once per session. A name the shelf does
  * not hold is left out, so the engine draws the missing-image stand-in for it.

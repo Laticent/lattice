@@ -173,7 +173,7 @@
 		padding: 0;
 	}
 	/* …but a PROSE list IS a list. `cm-md-list` is what chat-markdown.ts emits for a
-	 * bullet or numbered list in an Architect reply — real prose, where the marker
+	 * bullet or numbered list in a Mastro reply — real prose, where the marker
 	 * carries the meaning. It had no styles of its own and rode the UA default, which
 	 * the rule above removes, so it states its own now. `revert` keeps the right marker
 	 * per element (disc for ul, decimal for ol) instead of hard-coding one. */

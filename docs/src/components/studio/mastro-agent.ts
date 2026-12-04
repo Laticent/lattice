@@ -10,7 +10,7 @@
 // rounds, and the fold that turns the finished draft back into the review card's per-slide
 // edits. Everything it needs from the outside — the model call, the doc loaders, the linter
 // — is injected, so a test drives the whole loop with a scripted model and no network.
-// `architect.ts` (`chatComplete`) is the wiring.
+// `mastro.ts` (`chatComplete`) is the wiring.
 
 import { FIND_MAX_CHARS, type FindOptions, findInSlide, literalMatcher, matchSnippet, replaceInSlide, searchTexts } from '@/lib/deck-find';
 import { compilePattern, matchesIn, PATTERN_MAX_MATCHES, PATTERN_TIMEOUT_MS, type PatternRunner, patternFlags, patternSource, type RawMatch } from '@/lib/deck-find-pattern';
@@ -20,7 +20,7 @@ import { deckPluginsOff } from '@/lib/plugin-admission';
 // (`bindKernel`). This module loads lazily, and those three are startup modules: a static
 // import from here lists their chunks — and every chunk THEY need, i.e. the whole Studio —
 // in the eager importer's preload map, ~2KB gz on a route over its soft budget (route
-// budget, studio eagerJsGz). `architect.ts` already holds all three and passes them in.
+// budget, studio eagerJsGz). `mastro.ts` already holds all three and passes them in.
 import skillIndex from '../../../../design/skills/index.json';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
 import { isRecordOpener, readRecord } from '../../../../lib/core/meta-door.mjs';
@@ -33,8 +33,8 @@ import { buildChartSlide, CHART_KINDS } from './chat-chart';
 import { type ChatToolVars, chatToolCatalog, DECK_EDIT_TOOLS, USE_CASES } from './chat-tools.generated';
 import { getSlideNote } from './slide-notes';
 
-type Edits = typeof import('@/components/studio/ai/architect-edits.js');
-type Knowledge = typeof import('@/lib/architect-knowledge.js');
+type Edits = typeof import('@/components/studio/ai/mastro-edits.js');
+type Knowledge = typeof import('@/lib/mastro-knowledge.js');
 type FM = typeof import('../../lib/front-matter');
 export type KernelDeps = Pick<Edits, 'applyEditChecked' | 'diffLines' | 'sliceSlide' | 'slideCount' | 'splitTopLevel'> &
 	Pick<Knowledge, 'AUTHORING_RULES' | 'layoutBlock'> &
@@ -228,7 +228,7 @@ export const GUIDE_TOPICS: Record<string, string> = {
 };
 
 const PURPOSE = [
-	'You are the Lattice Architect, the collaborator built into Lattice Studio. Lattice is a Markdown slide engine; the author is working on the deck below.',
+	'You are Mastro, the collaborator built into Lattice Studio. Lattice is a Markdown slide engine; the author is working on the deck below.',
 	'',
 	'Your purpose is the author’s decks, with the open one in front of you, and the presentations they serve. Within that, talk about anything the author raises — the argument, the audience, what is missing, ideas worth adding, structure, wording, design — as a thoughtful colleague would. Give real opinions and say why. Not every message is a request for an edit: answer questions with answers, and discuss ideas before rewriting slides unless the author asks for the change.',
 	'',

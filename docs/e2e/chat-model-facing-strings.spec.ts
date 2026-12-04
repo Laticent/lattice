@@ -1,4 +1,4 @@
-import { expect, gotoStudio, openArchitect, openChatAtWidth, test } from './studio-fixture';
+import { expect, gotoStudio, openChatAtWidth, openCoach, test } from './studio-fixture';
 
 // WHAT THE MODEL READS, ON THE REAL SURFACE (#3531). The unit tests hold the strings in their builders; this reads
 // the request the BUILT Studio sends, so a string that a unit test pins but the shipped bundle never carries still
@@ -52,7 +52,7 @@ test('the chat request carries the corrected tool descriptions and system prompt
 	});
 	await gotoStudio(page);
 	await openChatAtWidth(page, 1440);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('does this deck read well?');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('does this deck read well?');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText('The deck reads well as it stands.')).toBeVisible({ timeout: 30_000 });
 
@@ -88,7 +88,7 @@ test('the chat request carries the corrected tool descriptions and system prompt
 });
 
 test('the Coach finding fix carries the corrected edit-block protocol @crosswidth @webkit-phone @gecko', async ({ page }) => {
-	// The edit protocol rides the one-shot paths (architect-fix.js, deckSystem), never the chat agent, so the first
+	// The edit protocol rides the one-shot paths (mastro-fix.js, deckSystem), never the chat agent, so the first
 	// test cannot see it. A finding fix on the seeded deck is the request that carries it.
 	test.setTimeout(90_000);
 	await page.setViewportSize({ width: 1440, height: 900 });
@@ -115,7 +115,7 @@ test('the Coach finding fix carries the corrected edit-block protocol @crosswidt
 		else await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'f1', choices: [{ index: 0, message: { role: 'assistant', content: reply }, finish_reason: 'stop' }], usage: USAGE }) });
 	});
 	await gotoStudio(page);
-	await openArchitect(page);
+	await openCoach(page);
 	await page.getByRole('button', { name: /^Fix (≈|·)/ }).first().click();
 	await expect.poll(() => bodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
 
@@ -165,7 +165,7 @@ test('a front-matter key the prompt only names is still read in full on request 
 	});
 	await gotoStudio(page);
 	await openChatAtWidth(page, 1440);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('how do I set the slide background color?');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('how do I set the slide background color?');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText('Set backgroundColor to a quoted hex value.')).toBeVisible({ timeout: 30_000 });
 

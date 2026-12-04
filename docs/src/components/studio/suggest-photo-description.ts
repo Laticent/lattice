@@ -1,12 +1,12 @@
 // Suggest a name and a description for one Library photo: the call behind the **Suggest** button in a photo's detail view.
 // Decision note: engineering/decisions/2026-10-12-library-media-assets.md § Suggest.
 //
-// A MODULE OF ITS OWN, not part of architect.ts, so the Studio's startup does not carry it. architect.ts loads with the
-// shell; this loads only when a person presses Suggest (Library.tsx imports it on demand). It reuses the Architect's
+// A MODULE OF ITS OWN, not part of mastro.ts, so the Studio's startup does not carry it. mastro.ts loads with the
+// shell; this loads only when a person presses Suggest (Library.tsx imports it on demand). It reuses Mastro's
 // model, voice and budget helpers rather than reimplementing any of them.
 import { recordSpend } from '@/components/studio/ai/spend.js';
-import { architectModel, cloudBudgetBlock } from './architect';
 import { IMAGE_LOOKS, type ImageLook, lookTokens } from './image-look';
+import { cloudBudgetBlock, mastroModel } from './mastro';
 import { cleanLine } from './media-edit';
 import { isMediaName } from './media-store';
 import { type PictureTokens, priceRound, resolvePictureTokens } from './picture-tokens';
@@ -116,7 +116,7 @@ export function lookCharge(look: ImageLook, cost: PictureTokens, price: { prompt
 
 export async function suggestPhotoDescription(thumbDataUrl: string, deckLang?: string): Promise<PhotoSuggestOutcome> {
 	if (!thumbDataUrl.startsWith('data:image/')) return { status: 'nochange' };
-	const model = await architectModel();
+	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	// The IMAGE READER reads the photo (2026-11-08-studio-ai-routes-ux.md §2): the chat model by
 	// default, or a model of its own on its own route. A description must be accurate, so a reader

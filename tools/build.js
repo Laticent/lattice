@@ -32,7 +32,7 @@
  *   9c. plugin data bundles    tools/build-plugin-data-bundles.js (on-demand plugin data, split out of 9)
  *  10. theme-core bundle       tools/build-theme-core.js      (docs site Theme Studio core)
  *  11. layout-core bundle      tools/build-layout-core.js     (docs site Layout Studio core)
- *  12. authoring-core bundle   tools/build-authoring-core.js  (docs site Architect/Coach core)
+ *  12. authoring-core bundle   tools/build-authoring-core.js  (docs site Mastro/Coach core)
  *   -  skill index           tools/skill-index.js (design/skills/index.json, README table, .claude/skills)
  *  13. capability index        tools/build-capabilities.js (dist/engineering/capabilities.md)
  *  13a. code map              tools/build-codemap.js (dist/engineering/codemap.md)
@@ -161,7 +161,7 @@ const STEPS = [
   // docs bundle can't fs-load 32 manifests at runtime.
   { label: 'theme catalog (docs studio palettes)', script: 'build-theme-catalog.js' },
   // The Studio chat's tool catalog, compiled from lib/use-cases/*/*.use-case.json (one manifest per
-  // tool). Committed: architect-agent.ts and chat-actions.ts import it as ordinary modules.
+  // tool). Committed: mastro-agent.ts and chat-actions.ts import it as ordinary modules.
   // engineering/decisions/2026-11-17-use-case-layer.md §3.4.
   { label: 'use-case catalog (studio chat tools)', script: 'build-use-cases.js' },
   // The one index of every shipped package (lib/packages/), walked through the package

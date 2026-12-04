@@ -5,7 +5,7 @@ recorded: 2026-11-08
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md §7
-deferred: large — a correct deadline needs every direct-key faculty to stream (theme, finish, drawing, component, the Architect's deck edits, chat compaction), with mid-stream errors surfaced where today only HTTP status is read, and the e2e provider mocks moved to SSE
+deferred: large — a correct deadline needs every direct-key faculty to stream (theme, finish, drawing, component, Mastro's deck edits, chat compaction), with mid-stream errors surfaced where today only HTTP status is read, and the e2e provider mocks moved to SSE
 source: https://github.com/Laticent/lattice/pull/3084
 ---
 # Bound how long the Studio waits for a provider that does not answer
@@ -29,7 +29,7 @@ how       — stream every direct request internally (pass a no-op `onToken`), k
             in Workspace → AI." Never switch models on the author's behalf.
 where     — docs/src/components/studio/ai/direct-providers.js (openaiComplete, anthropicComplete),
             docs/src/components/studio/model-error.ts, docs/e2e/byok-direct-providers.spec.ts mocks.
-            Decide whether the OpenRouter path (architect-model.js) gets the same bound.
+            Decide whether the OpenRouter path (mastro-model.js) gets the same bound.
 done when — a held request fails at 60 s with that sentence on every faculty, a healthy reply
             longer than 60 s completes, and the caller's cancel still stops a stream in progress.
 evidence  — fake-timer unit tests for all three (no wall clock, HARD RULE #32), each red with its

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createArchitectModel, MockBackend } from './architect-model.js';
+import { createMastroModel, MockBackend } from './mastro-model.js';
 
-// The chat selection (who answers) is covered in architect-model.spine.test.ts; the 2026-06-29
+// The chat selection (who answers) is covered in mastro-model.spine.test.ts; the 2026-06-29
 // tier-precedence ladder these tests used to pin is superseded by the model spine.
 
 // The bge-small embedder runs WORKER-ONLY — never on the main thread — because a
@@ -11,9 +11,9 @@ import { createArchitectModel, MockBackend } from './architect-model.js';
 // precedes the guard, the hot path never blocks, and there is NO main-thread
 // fallback — where module workers are unavailable (jsdom here), embed degrades to
 // null → the caller's lexical ranker, never an inline transformers.js load.
-describe('architect-model — embed is worker-only (allowLoad + no main-thread fallback)', () => {
+describe('mastro-model — embed is worker-only (allowLoad + no main-thread fallback)', () => {
 	type EmbedModel = { embed: (t: string | string[], o?: { allowLoad?: boolean }) => Promise<number[][] | null>; __setBackend: (b: unknown) => void };
-	const makeModel = () => createArchitectModel({ getSettings: () => ({}) }) as unknown as EmbedModel;
+	const makeModel = () => createMastroModel({ getSettings: () => ({}) }) as unknown as EmbedModel;
 
 	it('an injected backend embeds regardless of allowLoad — the injected check precedes the guard', async () => {
 		// A MockBackend needs no cold load, so it must be reached BEFORE the allowLoad

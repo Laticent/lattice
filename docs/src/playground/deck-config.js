@@ -77,7 +77,7 @@ const FIELD_DEFAULTS = {
   footer: '',
   class: '',
   // `validate` governs the editor's INLINE validation — the deck-grammar lint
-  // findings (the same the Architect lists) drawn as underlines + hover fixes. On
+  // findings (the same ones the Coach lists) drawn as underlines + hover fixes. On
   // is the default (so it's the omitted value); a deck opts OUT with `validate: off`
   // — e.g. one leaning on bespoke/local classes where the underlines are noise.
   // Lives in front matter so the choice TRAVELS with the deck (and its exported .md).

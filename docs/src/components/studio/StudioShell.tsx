@@ -8,7 +8,7 @@ import './asset-render-hook';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FeedbackSheet } from '@/components/site/FeedbackSheet';
 import { paletteLabel } from '@/components/site/PaletteSelectItems';
-import { applyEdit as applyDeckEdit, sliceSlide } from '@/components/studio/ai/architect-edits.js';
+import { applyEdit as applyDeckEdit, sliceSlide } from '@/components/studio/ai/mastro-edits.js';
 import { REFINE_ACTIONS } from '@/components/studio/ai/refine.js';
 import { setSpendDeck } from '@/components/studio/ai/spend.js';
 import type { StripActions, StripVia } from '@/components/studio/strip-actions';
@@ -83,8 +83,6 @@ import { tapVideoAt } from '../../playground/video-overlay.js';
 import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda } from './agenda';
 import { estimateUsd } from './ai-cost';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL, readAlign, writeAlign } from './align-catalog';
-import type { ArchitectStatus, Finding, RefineActionId } from './architect';
-import { seedStatus } from './architect-seed';
 import { AutoIcon, autoHeadLabel } from './auto-mark';
 import { AUTO_VALUE, autoSelected, type CatalogGroup, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CommandPalette } from './CommandPalette';
@@ -146,6 +144,8 @@ import { storedLiveName, useLiveSession } from './live/use-live-session';
 import { LoadFailedShell } from './load-failed-shell';
 import { LOGO_PLACEMENT_HIDES, type LogoAxis, logoLineValue, logoWordLabel, logoWordOptions, logoWordsOf, parseLogoWords, splitLogoLine } from './logo-words';
 import { MotionTargets } from './MotionTargets';
+import type { Finding, MastroStatus, RefineActionId } from './mastro';
+import { seedStatus } from './mastro-seed';
 import { type DiagramError, extractDiagrams } from './mermaid-check';
 import { readTargets, setSlideMotionOff } from './motion-sheet';
 import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
@@ -432,10 +432,10 @@ const PREVIEW_MIN = PREVIEW_CHROME.splitPreviewMin;
 // theme, incl. the AA color-blind-safe set). BUILTIN_PALETTES = anything we can
 // drive through `data-palette`.
 
-// The model layer (architect.ts: the AI actions, fuse.js, the reference docs) loads on demand (#3644). Its handlers
+// The model layer (mastro.ts: the AI actions, fuse.js, the reference docs) loads on demand (#3644). Its handlers
 // import it; the live status comes from a probe the shell mounts once Coach, chat or a selection needs it.
-const architect = () => import('./architect');
-const architectStatusPanel = lazyPanel('AI status', () => import('./architect').then((m) => m.ArchitectStatusProbe));
+const Mastro = () => import('./mastro');
+const mastroStatusPanel = lazyPanel('AI status', () => import('./mastro').then((m) => m.MastroStatusProbe));
 
 // The Coach loads on demand (#3644): its first assessment already waits for the first slide, and the rest runs from
 // the Coach panel's own controls. `FindingCard` renders only inside that panel; it is fetched with the first assessment.
@@ -1012,11 +1012,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// their old names as pure reads off the two enums (no behavior change).
 	// Coach and Chat are SEPARATE panels (own toolbar icon, own drawer) — they have
 	// nothing to do with each other, so no shared tab. They share the ONE assistant
-	// slot (mutually exclusive), so `architectOpen` = "an AI panel holds the slot"
+	// slot (mutually exclusive), so `mastroOpen` = "an AI panel holds the slot"
 	// still drives every layout/width/effect read unchanged.
 	const coachOpen = activeAssistant === 'coach';
 	const chatOpen = activeAssistant === 'chat';
-	const architectOpen = coachOpen || chatOpen;
+	const mastroOpen = coachOpen || chatOpen;
 	const lensesOpen = activeAssistant === 'lenses';
 	const libraryOpen = activeAssistant === 'library';
 	// Live — the collaboration portal (engineering/decisions/2026-10-06-studio-live-collaboration.md §5).
@@ -1027,7 +1027,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// restore (which can't list panel state as a dep) to avoid re-revealing Craft with
 	// nothing open.
 	const panelsOpenRef = React.useRef(false);
-	panelsOpenRef.current = architectOpen || liveOpen || lensesOpen || libraryOpen || inspectorOpen;
+	panelsOpenRef.current = mastroOpen || liveOpen || lensesOpen || libraryOpen || inspectorOpen;
 	// A transient Craft reveal recedes once the faculties it was summoned for all
 	// close — mirroring `quietened`'s auto-clear. The summon batches revealCraft + the
 	// panel-open in one commit, so on the opening render a panel is already open and
@@ -1036,8 +1036,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// coach paints one frame of empty Craft chrome (activity bar, no panel) + a 52px
 	// layout jump before the passive effect clears it (red-team/checker finding).
 	React.useLayoutEffect(() => {
-		if (revealCraft && !architectOpen && !liveOpen && !lensesOpen && !libraryOpen && !inspectorOpen) setRevealCraft(false);
-	}, [revealCraft, architectOpen, liveOpen, lensesOpen, libraryOpen, inspectorOpen]);
+		if (revealCraft && !mastroOpen && !liveOpen && !lensesOpen && !libraryOpen && !inspectorOpen) setRevealCraft(false);
+	}, [revealCraft, mastroOpen, liveOpen, lensesOpen, libraryOpen, inspectorOpen]);
 	// Compatibility setters — the demo hook's prop interface and a handful of simple
 	// call sites still speak the old open/scope API; these adapt it onto the one slot.
 	// The COMPOUND toggles (the bar's scope icons, the mobile/tablet settings toggle)
@@ -1059,13 +1059,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// (whatever holds it — Coach/Chat/Lenses/Library): the demo's "clean compose canvas"
 	// reset (use-studio-demo.ts) is the only path that clears the slot, so a docked
 	// Lenses/Library must be evicted too (matches the pre-split unconditional-null close).
-	const setArchitectOpen = React.useCallback((v: boolean | ((was: boolean) => boolean)) => {
+	const setMastroOpen = React.useCallback((v: boolean | ((was: boolean) => boolean)) => {
 		setActiveAssistant((prev) => {
 			const was = prev === 'coach' || prev === 'chat';
 			return (typeof v === 'function' ? v(was) : v) ? (was ? prev : 'coach') : null;
 		});
 	}, [setActiveAssistant]);
-	// Lenses + Library share the assistant slot (mutually exclusive with the Architect).
+	// Lenses + Library share the assistant slot (mutually exclusive with Mastro).
 	const setLensesOpen = React.useCallback((v: boolean | ((was: boolean) => boolean)) => {
 		setActiveAssistant((prev) => ((typeof v === 'function' ? v(prev === 'lenses') : v) ? 'lenses' : prev === 'lenses' ? null : prev));
 	}, [setActiveAssistant]);
@@ -2220,7 +2220,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// away entirely, the scope switch falling back to the panel-top segment (the tablet
 	// pattern). A display adaptation, not a preference change.
 	// ── Left-docked panel widths (activity-bar model) ────────────────────────
-	// On desktop the Settings panel docks next to the bar and the Architect next to
+	// On desktop the Settings panel docks next to the bar and Mastro next to
 	// the editor; both resize by a drag handle and persist. The MINs double as the
 	// narrow-fold floor: below the both-open threshold the panels auto-narrow to
 	// these so the editor+preview pair never clips below its zero-void minimum
@@ -2232,8 +2232,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Settings + Assistant are Panels with px min/max/default — the library enforces
 	// the min constraints itself, so the old narrow-fold budget math (#721: the
 	// panelBudget / archEff / setEff clamps) is retired. The Assistant slot holds ONE
-	// of Architect / Lenses / Library (mutually exclusive); every dock shares DOCK.
-	const assistantOpen = architectOpen || liveOpen || lensesOpen || libraryOpen;
+	// of Mastro / Lenses / Library (mutually exclusive); every dock shares DOCK.
+	const assistantOpen = mastroOpen || liveOpen || lensesOpen || libraryOpen;
 	
 	// Deck-level front-matter (size / pagination / header / footer) is split off the
 	// body so it never reads as a phantom slide, but is prepended back to whatever
@@ -2406,7 +2406,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	);
 	const slide = viewSlides[viewIndex] ?? '';
 	// When inline validation is off, nothing is "unknown" — the editor, the issue
-	// count, and the Architect's component check all stand down together.
+	// count, and Mastro's component check all stand down together.
 	// Your saved local components are first-class names too — fold them into the
 	// known set so validation never flags a `.<name>` you authored in Component Studio.
 	// One memo, used both for deck scoring and the editor's inline lint (its stable
@@ -3928,7 +3928,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		editorReady: () => editorRef.current != null,
 		goToSlide,
 		setView,
-		setArchitectOpen,
+		setMastroOpen,
 		setInspectorOpen,
 		applyPalette,
 		toggleMode,
@@ -4236,9 +4236,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		);
 	}, []);
 
-	// ── Architect (AI) ───────────────────────────────────────────────────────
+	// ── Mastro (AI) ───────────────────────────────────────────────────────
 	const [hasSelection, setHasSelection] = React.useState(false);
-	const [ai, setAi] = React.useState<ArchitectStatus>(seedStatus);
+	const [ai, setAi] = React.useState<MastroStatus>(seedStatus);
 	const aiStatusWanted = useLatch(coachOpen || chatOpen || hasSelection);
 	const [refineBusy, setRefineBusy] = React.useState(false);
 	// Deck-wide deterministic findings (the real lint-core list the editor underlines)
@@ -4304,9 +4304,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	React.useEffect(() => {
 		// Only a return from the redirect carries a result; any other load skips the model layer entirely.
 		if (!/[?&](?:code|error)=/.test(window.location.search)) return;
-		architect().then((m) => m.resumePendingAuth()).then((r) => {
+		Mastro().then((m) => m.resumePendingAuth()).then((r) => {
 			if (r?.status === 'connected') {
-				notify('OpenRouter connected — the Architect can now edit your deck.');
+				notify('OpenRouter connected — Mastro can now edit your deck.');
 				// A message was waiting for this connection: reopen the chat, which answers it (the answer-after-connect mark in studio-store.ts).
 				if (hasAnswerAfterConnect(deckIdRef.current)) setActiveAssistant('chat');
 			}
@@ -4316,7 +4316,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					label: r.retry === 'reload' ? 'Reload' : 'Try again',
 					onClick: () => {
 						if (r.retry === 'reload') location.reload();
-						else architect().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
+						else Mastro().then((m) => m.connectOpenRouter()).catch(() => notify('Could not start the OpenRouter connect flow — try Workspace.'));
 					},
 				});
 		});
@@ -4349,7 +4349,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			notify(`${edited} decks live only in this browser — a backup takes 10 s: Workspace → General.${isEvictionProneBrowser() ? ' (Safari clears unused site data after a week.)' : ''}`);
 		}
 	}, []);
-	// NOTE: the standalone "Rewrite lead" AI action (runArchitectAction) was removed with
+	// NOTE: the standalone "Rewrite lead" AI action (runMastroAction) was removed with
 	// the Coach reframe — the deterministic chips + per-finding AI fix + the chat now cover
 	// deck edits, so a single static rewrite chip is redundant (succession doc §2, P2a).
 
@@ -4369,7 +4369,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			setRefineBusy(true);
 			notify(`${label}…`);
 			try {
-				const out = await (await architect()).refineSelection(action, sel.text, deckOutputLang(source));
+				const out = await (await Mastro()).refineSelection(action, sel.text, deckOutputLang(source));
 				if (out.status === 'offline') {
 					notify('Connect a model in Workspace → AI to refine a selection.');
 					setWorkspaceOpen(true);
@@ -4430,7 +4430,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		};
 	}, [source, lintVocab, components, lintLocalNames, savedFinishLintNames, profileOverride, editorPalettes, lintPluginsVersion]);
 	// Mermaid's own verdict on this deck's diagrams, for the chat's grounding — the answer
-	// to the question the Architect used to fabricate. Keyed on the DIAGRAM TEXT rather
+	// to the question Mastro used to fabricate. Keyed on the DIAGRAM TEXT rather
 	// than the source, so editing prose around a diagram doesn't re-parse it; a deck with
 	// no diagrams never draws anything. Each diagram is drawn in the sandboxed preview frame; the page loads no Mermaid.
 	// Debounced past the assessment so a burst of typing settles first. A check that cannot answer reports `null`, never a guess.
@@ -4543,7 +4543,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					return rest;
 				});
 			try {
-				const out = await (await architect()).requestFindingFix(src, finding, components);
+				const out = await (await Mastro()).requestFindingFix(src, finding, components);
 				stopFixTimer(key);
 				if (out.status === 'offline') {
 					notify('Connect a model in Workspace → AI to fix a finding.');
@@ -6301,7 +6301,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		notify('Version restored.');
 	}
 
-	// ── Architect body (cards) — shared by the desktop column and the sheet ──
+	// ── Coach body (cards) — shared by the desktop column and the sheet ──
 	// Per-slide edits (note + class tokens) commit through ONE funnel: a pure transform applied to
 	// the FRESHEST slide chunk, so a pending editor flush or an AI edit can't land a stale write on
 	// the wrong slide. The Inspector's slide scope owns the note + class controls (SlideContextBody),
@@ -6587,7 +6587,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		['pacing', 'Pacing'],
 	];
 
-	const architectCards = (
+	const coachCards = (
 		<>
 			{issues > 0 && (
 				<div className="mx-2.5 mt-2.5 flex items-center gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--warn)_28%,transparent)] bg-[color-mix(in_srgb,var(--warn)_7%,transparent)] px-3 py-2">
@@ -6822,7 +6822,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	);
 
 	// Lenses (reader views) is its OWN first-class panel now — a launcher peer of the
-	// Architect, not a tab inside the AI coach. It's a deterministic membership +
+	// Mastro, not a tab inside the AI coach. It's a deterministic membership +
 	// approval workflow, so it doesn't belong under a Sparkles/AI-branded panel.
 	// The "add a reader view" trigger lives in the pane's HEADER, beside the close — the
 	// slot every other panel's actions use (the Library's import is the pattern; this
@@ -6872,7 +6872,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// AI conversation have nothing to do with each other, so each gets its own toolbar
 	// icon + drawer (no tab-switching cognitive load). Reader-views (Lenses) + Library
 	// are their own panels too; all share the one mutually-exclusive assistant slot.
-	const coachBody = <div className="flex min-h-0 flex-1 flex-col overflow-y-auto min-w-0 overscroll-contain [touch-action:pan-y]">{architectCards}</div>;
+	const coachBody = <div className="flex min-h-0 flex-1 flex-col overflow-y-auto min-w-0 overscroll-contain [touch-action:pan-y]">{coachCards}</div>;
 	// The chat grounds on the SAME deterministic facts the Coach panel shows — the engine
 	// scorecard and findings — so the two can never argue from different truths, plus the
 	// component catalog the Lattice primer is built from, plus Mermaid's own verdict on
@@ -6922,7 +6922,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	);
 	const chatBodyWith = (costSlot?: HTMLElement | null) => (
 		<PanelLoader panel={chatPanel} shell={(body) => <ChatShell aiReady={ai.ready} deckId={deck.id}>{body}</ChatShell>}>
-			{(ArchitectChat) => <ArchitectChat costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={(t, md) => openImportedDeck(md, t, undefined, false, 'Created')} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} />}
+			{(MastroChat) => <MastroChat costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={(t, md) => openImportedDeck(md, t, undefined, false, 'Created')} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} />}
 		</PanelLoader>
 	);
 
@@ -9130,11 +9130,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				)}
 				{!mobile && <Tip label={deckBlank ? 'Add a slide to present' : 'Present'}><Button size="sm" data-demo="present" onClick={openPresent} aria-disabled={deckBlank || undefined} className="hidden gap-1.5 px-2 md:inline-flex lg:px-3 aria-disabled:opacity-55" aria-label="Present"><Play className="size-4" /><span className="hidden lg:inline">Present</span></Button></Tip>}
 				{!mobile && <Tip label="Share"><Button variant="outline" size="sm" data-demo="share" onClick={() => setShareOpen(true)} className="hidden gap-1.5 px-2 md:inline-flex lg:px-3" aria-label="Share"><Share2 className="size-4" /><span className="hidden lg:inline">Share</span></Button></Tip>}
-				{/* Architect + Inspector — the working-panel toggles stay 1-tap at EVERY width
+				{/* Mastro + Inspector — the working-panel toggles stay 1-tap at EVERY width
 				    (never folded into ⋯): visible aria-pressed/active color, and the #635
 				    first-edit Inspector pulse always lands on a visible button. On phones
 				    they ride the pane bar below with Present + Share. */}
-				{/* Architect + Settings openers — TABLET only. Desktop launches both from the
+				{/* Mastro + Settings openers — TABLET only. Desktop launches both from the
 				    left activity bar; mobile from the pane bar below. (A landscape phone renders
 				    no header at all — the cinema morph — so no leak here.) */}
 				{/* Feedback sits directly above the Settings button in this right-hand run, at
@@ -9354,7 +9354,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				   never remount across a dial move — the srcdoc iframe never reloads and the
 				   visible slide never jumps. The editor/preview/rails sit at FIXED child indices;
 				   only the surrounding chrome + the split track weights change. BUILD gates the
-				   chrome on (activity bar + docked Settings/Architect on desktop, right Inspector
+				   chrome on (activity bar + docked Settings/Mastro on desktop, right Inspector
 				   on tablet). WRITE is the bare editor|preview split. READ collapses the editor
 				   track to 0px (the pane stays MOUNTED) for a full-bleed preview + the "Edit this
 				   slide" overlay, so the newcomer's first edit (Read→Write) is a track re-weight,
@@ -9513,7 +9513,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							icon={<ChatIcon />}
 							title="Chat"
 							// The chat portals its cost readout in here, rather than spending a row of its
-							// own on it directly under this header — see ArchitectChat's header note.
+							// own on it directly under this header — see MastroChat's header note.
 							// Fluid, so a long model name truncates in the chip instead of the title.
 							actions={<span ref={setChatCostSlot} className="flex min-w-0 items-center" />}
 							fluidActions
@@ -9531,7 +9531,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						<div className="flex min-h-0 flex-1 flex-col overflow-hidden">{liveBodyWith(liveHeaderSlot)}</div>
 					</PanelSheet>
 					)}
-					{/* Reader views — its own compact sheet, a peer of the Architect.
+					{/* Reader views — its own compact sheet, a peer of Mastro.
 					    Titled "Reader views", NOT "Lenses": every entry point into this panel
 					    says "Reader views" (the drawer row, the activity-bar toggle, the
 					    command palette), and the panel used to answer with a different word
@@ -9584,7 +9584,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `lattice:open-crash-report` event. */}
-			{aiStatusWanted && <PanelLoader panel={architectStatusPanel} shell={() => null}>{(Probe) => <Probe onStatus={setAi} />}</PanelLoader>}
+			{aiStatusWanted && <PanelLoader panel={mastroStatusPanel} shell={() => null}>{(Probe) => <Probe onStatus={setAi} />}</PanelLoader>}
 			{crashReports.length > 0 && <PanelLoader panel={crashReportPanel} shell={(body) => <LoadFailedShell open={crashOpen} onOpenChange={setCrashOpen} title="Crash report">{body}</LoadFailedShell>}>{(CrashReportSheet) => <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}</PanelLoader>}
 			{workspaceMounted && (
 				<PanelLoader panel={workspacePanel} sheet open={workspaceOpen} shell={(body) => <WorkspaceShell open={workspaceOpen} onOpenChange={setWorkspaceOpen}>{body}</WorkspaceShell>}>
@@ -9633,7 +9633,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			)}
 			{/* Compact (tablet/mobile): Library is the right Sheet. Desktop-Craft renders it
 			    docked in the assistant slot instead (above), so the sheet is compact-only.
-			    Gated on the compose view like its Architect/Lenses sheet peers, so it never
+			    Gated on the compose view like its Mastro/Lenses sheet peers, so it never
 			    floats over the full-screen Foundry surface. */}
 			{compact && view === 'compose' && libraryMounted && (
 				<PanelDrillBack to={drillTo('library')}><PanelLoader panel={libraryPanel} sheet open={libraryOpen} shell={(body) => <LibraryShell open={libraryOpen} onOpenChange={setLibraryOpen}>{body}</LibraryShell>}>

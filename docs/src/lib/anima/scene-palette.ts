@@ -9,7 +9,7 @@
 
 // ── The RECOMMENDED scene color palette ───────────────────────────────────
 //
-// The colors the Architect prompt teaches a model to paint an Anima scene with, written as
+// The colors the Mastro prompt teaches a model to paint an Anima scene with, written as
 // the full `var(--token)` literal a scene actually carries. `PRIMITIVES` and `MOTION_VERBS`
 // are CLOSED — the validator rejects anything outside them. This list is deliberately NOT:
 // it is what a model is TOLD to use, and `validateColor` still accepts any well-formed

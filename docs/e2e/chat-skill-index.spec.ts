@@ -54,7 +54,7 @@ test('read_guide serves a skill from the index, without its front matter, in the
 	});
 	await gotoStudio(page);
 	await openChatAtWidth(page, 1440);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('how should a deck like this be structured?');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('how should a deck like this be structured?');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText('Open with the claim, then the evidence, then the ask.')).toBeVisible({ timeout: 30_000 });
 

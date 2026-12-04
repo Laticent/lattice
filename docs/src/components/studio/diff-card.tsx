@@ -1,8 +1,8 @@
 import { Check, X } from 'lucide-react';
 import * as React from 'react';
-import { diffLines } from '@/components/studio/ai/architect-edits.js';
+import { diffLines } from '@/components/studio/ai/mastro-edits.js';
 import { cn } from '@/lib/utils';
-import type { DiffRow } from './architect';
+import type { DiffRow } from './mastro';
 
 // The before/after diff card, shared by the Chat and the Coach's per-finding fix. In its own
 // module so the Coach, which loads with the Studio, does not pull the whole Chat panel in.

@@ -5,14 +5,14 @@ import { type APIRequestContext, type Page, request } from '@playwright/test';
 // The Studio's in-app connect flow is OAuth (PKCE) — not automatable headlessly —
 // but the whole connection contract is one localStorage key: `lattice-db-or-key`
 // holds the raw API key, and `ready()` is literally "has a key"
-// (docs/src/playground/architect-model.js). So the test-only injection path is
+// (docs/src/playground/mastro-model.js). So the test-only injection path is
 // env var → localStorage, seeded BEFORE the island hydrates.
 //
 // KEY HYGIENE: the key must never reach logs or artifacts. The spec that uses
 // this harness turns trace + video OFF (they would otherwise record the init
 // script and request headers), and nothing here prints the key.
 //
-// COST GUARDRAILS (the Architect makes real paid calls, on OUR key — HARD RULE #24):
+// COST GUARDRAILS (Mastro makes real paid calls, on OUR key — HARD RULE #24):
 //   - the model is PINNED here to `~anthropic/claude-haiku-latest` — the cheapest
 //     capable family, server-resolved so it can never rot. It used to be inherited
 //     from the Studio's default, which made this budget guarantee hostage to a

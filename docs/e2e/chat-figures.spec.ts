@@ -49,7 +49,7 @@ for (const [w, h] of [
 
 			await gotoStudio(page);
 			await openChatAtWidth(page, w);
-			await page.getByRole('textbox', { name: 'Message the Architect' }).fill('show me the pipeline');
+			await page.getByRole('textbox', { name: 'Message Mastro' }).fill('show me the pipeline');
 			await page.getByRole('button', { name: 'Send', exact: true }).click();
 			await expect(page.getByText('Done.')).toBeVisible({ timeout: 30_000 });
 

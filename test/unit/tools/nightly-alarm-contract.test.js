@@ -798,7 +798,7 @@ test('nightly alarm contract', async (t) => {
   });
 
   await t.test('a Playwright stand-down proves tests actually RAN', () => {
-    // `ai-architect.spec.ts` opens with `test.skip(!LIVE_KEY, …)`: with the
+    // `ai-mastro.spec.ts` opens with `test.skip(!LIVE_KEY, …)`: with the
     // secret unset Playwright skips every test, prints "N skipped" and EXITS 0.
     // Outcome and output both read green while nothing was tested.
     const pw = jobs.filter((j) => j.file === 'studio-e2e-nightly.yml');

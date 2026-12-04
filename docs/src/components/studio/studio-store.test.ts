@@ -1054,7 +1054,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	});
 });
 
-describe('studio-store — chat draft (Architect no-lost-work)', () => {
+describe('studio-store — chat draft (Mastro no-lost-work)', () => {
 	it('round-trips a per-deck draft so a closed panel keeps the unsent text', () => {
 		expect(loadChatDraft('deck-a')).toBe('');
 		saveChatDraft('deck-a', 'tighten slide 3');

@@ -1,4 +1,4 @@
-// useArchitectStatus names the picked OpenRouter model from the catalog, which the model module prefetches at boot.
+// useMastroStatus names the picked OpenRouter model from the catalog, which the model module prefetches at boot.
 // A status read before that fetch lands used to keep the id-derived name ("test/model" as "Model") until the author
 // opened the chip, since nothing read the catalog again. Found by e2e/model-spine.spec.ts:155 under load
 // (followups.d/3087-p4-mobile-load-only-flakes.md).
@@ -17,10 +17,10 @@ const listed = new Promise<void>((resolve) => {
 const listCalls = vi.fn((): Promise<void> => listed);
 const accountCalls = vi.fn(async () => null);
 
-vi.mock('@/components/studio/ai/architect-model.js', () => ({
+vi.mock('@/components/studio/ai/mastro-model.js', () => ({
 	loadOpenRouterKey: async () => {},
 	loadProviderKey: async () => {},
-	createArchitectModel: () => ({
+	createMastroModel: () => ({
 		availability: () => ({ generation: 'openrouter', readiness: { source: 'cloud', provider: 'openrouter', model: 'test/model', state: 'ready' }, openRouterReady: true, provider: 'openrouter' }),
 		openRouterModel: () => 'test/model',
 		openRouterModelName: () => catalog?.find((m) => m.id === 'test/model')?.name ?? 'test/model',
@@ -32,11 +32,11 @@ vi.mock('@/components/studio/ai/architect-model.js', () => ({
 	}),
 }));
 
-import { useArchitectStatus } from './architect';
+import { useMastroStatus } from './mastro';
 
-describe('useArchitectStatus and a catalog that lands after the status read', () => {
+describe('useMastroStatus and a catalog that lands after the status read', () => {
 	it('names and prices the picked model once the prefetched catalog arrives', async () => {
-		const { result } = renderHook(() => useArchitectStatus());
+		const { result } = renderHook(() => useMastroStatus());
 		// Read before the catalog: the id stands in.
 		await waitFor(() => expect(result.current.modelId).toBe('test/model'));
 		expect(result.current.modelName).toBe('test/model');
@@ -55,7 +55,7 @@ describe('useArchitectStatus and a catalog that lands after the status read', ()
 		accountCalls.mockClear();
 		listCalls.mockImplementationOnce(() => new Promise(() => {})); // a catalog that never lands
 		catalog = null;
-		renderHook(() => useArchitectStatus());
+		renderHook(() => useMastroStatus());
 		await waitFor(() => expect(accountCalls).toHaveBeenCalled());
 	});
 
@@ -68,7 +68,7 @@ describe('useArchitectStatus and a catalog that lands after the status read', ()
 			listCalls.mockReset();
 			listCalls.mockImplementation(() => Promise.reject(new Error('offline')));
 			accountCalls.mockClear();
-			const { result, rerender } = renderHook(({ p }) => useArchitectStatus(p), { initialProps: { p: 0 } });
+			const { result, rerender } = renderHook(({ p }) => useMastroStatus(p), { initialProps: { p: 0 } });
 			await waitFor(() => expect(listCalls).toHaveBeenCalledTimes(1));
 			await waitFor(() => expect(accountCalls).toHaveBeenCalledTimes(1));
 			// Another refresh inside the backoff (eight panels refresh on every change): no second fetch.
@@ -99,7 +99,7 @@ describe('useArchitectStatus and a catalog that lands after the status read', ()
 			catalog = null;
 			listCalls.mockReset();
 			listCalls.mockImplementation(() => Promise.reject(new Error('offline')));
-			const { result } = renderHook(() => useArchitectStatus());
+			const { result } = renderHook(() => useMastroStatus());
 			await act(async () => {
 				await vi.advanceTimersByTimeAsync(0);
 			});
@@ -136,7 +136,7 @@ describe('useArchitectStatus and a catalog that lands after the status read', ()
 			catalog = null;
 			listCalls.mockReset();
 			listCalls.mockImplementation(() => Promise.reject(new Error('offline')));
-			const { result, rerender } = renderHook(({ p }) => useArchitectStatus(p), { initialProps: { p: 0 } });
+			const { result, rerender } = renderHook(({ p }) => useMastroStatus(p), { initialProps: { p: 0 } });
 			await act(async () => {
 				await vi.advanceTimersByTimeAsync(0);
 			});

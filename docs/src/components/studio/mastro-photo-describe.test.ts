@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { setBudget } from './architect';
 import { IMAGE_LOOKS, lookTokens } from './image-look';
+import { setBudget } from './mastro';
 import { pictureTokensFor } from './picture-tokens';
 import { languageFor } from './studio-language';
 import { saveSettings } from './studio-store';
 import { buildPhotoDescriptionPrompt, cleanPhotoDescription, cleanPhotoName, lookCharge, modelSees, suggestPhotoDescription } from './suggest-photo-description';
 
 const fake = vi.hoisted(() => ({ model: null as unknown }));
-vi.mock('./architect', async (importOriginal) => ({ ...(await importOriginal<typeof import('./architect')>()), architectModel: async () => fake.model }));
+vi.mock('./mastro', async (importOriginal) => ({ ...(await importOriginal<typeof import('./mastro')>()), mastroModel: async () => fake.model }));
 
 // The call itself needs a connected cloud model, so its states (no key, a model that cannot read images, a reply) are
 // driven on the real Studio with OpenRouter mocked (docs/e2e/library-image-metadata.spec.ts). What is pure and

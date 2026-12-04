@@ -1,5 +1,5 @@
 /**
- * Unit: the ArchitectModel adapter + the pure retrieval math.
+ * Unit: the MastroModel adapter + the pure retrieval math.
  *
  * The generative tiers (Prompt API, WebLLM) and the real embedder can't run in
  * CI — no browser API, no WebGPU, no HuggingFace CDN. So this suite proves the
@@ -13,7 +13,7 @@
  *   - cosine ranking orders items correctly with synthetic vectors.
  *
  * The docs modules are browser ESM; dynamic import() loads them from this CJS
- * test, and every browser global in architect-model.js is guarded so it loads
+ * test, and every browser global in mastro-model.js is guarded so it loads
  * in Node (detection just returns 'unavailable' / false).
  */
 
@@ -21,8 +21,8 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 async function load() {
-  const model = await import('../../../docs/src/components/studio/ai/architect-model.js');
-  const retrieval = await import('../../../docs/src/components/studio/ai/architect-retrieval.js');
+  const model = await import('../../../docs/src/components/studio/ai/mastro-model.js');
+  const retrieval = await import('../../../docs/src/components/studio/ai/mastro-retrieval.js');
   // The prompt-cache policy lives in its own dependency-free module so the Workspace
   // UI can import the predicate without dragging this provider layer into the Studio's
   // eager bundle (#1773) — load it alongside, it is covered below.
@@ -30,10 +30,10 @@ async function load() {
   return { model, retrieval, cache };
 }
 
-describe('ArchitectModel adapter', () => {
+describe('MastroModel adapter', () => {
   test('floors when no model is present — returns the caller fallback', async () => {
     const { model } = await load();
-    const m = model.createArchitectModel({ getSettings: () => ({}) });
+    const m = model.createMastroModel({ getSettings: () => ({}) });
     const out = await m.complete({ messages: [{ role: 'user', content: 'hi' }], fallback: 'DET' });
     assert.equal(out, 'DET');
     assert.equal(m.availability().generation, 'floor');
@@ -41,14 +41,14 @@ describe('ArchitectModel adapter', () => {
 
   test('json mode floors to the fallback object when no model', async () => {
     const { model } = await load();
-    const m = model.createArchitectModel({ getSettings: () => ({}) });
+    const m = model.createMastroModel({ getSettings: () => ({}) });
     const out = await m.complete({ messages: [], json: true, fallback: { overall: 87 } });
     assert.deepEqual(out, { overall: 87 });
   });
 
   test('the model-off switch forces the floor even with a backend ready', async () => {
     const { model } = await load();
-    const m = model.createArchitectModel({ getSettings: () => ({ modelEnabled: false }) });
+    const m = model.createMastroModel({ getSettings: () => ({ modelEnabled: false }) });
     m.__setBackend(model.MockBackend({ reply: 'FROM MODEL' }));
     // modelEnabled:false → pickBackend short-circuits to the floor.
     const out = await m.complete({ messages: [], fallback: 'DET' });
@@ -57,7 +57,7 @@ describe('ArchitectModel adapter', () => {
 
   test('a MockBackend drives the model-on path (text + streaming)', async () => {
     const { model } = await load();
-    const m = model.createArchitectModel({ getSettings: () => ({}) });
+    const m = model.createMastroModel({ getSettings: () => ({}) });
     m.__setBackend(model.MockBackend({ reply: 'one two three' }));
     const toks = [];
     const out = await m.complete({ messages: [], fallback: 'DET', onToken: (t) => toks.push(t) });
@@ -67,7 +67,7 @@ describe('ArchitectModel adapter', () => {
 
   test('json mode validates model output and floors on garbage', async () => {
     const { model } = await load();
-    const m = model.createArchitectModel({ getSettings: () => ({}) });
+    const m = model.createMastroModel({ getSettings: () => ({}) });
     // Backend returns prose around a JSON object — extractJson must recover it.
     m.__setBackend({ name: 'x', async complete() { return 'Sure! {"ask":"weak"} hope that helps'; } });
     const ok = await m.complete({ messages: [], json: true, fallback: {} });
@@ -80,7 +80,7 @@ describe('ArchitectModel adapter', () => {
 
   test('a throwing backend never propagates — complete() floors', async () => {
     const { model } = await load();
-    const m = model.createArchitectModel({ getSettings: () => ({}) });
+    const m = model.createMastroModel({ getSettings: () => ({}) });
     m.__setBackend({ name: 'boom', async complete() { throw new Error('kaboom'); } });
     const out = await m.complete({ messages: [], fallback: 'SAFE' });
     assert.equal(out, 'SAFE');
@@ -203,7 +203,7 @@ describe('chat selection — who answers', () => {
   test('the selected universal tier answers when it is loaded', async () => {
     const { model, sel } = await fresh();
     sel.selectChat({ provider: 'universal' });
-    const m = model.createArchitectModel({ getSettings: () => ({}) });
+    const m = model.createMastroModel({ getSettings: () => ({}) });
     m.__setUniversal(readyBackend('transformers', 'FROM UNIVERSAL'));
     m.__setPromptAvailability('available'); // ready too, but not selected
     const out = await m.complete({ messages: [], fallback: 'DET' });
@@ -215,7 +215,7 @@ describe('chat selection — who answers', () => {
   test('the selected built-in Prompt API answers; a ready universal tier does not stand in', async () => {
     const { model, sel } = await fresh();
     sel.selectChat({ provider: 'prompt-api' });
-    const m = model.createArchitectModel({ getSettings: () => ({}) });
+    const m = model.createMastroModel({ getSettings: () => ({}) });
     m.__setUniversal(readyBackend('transformers', 'U'));
     m.__setPromptAvailability('unavailable');
     assert.equal(m.availability().generation, 'floor');
@@ -226,7 +226,7 @@ describe('chat selection — who answers', () => {
 
   test('Puter is fully removed — no adapter surface, no tier, no cloud chooser', async () => {
     const { model } = await fresh();
-    const m = model.createArchitectModel({ getSettings: () => ({}) });
+    const m = model.createMastroModel({ getSettings: () => ({}) });
     // the adapter no longer exposes any Puter affordance or the dual-cloud chooser
     assert.equal(typeof m.connectPuter, 'undefined');
     assert.equal(typeof m.setCloud, 'undefined');
@@ -241,7 +241,7 @@ describe('chat selection — who answers', () => {
     const { model, sel } = await fresh();
     // Nothing is selected on a fresh Studio (2026-11-08-studio-ai-routes-ux.md): select it.
     sel.selectChat({ provider: 'openrouter' });
-    const m = model.createArchitectModel({ getSettings: () => ({}) });
+    const m = model.createMastroModel({ getSettings: () => ({}) });
     m.__setUniversal(readyBackend('transformers', 'U'));
     m.__setPromptAvailability('available');
     m.__setOpenRouter(readyBackend('openrouter', 'FROM OR'));
@@ -252,7 +252,7 @@ describe('chat selection — who answers', () => {
 
   test('the model-off switch still forces the floor over connected OpenRouter', async () => {
     const { model } = await fresh();
-    const m = model.createArchitectModel({ getSettings: () => ({ modelEnabled: false }) });
+    const m = model.createMastroModel({ getSettings: () => ({ modelEnabled: false }) });
     m.__setOpenRouter(readyBackend('openrouter', 'OR'));
     assert.equal(m.availability().generation, 'floor');
     assert.equal(await m.complete({ messages: [], fallback: 'DET' }), 'DET');
@@ -261,7 +261,7 @@ describe('chat selection — who answers', () => {
   test('the model-off switch still forces the floor over a ready universal tier', async () => {
     const { model, sel } = await fresh();
     sel.selectChat({ provider: 'universal' });
-    const m = model.createArchitectModel({ getSettings: () => ({ modelEnabled: false }) });
+    const m = model.createMastroModel({ getSettings: () => ({ modelEnabled: false }) });
     m.__setUniversal(readyBackend('transformers', 'U'));
     assert.equal(m.availability().generation, 'floor');
     assert.equal(await m.complete({ messages: [], fallback: 'DET' }), 'DET');

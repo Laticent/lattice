@@ -1,8 +1,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __clearPendingNotices, ArchitectChat } from './ArchitectChat';
 import { whenNotHeld } from './first-slide';
+import { __clearPendingNotices, MastroChat } from './MastroChat';
 
 // A chat turn holds the Studio's warm-ups from Send until it settles (first-slide.ts `holdWarmUps`). Holding them
 // only inside `render_slide` was not enough: a warm-up item that started while the model was answering was still
@@ -22,16 +22,16 @@ function deferred<T>() {
 let turn = deferred<{ status: string; reply: string; proposed: null }>();
 const chatSpy = vi.hoisted(() => vi.fn());
 const statusSpy = vi.hoisted(() => vi.fn((): Record<string, unknown> => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null, price: { promptPerM: 1, completionPerM: 2 } })));
-vi.mock('./architect', () => ({
+vi.mock('./mastro', () => ({
 	chatComplete: chatSpy,
-	useArchitectStatus: statusSpy,
+	useMastroStatus: statusSpy,
 	applyProposedEditsChecked: (src: string) => ({ source: src, applied: 1, refusals: [] }),
 	estimateUsd: () => 0.004,
 	CHAT_OUTPUT_EST: 4096,
 	chatSystemTokens: () => 0,
 	agentTurnUsd: () => null,
 	CHAT_MAX_TOKENS: 16384,
-	architectSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
+	mastroSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 }));
 
 const props = { deckId: 'deck-1', source: '# One\n', aiReady: true, onApply: () => {}, onConnect: () => {}, notify: () => {} };
@@ -49,7 +49,7 @@ async function open(): Promise<boolean> {
 }
 
 async function send(user: ReturnType<typeof userEvent.setup>, text: string) {
-	await user.type(screen.getByLabelText('Message the Architect'), text);
+	await user.type(screen.getByLabelText('Message Mastro'), text);
 	await user.click(screen.getByRole('button', { name: 'Send' }));
 }
 
@@ -67,7 +67,7 @@ afterEach(() => {
 describe('a chat turn holds the warm-ups', () => {
 	it('from Send until the reply lands', async () => {
 		const user = userEvent.setup();
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		expect(await open()).toBe(true);
 		await send(user, 'how does slide one look?');
 		expect(chatSpy).toHaveBeenCalledTimes(1);
@@ -79,7 +79,7 @@ describe('a chat turn holds the warm-ups', () => {
 
 	it('and lets go when the turn fails', async () => {
 		const user = userEvent.setup();
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		await send(user, 'hello');
 		expect(await open()).toBe(false);
 		await act(async () => turn.reject(new Error('network down')));

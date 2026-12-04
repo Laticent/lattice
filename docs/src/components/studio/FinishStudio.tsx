@@ -18,7 +18,6 @@ import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { metaClass } from '../../../../lib/core/meta-comment.mjs';
-import { connectOpenRouter, generateFinish, useArchitectStatus } from './architect';
 import { CodeField } from './CodeField';
 import { downloadText } from './download';
 import {
@@ -44,6 +43,7 @@ import { type StudioFinish, safeSaveSlug, saveStudioFinish } from './finish-libr
 import { Joystick } from './Joystick';
 import { REFUSAL_PREFIX } from './library/asset-store.js';
 import { findNameClash } from './library/save-guard.js';
+import { connectOpenRouter, generateFinish, useMastroStatus } from './mastro';
 import { type HandleStyle, loadSettings, SETTINGS_EVENT } from './studio-store';
 
 // The Finish faculty — the third Foundry workbench (beside Theme + Component),
@@ -127,7 +127,7 @@ export function FinishStudio({
 	const [gen, setGen] = React.useState<'idle' | 'working'>('idle');
 	const [saving, setSaving] = React.useState(false);
 	const [cssOpen, setCssOpen] = React.useState(true);
-	const modelReady = useArchitectStatus().ready;
+	const modelReady = useMastroStatus().ready;
 
 	/**
 	 * HYDRATE FROM A SAVED RECORD. The recipe is the model — `saveStudioFinish`

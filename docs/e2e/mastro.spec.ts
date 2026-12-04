@@ -1,7 +1,7 @@
-import { CHROME, expect, gotoStudio, openArchitect, openChat, persistedSource, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openChat, openCoach, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // The notice a turn gets when no chat model is chosen: a fresh profile's state, and every case here. Since the model
-// spine (#3079) the notice names the selection's state (`offlineNotice` in ArchitectChat.tsx, case `unset`) instead of
+// spine (#3079) the notice names the selection's state (`offlineNotice` in MastroChat.tsx, case `unset`) instead of
 // the old catch-all "Connect a model in Workspace → AI and I can answer and edit your deck.", which these tests still
 // waited for: four reds, and the absence check below passed against a wording that could no longer appear. The cases
 // here are about WHERE the notice goes, so the wording lives in one place.
@@ -23,19 +23,19 @@ test.describe('Coach and Chat panels', () => {
 
 	test('Coach and Chat are separate panels, mutually exclusive in the assistant slot', async ({ page }) => {
 		// Each has its own activity-bar launcher — no tab to switch between them.
-		await openArchitect(page); // the Coach
+		await openCoach(page);
 		await expect(page.getByText('Deck read')).toBeVisible();
 
 		await openChat(page); // opening Chat takes the assistant slot from the Coach
-		await expect(page.getByRole('textbox', { name: 'Message the Architect' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toBeVisible();
 		await expect(page.getByText('Deck read')).toHaveCount(0);
 
-		await openArchitect(page); // and back
+		await openCoach(page); // and back
 		await expect(page.getByText('Deck read')).toBeVisible();
 	});
 
 	test('the Coach score card scores the seeded deck', async ({ page }) => {
-		await openArchitect(page);
+		await openCoach(page);
 		await expect(page.getByText('Deck read')).toBeVisible();
 		// The REAL engine scorecard, not the toy 3-check heuristic (Components valid /
 		// Opens with a title / Variety, scored / 10) that was deleted.
@@ -59,7 +59,7 @@ test.describe('Coach and Chat panels', () => {
 
 	test('offline chat degrades honestly and points to Workspace', async ({ page }) => {
 		await page.getByRole('button', { name: CHROME.chat }).click();
-		const input = page.getByRole('textbox', { name: 'Message the Architect' });
+		const input = page.getByRole('textbox', { name: 'Message Mastro' });
 		await input.fill('Tighten slide two.');
 		// Exact — "Send feedback" in the shared header also matches a loose "Send" (#1504).
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -98,7 +98,7 @@ test.describe('Coach and Chat panels', () => {
 	// HAS `_class` directives.)
 	test('@smoke the Top fixes quick read does not congratulate a deck nobody assessed', async ({ page }) => {
 		const CLASSLESS = '# Quarterly update\n\n---\n\n## Progress\n\nWe shipped the thing.\n\n---\n\n## Next steps\n\nDecide on budget.\n';
-		await openArchitect(page);
+		await openCoach(page);
 		// PREMISE FIRST: the deck we start on IS assessed, so the flip below means something.
 		//
 		// The signal used to be `/ 100` — the single grade's readout. That markup is gone: the
@@ -135,7 +135,7 @@ test.describe('Coach and Chat panels', () => {
 
 // ── A turn that fails belongs to the deck that asked (#1813) ───────────────────────────
 //
-// The Architect keeps a reply in flight across a deck switch on purpose — the survival
+// Mastro keeps a reply in flight across a deck switch on purpose — the survival
 // contract. Only the `ok` branch checked which deck it belonged to, because that guard
 // lives inside `commit`, which is what makes the three branches beside it read as
 // finished code. So a turn started on deck-1 and finishing while deck-2 was on screen
@@ -149,13 +149,13 @@ test.describe('Coach and Chat panels', () => {
 // covered the header, so the deck switcher could not even be reached.
 //
 // HOW THE TURN IS HELD OPEN, with nothing patched: `chatComplete`'s first await is
-// `architectModel()`, a dynamic import of the `architect-model` chunk. Hold that request
+// `mastroModel()`, a dynamic import of the `mastro-model` chunk. Hold that request
 // and the turn hangs exactly where a slow model would leave it.
 //
 // The route must be installed before `goto`, but NOT because the chunk is modulepreloaded
 // — it isn't; its vite preload-deps array is empty and `inject-modulepreload.mjs` doesn't
 // cover it, and `build:e2e` doesn't run that script at all. It is because the SHELL fetches
-// it at mount: `useArchitectStatus()` in StudioShell calls `architectModel()` long before
+// it at mount: `useMastroStatus()` in StudioShell calls `mastroModel()` long before
 // anyone presses Send (checker corrected an earlier claim here).
 //
 // That is also why the hold has to be measured AT THE SEND. `intercepted`-ever is true from
@@ -168,7 +168,7 @@ test('a turn ending offline paints on the deck that asked, not the one on screen
 	});
 	let holding = true;
 	let heldNow = false;
-	await page.route(/architect-model\.[^/]*\.js/, async (route) => {
+	await page.route(/mastro-model\.[^/]*\.js/, async (route) => {
 		if (holding) {
 			heldNow = true;
 			await held;
@@ -190,13 +190,13 @@ test('a turn ending offline paints on the deck that asked, not the one on screen
 	const DECK_TWO = /^Q3 Board Review/;
 
 	await page.getByRole('button', { name: CHROME.chat }).click();
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('Tighten slide two.');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('Tighten slide two.');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 
 	// Stop in place of Send IS the turn being in flight. Without it the hold did not take
 	// and everything below would pass against a turn that already finished.
 	await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
-	expect(heldNow, 'no architect-model request is being held at this moment — the turn is not actually blocked, so everything below would pass against a turn that already finished').toBe(true);
+	expect(heldNow, 'no mastro-model request is being held at this moment — the turn is not actually blocked, so everything below would pass against a turn that already finished').toBe(true);
 
 	// The author walks away mid-turn.
 	await goToDeck(DECK_TWO);
@@ -236,7 +236,7 @@ test('a turn that fails while the panel is CLOSED is waiting when it reopens (#1
 	});
 	let holding = true;
 	let heldNow = false;
-	await page.route(/architect-model\.[^/]*\.js/, async (route) => {
+	await page.route(/mastro-model\.[^/]*\.js/, async (route) => {
 		if (holding) {
 			heldNow = true;
 			await held;
@@ -247,15 +247,15 @@ test('a turn that fails while the panel is CLOSED is waiting when it reopens (#1
 
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.chat }).click();
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('Tighten slide two.');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('Tighten slide two.');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
-	expect(heldNow, 'no architect-model request is being held — the turn is not blocked, so this proves nothing').toBe(true);
+	expect(heldNow, 'no mastro-model request is being held — the turn is not blocked, so this proves nothing').toBe(true);
 
 	// The author goes to read the scorecard while they wait. This UNMOUNTS the chat panel.
 	await page.getByRole('button', { name: CHROME.coach }).click();
 	await expect(page.getByText('Deck read')).toBeVisible();
-	await expect(page.getByRole('textbox', { name: 'Message the Architect' })).toHaveCount(0);
+	await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toHaveCount(0);
 
 	holding = false;
 	release();
@@ -284,7 +284,7 @@ test('a turn that fails after the panel closes AND reopens is not lost (#1813)',
 	});
 	let holding = true;
 	let heldNow = false;
-	await page.route(/architect-model\.[^/]*\.js/, async (route) => {
+	await page.route(/mastro-model\.[^/]*\.js/, async (route) => {
 		if (holding) {
 			heldNow = true;
 			await held;
@@ -295,10 +295,10 @@ test('a turn that fails after the panel closes AND reopens is not lost (#1813)',
 
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.chat }).click();
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('Tighten slide two.');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('Tighten slide two.');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
-	expect(heldNow, 'no architect-model request is being held — the turn is not blocked, so this proves nothing').toBe(true);
+	expect(heldNow, 'no mastro-model request is being held — the turn is not blocked, so this proves nothing').toBe(true);
 
 	// Coach and straight back — a NEW panel instance, same deck, turn still in flight.
 	await page.getByRole('button', { name: CHROME.coach }).click();

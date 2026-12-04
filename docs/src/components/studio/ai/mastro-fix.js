@@ -1,6 +1,6 @@
 // The Drawing Board — single-finding model fix (the Coach card's "Fix" action).
 //
-// The deterministic Architect flags findings; for the MECHANICAL ones it already
+// The deterministic Coach flags findings; for the MECHANICAL ones it already
 // offers an exact, model-free "Apply fix" (lint-core.applyFix). This module covers
 // the JUDGMENT findings — a wall-of-text slide, a label-only title — where the fix
 // needs rewriting, not a rule. When a generation backend is available the Coach
@@ -11,11 +11,11 @@
 // decision doc). Pure except for the injected `model`/`gate`, so it's unit-testable
 // headless with a mock backend. The DOM card lives in drawing-board-architect.js;
 // the prose-fix sibling for Converse is drawing-board-chat.js — both speak the SAME
-// EDIT BLOCK protocol (architect-edits.js), reused here, so a fix is consistent
+// EDIT BLOCK protocol (mastro-edits.js), reused here, so a fix is consistent
 // wherever it's offered.
 
-import { buildLatticePrimer } from '../../../lib/architect-knowledge.js';
-import { EDIT_PROTOCOL, numberSlides, parseEdits, sliceSlide } from './architect-edits.js';
+import { buildLatticePrimer } from '../../../lib/mastro-knowledge.js';
+import { EDIT_PROTOCOL, numberSlides, parseEdits, sliceSlide } from './mastro-edits.js';
 import { canonForFinding } from './presentation-canon.js';
 
 // Build the messages for fixing ONE finding. Mirrors the chat's rich prompt: a
@@ -26,7 +26,7 @@ import { canonForFinding } from './presentation-canon.js';
 export function buildFixMessages({ source, finding, catalog, cache } = {}) {
 	const slideNo = finding?.slide;
 	const persona =
-		'You are the Architect inside the Lattice Drawing Board. The deterministic ' +
+		'You are Mastro inside the Lattice Drawing Board. The deterministic ' +
 		'review flagged ONE issue on ONE slide; rewrite THAT slide to resolve it. ' +
 		'Keep the author’s facts and intent — improve the structure, wording, and the ' +
 		'layout choice; never invent content the author didn’t give you. Return EXACTLY ' +

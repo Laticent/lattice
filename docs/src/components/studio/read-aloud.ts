@@ -1446,7 +1446,7 @@ export function useReadAloud(
 // ── TTS settings bridge (the Workspace AI-tab TTS section) ──────────────────
 // Thin wrappers over the SAME shared voice-model instance useReadAloud plays
 // through (getVoice()'s singleton) — a pick here takes effect on the next
-// speak() with no separate instance/download. Mirrors architect.ts's bridge-
+// speak() with no separate instance/download. Mirrors mastro.ts's bridge-
 // function style (listStudioModels/setStudioModel/summonWebLLM/…) so the
 // Workspace components never touch a raw model object directly.
 

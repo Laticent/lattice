@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createArchitectModel } from './architect-model.js';
+import { createMastroModel } from './mastro-model.js';
 
 // P3 of the Studio BYOK hardening: a revoked key was never noticed. Every cloud request
 // failed, the Workspace still said "OpenRouter — active", and nothing offered the fix.
@@ -15,7 +15,7 @@ type M = {
 	restoreOpenRouterKey?: (k: string) => void;
 	complete: (o: unknown) => Promise<string>;
 };
-const make = () => createArchitectModel({ getSettings: () => ({}) }) as unknown as M;
+const make = () => createMastroModel({ getSettings: () => ({}) }) as unknown as M;
 const respond = (status: number) => vi.fn(async () => new Response(status === 200 ? '{"data":{}}' : '{"error":{"message":"User not found."}}', { status }));
 
 afterEach(() => {
@@ -23,7 +23,7 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-describe('architect-model — a rejected key is noticed', () => {
+describe('mastro-model — a rejected key is noticed', () => {
 	it('a 401 from the key readout marks the key invalid; the key itself stays', async () => {
 		localStorage.setItem(KEY, 'sk-or-revoked');
 		const m = make();

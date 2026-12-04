@@ -1,7 +1,7 @@
-// Studio Architect chat — a tiny, XSS-safe Markdown renderer that SEGMENTS a reply
+// Studio Mastro chat — a tiny, XSS-safe Markdown renderer that SEGMENTS a reply
 // into prose runs and fenced code blocks.
 //
-// The Architect (cloud tier) replies in Markdown — **bold**, lists, `code`, fenced
+// Mastro (cloud tier) replies in Markdown — **bold**, lists, `code`, fenced
 // blocks — and authors must see it rendered, not raw. Safety model (chat bubbles are
 // NOT under HARD RULE #22, which gates srcdoc preview-frame builders; the guarantee
 // here is our own): PROSE is HTML-escaped FIRST (no model tag can execute), then a
@@ -14,11 +14,11 @@
 // Two fence markers are supported: ``` and ~~~ . A block opened with one marker closes
 // only on a line of the SAME marker, at least as long, carrying no info-string — the
 // CommonMark rule, so ``` can appear literally inside a ~~~ block and vice-versa.
-// `lattice-edit` protocol blocks (architect-edits.js) are DROPPED from the rendered
+// `lattice-edit` protocol blocks (mastro-edits.js) are DROPPED from the rendered
 // stream whatever marker wraps them — they surface as reviewable diff cards, never as
 // visible code. (This scanner had the fence semantics right all along; the EDIT parser
 // next door did not, which is what let a ```mermaid payload close its own wrapper. The
-// protocol now specifies ~~~ for the wrapper — see architect-edits.js EDIT_PROTOCOL.)
+// protocol now specifies ~~~ for the wrapper — see mastro-edits.js EDIT_PROTOCOL.)
 //
 // Pure + fs-free, so it is fully unit-tested.
 

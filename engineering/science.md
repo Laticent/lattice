@@ -67,7 +67,7 @@ No color library. The kernel is `lib/core/color.js` and `lib/theme/cvd.js`.
 | Consent pinned to content | `lib/packages/trust.js` | Trust is the SHA-256 of `transform.js`, stored where no package can write it. |
 | SHA-256 from scratch | `docs/src/lib/lente/hash.ts`, `docs/src/lib/lente/project.ts` | Checked against NIST vectors; Lente hashes an injective encoding because an earlier one let two decks share a digest. |
 | Peer-to-peer editing | `docs/src/lib/tavola/`, `docs/src/components/studio/live/` | ECDSA P-256 host identity, AES-GCM with a non-extractable key, Yjs (a conflict-free replicated data type) over WebRTC, and an anchor-based rebase that refuses rather than guesses. |
-| OAuth PKCE | `docs/src/components/studio/ai/architect-model.js` | S256 challenge for bring-your-own-key OpenRouter. |
+| OAuth PKCE | `docs/src/components/studio/ai/mastro-model.js` | S256 challenge for bring-your-own-key OpenRouter. |
 | Input-size bombs | `lib/packages/zip-read.js`, `lib/packages/json-guard.js` | Streamed inflation under a running byte cap; a one-pass bound on what `JSON.parse` will build. |
 
 ## 4. Graph drawing and computational geometry
@@ -124,7 +124,7 @@ No color library. The kernel is `lib/core/color.js` and `lib/theme/cvd.js`.
 |---|---|---|
 | Okapi BM25 | `docs/src/lib/intent-search.ts` | k1 = 1.2, b = 0.75, field weights set by ablation; Porter2 stemming; typo repair. |
 | Search cascade | `docs/src/lib/component-search.ts` | Substring, then BM25, then Fuse.js fuzzy match. |
-| Embedding retrieval | `docs/src/components/studio/ai/architect-retrieval.js` | bge-small, mean pooling, cosine ranking, lexical fallback. |
+| Embedding retrieval | `docs/src/components/studio/ai/mastro-retrieval.js` | bge-small, mean pooling, cosine ranking, lexical fallback. |
 | LLM generation under gates | `lib/layout/ai.js`, `tools/component-gen-eval.mjs` | Output passes the same deterministic gates as hand-written code; evaluated on a frozen held-out adversarial set. |
 
 ## 9. Measurement, statistics and testing
@@ -157,7 +157,7 @@ rough.js (sketch strokes), d3-geo (build-time paths), Fuse.js and wink-porter2-s
 Two are not declared dependencies at all: kokoro-js (speech, with ONNX Runtime under it)
 is an optional install (`npm i --no-save`, see `lib/export/kokoro-voice.mjs`), and
 Transformers.js (embeddings) loads from a CDN at runtime
-(`docs/src/components/studio/ai/architect-model.js`).
+(`docs/src/components/studio/ai/mastro-model.js`).
 
 ## What we deliberately do not do
 

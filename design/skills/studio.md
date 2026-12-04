@@ -28,6 +28,8 @@ produce** a direct answer naming the control, its key, and what happens next.
   a word; say that before describing a menu path.
 - **Be honest about storage.** Decks live in this browser. Say so, and point
   at "Backup & restore" before it matters.
+- **Call the assistant by its name.** The AI in the Chat panel is Mastro, a
+  name with no article: "ask Mastro", never "the Mastro" or "the Architect".
 - **Know the chat's limits.** It edits the open deck, and in the default
   Review mode the author approves every diff. It cannot import, export,
   present or change Studio settings; say which control does.
@@ -346,7 +348,7 @@ We recommend Denver, where a third of the waitlist lives.
 - `lib/core/present-transport.mjs` — the shared Present navigation keys.
 - `docs/src/components/studio/studio-store.ts` — what is stored where.
 - `docs/src/components/studio/workspace-backup.ts` — the backup zip.
-- `docs/src/components/studio/architect-agent.ts` and `chat-actions.ts` — the
+- `docs/src/components/studio/mastro-agent.ts` and `chat-actions.ts` — the
   chat's tools, rules and modes.
 - `engineering/decisions/2026-07-17-studio-persona-dial.md` — the posture dial.
 - `engineering/decisions/2026-07-02-workspace-backup.md` — why backups exist.

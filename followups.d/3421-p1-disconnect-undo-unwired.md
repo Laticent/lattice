@@ -13,11 +13,11 @@ source: release-blockers audit, 2026-11-06 (finished session; findings existed o
 
 why now   — The Workspace's Disconnect / Remove button drops the key at once and says so in a plain toast. The backend
             already offers `openRouterKeySnapshot()` and `restoreOpenRouter()` "so the settings UI can offer an Undo on
-            Disconnect" (`architect-model.js`), and the lifecycle note §2 speaks of "the Disconnect Undo's `restore`" as if
+            Disconnect" (`mastro-model.js`), and the lifecycle note §2 speaks of "the Disconnect Undo's `restore`" as if
             it shipped. Nothing in the UI calls the snapshot. A mistaken Disconnect of a signed-in key costs a fresh OAuth
             round, and on iPhone a minted key can take ~90 s to activate.
 where     — `docs/src/components/studio/ApiKeyPanel.tsx` `remove()`; `docs/src/lib/notify.ts` `notifyAction`;
-            `architect-model.js` `openRouterKeySnapshot` / `restoreOpenRouter`; direct providers' `keySnapshot`.
+            `mastro-model.js` `openRouterKeySnapshot` / `restoreOpenRouter`; direct providers' `keySnapshot`.
 done when — Either: Disconnect / Remove shows an Undo action (`notifyAction`) that restores the same key and the same
             `via` (oauth or key), for OpenRouter and the direct providers, and the snapshot is dropped when the toast
             ends; or the unused snapshot API is deleted and the lifecycle note §2 stops naming an Undo. Pick one; both

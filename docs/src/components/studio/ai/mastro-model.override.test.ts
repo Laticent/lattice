@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createArchitectModel } from './architect-model.js';
+import { createMastroModel } from './mastro-model.js';
 
 // One call can run on a different OpenRouter model than the chat's, and can ask a reasoning model to think harder. The Library's
 // photo description uses both (the image model and "Look closer"); no other caller passes either, so the chat's body is unchanged.
@@ -18,7 +18,7 @@ async function send(opts: Record<string, unknown>) {
 			return new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":1}' } }], usage: {} }), { status: 200 });
 		}),
 	);
-	const m = createArchitectModel({ getSettings: () => ({}) });
+	const m = createMastroModel({ getSettings: () => ({}) });
 	await m.complete({ messages: [{ role: 'user', content: 'hi' }], json: true, fallback: {}, ...opts });
 	return body;
 }
@@ -43,7 +43,7 @@ describe('reasoning stream', () => {
 	it('falls back to reasoning_details when `reasoning` is an empty string', async () => {
 		localStorage.setItem('lattice-db-or-key', JSON.stringify('sk-test'));
 		vi.stubGlobal('fetch', vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { reasoning: '', reasoning_details: [{ text: 'kept' }] } }] })}\n\ndata: [DONE]\n\n`, { status: 200 })));
-		const m = createArchitectModel({ getSettings: () => ({}) });
+		const m = createMastroModel({ getSettings: () => ({}) });
 		let thought = '';
 		await m.complete({ messages: [{ role: 'user', content: 'hi' }], onToken: () => {}, onReasoning: (t: string) => (thought += t) });
 		expect(thought).toBe('kept');
@@ -66,7 +66,7 @@ describe('reasoning stream', () => {
 				]);
 			}),
 		);
-		const m = createArchitectModel({ getSettings: () => ({}) });
+		const m = createMastroModel({ getSettings: () => ({}) });
 		let thought = '';
 		let usage: Record<string, unknown> = {};
 		const text = await m.complete({ messages: [{ role: 'user', content: 'hi' }], onToken: () => {}, onReasoning: (t: string) => (thought += t), onUsage: (u: Record<string, unknown>) => (usage = u) });
@@ -86,7 +86,7 @@ describe('a Stop on the OpenRouter stream (#3533 S01)', () => {
 			{ id: 'gen-1', choices: [{ delta: {}, finish_reason: 'tool_calls' }], usage: { cost: 0.002, prompt_tokens: 10, completion_tokens: 2 } },
 		];
 		vi.stubGlobal('fetch', vi.fn(async () => new Response(`${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`, { status: 200 })));
-		const m = createArchitectModel({ getSettings: () => ({}) });
+		const m = createMastroModel({ getSettings: () => ({}) });
 		const ctl = new AbortController();
 		const usage: unknown[] = [];
 		const tools: unknown[] = [];
@@ -111,7 +111,7 @@ describe('a Stop on the OpenRouter stream (#3533 S01)', () => {
 			},
 		});
 		vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 200 })));
-		const m = createArchitectModel({ getSettings: () => ({}) });
+		const m = createMastroModel({ getSettings: () => ({}) });
 		const fired: string[] = [];
 		const run = m.complete({
 			messages: [{ role: 'user', content: 'hi' }],

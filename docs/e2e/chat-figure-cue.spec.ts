@@ -1,8 +1,8 @@
 import { expect, gotoStudio, openChatAtWidth, setEditorContent, test } from './studio-fixture';
 
-// THE ARCHITECT'S "CHANGES A FIGURE" CUE, ON THE REAL SURFACE (PR #2723).
+// MASTRO'S "CHANGES A FIGURE" CUE, ON THE REAL SURFACE (PR #2723).
 //
-// `figureChange` (ArchitectChat.tsx) is a pure function with a unit table, but the cue is a chip on
+// `figureChange` (MastroChat.tsx) is a pure function with a unit table, but the cue is a chip on
 // the review card of a proposed edit. This drives the real Studio with a scripted model: one edit
 // drops a trillion (`$5T` → `$5`, which the cue missed because `T` was not a magnitude) and respells a
 // billion (`$5B` → `$5bn`, which is a reformat and must NOT be flagged); a second edit makes a real
@@ -61,7 +61,7 @@ for (const [w, h] of [
 		if (w < 700) await page.getByRole('button', { name: 'Markdown source' }).click();
 		await setEditorContent(page, DECK);
 		await openChatAtWidth(page, w);
-		await page.getByRole('textbox', { name: 'Message the Architect' }).fill('Tighten the figures.');
+		await page.getByRole('textbox', { name: 'Message Mastro' }).fill('Tighten the figures.');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
 		await expect(page.getByRole('button', { name: /^Apply/ }).first()).toBeVisible({ timeout: 60_000 });
 

@@ -1,4 +1,4 @@
-// The Drawing Board — the ArchitectModel adapter (the on-device model ladder).
+// The Drawing Board — the MastroModel adapter (the on-device model ladder).
 //
 // One interface, four backends, behind feature detection. App code never
 // branches on the backend: complete() ALWAYS resolves to text/JSON, falling
@@ -26,7 +26,7 @@ import { isOpenRouterKeyEvent, KEY_PROVIDERS, noteOpenRouterStatus, OPENROUTER_A
 import { classifyProviderError } from '../../../lib/provider-errors.js';
 import { directBackend } from './direct-providers.js';
 
-// Re-exported so architect.ts can open the sealed key from this lazily loaded chunk.
+// Re-exported so mastro.ts can open the sealed key from this lazily loaded chunk.
 export { loadOpenRouterKey, loadProviderKey } from '../../../lib/openrouter-key.js';
 
 import { withCachedSystem, withCachedTail } from './or-cache.js';
@@ -328,7 +328,7 @@ export function orPricePerM(raw) {
 // block — lives in ./or-cache.js, imported above. It was split out of this file so
 // the Workspace settings UI can read `orSupportsCache` SYNCHRONOUSLY on its render
 // path without a static import of this whole provider layer, which is otherwise
-// reached only through architect.ts's dynamic import() and so is not in the eager
+// reached only through mastro.ts's dynamic import() and so is not in the eager
 // Studio bundle (#1773).
 
 // OpenRouter cloud backend — the { ready, complete } shape plus the OAuth methods
@@ -610,7 +610,7 @@ function openRouterBackend(defaultModel = DEFAULT_OR_MODEL, defaultMaxTokens = 0
       };
       const send = (modelId) => fetch(OPENROUTER_CHAT_URL, { method: 'POST', headers, body: JSON.stringify({ ...body, model: modelId }), signal });
       // A retired model is healed one level up, within its family and on this route only
-      // (architect-model `complete`, 2026-11-08-studio-ai-routes-ux.md rule 1): this transport
+      // (mastro-model `complete`, 2026-11-08-studio-ai-routes-ux.md rule 1): this transport
       // never swaps the model on its own. It reports the id that ANSWERED, so a provider that
       // reroutes a retired id silently is caught.
       let res = await send(body.model);
@@ -996,7 +996,7 @@ export function extractJson(text) {
 // ── The adapter ───────────────────────────────────────────────────────────────
 
 /** @param {{ getSettings?: () => Record<string, unknown>, defaultModel?: string, defaultMaxTokens?: number }} [opts] */
-export function createArchitectModel({ getSettings, defaultModel = DEFAULT_OR_MODEL, defaultMaxTokens = 0 } = {}) {
+export function createMastroModel({ getSettings, defaultModel = DEFAULT_OR_MODEL, defaultMaxTokens = 0 } = {}) {
   const settings = () => (getSettings ? getSettings() : {}) || {};
   const modelOn = () => settings().modelEnabled !== false; // default on; one switch off
   // Who answers is the author's stored selection, never a readiness ladder: see `resolve` below
@@ -1206,7 +1206,7 @@ export function createArchitectModel({ getSettings, defaultModel = DEFAULT_OR_MO
     } catch (e) {
       // An explicit user Stop is NOT a model failure — it must reach the caller, which
       // keeps the streamed partial and charges an estimate for tokens already spent
-      // (architect.ts chatComplete). Falling through to the floor here swallowed the
+      // (mastro.ts chatComplete). Falling through to the floor here swallowed the
       // abort, discarded the reply, and recorded $0 for a request the provider had
       // already billed — so a hard-stop budget cap could be evaded by repeatedly
       // starting and stopping turns. Every OTHER failure still floors.
@@ -1427,7 +1427,7 @@ export function createArchitectModel({ getSettings, defaultModel = DEFAULT_OR_MO
     providersWithKeys() { return KEY_PROVIDERS.filter((p) => (p === 'openrouter' ? !!readOpenRouterKey() : !!readProviderKey(p))); },
     /** Select a provider's chat model (its last pick, else its default). */
     switchProvider(provider) { floorForced = false; selectChat({ provider }); },
-    // WebLLM opt-in — the deliberate "summon the Architect" (~1GB, WebGPU) download.
+    // WebLLM opt-in — the deliberate "summon Mastro" (~1GB, WebGPU) download.
     async summon(onProgress, signal) {
       loading.webllm = true;
       emitChange();

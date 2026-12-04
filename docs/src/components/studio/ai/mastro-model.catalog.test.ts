@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { selectChat } from '../../../lib/model-selection.js';
-import { createArchitectModel } from './architect-model.js';
+import { createMastroModel } from './mastro-model.js';
 
 // The price catalog: one fetch however many callers ask, and fetched up front for a connected user, because the budget gate
 // compares an estimate against the cap and with no price it lets the call through.
@@ -25,7 +25,7 @@ afterEach(() => {
 describe('the OpenRouter model catalog', () => {
 	it('is fetched once when several callers ask while it is loading', async () => {
 		const calls = stubFetch();
-		const m = createArchitectModel({ getSettings: () => ({}) }) as unknown as { listOpenRouterModels: () => Promise<{ id: string }[]> };
+		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { listOpenRouterModels: () => Promise<{ id: string }[]> };
 		const [a, b, c] = await Promise.all([m.listOpenRouterModels(), m.listOpenRouterModels(), m.listOpenRouterModels()]);
 		expect(calls.filter((u) => u.includes('/models'))).toHaveLength(1);
 		expect(a).toBe(b);
@@ -37,7 +37,7 @@ describe('the OpenRouter model catalog', () => {
 		localStorage.setItem('lattice-db-or-key', 'sk-test-not-real');
 		selectChat({ provider: 'openrouter', model: 'anthropic/claude-sonnet-5.5' });
 		const calls = stubFetch();
-		const m = createArchitectModel({ getSettings: () => ({}) }) as unknown as { openRouterModelPrice: () => { promptPerM: number } | null };
+		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { openRouterModelPrice: () => { promptPerM: number } | null };
 		expect(m.openRouterModelPrice()).toBeNull(); // not yet: the fetch is in flight
 		await vi.waitFor(() => expect(m.openRouterModelPrice()).not.toBeNull());
 		expect(calls.filter((u) => u.includes('/models'))).toHaveLength(1);
@@ -49,7 +49,7 @@ describe('the OpenRouter model catalog', () => {
 		const calls = stubFetch();
 		vi.useFakeTimers();
 		try {
-			createArchitectModel({ getSettings: () => ({}) });
+			createMastroModel({ getSettings: () => ({}) });
 			await vi.runAllTimersAsync();
 		} finally {
 			vi.useRealTimers();
@@ -67,7 +67,7 @@ describe('the OpenRouter model catalog', () => {
 				return new Response(JSON.stringify(CATALOG), { status: 200 });
 			}),
 		);
-		const m = createArchitectModel({ getSettings: () => ({}) }) as unknown as { listOpenRouterModels: () => Promise<unknown[]> };
+		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { listOpenRouterModels: () => Promise<unknown[]> };
 		await expect(m.listOpenRouterModels()).rejects.toThrow('offline');
 		expect(await m.listOpenRouterModels()).toHaveLength(1);
 	});
@@ -84,7 +84,7 @@ describe('the OpenRouter model catalog', () => {
 		);
 		selectChat({ provider: 'openrouter', model: 'anthropic/claude-sonnet-5.5' });
 		localStorage.setItem('lattice-db-or-verifier', 'v');
-		const m = createArchitectModel({ getSettings: () => ({}) }) as unknown as { resumeOpenRouterAuth: (c: string) => Promise<boolean>; restoreOpenRouter: (k: string) => void; openRouterModelPrice: () => unknown };
+		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { resumeOpenRouterAuth: (c: string) => Promise<boolean>; restoreOpenRouter: (k: string) => void; openRouterModelPrice: () => unknown };
 		expect(calls.filter((u) => u.includes('/models'))).toHaveLength(0); // no key at creation: nothing fetched
 		await m.resumeOpenRouterAuth('code');
 		await vi.waitFor(() => expect(m.openRouterModelPrice()).not.toBeNull());
@@ -109,7 +109,7 @@ describe('the OpenRouter model catalog', () => {
 				return new Response(JSON.stringify(CATALOG), { status: 200 });
 			}),
 		);
-		const m = createArchitectModel({ getSettings: () => ({}) }) as unknown as { listOpenRouterModels: () => Promise<unknown[]> };
+		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { listOpenRouterModels: () => Promise<unknown[]> };
 		await expect(m.listOpenRouterModels()).rejects.toThrow('aborted');
 		expect(timeouts).toEqual([15000]);
 		expect(await m.listOpenRouterModels()).toHaveLength(1);
@@ -124,7 +124,7 @@ describe('the OpenRouter model catalog', () => {
 		);
 		localStorage.setItem('lattice-db-or-key', 'sk-test-not-real');
 		selectChat({ provider: 'openrouter', model: 'fresh/model' });
-		const m = createArchitectModel({ getSettings: () => ({}) }) as unknown as { openRouterModelPrice: () => { promptPerM: number } | null; listOpenRouterModels: () => Promise<unknown[]>; __invalidateCatalog: () => void };
+		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { openRouterModelPrice: () => { promptPerM: number } | null; listOpenRouterModels: () => Promise<unknown[]>; __invalidateCatalog: () => void };
 		expect(gate).toHaveLength(1);
 		// Fetch A's own promise: a caller now joins the prefetch in flight rather than starting another.
 		const a = m.listOpenRouterModels();
@@ -149,7 +149,7 @@ describe('the OpenRouter model catalog', () => {
 		localStorage.setItem('lattice-db-or-key', 'sk-test-not-real');
 		const entry = (id: string, prompt: string, completion: string, image?: string) => ({ id, name: id, context_length: 128000, pricing: { prompt, completion, ...(image ? { image } : {}) }, architecture: { input_modalities: ['text', 'image'] } });
 		vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: [entry('vendor/gpt-1', '0.000001', '0.000002'), entry('vendor/gpt-2-pro', '0.000003', '0.000012', '0.000003'), entry('other/x', '0.1', '0.1')] }), { status: 200 })));
-		const m = createArchitectModel({ getSettings: () => ({}) }) as unknown as { openRouterModelPrice: (id?: string) => { promptPerM: number; completionPerM: number; imagePerM: number | null } | null; listOpenRouterModels: () => Promise<unknown[]> };
+		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { openRouterModelPrice: (id?: string) => { promptPerM: number; completionPerM: number; imagePerM: number | null } | null; listOpenRouterModels: () => Promise<unknown[]> };
 		await m.listOpenRouterModels();
 		expect(m.openRouterModelPrice('~vendor/gpt-latest')).toEqual({ promptPerM: 3, completionPerM: 12, imagePerM: 3, contextLength: null }); // the dearest of vendor/gpt-*; no window of its own
 		expect(m.openRouterModelPrice('vendor/gpt-1')?.imagePerM).toBeNull();

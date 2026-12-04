@@ -279,7 +279,7 @@ const everySurfaceOffline = async ({ page }: { page: Page }) => {
 	test.setTimeout(300_000);
 	const { server, origin } = await serveDist();
 	try {
-		const panels = ['ShareSheet', 'WorkspaceSheet', 'SlideContext', 'ArchitectChat', 'Library', 'LensesPanel'];
+		const panels = ['ShareSheet', 'WorkspaceSheet', 'SlideContext', 'MastroChat', 'Library', 'LensesPanel'];
 		await warmOnline(page, origin, [...panels, 'Editor', 'ClipNotice', 'ComposeView', 'PresentOverlay', 'ReadArticle', 'Foundry'], { foundryUsed: true });
 		await goOffline(page, server);
 		await expect(page.locator('.cm-editor').first(), 'the Editor did not load offline').toBeVisible({ timeout: 30_000 });
@@ -335,7 +335,7 @@ test.describe('on a phone', () => {
 		test.setTimeout(240_000);
 		const { server, origin } = await serveDist();
 		try {
-			await warmOnline(page, origin, ['ComposeView', 'PresentOverlay', 'ArchitectChat', 'SlideContext']);
+			await warmOnline(page, origin, ['ComposeView', 'PresentOverlay', 'MastroChat', 'SlideContext']);
 			await goOffline(page, server);
 			const tab = (name: string) => page.locator('button:visible').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).first();
 			for (const name of ['Source', 'Compose', 'Preview', 'Coach', 'Chat', 'Settings', 'Share', 'Present']) {

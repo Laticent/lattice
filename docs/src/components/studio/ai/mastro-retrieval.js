@@ -1,13 +1,13 @@
 // The Drawing Board — semantic retrieval (pure, dependency-free, unit-tested).
 //
-// The cosine-similarity ranking the Architect uses to match free-text intent to
+// The cosine-similarity ranking Mastro uses to match free-text intent to
 // an archetype/component when on-device embeddings are available. Kept pure and
 // fs/DOM-free on purpose: the Node unit suite proves the ranking math with
 // synthetic vectors, so the retrieval surface is verified without a real
 // embedder (which needs the HuggingFace CDN + a browser — see
 // engineering/decisions/2026-06-08-drawing-board-phase-2-build.md).
 //
-// The model layer (architect-model.js) supplies the vectors; this module never
+// The model layer (mastro-model.js) supplies the vectors; this module never
 // touches the network or the DOM. When embeddings are unavailable the caller
 // falls back to lexical (fuse.js) ranking — identical UI either way.
 
