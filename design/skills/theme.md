@@ -40,10 +40,8 @@ A 10/10 theme:
   **all 32** palettes with no exemption, plus an anti-collapse arm so the twelve
   inks cannot converge on one color. Layer ② is a *design
   intention* the ① border makes safe, not a machine-checked number.
-- **Reserves saturation for exactly two jobs**: one saturated brand stroke that
-  reads on *every* pale fill including white (`--diagram-stroke`), and the alarm
-  red (`--diagram-critical`). Every routine surface stays pale — the deck reads as
-  ink on vellum.
+- **Reserves saturation for its accent, its categories and its alarm red**
+  (`--fail`). Every routine surface stays pale — the deck reads as ink on vellum.
 - **Clears WCAG AA (4.5:1) for every text-bearing token in both light and dark.**
 - **Curates key colors** rather than generating them: `--on-accent` is a single
   value tuned for AAA against *this* accent in both modes.
@@ -133,16 +131,15 @@ A theme is one CSS file that declares **CSS custom properties (tokens) only** an
       pattern instead of flat color. Undeclared = flat color, byte-identical for a
       hue-based theme. This is the universal channel from
       `engineering/textures.md` — declare the 12 tokens, nothing else.
-   6. **Structural** — `--diagram-stroke` / `-line` / `-accent-warm`.
-   7. **Dark-variant inputs** — the `--scheme-dark-*` block feeding the pairs.
-   8. **Semantic signals** — `--pass` / `--warn` / `--fail` (keep warn clearly
+   6. **Dark-variant inputs** — the `--scheme-dark-*` block feeding the pairs.
+   7. **Semantic signals** — `--pass` / `--warn` / `--fail` (keep warn clearly
       separated from fail).
 3. **Annotate contrast ratios in comments** next to each ink token — house
    convention, and it forces you to check.
 4. **Build & verify both canvases**: render the baseline gallery and a Mermaid deck
    in light and dark. Give the manifest **`"role": "base"`**: `test/unit/palette/token-parity.test.js`
    builds its `THEMES` list from the manifests (`baseThemeNames()` in `test/helpers/palette.js`),
-   so that one field is what enrolls your theme in the full 108-token contract. There is no list
+   so that one field is what enrolls your theme in the full 93-token contract. There is no list
    to edit there. Add the theme's two stylesheets to `.vscode/settings.json` under
    `markdown.marp.themes`, which is still a hand list. The theme contract
    (`lib/theme/contract.js`) needs no edit either: `test/unit/palette/theme-contract.test.js`
@@ -200,9 +197,6 @@ A base palette's spine (from `themes/indaco/indaco.css`):
   --cat-1-ink:  light-dark(#2E608A, #D4DFE8);  /* … 12 slots, generated … */
   /* Optional (monochrome/CVD themes): 12 --cat-N-texture: url(#latt-onyx-tex-1) … tokens */
 
-  /* Structural — stroke MUST read on white */
-  --diagram-stroke: #1F6E60; --diagram-line: light-dark(#0A211D, #EAF3F0);
-
   /* Semantic signals — declared ONCE, at plain `:root`. */
   --pass: light-dark(#2D6A3F, #4ADE80);
   --warn: light-dark(#B45309, #F97316);
@@ -242,7 +236,7 @@ within OKLab 0.030 of `--text-body` — a quiet tier has to be quieter, and a co
 floor alone cannot say that.)
 
 But those 11 are the floor, not the contract. A **from-scratch theme must define
-the full 108-token contract directly** (the `CONTRACT` list in
+the full 93-token contract directly** (the `CONTRACT` list in
 `test/unit/palette/token-parity.test.js`) or the untuned tokens fall back to
 indaco's cascade values and your deck renders code, diagrams, and categoricals in
 *indaco's* colors — a mediocre "indaco in disguise" that still lints clean. Beyond
@@ -258,8 +252,7 @@ value with `ensureContrast` (`lib/core/color.js`) — OKLCH, hue and chroma held
 rather than by eye. Also define **all 12**
 `--cat-N-fill` / `--cat-N-mark` pairs (the skeleton shows only cat-1); `--text-display`,
 `--text-label`, `--code-text`; `--pass-bg` / `--fail-bg` / `--warn-bg`; the
-`--scheme-dark-*` block; the `--diagram-*` semantic palette; `--c-container` /
-`--c-subcontainer`; the `--chart-cat1..12` / `--chart-neutral-mark` chart palette (one hue per category, matching its `--cat-N-*` tiers), the two ramps `--seq-1..5` / `--div-1..5` with their `--on-*` inks; the status inks `--pass` … `--mute`; the status FILLS `--pass-mark` … `--mute-mark` and their vivid twins, the two exceptions' SIGNAL rings `--warn-signal-mark` and `--fail-signal-mark`, and each status's ink and edge, `--X-on-mark` / `--X-edge-mark` / `--X-vivid-edge-mark` (THE STATUS TRIPLET: deep fills on light, each 4.5:1 off its slide, card, hero tile, row tint and kanban card, so keep `--X-bg` a quiet tint; on dark, chart solids that match your categories, under the one ink; run `node tools/curate-status-triplets.js` rather than picking them by eye, engineering/decisions/2026-11-16-status-triplets.md); the one ink on every CATEGORY fill, `--on-mark`, white (`node tools/curate-chart-solids.js`); and
+`--scheme-dark-*` block; the `--chart-cat1..12` / `--chart-neutral-mark` chart palette (one hue per category, matching its `--cat-N-*` tiers), the two ramps `--seq-1..5` / `--div-1..5` with their `--on-*` inks; the status inks `--pass` … `--mute`; the status FILLS `--pass-mark` … `--mute-mark` and their vivid twins, the two exceptions' SIGNAL rings `--warn-signal-mark` and `--fail-signal-mark`, and each status's ink and edge, `--X-on-mark` / `--X-edge-mark` / `--X-vivid-edge-mark` (THE STATUS TRIPLET: deep fills on light, each 4.5:1 off its slide, card, hero tile, row tint and kanban card, so keep `--X-bg` a quiet tint; on dark, chart solids that match your categories, under the one ink; run `node tools/curate-status-triplets.js` rather than picking them by eye, engineering/decisions/2026-11-16-status-triplets.md); the one ink on every CATEGORY fill, `--on-mark`, white (`node tools/curate-chart-solids.js`); and
 `--seq-500`, the sequential ramp's anchor. That last one is a `light-dark()`
 **pair**, and BOTH arms must sit mid-range on their own canvas — the engine
 derives nine more stops from it, receding toward `--seq-pole-low` and advancing
@@ -272,7 +265,7 @@ largest subject to every painted stop clearing 3:1 — and check where the stops
 LAND, not where the anchor sits: `node tools/composed-contrast.js <name>`.
 **Note:** `token-parity` only checks the themes *listed* in its `THEMES` array — so
 until you add your theme there, a passing `npm test` does **not** prove the contract
-is complete. The 12 `--cat-N-texture` tokens are **not** in this 108-token contract —
+is complete. The 12 `--cat-N-texture` tokens are **not** in this 93-token contract —
 texture is an *optional* adoption channel (recipe step 5), declared only by a
 monochrome/CVD theme.
 
@@ -289,8 +282,8 @@ The **dark variant in full** — this is the whole file:
 ## What good looks like
 
 - One explicit ink per surface; every text token set, none left to auto-inversion.
-- `--diagram-stroke` a saturated brand hue that borders every pale fill including
-  a white box — no floating boxes.
+- No Mermaid colors in the theme: the Mermaid plugin draws diagrams from your core
+  roles (`--muted-mark` outlines, `--text-heading` lines; `engineering/mermaid.md` §Colors).
 - `--cat-on-fill` / `--cat-on-mark` **flip** with the scheme (`var(--text-heading)`
   / a `light-dark()` pair), so the label stays legible when the fill swaps from a
   pale light tier to a jewel dark tier across canvas modes.
@@ -306,7 +299,8 @@ The **dark variant in full** — this is the whole file:
   The ink must flip (`var(--text-heading)`).
 - `--cat-N-fill` set **equal** to `--cat-N-mark` — collapses the node and its border
   to one color (the original categorical-collapse bug); the anti-collapse floor fails.
-- A pastel `--diagram-stroke` — boxes float with no readable border.
+- A pastel `--muted-mark` — it outlines every diagram box, so boxes float with no
+  readable border (it is held to 3:1 on the slide).
 - `--text-muted` used for a subtitle or caption — it clears AA now, but it is the
   QUIETEST text tier; use `--text-secondary` for real content.
 - `--muted-mark` used for anything with glyphs in it — it is held to 3:1, not 4.5.
@@ -325,12 +319,10 @@ The **dark variant in full** — this is the whole file:
       `@import '<parent>'` matches the manifest's `extends`; and the file declares no `@size`. All three are `check:ownership` failures now, not conventions:
       the manifest owns the name, geometry lives in `lib/core/sizes.js`.
 - [ ] All 11 required core tokens declared directly (both halves of the muted tier).
-- [ ] Every surface/ink/accent token is a `light-dark()` pair; the universal
-      semantic palette pinned to fixed hex; `--cat-on-fill` / `--cat-on-mark` **flip**
+- [ ] Every surface/ink/accent token is a `light-dark()` pair; `--cat-on-fill` / `--cat-on-mark` **flip**
       with the scheme.
 - [ ] Categorical three-layer contract holds in BOTH modes (mark-vs-`--bg` ≥ 3:1,
-      `--cat-on-fill`-vs-fill ≥ 4.5:1, fill ≠ mark) — `checkCatContrast` green;
-      `--diagram-stroke` reads on white.
+      `--cat-on-fill`-vs-fill ≥ 4.5:1, fill ≠ mark) — `checkCatContrast` green.
 - [ ] `node tools/derive-cat-ink.js` run, and its 12 `--cat-N-ink` values committed.
       They clear 4.5:1 on `--bg` **and** `--bg-alt` in both modes AND on the print
       band — same gate. Hand-tune a slot only if you must, and expect
@@ -340,8 +332,8 @@ The **dark variant in full** — this is the whole file:
       per-slide `<!-- @meta{class=dark} -->` while the pinned chips stay put.
 - [ ] `<name>-dark.css` is the 3-line wrapper.
 - [ ] Gallery + mermaid gallery rendered in light AND dark and looked at.
-- [ ] Full 108-token contract defined directly (not just the 11 core) — all 12
-      `--cat-*` pairs, all `--syntax-*`, `--chart-*`, `--diagram-*`, `--seq-500`.
+- [ ] Full 93-token contract defined directly (not just the 11 core) — all 12
+      `--cat-*` pairs, all `--syntax-*`, `--chart-*`, `--seq-500`.
 - [ ] `--seq-500`'s DARK arm re-anchored at OKLab L 0.68 in your own hue (not the
       dark `--accent`, which is near-white by design and leaves the derived stops
       1.08-1.90:1 apart) — `node tools/composed-contrast.js <name>` green.

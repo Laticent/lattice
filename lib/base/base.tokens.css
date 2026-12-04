@@ -547,16 +547,6 @@
   
   
 
-  /* ── diagram-structural ───────────────────────────────────────────────
-   * The structural foregrounds every diagram band/edge needs, off the
-   * overloaded `--c-` junk-drawer prefix onto the `--diagram-` group so the
-   * prefix says the surface (a diagram) and the role says the job:
-   *   --diagram-stroke       border around any band fill (foreground)
-   *   --diagram-line         edges / arrows / connectors (foreground)
-   *   --diagram-accent-warm  secondary warm accent (radar's 2nd curve)
-   * Canonical (universal-token flip, group 2 — ADR §11.3): themes declare
-   * these directly and mermaid.css's SVG rules read them; the old
-   * `--diagram-stroke/line/accent-warm` names are retired. */
 
   /* ── Phase 3 · status (the one semantic-signal axis) ──────────────────
    * ONE status vocabulary shared by the engine state-discs (checklist /
@@ -582,21 +572,6 @@
   --status-info: var(--info);
   --status-mute: var(--mute);
 
-  /* ── diagram lifecycle / annotation (group 3, CANONICAL) ──────────────
-   * The Mermaid gantt lifecycle + note/error annotation colors, off the
-   * `--c-` junk drawer onto SEMANTIC `--diagram-*` names — restoring the
-   * pre-2026-05-14 `--diagram-state-*` intent. A fill + a paired `-mark`
-   * stroke per state. BOTH VALUE REUSES ARE RETIRED: the grid used to borrow
-   * the `done` tone and the note border the `today` highlight, and each shared
-   * one value between two jobs with DIFFERENT contrast floors — a pale bar fill
-   * may sit a hair off the canvas, a line drawn on that canvas may not. Measured
-   * at 1.30-1.62:1 (grid) and 1.58:1 (note border) before the split. gridColor
-   * now reads `--muted-mark` (the graphical de-emphasis tier, gated to 3:1) and
-   * noteBorderColor reads `--diagram-stroke`; `--diagram-done` keeps the done
-   * BAR and `--diagram-today` keeps the today MARKER, the jobs they are named
-   * for. Canonical (universal-token flip, group 3 — ADR §11.3):
-   * themes declare these directly; the old --c-warm/cool/alarm/mark/note
-   * names are retired. */
 
   /* ── surfaces / scheme (group 4, CANONICAL) ───────────────────────────
    * P9: `--surface-inverse` (a dark PANEL surface painted on a light deck —
@@ -617,39 +592,6 @@
   
   
 
-  /* ── Universal semantic palette ───────────────────────────────────────
-   * Status-signaling colors shared by every theme. Gantt task lifecycle,
-   * sequence-diagram notes, alarm fills, today markers — none of those
-   * UI roles want a per-theme curated hue; they want the deck's one warm
-   * tint, the deck's one alarm red, the deck's one highlight yellow. So
-   * the values live here, not in each theme. Themes that have curated
-   * semantic colors (e.g. cuoio's leather-toned warm pair) override the
-   * specific tokens they want to retune; everyone else inherits.
-   *
-   * Pairs (light fill + deep stroke/ink):
-   *   warm    pale peach + warm brown  (in-progress, warn)
-   *   cool    pale slate + saturated slate (done, muted, grid)
-   *   alarm   saturated red + deep red (critical, blocked, error)
-   *
-   * Solos:
-   *   mark    saturated yellow (today marker, highlight; NO LONGER note-border)
-   *   note    pale yellow      (aside / footnote surface)
-   *
-   * These replace the prior --diagram-state-*, --diagram-note-*, and
-   * --diagram-error-* tiers. Three values were duplicated across the
-   * old tiers (done==grid, today==note-stroke, critical==error-bg);
-   * the deduplication is what shrank 12 tokens to 8. Two of those three
-   * equalities have since been undone — see the group 3 note above — because
-   * they equated a SURFACE with a LINE. The token count is unchanged; the
-   * mermaid bridges simply stopped pointing at the wrong one of the two. */
-  --diagram-active: #F5E6D8;
-  --diagram-active-mark:  #92400E;
-  --diagram-done: #E0E4EA;
-  --diagram-done-mark:  #475569;
-  --diagram-critical:      #C20000;
-  --diagram-critical-mark: #8B0000;
-  --diagram-today:       #F6C700;
-  --diagram-note:       #FFFBE6;
 
   /* ── Status-signaling state tokens — universal defaults ───────────────
    * `--pass`, `--warn`, `--fail` drive the state-token disc colors
@@ -914,17 +856,17 @@
    * pink/blue/violet cluster lands in an otherwise grayscale handout. Matches
    * --print-bg-alt because that is what the cluster resolved to before the fill
    * moved onto the containment tier (#1311). */
-  --print-c-container:     #F5F5F5;
+  --print-mermaid-container:     #F5F5F5;
   /* The rest of the containment tier, flattened to the B&W band. Same rule as
    * above: `overlayPrintVars` substitutes only where a `--print-<token>` sibling
    * exists, so every containment token Mermaid reads needs one or the theme's
    * color leaks into a grayscale handout. Ratios on the fills they pair with:
    * edge 3.94 / 3.57 (needs 3), ink 19.3 / 17.5 (needs 4.5). */
-  --print-c-subcontainer:     #EAEAEA;
-  --print-c-container-edge:   #7A7A7A;
-  --print-c-subcontainer-edge:#7A7A7A;
-  --print-c-on-container:     #000000;
-  --print-c-on-subcontainer:  #000000;
+  --print-mermaid-subcontainer:     #EAEAEA;
+  --print-mermaid-container-edge:   #7A7A7A;
+  --print-mermaid-subcontainer-edge:#7A7A7A;
+  --print-mermaid-on-container:     #000000;
+  --print-mermaid-on-subcontainer:  #000000;
   --print-surface-inverse: #ECECEC;  /* bookend panels → light framed, not a toner-heavy flood */
   --print-border:          #7A7A7A;  /* promoted to a real ink rule so adjacent fills separate */
 
@@ -977,14 +919,15 @@
   --print-cat-10-mark: #606060; --print-cat-11-mark: #656565; --print-cat-12-mark: #6A6A6A;
   --print-cat-on-mark: #FFFFFF;
 
-  /* Diagram */
-  --print-diagram-stroke:        #333333;
-  --print-diagram-line:          #1A1A1A;
-  --print-diagram-active:        #E3E3E3; --print-diagram-active-mark:   #3A3A3A;
-  --print-diagram-done:          #EDEDED; --print-diagram-done-mark:     #5A5A5A;
-  --print-diagram-critical:      #BDBDBD; --print-diagram-critical-mark: #111111;
-  --print-diagram-today:         #6E6E6E;
-  --print-diagram-note:          #F5F5F5;
+  /* Mermaid: print mode re-points the plugin's --mermaid-* aliases to these (base.modifiers.css) */
+  --print-mermaid-stroke:        #333333;
+  --print-mermaid-line:          #1A1A1A;
+  /* The gantt states are status solids under --print-on-mark, as on screen. */
+  --print-mermaid-active:        var(--print-warn-mark); --print-mermaid-active-mark:   var(--print-warn);
+  --print-mermaid-done:          var(--print-mute-mark); --print-mermaid-done-mark:     var(--print-mute);
+  --print-mermaid-critical:      var(--print-fail-mark); --print-mermaid-critical-mark: var(--print-fail);
+  --print-mermaid-today:         #6E6E6E;
+  --print-mermaid-note:          #F5F5F5;
 
   /* Chart series (foreground: bars, pie wedges, word-cloud ink, line strokes).
    * Interleaved dark grays so adjacent series stay distinct; the chart-family

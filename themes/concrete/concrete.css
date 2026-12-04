@@ -179,17 +179,6 @@
   --scheme-dark-text-label:   #ECECE8;
   --scheme-dark-text-display: #ECECE8;
 
-  /* ── Mermaid extensions — oxblood pop on second curve ──────────────── */
-  --diagram-stroke:          light-dark(#2A2A28, #777775);
-  --diagram-accent-warm:     var(--brand-alt);
-  /* cScale / gitgraph — warm gray with one oxblood pop */
-}
-/* Completion tokens — band-text pairs, line, gantt state, note, error.
- * References earlier palette tokens so this block stays a single
- * source of truth per palette. */
-:root {
-
-  --diagram-line:                  var(--text-heading);
 }
 
 /* ── highlight.js syntax tokens ────────────────────────────────────────── */
@@ -258,41 +247,6 @@
   --cat-on-fill: var(--text-heading);
   --cat-on-mark:  light-dark(#FFFFFF, #0F0F0E);
 
-  /* Semantic palette — 5 roles, each a flipping fill. Curated per
-   * theme: hue nudged toward the brand within its meaning band,
-   * AA-verified both canvas modes, chroma-capped for restraint.
-   * The -dark companions are strokes → universal --diagram-stroke. */
-  --diagram-active:  light-dark(#9E9E9E, #585858);
-  --diagram-active-mark:   var(--diagram-stroke);
-  --diagram-done:  light-dark(#D1D1D1, #636363);
-  --diagram-done-mark:   var(--diagram-stroke);
-  --diagram-critical:       light-dark(#7C7C7C, #525252);
-  --diagram-critical-mark:  var(--diagram-stroke);
-  --diagram-today:        light-dark(#5D5D5D, #6D6D6D);
-  --diagram-note:        light-dark(#E4E4E4, #696969);
-
-  /* Containment tier — two nested structural surfaces. A monotonic
-   * luminance ladder away from the canvas: light deck steps down,
-   * dark deck steps up, one step per nesting level. Brand-hue-tinted
-   * at a barely-there chroma — surfaces, not accents; they never
-   * compete with the --cN fills that sit on them.
-   *   --c-container     flowchart cluster, sankey area, kanban column
-   *   --c-subcontainer  kanban ticket, a box nested in a cluster */
-  --c-container:     light-dark(#A8A8A8, #2D2D2D);
-  --c-subcontainer:  light-dark(#9A9A9A, #3F3F3F);
-
-  /* Containment INK + EDGE (#1311 follow-on). The tier had neither: the cluster
-   * label borrowed --cat-on-fill (the CATEGORICAL tier's ink) and the box was
-   * outlined in --diagram-stroke, which does not flip with color-scheme and so
-   * went dark-on-dark — no edge of a dark cluster reached 3:1 in 12 of 14 themes.
-   * Curated per theme from this palette's own stroke hue, lightened only as far
-   * as 3:1 demands. Gated by test/unit/palette/containment-contrast.test.js:
-   * ink >= 4.5:1 on its surface (AA text), edge >= 3:1 on the fill it outlines
-   * (WCAG 1.4.11 — the box carries the grouping semantic). */
-  --c-container-edge:     light-dark(#2A2A28, #7B7B75);
-  --c-subcontainer-edge:  light-dark(#2A2A28, #8F8F8A);
-  --c-on-container:       light-dark(#0F0F0E, #EAEAEA);
-  --c-on-subcontainer:    light-dark(#0F0F0E, #EAEAEA);
 }
 
 /* ── Chart-family palette ───────────────────────────────────────────────

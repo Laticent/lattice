@@ -45,7 +45,7 @@ const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 function rootVars(css) {
   const out = {};
   for (const block of stripComments(css).match(/:root[^{}]*\{[^}]*\}/g) || []) {
-    for (const decl of block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || []) {
+    for (const decl of block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || []) {
       const m = decl.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (m) out[m[1]] = m[2].trim();
     }

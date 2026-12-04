@@ -350,16 +350,12 @@ url(#latt-<set>-N)` tokens, and every categorical diagram fills with a
 repeating pattern instead of flat color. Undeclared = flat color,
 byte-identical. See `engineering/textures.md`.
 
-**Structural**
-
-- `--diagram-stroke` — universal fill border. Saturated, reads on every
-  `--cat-N-fill` tint including white.
-- `--diagram-line` — edges and arrows. Near-black on light canvas; uses
-  `light-dark()` so it flips on dark canvases (where edges run on the
-  dark surface, not inside a band fill).
-- `--diagram-accent-warm` — secondary warm brand accent (radar's second
-  curve, where a single warm hue against the cool band reads better
-  than a second pale tint).
+**Diagram colors: none.** A theme declares no Mermaid color. The Mermaid
+plugin names the colors it uses as plain aliases of the core roles above
+(`--mermaid-stroke` is `--muted-mark`, `--mermaid-line` is `--text-heading`,
+the containment boxes are a 5% wash of `--text-heading` over what is under them; the full
+table is in `engineering/mermaid.md` §Colors). A theme MAY declare a
+`--mermaid-*` token to tune its diagrams; its `:root` wins over the plugin's.
 
 **Quadrant chart** is now a native chart-family component, not a mermaid
 diagram — it draws from the chart-family's own `--catN-*` spectrum (tunable
@@ -428,38 +424,14 @@ the bar's deep stop. The audit's score is text-contrast only; it does not
 prove categories are distinguishable, so a passing audit score is a starting
 point, not the answer.
 
-### Universal semantic palette (`--diagram-active*`, `--diagram-done*`, `--diagram-critical*`, `--diagram-today`, `--diagram-note`)
+### Gantt and note colors
 
-Status-signaling colors shared across every theme. **Defined in
-`lattice.css` as universal defaults; themes override only if curated
-values differ.**
+Mermaid's gantt states and sequence notes read core roles through the
+plugin's aliases: a task in progress `--warn-mark` edged `--warn`, a
+finished task `--mute-mark` edged `--mute`, a critical task `--fail-mark`
+edged `--fail`, each with `--on-mark` text, the today line `--warn`, a note `--bg-alt`. Mermaid's
+parse-error box draws from `--fail` over `--bg-alt`. No theme declares them.
 
-| Token | Role | Default |
-|---|---|---|
-| `--diagram-active` | Pale peach — in-progress, warn fills | `#F5E6D8` |
-| `--diagram-active-mark` | Warm brown — paired stroke for diagram-active | `#92400E` |
-| `--diagram-done` | Pale slate — done, muted, grid lines | `#E0E4EA` |
-| `--diagram-done-mark` | Saturated slate — paired stroke for diagram-done | `#475569` |
-| `--diagram-critical` | Saturated red — critical / blocked / error | `#C20000` |
-| `--diagram-critical-mark` | Deep red — paired stroke for diagram-critical | `#8B0000` |
-| `--diagram-today` | Saturated yellow — today markers, highlights, note borders | `#F6C700` |
-| `--diagram-note` | Pale yellow — aside / footnote surface | `#FFFBE6` |
-
-Gantt task lifecycle uses warm + cool + alarm + mark. Sequence-diagram
-notes use note + mark. Mermaid's parse-error box resolves to the gated
-**error-chip pair** — `--bg` text on the `--fail` alarm red — NOT
-`--diagram-critical` (decoupled in #1181; the old coupling made the error
-ink track the categorical-mark tier, which failed on the achromatic diagram
-ramps where `--diagram-critical` is a mid-gray). `--diagram-critical` now
-serves only the gantt critical bar + the diagram severity ramp — one color
-that consolidates the legacy diagram *severity* tokens (pre-consolidation those
-were spelled `--diagram-state-critical` AND `--diagram-error-bg`, both saturated
-red; `--diagram-critical` replaces both **names**). The mermaid parse-error box
-is no longer part of that consolidation — it draws from `--fail`, per above.
-
-cuoio is the one shipped theme that overrides the universal palette —
-its leather aesthetic wants a warm pale gold-wash + saddle leather
-pair instead of the indaco-derived peach + brown defaults.
 
 ## Color-vision-deficiency (a11y) palettes
 
@@ -505,8 +477,8 @@ of a column; tasks and events stack *below* it on the slide canvas
 (`--bg` white). There is no band underneath each card. `--bg-alt` on
 `--bg` is virtually invisible, so the rule collapses. These diagrams
 follow the **tile-per-element** pattern — events inherit their period's
-`--cat-N-fill` fill via the `.section-N` rule, with `--diagram-stroke` providing
-the card outline against the white canvas.
+`--cat-N-fill` fill via the `.section-N` rule, with `--mermaid-stroke` (the
+theme's `--muted-mark`) providing the card outline against the white canvas.
 
 | Diagram | Structure | Pattern |
 |---|---|---|
@@ -549,13 +521,9 @@ get a block, how it is spliced in) and runs the solve in strict mode.
 
 Colors that ignore the tier split:
 
-- **Strokes** (`--diagram-stroke`): saturated, picked to read on every
-  `--cat-N-fill` tint including white.
-- **Lines** (`--diagram-line`): near-black on light canvas, light on dark.
-- **Universal semantic palette** (`--diagram-active*` / `--diagram-done*` /
-  `--diagram-critical*` / `--diagram-today` / `--diagram-note`): status-signaling colors
-  outside the tier system. Alarm is saturated red, mark is saturated
-  yellow, note is pale yellow — pinned values, not theme-cycle members.
+- **Diagram strokes and lines** (`--mermaid-stroke`, `--mermaid-line`): the
+  Mermaid plugin's aliases of `--muted-mark` and `--text-heading`, so a theme
+  tunes them through those roles.
 
 Every text-bearing token must clear WCAG AA (4.5:1) against the surface
 it appears on, in both light and dark mode. The promised pairs live in
@@ -683,19 +651,16 @@ Then, in order of impact:
    re-hue it — the tiers flip with the canvas, so keep the `light-dark()` pairs.
    The three-layer contrast contract (mark-vs-`--bg` ≥ 3:1, `--cat-on-fill`-vs-fill
    ≥ 4.5:1, fill ≠ mark) is enforced in both modes by `checkCatContrast`.
-6. **Structural tokens** (`--diagram-stroke`, `--diagram-line`, `--diagram-accent-warm`).
-   Borders, edge lines, and the secondary warm accent.
-7. **Universal semantic overrides** (optional — only if your theme has
-   curated alternatives to lattice.css defaults for `--diagram-active*`,
-   `--diagram-done*`, `--diagram-critical*`, `--diagram-today`, `--diagram-note`). cuoio is the
-   one shipped theme that overrides; most new palettes inherit.
-8. **Dark-variant tokens** (`--scheme-dark-bg`, `--scheme-dark-text-*`, etc).
+6. **Diagram colors**: nothing to declare. Mermaid aliases the core roles
+   (`engineering/mermaid.md` §Colors); override a `--mermaid-*` token only to
+   tune your diagrams.
+7. **Dark-variant tokens** (`--scheme-dark-bg`, `--scheme-dark-text-*`, etc).
    Consumed by every `light-dark()` pair above and by `section.dark`.
-9. **Semantic signals** (`--pass`, `--fail`, `--warn`). Usually the same
+8. **Semantic signals** (`--pass`, `--fail`, `--warn`). Usually the same
    green/red/amber across palettes; override if your brand specifies.
 
 You don't write per-diagram CSS overrides. They live in `lattice.css`'s
-DIAGRAM OVERRIDES section and reference tokens by `var(--c-*)`, so your
+DIAGRAM OVERRIDES section and read your core roles through the plugin's `--mermaid-*` aliases, so your
 new color values flow through unchanged.
 
 When the values look right:

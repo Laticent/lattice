@@ -308,7 +308,7 @@ describe('theme-contrast', () => {
       return map;
     };
 
-    test('a 128-token map of oklch() does NOT return ok:true', () => {
+    test('a 118-token map of oklch() does NOT return ok:true', () => {
       const map = allOklch();
       // 107 when the note measured it; 108 since `--seq-500` joined the contract
       // (the sequential ramp's anchor — the base's `var(--accent)` fallback is
@@ -323,10 +323,12 @@ describe('theme-contrast', () => {
       // `--mute-mark`, `--info-vivid-mark` and the five `--X-solid-edge` in); 134 since one ink gave the two exceptions
       // a ring (`--warn-signal-mark`, `--fail-signal-mark`); 133 since the status fills took the one ink
       // (`--on-status` out: it repeated `--on-mark` in every palette); 128 since a status line or text paints its slide
-      // ink (the five `--X-solid-edge` out). The count is pinned deliberately: it is the
+      // ink (the five `--X-solid-edge` out); 118 since Mermaid's colors left the theme for the plugin's own
+      // aliases (`--diagram-stroke`/`-line`/`-accent-warm`, the six containment tokens and
+      // `--diagram-critical` out; token system 1.0, #3562). The count is pinned deliberately: it is the
       // tripwire for the map silently SHRINKING, which is what would make the
       // "nothing was measured" finding unreproducible.
-      assert.equal(Object.keys(map).length, 128, 'the full contract, as the note measured it');
+      assert.equal(Object.keys(map).length, 118, 'the full contract, as the note measured it');
       for (const level of ['gate', 'full']) {
         const a = auditBoth(map, { level });
         assert.equal(a.ok, false, `${level}: an unreadable palette must not report AA`);

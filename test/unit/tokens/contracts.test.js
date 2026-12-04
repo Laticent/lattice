@@ -38,8 +38,8 @@ describe('contractOf — the floor is read off the role-based name', () => {
     // graphical: 3:1
     ['cat-1-mark', GRAPHICAL_FLOOR, 'graphical'],
     ['border', GRAPHICAL_FLOOR, 'graphical'],
-    ['diagram-stroke', GRAPHICAL_FLOOR, 'graphical'],
-    ['diagram-line', GRAPHICAL_FLOOR, 'graphical'],
+    ['mermaid-stroke', GRAPHICAL_FLOOR, 'graphical'],
+    ['mermaid-line', GRAPHICAL_FLOOR, 'graphical'],
     // area: nothing is measured against it
     ['bg', NO_FLOOR, 'area'],
     ['bg-alt', NO_FLOOR, 'area'],

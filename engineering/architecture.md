@@ -427,7 +427,7 @@ X11 named colors. C4 hardcodes a Plant-spec palette. Mindmap reads
 cScale verbatim. ZenUML doesn't render at all under `mmdc` (it emits
 HTML/Tailwind classes that need an external stylesheet). The DIAGRAM
 OVERRIDES section at the bottom of `lattice.css` patches the gaps with
-palette-blind CSS rules that consume `var(--diagram-*)`. The rules
+palette-blind CSS rules that consume `var(--mermaid-*)`. The rules
 reach the inline SVG via the host page cascade — no Mermaid `themeCSS`
 init parameter is used (which historically had its own parser quirks
 around CSS comments and the `>` combinator; both now moot).

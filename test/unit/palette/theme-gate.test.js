@@ -44,7 +44,7 @@ const errors = r => r.findings.filter(f => f.level === 'error');
  * (engineering/decisions/2026-12-02-segno-css-trust-levels.md) accepts that cost for hostile input, and shipped themes
  * are 'trusted'. Pinned by name, so the cost stays measured rather than growing quietly.
  */
-const COUNTED_BY_COMMENT = ['a11y-achromatopsia.css', 'a11y-base.css', 'a11y-deuteranopia.css', 'a11y-protanopia.css', 'a11y-tritanopia.css', 'cuoio.css', 'indaco.css', 'onyx.css'];
+const COUNTED_BY_COMMENT = ['a11y-achromatopsia.css', 'a11y-base.css', 'a11y-deuteranopia.css', 'a11y-protanopia.css', 'a11y-tritanopia.css', 'cuoio.css', 'indaco.css'];  // onyx left the list when its containment comment (which named `@import`) left with the Mermaid colors (#3562)
 const beyondCount = r => errors(r).filter(f => f.check !== 'countBackstop');
 const rules = r => errors(r).map(f => f.rule);
 

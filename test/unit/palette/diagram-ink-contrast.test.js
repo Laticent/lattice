@@ -76,7 +76,9 @@ const SITES = {
   // Gantt
   taskTextColor:          'taskBkgColor',
   taskTextLightColor:     'taskBkgColor',
-  taskTextDarkColor:      'taskBkgColor',
+  // The text INSIDE an active, done or critical bar (Mermaid's `.activeText`/`.doneText`, and our
+  // `.critText` rule): each is a strong status solid, so this one ink is judged on all three.
+  taskTextDarkColor:      ['activeTaskBkgColor', 'doneTaskBkgColor', 'critBkgColor'],
   taskTextClickableColor: 'taskBkgColor',
   taskTextOutsideColor:   'background',
   // Git graph
@@ -158,8 +160,8 @@ for (const k of ['titleColor', 'xAxisLabelColor', 'xAxisTitleColor', 'yAxisLabel
  *                      because the a11y family holds its categorical ramp mode-invariant
  *                      while inheriting a flipping `--cat-on-mark` from onyx.
  *
- *   noteTextColor      on `--diagram-note`, 3.83:1 on the five a11y palettes in dark.
- *                      `--diagram-note` is not in the categorical band at all, so the ink
+ *   noteTextColor      on `--mermaid-note`, 3.83:1 on the five a11y palettes in dark.
+ *                      `--mermaid-note` is not in the categorical band at all, so the ink
  *                      already curated against the non-categorical diagram surfaces —
  *                      `--text-heading` — is the tier that belongs there. Clears all 64,
  *                      worst 4.63:1.
@@ -167,13 +169,13 @@ for (const k of ['titleColor', 'xAxisLabelColor', 'xAxisTitleColor', 'yAxisLabel
  *   sequenceNumberColor  on `signalColor` = `--diagram-LINE`. The worst of the four and
  *                      the least visible: 57 of 64 combos below AA, and 47 of those at
  *                      exactly 1.00:1, because most palettes derive `--cat-on-fill` and
- *                      `--diagram-line` from the same end of the ramp — the autonumber
+ *                      `--mermaid-line` from the same end of the ramp — the autonumber
  *                      badge rendered as a blank disc. The fill is a FOREGROUND tier, so
  *                      the ink that belongs on it is the CANVAS (`--bg`), the same
  *                      inversion `errorTextColor` already uses on `--fail`. Of seven
  *                      candidate inks measured, it was the only one close: worst 3.59:1
  *                      against `--cat-on-mark`'s 7 failures and `--text-heading`'s 62.
- *                      The residual two combos were cuoio's dark `--diagram-line`, lifted
+ *                      The residual two combos were cuoio's dark `--mermaid-line`, lifted
  *                      #786A5B -> #8C7C6B, which also raises every cuoio-dark edge and
  *                      arrow against the canvas from 3.59:1 to 4.66:1.
  *
@@ -229,10 +231,15 @@ function paletteSource(name, seen = new Set()) {
   return out + css;
 }
 
+// The `:root` blocks only, as the PDF path's own reader takes them (`parsePaletteVars` in lattice.js): a
+// declaration on `section.print` or any other class scope is not the palette a diagram bakes from. Reading
+// every declaration let the print band's `--mermaid-*` re-points win once no theme declared those names.
 function declaredVars(css) {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const vars = {};
-  for (const m of stripped.matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;}]+)[;}]/g)) vars[m[1]] = m[2].trim();
+  for (const block of stripped.match(/:root\s*\{[^}]*\}/g) || []) {
+    for (const m of block.matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;}]+)[;}]/g)) vars[m[1]] = m[2].trim();
+  }
   return vars;
 }
 
@@ -354,7 +361,7 @@ describe('baked diagram ink clears AA on the surface it sits on', () => {
       if (!entry) return false;
       return nested === undefined ? true : Boolean(entry.nested?.[nested]);
     };
-    const missing = [...new Set(Object.values(SITES))].filter((k) => !exists(k));
+    const missing = [...new Set(Object.values(SITES).flat())].filter((k) => !exists(k));
     assert.deepEqual(missing, [], 'SITES names surfaces the map does not define');
   });
 
@@ -367,13 +374,15 @@ describe('baked diagram ink clears AA on the surface it sits on', () => {
       for (const dark of [false, true]) {
         const resolve = (t) => resolveTokenExpr(raw[t], raw, dark);
         for (const inkKey of KNOWN_BELOW_AA) {
-          const inkToken = tokenFor(inkKey);
-          const surfaceToken = tokenFor(SITES[inkKey]);
-          if (!inkToken || !surfaceToken) continue;
-          const ink = resolve(inkToken);
-          const surface = resolve(surfaceToken);
-          if (!isHex(ink) || !isHex(surface)) continue;
-          if (contrast(ink, surface) < AA) stillFailing.add(inkKey);
+          for (const surfaceKey of [SITES[inkKey]].flat()) {
+            const inkToken = tokenFor(inkKey);
+            const surfaceToken = tokenFor(surfaceKey);
+            if (!inkToken || !surfaceToken) continue;
+            const ink = resolve(inkToken);
+            const surface = resolve(surfaceToken);
+            if (!isHex(ink) || !isHex(surface)) continue;
+            if (contrast(ink, surface) < AA) stillFailing.add(inkKey);
+          }
         }
       }
     }
@@ -388,7 +397,8 @@ describe('baked diagram ink clears AA on the surface it sits on', () => {
       test(`${theme} · ${scheme}`, () => {
         const resolve = (token) => resolveTokenExpr(raw[token], raw, dark);
         const failures = [];
-        for (const [inkKey, surfaceKey] of Object.entries(SITES)) {
+        // A SITES value may name several surfaces (one ink on three gantt state bars); each is a pair.
+        for (const [inkKey, surfaceKey] of Object.entries(SITES).flatMap(([k, v]) => [v].flat().map((x) => [k, x]))) {
           if (KNOWN_BELOW_AA.has(inkKey)) continue;
           const inkToken = tokenFor(inkKey);
           const surfaceToken = tokenFor(surfaceKey);

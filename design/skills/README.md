@@ -44,7 +44,7 @@ skill. The others are authorable end-to-end from the file.
 | [`finish`](./finish.md) | Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content. | 4.0k |
 | [`lens`](./lens.md) | Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it. | 4.8k |
 | [`speaker-notes`](./speaker-notes.md) | Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric. | 4.6k |
-| [`theme`](./theme.md) | Use when creating a new palette (`themes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes. | 6.0k |
+| [`theme`](./theme.md) | Use when creating a new palette (`themes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes. | 5.9k |
 
 ### Work on a deck you already have
 

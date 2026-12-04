@@ -56,7 +56,7 @@ function parsePaletteVars(content) {
   const vars = {};
   // Collect all :root blocks; later declarations override earlier ones.
   for (const block of (stripped.match(/:root\s*\{[^}]*\}/g) || [])) {
-    for (const d of (block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || [])) {
+    for (const d of (block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || [])) {
       const m = d.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (m) vars[m[1]] = m[2].trim();
     }

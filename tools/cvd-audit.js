@@ -196,7 +196,7 @@ function parseVars(css) {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const vars = {};
   for (const block of (stripped.match(/:root\s*\{[^}]*\}/g) || [])) {
-    for (const d of (block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || [])) {
+    for (const d of (block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || [])) {
       const mm = d.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (mm) vars[mm[1]] = mm[2].trim();
     }

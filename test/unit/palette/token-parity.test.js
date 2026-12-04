@@ -45,14 +45,9 @@ const CONTRACT = [
   'syntax-constant', 'syntax-string', 'syntax-entity', 'syntax-type', 'syntax-variable',
   'syntax-parameter', 'syntax-markup', 'syntax-punctuation',
   ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-fill`, `cat-${i + 1}-mark`]).flat(),
-  'diagram-stroke', 'diagram-line', 'cat-on-fill', 'cat-on-mark', 'diagram-active',
-  'diagram-active-mark', 'diagram-done', 'diagram-done-mark', 'diagram-critical', 'diagram-today', 'diagram-note',
-  'c-container', 'c-subcontainer',
-  // The containment tier's edge + ink. Required, not optional: the fill is
-  // deliberately a barely-there step from the canvas, so a theme that omits
-  // these has an unreadable grouping box and unreadable label ink. Legibility
-  // itself is gated by containment-contrast.test.js.
-  'c-container-edge', 'c-subcontainer-edge', 'c-on-container', 'c-on-subcontainer',
+  'cat-on-fill', 'cat-on-mark',
+  // No Mermaid color: the Mermaid plugin aliases these roles itself (`--mermaid-*`,
+  // lib/plugins/mermaid/mermaid.global.css), so a theme declares none (token system 1.0, #3562).
   // The sequential ramp's anchor. Required despite the engine declaring a
   // fallback (`--seq-500: var(--accent)`), because that fallback is the defect:
   // a dark --accent is near-white on a near-black canvas by design, so the nine

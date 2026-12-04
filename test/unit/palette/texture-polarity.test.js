@@ -83,7 +83,7 @@ function declsForSelector(css, pred) {
   while ((m = re.exec(stripComments(css)))) {
     const selectors = m[1].split(',').map((s) => s.trim());
     if (!selectors.some(pred)) continue;
-    for (const decl of m[2].match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || []) {
+    for (const decl of m[2].match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || []) {
       const d = decl.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (d) out[d[1]] = d[2].trim();
     }
@@ -218,7 +218,7 @@ function pinRules(css, pred, order) {
   while ((m = re.exec(stripComments(css)))) {
     for (const sel of m[1].split(',').map((s) => s.trim())) {
       if (!pred(sel)) continue;
-      for (const decl of m[2].match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || []) {
+      for (const decl of m[2].match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || []) {
         const d = decl.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
         if (d) out.push({ token: d[1], value: d[2].trim(), spec: specificity(sel), order });
       }

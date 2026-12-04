@@ -70,7 +70,7 @@
 }
 
 :root {
-  /* Categorical cycle (paired light/dark) + on-canvas ink + structural + alarm */
+  /* Categorical cycle (paired light/dark) + on-canvas ink */
   --cat-1-fill: light-dark(#d2defa, #30478e);
   --cat-2-fill: light-dark(#e0d9f6, #553b85);
   --cat-3-fill: light-dark(#edd5ec, #6e316e);
@@ -109,20 +109,6 @@
   --cat-12-ink: light-dark(#005c85, #8ecdf5);
   --cat-on-fill: light-dark(#161a22, #ffffff);
   --cat-on-mark: light-dark(#ffffff, #161a22);
-  --diagram-stroke: #4c6197;
-  --diagram-line: light-dark(#2c333f, #b3b8bf);
-  --diagram-accent-warm: var(--accent);
-  --diagram-critical: light-dark(#c20000, #ff5544);
-}
-
-:root {
-  /* Containment tier — nested structural surfaces, their edges and label ink */
-  --c-container: light-dark(#e4e7f0, #0f1217);
-  --c-subcontainer: light-dark(#cdd0d9, #1f2228);
-  --c-container-edge: light-dark(#2d4ed8, #98b5ff);
-  --c-subcontainer-edge: light-dark(#2d4ed8, #98b5ff);
-  --c-on-container: light-dark(#161a22, #ffffff);
-  --c-on-subcontainer: light-dark(#161a22, #ffffff);
 }
 
 :root {

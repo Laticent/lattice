@@ -187,20 +187,6 @@
   --scheme-dark-text-label:   #D4A848;
   --scheme-dark-text-display: #F0E5C8;
 
-  /* ── Mermaid extensions — oxblood pop on second curve ──────────────── */
-  --diagram-stroke:          #827055;
-  --diagram-accent-warm:     var(--brand-alt);
-  /* cScale / gitgraph — slot 0 anchors band-1 mustard (BRAND); slot 1 sage
-   * echoes band-2; slot 2 terracotta echoes band-3 peach. Slots 3-7 carry
-   * mustard's chart palette (amber, deep teal, oxblood, sepia, plum) for
-   * categorical distinction. All values ≥4.5:1 on --bg #FCF8F0. */
-}
-/* Completion tokens — band-text pairs, line, gantt state, note, error.
- * References earlier palette tokens so this block stays a single
- * source of truth per palette. */
-:root {
-
-  --diagram-line:                  var(--text-heading);
 }
 
 /* ── highlight.js syntax tokens ────────────────────────────────────────── */
@@ -269,41 +255,6 @@
   --cat-on-fill: var(--text-heading);
   --cat-on-mark:  light-dark(#FFFFFF, #2A1A06);
 
-  /* Semantic palette — 5 roles, each a flipping fill. Curated per
-   * theme: hue nudged toward the brand within its meaning band,
-   * AA-verified both canvas modes, chroma-capped for restraint.
-   * The -dark companions are strokes → universal --diagram-stroke. */
-  --diagram-active:  light-dark(#E1C69F, #7D5500);
-  --diagram-active-mark:   var(--diagram-stroke);
-  --diagram-done:  light-dark(#AAD1E5, #006789);
-  --diagram-done-mark:   var(--diagram-stroke);
-  --diagram-critical:       light-dark(#D66448, #9A2C0E);
-  --diagram-critical-mark:  var(--diagram-stroke);
-  --diagram-today:        light-dark(#998000, #786400);
-  --diagram-note:        light-dark(#D9D2B0, #746208);
-
-  /* Containment tier — two nested structural surfaces. A monotonic
-   * luminance ladder away from the canvas: light deck steps down,
-   * dark deck steps up, one step per nesting level. Brand-hue-tinted
-   * at a barely-there chroma — surfaces, not accents; they never
-   * compete with the --cN fills that sit on them.
-   *   --c-container     flowchart cluster, sankey area, kanban column
-   *   --c-subcontainer  kanban ticket, a box nested in a cluster */
-  --c-container:     light-dark(#E0DED5, #1E1D16);
-  --c-subcontainer:  light-dark(#D2D0C6, #2F2E26);
-
-  /* Containment INK + EDGE (#1311 follow-on). The tier had neither: the cluster
-   * label borrowed --cat-on-fill (the CATEGORICAL tier's ink) and the box was
-   * outlined in --diagram-stroke, which does not flip with color-scheme and so
-   * went dark-on-dark — no edge of a dark cluster reached 3:1 in 12 of 14 themes.
-   * Curated per theme from this palette's own stroke hue, lightened only as far
-   * as 3:1 demands. Gated by test/unit/palette/containment-contrast.test.js:
-   * ink >= 4.5:1 on its surface (AA text), edge >= 3:1 on the fill it outlines
-   * (WCAG 1.4.11 — the box carries the grouping semantic). */
-  --c-container-edge:     light-dark(#3D2D14, #8A662D);
-  --c-subcontainer-edge:  light-dark(#3D2D14, #9D7433);
-  --c-on-container:       light-dark(#2A1A06, #EFE9D6);
-  --c-on-subcontainer:    light-dark(#2A1A06, #EFE9D6);
 }
 
 /* ── Chart-family palette ───────────────────────────────────────────────

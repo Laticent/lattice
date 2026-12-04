@@ -41,7 +41,7 @@ describe('contrast', () => {
     const vars = {};
     const rootBlocks = stripped.match(/:root\s*\{[^}]*\}/g) || [];
     for (const block of rootBlocks) {
-      const decls = block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || [];
+      const decls = block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || [];
       for (const d of decls) {
         const m = d.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
         if (m) vars[m[1]] = m[2].trim();

@@ -275,26 +275,6 @@
   --syntax-deleted:     #ff9b9b;  /* diff: removed lines */
 }
 
-/* ── Diagram tokens ────────────────────────────────────────────────────
- * Role-named, palette-blind tokens consumed by lattice-diagram.css and
- * the renderer bridges (lattice-runtime.js, lattice.js). The
- * structural shape — which slot is band, stroke, state, etc. — is the
- * same across every palette; this file supplies indaco's values. */
-:root {
-
-  /* ── Structural ───────────────────────────────────────────────────
-   * Universal stroke for any band fill; reads on every pale tint
-   * including white. Line is for edges/arrows; light-dark() picks
-   * near-black on light canvas and muted light on dark. */
-  --diagram-stroke: #5580A7;  /* saturated brand navy */
-  --diagram-line:   light-dark(#1A1A1A, var(--scheme-dark-text-body));
-
-  /* Cross-deck contrast accent — radar's second curve, where a single
-   * warm hue against the pale-blue band reads better than a second
-   * pale tint. */
-  --diagram-accent-warm: #BD5000;
-}
-
 :root {
   /* Categorical fills — two independent cycles, canvas-mode selected.
    * light = pale tint (for diagram band fills); dark = deep hue (for
@@ -350,42 +330,6 @@
 
   --cat-on-fill: var(--text-heading);
   --cat-on-mark:  light-dark(#FFFFFF, #0A1628);
-
-  /* Semantic palette — 5 roles, each a flipping fill. Curated per
-   * theme: hue nudged toward the brand within its meaning band,
-   * AA-verified both canvas modes, chroma-capped for restraint.
-   * The -dark companions are strokes → universal --diagram-stroke. */
-  --diagram-active:  light-dark(#ECC0A8, #91450E);
-  --diagram-active-mark:   var(--diagram-stroke);
-  --diagram-done:  light-dark(#B0CFE9, #146397);
-  --diagram-done-mark:   var(--diagram-stroke);
-  --diagram-critical:       light-dark(#A91C2A, #F87171);
-  --diagram-critical-mark:  var(--diagram-stroke);
-  --diagram-today:        light-dark(#A18C00, #796900);
-  --diagram-note:        light-dark(#D7D2B1, #71640B);
-
-  /* Containment tier — two nested structural surfaces. A monotonic
-   * luminance ladder away from the canvas: light deck steps down,
-   * dark deck steps up, one step per nesting level. Brand-hue-tinted
-   * at a barely-there chroma — surfaces, not accents; they never
-   * compete with the --cN fills that sit on them.
-   *   --c-container     flowchart cluster, sankey area, kanban column
-   *   --c-subcontainer  kanban ticket, a box nested in a cluster */
-  --c-container:     light-dark(#E8F0F7, #292F35);
-  --c-subcontainer:  light-dark(#D9E1E8, #3B4147);
-
-  /* Containment INK + EDGE (#1311 follow-on). The tier had neither: the cluster
-   * label borrowed --cat-on-fill (the CATEGORICAL tier's ink) and the box was
-   * outlined in --diagram-stroke, which does not flip with color-scheme and so
-   * went dark-on-dark — no edge of a dark cluster reached 3:1 in 12 of 14 themes.
-   * Curated per theme from this palette's own stroke hue, lightened only as far
-   * as 3:1 demands. Gated by test/unit/palette/containment-contrast.test.js:
-   * ink >= 4.5:1 on its surface (AA text), edge >= 3:1 on the fill it outlines
-   * (WCAG 1.4.11 — the box carries the grouping semantic). */
-  --c-container-edge:     light-dark(#1F4A6E, #3580BE);
-  --c-subcontainer-edge:  light-dark(#1F4A6E, #5396CE);
-  --c-on-container:       light-dark(#0A1628, #E4EDF5);
-  --c-on-subcontainer:    light-dark(#0A1628, #E4EDF5);
 
   /* ── Chart palette — indaco's curation of the chart-family's two color
    * spectrums (defined in lib/plugins/chart-family/chart-family.styles.css).

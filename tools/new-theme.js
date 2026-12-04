@@ -75,11 +75,10 @@ function checklistBlock(name) {
  *                          Holds the three-layer contract (mark-vs-bg >=3:1,
  *                          ink-vs-fill >=4.5:1, fill != mark) — checkCatContrast
  *                          gates it, both modes. See design/skills/theme.md.
- *   5. Diagram structural — --diagram-stroke, --diagram-line,
- *                          --diagram-accent-warm, and the universal semantic
- *                          palette (--diagram-active*, --diagram-done*,
- *                          --diagram-critical*, --diagram-today, --diagram-note).
- *                          Borders, edges, gantt state, notes, alarm.
+ *   5. Diagram colors    — none. The Mermaid plugin names its colors as
+ *                          aliases of the roles above (--mermaid-*, in
+ *                          lib/plugins/mermaid/mermaid.global.css); a theme
+ *                          may override one to tune its diagrams.
  *   6. Chart palette     — --chart-cat1..--chart-cat8 and --chart-neutral-mark (deep
  *                          fills under white --on-mark), the deep status fills
  *                          --pass-mark … --mute-mark with their -vivid twins,

@@ -63,9 +63,7 @@ const CONTRACT = [
   'syntax-parameter', 'syntax-markup', 'syntax-punctuation',
   // categorical band scale (12 paired slots) + role tokens
   ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-fill`, `cat-${i + 1}-mark`]).flat(),
-  'diagram-stroke', 'diagram-line', 'cat-on-fill', 'cat-on-mark', 'diagram-active',
-  'diagram-active-mark', 'diagram-done', 'diagram-done-mark', 'diagram-critical', 'diagram-today', 'diagram-note',
-  'c-container', 'c-subcontainer',
+  'cat-on-fill', 'cat-on-mark',
   // The sequential ramp's anchor. The other nine stops derive from it in
   // lattice.css, so this is a curated seam and not an engine-derived tier: the
   // base's `--seq-500: var(--accent)` fallback keeps a palette painting, but the

@@ -70,7 +70,7 @@ That distinction was learned the expensive way, and this file taught the wrong
 version of it until #1457. It used to call `--spectrum` and `--c-container`
 "purely decorative extras… a generated theme renders today because these fall
 through to `lattice.css`/`base.tokens.css` defaults." **Neither has a default
-anywhere.** `--c-container` is read through the Mermaid map, whose export-path
+anywhere.** `--c-container` was read through the Mermaid map, whose export-path
 reader substitutes a black sentinel that ships — solid black subgraph boxes on
 5 of 8 slides of `examples/containment-tier.md`. `--spectrum` is read bare
 inside `background:` shorthands, so a miss invalidated the whole declaration and

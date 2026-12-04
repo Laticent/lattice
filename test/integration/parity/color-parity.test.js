@@ -55,7 +55,7 @@ function rawRootVars(css) {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const vars = {};
   for (const block of stripped.match(/:root\s*\{[^}]*\}/g) || []) {
-    for (const d of block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || []) {
+    for (const d of block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || []) {
       const m = d.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (m) vars[m[1]] = m[2].trim();
     }
@@ -91,9 +91,9 @@ const BRIDGE_TOKENS = [
   ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-fill`),
   ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-mark`),
   'cat-on-fill', 'cat-on-mark',
-  'diagram-stroke', 'diagram-line',
-  'diagram-active', 'diagram-active-mark', 'diagram-done', 'diagram-done-mark',
-  'diagram-critical', 'diagram-critical-mark', 'diagram-today', 'diagram-note',
+  'mermaid-stroke', 'mermaid-line',
+  'mermaid-active', 'mermaid-active-mark', 'mermaid-done', 'mermaid-done-mark',
+  'mermaid-critical', 'mermaid-critical-mark', 'mermaid-today', 'mermaid-note',
   'bg', 'bg-alt', 'surface-inverse', 'text-heading',
 ];
 

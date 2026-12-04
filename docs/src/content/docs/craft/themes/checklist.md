@@ -32,12 +32,10 @@ Beyond the groups on [the token tour](/craft/themes/tokens/), define:
 | `--chart-cat1…8`, `--chart-neutral-mark` | 9 | the chart family's own palette |
 | `--info`, `--mute`, `--on-mark` | 3 | the status colors beyond pass/warn/fail, and the one ink on every chart fill |
 | `--pass-mark` … `--mute-mark`, their `-vivid` twins, `--warn-signal-mark`, `--fail-signal-mark` | 11 | the deep status fills in both intensities, and the two exceptions' signal rings (run `node tools/curate-chart-solids.js` rather than picking them) |
-| `--diagram-*` | several | stroke, line, lifecycle, alarm |
 | `--scheme-dark-*` | 10 | the dark inputs your pairs read |
 | `--pass-bg` / `--warn-bg` / `--fail-bg` | 3 | tinted signal grounds |
 | `--seq-500` | 1 | anchors a ten-step gradient ramp |
 | `--text-label`, `--code-text` | 2 | the accent-hued label tier, and code text |
-| `--c-container`/`-edge`, `--c-subcontainer`/`-edge`, `--c-on-container`, `--c-on-subcontainer` | 6 | the diagram grouping boxes — see below |
 
 The exact list is the `CONTRACT` array in
 `test/unit/palette/token-parity.test.js`. The twelve `--cat-N-ink` values
@@ -62,11 +60,11 @@ computes it for you. Do not fade it to a quieter shade for small text
 either: you tuned it to clear the contrast floor with nothing to spare, and
 fading it spends exactly that.
 
-**The six containment tokens** are the boxes a diagram draws around related
-nodes — two fills, two edges, two label inks. They look skippable and are
-not: the fill is deliberately a barely-there step from the canvas, so a
-theme that omits them gets an invisible box with unreadable labels inside
-it.
+**Diagram colors are not on the list.** Mermaid draws from the roles you
+already set: box outlines from `--muted-mark`, lines from `--text-heading`,
+the boxes it draws around related nodes from a faint wash of your heading
+ink, edged with `--muted-mark`. You may declare a `--mermaid-*` token to tune your
+diagrams, but you never have to.
 
 ## The checklist
 

@@ -4572,7 +4572,7 @@ function checkThemeTokenParity(errors) {
 // in someone's export.
 //
 // So the omission surfaced as a render bug instead. Measured on the export CLI:
-// `--c-container` / `--c-container-edge` are read through
+// `--mermaid-container` / `--mermaid-container-edge` are read through
 // `lib/plugins/mermaid/shared/mermaid-theme-map.js`, whose PDF-path reader warns and substitutes a
 // BLACK SENTINEL that ships — solid black subgraph boxes on 5 of 8 slides of
 // examples/containment-tier.md. `--spectrum` is read bare inside `background:`
@@ -4874,7 +4874,7 @@ function bareVarReads(css, label, into = new Map()) {
  * regex "missed joinVars entries", and it did not. The switch buys robustness, not a
  * bug fix: a `joinVars`-only token, a nested entry, or Biome reformatting a quote
  * would each have blinded the regex silently, and this arm is the ONLY path into the
- * gate for `--c-container` / `--c-container-edge`, which have no bare CSS read at
+ * gate for `--mermaid-container` / `--mermaid-container-edge`, which have no bare CSS read at
  * all.
  */
 function mermaidMapTokenReads(tokens, label, into = new Map()) {
@@ -5143,7 +5143,7 @@ function checkNoSafeDefaultTokens(errors, { themesDir = THEMES_DIR, libDir = LIB
       continue;
     }
     if (!Array.isArray(tokens) || !tokens.length) {
-      errors.push(`checkNoSafeDefaultTokens got no tokens from ${rel}'s diagramThemeTokens(). That arm is the ONLY path into this gate for --c-container and --c-container-edge (they have no bare CSS read at all), so an empty list silently drops the two tokens whose absence paints black boxes.`);
+      errors.push(`checkNoSafeDefaultTokens got no tokens from ${rel}'s diagramThemeTokens(). That arm is the ONLY path into this gate for --mermaid-container and --mermaid-container-edge (they have no bare CSS read at all), so an empty list silently drops the two tokens whose absence paints black boxes.`);
       continue;
     }
     mapTokens += tokens.length;

@@ -662,3 +662,75 @@ hub-spoke's group-disc lightness guard and icon ink (dropping the guard re-opens
 the heatmap's dark pole and the map's continuous choropleth, which only the finishes read or repaint. The finish layer
 itself (`chart-family.styles.generated.css`, about 150 formulas) waits on the owner's ruling (asked 2026-12-03: are
 etch and tone computed by design?). Mermaid's colors wait on the A/B ruling and are untouched.
+
+### 9.11 Mermaid as built (2026-12-04, #3562)
+
+The owner ruled B (event `4d2ab7e2`): Mermaid derives its colors from core tokens, in its own commit with its own
+light and dark sign-off. A theme declares no Mermaid color. The plugin's document-level sheet
+(`lib/plugins/mermaid/mermaid.global.css`, `contributes.globalStyles`, first in `dist/lattice.css`) names each
+`--mermaid-*` color, on `:root` so the PDF path's offline reader sees it. A theme may still declare one; its `:root`
+loads later and wins. Names follow `names.md` line 85.
+
+| Was (in every theme) | Now | Reads |
+|---|---|---|
+| `--diagram-stroke` | `--mermaid-stroke` | `--muted-mark` |
+| `--diagram-line` | `--mermaid-line` | `--text-heading` |
+| `--diagram-active` / `-mark` | `--mermaid-active` / `-mark` | `--warn-mark` / `--warn` |
+| `--diagram-done` / `-mark` | `--mermaid-done` / `-mark` | `--mute-mark` / `--mute` |
+| `--diagram-critical` / `-mark` | `--mermaid-critical` / `-mark` | `--fail-mark` / `--fail` |
+| `--diagram-today` | `--mermaid-today` | `--warn` |
+| `--diagram-note` | `--mermaid-note` | `--bg-alt` |
+| `--c-container` | `--mermaid-container` | a 5% wash of `--text-heading`, over what is under it |
+| `--c-subcontainer` | `--mermaid-subcontainer` | the same wash, over a container |
+| `--c-container-edge` | `--mermaid-container-edge` | `--muted-mark` |
+| `--c-subcontainer-edge` | `--mermaid-subcontainer-edge` | `--text-secondary` |
+| `--c-on-container` / `--c-on-subcontainer` | `--mermaid-on-container` / `--mermaid-on-subcontainer` | `--text-heading` |
+| (the kanban ticket read the sub-container) | `--mermaid-ticket` / `--mermaid-on-ticket` | `--bg` / `--text-heading` |
+| `--diagram-accent-warm` | dropped | nothing read it |
+
+- **The containment ladder is one wash, twice.** Both rungs are `color-mix(in srgb, var(--text-heading) 5%,
+  transparent)`: a cluster over the page, a nested cluster, a state's body and a nested state's body over their
+  parent. Heading ink is dark on a light page and light on a dark one, so every rung steps away from the canvas by
+  construction, concrete's mid-gray light page included (an opaque `--bg-alt` rung stepped up there, and no single
+  wash could follow it). Two earlier cuts failed `containment-contrast.test.js`'s ladder: `--bg-alt` and `--bg`
+  (the second rung is the canvas), then a wash over `--bg-alt` (concrete light). The test's assertion is unchanged;
+  it now measures the composited color. 5% is the largest step at which every edge holds (measured on composited
+  colors, all 33 palettes, both modes; worst three each):
+  - first-rung step: onyx dark 1.08, burgundy dark 1.09, mustard dark 1.09; second: laguna light 1.09, brina light 1.10, cuoio light 1.10
+  - container edge `--muted-mark`, 3:1: carbone light 3.03, cuoio light 3.07, crepuscolo light 3.13 (6% fails, 2.94)
+  - sub-container edge `--text-secondary`, 3:1: brina light 4.44, laguna light 4.47, concrete light 4.57
+  - text `--text-heading`, 4.5:1: container 8.82 (concrete light); sub-container 8.05 (concrete light)
+- **The edge deviation.** The sub-container's edge is `--text-secondary`, not `--muted-mark`: two washes deep,
+  `--muted-mark` falls under 3:1 in 6 to 11 palette-modes (2.58:1 worst at 6%). `--text-secondary` is a core ink
+  gated 4.5:1 on `--bg` and `--bg-alt`. The container's edge stays `--muted-mark`, the graphical tier; `--border` was
+  refused by the preview's diagram scope key (`checkDiagramScopeSelectors`), since split-panel's coda re-declares it.
+- **Where each rung paints.** A flowchart or class cluster (`clusterBkg`) sits on the page or on its parent cluster. A
+  state composite's title band (`compositeTitleBackground`, `rect.outer`) sits on the page or a parent body, and its
+  body (`compositeBackground`, `rect.inner`) is drawn over the band. A NESTED state body and a concurrency divider are
+  Mermaid's `altBackground`, which read an opaque `--bg-alt` and stepped back toward the page; it now reads the
+  container wash. Kanban columns are category fills, not containers. Print keeps opaque grays (`--print-mermaid-*`).
+- **A kanban ticket is not a nested container.** It sits on a category column, over the a11y palettes' texture, so a
+  wash would composite over the category color. It is an opaque page-colored card, `--mermaid-ticket` (`--bg`), inked
+  `--mermaid-on-ticket` (`--text-heading`; worst 9.65:1, concrete light).
+- **Both paths read the wash.** The offline resolver already writes `color-mix(…, transparent)` as `rgba()`. The
+  preview's probe gets `color(srgb … / a)` from Chromium, which Mermaid's parser does not take; `srgbToRgba`
+  (`mermaid-theme-map.js`, unit-tested) hands Mermaid the same `rgba()` string. The PDF path bakes it as written.
+- **Gantt states are status solids.** Active, done and critical read `--warn-mark`, `--mute-mark` and `--fail-mark`,
+  the solids curated for the one ink, so in-bar text is `--on-mark` (`taskTextDarkColor`). A first cut on
+  `--accent-soft` and `--bg-alt` made done and active dim and alike in carbone-dark. Print takes the print band's
+  status solids.
+- **The critText fix.** Mermaid has no rule for a critical bar's label, so it fell through to `.taskText` and the
+  pale-bar ink. A rule in `mermaid.styles.css` paints it `--on-mark`, and one with an id's specificity
+  (`:is(svg, #lattice-no-id)`) puts any state label set outside its bar back on `--text-heading`.
+- **The contract rows.** `lib/theme/contract.js` gains `--on-mark` on `--warn-mark`, `--mute-mark` and `--fail-mark`
+  (worst 4.60:1, warn dark) and `--mermaid-on-ticket` on `--mermaid-ticket`. The two containment pairs move to
+  `TINT_PAIRS`, composited over `--bg`, with `under` stacking the container wash beneath the sub-container's.
+  `diagram-ink-contrast.test.js` judges `taskTextDarkColor` on all three state bars, and
+  `diagram-nontext-contrast.test.js` composites a wash over the canvas instead of skipping it.
+- **The CSS mixes.** The 12 mind-map branch lines read `--cat-N-mark`, the category's edge tier (one hue with its fill
+  since T4, §9.9). The flowchart node tint reads `--accent-soft` (was a 14% accent mix into `--bg`), and its
+  hand-drawn hachure the same (was 30%). The parse-error box is a `--fail-bg` wash over `--bg-alt`, as longhands (#1528).
+- **Also moved off them:** the native flowchart and state chart read `--muted-mark` and `--text-heading` directly; the
+  Studio generator and `REQUIRED_TOKENS` no longer carry the 17, and neither does `spec/THEME-1.0.md` §4.1 or its
+  conformance fixtures (T7 rewrites the spec).
+- **Not gated:** a composite nested three or more deep stacks more washes than the two the gates measure.

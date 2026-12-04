@@ -203,42 +203,6 @@ describe('theme-derive', () => {
       }
     });
 
-    test('the containment tier is legible — ink AA on its rung, edge 3:1 on the fill it outlines', () => {
-      for (const [name, t] of cases) {
-        for (let m = 1; m <= 2; m++) {
-          for (const [rung, edge, ink] of [
-            ['c-container', 'c-container-edge', 'c-on-container'],
-            ['c-subcontainer', 'c-subcontainer-edge', 'c-on-subcontainer'],
-          ]) {
-            const fill = arm(t[rung], m);
-            const inkRatio = contrastRatio(arm(t[ink], m), fill);
-            const edgeRatio = contrastRatio(arm(t[edge], m), fill);
-            assert.ok(inkRatio >= 4.5, `${name}: --${ink} on --${rung} (mode ${m}) is ${inkRatio.toFixed(2)}:1`);
-            assert.ok(edgeRatio >= 3, `${name}: --${edge} on --${rung} (mode ${m}) is ${edgeRatio.toFixed(2)}:1`);
-          }
-        }
-      }
-    });
-
-    test('the containment ladder never steps back toward the canvas', () => {
-      // Same assertion containment-contrast.test.js makes of the hand-authored
-      // palettes, and it is on RELATIVE LUMINANCE — the derivation checks its own
-      // step against that predicate rather than trusting OKLCH lightness to agree.
-      const lum = (hex) => {
-        const h = hex.replace('#', '');
-        const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
-          .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-      };
-      for (const [name, t] of cases) {
-        for (let m = 1; m <= 2; m++) {
-          const [lc, l1, l2] = ['bg', 'c-container', 'c-subcontainer'].map(k => lum(arm(t[k], m)));
-          assert.notEqual(l1, lc, `${name} (mode ${m}): --c-container IS the canvas — no ladder at all`);
-          assert.ok((l1 - lc) * (l2 - l1) > 0, `${name} (mode ${m}): --c-subcontainer steps back toward the canvas`);
-        }
-      }
-    });
-
     /**
      * THE DE-EMPHASIS LADDER IS MONOTONE, in both modes, and it was not.
      *

@@ -51,17 +51,16 @@
     "hydrate": {},
     "bake": true,
     "highlight": true,
-    "styles": true
+    "styles": true,
+    "globalStyles": true
   },
   "tokens": [
     "--accent",
     "--bg",
     "--bg-alt",
     "--border",
-    "--c-on-container",
-    "--c-on-subcontainer",
-    "--c-subcontainer",
-    "--c-subcontainer-edge",
+    "--mermaid-on-container",
+    "--mermaid-subcontainer-edge",
     "--cat-1-fill",
     "--cat-1-mark",
     "--cat-1-texture",
@@ -96,8 +95,8 @@
     "--cat-9-texture",
     "--cat-on-fill",
     "--diagram-cluster-radius",
-    "--diagram-line",
-    "--diagram-stroke",
+    "--mermaid-line",
+    "--mermaid-stroke",
     "--fail",
     "--font-body",
     "--font-mono",
@@ -112,7 +111,16 @@
     "--sp-xs",
     "--text-body",
     "--text-heading",
-    "--text-muted"
+    "--text-muted",
+    "--accent-soft",
+    "--cat-9-mark",
+    "--cat-10-mark",
+    "--cat-11-mark",
+    "--cat-12-mark",
+    "--fail-bg",
+    "--on-mark",
+    "--mermaid-ticket",
+    "--mermaid-on-ticket"
   ],
   "payload": {
     "mermaid": {

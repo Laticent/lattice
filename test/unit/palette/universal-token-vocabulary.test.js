@@ -24,11 +24,13 @@ const VOCAB = {
     ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-mark`),
     'cat-on-fill', 'cat-on-mark',
   ],
-  'phase 2 · diagram-structural': ['diagram-stroke', 'diagram-line', 'diagram-accent-warm'],
+  // Phase 2's diagram names now resolve from the Mermaid plugin's aliases (`--mermaid-*`, #3562);
+  // `--diagram-accent-warm` had no reader and was dropped.
+  'phase 2 · diagram-structural': ['mermaid-stroke', 'mermaid-line'],
   'phase 3 · status': ['status-pass', 'status-warn', 'status-fail', 'status-info', 'status-mute'],
   'phase 3 · diagram lifecycle': [
-    'diagram-active', 'diagram-active-mark', 'diagram-done', 'diagram-done-mark',
-    'diagram-critical', 'diagram-critical-mark', 'diagram-today', 'diagram-note',
+    'mermaid-active', 'mermaid-active-mark', 'mermaid-done', 'mermaid-done-mark',
+    'mermaid-critical', 'mermaid-critical-mark', 'mermaid-today', 'mermaid-note',
   ],
   'phase 4 · surfaces / scheme': [
     'surface-inverse',

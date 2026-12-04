@@ -12,8 +12,8 @@
 
 section.flowchart {
   --fc-ink: var(--text-heading);
-  --fc-line-mark: var(--diagram-line);
-  --fc-stroke-mark: var(--diagram-stroke);
+  --fc-line-mark: var(--text-heading);
+  --fc-stroke-mark: var(--muted-mark);
   /* The neutral tile lifts OFF the canvas on both schemes; mixed toward black on dark it
    * sank below the canvas and read as a hole. (The family's never-into---bg rule is about
    * warm hues going brown; this is the grey mark.) A see-through wash of the mark, so it lifts off whatever is under it

@@ -32,7 +32,8 @@ dark](/craft/themes/light-dark/).
 refuses this one, so you will see it as a failure rather than in the deck.
 
 **Diagram boxes float with no edge.**
-`--diagram-stroke` is too pale. It has to read against white.
+`--muted-mark` is too pale. Diagrams outline every box with it, so it has to
+clear 3:1 against the slide.
 
 **Every node in a diagram is the same dark box with unreadable text.**
 Your theme defines none of the `--cat-N-fill` / `--cat-N-mark` pairs. Unlike

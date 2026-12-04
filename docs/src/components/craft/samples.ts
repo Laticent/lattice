@@ -160,9 +160,6 @@ export const THEME_PAIRS = `/* @theme craft-lab */
 
   --cat-on-fill: var(--text-heading);
   --cat-on-mark: light-dark(#FFFFFF, #0A1628);
-
-  --diagram-stroke: light-dark(#2E608A, #CFE0EE);
-  --diagram-line:   light-dark(#0A1628, #EDF2F9);
 }
 `;
 
@@ -215,10 +212,6 @@ export const THEME_EVERGREEN = `/* @theme evergreen
   --pass: light-dark(#2D6A3F, #4ADE80);
   --warn: light-dark(#B45309, #F59E0B);
   --fail: light-dark(#991B1B, #F87171);
-
-  /* Structural — the stroke has to read on white. */
-  --diagram-stroke: #1F6E60;
-  --diagram-line:   light-dark(#0A211D, #EAF3F0);
 
   /* Code — the syntax colors, each readable on --code-bg. Twelve in a real
    * file; the tour covers why comments and punctuation are not exempt. */

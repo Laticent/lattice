@@ -39,6 +39,7 @@ const {
   textValueTokens,
   buildDiagramTheme,
   diagramThemeTokens,
+  srgbToRgba,
 } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map');
 const { renderDiagrams: rawRenderDiagrams } = require('../../../lib/plugins/mermaid/shared/render-diagrams');
 // The theme map the caller hands renderDiagrams (the bake and the pass take it from their ctx, ctx.vocabulary.diagram).
@@ -138,13 +139,14 @@ function previewThemeVars(readToken, scopeEl = { className: 'content', getAttrib
 
   // biome-ignore lint/security/noGlobalEval: evaluating the SHIPPED source is the point — a paraphrase would test the paraphrase.
   const factory = eval(
-    `(function (document, getComputedStyle, diagramScopeKey, TEXT_VALUE_TOKENS) {\n${blockSrc}\n  return diagramThemePorts;\n})`,
+    `(function (document, getComputedStyle, diagramScopeKey, TEXT_VALUE_TOKENS, srgbToRgba) {\n${blockSrc}\n  return diagramThemePorts;\n})`,
   );
   // `TEXT_VALUE_TOKENS` is one of the two things the lifted block closes over, and it is
   // load-bearing rather than incidental: it is what keeps a FONT STACK away from the
   // reader's color-resolving `read()`. Supplied from the map's real flags, so the fake
   // reader exercises the same branch the browser does.
-  const ports = factory(fakeDocument, fakeGetComputedStyle, diagramScopeKey, textValueTokens())();
+  // `srgbToRgba` is the third: the reader hands a computed wash to Mermaid in the offline path's rgba() form.
+  const ports = factory(fakeDocument, fakeGetComputedStyle, diagramScopeKey, textValueTokens(), srgbToRgba)();
   let out;
   renderDiagrams([{ scope: scopeEl, diagrams: ['d'] }], {
     ...ports,
@@ -290,14 +292,16 @@ describe('the map itself', () => {
     const tokens = diagramThemeTokens();
     assert.equal(new Set(tokens).size, tokens.length, 'must be deduped');
     // Spot-check the tokens whose wiring carries hard-won reasoning.
-    for (const t of ['c-container', 'c-container-edge', 'cat-on-fill', 'diagram-stroke', 'fail']) {
+    for (const t of ['mermaid-container', 'mermaid-container-edge', 'cat-on-fill', 'mermaid-stroke', 'fail']) {
       assert.ok(tokens.includes(t), `--${t} must be read by the map`);
     }
     // Everything the map reads is a real declaration site, not a typo: each name
     // must appear in the shared token vocabulary the themes declare.
+    // The plugin's own `--mermaid-*` aliases are declared in its document-level sheet (token system 1.0, #3562).
     const baseTokens = fs.readFileSync(path.join(REPO, 'lib', 'base', 'base.tokens.css'), 'utf8');
     const themeCss = fs.readFileSync(path.join(REPO, 'themes', 'indaco', 'indaco.css'), 'utf8');
-    const declared = `${baseTokens}\n${themeCss}`;
+    const pluginCss = fs.readFileSync(path.join(REPO, 'lib', 'plugins', 'mermaid', 'mermaid.global.css'), 'utf8');
+    const declared = `${baseTokens}\n${themeCss}\n${pluginCss}`;
     const missing = tokens.filter((t) => !declared.includes(`--${t}:`));
     assert.deepEqual(missing, [], 'these tokens are read by the map but declared nowhere');
   });

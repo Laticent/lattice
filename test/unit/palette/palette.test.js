@@ -13,7 +13,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadPalette } = require('../../helpers/palette');
+const { loadPalette, parsePaletteVars } = require('../../helpers/palette');
 
 describe('palette', () => {
   const REQUIRED_DIAGRAM_VARS = [
@@ -33,20 +33,18 @@ describe('palette', () => {
     'cat-5-mark',   'cat-6-mark',   'cat-7-mark',   'cat-8-mark',
     'cat-9-mark',   'cat-10-mark',  'cat-11-mark',  'cat-12-mark',
 
-    // Structural (per-theme: saturated brand stroke, edge line, secondary
-    // warm accent)
-    'diagram-stroke', 'diagram-line', 'diagram-accent-warm',
-
-    // (Quadrant charts — native + Mermaid — now read the cN categorical
-    // palette directly; the former --c-quadrant-* slot tokens are retired.)
-
-    // Universal semantic palette (status-signaling — defaults in lattice.css,
-    // themes override as needed)
-    'diagram-active',  'diagram-active-mark',
-    'diagram-done',  'diagram-done-mark',
-    'diagram-critical',       'diagram-critical-mark',
-    'diagram-today',
-    'diagram-note',
+    // Mermaid's own colors (stroke, line, gantt states, notes, containment) are no
+    // longer theme tokens: the plugin aliases core roles (`--mermaid-*`,
+    // lib/plugins/mermaid/mermaid.global.css; token system 1.0, #3562). Every one
+    // must still resolve, through the bundle, for every theme.
+    'mermaid-stroke', 'mermaid-line',
+    'mermaid-active', 'mermaid-active-mark',
+    'mermaid-done', 'mermaid-done-mark',
+    'mermaid-critical', 'mermaid-critical-mark',
+    'mermaid-today', 'mermaid-note',
+    'mermaid-container', 'mermaid-subcontainer',
+    'mermaid-container-edge', 'mermaid-subcontainer-edge',
+    'mermaid-on-container', 'mermaid-on-subcontainer',
   ];
 
   for (const name of ['indaco', 'cuoio']) {
@@ -65,10 +63,13 @@ describe('palette', () => {
       );
     });
 
-    test(`palette: ${name} no longer declares legacy --mermaid-* tokens`, () => {
+    test(`palette: ${name} declares no Mermaid color of its own`, () => {
+      // The plugin owns them now; a theme MAY override a --mermaid-* alias, but no
+      // shipped theme does, and the retired --diagram-* / --c-* names are gone.
       const p = loadPalette(name);
-      const legacy = Object.keys(p.vars).filter(v => v.startsWith('mermaid-'));
-      assert.deepEqual(legacy, [], `themes/${name}/${name}.css still declares legacy tokens: ${legacy.join(', ')}`);
+      const own = parsePaletteVars(p.raw);
+      const mermaid = Object.keys(own).filter((v) => /^(mermaid-|diagram-(stroke|line|accent-warm|active|done|critical|today|note)|c-(container|subcontainer|on-))/.test(v));
+      assert.deepEqual(mermaid, [], `themes/${name}/${name}.css declares Mermaid colors: ${mermaid.join(', ')}`);
     });
   }
 });

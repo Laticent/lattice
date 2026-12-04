@@ -193,14 +193,6 @@
   --syntax-deleted:     #ff9b9b;  /* diff: removed lines */
 }
 
-/* ── Diagram tokens ──────────────────────────────────────────────────── */
-:root {
-  /* Warm ink stroke that reads on every pale fill including white. */
-  --diagram-stroke: #867862;
-  --diagram-line:   light-dark(#241D14, var(--scheme-dark-text-body));
-  --diagram-accent-warm: #BD5000;
-}
-
 :root {
   /* Categorical fills — inherited verbatim from indaco (contrast-proven).
    * Warming these to the paper is tracked as polish; see the decisions doc. */
@@ -251,31 +243,6 @@
 
   --cat-on-fill: var(--text-heading);
   --cat-on-mark:  light-dark(#FFFFFF, #0A1628);
-
-  --diagram-active:  light-dark(#ECC0A8, #91450E);
-  --diagram-active-mark:   var(--diagram-stroke);
-  --diagram-done:  light-dark(#B0CFE9, #146397);
-  --diagram-done-mark:   var(--diagram-stroke);
-  --diagram-critical:       light-dark(#A91C2A, #F87171);
-  --diagram-critical-mark:  var(--diagram-stroke);
-  --diagram-today:        light-dark(#9C8800, #796900);
-  --diagram-note:        light-dark(#D7D2B1, #71640B);
-
-  --c-container:     light-dark(#F2ECE0, #2C2A24);
-  --c-subcontainer:  light-dark(#E6DDCB, #3B362C);
-
-  /* Containment INK + EDGE (#1311 follow-on). The tier had neither: the cluster
-   * label borrowed --cat-on-fill (the CATEGORICAL tier's ink) and the box was
-   * outlined in --diagram-stroke, which does not flip with color-scheme and so
-   * went dark-on-dark — no edge of a dark cluster reached 3:1 in 12 of 14 themes.
-   * Curated per theme from this palette's own stroke hue, lightened only as far
-   * as 3:1 demands. Gated by test/unit/palette/containment-contrast.test.js:
-   * ink >= 4.5:1 on its surface (AA text), edge >= 3:1 on the fill it outlines
-   * (WCAG 1.4.11 — the box carries the grouping semantic). */
-  --c-container-edge:     light-dark(#4A3D29, #8F764F);
-  --c-subcontainer-edge:  light-dark(#4A3D29, #9C8156);
-  --c-on-container:       light-dark(#1F1A13, #EFE7D8);
-  --c-on-subcontainer:    light-dark(#1F1A13, #EFE7D8);
 
   /* Chart palette — inherited from indaco. */
   --chart-cat1: light-dark(#005D8F, #2E7AAE);

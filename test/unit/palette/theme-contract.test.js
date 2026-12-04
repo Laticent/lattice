@@ -24,10 +24,10 @@ const KNOWN = new Set(Object.keys(FROZEN));
 /** The pairs of one resolved palette that miss their bar (or do not resolve): [{ink, ground, why}]. */
 function misses(vars, isDark) {
   const out = [];
-  for (const [ink, ground, , bar, , over] of contractPairs()) {
+  for (const [ink, ground, , bar, , over, under = []] of contractPairs()) {
     // A translucent ground (TINT_PAIRS) is composited over each opaque ground it can sit on: the worst counts.
     const surfaces = over
-      ? over.map((base) => ({ base: `--${base}`, groups: [{ bg: `--${ground}` }], ink: `var(--${ink})` }))
+      ? over.map((base) => ({ base: `--${base}`, groups: [...under, ground].map((g) => ({ bg: `--${g}` })), ink: `var(--${ink})` }))
       : [{ base: `--${ground}`, groups: [], ink: `var(--${ink})` }];
     const scored = surfaces.map((s) => cc.evalSurface(vars, s, isDark));
     const r = scored.some((x) => !x) ? null : scored.reduce((a, b) => (b.ratio < a.ratio ? b : a));

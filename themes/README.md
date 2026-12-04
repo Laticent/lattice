@@ -37,9 +37,10 @@ of a palette, which is what makes the rules in the deep reference
    --accent: …; ────────────┤                              eyebrow rules
    --cat-1-fill: …;  ─────────┤   var(--cat-1-fill) ────────→  pale categorical
    --cat-1-mark:  …;  ─────────┤                              fills (mermaid SVG,
-   --diagram-stroke: …;  ─────────┤                              decision-list nth-
+   --muted-mark: …;  ─────────┤                              decision-list nth-
    --cat-on-fill: …; ───────┤                              child rotations,
-   …                        │   var(--diagram-stroke) ────────→  every other layout
+   …                        │   var(--muted-mark) ────────→  diagram outlines, and
+                            │                              every other layout
  }                          ╰                              the engine ships)
 ```
 
@@ -98,16 +99,8 @@ The engine reads the file once. Authors edit one file.
 │                                  (hue + chroma held, lightness solved) — run it,   │
 │                                  commit the block; don't hand-type it              │
 │                                                                                    │
-│   /* structural */                                                                 │
-│     --diagram-stroke              ─ universal saturated stroke                     │
-│     --diagram-line                ─ edges, arrows (light-dark)                     │
-│     --diagram-accent-warm         ─ secondary warm accent (radar etc.)             │
-│                                                                                    │
-│   /* optional universal-semantic overrides */                                      │
-│     --diagram-active{,-mark}   ─ inherit lattice.css defaults if                   │
-│     --diagram-done{,-mark}     omitted (most themes do); override                  │
-│     --diagram-critical, --diagram-critical-mark only if you have curated values    │
-│     --diagram-today, --diagram-note        (cuoio overrides for leather feel)      │
+│   /* no diagram colors: the Mermaid plugin derives them from the roles above */    │
+│     --mermaid-*  ─ OPTIONAL overrides only, to tune your diagrams                  │
 │ }                                                                                  │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -116,10 +109,12 @@ The engine reads the file once. Authors edit one file.
 follows this skeleton; the scaffolding command (below) stamps it for
 you with TODO markers.
 
-The DIAGRAM OVERRIDES section at the bottom of `lattice.css` consumes
-the `--c-*` tokens via selectors against rendered Mermaid SVG. It's
-palette-blind — declare the tokens and every diagram type picks them
-up.
+A theme declares no diagram color. The Mermaid plugin names the colors it
+uses as `--mermaid-*` tokens derived from your core roles
+(`lib/plugins/mermaid/mermaid.global.css`; the table is in
+`engineering/mermaid.md` §Colors), and its DIAGRAM OVERRIDES rules read
+them against rendered Mermaid SVG. Declaring a `--mermaid-*` token in
+your theme is optional: it overrides the plugin's value for your diagrams.
 
 ---
 
@@ -140,11 +135,9 @@ canvas flips, and the paired inks flip with them. Status signals live in
    three-layer contract ┃ ① mark vs --bg ≥ 3:1    ② fill vs --bg low (ungated)
    (checkCatContrast)   ┃ ③ --cat-on-fill vs fill ≥ 4.5:1    ④ fill ≠ mark
    ─────────────────────╋──────────────────────────────────────────────────
-   universal semantic   ┃ --diagram-active(+-mark)   in-progress / warn pair
-   palette (lattice.css ┃ --diagram-done(+-mark)     done / muted / grid pair
-   defaults)            ┃ --diagram-critical(+-mark) saturated red, alarm pair
-                        ┃ --diagram-today            saturated yellow highlight
-                        ┃ --diagram-note             pale yellow aside surface
+   diagram colors       ┃ none to declare: the Mermaid plugin derives them
+   (Mermaid plugin)     ┃ (gantt states from your status solids, outlines
+                        ┃ from --muted-mark, lines from --text-heading)
 ```
 
 Slot 1 of the categorical cycle doubles as the canonical primary fill for any
@@ -180,9 +173,7 @@ The `--cat-on-fill` and `--cat-on-mark` inks **flip** with the scheme
 (`--cat-on-fill: var(--text-heading)`), because the categorical fill swaps tiers
 across canvas modes — pale in light, a jewel tone in dark — so the ink on top must
 flip too (a fixed dark hex would drop below AA on the dark jewel fill and fail
-`checkCatContrast`). The universal semantic palette (`--diagram-today`,
-`--diagram-critical`, `--diagram-critical-mark`, `--diagram-note`) is the exception
-that stays canvas-mode-independent by design.
+`checkCatContrast`).
 
 ---
 
@@ -269,21 +260,15 @@ What to change, in order of impact:
    re-hue it — the tiers flip with the canvas, so keep the `light-dark()` pairs.
    The three-layer contract (mark-vs-`--bg` ≥ 3:1, `--cat-on-fill`-vs-fill ≥ 4.5:1,
    fill ≠ mark) is enforced in both modes by `checkCatContrast`.
-4. **Structural tokens** (`--diagram-stroke`, `--diagram-line`, `--diagram-accent-warm`).
-   The saturated brand stroke (reads on every pale fill including
-   white), the edge/arrow line, and a secondary warm accent for
-   radar's second curve and similar.
-5. **Universal semantic palette** (`--diagram-active` / `--diagram-active-mark`
-   / `--diagram-done` / `--diagram-done-mark` / `--diagram-critical` / `--diagram-critical-mark`
-   / `--diagram-today` / `--diagram-note`). The deck's status-signaling colors.
-   Inherit lattice.css defaults (cuoio is the one theme that overrides
-   for its leather aesthetic).
-6. **Dark variant tokens** (`--scheme-dark-*`). Used by `section.dark` and by
+4. **Diagram colors: nothing to declare.** The Mermaid plugin derives them
+   from your core roles (`engineering/mermaid.md` §Colors). Declare a
+   `--mermaid-*` token only if you want to tune your diagrams.
+5. **Dark variant tokens** (`--scheme-dark-*`). Used by `section.dark` and by
    the dark sides of every `light-dark(…)` pair.
 
 You can ignore everything else on a first pass. The DIAGRAM OVERRIDES
 section in `lattice.css` will work unchanged because every rule
-references the `--c-*` tokens by name — your new values flow through.
+reads the plugin's `--mermaid-*` tokens, which follow your core roles.
 
 ---
 
@@ -292,22 +277,21 @@ references the `--c-*` tokens by name — your new values flow through.
 ```
    symptom                                    likely cause
    ────────────────────────────────────────   ───────────────────────────────
-   Mermaid diagram renders Mermaid defaults   --c-* token missing from
-   (gray boxes, no brand color)              palette — DIAGRAM OVERRIDES
-                                              rule falls through. Run
-                                              test/unit/palette.test.js to
-                                              catch missing tokens.
+   Mermaid diagram renders Mermaid defaults   a core role it derives from is
+   (gray boxes, no brand color)              missing from the palette. Run
+                                              test/unit/palette/palette.test.js
+                                              to catch missing tokens.
 
    Build-time "Palette missing CSS variable"  parsePaletteVars in
    warning + black gantt / sequence / error   lattice.js is reading
    fills in the rendered PDF                  the wrong CSS slice; check that
                                               it parses (layoutCSS + paletteCSS)
-                                              so lattice.css's universal
-                                              semantic palette is visible.
+                                              so the Mermaid plugin's
+                                              --mermaid-* tokens are visible.
 
-   Flowchart / sequence boxes "float" with    --diagram-stroke too pale — must be
-   no visible border                          saturated to read on every pale
-                                              fill including white
+   Flowchart / sequence boxes "float" with    --muted-mark too pale — diagrams
+   no visible border                          outline every box with it, so it
+                                              must clear 3:1 on the slide
 
    Label unreadable on a categorical fill     --cat-on-fill pinned to a FIXED hex —
    in dark mode                               the fill is a jewel tone in dark

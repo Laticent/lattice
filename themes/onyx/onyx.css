@@ -181,17 +181,6 @@
   --scheme-dark-text-label:   #FFFFFF;
   --scheme-dark-text-display: #FFFFFF;
 
-  /* ── Mermaid extensions — saturated red is the only chroma ───────── */
-  --diagram-stroke:          #767676;
-  --diagram-accent-warm:     var(--brand-alt);
-  /* cScale / gitgraph — achromatic with one saturated red pop */
-}
-/* Completion tokens — band-text pairs, line, gantt state, note, error.
- * References earlier palette tokens so this block stays a single
- * source of truth per palette. */
-:root {
-
-  --diagram-line:                  var(--text-heading);
 }
 
 /* ── highlight.js syntax tokens ────────────────────────────────────────── */
@@ -260,50 +249,6 @@
   --cat-on-fill: var(--text-heading);
   --cat-on-mark:  light-dark(#FFFFFF, #000000);
 
-  /* Semantic palette — 5 roles, each a flipping fill. Curated per
-   * theme: hue nudged toward the brand within its meaning band,
-   * AA-verified both canvas modes, chroma-capped for restraint.
-   * The -dark companions are strokes → universal --diagram-stroke. */
-  --diagram-active:  light-dark(#9E9E9E, #585858);
-  --diagram-active-mark:   var(--diagram-stroke);
-  --diagram-done:  light-dark(#D1D1D1, #636363);
-  --diagram-done-mark:   var(--diagram-stroke);
-  --diagram-critical:       light-dark(#7A7A7A, #525252);
-  --diagram-critical-mark:  var(--diagram-stroke);
-  --diagram-today:        light-dark(#8D8D8D, #5D5D5D);
-  --diagram-note:        light-dark(#E4E4E4, #696969);
-
-  /* Containment tier — two nested structural surfaces. A monotonic
-   * luminance ladder away from the canvas: light deck steps down,
-   * dark deck steps up, one step per nesting level. Brand-hue-tinted
-   * at a barely-there chroma — surfaces, not accents; they never
-   * compete with the --cN fills that sit on them.
-   *   --c-container     flowchart cluster, sankey area, kanban column
-   *   --c-subcontainer  kanban ticket, a box nested in a cluster
-   *
-   * DARK ARMS RE-TUNED (#1311). They were #020202 / #0B0B0B — a "step up" of
-   * 2/255 from onyx-dark's #000000 canvas, i.e. no step at all (1.01:1). That was
-   * invisible but harmless while nothing read the tier; the moment clusterBkg
-   * moved onto --c-container a subgraph box vanished on onyx-dark and on the four
-   * a11y palettes that @import onyx. These values restore the ladder: the
-   * container clears the canvas (1.23:1, just past the #1A1A1A the cluster used
-   * to borrow) and the subcontainer clears the container (1.26:1), with white ink
-   * at 17.0:1 and 13.6:1. Light arms are unchanged. */
-  --c-container:     light-dark(#EEEEEE, #1C1C1C);
-  --c-subcontainer:  light-dark(#DFDFDF, #2E2E2E);
-
-  /* Containment INK + EDGE (#1311 follow-on). The tier had neither: the cluster
-   * label borrowed --cat-on-fill (the CATEGORICAL tier's ink) and the box was
-   * outlined in --diagram-stroke, which does not flip with color-scheme and so
-   * went dark-on-dark — no edge of a dark cluster reached 3:1 in 12 of 14 themes.
-   * Curated per theme from this palette's own stroke hue, lightened only as far
-   * as 3:1 demands. Gated by test/unit/palette/containment-contrast.test.js:
-   * ink >= 4.5:1 on its surface (AA text), edge >= 3:1 on the fill it outlines
-   * (WCAG 1.4.11 — the box carries the grouping semantic). */
-  --c-container-edge:     light-dark(#000000, #6E6E6E);
-  --c-subcontainer-edge:  light-dark(#000000, #7D7D7D);
-  --c-on-container:       light-dark(#000000, #F0F0F0);
-  --c-on-subcontainer:    light-dark(#000000, #F0F0F0);
 }
 
 /* ── Chart-family palette — slate · red · green ─────────────────────────

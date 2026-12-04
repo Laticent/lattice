@@ -82,7 +82,6 @@
   --on-mark: light-dark(#FFFFFF, #1A1A1A);
   --chart-neutral-mark: light-dark(#575757, #A5A5A5);
   /* Diagram alarm — a deep-red attention signal (not a green/red pair). */
-  --diagram-critical: #5f0009;
 
   /* ── Syntax colors for the SLIDE's code panel (#1715) ─────────────────────
    * Until now this palette declared NONE, so a11y-base's import of onyx handed

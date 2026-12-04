@@ -97,11 +97,13 @@ function liftPreviewBuild(tokensBySection, fallbackSection, captured = {}) {
   // same branch a browser does.
   // biome-ignore lint/security/noGlobalEval: evaluating the SHIPPED source is the point — a paraphrase would test the paraphrase.
   const factoryOut = eval(
-    `(function (document, getComputedStyle, diagramScopeKey, TEXT_VALUE_TOKENS, buildDiagramTheme) {\n${blockSrc}\n  return { diagramThemePorts, closeSectionReaders };\n})`,
+    `(function (document, getComputedStyle, diagramScopeKey, TEXT_VALUE_TOKENS, buildDiagramTheme, srgbToRgba) {\n${blockSrc}\n  return { diagramThemePorts, closeSectionReaders };\n})`,
   )(fakeDocument, fakeGetComputedStyle, diagramScopeKey,
     require('../../../lib/plugins/mermaid/shared/mermaid-theme-map').textValueTokens(),
     // The pass reads the map from its ctx (ctx.vocabulary.diagram); the block closes over it under this name.
-    require('../../../lib/plugins/mermaid/shared/mermaid-theme-map').buildDiagramTheme);
+    require('../../../lib/plugins/mermaid/shared/mermaid-theme-map').buildDiagramTheme,
+    // A computed wash goes to Mermaid as the offline path's rgba() (token system 1.0, #3562).
+    require('../../../lib/plugins/mermaid/shared/mermaid-theme-map').srgbToRgba);
   captured.probeEl = probeEl;
   captured.close = factoryOut.closeSectionReaders;
   const ports = factoryOut.diagramThemePorts();

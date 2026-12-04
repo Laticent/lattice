@@ -21,7 +21,7 @@
  *                           dark). High-contrast monochrome, warm-tinted.
  *
  *   3. Saturation reserved for one purpose: the deep-amber tag accent
- *      (#6B4F28 light → #C8A878 dark) used via --diagram-accent-warm.
+ *      (#6B4F28 light → #C8A878 dark).
  *      The deck has no chromatic brand; amber is the deliberate pop.
  *
  *   4. Every text-bearing token clears WCAG AAA (7:1) against the surface
@@ -186,17 +186,6 @@
   --scheme-dark-text-label:   #DBD5C0;
   --scheme-dark-text-display: #F0EDE6;
 
-  /* ── Mermaid extensions — amber pop on second curve ────────────────── */
-  --diagram-stroke:          #787268;
-  --diagram-accent-warm:     var(--brand-alt); /* the amber pop */
-  /* cScale / gitgraph — warm achromatic with amber pop */
-}
-/* Completion tokens — band-text pairs, line, gantt state, note, error.
- * References earlier palette tokens so this block stays a single
- * source of truth per palette. */
-:root {
-
-  --diagram-line:                  var(--text-heading);
 }
 
 /* ── highlight.js syntax tokens ────────────────────────────────────────── */
@@ -265,41 +254,6 @@
   --cat-on-fill: var(--text-heading);
   --cat-on-mark:  light-dark(#FFFFFF, #1A1A18);
 
-  /* Semantic palette — 5 roles, each a flipping fill. Curated per
-   * theme: hue nudged toward the brand within its meaning band,
-   * AA-verified both canvas modes, chroma-capped for restraint.
-   * The -dark companions are strokes → universal --diagram-stroke. */
-  --diagram-active:  light-dark(#E1C69F, #7D5500);
-  --diagram-active-mark:   var(--diagram-stroke);
-  --diagram-done:  light-dark(#AAD1E5, #006789);
-  --diagram-done-mark:   var(--diagram-stroke);
-  --diagram-critical:       light-dark(#D36145, #9A2C0E);
-  --diagram-critical-mark:  var(--diagram-stroke);
-  --diagram-today:        light-dark(#9D7E00, #806600);
-  --diagram-note:        light-dark(#DBD1B0, #776107);
-
-  /* Containment tier — two nested structural surfaces. A monotonic
-   * luminance ladder away from the canvas: light deck steps down,
-   * dark deck steps up, one step per nesting level. Brand-hue-tinted
-   * at a barely-there chroma — surfaces, not accents; they never
-   * compete with the --cN fills that sit on them.
-   *   --c-container     flowchart cluster, sankey area, kanban column
-   *   --c-subcontainer  kanban ticket, a box nested in a cluster */
-  --c-container:     light-dark(#E0DDD3, #232019);
-  --c-subcontainer:  light-dark(#D1CEC5, #34312A);
-
-  /* Containment INK + EDGE (#1311 follow-on). The tier had neither: the cluster
-   * label borrowed --cat-on-fill (the CATEGORICAL tier's ink) and the box was
-   * outlined in --diagram-stroke, which does not flip with color-scheme and so
-   * went dark-on-dark — no edge of a dark cluster reached 3:1 in 12 of 14 themes.
-   * Curated per theme from this palette's own stroke hue, lightened only as far
-   * as 3:1 demands. Gated by test/unit/palette/containment-contrast.test.js:
-   * ink >= 4.5:1 on its surface (AA text), edge >= 3:1 on the fill it outlines
-   * (WCAG 1.4.11 — the box carries the grouping semantic). */
-  --c-container-edge:     light-dark(#38332A, #7B705C);
-  --c-subcontainer-edge:  light-dark(#38332A, #8A7D67);
-  --c-on-container:       light-dark(#1A1A18, #EDE8D9);
-  --c-on-subcontainer:    light-dark(#1A1A18, #EDE8D9);
 }
 
 /* ── Chart-family palette ───────────────────────────────────────────────

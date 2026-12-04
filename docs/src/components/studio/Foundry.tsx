@@ -105,9 +105,8 @@ function sides(v: unknown): { light: string; dark: string } {
 }
 // Layer the per-side overrides back onto a freshly-derived map, PRESERVING each
 // token's shape: a light-dark() pair stays a pair (per-side override); a single
-// value stays single (some viz tokens are mode-independent — though --diagram-stroke
-// no longer is on every palette: `concrete` ships it as light-dark() —
-// and must not silently become light-dark()). The categorical fill/mark tokens ARE
+// value stays single (some viz tokens are mode-independent and must not silently
+// become light-dark()). The categorical fill/mark tokens ARE
 // light-dark() pairs (the three-layer flipping contract), so they take the pair branch.
 function applyOverrides(map: Record<string, unknown>, overrides: Record<string, Override>): Record<string, unknown> {
 	const out = { ...map };
@@ -138,9 +137,6 @@ function isSingle(v: unknown): boolean {
 const SERIES_TOKENS = Array.from({ length: 8 }, (_, i) => `chart-cat${i + 1}`);
 const CAT_TOKENS = Array.from({ length: 12 }, (_, i) => i + 1); // → cat-N-fill / cat-N-mark
 const DIAGRAM_TOKENS: { token: string; label: string }[] = [
-	{ token: 'diagram-stroke', label: 'Diagram fill' },
-	{ token: 'diagram-line', label: 'Diagram line' },
-	{ token: 'diagram-critical', label: 'Critical edge' },
 	{ token: 'info', label: 'Status · info' },
 	{ token: 'mute', label: 'Status · muted' },
 	{ token: 'pass-mark', label: 'Status fill · pass' },

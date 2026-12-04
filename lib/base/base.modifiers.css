@@ -1070,16 +1070,22 @@ section.print {
   --cat-7-ink: var(--print-cat-7-ink);     --cat-8-ink: var(--print-cat-8-ink);
   --cat-9-ink: var(--print-cat-9-ink);     --cat-10-ink: var(--print-cat-10-ink);
   --cat-11-ink: var(--print-cat-11-ink);   --cat-12-ink: var(--print-cat-12-ink);
-  --diagram-stroke: var(--print-diagram-stroke);
-  --diagram-line: var(--print-diagram-line);
-  --diagram-active: var(--print-diagram-active);
-  --diagram-active-mark: var(--print-diagram-active-mark);
-  --diagram-done: var(--print-diagram-done);
-  --diagram-done-mark: var(--print-diagram-done-mark);
-  --diagram-critical: var(--print-diagram-critical);
-  --diagram-critical-mark: var(--print-diagram-critical-mark);
-  --diagram-today: var(--print-diagram-today);
-  --diagram-note: var(--print-diagram-note);
+  --mermaid-stroke: var(--print-mermaid-stroke);
+  --mermaid-line: var(--print-mermaid-line);
+  --mermaid-active: var(--print-mermaid-active);
+  --mermaid-active-mark: var(--print-mermaid-active-mark);
+  --mermaid-done: var(--print-mermaid-done);
+  --mermaid-done-mark: var(--print-mermaid-done-mark);
+  --mermaid-critical: var(--print-mermaid-critical);
+  --mermaid-critical-mark: var(--print-mermaid-critical-mark);
+  --mermaid-today: var(--print-mermaid-today);
+  --mermaid-note: var(--print-mermaid-note);
+  --mermaid-container: var(--print-mermaid-container);
+  --mermaid-subcontainer: var(--print-mermaid-subcontainer);
+  --mermaid-container-edge: var(--print-mermaid-container-edge);
+  --mermaid-subcontainer-edge: var(--print-mermaid-subcontainer-edge);
+  --mermaid-on-container: var(--print-mermaid-on-container);
+  --mermaid-on-subcontainer: var(--print-mermaid-on-subcontainer);
   /* Chart series ride the theme's --chart-catN source (the .chart-frame hues
    * derive from it via var(--chart-catN)), so remap the source to gray here. */
   --chart-cat1: var(--print-chart-1); --chart-cat2: var(--print-chart-2);

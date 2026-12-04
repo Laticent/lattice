@@ -3297,21 +3297,21 @@ describe('no-safe-default token gate (#1457)', () => {
   const cssRead = (where, over = {}) => [{ where, kind: 'css', rootRead: false, chain: [], ...over }];
   const mapRead = (where) => [{ where, kind: 'map', chain: [] }];
   const inputs = (over = {}) => ({
-    themeTokens: new Set(['c-container', 'bg']),
+    themeTokens: new Set(['mermaid-container', 'bg']),
     rootDefaults: new Set(['bg']),
     slideDefaults: new Set(['bg']),
     mapDefaults: new Set(['bg']),
-    bareReads: new Map([['c-container', cssRead('lib/x.css:1')], ['bg', cssRead('lib/x.css:2')]]),
+    bareReads: new Map([['mermaid-container', cssRead('lib/x.css:1')], ['bg', cssRead('lib/x.css:2')]]),
     contract: new Set(['bg']),
     ...over,
   });
 
   test('BITES: a theme token with no engine default, read with no fallback, absent from the contract', () => {
-    assert.deepEqual(noSafeDefaultTokens(inputs()), ['c-container']);
+    assert.deepEqual(noSafeDefaultTokens(inputs()), ['mermaid-container']);
   });
 
   test('exit 1 — deriving the token (adding the contract row) silences it', () => {
-    assert.deepEqual(noSafeDefaultTokens(inputs({ contract: new Set(['bg', 'c-container']) })), []);
+    assert.deepEqual(noSafeDefaultTokens(inputs({ contract: new Set(['bg', 'mermaid-container']) })), []);
   });
 
   test('exit 2 — giving every read a var() fallback silences it', () => {
@@ -3323,9 +3323,9 @@ describe('no-safe-default token gate (#1457)', () => {
 
   test('an ENGINE :root default is a safe default — not reported', () => {
     assert.deepEqual(noSafeDefaultTokens(inputs({
-      rootDefaults: new Set(['bg', 'c-container']),
-      slideDefaults: new Set(['bg', 'c-container']),
-      mapDefaults: new Set(['bg', 'c-container']),
+      rootDefaults: new Set(['bg', 'mermaid-container']),
+      slideDefaults: new Set(['bg', 'mermaid-container']),
+      mapDefaults: new Set(['bg', 'mermaid-container']),
     })), []);
   });
 
@@ -3336,12 +3336,12 @@ describe('no-safe-default token gate (#1457)', () => {
   // token; that invitation was false and was corrected in #1546 — `section` is a descendant
   // of `:root`, so the engine's declaration wins. The distinction below is unaffected.)
   test('a `section` slide-root default satisfies a CSS read, but NOT a Mermaid-map read', () => {
-    const sectionOnly = { rootDefaults: new Set(['bg']), slideDefaults: new Set(['bg', 'c-container']), mapDefaults: new Set(['bg']) };
+    const sectionOnly = { rootDefaults: new Set(['bg']), slideDefaults: new Set(['bg', 'mermaid-container']), mapDefaults: new Set(['bg']) };
     assert.deepEqual(noSafeDefaultTokens(inputs(sectionOnly)), [],
       'a bare `section` declaration is a real default for a CSS var() read');
     assert.deepEqual(
-      noSafeDefaultTokens(inputs({ ...sectionOnly, bareReads: new Map([['c-container', mapRead('map.js')]]) })),
-      ['c-container'],
+      noSafeDefaultTokens(inputs({ ...sectionOnly, bareReads: new Map([['mermaid-container', mapRead('map.js')]]) })),
+      ['mermaid-container'],
       'the Mermaid reader parses :root blocks out of the palette TEXT — a `section` rule is invisible to it',
     );
   });
@@ -3353,10 +3353,10 @@ describe('no-safe-default token gate (#1457)', () => {
   // per TOKEN rather than per READ would let one `section` declaration excuse the
   // very tokens whose absence loses the canvas.
   test('a `section` default does NOT satisfy a read made inside a :root block', () => {
-    const sectionOnly = { rootDefaults: new Set(['bg']), slideDefaults: new Set(['bg', 'c-container']), mapDefaults: new Set(['bg']) };
+    const sectionOnly = { rootDefaults: new Set(['bg']), slideDefaults: new Set(['bg', 'mermaid-container']), mapDefaults: new Set(['bg']) };
     assert.deepEqual(
-      noSafeDefaultTokens(inputs({ ...sectionOnly, bareReads: new Map([['c-container', cssRead('lib/x.css:1', { rootRead: true })]]) })),
-      ['c-container'],
+      noSafeDefaultTokens(inputs({ ...sectionOnly, bareReads: new Map([['mermaid-container', cssRead('lib/x.css:1', { rootRead: true })]]) })),
+      ['mermaid-container'],
     );
   });
 
@@ -3364,12 +3364,12 @@ describe('no-safe-default token gate (#1457)', () => {
   // is safe because the chain lands on a contract token; `var(--x, )` and
   // `var(--x, var(--never-declared))` are both invalid at computed-value time.
   test('a fallback CHAIN is rescued only when it lands on something that resolves', () => {
-    const chained = (chain) => new Map([['c-container', cssRead('lib/x.css:1', { chain })]]);
+    const chained = (chain) => new Map([['mermaid-container', cssRead('lib/x.css:1', { chain })]]);
     assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained(['bg']) })), [],
       'a chain landing on a contract token resolves');
-    assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained(['never-declared']) })), ['c-container'],
+    assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained(['never-declared']) })), ['mermaid-container'],
       'a chain landing on an undefined token is invalid at computed-value time');
-    assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained([]) })), ['c-container'],
+    assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained([]) })), ['mermaid-container'],
       'an empty fallback is not a fallback');
   });
 
@@ -3386,15 +3386,15 @@ describe('no-safe-default token gate (#1457)', () => {
     const chainRead = (where, chain) => [{ where, kind: 'css', rootRead: false, chain }];
 
     test('REPORTS a theme token whose only rescue is a fallback chain', () => {
-      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['c-container', chainRead('lib/x.css:1', ['bg'])]]) }));
-      assert.deepEqual(found.map((f) => f.token), ['c-container']);
+      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['mermaid-container', chainRead('lib/x.css:1', ['bg'])]]) }));
+      assert.deepEqual(found.map((f) => f.token), ['mermaid-container']);
       assert.deepEqual(found[0].chain, ['bg'], 'it reports what the fallback lands on, which is the thing to justify');
     });
 
     test('does NOT report a token the ENGINE defaults — that is not taking the cheap exit', () => {
       const found = fallbackOnlyTokens(inputs({
-        slideDefaults: new Set(['bg', 'c-container']),
-        bareReads: new Map([['c-container', chainRead('lib/x.css:1', ['bg'])]]),
+        slideDefaults: new Set(['bg', 'mermaid-container']),
+        bareReads: new Map([['mermaid-container', chainRead('lib/x.css:1', ['bg'])]]),
       }));
       assert.deepEqual(found, [], 'an engine default rescues the read on its own; the fallback is incidental');
     });
@@ -3402,14 +3402,14 @@ describe('no-safe-default token gate (#1457)', () => {
     test('does NOT report a token the gate itself already fires on', () => {
       // An UNrescued read is the loud path. Reporting it here too would ask for a
       // justification for a token that is failing the gate outright.
-      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['c-container', chainRead('lib/x.css:1', ['never-declared'])]]) }));
+      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['mermaid-container', chainRead('lib/x.css:1', ['never-declared'])]]) }));
       assert.deepEqual(found, [], 'an unresolvable chain is a gate failure, not a ledger entry');
     });
 
     test('does NOT report a token already in the contract', () => {
       const found = fallbackOnlyTokens(inputs({
-        contract: new Set(['bg', 'c-container']),
-        bareReads: new Map([['c-container', chainRead('lib/x.css:1', ['bg'])]]),
+        contract: new Set(['bg', 'mermaid-container']),
+        bareReads: new Map([['mermaid-container', chainRead('lib/x.css:1', ['bg'])]]),
       }));
       assert.deepEqual(found, [], 'deriving the token is exit 1 — nothing to justify');
     });
@@ -3444,7 +3444,7 @@ describe('no-safe-default token gate (#1457)', () => {
     // the form `checkNoSafeDefaultTokens`'s own remediation text recommends.
     test('a literal-TAILED fallback chain is still compared against the sanction', () => {
       const litRead = (where, chain) => [{ where, kind: 'css', rootRead: false, chain, endsLiteral: true }];
-      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['c-container', litRead('lib/x.css:1', ['other'])]]) }));
+      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['mermaid-container', litRead('lib/x.css:1', ['other'])]]) }));
       assert.equal(found.length, 1, 'a literal-tailed chain is still taking the cheap exit');
       assert.deepEqual(found[0].reads[0].chain, ['other'], 'and the ledger must see what it points at');
     });
@@ -3452,7 +3452,7 @@ describe('no-safe-default token gate (#1457)', () => {
     test('a literal-terminated read is RESCUED for the main gate — behavior unchanged', () => {
       // Recording these reads must not make the gate itself start reporting them: a chain
       // ending in a literal always resolves, which is why they were skipped in the first place.
-      const litOnly = new Map([['c-container', [{ where: 'lib/x.css:1', kind: 'css', rootRead: false, chain: [], endsLiteral: true }]]]);
+      const litOnly = new Map([['mermaid-container', [{ where: 'lib/x.css:1', kind: 'css', rootRead: false, chain: [], endsLiteral: true }]]]);
       assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: litOnly })), [],
         'a literal fallback resolves, so the no-safe-default gate must stay silent');
     });
@@ -3464,7 +3464,7 @@ describe('no-safe-default token gate (#1457)', () => {
     // onto. Requiring a ledger row for the second would tax the safest form of the pattern.
     // Live example of the second: --chart-catN-ink (chart-family.styles.css).
     test('an inline-EXPRESSION fallback with no token hop is not ledger population', () => {
-      const expr = new Map([['c-container', [{ where: 'lib/x.css:1', kind: 'css', rootRead: false, chain: [], endsLiteral: true }]]]);
+      const expr = new Map([['mermaid-container', [{ where: 'lib/x.css:1', kind: 'css', rootRead: false, chain: [], endsLiteral: true }]]]);
       assert.deepEqual(fallbackOnlyTokens(inputs({ bareReads: expr })), [],
         'no second token to drift onto — nothing a ledger row could say');
     });
@@ -3495,7 +3495,7 @@ describe('no-safe-default token gate (#1457)', () => {
     // call fails on an unlisted token, a stale sanction AND a diverged fallback alike. A
     // second identical call would be documentation, not coverage (HARD RULE #15).
     test('every read is carried, not just the first — a divergent chain on read N is the point', () => {
-      const two = new Map([['c-container', [
+      const two = new Map([['mermaid-container', [
         { where: 'lib/a.css:1', kind: 'css', rootRead: false, chain: ['bg'] },
         { where: 'lib/b.css:9', kind: 'css', rootRead: false, chain: ['other'] },
       ]]]);
@@ -3591,11 +3591,11 @@ describe('no-safe-default token gate (#1457)', () => {
     // missed the way a `{ var: '…' }` regex missed it.
     const { diagramThemeTokens } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
     const tokens = diagramThemeTokens();
-    assert.ok(tokens.includes('c-container'), 'the map must still read the containment fill');
+    assert.ok(tokens.includes('mermaid-container'), 'the map must still read the containment fill');
     assert.ok(tokens.includes('cat-1-mark'), 'and a joinVars-only token must be present');
-    const reads = mermaidMapTokenReads(['c-container'], 'map.js');
-    assert.deepEqual([...reads.keys()], ['c-container']);
-    assert.equal(reads.get('c-container')[0].kind, 'map');
+    const reads = mermaidMapTokenReads(['mermaid-container'], 'map.js');
+    assert.deepEqual([...reads.keys()], ['mermaid-container']);
+    assert.equal(reads.get('mermaid-container')[0].kind, 'map');
   });
 
   test('isUnconditionalRoot: a specificity pin and a :where() default both count; a class-gated root does not', () => {

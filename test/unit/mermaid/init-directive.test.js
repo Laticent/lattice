@@ -351,10 +351,10 @@ describe('mermaid init-directive: render-path wiring', () => {
     // assertion that fails for a SEMANTIC error rather than for a reformat.
     // The subgraph box is a CONTAINMENT surface, not the deck's card fill: it
     // sits behind the categorical node fills and must not compete with them,
-    // which is what the per-theme `--c-container` rung is curated for. Its EDGE
-    // is scheme-aware for the same reason `--diagram-stroke` cannot be — a flat
+    // which is what the per-theme `--mermaid-container` rung is curated for. Its EDGE
+    // is scheme-aware for the same reason `--mermaid-stroke` cannot be — a flat
     // saturated hex went dark-on-dark on a dark container in 12 of 14 themes.
     const { MERMAID_VAR_MAP } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map');
-    assert.deepEqual(MERMAID_VAR_MAP.clusterBkg, { var: 'c-container' });
-    assert.deepEqual(MERMAID_VAR_MAP.clusterBorder, { var: 'c-container-edge' });
+    assert.deepEqual(MERMAID_VAR_MAP.clusterBkg, { var: 'mermaid-container' });
+    assert.deepEqual(MERMAID_VAR_MAP.clusterBorder, { var: 'mermaid-container-edge' });
   });});

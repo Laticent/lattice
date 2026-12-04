@@ -304,15 +304,11 @@
   --scheme-dark-text-label:   var(--brand-accent);
   --scheme-dark-text-display: #F5F5F2;
 
-  /* ── Mermaid extensions ────────────────────────────────────────────── */
-  --diagram-stroke:          light-dark(#037829, var(--brand-accent));
-
   /* The split frames paint their top-edge mark on --surface-inverse, which is
    * graphite on BOTH faces (see the header). --accent's light arm is a dark green
    * and disappears on it, so the mark is pinned to the bright lime for both —
    * the panel is dark wherever it appears. engineering/decisions/2026-08-18-split-frame-edge-ownership.md */
   --panel-edge-mark:         light-dark(var(--brand-accent), var(--brand-accent));
-  --diagram-accent-warm:     #FFD166;
 
   /* ── Numbered band scale (--c1..12) — Mermaid cScale / gitgraph, the
    * corner --tag-bg (var(--cat-2-mark)), and the actors-pill ladder all
@@ -357,54 +353,11 @@
   --cat-12-ink:  light-dark(#AD484F, #FFB0B1);
   /* ── end categorical on-canvas ink ── */
 }
-/* Completion tokens — band-text pairs, line, gantt state, note, error.
- * References earlier palette tokens so this block stays a single
- * source of truth per palette. */
-:root {
-
-  --diagram-line:                  var(--text-heading);
-}
 
 :root {
   --cat-on-fill: var(--text-heading);
   --cat-on-mark:  light-dark(#FFFFFF, #0A0A0A);   /* 4.72-4.80 / AAA on the mark */
 
-  /* Semantic palette — 5 roles, each a flipping fill. Curated per
-   * theme: hue nudged toward the brand within its meaning band,
-   * AA-verified both canvas modes, chroma-capped for restraint.
-   * The -dark companions are strokes → universal --diagram-stroke. */
-  --diagram-active:  light-dark(#FBE9D8, #91450E);
-  --diagram-active-mark:   var(--diagram-stroke);
-  --diagram-done:  light-dark(#DEEAF7, #2A5F9A);
-  --diagram-done-mark:   var(--diagram-stroke);
-  --diagram-critical:       light-dark(#F9DFE3, #9A2735);
-  --diagram-critical-mark:  var(--diagram-stroke);
-  /* todayLineColor is a LINE on the canvas, not a fill — it owes 3:1 there. */
-  --diagram-today:        light-dark(#A78433, #856300);
-  --diagram-note:        light-dark(#F6EFD2, #7B5F06);
-
-  /* Containment tier — two nested structural surfaces. A monotonic
-   * luminance ladder away from the canvas: light deck steps down,
-   * dark deck steps up, one step per nesting level. Brand-hue-tinted
-   * at a barely-there chroma — surfaces, not accents; they never
-   * compete with the --cN fills that sit on them.
-   *   --c-container     flowchart cluster, sankey area, kanban column
-   *   --c-subcontainer  kanban ticket, a box nested in a cluster */
-  --c-container:     light-dark(#E6E7E9, #202026);
-  --c-subcontainer:  light-dark(#DCDDDF, #313138);
-
-  /* Containment INK + EDGE (#1311 follow-on). The tier had neither: the cluster
-   * label borrowed --cat-on-fill (the CATEGORICAL tier's ink) and the box was
-   * outlined in --diagram-stroke, which does not flip with color-scheme and so
-   * went dark-on-dark — no edge of a dark cluster reached 3:1 in 12 of 14 themes.
-   * Curated per theme from this palette's own stroke hue, lightened only as far
-   * as 3:1 demands. Gated by test/unit/palette/containment-contrast.test.js:
-   * ink >= 4.5:1 on its surface (AA text), edge >= 3:1 on the fill it outlines
-   * (WCAG 1.4.11 — the box carries the grouping semantic). */
-  --c-container-edge:     light-dark(#037829, #7DE38A);
-  --c-subcontainer-edge:  light-dark(#037829, #7DE38A);
-  --c-on-container:       light-dark(#131416, #F0F0EC);
-  --c-on-subcontainer:    light-dark(#131416, #F0F0EC);
 }
 
 /* ── highlight.js syntax tokens ────────────────────────────────────────

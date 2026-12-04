@@ -1714,7 +1714,7 @@ try {
 //      as attributes (gradient stops, gantt grid lines, marker fills).
 //      CSS can't reach those — they must come from this map. The map below
 //      is structural metadata; values come from the active palette's
-//      --diagram-* / --cat-* / --text-* tokens.
+//      --mermaid-* aliases / --cat-* / --text-* tokens.
 //
 //   2. lattice.css "DIAGRAM OVERRIDES" section.  Per-diagram CSS
 //      (`section .section-N rect { fill: var(--cat-3-fill) }` and so
@@ -1762,7 +1762,7 @@ function parsePaletteVars(paletteCSSContent, forceDark) {
   const vars = {};
   const rootBlocks = stripped.match(/:root\s*\{[^}]*\}/g) || [];
   for (const block of rootBlocks) {
-    const decls = block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || [];
+    const decls = block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || [];
     for (const d of decls) {
       const m = d.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (m) vars[m[1]] = m[2].trim();

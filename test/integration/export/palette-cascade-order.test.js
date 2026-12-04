@@ -137,7 +137,7 @@ describe('the palette wins the cascade on the export path', () => {
     // resolve TWO ways in one render — the baked SVG from the palette, the CSS from the
     // base.
     const disputed = disputedTokens([
-      '--pass', '--warn', '--fail', '--syntax-constant', '--syntax-keyword', '--syntax-comment', '--diagram-critical',
+      '--pass', '--warn', '--fail', '--syntax-constant', '--syntax-keyword', '--syntax-comment', '--mermaid-critical',
     ]);
 
     render();
