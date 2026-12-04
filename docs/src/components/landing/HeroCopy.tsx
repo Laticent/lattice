@@ -21,8 +21,8 @@ export function HeroCopy() {
 }
 
 // The hero's two doors, a separate grid child so a phone keeps both buttons on the first
-// screen, above the demo. Install and command-line talk live in the "I build with code"
-// journey now (#3763: "drop the install and download talk").
+// screen, above the demo. Install and command-line talk live in the footer's "Building with
+// code" row (#3763: "drop the install and download talk").
 export function HeroActions({ newDeckHref, deckHref }: { newDeckHref: string; deckHref: string }) {
 	return (
 		<div className="lx-ui min-w-0">

@@ -438,8 +438,8 @@ html[data-device-tier='lite'] *::after {
 /* Home page: the story's scenes (index.astro, components/landing/sections.tsx; plan
  * engineering/decisions/2026-12-04-home-story-plan.md). Each scene is a clock line, a headline,
  * one paragraph and one picture, and an optional link to the rest. Plain classes, not utilities,
- * because the home page's raw HTML has a hard ceiling in docs/route-budget.json. Spacing is
- * padding and gap, never margin. */
+ * because the home page's raw HTML has a hard ceiling in docs/route-budget.json. Parts are
+ * spaced by gap and padding; a margin here only zeroes a default or centers the close. */
 .st-line { margin: 0; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
 .st-scene { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "line" "head" "pic" "body" "more"; gap: 20px 48px; }
 .st-scene > .st-line { grid-area: line; }
@@ -629,7 +629,7 @@ html[data-device-tier='lite'] *::after {
  * one timeline; staggered parts reuse one keyframe with a delay. The window sizes in container
  * units so the pointer's path scales with it. */
 .wt { --wt-ease: cubic-bezier(0.23, 1, 0.32, 1); }
-.wt-line { display: grid; margin: 0 0 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.wt-line { display: grid; margin: 0; padding-bottom: 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
 .wt-line > span { grid-area: 1 / 1; }
 .wt-ln2 { opacity: 0; }
 .wt-marks { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }

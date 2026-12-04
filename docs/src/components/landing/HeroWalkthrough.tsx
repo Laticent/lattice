@@ -102,7 +102,7 @@ export function HeroWalkthrough() {
 								<span className="wt-type2">Make the headline say why.</span>
 							</p>
 							<div className="wt-card">
-								<span>Slide 1 · headline</span>
+								<span>Slide 2 · headline</span>
 								<span className="wt-apply wt-sw">
 									<span className="wt-a1">Apply</span>
 									<span className="wt-a2">Applied</span>
