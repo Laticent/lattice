@@ -29,8 +29,11 @@ next      — Firefox 159 confirmed (2026-11-22): a standalone page (three parag
             drafted issue for ProseMirror/prosemirror is with the owner to post, because this session cannot write to
             that repository. Link the issue here once it is filed.
             1.44.0 (read 2026-12-04, the /docs routine bump): the write-back moved from `selectionToDOM(view)` to
-            `view.domSel.sync()`, still on a 20 ms timer and still only when the DOM caret is unchanged since focus. That
-            is the guard Gecko defeats, so 1.44 is not the release this waits for; the canary now accepts either name.
+            `view.domSel.sync()`, still on a 20 ms timer and still only when the DOM caret is unchanged since focus. 1.44
+            also reads the DOM selection at focus and starts the timer only if it is not already synced
+            (`view.domSel.read()`, `if (!view.domSel.synced)`); in Gecko the caret is at the click by focus time, which
+            reads as not synced, so the timer still starts. 1.44 is not the release this waits for; the canary now
+            accepts either name.
             Not probed on a real Gecko click (no Firefox run this pass): the claim rests on the handler's source.
 done when — on that release, the real-click probe (WebKit and Gecko, 4 workers, the 134 KB deck) shows 0 misplaced first
             clicks with the module removed, and the module, its test and its wiring are deleted.
