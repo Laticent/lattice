@@ -75,12 +75,14 @@ export function CloseScreensLive({ data }: { data: CloseScreensData }) {
 	// The wrapper is `display: contents` (the screens must be the stage's own grid items), and a box-less
 	// element never intersects; so the observer watches a sentinel that fills the stage instead.
 	const ref = React.useRef<HTMLSpanElement>(null);
-	const near = useNear(ref);
+	// Three viewports ahead: a phone needs seconds to boot the engine and draw three slides, so they
+	// start well before the reader arrives.
+	const near = useNear(ref, '300% 0px');
 	const blank = (
 		<>
 			{[1, 2, 3].map((i) => (
 				<span key={i} className={`cl-screen cl-s${i}`} aria-hidden="true">
-					<span className="block aspect-video w-full bg-card" />
+					<span className="cl-glass block aspect-video w-full bg-card" />
 				</span>
 			))}
 		</>

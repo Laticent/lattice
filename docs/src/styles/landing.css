@@ -836,53 +836,68 @@ html[data-device-tier='lite'] *::after {
 }
 
 /* Home page close: "the room, after" (components/landing/sections.tsx `Close`). Three screens stand
- * in a keynote fan behind the room line. The resting frame is the finished scene; with motion allowed
- * and the script on, `cl-wait` holds every part at its first frame until the close is in view, and
- * `cl-on` plays the sequence once (about 5 s). Only opacity, transform and filter move. */
-.cl { grid-template-columns: minmax(0, 1fr); }
+ * in a keynote fan behind the room line. The resting frame is the finished scene. With the script on,
+ * `cl-wait` holds every part at its first frame until the close is in view and `cl-on` plays the
+ * sequence once: the button is ready by 1.5 s, the whole scene by about 2.5 s. Only opacity and
+ * transform move (the clock and the underline clip), so a phone composites it without repainting
+ * a live slide. Roles set the motion: the headline leads (blur rise), support rises less, decoration
+ * only fades. A screen arrives on its beat as dark glass and lights only once its slide has painted
+ * (`cl-ready`, set by CloseScreens.tsx with the time left to its beat in `--cl-light-at`); never on
+ * an empty frame. Reduced motion keeps the order as one gentle fade, with no movement. */
+.cl { --cl-out: cubic-bezier(0.23, 1, 0.32, 1); --cl-in-out: cubic-bezier(0.77, 0, 0.175, 1); grid-template-columns: minmax(0, 1fr); }
 .cl-stage { position: relative; display: grid; justify-self: unsafe center; width: min(calc(100vw - 32px), 1040px); padding: clamp(18px, 3vw, 36px) 0 clamp(10px, 2vw, 20px); perspective: 1400px; }
 .cl-glow { position: absolute; inset: -12% -8%; z-index: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 38%, transparent), transparent 78%); pointer-events: none; }
-.cl-screen { grid-area: 1 / 1; z-index: 1; display: block; justify-self: center; width: 50%; filter: var(--cl-dim, none); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 color-mix(in srgb, var(--text-heading) 8%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--text-heading) 38%, transparent); transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.cl-screen img { display: block; width: 100%; height: auto; }
-.cl-s1 { --cl-at: translateX(-66%) rotateY(22deg) scale(0.74); --cl-dim: brightness(0.82); transform: var(--cl-at); }
+.cl-screen { grid-area: 1 / 1; z-index: 1; display: block; justify-self: center; width: 50%; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 color-mix(in srgb, var(--text-heading) 8%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--text-heading) 38%, transparent); }
+/* The glass: a scrim over the slide (dark until lit, a light dim on the side screens) and a flash. */
+.cl-glass { position: relative; display: block; }
+.cl-glass::before, .cl-glass::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.cl-glass::after { background: #000; opacity: var(--cl-dim, 0); }
+.cl-glass::before { z-index: 2; background: radial-gradient(120% 90% at 50% 40%, #fff, color-mix(in srgb, var(--accent) 50%, #fff)); opacity: 0; }
+.cl-s1 { --cl-at: translateX(-66%) rotateY(22deg) scale(0.74); --cl-dim: 0.18; transform: var(--cl-at); }
 .cl-s2 { --cl-at: translateZ(0); z-index: 2; transform: var(--cl-at); }
-.cl-s3 { --cl-at: translateX(66%) rotateY(-22deg) scale(0.74); --cl-dim: brightness(0.82); transform: var(--cl-at); }
+.cl-s3 { --cl-at: translateX(66%) rotateY(-22deg) scale(0.74); --cl-dim: 0.18; transform: var(--cl-at); }
 .cl-mark { background: linear-gradient(var(--accent), var(--accent)) left bottom / 100% 3px no-repeat; padding-bottom: 2px; }
+.cl-cta { transition: transform 160ms var(--cl-out); }
+.cl-cta:active { transform: scale(0.97); }
 @media (max-width: 520px) {
 	.cl-screen { width: 64%; }
 	.cl-s1 { --cl-at: translateX(-42%) rotateY(24deg) scale(0.74); }
 	.cl-s3 { --cl-at: translateX(42%) rotateY(-24deg) scale(0.74); }
 }
 
+.cl.cl-wait :is(.cl-clock span, .cl-l1, .cl-l2, .cl-sub, .cl-screen, .cl-glow, .cl-every, .cl-rooms, .cl-cta, .cl-fine) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+	.cl.cl-on :is(.cl-clock span, .cl-l1, .cl-l2, .cl-sub, .cl-screen, .cl-glow, .cl-every, .cl-rooms, .cl-cta, .cl-fine) { animation: cl-fade 0.4s var(--cl-out) backwards; }
+}
 @media (prefers-reduced-motion: no-preference) {
-	.cl.cl-wait :is(.cl-clock span, .cl-l1, .cl-l2, .cl-sub, .cl-screen, .cl-glow, .cl-every, .cl-rooms, .cl-cta, .cl-fine) { opacity: 0; }
 	.cl.cl-wait .cl-clock span { clip-path: inset(0 100% 0 0); opacity: 1; }
 	.cl.cl-wait .cl-mark { background-size: 0% 3px; }
-	.cl.cl-on .cl-clock span { animation: cl-type 0.7s steps(17, end) backwards; }
-	.cl.cl-on .cl-l1 { animation: cl-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.55s backwards; }
-	.cl.cl-on .cl-l2 { animation: cl-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 1.05s backwards; }
-	.cl.cl-on .cl-mark { animation: cl-sweep 0.6s cubic-bezier(0.6, 0, 0.2, 1) 1.75s backwards; }
-	.cl.cl-on .cl-sub { animation: cl-fade 0.7s ease-out 2.05s backwards; }
-	.cl.cl-on .cl-glow { animation: cl-glow 1.6s ease-out 2.4s backwards; }
-	.cl.cl-on .cl-s2 { animation: cl-power 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 2.45s backwards; }
-	.cl.cl-on .cl-s1 { animation: cl-power 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 2.75s backwards; }
-	.cl.cl-on .cl-s3 { animation: cl-power 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 3.0s backwards; }
-	.cl.cl-on .cl-every { animation: cl-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 3.55s backwards; }
-	.cl.cl-on .cl-rooms { animation: cl-fade 0.7s ease-out 3.95s backwards; }
-	.cl.cl-on .cl-cta { animation: cl-lift 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 4.2s backwards, cl-ring 1.1s ease-out 4.9s backwards; }
-	.cl.cl-on .cl-arrow { animation: cl-nudge 0.7s ease-in-out 4.9s backwards; }
-	.cl.cl-on .cl-fine { animation: cl-fade 0.7s ease-out 4.55s backwards; }
+	.cl:is(.cl-wait, .cl-on) .cl-screen:not(.cl-ready) .cl-glass::after { opacity: 0.72; }
+	.cl.cl-on .cl-clock span { animation: cl-type 0.5s steps(17, end) backwards; }
+	.cl.cl-on .cl-l1 { animation: cl-rise 0.6s var(--cl-out) 0.15s backwards; }
+	.cl.cl-on .cl-l2 { animation: cl-rise 0.6s var(--cl-out) 0.3s backwards; }
+	.cl.cl-on .cl-mark { animation: cl-sweep 0.5s var(--cl-in-out) 0.75s backwards; }
+	.cl.cl-on .cl-sub { animation: cl-up 0.5s var(--cl-out) 0.55s backwards; }
+	.cl.cl-on .cl-glow { animation: cl-glow 1.2s var(--cl-out) 0.7s backwards; }
+	.cl.cl-on .cl-s2 { animation: cl-arrive 0.6s var(--cl-out) 0.8s backwards; }
+	.cl.cl-on .cl-s1 { animation: cl-arrive 0.55s var(--cl-out) 0.95s backwards; }
+	.cl.cl-on .cl-s3 { animation: cl-arrive 0.55s var(--cl-out) 1.05s backwards; }
+	.cl.cl-on .cl-ready .cl-glass::after { animation: cl-unscrim 0.6s var(--cl-out) var(--cl-light-at, 0s) backwards; }
+	.cl.cl-on .cl-ready .cl-glass::before { animation: cl-flash 0.6s var(--cl-out) var(--cl-light-at, 0s) backwards; }
+	.cl.cl-on .cl-every { animation: cl-up 0.5s var(--cl-out) 1.25s backwards; }
+	.cl.cl-on .cl-rooms { animation: cl-fade 0.5s var(--cl-out) 1.35s backwards; }
+	.cl.cl-on .cl-cta { animation: cl-up 0.5s var(--cl-out) 1.45s backwards, cl-ring 0.9s var(--cl-out) 2.05s backwards; }
+	.cl.cl-on .cl-arrow { animation: cl-nudge 0.5s var(--cl-in-out) 2.05s backwards; }
+	.cl.cl-on .cl-fine { animation: cl-fade 0.5s var(--cl-out) 1.6s backwards; }
 }
 @keyframes cl-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@keyframes cl-rise { from { opacity: 0; transform: translateY(14px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes cl-rise { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes cl-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes cl-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cl-sweep { from { background-size: 0% 3px; } to { background-size: 100% 3px; } }
-@keyframes cl-glow { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
-@keyframes cl-power {
-	0% { opacity: 0; transform: var(--cl-at) translateY(26px) rotateX(10deg); filter: brightness(2.4) saturate(0); }
-	45% { opacity: 1; filter: brightness(1.6) saturate(0.4); }
-	100% { opacity: 1; transform: var(--cl-at); filter: var(--cl-dim, none); }
-}
-@keyframes cl-lift { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes cl-glow { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes cl-arrive { from { opacity: 0; transform: var(--cl-at) translateY(20px) rotateX(8deg); } to { opacity: 1; transform: var(--cl-at); } }
+@keyframes cl-unscrim { from { opacity: 0.72; } }
+@keyframes cl-flash { 0% { opacity: 0; } 30% { opacity: 0.42; } 100% { opacity: 0; } }
 @keyframes cl-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); } }
 @keyframes cl-nudge { 0%, 100% { transform: none; } 50% { transform: translateX(5px); } }
