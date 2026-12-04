@@ -8,9 +8,9 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { scratchRepo, scratchEnv } = require('../../helpers/scratch-git.js');
 const { keyShapedLiterals, checkKeyShapedLiterals } = require('../../../tools/check-ownership.js');
 
 const key = (prefix, body) => prefix + body;
@@ -36,13 +36,12 @@ describe('keyShapedLiterals', () => {
 
 describe('checkKeyShapedLiterals', () => {
   const scratch = (files) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'key-shaped-'));
-    execFileSync('git', ['init', '-q'], { cwd: dir });
+    const { dir, git } = scratchRepo('key-shaped-');
     for (const [rel, text] of Object.entries(files)) {
       fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
       fs.writeFileSync(path.join(dir, rel), text);
     }
-    execFileSync('git', ['add', '-A'], { cwd: dir });
+    git('add', '-A');
     return dir;
   };
 
@@ -85,7 +84,7 @@ describe('checkKeyShapedLiterals', () => {
 
   test('a colored git grep cannot hide a finding', () => {
     const dir = scratch({ 'a.spec.ts': `'${key('AIza', BODY)}'\n` });
-    execFileSync('git', ['config', 'color.ui', 'always'], { cwd: dir });
+    execFileSync('git', ['config', 'color.ui', 'always'], { cwd: dir, env: scratchEnv() });
     try {
       const errors = [];
       checkKeyShapedLiterals(errors, dir);

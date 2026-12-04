@@ -183,6 +183,8 @@ table names the ten shapes F1–F10 and the fix for each. The short form:
   each test its own data, port and temp folder (F7). Pin the date, timezone, locale and fonts (F8).
 - **Write temp files to `os.tmpdir()`**, never into `lib/` or `examples/`, where other tests walk
   (Part 3, #3238).
+- **Build a scratch git repo with `scratchRepo()`** (`test/helpers/scratch-git.js`), never with a bare
+  `mkdtemp` + `git init`. A hook's inherited `GIT_DIR` sends a bare one's `git add -A` to the real repo (Part 3).
 - **No retries.** Playwright's `retries` is 0 and stays 0 (F9, #34).
 - **Never click a control that is still moving.** A layout change answers the input that caused it, in the frame after
   its handlers finish; a control that moves later is a product bug a test must not wait out. `watchStillness`
@@ -417,6 +419,26 @@ writes there and deletes appears in one walk's listing and is gone when it reads
 `*.tmp.md`, which the gallery builders write beside decks while rendering (#3238).
 
 **Gated.** `checkFlakyTests` counts a write, append, mkdir, copy, rename, symlink or delete whose destination lands in the repository's own `lib/` or `examples/` as the `tree-write` shape, held to `tools/flaky-test-baseline.json`. It skips a temp folder, `ROOT/.scratch` and a copy *from* the tree. It cannot see a path built in a loop or a helper; its Known limits list those.
+
+## A scratch git repo that stages the real one
+
+**Trap.** A test that builds a repo with `git init` and `git add -A` runs git with the environment it
+inherited. A git hook, `git rebase --exec` and a linked worktree's hooks export `GIT_DIR` and `GIT_WORK_TREE`, so
+every scratch command lands on the repo they name: `git add -A` stages its whole working tree and `git config`
+rewrites its `.git/config`.
+
+**Example.** On 2026-12-04 a session found its own 355 uncommitted files staged after a unit run. With `GIT_DIR`
+aimed at a dirty throwaway repo, `key-shaped-literals`, `flaky-test-census` and `regex-census` each staged that
+repo's work, and four suites wrote `user.name` or `color.ui` into its config. Seven of the 17 scratch-repo files had
+no guard, and the other ten each pasted their own.
+
+**Do instead.** `scratchRepo(prefix, { t })` from `test/helpers/scratch-git.js`. Requiring it drops the
+repo-locating `GIT_*` variables from `process.env`, so a tool the test calls in-process is covered too, and caps
+git's upward search at the temp folder. It refuses a folder inside the checkout and checks that git resolves the
+new repo to that folder. Pass `scratchEnv()` to a child process (a hook, a CLI) that runs git in the scratch repo.
+
+**If you were hit.** `git diff --cached --stat` lists files you never staged: `git reset -q` unstages them and
+leaves the working tree alone. `git config --local --list` showing `user.name=fixture`, `scratch` or `t`: unset it.
 
 ## Playwright empties `test-results/` when a run starts
 

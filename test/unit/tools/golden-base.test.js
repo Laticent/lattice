@@ -4,9 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 let prBaseRef;
 test.before(async () => {
@@ -14,12 +13,8 @@ test.before(async () => {
 });
 
 function repo() {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'golden-base-'));
-	const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t', GIT_DIR: undefined, GIT_INDEX_FILE: undefined, GIT_WORK_TREE: undefined };
-	delete env.GIT_DIR; delete env.GIT_INDEX_FILE; delete env.GIT_WORK_TREE;
-	const git = (...a) => execFileSync('git', a, { cwd: dir, env, encoding: 'utf8' }).trim();
+	const { dir, git } = scratchRepo('golden-base-');
 	const commit = (file, msg) => { fs.writeFileSync(path.join(dir, file), msg); git('add', file); git('commit', '-qm', msg); return git('rev-parse', 'HEAD'); };
-	git('init', '-q', '-b', 'main');
 	const stale = commit('a.pdf', 'stale base');
 	git('checkout', '-qb', 'pr');
 	commit('pr.pdf', 'the PR');

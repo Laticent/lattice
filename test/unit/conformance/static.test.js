@@ -4,13 +4,8 @@
 // third proves the runner and the ledger bite, so a green matrix cannot be a vacuous one.
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-// A scratch repo must not reach the REAL one. A git hook exports GIT_DIR (and GIT_INDEX_FILE,
-// GIT_WORK_TREE) to everything it runs, and from a worktree that GIT_DIR names the real repo, so
-// the `git init` / `git commit` calls below would write into it. Strip them once, at the top
-// (the leak #2404 found). `node --test` runs each file in its own process, so nothing outside
-// this file sees the change.
-for (const k of Object.keys(process.env)) if (k.startsWith('GIT_')) delete process.env[k];
 const { loadContracts, runContract, fixtureProblems, readLedger, ledgerProblems, ledgerGitProblems, formatEntry, contractProblems } = require('../../../lib/conformance');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const contracts = loadContracts();
 const ledger = readLedger();
@@ -179,18 +174,14 @@ describe('conformance: the runner and the ledger bite (failing arms)', () => {
 
 describe('conformance: the ledger checks dates against git, not against the entry (failing arms)', () => {
   const fs = require('node:fs');
-  const os = require('node:os');
   const path = require('node:path');
-  const { execFileSync } = require('node:child_process');
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'conf-ledger-'));
-  const g = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...a], { cwd: repo, stdio: 'ignore' });
+  const { dir: repo, git: g } = scratchRepo('conf-ledger-', { branch: null });
   const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true }); fs.writeFileSync(path.join(repo, rel), text); };
   const commit = (msg) => { g('add', '-A'); g('commit', '-q', '-m', msg); };
   const clauseFile = (...ids) => `module.exports = [${ids.map((i) => `{ id: '${i}' }`).join(', ')}];\n`;
   const entry = (clause, instance, ceiling) => ({ clause, instance, reason: 'a reason long enough', seeded: '2026-10-16', ...(ceiling === undefined ? {} : { ceiling }) });
   const ledgerText = (...es) => `{\n  "entries": [\n${es.map((e) => `    ${formatEntry(e)}`).join(',\n')}\n  ]\n}\n`;
   const check = (...es) => ledgerGitProblems(es, { cwd: repo });
-  g('init', '-q');
   write('lib/conformance/kinds/x.contract.js', clauseFile('x.early'));
   write('test/conformance/debt.json', ledgerText());
   commit('base');
@@ -232,12 +223,10 @@ describe('conformance: the ledger checks dates against git, not against the entr
   });
 
   test('against a base branch: a multi-commit branch that adds a clause and edits its debt is one change', () => {
-    const r = fs.mkdtempSync(path.join(os.tmpdir(), 'conf-ledger-base-'));
-    const gg = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...a], { cwd: r, stdio: 'ignore' });
+    const { dir: r, git: gg } = scratchRepo('conf-ledger-base-');
     const w = (rel, text) => { fs.mkdirSync(path.dirname(path.join(r, rel)), { recursive: true }); fs.writeFileSync(path.join(r, rel), text); };
     const cm = (m) => { gg('add', '-A'); gg('commit', '-q', '-m', m); };
     const chk = (...es) => ledgerGitProblems(es, { cwd: r, base: 'main' });
-    gg('init', '-q', '-b', 'main');
     w('lib/conformance/kinds/x.contract.js', clauseFile('x.old'));
     w('test/conformance/debt.json', ledgerText(entry('x.old', 'seeded', 5)));
     cm('base: a clause with debt');
@@ -257,12 +246,10 @@ describe('conformance: the ledger checks dates against git, not against the entr
   });
 
   test('against a base: a clause added in one branch commit and its debt in a LATER one is still one change; a ceiling is held to the base\'s CURRENT value', () => {
-    const r = fs.mkdtempSync(path.join(os.tmpdir(), 'conf-ledger-base2-'));
-    const gg = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...a], { cwd: r, stdio: 'ignore' });
+    const { dir: r, git: gg } = scratchRepo('conf-ledger-base2-');
     const w = (rel, text) => { fs.mkdirSync(path.dirname(path.join(r, rel)), { recursive: true }); fs.writeFileSync(path.join(r, rel), text); };
     const cm = (m) => { gg('add', '-A'); gg('commit', '-q', '-m', m); };
     const chk = (...es) => ledgerGitProblems(es, { cwd: r, base: 'main' });
-    gg('init', '-q', '-b', 'main');
     w('lib/conformance/kinds/x.contract.js', clauseFile('x.old'));
     w('test/conformance/debt.json', ledgerText(entry('x.old', 'i', 10)));
     cm('main: debt added at 10');
