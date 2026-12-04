@@ -17,7 +17,7 @@ import { defaultFenceTag, exitCodeOnBlankLine, indentInCode, isInCode, leadingTa
 import { type CommentKind, commentInner, commentKind, editableNote, stripChannelPrefix, writeNote } from '@/lib/compose/comment-block';
 import { deckSchema, deckToDoc, type EmitBaseline, emitDeck, initBaseline, rebaselineSlides, serializeSlideNode } from '@/lib/compose/deck-doc';
 import { slideClassOf } from '@/lib/compose/deck-source';
-import { deckFenceTags, highlightLanguageFor } from '@/lib/compose/fence-catalog';
+import { deckFenceTags, highlightLanguageFor, isEngineFence } from '@/lib/compose/fence-catalog';
 import { closeFiloGroup, closesFiloGroup, historyTransaction, isFiloHistory } from '@/lib/compose/filo-history';
 import { composeFindTarget } from '@/lib/compose/find-target';
 import { descriptionAsAlt, insertImage, insertImageBlocker } from '@/lib/compose/image-objects';
@@ -1513,6 +1513,7 @@ class CodeBlockView {
 		const tag = leadingTag((this.node.attrs.params as string) || '');
 		this.chip.textContent = tag || 'plain';
 		this.dom.dataset.lang = tag;
+		this.dom.toggleAttribute('data-figure', isEngineFence(tag));
 		// A LOCKED slide takes no edits — `structuralGuard` rejects every doc change that
 		// touches one — so a chip that opened a 192-row picker there would offer choices
 		// and then silently do nothing. That is the register footgun HARD RULE #18 names,
@@ -4121,8 +4122,9 @@ function ComposeStyles() {
 			   language, it just cannot change it (the slide is edited in Source). */
 			.cs-code-chip:disabled{cursor:default;opacity:.75}
 			/* An engine sub-language is RENDERED, not colored — the chip says which register
-			   the fence is in before the author reads a token of it. */
-			.cs-host pre.cs-code[data-lang=mermaid] > .cs-code-chip,.cs-host pre.cs-code[data-lang=anima] > .cs-code-chip,.cs-host pre.cs-code[data-lang=functionplot] > .cs-code-chip,.cs-host pre.cs-code[data-lang=latticeplot] > .cs-code-chip,.cs-host pre.cs-code[data-lang=math] > .cs-code-chip{border-style:solid;color:color-mix(in oklab,var(--text-muted,#6b7f9a),var(--accent,#006fa8) 45%)}
+			   the fence is in before the author reads a token of it. data-figure marks a
+			   plugin's fence (isEngineFence, read from the plugins), so no fence is named here. */
+			.cs-host pre.cs-code[data-figure] > .cs-code-chip{border-style:solid;color:color-mix(in oklab,var(--text-muted,#6b7f9a),var(--accent,#006fa8) 45%)}
 			/* HIGHLIGHTING — hljs token classes, painted by the decoration plugin from the
 			   ENGINE's own highlighter, so these are the slide's tokens and not a second
 			   opinion about what a keyword is.

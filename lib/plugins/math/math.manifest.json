@@ -19,7 +19,12 @@
       "math_block": { "kind": "block", "anchor": { "before": "fence" }, "triggers": ["$"], "opaque": true, "scansAhead": "^[ \\t]*\\$\\$|\\$\\$[ \\t]*$" }
     },
     "fences": {
-      "math": { "body": "tex" }
+      "math": {
+        "body": "tex",
+        "label": "Equation",
+        "editor": { "note": "Display math in TeX, typeset by KaTeX — the same as a `$$` block." },
+        "insert": { "order": 2, "hint": "Math, typeset", "icon": "atom", "layout": "math", "starter": "E = mc^2" }
+      }
     },
     "styles": true,
     "globalStyles": true

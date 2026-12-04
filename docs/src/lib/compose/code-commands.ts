@@ -2,6 +2,7 @@ import type { Node as PMNode, ResolvedPos } from 'prosemirror-model';
 import { type Command, type EditorState, TextSelection } from 'prosemirror-state';
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import fenceLanguagesCore from '../../../../lib/core/fence-languages.js';
+import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 import { deckSchema } from './deck-doc';
 import { isEngineFence, PLAIN_FENCE } from './fence-catalog';
 import { classTokens } from './registers';
@@ -326,8 +327,9 @@ export function slideClassToken(directives: string[], known?: Iterable<string>):
 	return tokens[0] || 'content';
 }
 
-/** The layout an engine fence belongs on, for the one-line mismatch hint. */
-const ENGINE_FENCE_CLASS: Record<string, string> = { mermaid: 'diagram', anima: 'scene', functionplot: 'math' };
+/** The layout an engine fence belongs on, for the one-line mismatch hint: each plugin fence's `editor.layout`,
+ *  read from the plugins (lib/plugins/studio.generated.mjs). A `Map`, so a prototype key is never a fence. */
+const ENGINE_FENCE_CLASS: ReadonlyMap<string, string> = new Map(STUDIO_FENCES.flatMap((f) => (f.layout ? [[f.tag, f.layout] as [string, string]] : [])));
 
 /**
  * "You tagged this `mermaid` but the slide is `_class: content`" — one line, shown,
@@ -336,10 +338,10 @@ const ENGINE_FENCE_CLASS: Record<string, string> = { mermaid: 'diagram', anima: 
  */
 export function fenceClassHint(tag: string, directives: string[]): string | null {
 	if (!isEngineFence(tag)) return null;
-	const want = ENGINE_FENCE_CLASS[leadingTag(tag)];
+	const want = ENGINE_FENCE_CLASS.get(leadingTag(tag));
 	if (!want) return null;
 	// Any token matching is agreement — the hint must not fire on `dark diagram`.
 	if (classTokens(directives).includes(want)) return null;
-	const have = slideClassToken(directives, Object.values(ENGINE_FENCE_CLASS));
+	const have = slideClassToken(directives, ENGINE_FENCE_CLASS.values());
 	return `\`${tag}\` usually sits on a \`_class: ${want}\` slide — this one is \`${have}\`.`;
 }
