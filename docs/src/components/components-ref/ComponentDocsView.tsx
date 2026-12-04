@@ -115,8 +115,12 @@ export function ComponentDocsView({
 	const slotShapes = contract?.slotShapes ?? [];
 	const variantKinds = contract?.variantKinds ?? [];
 
+	// A run with no break, such as lib/plugins/callout/callout.docs.md or
+	// Leaders/Challengers/Visionaries, otherwise widens the page at 320 px. Prose breaks such a
+	// word only when it must (break-words leaves tables sized as before); inline code may break
+	// anywhere, since it often sits where break-word cannot reach.
 	return (
-		<div className="lx-ui leading-relaxed text-foreground">
+		<div className="lx-ui break-words leading-relaxed text-foreground [&_:not(pre)>code]:[overflow-wrap:anywhere]">
 			{m.purpose && <p className="m-0 text-base text-foreground">{inlineMd(m.purpose)}</p>}
 
 			{tags.length > 0 && (

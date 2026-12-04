@@ -49,7 +49,7 @@ export function ComponentIndexIsland({
 				</h1>
 				<p className="m-0 mt-3 max-w-[60ch] text-[17px] text-foreground">
 					{catalog.length} components. Search by name, tag, or what it does — or regroup the set by family,
-					function, or A–Z. Open any one for a preview you can flip into an editor, in the palette you choose up top.
+					function, or A–Z. Open any one for a live preview you can switch to its source and edit, in the palette you choose up top.
 				</p>
 				<div className="mt-5">
 					<SearchControls query={query} lens={lensId} lenses={lenses} count={count} size="lg" />
