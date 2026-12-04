@@ -25,9 +25,11 @@ The web adapter for `design-tokens`.
 ## Start here
 
 This kit ships `tokens.css`: the full color contract with the indaco palette (light and dark), the
-fluid type roles (`web-type`), the spacing scale and the z-index planes (`web-layout`). Copy it, re-hue
-the `--brand-*` and `--scheme-dark-*` inputs, and re-check every text pair at 4.5:1 in both modes
-(`design-color`).
+fluid type roles (`web-type`), the spacing, radius and shadow tokens and the z-index planes
+(`web-layout`). Copy it. To re-hue, give every color token its own light and dark value: the
+`--brand-*` inputs feed only `--accent`, `--text-label` and `--surface-inverse`, so changing them
+alone leaves the canvas, the text and the twelve categories as they were. Then re-check every text
+pair at 4.5:1 in both modes (`design-color`).
 
 ```css
 @import "tokens.css";

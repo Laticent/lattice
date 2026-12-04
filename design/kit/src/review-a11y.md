@@ -20,7 +20,7 @@ A screen-reader user, a keyboard user and a color-blind viewer get the same prod
 - **Keyboard.** Every action works with the keyboard alone, in a sensible order, with a visible focus
   ring. Nothing traps focus. Escape closes what it opened.
 - **Names.** Every control has an accessible name; icon-only buttons have a label.
-- **Size and zoom.** Reading text at `--fs-body` or more; the page works at 200% zoom and at 320px
+- **Size and zoom.** Reading text at the body size or more; the page works at 200% zoom and at 320px
   wide without horizontal scrolling.
 - **Motion.** Respect `prefers-reduced-motion`. Nothing flashes more than three times a second.
 - **Media.** Video has captions; audio has a transcript.

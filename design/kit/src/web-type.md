@@ -38,7 +38,8 @@ The web adapter for `design-type`. The roles and ratios come from there. Here th
 ## The tokens
 
 Generated from Lattice's type scale: each role's min is its narrow-frame ratio at 360px, its max is
-its wide-frame ratio at 1280px and wider. These are in this kit's `tokens.css`.
+its wide-frame ratio at 1280px and wider, and no role goes below the 0.75rem (12px) reading floor:
+meta and h6 sit at 0.75rem, above their wide ratio of 0.70. These are in this kit's `tokens.css`.
 
 <!-- kit:web-type -->
 

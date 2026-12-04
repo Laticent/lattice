@@ -94,3 +94,33 @@ test('each fluid clamp() equals its min at the narrow width and its max at the w
     assert.ok(Math.abs(at(WEB_WIDE_PX) - r.max) < 0.002, `${r.role} at ${WEB_WIDE_PX}px is ${at(WEB_WIDE_PX)}rem, not ${r.max}`);
   }
 });
+
+test('the web radius scale is Lattice\'s at its 1280px reference, and the starter carries it with the card shadow', async () => {
+  const { webRadius, assembleKit } = await load();
+  const base = fs.readFileSync(path.join(ROOT, 'lib/base/base.tokens.css'), 'utf8');
+  const rows = webRadius();
+  assert.deepEqual(rows.map((r) => r.name), ['sm', 'md', 'lg']);
+  for (const r of rows) {
+    const cqi = Number(new RegExp(`--radius-${r.name}:\\s*([\\d.]+)cqi`).exec(base)[1]);
+    assert.ok(Math.abs(r.rem * 16 - cqi * 12.8) < 0.01, `--radius-${r.name} is ${r.rem}rem, not ${cqi}cqi at 1280px`);
+  }
+  const { starter } = assembleKit();
+  for (const t of ['--radius-sm', '--radius-md', '--radius-lg', '--radius-full', '--shadow-card']) {
+    assert.match(starter, new RegExp(`^\\s*${t}:`, 'm'), `tokens.css lacks ${t}`);
+  }
+  // design/design-principles.md §1.8: blur 8-16px, opacity 0.03-0.06.
+  const shadow = /--shadow-card:\s*0 \d+px (\d+)px rgb\([\d ]+\/ ([\d.]+)\)/.exec(starter);
+  assert.ok(shadow, '--shadow-card is not "0 <y>px <blur>px rgb(r g b / a)"');
+  assert.ok(Number(shadow[1]) >= 8 && Number(shadow[1]) <= 16, `--shadow-card blur ${shadow[1]}px is outside 8-16px`);
+  assert.ok(Number(shadow[2]) >= 0.03 && Number(shadow[2]) <= 0.06, `--shadow-card opacity ${shadow[2]} is outside 0.03-0.06`);
+});
+
+test('every web z-index plane implements a depth plane design-space names', async () => {
+  const { WEB_Z_PLANES, assembleKit } = await load();
+  const space = assembleKit().skills.find((s) => s.name === 'design-space').text;
+  const planes = new Set([...space.matchAll(/^\d+\. \*\*([A-Za-z]+)\*\*/gm)].map((m) => m[1]));
+  assert.ok(planes.size >= 6, `design-space lists ${planes.size} planes, expected 6`);
+  for (const [name, , , plane] of WEB_Z_PLANES) assert.ok(planes.has(plane), `--z-${name} maps to "${plane}", which design-space does not list`);
+  const zs = WEB_Z_PLANES.map(([, z]) => z);
+  assert.deepEqual(zs, [...zs].sort((a, b) => a - b), 'the web planes are not in ascending z-index order');
+});

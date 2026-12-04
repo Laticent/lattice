@@ -22,10 +22,18 @@ The web adapter for `design-space`.
 - **Size components by their container**: `container-type: inline-size` and `@container`, so a card
   adapts to its slot, not to the window. Use viewport breakpoints only for the page frame.
 - **Touch targets are at least 44 × 44px** (`min-block-size: 2.75rem; min-inline-size: 2.75rem`),
-  with space between them.
+  with space between them. That is WCAG 2.5.5 (AAA); the AA floor, 2.5.8, is 24 × 24px. We hold AAA.
 - **Never fix a height on text.** Let blocks grow; cap width with `--measure`.
 - **Reserve space for what loads late**: `aspect-ratio` on images and embeds, a skeleton the same size
   as the content.
+
+## Shape: corners and shadow
+
+Corners come from the radius scale, never a hand-set value. A card takes `--radius-md`; a pill takes
+`--radius-full`. A card's one shadow is `--shadow-card`; never stack shadows for depth (depth is a
+plane, below).
+
+<!-- kit:web-radius -->
 
 ## Depth: z-index planes
 

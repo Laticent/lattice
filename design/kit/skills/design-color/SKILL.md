@@ -13,7 +13,7 @@ license: Apache-2.0
 | What | Against | Floor |
 |---|---|---|
 | Any text token (`--text-*`, `--on-*`) | the surface it sits on | 4.5:1 (WCAG AA), in light AND dark |
-| Text on the bold accent (`--on-accent` on `--accent`) | — | aim for 7:1 (AAA); no faded tier of it carries text |
+| Text on the bold accent (`--on-accent` on `--accent`) | — | 4.5:1 like any text, more where the palette allows; no faded tier of it carries text |
 | A graphical mark that carries meaning (`--muted-mark`, `--cat-N-mark`) | `--bg` | 3:1 (WCAG 1.4.11) |
 | Decoration (borders, hairlines) | — | exempt; it must not carry meaning |
 
@@ -22,6 +22,9 @@ Check each pair on its **worst** surface: a card's text against `--bg-alt`, not 
 ## The rules
 
 - **Never muted on muted.** Quiet text goes on a full-contrast surface.
+- **A soft fill is a wash, not a surface step.** `--accent-soft` may equal `--bg-alt` (the indaco
+  starter's dark mode does), so a soft element on a card can vanish. On a card, give it a `--border`
+  hairline or use the bold `--accent`.
 - **Never derive text by opacity.** A 70% tier of a curated ink spends the margin the curation bought.
   Make hierarchy with size and weight.
 - **A fill carries its paired ink.** `--accent` → `--on-accent`; `--cat-N-fill` → `--cat-on-fill`.

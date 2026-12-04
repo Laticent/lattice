@@ -33,8 +33,9 @@ license: Apache-2.0
 
 ## The 10/10 rubric
 
-Score a surface on seven axes. Each is ✓ clean, ⚠ nit or ✗ real problem. Any ✗ caps the score at 6;
-10 means seven ✓ at every size you ship.
+Score a surface on seven axes. Each is ✓ clean, ⚠ nit or ✗ real problem. The score is a judgment
+from the seven marks, not a sum. Any ✗ keeps it below 9: in Lattice's audit of 58 layouts, one ✗
+scored 6–8 and two or more scored 4–7. 10 means seven ✓ at every size you ship.
 
 | Axis | The question |
 |---|---|

@@ -34,26 +34,39 @@ The web adapter for `design-space`.
 - **Size components by their container**: `container-type: inline-size` and `@container`, so a card
   adapts to its slot, not to the window. Use viewport breakpoints only for the page frame.
 - **Touch targets are at least 44 × 44px** (`min-block-size: 2.75rem; min-inline-size: 2.75rem`),
-  with space between them.
+  with space between them. That is WCAG 2.5.5 (AAA); the AA floor, 2.5.8, is 24 × 24px. We hold AAA.
 - **Never fix a height on text.** Let blocks grow; cap width with `--measure`.
 - **Reserve space for what loads late**: `aspect-ratio` on images and embeds, a skeleton the same size
   as the content.
+
+## Shape: corners and shadow
+
+Corners come from the radius scale, never a hand-set value. A card takes `--radius-md`; a pill takes
+`--radius-full`. A card's one shadow is `--shadow-card`; never stack shadows for depth (depth is a
+plane, below).
+
+| Token | rem | At 16px |
+|---|---|---|
+| `--radius-sm` | 0.5rem | 8px |
+| `--radius-md` | 0.75rem | 12px |
+| `--radius-lg` | 0.875rem | 14px |
+| `--radius-full` | 999px | a pill |
 
 ## Depth: z-index planes
 
 Never write a bare `z-index` number. Use a plane token; a new layer joins the list with a reason.
 These are in this kit's `tokens.css`.
 
-| Token | z-index | What sits there |
-|---|---|---|
-| `--z-below` | -1 | decoration behind content: backgrounds, watermarks |
-| `--z-content` | 0 | the page itself |
-| `--z-raised` | 100 | sticky headers, floating action buttons |
-| `--z-dropdown` | 200 | menus, popovers, autocomplete |
-| `--z-overlay` | 300 | the scrim behind a dialog |
-| `--z-dialog` | 400 | dialogs and sheets |
-| `--z-toast` | 500 | toasts and alerts |
-| `--z-tooltip` | 600 | tooltips, always on top |
+| Token | z-index | Plane (`design-space`) | What sits there |
+|---|---|---|---|
+| `--z-below` | -1 | Below | decoration behind content: backgrounds, watermarks |
+| `--z-content` | 0 | Content | the page itself |
+| `--z-raised` | 100 | Chrome | sticky headers, floating action buttons |
+| `--z-dropdown` | 200 | Transient | menus, popovers, autocomplete |
+| `--z-overlay` | 300 | Transient | the scrim behind a dialog |
+| `--z-dialog` | 400 | Transient | dialogs and sheets |
+| `--z-toast` | 500 | Alerts | toasts and alerts |
+| `--z-tooltip` | 600 | Marks | tooltips, always on top |
 
 `z-index` only orders elements inside one stacking context. A `transform`, `opacity` below 1 or
 `isolation: isolate` starts a new one, so a dialog belongs at the end of `<body>` (or in the top layer

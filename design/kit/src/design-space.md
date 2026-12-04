@@ -22,8 +22,9 @@ description: Use when laying out anything on any medium: one 8-unit spacing scal
 - **The container owns the space.** A parent sets the gap between its children and the padding at its
   edges. A child never pushes its neighbors away, so a component dropped anywhere keeps its spacing.
 - **Related things sit closer than unrelated things.** Space shows grouping before any line or box.
-- **Cards:** a 10–16 unit radius, a `--border` hairline, 16–24 units of padding, an optional soft
-  shadow. A card never touches the edge of its container.
+- **Cards:** a corner from the radius scale (8, 12 or 14 units; 12 by default), a `--border`
+  hairline, 16–24 units of padding, and at most one soft shadow (blur 8–16 units, opacity
+  0.03–0.06). A card never touches the edge of its container. The web tokens are in `web-layout`.
 - **Alignment is consistent.** Pick left or centered for a view and keep it. Asymmetry only when the
   layout calls for it (a split panel, an image beside text).
 
