@@ -1,24 +1,26 @@
 {
   "base": "http://localhost:4321/",
-  "when": "2026-12-04T04:08:08.251Z",
+  "when": "2026-12-04T04:19:41.186Z",
   "bytes": {
     "builtHtml": 113536,
     "serializedBefore": 113347,
-    "serializedAfter": 115124,
-    "delta": 1777,
-    "prototypeHtml": 115313,
+    "serializedAfter": 115239,
+    "delta": 1892,
+    "prototypeHtml": 115428,
     "ceiling": 118169.6,
     "mainSectionsBefore": 64675,
     "sectionsAfter": {
-      "st-1": 6334,
+      "st-1": 6396,
       "st-2": 22583,
       "st-3": 25506,
-      "st-4": 3507,
-      "st-5": 3088,
-      "st-6": 1927,
-      "st-7": 3507
+      "st-4": 3484,
+      "st-5": 3079,
+      "st-6": 1956,
+      "st-7": 3563
     },
-    "protoCssBytes": 4699,
+    "scriptsBefore": 17,
+    "scriptsAdded": -1,
+    "protoCssBytes": 6361,
     "restoredPicturesCssBytes": 4289
   },
   "today": {
@@ -26,7 +28,7 @@
   },
   "first390": {
     "viewport": 844,
-    "wordsInFirstScreen": 108,
+    "wordsInFirstScreen": 107,
     "wordsBetweenHeaderAndSketch": 54,
     "h1": [
       177,
@@ -38,26 +40,26 @@
     ],
     "sketchWindow": [
       538,
-      787
+      741
     ],
     "sketchSlide": [
-      615,
-      723
+      595,
+      699
     ]
   },
-  "pageHeight390": 8682,
+  "pageHeight390": 8749,
   "sceneHeights390": {
-    "st-1": 993,
+    "st-1": 970,
     "st-2": 1197,
     "st-3": 1768,
-    "st-4": 1392,
+    "st-4": 1366,
     "st-5": 1355,
-    "st-6": 775,
-    "st-7": 847
+    "st-6": 870,
+    "st-7": 867
   },
   "first1440": {
     "viewport": 900,
-    "wordsInFirstScreen": 149,
+    "wordsInFirstScreen": 150,
     "wordsBetweenHeaderAndSketch": 18,
     "h1": [
       198,
@@ -68,17 +70,17 @@
       629
     ],
     "sketchWindow": [
-      255,
-      563
+      267,
+      571
     ],
     "sketchSlide": [
-      314,
-      516
+      326,
+      523
     ]
   },
-  "pageHeight1440": 6857,
+  "pageHeight1440": 6878,
   "sceneHeights1440": {
-    "st-1": 657,
+    "st-1": 678,
     "st-2": 850,
     "st-3": 1483,
     "st-4": 1056,

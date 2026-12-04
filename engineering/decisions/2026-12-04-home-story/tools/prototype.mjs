@@ -33,9 +33,10 @@ const oldCss = readFileSync(join(here, 'drift.css'), 'utf8');
 const COPY = {
 	h1: ['You tell the story.', 'The room gets it.'],
 	lead1: 'Write what you mean, as you would a memo. Lattice designs each slide as you write, to a boardroom standard.',
+	fine: 'Free and open source. No account, nothing to install. Export to PDF or PowerPoint. Your decks are yours.',
 	lead2: 'Want help? An AI assistant drafts and tightens. By default, nothing changes until you apply it.',
 	heroLine: 'Thursday · 9:00 AM · the boardroom',
-	heroCap: 'A sketch of the Studio. You write, the slide keeps up, and on the day their screen shows the slide while yours keeps your notes.',
+	heroCap: 'A sketch of the Studio. You write and the slide keeps up. In the room, their screen shows the slide and yours shows your notes.',
 	beats: [
 		['Wednesday night · board at 9:00 AM', 'You pick how to show it.'],
 		['Wednesday night · board at 9:00 AM', 'You write. The slide keeps up.'],
@@ -60,22 +61,22 @@ const COPY = {
 		line: 'Wednesday, 10:20 PM · tomorrow’s room has a wall screen',
 		head: 'Find out tonight, not in the room.',
 		moment: 'The slide looked fine on your laptop. Pick the screen it will be shown on, and see what the back row sees.',
-		beside: 'It checks every slide against that screen, and names the problem and the fix. The Studio also grades how the whole deck reads.',
+		beside: 'Lattice checks every slide against that screen, and names the problem and the fix. The Studio also grades how the whole deck reads.',
 	},
 	s5: {
 		line: 'Thursday, 9:02 AM · they look up at slide two',
-		beside: 'It has a layout for each job a slide does. Pick the job, and it draws your list as the chart.',
+		beside: 'Lattice has a layout for each job a slide does. Pick the job, and it draws your list in the layout built for it.',
 	},
 	s6: {
 		line: 'Three months on · the board meets again',
 		head: 'Next quarter, you change the numbers.',
 		moment: 'The deck comes back, as board decks do. The design is already done.',
-		beside: 'Ask the assistant to find every “Q3” and make it “Q4”. By default, each change waits for your Apply.',
-		cap: 'A sketch of the Studio’s chat: one row per slide, and nothing changes until you apply it.',
+		beside: 'Ask the assistant to change every “Q3” to “Q4”, one row for each slide. By default, each change waits until you apply it.',
+		cap: 'A sketch of the Studio’s chat: one row for each slide it will change.',
 	},
 	s7: {
 		line: 'Any day · any room',
-		head: 'You don’t have to be in the boardroom to present like you are.',
+		head: 'You don’t have to be presenting to the board to present like you are.',
 		body: 'An analyst’s first proposal can carry the same finish as the partner’s board deck. Then the argument does the talking.',
 		quote: 'I built Lattice because I can’t stand what the slide tools we all use do to the people who use them.',
 		who: 'Sharmarke Aden, who builds Lattice',
@@ -112,21 +113,24 @@ const PROTO_CSS = `
 .st-acts2 .st-link{font-weight:600;font-size:15px;color:var(--accent)}
 .st-q4 .st-q4b{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;padding:14px;background:var(--bg-alt)}
 .st-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}
-.st-mini{position:relative;aspect-ratio:16/9;border:1px solid var(--border);border-radius:4px;background:var(--bg);padding:6px}
-.st-mini i{display:block;height:4px;margin-top:4px;border-radius:2px;background:var(--border)}
-.st-mini em{position:absolute;right:5px;bottom:4px;font-style:normal;font-family:var(--font-mono);font-size:9px;font-weight:600;color:var(--accent)}
+.st-mini{position:relative;display:grid;align-content:start;gap:4px;aspect-ratio:16/9;border:1px solid var(--border);border-radius:4px;background:var(--bg);padding:7px}.st-mini.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.st-mini b{display:block;height:4px;width:70%;border-radius:2px;background:var(--text-heading)}.st-mini q{display:flex;align-items:end;gap:3px;height:16px}.st-mini q i{flex:1;margin:0;border-radius:1px;background:var(--accent)}.st-mini q::before,.st-mini q::after{content:none}
+.st-mini>i{display:block;height:3px;border-radius:2px;background:var(--text-muted);opacity:.5}
+.st-mini em{position:absolute;right:5px;bottom:3px;font-style:normal;font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--accent)}
+.st-rows b{display:inline-flex;align-items:center;gap:6px}.st-rows small{font-size:11px;font-weight:500;color:var(--text-muted)}
+@container (max-width:460px){.st-q4 .st-q4b{grid-template-columns:minmax(0,1fr)}}
+.st-scene>h2,.st-close h2{text-wrap:balance}.st-close .wrap>div{margin-inline:auto}
 .st-chat{display:grid;gap:8px;align-content:start;font-size:12px;color:var(--text-body)}
 .st-chat .st-ask2{justify-self:end;max-width:90%;padding:6px 9px;border-radius:10px;background:var(--accent);color:var(--bg)}
 .st-rows{display:grid;gap:4px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg)}
 .st-rows span{display:flex;justify-content:space-between;gap:8px}.st-rows code{flex:none;white-space:nowrap;font-size:11px;color:var(--text-muted)}
 .st-rows b{justify-self:start;margin-top:4px;padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--bg);font-size:11px}
-.wt-body.st-room{gap:12px;padding:18px 18px 16px;background:var(--text-heading);grid-template-columns:minmax(0,1fr) 150px;align-items:end}\n.wt-body.st-room>.wt-pv{grid-column:1;border:0}\n@container (max-width:460px){.wt-body.st-room{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:center;gap:10px;padding:12px}.st-you{padding:8px}}
-.st-you{grid-column:2;display:grid;gap:6px;padding:10px;border:1px solid color-mix(in srgb,var(--bg) 35%,transparent);border-radius:10px;color:var(--bg);font-size:11px;line-height:1.35}
+.wt-body.st-room{--stage:var(--text-heading);--on-stage:var(--bg);gap:12px 22px;padding:18px;background:var(--stage);grid-template-columns:minmax(0,1fr) 150px;align-items:center}\n[data-mode=dark] .wt-body.st-room{--stage:color-mix(in srgb,black 45%,var(--bg));--on-stage:var(--text-heading)}\n.wt-body.st-room>.wt-pv{grid-column:1;border:0}\n.st-tag{position:absolute;top:-9px;left:10px;z-index:1;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}\n.st-room .wt-tab{background:none;color:var(--on-stage);box-shadow:inset 0 0 0 1px currentColor}\n@container (max-width:460px){.wt-body.st-room{grid-template-columns:minmax(0,1fr);padding:16px 12px 12px}.st-you{grid-column:1;grid-template-columns:auto 1fr 64px;align-items:center;gap:4px 10px}.st-you>b{grid-column:1 / -1}.st-you span{display:none}.st-you i{grid-column:2}.st-you u{grid-column:3;grid-row:2 / span 3;width:100%}.wt-body.st-room .wt-ax{display:none}}
+.st-you{grid-column:2;display:grid;gap:6px;padding:10px;border:1px solid color-mix(in srgb,var(--on-stage) 35%,transparent);border-radius:10px;color:var(--on-stage);font-size:11px;line-height:1.35}
 .st-you b,.st-them b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
-.st-you span{font-size:10px;opacity:.7}.st-you i{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--bg) 55%,transparent)}
-.st-you u{display:block;aspect-ratio:16/9;width:78%;border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);border-radius:3px;background:color-mix(in srgb,var(--bg) 14%,transparent)}
-.st-them{grid-column:1 / -1;display:flex;gap:5px;align-items:center;color:var(--bg)}
-.st-them b{margin-right:8px}.st-them i{display:block;flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--bg) 22%,transparent)}.st-them i.on{background:var(--accent)}
+.st-you span{font-size:11px;opacity:.75}.st-you i{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--on-stage) 55%,transparent)}
+.st-you u{position:relative;display:grid;align-content:start;gap:3px;aspect-ratio:16/9;width:78%;padding:6px;border-radius:3px;background:var(--bg);text-decoration:none}.st-you u s{display:block;height:3px;width:60%;background:var(--text-heading)}.st-you u q{display:flex;align-items:end;gap:3px;height:18px;margin-top:4px}.st-you u q::before,.st-you u q::after{content:'';flex:1;background:var(--accent);height:60%}.st-you u q::after{height:100%;opacity:.6}
+.st-them{grid-column:1 / -1;display:flex;gap:5px;align-items:center;color:var(--on-stage)}
+.st-them b{margin-right:8px}.st-them i{display:block;flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--on-stage) 22%,transparent)}.st-them i.on{background:var(--accent)}
 `;
 
 // The utilities the two restored pictures use that today's Tailwind build no longer emits (the
@@ -143,7 +147,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		if (html != null) e.innerHTML = html;
 		return e;
 	};
-	const besideHtml = (t) => `<b>Lattice, beside you.</b> ${t}`;
+	const besideHtml = (t, label) => (label ? `<b>Lattice, beside you.</b> ${t}` : t);
 	if (withCss) {
 		document.head.append(el('style', null, PROTO_CSS + oldCss + TW_SHIM));
 		document.head.lastChild.id = 'proto-css';
@@ -166,6 +170,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 	const help = el('p', 'st-help', COPY.lead2);
 	const fine = $('p', actsBox);
 	fine.classList.add('st-fine');
+	fine.textContent = COPY.fine;
 	grid.append(help, fine);
 	const second = actsBox.querySelectorAll('a')[1];
 	second.setAttribute('href', '/examples/board-update.pdf');
@@ -179,8 +184,8 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 	const room = el('div', 'st-room-beat');
 	room.hidden = true;
 	room.innerHTML =
-		'<div class="st-you"><b>Your screen</b><span>Notes</span><i style="width:92%"></i><i style="width:70%"></i><i style="width:82%"></i><span>Next slide</span><u></u></div>' +
-		`<div class="st-them"><b>Their screen</b>${[1, 1, 0, 0, 0, 0].map((on) => `<i${on ? ' class="on"' : ''}></i>`).join('')}</div>`;
+		'<div class="st-you"><b>Your screen</b><span>Notes</span><i style="width:92%"></i><i style="width:70%"></i><i style="width:82%"></i><span>Next slide</span><u><s></s><q></q></u></div>' +
+		`<div class="st-them"><b>Slide 2 of 6</b>${[1, 1, 0, 0, 0, 0].map((on) => `<i${on ? ' class="on"' : ''}></i>`).join('')}</div>`;
 	win.append(room);
 
 	// Scene 2 · the rooms: one moment line above each outcome
@@ -198,7 +203,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		const carouselIntro = wrap.children[1];
 		const carousel = wrap.lastElementChild;
 		const scene = el('div', 'st-scene lx-ui');
-		const body = el('div', 'st-body', `<p>${COPY.s3.moment}</p><p class="st-beside">${besideHtml(COPY.s3.beside)}</p>`);
+		const body = el('div', 'st-body', `<p>${COPY.s3.moment}</p><p class="st-beside">${besideHtml(COPY.s3.beside, true)}</p>`);
 		const demo = el('div', 'st-demo');
 		demo.append(carouselIntro, carousel);
 		carouselIntro.style.marginTop = '8px';
@@ -243,12 +248,16 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 	s6.id = 'st-6';
 	{
 		const minis = [1, 2, 3, 4, 5, 6]
-			.map((n) => `<span class="st-mini"><i style="width:70%"></i><i style="width:45%"></i>${[1, 4, 6].includes(n) ? '<em>Q4</em>' : ''}</span>`)
+			.map((n) => {
+				const on = [1, 4, 6].includes(n);
+				const motif = n === 4 ? '<q><i style="height:55%"></i><i style="height:80%"></i><i style="height:100%"></i></q>' : '<i style="width:80%"></i><i style="width:55%"></i>';
+				return `<span class="st-mini${on ? ' on' : ''}"><b></b>${motif}</span>`;
+			})
 			.join('');
 		const sketch =
 			'<figure class="wt lx-ui m-0 st-q4"><div class="wt-win" aria-hidden="true"><div class="wt-bar"><i class="wt-logo"></i><b>Q4 board update</b><span class="wt-tab">Write</span><span class="wt-present">Present</span></div>' +
 			`<div class="st-q4b"><div class="st-strip">${minis}</div><div class="st-chat"><b>Chat</b><p class="st-ask2" style="margin:0">Change every Q3 to Q4.</p>` +
-			'<div class="st-rows"><span>Slide 1 · title <code>Q3 → Q4</code></span><span>Slide 4 · chart <code>Q3 → Q4</code></span><span>Slide 6 · next steps <code>Q3 → Q4</code></span><b>Applied</b></div></div></div></div>' +
+			'<div class="st-rows"><span>Slide 1 · title <code>Q3 → Q4</code></span><span>Slide 4 · chart <code>Q3 → Q4</code></span><span>Slide 6 · next steps <code>Q3 → Q4</code></span><b>Apply all</b></div></div></div></div>' +
 			`<figcaption class="wt-cap"><span>${COPY.s6.cap}</span></figcaption></figure>`;
 		s6.innerHTML =
 			`<div class="wrap"><div class="st-scene lx-ui"><p class="st-line">${COPY.s6.line}</p><h2 class="${h2class}">${COPY.s6.head}</h2>` +
@@ -266,7 +275,7 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 			`<p class="m-0 text-[17px] text-foreground" style="line-height:1.6">${COPY.s7.body}</p>` +
 			`<blockquote><p>“${COPY.s7.quote}”</p><cite>${COPY.s7.who} · <a href="/story/">Read the story</a></cite></blockquote>` +
 			`<h2 class="${h2class} st-ask">${COPY.s7.ask}</h2><div class="st-acts2"></div>` +
-			'<p class="st-fine" style="margin-top:14px">Free and open source. No account. Your decks are yours.</p>' +
+			`<p class="st-fine" style="margin-top:14px">${COPY.fine}</p>` +
 			'<p class="st-quiet"><span>Before you start:</span><a href="/faq/#where-are-my-decks-kept">Where your decks are kept</a><a href="/faq/#can-i-bring-in-a-powerpoint-or-a-pdf">PowerPoint</a><a href="/faq/#what-does-the-ai-do-and-what-cant-it-do">What the assistant can touch</a></p>' +
 			'<div class="st-wait"></div></div></div>';
 		$('.st-acts2', s7).append(start, el('a', 'st-link', 'See a finished deck'));
@@ -308,6 +317,15 @@ function showBeat({ beat, COPY }) {
 	wt.querySelector('.wt-new').style.visibility = on ? 'hidden' : '';
 	wt.querySelector('.wt-pv').style.padding = on ? '0' : '';
 	body.classList.toggle('st-room', on);
+	let tag = wt.querySelector('.st-tag');
+	if (!tag) {
+		tag = document.createElement('span');
+		tag.className = 'st-tag';
+		tag.textContent = 'Their screen';
+		wt.querySelector('.wt-slide').style.position = 'relative';
+		wt.querySelector('.wt-slide').append(tag);
+	}
+	tag.hidden = !on;
 	if (on) body.append(...room.children);
 	else room.append(...body.querySelectorAll('.st-you,.st-them'));
 }
@@ -403,6 +421,8 @@ const result = { base: BASE, when: new Date().toISOString() };
 		ceiling: 115.4 * 1024,
 		mainSectionsBefore: beforeMain,
 		sectionsAfter: sections,
+		scriptsBefore: (raw.match(/<script/g) || []).length,
+		scriptsAdded: await page.evaluate(() => document.querySelectorAll('main script:not([data-was])').length) - (raw.split('<main')[1]?.split('</main>')[0].match(/<script/g) || []).length,
 		protoCssBytes: Buffer.byteLength(PROTO_CSS),
 		restoredPicturesCssBytes: Buffer.byteLength(oldCss),
 	};

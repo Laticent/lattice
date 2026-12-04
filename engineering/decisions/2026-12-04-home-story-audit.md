@@ -13,7 +13,7 @@ summary: >
 `2026-12-02-home-redesign.md` and `2026-10-28-home-positioning-audit.md` · the plan that follows from it
 is `2026-12-04-home-story-plan.md` · evidence: `2026-12-04-home-story/`*
 
-> **Re-checked on `main` at `691de1e8`** (2026-12-04, this repo's own `npm ci` and build). The built
+> **Re-checked on `main` at `691de1e3`** (2026-12-04, this repo's own `npm ci` and build). The built
 > home page is 113,536 bytes and `htmlRaw` is 110.9 KB of a 115.4 KB ceiling, as below; the phone page
 > is 9,300 px tall at 390 px after every island has loaded. The file's hash changed with the one
 > commit since `c813e83b` (the nightly goldens bless), so the "byte-identical to production" claim in

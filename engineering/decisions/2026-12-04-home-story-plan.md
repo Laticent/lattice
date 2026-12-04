@@ -264,8 +264,8 @@ close and its quiet row 2 KB, six moment lines 0.6 KB, the two restored pictures
 it stops and asks, as the route-budget rules say; this plan asks for no raise. Startup JavaScript: none
 added.
 
-**Measured on the prototype (§16):** 115,328 bytes of HTML, 1.8 KB over today's 113,536 and 2.8 KB under
-the 115.4 KB ceiling (118,170 bytes). The estimate above was 1.8 KB low. PR 2 builds to this number
+**Measured on the prototype (§16):** 115,428 bytes of HTML, 1,892 bytes over today's 113,536 and 2,742
+bytes under the 115.4 KB ceiling (118,170 bytes). The estimate above was about 1.9 KB low. PR 2 builds to this number
 or below; the scene lines and the "beside you" lines are where it trims first.
 
 ### Every claim, and what backs it
@@ -436,7 +436,7 @@ The options as they were put:
 
 ## 16. The prototype (slice 1)
 
-Every scene of §6 applied to the page built from `main` at `691de1e8`, by
+Every scene of §6 applied to the page built from `main` at `691de1e3`, by
 `2026-12-04-home-story/tools/prototype.mjs` (Playwright, Chromium 157). The page itself is the
 real build: the live slides, the venue demo, the theme carousel and the job picker are the shipped
 islands. What the script adds: the new copy, the scene lines, the room beat, the scene 6 sketch,
@@ -448,17 +448,18 @@ start." are removed; the waitlist form moves into the close.
 
 | Check (§13) | Today | Prototype | Bar |
 |---|---:|---:|---|
-| Home HTML, bytes | 113,536 | **115,328** | under 118,170 (115.4 KB), no raise |
+| Home HTML, bytes | 113,536 | **115,428** | under 118,170 (115.4 KB), no raise |
 | Words between the header and the sketch, 390 × 844 | 95 | **54** | ≤ 55 |
-| The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (677 to 768 px of 844) | whole slide |
+| The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (595 to 699 px of 844) | whole slide |
 | Primary button on the first phone screen | yes | **yes** (387 to 427 px) | |
 | H1 sentences, lines each at 1024 / 1440 / 1920 px | 1 and 2 | **1 and 1** at all three | one line each |
-| Phone page height, 390 px, islands loaded | 9,300 px | **8,614 px** | ≤ 9,300 |
-| Desktop page height, 1440 px | 7,110 px (audit) | 6,767 px | |
-| Startup JavaScript added | | **0** | 0 |
+| Phone page height, 390 px, islands loaded | 9,300 px | **8,749 px** | ≤ 9,300 |
+| Desktop page height, 1440 px | 7,110 px (audit) | 6,878 px | |
+| Startup JavaScript added | | **0** (`scriptsAdded` −1: one island fewer) | 0 |
 
-The prototype's CSS is 4.4 KB, plus 4.3 KB for the two restored pictures (`tools/drift.css`), before
-compression. In the build it goes in `landing.css`, a stylesheet, so it does not count against the
+The prototype's CSS is 6.4 KB, plus 4.3 KB for the two restored pictures (`tools/drift.css`), before
+compression. The numbers in this section are the last run's `data/prototype-measure.json`, which
+also holds the storyboards' run; rerun the script and they regenerate together. In the build it goes in `landing.css`, a stylesheet, so it does not count against the
 HTML ceiling.
 
 **The storyboards**, at 390 and 1440 px, light and dark, in `prototype/`:
@@ -492,5 +493,63 @@ plan's placeholders, not readers' words.
   below.
 - The close's quiet row links the FAQ's three answers; the waitlist form sits under it.
 
-**The review panel** (plan §9, slice 1) reads the prototype cold, without this plan's reasoning:
-findings and what changed are recorded below when it reports.
+**The copy deck.** The words as they now stand are the `COPY` object at the top of
+`tools/prototype.mjs`; where they differ from §6, the prototype is current. PR 2 builds from it.
+
+### 16.1 The review panel
+
+Five reviewers read the prototype cold (§9, slice 1): a sales-and-marketing lead, `prose-checker`,
+a visual and motion reviewer, `inversion` and `fact-checker`. None saw this plan's reasoning; the
+fact-checker read the claims tables.
+
+**What changed in the prototype because of it.**
+
+| Finding | From | Change |
+|---|---|---|
+| Scene 5's "draws your list as the chart" is wrong for five of the picker's six jobs | fact-checker | "…draws your list in the layout built for it." |
+| The close's headline paraphrased principle 12 | fact-checker | Principle 12's own sentence: "You don't have to be presenting to the board to present like you are." |
+| "Lattice, beside you." four times reads as a stamp, and leaves "It…" lines with no subject | prose, sales | The label once, in scene 3; the others open with "Lattice" |
+| The hero caption is a garden path and repeats the beats | prose | "A sketch of the Studio. You write and the slide keeps up. In the room, their screen shows the slide and yours shows your notes." |
+| The apply caveat said three times in scene 6, and "your Apply" | prose | The caption names the rows only; the line says "By default, each change waits until you apply it." |
+| PowerPoint, install and "where do my decks go" are the first objections and sit at the end | sales, inversion | The small print under the buttons: "Free and open source. No account, nothing to install. Export to PDF or PowerPoint. Your decks are yours." The FAQ row stays in the close |
+| The room beat inverts in dark mode | visual | The stage stays dark in both modes |
+| "Their screen" reads as the progress bar's label; the next slide is an empty box | visual | A "Their screen" tag on the slide; a drawn next slide; the bar reads "Slide 2 of 6" |
+| The room beat crowds a phone | visual | On a phone "your screen" stacks under the slide and the axis labels drop |
+| The scene 6 sketch is below the hero's craft and shows "Applied" against "waits for your Apply" | visual | Thumbnails with a title and a motif, the three changed slides outlined, 11 px floor, "Apply all" waiting, the chat under the strip on a phone |
+| Headline orphans ("it did.", "room.") | visual | `text-wrap: balance` on scene headlines |
+| The close sits in the left half at 1440 | visual | Centered at 62ch |
+
+**What it found that is right but not this slice's.**
+
+- **Scene 4 speaks code at its peak** (`capacity-scale`, `venue: huddle`, "On a 16:9 deck…") (sales,
+  inversion). The venue demo prints the linter's own words on purpose: it is proof the page cannot fake.
+  PR 2 keeps the words and puts a plain sentence first ("Too full for a conference screen: five tiles,
+  room for four."), with the rule's name as the small print. A demo change, so it lands with its test.
+- **Picture before paragraph leaves scene 4's instruction under two demos on a phone** (visual). The
+  plan's rule 4 holds; PR 2 adds a one-line caption above the demo instead.
+- **Beat 1 shows an empty slide; Write and Present are both filled** (visual). The sketch as it ships
+  today; PR 2's hero slice fixes both with the step-2 color fix.
+- **Beat 3 to beat 4 motion** (visual): a tap on Present, the editor fades as the stage fades in
+  (about 300 ms), the slide moves into "their screen" (about 600 ms, the sketch's own easing), "your
+  screen" follows 120 ms later, the bar fills last, the scene line cross-fades. Reduced motion: a
+  cross-fade only. PR 2 builds it to this.
+- **The scene 3 carousel's panel is indented off the column, and its label is not under the chosen
+  swatch** (visual). On today's page too: logged for PR 2, which touches that section.
+- **The theme row's 18 swatches are product-tour noise** (sales). Kept: it is the protected claim's
+  live proof.
+
+**Where the reviewers disagree with the owner's picks, for the owner.** Neither changes a pick; both
+are on the ❓ card on the PR.
+
+- The sales lead hears "The room gets it." as a promise and reads the founder's sentence as a grievance.
+  The plan's risk §14 already names the first, with "The room sees it." as the fallback, and the cold
+  reads decide it. The owner picked `yes` for the sentence.
+- The inversion pass and the sales lead both say the cut sections took the only real view of the
+  product and the install-free line. The small print now carries the line. "See a finished deck"
+  opens a real Lattice deck. A real Studio frame in the hero would cost the sketch.
+- Inversion: scene 6's payoff (find and replace) is something PowerPoint does too. What PowerPoint
+  does not do is keep every slide's design when the numbers change; the line "The design is already
+  done." carries that, and the cold reads test it.
+
+**Scores** (sales lead, "would a presenter start a deck tonight?"): today 5/10, the prototype 6/10,
+before the changes above.
