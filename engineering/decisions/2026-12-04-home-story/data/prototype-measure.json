@@ -1,26 +1,24 @@
 {
   "base": "http://localhost:4321/",
-  "when": "2026-12-04T04:26:53.645Z",
+  "when": "2026-12-04T11:55:40.767Z",
   "bytes": {
     "builtHtml": 113536,
     "serializedBefore": 113347,
-    "serializedAfter": 115293,
-    "delta": 1946,
-    "prototypeHtml": 115482,
+    "serializedAfter": 74347,
+    "delta": -39000,
+    "prototypeHtml": 74536,
     "ceiling": 118169.6,
     "mainSectionsBefore": 64675,
     "sectionsAfter": {
-      "st-1": 6396,
-      "st-2": 22583,
-      "st-3": 25506,
-      "st-4": 3484,
-      "st-5": 3079,
-      "st-6": 1956,
-      "st-7": 3617
+      "st-1": 6332,
+      "st-2": 9582,
+      "st-3": 3405,
+      "st-4": 3097,
+      "st-5": 1936
     },
     "scriptsBefore": 17,
     "scriptsAdded": -1,
-    "protoCssBytes": 6468,
+    "protoCssBytes": 6646,
     "restoredPicturesCssBytes": 4289
   },
   "today": {
@@ -28,65 +26,61 @@
   },
   "first390": {
     "viewport": 844,
-    "wordsInFirstScreen": 70,
-    "wordsBetweenHeaderAndSketch": 54,
+    "wordsInFirstScreen": 68,
+    "wordsBetweenHeaderAndSketch": 50,
     "h1": [
       177,
       277
     ],
     "startButton": [
-      387,
-      427
+      360,
+      400
     ],
     "sketchWindow": [
-      538,
-      909
+      511,
+      996
     ],
     "sketchSlide": [
-      595,
-      773
+      566,
+      744
     ]
   },
-  "pageHeight390": 8915,
+  "pageHeight390": 5641,
   "sceneHeights390": {
-    "st-1": 1135,
-    "st-2": 1197,
-    "st-3": 1768,
-    "st-4": 1366,
-    "st-5": 1355,
-    "st-6": 870,
-    "st-7": 867
+    "st-1": 1151,
+    "st-2": 1075,
+    "st-3": 1200,
+    "st-4": 1205,
+    "st-5": 455
   },
   "first1440": {
     "viewport": 900,
-    "wordsInFirstScreen": 150,
+    "wordsInFirstScreen": 142,
     "wordsBetweenHeaderAndSketch": 18,
     "h1": [
       198,
       373
     ],
     "startButton": [
-      589,
-      629
+      465,
+      505
     ],
     "sketchWindow": [
-      267,
-      571
+      239,
+      493
     ],
     "sketchSlide": [
-      326,
-      523
+      296,
+      452
     ]
   },
-  "pageHeight1440": 6878,
+  "pageHeight1440": 4218,
   "sceneHeights1440": {
-    "st-1": 678,
-    "st-2": 850,
-    "st-3": 1483,
-    "st-4": 1056,
-    "st-5": 1137,
-    "st-6": 595,
-    "st-7": 871
+    "st-1": 586,
+    "st-2": 701,
+    "st-3": 999,
+    "st-4": 1059,
+    "st-5": 498
   },
   "h1Lines": {
     "1024": [
@@ -124,50 +118,38 @@
     "beat-1-390-light.png",
     "beat-2-390-light.png",
     "beat-3-390-light.png",
-    "beat-4-390-light.png",
     "first-screen-390-light.png",
     "scene-1-390-light.png",
     "scene-2-390-light.png",
     "scene-3-390-light.png",
     "scene-4-390-light.png",
     "scene-5-390-light.png",
-    "scene-6-390-light.png",
-    "scene-7-390-light.png",
     "beat-1-390-dark.png",
     "beat-2-390-dark.png",
     "beat-3-390-dark.png",
-    "beat-4-390-dark.png",
     "first-screen-390-dark.png",
     "scene-1-390-dark.png",
     "scene-2-390-dark.png",
     "scene-3-390-dark.png",
     "scene-4-390-dark.png",
     "scene-5-390-dark.png",
-    "scene-6-390-dark.png",
-    "scene-7-390-dark.png",
     "beat-1-1440-light.png",
     "beat-2-1440-light.png",
     "beat-3-1440-light.png",
-    "beat-4-1440-light.png",
     "first-screen-1440-light.png",
     "scene-1-1440-light.png",
     "scene-2-1440-light.png",
     "scene-3-1440-light.png",
     "scene-4-1440-light.png",
     "scene-5-1440-light.png",
-    "scene-6-1440-light.png",
-    "scene-7-1440-light.png",
     "beat-1-1440-dark.png",
     "beat-2-1440-dark.png",
     "beat-3-1440-dark.png",
-    "beat-4-1440-dark.png",
     "first-screen-1440-dark.png",
     "scene-1-1440-dark.png",
     "scene-2-1440-dark.png",
     "scene-3-1440-dark.png",
     "scene-4-1440-dark.png",
-    "scene-5-1440-dark.png",
-    "scene-6-1440-dark.png",
-    "scene-7-1440-dark.png"
+    "scene-5-1440-dark.png"
   ]
 }

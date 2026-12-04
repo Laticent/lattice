@@ -106,3 +106,56 @@ mode, the four-person cap (`tavola/session.ts:219`), `capacity-scale`'s message 
 (`PresentOverlay.tsx:857`), the founder's sentence verbatim (`story.md:14`), the 12-page board update
 served at `/examples/`, and the three FAQ anchors. The five refuted numbers were §16's, read from a
 `measure.json` the script had rewritten after §16 was written; §16 now reads the final run's file.
+
+## The Apple and Nike lenses (rounds 1 to 3)
+
+*Added for the plan's §16.2. Six general-purpose subagents, two a round, each fresh and cold, with the
+same prompt every round. One reasons from Apple's published marketing practice (Think Different, "Get
+a Mac", empathy, focus and impute, Ive's and Segall's writing), the other from Nike's and
+Wieden+Kennedy's ("Just Do It", Bowerman's "If you have a body, you are an athlete", honoring the
+athlete). Each said it is not Apple, Nike or W+K staff. Condensed to the scores and the asks.*
+
+## 6. Round 1, on the prototype at `691de1e3`
+
+**Apple lens: proposed 7.5, today 6.** First screen 8 and 6; customer as hero 9 and 5; show, don't
+tell 7 and 6; restraint 5 and 5; craft 7 and 7; headlines 8 and 7; close 6 and 5; want it 8 and 6.
+Asks: one headline and one button in the close, with principle 12's sentence cut and the FAQ row and
+form in the footer; three hero frames, starting on the writing frame, caption "A sketch of the
+Studio."; five scenes, not seven, with "Who's in the room?" after the story and one before and after
+in place of the swatch row. Keep: the night-to-morning timeline and the H1.
+
+**Nike lens: proposed 7, today 4.5.** Customer as hero 8 and 5; arc 7 and 3; brand line 7 and 5;
+empowerment 7 and 7; ending 8 and 4; voice 7 and 6; the week 6 and 2; walk in ready 7 and 5. Asks:
+beat 4 caption "You look up. They're already with you."; scene 3 at "Wednesday, 4:00 PM · four
+people, four parts" with "Four people wrote four parts. It already reads as one deck.", and "Who's in
+the room?" after the story; the founder's sentence out of the close, closing on "Every room is the
+boardroom." Strongest line: "You know what to say. Now show them."
+
+## 7. Round 2, the agreed changes
+
+**Apple lens: proposed 7.5, today 5.5.** First screen 7; customer as hero 8; show, don't tell 8;
+restraint 6; craft 7; headlines 8; close 7; want it 7. Asks: show the act, not the payoff, with the
+writing frame at rest and the beat captions as progress marks, "A sketch of the Studio." deleted;
+"Who's in the room?" cut from the story, one line of decks under the close, one example each in the
+venue and job demos; scene 3 headed "Four people wrote it. It reads as one deck.", with the founder's
+sentence under the close or cut.
+
+**Nike lens: proposed 7, today 4.5.** Customer as hero 8; arc 7; brand line 7; empowerment 7; ending
+7; voice 7; the week 6; walk in ready 7. Asks: run the clock forward, with the hero on Wednesday night
+and Thursday saved for the close, its body "You look up. They're already with you."; give "Who's in
+the room?" a time in the week; "They look up at slide two. They get it in seconds." for scene 4's
+headline. Strongest line: "You know what to say. Now show them."
+
+## 8. Round 3, the version the owner picked
+
+**Apple lens: proposed 7, today 5.** First screen 7; customer as hero 9; show, don't tell 7;
+restraint 6; craft 6; headlines 8; close 6; want it 7. Asks: make the room frame the larger, resting
+picture (the reverse of round 2's ask); one before and after per middle scene, with the venue
+warning, the conference paragraph and the slope chart's caption cut; one beat in the close, with "You
+look up…" said once. Keep: the single-evening timeline and the H1.
+
+**Nike lens: proposed 7, today 4.5.** Customer as hero 7; arc 7; brand line 6; empowerment 8; ending
+7; voice 7; the week 6; walk in ready 7. Asks: the clock still runs backward ("Wednesday night", then
+4:00 PM; fixed after this round at 9:40 PM); the payoff line once, in the close, with beat 3 "Thursday,
+9:00 AM. You walk in ready."; "Slide two. They have it in seconds." for scene 4's headline; "Walk in
+ready." as the brand's short line. Strongest line: "You look up. They're already with you."

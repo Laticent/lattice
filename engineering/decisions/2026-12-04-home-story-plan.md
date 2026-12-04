@@ -127,6 +127,11 @@ Studio.
 The words below are a first draft: mine, written to the house rules, not yet read by an independent
 editor. ✔ marks a line on the page today. ✎ marks a new one.
 
+**Superseded in part by round 3 (§16.2).** The page the owner picked has five scenes, not seven:
+scene 2 becomes one line of finished decks in the close, scene 6 leaves, the founder's sentence
+leaves, and the close drops principle 12's sentence for "You know what to say. Now show them." The
+`COPY` object in `tools/prototype.mjs` is the current copy deck; this section keeps the reasoning.
+
 ### Scene 1 · The hero: the night before, and the room
 
 **Their moment.** The deck is due in the morning, and you know what you want to say.
@@ -357,6 +362,11 @@ Write down what they say, word for word. Use the same script before and after.
 the line (`line:home-story`, one session, three pull requests, 10 agents, no ceiling raise) was
 approved in the same event and is on #3783.
 
+**Changed later, 2026-12-04** (owner, same session): the owner picked round 3 of the prototype
+(§16.2). That cuts the founder's sentence from the home page, which reverses pick 4's `yes` for this
+page; the sentence stays on `/story/`. The hero's resting frame moves from the room to the writing
+beat; pick 2's `beat` still holds.
+
 The options as they were put:
 
 1. **The H1's second sentence.**
@@ -438,26 +448,28 @@ The options as they were put:
 
 Every scene of §6 applied to the page built from `main` at `691de1e3`, by
 `2026-12-04-home-story/tools/prototype.mjs` (Playwright, Chromium 157). The page itself is the
-real build: the live slides, the venue demo, the theme carousel and the job picker are the shipped
-islands. What the script adds: the new copy, the scene lines, the room beat, the scene 6 sketch,
-the close, and the two pictures cut in #3765, rendered from `210be186` by `tools/render-old.tsx`
-into `tools/pictures.json` with their CSS in `tools/drift.css`. The Studio section and "Where to
-start." are removed; the waitlist form moves into the close.
+real build: the live slides, the venue demo and the job picker are the shipped islands. What the
+script adds: the new copy, the scene lines, the room beat, the progress marks, the close, and the
+two pictures cut in #3765, rendered from `210be186` by `tools/render-old.tsx` into
+`tools/pictures.json` with their CSS in `tools/drift.css`. The Studio section, "Who's in the room?"
+and "Where to start." leave the main scroll; the FAQ row and the waitlist form move to the footer.
+This is round 3 of the prototype, the version the owner picked (§16.2); rounds 1 and 2 are in git
+history at `dbd6875d` and in §16.2.
 
 **What it measured** (`data/prototype-measure.json`):
 
 | Check (§13) | Today | Prototype | Bar |
 |---|---:|---:|---|
-| Home HTML, bytes | 113,536 | **115,482** | under 118,170 (115.4 KB), no raise |
-| Words between the header and the sketch, 390 × 844 | 95 | **54** | ≤ 55 |
-| The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (595 to 773 px of 844) | whole slide |
-| Primary button on the first phone screen | yes | **yes** (387 to 427 px) | |
+| Home HTML, bytes | 113,536 | **74,536** | under 118,170 (115.4 KB), no raise |
+| Words between the header and the sketch, 390 × 844 | 95 | **50** | ≤ 55 |
+| The sketch's slide on the first phone screen | no (window at 756 px) | **yes** (566 to 744 px of 844) | whole slide |
+| Primary button on the first phone screen | yes | **yes** (360 to 400 px) | |
 | H1 sentences, lines each at 1024 / 1440 / 1920 px | 1 and 2 | **1 and 1** at all three | one line each |
-| Phone page height, 390 px, islands loaded | 9,300 px | **8,915 px** | ≤ 9,300 |
-| Desktop page height, 1440 px | 7,110 px (audit) | 6,878 px | |
+| Phone page height, 390 px, islands loaded | 9,300 px | **5,641 px** | ≤ 9,300 |
+| Desktop page height, 1440 px | 7,110 px (audit) | 4,218 px | |
 | Startup JavaScript added | | **0** (`scriptsAdded` −1: one island fewer) | 0 |
 
-The prototype's CSS is 6.5 KB, plus 4.3 KB for the two restored pictures (`tools/drift.css`), before
+Most of the 39 KB of HTML saved is the audience section's six live slides. The prototype's CSS is 6.6 KB, plus 4.3 KB for the two restored pictures (`tools/drift.css`), before
 compression. The numbers in this section are the last run's `data/prototype-measure.json`, which
 also holds the storyboards' run; rerun the script and they regenerate together. In the build it goes in `landing.css`, a stylesheet, so it does not count against the
 HTML ceiling.
@@ -467,31 +479,32 @@ HTML ceiling.
 | Scene | Files |
 |---|---|
 | The first screen | `first-screen-<width>-<mode>.jpg` |
-| 1 · the hero, its four beats | `beats-<width>-<mode>.jpg`; the resting frame (the room) in `scene-1-*` |
-| 2 · Who's in the room?, with the moment lines | `scene-2-*` |
-| 3 · Tuesday, with the drift picture back | `scene-3-*` |
-| 4 · Wednesday, 10:20 PM, the venue demo | `scene-4-*` |
-| 5 · Thursday, 9:02 AM, the memo and the job picker | `scene-5-*` |
-| 6 · Three months on, the new sketch | `scene-6-*` |
-| 7 · The close | `scene-7-*` |
+| 1 · the hero, its three beats | `beats-<width>-<mode>.jpg`; the resting frame (writing) in `scene-1-*` |
+| 2 · Wednesday, 9:40 PM, four parts, the drift picture back | `scene-2-*` |
+| 3 · Wednesday, 10:20 PM, the venue demo at one screen | `scene-3-*` |
+| 4 · Thursday, 9:02 AM, the memo and one job | `scene-4-*` |
+| 5 · The close, with three finished decks for other rooms | `scene-5-*` |
 
-**What a static prototype cannot show.** Motion: the room beat and the scene 6 sketch are drawn as
-their resting frames, and PR 2 animates them on the hero's one timeline, with Pause and reduced
+**What a static prototype cannot show.** Motion: the room beat is drawn as a frozen frame, and PR 2
+animates it on the hero's one timeline, with Pause and reduced
 motion. A real phone, WebKit and Gecko: UNVERIFIED, as in the audit. The moment lines are this
 plan's placeholders, not readers' words.
 
 **Choices the prototype made that the plan left open.**
 
-- On a phone the hero reads: the line above the H1, the H1, the first two sentences of the lead,
-  the buttons, the sketch, then the assistant's two sentences and the small print. On a desktop the
-  assistant's sentences sit under the lead, before the buttons.
-- The hero rests on the room beat, so reduced motion shows their screen and your notes. The scene
-  line above the window reads "Thursday · 9:00 AM · the boardroom" at rest and "Wednesday night ·
-  board at 9:00 AM" during beats 1 to 3.
+- On a phone the hero reads: the line above the H1, the H1, the lead, the buttons, the sketch with
+  its three progress marks, then the small print. The assistant's line lives in the small print.
+- The hero rests on the writing beat, so reduced motion shows words becoming a slide. The scene
+  line reads "Wednesday night · board at 9:00 AM" on beats 1 and 2 and "Thursday · 9:00 AM · the
+  boardroom" on the room beat. The clock then runs forward: 9:40 PM, 10:20 PM, 9:02 AM, 9:40 AM.
 - Each scene's picture comes before its paragraph on a phone. On a desktop the paragraph sits
-  beside the picture, and a wide demo (the carousel, the venue demo, the job picker) runs full width
-  below.
-- The close's quiet row links the FAQ's three answers; the waitlist form sits under it.
+  beside the picture, and a wide demo (the venue demo, the job picker) runs full width below at one
+  example, with a link to the rest. The tab rows are hidden in the prototype; PR 2 decides whether
+  the demos lose them or keep them behind the link.
+- The venue demo's warning reads in plain words in the prototype ("Too full for a conference
+  screen: 5 tiles, room for 4." and "Fix: Split it into two slides"), edited after it hydrates. PR 2
+  makes that change in the component, with its test.
+- The FAQ row and the waitlist form sit at the top of the footer.
 
 **The copy deck.** The words as they now stand are the `COPY` object at the top of
 `tools/prototype.mjs`; where they differ from §6, the prototype is current. PR 2 builds from it.
@@ -553,3 +566,42 @@ are on the ❓ card on the PR.
 
 **Scores** (sales lead, "would a presenter start a deck tonight?"): today 5/10, the prototype 6/10,
 before the changes above.
+
+### 16.2 Rounds 2 and 3: the Apple and Nike lenses
+
+The owner asked how Apple and Nike design and advertising experts would score the page, then asked
+to raise the score to 9.5. Two personas read each round cold, with the same prompt every round and a
+fresh agent each time: one reasoning from Apple's published marketing practice, one from Nike's and
+Wieden+Kennedy's. Neither is a real Apple or Nike employee. Their reports: `data/review-panel.md`
+§6 to §8.
+
+| Overall, out of 10 | Today | Round 1 | Round 2 | Round 3 |
+|---|---:|---:|---:|---:|
+| Apple lens | 5 to 6 | 7.5 | 7.5 | 7 |
+| Nike lens | 4.5 | 7 | 7 | 7 |
+
+**What changed between rounds.** Round 2 took the changes both lenses agreed on: a close with one
+headline and one button, the principle 12 headline cut, the founder's sentence moved into the
+Wednesday scene, the FAQ row and the form moved to the footer, the audience section moved after the
+story, the scene 6 sketch cut, three hero beats instead of four, plain words in the venue demo.
+Round 3 took the next set: the hero rests on the writing beat under "Wednesday night", the three
+beat captions become progress marks, "A sketch of the Studio." goes, the founder's sentence leaves
+the page, the audience section becomes one line of three finished decks in the close, one example
+each in the venue and job demos, and the Wednesday headline "Four people wrote it. It reads as one
+deck." The owner picked round 3 and the forward clock (9:40 PM for the Wednesday scene).
+
+**What we learned.** A cold persona read of a static prototype settles near 7, whatever changes.
+Each fresh reader finds three new things, and by round 3 the lenses reversed their own earlier asks:
+the Apple lens asked for the writing frame at rest in round 2 and for the room frame in round 3, and
+the founder's sentence went into scene 3 and then off the page at its asking. More rounds would chase
+noise. What every round kept, across six reads: the H1, the night-to-morning timeline from the
+presenter's chair, "Find out tonight, not in the room.", the close "You know what to say. Now show
+them.", and the venue before and after. What is left needs the build, not the prototype: a real
+Studio frame instead of a sketch, the motion, and pictures large enough to read on a phone. The bar
+that decides is the five readers (§10), not these scores.
+
+**Open for the owner, from round 3.** The Nike lens hears scene 4's protected headline "People
+decide in seconds. Give them a slide, not a paragraph." as a lecture and offers "Slide two. They have
+it in seconds."; it also offers "Walk in ready." as the brand's short line. Neither is taken.
+
+**The agent budget.** Rounds 2 and 3 took four agents, two over this line's ten, on the owner's OK.

@@ -32,16 +32,14 @@ const oldCss = readFileSync(join(here, 'drift.css'), 'utf8');
 // ── The copy deck (plan §6), in one place so the review reads it here and in the note ──────────
 const COPY = {
 	h1: ['You tell the story.', 'The room gets it.'],
-	lead1: 'Write what you mean, as you would a memo. Lattice designs each slide as you write, to a boardroom standard.',
-	fine: 'Free and open source. No account, nothing to install. Export to PDF or PowerPoint. Your decks are yours.',
-	lead2: 'Want help? An AI assistant drafts and tightens. By default, nothing changes until you apply it.',
-	heroLine: 'Thursday · 9:00 AM · the boardroom',
-	heroCap: 'A sketch of the Studio. You write and the slide keeps up. In the room, their screen shows the slide and yours shows your notes.',
+	lead1: 'Write it like a memo. Lattice designs each slide as you go, to a boardroom standard.',
+	fine: 'Free and open source. Nothing to install. Exports to PowerPoint and PDF. The assistant helps only when you ask.',
+	heroLine: 'Wednesday night · board at 9:00 AM',
+	// [scene line, caption, frame time in the sketch's 12 s timeline]; the last beat is the room.
 	beats: [
-		['Wednesday night · board at 9:00 AM', 'You pick how to show it.'],
-		['Wednesday night · board at 9:00 AM', 'You write. The slide keeps up.'],
-		['Wednesday night · board at 9:00 AM', 'The assistant sharpens it. You approve.'],
-		['Thursday · 9:00 AM · the boardroom', 'Their screen shows the slide. Yours keeps your notes.'],
+		['Wednesday night · board at 9:00 AM', 'You write. The slide keeps up.', 7900],
+		['Wednesday night · board at 9:00 AM', 'The assistant sharpens it. You approve.', 10400],
+		['Thursday · 9:00 AM · the boardroom', 'You look up. They’re already with you.', 11700],
 	],
 	moments: {
 		'The board reads the decision, not the decoration.': 'The pack went out on Tuesday. They skimmed it before you stood up.',
@@ -52,34 +50,30 @@ const COPY = {
 		'The team sees the plan, the risk and the code on one page.': 'One review, and every team wants its detail on the slide.',
 	},
 	s3: {
-		line: 'Tuesday · everyone is sending slides',
-		moment: 'Four people wrote four parts. In a slide tool, someone stays late to make them match.',
-		beside:
-			'Set your colors and logo once, and every part comes out on brand. Share a link and edit together, up to four people at once. You choose meaning; the engine owns the pixels.',
+		line: 'Wednesday, 9:40 PM · four people, four parts',
+		head: 'Four people wrote it. It reads as one deck.',
+		moment: 'Finance, sales, product and operations each sent their part.',
+		beside: 'Set your colors and logo once, and every part comes out on brand. Share a link and write it together.',
 	},
 	s4: {
 		line: 'Wednesday, 10:20 PM · tomorrow’s room has a wall screen',
 		head: 'Find out tonight, not in the room.',
 		moment: 'The slide looked fine on your laptop. Pick the screen it will be shown on, and see what the back row sees.',
-		beside: 'Lattice checks every slide against that screen, and names the problem and the fix. The Studio also grades how the whole deck reads.',
+		beside: 'Lattice checks every slide against that screen, and shows you the fix.',
 	},
 	s5: {
 		line: 'Thursday, 9:02 AM · they look up at slide two',
 		beside: 'Lattice has a layout for each job a slide does. Pick the job, and it draws your list in the layout built for it.',
 	},
-	s6: {
-		line: 'Three months on · the board meets again',
-		head: 'Next quarter, you change the numbers.',
-		moment: 'The deck comes back, as board decks do. The design is already done.',
-		beside: 'Ask the assistant to change every “Q3” to “Q4”, one row for each slide. By default, each change waits until you apply it.',
-		cap: 'A sketch of the Studio’s chat: one row for each slide it will change.',
-	},
 	s7: {
-		line: 'Any day · any room',
-		head: 'You don’t have to be presenting to the board to present like you are.',
-		body: 'An analyst’s first proposal can carry the same finish as the partner’s board deck. Then the argument does the talking.',
-		quote: 'I built Lattice because I can’t stand what the slide tools we all use do to the people who use them.',
-		who: 'Sharmarke Aden, who builds Lattice',
+		line: 'Thursday, 9:40 AM · the last slide',
+		body: 'You look up. They’re already with you.',
+		rooms: 'Pitching clients, teaching, raising money? See a finished deck:',
+		decks: [
+			['/examples/sales-deck.pdf', 'a sales deck'],
+			['/examples/lecture.pdf', 'a lecture'],
+			['/examples/impact-annual-report.pdf', 'an impact report'],
+		],
 		ask: 'You know what to say. Now show them.',
 	},
 };
@@ -98,15 +92,16 @@ const PROTO_CSS = `
 @media (min-width:1024px){
  .st-scene{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"line line" "head head" "body pic" "demo demo"}
  .st-scene.st-wide{grid-template-columns:minmax(0,1fr);grid-template-areas:"line" "head" "body" "pic"}
- .st-hero{grid-template-rows:auto auto auto auto}
- .st-hero>.st-copy{grid-row:1}.st-hero>.st-help{grid-column:1;grid-row:2}.st-hero>.st-acts{grid-row:3!important}
- .st-hero>.st-fine{grid-column:1;grid-row:4}.st-hero>.st-walk{grid-row:1 / span 4!important}
+ .st-hero{grid-template-rows:auto auto auto}
+ .st-hero>.st-copy{grid-row:1}.st-hero>.st-acts{grid-row:2!important}
+ .st-hero>.st-fine{grid-column:1;grid-row:3}.st-hero>.st-walk{grid-row:1 / span 3!important}
 }
-.st-help{margin:0;max-width:46ch;font-size:clamp(17px,1.5vw,20px);color:var(--text-body)}
 .st-fine{margin:0;font-size:13px;color:var(--text-muted)}
-.st-close .st-ask{margin:40px 0 18px}
-.st-close blockquote{margin:22px 0 0;padding-left:14px;border-left:3px solid var(--accent);font-size:16px;line-height:1.55;color:var(--text-body)}
-.st-close blockquote p{margin:0}.st-close cite{display:block;margin-top:6px;font-style:normal;color:var(--text-muted);font-size:14px}
+.st-closebox{display:grid;justify-items:center;gap:18px;max-width:62ch;margin-inline:auto;text-align:center}.st-closebox>*{margin:0}
+.st-footdoors{padding-block:8px 24px}
+.wt-cap>span{display:grid;flex:1;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.st-mark{font-size:12.5px;line-height:1.35;color:var(--text-muted);padding-top:6px;border-top:2px solid var(--border)}.st-mark.on{color:var(--text-heading);border-top-color:var(--accent)}
+.st-rooms{font-size:14px;color:var(--text-muted)}.st-rooms a,.st-more{color:var(--accent);font-weight:600}.st-more{grid-column:1 / -1;font-size:15px}
+.st-footdoors .st-quiet{margin-top:0}
 .st-close cite a,.st-quiet a{color:var(--accent);font-weight:600}
 .st-quiet{display:flex;flex-wrap:wrap;gap:8px 20px;margin:28px 0 0;padding:16px 0 0;border-top:1px solid var(--border);font-size:14px;color:var(--text-muted)}
 .st-acts2{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
@@ -170,18 +165,17 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 	walkBox.classList.add('st-walk');
 	$('h1', copyBox).innerHTML = COPY.h1.map((s) => `<span class="block">${s}</span>`).join(' ');
 	$('h1', copyBox).nextElementSibling.textContent = COPY.lead1;
-	const help = el('p', 'st-help', COPY.lead2);
 	const fine = $('p', actsBox);
 	fine.classList.add('st-fine');
 	fine.textContent = COPY.fine;
-	grid.append(help, fine);
+	grid.append(fine);
 	const second = actsBox.querySelectorAll('a')[1];
 	second.setAttribute('href', '/examples/board-update.pdf');
 	second.firstChild.textContent = 'See a finished deck';
 	const wt = $('figure.wt', walkBox);
 	$('.wt-steps', wt).remove();
 	wt.insertBefore(el('p', 'st-line', COPY.heroLine), $('.wt-win', wt));
-	$('.wt-cap span', wt).textContent = COPY.heroCap;
+	$('.wt-cap span', wt).innerHTML = COPY.beats.map((b, i) => `<span class="st-mark${i === 0 ? ' on' : ''}">${b[1]}</span>`).join('');
 	// The room beat, drawn as the resting frame (plan §6, beat 4).
 	const win = $('.wt-win', wt);
 	const room = el('div', 'st-room-beat');
@@ -203,14 +197,19 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 	{
 		const wrap = $('.wrap', brand);
 		const head = $('h2', wrap);
+		head.textContent = COPY.s3.head;
 		const carouselIntro = wrap.children[1];
 		const carousel = wrap.lastElementChild;
 		const scene = el('div', 'st-scene lx-ui');
-		const body = el('div', 'st-body', `<p>${COPY.s3.moment}</p><p class="st-beside">${besideHtml(COPY.s3.beside, true)}</p>`);
-		const demo = el('div', 'st-demo');
-		demo.append(carouselIntro, carousel);
-		carouselIntro.style.marginTop = '8px';
-		scene.append(el('p', 'st-line', COPY.s3.line), head, el('div', 'st-pic', pictures.drift), body, demo);
+		const body = el(
+			'div',
+			'st-body',
+			`<p>${COPY.s3.moment}</p><p class="st-beside">${besideHtml(COPY.s3.beside, true)}</p>`,
+		);
+		// The swatch row leaves (round 2): the drift picture is the scene's one before and after.
+		carouselIntro.remove();
+		carousel.remove();
+		scene.append(el('p', 'st-line', COPY.s3.line), head, el('div', 'st-pic', pictures.drift), body);
 		wrap.replaceChildren(scene);
 	}
 
@@ -246,27 +245,6 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		wrap.replaceChildren(scene);
 	}
 
-	// Scene 6 · three months on: a new small sketch
-	const s6 = el('section', 'border-t border-border py-[clamp(48px,6vw,88px)]');
-	s6.id = 'st-6';
-	{
-		const minis = [1, 2, 3, 4, 5, 6]
-			.map((n) => {
-				const on = [1, 4, 6].includes(n);
-				const motif = n === 4 ? '<q><i style="height:55%"></i><i style="height:80%"></i><i style="height:100%"></i></q>' : '<i style="width:80%"></i><i style="width:55%"></i>';
-				return `<span class="st-mini${on ? ' on' : ''}"><b></b>${motif}</span>`;
-			})
-			.join('');
-		const sketch =
-			'<figure class="wt lx-ui m-0 st-q4"><div class="wt-win" aria-hidden="true"><div class="wt-bar"><i class="wt-logo"></i><b>Q4 board update</b><span class="wt-tab">Write</span><span class="wt-present">Present</span></div>' +
-			`<div class="st-q4b"><div class="st-strip">${minis}</div><div class="st-chat"><b>Chat</b><p class="st-ask2" style="margin:0">Change every Q3 to Q4.</p>` +
-			'<div class="st-rows"><span>Slide 1 · title <code>Q3 → Q4</code></span><span>Slide 4 · chart <code>Q3 → Q4</code></span><span>Slide 6 · next steps <code>Q3 → Q4</code></span><b>Apply all</b></div></div></div></div>' +
-			`<figcaption class="wt-cap"><span>${COPY.s6.cap}</span></figcaption></figure>`;
-		s6.innerHTML =
-			`<div class="wrap"><div class="st-scene lx-ui"><p class="st-line">${COPY.s6.line}</p><h2 class="${h2class}">${COPY.s6.head}</h2>` +
-			`<div class="st-pic">${sketch}</div><div class="st-body"><p>${COPY.s6.moment}</p><p class="st-beside">${besideHtml(COPY.s6.beside)}</p></div></div></div>`;
-	}
-
 	// Scene 7 · the close; the waitlist form moves into its quiet row
 	const s7 = el('section', 'border-t border-border py-[clamp(48px,6vw,88px)] st-close');
 	s7.id = 'st-7';
@@ -274,26 +252,37 @@ function transform({ COPY, PROTO_CSS, oldCss, TW_SHIM, pictures, withCss }) {
 		const start = $('a', actsBox).cloneNode(true);
 		const form = $('form', nextSteps);
 		s7.innerHTML =
-			`<div class="wrap"><div class="lx-ui" style="max-width:62ch"><p class="st-line">${COPY.s7.line}</p><h2 class="${h2class}">${COPY.s7.head}</h2>` +
-			`<p class="m-0 text-[17px] text-foreground" style="line-height:1.6">${COPY.s7.body}</p>` +
-			`<blockquote><p>“${COPY.s7.quote}”</p><cite>${COPY.s7.who} · <a href="/story/">Read the story</a></cite></blockquote>` +
-			`<h2 class="${h2class} st-ask">${COPY.s7.ask.split('. ').map((t, i, a) => `<span class="block">${t}${i < a.length - 1 ? '.' : ''}</span>`).join(' ')}</h2><div class="st-acts2"></div>` +
-			`<p class="st-fine" style="margin-top:14px">${COPY.fine}</p>` +
-			'<p class="st-quiet"><span>Before you start:</span><a href="/faq/#where-are-my-decks-kept">Where your decks are kept</a><a href="/faq/#can-i-bring-in-a-powerpoint-or-a-pdf">PowerPoint</a><a href="/faq/#what-does-the-ai-do-and-what-cant-it-do">What the assistant can touch</a></p>' +
-			'<div class="st-wait"></div></div></div>';
-		$('.st-acts2', s7).append(start, el('a', 'st-link', 'See a finished deck'));
-		$('.st-link', s7).setAttribute('href', '/examples/board-update.pdf');
-		if (form) $('.st-wait', s7).append(form);
+			`<div class="wrap"><div class="lx-ui st-closebox"><p class="st-line">${COPY.s7.line}</p>` +
+			`<h2 class="${h2class}">${COPY.s7.ask.split('. ').map((t, i, a) => `<span class="block">${t}${i < a.length - 1 ? '.' : ''}</span>`).join(' ')}</h2>` +
+			`<p class="m-0 text-[17px] text-foreground" style="line-height:1.6">${COPY.s7.body}</p><div class="st-acts2"></div>` +
+			`<p class="st-fine">${COPY.fine}</p>` +
+			`<p class="st-rooms">${COPY.s7.rooms} ${COPY.s7.decks.map(([h, t]) => `<a href="${h}">${t}</a>`).join(', ')}.</p></div></div>`;
+		$('.st-acts2', s7).append(start);
+		// The FAQ doors and the Laticent form move to the footer (round 2): one headline, one button.
+		const foot = $('footer');
+		const strip = el(
+			'div',
+			'wrap st-footdoors',
+			'<p class="st-quiet"><span>Before you start:</span><a href="/faq/#where-are-my-decks-kept">Where your decks are kept</a><a href="/faq/#can-i-bring-in-a-powerpoint-or-a-pdf">PowerPoint</a><a href="/faq/#what-does-the-ai-do-and-what-cant-it-do">What the assistant can touch</a></p>',
+		);
+		if (form) strip.append(form);
+		if (foot) foot.prepend(strip);
 	}
 
-	// Order: hero, rooms, Tuesday, Wednesday, Thursday, three months, close. Two sections leave.
+	// Order (round 3): hero, Wednesday afternoon, Wednesday night, Thursday, the close. Three sections
+	// leave; the audience choice becomes one line of finished decks in the close.
 	studio.remove();
 	nextSteps.remove();
-	sayMore.before(quality);
-	sayMore.after(s6);
-	s6.after(s7);
+	rooms.remove();
+	hero.after(brand);
+	brand.after(quality);
+	quality.after(sayMore);
+	sayMore.after(s7);
+	const order = [brand, quality, sayMore, s7];
+	[hero, ...order].forEach((s, i) => {
+		s.id = `st-${i + 1}`;
+	});
 	// Alternate the section grounds as the page does today: muted, plain, muted…
-	const order = [rooms, brand, quality, sayMore, s6, s7];
 	order.forEach((s, i) => {
 		s.classList.toggle('bg-muted', i % 2 === 0);
 		s.classList.toggle('border-y', i % 2 === 0);
@@ -309,12 +298,13 @@ function showBeat({ beat, COPY }) {
 	wt.classList.remove('wt-hold');
 	const room = wt.querySelector('.st-room-beat');
 	const body = wt.querySelector('.wt-body');
-	wt.querySelector('.st-line').textContent = COPY.beats[beat][0];
+	const [line, , at] = COPY.beats[beat];
+	wt.querySelector('.st-line').textContent = line;
 	for (const a of wt.getAnimations({ subtree: true })) {
 		a.pause();
-		a.currentTime = [2100, 7900, 10400, 11700][beat];
+		a.currentTime = at;
 	}
-	const on = beat === 3;
+	const on = beat === COPY.beats.length - 1;
 	wt.querySelector('.wt-ed').style.display = on ? 'none' : '';
 	wt.querySelector('.wt-ptr').style.visibility = on ? 'hidden' : '';
 	wt.querySelector('.wt-new').style.visibility = on ? 'hidden' : '';
@@ -329,8 +319,39 @@ function showBeat({ beat, COPY }) {
 		wt.querySelector('.wt-slide').append(tag);
 	}
 	tag.hidden = !on;
+	for (const [i, m] of wt.querySelectorAll('.st-mark').entries()) m.classList.toggle('on', i === beat);
 	if (on) body.append(...room.children);
 	else room.append(...body.querySelectorAll('.st-you,.st-them'));
+}
+
+// Scene 3's venue demo in plain words (round 2). The demo is an island, so this runs after it
+// hydrates; PR 2 makes the same change in the component.
+function plainVenue() {
+	const box = document.querySelector('#st-3');
+	for (const c of box.querySelectorAll('code')) if (/capacity-scale/.test(c.textContent)) c.remove();
+	const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+	const swaps = [
+		[/At conference size 'stats' fits about 4 items of up to 8 words; this slide has 5, so some may be cut off\./, 'Too full for a conference screen: 5 tiles, room for 4.'],
+		[/Cut to 4 items, split the slide, or set\s*/, 'Split it into two slides'],
+		[/On a 16:9 deck, Lattice never splits a slide for you\./, ''],
+	];
+	const nodes = [];
+	while (walker.nextNode()) nodes.push(walker.currentNode);
+	for (const n of nodes) for (const [re, to] of swaps) if (re.test(n.textContent)) n.textContent = n.textContent.replace(re, to);
+	for (const c of box.querySelectorAll('code')) if (/venue:/.test(c.textContent)) c.remove();
+	// One example each (round 3): the tab rows leave; a link opens the rest.
+	const more = (sec, text, href) => {
+		const s = document.querySelector(sec);
+		for (const t of s.querySelectorAll('[role=tablist]')) t.style.display = 'none';
+		for (const q of s.querySelectorAll('p')) if (/Choose a job|Choose the screen|Pick a screen/.test(q.textContent)) q.style.display = 'none';
+		const a = document.createElement('a');
+		a.className = 'st-more';
+		a.href = href;
+		a.textContent = text;
+		s.querySelector('.st-scene').append(a);
+	};
+	more('#st-3', 'Try a laptop, a TV or an auditorium →', '/studio/?new=1');
+	more('#st-4', 'See every layout →', '/components/');
 }
 
 function measureWords() {
@@ -451,10 +472,11 @@ for (const [w, h] of [
 		await page.evaluate(() => document.fonts.ready);
 		await page.evaluate(transform, { ...payload, withCss: true });
 		await hydrate(page);
+		await page.evaluate(plainVenue);
 		// The sticky header would sit over every element capture; the page itself is unchanged.
 		await page.addStyleTag({ content: 'body>header,.site-header{position:static!important}' });
 		const tag = `${w}-${mode}`;
-		for (const beat of [0, 1, 2, 3]) {
+		for (const beat of COPY.beats.keys()) {
 			await page.evaluate(showBeat, { beat, COPY });
 			await sleep(300);
 			{
@@ -465,13 +487,16 @@ for (const [w, h] of [
 		}
 		await page.evaluate(() => scrollTo(0, 0));
 		await sleep(400);
+		await page.evaluate(showBeat, { beat: 0, COPY });
 		if (mode === 'light') result[`first${w}`] = await page.evaluate(measureWords);
 		await page.screenshot({ path: join(OUT, `first-screen-${tag}.png`) });
 		shots.push(`first-screen-${tag}.png`);
-		for (let i = 1; i <= 7; i++) {
+		for (let i = 1; i <= 5; i++) {
 			const f = `scene-${i}-${tag}.png`;
 			await page.locator(`#st-${i}`).scrollIntoViewIfNeeded();
 			await sleep(i === 1 ? 200 : 1200);
+			// The sketch restarts when it scrolls into view: hold it on its resting frame again.
+			if (i === 1) await page.evaluate(showBeat, { beat: 0, COPY });
 			await page.locator(`#st-${i}`).screenshot({ path: join(OUT, f) });
 			shots.push(f);
 		}
