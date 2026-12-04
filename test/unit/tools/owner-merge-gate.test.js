@@ -20,6 +20,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { scratchRepo } = require('../../helpers/scratch-git.js');
 
 const REPO = path.join(__dirname, '..', '..', '..');
 const HOOK = path.join(REPO, '.claude', 'hooks', 'owner-merge-gate.mjs');
@@ -226,15 +227,13 @@ describe('owner-merge-gate as the harness runs it', () => {
 
   test('runs the gate as it is on origin/main, fails closed when it cannot, and leaves other Bash calls alone (design v4 phase 1)', () => {
     const { mcp, bash } = entries();
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-wire-'));
-    const git = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' });
+    const { dir, git } = scratchRepo('gate-wire-');
     const commitAsMain = (msg) => {
       git('add', '-A');
-      git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', msg, '--allow-empty');
+      git('commit', '-qm', msg, '--allow-empty');
       git('update-ref', 'refs/remotes/origin/main', 'HEAD');
     };
     try {
-      git('init', '-q');
       fs.mkdirSync(path.join(dir, '.claude', 'hooks'), { recursive: true });
       const gateFile = path.join(dir, '.claude', 'hooks', 'owner-merge-gate.mjs');
       fs.copyFileSync(HOOK, gateFile);
