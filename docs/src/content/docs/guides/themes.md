@@ -22,9 +22,9 @@ theme: cuoio    # warm leather (default)
 
 Two palettes are the canonical pair:
 
+- **`cuoio`** — warm leather. The default.
 - **`indaco`** — cool indigo. Pale-cool surfaces, saturated brand navy
-  borders, dark slate ink. The default.
-- **`cuoio`** — warm leather. The warm counterpart.
+  borders, dark slate ink. The cool counterpart.
 
 Beyond those, Lattice ships a full set — fourteen palettes in all,
 counting the canonical pair — `ardesia`, `atelier`, `brina`,
