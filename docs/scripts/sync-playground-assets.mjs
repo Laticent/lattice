@@ -253,7 +253,7 @@ if (bundledLatticeCss) {
 // `url(fonts/…)` resolves against the co-located fonts/. Sourced from the plugin's OWN vendored copy (its
 // manifest's `vendor`, sha256-pinned), the one the engine renders with, so the site and the CLI cannot drift.
 const vendorPath = (name, key) => createRequire(import.meta.url)(join(repoRoot, 'lib', 'core', 'payload-path.js')).vendorPath(name, key, repoRoot);
-const { STUDIO_ASSETS } = await import(pathToFileURL(join(repoRoot, 'lib', 'plugins', 'studio.generated.mjs')).href);
+const { STUDIO_ASSETS } = await import(pathToFileURL(join(repoRoot, 'lib', 'plugins', 'assets.generated.mjs')).href);
 for (const pluginAsset of STUDIO_ASSETS) {
   const manifest = JSON.parse(readFileSync(join(repoRoot, 'lib', 'plugins', pluginAsset.plugin, `${pluginAsset.plugin}.manifest.json`), 'utf8'));
   for (const key of manifest.assets.styles) assets.push([manifest.vendor[key].file.replace(/^vendor\//, ''), vendorPath(pluginAsset.plugin, key)]);

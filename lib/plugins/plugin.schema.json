@@ -469,7 +469,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["when"],
-      "description": "IN-TREE ONLY (spec/LPM.md §12, 0.15-draft). The plugin's `vendor` files a DOCUMENT needs beside its markup: stylesheets a page links and fonts those sheets name. It adds no file list: each value NAMES A KEY of this manifest's `vendor` block, whose sha256 pin stays the integrity check. The build stages each beside the runtime at its vendor path less `vendor/` and projects it into lib/plugins/studio.generated.mjs; every browser surface reaches it through lib/plugins/plugin-assets.mjs, so no page threads a plugin's URL by hand.",
+      "description": "IN-TREE ONLY (spec/LPM.md §12, 0.15-draft). The plugin's `vendor` files a DOCUMENT needs beside its markup: stylesheets a page links and fonts those sheets name. It adds no file list: each value NAMES A KEY of this manifest's `vendor` block, whose sha256 pin stays the integrity check. The build stages each beside the runtime at its vendor path less `vendor/` and projects it into lib/plugins/assets.generated.mjs; every browser surface reaches it through lib/plugins/plugin-assets.mjs, so no page threads a plugin's URL by hand.",
       "properties": {
         "styles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "`vendor` keys of stylesheets (one file each) a document links when it holds this plugin's output."},
         "fonts": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The `vendor` key of a font DIRECTORY the stylesheets name by relative url (`url(fonts/…)`); a self-contained export inlines from there."},

@@ -58,7 +58,7 @@ describe('the Studio table', () => {
   });
 
   test('projects each asset at its vendor path less `vendor/`, the address the site serves', async () => {
-    const { STUDIO_ASSETS } = await import('../../../lib/plugins/studio.generated.mjs');
+    const { STUDIO_ASSETS } = await import('../../../lib/plugins/assets.generated.mjs');
     assert.deepEqual(STUDIO_ASSETS.map((a) => ({ ...a, styles: [...a.styles], marks: [...a.marks] })), [{ plugin: 'math', styles: ['katex/katex.min.css'], fonts: 'katex/fonts/', when: 'used', marks: ['katex'] }]);
   });
 

@@ -434,7 +434,10 @@ As designed in §3.2, with these as-built details:
    need)`, where `need` is the markup or the plugin names a deck uses), as `drawn-library.mjs` does for Mermaid's
    library. The staged path is the vendor path less `vendor/` (`katex/katex.min.css`), the address the site has
    always served, so no surface's URL changed. The plan's `pluginAssets(uses)` takes the runtime URL too, because
-   the address is beside the runtime.
+   the address is beside the runtime. Its data is its own module, `assets.generated.mjs`, not part of
+   `studio.generated.mjs`: the preview builders import it eagerly, and sharing the Studio table carried every fence's
+   words into the Studio's, the Playground's and the home page's startup JavaScript (CI's route budget measured +802 B
+   gzip each), the same reason `drawn-library.generated.mjs` stands apart.
 3. **What went.** `katexUrl`, the stylesheet's URL, is gone from every page, island, bridge, frame builder and test.
    The preview, the Stage, the single-slide frame, the Read pane and the Share export read the reader. The CSP's
    `katexUrl` option became `assetUrls` (a list); the CLI never passed it, so its policy is unchanged. The name

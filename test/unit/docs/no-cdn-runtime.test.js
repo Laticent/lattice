@@ -283,7 +283,7 @@ test('the relative paths the hosts request are the ones sync-playground-assets s
 		/STUDIO_ASSETS[\s\S]{0,500}\.file\.replace\(\/\^vendor\\\/\/, ''\)/,
 		'sync-playground-assets.mjs must stage every plugin asset from STUDIO_ASSETS at its vendor path less `vendor/` — the hosts request exactly that path and no CDN backs it up',
 	);
-	const { STUDIO_ASSETS } = await import(path.join(REPO, 'lib', 'plugins', 'studio.generated.mjs'));
+	const { STUDIO_ASSETS } = await import(path.join(REPO, 'lib', 'plugins', 'assets.generated.mjs'));
 	assert.ok(STUDIO_ASSETS.some((a) => a.styles.includes('katex/katex.min.css')), "the math plugin's `assets` must still stage katex/katex.min.css");
 
 	// Mermaid is the Mermaid plugin's PAYLOAD, staged beside the runtime by its file name from

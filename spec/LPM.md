@@ -666,7 +666,7 @@ highlight.js language or alias, and at most 64 characters.
   keys (one `.css` each; a font directory), whose sha256 pins stay the integrity check; `when` takes `payload`'s `used`;
   `marks` are the output classes that say a document holds the plugin (until the host's inline marker, #3666 S6). The
   build stages each beside the runtime at its vendor path less `vendor/` and projects it into
-  `lib/plugins/studio.generated.mjs`; every browser surface reads it through `lib/plugins/plugin-assets.mjs`, so no page
+  `lib/plugins/assets.generated.mjs`; every browser surface reads it through `lib/plugins/plugin-assets.mjs`, so no page
   threads a plugin's stylesheet URL (the math plugin's `katexUrl` is gone). In-tree only: the zip door refuses it with
   `payload` and `vendor`. Additive: no api 1 plugin changes
   (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.2, §8.5).
