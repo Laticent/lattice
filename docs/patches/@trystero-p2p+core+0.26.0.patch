@@ -1,0 +1,20 @@
+diff --git a/node_modules/@trystero-p2p/core/dist/signal-handler.mjs b/node_modules/@trystero-p2p/core/dist/signal-handler.mjs
+index 9b51f90..6fdfa0d 100644
+--- a/node_modules/@trystero-p2p/core/dist/signal-handler.mjs
++++ b/node_modules/@trystero-p2p/core/dist/signal-handler.mjs
+@@ -218,7 +218,14 @@ const handleAnnouncement = async (ctx, relayId, peerId, signalPeer, retryAttempt
+ 		return;
+ 	}
+ 	if (state.offerRelays[relayId] !== offerRelayPlaceholder) return;
+-	const [peerTopic, offerInfo] = await all([sha1(topicPath(ctx.rootTopicPlaintext, peerId)), ensureOffer(ctx, state, peerId)]);
++	let peerTopic;
++	let offerInfo;
++	try {
++		[peerTopic, offerInfo] = await all([sha1(topicPath(ctx.rootTopicPlaintext, peerId)), ensureOffer(ctx, state, peerId)]);
++	} catch (err) {
++		clearOfferRelayIfPlaceholder(state, relayId);
++		throw err;
++	}
+ 	if (!offerInfo) {
+ 		clearOfferRelayIfPlaceholder(state, relayId);
+ 		return;

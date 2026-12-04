@@ -8,6 +8,7 @@ When the bumped package already contains the fix, delete the patch file.
 | Patch | What it fixes | Drop it when |
 |---|---|---|
 | `sonner+2.0.7.patch` | The `visibilitychange` listener is removed from `window` instead of `document`, so it leaks. | sonner ships the same fix. |
+| `@trystero-p2p+core+0.26.0.patch` | A live session's offer that fails leaves its relay marked "offer pending" for good (`handleAnnouncement` in `signal-handler.mjs`), so the peer's later announcements on that relay are ignored. When all five relays meet the failure, the guest never reaches the host ("Nobody answered"; nightly 47274639830). The patch clears the mark on a failed offer, as 0.27.0 does. Covered by `filo-live.spec.ts` "a guest whose first offers fail still joins". | Tavola moves to Trystero 0.27, which has the fix (held in #3787 for its API and wire changes). Only the docs install is patched: the Studio bundle is built from it. |
 
 **Retired:** `playwright-core+1.56.1.patch` (2026-11-20). It guarded `FrameManager.frameCommittedNewDocumentNavigation`
 against a frame Firefox 142 reported after Playwright had dropped it. Playwright 1.65.1 still lacks the guard in source,

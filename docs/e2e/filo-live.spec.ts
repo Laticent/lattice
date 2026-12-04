@@ -168,8 +168,28 @@ function iceReport(page: Page): Promise<string> {
 		.catch((e) => `unreadable (${(e as Error).message})`);
 }
 
-/** Two browsers in one live session: the host starts it with DECK, the guest knocks, the host admits. */
-async function liveSession(browser: Browser, info: TestInfo): Promise<Pair> {
+/** An init script: the page's first `n` offers fail to be set, as a loaded machine can make them (nightly 47274639830,
+ *  where the guest's offer failed twice and the session never connected). `window.__offersFailed` counts them. */
+function failFirstOffers(n: number) {
+	const proto = window.RTCPeerConnection?.prototype;
+	if (!proto) return;
+	const set = proto.setLocalDescription as (this: RTCPeerConnection, d?: RTCLocalSessionDescriptionInit) => Promise<void>;
+	const w = window as unknown as { __offersFailed: number };
+	w.__offersFailed = 0;
+	proto.setLocalDescription = function (this: RTCPeerConnection, d?: RTCLocalSessionDescriptionInit) {
+		// An implicit description in the stable state is an offer; an answer is set from have-remote-offer.
+		if (w.__offersFailed < n && this.signalingState === 'stable' && (!d || d.type === 'offer')) {
+			w.__offersFailed++;
+			return Promise.reject(new DOMException('the offer could not be set (injected)', 'OperationError'));
+		}
+		return set.call(this, d);
+	} as typeof proto.setLocalDescription;
+}
+
+/** Two browsers in one live session: the host starts it with DECK, the guest knocks, the host admits.
+ *  `offerFailures` makes each page's first offers fail (`failFirstOffers`): which side offers depends on the two
+ *  peers' random ids, so both sides carry it. */
+async function liveSession(browser: Browser, info: TestInfo, fault: { offerFailures?: number } = {}): Promise<Pair> {
 	const relay = localRelay();
 	// The project's own box: WebKit runs at the tablet box its project exists for.
 	// WebKit, like Firefox, hides a page's addresses behind mDNS names unless it is capturing, and from Playwright 1.65.1
@@ -188,6 +208,7 @@ async function liveSession(browser: Browser, info: TestInfo): Promise<Pair> {
 	await relay.attach(gctx);
 	// Keep every peer connection the pages make, so a failed connection can say why (below).
 	for (const c of [hctx, gctx]) await c.addInitScript(keepPeerConnections);
+	if (fault.offerFailures) for (const c of [hctx, gctx]) await c.addInitScript(failFirstOffers, fault.offerFailures);
 	if (webkit || browser.browserType().name() === 'firefox') for (const c of [hctx, gctx]) await c.addInitScript(captureFakeMic);
 	const host = await hctx.newPage();
 	const guest = await gctx.newPage();
@@ -245,6 +266,22 @@ async function bothHold(pair: Pair, want: (s: string) => boolean, message: strin
 	await expect.poll(async () => want(await sourceOf(pair.host)), { message: `host: ${message}`, timeout: 20_000 }).toBe(true);
 	await expect.poll(async () => want(await sourceOf(pair.guest)), { message: `guest: ${message}`, timeout: 20_000 }).toBe(true);
 }
+
+// A guest whose first offer fails must still reach the host. Trystero 0.26.0 left a relay marked "offer pending" when the
+// offer failed, so every later announcement from the host was ignored and the guest sat on "Nobody answered" for good
+// (nightly 47274639830: two failed offers, then 58 s of nothing). docs/patches/@trystero-p2p+core+0.26.0.patch clears
+// the mark, as 0.27.0 does; the host's next announcement then brings a fresh offer.
+const OFFER_FAILURES = 10;
+test.describe('joining a live session', () => {
+	test.describe.configure({ timeout: 180_000 });
+	test("a guest whose first offers fail still joins, on the host's next announcement", async ({ browser }, info) => {
+		// Ten: each of Trystero's five relays (`defaultRedundancy`) meets a failed offer and its one retry, so on 0.26.0
+		// unpatched every relay is left marked and nothing is left to recover through, as on the nightly (five errors).
+		const pair = await liveSession(browser, info, { offerFailures: OFFER_FAILURES });
+		const failed = (p: Page) => p.evaluate(() => (window as unknown as { __offersFailed: number }).__offersFailed);
+		expect(Math.max(await failed(pair.host), await failed(pair.guest)), 'witness: the offering side used up every failure, then connected').toBe(OFFER_FAILURES);
+	});
+});
 
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live session ${tag}`, () => {
 	// Two Studios boot and a session connects before the first step: more than the 60 s default.
