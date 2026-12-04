@@ -797,3 +797,15 @@ test('the fence: a pre-merge card that edits a fenced path is refused until it n
   card.fence = { base: 'origin/main', paths: [] };
   assert.match(renderCard(card).errors.join('\n'), /fence_ask: this branch edits nothing fenced/);
 });
+
+test('a brief must carry goal and waits_on, "none" allowed: the oracle reads them from every living comment', () => {
+  const brief = load('continuation');
+  assert.equal(renderCard(brief).ok, true);
+  assert.equal(renderCard({ ...brief, context: { ...brief.context, waits_on: 'none' } }).ok, true);
+  for (const key of ['goal', 'waits_on']) {
+    const { [key]: _drop, ...context } = brief.context;
+    const r = renderCard({ ...brief, context });
+    assert.equal(r.ok, false, key);
+    assert.match(r.errors.join('\n'), new RegExp(key), key);
+  }
+});

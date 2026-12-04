@@ -176,7 +176,8 @@ export function analyze(prs) {
   const clean = prs.map((p) => ({ ...p, files: cleanFiles(p.files) }));
   const pairs = overlapPairs(clean);
   return {
-    prs: clean.map(({ number, title, draft, sha, changes }) => ({ number, title, draft, sha, changes })),
+    // `files` lets the oracle (tools/oracle-core.mjs) see each PR's own files, not only the shared ones.
+    prs: clean.map(({ number, title, draft, sha, changes, files }) => ({ number, title, draft, sha, changes, files })),
     pairs,
     atRisk: pairs.filter((p) => p.files.length > AT_RISK_SHARED).map(({ a, b, files }) => ({ a, b, shared: files.length })),
     hot: hotFiles(clean),

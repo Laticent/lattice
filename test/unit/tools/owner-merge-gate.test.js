@@ -142,8 +142,9 @@ describe('owner-merge-gate decide()', () => {
     assert.equal(decide([mention, human('all')], 3359).allow, false, 'a marker inside a sentence is not a digest');
     const held = assistant('🚦 Merge digest\n#3360 — head abc1234 — green — HIGH\n#3359 HOLD — red, not asking');
     assert.equal(decide([held, human('all')], 3359).allow, false, 'not a digest row');
-    // Text after the rows (here a held line) is something else the session said: "all" no longer counts (checker A2).
-    assert.match(decide([held, human('all')], 3360).reason, /text follows it/);
+    // "#3359 HOLD — red" is not a row (no head), so it is a warning note in the digest's own message,
+    // and any warning note holds every PR (red-team, #3727): "all" refuses #3360 too.
+    assert.equal(decide([held, human('all')], 3360).allow, false);
   });
 
   test('a relayed message, a subagent report or a tool result never authorizes', () => {
@@ -298,17 +299,69 @@ describe('owner-merge-gate as the harness runs it', () => {
 describe('owner-merge-gate: "all" across text, and the owner\'s answer to a question (2026-11-27)', () => {
   const DIGEST = assistant('🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH\n#3360 — head abc1234 — green — HIGH');
 
-  test('"all" answers only the digest the session said right before it, fenced or not (design v4 phase 1)', () => {
+  test('"all" answers the newest digest, fenced or not, never one older than a newer digest or past a question (#3727 P4)', () => {
     const late = assistant('Here it is:\n```\n🚦 Merge digest\n#3359 — head abc1234 — green — HIGH\n```');
     assert.equal(decide([late, human('all')], 3359).allow, true, 'marker after text, inside a fence');
     // A tool call or a relayed note between them is not something the session said to the owner.
     const quiet = [DIGEST, { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name: 'Bash', input: {} }] } }, notice('a desk note'), human('all')];
     assert.equal(decide(quiet, 3359).allow, true, 'only a tool call and a notice between');
     const chatter = [DIGEST, assistant('CI is still green.'), notice('a desk note'), assistant('Which preset do you want?'), human('all')];
-    assert.match(decide(chatter, 3359).reason, /counts only as the answer to a merge digest the session posted right before it/, 'an "all" sent after another question');
+    assert.match(decide(chatter, 3359).reason, /may answer the question the session asked after the merge digest/, 'an "all" sent after another question');
     const newer = assistant('🚦 Merge digest\n#3360 — head def5678 — green — VERY HIGH');
     assert.match(decide([DIGEST, newer, human('all')], 3359).reason, /newest merge digest before "all" does not list #3359/, 'an older digest never counts');
     assert.equal(decide([DIGEST, newer, human('all')], 3360).allow, true);
+  });
+
+  test('"all" binds to the newest digest even when status lines follow it, never past a question, a newer digest or the owner naming the PR (#3727 P4)', () => {
+    const status = assistant('CI is still green on both. Next I post the standup.');
+    // The 2026-12-02 refusals: a status line after the digest no longer voids "all".
+    assert.equal(decide([DIGEST, status, human('all')], 3359).allow, true, 'a status line after the digest');
+    assert.equal(decide([DIGEST, status, human('all')], 3359).head, '43591f0', 'still bound to the head the digest showed');
+    assert.equal(decide([DIGEST, status, assistant('Next I post the standup.'), human('all')], 3360).allow, true, 'two status lines');
+    // Failing arms: each of these still refuses.
+    assert.equal(decide([DIGEST, status, assistant('Shall I archive the done sessions?'), human('all')], 3359).allow, false, 'a question after the digest');
+    const dialog = { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'q1', name: 'AskUserQuestion', input: { questions: [] } }] } };
+    assert.equal(decide([DIGEST, dialog, human('all')], 3359).allow, false, 'a question dialog after the digest');
+    assert.equal(decide([DIGEST, status, human('why is #3359 slow?'), human('all')], 3359).allow, false, 'the owner wrote about #3359 after the digest');
+    assert.equal(decide([DIGEST, status, human('why is #3359 slow?'), human('all')], 3360).allow, true, 'a word about another PR leaves #3360 covered');
+    assert.equal(decide([status, human('all')], 3359).allow, false, 'no digest at all');
+    // A session line about the PR after the digest voids "all" for that PR only (inversion, #3727).
+    const red = assistant('#3360 CI went red on the rerun.');
+    assert.equal(decide([DIGEST, red, human('all')], 3360).allow, false, 'the session reported on #3360');
+    // "red" is a warning word: after round 2 a warning holds "all" for every PR, not only the one named.
+    assert.equal(decide([DIGEST, red, human('all')], 3359).allow, false, 'a warning holds every PR');
+    const note = assistant('#3360 is second in the order.');
+    assert.equal(decide([DIGEST, note, human('all')], 3360).allow, false, 'a plain note naming #3360 voids it');
+    assert.equal(decide([DIGEST, note, human('all')], 3359).allow, true, 'and leaves #3359 covered');
+    // An ask with no question mark.
+    assert.equal(decide([DIGEST, assistant('Tell me which preset to use.'), human('all')], 3359).allow, false, 'an ask with no "?"');
+    // The red-team's probes, each refused.
+    for (const q of ['**Re-run all of them, or just #3360?**', 'Re-run them? (reply all / 3360)', '_Shall I rebase first?_', 'Re-run them？', 'Re-run them? 🙏']) {
+      assert.equal(decide([DIGEST, assistant(q), human('all')], 3359).allow, false, q);
+    }
+    assert.equal(decide([DIGEST, human('hold the oracle-ledger one'), human('all')], 3359).allow, false, 'an owner hold with no number');
+    assert.equal(decide([DIGEST, human('thanks'), human('all')], 3359).allow, true, 'an acknowledgement is not a hold');
+    // Round 2: warnings by name, and asks in the digest's own message before the marker.
+    for (const w of ['oracle-ledger went red on main. Do not merge it.', 'The oracle ledger PR broke the build; I would hold it.']) {
+      assert.equal(decide([DIGEST, assistant(w), human('all')], 3359).allow, false, w);
+    }
+    for (const lead of ['Which of these first?', 'Tell me which to revert.']) {
+      const d = assistant(`${lead}\n🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH`);
+      assert.equal(decide([d, human('all')], 3359).allow, false, lead);
+    }
+    assert.equal(decide([assistant('Here it is.\n🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH'), human('all')], 3359).allow, true, 'a plain lead line is fine');
+    // Round 3: the red-team's plain-word warnings, each refused.
+    for (const w of ['oracle-ledger did not pass its checks after the rebase.', 'two checks errored; leave it out.', 'Skip oracle-ledger for now, it is not ready.', 'timed out in CI. Wait on it.', 'is unsafe to land.', 'Do NOT land oracle-ledger.', 'CI ❌']) {
+      assert.equal(decide([DIGEST, assistant(w), human('all')], 3359).allow, false, w);
+    }
+    // Final re-probe: a warning in the digest's own message, after its rows or before its marker.
+    const rows3359 = '🚦 Merge digest\n#3359 — head 43591f0 — green — HIGH';
+    assert.equal(decide([assistant(`${rows3359}\n\nNote: oracle-ledger is red, do not merge it.`), human('all')], 3359).allow, false, 'a warning after the rows');
+    assert.equal(decide([assistant(`Note: oracle-ledger is red, do not merge it.\n${rows3359}`), human('all')], 3359).allow, false, 'a warning before the marker');
+    assert.equal(decide([assistant(`${rows3359}\n#3360 — head abc1234 — green — HIGH\n\nNote: #3360 is red, do not merge it.`), human('all')], 3360).allow, false, 'a note naming #3360 holds it');
+    assert.equal(decide([assistant(`${rows3359}\n#3360 — head abc1234 — green — HIGH\n\nNote: #3360 is red, and so is oracle-ledger.`), human('all')], 3359).allow, false, 'a note naming one PR by number and one by name holds all');
+    // A held row under "Held:" speaks only for its own PR.
+    assert.equal(decide([assistant(`${rows3359}\n\nHeld:\n#3360 — head abc1234 — CI red`), human('all')], 3359).allow, true, 'a held row leaves #3359 covered');
   });
 
   // The shape the harness writes for a real AskUserQuestion answer (this session's transcript, 2026-11-27).
@@ -388,12 +441,18 @@ describe('owner-merge-gate: "all" across text, and the owner\'s answer to a ques
     const rows = [DIGEST2, human('hold #3442'), human('all')];
     assert.match(decide(rows, 3442).reason, /wrote about #3442 after the digest/);
     assert.equal(decide(rows, 3550).allow, true);
-    // The session answered in between, so "all" no longer answers the digest at all (design v4 phase 1).
+    // The session answered in between with a statement, not a question: "all" still answers the digest
+    // for #3550 (owner, #3727 P4), and the owner's "hold #3442" still keeps #3442 out.
     const answered = [DIGEST2, human('hold #3442'), assistant('ok, holding'), human('all')];
+    // "holding" is a warning word after the digest, so "all" refuses for both (red-team round 2): doubt.
     assert.equal(decide(answered, 3550).allow, false);
+    assert.equal(decide(answered, 3442).allow, false);
     const tail = assistant('🚦 Merge digest\n#3550 — head def5678 — green — VERY HIGH\n\nHeld:\n#3442 — head abc1234 — CI red');
     assert.equal(decide([tail, human('all')], 3442).allow, false, 'a row after a blank line is not in the digest');
-    assert.equal(decide([tail, human('all')], 3550).allow, false, 'and text after the digest voids "all" (checker A2)');
+    // A note after the rows is not a question: "all" still answers the digest (owner, #3727 P4).
+    assert.equal(decide([tail, human('all')], 3550).allow, true, 'a note after the digest leaves "all" standing');
+    const asking = assistant('🚦 Merge digest\n#3550 — head def5678 — green — VERY HIGH\n\nAlso, delete the three probe branches?');
+    assert.equal(decide([asking, human('all')], 3550).allow, false, 'a question after the rows: "all" may answer it (checker A2)');
     const fenced = assistant('```\n🚦 Merge digest\n#3550 — head def5678 — green — VERY HIGH\n```\n');
     assert.equal(decide([fenced, human('all')], 3550).allow, true, 'a closing fence is not text');
   });

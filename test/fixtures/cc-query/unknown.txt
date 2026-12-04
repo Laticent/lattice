@@ -10,4 +10,5 @@ Shortcuts:
   /checkpoint  per session: last push, living comment current or not; "go" asks for checkpoints
   /rotate      per session: context, break-even calls, verdict; "go" asks for rotations
   /archive     per session: the four archive checks; "go" archives those that pass all four
+  /oracle      overlaps, duplicate goals, stale plans, superseded work, expired facts, gates opened; "ledger", "all"
 Also: approve / change · release all · stop / go (each as the whole message)

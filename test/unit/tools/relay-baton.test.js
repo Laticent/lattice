@@ -66,6 +66,26 @@ describe('tipHolder (a PR\'s commit list, for a reader with no checkout)', () =>
     // failing arm: from the side branch's own tip, its session is the holder
     assert.equal(relay.tipHolder(commits, 'r1').session, 'session_RS09');
   });
+  test('a trailer-less merge of a baton claim names the claimer; a merged rescue still does not', () => {
+    const claim = `chore(relay): take the baton\n\nClaims b at a1.\n\n${trailer('session_ME01', 'John Luke Picard')}`;
+    const commits = [
+      c('a1', ['base'], `old work\n\n${trailer('session_OLD9', 'James Tiberius Kirk')}`),
+      c('k1', ['a1'], claim),
+      c('m0', ['a1', 'main1'], "Merge remote-tracking branch 'origin/main' into b"),
+      c('m1', ['m0', 'k1'], "Merge remote-tracking branch 'origin/b' into b"),
+      c('r1', ['base'], `rescued\n\n${trailer('session_RS09')}`),
+      c('m2', ['a1', 'r1'], 'Merge relay-rescue (no trailer)'),
+      c('rk', ['base'], `chore(relay): take the baton-ish\n\n${trailer('session_RS09')}`),
+      c('m3', ['a1', 'rk'], 'Merge a look-alike'),
+    ];
+    // #3727 on 2026-12-03: the taker merged its own claim into local work with --no-edit.
+    assert.equal(relay.tipHolder(commits, 'm1').session, 'session_ME01');
+    // failing arm: without the claim on the side parent the walk falls back to the old session
+    assert.equal(relay.tipHolder(commits, 'm0').session, 'session_OLD9');
+    // a rescue ref, or a subject that only starts like a claim, never names the holder
+    assert.equal(relay.tipHolder(commits, 'm2').session, 'session_OLD9');
+    assert.equal(relay.tipHolder(commits, 'm3').session, 'session_OLD9');
+  });
   test('a tip not in the list is unread (null), and a line with no trailer names no one', () => {
     assert.equal(relay.tipHolder([], 'w1'), null);
     assert.deepEqual(relay.tipHolder([c('x', ['base'], 'plain')], 'x'), { sha: 'x', actor: null, session: null });
@@ -75,8 +95,16 @@ describe('tipHolder (a PR\'s commit list, for a reader with no checkout)', () =>
 describe('parseLiving', () => {
   const body = relay.livingHeader({ baton: 'held', holder: `John Luke Picard · ${ME}`, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z' });
   test('reads baton, holder and head from the header it writes', () => {
-    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z' });
+    assert.deepEqual(relay.parseLiving(body), { released: false, gate: null, pause: null, holder: 'John Luke Picard', session: ME, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z', goal: null, waitsOn: null, unblocks: null });
     assert.equal(relay.parseLiving(relay.setLivingLine(body, 'baton', 'released')).released, true);
+  });
+
+  test('reads the oracle lines a brief writes: goal, waits on, unblocks', () => {
+    const goals = relay.livingHeader({ baton: 'held', holder: ME, since: 'x', checkpoint: 'y', head: 'abc1234', next: 'z', goals: { goal: 'one view of the fleet', waits_on: '#3716', unblocks: 'none' } });
+    assert.deepEqual(
+      (({ goal, waitsOn, unblocks }) => ({ goal, waitsOn, unblocks }))(relay.parseLiving(goals)),
+      { goal: 'one view of the fleet', waitsOn: '#3716', unblocks: 'none' },
+    );
   });
 
   test('a body that only quotes the marker is not a living comment', () => {
@@ -176,6 +204,18 @@ describe('livingComment', () => {
   });
 });
 
+describe('isParked: what lets finish|raise|go #N free a PR (#3727 P5)', () => {
+  const body = (holderSession, gate) => relay.setLivingLine(relay.setLivingLine(relay.setLivingLine(relay.buildLivingBody({ cardText: '```\nc\n```', card: { card: 'continuation', priorities: [{ title: 'x' }] }, holder: `J · ${holderSession}`, since: 'S', checkpoint: 'C', head: 'abc1234' }), 'holder', `J · ${holderSession}`), 'baton', 'released'), 'gate', `parked at ${gate}`);
+  const head = { sha: 'abc1234def0000000000000000000000000000000', session: ME };
+  const at = (b) => { const comment = { body: b, updatedAt: 0 }; return relay.isParked(relay.parseLiving(b), comment, head); };
+  test('parked by the tip holder at this tip', () => assert.equal(at(body(ME, 'abc1234')), true));
+  test('failing arms: a gate line left from an earlier park, or written under another holder, is not a park', () => {
+    assert.equal(at(body(ME, 'deadbee')), false, 'stale gate');
+    assert.equal(at(body(THEM, 'abc1234')), false, 'another holder line');
+    assert.equal(relay.isParked(null, null, head), false, 'no comment');
+  });
+});
+
 describe('readHead (real git, throwaway origin)', () => {
   let root;
   let work;
@@ -223,6 +263,19 @@ describe('readHead (real git, throwaway origin)', () => {
     git('push', '-q', 'origin', 'claude/relay');
     const r = relay.readHead('claude/relay', { fetch: true });
     assert.equal(r.head.session, ME);
+  });
+
+  test('merging a baton claim in without a trailer names the claimer (#3727 P3, real git)', () => {
+    // An old holder's work, then a claim by a new session on the remote, merged into local work with --no-edit.
+    commit(`work by an old holder\n\n${trailer(THEM)}`);
+    git('push', '-q', 'origin', 'claude/relay');
+    git('checkout', '-q', '-b', 'claim');
+    git('commit', '-q', '--allow-empty', '-m', `chore(relay): take the baton\n\nClaims it.\n\n${trailer('session_NEW1', 'John Luke Picard')}`);
+    git('checkout', '-q', 'claude/relay');
+    commit('local work, no trailer');
+    git('merge', '-q', '--no-ff', '--no-edit', 'claim');
+    git('push', '-q', 'origin', 'claude/relay');
+    assert.equal(relay.readHead('claude/relay', { fetch: true }).head.session, 'session_NEW1');
   });
 
   test('a branch the remote does not have reads as not existing, never as yours', () => {

@@ -23,16 +23,18 @@
  * Exit: 0 printed (an unknown word included: its answer is the list) · 2 bad arguments or snapshot ·
  * 3 GitHub could not be read.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { answer, inMergeQueue, keptSamples, notReady, readCard, render } from './cc-query-core.mjs';
+import { answer, inMergeQueue, keptSamples, notReady, readCard, render, resolveWord } from './cc-query-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
+import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
 
 const require = createRequire(import.meta.url);
-const { MARKER, tipHolder } = require('./relay-core.js');
-const { loadProject } = require('./fleet-meta.js');
+const { MARKER, parseLiving, tipHolder } = require('./relay-core.js');
+const { loadProject, parseTags } = require('./fleet-meta.js');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CACHE = path.join(ROOT, '.scratch', 'cc-query-cache.json');
@@ -99,6 +101,8 @@ async function prFacts(reader, repo, n) {
   ]);
   const card = comments.filter((c) => new RegExp(`🚦 Pre-merge — #${n}\\b`).test(c.body || '')).pop();
   const living = comments.find((c) => (c.body || '').startsWith(MARKER) && c.user?.login === login);
+  // The newest 🗺️ plan card, for the oracle's stale-plan check.
+  const plan = comments.filter((c) => /^```\n🗺️ Plan/m.test(c.body || '')).pop();
   const ci = (runs.check_runs || [])
     .filter((r) => r.app?.slug === 'github-actions')
     .sort((a, b) => String(b.started_at || '').localeCompare(String(a.started_at || '')))[0];
@@ -109,6 +113,7 @@ async function prFacts(reader, repo, n) {
     pushed_at: ci?.started_at || null,
     card: card ? { body: card.body } : null,
     living: living ? { body: living.body } : null,
+    plan: plan ? { body: plan.body, at: plan.updated_at } : null,
     // The baton's holder, as `npm run baton` reads it: /archive judges a held baton by the verdict, not the comment's text.
     holder: tipHolder(commits, p.head.sha),
   };
@@ -157,6 +162,82 @@ function withAsked(snap, o) {
   }
 }
 
+/**
+ * The oracle's inputs beyond the PRs: the file overlap (`npm run conflicts -- --json`), the PRs merged
+ * in the last two days with their files, and each merged raise's `raise-for: #N` (from main's log).
+ * A part that cannot be read is left out, and its heading says none.
+ */
+async function withOracle(snap, o, reader) {
+  snap.unread = {};
+  const why = (err) => String(err?.stderr || err?.message || err).trim().split('\n')[0].slice(0, 80);
+  try {
+    const out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'pr-overlap.mjs'), '--json', '--repo', o.repo], { encoding: 'utf8', timeout: 120_000 });
+    snap.overlap = JSON.parse(out);
+  } catch (err) {
+    snap.overlap = null;
+    snap.unread.overlaps = snap.unread.superseded = `npm run conflicts failed (${why(err)})`;
+  }
+  const since = Date.parse(snap.now) - 2 * 24 * 3600e3;
+  try {
+    const closed = await reader.get(`repos/${o.repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`);
+    const merged = (closed || []).filter((p) => p.merged_at && Date.parse(p.merged_at) >= since);
+    snap.merged = await pool(merged, CONCURRENCY, async (p) => ({
+      number: p.number,
+      merged_at: p.merged_at,
+      files: (await reader.pages(`repos/${o.repo}/pulls/${p.number}/files`)).map((f) => f.filename),
+    }));
+  } catch (err) {
+    snap.merged = null;
+    snap.unread.superseded = `the merged PRs could not be read (${why(err)})`;
+  }
+  // The PRs the pass checks a state for, `waits on: #N` and plan rows, may be merged or closed and so
+  // missing from the open list: read each one once.
+  const named = new Set();
+  for (const p of Object.values(snap.prs)) {
+    for (const n of prNumbers(parseLiving(p.living?.body)?.waitsOn)) named.add(n);
+    for (const c of planClaims(p.plan?.body)) named.add(c.number);
+    for (const n of planRefs(p.plan?.body)) named.add(n);
+  }
+  // Plans kept on issues: each live session's `plan:issue-N` tag names one (#3581's plan lives there).
+  const issues = [...new Set((snap.sessions || []).filter((s) => !/ARCHIVED/.test(s.session_status || '')).map((s) => parseTags(s.tags || []).plan).filter((t) => t?.kind === 'issue').map((t) => t.n))];
+  snap.planCards = [];
+  await pool(issues, CONCURRENCY, async (n) => {
+    try {
+      const card = (await reader.pages(`repos/${o.repo}/issues/${n}/comments`)).filter((c) => /^```\n🗺️ Plan/m.test(c.body || '')).pop();
+      if (card) snap.planCards.push({ where: n, at: card.updated_at, body: card.body });
+    } catch {
+      (snap.unreadPrs ||= []).push(n);
+    }
+  });
+  for (const c of snap.planCards) for (const n of planRefs(c.body)) if (n !== c.where) named.add(n);
+  await pool([...named].filter((n) => !snap.prs[n]), CONCURRENCY, async (n) => {
+    try {
+      const p = await reader.get(`repos/${o.repo}/issues/${n}`);
+      const merged = p.pull_request?.merged_at || null;
+      snap.prs[n] = { title: p.title, state: merged ? 'merged' : p.state, merged_at: merged, closed_at: p.closed_at };
+    } catch {
+      (snap.unreadPrs ||= []).push(n);
+    }
+  });
+  // A raise names its feature PR in its commit message (`raise-for: #N`, merging.md); squash merges keep it.
+  try {
+    const log = execFileSync('git', ['log', 'origin/main', '--since=7.days', '--format=%s%n%b%x00'], { cwd: ROOT, encoding: 'utf8' });
+    snap.raises = raiseLinks(log);
+  } catch (err) {
+    snap.raises = null;
+    snap.unread['gates opened'] = `main's log could not be read (${why(err)})`;
+  }
+  for (const r of snap.raises || []) {
+    if (snap.prs[r.feature]) continue;
+    try {
+      const p = await reader.get(`repos/${o.repo}/pulls/${r.feature}`);
+      snap.prs[r.feature] = { title: p.title, state: p.merged_at ? 'merged' : p.state };
+    } catch {
+      // One unreadable feature PR leaves only its own item out.
+    }
+  }
+}
+
 /** Keep a day of usage readings, so the burn can be worked out from two of them. */
 function withSamples(snap, o) {
   const u = snap.usage;
@@ -182,6 +263,7 @@ async function main() {
   if (o.github) await fillPrs(snap, o, reader);
   withAsked(snap, o);
   withSamples(snap, o);
+  if (resolveWord(o.words.join(' ').split(/\s+/)[0] || '') === 'oracle' && o.github) await withOracle(snap, o, reader);
   // The owner's deadline, a project value like the repo URL (engineering/fleet/project.json).
   if (!snap.deadline) snap.deadline = loadProject().deadline || null;
   console.log(render(answer(o.words.join(' '), snap)));

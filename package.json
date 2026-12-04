@@ -181,6 +181,7 @@
     "relay": "node tools/relay.js",
     "merge:order": "node tools/merge-order.mjs",
     "conflicts": "node tools/pr-overlap.mjs",
+    "oracle": "node tools/oracle.mjs",
     "evidence": "node tools/evidence-plan.js",
     "followups": "node tools/followups.js",
     "docs:components": "node tools/build-component-docs.js",

@@ -216,7 +216,7 @@ are listed in `engineering/workflow/communication.md` §Shortcut words.
    session, and every affected session hears who owns it and which `claim:` tag to
    watch; anything needing the owner goes on your next ❓ card. Merge duplicates: one
    cause, one owner.
-8. **Owner words for other sessions: `take over <branch>`, `release #N` and decision answers.**
+8. **Owner words for other sessions: `take over <branch>`, `release #N` (or `finish|raise|go #N` for a PR parked at the merge gate) and decision answers.**
    A session whose holder stopped without releasing goes on a `🔓 Release digest` (PR, branch,
    holder session, why it cannot release). The owner's `take over <branch>`, `release #N` or
    `release all` typed after it, and an owner's answer to a ❓ card a session sent here: relay each

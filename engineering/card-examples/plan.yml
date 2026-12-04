@@ -11,6 +11,9 @@
 card: plan
 line: fleet-metadata
 what: desk registry, session tags, a plan gate
+# prior_work: what earlier work this builds on or replaces (npm run oracle -- prior "<words>"); never "none".
+prior_work: "engineering/workflow/fleet.md §Desks; the tag census in #3401"
+goal: every session's role and line readable from its tags
 slices:
   - { id: S1, title: desk registry, session: A, pr: 1 }
   - { id: S2, title: "role, PR and ledger tags", session: A, pr: 1, after: [S1] }
