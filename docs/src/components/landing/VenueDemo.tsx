@@ -65,6 +65,10 @@ export default function VenueDemo({ data }: { data: VenueDemoData }) {
 		<div className="lx-ui grid min-w-0 grid-cols-1 gap-x-[clamp(20px,3vw,36px)] gap-y-6 lg:grid-cols-2">
 			<div className="min-w-0">
 				<LiveFrame title="Before · one slide" meta={meta} expandId="venue-one">
+					{/* The overflow ring and its tags ARE the scene: what the author sees tonight (plan §16.3).
+					    `data-alarm-demo` declares it, and e2e/reader-alarms.spec.ts asserts it is painted here
+					    and nowhere else on a reader page. */}
+					<div data-alarm-demo="overflow" className="contents">
 					<DeckPreview
 						options={options}
 						sample={oneDeck}
@@ -74,6 +78,7 @@ export default function VenueDemo({ data }: { data: VenueDemoData }) {
 						className="live-host relative m-0 aspect-video w-full overflow-hidden"
 						aria-label={`The five-number slide as it renders on ${meta}`}
 					/>
+					</div>
 				</LiveFrame>
 				<div
 					role="note"
