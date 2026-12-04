@@ -66,6 +66,26 @@ and a missing KaTeX module, a thrown error or a non-string
 result renders the escaped source text. A display reflow that KaTeX cannot parse falls back to the
 author's original TeX.
 
+## Limits
+
+Every math typeset carries the same declared limits, from one place
+(`lib/plugins/math/shared/katex-limits.mjs`): on the command line, in the browser, and in the
+Studio's compose preview. In a browser the KaTeX bundle applies them last on every
+`renderToString` call, so no caller can widen them. Math inside a Mermaid diagram label is drawn by
+Mermaid's own KaTeX, which these limits do not reach yet.
+
+| Option | Value | What a formula past it gets |
+|---|---|---|
+| `maxSize` | 20 em | A size set by hand (`\rule`, `\kern`, `\hspace`) is clamped to 20em. |
+| `maxExpand` | 500 | KaTeX's own error: "Too many expansions". An expansion bomb stops there. |
+| `trust` | off | `\href`, `\url`, `\includegraphics` and the like draw as error text, never a link or image. |
+
+Every formula the repository ships needs at most 1.5em and 6 expansions. On the command line KaTeX
+also runs behind a WebAssembly wall that caps memory, stack and time per formula
+(`lib/plugins/host-katex-wall.js`); a browser has no wall and no time budget, so these limits are
+its only bound. The hostile cases in `math.fixtures.md` hold the command line;
+`test/unit/plugins/katex-browser-limits.test.js` holds the browser bundle.
+
 ## Styling
 
 **KaTeX is the plugin's own copy.** `vendor/katex/` holds KaTeX 0.18.2's `katex.min.js`, its
