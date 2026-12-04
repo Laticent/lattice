@@ -4,10 +4,11 @@
  * A test that builds a repo with `git init` / `git add -A` / `git config` runs git with whatever
  * environment it inherited. A git hook, `git rebase --exec` and a linked worktree's hooks export
  * `GIT_DIR` and `GIT_WORK_TREE` (absolute paths) to everything they run, so a scratch command
- * lands on the REAL repo: `git add -A` stages its whole working tree, and `git config` rewrites
- * its `.git/config`. Measured on a throwaway clone on 2026-12-04: three suites staged every file
- * of the clone and two wrote `user.name` and `color.ui` into its config. Before this helper, ten
- * files pasted their own `GIT_*` strip and seven had none.
+ * lands on the REAL repo: `git add -A` stages its working tree, `git commit` commits to its
+ * branch, and `git config` rewrites its `.git/config`. Measured 2026-12-04 against a dirty
+ * throwaway repo, with main's copies of the tests: three suites staged its uncommitted work, four
+ * made commits on it, and four wrote `user.*`, `color.ui` or `core.autocrlf` into its config. Of
+ * the 16 test files that build scratch repos, 8 had no guard and 8 pasted their own `GIT_*` strip.
  *
  * Requiring this file does two things for the whole test process, because a tool the test calls
  * in-process (`checkKeyShapedLiterals`, `release.prepare`) runs git with `process.env`:
@@ -49,6 +50,13 @@ function ceiling(current) {
 for (const k of REPO_LOCATORS) delete process.env[k];
 process.env.GIT_CEILING_DIRECTORIES = ceiling(process.env.GIT_CEILING_DIRECTORIES);
 
+// Every folder scratchRepo() makes is removed when the test process exits, so a caller that
+// passes no `t` (a describe-level repo, a folder helper) leaves nothing behind in the temp folder.
+const made = new Set();
+process.on('exit', () => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
+
 const inside = (child, parent) => {
   const rel = path.relative(parent, child);
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
@@ -62,6 +70,17 @@ function scratchEnv(extra = {}, base = process.env) {
   env.GIT_CONFIG_NOSYSTEM = '1';
   env.GIT_CONFIG_GLOBAL = os.devNull;
   return { ...env, ...extra };
+}
+
+/**
+ * For a test file that runs git ONLY in scratch repos: apply `scratchEnv()` to the whole process, so
+ * the tools it calls in-process see no `GIT_*` from a hook (author, editor, `GIT_CONFIG_PARAMETERS`)
+ * and no global config (a signing key, a hook path). Never in a file that also reads the real checkout.
+ */
+function isolateProcess() {
+  const env = scratchEnv();
+  for (const k of Object.keys(process.env)) if (k.startsWith('GIT_')) delete process.env[k];
+  Object.assign(process.env, env);
 }
 
 /** `dir`, resolved; throws unless it is a folder under the temp folder and outside this checkout. */
@@ -87,6 +106,7 @@ function assertScratch(dir) {
 function scratchRepo(prefix = 'scratch-git-', { t, init = true, bare = false, branch = 'main', identity = true, env: extra = {} } = {}) {
   const dir = assertScratch(fs.mkdtempSync(path.join(TMP, prefix)));
   const env = scratchEnv(extra);
+  made.add(dir);
   const rm = () => fs.rmSync(dir, { recursive: true, force: true });
   if (t) t.after(rm);
   const opts = { cwd: dir, env, encoding: 'utf8' };
@@ -107,4 +127,4 @@ function scratchRepo(prefix = 'scratch-git-', { t, init = true, bare = false, br
   return { dir, env, git, run, rm };
 }
 
-module.exports = { scratchRepo, scratchEnv, assertScratch, REPO_LOCATORS, REPO, TMP };
+module.exports = { scratchRepo, scratchEnv, isolateProcess, assertScratch, REPO_LOCATORS, REPO, TMP };

@@ -14,7 +14,10 @@ const path = require('node:path');
 
 const relay = require('../../../tools/relay-core');
 const { run } = require('../../../tools/baton');
-const { scratchRepo } = require('../../helpers/scratch-git.js');
+const { scratchRepo, isolateProcess } = require('../../helpers/scratch-git.js');
+
+// Only scratch repos here: no hook variable or global git config reaches the script under test.
+isolateProcess();
 
 const MIN = 60 * 1000;
 const T0 = Date.parse('2026-11-22T12:00:00Z');

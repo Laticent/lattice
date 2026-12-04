@@ -13,7 +13,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { check, run } = require('../../../tools/done-check');
-const { scratchRepo } = require('../../helpers/scratch-git.js');
+const { scratchRepo, isolateProcess } = require('../../helpers/scratch-git.js');
+
+// Only scratch repos here: no hook variable or global git config reaches the script under test.
+isolateProcess();
 
 describe('done-check (real git, throwaway origin)', () => {
   let root;

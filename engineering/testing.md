@@ -424,21 +424,30 @@ writes there and deletes appears in one walk's listing and is gone when it reads
 
 **Trap.** A test that builds a repo with `git init` and `git add -A` runs git with the environment it
 inherited. A git hook, `git rebase --exec` and a linked worktree's hooks export `GIT_DIR` and `GIT_WORK_TREE`, so
-every scratch command lands on the repo they name: `git add -A` stages its whole working tree and `git config`
-rewrites its `.git/config`.
+every scratch command lands on the repo they name: `git add -A` stages its working tree, `git commit` commits to
+its branch and `git config` rewrites its `.git/config`.
 
-**Example.** On 2026-12-04 a session found its own 355 uncommitted files staged after a unit run. With `GIT_DIR`
-aimed at a dirty throwaway repo, `key-shaped-literals`, `flaky-test-census` and `regex-census` each staged that
-repo's work, and four suites wrote `user.name` or `color.ui` into its config. Seven of the 17 scratch-repo files had
-no guard, and the other ten each pasted their own.
+**Example.** On 2026-12-04 a session found its own 355 uncommitted files staged after a unit run (#3805). With
+`GIT_DIR` aimed at a dirty throwaway repo, main's copies of `key-shaped-literals`, `flaky-test-census` and
+`regex-census` staged its work; `changesets-release`, `merge-order`, `owner-merge-gate` and `pr-growth` made commits
+on it; and four suites wrote `user.*`, `color.ui` or `core.autocrlf` into its config. Of the 16 test files that
+build scratch repos, 8 had no guard and 8 pasted their own.
 
 **Do instead.** `scratchRepo(prefix, { t })` from `test/helpers/scratch-git.js`. Requiring it drops the
 repo-locating `GIT_*` variables from `process.env`, so a tool the test calls in-process is covered too, and caps
 git's upward search at the temp folder. It refuses a folder inside the checkout and checks that git resolves the
-new repo to that folder. Pass `scratchEnv()` to a child process (a hook, a CLI) that runs git in the scratch repo.
+new repo to that folder, and removes every folder it made when the process exits. Pass `scratchEnv()` to a child
+process (a hook, a CLI) that runs git in the scratch repo; a file that runs git only in scratch repos calls
+`isolateProcess()` so the tools it calls in-process see no hook variables or global config either.
 
-**If you were hit.** `git diff --cached --stat` lists files you never staged: `git reset -q` unstages them and
-leaves the working tree alone. `git config --local --list` showing `user.name=fixture`, `scratch` or `t`: unset it.
+**If you were hit.** Check three things, and push nothing until they are clean:
+
+- `git diff --cached --stat` lists files you never staged: `git reset -q` unstages them and leaves the working tree
+  alone.
+- `git log` shows commits you never made (`base`, `fixture`, `gate`, `x`): `git reset -q <your last own commit>`
+  moves the branch back and leaves the working tree alone.
+- `git config --local --list` shows `user.name=fixture`, `scratch` or `t`, `color.ui=always`, or `core.bare=true`:
+  unset the stray key (`git config --local --unset <key>`) and set `core.bare` back to `false`.
 
 ## Playwright empties `test-results/` when a run starts
 

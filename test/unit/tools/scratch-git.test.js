@@ -96,14 +96,52 @@ describe('scratch-git guards', () => {
     assert.equal(env.GIT_CEILING_DIRECTORIES, TMP);
   });
 
-  test('a scratch folder without `git init` is not a repository, rather than one found further up', () => {
-    const s = scratchRepo('scratch-git-plain-', { init: false });
-    try {
-      const r = s.run('rev-parse', '--git-dir');
-      assert.notEqual(r.status, 0);
-      assert.match(r.stderr, /not a git repository/);
-    } finally {
-      s.rm();
-    }
+  test('every folder scratchRepo() made is gone when the test process exits', () => {
+    const r = spawnSync(process.execPath, ['-e', `
+      const { scratchRepo } = require(${JSON.stringify(HELPER)});
+      process.stdout.write(JSON.stringify([scratchRepo('scratch-git-exit-').dir, scratchRepo('scratch-git-exit-', { init: false }).dir]));
+    `], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const dirs = JSON.parse(r.stdout);
+    assert.equal(dirs.length, 2);
+    for (const d of dirs) assert.equal(fs.existsSync(d), false, d);
+  });
+
+  test('isolateProcess() leaves no hook variable and no global config in process.env', () => {
+    const r = spawnSync(process.execPath, ['-e', `
+      const { isolateProcess } = require(${JSON.stringify(HELPER)});
+      isolateProcess();
+      process.stdout.write(JSON.stringify(Object.keys(process.env).filter((k) => k.startsWith('GIT_')).sort()));
+    `], { env: { ...process.env, GIT_AUTHOR_NAME: 'hook', GIT_CONFIG_PARAMETERS: "'core.bare=true'", GIT_EDITOR: ':' }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(JSON.parse(r.stdout), ['GIT_CEILING_DIRECTORIES', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM']);
+  });
+
+  test('the temp folder caps git\'s upward search, even when a repo sits above it', (t) => {
+    // TMPDIR inside another repo: without the cap, a scratch folder whose `git init` failed would
+    // find that repo and act on it.
+    const outer = scratchRepo('scratch-git-outer-', { t });
+    const tmp = path.join(outer.dir, 'tmp');
+    fs.mkdirSync(tmp);
+    const r = spawnSync(process.execPath, ['-e', `
+      const path = require('node:path');
+      const { execFileSync, spawnSync } = require('node:child_process');
+      const { scratchRepo, TMP } = require(${JSON.stringify(HELPER)});
+      const s = scratchRepo('plain-', { init: false });
+      const viaHelper = s.run('rev-parse', '--git-dir');
+      const inProcess = spawnSync('git', ['rev-parse', '--git-dir'], { cwd: s.dir, encoding: 'utf8' });
+      process.stdout.write(JSON.stringify({
+        tmp: TMP,
+        capped: process.env.GIT_CEILING_DIRECTORIES.split(path.delimiter).includes(TMP),
+        viaHelper: viaHelper.status, inProcess: inProcess.status, stderr: inProcess.stderr,
+      }));
+    `], { env: { ...process.env, TMPDIR: tmp }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout);
+    assert.equal(out.tmp, fs.realpathSync(tmp), 'the child\'s temp folder sits inside the outer repo');
+    assert.ok(out.capped, 'GIT_CEILING_DIRECTORIES names the temp folder');
+    assert.notEqual(out.viaHelper, 0, 'scratchRepo().run() does not find the outer repo');
+    assert.notEqual(out.inProcess, 0, 'neither does a tool running git with process.env');
+    assert.match(out.stderr, /not a git repository/);
   });
 });

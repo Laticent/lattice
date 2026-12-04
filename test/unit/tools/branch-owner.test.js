@@ -10,7 +10,10 @@ const assert = require('node:assert/strict');
 const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { scratchRepo } = require('../../helpers/scratch-git.js');
+const { scratchRepo, isolateProcess } = require('../../helpers/scratch-git.js');
+
+// Only scratch repos here: no hook variable or global git config reaches the script under test.
+isolateProcess();
 
 const SCRIPT = path.join(__dirname, '../../../tools/branch-owner.sh');
 const ME = 'session_BBBB';
