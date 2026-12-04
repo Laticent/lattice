@@ -121,6 +121,31 @@ function fontWarmsFor(themeBase: string, after: Promise<unknown>, quiet: () => P
 }
 let diagramLibWarm: Warmable | null = null;
 
+// The reading view renders the deck against the base sheet and the palette, fetched whole (share-export.ts
+// `ensureTheme`). The preview of a default Cuoio light deck fetches neither: it draws from the build-precomposed sheet
+// (#3645, single-slide-render.ts `prefetchTheme`). So nothing put them in the service worker's cache, and offline the
+// reading view had no theme to render with ("This deck could not be turned into an article"). This fetches them
+// through the same theme fetcher the view uses, so it reads the same files (lattice.css's build-prepared copy first)
+// and finds them already in memory. After the first slide and a quiet moment, like the fonts: the base is ~560 KB.
+let articleThemeWarm: { base: string; warm: Warmable } | null = null;
+function articleThemeWarmFor(themeBase: string, after: Promise<unknown>, quiet: () => Promise<unknown>): Warmable {
+	if (articleThemeWarm?.base === themeBase) return articleThemeWarm.warm;
+	const warm = warmable(async () => {
+		await after;
+		await quiet();
+		const [{ createThemeFetcher }, { currentPaletteMode }] = await Promise.all([import('@/lib/theme-fetch'), import('@/playground/single-slide-render')]);
+		const { palette, mode } = currentPaletteMode();
+		const themes = createThemeFetcher(themeBase);
+		// The site's palette, and Cuoio: a deck's own `theme: cuoio` previews from the precomposed sheet too, whatever
+		// the site palette is, so it is the one palette the preview never fetches. Any other deck palette is fetched
+		// online by the preview itself. Not every palette ships a dark companion; `ensure` swallows that 404 the same way.
+		const names = [...new Set(['lattice', palette, 'cuoio'])];
+		await Promise.all([...names.map((n) => themes.fetch(n)), mode === 'dark' ? themes.fetch(`${palette}-dark`).catch(() => {}) : null]);
+	});
+	articleThemeWarm = { base: themeBase, warm };
+	return warm;
+}
+
 export type WarmUpInputs = {
 	/** `lazy-panel.tsx` › warmPanels: the idle scheduling. */
 	warmPanels: (queue: ReadonlyArray<Warmable>) => () => void;
@@ -168,8 +193,11 @@ export function startStudioWarmUp({ warmPanels, katexUrl, diagramRuntimeUrl, fou
 	const surfaces = saveData
 		? []
 		: [composeWarm, presentWarm, readArticleWarm, ...(katexUrl && katexWarm ? [katexWarm] : []), ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
+	// The theme step waits for a quiet moment, as the fonts do, so it goes with them at the end: anywhere earlier it
+	// would hold back every warm-up queued behind it while the author keeps typing.
+	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
-	return warmPanels([clipNoticeWarm, hideOpsWarm, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...fonts]);
+	return warmPanels([clipNoticeWarm, hideOpsWarm, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a
