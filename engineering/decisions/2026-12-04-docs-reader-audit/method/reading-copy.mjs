@@ -26,7 +26,17 @@ if (fm) {
 const b64 = (file) => fs.readFileSync(file).toString('base64');
 const mime = (f) => f.endsWith('.png') ? 'image/png' : f.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Plain text from rendered inline HTML: strip tags until none are left (one pass leaves
+// `<scr<script>ipt>` behind), then escape any stray angle bracket. Entities stay as they are.
+const plain = (s) => {
+  let prev;
+  do {
+    prev = s;
+    s = s.replace(/<[^>]*>/g, '');
+  } while (s !== prev);
+  return s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+};
+const slug = (s) => plain(s).toLowerCase().replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // Typographer's quotes in prose only. Code spans, code blocks and HTML are left alone.
 const smart = (t) => {
@@ -49,7 +59,7 @@ const renderer = new marked.Renderer();
 renderer.heading = function ({ tokens, depth }) {
   const inner = this.parser.parseInline(tokens);
   let id = slug(inner); let n = 2; const base = id; while (seen.has(id)) id = base + '-' + n++; seen.add(id);
-  if (depth === 2 || depth === 3) toc.push({ depth, id, text: inner.replace(/<em>\(.*?\)<\/em>/g, '').replace(/<[^>]+>/g, '').trim() });
+  if (depth === 2 || depth === 3) toc.push({ depth, id, text: plain(inner.replace(/<em>\(.*?\)<\/em>/g, '')).trim() });
   return '<h' + depth + ' id="' + id + '">' + inner + '</h' + depth + '>\n';
 };
 renderer.table = function (token) {
@@ -83,7 +93,7 @@ const css = [
   fs.readFileSync(new URL('./reading-copy.css', import.meta.url), 'utf8'),
 ].join('\n');
 
-const page = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + h1.replace(/<[^>]+>/g, '') + ' · Lattice</title>\n<style>\n' + css + '\n</style>\n</head>\n<body>\n'
+const page = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + plain(h1) + ' · Lattice</title>\n<style>\n' + css + '\n</style>\n</head>\n<body>\n'
   + '<a class="skip" href="#top">Skip to the audit</a>\n'
   + '<div class="shell">\n<nav class="toc" aria-label="Contents"><details open><summary>Contents</summary><ol>\n' + tocHtml + '\n</ol></details></nav>\n'
   + '<main id="top">\n<p class="kicker">Lattice · engineering/decisions · status: ' + esc(status) + '</p>\n' + html + '\n</main>\n</div>\n'
