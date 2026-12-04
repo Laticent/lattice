@@ -1,4 +1,4 @@
-import { Moon, RotateCcw, Sun } from 'lucide-react';
+import { Maximize2, Moon, RotateCcw, Sun } from 'lucide-react';
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { CodeField } from '@/components/studio/CodeField';
@@ -32,7 +32,12 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The preview follows the site's palette by default. `startMode` pins the light/
 // dark canvas so a page teaching dark mode can open dark; the reader can flip it
 // back either way with the header toggle.
-
+//
+// EXPAND (owner, from a real iPhone): at 390px the slide is about 330px across and
+// its body text a few pixels tall. The expand button opens the same slide large in
+// the home page's expand dialog (landing/SlideExpandDialog.tsx, #15): the site's
+// own dialog sized to the window, not the browser's full screen, with pinch zoom.
+// It renders the lab's CURRENT state (edits, canvas, theme), live.
 
 export type CraftLabKind = 'theme' | 'css' | 'none';
 
@@ -97,6 +102,15 @@ export function CraftLab({
 	// from a real iPhone).
 	const siteMode = useSiteMode();
 	const shown = mode ?? siteMode;
+	const [Expand, setExpand] = React.useState<typeof import('@/components/landing/SlideExpandDialog').default | null>(null);
+	const [expanded, setExpanded] = React.useState(false);
+	const expandBtn = React.useRef<HTMLButtonElement>(null);
+	const openExpand = () => {
+		void import('@/components/landing/SlideExpandDialog').then((m) => {
+			setExpand(() => m.default);
+			setExpanded(true);
+		});
+	};
 
 	const hasCss = kind !== 'none';
 	const dirty = cssText !== css || mdText !== markdown;
@@ -183,6 +197,9 @@ export function CraftLab({
 					</Button>
 					</>
 					) : null}
+					<Button ref={expandBtn} variant="ghost" size="icon-sm" onClick={openExpand} aria-label={`Expand the slide: ${label}`} title="Expand the slide">
+						<Maximize2 className="size-4" aria-hidden="true" />
+					</Button>
 				</div>
 			</div>
 			{/* STACKED, not side by side. The docs content column is ~720px wide, so a
@@ -227,6 +244,24 @@ export function CraftLab({
 					<CodeField value={mdText} onChange={setMdText} language="markdown" ariaLabel={`${label} — slide source`} className="border-0" />
 				)}
 			</div>
+			{Expand && expanded ? (
+				<Expand
+					data={options}
+					slide={{
+						title: label,
+						sample: mdText,
+						drawn,
+						paletteOverride: kind === 'theme' ? LAB_THEME : undefined,
+						modeOverride: mode,
+						extraTheme,
+						extraCss,
+					}}
+					onClose={() => {
+						setExpanded(false);
+						requestAnimationFrame(() => expandBtn.current?.focus());
+					}}
+				/>
+			) : null}
 		</figure>
 	);
 }
