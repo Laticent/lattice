@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.cols { display: grid; grid-template-columns: 330px 1fr 380px; gap: 26px; align-items: stretch; }
+.q { display: grid; gap: 0; }
+.qi { padding: 14px 0 14px 46px; position: relative; border-top: 1px solid var(--line); font-size: 16px; color: var(--body); line-height: 1.35; display: flex; flex-direction: column; justify-content: center; }
+.qi b { font-family: 'Playfair Display', serif; font-size: 20px; display: block; margin-bottom: 2px; }
+.qi i { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; font-style: normal; font-weight: 600; display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 15px; }
+.pg { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; }
+.sec { padding: 26px 22px 16px; border-top: 1px dashed var(--line); position: relative; }
+.sec:first-child { border-top: 0; }
+.lbl { position: absolute; right: 14px; top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.kick { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.h { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 30px; color: var(--ink); line-height: 1.1; margin: 4px 0 2px; }
+.pr { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 18px; color: var(--ink); }
+.ld { font-size: 14.5px; color: var(--body); margin-top: 4px; }
+.facts { display: flex; gap: 8px; margin-top: 10px; }
+.fact { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: var(--ink); background: var(--panel); }
+.fact small { display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.show { background: var(--panel); display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 4px; }
+.slide { aspect-ratio: 16/9; background: #fff; border: 1px solid var(--line); border-radius: 4px; position: relative; }
+.slide::before { content: ''; position: absolute; left: 10%; top: 18%; width: 52%; height: 9%; background: var(--ink); opacity: .8; border-radius: 2px; }
+.slide::after { content: ''; position: absolute; left: 10%; right: 10%; top: 42%; height: 34%; background: repeating-linear-gradient(90deg, var(--accent-soft) 0 30%, transparent 30% 35%); }
+.lines span { display: block; height: 7px; border-radius: 3px; background: var(--panel2); margin: 7px 0; }
+.lines span:nth-child(3n) { width: 72%; } .lines span:nth-child(4n) { width: 88%; }
+.tell h4 { font-family: 'Playfair Display', serif; font-size: 16px; margin: 0 0 2px; color: var(--ink); }
+.try { background: var(--accent-soft); border-radius: 8px; padding: 9px 12px; font-size: 14px; color: var(--ink); display: flex; gap: 10px; align-items: center; }
+.btn { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 12.5px; background: #fff; white-space: nowrap; }
+.btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.close { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.nx { border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; font-size: 13px; } .nx small { display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.nx.pri { border: 2px solid var(--accent); } .nx b { font-size: 14px; }
+.from { display: grid; }
+.fi { padding: 14px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.38; color: var(--body); display: flex; flex-direction: column; justify-content: center; }
+.fi b { color: var(--ink); } .fi .mono { font-size: 12px; color: var(--muted); }
+.kinds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 22px; }
+.kind { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; line-height: 1.38; }
+.kind b { font-family: 'Playfair Display', serif; font-size: 18px; display: block; } .kind .ex { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+.colh { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+</style></head><body><div class="frame">
+<p class="kicker">The house style · one spine, the page’s own story in the middle</p>
+<h1>Every page answers the reader’s five questions, in the same order.</h1>
+<p class="sub">The first screen and the last are the same on every page, so moving between pages feels familiar. The middle belongs to the page. Each part already exists somewhere on the site; the right column says where.</p>
+<div class="cols">
+  <div><p class="colh">The reader asks</p><div class="q">
+    <div class="qi" style="min-height:186px"><i>1</i><b>Is this for me?</b>Who it is for, what I will be able to do, what I need first.</div>
+    <div class="qi" style="min-height:176px"><i>2</i><b>Show me.</b>The real thing, live, before the explanation.</div>
+    <div class="qi" style="min-height:112px"><i>3</i><b>Tell me how it works.</b>The page’s own story, on the spine for its kind.</div>
+    <div class="qi" style="min-height:82px"><i>4</i><b>Let me do it.</b>One thing to try, now.</div>
+    <div class="qi" style="min-height:100px"><i>5</i><b>Where next?</b>One next step, and two other ways out.</div>
+  </div></div>
+  <div><p class="colh">The page answers</p><div class="pg">
+    <div class="sec" style="min-height:186px"><span class="lbl">Opening</span><div class="kick">Write in Markdown · Guide</div><div class="h">Deck settings</div><div class="pr">Set the whole deck’s look once, at the top of the file.</div><div class="ld">You should not restyle forty slides by hand. One short block at the top of the file dresses all of them.</div>
+      <div class="facts"><div class="fact"><small>You will leave with</small>A deck in your theme, size and type</div><div class="fact"><small>You need</small>A browser</div></div></div>
+    <div class="sec" style="min-height:176px"><span class="lbl">Show</span><div class="show"><div class="slide"></div><div class="lines"><span></span><span></span><span></span><span></span><span></span><span></span></div></div></div>
+    <div class="sec tell" style="min-height:112px"><span class="lbl">Tell</span><h4>The page’s own headings</h4><div class="lines"><span></span><span></span><span></span><span></span></div></div>
+    <div class="sec" style="min-height:82px"><span class="lbl">Do</span><div class="try"><span><b>Try this.</b> Change <span class="mono" style="font-size:12.5px">theme: indaco</span> to <span class="mono" style="font-size:12.5px">carta</span> and watch every slide follow.</span><span style="flex:1"></span><span class="btn">Show me in the Studio</span></div></div>
+    <div class="sec" style="min-height:100px"><span class="lbl">Close</span><div class="close"><div class="nx pri"><small>Next on this path</small><b>Themes and palettes →</b></div><div class="nx"><small>Or look it up</small>Front matter</div><div class="nx"><small>Or switch path</small>Make it yours</div></div></div>
+  </div></div>
+  <div><p class="colh">Already built as</p><div class="from">
+    <div class="fi" style="min-height:186px"><b>The catalog hero.</b> Kicker, name, promise, two sentences, a facts row: every Learn page opens this way. <span class="mono">layouts/LearnPage.astro · catalog schema “promise”</span></div>
+    <div class="fi" style="min-height:176px"><b>The live slide frame</b> (see the frame figure). <span class="mono">LiveFrame · CraftLab · Specimen</span></div>
+    <div class="fi" style="min-height:112px"><b>A fixed order per page kind,</b> held by a test, as Learn pages are today. <span class="mono">catalog.mjs REQUIRED_SECTIONS · catalog.test.ts</span></div>
+    <div class="fi" style="min-height:82px"><b>The lab’s “Try this” line,</b> and the 17 Studio lessons. <span class="mono">CraftLab hint · /studio/?lesson=…</span></div>
+    <div class="fi" style="min-height:100px"><b>The Learn pager and “Go deeper”,</b> named once: today the site has eight names for this. <span class="mono">.cat-pager · #go-deeper</span></div>
+  </div></div>
+</div>
+<div class="kinds">
+  <div class="kind"><b>Start</b>What you will make → do it in three to five steps → check it worked.<div class="ex">Start a deck in the Studio</div></div>
+  <div class="kind"><b>Guide</b>When you need this → the steps → what can go wrong.<div class="ex">Share and export</div></div>
+  <div class="kind"><b>Show and tell</b>Demo ⇄ Learn: the problem → the idea → how to use it → what it does not do.<div class="ex">Every library, plugin and layout</div></div>
+  <div class="kind"><b>Concept</b>The question → the idea in one picture → what it changes for you.<div class="ex">A slide is four decisions</div></div>
+  <div class="kind"><b>Reference</b>What this lists → how to read it → the table.<div class="ex">Front matter, cheat sheets</div></div>
+  <div class="kind"><b>Story</b>Free in the middle. Still opens and closes like every other page.<div class="ex">Principles, The story</div></div>
+</div>
+<p class="note">Six page kinds. A page declares its path and its kind in front matter; a test holds the opening, the close and the spine, the way <span class="mono">catalog.test.ts</span> holds the Learn pages today.</p>
+</div></body></html>
