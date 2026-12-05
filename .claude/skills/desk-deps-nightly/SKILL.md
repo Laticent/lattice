@@ -25,9 +25,10 @@ center, not this session.
 ## Dependencies
 
 1. **List** open `dependabot/*` PRs, except the `security` group and any bump that
-   fixes an advisory: those belong to `/desk-security`. Patch and minor bumps
-   auto-merge on green (`dependabot-auto-merge.yml`), so only a red one or a major
-   needs you.
+   fixes an advisory: those belong to `/desk-security`. No bump merges on its own
+   (owner, 2026-12-04, #3810): send each green patch or minor bump to the command
+   center for the owner's merge question, where arm-batch arms it. A red one or a
+   major needs you first.
 2. **Red bump:** read the failing job and find the root cause (e.g. a `docs/patches/` file
    that no longer applies after a Playwright bump). Start one fix session from `main`
    for it (tags `desk:deps-nightly`, `origin:desk-deps-nightly`), or message the session

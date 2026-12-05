@@ -73,7 +73,7 @@ export const SUMMARY = {
 };
 
 /** The owner's other words, which keep working as they are and are not shortcuts. */
-export const OTHER_WORDS = ['approve / change', 'release all', 'stop / go (each as the whole message)'];
+export const OTHER_WORDS = ['approve / change', 'release all', 'merge #N (anywhere in a message)'];
 
 /** The word an input names (slash or not, any case, aliases folded), or null. */
 export function resolveWord(input) {

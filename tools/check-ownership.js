@@ -891,6 +891,13 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
     if (listed && !Number.isInteger(m.order)) {
       errors.push(`theme "${name}" is listed in the palette picker but declares no \`order\` — menu position is curated (the brand group leads with indaco, not alphabetically), so it cannot be derived.`);
     }
+    // A base palette's picker group. THEME 1.0 moved `tier` out of the public contract (spec/THEME-1.0.md §5: a
+    // reader ignores it), so the schema no longer requires it; Lattice's own catalog still does. Without it, a base
+    // palette falls out of CURATED and MORE_THEMES (tools/build-theme-catalog.js), out of the picker, and StudioShell
+    // resets every visitor sitting on it, with every gate green.
+    if (m.role === 'base' && m.tier === undefined) {
+      errors.push(`theme "${name}" is a base palette but declares no \`tier\` — the picker groups base palettes as \`curated\` or \`more\`, and one with neither is listed nowhere.`);
+    }
   }
 
   // Order must be unique WITHIN a group, or the generated catalog's sort is arbitrary
@@ -7378,6 +7385,12 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
     why: 'reads only repo-committed text (`design/kit/src/*.md`, `design/skills/*.md`, the canonical docs a skill '
        + 'includes), which `.gitattributes` keeps LF, to assemble the design kit. Like skill-index.js it still strips '
        + 'a BOM and folds CRLF at the read, so a file saved on Windows assembles the same.',
+  },
+  {
+    file: 'tools/build-kit-repos.mjs',
+    why: 'reads only the agent kit\'s built deck skills (`dist/agent-kit/skills/*.md`, copied from the LF '
+       + '`design/skills/*.md`) to rewrite their front matter for the Laticent/skills plugin. Like '
+       + 'build-design-kit.mjs it strips a BOM and folds CRLF before anchoring on `^---`.',
   },
   {
     file: 'tools/check-html-ref-spans.mjs',

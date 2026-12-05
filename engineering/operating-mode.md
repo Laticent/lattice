@@ -20,7 +20,7 @@ choice:
 | a branch's meaty work is complete, verified, pushed (a design/decision doc counts — the doc *is* the deliverable) | **open the PR** via the template (rule 6) — **one PR for the session's line of work, one commit per item**, not a PR per slice (`workflow/branches.md` §Batch a session's slices) |
 | a PR is open | **subscribe + drive CI green**; rebase **only on a real conflict** (rule 4). **A check red, or green you doubt? Read `engineering/gotchas/ci.md` first** (stale-head events, a canceled "green" beacon, route-budget bytes, `studio-smoke`, a stale `dist/` or missing workspace link) |
 | the PR is green and the card would be below VERY HIGH | **run the raise loop before asking** — `npm run evidence`, drive every surface it lists (Playwright Chromium/WebKit/Gecko, the macOS/Windows/iOS-Simulator suites by dispatch), have a `checker` agent grade the card, do its `raise it` line, regrade with the same checker; up to 2 rounds. Never ask me to run a check a runner can reach; a visual taste call goes with the artifact attached (`workflow/pre-merge-card.md` §The raise loop) |
-| the PR is green and `npm run queue:precheck` exits 0 (being *behind* `main` is fine) | **post the fenced 🚦 pre-merge card (build it with `npm run card`) on the PR, and send the command center `card ready #N <sha>`** — never an ask in your own chat. The command center merges what the safe-to-undo flow covers and asks about the rest in its *one* merge question (`workflow/merging.md` §Merging). No card, no ask. **This row is an INDEX, not the spec: open `workflow/pre-merge-card.md` §Pre-merge card and build the card from the template there** — the four-level scale, the lowest-axis floor rule, the axis attribution, the `raise it` line, the checker's `graded by`, the `raised` rounds, `left behind` and the `pick` line are all in that section and all load-bearing (HARD RULE #28) |
+| the PR is green and `npm run queue:precheck` exits 0 (being *behind* `main` is fine) | **post the fenced 🚦 pre-merge card (build it with `npm run card`) on the PR, and send the command center `card ready #N <sha>`** — never an ask in your own chat. The command center asks about it in its *one* merge question (`workflow/merging.md` §Merging). No card, no ask. **This row is an INDEX, not the spec: open `workflow/pre-merge-card.md` §Pre-merge card and build the card from the template there** — the four-level scale, the lowest-axis floor rule, the axis attribution, the `raise it` line, the checker's `graded by`, the `raised` rounds, `left behind` and the `pick` line are all in that section and all load-bearing (HARD RULE #28) |
 | merge confirmed + local `main` synced | **post the standup + the continuation brief** — two fenced cards, always fenced, **as one comment on the PR *and* in chat, same wording** (`workflow/post-merge.md` §Post-merge standup + §Where the cards go) |
 | a session stops with a decision, question or veto-able call still open, **or I ask for "open items / questions / decisions"** | **post the ❓ decision card** (build it with `npm run card`) — fenced, plain words, each item with options (+/−/→), a recommendation and a default-if-silent; **on the PR as well as in chat** (`workflow/decision-card.md` §❓ Decision card — build it from the template there, not from this row). Never answer "open items?" with a free-form list |
 | a blocker you didn't cause | **send the command center a 🧱 line** (`workflow/fleet.md` §Desks) |
@@ -119,21 +119,19 @@ seen the options first.)*
    Once open, subscribe and drive CI green / address review — never ask
    "should I watch?". When green + review-ready, **post your card on the PR and send the
    command center `card ready #N <sha>`**; the command center is the one place I am asked
-   (its one merge question), and the one place the safe-to-undo flow lets eligible non-visual VERY
-   HIGH PRs merge themselves. A human approves every merge, by answer or by the flow they set, and
-   prior authorization does **not** carry forward; it covers the head it was given on, and
-   a new head beyond a clean rebase needs a fresh ask. **Squash-merge** by default.
+   (its one merge question). I approve every merge with `merge #N` (typed, or picked), and it
+   covers the head it was given on: a push after it needs a fresh ask. **Squash-merge** by default.
    Full procedure: `workflow/merging.md` §Merging.
-   *Scope: work you or I authored.* Four machine-generated PR classes
+   *Scope: work you or I authored.* Three machine-generated PR classes
    auto-merge themselves through the queue — the backlog mirror
    (`sync-backlog.yml`, a generated view of issues), the release (`release.yml`,
-   where **the dispatch is the authorization**), **patch/minor dependency
-   bumps** (`dependabot-auto-merge.yml`; majors always wait for a human), and the
+   where **the dispatch is the authorization**), and the
    **nightly golden bless** (`golden-bless.yml`, per golden; a golden that adds,
    removes or resizes a page its source's slide count does not explain is held until
    the owner dispatches `bless_held` —
    `engineering/decisions/2026-11-16-blessing-invariants-attribution.md`).
-   None is license to auto-merge anything you wrote.
+   None is license to auto-merge anything you wrote. **Dependabot PRs do not auto-merge**: they
+   go through the owner's merge question and arm-batch like any other PR (owner, 2026-12-04, #3810).
 
 Rules 6–7 deliberately override the harness defaults (which hold off on PR
 creation and ask before watching). `doneMeansMerged` in `.claude/settings.json`

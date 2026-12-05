@@ -246,22 +246,14 @@ describe('the Diagnostic Protocol registry (spec/diagnostics.md §3)', () => {
   test('no spec names a pre-1.0 migration rule', () => {
     // The specs describe 1.0 only. A migration rule ID in one of them is a pre-1.0 form back in the spec.
     // LPM.md is a 0.x draft the site does not publish.
-    // THEME-1.0.md is cleaned by the PR that publishes it on the site (branch claude/theme-spec-on-site, the
-    // 📜 Theme Tokens session). Until it lands, its change log still names a migration rule; once it does, this entry
-    // fails below and is deleted.
-    const PENDING = new Set(['THEME-1.0.md']);
     const specs = fs.readdirSync(path.join(ROOT, 'spec')).filter((f) => f.endsWith('.md') && f !== 'LPM.md');
     assert.ok(migration.rows.size >= 20, `the migration file lists ${migration.rows.size} rules`);
     const named = [];
-    const pendingClean = [];
     for (const f of specs) {
       const text = fs.readFileSync(path.join(ROOT, 'spec', f), 'utf8');
-      const hits = [...migration.rows.keys()].filter((id) => new RegExp(`\`${id}\``).test(text));
-      if (PENDING.has(f)) { if (!hits.length) pendingClean.push(f); continue; }
-      for (const id of hits) named.push(`${f}: ${id}`);
+      for (const id of migration.rows.keys()) if (new RegExp(`\`${id}\``).test(text)) named.push(`${f}: ${id}`);
     }
     assert.deepEqual(named, []);
-    assert.deepEqual(pendingClean, [], 'a PENDING spec names no migration rule now: delete its entry');
   });
 
   test('a rule listed in both the spec and the migration file fails (failing arm)', () => {

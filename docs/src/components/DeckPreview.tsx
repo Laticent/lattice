@@ -69,10 +69,6 @@ function deckMotionOf(src: string): DeckMotion {
 // the engine; it owns a stable renderer instance (like the old createLandingEngine
 // ref). The font-embed fix rides in single-slide-render.ts, so every consumer
 // (landing included) now registers the vendored Caveat/Shantell faces.
-//
-// RestyleShowcase (carousel) and FieldCardsLive (multi-host, renders null) keep
-// their bespoke orchestration and drive createSingleSlideRenderer directly — the
-// SAME shared renderer, just not through this declarative figure.
 
 export type DeckPreviewProps = {
 	/** Renderer config (themeBase / runtimeUrl / engineUrl) — built from page data. */

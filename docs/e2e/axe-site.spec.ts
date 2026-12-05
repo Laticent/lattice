@@ -92,15 +92,15 @@ const ROUTES = [
  * `/playground/`: 4 islands carry `ssr` in the served HTML, 0 do once hydration finishes.
  *
  * EAGER islands only. "No island still marked `ssr`" is too strong and hangs: the landing
- * page carries two `client:visible` islands (`StudioPreview`, `RestyleShowcase`) that sit
- * below the fold and correctly never hydrate in a 1440x900 window, so the wait timed out and
- * `/` went unscanned in both modes. `client:load` and `client:only` are the two directives
+ * page carried two `client:visible` islands below the fold (until #3783) that correctly never
+ * hydrated in a 1440x900 window, so the wait timed out and `/` went unscanned in both modes. `client:load` and `client:only` are the two directives
  * that promise to mount without user action — `/playground/` is the former, `/studio/` the
  * latter. `client:idle` is deliberately excluded too: it rides `requestIdleCallback`, which
  * a loaded machine can defer indefinitely.
  *
  * COVERAGE NOTE: it follows that a `client:visible` island is scanned in its SERVER-RENDERED
- * form, never its hydrated one. Two on the landing page today.
+ * form, never its hydrated one. None on the landing page today; the venue demo is `client:only`
+ * and loads its body as it nears the viewport, so below the fold it is scanned as its placeholder.
  */
 /**
  * The route is READY TO SCAN: hydrated (its first clause is the island rule just above, inline because
@@ -332,27 +332,25 @@ async function runAxe(page: import('@playwright/test').Page, within?: string) {
 /**
  * THE HERO WALKTHROUGH IS A TIMELINE, so it is scanned at its rests, never at whatever frame the scan lands on.
  *
- * `.wt` on `/` plays a 12 s story twice (`landing.css`, "Hero walkthrough"): panels fade in and out over 0.25 to
- * 0.5 s. axe folds an element's opacity into its contrast, so a scan that starts mid-fade reads the text half blended
- * into its ground. Measured at 820 px, light mode, pinning the timeline every 250 ms: 6 of 49 frames fail (the
- * gallery at 0.5 s and 2.25 s reads 1.34 to 1.72:1; a row, a label or the chat at 5, 6.75, 8.5 and 10.75 s reads
- * 1.96 to 3.93:1), and every one sits inside a fade. Every frame between fades and the finished frame pass. The
- * sweep used to scan once, at load plus settle, so it went red when that instant fell in a fade (F3, a single early
- * read: #3792's tablet run, `.wt-search` 2.24, `.wt-q` 3.98, `.wt-tile` 2.68, `.wt-pick` 3.79).
+ * `#wt-hero` on `/` plays a 12 s story in three beats (`landing.css`, "Hero walkthrough"): panels fade in and out
+ * over 0.25 to 0.5 s. axe folds an element's opacity into its contrast, so a scan that starts mid-fade reads the
+ * text half blended into its ground. The sweep used to scan once, at load plus settle, so it went red when that
+ * instant fell in a fade (#3792's tablet run on the old hero; #3783's axis labels at 3.72:1 on the new one).
  *
- * WHY NOT REDUCED MOTION. It shows only the finished frame, where the gallery (`.wt-gal`) is `opacity: 0`; axe skips
- * it, so the gallery's contrast would go unmeasured. Pinning a frame of each step keeps it measured.
+ * WHY NOT REDUCED MOTION. It shows only the finished frame, where the chat and the room beat are `opacity: 0`; axe
+ * skips them, so their contrast would go unmeasured. Pinning a frame of each beat keeps them measured.
  *
- * THE FRAMES, in ms of the 12 s story: 0 (the held first frame, before the sketch is seen), 1500 (step 1, the
- * gallery open), 7800 (step 2, all six rows written), 10400 (step 3, the suggestion card before Apply). The page scan
- * then runs on the finished frame, which is also what reduced motion shows. If the keyframes move and a frame lands
- * in a fade, the scan reports it: red, never hidden.
+ * THE FRAMES, in ms of the 12 s story, each read off the keyframes as lying between fades: 0 (the held first frame,
+ * before the sketch is seen), 4600 (beat 1, all six bars and labels written, before the chat at 5040), 7700 (beat
+ * 2, the chat and the Applied card, the new headline in), 9600 (beat 3, the room: both screens and the clock line
+ * in, after their last fade ends at 9360). The page scan then runs on the finished frame, which is also what
+ * reduced motion shows. If the keyframes move and a frame lands in a fade, the scan reports it: red, never hidden.
  *
  * The page's own script resets the timeline to 0 when it releases the hold (`index.astro`), which would undo a pin.
  * `walkthroughReleaseDone` below rules that out. Nothing scrolls: scrolling the sketch in would also mount the live
  * slide below it at 390 px, and the page scan would race that mount (checker, #3794).
  */
-const WALKTHROUGH_FRAMES_MS = [0, 1500, 7800, 10400];
+const WALKTHROUGH_FRAMES_MS = [0, 4600, 7700, 9600];
 
 /**
  * Wait until the page's hold release (`index.astro`) can no longer reset the walkthrough's timeline. The release runs
@@ -365,7 +363,7 @@ async function walkthroughReleaseDone(page: Page): Promise<void> {
 	const visible = await page.evaluate(
 		() =>
 			new Promise<boolean>((resolve) => {
-				const win = document.querySelector('.wt-win');
+				const win = document.querySelector('#wt-hero .wt-win');
 				if (!win) return resolve(false);
 				const io = new IntersectionObserver(
 					(entries) => {
@@ -377,13 +375,13 @@ async function walkthroughReleaseDone(page: Page): Promise<void> {
 				io.observe(win);
 			}),
 	);
-	if (visible) await page.waitForFunction(() => !document.querySelector('.wt.wt-hold'));
+	if (visible) await page.waitForFunction(() => !document.querySelector('#wt-hero.wt-hold'));
 }
 
 /** Pause every animation in the hero walkthrough at `ms` into its story, or on its finished frame. */
 async function pinWalkthrough(page: Page, ms: number | 'end'): Promise<void> {
 	await page.evaluate((at) => {
-		for (const a of document.querySelector('.wt')?.getAnimations({ subtree: true }) ?? []) {
+		for (const a of document.querySelector('#wt-hero')?.getAnimations({ subtree: true }) ?? []) {
 			if (at === 'end') a.finish();
 			else {
 				a.pause();
@@ -425,7 +423,7 @@ test('@a11y the website has no axe findings at this width, in either color mode'
 					await walkthroughReleaseDone(page);
 					for (const ms of WALKTHROUGH_FRAMES_MS) {
 						await pinWalkthrough(page, ms);
-						const frame = await runAxe(page, '.wt');
+						const frame = await runAxe(page, '#wt-hero');
 						for (const f of collect(frame.results, hit, width, frame.ariaHidden)) {
 							found.push(`${scheme} ${width}px ${route} (hero walkthrough at ${ms} ms)\n    ${f.rule} @ ${f.target}\n    ${f.detail.replace(/\n/g, ' | ').slice(0, 240)}`);
 						}

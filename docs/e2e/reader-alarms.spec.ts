@@ -17,7 +17,8 @@ import { expect, test } from './studio-fixture';
  * dense enough to ring would put a QA badge on a marketing page, and the first to know would be a
  * prospective user. Nothing in the shipped previews trips either alarm today, verified against a
  * local build of the deployed bundle (including `radar` and `diagram`, whose galleries DO ring at
- * gallery size).
+ * gallery size). One frame rings on purpose: the home page's venue scene, declared with
+ * `data-alarm-demo` (see the assertion below).
  *
  * Not a GATE, though, and the distinction matters: these specs run in `studio-smoke`, which
  * `ci.yml` leaves OUT of the aggregate `ci` job, so a regression here goes red without blocking a
@@ -72,6 +73,7 @@ async function slideFrames(page: import('@playwright/test').Page): Promise<numbe
 test('@smoke docs: no shipped preview paints an authoring alarm to a reader', async ({ page }) => {
 	await page.clock.install(); // markersSettled steps it past the watcher's debounce
 	let inspected = 0;
+	let demos = 0;
 	const visited: string[] = [];
 
 	for (const route of READER_ROUTES) {
@@ -92,6 +94,21 @@ test('@smoke docs: no shipped preview paints an authoring alarm to a reader', as
 			// excluded without this check needing to know the markup shape.
 			// See ./marker-chrome.
 			const m = await frame.locator('body').evaluate(paintedMarkers);
+			// A DECLARED DEMONSTRATION. The home page's venue scene shows the author's view of a slide
+			// too full for a conference screen, ring and tags included (plan
+			// engineering/decisions/2026-12-04-home-story-plan.md §16.3; the owner kept it, #3807). Its
+			// host carries `data-alarm-demo`, and there the alarm must be PAINTED: a scene that stopped
+			// showing it would claim a warning the picture no longer makes. Undeclared frames keep zero.
+			const demo = await page
+				.locator(`${FRAME} >> nth=${i}`)
+				.evaluate((el) => el.closest('[data-alarm-demo]')?.getAttribute('data-alarm-demo') ?? null);
+			if (demo === 'overflow') {
+				demos += 1;
+				expect(m.rings, `${route} frame ${i}: the declared overflow demo is not ringed`).toBeGreaterThan(0);
+				expect(m.tabs, `${route} frame ${i}: the declared overflow demo paints no tab`).toBeGreaterThan(0);
+				continue;
+			}
+			expect(demo, `${route} frame ${i}: unknown data-alarm-demo value`).toBeNull();
 			expect(m.rings, `${route} frame ${i}: ringed`).toBe(0);
 			expect(m.tabs, `${route} frame ${i}: carries a painted authoring tab`).toBe(0);
 			expect(m.culprits, `${route} frame ${i}: carries a Fix-Me outline`).toBe(0);
@@ -102,6 +119,9 @@ test('@smoke docs: no shipped preview paints an authoring alarm to a reader', as
 		inspected,
 		`no live preview frame rendered a slide on any of ${READER_ROUTES.join(', ')} (reached: ${visited.join(', ') || 'none'}) — nothing was actually checked`,
 	).toBeGreaterThan(0);
+	// The demonstration is the exception, not the rule: one declared frame, and at least one plain frame checked.
+	expect(demos, 'the venue scene\'s declared overflow demo was not among the frames read').toBe(1);
+	expect(inspected - demos, 'no undeclared preview frame was checked for alarms').toBeGreaterThan(0);
 });
 
 test('@smoke docs: EVERY inspected preview frame is really watched', async ({ page }) => {

@@ -2,11 +2,12 @@
 // the page cannot drift from what ships (copy doc §7.3, counts policy: exact where
 // generated). index.astro calls these in its frontmatter; engine-facts.test.ts pins them.
 //
-//   venueFindings()   — the venue demo's lint verdicts: the real `lint:deck` findings for
-//                       the one-slide deck and the two-slide fix, at each of the four rooms.
-//   scorecardHalves() — the Studio's Deck read categories, grouped into its two halves, and
-//                       the deck profiles the Style half is judged against.
-//   typeSizeCount()   — how many font-size steps the engine sets type in.
+//   venueFindings() — the real `lint:deck` findings for the one-slide deck and the two-slide
+//                     fix, at each of the four rooms.
+//   venueScene()    — the one room the page shows (a conference screen), with lint's verdict
+//                     restated in plain words: "Too full for a conference screen: 5 tiles,
+//                     room for 4." Its numbers are lint's own, parsed from its message, so a
+//                     change to the budget changes the sentence (and fails the test).
 //
 // Node-only (it reads lib/ through CommonJS), so it never reaches a client bundle: the
 // islands receive the plain results as props.
@@ -15,9 +16,6 @@ import { VENUE_ONE, VENUE_SPLIT, VENUE_SPLIT_SLIDES, VENUES, venueDeck } from '.
 
 const require = createRequire(import.meta.url);
 const { lintText } = require('../../../../lib/authoring/lint.js');
-const { scoreDeck } = require('../../../../lib/authoring/scorecard.js');
-const { PROFILES } = require('../../../../lib/authoring/deck-profiles.js');
-const { TYPE_TOKENS } = require('../../../../lib/core/type-tokens.js');
 
 export type VenueFinding = { rule: string; message: string; fix: string };
 export type VenueVerdict = {
@@ -54,24 +52,37 @@ export function venueFindings(): VenueVerdict[] {
 	});
 }
 
-export type ScorecardHalves = { craft: string[]; style: string[]; profiles: string[]; contractLabel: string };
+/** The room the home page shows the venue story in: the first one the slide is too full for. */
+export const SCENE_VENUE = 'conference';
 
-export function scorecardHalves(): ScorecardHalves {
-	// Any deck gives the category list; the scores themselves are not printed.
-	const card = scoreDeck({ source: VENUE_SPLIT, lintFindings: [], reviewFindings: [] }) as {
-		categories: { key: string; half: 'craft' | 'style'; label: string }[];
-	};
-	const of = (half: 'craft' | 'style') => card.categories.filter((c) => c.half === half).map((c) => c.label);
-	const contract = card.categories.find((c) => c.key === 'contract');
+export type VenueScene = {
+	venue: string;
+	label: string;
+	/** lint's verdict on the one-slide deck, in plain words. */
+	warning: string;
+	fix: string;
+	/** The rule behind it, and lint's own words, for anyone who wants them (the title attribute). */
+	rule: string;
+	message: string;
+	/** The two-slide fix is clean. */
+	clean: boolean;
+};
+
+export function venueScene(): VenueScene {
+	const v = venueFindings().find((x) => x.venue === SCENE_VENUE);
+	const f = v?.one.find((x) => x.rule === 'capacity-scale');
+	const m = f?.message.match(/fits about (\d+) items\b.*\bthis slide has (\d+)/);
+	// The plain fix restates lint's own "split the slide"; a lint that stops offering it fails here.
+	if (!v || !f || !m || !/split the slide/.test(f.fix)) {
+		throw new Error(`engine-facts: the ${SCENE_VENUE} verdict changed; rewrite the venue scene on purpose (${f?.message ?? 'no warning'})`);
+	}
 	return {
-		craft: of('craft'),
-		style: of('style'),
-		profiles: Object.values(PROFILES as Record<string, { label: string }>).map((p) => p.label),
-		contractLabel: contract?.label ?? 'Contract',
+		venue: v.venue,
+		label: v.label,
+		warning: `Too full for ${v.label.replace(/^A /, 'a ')}: ${m[2]} tiles, room for ${m[1]}.`,
+		fix: 'Split it into two slides.',
+		rule: f.rule,
+		message: f.message,
+		clean: v.split.length === 0,
 	};
-}
-
-/** The 12-step type scale: every `--fs-*` size token except the `--fs-scale` multiplier. */
-export function typeSizeCount(): number {
-	return (TYPE_TOKENS as { name: string }[]).filter((t) => t.name !== '--fs-scale').length;
 }

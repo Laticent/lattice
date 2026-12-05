@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseLensRegistry, upsertLensRegistry } from '@/lib/lente';
 import { termEntries, termsSpokenMap } from '@/lib/resolve-narration';
-import { frontMatterBlock, getFrontMatter, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterBlock, setFrontMatterTerms, stripFrontMatter, writeFrontMatterLine } from './front-matter';
+import { frontMatterBlock, getFrontMatter, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterBlock, setFrontMatterTerms, stripFrontMatter, withColorModeCanvas, writeFrontMatterLine } from './front-matter';
 
 const BODY = '<!-- @meta{layout=title} -->\n\n# Hello\n\n---\n\n## Second';
 
@@ -703,5 +703,14 @@ describe('the Studio reads front matter where the engine does', async () => {
 		expect(OLD_FM_RE.exec(src)).not.toBeNull(); // what the Studio read before: settings the engine never applied
 		expect(frontMatterBlock(src)).toBe('');
 		expect(getFrontMatter(src, 'size')).toBeUndefined();
+	});
+});
+
+describe('withColorModeCanvas', () => {
+	it('writes the forced mode and clears the legacy class alias', () => {
+		const out = withColorModeCanvas('---\ntheme: cuoio\nclass: light\ncolor-mode: light\n---\n\n## S\n', 'dark');
+		expect(out).toMatch(/color-mode: dark/);
+		expect(out).not.toMatch(/color-mode: light|class: light/);
+		expect(withColorModeCanvas('---\nclass: dark\n---\n\n## S\n', 'print')).toMatch(/^---\ncolor-mode: print\n---/);
 	});
 });

@@ -79,7 +79,7 @@
     {
       "file": "merging.md",
       "title": "Workflow — merging",
-      "when": "The merge ask, the merge queue, the safe-to-undo flow and the merge brake",
+      "when": "The merge ask, the merge gate and the merge queue",
       "sections": [
         "Merging"
       ]
@@ -87,7 +87,7 @@
     {
       "file": "automation.md",
       "title": "Workflow — automation and the main ruleset",
-      "when": "Bot PRs, `AUTOMATION_PAT`, dependency auto-merge",
+      "when": "Bot PRs, `AUTOMATION_PAT`, dependency updates",
       "sections": [
         "Automation vs. the main ruleset"
       ]

@@ -891,11 +891,13 @@ export function loadBootCaret(): { line: string; col: { col: number; raw?: strin
  * only by a caller that needs a STABLE id across runs (the demo's starter deck,
  * which dedupes itself); everything else mints one. Returns the new deck.
  */
-export function createDeck(title = 'Untitled deck', source?: string): StudioDeck {
+export function createDeck(title = 'Untitled deck', source?: string, { blank = false }: { blank?: boolean } = {}): StudioDeck {
 	// Date.now is fine in app code (unlike workflow scripts). Add a short random
 	// suffix so two creates in the same millisecond (double-click) can't collide.
 	const id = `deck-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-	const body = source?.trim() ? source : newDeckSource(title);
+	// `blank`: the Studio's own "New deck" stores an empty deck, so Compose opens on its start grid with the caret
+	// ready (#3782 A1; the owner's D1 answer). Without it, an empty `source` still seeds the starter slide.
+	const body = blank ? '' : source?.trim() ? source : newDeckSource(title);
 	const index = loadIndex();
 	index.push({ id, title, builtin: false });
 	saveIndex(index);

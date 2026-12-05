@@ -56,8 +56,11 @@ const rules = r => errors(r).map(f => f.rule);
  */
 const probeValue = (n) => (n === 'bg' || n === 'on-mark' || n === 'on-cat' ? '#FFFFFF'
   : n === 'seq-empty' || n === 'div-empty' ? '#D0D0D0'
-  : /^cat-\d+$/.test(n) || /^(pass|warn|fail|info|mute)-mark$/.test(n) ? '#1F3A93'
-    : n === 'on-cat-pale' || /^on-(seq|div)-\d$/.test(n) || /^seq-text-\d$/.test(n) ? '#000000' : '#808080');
+  // Every solid is deep under the white ink, and stands off the white page (Rule 1): the categories, the neutral and the
+  // status fills in both intensities.
+  : /^cat-\d+$/.test(n) || n === 'cat-neutral' || /^(pass|warn|fail|info|mute)-mark(-vivid)?$/.test(n) ? '#1F3A93'
+    // Every ink that is text reads on its ground (Rule 2), the status inks included, on both pages.
+    : n === 'on-cat-pale' || /^on-(seq|div)-\d$/.test(n) || /^seq-text-\d$/.test(n) || /^(pass|warn|fail|info|mute)$/.test(n) ? '#000000' : '#808080');
 function fullTheme(extra = '', overrides = {}) {
   const decls = requiredTokenList().map(n => `  --${n}: ${overrides[n] ?? probeValue(n)};`).join('\n');
   return `/* @theme probe */\n@import 'lattice';\n\n:root {\n${decls}\n}\n${extra}`;
@@ -400,6 +403,12 @@ describe('theme gate — the contrast rules, pair by pair', () => {
   const pairs = [
     ...REQUIRED_TOKENS.chart.filter((n) => /^cat-\d+$/.test(n)).flatMap((n) => [[n, 'bg'], ['on-cat', n]]),
     ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info|mute)-mark$/.test(n)).map((n) => ['on-mark', n]),
+    // Every status solid in both intensities, and the neutral, stands off the page under its ink (Rule 1).
+    ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info|mute)-mark$/.test(n)).map((n) => [n, 'bg']),
+    ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info)-mark-vivid$/.test(n)).flatMap((n) => [[n, 'bg'], ['on-mark', n]]),
+    ...REQUIRED_TOKENS.chart.filter((n) => n === 'cat-neutral').flatMap((n) => [[n, 'bg'], ['on-cat', n]]),
+    // A status ink is text on both pages (Rule 2).
+    ...REQUIRED_TOKENS.semantic.filter((n) => /^(pass|warn|fail|info|mute)$/.test(n)).flatMap((n) => [[n, 'bg'], [n, 'bg-alt']]),
     ...REQUIRED_TOKENS.categorical.filter((n) => /^cat-\d+-pale$/.test(n)).map((n) => ['on-cat-pale', n]),
     ...REQUIRED_TOKENS.ramps.filter((n) => /^(seq|div)-\d$/.test(n)).map((n) => [`on-${n}`, n]),
     ...REQUIRED_TOKENS.ramps.filter((n) => /^seq-text-\d$/.test(n)).map((n) => [n, 'bg']),
@@ -410,8 +419,10 @@ describe('theme gate — the contrast rules, pair by pair', () => {
   const key = ([ink, ground]) => `${ink} on ${ground}`;
   const contrast = (r) => r.findings.filter((f) => f.rule.startsWith('contrast'));
 
-  test('the rules check exactly the 12 solids, the 5 status solids, 12 pale colors, 18 ramp steps, 4 text tiers and the 19 "no data" pairs the contract requires', () => {
-    assert.equal(pairs.length, 24 + 5 + 12 + 18 + 4 + 18 + 1);
+  test('the rules check exactly the 12 solids, the 9 status solids, the neutral, 5 status inks, 12 pale colors, 18 ramp steps, 4 text tiers and the 19 "no data" pairs the contract requires', () => {
+    // 24 category pairs, 5 inks on the status solids, 5 status solids off the page, 8 for the 4 vivid solids, 2 for
+    // the neutral, 10 status inks on two pages, 12 pale colors, 18 ramp steps, 4 text tiers, 19 "no data" pairs.
+    assert.equal(pairs.length, 24 + 5 + 5 + 8 + 2 + 10 + 12 + 18 + 4 + 18 + 1);
     assert.deepEqual(CORE_CONTRAST_RULES.map((r) => key([r.ink, r.ground])).sort(), pairs.map(key).sort());
   });
 

@@ -3385,17 +3385,24 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}
 	// New / rename / delete — all persisted via the store, then reflected in the
 	// live deck list and switcher.
+	// A new deck opens EMPTY, with the caret ready in Compose's one line (#3782 A1; the owner's D1 answer "A"): Compose
+	// shows the start grid's four starting slides under it, and the first keystroke writes slide 1. A phone switches to
+	// its edit pane, which the grid needs; the effect beside `startGridShown` places the caret once Compose reports
+	// the empty doc, since Compose may still be loading here.
+	const focusNewDeckRef = React.useRef(false);
 	function newDeck() {
 		// A live session is bound to this deck: leaving it ends (host) or leaves (guest) — ask first.
 		if (!live.mayLeaveDeck()) return;
 		flushActiveDeck();
-		const d = createDeck();
+		const d = createDeck(undefined, undefined, { blank: true });
 		setDecks(loadDeckList());
 		sourceOwnerRef.current = d.id;
 		setDeck(d);
-		setSource(deckSource(d), LOAD);
-		goToChunk(0, { after: deckSource(d) });
+		setSource('', LOAD);
+		goToChunk(0, { after: '' });
 		setView('compose');
+		setMobilePane('edit');
+		focusNewDeckRef.current = true;
 		notify('New deck created.');
 	}
 	// The demo's "New deck": a REAL, persisted "My First Deck", deduped like a test
@@ -6101,6 +6108,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	React.useEffect(() => {
 		if (!startGridShown) cancelStartGridFallback.current();
 	}, [startGridShown]);
+	// A deck `newDeck` just made: the caret goes into Compose's empty line once Compose has the empty doc on screen
+	// (`composeEmpty.blank` is Compose's own report, so its view exists). Once per new deck.
+	const composeReportsBlank = composeEmpty?.blank === true;
+	React.useEffect(() => {
+		if (!focusNewDeckRef.current || !startGridShown || !composeReportsBlank) return;
+		focusNewDeckRef.current = false;
+		composeRef.current?.focusEmptyLine();
+	}, [startGridShown, composeReportsBlank]);
 	// Where the grid starts: under Compose's empty line, as Compose reports its bottom edge (client pixels), relative to the
 	// editor pane that hosts the grid.
 	const editPaneRef = React.useRef<HTMLElement>(null);

@@ -599,8 +599,8 @@ export function removeClassTokens(source: string, tokens: string): string {
 }
 
 /**
- * The source rendered for the B&W PAPER canvas — `color-mode: print`, with the legacy
- * `class:` color alias cleared so the two registers cannot disagree.
+ * The source rendered for a forced color mode: `color-mode: <mode>`, with the legacy `class:` color
+ * alias cleared so the two registers cannot disagree. With `print`, it is the B&W PAPER canvas.
  *
  * It writes the KEY, not `class: print`, because `color-mode:` supersedes that alias
  * (lib/core/deck-class-register.js): merging `print` into `class:` on a deck that sets
@@ -608,9 +608,13 @@ export function removeClassTokens(source: string, tokens: string): string {
  * print label. Mirrors what the CLI's `--print` does (`withPrintColorMode` in
  * lib/core/resolve-color-mode.js) and what the Inspector's own color-mode control
  * already did.
+ *
+ * The same stamp serves any forced mode. The image set's light and dark modes use it too, so a forced
+ * dark set renders exactly as a deck that declares `color-mode: dark` (its slides' `dark` class
+ * included), as the CLI's `--image-mode` does (`withColorMode` in lib/core/resolve-color-mode.js).
  */
-export function withPrintCanvas(source: string): string {
-	return writeFrontMatterLine(removeClassTokens(source, 'dark light print'), 'color-mode', 'print');
+export function withColorModeCanvas(source: string, mode: 'light' | 'dark' | 'print'): string {
+	return writeFrontMatterLine(removeClassTokens(source, 'dark light print'), 'color-mode', mode);
 }
 
 /**

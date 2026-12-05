@@ -92,6 +92,16 @@ describe('studio-store — deck index', () => {
 		expect(loadSource(d.id)).toContain('# My deck');
 	});
 
+	// The Studio's own "New deck" (#3782 A1, the owner's D1 answer): stored EMPTY, so Compose opens its start grid, and
+	// read back as empty rather than as a missing deck that falls back to the seed.
+	it('a blank new deck is stored empty, keeps its label, and has no slides', () => {
+		const d = createDeck(undefined, undefined, { blank: true });
+		expect(loadSource(d.id)).toBe('');
+		expect(d.title).toBe('Untitled deck');
+		expect(d.slides).toEqual([]);
+		expect(loadDeckList().find((x) => x.id === d.id)).toBeTruthy();
+	});
+
 	it('the listed title tracks the deck HEADING, not the stored label (the rename-in-place case)', () => {
 		const d = createDeck('Untitled deck');
 		// The author types a real title into the deck — no rename step.
