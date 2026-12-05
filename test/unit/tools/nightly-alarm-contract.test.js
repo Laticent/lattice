@@ -116,7 +116,7 @@ const COMMENTS_ONLY = {
   'fit-nightly.yml::fit':
     'baseline-scored — a ratchet against committed per-component clip, unreadable and lost counts in ' +
     'test/fit/baseline.json, and --bless raises the floor',
-  // The suite runs in eight `e2e` legs since 2026-10-29; `e2e-report` joins them and owns the issue.
+  // The suite runs in `e2e` legs (eight from 2026-10-29, twelve from 2026-12-04); `e2e-report` joins them and owns the issue.
   'studio-e2e-nightly.yml::e2e-report':
     'baseline-scored — visual.spec.ts asserts toHaveScreenshot against committed snapshots; ' +
     'CI also retries once, so a flaky pass reads as green',

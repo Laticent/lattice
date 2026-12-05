@@ -63,7 +63,7 @@ const tierPin = (tier: 'lite') => ({
 	origins: [{ origin: BASE_URL, localStorage: [{ name: 'lattice-device-tier-override', value: tier }, { name: 'lattice-deck-storage', value: 'local' }] }],
 });
 const isCI = !!process.env.CI;
-// TIME-BALANCED LEGS. The nightly's eight `e2e` legs set E2E_SHARD=K/8 instead of passing `--shard`.
+// TIME-BALANCED LEGS. The nightly's `e2e` legs (twelve since 2026-12-04) set E2E_SHARD=K/N instead of passing `--shard`.
 // Playwright's `--shard` cuts the test list into equal COUNTS in project order, so the WebKit and Gecko
 // projects all landed in the last legs (2026-11-16: legs 7 and 8 at 38.7 and 43.9 min against the
 // 45-minute step, leg 1 at 22.1). With E2E_SHARD set, each project's testMatch becomes the spec files

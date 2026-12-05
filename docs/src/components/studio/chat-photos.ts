@@ -14,6 +14,7 @@
 import { MAX_VIDEO_BYTES, VISION_EDGE, videoRefusal, videoWireType } from './chat-photo-parts';
 import { classifyMedia, importImage, importVideo, MediaImportError } from './media-import';
 import { deleteMedia, listMedia, MEDIA_REFUSAL_PREFIX, namesOf, saveMedia, uniqueName } from './media-store';
+import { askToKeepStorage } from './storage-durability';
 import type { ChatPhoto, ChatVideo } from './studio-store';
 
 export { MAX_CHAT_PHOTOS, MAX_VIDEO_SECONDS, VIDEO_TOKENS, VISION_EDGE } from './chat-photo-parts';
@@ -48,8 +49,8 @@ export async function addChatPhotos(files: FileList | File[] | null, deckId: str
 			out.failed.push(e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.`);
 		}
 	}
-	// Browsers may evict a site's storage under pressure; ask to keep it. A refusal changes nothing.
-	if (out.photos.length) void navigator.storage?.persist?.().catch(() => {});
+	// Browsers may evict a site's storage under pressure; ask to keep it. A refusal is reported at the next boot, never mid-add.
+	if (out.photos.length) void askToKeepStorage({ warn: false });
 	return out;
 }
 
@@ -110,7 +111,7 @@ export async function addChatVideo(file: File, deckId: string): Promise<{ video:
 		// and a new `video.mp4` attached later must not be mistaken for the old turn's clip on Regenerate.
 		rec.name = uniqueName(`${rec.name.slice(0, 40)}-${Math.random().toString(36).slice(2, 7)}`, taken);
 		await saveMedia(rec, Date.now());
-		void navigator.storage?.persist?.().catch(() => {});
+		void askToKeepStorage({ warn: false });
 		return { video: { name: rec.name, durationMs: rec.durationMs ?? 0 } };
 	} catch (e) {
 		console.warn('lattice: could not add a chat video', file.name, e);
