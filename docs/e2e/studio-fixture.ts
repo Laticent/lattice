@@ -604,8 +604,11 @@ export const appToast = toastText;
  * On mobile/tablet the editor lives behind the Edit pane, so we do NOT gate on it
  * here.
  */
-/** `query`: a search string for the Studio URL (`?tier=lite`), for a spec that pins the device tier. */
-export async function gotoStudio(page: Page, { query = '' }: { query?: string } = {}): Promise<void> {
+/**
+ * `query`: a search string for the Studio URL (`?tier=lite`), for a spec that pins the device tier.
+ * `storageWarning`: leave the once-ever storage warning live (storage-warning.spec.ts); every other spec gets it as seen.
+ */
+export async function gotoStudio(page: Page, { query = '', storageWarning = false }: { query?: string; storageWarning?: boolean } = {}): Promise<void> {
 	// Seed the Craft posture BEFORE the island hydrates, so the full surface (the
 	// left activity bar + docked Architect/Inspector) is present — most specs drive
 	// it. The shipped default is the calm Write stop, which has no activity bar, so
@@ -614,7 +617,7 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 	// own dedicated specs.) The runtime read is loadSettings().posture.
 	// The `compose-default` project stores no mode, so the Studio opens in Compose as it ships (see `toSourceIfCompose`).
 	const storeSource = base.info().project.name !== COMPOSE_DEFAULT_PROJECT;
-	await page.addInitScript((source) => {
+	await page.addInitScript(({ source, storageWarning }) => {
 		try {
 			const k = 'lattice-studio-settings';
 			const cur = JSON.parse(localStorage.getItem(k) || '{}');
@@ -633,10 +636,15 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 			// `lattice-deck-storage: local`. A spec about the vault (deck-vault.spec.ts) sets the key to `vault` first,
 			// and this leaves any value already there alone.
 			if (localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'local');
+			// THE STORAGE WARNING IS ALREADY SEEN (components/studio/storage-durability.ts). A headless browser refuses
+			// persist(), and every test is a first visit, so each spec with an edited deck would get the once-ever
+			// "This browser may clear your decks…" toast at boot: over a held-still visual, and over whatever the spec
+			// clicks next. storage-warning.spec.ts passes `storageWarning` to test the warning itself.
+			if (!storageWarning && localStorage.getItem('lattice-studio-storage-refusal-warned') === null) localStorage.setItem('lattice-studio-storage-refusal-warned', '0');
 		} catch {
 			/* storage unavailable — the app falls back to its default */
 		}
-	}, storeSource);
+	}, { source: storeSource, storageWarning });
 	// On a desktop (fine-pointer) project, pressing Play starts the on-device voice's ~80 MB
 	// download in the background (the desktop default — voice-model.js › summonDefaultVoice).
 	// Refuse to construct its worker, so a spec never pulls kokoro-js and the model weights over
