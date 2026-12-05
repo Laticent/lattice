@@ -195,7 +195,10 @@ function SelectScrollUpButton({
     <SelectPrimitive.ScrollUpButton
       data-slot="select-scroll-up-button"
       className={cn(
-        "flex cursor-default items-center justify-center py-1",
+        // OVER the list, not in its flow (both arrows). Radix lays an item-aligned list out from its bottom edge and mounts an
+        // arrow only while the list can scroll that way, so an arrow in the flow moved every row 24px the frame after a scroll
+        // reached the end: under a pointer already on its way to a row (flaky shape F10, e2e/select-in-screen.spec.ts).
+        "absolute inset-x-0 top-0 z-10 flex cursor-default items-center justify-center bg-popover py-1",
         className
       )}
       {...props}
@@ -213,7 +216,7 @@ function SelectScrollDownButton({
     <SelectPrimitive.ScrollDownButton
       data-slot="select-scroll-down-button"
       className={cn(
-        "flex cursor-default items-center justify-center py-1",
+        "absolute inset-x-0 bottom-0 z-10 flex cursor-default items-center justify-center bg-popover py-1",
         className
       )}
       {...props}
