@@ -506,6 +506,22 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
    CSS too and needs its own proposal (HARD RULE #26). Each step: `tools/css-gate.mjs` at 0 differences and a 4× CPU
    A/B with no slowdown.
 
+**The CLI HTML trim, measured (2026-12-05).** `lattice.js` `prunePlainHtml` runs the player's kernel
+(`prunePlayerHtml`, HARD RULE #15) on the finished plain `.html` with a one-view connector (`root: 'body'`, one
+state, no reset); its computed-style gate ships the full sheet on any difference. `--player` prunes in its own
+assembly; `--fluid` and `--read` are left whole (runtime classes, article markup). Kept rules: focus 232 of 5,813,
+data-viz-gallery 729, the 120-slide gallery 1,464. Sameness (`tools/style-gate-lib.mjs` full fingerprint, custom
+properties and pseudo-elements, screen and print): 0 of 448, 2,819 and 6,053 elements differ. Interleaved A/B at
+4× CPU, 15 runs, thread time, median: focus parse −82%, recalc −61%, layout −23%, ready −39% (−515 ms); gallery
+parse −58%, recalc −47%, layout −21%, ready −21% (−1.46 s). File size: focus 2.5 → 0.9 MB, gallery 3.5 → 2.2 MB.
+Cost: export wall time, focus 1.9 → 3.8 s, gallery 7.0 → 11.1 s (the prune launches its own browser).
+
+**The slide-check stamp (S2b), measured and held (2026-12-05).** `section:where([data-lattice-slide])` in place of
+`section:where(:not(section *))`: gallery at 4× CPU, 21 runs, parse −10.9%, recalc +1.1%, ready −2.1% (both inside
+the noise); 0 of 6,053 elements differ. Two consumers break: the player's chart detail card copies a section without
+the stamp on purpose (`lib/runtime/chart-reveal/detail.mjs:104,170-178`), and `tools/check-viz-render.js` renders
+unstamped reference slides. Held behind the trim; it lands only with both fixed.
+
 Slice order (§9) for this direction: S1.5 (the cross-commit gate and A/B bench) → S2b (the exact prefix fix) → S4 (the
 chart spike) → S5 (gates) → S6 (charts) → S7 (base by rule, bundles, and the export subset) → S8 (Mermaid) → S9
 (never-matched rules) → L (optional).
