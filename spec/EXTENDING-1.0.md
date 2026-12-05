@@ -47,11 +47,10 @@ nothing to do with charts, themes or timing.
 
 ## 3. Vocabulary lives in registries
 
-A **registry** is a JSON file, generated from the reference implementation and published with the spec, that lists
-names a spec's grammar accepts: components, modifiers, record fields, registers and their words, fences, rule IDs,
+A **registry** is a JSON file, published with the spec, that lists names a spec's grammar accepts: components, modifiers, record fields, registers and their words, fences,
 theme tokens. A spec cites its registries and never copies their lists into its prose. One exception in 1.0: the
-Diagnostic Protocol's rule table (diagnostics §3) is its rule registry, kept in the spec and held to the reference
-implementation by test, until a later minor publishes it as a JSON file.
+Diagnostic Protocol's rule table (diagnostics §3) is its rule registry, kept in the spec until a later minor
+publishes it as a JSON file.
 
 Every registry carries a `version`, and every entry carries:
 
@@ -64,22 +63,22 @@ Every registry carries a `version`, and every entry carries:
 A registry that is itself a JSON Schema spells these `x-lattice-version`, `x-lattice-since`, `x-lattice-deprecated` and
 `x-lattice-replacement`, because JSON Schema's own `deprecated` is a true-or-false flag. A JSON Schema registry MAY
 refuse an unknown name, for an authoring tool that validates a document against it; a reader never refuses to render
-over one (§5). The names each spec's 1.0 registries list are held in `spec/conformance/registry/1.0.json`, and a test
-fails when a built registry drops one.
+over one (§5). The names each spec's 1.0 registries list are held in `spec/conformance/registry/1.0.json`, and every 1.x registry
+lists each of them.
 
 Adding an entry is a registry minor version. Retiring one (`deprecated`) is a registry minor too: the entry stays
 listed and a reader still knows it. Removing an entry from the list is a registry major, which ships with the spec's own major. A spec's own version
 moves only when its core or a profile's rules change, never because a registry grew.
 
 The name of an entry a registry marks `deprecated` is **reserved**: no later entry, plugin or host key may take it,
-and `spec/conformance/registry/reserved.json` lists it (front-matter keys today; a registry that adds `deprecated`
-to its other entries adds their names). A name a major removes, a core spelling or a registry entry, is a
+and `spec/conformance/registry/reserved.json` lists it. In 1.0 that file holds front-matter keys; a registry that
+later marks other entries `deprecated` adds their names. A name a major removes, a core spelling or a registry entry, is a
 **tombstone**, listed in `spec/conformance/registry/tombstones.json`, and only a tombstone drives an upgrade (§8). Both
 files only grow; neither is regenerated from the live registries.
 
 ## 4. Names outside the spec carry a prefix
 
-A name with no prefix (`finish`, `@note`, `unknown-key`) is reserved for the spec and its registries. Anyone else
+A name with no prefix (`finish`, `@note`) is reserved for the spec and its registries. Anyone else
 who adds a front-matter key, a note or a rule ID gives it a prefix that names its owner:
 
 | Kind | Example | In 1.0 |
@@ -123,10 +122,8 @@ A prefixed value is text an author or a third party wrote, and a renderer MUST t
 4. **Keeping it is not rendering it.** A writer keeps a prefixed value byte for byte in the source (§5). The
    sanitizer guards the rendered document, never the source.
 
-*Informative.* In the reference implementation the two sanitizers are `sanitizeSlideHtml`
-(`docs/src/lib/sanitize-slide-html.js`) and `sanitizeStyleText` (`lib/core/sanitize-style-text.mjs`). The rule that
-every path into a rendered document goes through them is the project's HARD RULE #22, with its threat model in
-`engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9.
+*Informative.* In the reference implementation the two sanitizers are `sanitizeSlideHtml` and `sanitizeStyleText`.
+The threat model is in `engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` §5 and §9.
 
 ## 5. A reader ignores what it does not know
 
@@ -138,7 +135,7 @@ A tool that writes a document back (an editor, an export, a migration) MUST keep
 fence as it found it. A spec MAY name a part of its file as regenerated metadata (the `.lattice` manifest,
 [LATTICE-FILE §3](./LATTICE-FILE-1.0.md)); a writer rebuilds that part and MAY drop a field it does not know there.
 
-A linter SHOULD report an unknown name with no prefix (`unknown-key`, a warning), because that is how a misspelled key
+A linter SHOULD report an unknown name with no prefix as a warning, because that is how a misspelled key
 (`finsh: halo`) is caught. It SHOULD NOT report a name with a prefix that a loaded plugin owns.
 
 ## 6. A document MAY state its version
@@ -192,5 +189,4 @@ save keeps the document's version.
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 (draft) | 2026-11-27 | First version, from the specs-1-0 decision. LTT's version rule, generalized to every spec. |
-| 1.0 (draft) | 2026-12-02 | No version changes what text means; a major needs the owner's consent; §8 Upgrades; reserved names and tombstones (§3); a malformed version line is refused (§6). Decision record: `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |
+| 1.0 | 2026-12-02 | First published version. Decision records: `engineering/decisions/2026-11-27-specs-1-0.md`, `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |

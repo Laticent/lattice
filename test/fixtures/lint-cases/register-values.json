@@ -1,0 +1,47 @@
+{
+ "title": "A register value matches without regard to case, and an unknown single-word value changes nothing",
+ "spec": "LFM-1.0",
+ "section": "4.2",
+ "rows": [
+  {
+   "name": "drawing: Sketch is sketch",
+   "source": "---\ndrawing: Sketch\n---\n\n## A\n\nText.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "finish: Halo is halo",
+   "source": "---\nfinish: Halo\n---\n\n## A\n\nText.\n",
+   "L2": {
+    "findings": []
+   }
+  },
+  {
+   "name": "an unknown drawing renders the default",
+   "source": "---\ndrawing: woodcut\n---\n\n## A\n\nText.\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "unknown-drawing",
+      "severity": "warning",
+      "slide": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "an unknown finish draws none",
+   "source": "---\nfinish: marble\n---\n\n## A\n\nText.\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "unknown-finish",
+      "severity": "warning",
+      "slide": 0
+     }
+    ]
+   }
+  }
+ ]
+}

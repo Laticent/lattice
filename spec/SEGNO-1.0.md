@@ -29,7 +29,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 |---|---|
 | Document | this file |
 | Schema | §3 below: the grammar, stated in full |
-| Reference implementation | the grammar as data, `notationSpec` in `docs/src/lib/segno/notation-grammar.ts`; the reader, `parse` in `docs/src/lib/segno/notation.ts`, which reads with the parser generated from that grammar (`notation.generated.ts`) |
+| Reference implementation | informative: `@laticent/segno`, which compiles its reader from the grammar in §3 |
 | Shared test cases | [`spec/conformance/segno/`](./conformance/segno/README.md) |
 
 ## 2. Terms
@@ -44,8 +44,8 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 ## 3. The grammar
 
-This is the grammar the reference implementation compiles. It is LL(1): a reader can decide every
-choice on one character, so it reads a span in one left-to-right pass.
+This is the grammar, in full. It is LL(1): a reader can decide every choice on one character, so it
+reads a span in one left-to-right pass.
 
 ```ebnf
 span      = { ws } , ( TAG , record , { ws } | top ) ;
@@ -85,8 +85,8 @@ Three consequences an author meets:
 ## 4. The tree
 
 A reader that accepts a span returns its **top item**. The tree below is what the shared test cases
-compare. Positions (UTF-16 offsets into the span) are part of the reference reader's tree, but are
-not compared.
+compare. A reader MAY also report where each part sits in the span (as UTF-16 offsets); positions
+are not part of the tree, and conformance does not compare them.
 
 ### 4.1 Items and records
 
@@ -167,9 +167,8 @@ picks, so two readers agree on every span:
 | `too-deep` | more brackets nested than §6 allows |
 | `syntax` | any other mismatch: an empty record, a tag character starting a bare span, text after the span's value |
 
-The reference reader also offers a fix for some refusals: a quote or bracket to close, a space to
-remove, an item to quote. Fixes are informative: a reader MAY offer them, and conformance does not
-test them.
+A reader MAY offer a fix for a refusal: a quote or bracket to close, a space to remove, an item to
+quote. Fixes are informative, and conformance does not test them.
 
 ## 6. Limits
 
@@ -223,6 +222,5 @@ this spec does not make any value safe to render.
 
 ## 10. Document history
 
-- **1.0, 2026-11-27, Draft.** First statement of the notation as the reference implementation reads
-  it on `main`, written by the Segno desk at the owner's choice (D2 on #3441). Dotted names stay
-  refused in 1.0 (§8), also by the owner's choice.
+- **1.0, 2026-11-27, Draft.** First published version, at the owner's choice (D2 on #3441). Dotted
+  names stay refused in 1.0 (§8), also by the owner's choice.
