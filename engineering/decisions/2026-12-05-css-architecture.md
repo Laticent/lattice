@@ -91,12 +91,32 @@ not a usage cluster.
 
 ### 2.6 Speed baseline (S0)
 
-_Pending: `npm run bench:css` at 1x and 4x CPU on its five default decks, `npm run bench`, `tools/bench-pdf-export.mjs`,
-and the Studio benches (`docs/scripts/startup-bench.mjs`, `frame-bench.mjs`) after a docs build, all on a quiet machine._
+`npm run bench:css -- --runs 5` (and `--cpu 4`) on `d19dd11d9`, 4-core sandbox, median of 5, ms. *css* is parse +
+style recalc: the cost the stylesheet itself puts on a render. *ready* is load to settled.
 
-A first trace on a loaded machine already shows the shape: on `examples/focus.md` style recalc cost about 28 times the
-stylesheet parse, and the single most expensive selector was `section:where(:not(section *)) ::highlight(lat-said)`,
-tested against every element. Matching is the cost, not bytes.
+| Deck | 1x parse | 1x recalc | 1x css | 1x ready | 4x css | 4x ready |
+|---|---|---|---|---|---|---|
+| `test/integration/baseline-decks/gallery.md` (120 slides) | 50 | 393 | 445 | 1,986 | 2,335 | 8,313 |
+| `examples/data-viz-gallery.md` | 43 | 133 | 177 | 861 | 1,399 | 3,547 |
+| `examples/portrait-roadmap.md` | 45 | 45 | 92 | 256 | 506 | 1,334 |
+| `examples/focus.md` | 46 | 35 | 82 | 338 | 484 | 1,643 |
+| `exemplars/corporate/board-update.md` | 42 | 27 | 70 | 253 | 499 | 1,277 |
+
+What it says:
+
+- **Parse is a flat tax of about 45 ms (220 ms at 4x) on every deck,** however small: it is the whole sheet, paid even
+  by a 6-slide board update. Only a smaller sheet (§4.3, §4.4) removes it.
+- **Recalc grows with the deck** and is 8× parse on the gallery: on big decks, matching is the cost (§3, §4.2).
+- At 4x, a phone-class CPU, a small deck spends about 500 ms, 40% of its time to ready, on CSS alone.
+
+Still to run for the slices that touch them: `npm run bench`, `tools/bench-pdf-export.mjs` and the Studio benches
+(`docs/scripts/startup-bench.mjs`, `frame-bench.mjs`). Load average was 2 to 3 during the run, so a later slice compares
+against a fresh baseline taken on the same machine in the same session, not against this table alone.
+
+An earlier trace taken while the census loaded the machine put `examples/focus.md` recalc at 28× parse; the quieter run
+above puts it below parse, so that figure is withdrawn. The same trace named the most expensive selector:
+`section:where(:not(section *)) ::highlight(lat-said)`, tested against every element. `bench:css --selectors` re-ranks
+selectors on the heavy decks in S1's second pass.
 
 ### 2.7 Never-matched rules (S1)
 
