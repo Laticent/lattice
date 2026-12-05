@@ -667,8 +667,8 @@ not confirmed: starvation and a stall in the tour or save path both fit what was
 
 **Example.** `demo-mobile.spec.ts:445` [webkit-phone], 2026-12-05 (PR #3846). With the integration loop beside it the
 test went 2/5 at 2 workers. A run taken as "4 workers, nothing else" went 4/5 with its WebKit tests at 2.5–3.0 min,
-because one integration pass was still finishing in the background. On a machine checked idle, 4 workers went 35/35,
-with the WebKit tests at 1.1–1.6 min.
+because one integration pass was still finishing in the background. On a machine checked idle, 4 workers went 35/35
+(the whole file) and 52/52 (`:445` alone), with the WebKit tests at 1.1–1.6 min.
 
 **Do instead.** Load with workers (#34's `--workers=4`) and, where needed, CPU burners. Before a run you call clean,
 check that nothing else runs (`pgrep -fc 'node --test'` reads 0). A failure seen only with the integration tier beside
