@@ -8,3 +8,5 @@ description: "Use when writing a whole deck from a blank file: narrative arc, fr
 Read `design/skills/deck.md` (≈3.4k tokens) and follow it.
 Read it section by section: `grep -n '^## ' design/skills/deck.md`, then open the sections the task needs.
 The index of every Lattice skill is `design/skills/index.json`.
+In this repository, run its `lattice` commands as `node lattice.js …`, or the npm script that
+`design/skills/verbs.json` lists beside each one. Blocks marked `repo-only` are for you here.

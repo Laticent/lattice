@@ -167,7 +167,7 @@
     },
     {
       "title": "An inline bold lead",
-      "body": "inventory reads the nested `- Lead` / `  - detail` shape that card-style components use. `- **Lead.** detail` on one line renders as one title run: bold is emphasis, never the entry name (`lint:deck --fix` rewrites it)."
+      "body": "inventory reads the nested `- Lead` / `  - detail` shape that card-style components use. `- **Lead.** detail` on one line renders as one title run: bold is emphasis, never the entry name (`lattice lint --fix` rewrites it)."
     },
     {
       "title": "Lopsided density",

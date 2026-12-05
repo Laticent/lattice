@@ -86,7 +86,7 @@ test('agent kit structure', { skip }, async (t) => {
 		);
 	});
 
-	await t.test('skills are byte-identical to design/skills/', () => {
+	await t.test('skills are byte-identical to the cli view of design/skills/', () => {
 		// They are HAND-WRITTEN, not generated, so copying them creates a second
 		// copy that can drift. Everything else in the kit is derived from a
 		// generator and cannot. This is the pin that keeps the copy honest.
@@ -101,10 +101,14 @@ test('agent kit structure', { skip }, async (t) => {
 			src.filter((f) => f !== 'README.md'),
 			'the kit ships a different set of skills than design/skills/',
 		);
+		// The kit ships each skill's `cli` view: repo-only blocks stripped (lib/authoring/skill-surface.js).
+		const { forSurface } = require('../../../lib/authoring/skill-surface.js');
+		const { verbs } = JSON.parse(fs.readFileSync(path.join(srcDir, 'verbs.json'), 'utf8'));
 		for (const f of src.filter((f) => f !== 'README.md')) {
-			assert.ok(
-				fs.readFileSync(path.join(srcDir, f)).equals(fs.readFileSync(path.join(KIT, 'skills', f))),
-				`skills/${f} has drifted from design/skills/${f}. The kit copies them verbatim; ` +
+			assert.equal(
+				fs.readFileSync(path.join(KIT, 'skills', f), 'utf8'),
+				forSurface(fs.readFileSync(path.join(srcDir, f), 'utf8'), verbs, 'cli', `design/skills/${f}`),
+				`skills/${f} has drifted from design/skills/${f}. The kit ships its cli view; ` +
 					'edit the source and rebuild rather than the copy.',
 			);
 		}

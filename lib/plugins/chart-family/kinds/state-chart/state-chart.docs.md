@@ -39,7 +39,7 @@ Use to show a finite-state machine — the discrete states a system can be in an
 
 ### Common mistakes
 
-- **Targeting a state by its number (`- -approve-> 4`) the way v1 did.** A transition names its target state by its text: `- -approve-> Approved`. A number is read as a new state named "4", and `lint:deck` warns when a new name looks like an existing one.
+- **Targeting a state by its number (`- -approve-> 4`) the way v1 did.** A transition names its target state by its text: `- -approve-> Approved`. A number is read as a new state named "4", and `lattice lint` warns when a new name looks like an existing one.
 - **Writing a note as a sub-bullet under a state.** A sub-item that starts with a name is a MEMBER state and makes its parent a composite. A note is a `>` blockquote under the state, which is hidden detail shown on hover and in the speaker notes.
 
 ## When to use

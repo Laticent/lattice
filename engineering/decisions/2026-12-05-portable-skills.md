@@ -53,15 +53,25 @@ unreachable, and five skills are not `read_guide` topics while `studio.md` point
 
 The owner chose (2026-12-05): one shared text, not per-surface copies.
 
-- **Actions are verbs.** A skill says "check the deck", "list the layouts", "print the skeleton for
-  `<layout>`", "render a preview", never a command. One generated table maps each verb to the CLI
-  command, the Studio chat tool and the repo script; each build resolves the verb for its surface. A new
-  CLI command or chat tool changes one row, not twenty skills.
-- **Contributor passages are marked repo-only.** The plugin, AI kit and Studio builds strip them; the
-  repo's `.claude/skills/` keeps them.
-- **References resolve in every bundle.** A skill cites a file only if every surface carries it: the
-  plugin bundles the layout docs and authoring rules its `lattice-decks` points to (about 0.8 MB), and a
-  gate fails any skill text that names a repo-only path or an `npm run` script outside a repo-only section.
+- **Actions are verbs, spelled as their CLI command.** A skill says `lattice lint deck.md`,
+  `lattice layouts`, `lattice layouts skeleton <layout>`, `lattice deck.md deck.png`: the one spelling
+  every shell surface shares. `design/skills/verbs.json` maps each command to the Studio chat tool and
+  the repo script, with a `match` regex that finds it in a skill. The Studio chat appends a "How to act
+  here" table of the rows a skill uses. A new CLI command or chat tool changes one row, not twenty
+  skills. (As built: an abstract verb would have needed a per-surface rewrite of every sentence; the
+  CLI spelling already reads right on every shell surface, so only the Studio needs the table.)
+- **Contributor passages are marked repo-only**, each marker alone on its line at column 0.
+  `lib/authoring/skill-surface.js` strips them for the npm package, the AI kit, the plugin and the
+  Studio; the repo reads the source as written, and its `.claude/skills/` pointer says `lattice` is
+  `node lattice.js` here.
+- **References resolve in every bundle.** A skill names a file only if every surface carries it. The
+  plugin's `lattice-decks` references point at `npx @laticent/lattice lint` and `lattice layouts docs`
+  instead of kit files (`tools/build-agent-kit.mjs` `SKILL_REWRITES`, which fails the build when a
+  pattern stops matching), so the plugin bundles no layout docs. Gates:
+  `test/unit/tools/skill-portability.test.js` fails a deck skill that names an `npm run` script, a repo
+  script name, a repo path or a harness-only tool outside a repo-only block, or a `lattice` command the
+  verb table lacks; `test/unit/tools/kit-repos.test.js` runs the same check over every file the plugin
+  ships.
 
 ## Scope
 

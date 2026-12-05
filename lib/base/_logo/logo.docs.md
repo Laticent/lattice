@@ -53,8 +53,8 @@ The words are class tokens on the section, so a slide can also change one axis f
 `no-logo` is the one switch most decks need.
 
 **Migrating an old deck.** `logo-finish:` is folded into `logo:`: lint reports it as an error (`key-renamed`), and
-`lint:deck --fix` moves its words onto the `logo:` line after the file, then deletes it. `logo-style:`, `logo-on:`,
-`logo-x:`, `logo-y:` and `logo-scale:` are retired and no longer render. `lint:deck --fix` (and the Studio's Fix all) folds them into the `logo:` line and
+`lattice lint --fix` moves its words onto the `logo:` line after the file, then deletes it. `logo-style:`, `logo-on:`,
+`logo-x:`, `logo-y:` and `logo-scale:` are retired and no longer render. `lattice lint --fix` (and the Studio's Fix all) folds them into the `logo:` line and
 deletes them: `logo-style: brand` becomes the words `brand plate`, `logo-on: title` becomes the `title` word, `logo-scale` becomes `sm` or `lg`, and a free
 `logo-x`/`logo-y` position snaps to the nearest of the six berths (`50` / `82` is `bottom-center`).
 

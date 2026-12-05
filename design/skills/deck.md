@@ -33,7 +33,7 @@ A boardroom-grade Lattice deck is not "slides that render." It is:
   content overflows, you **split the slide — never shrink the font.**
 - **Right component per slide**, chosen by intent and by counting the content
   against the component's capacity — not from memory.
-- **Zero lint errors** from `npm run lint:deck`.
+- **Zero lint errors** from `lattice lint`.
 
 Mediocre looks like: noun-phrase headings ("Q2 Results"), walls of text, the body
 restating the heading, six cards crammed into a four-card grid, passive voice and
@@ -55,8 +55,8 @@ three of them directly:
   lists, inline-code "pills." The engine turns the shape of your markdown into the
   rendered slide.
 - **Finish** = *how it feels.* Set once in front matter: `theme:` (palette),
-  `drawing:` (typographic hand), `finish:` (backdrop). See the `finish.md` and
-  `theme.md` skills.
+  `drawing:` (typographic hand), `finish:` (backdrop). See the `finish` and
+  `theme` skills.
 
 You pick the component (`<!-- @meta{layout=name} -->`); the engine supplies the chrome
 (masthead band, stage, footer, progress track) automatically. Your eyebrow and
@@ -68,21 +68,20 @@ about Form directly — the component already selected it.
 ## Where it lives
 
 - **Your deck**: a single `.md` file anywhere (put demo decks in `examples/`).
-- **The catalog** you pick components from: `dist/docs/components.pick.md` (one line
-  per component — axes, tags, `capacity` + escalation target, neighbors, purpose;
-  the whole catalog in ~3k tokens). `dist/docs/components.json` is the full machine
-  record for tools — don't load it to choose. Once picked, each
-  `lib/components/<bucket>/<name>/<name>.docs.md` is how you author inside it.
+- **The catalog** you pick components from: `lattice layouts` (one line per
+  component, grouped by function, with its `capacity` and what it is for; the whole
+  catalog in ~3k tokens). Once picked,
+  `lattice layouts docs <name>` prints how you author inside it.
 - **Commands**:
-  - `npm run new:slide -- --list` — browse all components grouped by function.
-  - `npm run new:slide -- <name>` — print a component's skeleton.
-  - `npm run lint:deck -- <file>` — fast footgun check, no browser. `--strict`
+  - `lattice layouts` — browse all components grouped by function.
+  - `lattice layouts skeleton <name>` — print a component's skeleton.
+  - `lattice lint <file>` — fast footgun check, no browser. `--strict`
     fails on warnings, `--json` is machine-readable.
   - `npx @laticent/lattice <deck>.md <out>.pdf` — render (extension picks the
     format: `.pdf` / `.pptx` / `.png` / `.html`). In the cloud sandbox, export
     `CHROME_PATH` first if a render says "no browser."
-  - `npm run preview` — visual iteration loop (auto-scopes from `git diff`), pair
-    with `SendUserFile` to actually look at the output.
+  - `lattice deck.md deck.png` — visual iteration loop (one PNG per slide). Open
+    the images and look at them; a render you have not looked at proves nothing.
 
 ---
 
@@ -107,25 +106,25 @@ about Form directly — the component already selected it.
    the argument.
 
 3. **Per slide, pick the component by intent + capacity.** Match the author's
-   intent words to a component's tags in `dist/docs/components.pick.md` (`grep` it),
-   and use the `see also` column to check the neighbors it is confused with.
+   intent words to what each component is for in `lattice layouts` (`grep` its
+   output), and read the candidates' docs with `lattice layouts docs <name>` to
+   check the neighbors each is confused with.
    Then **count your content** and check the component's `capacity` — if the count
    exceeds `hard`, use the `escalateTo` target or split across slides. Before you
-   author a `<!-- @meta{layout=X} -->`, open `lib/components/<bucket>/X/X.docs.md` and
-   grep `test/integration/baseline-decks/gallery.md` for a live example (HARD
-   RULE #6).
+   author a `<!-- @meta{layout=X} -->`, read its docs with `lattice layouts docs X`
+   (HARD RULE #6).
 
 4. **Fill the slots with plain markdown**, using the auto-detected patterns (see
    the skeleton below). Keep inside the word budgets. Push detail you'd *say* into
-   speaker notes (see `speaker-notes.md`), not onto the slide face.
+   speaker notes (see the `speaker-notes` skill), not onto the slide face.
 
-5. **Lint:** `npm run lint:deck -- deck.md`. Fix **every** error before rendering.
+5. **Lint:** `lattice lint deck.md`. Fix **every** error before rendering.
 
 6. **Render** with the owned CLI and **look at it**:
    ```bash
    npx @laticent/lattice deck.md deck.pdf
    ```
-   Then `SendUserFile deck.pdf` (or `tools/rasterize-for-review.sh`) and review
+   Then open the PDF (or the images from `lattice deck.md deck.png`) and review
    real slides — is each heading a claim, is any slide a wall of text, does the
    rhythm hold?
 
@@ -199,7 +198,7 @@ label, value or term — the item's own first line is, so keep a tag short and
 plain (`- **Build** in region` on `decision` would tag the whole line, and lint
 calls it an error); a `math theorem` card's label is its
 `> ### Theorem.` heading. A bold lead on a structural layout is a `bold-lead`
-warning, and `npm run lint:deck -- --fix deck.md` rewrites it.
+warning, and `lattice lint --fix deck.md` rewrites it.
 
 ---
 
@@ -257,8 +256,11 @@ A 12-slide board update:
       a lesson that DOES make an ask still scores above one that doesn't. Or
       `profile: mission` where a program name carries its outcome (18-word heading,
       nothing else relaxed). Nothing is inferred — a deck that declares nothing gets
-      the default bar. See `lib/authoring/deck-profiles.js`.
-- [ ] `npm run lint:deck -- deck.md` is clean (no errors).
+      the default bar.
+<!-- repo-only -->
+      See `lib/authoring/deck-profiles.js`.
+<!-- /repo-only -->
+- [ ] `lattice lint deck.md` is clean (no errors).
 - [ ] Rendered to PDF and **actually looked at** — rhythm holds, no wall-of-text,
       no overflow.
 
@@ -284,18 +286,24 @@ A 12-slide board update:
 
 ## Canonical sources
 
+<!-- repo-only -->
 - `design/skill.md` — the deck-authoring contract + rendering modes.
 - `design/editorial.md` — prose rules (heading-as-sentence, claim-and-deliver,
   concrete nouns, speak-first).
 - `design/design-principles.md` — hierarchy, restraint, content limits.
 - `design/design-system.md` — the four axes; the 7 functions, 12 forms, 4
   substances; the component catalog.
-- `lib/base/base.docs.md` — eyebrow / subtitle / pill / key-insight / below-note.
-- `lib/base/base.registers.docs.md` — the deck-level front-matter registers
+<!-- /repo-only -->
+- `lattice layouts docs base` — eyebrow / subtitle / pill / key-insight / below-note.
+- `lattice layouts docs registers` — the deck-level front-matter registers
   (`drawing:` `finish:` `split:` `stamp-shape:`/`status-shape:` `spectrum:` `heading-rule:` `eyebrow:`
   `headline-align:` `card-lift:` `slide-corners:`) and the per-slide tokens they resolve to.
+<!-- repo-only -->
 - `spec/LFM-1.0.md` — the markdown dialect and front-matter surface.
+<!-- /repo-only -->
+<!-- repo-only -->
 - `AGENTS.md` — the agent authoring loop (count → capacity → density → lint →
   render).
-- `dist/docs/components.pick.md` — the pick list you select components from.
 - `dist/docs/components.json` — the full machine record, for tools.
+<!-- /repo-only -->
+- `lattice layouts` — the pick list you select components from.

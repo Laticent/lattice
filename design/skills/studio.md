@@ -81,9 +81,9 @@ Studio remembers which one the author picked.
 | Chat | "Chat — AI conversation about your deck" | Talk about the deck; ask for edits. |
 | Live | "Live — edit together: invite, people, session chat" | Edit with other people. |
 | Library | "Library — saved themes, components & finishes" | Reuse saved parts and photos. |
-| Views | "Reader views — a subset of the deck for one kind of reader" | Lenses: one deck, shown differently per audience (see `lens.md`). |
+| Views | "Reader views — a subset of the deck for one kind of reader" | Lenses: one deck, shown differently per audience (see the `lens` skill). |
 | Slide | "Slide settings — this slide only" | This slide's look and speaker notes. |
-| Deck | "Deck settings — the whole deck" | Theme, preset, color mode, size, venue, mode, finish (see `restyle-deck.md`). |
+| Deck | "Deck settings — the whole deck" | Theme, preset, color mode, size, venue, mode, finish (see the `restyle-deck` skill). |
 | Setup | "Workspace settings" | Studio-wide settings, including "Backup & restore". |
 
 **Command palette verbs** (labels as the palette shows them; some appear only
@@ -163,10 +163,10 @@ opens the presenter's second window; Esc leaves.
    `.md`, `.lattice`, and a webpage, PDF or PowerPoint that Lattice exported
    re-openable. A deck imported into the Library instead lands on its Files
    tab as reference material for the chat, with "Open as deck" on its card.
-   See `import.md`.
+   See the `import` skill.
 3. **Check the deck**: open Coach. "Fix all issues" applies every machine fix;
    a finding's own fix shows a diff with Apply and Discard. See
-   `fix-findings.md`.
+   the `fix-findings` skill.
 4. **Ask the chat**: open Chat and say what you want. The chat has three
    modes on its composer bar: **Talk** (reads and answers, changes nothing),
    **Review** (the default: edits arrive as one card per turn and wait for
@@ -176,7 +176,7 @@ opens the presenter's second window; Esc leaves.
    still waits for Apply). A message sent before a model is connected waits, and the chat
    answers it once one is. From Review, one press of the mode button reaches
    Talk and two reach Auto.
-5. **Change the look**: the Deck panel, or ask the chat. See `restyle-deck.md`.
+5. **Change the look**: the Deck panel, or ask the chat. See the `restyle-deck` skill.
 6. **Present**: ⌘K → "Present".
 7. **Hand it on**: "Share…", pick a format; turn on "Re-openable in Lattice" if
    the recipient should edit it.
@@ -186,8 +186,11 @@ opens the presenter's second window; Esc leaves.
 
 ## The contract / skeleton
 
+<!-- repo-only -->
+The keys are defined in `docs/src/components/studio/studio-store.ts`.
+<!-- /repo-only -->
 **Where decks are stored.** In this browser, under keys starting
-`lattice-studio-` (`docs/src/components/studio/studio-store.ts`):
+`lattice-studio-`:
 
 | Key | Holds |
 |---|---|
@@ -204,9 +207,12 @@ or a browser that evicts storage loses them. "Backup & restore" downloads
 `lattice-workspace.zip`: the Studio's store, a readable `decks/<slug>.md` for
 every deck, the Library, and reference docs. It leaves out the OpenRouter key.
 
-**What the chat can do** (one manifest per tool in `lib/use-cases/<id>/`, compiled
+<!-- repo-only -->
+Each chat tool has one manifest in `lib/use-cases/<id>/`, compiled
 into `docs/src/components/studio/chat-tools.generated.ts`; which tools each mode
-allows is each manifest's `tier` — Talk gets only the reads):
+allows is each manifest's `tier`.
+<!-- /repo-only -->
+**What the chat can do** (each mode allows a subset; Talk gets only the reads):
 
 | Tool | Does |
 |---|---|
@@ -221,7 +227,7 @@ allows is each manifest's `tier` — Talk gets only the reads):
 | `read_component` | Reads one component's contract and skeleton |
 | `read_front_matter` | Reads how one front-matter key works |
 | `read_guide` | Reads a skill or guide (this file is one) |
-| `create_deck` | Drafts a whole new deck; the author sees its title and outline and confirms before it exists (`docs/src/components/studio/chat-actions.ts`) |
+| `create_deck` | Drafts a whole new deck; the author sees its title and outline and confirms before it exists |
 | `set_theme` / `set_finish` | Stage a theme or finish change, from the Studio's own list only |
 | `chart_from_data` | Stages a new bar, line, pie or stacked-bar slide from numbers; refuses a value that is not one number |
 | `render_slide` | Looks at one slide of the draft, drawn the way export draws it; offered only to a model that takes pictures, at most 3 per turn |
@@ -334,6 +340,7 @@ We recommend Denver, where a third of the waitlist lives.
 6. **Asking the chat to do something only a control can.** Import, export,
    present and settings are the author's clicks.
 
+<!-- repo-only -->
 ---
 
 ## Canonical sources
@@ -353,3 +360,4 @@ We recommend Denver, where a third of the waitlist lives.
 - `engineering/decisions/2026-07-17-studio-persona-dial.md` — the posture dial.
 - `engineering/decisions/2026-07-02-workspace-backup.md` — why backups exist.
 - `engineering/decisions/2026-10-05-reopenable-exports.md` — re-openable PDF and PPTX.
+<!-- /repo-only -->

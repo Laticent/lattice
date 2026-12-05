@@ -8,3 +8,5 @@ description: "Use when changing how a deck looks without changing what it says: 
 Read `design/skills/restyle-deck.md` (≈3.3k tokens) and follow it.
 Read it section by section: `grep -n '^## ' design/skills/restyle-deck.md`, then open the sections the task needs.
 The index of every Lattice skill is `design/skills/index.json`.
+In this repository, run its `lattice` commands as `node lattice.js …`, or the npm script that
+`design/skills/verbs.json` lists beside each one. Blocks marked `repo-only` are for you here.

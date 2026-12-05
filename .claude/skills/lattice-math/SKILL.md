@@ -8,3 +8,5 @@ description: "Use when a slide carries math: inline $x$ or a display equation, t
 Read `design/skills/math.md` (≈2.8k tokens) and follow it.
 Read it section by section: `grep -n '^## ' design/skills/math.md`, then open the sections the task needs.
 The index of every Lattice skill is `design/skills/index.json`.
+In this repository, run its `lattice` commands as `node lattice.js …`, or the npm script that
+`design/skills/verbs.json` lists beside each one. Blocks marked `repo-only` are for you here.

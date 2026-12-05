@@ -8,3 +8,5 @@ description: "Use when choosing or checking type on a deck or a component: the 1
 Read `design/skills/typography.md` (≈1.8k tokens) and follow it.
 Read it section by section: `grep -n '^## ' design/skills/typography.md`, then open the sections the task needs.
 The index of every Lattice skill is `design/skills/index.json`.
+In this repository, run its `lattice` commands as `node lattice.js …`, or the npm script that
+`design/skills/verbs.json` lists beside each one. Blocks marked `repo-only` are for you here.
