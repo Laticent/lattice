@@ -19,6 +19,10 @@ const componentDocs = import.meta.glob<string>(['../../../../lib/components/*/*/
   import: 'default',
 });
 const skillDocs = import.meta.glob<string>('../../../../design/skills/*.md', { query: '?raw', import: 'default' });
+// The design kit's assembled skills, one SKILL.md per folder (GUIDE_TOPICS offers the core and review ones). These are the
+// committed files tools/build-design-kit.mjs writes and the published kit ships, so the chat and
+// the kit cannot serve different text (test/unit/tools/design-kit.test.js).
+const kitDocs = import.meta.glob<string>('../../../../design/kit/skills/*/SKILL.md', { query: '?raw', import: 'default' });
 const designDocs = import.meta.glob<string>(['../../../../design/editorial.md', '../../../../design/design-principles.md'], { query: '?raw', import: 'default' });
 const baseDocs = import.meta.glob<string>(['../../../../lib/base/base.docs.md', '../../../../lib/base/base.registers.docs.md'], { query: '?raw', import: 'default' });
 
@@ -31,7 +35,15 @@ function byBasename(map: Record<string, Loader>, suffix: string): Map<string, Lo
 	return out;
 }
 
+/** design/kit/skills/<name>/SKILL.md → <name>. */
+function byFolder(map: Record<string, Loader>): Map<string, Loader> {
+	const out = new Map<string, Loader>();
+	for (const [path, load] of Object.entries(map)) out.set(path.split('/').at(-2) ?? '', load);
+	return out;
+}
+
 const COMPONENTS = byBasename(componentDocs, '.docs.md');
+const KIT = byFolder(kitDocs);
 const SKILLS = byBasename(skillDocs, '.md');
 const DESIGN = byBasename(designDocs, '.md');
 const BASE = byBasename(baseDocs, '.docs.md');
@@ -41,6 +53,7 @@ const BASE = byBasename(baseDocs, '.docs.md');
 // `editorial` live in design/.
 const GUIDE_SOURCE: Record<string, Loader | undefined> = {
 	...Object.fromEntries([...SKILLS].filter(([name]) => name !== 'README').map(([name, fn]) => [name, withoutFrontMatter(fn)])),
+	...Object.fromEntries([...KIT].map(([name, fn]) => [name, withoutFrontMatter(fn)])),
 	editorial: DESIGN.get('editorial'),
 	principles: DESIGN.get('design-principles'),
 };
@@ -76,5 +89,5 @@ export const agentLibrary: AgentLibrary = {
 
 /** Test seam: which docs the shelf can reach, by kind. */
 export function agentLibraryInventory() {
-	return { components: [...COMPONENTS.keys()], skills: [...SKILLS.keys()], design: [...DESIGN.keys()], base: [...BASE.keys()] };
+	return { components: [...COMPONENTS.keys()], skills: [...SKILLS.keys()], kit: [...KIT.keys()], design: [...DESIGN.keys()], base: [...BASE.keys()] };
 }

@@ -1513,10 +1513,17 @@ never turn "passed in headless" into "works on iOS."
   many palettes ship no `-dark` companion and `ensure(dark)` fetches it with a
   swallowing `.catch`, so retrying that 404 on every render would be waste. The side
   effect here is that one 404 pins the palette as broken for the life of the page.
-- **Mitigation** — reload the tab. There is no in-page recovery today. Whether a deploy
-  should retain the previous N hash directories, or the fetcher should recognize a stale
-  base and re-resolve it, is costed but **not decided** in
-  `engineering/decisions/2026-09-15-playground-asset-retention.md`.
+- **Mitigation** — the Studio's deck preview recovers by itself (2026-12-05): when a chart
+  kernel, the callout layer or the engine fails to load, outside a live session, a lesson, a
+  tour or a practice deck, it asks the origin for the live page and, if that page
+  no longer names this tab's engine directory or island bundle, swaps onto it with the deck
+  and slide kept (`recoverStaleDeploy` in `src/lib/chunk-load.ts`, the hook in
+  `src/lib/stale-deploy-recovery.js`). The owner's report: an iPhone on a deck of heatmaps,
+  "This preview couldn't render — Lattice couldn't load part of the app." Everywhere else,
+  reload the tab: a palette switch, a Studio panel or an export still shows its card, since a
+  reload there can drop input held in the page. Whether a deploy should retain the previous N
+  hash directories, or the fetcher should recognize a stale base and re-resolve it, is costed
+  but **not decided** in `engineering/decisions/2026-09-15-playground-asset-retention.md`.
 - **The service worker is a second, rarer route to the same 404.** It is not needed to
   produce this — a tab with nothing cached fails identically — but its version eviction
   can turn a warm-cache asset that WOULD have survived into a miss: the "current" hash is

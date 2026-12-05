@@ -216,6 +216,33 @@ state outside any one branch — so the call belongs to the human (CLAUDE.md, th
 second filter). Whichever way it goes, it wants a tier-1 checker: the change is
 invisible until a deploy has already happened.
 
+## 2026-12-05 — a stale tab swaps onto the live page (the Studio preview)
+
+Not one of the options above, and not a decision between them: it changes nothing a deploy
+publishes. The owner saw "This preview couldn't render — Lattice couldn't load part of the
+app. Reload to continue." more and more often on an iPhone, on a deck of heatmaps, on a day of
+eight deploys. **Measured on lattice.style:** the engine directory served at 15:08 UTC on
+2026-12-04 (`b1b5f3e085ff`) answered 404 for `esm/engine.js` and `esm/chart-heatmap.js` six
+hours and four deploys later, as did 9 of 40 sampled `/_astro/` chunks. A Studio booted from
+that deploy's artifact and then answered by the live site showed the owner's card on its first
+heatmap, in Chromium and in WebKit.
+
+The fix generalizes Option B's pointer without adding a file: the live page itself names the
+current engine directory and island bundle. On a failed chart-kernel or engine load in the
+Studio's deck preview, `recoverStaleDeploy` (`docs/src/lib/chunk-load.ts`) asks the inline
+`StaleDeployRecovery` script to fetch the page under `?__fresh=`; if it no longer names what
+this tab loaded, the tab swaps onto it once (at most once a minute; never without
+sessionStorage). The Studio writes the deck and the slide on `pagehide`, so nothing is lost.
+It covers every deploy depth, for the three loads that report a missing module: the chart
+kernels, the callout layer and the engine entry. KaTeX and the fence grammars fail quietly
+(`render-engine.ts`), and a theme 404 is not a module error, so none of those reach it. It is
+off while a live session, a lesson, a guided tour or a practice deck is running, since a swap
+would end them (StudioShell computes `reloadSafe`). Hosts that hold unsaved input in the page
+(the theme editor, the component lab, palette switching, Studio panels, exports) keep their
+card, so retention stays open for them. A tab whose probe found it current asks again at most
+once a minute, and the probe never swaps onto a redirect or a page that is not the app, such as
+a captive portal's sign-in page.
+
 ## What this note DID change
 
 **One false claim corrected, plus pointers — no behavior.** The correction is in

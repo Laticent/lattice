@@ -34,6 +34,7 @@
  *  11. layout-core bundle      tools/build-layout-core.js     (docs site Layout Studio core)
  *  12. authoring-core bundle   tools/build-authoring-core.js  (docs site Mastro/Coach core)
  *   -  skill index           tools/skill-index.js (design/skills/index.json, README table, .claude/skills)
+ *   -  design kit            tools/build-design-kit.mjs (design/kit/skills, design/kit/index.json, dist/design-kit)
  *  13. capability index        tools/build-capabilities.js (dist/engineering/capabilities.md)
  *  13a. code map              tools/build-codemap.js (dist/engineering/codemap.md)
  *  13b. third-party licenses  tools/build-third-party-licenses.js (dist/THIRD-PARTY-LICENSES.txt)
@@ -176,6 +177,9 @@ const STEPS = [
   // topics), the README table and .claude/skills/lattice-*. Committed: the Studio imports
   // index.json as a module, and Claude Code discovers .claude/skills from the checkout.
   { label: 'skill index (design/skills)', script: 'skill-index.js' },
+  // The design kit: design/kit/src → committed design/kit/skills (the Studio chat reads them) and
+  // dist/design-kit (published to dist-kits:design/). --check gates only the committed half.
+  { label: 'design kit (design/kit/skills, dist/design-kit)', script: 'build-design-kit.mjs' },
   { label: 'chart dispatch registry (lib/plugins/chart-family/kinds)', script: 'build-chart-registry.js' },
   // Also ahead of the bundles: lib/export/image-set.js and lib/authoring/scorecard.js
   // `require()` this catalog and both are inlined by esbuild, and three docs-site
