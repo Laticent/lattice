@@ -74,7 +74,7 @@ joined by the in-memory network: knock, admit, edit from either side, make the g
 npm i @laticent/tavola
 ```
 
-`trystero` (exactly 0.26.0) is an optional peer, needed only for `@laticent/tavola/trystero`. `yjs`, `y-protocols` and `lib0` are optional peers, needed only for `@laticent/tavola/yjs`.
+`trystero` (0.26.x) is an optional peer, needed only for `@laticent/tavola/trystero`. `yjs`, `y-protocols` and `lib0` are optional peers, needed only for `@laticent/tavola/yjs`.
 
 ## 60-second start
 

@@ -37,10 +37,10 @@
     "./package.json": "./package.json"
   },
   "peerDependencies": {
-    "lib0": "0.2.119",
-    "trystero": "0.26.0",
-    "y-protocols": "1.0.7",
-    "yjs": "13.6.33"
+    "lib0": "^0.2.120",
+    "trystero": "^0.26.0",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "peerDependenciesMeta": {
     "lib0": {
