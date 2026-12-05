@@ -102,11 +102,17 @@ test('a .lattice project carries its saved theme and component to another Studio
 	await saveProbes(page);
 	// What the deck renders with, read inside the preview: the theme's accent and the outline
 	// the component's rule sets. The origin is the reference the other Studio must match.
+	//
+	// A read can land on a section the preview has just replaced. Playwright finds the element, then evaluates on it in a
+	// second round trip, and a re-render in between leaves the handle detached, where every computed style reads "".
+	// That is how nightly run 47452132610 read an origin accent of "" and failed. So each read returns null when its
+	// section is no longer in the document, and every value below comes from a poll that waited for a connected read.
 	const rendered = (pg: Page) =>
 		livePreview(pg)
 			.locator(`section.${COMPONENT}`)
 			.first()
 			.evaluate((s) => {
+				if (!s.isConnected) return null;
 				const probe = document.createElement('i');
 				probe.style.color = 'var(--accent)';
 				s.append(probe);
@@ -119,8 +125,10 @@ test('a .lattice project carries its saved theme and component to another Studio
 	// once before the list lands and again, styled, when it does. Reading the first render went red 3 times in 10 at four
 	// workers on main (outline "" in a frame that styled itself about 0.5 s later). The outline is the signal: it can only
 	// read `solid` once the saved CSS is in the frame, and a component that never styles still fails here.
-	await expect.poll(async () => (await rendered(page)).outline, { message: 'the saved component renders at the origin' }).toBe('solid');
-	const origin = await rendered(page);
+	type Rendered = NonNullable<Awaited<ReturnType<typeof rendered>>>;
+	let read: Rendered | null = null;
+	await expect.poll(async () => (read = await rendered(page))?.outline ?? null, { message: 'the saved component renders at the origin' }).toBe('solid');
+	const origin = read as unknown as Rendered;
 	const file = await download(page, 'lattice');
 	const { default: JSZip } = await import('jszip');
 	const zip = await JSZip.loadAsync(fs.readFileSync(file));
@@ -134,7 +142,9 @@ test('a .lattice project carries its saved theme and component to another Studio
 		await gotoStudio(p2);
 		// The arm that lets the accent check fail: before the import, the other Studio's
 		// accent (its site palette) is not the saved theme's.
-		const before = await livePreview(p2).locator('section').first().evaluate((s) => {
+		let before: string | null = null;
+		const accentNow = () => livePreview(p2).locator('section').first().evaluate((s) => {
+			if (!s.isConnected) return null;
 			const probe = document.createElement('i');
 			probe.style.color = 'var(--accent)';
 			s.append(probe);
@@ -142,6 +152,7 @@ test('a .lattice project carries its saved theme and component to another Studio
 			probe.remove();
 			return accent;
 		});
+		await expect.poll(async () => (before = await accentNow()), { message: 'the other Studio renders its own accent' }).not.toBeNull();
 		expect(before).not.toBe(origin.accent);
 		// By name: Playwright's download path has no extension, and the Studio picks the reader by it.
 		await p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.lattice', mimeType: 'application/zip', buffer: fs.readFileSync(file) });
@@ -164,7 +175,7 @@ test('a .lattice project carries its saved theme and component to another Studio
 		tampered.file(themePath, `${themeCss}\n:root { --accent: #ff00aa; }\n`);
 		await reopen(await tampered.generateAsync({ type: 'nodebuffer' }));
 		await expect(p2.getByText(new RegExp(`theme “${THEME}” → “${THEME}-2”`)).first()).toBeVisible({ timeout: 30_000 });
-		await expect.poll(async () => (await rendered(p2)).accent).toBe('rgb(255, 0, 170)');
+		await expect.poll(async () => (await rendered(p2))?.accent ?? null).toBe('rgb(255, 0, 170)');
 	} finally {
 		await other.close();
 	}
