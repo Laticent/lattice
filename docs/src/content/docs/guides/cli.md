@@ -450,21 +450,23 @@ The linter exits with `1` when it finds an error (or any finding, with
 ### Start a slide from a skeleton
 
 `lattice layouts` lists every layout, grouped by what it is for, with how many
-items each holds. `skeleton` prints a working slide of any of them, ready to
-paste into a deck, and `docs` prints its full guide:
+items each holds; `--charts` lists only the chart kinds. `skeleton` prints a
+working slide of any layout, ready to paste into a deck, and `docs` prints its
+full guide: when to use it, its slots and its variants. `docs` also prints a
+plugin's guide, such as `plugin/mermaid`.
 
 ```sh
-npx lattice layouts                    # every layout, with its capacity
-npx lattice layouts --charts           # only the chart kinds
-npx lattice layouts skeleton kpi       # a kpi slide, printed to the terminal
-npx lattice layouts docs kpi           # when to use kpi, its slots and variants
-npx lattice layouts docs plugin/mermaid  # a plugin's guide
+npx lattice layouts
+npx lattice layouts --charts
+npx lattice layouts skeleton kpi
+npx lattice layouts docs kpi
+npx lattice layouts docs plugin/mermaid
 ```
 
 The skeleton starts at the layout comment, so add a `---` line before it when
 you append it to a deck:
 
-```sh
+```sh wrap hangingIndent=4
 { printf '\n---\n\n'; npx lattice layouts skeleton kpi; } >> deck.md
 ```
 
