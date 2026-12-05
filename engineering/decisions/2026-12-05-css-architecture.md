@@ -498,6 +498,14 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
    measured faster: the attribute prefix (S2b, recalc −4.3% on the gallery), the CLI HTML trim, and reshaping the
    costliest selectors. Shorter CSS is taken only where a 4× CPU A/B shows no slowdown.
 
+8. **Option A dropped; speed levers and source-side shortening adopted (owner, 2026-12-05, "i'm aligned").** The
+   shipped sheet stays flat and the browser floor stays. Speed: (1) the slide check reads a stamp the engine sets
+   (S2b), (2) the CLI HTML export carries only its deck's rules, (3) the costliest selectors are reshaped. Source
+   length: more files written with nesting (the build lowers them, as `base.table-reflow.css` already is), and
+   engine-set markers in place of long exclusion lists. `@layer` is out of this line: it changes who wins for author
+   CSS too and needs its own proposal (HARD RULE #26). Each step: `tools/css-gate.mjs` at 0 differences and a 4× CPU
+   A/B with no slowdown.
+
 Slice order (§9) for this direction: S1.5 (the cross-commit gate and A/B bench) → S2b (the exact prefix fix) → S4 (the
 chart spike) → S5 (gates) → S6 (charts) → S7 (base by rule, bundles, and the export subset) → S8 (Mermaid) → S9
 (never-matched rules) → L (optional).
