@@ -28,7 +28,7 @@ import { unwrapFlatSheet } from '../../../../lib/export/unwrap-flat-sheet.mjs';
 import iconFallbackCore from '../../../../lib/fonts/icon-fallback.js';
 import { math as MATH_DETECT } from '../../../../lib/plugins/detect.generated.mjs';
 import { pluginAssets, pluginAssetsUsed } from '../../../../lib/plugins/plugin-assets.mjs';
-import { getFrontMatter, mergeClassTokens, stripFrontMatter, withColorModeCanvas, withPrintCanvas, writeFrontMatterLine } from '../../lib/front-matter';
+import { getFrontMatter, mergeClassTokens, stripFrontMatter, withColorModeCanvas, writeFrontMatterLine } from '../../lib/front-matter';
 import { samplesBaseFor } from '../../lib/samples-base';
 import type { StudioComponent } from './component-library';
 import { exportSourceFor } from './export/images-override.js';
@@ -1424,7 +1424,7 @@ export async function shareImageSet(options: SingleSlideOptions, source: string,
 	let src = source;
 	if (chosen === 'light') renderMode = 'light';
 	else if (chosen === 'dark') renderMode = 'dark';
-	else if (chosen === 'print') { renderMode = 'light'; src = withPrintCanvas(source); }
+	else if (chosen === 'print') { renderMode = 'light'; src = withColorModeCanvas(source, 'print'); }
 	// Honor `dark` only when a `-dark` companion is actually reachable: ensureTheme() silently falls
 	// back to the base (light) palette otherwise — many palettes (a11y-*) ship no dark — while leaving
 	// the requested mode 'dark'. Coerce here so BOTH the render AND the recorded slideScheme match the
@@ -1457,7 +1457,7 @@ export async function shareImageSet(options: SingleSlideOptions, source: string,
 	// Only re-render for the look when SVGs are actually extracted (else the second render is wasted).
 	if (svgLook && svgLook !== slideScheme && imageOpts.extractSvg !== false) {
 		if (svgLook === 'print') {
-			svgRender = await buildDeckRender(options, withPrintCanvas(source), palette, 'light', extra, extraCss);
+			svgRender = await buildDeckRender(options, withColorModeCanvas(source, 'print'), palette, 'light', extra, extraCss);
 		} else if (svgLook === 'light' && !extra) {
 			svgRender = await buildDeckRender(options, source, palette, 'light', extra, extraCss);
 		} else if (svgLook === 'dark' && !extra) {
