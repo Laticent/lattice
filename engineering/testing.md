@@ -656,3 +656,19 @@ the flake desk's 56-test repro on `main`, with `preview-fidelity.spec.ts` beside
 
 **Do instead.** Read the state the product set, not the paint easing toward it: the inline style React wrote
 (`el.style.transform`), a `data-` attribute, or the text. Keep computed styles for what a viewer sees at rest.
+
+## The integration tier beside the e2e suite is not "load"
+
+**Trap.** Looping `npm run test:integration:pr` in the same sandbox as a Playwright run looks like a stronger load than
+`--workers=4`. On a 4-core sandbox it starves WebKit: a Studio tour's typing stopped for 30 s or more mid-word while the
+page kept painting (the screencast ran on; Vetrina's typing loop waits only on `setTimeout`). CI never runs the two
+tiers side by side: integration runs in the merge queue, not beside the e2e workers.
+
+**Example.** `demo-mobile.spec.ts:445` [webkit-phone], 2026-12-05. With the integration loop running beside it, the
+test went 2/5 at 2 workers. A run I thought was "4 workers, nothing else" went 4/5, and its WebKit tests took 2.5–3.0
+min, because one integration pass was still finishing in the background. With the machine truly idle, 4 workers went
+35/35 and the WebKit tests took 1.1–1.6 min.
+
+**Do instead.** Load with workers (#34's `--workers=4`) and, where needed, CPU burners. Before a run you call clean,
+check that nothing else is running (`pgrep -fc 'node --test'` reads 0). A failure that needs the integration tier
+beside it is recorded with its numbers and needs no code change, per "When to stop".
