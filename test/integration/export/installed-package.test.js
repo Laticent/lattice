@@ -248,6 +248,26 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.equal(plugins.stdout, ':values\nmermaid\n', plugins.stderr);
   });
 
+  // `lattice layouts` reads manifests and docs from the installed lib/, so every docs file it names must ship.
+  test('lattice layouts lists, prints a skeleton and prints docs from the install', { timeout: TIMEOUT }, () => {
+    const bin = path.join(nm, '@laticent', 'lattice', PKG.bin.lattice);
+    const run = (...a) => spawnSync(process.execPath, [bin, 'layouts', ...a], { cwd: dir, encoding: 'utf8' });
+    const list = run('--json');
+    assert.equal(list.status, 0, list.stderr);
+    const records = JSON.parse(list.stdout);
+    assert.ok(records.length >= 60, `only ${records.length} layouts listed`);
+    const root = path.join(nm, '@laticent', 'lattice');
+    for (const r of records) assert.ok(fs.existsSync(path.join(root, r.docs)), `${r.docs} did not ship`);
+    const skel = run('skeleton', 'kpi');
+    assert.equal(skel.status, 0, skel.stderr);
+    assert.match(skel.stdout, /^<!-- @meta\{layout=kpi/);
+    for (const name of ['bar', 'plugin/mermaid', 'base', 'registers']) {
+      const r = run('docs', name);
+      assert.equal(r.status, 0, `${name}: ${r.stderr}`);
+      assert.match(r.stdout, /^# /, name);
+    }
+  });
+
   test('the CLI renders a PDF with math, a Mermaid diagram and a pane slide', { timeout: TIMEOUT }, () => {
     const r = render('deck.pdf');
     assert.equal(r.status, 0, `the installed CLI failed:\n${r.stderr}`);
