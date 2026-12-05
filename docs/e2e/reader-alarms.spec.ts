@@ -38,13 +38,16 @@ import { expect, test } from './studio-fixture';
 // still probed rather than assumed — the load-bearing assertion is the `inspected` count.
 const READER_ROUTES = ['/'];
 const FRAME = 'iframe.live';
-// What a page that WILL show live previews carries in its HTML before they mount: the island of the shell that
-// loads them (`VenueDemoLive`, src/components/landing/LiveDemos.tsx). Its body, the previews, is a dynamic import
-// started once the demo is near the viewport, so under load the frames attach many seconds after the page loads.
-// This used to wait a fixed 8 s for a frame and read "no frame yet" as "no previews here": under 4 workers and CPU
-// load the import outran it 2 runs in 12 and the check inspected nothing. The island is in the HTML from the
-// start, so its absence is a real "none", and its presence means the frames are coming: wait for them.
-const PREVIEW_HOSTS = 'astro-island[component-export="VenueDemoLive"]';
+// What a page that WILL show live previews carries in its HTML before they mount: the island of each shell that
+// loads them (`VenueDemoLive`, and `CloseScreensLive` once the home page's close scene ships; both in
+// src/components/landing/LiveDemos.tsx). The island is in the HTML from the first byte; its previews attach later,
+// after the shell's dynamic import AND the DeckPreview render. That render is the slow step under load: in two failing
+// traces the VenueDemo chunk loaded at 0.6-0.7 s and the frames' runtime at 9.7-10.5 s. This used to wait a fixed 8 s
+// for a frame and read "no frame yet" as "no previews here", so 2 runs in 12 under 4 workers and CPU load inspected
+// nothing. An island's absence is a real "none"; its presence means frames are coming, so wait for them.
+// A ROUTE ADDED TO READER_ROUTES whose previews come from another shell needs that shell's island here, or the probe
+// reads its page as "no previews" and skips it.
+const PREVIEW_HOSTS = ['VenueDemoLive', 'CloseScreensLive'].map((x) => `astro-island[component-export="${x}"]`).join(', ');
 
 /** Wait for previews on this route; false when the page simply has none. */
 async function previewsAppear(page: import('@playwright/test').Page): Promise<boolean> {
@@ -81,7 +84,9 @@ test('@smoke docs: no shipped preview paints an authoring alarm to a reader', as
 	const visited: string[] = [];
 
 	for (const route of READER_ROUTES) {
-		await page.goto(route, { waitUntil: 'networkidle' });
+		// `load`, not `networkidle`: the previews are waited on by their own signals below, and a network-idle wait only
+		// added a 40 s navigation ceiling to hit (one sighting, 2026-12-05, #3844).
+		await page.goto(route, { waitUntil: 'load' });
 		if (!(await previewsAppear(page))) continue;
 		visited.push(route);
 
@@ -133,7 +138,7 @@ test('@smoke docs: EVERY inspected preview frame is really watched', async ({ pa
 	// POSITIVE CONTROL, per frame. Inject a figure whose labels render far below the type floor into
 	// each preview frame the test above reads, and require the watcher to react in ALL of them.
 	// Proving one frame is watched would leave the rest free to be silent for the wrong reason.
-	await page.goto('/', { waitUntil: 'networkidle' });
+	await page.goto('/', { waitUntil: 'load' });
 	expect(await previewsAppear(page), 'the landing page must carry a live preview to control against').toBe(true);
 
 	const frames = await slideFrames(page);
