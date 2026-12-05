@@ -24,6 +24,7 @@
  */
 
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -102,7 +103,8 @@ function skillDescription(text) {
   return m ? m[1].replace(/^"(.*)"$/, '$1') : '';
 }
 
-const cell = (s) => s.replace(/\|/g, '\\|');
+// The one table-cell escaper the skill indexes share: backslash first, then pipe (#15).
+const { mdCell: cell } = createRequire(import.meta.url)('./skill-index.js');
 
 /**
  * The skills repository as { path: contents } (text) plus { path: absolute source } (files copied
