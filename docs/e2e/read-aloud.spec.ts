@@ -149,8 +149,10 @@ async function until(page: import('@playwright/test').Page, pred: (s: RA) => boo
 	const first = s;
 	try {
 		await expect.poll(async () => pred((s = await ra(page))), { timeout: timeoutMs }).toBe(true);
-	} catch {
-		throw new Error(`read-aloud state never matched in ${timeoutMs} ms; first: ${JSON.stringify(first)}; last: ${JSON.stringify(s)}; audio contexts: ${await audioState(page)}`);
+	} catch (e) {
+		// The poll's own error first: a timeout reads as one, and a page that crashed or navigated mid-poll is named as
+		// itself rather than as a timeout.
+		throw new Error(`${(e as Error).message}\nread-aloud state in ${timeoutMs} ms: first: ${JSON.stringify(first)}; last: ${JSON.stringify(s)}; audio contexts: ${await audioState(page)}`, { cause: e });
 	}
 	return s;
 }
