@@ -100,11 +100,58 @@ tested against every element. Matching is the cost, not bytes.
 
 ### 2.7 Never-matched rules (S1)
 
-_Pending: every selector arm tested against 668 decks (examples, exemplars, the gallery, every component gallery and
-fixture, the test decks) in 8 variants each (as authored, square, portrait, story, mobile, standard, card, dark); each
-never-matched arm classified by what could produce its missing classes (code, a template, the runtime, a manifest or doc,
-or nothing), and every rule nothing produces traced through git history to the commit that added it and the one that
-removed its producer._
+`tools/css-census/run.sh` tested every selector arm against 668 decks (examples, exemplars, the gallery, every component
+gallery and fixture, the test decks) in 8 variants each (as authored; square, portrait, story, mobile, standard and card
+shapes; dark): 5,344 renders, 0 failures. It then classified each arm nothing matched by what could produce its missing
+classes.
+
+**Our own CSS (Mermaid and KaTeX set aside: their markup comes from their libraries, which jsdom does not run) is 5,293
+rules, 1,033 KB. 1,422 rules (27%, 235 KB) never matched any render.** A further 116 KB are dead arms inside 1,086 rules
+that do match.
+
+| Why nothing matched | Rules | KB | What it means |
+|---|---|---|---|
+| Combination: every class exists, never together | 774 | 143 | a variant crossed with a shape or mode no deck uses; live in principle, untested in fact |
+| Code-produced: the classes come only from code or the runtime | 631 | 89 | set after load (auto-split, legend, callouts) or by a host the census did not run |
+| Both of the above | 12 | 2 | |
+| No producer anywhere | 5 | 0.7 | orphans |
+
+Largest by source:
+
+| Source | Dead rules / all | KB dead |
+|---|---|---|
+| `chart-family.styles.generated.css` | 92 / 245 | 33.3 |
+| `base.modifiers.css` | 160 / 278 | 26.7 |
+| `image` | 140 / 150 | 25.3 (blind spot, below) |
+| `table-reflow` | 29 / 162 | 12.0 |
+| `flowchart` · `state-chart` | 95 / 146 · 84 / 135 | |
+| `split-panel` · `team-profile` · `roadmap` | 41 / 189 · 33 / 122 · 19 / 111 | |
+| `print-textures` · `fluid-view` | 46 / 57 · 24 / 24 | (blind spots, below) |
+| 77 other sources | 564 | 69.8 |
+
+**What the census cannot see,** so "never matched" is not "dead" until each is checked:
+
+- classes the runtime adds after load: auto-split, focus steps, chart legends, flowchart and state-chart callouts;
+- what the CLI stamps from files: image compositions come from image sizes, which is why `image` reads 140 of 150 dead;
+- host modes: Studio, the HTML player, the fluid viewer (`fluid-view` reads 24 of 24), print and export;
+- palettes other than indaco: the accessibility textures (`print-textures`);
+- Mermaid and KaTeX output.
+
+**Orphan histories** (git log on the CSS and on every producer the classes ever had):
+
+| Classes | Added | Producer | Verdict |
+|---|---|---|---|
+| `cards-grid-inner`, `cards-stack-inner` | first commit `82d22e2a7`, 2026-05-03 | the old emulator (`lattice.js`, renamed `lattice-emulator.js` on 05-07); lost when the engine replaced it. Only `-inner--ordered` survives, as a query in `lib/core/card-tag-equalize.js` | dead since May. The 11-19 audit (#3308) lists `cards-grid-inner` as "engine-stamped": it is not |
+| `.is-hot` (collage) | #2635, 2026-10-12 | never produced; #2788 added `[data-host-hover]` for the same job | dead |
+| `inv-pairs` | #1220, 2026-07-28 | none; only a test uses the name as an example string | dead |
+| `topic-lede` | | the carousel's lede-page split (`lib/core/carousel.js`) builds it from a template | live; the classifier missed the template |
+| `lat-never` | | none, on purpose: a selector that never matches, used to raise specificity | a guard pattern §3 retires |
+| `inherited__` | | highlight.js | external, keep |
+
+So even the no-producer list mixes truly dead rules with live, external and deliberate ones. Nothing gets deleted on the census alone:
+slice S9 gives each never-matched rule an owner, a demo deck that exercises it, or removal behind the computed-style gate.
+Before S9, a second census pass covers the CLI path, every palette and the runtime-added classes in a browser, which
+moves most of the code-produced and blind-spot rules out of the list.
 
 ## 3. The cause
 
