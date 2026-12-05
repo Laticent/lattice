@@ -52,7 +52,7 @@ export async function load(id: string): Promise<User> {
 | `indent=` | The formatter's indentation: `2` or `4` spaces, or `tab`. The panel draws a tab as wide as the indent (`tab` is four columns) instead of the browser's eight | `indent=4`, `indent=tab` |
 | `quotes=` | The formatter's string quote, where the language has a choice (JavaScript, TypeScript, CSS, YAML, PHP, Python). JSON, Java and SQL keep theirs, because there the quote is meaning | `quotes=single` |
 
-Lines are counted as written, from 1, whatever a comment or string spans. `lint:deck` warns when a
+Lines are counted as written, from 1, whatever a comment or string spans. `lattice lint` warns when a
 record does not read (`code-record`), when a record line has no fence after it
 (`code-record-orphan`), and when `focus=`, `mark=` or a slide's `_focus: line` names a line past
 the end of the block (`code-line-range`), inside a blockquote as outside one. It also says when a line is wider than its panel fits, on
@@ -90,9 +90,9 @@ with no code pays nothing for highlighting.
 | Tag | Grammar | Note |
 |---|---|---|
 | `sh` · `bash` · `zsh` | Lattice's shell grammar | Script grammar, plus modern command-line tools (`docker`, `kubectl`, `npm`) as built-ins and `--flags` as parameters. |
-| `shell` · `console` · `shellsession` | highlight.js's session grammar | Marks the `$` prompt in pasted terminal output. A script tagged ` ```shell ` colors almost nothing; `lint:deck` says so and suggests ` ```sh `. |
+| `shell` · `console` · `shellsession` | highlight.js's session grammar | Marks the `$` prompt in pasted terminal output. A script tagged ` ```shell ` colors almost nothing; `lattice lint` says so and suggests ` ```sh `. |
 | `diff` | highlight.js's diff grammar | Added and removed lines take the theme's inserted and deleted colors on a tinted band; the `+` and `-` carry the meaning without color. |
-| no tag, or one no grammar knows | none | Plain code on the panel. `lint:deck` names an unknown tag. |
+| no tag, or one no grammar knows | none | Plain code on the panel. `lattice lint` names an unknown tag. |
 
 ## Anti-patterns
 

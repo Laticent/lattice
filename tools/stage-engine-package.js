@@ -69,6 +69,19 @@ function place(from, to) {
   }
 }
 
+/**
+ * A deck skill ships as its `cli` view: the repo-only blocks a contributor needs are stripped, so an
+ * npm user meets only steps the `lattice` CLI can do (lib/authoring/skill-surface.js;
+ * engineering/decisions/2026-12-05-portable-skills.md). Every other file is linked as is.
+ */
+const SKILL_FILE = /^design\/skills\/(?!README\.md$)[^/]+\.md$/;
+function placeSkill(from, to) {
+  const { forSurface } = require('../lib/authoring/skill-surface.js');
+  const { verbs } = JSON.parse(fs.readFileSync(path.join(ROOT, 'design/skills/verbs.json'), 'utf8'));
+  const rel = path.relative(ROOT, from).split(path.sep).join('/');
+  fs.writeFileSync(to, forSurface(fs.readFileSync(from, 'utf8'), verbs, 'cli', rel));
+}
+
 function stageTree(from, to) {
   const st = fs.lstatSync(from);
   if (st.isSymbolicLink()) return; // npm does not pack symlinks; the root never shipped one
@@ -77,7 +90,9 @@ function stageTree(from, to) {
     for (const name of fs.readdirSync(from)) stageTree(path.join(from, name), path.join(to, name));
     return;
   }
-  if (st.isFile()) place(from, to);
+  if (!st.isFile()) return;
+  if (SKILL_FILE.test(path.relative(ROOT, from).split(path.sep).join('/'))) placeSkill(from, to);
+  else place(from, to);
 }
 
 /** Remove the staged entries from `dest`; its package.json stays. */

@@ -15,7 +15,7 @@ Each slide opens with its record, `@meta{layout=NAME}`, written inside an HTML c
 **Read this when** the ask starts from content that already exists somewhere
 else: "turn these notes into slides", "port my Marp deck", "import this
 PowerPoint". **You'll produce** one `.md` deck in house shape: front matter,
-one claim per slide, a component per slide, `npm run lint:deck` clean.
+one claim per slide, a component per slide, `lattice lint` clean.
 
 The honest summary first: **Lattice opens Markdown and its own exports
 losslessly. It does not convert a foreign PowerPoint or PDF.** Everything else
@@ -49,13 +49,12 @@ Import is two steps, and only the first one is mechanical:
 1. **Ingest** — get the content into a Lattice deck file. The format decides
    how (table below).
 2. **Shape** — turn that text into one claim per slide with the right
-   component. This is authoring, and it follows `deck.md` and
-   `edit-deck.md`.
+   component. This is authoring, and it follows the `deck` and
+   `edit-deck` skills.
 
 **What opens directly.** The Studio's "Import deck…" (in the deck switcher and
 the command palette) and dropping a file anywhere on the Studio both go
-through one reader, `docs/src/components/studio/deck-import.ts`. It sniffs the
-file's bytes, not its name:
+through one reader. It sniffs the file's bytes, not its name:
 
 | You have | What happens | Fidelity |
 |---|---|---|
@@ -66,11 +65,18 @@ file's bytes, not its name:
 | A PDF or PowerPoint made anywhere else | **Refused**: "This PowerPoint has no editable deck inside…" | — |
 | An image, Keynote file or other binary | Refused | — |
 
+<!-- repo-only -->
+The reader is `docs/src/components/studio/deck-import.ts`.
+<!-- /repo-only -->
+
 The refusal is deliberate: the reader never scrapes a rendered page into a
-lossy draft (`engineering/decisions/2026-06-16-lattice-export-format.md`). A
-PowerPoint importer that re-expresses slides as components is a proposal
-(`engineering/decisions/2026-06-14-presentation-import.md`), not a shipped
-feature.
+lossy draft. A PowerPoint importer that re-expresses slides as components is
+a proposal, not a shipped feature.
+
+<!-- repo-only -->
+The refusal is recorded in `engineering/decisions/2026-06-16-lattice-export-format.md`;
+the importer proposal is `engineering/decisions/2026-06-14-presentation-import.md`.
+<!-- /repo-only -->
 
 **How Markdown becomes slides.** The default `split: headings` starts a new
 slide at the first `#` and at every `##`, and at every `---`. So a pasted
@@ -81,9 +87,9 @@ plain slide with a label heading. That is the starting point, not the result.
 but its `<!-- _class: … -->`, `<!-- paginate: … -->` and other directive comments
 are Marp's form, and the Lattice engine no longer reads them: each is a
 `legacy-directive-comment` error. `lattice migrate meta deck.md` (or
-`lint:deck --fix`, or the Studio's fix button) rewrites them all as
+`lattice lint --fix`, or the Studio's fix button) rewrites them all as
 `<!-- @meta{…} -->` records. Marp's themes, its background-image size syntax and
-the `marp: true` key do not carry over either. `lint:deck` names each one.
+the `marp: true` key do not carry over either. `lattice lint` names each one.
 
 ---
 
@@ -112,12 +118,16 @@ the `marp: true` key do not carry over either. `lint:deck` names each one.
   count toward the limit, since only its slides and notes are read.
 - **CLI**: `npx @laticent/lattice deck.md deck.pdf` reads a Markdown file and strips a
   BOM and CRLF/CR line endings on the way in (`readFileOrDie` in `lattice.js`).
-- **Lint**: `npm run lint:deck -- <file>`; `--fix` applies the machine fixes.
+- **Lint**: `lattice lint <file>`; `--fix` applies the machine fixes.
+<!-- repo-only -->
 - **Line endings**: `.gitattributes` keeps the repo LF;
   `engineering/decisions/2026-08-04-line-endings-lf-boundaries.md` lists every
   place author text enters and is normalized.
-- **The other direction**: `npm run export:marp` and the Studio's Share sheet
-  write a Marp bundle — that's export, not import.
+<!-- /repo-only -->
+- **The other direction**: the Studio's Share sheet writes a Marp bundle — that's export, not import.
+<!-- repo-only -->
+  In this repository, `npm run export:marp` writes one too.
+<!-- /repo-only -->
 
 ---
 
@@ -148,7 +158,7 @@ the `marp: true` key do not carry over either. `lint:deck` names each one.
    ```
 
 4. **Lint once, raw**, to see what the source brought with it:
-   `npm run lint:deck -- deck.md`. Typical findings on a Marp deck:
+   `lattice lint deck.md`. Typical findings on a Marp deck:
 
    | Rule | Source of it | Fix |
    |---|---|---|
@@ -161,8 +171,8 @@ the `marp: true` key do not carry over either. `lint:deck` names each one.
    | `card-style-inline-title` | `- **Title.** body` bullets | `--fix`, or nested `- Title` / `  - body` |
 
 5. **Shape each slide.** For every slide: write the claim as the `##` heading,
-   count the items, pick the component from `dist/docs/components.pick.md`,
-   read its `lib/components/<bucket>/<name>/<name>.docs.md` (HARD RULE #6), and
+   count the items, pick the component from `lattice layouts`,
+   read its docs with `lattice layouts docs <name>` (HARD RULE #6), and
    pour the source's words into its skeleton. Long paragraphs become a short
    body plus a speaker note (`<!-- @note{…} -->` after the content). A Marp
    deck's plain-comment notes become `@note` with `lattice migrate notes deck.md`.
@@ -170,7 +180,7 @@ the `marp: true` key do not carry over either. `lint:deck` names each one.
 6. **Add the bookends** — a `title silent` slide and a one-sentence `closing
    silent` slide — if the source had none.
 
-7. **Lint to clean, render, look.** `npm run lint:deck -- deck.md`, then
+7. **Lint to clean, render, look.** `lattice lint deck.md`, then
    `npx @laticent/lattice deck.md deck.pdf`.
 
 ---
@@ -293,7 +303,7 @@ four and the buddy detail.
 - [ ] Every point from the source is on a slide or in a speaker note.
 - [ ] No remote images; no Marp-only directives or theme names.
 - [ ] Title and closing bookends present, both `silent`.
-- [ ] `npm run lint:deck -- <file>`: no errors or warnings.
+- [ ] `lattice lint <file>`: no errors or warnings.
 - [ ] Rendered and looked at.
 
 ---
@@ -312,14 +322,17 @@ four and the buddy detail.
    gets no layout from it (`unknown-class`); pick the component the content needs.
 5. **Leaving the author's labels as headings.** The import is where a
    document's section names turn into slide claims.
+<!-- repo-only -->
 6. **Writing your own ingest tool** without normalizing line endings and the
    BOM. Read the line-endings decision first; ingests are listed in
    `SANCTIONED_EOL_BOUNDARIES` in `tools/check-ownership.js`.
+<!-- /repo-only -->
 
 ---
 
 ## Canonical sources
 
+<!-- repo-only -->
 - `docs/src/components/studio/deck-import.ts` — what "Import deck…" reads and
   refuses, and why.
 - `docs/src/components/studio/library-deck-ref.ts` — how the Library keeps a
@@ -332,6 +345,7 @@ four and the buddy detail.
   (not shipped) importer for foreign decks.
 - `spec/LFM-1.0.md` §2 and §6 — slide separators, front matter, and the Marp
   relationship.
-- `lib/base/base.registers.docs.md` § The `split:` front-matter divider.
-- `design/skills/deck.md` and `design/skills/edit-deck.md` — shaping the
+<!-- /repo-only -->
+- `lattice layouts docs registers` § The `split:` front-matter divider.
+- The `deck` and `edit-deck` skills — shaping the
   imported text into a deck.

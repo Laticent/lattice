@@ -8,3 +8,5 @@ description: "Use when editing or restructuring a deck that already exists: find
 Read `design/skills/edit-deck.md` (≈3.4k tokens) and follow it.
 Read it section by section: `grep -n '^## ' design/skills/edit-deck.md`, then open the sections the task needs.
 The index of every Lattice skill is `design/skills/index.json`.
+In this repository, run its `lattice` commands as `node lattice.js …`, or the npm script that
+`design/skills/verbs.json` lists beside each one. Blocks marked `repo-only` are for you here.

@@ -70,7 +70,7 @@
       "selector": "ul > li",
       "match": { "kind": "list", "depth": 1, "marker": "any" },
       "required": true,
-      "description": "One li per band, in order along the axis: a range pill and a value pill, in either order — `` `$1M..$10M` `55%` ``. `..` is the only range delimiter. Optional lead text names the band (`Attritional `$0..$5M` `61%``); without it the band is named by its range. Bands should join end to end: a gap draws as empty space and an overlap draws two bars over the same stretch, and `lint:deck` names both."
+      "description": "One li per band, in order along the axis: a range pill and a value pill, in either order — `` `$1M..$10M` `55%` ``. `..` is the only range delimiter. Optional lead text names the band (`Attritional `$0..$5M` `61%``); without it the band is named by its range. Bands should join end to end: a gap draws as empty space and an overlap draws two bars over the same stretch, and `lattice lint` names both."
     },
     "detail": {
       "selector": "li > ul",
@@ -128,8 +128,8 @@
   ],
   "dataShapeGuidance": [
     "Each row is a band `a..b`, with b above a, and a value. A row without both, or a band that does not climb (`$10M..$1M`), is left out.",
-    "A value below zero draws with no height, because an area cannot be negative; `lint:deck` warns. For signed values use `bar`.",
-    "`log` needs the whole axis above zero, the bands and any axis domain; otherwise the chart draws a linear axis, and `lint:deck` says so."
+    "A value below zero draws with no height, because an area cannot be negative; `lattice lint` warns. For signed values use `bar`.",
+    "`log` needs the whole axis above zero, the bands and any axis domain; otherwise the chart draws a linear axis, and `lattice lint` says so."
   ],
   "specimenVoice": true,
   "pane": {

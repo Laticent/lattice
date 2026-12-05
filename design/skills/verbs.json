@@ -1,0 +1,82 @@
+{
+  "$about": "The portable-skills verb table (engineering/decisions/2026-12-05-portable-skills.md). Skills name an action by its `lattice` CLI command, the one spelling every shell surface shares. Each row's `match` is the regex that finds the command in a skill (so `lattice lint <file>` and `lattice lint --fit deck.md` both count), and the row says what the same action is in the Studio chat and in this repository. lib/authoring/skill-surface.js turns it into each surface's 'How to act here' table; test/unit/tools/skill-portability.test.js fails a skill that uses a `lattice` command missing here.",
+  "verbs": [
+    {
+      "verb": "check the deck",
+      "cli": "lattice lint deck.md",
+      "match": "lattice lint\\b",
+      "studio": "the `check_deck` tool",
+      "repo": "npm run lint:deck -- deck.md"
+    },
+    {
+      "verb": "apply the linter's fixes",
+      "cli": "lattice lint --fix deck.md",
+      "match": "lattice lint --fix\\b",
+      "studio": "ask the author to use the Coach's \"Fix all issues\"; the chat cannot apply fixes itself",
+      "repo": "npm run lint:deck -- --fix deck.md"
+    },
+    {
+      "verb": "list the layouts",
+      "cli": "lattice layouts",
+      "match": "lattice layouts(?! (?:skeleton|docs)\\b)(?![\\w-])",
+      "studio": "the layout list in your instructions",
+      "repo": "npm run new:slide -- --list"
+    },
+    {
+      "verb": "print a layout's slide skeleton",
+      "cli": "lattice layouts skeleton <layout>",
+      "match": "lattice layouts skeleton\\b",
+      "studio": "the `read_component` tool",
+      "repo": "npm run new:slide -- <layout>"
+    },
+    {
+      "verb": "read a layout's docs",
+      "cli": "lattice layouts docs <layout>",
+      "match": "lattice layouts docs (?!base\\b|registers\\b|plugin/)",
+      "studio": "the `read_component` tool",
+      "repo": "lib/components/<bucket>/<layout>/<layout>.docs.md"
+    },
+    {
+      "verb": "read a plugin's docs",
+      "cli": "lattice layouts docs plugin/<name>",
+      "match": "lattice layouts docs plugin/",
+      "studio": "not available in the chat: use the guide for that topic (`read_guide`), or ask the author to open the plugin's docs",
+      "repo": "lib/plugins/<name>/<name>.docs.md"
+    },
+    {
+      "verb": "read the base modifiers",
+      "cli": "lattice layouts docs base",
+      "match": "lattice layouts docs base\\b",
+      "studio": "`read_guide` with topic `universals`",
+      "repo": "lib/base/base.docs.md"
+    },
+    {
+      "verb": "read the front-matter registers",
+      "cli": "lattice layouts docs registers",
+      "match": "lattice layouts docs registers\\b",
+      "studio": "the `read_front_matter` tool",
+      "repo": "lib/base/base.registers.docs.md"
+    },
+    {
+      "verb": "preview a slide as an image",
+      "cli": "lattice deck.md deck.png",
+      "match": "lattice [\\w./<>-]+\\.md [\\w./<>-]+\\.png\\b",
+      "studio": "the `render_slide` tool",
+      "repo": "node lattice.js deck.md deck.png"
+    },
+    {
+      "verb": "render the deck",
+      "cli": "lattice deck.md deck.pdf",
+      "match": "lattice [\\w./<>-]+\\.md [\\w./<>-]+\\.(?:pdf|pptx|html)\\b",
+      "studio": "ask the author to export the deck; the chat cannot export",
+      "repo": "node lattice.js deck.md deck.pdf"
+    },
+    {
+      "verb": "list the palettes",
+      "cli": "lattice packages list --type theme",
+      "match": "lattice packages list --type theme\\b",
+      "studio": "the theme list in your instructions and the `set_theme` tool",
+      "repo": "ls themes/"
+    }
+  ]
+}

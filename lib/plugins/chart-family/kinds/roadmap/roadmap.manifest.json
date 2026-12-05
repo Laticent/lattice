@@ -141,7 +141,7 @@
     },
     {
       "title": "The key's words are a DEFAULT, not a fixed vocabulary",
-      "body": "'Shipped' is right for a product plan and wrong for a legislative one. Write a label set above the grid — `` `[{[x], Enacted}, {[-], In committee}]` `` — and those states are renamed; the ones you do not name keep theirs. The key is the MARKER you already type in a cell, brackets included. The defaults are declared in this manifest's `labelSet`, which is also what `lint:deck` checks your keys against, so a key that would be dropped is reported before you render."
+      "body": "'Shipped' is right for a product plan and wrong for a legislative one. Write a label set above the grid — `` `[{[x], Enacted}, {[-], In committee}]` `` — and those states are renamed; the ones you do not name keep theirs. The key is the MARKER you already type in a cell, brackets included. The defaults are declared in this manifest's `labelSet`, which is also what `lattice lint` checks your keys against, so a key that would be dropped is reported before you render."
     },
     {
       "title": "Phase headers carry meta pills",
@@ -217,7 +217,7 @@
     },
     {
       "mistake": "Naming a state the grid does not carry.",
-      "fix": "A key row for a marker no cell uses would point at nothing, so it is dropped. `lint:deck` names the key when that happens — the rendered key is not the place to discover it."
+      "fix": "A key row for a marker no cell uses would point at nothing, so it is dropped. `lattice lint` names the key when that happens — the rendered key is not the place to discover it."
     }
   ],
   "variantDecisionRule": [
