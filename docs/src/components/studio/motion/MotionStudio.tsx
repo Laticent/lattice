@@ -42,7 +42,7 @@ import { type IntakePart, type IntakeReceipt, intake, setPartTitle, splitBand } 
 /** A worked example, so a first-time user with nothing on their clipboard still reaches a playing
  *  asset in one click. Copied from `examples/anima-scene.md`'s own svg slide — a drawing already
  *  proven to animate and already palette-blind (#3). */
-const EXAMPLE_SVG = `<svg viewBox="0 0 460 150" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect id="first-stage" x="14" y="50" width="118" height="52" rx="11" stroke="var(--cat-2-mark)"/><path id="first-arrow" d="M132 76 H176 M166 68 L176 76 L166 84" stroke="var(--text-muted)"/><rect id="second-stage" x="176" y="50" width="118" height="52" rx="11" stroke="var(--accent)"/><path id="second-arrow" d="M294 76 H338 M328 68 L338 76 L328 84" stroke="var(--text-muted)"/><rect id="third-stage" x="338" y="50" width="118" height="52" rx="11" stroke="var(--cat-6-mark)"/></svg>`;
+const EXAMPLE_SVG = `<svg viewBox="0 0 460 150" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect id="first-stage" x="14" y="50" width="118" height="52" rx="11" stroke="var(--cat-2-edge)"/><path id="first-arrow" d="M132 76 H176 M166 68 L176 76 L166 84" stroke="var(--text-muted)"/><rect id="second-stage" x="176" y="50" width="118" height="52" rx="11" stroke="var(--accent)"/><path id="second-arrow" d="M294 76 H338 M328 68 L338 76 L328 84" stroke="var(--text-muted)"/><rect id="third-stage" x="338" y="50" width="118" height="52" rx="11" stroke="var(--cat-6-edge)"/></svg>`;
 
 type Loaded = { art: string; parts: IntakePart[]; viewBox: readonly [number, number, number, number]; receipt: IntakeReceipt };
 

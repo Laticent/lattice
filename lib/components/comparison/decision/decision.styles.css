@@ -90,20 +90,20 @@ section.decision:where([data-family="tall"], [data-family="strip"]):where(:not(.
  * mirrors the KPI palette so the two layouts read as siblings (KPI = top
  * accent, decision = bottom accent). Each card's corner-tag fill follows
  * the same variable so the card reads as one color. */
-section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+1) { --decision-accent:var(--cat-1-mark);   --decision-accent-deep:var(--cat-1-mark); }
-section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+2) { --decision-accent:var(--cat-2-mark);  --decision-accent-deep:var(--cat-2-mark); }
-section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+3) { --decision-accent:var(--cat-3-mark); --decision-accent-deep:var(--cat-3-mark); }
-section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+4) { --decision-accent:var(--cat-4-mark); --decision-accent-deep:var(--cat-4-mark); }
-section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+5) { --decision-accent:var(--cat-5-mark);   --decision-accent-deep:var(--cat-5-mark); }
-section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+6) { --decision-accent:var(--cat-6-mark);   --decision-accent-deep:var(--cat-6-mark); }
-section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+7) { --decision-accent:var(--cat-7-mark);  --decision-accent-deep:var(--cat-7-mark); }
-section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n)   { --decision-accent:var(--cat-8-mark);  --decision-accent-deep:var(--cat-8-mark); }
+section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+1) { --decision-accent:var(--cat-1-edge);   --decision-accent-deep:var(--cat-1-edge); }
+section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+2) { --decision-accent:var(--cat-2-edge);  --decision-accent-deep:var(--cat-2-edge); }
+section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+3) { --decision-accent:var(--cat-3-edge); --decision-accent-deep:var(--cat-3-edge); }
+section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+4) { --decision-accent:var(--cat-4-edge); --decision-accent-deep:var(--cat-4-edge); }
+section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+5) { --decision-accent:var(--cat-5-edge);   --decision-accent-deep:var(--cat-5-edge); }
+section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+6) { --decision-accent:var(--cat-6-edge);   --decision-accent-deep:var(--cat-6-edge); }
+section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n+7) { --decision-accent:var(--cat-7-edge);  --decision-accent-deep:var(--cat-7-edge); }
+section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li:nth-child(8n)   { --decision-accent:var(--cat-8-edge);  --decision-accent-deep:var(--cat-8-edge); }
 /* The card's tag wears the categorical pair: the per-card mark and its paired ink,
  * AA-gated per theme and mode (test/unit/palette/contrast.test.js). The tag is drawn
  * by lib/base/base.card-tag.css, flush corner or `banner-tag` band. */
 section.decision:where(:not(.compare-prose)) > .cell-stage > :is(ul, ol) > li {
   --card-tag-fill: var(--decision-accent-deep, var(--accent));
-  --card-tag-ink: var(--cat-on-mark);
+  --card-tag-ink: var(--on-cat-edge);
 }
 section.decision:where(:not(.compare-prose)) > .cell-stage > ul > li > .lat-label,
 section.decision:where(:not(.compare-prose)) > .cell-stage > ol > li > .lat-label {

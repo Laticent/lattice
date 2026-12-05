@@ -32,11 +32,11 @@ describe('mermaid-init-merge', () => {
 
   const TIMEOUT = 120000;
 
-  // indaco, resolved: --c-container / --diagram-stroke / --text-heading.
-  // A subgraph box is a CONTAINMENT surface, so it takes the per-theme
-  // `--c-container` rung, not `--bg-alt` (the deck's card fill).
-  const INDACO_CLUSTER_BKG    = '#E8F0F7';
-  const INDACO_CLUSTER_BORDER = '#1F4A6E';
+  // indaco, resolved: --mermaid-container / --mermaid-container-edge / --text-heading, the
+  // Mermaid plugin's 5% heading-ink wash / `--muted-mark` / `--text-heading` (token system 1.0, #3562).
+  // Regex SOURCE (each is fed to `new RegExp`), so the rgba() wash is escaped.
+  const INDACO_CLUSTER_BKG    = 'rgba\\(10,22,40,0\\.050\\)';
+  const INDACO_CLUSTER_BORDER = '#6B7F9A';
   const INDACO_LABEL_INK      = '#0A1628';
   // Mermaid stock (theme 'base' with nothing injected).
   const STOCK_CLUSTER_BKG     = '#ffffde';

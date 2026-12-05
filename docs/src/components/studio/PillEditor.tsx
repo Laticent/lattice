@@ -84,7 +84,7 @@ export function readSlotColors(): (string | null)[] {
 		const el = doc?.querySelector('section') ?? doc?.documentElement;
 		if (!doc || !win || !el) return none;
 		const cs = win.getComputedStyle(el);
-		return none.map((_, i) => cs.getPropertyValue(`--cat-${i + 1}-fill`).trim() || null);
+		return none.map((_, i) => cs.getPropertyValue(`--cat-${i + 1}-pale`).trim() || null);
 	} catch {
 		return none;
 	}

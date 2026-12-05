@@ -209,8 +209,10 @@ describe('check-ownership', () => {
       for (const n of RETIRED_TOKEN_NAMES) {
         assert.ok(n.startsWith('--'), `retired name ${n} must be a --prefixed token`);
       }
+      // `--dark-bg` is not here: the `--dark-*` → `--scheme-dark-*` pairs left the crosswalk with THEME 1.0's ramps,
+      // whose `--scheme-dark-*` targets were dropped (lib/tokens/crosswalk.js), so an author's own `--dark-bg` is free.
       for (const n of ['--c1-light', '--c12-dark', '--c-stroke', '--c-ink-light',
-        '--c-warm-light', '--bg-dark', '--dark-bg', '--scale-500']) {
+        '--c-warm-light', '--bg-dark', '--scale-500', '--seq-500', '--pass-on-mark', '--pass-edge-mark']) {
         assert.ok(RETIRED_TOKEN_NAMES.has(n), `expected ${n} to be retired`);
       }
       // the deliberately-kept names must NOT be retired
@@ -2756,15 +2758,15 @@ describe('check-ownership', () => {
 
     test('catResolve follows light-dark() arms and var() chains to a hex', () => {
       const map = new Map([
-        ['--cat-1-fill', 'light-dark(#bee0e5, #0e5a63)'],
-        ['--cat-on-fill', 'var(--text-heading)'],
+        ['--cat-1-pale', 'light-dark(#bee0e5, #0e5a63)'],
+        ['--on-cat-pale', 'var(--text-heading)'],
         ['--text-heading', 'light-dark(#0E2F33, var(--scheme-dark-text-heading))'],
         ['--scheme-dark-text-heading', '#EFE8D7'],
       ]);
-      assert.equal(catResolve(map, '--cat-1-fill', 'light'), '#bee0e5');
-      assert.equal(catResolve(map, '--cat-1-fill', 'dark'), '#0e5a63');
-      assert.equal(catResolve(map, '--cat-on-fill', 'light'), '#0e2f33'); // through var → light-dark
-      assert.equal(catResolve(map, '--cat-on-fill', 'dark'), '#efe8d7');  // through var → var → hex
+      assert.equal(catResolve(map, '--cat-1-pale', 'light'), '#bee0e5');
+      assert.equal(catResolve(map, '--cat-1-pale', 'dark'), '#0e5a63');
+      assert.equal(catResolve(map, '--on-cat-pale', 'light'), '#0e2f33'); // through var → light-dark
+      assert.equal(catResolve(map, '--on-cat-pale', 'dark'), '#efe8d7');  // through var → var → hex
     });
 
     test('catResolve splits light-dark on the TOP-LEVEL comma, not one nested in an arm', () => {
@@ -2775,7 +2777,7 @@ describe('check-ownership', () => {
       // The light arm is a color-mix() whose own commas sit INSIDE the arm. It must
       // resolve to the real 50/50 oklab blend of #aabbcc and #ddeeff — not to a hex
       // silently harvested from inside the mix (#aabbcc, what the naive split gave),
-      // and no longer to null: since --cat-N-ink the resolver evaluates color-mix().
+      // and no longer to null: since --cat-N-text the resolver evaluates color-mix().
       assert.equal(catResolve(map, '--x', 'light'), '#c3d4e5');
       // dark arm is a plain hex and must resolve correctly despite the commas in the light arm.
       assert.equal(catResolve(map, '--x', 'dark'), '#123456');
@@ -2797,12 +2799,12 @@ describe('check-ownership', () => {
     });
 
     test('the ink gate bites: an undiluted mark used as on-canvas ink is below AA', () => {
-      // The #1263 defect, in miniature — `atelier` light, --cat-4-mark painted raw
+      // The #1263 defect, in miniature — `atelier` light, --cat-4-edge painted raw
       // as `color:` on the `math.theorem` blockquote's --bg-alt. The whole point of
-      // --cat-N-ink is that this pair clears 4.5:1 instead.
+      // --cat-N-text is that this pair clears 4.5:1 instead.
       assert.ok(catContrast('#478400', '#e5e0d2') < CAT_TEXT_FLOOR, 'the raw mark fails AA on --bg-alt');
-      const map = new Map([['--cat-4-ink', 'light-dark(#3C6A1A, #B6D98A)']]);
-      assert.ok(catContrast(catResolve(map, '--cat-4-ink', 'light'), '#e5e0d2') >= CAT_TEXT_FLOOR,
+      const map = new Map([['--cat-4-text', 'light-dark(#3C6A1A, #B6D98A)']]);
+      assert.ok(catContrast(catResolve(map, '--cat-4-text', 'light'), '#e5e0d2') >= CAT_TEXT_FLOOR,
         'the curated ink clears AA on the same surface');
     });
 
@@ -2833,7 +2835,7 @@ describe('check-ownership', () => {
       const { checkCatInkDeclared } = require('../../../tools/check-ownership');
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-ink-declared-'));
       try {
-        const cycle = Array.from({ length: 12 }, (_, i) => `  --cat-${i + 1}-mark: #123456;`).join('\n');
+        const cycle = Array.from({ length: 12 }, (_, i) => `  --cat-${i + 1}-edge: #123456;`).join('\n');
         fs.writeFileSync(path.join(dir, 'noink.css'), `:root{\n${cycle}\n}`);
         const errors = [];
         checkCatInkDeclared(errors, dir);
@@ -2842,7 +2844,7 @@ describe('check-ownership', () => {
         assert.match(errors[0], /missing 12 of its 12 on-canvas ink slots/);
 
         // …and stays silent once the cycle is there.
-        const inks = Array.from({ length: 12 }, (_, i) => `  --cat-${i + 1}-ink: #123456;`).join('\n');
+        const inks = Array.from({ length: 12 }, (_, i) => `  --cat-${i + 1}-text: #123456;`).join('\n');
         fs.writeFileSync(path.join(dir, 'noink.css'), `:root{\n${cycle}\n${inks}\n}`);
         const clean = [];
         checkCatInkDeclared(clean, dir);
@@ -2864,7 +2866,7 @@ describe('check-ownership', () => {
       const oneBad = marks.map((m, i) => (i === 4 ? '#30B030' : m));
       const pairs = catInkCollapsePairs(oneBad, marks);
       assert.equal(pairs.length, 1);
-      assert.match(pairs[0], /--cat-2-ink\/--cat-5-ink/);
+      assert.match(pairs[0], /--cat-2-text\/--cat-5-text/);
       // Inks that simply ARE the marks are never a collapse.
       assert.deepEqual(catInkCollapsePairs(marks, marks), []);
       // And an inherited near-tie is exempt: concrete dark ships two marks ~2/255
@@ -2878,21 +2880,21 @@ describe('check-ownership', () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cat-ink-fallback-'));
       try {
         const at = path.join(dir, 'x.styles.css');
-        fs.writeFileSync(at, 'a { color: var(--cat-3-ink); }');
+        fs.writeFileSync(at, 'a { color: var(--cat-3-text); }');
         const bare = [];
         checkCatInkFallback(bare, dir);
         assert.equal(bare.length, 1, 'a bare read must be flagged');
         assert.match(bare[0], /x\.styles\.css:1/);
 
         // The slot numbers have to agree — this typo would paint category 3 in 7's hue.
-        fs.writeFileSync(at, 'a { color: var(--cat-3-ink, var(--cat-7-mark)); }');
+        fs.writeFileSync(at, 'a { color: var(--cat-3-text, var(--cat-7-edge)); }');
         const mismatched = [];
         checkCatInkFallback(mismatched, dir);
         assert.equal(mismatched.length, 1, 'a mismatched slot number must be flagged');
 
         // The correct spelling passes, including a deeper nested fallback.
-        fs.writeFileSync(at, 'a { color: var(--cat-3-ink, var(--cat-3-mark)); }\n' +
-                             'b { color: var(--cat-4-ink, var(--cat-4-mark, var(--accent))); }');
+        fs.writeFileSync(at, 'a { color: var(--cat-3-text, var(--cat-3-edge)); }\n' +
+                             'b { color: var(--cat-4-text, var(--cat-4-edge, var(--accent))); }');
         const clean = [];
         checkCatInkFallback(clean, dir);
         assert.deepEqual(clean, []);
@@ -3297,35 +3299,35 @@ describe('no-safe-default token gate (#1457)', () => {
   const cssRead = (where, over = {}) => [{ where, kind: 'css', rootRead: false, chain: [], ...over }];
   const mapRead = (where) => [{ where, kind: 'map', chain: [] }];
   const inputs = (over = {}) => ({
-    themeTokens: new Set(['c-container', 'bg']),
+    themeTokens: new Set(['mermaid-container', 'bg']),
     rootDefaults: new Set(['bg']),
     slideDefaults: new Set(['bg']),
     mapDefaults: new Set(['bg']),
-    bareReads: new Map([['c-container', cssRead('lib/x.css:1')], ['bg', cssRead('lib/x.css:2')]]),
+    bareReads: new Map([['mermaid-container', cssRead('lib/x.css:1')], ['bg', cssRead('lib/x.css:2')]]),
     contract: new Set(['bg']),
     ...over,
   });
 
   test('BITES: a theme token with no engine default, read with no fallback, absent from the contract', () => {
-    assert.deepEqual(noSafeDefaultTokens(inputs()), ['c-container']);
+    assert.deepEqual(noSafeDefaultTokens(inputs()), ['mermaid-container']);
   });
 
   test('exit 1 — deriving the token (adding the contract row) silences it', () => {
-    assert.deepEqual(noSafeDefaultTokens(inputs({ contract: new Set(['bg', 'c-container']) })), []);
+    assert.deepEqual(noSafeDefaultTokens(inputs({ contract: new Set(['bg', 'mermaid-container']) })), []);
   });
 
   test('exit 2 — giving every read a var() fallback silences it', () => {
     // A read WITH a fallback never enters `bareReads` at all; that is the mechanism
-    // by which --cat-N-ink (no :root default anywhere, gated by checkCatInkFallback)
+    // by which --cat-N-text (no :root default anywhere, gated by checkCatInkFallback)
     // is correctly absent from this gate's findings.
     assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: new Map([['bg', cssRead('lib/x.css:2')]]) })), []);
   });
 
   test('an ENGINE :root default is a safe default — not reported', () => {
     assert.deepEqual(noSafeDefaultTokens(inputs({
-      rootDefaults: new Set(['bg', 'c-container']),
-      slideDefaults: new Set(['bg', 'c-container']),
-      mapDefaults: new Set(['bg', 'c-container']),
+      rootDefaults: new Set(['bg', 'mermaid-container']),
+      slideDefaults: new Set(['bg', 'mermaid-container']),
+      mapDefaults: new Set(['bg', 'mermaid-container']),
     })), []);
   });
 
@@ -3336,12 +3338,12 @@ describe('no-safe-default token gate (#1457)', () => {
   // token; that invitation was false and was corrected in #1546 — `section` is a descendant
   // of `:root`, so the engine's declaration wins. The distinction below is unaffected.)
   test('a `section` slide-root default satisfies a CSS read, but NOT a Mermaid-map read', () => {
-    const sectionOnly = { rootDefaults: new Set(['bg']), slideDefaults: new Set(['bg', 'c-container']), mapDefaults: new Set(['bg']) };
+    const sectionOnly = { rootDefaults: new Set(['bg']), slideDefaults: new Set(['bg', 'mermaid-container']), mapDefaults: new Set(['bg']) };
     assert.deepEqual(noSafeDefaultTokens(inputs(sectionOnly)), [],
       'a bare `section` declaration is a real default for a CSS var() read');
     assert.deepEqual(
-      noSafeDefaultTokens(inputs({ ...sectionOnly, bareReads: new Map([['c-container', mapRead('map.js')]]) })),
-      ['c-container'],
+      noSafeDefaultTokens(inputs({ ...sectionOnly, bareReads: new Map([['mermaid-container', mapRead('map.js')]]) })),
+      ['mermaid-container'],
       'the Mermaid reader parses :root blocks out of the palette TEXT — a `section` rule is invisible to it',
     );
   });
@@ -3353,23 +3355,23 @@ describe('no-safe-default token gate (#1457)', () => {
   // per TOKEN rather than per READ would let one `section` declaration excuse the
   // very tokens whose absence loses the canvas.
   test('a `section` default does NOT satisfy a read made inside a :root block', () => {
-    const sectionOnly = { rootDefaults: new Set(['bg']), slideDefaults: new Set(['bg', 'c-container']), mapDefaults: new Set(['bg']) };
+    const sectionOnly = { rootDefaults: new Set(['bg']), slideDefaults: new Set(['bg', 'mermaid-container']), mapDefaults: new Set(['bg']) };
     assert.deepEqual(
-      noSafeDefaultTokens(inputs({ ...sectionOnly, bareReads: new Map([['c-container', cssRead('lib/x.css:1', { rootRead: true })]]) })),
-      ['c-container'],
+      noSafeDefaultTokens(inputs({ ...sectionOnly, bareReads: new Map([['mermaid-container', cssRead('lib/x.css:1', { rootRead: true })]]) })),
+      ['mermaid-container'],
     );
   });
 
-  // A fallback is only as safe as what it RESOLVES to. `var(--x, var(--cat-1-fill))`
+  // A fallback is only as safe as what it RESOLVES to. `var(--x, var(--cat-1-pale))`
   // is safe because the chain lands on a contract token; `var(--x, )` and
   // `var(--x, var(--never-declared))` are both invalid at computed-value time.
   test('a fallback CHAIN is rescued only when it lands on something that resolves', () => {
-    const chained = (chain) => new Map([['c-container', cssRead('lib/x.css:1', { chain })]]);
+    const chained = (chain) => new Map([['mermaid-container', cssRead('lib/x.css:1', { chain })]]);
     assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained(['bg']) })), [],
       'a chain landing on a contract token resolves');
-    assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained(['never-declared']) })), ['c-container'],
+    assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained(['never-declared']) })), ['mermaid-container'],
       'a chain landing on an undefined token is invalid at computed-value time');
-    assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained([]) })), ['c-container'],
+    assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: chained([]) })), ['mermaid-container'],
       'an empty fallback is not a fallback');
   });
 
@@ -3377,7 +3379,7 @@ describe('no-safe-default token gate (#1457)', () => {
   //
   // Exit 2 (give the read a var() fallback) is HARD-RULE-#3-legal, costs ten seconds, and
   // permanently removes the token from the gate's view. That is the exact construction
-  // that produced the defect the gate exists to prevent: --cat-N-ink had a fallback at
+  // that produced the defect the gate exists to prevent: --cat-N-text had a fallback at
   // every read and was STILL missing from the generator for a year. These pin the ledger
   // that makes taking the exit a recorded decision — and, like every allowlist in this
   // file, that it fails on a STALE entry as well as an unlisted one.
@@ -3386,15 +3388,15 @@ describe('no-safe-default token gate (#1457)', () => {
     const chainRead = (where, chain) => [{ where, kind: 'css', rootRead: false, chain }];
 
     test('REPORTS a theme token whose only rescue is a fallback chain', () => {
-      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['c-container', chainRead('lib/x.css:1', ['bg'])]]) }));
-      assert.deepEqual(found.map((f) => f.token), ['c-container']);
+      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['mermaid-container', chainRead('lib/x.css:1', ['bg'])]]) }));
+      assert.deepEqual(found.map((f) => f.token), ['mermaid-container']);
       assert.deepEqual(found[0].chain, ['bg'], 'it reports what the fallback lands on, which is the thing to justify');
     });
 
     test('does NOT report a token the ENGINE defaults — that is not taking the cheap exit', () => {
       const found = fallbackOnlyTokens(inputs({
-        slideDefaults: new Set(['bg', 'c-container']),
-        bareReads: new Map([['c-container', chainRead('lib/x.css:1', ['bg'])]]),
+        slideDefaults: new Set(['bg', 'mermaid-container']),
+        bareReads: new Map([['mermaid-container', chainRead('lib/x.css:1', ['bg'])]]),
       }));
       assert.deepEqual(found, [], 'an engine default rescues the read on its own; the fallback is incidental');
     });
@@ -3402,14 +3404,14 @@ describe('no-safe-default token gate (#1457)', () => {
     test('does NOT report a token the gate itself already fires on', () => {
       // An UNrescued read is the loud path. Reporting it here too would ask for a
       // justification for a token that is failing the gate outright.
-      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['c-container', chainRead('lib/x.css:1', ['never-declared'])]]) }));
+      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['mermaid-container', chainRead('lib/x.css:1', ['never-declared'])]]) }));
       assert.deepEqual(found, [], 'an unresolvable chain is a gate failure, not a ledger entry');
     });
 
     test('does NOT report a token already in the contract', () => {
       const found = fallbackOnlyTokens(inputs({
-        contract: new Set(['bg', 'c-container']),
-        bareReads: new Map([['c-container', chainRead('lib/x.css:1', ['bg'])]]),
+        contract: new Set(['bg', 'mermaid-container']),
+        bareReads: new Map([['mermaid-container', chainRead('lib/x.css:1', ['bg'])]]),
       }));
       assert.deepEqual(found, [], 'deriving the token is exit 1 — nothing to justify');
     });
@@ -3418,17 +3420,17 @@ describe('no-safe-default token gate (#1457)', () => {
       // The finding that made this arm exist: re-point one read at a different-contract
       // token and every OTHER arm stays green — the chain still resolves, the token is
       // still fallback-only, the sanction is still live — while the recorded justification
-      // silently becomes false. That is the --cat-N-ink construction.
+      // silently becomes false. That is the --cat-N-text construction.
       const { checkNoSafeDefaultTokens, SANCTIONED_FALLBACK_READS } = require('../../../tools/check-ownership');
       const entry = SANCTIONED_FALLBACK_READS.find((e) => e.token === 'cat-1-texture');
       assert.ok(entry, 'expected a --cat-1-texture sanction to mutate');
       const real = entry.fallback;
-      entry.fallback = 'cat-1-mark';
+      entry.fallback = 'cat-1-edge';
       try {
         const errors = [];
         checkNoSafeDefaultTokens(errors);
         assert.ok(
-          errors.some((e) => /falls back to --cat-1-mark, but/.test(e)),
+          errors.some((e) => /falls back to --cat-1-edge, but/.test(e)),
           `a sanction naming the wrong fallback must fail; got: ${errors.join(' | ') || '(no errors)'}`,
         );
       } finally {
@@ -3437,14 +3439,14 @@ describe('no-safe-default token gate (#1457)', () => {
     });
 
     // The evasion the red team found: `bareVarReads` used to SKIP any chain bottoming out in
-    // a literal, so `var(--cat-1-texture, var(--cat-1-mark, transparent))` re-pointed the read
+    // a literal, so `var(--cat-1-texture, var(--cat-1-edge, transparent))` re-pointed the read
     // at a different-contract token and every arm stayed green — while the committed
     // justification, which says it lands on the same-role fill and NOT on a mark, went false.
-    // That is the --cat-N-ink construction, inside the change built to surface it. And it is
+    // That is the --cat-N-text construction, inside the change built to surface it. And it is
     // the form `checkNoSafeDefaultTokens`'s own remediation text recommends.
     test('a literal-TAILED fallback chain is still compared against the sanction', () => {
       const litRead = (where, chain) => [{ where, kind: 'css', rootRead: false, chain, endsLiteral: true }];
-      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['c-container', litRead('lib/x.css:1', ['other'])]]) }));
+      const found = fallbackOnlyTokens(inputs({ bareReads: new Map([['mermaid-container', litRead('lib/x.css:1', ['other'])]]) }));
       assert.equal(found.length, 1, 'a literal-tailed chain is still taking the cheap exit');
       assert.deepEqual(found[0].reads[0].chain, ['other'], 'and the ledger must see what it points at');
     });
@@ -3452,19 +3454,19 @@ describe('no-safe-default token gate (#1457)', () => {
     test('a literal-terminated read is RESCUED for the main gate — behavior unchanged', () => {
       // Recording these reads must not make the gate itself start reporting them: a chain
       // ending in a literal always resolves, which is why they were skipped in the first place.
-      const litOnly = new Map([['c-container', [{ where: 'lib/x.css:1', kind: 'css', rootRead: false, chain: [], endsLiteral: true }]]]);
+      const litOnly = new Map([['mermaid-container', [{ where: 'lib/x.css:1', kind: 'css', rootRead: false, chain: [], endsLiteral: true }]]]);
       assert.deepEqual(noSafeDefaultTokens(inputs({ bareReads: litOnly })), [],
         'a literal fallback resolves, so the no-safe-default gate must stay silent');
     });
 
     // The line between the two literal-terminated shapes. `var(--x, var(--y, transparent))`
     // HOPS THROUGH a token, and that hop is what can silently drift onto a different
-    // contract — the --cat-N-ink defect. `var(--x, color-mix(… var(--text-heading)))` has no
+    // contract — the --cat-N-text defect. `var(--x, color-mix(… var(--text-heading)))` has no
     // hop: the fallback is the value, written at the read, with no second token to drift
     // onto. Requiring a ledger row for the second would tax the safest form of the pattern.
     // Live example of the second: --chart-catN-ink (chart-family.styles.css).
     test('an inline-EXPRESSION fallback with no token hop is not ledger population', () => {
-      const expr = new Map([['c-container', [{ where: 'lib/x.css:1', kind: 'css', rootRead: false, chain: [], endsLiteral: true }]]]);
+      const expr = new Map([['mermaid-container', [{ where: 'lib/x.css:1', kind: 'css', rootRead: false, chain: [], endsLiteral: true }]]]);
       assert.deepEqual(fallbackOnlyTokens(inputs({ bareReads: expr })), [],
         'no second token to drift onto — nothing a ledger row could say');
     });
@@ -3495,7 +3497,7 @@ describe('no-safe-default token gate (#1457)', () => {
     // call fails on an unlisted token, a stale sanction AND a diverged fallback alike. A
     // second identical call would be documentation, not coverage (HARD RULE #15).
     test('every read is carried, not just the first — a divergent chain on read N is the point', () => {
-      const two = new Map([['c-container', [
+      const two = new Map([['mermaid-container', [
         { where: 'lib/a.css:1', kind: 'css', rootRead: false, chain: ['bg'] },
         { where: 'lib/b.css:9', kind: 'css', rootRead: false, chain: ['other'] },
       ]]]);
@@ -3591,11 +3593,11 @@ describe('no-safe-default token gate (#1457)', () => {
     // missed the way a `{ var: '…' }` regex missed it.
     const { diagramThemeTokens } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
     const tokens = diagramThemeTokens();
-    assert.ok(tokens.includes('c-container'), 'the map must still read the containment fill');
-    assert.ok(tokens.includes('cat-1-mark'), 'and a joinVars-only token must be present');
-    const reads = mermaidMapTokenReads(['c-container'], 'map.js');
-    assert.deepEqual([...reads.keys()], ['c-container']);
-    assert.equal(reads.get('c-container')[0].kind, 'map');
+    assert.ok(tokens.includes('mermaid-container'), 'the map must still read the containment fill');
+    assert.ok(tokens.includes('cat-1-edge'), 'and a joinVars-only token must be present');
+    const reads = mermaidMapTokenReads(['mermaid-container'], 'map.js');
+    assert.deepEqual([...reads.keys()], ['mermaid-container']);
+    assert.equal(reads.get('mermaid-container')[0].kind, 'map');
   });
 
   test('isUnconditionalRoot: a specificity pin and a :where() default both count; a class-gated root does not', () => {

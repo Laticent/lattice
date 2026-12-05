@@ -39,12 +39,12 @@ The same `--accent` ink on a fixed `--bg-alt` fill — fine on the canvas, wrong
 
 ## The fix — a currentColor wash
 
-- The chip ink is `--code-inline-fg`
+- The chip ink is `--code-inline`
   - Defaults to `--accent`; one value re-tunes the whole chip
 - Fill and border derive from the ink
   - `color-mix(in srgb, currentColor 10%, transparent)` — always a subtle delta from the surface
 - Surfaces rebind only the ink
-  - Dark islands set `--code-inline-fg` to the on-dark tier; the wash follows
+  - Dark islands set `--code-inline` to the on-dark tier; the wash follows
 
 > Rebind one token, not three. Because the fill tracks `currentColor`, setting the ink is enough — the chip stays legible whether it sits on a card, a callout, or a dark rail.
 
@@ -61,7 +61,7 @@ A reference to `var(--accent)` on the dark rail now inks on-dark instead of flas
 - Right zone keeps the canvas treatment
   - A `npm run build` reference reads as a soft accent chip on the light side
 - Same token, two surfaces
-  - The rail rebinds `--code-inline-fg`; the right zone inherits the default
+  - The rail rebinds `--code-inline`; the right zone inherits the default
 
 ---
 

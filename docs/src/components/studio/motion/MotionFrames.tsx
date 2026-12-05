@@ -84,7 +84,7 @@ export function MotionFrames({ art, spec, beats, selected, onSelect }: { art: st
 				<span className="text-[11px] text-muted-foreground">{beats + 1 > MAX_FRAMES ? `${MAX_FRAMES} of this motion's ${beats + 1} frames` : 'every frame this motion has'}</span>
 			</div>
 			{/* A radiogroup rather than a slider: there is no time between these, only known frames. */}
-			{/* The ramp has to be HERE too. A serialized poster carries `stroke="var(--cat-2-mark)"`
+			{/* The ramp has to be HERE too. A serialized poster carries `stroke="var(--cat-2-edge)"`
 			    verbatim, and these thumbnails live outside `.motion-stage` — so without it two shapes in
 			    three painted `stroke: none` on the one surface documented as the complete
 			    reduced-motion path. */}

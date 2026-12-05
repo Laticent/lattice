@@ -315,7 +315,7 @@ function Overlay() {
 
 // A verdict chip — one computed answer. The status tones (pass/fail/warn) are FILLED pills
 // drawn the way a deck draws a status pill: the theme's own status MARK under the ink it
-// curates for that mark (`--X-mark` / `--X-on-mark`, 2026-11-16-status-triplets.md), held to
+// curates for that mark (`--X-mark` / `--on-X-mark`, 2026-11-16-status-triplets.md), held to
 // AA on every palette and mode by tools/check-shadcn-bridge-contrast.js. So the chip is
 // theme-aware AND colorblind-safe (an a11y palette gets its own blue/amber/gray), and it
 // follows the mode as the deck's pill does. `muted` stays outlined (--border /
@@ -323,11 +323,11 @@ function Overlay() {
 function Chip({ label, value, tone }: { label: string; value: string; tone: 'pass' | 'fail' | 'warn' | 'muted' }) {
 	const filled =
 		tone === 'pass'
-			? 'border-transparent bg-[var(--pass-mark)] text-[var(--pass-on-mark)]'
+			? 'border-transparent bg-[var(--pass-mark)] text-[var(--on-pass-mark)]'
 			: tone === 'fail'
-				? 'border-transparent bg-[var(--fail-mark)] text-[var(--fail-on-mark)]'
+				? 'border-transparent bg-[var(--fail-mark)] text-[var(--on-fail-mark)]'
 				: tone === 'warn'
-					? 'border-transparent bg-[var(--warn-mark)] text-[var(--warn-on-mark)]'
+					? 'border-transparent bg-[var(--warn-mark)] text-[var(--on-warn-mark)]'
 					: 'border-border text-muted-foreground';
 	return (
 		<span className={`inline-flex items-baseline gap-1 rounded-md border px-1.5 py-0.5 text-[10px] ${filled}`}>

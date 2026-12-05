@@ -32,4 +32,4 @@ section.form .tile-watermark {
   user-select: none;
 }
 section.form.dark .tile-watermark,
-section.dark.form .tile-watermark { color: var(--on-dark-watermark); }
+section.dark.form .tile-watermark { color: var(--on-bg-inverse-watermark); }

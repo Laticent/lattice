@@ -54,10 +54,11 @@ describe('mermaid-slide-class-forms', () => {
   const TIMEOUT = 180000;
 
   // indaco, resolved. A subgraph box is a CONTAINMENT surface, so it takes the
-  // per-theme `--c-container` rung rather than `--bg-alt`. Same constants as
+  // per-theme `--mermaid-container` rung rather than `--bg-alt`. Same constants as
   // mermaid-deck-color-mode.test.js — same theme, same rung.
-  const DARK  = { bkg: '#292F35', border: '#3580BE', ink: '#FFFFFF' };
-  const LIGHT = { bkg: '#E8F0F7', border: '#1F4A6E', ink: '#0A1628' };
+  // The heading-ink wash and --muted-mark (#3562). `bkg` is regex SOURCE (fed to `new RegExp`), so it is escaped.
+  const DARK  = { bkg: 'rgba\\(255,255,255,0\\.050\\)', border: '#6B7F9A', ink: '#FFFFFF' };
+  const LIGHT = { bkg: 'rgba\\(10,22,40,0\\.050\\)', border: '#6B7F9A', ink: '#0A1628' };
 
   let html;
 

@@ -258,7 +258,7 @@ const REQUIRED_THEME_TOKENS = Object.freeze([
   // the rest are: 73 engine reads consume it with no engine fallback, so a palette that
   // omits it drops every rule, hairline, grid line and skipped mark it paints.
   '--text-heading', '--text-body', '--text-secondary', '--text-muted', '--muted-mark',
-  '--accent', '--accent-soft', '--surface-inverse',
+  '--accent', '--accent-soft', '--bg-inverse',
 ]);
 
 // HARD RULE #4: typography is a CLOSED 12-token, role-named `--fs-*` system
@@ -592,7 +592,7 @@ function parseThemeTokens(css) {
 //
 // Scope used to be inferred three different, non-nested ways (this function's
 // `@import 'lattice'` predicate → 14 files; `checkCatInkDeclared`'s per-file
-// `--cat-1-mark` heuristic → 15; `derive-cat-ink.js`'s → 15) plus five hardcoded
+// `--cat-1-edge` heuristic → 15; `derive-cat-ink.js`'s → 15) plus five hardcoded
 // name arrays. `carta` fell out of two of them entirely and was gated by neither.
 // Now it is declared once and read everywhere. See
 // engineering/decisions/2026-08-09-theme-token-contract.md.
@@ -2686,7 +2686,7 @@ function checkSectionCqAnchoring(errors) {
  *     second layer's canvas was never considered;
  *   · `BACKGROUND:` — CSS property names are case-insensitive, the scan was not;
  *   · a droppable token outside the list (there are 107 theme tokens with no engine `:root`
- *     default: `--cat-N-fill`, `--pass`/`--warn`/`--fail`, `--diagram-*`, `--brand-alt`, …);
+ *     default: `--cat-N-pale`, `--pass`/`--warn`/`--fail`, `--diagram-*`, `--brand-alt`, …);
  *   · a surface token outside the list (`--accent-soft`, `--tag-bg`, `--pass-bg`, …).
  * All four lose the canvas in real Chromium. The structural rule needs no judgment about
  * which layer is load-bearing, has no list to rot, and subsumes every one of them.
@@ -3998,7 +3998,7 @@ function checkCascadeLayers(errors) {
 // Two principled exemptions (NOT counted): (1) token-DEFINITION files (`*.tokens.css`) where
 // `--token: #hex` legitimately lives, and (2) hex that sits inside a `var(--token, …#hex…)`
 // FALLBACK — that IS "use `var(--token)`", with a default; the chart-family hue tokens
-// (`var(--chart-cat1, light-dark(#…, #…))`) are all of this form. `themes/*.css` are the
+// (`var(--cat-1, light-dark(#…, #…))`) are all of this form. `themes/*.css` are the
 // palettes themselves (the hex source) and are out of scope entirely (lib/ only, like #20).
 const LAYOUT_HEX_BUDGET = 0;
 
@@ -4573,7 +4573,7 @@ function checkThemeTokenParity(errors) {
 // in someone's export.
 //
 // So the omission surfaced as a render bug instead. Measured on the export CLI:
-// `--c-container` / `--c-container-edge` are read through
+// `--mermaid-container` / `--mermaid-container-edge` are read through
 // `lib/plugins/mermaid/shared/mermaid-theme-map.js`, whose PDF-path reader warns and substitutes a
 // BLACK SENTINEL that ships — solid black subgraph boxes on 5 of 8 slides of
 // examples/containment-tier.md. `--spectrum` is read bare inside `background:`
@@ -4615,7 +4615,7 @@ function checkThemeTokenParity(errors) {
 //
 // There is deliberately no allowlist. A token caught here has two honest exits and
 // both are cheap: derive it (add the contract row), or give the read its
-// `var(--x, <fallback>)` — which is the same choice `--cat-N-ink` already made,
+// `var(--x, <fallback>)` — which is the same choice `--cat-N-text` already made,
 // and why that family does not appear here despite having no :root default.
 const NO_SAFE_DEFAULT_MAP_READERS = ['lib/plugins/mermaid/shared/mermaid-theme-map.js'];
 
@@ -4796,7 +4796,7 @@ function isExportParsedRoot(selector) {
  * A fallback is only as safe as what it RESOLVES to, which is not a syntactic
  * property. `var(--x, )` and `var(--x, var(--never-declared))` are invalid at
  * computed-value time — the exact failure this gate exists to prevent — while
- * `var(--cat-1-texture, var(--cat-1-fill))` is completely safe because `--cat-1-fill`
+ * `var(--cat-1-texture, var(--cat-1-pale))` is completely safe because `--cat-1-pale`
  * is itself contract-guaranteed. So each read carries its fallback CHAIN and the
  * chain is resolved in `noSafeDefaultTokens`, where the contract and the engine
  * defaults are in scope. A chain ending in a literal is safe outright and is not
@@ -4875,7 +4875,7 @@ function bareVarReads(css, label, into = new Map()) {
  * regex "missed joinVars entries", and it did not. The switch buys robustness, not a
  * bug fix: a `joinVars`-only token, a nested entry, or Biome reformatting a quote
  * would each have blinded the regex silently, and this arm is the ONLY path into the
- * gate for `--c-container` / `--c-container-edge`, which have no bare CSS read at
+ * gate for `--mermaid-container` / `--mermaid-container-edge`, which have no bare CSS read at
  * all.
  */
 function mermaidMapTokenReads(tokens, label, into = new Map()) {
@@ -4936,9 +4936,9 @@ function noSafeDefaultTokens({ themeTokens, rootDefaults, slideDefaults, mapDefa
  * the token (an hour of color work) or give the read a fallback (ten seconds). The second
  * is HARD-RULE-#3-legal and permanently removes the token from the gate's view, because a
  * read with a resolving fallback is not reported by design. That is the exact construction
- * that produced the defect the gate exists to prevent: `--cat-N-ink` carried a fallback at
+ * that produced the defect the gate exists to prevent: `--cat-N-text` carried a fallback at
  * every read, was gated by `checkCatInkFallback`, and was STILL missing from the generator
- * for a year — degrading onto `--cat-N-mark`, a value repaired to the 3:1 GRAPHICAL floor
+ * for a year — degrading onto `--cat-N-edge`, a value repaired to the 3:1 GRAPHICAL floor
  * and then painted as label text needing 4.5:1. Measured in
  * 2026-08-10-no-safe-default-token-contract.md: 176 of 200 sampled `brand-mono` themes
  * carried a sub-AA label that way.
@@ -4950,46 +4950,54 @@ function noSafeDefaultTokens({ themeTokens, rootDefaults, slideDefaults, mapDefa
  * the exit is a stale entry that must be removed.
  *
  * The bar for an entry: say what the fallback LANDS ON and why that value carries the same
- * contract the read needs. `--cat-N-ink`'s did not — that is the whole lesson.
+ * contract the read needs. `--cat-N-text`'s did not — that is the whole lesson.
  */
 const SANCTIONED_FALLBACK_READS = [
-  ...[['ramp-hue', 'chart-cat-1-hue'], ['ramp-ink', 'chart-cat-1-ink']].map(([token, fallback]) => ({
-    token,
-    fallback,
+  {
+    token: 'ramp-ink',
+    fallback: 'chart-cat-1-ink',
     why:
-      'a sequential ramp\'s hue and ink (heatmap, map choropleth), OPTIONAL by design: a palette names one only when it ' +
-      'wants its ramps on a hue other than its first category. Without one the read lands on the first category\'s ' +
-      'own hue or ink, which is exactly what every ramp painted before the hook existed, so a palette that does not ' +
-      'name one (and a Studio-generated theme) keeps its behavior; tools/derive-chart-cat-ink.js solves the heatmap ' +
-      'step inks against the same pole. Carbone names its green (#3360 D2: its chart cycle leads with blue so "no ' +
-      'status" does not read as on track; its ramps keep the 6.53:1 light top step they were tuned for). Held by ' +
-      'chart-finish-reach --check.',
+      'a sequential ramp\'s EDGE ink (the line etch draws round a heatmap cell or a map region), OPTIONAL by design: a ' +
+      'palette names one only when its ramp rides a hue other than its first category (carbone names its green, #3360 ' +
+      'D2). Without one the read lands on the first category\'s own ink, which is the edge every ramp drew before the ' +
+      'hook existed. The ramp\'s FILLS read no hook: they are the theme\'s curated --seq-N (THEME 1.0 §4.1).',
+  },
+  ...Array.from({ length: 8 }, (_, i) => ({
+    token: `chart-cat${i + 1}-ink`,
+    fallback: `cat-${i + 1}-text`,
+    why:
+      'a category\'s hue as TEXT on the slide. A palette that curates a chart cycle commits it (tools/derive-chart-cat-ink.js, ' +
+      'AA on --bg and --bg-alt); one that does not (a Studio theme, an outside one) lands on --cat-N-text, the same job by the ' +
+      'same solver against the same two surfaces (tools/derive-cat-ink.js, lib/theme/derive.js), and since token system T4 ' +
+      '(#3562) the same hue (cat-ramps.test.js, one hue per slot). So the fallback carries the read\'s full 4.5:1 contract. ' +
+      'It replaced a color-mix toward the heading ink (T5). T6 folds the two names into one.',
   })),
+  // (`on-seq-N` left this ledger when THEME 1.0 required it, spec/THEME-1.0.md §4.1: a required token is not a fallback-only read.)
   {
     token: 'risk-critical-step-ink',
-    fallback: 'fail-on-mark',
+    fallback: 'on-fail-mark',
     why:
       'the risk matrix critical key number, read only where relative color is missing (Safari 17.5-17.x, Firefox ' +
       '120-127). The step ink is OPTIONAL by design: a palette names one only when its one curated ink does not clear ' +
-      'its darker dark-face critical band (the a11y palettes name black). Without one the read lands on --fail-on-mark, ' +
+      'its darker dark-face critical band (the a11y palettes name black). Without one the read lands on --on-fail-mark, ' +
       'the fail ink, which is the same text-on-the-fail-fill contract and the exact ink main painted this number with, ' +
       'so a palette that does not name one keeps its behavior. Held by chart-finish-css.test.js (4.5:1 on both faces of every ' +
       'a11y palette).',
   },
   ...Array.from({ length: 12 }, (_, i) => ({
     token: `cat-${i + 1}-texture`,
-    fallback: `cat-${i + 1}-fill`,
+    fallback: `cat-${i + 1}-pale`,
     why:
       'the texture channel is OPTIONAL by design: a texture is redundant encoding layered ' +
       'over a categorical fill, so falling back to that slot\'s own fill is the un-textured ' +
       'rendering, which is exactly what a non-texture theme should look like. The fallback ' +
       'lands on a CONTRACT token with the same role, not on a different one — unlike ' +
-      '--cat-N-ink, which fell onto a value repaired to the 3:1 graphical floor and was then ' +
+      '--cat-N-text, which fell onto a value repaired to the 3:1 graphical floor and was then ' +
       'painted as 4.5:1 label text. Whether a GENERATED theme should carry a texture channel ' +
       'at all is a live design question, not a defect in this fallback: only four pattern ' +
       'sets exist and each bakes a literal gray/concrete ramp in lib/core/accessibility-' +
       'textures.js, so a derived theme cannot point at one without gray chips that contradict ' +
-      'its own --cat-N-fill. Tracked in #1562; see engineering/textures.md.',
+      'its own --cat-N-pale. Tracked in #1562; see engineering/textures.md.',
   })),
   {
     token: 'spectrum-solid',
@@ -5004,7 +5012,7 @@ const SANCTIONED_FALLBACK_READS = [
       'intended value for the common case, so a theme omitting it is correct rather than degraded.',
   },
   {
-    token: 'on-inverse-muted',
+    token: 'on-bg-inverse-muted',
     fallback: 'text-muted',
     why:
       'a per-theme OVERRIDE, not a required slot. The header, footer and page number on a dark ' +
@@ -5015,7 +5023,7 @@ const SANCTIONED_FALLBACK_READS = [
       'needs, and that is gated rather than asserted: test/unit/palette/contrast.test.js pins the ' +
       'bookend rule that reads this token, and holds the chrome ink it names (this token, else ' +
       '--text-muted in the dark scheme) to 4.5:1 on ' +
-      '--surface-inverse for every theme in both modes, so a theme that omits the token while its ' +
+      '--bg-inverse for every theme in both modes, so a theme that omits the token while its ' +
       'muted ink fails on its panel turns that test red (found 2026-11-09 by tools/type-voice-audit.mjs).',
   },
 ];
@@ -5033,9 +5041,9 @@ const SANCTIONED_FALLBACK_READS = [
  * resolve whether or not anyone wrote a fallback, so a ledger row for it would carry no
  * decision.
  *
- * --code-inline-fg WAS in that dropped set and no longer is, which is worth recording
+ * --code-inline WAS in that dropped set and no longer is, which is worth recording
  * because the change looks like a regression and is the opposite. Its engine default
- * (`--code-inline-fg: var(--accent)` in base.tokens.css) was deleted on 2026-08-17: on the
+ * (`--code-inline: var(--accent)` in base.tokens.css) was deleted on 2026-08-17: on the
  * CLI path that default was concatenated AFTER the palette and beat every theme's own,
  * deeper value, shipping a 4.36:1 chip on a card. The token is now in REQUIRED_TOKENS and
  * derived, so it leaves this population by the front door — contract membership — rather
@@ -5052,7 +5060,7 @@ function fallbackOnlyTokens({ themeTokens, rootDefaults, slideDefaults, mapDefau
     return slideDefaults.has(name);
   };
   // Taking the cheap exit means the fallback routes through ANOTHER TOKEN — that is the
-  // shape that can silently drift onto a different contract, which is what --cat-N-ink did.
+  // shape that can silently drift onto a different contract, which is what --cat-N-text did.
   // A chain through a token counts even when it bottoms out in a literal
   // (`var(--x, var(--y, transparent))`), because the re-point to --y is the risk and the
   // literal tail merely hid it from the scanner (found by the red team).
@@ -5126,7 +5134,7 @@ function checkNoSafeDefaultTokens(errors, { themesDir = THEMES_DIR, libDir = LIB
       continue;
     }
     if (!Array.isArray(tokens) || !tokens.length) {
-      errors.push(`checkNoSafeDefaultTokens got no tokens from ${rel}'s diagramThemeTokens(). That arm is the ONLY path into this gate for --c-container and --c-container-edge (they have no bare CSS read at all), so an empty list silently drops the two tokens whose absence paints black boxes.`);
+      errors.push(`checkNoSafeDefaultTokens got no tokens from ${rel}'s diagramThemeTokens(). That arm is the ONLY path into this gate for --mermaid-container and --mermaid-container-edge (they have no bare CSS read at all), so an empty list silently drops the two tokens whose absence paints black boxes.`);
       continue;
     }
     mapTokens += tokens.length;
@@ -5159,7 +5167,7 @@ function checkNoSafeDefaultTokens(errors, { themesDir = THEMES_DIR, libDir = LIB
       'the Mermaid map substitutes a black sentinel that renders, and a bare read inside a `background:` shorthand ' +
       'invalidates the whole declaration. Either derive the token in deriveTheme and add it to REQUIRED_TOKENS, or ' +
       'give every read a `var(--x, <fallback>)` that terminates in a literal. There is no allowlist — and note ' +
-      'which exit you are taking: the fallback exit is what --cat-N-ink already does, and it is exactly how the ' +
+      'which exit you are taking: the fallback exit is what --cat-N-text already does, and it is exactly how the ' +
       'ink tier went missing from the generator for a year without any gate noticing.',
     );
   }
@@ -5193,7 +5201,7 @@ function checkNoSafeDefaultTokens(errors, { themesDir = THEMES_DIR, libDir = LIB
       `${unlisted.length} theme token(s) are outside REQUIRED_TOKENS and invisible to the no-safe-default gate ` +
       `because every read carries a var() fallback, with no record of that being a decision: ${shown}` +
       `${unlisted.length > 6 ? `, +${unlisted.length - 6} more` : ''}. That is the gate's CHEAP exit, and it is ` +
-      'the exact construction that produced the defect the gate exists to prevent — --cat-N-ink had a fallback at ' +
+      'the exact construction that produced the defect the gate exists to prevent — --cat-N-text had a fallback at ' +
       'every read and was still missing from the generator for a year, degrading onto a value repaired to the 3:1 ' +
       'graphical floor and then painted as 4.5:1 label text. Either derive the token, or add it to ' +
       'SANCTIONED_FALLBACK_READS in tools/check-ownership.js saying what the fallback LANDS ON and why that value ' +
@@ -5204,11 +5212,11 @@ function checkNoSafeDefaultTokens(errors, { themesDir = THEMES_DIR, libDir = LIB
 
   // A sanction goes wrong in TWO ways, and only one of them is the token disappearing.
   // The other is the token still being fallback-only while the fallback it claims has
-  // changed underneath it — re-point `var(--cat-1-texture, var(--cat-1-fill))` at
-  // `--cat-1-mark` and every other arm here stays green (the chain still resolves, the
+  // changed underneath it — re-point `var(--cat-1-texture, var(--cat-1-pale))` at
+  // `--cat-1-edge` and every other arm here stays green (the chain still resolves, the
   // token is still fallback-only) while the recorded justification, which says in as many
   // words that it lands on the same-role token and NOT on a mark, becomes false. That is
-  // the --cat-N-ink construction exactly, so the `fallback` field is CHECKED, not just
+  // the --cat-N-text construction exactly, so the `fallback` field is CHECKED, not just
   // recorded, on EVERY via-chain read rather than the first.
   const byToken = new Map(fallbackOnly.map((f) => [f.token, f]));
   const stale = [];
@@ -5222,7 +5230,7 @@ function checkNoSafeDefaultTokens(errors, { themesDir = THEMES_DIR, libDir = LIB
         `SANCTIONED_FALLBACK_READS says --${s.token} falls back to --${s.fallback}, but ${wrong.length} of ` +
         `${live.reads.length} read(s) fall back to something else: ${shown}${wrong.length > 3 ? ', …' : ''}. ` +
         'Either restore the fallback, or rewrite the entry — a justification that names the wrong target is how ' +
-        '--cat-N-ink degraded onto the 3:1 graphical floor while every gate stayed green.',
+        '--cat-N-text degraded onto the 3:1 graphical floor while every gate stayed green.',
       );
     }
   }
@@ -12186,7 +12194,7 @@ function checkDensityCoverage(manifests, errors) {
 // is fresh"; it means the gated skill facts are.
 // Count the categorical chart-hue slots the chart family actually declares
 // (`--chart-cat-N-hue:` declarations in chart-family.styles.css). This is the source of
-// chart-component.md's "`--chart-cat1..8`" claim. Returns null on a structural
+// chart-component.md's "`--cat-1..8`" claim. Returns null on a structural
 // change so the caller can fail closed rather than silently miscount.
 function chartCatSlotCount() {
   const p = path.join(ROOT, 'lib', 'plugins', 'chart-family', 'chart-family.styles.css');
@@ -12213,21 +12221,23 @@ function contractTokenCount() {
   // CONTRACT array can't skew the literal/spread counts below.
   const body = m[1].replace(/\/\/[^\n]*/g, '');
   // Fail closed on any spread we don't model. The ONLY understood construct is a
-  // single `...Array.from({ length: N }, …)`. A `...SHARED_CONST` spread, or a
-  // second Array.from, would silently under/over-count and defeat the check — so
-  // if the spread count doesn't match exactly one recognized Array.from, bail to
-  // null (→ the caller's loud "could not derive… structural change?" error).
+  // `...Array.from({ length: N }, …)` written on ONE line, its names the template
+  // literals on that line (N each). A `...SHARED_CONST` spread, an Array.from that
+  // spans lines, or a template outside one would silently under/over-count and
+  // defeat the check — so any of those bails to null (→ the caller's loud "could
+  // not derive… structural change?" error).
+  const lines = body.split('\n');
   const spreads = (body.match(/\.\.\./g) || []).length;
-  const arrayFroms = [...body.matchAll(/Array\.from\(\s*\{\s*length:\s*(\d+)\s*\}/g)];
-  if (spreads !== arrayFroms.length || arrayFroms.length > 1) return null;
+  const fromLines = lines.filter((l) => /Array\.from\(\s*\{\s*length:\s*\d+\s*\}/.test(l));
+  if (spreads !== fromLines.length || fromLines.some((l) => (l.match(/\.\.\./g) || []).length !== 1)) return null;
+  if (lines.some((l) => !fromLines.includes(l) && /`/.test(l))) return null;
   // Every quoted literal must be token-shaped (lowercase, digits, `-`, `_`). A
   // quote that ISN'T a token name means the structure changed and the count would
   // be wrong — bail to null (honest "fix the parser") rather than return a
   // plausible-but-wrong number that misdirects the fix to the skill.
   const quotedLits = body.match(/'[^']*'/g) || [];
   if (quotedLits.some((q) => !/^'[a-z0-9_-]+'$/.test(q))) return null;
-  const templates = (body.match(/`[^`]*`/g) || []).length;      // names generated per iteration
-  const generated = arrayFroms.length ? Number(arrayFroms[0][1]) * templates : 0;
+  const generated = fromLines.reduce((n, l) => n + Number(/length:\s*(\d+)/.exec(l)[1]) * (l.match(/`[^`]*`/g) || []).length, 0);
   return quotedLits.length + generated;
 }
 
@@ -12274,7 +12284,7 @@ function skillFreshnessAssertions() {
     },
     {
       file: 'chart-component.md',
-      marker: /--chart-cat1\.\.(\d+)/,
+      marker: /--cat-1\.\.(\d+)/,
       actual: chartCats,
       what: 'chart categorical slot count',
       source: '--chart-cat-N-hue declarations (chart-family.styles.css)',
@@ -12293,7 +12303,7 @@ function skillFreshnessAssertions() {
 // them equal → contrast 1.0). Runs over EVERY hue-based theme, both modes, so a
 // collapse or a sub-AA recolor can't silently reship.
 //
-// ④ ON-CANVAS INK — `--cat-N-ink` vs `--bg` AND `--bg-alt` ≥ 4.5 (#1263). Layers
+// ④ ON-CANVAS INK — `--cat-N-text` vs `--bg` AND `--bg-alt` ≥ 4.5 (#1263). Layers
 // ①–③ all judge the category against ITSELF (its own chip, its own border); this
 // one judges it against the SLIDE, which is where `math.theorem`, `split-panel`
 // and `premise` actually paint categorical text. Nothing bounded that pair, so
@@ -12338,7 +12348,7 @@ function catParseTokens(css) {
 // (var() with fallback, light-dark() arms, color-mix() in oklab/srgb, all
 // paren-balanced). This gate used to carry a hand-rolled second evaluator that
 // understood only var() and light-dark(); it was replaced rather than extended
-// when --cat-N-ink arrived. The ink is a plain light-dark() of two hexes today, so
+// when --cat-N-text arrived. The ink is a plain light-dark() of two hexes today, so
 // the swap is no longer load-bearing for THAT token — it stands on HARD RULE #15
 // (reuse the engine's evaluator, don't keep a second one) and on the coverage it
 // adds: 96 values across the shipped palettes resolve now that did not before.
@@ -12388,7 +12398,7 @@ function catContrast(a, b) {
 // then the file itself, mirroring the cascade. `@import 'lattice'` resolves to
 // lib/base/base.tokens.css, the SOURCE (not dist/, which is regenerated by the
 // very build this gate runs inside). Two things need the flattening: the derived
-// --cat-N-ink tier is declared in base.tokens.css, not in any theme; and the
+// --cat-N-text tier is declared in base.tokens.css, not in any theme; and the
 // a11y-* palettes reach the cycle through `@import 'onyx'`, so read alone they
 // look like a theme with no categorical tokens at all.
 // `themesDir` is threaded through the recursion so a caller can point the whole
@@ -12415,7 +12425,7 @@ function catPaletteSource(name, seen = new Set(), themesDir = THEMES_DIR) {
 
 // The `section.print` remap block from base.modifiers.css, as a token map layered
 // OVER a palette. Print is a THIRD canvas that light-dark() cannot reach: it
-// re-points --bg / --bg-alt / --text-heading / --cat-N-mark / --cat-N-ink at the
+// re-points --bg / --bg-alt / --text-heading / --cat-N-edge / --cat-N-text at the
 // B&W --print-* band. The ink has to be judged against the print surfaces too — and
 // judged here rather than assumed, because an earlier cut of this tier derived the
 // ink at :root, which froze the theme hue and put carbone's printed labels at 1.29:1
@@ -12432,7 +12442,7 @@ function catPrintOverlay(errors) {
   // silently cut it short, the missing tokens would fall through to the palette's
   // SCREEN values, and the print arm would cheerfully judge the wrong colors green.
   // Demand every input the ink derivation and its surfaces actually need.
-  const required = ['--bg', '--bg-alt', '--text-heading', ...Array.from({ length: 12 }, (_, i) => `--cat-${i + 1}-mark`)];
+  const required = ['--bg', '--bg-alt', '--text-heading', ...Array.from({ length: 12 }, (_, i) => `--cat-${i + 1}-edge`)];
   const missing = required.filter((t) => !map.has(t));
   if (missing.length) {
     errors.push(`checkCatContrast read the section.print block but it is missing ${missing.length} token(s) the print arm needs: ${missing.join(', ')}. Either the print band stopped remapping them, or the block scan was truncated by a nested rule (it ends at the first column-0 "}").`);
@@ -12443,7 +12453,7 @@ function catPrintOverlay(errors) {
 
 // Every palette that owns a mark cycle must also own a CURATED ink cycle.
 //
-// --cat-N-ink used to be derived in CSS from --cat-N-mark. That was contrast-safe
+// --cat-N-text used to be derived in CSS from --cat-N-edge. That was contrast-safe
 // and off brand: the mix pole has to track the canvas, the only token that does is
 // --text-heading, and on a palette whose heading ink is itself chromatic that drags
 // the mark's hue by up to 14.9 degrees while mixing away a third of the chroma. The
@@ -12477,9 +12487,9 @@ function checkCatInkDeclared(errors, themesDir = THEMES_DIR) {
     const full = themePath(themesDir, file);
     if (!fs.existsSync(full)) continue; // G1 reports a manifest with no CSS
     const own = catStripComments(fs.readFileSync(full, 'utf8'));
-    if (!/--cat-1-mark\s*:/.test(own)) continue; // inherits its cycle, and its ink with it
+    if (!/--cat-1-edge\s*:/.test(own)) continue; // inherits its cycle, and its ink with it
     const missing = [];
-    for (let n = 1; n <= 12; n += 1) if (!new RegExp(`--cat-${n}-ink\\s*:`).test(own)) missing.push(`--cat-${n}-ink`);
+    for (let n = 1; n <= 12; n += 1) if (!new RegExp(`--cat-${n}-text\\s*:`).test(own)) missing.push(`--cat-${n}-text`);
     if (missing.length) {
       errors.push(
         `theme "${name}" declares a categorical mark cycle but is missing ${missing.length} of its 12 on-canvas ink slots (${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', …' : ''}). ` +
@@ -12490,7 +12500,7 @@ function checkCatInkDeclared(errors, themesDir = THEMES_DIR) {
 }
 
 /**
- * Every READ of `--cat-N-ink` in lib/ must carry its `var(--cat-N-mark)` fallback.
+ * Every READ of `--cat-N-text` in lib/ must carry its `var(--cat-N-edge)` fallback.
  *
  * This is the arm that actually closes the class. The tier has no `:root` default
  * — deliberately, because the emulator's export bundle concatenates the theme
@@ -12500,12 +12510,12 @@ function checkCatInkDeclared(errors, themesDir = THEMES_DIR) {
  * at each consumer, which is order-independent and correct — but a per-site
  * convention with nothing enforcing it survives exactly as long as the next
  * author's memory. A theme built outside this repo (the Studio's Foundry path,
- * lib/theme/derive.js) declares marks and no inks, so a bare `var(--cat-N-ink)`
+ * lib/theme/derive.js) declares marks and no inks, so a bare `var(--cat-N-text)`
  * there resolves to NOTHING and the property falls back to its inherited value:
  * that is the `.horizons` bug's exact shape, where every phase eyebrow collapsed
  * onto one flat --accent, silently, and only off-repo.
  *
- * The slot numbers must MATCH: `var(--cat-3-ink, var(--cat-7-mark))` is a typo the
+ * The slot numbers must MATCH: `var(--cat-3-text, var(--cat-7-edge))` is a typo the
  * eye slides over, and it would paint category 3 in category 7's hue.
  */
 function checkCatInkFallback(errors, libDir = LIB_DIR) {
@@ -12517,12 +12527,12 @@ function checkCatInkFallback(errors, libDir = LIB_DIR) {
       if (e.isDirectory()) { walk(p); continue; }
       if (!/\.(css|js|mjs)$/.test(e.name)) continue;
       const src = catStripComments(fs.readFileSync(p, 'utf8'));
-      for (const m of src.matchAll(/var\(\s*--cat-(\d+)-ink\s*(,?)([^)]*)/g)) {
+      for (const m of src.matchAll(/var\(\s*--cat-(\d+)-text(?![\w-])\s*(,?)([^)]*)/g)) {
         const n = m[1];
         const rest = `${m[2]}${m[3]}`;
-        if (!new RegExp(`^,\\s*var\\(\\s*--cat-${n}-mark\\b`).test(rest.trim())) {
+        if (!new RegExp(`^,\\s*var\\(\\s*--cat-${n}-edge\\b`).test(rest.trim())) {
           const line = src.slice(0, m.index).split('\n').length;
-          offenders.push(`${relPosix(ROOT, p)}:${line} — var(--cat-${n}-ink${rest.trim() ? `${rest.trim()}` : ''}…`);
+          offenders.push(`${relPosix(ROOT, p)}:${line} — var(--cat-${n}-text${rest.trim() ? `${rest.trim()}` : ''}…`);
         }
       }
     }
@@ -12530,7 +12540,7 @@ function checkCatInkFallback(errors, libDir = LIB_DIR) {
   walk(libDir);
   if (offenders.length) {
     errors.push(
-      `${offenders.length} read(s) of --cat-N-ink omit the required \`, var(--cat-N-mark)\` fallback: ` +
+      `${offenders.length} read(s) of --cat-N-text omit the required \`, var(--cat-N-edge)\` fallback: ` +
       `${offenders.slice(0, 5).join('; ')}${offenders.length > 5 ? `, +${offenders.length - 5} more` : ''}. ` +
       'The tier has no :root default on purpose (the export bundle loads the theme before the base, so a ' +
       'default would override every curated ink), so the fallback belongs at each consumer — and the slot ' +
@@ -12540,7 +12550,7 @@ function checkCatInkFallback(errors, libDir = LIB_DIR) {
 }
 
 /**
- * The --cat-N-ink pairs in one arm that read as a single color WHERE THE MARKS DO
+ * The --cat-N-text pairs in one arm that read as a single color WHERE THE MARKS DO
  * NOT — i.e. separation the ink solve destroyed, rather than separation the
  * palette never had. Pure, so it can be tested against synthetic arms instead of
  * only asserted empty over the shipped ones.
@@ -12553,7 +12563,7 @@ function catInkCollapsePairs(inks, marks) {
       if (inkGap >= CAT_INK_COLLAPSE_DIST) continue;
       // Inherited from the marks → a palette fact, not a generator failure.
       if (oklabDistance(marks[i], marks[j]) < CAT_INK_COLLAPSE_DIST) continue;
-      out.push(`--cat-${i + 1}-ink/--cat-${j + 1}-ink ${inkGap.toFixed(4)} (${inks[i]} vs ${inks[j]})`);
+      out.push(`--cat-${i + 1}-text/--cat-${j + 1}-text ${inkGap.toFixed(4)} (${inks[i]} vs ${inks[j]})`);
     }
   }
   return out;
@@ -12826,7 +12836,7 @@ function checkCatContrast(errors) {
     if (!file.endsWith('.css')) continue;
     const name = file.replace(/\.css$/, '');
     const map = catParseTokens(catPaletteSource(name));
-    if (!map.has('--cat-1-fill')) continue; // not a palette / no categorical cycle
+    if (!map.has('--cat-1-pale')) continue; // not a palette / no categorical cycle
 
     // ④ ON-CANVAS INK — every palette, a11y-* included. See the header note: this
     // layer asks whether small text is legible, which no palette is exempt from.
@@ -12850,9 +12860,9 @@ function checkCatContrast(errors) {
         continue;
       }
       for (let n = 1; n <= 12; n += 1) {
-        const catInk = catResolve(m, `--cat-${n}-ink`, scheme);
+        const catInk = catResolve(m, `--cat-${n}-text`, scheme);
         if (!catInk) {
-          errors.push(`theme "${name}" ${mode}: --cat-${n}-ink did not resolve to a color — the on-canvas categorical ink is unverifiable. It is generated per palette by tools/derive-cat-ink.js; run that to write the block. There is deliberately NO :root default in lib/base/base.tokens.css (the export bundle loads the theme before the base, so a default there would override every curated ink) — consumers carry the fallback instead, as var(--cat-${n}-ink, var(--cat-${n}-mark)).`);
+          errors.push(`theme "${name}" ${mode}: --cat-${n}-text did not resolve to a color — the on-canvas categorical ink is unverifiable. It is generated per palette by tools/derive-cat-ink.js; run that to write the block. There is deliberately NO :root default in lib/base/base.tokens.css (the export bundle loads the theme before the base, so a default there would override every curated ink) — consumers carry the fallback instead, as var(--cat-${n}-text, var(--cat-${n}-edge)).`);
           continue;
         }
         for (const [surface, hex] of [['--bg', bg], ['--bg-alt', bgAlt]]) {
@@ -12860,7 +12870,7 @@ function checkCatContrast(errors) {
           const r = catContrast(catInk, hex);
           if (r < CAT_TEXT_FLOOR) {
             errors.push(
-              `theme "${name}" ${mode}: --cat-${n}-ink vs ${surface} is ${r.toFixed(2)}:1, ` +
+              `theme "${name}" ${mode}: --cat-${n}-text vs ${surface} is ${r.toFixed(2)}:1, ` +
               `below the ${CAT_TEXT_FLOOR}:1 AA floor. Categorical text on the slide (math.theorem labels, ` +
               `split-panel card labels, premise row terms) must be legible on the canvas it sits on.`,
             );
@@ -12875,10 +12885,10 @@ function checkCatContrast(errors) {
           const chroma = Math.max(pr, pg, pb) - Math.min(pr, pg, pb);
           if (chroma > CAT_PRINT_CHROMA_MAX) {
             errors.push(
-              `theme "${name}" print: --cat-${n}-ink resolves to ${catInk}, which carries chroma ${chroma} ` +
+              `theme "${name}" print: --cat-${n}-text resolves to ${catInk}, which carries chroma ${chroma} ` +
               `(max ${CAT_PRINT_CHROMA_MAX}). The print band must be B&W-safe. The printed ink aliases the ` +
               `printed mark, a gray ramp, so this means either that ramp was re-tuned off the band or ` +
-              `section.print stopped remapping --cat-${n}-ink.`,
+              `section.print stopped remapping --cat-${n}-text.`,
             );
           }
         }
@@ -12915,14 +12925,14 @@ function checkCatContrast(errors) {
       const inks = [];
       const marks = [];
       for (let n = 1; n <= 12; n += 1) {
-        inks.push(catResolve(map, `--cat-${n}-ink`, mode));
-        marks.push(catResolve(map, `--cat-${n}-mark`, mode));
+        inks.push(catResolve(map, `--cat-${n}-text`, mode));
+        marks.push(catResolve(map, `--cat-${n}-edge`, mode));
       }
       if (inks.some((v) => !v) || marks.some((v) => !v)) continue;
       const worst = catInkCollapsePairs(inks, marks);
       if (worst.length) {
         errors.push(
-          `theme "${name}" ${mode}: ${worst.length} --cat-N-ink pair(s) sit closer than ${CAT_INK_COLLAPSE_DIST} ` +
+          `theme "${name}" ${mode}: ${worst.length} --cat-N-text pair(s) sit closer than ${CAT_INK_COLLAPSE_DIST} ` +
           `OKLab apart while their MARKS are distinguishable — the ink solve collapsed a distinction the ` +
           `palette carries: ${worst.slice(0, 4).join('; ')}. A categorical cycle whose ink collapses has ` +
           'stopped encoding the category. Re-run `node tools/derive-cat-ink.js` (its anti-collapse pass ' +
@@ -12935,30 +12945,30 @@ function checkCatContrast(errors) {
     // are the sanctioned exception to these three layers only.
     if (/^a11y-/.test(name)) continue;
     scanned += 1;
-    // The rendered mindmap label uses var(--cat-on-fill) unconditionally (mermaid.css),
+    // The rendered mindmap label uses var(--on-cat-pale) unconditionally (mermaid.css),
     // with no base default — so that IS the ink, and its absence is a real defect.
     for (const mode of ['light', 'dark']) {
-      const ink = catResolve(map, '--cat-on-fill', mode);
-      // --cat-on-mark is the ink for text ON the saturated mark itself (the
+      const ink = catResolve(map, '--on-cat-pale', mode);
+      // --on-cat-edge is the ink for text ON the saturated mark itself (the
       // categorical corner tag: decision / roadmap / compare-prose deep tags,
-      // which set their background to var(--cat-N-mark)). Usually it flips per
+      // which set their background to var(--cat-N-edge)). Usually it flips per
       // canvas (white on the saturated light-mode mark, near-black on the pale
       // dark-mode mark); the vivid-mark themes (carbone) instead pin a flat
       // near-black. Either way it must clear the mark in BOTH modes — verify both.
-      const markInk = catResolve(map, '--cat-on-mark', mode);
+      const markInk = catResolve(map, '--on-cat-edge', mode);
       const bg = catResolve(map, '--bg', mode);
       // Fail CLOSED: a required token that doesn't reduce to a color means the gate
       // cannot verify this theme — that is an error, never a silent skip. (A future
       // theme using color-mix() for these will trip this and must extend the gate or
       // declare an exemption, rather than quietly losing contrast coverage.)
-      if (!ink) { errors.push(`theme "${name}" ${mode}: --cat-on-fill did not resolve to a color — the contrast gate cannot verify label legibility.`); continue; }
-      if (!markInk) { errors.push(`theme "${name}" ${mode}: --cat-on-mark did not resolve to a color — the contrast gate cannot verify tag-on-mark legibility.`); continue; }
+      if (!ink) { errors.push(`theme "${name}" ${mode}: --on-cat-pale did not resolve to a color — the contrast gate cannot verify label legibility.`); continue; }
+      if (!markInk) { errors.push(`theme "${name}" ${mode}: --on-cat-edge did not resolve to a color — the contrast gate cannot verify tag-on-mark legibility.`); continue; }
       if (!bg) { errors.push(`theme "${name}" ${mode}: --bg did not resolve to a color — the contrast gate cannot verify edge/canvas contrast.`); continue; }
       for (let n = 1; n <= 12; n += 1) {
-        const fill = catResolve(map, `--cat-${n}-fill`, mode);
-        const mark = catResolve(map, `--cat-${n}-mark`, mode);
+        const fill = catResolve(map, `--cat-${n}-pale`, mode);
+        const mark = catResolve(map, `--cat-${n}-edge`, mode);
         if (!fill || !mark) {
-          errors.push(`theme "${name}" ${mode}: --cat-${n}-${!fill ? 'fill' : 'mark'} did not resolve to a color — the contrast gate cannot verify this slot.`);
+          errors.push(`theme "${name}" ${mode}: --cat-${n}-${!fill ? 'pale' : 'edge'} did not resolve to a color — the contrast gate cannot verify this slot.`);
           continue;
         }
         evaluated += 1;
@@ -12968,25 +12978,25 @@ function checkCatContrast(errors) {
         const collapse = catContrast(fill, mark);
         if (edge < CAT_EDGE_FLOOR) {
           errors.push(
-            `theme "${name}" ${mode}: --cat-${n}-mark (edge/border) vs --bg is ${edge.toFixed(2)}:1, ` +
+            `theme "${name}" ${mode}: --cat-${n}-edge (edge/border) vs --bg is ${edge.toFixed(2)}:1, ` +
             `below the ${CAT_EDGE_FLOOR}:1 graphical floor (WCAG 1.4.11). The branch/border must read against the canvas.`,
           );
         }
         if (text < CAT_TEXT_FLOOR) {
           errors.push(
-            `theme "${name}" ${mode}: label ink (--cat-on-fill) vs --cat-${n}-fill is ${text.toFixed(2)}:1, ` +
+            `theme "${name}" ${mode}: label ink (--on-cat-pale) vs --cat-${n}-pale is ${text.toFixed(2)}:1, ` +
             `below the ${CAT_TEXT_FLOOR}:1 AA floor. The node label must be legible on its fill.`,
           );
         }
         if (markText < CAT_TEXT_FLOOR) {
           errors.push(
-            `theme "${name}" ${mode}: tag ink (--cat-on-mark) vs --cat-${n}-mark is ${markText.toFixed(2)}:1, ` +
+            `theme "${name}" ${mode}: tag ink (--on-cat-edge) vs --cat-${n}-edge is ${markText.toFixed(2)}:1, ` +
             `below the ${CAT_TEXT_FLOOR}:1 AA floor. The categorical corner tag (decision/roadmap/compare-prose) must be legible on its mark.`,
           );
         }
         if (collapse < CAT_COLLAPSE_FLOOR) {
           errors.push(
-            `theme "${name}" ${mode}: --cat-${n}-fill and --cat-${n}-mark are ${collapse.toFixed(2)}:1 apart — ` +
+            `theme "${name}" ${mode}: --cat-${n}-pale and --cat-${n}-edge are ${collapse.toFixed(2)}:1 apart — ` +
             `the categorical-collapse bug (fill == mark → node and branch one color). Fill and mark must be distinct tiers of the hue.`,
           );
         }
@@ -13009,10 +13019,10 @@ function checkCatContrast(errors) {
     .map((f) => f.replace(/\.css$/, ''));
   const inkMissed = inkExpected.filter((t) => !inkScannedNames.has(t));
   if (inkMissed.length) {
-    errors.push(`checkCatContrast never verified --cat-N-ink on ${inkMissed.length} palette(s): ${inkMissed.join(', ')}. Every shipped palette must be judged on the ink layer — no exemptions.`);
+    errors.push(`checkCatContrast never verified --cat-N-text on ${inkMissed.length} palette(s): ${inkMissed.join(', ')}. Every shipped palette must be judged on the ink layer — no exemptions.`);
   }
   if (inkEvaluated !== inkScanned * 72) {
-    errors.push(`checkCatContrast evaluated ${inkEvaluated} --cat-N-ink slot×mode×surface pairs, expected exactly ${inkScanned * 72} (12 slots × 3 canvases × 2 surfaces) — some slot did not resolve; coverage is incomplete.`);
+    errors.push(`checkCatContrast evaluated ${inkEvaluated} --cat-N-text slot×mode×surface pairs, expected exactly ${inkScanned * 72} (12 slots × 3 canvases × 2 surfaces) — some slot did not resolve; coverage is incomplete.`);
   }
 }
 
@@ -14326,7 +14336,7 @@ function checkCommittedPdfs(errors) {
 // #1566 shipped the ledger: `SANCTIONED_FALLBACK_READS` records what a `var()`
 // fallback lands on and enforces the target mechanically. What it cannot check is
 // whether that target carries the SAME CONTRACT — the judgment that would have
-// caught `--cat-N-ink` on its merits rather than on its paperwork.
+// caught `--cat-N-text` on its merits rather than on its paperwork.
 //
 // The contract lives in ONE place and it is the token's own NAME: HARD RULE #11
 // already makes role-based names canonical and gates them, so `-ink` is text at
@@ -14342,7 +14352,7 @@ function checkCommittedPdfs(errors) {
 //      is satisfiable TODAY — all 13 rows (twelve --cat-N-texture plus
 //      --spectrum-solid) are same-role area hops.
 //   2. THE REPO-WIDE BACKLOG, a PINNED SET. 23 distinct chains in lib/ drop a
-//      floor: 8 are the `--cat-N-ink → --cat-N-mark` the repo itself MANDATES
+//      floor: 8 are the `--cat-N-text → --cat-N-edge` the repo itself MANDATES
 //      (`checkCatInkFallback`), the rest an unaudited `→ --accent` family. They are
 //      pre-existing and off this change's path, so HARD RULE #18 says LOG them
 //      rather than sweep them in. A pinned set, not a count ratchet: a count lets
@@ -14366,11 +14376,11 @@ function checkCommittedPdfs(errors) {
  *
  * Two families, and they are not equally defensible:
  *
- *  (a) `--cat-N-ink → --cat-N-mark` — REQUIRED by `checkCatInkFallback`, and a
+ *  (a) `--cat-N-text → --cat-N-edge` — REQUIRED by `checkCatInkFallback`, and a
  *      known 4.5→3.0 drop. The tier has no `:root` default, originally because the
  *      export bundle concatenated the theme BEFORE the base, so a default there would
  *      win and revert every curated ink to its mark (#1527). The fallback therefore
- *      lives at each consumer, and `--cat-N-mark` is the only same-slot value that
+ *      lives at each consumer, and `--cat-N-edge` is the only same-slot value that
  *      exists. In practice the drop is off the path — `derive-cat-ink.js` emits the
  *      tier for every shipped palette — but a theme generated outside this repo lands
  *      on it, which is exactly the 176-of-200 measurement.
@@ -14380,9 +14390,9 @@ function checkCommittedPdfs(errors) {
  *      Draining these eight rows is therefore unblocked and still not done: it means
  *      declaring twelve more defaults and holding them to AA on every canvas, which is
  *      its own change with its own case (base.tokens.css records the same at the
- *      `--cat-N-ink` block).
+ *      `--cat-N-text` block).
  *
- *  (b) `→ --accent` — the second `--cat-N-ink`, and NOT audited. `--accent` carries
+ *  (b) `→ --accent` — the second `--cat-N-text`, and NOT audited. `--accent` carries
  *      no floor against anything: it is the theme's brand hue, near-black in onyx
  *      and concrete. A `*-ink` read that degrades onto it is a 4.5:1 text
  *      requirement resolving to a value nothing holds to any contrast at all. No
@@ -14391,42 +14401,45 @@ function checkCommittedPdfs(errors) {
  */
 const KNOWN_CONTRACT_DROPS = [
   // (a) mandated by checkCatInkFallback — 4.5:1 → 3:1, same slot.
-  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `--cat-${n}-ink → --cat-${n}-mark`),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `--cat-${n}-text → --cat-${n}-edge`),
+  // …and the chart cycle's text ink inherits that one drop: it falls back to --cat-N-text, whose own mandated fallback
+  // is the mark (token system T5, #3562; SANCTIONED_FALLBACK_READS records the first hop).
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--chart-cat${n}-ink → --cat-${n}-edge`),
   // (b) → --accent, unaudited. Text tier.
-  '--code-inline-fg → --accent',
+  '--code-inline → --accent',
   // '--ink → --accent' was here until #1715. It was not merely a floor drop: `--ink` was
   // declared NOWHERE, so the fallback won on every theme forever. The four reads now point
   // straight at `--text-heading`, a REQUIRED_TOKENS contract token that needs no fallback,
   // and `checkPhantomFallbackTokens` below stops the class from recurring.
   '--jur-ink → --accent',
   '--lane-ink → --accent',
-  // '--on-dark-watermark → --accent' was here until the `numbered` bookend stamp was
-  // rebound. That read was the stamp's own `color: var(--on-dark-watermark, var(--accent))`
+  // '--on-bg-inverse-watermark → --accent' was here until the `numbered` bookend stamp was
+  // rebound. That read was the stamp's own `color: var(--on-bg-inverse-watermark, var(--accent))`
   // — a text run degrading onto the unfloored brand hue. It is gone because the stamp
   // stopped inking off the DECORATION rung entirely: it is content (a reader has to be
-  // able to tell which section they are in), so it now takes `--on-dark-secondary`, a
+  // able to tell which section they are in), so it now takes `--on-bg-inverse-secondary`, a
   // no-fallback read of a tier the ink ramp holds to AAA. One row drained, not excused.
   '--panel-label-ink → --accent',
   '--phase-ink → --accent',
-  '--row-ink → --accent',
+  // '--row-ink → --accent' was here until token system T5 (#3562): the matrix-grid cell now reads `--on-cat-pale`,
+  // the ink a theme curates for text on every category fill, gated at 4.5:1 (checkCatContrast, layer 3).
   '--tier-ink → --accent',
   // (b) → --accent, unaudited. Graphical tier — a 3:1 shape onto an unfloored hue.
-  '--cat-4-mark → --accent',
-  '--cat-7-mark → --accent',
+  '--cat-4-edge → --accent',
+  '--cat-7-edge → --accent',
   '--lane-jur → --accent',
   '--panel-mark → --accent',
-  // A text token onto a SURFACE. journey's mood swatch label falls back to the
-  // swatch's own background, which is the one value guaranteed NOT to contrast
-  // with it. Distinct from (b) and the sharpest single row in the list.
-  '--mood-ink → --mood-bg',
+  // '--mood-ink → --mood-bg' was here: a text token onto a SURFACE, journey's mood badge falling back to the
+  // swatch's own background, the one value guaranteed NOT to contrast with it. Token system T5 (#3562) points the
+  // fallback at --text-body instead. One row drained, not excused.
   // (c) THREE-LINK CHAINS, where the read lands two hops away on --accent:
-  // `var(--cat-N-ink, var(--cat-N-mark, var(--accent)))` in math.styles.css. The
+  // `var(--cat-N-text, var(--cat-N-edge, var(--accent)))` in math.styles.css. The
   // pairwise view shows only ink→mark (4.5→3, family (a) above); the read-to-final
   // comparison shows where it ACTUALLY lands on a theme with neither tier, which
   // is 4.5 → no floor at all. Strictly worse than the two-link form and invisible
   // until the end-to-end arm was added.
-  '--cat-4-ink → --accent',
-  '--cat-7-ink → --accent',
+  '--cat-4-text → --accent',
+  '--cat-7-text → --accent',
 ];
 
 /**
@@ -14437,8 +14450,8 @@ const KNOWN_CONTRACT_DROPS = [
  *
  * `//` line comments are stripped from .js/.mjs first. Without that, a JSDoc line
  * in `lib/theme/derive.js` documenting the very pattern this gate polices
- * (`var(--cat-N-ink, var(--cat-N-mark))`) is scanned as a real read, and the gate
- * reports a token named `--cat-N-ink` that does not exist. `bareVarReads` strips
+ * (`var(--cat-N-text, var(--cat-N-edge))`) is scanned as a real read, and the gate
+ * reports a token named `--cat-N-text` that does not exist. `bareVarReads` strips
  * only `/* … *​/`, which is right for CSS and short for JS.
  */
 function fallbackHops(libDir = LIB_DIR) {
@@ -14465,10 +14478,10 @@ function fallbackHops(libDir = LIB_DIR) {
       for (const target of r.chain) { hops.push({ token: from, target, where: r.where }); from = target; }
       // THE READ AGAINST THE FINAL TARGET, not only adjacent pairs. A comparison
       // that steps pair-by-pair is defeated by laundering a NON-COLOR token
-      // through the middle: `var(--cat-2-ink, var(--anchor-x, var(--cat-2-fill)))`
+      // through the middle: `var(--cat-2-text, var(--anchor-x, var(--cat-2-pale)))`
       // is two hops, ink→metric and metric→area, and `contractDrop` returns null
       // for both because a floor cannot be compared against a length. At runtime
-      // `--anchor-x` need not even exist, so the read resolves to `--cat-2-fill`
+      // `--anchor-x` need not even exist, so the read resolves to `--cat-2-pale`
       // exactly as the two-link version does — the one the gate catches. Comparing
       // the read to where it actually lands closes that.
       if (r.chain.length > 1) hops.push({ token, target: r.chain[r.chain.length - 1], where: r.where });
@@ -14483,7 +14496,7 @@ function fallbackHops(libDir = LIB_DIR) {
  * Role-STRICT, not merely floor-non-dropping. The ledger's `--cat-N-texture` row
  * justifies itself in as many words as landing "on a CONTRACT token with the same
  * role", and that is the claim to check. A floor comparison alone would accept
- * re-pointing it at `--cat-N-mark` — the floor goes UP, which is safe for
+ * re-pointing it at `--cat-N-edge` — the floor goes UP, which is safe for
  * contrast and wrong for the chip, which would paint in the deep mark hue instead
  * of the pale fill. Role equality is only meaningful because the three tiers are
  * coarse (ink · graphical · area); see the NO_FLOOR note in lib/tokens/contracts.js.
@@ -14516,7 +14529,7 @@ function ledgerContractProblems(rows = SANCTIONED_FALLBACK_READS) {
       problems.push(
         `SANCTIONED_FALLBACK_READS: --${row.token} (${verdict.fromRole}, ${verdict.from}:1) falls back to ` +
         `--${row.fallback} (${verdict.toRole}, ${verdict.to}:1) — the target is held to a WEAKER contract than ` +
-        'the read needs. That is the --cat-N-ink defect exactly: a value repaired to the graphical floor, ' +
+        'the read needs. That is the --cat-N-text defect exactly: a value repaired to the graphical floor, ' +
         'then painted as label text. Point the fallback at a same-role token, or derive the token ' +
         '(REQUIRED_TOKENS + lib/theme/derive.js).',
       );
@@ -14580,7 +14593,7 @@ function checkFallbackContracts(errors, libDir = LIB_DIR) {
     errors.push(
       `${fresh.length} var() fallback(s) DROP a contrast floor and are not in KNOWN_CONTRACT_DROPS: ${shown}` +
       `${fresh.length > 6 ? `, +${fresh.length - 6} more` : ''}. A read of a 4.5:1 text token that degrades onto ` +
-      'a 3:1 shape — or onto --accent, which carries no floor at all — is the --cat-N-ink defect: 176 of 200 ' +
+      'a 3:1 shape — or onto --accent, which carries no floor at all — is the --cat-N-text defect: 176 of 200 ' +
       'sampled brand-mono themes shipped a sub-AA label that way (#1595). Point the fallback at a same-role ' +
       'token, derive the token, or write the value inline at the read (an inline color-mix has no second token ' +
       'to drift onto). Adding a row here is logging a defect, not fixing one — do it only for something you ' +
@@ -14702,7 +14715,6 @@ function checkMutedTierFloors(errors, themesDir = THEMES_DIR) {
     const own = fs.readFileSync(path.join(themesDir, name, `${name}.css`), 'utf8');
     for (const [text, mark] of [
       ['--text-muted', '--muted-mark'],
-      ['--scheme-dark-text-muted', '--scheme-dark-muted-mark'],
     ]) {
       const declaresText = new RegExp(`^\\s*${text}\\s*:`, 'm').test(own);
       const declaresMark = new RegExp(`^\\s*${mark}\\s*:`, 'm').test(own);
@@ -16100,7 +16112,7 @@ function checkDanglingTokenReads(errors, dirs = {}) {
       'the surface looks themed and never is (--chart-2 did this across 15 files and 36 palette x mode rows, #1688); ' +
       'without one the undefined property invalidates the WHOLE declaration at computed-value time, so the element ' +
       'drops to its initial value rather than to the previous rule. Point the read at a token that exists — the ' +
-      'status is --pass/--warn/--fail/--info/--mute (ink) and --X-mark under --X-on-mark (a filled pill), the neutrals ' +
+      'status is --pass/--warn/--fail/--info/--mute (ink) and --X-mark under --on-X-mark (a filled pill), the neutrals ' +
       'are --text-heading/--text-body/--text-muted, and Tailwind BRIDGE names (--card, --muted-foreground) are ' +
       'spelled --color-* in styles/tailwind.css so they work in a CLASS but not in a raw var(). If the read is ' +
       'deliberate, add it to SANCTIONED_DANGLING_TOKEN_READS with what the fallback lands on and why that is the ' +

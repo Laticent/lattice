@@ -1,0 +1,15 @@
+{
+  "title": "A core color declared under a selector other than :root is an error: a browser paints it where the check cannot measure it",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "expect": {
+    "ok": false,
+    "blocked": false,
+    "errors": [
+      "contrast-scoped"
+    ],
+    "warnings": [
+      "non-root-rule"
+    ]
+  }
+}

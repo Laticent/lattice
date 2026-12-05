@@ -24,7 +24,7 @@ section.topic {
 
   /* ── THE SHELF FILL, and why it is not a second theme token ──────────────
    * A two-band split cannot be carried by any PAIR of surface tokens: `--bg-alt`
-   * and `--surface-inverse` resolve to the SAME value on crepuscolo-dark and
+   * and `--bg-inverse` resolve to the SAME value on crepuscolo-dark and
    * cuoio-dark, and sit far too close on the rest of the dark set, while in light
    * they are a full inversion. (Established during the design investigation; the
    * crepuscolo/cuoio identity re-confirmed here against the resolved token values.
@@ -66,7 +66,7 @@ section.topic {
    *
    * The light arm stays `--bg-alt` deliberately: `--accent` — which draws the
    * mark — is near-BLACK on onyx, a11y-achromatopsia, a11y-base and concrete,
-   * and so is `--surface-inverse` there, so a palette-invariant dark shelf
+   * and so is `--bg-inverse` there, so a palette-invariant dark shelf
    * erases the mark on those four. The shelf must stay the page surface on light
    * schemes, because that is the surface `--accent` is guaranteed against.
    *
@@ -76,7 +76,7 @@ section.topic {
    * "is this palette light or dark". `fact` pins the scheme and does not use it. */
   --_shelf-fill: light-dark(
     var(--bg-alt),
-    color-mix(in oklab, var(--surface-inverse) 80%, var(--text-display))
+    color-mix(in oklab, var(--bg-inverse) 80%, var(--text-display))
   );
 
   box-sizing: border-box;
@@ -109,7 +109,7 @@ section.topic {
    *
    * Inverting also makes the no-track rule below a one-liner, because the field
    * it falls back to is now the field it already has. */
-  background-color: var(--surface-inverse);
+  background-color: var(--bg-inverse);
   background-image:
     var(--spectrum-bar),
     linear-gradient(to bottom, transparent 0 75%, var(--_shelf-fill) 75%);
@@ -164,7 +164,7 @@ section.topic {
 @property --_shelf-lift { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @supports (color: oklch(from red max(l, 0.34) c h)) {
   section.topic {
-    --_shelf-lift: color-mix(in oklab, var(--surface-inverse) 80%, var(--text-display));
+    --_shelf-lift: color-mix(in oklab, var(--bg-inverse) 80%, var(--text-display));
     --_shelf-fill: light-dark(var(--bg-alt), oklch(from var(--_shelf-lift) max(l, 0.34) c h));
   }
 }
@@ -189,7 +189,7 @@ section.topic > p:has(> code:only-child):not(:where([data-prose])) > code {
   font-style: var(--eyebrow-style);
   letter-spacing: var(--eyebrow-tracking);
   text-transform: var(--eyebrow-case);
-  color: var(--on-dark-secondary);
+  color: var(--on-bg-inverse-secondary);
   background: none;
   border: none;
   border-radius: 0;
@@ -197,14 +197,14 @@ section.topic > p:has(> code:only-child):not(:where([data-prose])) > code {
 }
 
 /* ── any other line of text on the band ─────────────────────────────────────
- * The band is `--surface-inverse` on every face, and only the lede below names its
+ * The band is `--bg-inverse` on every face, and only the lede below names its
  * ink, so any other paragraph or a `> …` on a topic slide inherited the section's
  * BODY ink: dark on dark, effectively invisible (red team on #3362; a trailing note
  * already was on main). Anchors take no coda since 2026-11-20, so a `>` here stays
  * in the body as the author's own line, and it reads in the lede's on-dark voice.
  * The lede and the eyebrow keep their own, more specific rules. */
 section.topic > :is(p, blockquote) {
-  color: var(--on-dark-secondary);
+  color: var(--on-bg-inverse-secondary);
 }
 /* A `#` heading is not the topic name (that is `##`), but it still lands on the dark band, so it takes the
  * same display ink and scheme pin as the `##` below rather than the canvas's dark heading ink. */
@@ -220,9 +220,9 @@ section.topic > h1 {
 /* `color-scheme: dark` on the two elements that put `--text-display` on the dark
  * band — this heading and the lit tab below — and on nothing else. The section
  * itself must NOT pin it (the shelf's `light-dark()` above reads the palette's
- * own scheme), but the band is `--surface-inverse`, which is dark on every face.
+ * own scheme), but the band is `--bg-inverse`, which is dark on every face.
  * carbone's light face defines `--text-display` as a near-black ink for its light
- * CANVAS while keeping `--surface-inverse` graphite, so unpinned the heading
+ * CANVAS while keeping `--bg-inverse` graphite, so unpinned the heading
  * rendered #081523 on #0E0E10 — 1.05:1, unreadable. Measured across all 33
  * shipped palettes, this pin changes one value: carbone's display ink, to its own
  * dark-face #F5F5F2. `divider` gets the same answer by pinning its whole section. */
@@ -243,7 +243,7 @@ section.topic.topic-lede:not(.fact) > p:not(:has(> code:only-child):not(:where([
   /* `--lh-snug`, not `--lh-relaxed`: at relaxed a two-line claim reads as two
    * separate sentences rather than one paragraph. */
   line-height: var(--lh-snug);
-  color: var(--on-dark-secondary);
+  color: var(--on-bg-inverse-secondary);
   max-width: var(--measure-bookend-lede);
   text-wrap: balance;
   padding-top: var(--sp-sm);
@@ -353,13 +353,13 @@ section.topic > ul.tile-track > li::marker { content: none; }
  * `topic-track.js` writes `class="on"` on the item it names. Every track this
  * rule sees was emitted by that kernel. */
 /* The TOP BAR caps the tab in the display ink — the same ink as the heading,
- * which every palette guarantees against `--surface-inverse`. NOT `--accent`:
+ * which every palette guarantees against `--bg-inverse`. NOT `--accent`:
  * on the light palettes the accent is a dark hue sitting on the dark tab and the
  * dark band, and a bar in it rendered invisible on indaco itself. Painted as a
  * background layer rather than a border, so it takes no room from the label. */
 section.topic > ul.tile-track > li.on {
   color-scheme: dark;        /* the heading's pin, for the same ink — see `> h2` */
-  background-color: var(--surface-inverse);
+  background-color: var(--bg-inverse);
   background-image: linear-gradient(var(--text-display), var(--text-display));
   background-size: 100% var(--_cap);
   background-repeat: no-repeat;
@@ -388,7 +388,7 @@ section.topic > ul.tile-track:has(> li:nth-child(9)) { --_tab-pad: calc(var(--_s
  * above: nothing is carried by tone or by hue, so every palette renders the
  * same composition and `indaco` and `indaco-dark` are identical. */
 section.topic.fact {
-  background-color: var(--surface-inverse);
+  background-color: var(--bg-inverse);
   background-image: none;
   /* Rides with the surface, as title / divider / closing do. Without it every
    * `light-dark()` token resolves to its LIGHT arm on a dark field. */
@@ -417,7 +417,7 @@ section.topic.fact > h2 {
    * it beside the lede's weight rather than in the heading ladder. */
   font-size: var(--fs-message);
   font-weight: 500;
-  color: var(--on-dark-secondary);
+  color: var(--on-bg-inverse-secondary);
   line-height: var(--lh-snug);
   max-width: none;
   text-wrap: wrap;
@@ -445,7 +445,7 @@ section.topic.fact.topic-lede > p:first-of-type:not(:has(> code:only-child):not(
   font-family: var(--font-display);
   font-size: var(--fs-h1);
   font-weight: 400;
-  color: var(--on-dark-primary);
+  color: var(--on-bg-inverse);
   line-height: var(--lh-tight);
   /* `pretty`, not `balance`: balance evens lines by SHORTENING them, pulling the
    * claim to ~58% of the measure and leaving a wedge of void down the right. */
@@ -510,7 +510,7 @@ section.topic:not(:has(> ul.tile-track)) {
    * that change also split the two forms apart: a trackless `topic` went white
    * while `topic fact` stayed `--print-bg`. Restating the value here puts both
    * back and makes the claim true. */
-  background-color: var(--surface-inverse);
+  background-color: var(--bg-inverse);
   background-image: none;
   padding-bottom: calc(var(--sp-xl) - var(--_bar-b, 0px));
 }

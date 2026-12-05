@@ -93,7 +93,7 @@ flowchart TB
 
 `The other consumer`
 
-## A kanban ticket sits on the second rung.
+## A kanban ticket sits on the page color, inside its column.
 
 ```mermaid
 kanban

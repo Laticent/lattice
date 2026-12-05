@@ -117,7 +117,7 @@ it, and expect that markup to change between releases.
 | `title` | The text of the slide's first `#` or `##` heading, or `''` |
 | `blocks` | The content in reading order: `heading`, `paragraph`, `list`, `table`, `code`, `quote`, `image` |
 | `text` | Every block's text, one block per line |
-| `tokens` | The theme token names, each with its `--`, such as `--cat-1-mark` |
+| `tokens` | The theme token names, each with its `--`, such as `--cat-1-edge` |
 
 Text is plain: the Markdown marks are gone, entities are decoded and white space
 is collapsed. `**Kickoff**` arrives as `Kickoff`, and a link arrives as its
@@ -287,7 +287,7 @@ four files.
 
 ```css
 section.dateline .dateline-rows { display: grid; gap: 0.25em; }
-section.dateline .dateline-date { color: var(--cat-1-mark); }
+section.dateline .dateline-date { color: var(--cat-1-edge); }
 ```
 
 `dateline.gallery.md`:

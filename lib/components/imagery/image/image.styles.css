@@ -807,9 +807,9 @@ section.image:is([data-img-composition="full-bleed"], [data-img-composition="sta
  * follows the ink instead (base.elements.css reads these three tokens). */
 section.image[data-img-composition="statement"] .image-text,
 section.image[data-img-composition="full-bleed"]:is(.image-card-light, .image-card-dark) .image-text {
-  --code-inline-fg: var(--_card-heading-ink, rgba(255, 255, 255, 0.98));
-  --code-inline-bg: color-mix(in srgb, var(--code-inline-fg) 14%, transparent);
-  --code-inline-border: color-mix(in srgb, var(--code-inline-fg) 30%, transparent);
+  --code-inline: var(--_card-heading-ink, rgba(255, 255, 255, 0.98));
+  --code-inline-bg: color-mix(in srgb, var(--code-inline) 14%, transparent);
+  --code-inline-border: color-mix(in srgb, var(--code-inline) 30%, transparent);
 }
 /* On full-bleed's solid card the words sit on an opaque panel, so they need no
  * shadow; the shadow is for a backing the photo shows through. */

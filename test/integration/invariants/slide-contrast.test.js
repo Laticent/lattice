@@ -253,7 +253,7 @@ const EXEMPT_TIER_FLOOR = {
     // change in tools/check-slide-contrast.js.
     // 340 since #3098, a SHRINK: indaco's header, footer and page number on the navy title,
     // divider and closing panels read 3.50:1 in this tier and now read 4.58:1 through
-    // --on-inverse-muted, so they left the exempt tier for the measured one and pass there
+    // --on-bg-inverse-muted, so they left the exempt tier for the measured one and pass there
     // (-14). Lowered as the gate instructs, so the floor holds.
     'gallery @ indaco': 340,
     'gallery @ indaco-dark': 340,

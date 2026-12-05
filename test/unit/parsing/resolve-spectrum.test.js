@@ -247,7 +247,7 @@ describe('resolve-spectrum — CSS contract (base.variants.css)', () => {
     assert.doesNotMatch(rule, /--spectrum\s*:/, 'off must NOT redefine --spectrum (structural accents keep their style — the white-label baseline)');
     assert.match(rule, /border-top:\s*none/);
     // AND IT DROPS THE BAR WITHOUT REPAINTING THE CANVAS (#2291). This used to assert
-    // `background: var(--surface-inverse)` — the shorthand, which resets every longhand at
+    // `background: var(--bg-inverse)` — the shorthand, which resets every longhand at
     // once and so clears the divider's rail, but also RESTATES the color at (0,3,1) and
     // takes the canvas of any frame that paints its own. `background-image: none` says only
     // the part that was meant. The assertion is now the negative one as well, because the

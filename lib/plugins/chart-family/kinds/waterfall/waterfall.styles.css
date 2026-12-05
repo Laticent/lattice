@@ -112,8 +112,8 @@
  * rather than as columns standing on it. */
 :is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="total"] {
   fill: light-dark(
-    color-mix(in oklab, var(--text-body) 13%, var(--bg)),
-    color-mix(in oklab, var(--text-body) 20%, var(--bg)));
+    color-mix(in srgb, var(--text-body) 13%, transparent),
+    color-mix(in srgb, var(--text-body) 20%, transparent));
   stroke: color-mix(in oklab, var(--text-body) 40%, transparent);
   stroke-width: var(--chart-edge);
 }

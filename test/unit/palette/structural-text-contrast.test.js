@@ -53,12 +53,9 @@ describe('structural text-token contrast', () => {
   for (const name of BASE_THEMES) {
     const { vars } = loadPalette(name);
 
-    test(`${name}: defines independent secondary token (+ dark variant)`, () => {
+    test(`${name}: defines independent secondary token (its dark value inside the pair)`, () => {
       assert.ok(vars['text-secondary'], `${name} missing --text-secondary`);
-      assert.ok(
-        vars['scheme-dark-text-secondary'] || !/light-dark/.test(vars['text-secondary']),
-        `${name} uses light-dark for --text-secondary but is missing --scheme-dark-text-secondary`,
-      );
+      assert.ok(resolveSide(vars, 'text-secondary', 'dark'), `${name} --text-secondary has no dark value that resolves`);
     });
 
     for (const side of ['light', 'dark']) {

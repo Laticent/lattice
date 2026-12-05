@@ -6,7 +6,7 @@ import { expect, test } from './studio-fixture';
 // The pill is a status MARK (engineering/decisions/2026-10-24-status-is-one-system.md §kpi, and the THE STATUS PILL
 // note in lib/components/evidence/kpi/kpi.styles.css): the deck's opaque status solid (`--state-X-hue`), its label and
 // its drawn mark in the one ink `--on-mark`, a 1px border that carries the role (its own fill on pass, so it reads as
-// no border; `--warn-signal-mark` on warn), and a 1px outer rim in the status ink, which is the chip's edge against
+// no border; `--warn-signal` on warn), and a 1px outer rim in the status ink, which is the chip's edge against
 // the slide. The row's POSITION picks all of it; the engine never reads the label.
 //
 // This spec used to pin #1846's recipe, an 8% mix into `--bg` with the label inked in the state hue and "ink equals

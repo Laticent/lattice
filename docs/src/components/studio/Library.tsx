@@ -1463,7 +1463,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 											: `${m.name} · 3D · loops`;
 										return (
 											<div key={`shipped-motion:${m.name}`} className="relative overflow-hidden rounded-xl border border-border bg-card">
-												{/* MOTION_PALETTE_STYLE: the Studio document has no `--cat-N-mark` ramp, so without it every stroke painted from the ramp drops out of the thumbnail (motion/palette-fallback.ts). */}
+												{/* MOTION_PALETTE_STYLE: the Studio document has no `--cat-N-edge` ramp, so without it every stroke painted from the ramp drops out of the thumbnail (motion/palette-fallback.ts). */}
 												{/* biome-ignore lint/security/noDangerouslySetInnerHtml: listShippedScenes runs every drawing through sanitizeSceneAssets (sanitizeSlideHtml + the remote-reference strip) before it reaches state, the same guard a saved scene passes (HARD RULE #22). */}
 												<div className="grid h-[88px] w-full place-items-center overflow-hidden bg-[var(--bg)] p-2 [&>svg]:max-h-full [&>svg]:max-w-full" aria-hidden style={MOTION_PALETTE_STYLE} dangerouslySetInnerHTML={{ __html: drawing ?? '' }} />
 												<div className="p-2.5">

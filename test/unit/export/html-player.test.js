@@ -114,34 +114,34 @@ test('themeDualMode splits a light base + a dark override, FLATTENING var() indi
 });
 
 test('themeDualMode flattens a MULTI-HOP var chain to a literal (no residual cross-block indirection)', () => {
-	// --on-accent's dark arm is var(--surface-inverse), which is var(--brand-canvas),
+	// --on-accent's dark arm is var(--bg-inverse), which is var(--brand-canvas),
 	// which is a literal — a two-hop chain. The whole chain must collapse to the literal
 	// so no surface token depends on cross-block var resolution (the on-device failure).
 	const css =
-		':root{--brand-canvas:#0A1628;--surface-inverse:var(--brand-canvas);' +
-		'--on-accent:light-dark(#FFF, var(--surface-inverse,#000));' +
+		':root{--brand-canvas:#0A1628;--bg-inverse:var(--brand-canvas);' +
+		'--on-accent:light-dark(#FFF, var(--bg-inverse,#000));' +
 		'--accent:light-dark(#4338ca,#82C8E5);--code:light-dark(#069, var(--accent))}';
 	const attr = themeDualMode(css).darkBlock.split('@media')[0];
 	assert.match(attr, /--on-accent:#0A1628/, 'the two-hop chain resolves to the final literal');
-	assert.doesNotMatch(attr, /var\(--surface-inverse|var\(--brand-canvas/, 'no intermediate var indirection remains');
+	assert.doesNotMatch(attr, /var\(--bg-inverse|var\(--brand-canvas/, 'no intermediate var indirection remains');
 	assert.match(attr, /--code:var\(--accent\)/, 'a same-block dark token ref is still kept (cycle-safe, block-local)');
 });
 
 test('themeDualMode flattens against `:root` ONLY — a component-scoped decl never wins (#1637)', () => {
 	// The bug this pins: the flatten map was built by scanning the whole sheet, last
-	// declaration wins, and the last `--surface-inverse` in the real bundle is
+	// declaration wins, and the last `--bg-inverse` in the real bundle is
 	// `section.print`'s. `--on-accent` then flattened its dark arm to the print band's ink
 	// and `examples/accent-on-accent.md` shipped its headline at 1.24:1 on the accent rail.
 	// The component declaration is LAST here on purpose — that is what made it win.
 	const css =
-		':root{--brand-canvas:#0A1628;--surface-inverse:var(--brand-canvas);' +
-		'--on-accent:light-dark(#FFF, var(--surface-inverse,#000))}' +
-		'section.print{--surface-inverse:#ECECEC}';
+		':root{--brand-canvas:#0A1628;--bg-inverse:var(--brand-canvas);' +
+		'--on-accent:light-dark(#FFF, var(--bg-inverse,#000))}' +
+		'section.print{--bg-inverse:#ECECEC}';
 	const attr = themeDualMode(css).darkBlock.split('@media')[0];
 	assert.match(attr, /--on-accent:#0A1628/, "the theme's :root value wins, not the print band's");
 	assert.doesNotMatch(attr, /#ECECEC/, 'the component-scoped declaration is not in the flatten map at all');
 	// And the light BASE is untouched either way — only the dark arm was ever at risk.
-	assert.match(themeDualMode(css).base, /section\.print\{--surface-inverse:#ECECEC\}/);
+	assert.match(themeDualMode(css).base, /section\.print\{--bg-inverse:#ECECEC\}/);
 });
 
 // The hole `themeDualMode` could not see: it only ever read <style> BLOCKS, and two chart
@@ -333,15 +333,15 @@ test('themeDualMode falls back to the :root block for a token pair the in-place 
 });
 
 test('themeDualMode lets a later plain :root declaration override an earlier pair, as the cascade does', () => {
-	// onyx curates `--pass-on-mark: light-dark(#FFFFFF, #FFFFFF)`; a11y-base, which extends it,
-	// re-declares `--pass-on-mark: var(--on-mark)` with the one a11y ink. A pair-only scan kept
+	// onyx curates `--on-pass-mark: light-dark(#FFFFFF, #FFFFFF)`; a11y-base, which extends it,
+	// re-declares `--on-pass-mark: var(--on-mark)` with the one a11y ink. A pair-only scan kept
 	// onyx's white on the dark scope, where the browser shows #1A1A1A (#3312).
-	const css = ':root{--on-mark:light-dark(#FFFFFF,#1A1A1A);--pass-on-mark:light-dark(#FFFFFF,#FFFFFF)}'
-		+ ':root{--pass-on-mark:var(--on-mark)}';
+	const css = ':root{--on-mark:light-dark(#FFFFFF,#1A1A1A);--on-pass-mark:light-dark(#FFFFFF,#FFFFFF)}'
+		+ ':root{--on-pass-mark:var(--on-mark)}';
 	const { darkBlock } = themeDualMode(css);
 	assert.match(darkBlock, /--on-mark:#1A1A1A/);
-	assert.match(darkBlock, /--pass-on-mark:var\(--on-mark\)/, darkBlock.slice(0, 300));
-	assert.doesNotMatch(darkBlock, /--pass-on-mark:#FFFFFF/);
+	assert.match(darkBlock, /--on-pass-mark:var\(--on-mark\)/, darkBlock.slice(0, 300));
+	assert.doesNotMatch(darkBlock, /--on-pass-mark:#FFFFFF/);
 	// A later declaration that is NOT at :root does not override a root pair.
 	const scoped = themeDualMode(':root{--x:light-dark(#111,#eee)}.card{--x:red}').darkBlock;
 	assert.match(scoped, /--x:#eee/);
@@ -786,7 +786,7 @@ test('themeDualMode honors a slide-level color-scheme PIN in both player schemes
 });
 
 test('themeDualMode carries DERIVED tokens onto the pinned scope, transitively', () => {
-	// A theme defines tokens in terms of the dual-mode ones — `--cat-on-fill:
+	// A theme defines tokens in terms of the dual-mode ones — `--on-cat-pale:
 	// var(--text-heading)`, `--status-*: var(--pass)`, the `--seq-*`/`--diagram-*` families.
 	// A custom property is substituted where it is DECLARED, so those resolve against the
 	// LIGHT value at `:root` and the section inherits an already-resolved light ink — pinning
@@ -796,10 +796,10 @@ test('themeDualMode carries DERIVED tokens onto the pinned scope, transitively',
 	// They are re-emitted VERBATIM, not resolved: re-declaring them on the pinned section
 	// moves the substitution there, so the var() lookup finds the pinned value and any depth
 	// of chain follows for free.
-	const css = ':root{--text-heading:light-dark(#0A1628,#FFFFFF);--cat-on-fill:var(--text-heading);--badge-ink:var(--cat-on-fill);--unrelated:#123456}';
+	const css = ':root{--text-heading:light-dark(#0A1628,#FFFFFF);--on-cat-pale:var(--text-heading);--badge-ink:var(--on-cat-pale);--unrelated:#123456}';
 	const { darkBlock } = themeDualMode(css);
-	assert.match(darkBlock, /--cat-on-fill:var\(--text-heading\)/, 'a token derived from a dual-mode token is re-declared at the pinned scope');
-	assert.match(darkBlock, /--badge-ink:var\(--cat-on-fill\)/, 'and transitively — a token derived from a derived one');
+	assert.match(darkBlock, /--on-cat-pale:var\(--text-heading\)/, 'a token derived from a dual-mode token is re-declared at the pinned scope');
+	assert.match(darkBlock, /--badge-ink:var\(--on-cat-pale\)/, 'and transitively — a token derived from a derived one');
 	assert.doesNotMatch(darkBlock, /--unrelated/, 'a token that depends on nothing dual-mode is left alone');
 });
 
@@ -812,12 +812,12 @@ test('themeDualMode reads DERIVED tokens from :root only — a component-local o
 	// card's shadow back, and a pill border recolored to a categorical mark. Measured on
 	// dist/lattice.css + themes/indaco/indaco.css, 281 of 435 candidate tokens were affected.
 	const css = [
-		':root{--text-heading:light-dark(#0A1628,#FFFFFF);--cat-on-fill:var(--text-heading)}',
+		':root{--text-heading:light-dark(#0A1628,#FFFFFF);--on-cat-pale:var(--text-heading)}',
 		'section.card-lift-on{--elevation-card:var(--text-heading)}',
 		':root[data-lattice-view="fluid"] .lattice-bg{--bg-local:var(--text-heading)}',
 	].join('');
 	const { darkBlock } = themeDualMode(css);
-	assert.match(darkBlock, /--cat-on-fill:var\(--text-heading\)/, 'the :root-declared derived token still comes along');
+	assert.match(darkBlock, /--on-cat-pale:var\(--text-heading\)/, 'the :root-declared derived token still comes along');
 	assert.doesNotMatch(darkBlock, /--elevation-card/, 'a component-local token is NOT hoisted onto every section');
 	assert.doesNotMatch(darkBlock, /--bg-local/, 'nor one whose selector merely mentions :root but has a descendant subject');
 });
@@ -1677,7 +1677,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// (1) `applyDeckMode` now SKIPS a slide pinned to the opposite scheme. Stamping the
 	//     deck-wide `dark` class onto a `_class: … light` slide left the token rules to
 	//     restore the light values correctly while every CLASS-keyed engine rule still fired —
-	//     and `section.dark …{color:var(--on-dark-secondary)}` uses a constant with no
+	//     and `section.dark …{color:var(--on-bg-inverse-secondary)}` uses a constant with no
 	//     light/dark pair, so nothing could undo it: white on white, 1.0:1, in the exported
 	//     file's DEFAULT state, on examples/mermaid-diagram-surface.md slide 4.
 	// (2) The two `pinned()` restore rules gained `:not(.print)`, matching the `.dark` rule
@@ -1890,7 +1890,10 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// Re-blessed 2026-12-02 (the value-word renames, plain-english-key-renames.md §5): the inlined engine CSS names the
 	// new classes (`typography-editorial`, `spectrum-thick`, `kpi.lead`, `data-img-composition="full-bleed"`, …). Selector
 	// text only; every rule's declarations, and so every rendered pixel, are unchanged.
-	assert.equal(sha, '8756c7aa0cd5854e76d8f2a4961fec27e1726241678d9f384314af4391d4b751', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-12-04 (THEME 1.0's names, token system T6): the player's pruned CSS names the 1.0 tokens
+	// (`--cat-N`, `--cat-N-pale`, `--bg-inverse` …) where it named the old ones. Token names only, no declaration added or
+	// changed; the rendered galleries are pixel-identical before and after.
+	assert.equal(sha, 'd3fb6737a79b20299cf698d0e9a288b7d716ea16b5527464fc19cf8c80240218', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

@@ -140,8 +140,8 @@ describe('roadmap', () => {
 
   test('horizons: cycles the categorical accent across cards', () => {
     const out = applyHorizons(HORIZONS_TABLE);
-    assert.match(out, /--phase-accent:var\(--cat-1-mark\)/);
-    assert.match(out, /--phase-accent:var\(--cat-2-mark\)/);
+    assert.match(out, /--phase-accent:var\(--cat-1-edge\)/);
+    assert.match(out, /--phase-accent:var\(--cat-2-edge\)/);
   });
 
   test('horizons: carries state classes from source cells onto card rows', () => {

@@ -57,6 +57,6 @@ describe('authoring-canon loop', () => {
     }
     // …and where a canon names the ramp's top slot, it is exactly the live count.
     assert.ok(THEME_CANON.includes(`${CATEGORICAL_COUNT} slots`), 'theme canon must state the live slot count');
-    assert.ok(COMPONENT_CANON.includes(`--cat-${CATEGORICAL_COUNT}-mark`), 'component canon must anchor the ramp at the live top slot');
+    assert.ok(COMPONENT_CANON.includes(`--cat-${CATEGORICAL_COUNT}-edge`), 'component canon must anchor the ramp at the live top slot');
   });
 });

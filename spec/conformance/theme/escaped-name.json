@@ -1,0 +1,14 @@
+{
+  "title": "A token name is read with its escapes decoded: --cat-\\31 is --cat-1 and is checked, and --cat-1\\32 is --cat-12 and is not missing",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "expect": {
+    "ok": false,
+    "blocked": false,
+    "errors": [
+      "contrast-strong"
+    ],
+    "warnings": [],
+    "missing": []
+  }
+}

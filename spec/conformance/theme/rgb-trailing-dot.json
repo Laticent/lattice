@@ -1,0 +1,13 @@
+{
+  "title": "A color a browser rejects (rgb(58. 83. 154.)) is not read as a color: the pair is unmeasured, never a silent pass",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "expect": {
+    "ok": true,
+    "blocked": false,
+    "errors": [],
+    "warnings": [
+      "contrast-unmeasured"
+    ]
+  }
+}

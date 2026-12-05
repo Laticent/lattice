@@ -6,7 +6,7 @@
  * slide layouts (headings, body, status ink, secondary text on the canvas and the
  * card). The mermaid/chart categorical label-on-fill contrast is gated at its own
  * source — `checkCatContrast` in tools/check-ownership.js (via build:check) for the
- * curated --cat-*-fill/--cat-on-fill, and test/unit/palette/chart-contrast.test.js
+ * curated --cat-*-pale/--on-cat-pale, and test/unit/palette/chart-contrast.test.js
  * for the DERIVED --chart-cat-* fills (color-mix in oklab) + slot-distinctness — so
  * this theme-scoped report deliberately does not mirror them.
  *
@@ -56,7 +56,7 @@ function parsePaletteVars(content) {
   const vars = {};
   // Collect all :root blocks; later declarations override earlier ones.
   for (const block of (stripped.match(/:root\s*\{[^}]*\}/g) || [])) {
-    for (const d of (block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || [])) {
+    for (const d of (block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || [])) {
       const m = d.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (m) vars[m[1]] = m[2].trim();
     }
@@ -134,16 +134,16 @@ const ON_DARK_DEFAULTS = (() => {
   ).replace(/\/\*[\s\S]*?\*\//g, '');
   const out = {};
   for (const m of src.matchAll(
-    /--(on-dark-(?:primary|secondary|ghost|watermark))\s*:\s*color-mix\(\s*in srgb,\s*white\s+(\d+(?:\.\d+)?)%/g,
+    /--(on-bg-inverse(?:-secondary|-ghost|-watermark)?)\s*:\s*color-mix\(\s*in srgb,\s*white\s+(\d+(?:\.\d+)?)%/g,
   )) out[m[1]] = parseFloat(m[2]) / 100;
-  const want = ['on-dark-primary', 'on-dark-secondary', 'on-dark-ghost', 'on-dark-watermark'];
+  const want = ['on-bg-inverse', 'on-bg-inverse-secondary', 'on-bg-inverse-ghost', 'on-bg-inverse-watermark'];
   const missing = want.filter((k) => out[k] == null);
   // Refuse to run half-blind: a rung this can't read is a rung it would skip, and a
   // skipped pair reads as a pass. Fail with the reason instead.
   if (missing.length) {
     throw new Error(
       `contrast-audit: could not read ${missing.join(', ')} from lib/base/base.tokens.css — ` +
-      'the on-dark ramp moved off the `color-mix(in srgb, white N%, transparent)` form. ' +
+      'the inverse-page ink ramp moved off the `color-mix(in srgb, white N%, transparent)` form. ' +
       'Update this reader; do not re-hardcode the alphas.',
     );
   }

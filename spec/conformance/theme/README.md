@@ -22,6 +22,7 @@ written against [`spec/THEME-1.0.md`](../../THEME-1.0.md), not against Lattice's
 | Field | Meaning |
 |---|---|
 | `knownThemes` | The theme names the reader holds, for §6's import rule. Absent means `["lattice"]` alone. |
+| `parents` | For a composing case, each imported theme the reader can read, mapped to the case file that holds it (`{"specimen": "complete"}`). An imported theme it does not map is out of reach, so a pair it half-declares is unmeasured (§4.3). |
 | `expect.ok` | No error-level finding. |
 | `expect.blocked` | A finding on the safety rung (§6), so the reader shows no part of the theme. |
 | `expect.errors` | The distinct rule IDs of the error findings, sorted. These are the reference implementation's IDs; a reader that names its findings differently skips this field (spec §7). |

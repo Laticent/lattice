@@ -403,7 +403,7 @@ section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .ce
  * warn-colored and the accent left-border picks up --warn too. Use
  * when the hero metric is below target / off plan. */
 section.kpi.attention > .cell-stage > ol > li:nth-child(1) {
-  --lat-pill-edge: var(--warn-signal-mark);
+  --lat-pill-edge: var(--warn-signal);
   --kpi-pill-rim: var(--state-warn-edge);
   --lat-pill-bg: var(--state-warn-hue);
   --lat-pill-ink: var(--state-warn-on-ink);
@@ -447,7 +447,7 @@ section.kpi.ops > .cell-stage > ol > li > .lat-label {
 }
 section.kpi.ops > .cell-stage > ol > li:nth-child(1),
 section.kpi.ops > .cell-stage > ol > li:nth-child(3) {
-  --lat-pill-edge: var(--warn-signal-mark);
+  --lat-pill-edge: var(--warn-signal);
   --kpi-pill-rim: var(--state-warn-edge);
   --lat-pill-bg: var(--state-warn-hue);
   --lat-pill-ink: var(--state-warn-on-ink);
@@ -624,7 +624,7 @@ section.kpi.compliance > .cell-stage > ol > li:nth-child(4) {
   --kpi-pill-lead-trim: 0.15em;
 }
 section.kpi.compliance > .cell-stage > ol > li:nth-child(3) {
-  --lat-pill-edge: var(--warn-signal-mark);
+  --lat-pill-edge: var(--warn-signal);
   --kpi-pill-rim: var(--state-warn-edge);
   --lat-pill-bg: var(--state-warn-hue);
   --lat-pill-ink: var(--state-warn-on-ink);
@@ -684,10 +684,10 @@ section.kpi.trajectory > .cell-stage > ol:not(:has(> li:nth-child(3))) {
 section.kpi.trajectory > .cell-stage > ol:not(:has(> li:nth-child(2))) {
   grid-template-columns: minmax(0, 1fr);
 }
-section.kpi.trajectory > .cell-stage > ol > li:nth-child(1) { border-top-color: var(--cat-1-mark); }
-section.kpi.trajectory > .cell-stage > ol > li:nth-child(2) { border-top-color: var(--cat-2-mark); }
-section.kpi.trajectory > .cell-stage > ol > li:nth-child(3) { border-top-color: var(--cat-3-mark); }
-section.kpi.trajectory > .cell-stage > ol > li:nth-child(4) { border-top-color: var(--cat-4-mark); }
+section.kpi.trajectory > .cell-stage > ol > li:nth-child(1) { border-top-color: var(--cat-1-edge); }
+section.kpi.trajectory > .cell-stage > ol > li:nth-child(2) { border-top-color: var(--cat-2-edge); }
+section.kpi.trajectory > .cell-stage > ol > li:nth-child(3) { border-top-color: var(--cat-3-edge); }
+section.kpi.trajectory > .cell-stage > ol > li:nth-child(4) { border-top-color: var(--cat-4-edge); }
 section.kpi.trajectory > .cell-stage > ol > li > .lat-label {
   font-size: var(--fs-h1);
   line-height: 1;

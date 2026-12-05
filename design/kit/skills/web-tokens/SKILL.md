@@ -28,7 +28,7 @@ This kit ships `tokens.css`: the full color contract with the indaco palette (li
 fluid type roles (`web-type`), the spacing, radius and shadow tokens and the z-index planes
 (`web-layout`). Copy it. To re-hue, give every color token its own light and dark value. The
 `--brand-*` inputs reach only a few tokens: `--brand-accent` feeds light `--accent` (and through it
-light `--on-accent-soft`) and light `--text-label`; `--brand-canvas` feeds `--surface-inverse` and dark
+light `--on-accent-soft`) and light `--text-label`; `--brand-canvas` feeds `--bg-inverse` and dark
 `--on-accent`; `--brand-bright` and `--brand-alt` feed nothing here. Changing them alone leaves the
 canvas, the body text and the twelve categories as they were. Then re-check every text pair at 4.5:1
 in both modes (`design-color`), the accent pairs first.

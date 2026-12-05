@@ -27,15 +27,16 @@ has one canvas whatever the deck asks for. [Light and
 dark](/craft/themes/light-dark/).
 
 **Labels vanish inside chart segments in dark mode only.**
-`--cat-on-fill` is a fixed dark color. It has to flip — `var(--text-heading)`
+`--on-cat-pale` is a fixed dark color. It has to flip — `var(--text-heading)`
 — because the fill goes pale in light mode and deep in dark. The build
 refuses this one, so you will see it as a failure rather than in the deck.
 
 **Diagram boxes float with no edge.**
-`--diagram-stroke` is too pale. It has to read against white.
+`--muted-mark` is too pale. Diagrams outline every box with it, so it has to
+clear 3:1 against the slide.
 
 **Every node in a diagram is the same dark box with unreadable text.**
-Your theme defines none of the `--cat-N-fill` / `--cat-N-mark` pairs. Unlike
+Your theme defines none of the `--cat-N-pale` / `--cat-N-edge` pairs. Unlike
 most tokens these have **no engine default** — they resolve to nothing, and
 the nodes fall back to the surface color with body ink on top. Define the
 twenty-four values; `npm run new:theme` copies a working set.

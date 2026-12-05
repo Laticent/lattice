@@ -63,7 +63,7 @@ their deepest brand color. It has nothing to do with the light and dark
 
 ## 3. Surfaces
 
-Set `--bg`, `--bg-alt`, `--border`, `--surface-inverse`.
+Set `--bg`, `--bg-alt`, `--border`, `--bg-inverse`.
 
 Keep `--bg` and `--bg-alt` close. Tint them toward your brand hue by a
 degree or two — a warm brand wants warm paper — but stay pale. Everything
@@ -76,7 +76,7 @@ Set the seven ink tokens, loudest to quietest, and check each against the
 surface it lands on as you go. Write the ratio in a comment beside it:
 
 ```css
---text-display:   #F2F8F6;   /* 15.7:1 on --surface-inverse, not on --bg */
+--text-display:   #F2F8F6;   /* 15.7:1 on --bg-inverse, not on --bg */
 --text-heading:   #0A211D;   /* 16.5:1 on --bg */
 --text-body:      #1C2E2A;   /* 13.9:1 */
 --text-label:     #1F6E60;   /*  6.0:1 — brand-hued, still carries words */
@@ -86,7 +86,7 @@ surface it lands on as you go. Write the ratio in a comment beside it:
 ```
 
 `--text-display` is the exception to "check it against `--bg`": it only ever
-lands on `--surface-inverse`, so that is the surface to measure it against.
+lands on `--bg-inverse`, so that is the surface to measure it against.
 
 Write the number down. That is what makes you check it.
 

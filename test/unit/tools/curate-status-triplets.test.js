@@ -45,7 +45,9 @@ test('the kanban surfaces the solver models are the mixes the kanban CSS paints'
   assert.ok(kanban.includes(`background: light-dark( ${KANBAN.keyline.light}, ${KANBAN.keyline.dark})`), 'the keyline card');
   assert.ok(kanban.includes(`background: light-dark( ${asCss(KANBAN.card.light)}, ${asCss(KANBAN.card.dark)})`), 'the washed card');
   for (const [mix, st] of [[KANBAN.wash, 'pass'], [KANBAN.mute, 'mute']]) {
-    assert.ok(family.includes(`--state-${st}-fill: light-dark(${asCss(mix.light, st)}, ${asCss(mix.dark, st)})`), `the --state-${st}-fill wash`);
+    // Token system T5 (#3562): the card's opaque status tint lives in kanban.styles.css (the chart family's own status
+    // fill is now the theme's see-through --X-bg, which the office export cannot lift).
+    assert.ok(kanban.includes(`--kb-${st}-tint: light-dark(${asCss(mix.light, st)}, ${asCss(mix.dark, st)})`), `the --kb-${st}-tint`);
   }
 });
 
@@ -66,13 +68,13 @@ test('the dark-face audit holds a status to the chart-solid contract', () => {
   assert.deepEqual(run({}), [], 'indaco as shipped');
   const darkOf = (tok) => V0[tok].replace(/^light-dark\((#[0-9A-Fa-f]{6}),.*$/, '$1');
   const arms = {
-    'a glowing fill under the one ink': [{ 'pass-mark': `light-dark(${darkOf('pass-mark')}, #85C67C)` }, /pass-on-mark .*on its fill/],
+    'a glowing fill under the one ink': [{ 'pass-mark': `light-dark(${darkOf('pass-mark')}, #85C67C)` }, /on-pass-mark .*on its fill/],
     'a fill too deep to stand off the slide': [{ 'fail-mark': `light-dark(${darkOf('fail-mark')}, #3A0A10)` }, /fail-mark.*against the slide/],
-    'a night ink instead of the one ink': [{ 'warn-on-mark': 'light-dark(#FFFFFF, #001D33)' }, /warn-on-mark/],
-    'an edge in the fill instead of the status ink': [{ 'pass-edge-mark': V0['pass-mark'] }, /edge of --pass-mark is not its status ink/],
+    'a night ink instead of the one ink': [{ 'on-warn-mark': 'light-dark(#FFFFFF, #001D33)' }, /on-warn-mark/],
+    'an edge in the fill instead of the status ink': [{ 'pass-edge': V0['pass-mark'] }, /edge of --pass-mark is not its status ink/],
     'a shade that steps toward the ink': [{ 'status-shade-mark': 'light-dark(#000000, #FFFFFF)' }, /dark --status-shade-mark/],
     // The light ink is the slide's paper, copied as a hex; one that no longer equals it is stale.
-    'a light ink that is not the paper': [{ 'pass-on-mark': V0['pass-on-mark'].replace(/^light-dark\(#[0-9A-Fa-f]{6}/, 'light-dark(#FAFAFA') }, /light --pass-on-mark is #FAFAFA, not the slide's paper/],
+    'a light ink that is not the paper': [{ 'on-pass-mark': V0['on-pass-mark'].replace(/^light-dark\(#[0-9A-Fa-f]{6}/, 'light-dark(#FAFAFA') }, /light --on-pass-mark is #FAFAFA, not the slide's paper/],
   };
   for (const [name, [patch, re]] of Object.entries(arms)) assert.ok(run(patch).some((b) => re.test(b)), `${name}: ${run(patch).join(' | ')}`);
 });
@@ -118,7 +120,7 @@ test('blocked stands off the first category, which a chart also paints as no sta
   assert.deepEqual(run({}), [], 'onyx as shipped');
   const dark = O0['fail-mark'].replace(/^light-dark\(#[0-9A-Fa-f]{6},\s*(#[0-9A-Fa-f]{6})\)$/, '$1');
   const bad = run({ 'fail-mark': `light-dark(#9E001A, ${dark})` });
-  assert.ok(bad.some((b) => /light muted --fail-mark sits .* from --chart-cat1/.test(b)), bad.join(' | '));
+  assert.ok(bad.some((b) => /light muted --fail-mark sits .* from --cat-1/.test(b)), bad.join(' | '));
 });
 
 test('a surface the tool cannot resolve stops it rather than being skipped', () => {

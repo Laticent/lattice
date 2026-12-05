@@ -264,7 +264,7 @@ function dateline(slide) {
     var m = /^(\\d{4}-\\d{2}-\\d{2})\\s+(.*)$/.exec(it.text) || [null, "", it.text];
     return '<li class="dateline-row"><b class="dateline-date">' + esc(m[1]) + "</b> " + esc(m[2]) + "</li>";
   }).join("");
-  var paint = f.tokens.indexOf("--cat-1-mark") >= 0 ? "var(--cat-1-mark)" : "currentColor";
+  var paint = f.tokens.indexOf("--cat-1-edge") >= 0 ? "var(--cat-1-edge)" : "currentColor";
   return '<section class="' + f.classes.join(" ") + ' dateline-drawn"><h2>' + esc(f.title) + '</h2><ol class="dateline-rows" style="color:' + paint + '">' + rows + "</ol><p class=\\"dateline-meta\\">facts v" + f.version + ", frozen " + frozen + "</p></section>";
 }
 export { dateline as default };
@@ -302,7 +302,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			await expect(rows.nth(1)).toHaveText('2026-03-02 Beta & pilot');
 			await expect(rows.nth(2)).toHaveText('2026-06-30 General availability');
 			await expect(preview.locator('.dateline-meta')).toHaveText('facts v1, frozen true');
-			await expect(preview.locator('.dateline-rows')).toHaveAttribute('style', 'color:var(--cat-1-mark)');
+			await expect(preview.locator('.dateline-rows')).toHaveAttribute('style', 'color:var(--cat-1-edge)');
 			// The engine's classes, which a package drawing from facts cannot know, are put back by the door.
 			await expect(preview.locator('section.dateline.dateline-drawn.content')).toHaveCount(1);
 			const evidence = process.env.LATTICE_EVIDENCE_DIR;

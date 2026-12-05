@@ -19,7 +19,7 @@ where     — `lib/plugins/chart-family/shared/cartesian.js:881` (`parseSeries`,
             (the comment cites Wong 2011: six distinct hues), and `cartesian.js:930` says "truncating silently would
             DROP data, so the cap is reported and the member decides". The bar chart names the overflow only in its
             text description (`buildDesc`, `bar.transform.js:870`): nothing on the slide, no key entry, no lint finding.
-            The theme curates 8 chart solids (`--chart-cat1`…`--chart-cat8`), so slots 7 and 8 are never painted here.
+            The theme curates 8 chart solids (`--cat-1`…`--cat-8`), so slots 7 and 8 are never painted here.
 done when — the owner's chosen fix is built (2026-11-27, in the command center's question tool, typed confirmation
             pending: "Fold into 'Other' + warn"): series past six fold into ONE "Other" bar or line, the way
             `stacked-bar` already does (`stacked-bar.transform.js:744`), so no data disappears; and `lint:deck` warns

@@ -34,40 +34,30 @@ const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'themes');
 const THEMES = baseThemeNames();
 
 const CONTRACT = [
-  'bg', 'bg-alt', 'surface-inverse', 'border', 'text-display', 'text-heading',
+  'bg', 'bg-alt', 'bg-inverse', 'border', 'text-display', 'text-heading',
   'text-body', 'text-secondary', 'text-label', 'text-muted', 'muted-mark', 'accent',
   'accent-soft', 'on-accent', 'code-text',
   'pass', 'fail', 'warn', 'pass-bg', 'fail-bg', 'warn-bg',
-  'scheme-dark-bg', 'scheme-dark-bg-alt', 'scheme-dark-border', 'scheme-dark-text-heading',
-  'scheme-dark-text-body', 'scheme-dark-text-display', 'scheme-dark-text-secondary',
-  'scheme-dark-text-label', 'scheme-dark-text-muted', 'scheme-dark-muted-mark',
   'syntax-comment', 'syntax-keyword', 'syntax-builtin', 'syntax-number',
   'syntax-constant', 'syntax-string', 'syntax-entity', 'syntax-type', 'syntax-variable',
   'syntax-parameter', 'syntax-markup', 'syntax-punctuation',
-  ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-fill`, `cat-${i + 1}-mark`]).flat(),
-  'diagram-stroke', 'diagram-line', 'cat-on-fill', 'cat-on-mark', 'diagram-active',
-  'diagram-active-mark', 'diagram-done', 'diagram-done-mark', 'diagram-critical', 'diagram-today', 'diagram-note',
-  'c-container', 'c-subcontainer',
-  // The containment tier's edge + ink. Required, not optional: the fill is
-  // deliberately a barely-there step from the canvas, so a theme that omits
-  // these has an unreadable grouping box and unreadable label ink. Legibility
-  // itself is gated by containment-contrast.test.js.
-  'c-container-edge', 'c-subcontainer-edge', 'c-on-container', 'c-on-subcontainer',
-  // The sequential ramp's anchor. Required despite the engine declaring a
-  // fallback (`--seq-500: var(--accent)`), because that fallback is the defect:
-  // a dark --accent is near-white on a near-black canvas by design, so the nine
-  // stops lattice.css derives from it collapse to 1.08-1.90:1 apart (#1697).
-  // Headroom is a property of the anchor, and only the palette can own it.
-  'seq-500',
-  'chart-cat1', 'chart-cat2', 'chart-cat3', 'chart-cat4', 'chart-cat5',
-  'chart-cat6', 'chart-cat7', 'chart-cat8', 'chart-neutral-mark',
+  ...Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-pale`, `cat-${i + 1}-edge`]).flat(),
+  'on-cat-pale', 'on-cat-edge',
+  // No Mermaid color: the Mermaid plugin aliases these roles itself (`--mermaid-*`,
+  // lib/plugins/mermaid/mermaid.global.css), so a theme declares none (token system 1.0, #3562).
+  // The ramps and the text tiers (spec/THEME-1.0.md §4.1): the engine declares none of them, so only the palette can
+  // own them. test/unit/palette/ramps.test.js holds their properties.
+  ...Array.from({ length: 9 }, (_, i) => [`seq-${i + 1}`, `on-seq-${i + 1}`, `div-${i + 1}`, `on-div-${i + 1}`]).flat(),
+  'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',
+  'cat-1', 'cat-2', 'cat-3', 'cat-4', 'cat-5',
+  'cat-6', 'cat-7', 'cat-8', 'cat-neutral',
   // the status inks beyond the trio, and the one ink on every chart fill
   'info', 'mute', 'on-mark',
   // the status FILLS in both intensities and the two exceptions' SIGNAL rings
   // (base.tokens.css § STATUS, IN TWO JOBS)
   'pass-mark', 'warn-mark', 'fail-mark', 'info-mark', 'mute-mark',
-  'pass-vivid-mark', 'warn-vivid-mark', 'fail-vivid-mark', 'info-vivid-mark',
-  'warn-signal-mark', 'fail-signal-mark',
+  'pass-mark-vivid', 'warn-mark-vivid', 'fail-mark-vivid', 'info-mark-vivid',
+  'warn-signal', 'fail-signal',
 ];
 
 function ownTokens(name) {

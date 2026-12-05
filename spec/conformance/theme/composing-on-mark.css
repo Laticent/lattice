@@ -1,0 +1,6 @@
+/* @theme composing-on-mark */
+@import 'specimen';
+
+:root {
+  --on-mark: #ffff00;
+}

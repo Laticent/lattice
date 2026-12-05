@@ -80,7 +80,7 @@ export const sceneZipName = (s: { name: string }) => `${s.name}.lattice-scene.zi
 // A representative deck that exercises the theme across the engine's range —
 // title, KPIs, a journey chart (the categorical series band), a Mermaid flow, a
 // split-panel, and a closing slide — rendered live in the theme so showcase.pdf
-// SHOWS the look. (Journey reads the `--chart-catN` series tokens the derived
+// SHOWS the look. (Journey reads the `--cat-N` series tokens the derived
 // theme emits; piechart would need `--chart-cat-N-hue`, which it doesn't.)
 export function showcaseDeck(label: string): string {
 	const L = label || 'Your theme';

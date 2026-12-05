@@ -56,11 +56,11 @@ The graphite deck now has a light counterpart — the same identity, solved for 
 
 ## The code block stays graphite on both faces, and that is the most recognizable thing carbone owns.
 
-`--surface-inverse is dark in light mode too`
+`--bg-inverse is dark in light mode too`
 
 ```css
 /* One token decides it, and it is deliberately NOT an inverse of the canvas. */
---surface-inverse: light-dark(#0E0E10, #0E0E10);
+--bg-inverse: light-dark(#0E0E10, #0E0E10);
 
 /* So the twelve --syntax-* values curated for a near-black ground stay valid,
    unchanged, on a deck whose canvas is now off-white. */

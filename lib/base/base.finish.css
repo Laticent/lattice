@@ -397,7 +397,7 @@ section.finish {
  * for free. Nothing here changes that.
  *
  * The THREE INVERSE BOOKENDS are the hole. `title`, `closing`, and a non-`light`
- * `divider` paint `--surface-inverse` — a dark panel on a light deck. They used to KEEP
+ * `divider` paint `--bg-inverse` — a dark panel on a light deck. They used to KEEP
  * `color-scheme: light` deliberately, which is the state this note was written against;
  * as of 2026-08-17-dark-surface-ink.md they declare `color-scheme: dark` instead, because
  * keeping light meant every ink not named explicitly resolved light-canvas onto the dark
@@ -492,7 +492,7 @@ section {
  *   title, closing  lose the surface to section.print, so they exclude it.
  *   divider         the same, and unconditionally now. Its print exclusion used to be
  *                   `.print:not(.no-spectrum):not(.no-spectrum)`, because the
- *                   spectrum carve-outs restated --surface-inverse and so survived
+ *                   spectrum carve-outs restated --bg-inverse and so survived
  *                   print. They restate nothing now, so a printed divider is the print
  *                   ground whatever the spectrum register says -- which is what a
  *                   printed title and closing already were. One fewer disagreement.
@@ -515,7 +515,7 @@ section {
  *                   review rounds -- see the block below.
  *
  * Adding topic here at all fixed 434 rows that were wrong on main: it paints
- * --surface-inverse in every mode and had never been named in this file.
+ * --bg-inverse in every mode and had never been named in this file.
  *
  * THE COVER RULES BELOW are at (0,2,1) and (0,1,1) and the order among them is
  * load-bearing rather than inert -- the category tint and the print face both have to
@@ -534,7 +534,7 @@ section {
  * it resolves to. */
 section:is(.title, .closing):not(.print, .cover-light),
 section.divider:not(.light):not(.print) {
-  --fin-canvas: var(--surface-inverse);
+  --fin-canvas: var(--bg-inverse);
 }
 /* `cover-light` (the `cover-layout: light` register, lib/core/resolve-cover-layout.js) is the one bookend
  * surface that is NOT the panel: it paints `var(--bg)` (base.modifiers.css, the light-cover
@@ -573,7 +573,7 @@ section.divider:not(.light):not(.print) {
 section.topic:not(:has(> ul.tile-track)),
 section.topic.fact:has(> ul.tile-track),
 section.topic:has(> ul.tile-track):not(.print) {
-  --fin-canvas: var(--surface-inverse);
+  --fin-canvas: var(--bg-inverse);
 }
 
 /* THE `.dark` EXCLUSION IS GONE, and the paragraph above says why it was there:
@@ -646,7 +646,7 @@ section.lat-split-cover {
 }
 section.split-panel-cover:is([data-split-mods~="cat-1"], [data-split-mods~="cat-2"], [data-split-mods~="cat-3"], [data-split-mods~="cat-4"], [data-split-mods~="cat-5"], [data-split-mods~="cat-6"], [data-split-mods~="cat-7"], [data-split-mods~="cat-8"]) {
   --fin-canvas: var(--panel-fill);
-  --field-accent: var(--cat-on-fill);
+  --field-accent: var(--on-cat-pale);
 }
 
 /* ── THE IMAGERY MATTE IS A THIRD CANVAS, and the same defect sat on it ───────
@@ -693,7 +693,7 @@ section.scene:is([data-img-composition="gallery"], [data-img-composition="full-b
  * COPY of somebody else's rule, and copies rot -- the fix is to stop the other rule
  * painting what it never meant to paint. */
 section.print[data-split-role="cover"] {
-  --fin-canvas: var(--surface-inverse);
+  --fin-canvas: var(--bg-inverse);
   --field-accent: var(--accent);
 }
 

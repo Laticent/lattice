@@ -37,41 +37,32 @@
  * ──────────────────────────────────────────────────────────────────── */
 
 :root {
-  /* Mood ramp — ONE hue in five steps (the theme's first chart category), 1 (pain) faintest to 5 (delight) strongest.
-   * Mood is a scale, not a category set and not a status, so it takes one hue: three unrelated hues read as three
-   * categories, and a green-amber-red ramp would read as pass/warn/fail. The strong end is the category's own solid
-   * (`--chart-cat1`, the theme seed, read here at :root where the chart family's derived names do not exist yet):
-   * its deep fill on the light face, and on the dark face the same hue lifted halfway to white, because the seed's
-   * dark arm is a mid-tone built to carry white text, not to stand off a dark slide. Each step below mixes it toward
-   * the canvas, 40% to 100%, wide enough that five tints stay apart in the heatmap variant. The faint end can sit
+  /* Mood ramp — the theme's SEQUENTIAL RAMP at the odd steps, `--seq-1` (pain, faintest) to `--seq-9` (delight,
+   * strongest), the five the heatmap paints, so two neighboring moods sit two steps apart (THEME 1.0 §4.1). Mood is a
+   * scale, not a category set and not a status, so it takes one hue: three unrelated hues read as three categories,
+   * and a green-amber-red ramp would read as pass/warn/fail. The theme builds the ramp once (lib/theme/ramps.js),
+   * so the journey reads five real colors instead of mixing its own. The faint end can sit
    * under 3:1 on purpose: a face's expression and the mood number carry the value, the color is the redundant cue. */
-  --journey-mood-hue: light-dark(var(--chart-cat1), color-mix(in oklab, var(--chart-cat1) 50%, white));
-  --journey-mood-5: var(--journey-mood-hue);
-  --journey-mood-4: color-mix(in oklab, var(--journey-mood-hue) 85%, var(--bg));
-  --journey-mood-3: color-mix(in oklab, var(--journey-mood-hue) 70%, var(--bg));
-  --journey-mood-2: color-mix(in oklab, var(--journey-mood-hue) 55%, var(--bg));
-  --journey-mood-1: color-mix(in oklab, var(--journey-mood-hue) 40%, var(--bg));
+  --journey-mood-hue: var(--seq-9, light-dark(#1F60B8, #88A8D8));
+  --journey-mood-5: var(--seq-9, light-dark(#1F60B8, #88A8D8));
+  --journey-mood-4: var(--seq-7, light-dark(#4A7CC4, #6881A5));
+  --journey-mood-3: var(--seq-5, light-dark(#7197CF, #4A5B76));
+  --journey-mood-2: var(--seq-3, light-dark(#98B2D9, #2E384A));
+  --journey-mood-1: var(--seq-1, light-dark(#BFCDE2, #141922));
   /* Paired INK for the mood scale (#1263): the mood as small TEXT on --bg (the heatmap's mood badge), where the
-   * graphical ramp above can sit under AA. One hue, like the ramp: the theme's first ink (`--cat-1-ink`, gated at AA)
-   * at pain, deepening toward the heading ink at delight. Both ends clear AA, so every blend between them does. */
-  --journey-mood-5-ink: color-mix(in oklab, var(--cat-1-ink, var(--cat-1-mark)) 40%, var(--text-heading));
-  --journey-mood-4-ink: color-mix(in oklab, var(--cat-1-ink, var(--cat-1-mark)) 55%, var(--text-heading));
-  --journey-mood-3-ink: color-mix(in oklab, var(--cat-1-ink, var(--cat-1-mark)) 70%, var(--text-heading));
-  --journey-mood-2-ink: color-mix(in oklab, var(--cat-1-ink, var(--cat-1-mark)) 85%, var(--text-heading));
-  --journey-mood-1-ink: var(--cat-1-ink, var(--cat-1-mark));
-
-  /* Deep variants — used for filled chips that carry white text. */
-  --journey-mood-5-deep: color-mix(in oklab, var(--chart-cat1) 80%, black);
-  --journey-mood-4-deep: color-mix(in oklab, var(--chart-cat1) 85%, black);
-  --journey-mood-3-deep: color-mix(in oklab, var(--chart-cat1) 90%, black);
-  --journey-mood-2-deep: color-mix(in oklab, var(--chart-cat1) 95%, black);
-  --journey-mood-1-deep: var(--chart-cat1);
+   * graphical ramp above can sit under AA. The theme's first category as text, `--cat-1-text`, gated at AA on both slide
+   * surfaces; one ink for every mood, since the number and the face carry the value. */
+  --journey-mood-5-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-4-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-3-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-2-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-1-ink: var(--cat-1-text, var(--cat-1-edge));
 
   /* Surfaces */
-  --journey-stage-bg:   color-mix(in oklab, var(--bg-alt) 70%, var(--surface-inverse));
+  --journey-stage-bg:   color-mix(in srgb, var(--bg-inverse) 32%, transparent);
   /* THE STAGE BAR IS CANVAS-DERIVED, NOT DARK — so its ink is canvas-derived too (#1702).
    *
-   * The recipe above is `--bg-alt` DEEPENED toward `--surface-inverse`, weighted 70/30
+   * The recipe above is `--bg-alt` DEEPENED toward `--bg-inverse`, weighted 70/30
    * toward the canvas. It therefore tracks whichever canvas it is on, and lands in a
    * different place on each of the three:
    *
@@ -81,11 +72,11 @@
    *
    * An earlier comment here claimed the mix gave "always a dark surface on BOTH
    * canvases". That was false on the light canvas and on the print band, and pinning
-   * the ink to the always-light `--on-dark-primary` on the strength of it shipped
+   * the ink to the always-light `--on-bg-inverse` on the strength of it shipped
    * 92%-white labels on a mid slate: 1.87:1 in indaco against a 3:1 floor, and 31 of
    * 64 palette x mode pairs below 3:1 — EVERY light-mode pair. Only dark mode was ever
    * right. (The claim was not baseless: it was fixing a real dark-mode defect, where
-   * `--on-accent` collapses onto `--surface-inverse` at ~2.5:1. It over-corrected past
+   * `--on-accent` collapses onto `--bg-inverse` at ~2.5:1. It over-corrected past
    * light mode.)
    *
    * `--text-heading` is the ink the canvas already solves for, so it follows the fill
@@ -95,8 +86,8 @@
    * honest ROLE token, since the stage bar heads the group of task chips beneath it.
    *
    * `section.print` ALREADY does exactly this, one layer down — it remaps
-   * `--on-dark-primary: var(--print-text-heading)` (base.modifiers.css) precisely
-   * because its `--surface-inverse` is a light #ECECEC. So print's rendered ink is
+   * `--on-bg-inverse: var(--print-text-heading)` (base.modifiers.css) precisely
+   * because its `--bg-inverse` is a light #ECECEC. So print's rendered ink is
    * unchanged by this edit; the fix generalizes what the print band had already
    * special-cased.
    *
@@ -106,7 +97,7 @@
    * desynchronizes — a section-scoped ink over a root-scoped fill. Held by
    * test/unit/palette/journey-stage-contrast.test.js. */
   --journey-stage-fg:   var(--text-heading);
-  --journey-task-bg:      color-mix(in oklab, var(--bg-alt) 80%, var(--bg));
+  --journey-task-bg:      var(--bg-alt);
   --journey-task-fg:      var(--text-body);
   --journey-timeline:     color-mix(in srgb, var(--text-body) 55%, transparent);
   --journey-plumb:        color-mix(in srgb, var(--text-body) 50%, transparent);
@@ -125,7 +116,7 @@
 }
 
 /* PRINT — re-resolve the derived ramp/surfaces against the print band.
- * The tokens above are declared at :root, so their var(--cat-N-mark)/var(--bg-alt)
+ * The tokens above are declared at :root, so their var(--cat-N-edge)/var(--bg-alt)
  * substitute against :ROOT's colored values — a custom property that references
  * another resolves at its DECLARATION scope, so section.print's remap (on the
  * section) can't reach a :root-declared derived token. Re-declaring the SAME
@@ -133,32 +124,27 @@
  * grayscale cat-marks / ink surfaces. Keep in SYNC with the :root block above.
  * (Print-only; light/dark output is untouched.) */
 section.print.journey {
-  --journey-mood-hue: light-dark(var(--chart-cat1), color-mix(in oklab, var(--chart-cat1) 50%, white));
-  --journey-mood-5: var(--journey-mood-hue);
-  --journey-mood-4: color-mix(in oklab, var(--journey-mood-hue) 85%, var(--bg));
-  --journey-mood-3: color-mix(in oklab, var(--journey-mood-hue) 70%, var(--bg));
-  --journey-mood-2: color-mix(in oklab, var(--journey-mood-hue) 55%, var(--bg));
-  --journey-mood-1: color-mix(in oklab, var(--journey-mood-hue) 40%, var(--bg));
+  --journey-mood-hue: var(--seq-9, light-dark(#1F60B8, #88A8D8));
+  --journey-mood-5: var(--seq-9, light-dark(#1F60B8, #88A8D8));
+  --journey-mood-4: var(--seq-7, light-dark(#4A7CC4, #6881A5));
+  --journey-mood-3: var(--seq-5, light-dark(#7197CF, #4A5B76));
+  --journey-mood-2: var(--seq-3, light-dark(#98B2D9, #2E384A));
+  --journey-mood-1: var(--seq-1, light-dark(#BFCDE2, #141922));
   /* Paired INK for the mood scale (#1263): the mood as small TEXT on --bg (the heatmap's mood badge), where the
-   * graphical ramp above can sit under AA. One hue, like the ramp: the theme's first ink (`--cat-1-ink`, gated at AA)
+   * graphical ramp above can sit under AA. One hue, like the ramp: the theme's first ink (`--cat-1-text`, gated at AA)
    * at pain, deepening toward the heading ink at delight. Both ends clear AA, so every blend between them does. */
-  --journey-mood-5-ink: color-mix(in oklab, var(--cat-1-ink, var(--cat-1-mark)) 40%, var(--text-heading));
-  --journey-mood-4-ink: color-mix(in oklab, var(--cat-1-ink, var(--cat-1-mark)) 55%, var(--text-heading));
-  --journey-mood-3-ink: color-mix(in oklab, var(--cat-1-ink, var(--cat-1-mark)) 70%, var(--text-heading));
-  --journey-mood-2-ink: color-mix(in oklab, var(--cat-1-ink, var(--cat-1-mark)) 85%, var(--text-heading));
-  --journey-mood-1-ink: var(--cat-1-ink, var(--cat-1-mark));
-  --journey-mood-5-deep: color-mix(in oklab, var(--chart-cat1) 80%, black);
-  --journey-mood-4-deep: color-mix(in oklab, var(--chart-cat1) 85%, black);
-  --journey-mood-3-deep: color-mix(in oklab, var(--chart-cat1) 90%, black);
-  --journey-mood-2-deep: color-mix(in oklab, var(--chart-cat1) 95%, black);
-  --journey-mood-1-deep: var(--chart-cat1);
-  --journey-stage-bg:   color-mix(in oklab, var(--bg-alt) 70%, var(--surface-inverse));
+  --journey-mood-5-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-4-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-3-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-2-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-mood-1-ink: var(--cat-1-text, var(--cat-1-edge));
+  --journey-stage-bg:   color-mix(in srgb, var(--bg-inverse) 32%, transparent);
   /* Canvas-derived ink for a canvas-derived fill — see the :root block (#1702). On the
    * print band this re-resolves to `--print-text-heading`, which is what the former
-   * `var(--on-dark-primary)` already resolved to here (section.print remaps it), so the
+   * `var(--on-bg-inverse)` already resolved to here (section.print remaps it), so the
    * print output is unchanged. */
   --journey-stage-fg:   var(--text-heading);
-  --journey-task-bg:    color-mix(in oklab, var(--bg-alt) 80%, var(--bg));
+  --journey-task-bg:    var(--bg-alt);
   --journey-task-fg:    var(--text-body);
   --journey-timeline:   color-mix(in srgb, var(--text-body) 55%, transparent);
   --journey-plumb:      color-mix(in srgb, var(--text-body) 50%, transparent);
@@ -225,12 +211,12 @@ section.journey .journey-actor-dot {
   border-radius: 50%;
   background: var(--actor-color);
   /* The initial is words on the actor's categorical mark, so it takes the categorical on-mark ink the
-   * contract promises on every --cat-N-mark (4.5:1). It was --on-accent, promised only on --accent.
+   * contract promises on every --cat-N-edge (4.5:1). It was --on-accent, promised only on --accent.
    * A chart finish is always on, and every finish (pigment, etch, tone) sets this initial's ink with
    * !important behind a relative-color @supports guard. Where the guard fails (WebKit 17.x, Chrome before
    * relative color) this line paints the initial, so the seam gate keeps scoring it. */
-  color: var(--cat-on-mark);
-  /* seam: ground cat-{n}-mark (--actor-color is set inline by journey.transform.js from JOURNEY_ACTOR_PALETTE, always a --cat-N-mark) */
+  color: var(--on-cat-edge);
+  /* seam: ground cat-{n}-edge (--actor-color is set inline by journey.transform.js from JOURNEY_ACTOR_PALETTE, always a --cat-N-edge) */
   font-size: 0.85cqi; /* cqi-ok: actor initials fit inside a fixed 1.45cqi disc */
   font-weight: 700;
   line-height: 1;
@@ -422,14 +408,14 @@ section.journey .journey-stage {
 }
 /* Categorical accent rotation across sections — same 8-step palette
  * used by roadmap and chart-family for cross-deck consistency. */
-section.journey .journey-stage[data-section="0"] { --section-accent: var(--cat-1-mark); }
-section.journey .journey-stage[data-section="1"] { --section-accent: var(--cat-2-mark); }
-section.journey .journey-stage[data-section="2"] { --section-accent: var(--cat-3-mark); }
-section.journey .journey-stage[data-section="3"] { --section-accent: var(--cat-4-mark); }
-section.journey .journey-stage[data-section="4"] { --section-accent: var(--cat-5-mark); }
-section.journey .journey-stage[data-section="5"] { --section-accent: var(--cat-6-mark); }
-section.journey .journey-stage[data-section="6"] { --section-accent: var(--cat-7-mark); }
-section.journey .journey-stage[data-section="7"] { --section-accent: var(--cat-8-mark); }
+section.journey .journey-stage[data-section="0"] { --section-accent: var(--cat-1-edge); }
+section.journey .journey-stage[data-section="1"] { --section-accent: var(--cat-2-edge); }
+section.journey .journey-stage[data-section="2"] { --section-accent: var(--cat-3-edge); }
+section.journey .journey-stage[data-section="3"] { --section-accent: var(--cat-4-edge); }
+section.journey .journey-stage[data-section="4"] { --section-accent: var(--cat-5-edge); }
+section.journey .journey-stage[data-section="5"] { --section-accent: var(--cat-6-edge); }
+section.journey .journey-stage[data-section="6"] { --section-accent: var(--cat-7-edge); }
+section.journey .journey-stage[data-section="7"] { --section-accent: var(--cat-8-edge); }
 section.journey .journey-stage::before {
   content: "";
   position: absolute;
@@ -570,6 +556,7 @@ section.journey .journey-mood-line {
 section.journey .journey-face {
   width: 2.8125cqi;
   height: 2.8125cqi;
+  /* seam: graphic the drawn face's strokes take currentColor, the mood step; the mood number beside it carries the value */
   color: var(--mood-color);
 }
 section.journey .journey-mood[data-mood="5"] { --mood-color: var(--journey-mood-5); }
@@ -622,7 +609,7 @@ section.journey.heatmap .journey-task {
   /* The tint steps with the mood (6% at pain to 30% at delight, `--mood-tint` below) rather than taking a fixed share
    * of a stepped color: the mood ramp is one hue, so a fixed 22% of it left five tiles a hair apart. The 3px rule
    * carries the full step, and the badge the number. */
-  background: color-mix(in oklab, var(--journey-mood-hue) var(--mood-tint, 18%), var(--bg-alt));
+  background: color-mix(in oklab, var(--journey-mood-hue) var(--mood-tint, 18%), var(--bg-alt)); /* opaque for the office export (T5 ledger) */
   border-top: 3px solid var(--mood-bg);
   position: relative;
 }
@@ -647,7 +634,7 @@ section.journey.heatmap .journey-task::after {
   right: var(--sp-xs);
   font-size: var(--fs-meta);
   font-weight: 700;
-  color: var(--mood-ink, var(--mood-bg));
+  color: var(--mood-ink, var(--text-body));
   background: var(--bg);
   width: 1.40625cqi;
   height: 1.40625cqi;
@@ -824,7 +811,7 @@ section.journey.weighted .journey-task {
   min-width: 4.375cqi;
   padding: var(--sp-md) var(--sp-sm) var(--sp-sm);
   min-height: 6.875cqi;
-  background: color-mix(in oklab, var(--mood-bg) 28%, var(--bg-alt));
+  background: color-mix(in oklab, var(--mood-bg) 28%, var(--bg-alt)); /* opaque for the office export (T5 ledger) */
   border-top-width: 4px;
   border-top-style: solid;
   border-top-color: var(--mood-bg);
@@ -930,12 +917,12 @@ section.journey .journey-vstage-name {
   border-top: 3px solid var(--section-accent, var(--accent));  /* sanctioned: top accent rule, resolution-stable hairline */
   text-align: center;
 }
-section.journey .journey-vstage[data-section="0"] { --section-accent: var(--cat-1-mark); }
-section.journey .journey-vstage[data-section="1"] { --section-accent: var(--cat-2-mark); }
-section.journey .journey-vstage[data-section="2"] { --section-accent: var(--cat-3-mark); }
-section.journey .journey-vstage[data-section="3"] { --section-accent: var(--cat-4-mark); }
-section.journey .journey-vstage[data-section="4"] { --section-accent: var(--cat-5-mark); }
-section.journey .journey-vstage[data-section="5"] { --section-accent: var(--cat-6-mark); }
+section.journey .journey-vstage[data-section="0"] { --section-accent: var(--cat-1-edge); }
+section.journey .journey-vstage[data-section="1"] { --section-accent: var(--cat-2-edge); }
+section.journey .journey-vstage[data-section="2"] { --section-accent: var(--cat-3-edge); }
+section.journey .journey-vstage[data-section="3"] { --section-accent: var(--cat-4-edge); }
+section.journey .journey-vstage[data-section="4"] { --section-accent: var(--cat-5-edge); }
+section.journey .journey-vstage[data-section="5"] { --section-accent: var(--cat-6-edge); }
 
 /* A STAGE IS ONE OBJECT ON A SPLIT PAGE (owner's call, 2026-09-02).
  *

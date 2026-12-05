@@ -86,7 +86,8 @@
 		"sample": "<!-- @meta{layout=heatmap} -->\n\n`Retention · the ceiling`\n\n## Ten cohorts by twelve months — the density this holds.\n\n|  | M0 | M1 | M2 | M3 | M4 | M5 | M6 | M7 | M8 | M9 | M10 | M11 |\n| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |\n| January 2026 acquisition cohort | 100 | 71 | 59 | 55 | 52 | 50 | 48 | 47 | 46 | 45 | 44 | 43 |\n| February 2026 | 100 | 58 | 44 | 41 | 39 | 38 | 37 | 36 | 35 | 34 | 33 | 32 |\n| March 2026 | 100 | 62 | 48 | 45 | 43 | 42 | 41 | 40 | 39 | 38 | 37 |  |\n| April 2026 | 100 | 69 | 57 | 54 | 51 | 49 | 48 | 47 | 46 | 45 |  |  |\n| May 2026 | 100 | 66 | 54 | 50 | 48 | 47 | 46 | 45 | 44 |  |  |  |\n| June 2026 | 100 | 64 | 52 | 49 | 47 | 46 | 45 | 44 |  |  |  |  |\n| July 2026 | 100 | 61 | 50 | 47 | 45 | 44 | 43 |  |  |  |  |  |\n| August 2026 | 100 | 59 | 48 | 45 | 43 | 42 |  |  |  |  |  |  |\n| September 2026 | 100 | 57 | 47 | 44 | 42 |  |  |  |  |  |  |  |\n| October 2026 | 55 | 55 | 55 | 55 |  |  |  |  |  |  |  |  |\n"
 	},
 	"variants": [
-		"scale"
+		"scale",
+		"diverging"
 	],
 	"whenToUse": [
 		{
@@ -157,7 +158,8 @@
 		"A blank cell is a crossing nobody measured, and paints as one. That is the normal case for a ragged matrix, not an authoring error.",
 		"Up to 12 columns and 10 rows. Past that the cells stop carrying a readable value; consolidate a long tail rather than shrinking the grid.",
 		"One unit across the whole matrix. The affix is read from the values and printed once in the description.",
-		"**Values are binned into five tones, so near-equal cells share one.** The ramp is quantized rather than continuous — that is what lets the printed value keep AA contrast on every palette. The bands are cut at the matrix's own quantiles, so a skewed table still uses the whole ramp, but tone is not linear in value: the number in the cell is exact, the tone is a band. If a reader has to tell two close values apart by color, the comparison belongs on an axis.",
+		"**Values are binned into five tones, so near-equal cells share one.** The ramp is quantized rather than continuous — that is what lets the printed value keep AA contrast on every palette: each tone is a step of the theme's nine-step ramp (steps 1, 3, 5, 7 and 9) with the ink the theme measured on it. The bands are cut at the matrix's own quantiles, so a skewed table still uses the whole ramp, but tone is not linear in value: the number in the cell is exact, the tone is a band. If a reader has to tell two close values apart by color, the comparison belongs on an axis.",
+		"**`diverging` colors a signed matrix around zero, on all nine steps of the theme's diverging ramp.** The larger of the highest value and the lowest value's distance from zero sets the reach; the span from minus the reach to plus the reach is cut into nine equal classes, not quantiles, because the claim is the distance from zero. A cell within a ninth of the reach of zero paints the neutral middle (`--div-5`), a negative value paints toward `--div-1`, a positive one toward `--div-9`, and a −3 and a +3 sit on mirrored steps. All-positive data uses only the middle and the positive half. With `scale`, the key names each step a cell uses by the values it holds, positive end first. A label set does not name diverging steps yet: its keys are the five sequential bands. An empty cell takes the diverging ramp's own \"no data\" fill (`--div-empty`), which the middle clears by 1.25:1, and keeps its dotted edge, so a cell at zero and a cell nobody measured never read alike.",
 		"The band key is OPT-IN. Add `scale` to the slide and the chart names each of the five ramp bands by the range of values that band actually holds. It sits beside the grid on a wide slide and under it on a squarer one, whichever leaves the grid larger.",
 		"To name the bands yourself, write a label set in an inline-code span above the table: `[{1, Cold}, {3, Warm}, {5, Hot}]`. The KEY IS THE RAMP STEP, 1 through 5 — not a value from your data. Name only the steps that carry meaning; the rest keep their derived range.",
 		"The ramp is cut at the matrix's own quantiles, so which step a value lands in depends on the whole matrix. If a step you named carries no cells, its label is dropped and the description says so — check the rendered key rather than assuming step 2 is 'the second-smallest value'.",
@@ -171,6 +173,10 @@
 		"data": true
 	},
 	"variantDocs": {
+		"diverging": {
+			"summary": "Colors a SIGNED matrix by sign around zero on the theme's diverging ramp — below zero one hue, above it the other, near zero the neutral middle; reach for it when the cells are a change or a variance and the question is which way each one moved.",
+			"sample": "<!-- @meta{layout=heatmap, class=diverging scale} -->\n\n`Net revenue retention · change vs last year, points`\n\n## Retention fell in the mid-market and rose at the top.\n\n|  | Q1 | Q2 | Q3 | Q4 |\n| --- | --: | --: | --: | --: |\n| Enterprise | +4.1 | +5.2 | +6.0 | +6.8 |\n| Mid-market | -1.2 | -3.4 | -5.1 | -6.3 |\n| SMB | +0.4 | -0.6 | +1.8 | +2.2 |\n| Public sector | +2.5 | +0.3 | -0.2 | +3.1 |\n"
+		},
 		"scale": {
 			"summary": "Renders the band key beside the grid, naming each ramp step by the range of values it covers — reach for it when a reader has to know why two cells share a tone.",
 			"sample": "<!-- @meta{layout=heatmap, class=scale} -->\n\n`Retention · 2026 cohorts`\n\n## The chart names its own bands.\n\n|  | M0 | M1 | M2 | M3 |\n| --- | --: | --: | --: | --: |\n| Jan 2026 | 100 | 62 | 48 | 44 |\n| Feb 2026 | 100 | 58 | 44 | 41 |\n| Mar 2026 | 100 | 71 | 59 | 55 |\n| Apr 2026 | 100 | 69 | 57 |  |\n"

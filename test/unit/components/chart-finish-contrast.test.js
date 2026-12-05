@@ -80,12 +80,12 @@ describe('tone\'s source: the one hue reads as text, and its strongest step clea
   const steps = { light: pct(tone['--finish-body-1']), dark: pct(tone['--finish-body-d-1']) };
   for (const word of ['ink', 'accent']) {
     const src = block(`section.chart-finish-tone.chart-finish-${word}`);
-    test(`chart-finish: tone ${word} re-points tone's one hue, its ink and its ramp to one color`, () => {
+    test(`chart-finish: tone ${word} re-points tone's one hue and its ink to one color, and leaves the ramp alone`, () => {
       assert.ok(src['--finish-one'], 'sets the hue');
       assert.equal(src['--finish-one-ink'], src['--finish-one'], 'the ink is the hue: one color');
-      // A ramp (heatmap, map) reads the palette's --ramp-hue / --ramp-ink hook, so the source sets the hook too.
-      assert.equal(src['--ramp-hue'], `${src['--finish-one']} !important`, 'a ramp follows the source');
-      assert.equal(src['--ramp-ink'], `${src['--finish-one']} !important`, 'and so does its ink');
+      // A ramp (heatmap, map) paints the theme's one curated sequence (THEME 1.0 §4.1): a source does not recolor it.
+      assert.equal(src['--ramp-hue'], undefined, 'a source does not re-point a ramp');
+      assert.equal(src['--ramp-ink'], undefined, 'nor its edge ink');
       assert.equal(tone['--finish-one'], 'var(--chart-cat-1-hue)', 'with no source, tone draws in chart color one');
     });
     for (const name of PALETTES) {

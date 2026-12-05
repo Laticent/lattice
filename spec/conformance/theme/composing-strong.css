@@ -1,0 +1,7 @@
+/* @theme composing-strong */
+@import 'specimen';
+
+:root {
+  --bg: light-dark(#ffffff, #04060a);
+  --cat-4: #eeeeee;
+}

@@ -243,7 +243,7 @@ function validate(name, meta, body, tokens, counter) {
   }
   for (const m of body.matchAll(/`(--[a-z0-9-]+)`/g)) {
     const t = m[1];
-    if (t.includes('-N-') || t.endsWith('-*') || counter.has(t)) continue; // a pattern (--cat-N-fill) or a named wrong example
+    if (t.includes('-N-') || t.endsWith('-*') || counter.has(t)) continue; // a pattern (--cat-N-pale) or a named wrong example
     if (!tokens.has(t)) problems.push(`names undefined token ${t}`);
   }
   for (const m of body.matchAll(/`((?:design|review|web)-[a-z0-9-]+)`/g)) {
@@ -273,7 +273,7 @@ function skillFile(meta, body, from) {
  */
 export function starterTokens() {
   const css = read(STARTER_THEME);
-  const KEEP = /^--(brand-[a-z-]+|bg|bg-alt|surface-inverse|border|text-[a-z]+|muted-mark|accent|accent-soft|accent-soft-body|on-accent|on-accent-soft|pass|fail|warn|pass-bg|fail-bg|warn-bg|scheme-dark-[a-z-]+|cat-\d+-(?:fill|mark|ink)|cat-on-(?:fill|mark))$/;
+  const KEEP = /^--(brand-[a-z-]+|bg|bg-alt|bg-inverse|border|text-[a-z]+|muted-mark|accent|accent-soft|accent-soft-body|on-accent|on-accent-soft|pass|fail|warn|pass-bg|fail-bg|warn-bg|cat-\d+-(?:pale|edge|text)|on-cat-(?:pale|edge))$/;
   const decls = new Map();
   for (const m of css.matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);/gm)) {
     if (KEEP.test(m[1]) && !decls.has(m[1])) decls.set(m[1], m[2].trim());
@@ -297,7 +297,7 @@ export function starterTokens() {
     ` * Color: the role contract with the indaco palette (${STARTER_THEME}), light and dark.`,
     ' * Type: rem + clamp() from Lattice\'s type scale (skills/web-type). Space: rem (skills/web-layout).',
     ' * Components read only var(--role). To re-hue, give EVERY color token below its light and dark',
-    ' * value: the --brand-* inputs feed only --accent, --text-label and --surface-inverse. Then',
+    ' * value: the --brand-* inputs feed only --accent, --text-label and --bg-inverse. Then',
     ' * re-check every text pair at 4.5:1 in both modes (skills/design-color). */',
     '',
     ':root {',

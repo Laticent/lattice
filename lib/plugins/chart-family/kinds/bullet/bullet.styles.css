@@ -56,34 +56,38 @@
  * adjacent zones and 1.06:1 between the outermost zone and the page — at
  * projector distance the row read as one flat gray strip, which costs the
  * component the qualitative range that is half its reason to exist beside
- * `progress`. Doubling the step is what makes the zones legible as zones. */
+ * `progress`. Doubling the step is what makes the zones legible as zones.
+ *
+ * SEE-THROUGH, not mixed: each zone is the neutral at that strength over whatever is under it, the one computed color
+ * the token system keeps (engineering/decisions/2026-11-27-token-system-1-0.md §8.1). On the page it paints what the
+ * old mix into `--bg` painted, within the sRGB-versus-OKLab blending difference. */
 :is(section.bullet:where(:not(.list)), figure.chart-frame) .bullet-band {
   fill: light-dark(
-    color-mix(in oklab, var(--state-mute-hue) 36%, var(--bg)),
-    color-mix(in oklab, var(--state-mute-hue) 40%, var(--bg)));
+    color-mix(in srgb, var(--state-mute-hue) 36%, transparent),
+    color-mix(in srgb, var(--state-mute-hue) 40%, transparent));
   stroke: none;
 }
 :is(section.bullet:where(:not(.list)), figure.chart-frame) .bullet-zone-1 {
   fill: light-dark(
-    color-mix(in oklab, var(--state-mute-hue) 22%, var(--bg)),
-    color-mix(in oklab, var(--state-mute-hue) 26%, var(--bg)));
+    color-mix(in srgb, var(--state-mute-hue) 22%, transparent),
+    color-mix(in srgb, var(--state-mute-hue) 26%, transparent));
 }
 :is(section.bullet:where(:not(.list)), figure.chart-frame) .bullet-zone-2 {
   fill: light-dark(
-    color-mix(in oklab, var(--state-mute-hue) 10%, var(--bg)),
-    color-mix(in oklab, var(--state-mute-hue) 13%, var(--bg)));
+    color-mix(in srgb, var(--state-mute-hue) 10%, transparent),
+    color-mix(in srgb, var(--state-mute-hue) 13%, transparent));
 }
 /* A fourth zone only exists when the author names three cut points. It is the
  * top of the scale, so it is the quietest thing on the row — barely a tint. */
 :is(section.bullet:where(:not(.list)), figure.chart-frame) .bullet-zone-3 {
   fill: light-dark(
-    color-mix(in oklab, var(--state-mute-hue) 4%, var(--bg)),
-    color-mix(in oklab, var(--state-mute-hue) 5%, var(--bg)));
+    color-mix(in srgb, var(--state-mute-hue) 4%, transparent),
+    color-mix(in srgb, var(--state-mute-hue) 5%, transparent));
 }
 
 /* ── THE MEASURE ────────────────────────────────────────────────────────────
- * The datum, and the most present mark on the row: a VIVID SOLID at 88% of the
- * categorical hue with the saturated ink as a hairline — the same material the
+ * The datum, and the most present mark on the row: the category's SOLID (`--chart-cat-1-body`, the theme's
+ * curated color; it was 88% of it mixed into the page) with the saturated ink as a hairline — the same material the
  * funnel's bands wear, so it reads as family.
  *
  * NOT the canonical GRADIENT fill (`buildFillDefs`), and the reason is the BAR,
@@ -103,7 +107,7 @@
  * it — their contrast against the canvas comes from the saturated ink edge, as
  * it does here. */
 :is(section.bullet:where(:not(.list)), figure.chart-frame) .bullet-measure {
-  fill: color-mix(in oklab, var(--chart-cat-1-hue) 88%, var(--bg));
+  fill: var(--chart-cat-1-body);
   stroke: var(--chart-cat-1-ink);
   stroke-width: var(--chart-edge);
 }

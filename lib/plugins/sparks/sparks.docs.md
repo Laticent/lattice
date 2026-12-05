@@ -91,7 +91,7 @@ slide. `minmax` dots the low and the high. Both apply to `line`, `area` and `ste
 ## Color — `c1` … `c12`
 
 A spark with no color is `c1`, the deck's first chart hue; `c1`–`c12` are the same numbered
-slots pills use, drawn from the chart cycle (`--chart-catN`) so a spark shows a slot in the hue a
+slots pills use, drawn from the chart cycle (`--cat-N`) so a spark shows a slot in the hue a
 chart gives it. The **look** (below) decides where that one color goes. A bare spark draws in
 the slot's mark. A `winloss` loss is `--accent`, but its position below the line
 carries the meaning.

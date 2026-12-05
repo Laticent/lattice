@@ -14,9 +14,9 @@
  *     hue can be re-tuned and gain nothing.
  *   · its `.split` / `.stacked` / `.three-col` cards put that band on ANOTHER
  *     own-hue tint (4–5% over `--bg-alt`), two own-hue layers deep.
- *   · `word-cloud gradient` paints `--seq-700/500/400` — stops the BASE derives
- *     from the palette's anchor in OKLab — as word fills. contrast-audit skips the
- *     `lattice` @import entirely, so it never sees a base-derived ink at all.
+ *   · `word-cloud gradient` paints `--seq-text-1..4` — the theme's text tiers —
+ *     as word fills. (Until THEME 1.0 the base derived them from an anchor, and
+ *     contrast-audit, which skips the `lattice` @import, never saw them at all.)
  *
  * That blind spot is the root cause this file exists to close. It was measured on
  * #1640, when the palette winning the cascade was still a proposal: five brand
@@ -155,7 +155,7 @@ const KANBAN_CARD = 'light-dark(var(--bg-alt), color-mix(in oklab, var(--bg-alt)
 // The inline-code chip's ink, spelled as base.elements.css spells it. Its own background
 // is `currentColor` at 10%, which resolves to exactly this — so the band moves with the
 // ink, the `redline` shape one layer deeper.
-const CHIP_INK = 'var(--code-inline-fg, var(--accent))';
+const CHIP_INK = 'var(--code-inline, var(--accent))';
 
 /**
  * The bar for the split frames' panel-edge mark, and why it is NOT 3:1.
@@ -169,11 +169,11 @@ const CHIP_INK = 'var(--code-inline-fg, var(--accent))';
  *
  * The shipped population is bimodal with an empty band between: thirteen theme·mode
  * pairs sit at 1.00-1.11 (the achromatic palettes, where `--accent` IS
- * `--surface-inverse` — the same paint, no edge at all), and the next worst is
+ * `--bg-inverse` — the same paint, no edge at all), and the next worst is
  * crepuscolo at 1.86. 1.5 sits in that gap, so it separates "indistinguishable" from
  * "quiet but present" without being tuned to any one palette. It is a FLOOR against
  * invisibility, not an accessibility claim; the categorical marks that DO carry
- * information (`--cat-N-mark` on `--cat-N-fill`) are gated separately and properly by
+ * information (`--cat-N-edge` on `--cat-N-pale`) are gated separately and properly by
  * checkCatContrast. engineering/decisions/2026-08-18-split-frame-edge-ownership.md
  */
 const PANEL_EDGE_MIN = 1.5;
@@ -186,16 +186,16 @@ const REGRESSION_EPSILON = 0.01;
 
 /**
  * One `.chart-status` pill as a scored surface: the status's flat fill (the base's `--X-mark`) under that status's own
- * ink `--X-on-mark` (THE STATUS TRIPLET; `--on-mark` on a theme that curates none), at AA 4.5:1 on both faces. `requires` pins the fill, the ink and the state's hue mapping in the component CSS, so a retune of any of
+ * ink `--on-X-mark` (THE STATUS TRIPLET; `--on-mark` on a theme that curates none), at AA 4.5:1 on both faces. `requires` pins the fill, the ink and the state's hue mapping in the component CSS, so a retune of any of
  * them reddens the gate instead of silently re-pointing what is measured. */
 const TRIO_STATES = ['pass', 'warn', 'fail'];
 /**
  * THE STATUS TRIPLET (engineering/decisions/2026-11-16-status-triplets.md): the ink ON a status solid is that status's
- * own, `--X-on-mark` (base default `--on-mark`, so a palette that curates none is scored exactly as before), held to AA
+ * own, `--on-X-mark` (base default `--on-mark`, so a palette that curates none is scored exactly as before), held to AA
  * 4.5:1 on both faces. The stricter floors an `a11y-*` palette keeps on its one ink (7:1 on the light face) are pinned
  * where they live, test/unit/palette/chart-solids.test.js.
  */
-const statusInk = (state) => `--${state}-on-mark`;
+const statusInk = (state) => `--on-${state}-mark`;
 const TRIPLET_MIN = 4.5;
 
 function pillStop(state) {
@@ -212,7 +212,7 @@ function pillStop(state) {
       /\.chart-status \{[^}]*background: var\(--chart-status-hue\);[^}]*color: var\(--status-on-ink\);/,
       new RegExp(`--chart-status-hue: var\\(--state-${state}-hue\\)`),
       [BASETOKENS, new RegExp(`--state-${state}-hue: var\\((?:--_state-${state}-hue, var\\()?--${state}-mark\\)`)],
-      [BASETOKENS, new RegExp(`--state-${state}-on-ink: var\\(--${state}-on-mark\\)`)],
+      [BASETOKENS, new RegExp(`--state-${state}-on-ink: var\\(--on-${state}-mark\\)`)],
       new RegExp(`--status-on-ink: var\\(--state-${state}-on-ink\\)`),
     ],
   };
@@ -251,7 +251,7 @@ const SURFACES = [
   // ── split frames · the panel's own top-edge mark on the panel fill ────────
   // NOT text: a 4px structural rule, so the bar is WCAG 1.4.11's non-text 3:1 rather
   // than 4.5. It is here because the mark's default is `--accent` and the panel fill is
-  // `--surface-inverse` — on an ACHROMATIC palette those are the same paint. onyx
+  // `--bg-inverse` — on an ACHROMATIC palette those are the same paint. onyx
   // measured 1.00:1 (`#000000` on `#000000`) and the panel half shipped with no top
   // edge at all; ardesia / concrete / atelier were within a few points of it. Before
   // 2026-08-18 the visible edge over the panel came from the section's spectrum
@@ -260,7 +260,7 @@ const SURFACES = [
   {
     id: 'split-panel/edge-mark',
     ctx: 'split-panel: the panel top-edge mark on the featured panel fill',
-    base: '--surface-inverse', groups: [],
+    base: '--bg-inverse', groups: [],
     ink: 'var(--panel-mark, var(--panel-edge-mark))', min: PANEL_EDGE_MIN,
     src: SPLITPANEL,
     requires: [/\.panel-left::after\s*\{[^}]*background:\s*var\(--panel-mark, var\(--panel-edge-mark\)\)/],
@@ -268,7 +268,7 @@ const SURFACES = [
   {
     id: 'split-compare/edge-mark',
     ctx: 'split-compare: the panel top-edge mark on the featured panel fill',
-    base: '--surface-inverse', groups: [],
+    base: '--bg-inverse', groups: [],
     ink: 'var(--panel-mark, var(--panel-edge-mark))', min: PANEL_EDGE_MIN,
     src: SPLITCOMPARE,
     requires: [/\.compare-left::after\s*\{[^}]*background:\s*var\(--panel-mark, var\(--panel-edge-mark\)\)/],
@@ -363,23 +363,17 @@ const SURFACES = [
     src: REDLINE,
     requires: [/\.stacked\.stacked > \.cell-stage > blockquote:nth-of-type\(1\)\s*\{/],
   },
-  // ── word-cloud gradient · the base-derived sequential ramp as word fills ──
-  // The four stops the heat ramp paints, keyed off weight (>=4.5 / >=3.5 / >=2.5 /
-  // >=1.5). Measured on the component's own gallery slide the lower three render at
-  // 56px / 38.3px / 23.5px at weight 700 and the top tier larger still — WCAG large
-  // text on all four, so the bar is 3:1. The variant's `sizeSpread` is [14, 76], so a
-  // cloud whose weight->size mapping put a ramp tier under 18.66px would owe 4.5
-  // instead; no shipped deck does, and the sizes above are from a render rather than
-  // from the config. `--seq-900` joined the set with #1697, which moved the top tier
-  // off `var(--accent)` and onto the ramp — while that tier was a brand hue this
-  // gate could not score it as a ramp stop, and contrast-audit scores --accent
-  // against the canvas anyway.
-  ...['900', '700', '600', '500'].map((stop) => ({
-    id: `word-cloud/seq-${stop}`,
-    ctx: `word-cloud gradient: the --seq-${stop} word fill on the canvas`,
-    base: '--bg', groups: [], ink: `--seq-${stop}`, min: 4.5,
+  // ── word-cloud gradient · the theme's text tiers as word fills ──
+  // The four tiers the gradient paints, keyed off weight (>=4.5 / >=3.5 / >=2.5 / >=1.5): `--seq-text-4` … `-1`, the
+  // ramp hue as words (lib/theme/ramps.js `textTiers`, THEME 1.0 §4.1). Text, so 4.5:1 on the canvas: the >=1.5 tier
+  // can set below the 18.66px large-text threshold (`sizeFromWeight` reaches 18.2px), so it owes the full AA bar.
+  // test/unit/palette/ramps.test.js holds the rest (bg-alt, the top tier at 7:1, the order).
+  ...['4', '3', '2', '1'].map((tier) => ({
+    id: `word-cloud/seq-text-${tier}`,
+    ctx: `word-cloud gradient: the --seq-text-${tier} word fill on the canvas`,
+    base: '--bg', groups: [], ink: `--seq-text-${tier}`, min: 4.5,
     src: WORDCLOUD,
-    requires: [new RegExp(`return 'var\\(--seq-${stop}\\)'`)],
+    requires: [new RegExp(`return 'var\\(--seq-text-${tier}\\)'`)],
   })),
   // ── policy-recommendation · the stance badge, and the ask's label on its ground ──
   // A stance that is a status paints its badge as a status MARK: the status solid under the one ink
@@ -433,11 +427,11 @@ const SURFACES = [
   // the trio collapses under achromatopsia (0.1174 to 0.034 when last measured).
   ...[
     ['warn-pill', 'warn', '--bg-alt', 'kpi.ops: the warn pill on the --bg-alt tile',
-      /section\.kpi\.ops[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal-mark\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
+      /section\.kpi\.ops[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
     ['hero-pass-pill', 'pass', '--accent-soft', 'kpi (default/briefing): the pass pill on the accent-soft hero tile',
       /section\.kpi\.briefing[^{]*\{[^}]*--lat-pill-edge: var\(--state-pass-hue\);\s*--kpi-pill-rim: var\(--state-pass-edge\);[^}]*--lat-pill-bg: var\(--state-pass-hue\);[^}]*--lat-pill-ink: var\(--state-pass-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-check-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
     ['hero-warn-pill', 'warn', '--accent-soft', 'kpi.attention: the warn pill on the accent-soft hero tile',
-      /section\.kpi\.attention[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal-mark\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
+      /section\.kpi\.attention[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
   ].flatMap(([slug, state, tile, ctx, pin]) => {
     const shared = [
       pin,
@@ -455,7 +449,7 @@ const SURFACES = [
       },
       {
         id: `kpi/${slug}-on-tile`, ctx: `${ctx}: the pill's 1px rim in the status edge against the tile (the chip's edge)`,
-        base: tile, groups: [], ink: `--${state}-edge-mark`, min: 3,
+        base: tile, groups: [], ink: `--${state}-edge`, min: 3,
         src: KPI, requires: [...shared, /\.lat-pill \{\s*box-shadow: 0 0 0 1px var\(--kpi-pill-rim, transparent\);/],
       },
     ];
@@ -491,9 +485,10 @@ const SURFACES = [
       requires: [
         /\.kanban-card\[data-s\]\s*\{[^}]*color-mix\(in oklab, var\(--status-fill\) 55%, var\(--bg-alt\)\)/,
         /\.kanban-card\[data-s\]\s*\{[^}]*color-mix\(in oklab, var\(--status-fill\) 26%, color-mix\(in oklab, var\(--bg-alt\) 88%, white\)\)/,
-        new RegExp(`--status-fill: var\\(--state-${state}-fill\\)`),
-        // The seeded recipe, pinned against chart-family so a retune there reddens this.
-        [CHARTFAMILY, new RegExp(`--state-${state}-fill: light-dark\\(color-mix\\(in oklab, var\\(--state-${state}-hue\\) ${state === 'mute' ? 22 : 24}%, var\\(--bg\\)\\), color-mix\\(in oklab, var\\(--state-${state}-hue\\) ${state === 'mute' ? 46 : 50}%, black\\)\\)`)],
+        new RegExp(`--status-fill: var\\(--kb-${state}-tint\\)`),
+        // The seeded recipe, pinned against kanban's own status tint (token system T5 moved it there from the chart
+        // family, which now reads the theme's see-through --X-bg) so a retune there reddens this.
+        [KANBAN, new RegExp(`--kb-${state}-tint: light-dark\\(color-mix\\(in oklab, var\\(--state-${state}-hue\\) ${state === 'mute' ? 22 : 24}%, var\\(--bg\\)\\), color-mix\\(in oklab, var\\(--state-${state}-hue\\) ${state === 'mute' ? 46 : 50}%, black\\)\\)`)],
         pin,
       ],
     }));
@@ -520,7 +515,7 @@ const SURFACES = [
   ...['pass', 'warn', 'fail'].map((state) => ({
     id: `checklist/${state}-rim`,
     ctx: `checklist: the ${state} disc's rim (the status edge) on its --${state}-bg wash`,
-    base: '--bg', groups: [{ bg: `--${state}-bg` }], ink: `--${state}-edge-mark`, min: 3,
+    base: '--bg', groups: [{ bg: `--${state}-bg` }], ink: `--${state}-edge`, min: 3,
     src: CHECKLIST,
     requires: [
       new RegExp(`li\\.state\\.${state} \\{\\s*--state-color:var\\(--state-${state}-hue\\);[^}]*--state-edge:var\\(--state-${state}-edge\\);`),
@@ -584,7 +579,7 @@ const SURFACES = [
     ink: CHIP_INK, min: 4.5,
     src: ELEMENTS,
     requires: [
-      /section code\s*\{[^}]*color:\s*var\(--code-inline-fg, var\(--accent\)\)/,
+      /section code\s*\{[^}]*color:\s*var\(--code-inline, var\(--accent\)\)/,
       /section code\s*\{[^}]*background:\s*var\(--code-inline-bg, color-mix\(in srgb, currentColor 10%, transparent\)\)/,
       [KANBAN, /\.kanban-card\s*\{[^}]*background:\s*light-dark\(\s*var\(--bg-alt\),\s*color-mix\(in oklab, var\(--bg-alt\) 88%, white\)\)/],
     ],
@@ -642,10 +637,10 @@ const SURFACES = [
     ...pillStop(state),
     id: `chart/status-pill-${state}-vivid`,
     ctx: `chart-family .color-intensity-vivid .chart-status[${state}]: the status ink on the vivid fill`,
-    groups: [{ bg: `var(--${state}-vivid-mark)` }],
+    groups: [{ bg: `var(--${state}-mark-vivid)` }],
     ink: statusInk(state),
     requires: [
-      [BASETOKENS, new RegExp(`\\.color-intensity-vivid \\{[^}]*--_state-${state}-hue: var\\(--${state}-vivid-mark\\)`)],
+      [BASETOKENS, new RegExp(`\\.color-intensity-vivid \\{[^}]*--_state-${state}-hue: var\\(--${state}-mark-vivid\\)`)],
       [BASETOKENS, new RegExp(`--state-${state}-hue: var\\(--_state-${state}-hue, var\\(--${state}-mark\\)\\)`)],
     ],
   })),
@@ -656,12 +651,12 @@ const SURFACES = [
     id: 'risk-matrix/critical-key',
     ctx: 'risk-matrix .risk-key-marker[critical]: the key number on the critical band\'s fill',
     base: '--bg',
-    groups: [{ bg: 'light-dark(color-mix(in oklab, var(--fail-vivid-mark) var(--risk-critical-shade-keep, 82%), var(--status-shade-mark)), color-mix(in oklab, var(--fail-vivid-mark) 82%, var(--status-shade-mark)))' }],
-    ink: '--fail-on-mark',
+    groups: [{ bg: 'light-dark(color-mix(in oklab, var(--fail-mark-vivid) var(--risk-critical-shade-keep, 82%), var(--status-shade-mark)), color-mix(in oklab, var(--fail-mark-vivid) 82%, var(--status-shade-mark)))' }],
+    ink: '--on-fail-mark',
     min: 4.5,
     src: 'lib/plugins/chart-family/kinds/risk-matrix/risk-matrix.styles.css',
     requires: [
-      /\.risk-key-marker\[data-band="critical"\] \{\s*fill: light-dark\(color-mix\(in oklab, var\(--fail-vivid-mark\) var\(--risk-critical-shade-keep, 82%\), var\(--status-shade-mark\)\), color-mix\(in oklab, var\(--fail-vivid-mark\) 82%, var\(--status-shade-mark\)\)\);/,
+      /\.risk-key-marker\[data-band="critical"\] \{\s*fill: light-dark\(color-mix\(in oklab, var\(--fail-mark-vivid\) var\(--risk-critical-shade-keep, 82%\), var\(--status-shade-mark\)\), color-mix\(in oklab, var\(--fail-mark-vivid\) 82%, var\(--status-shade-mark\)\)\);/,
       /\.risk-key-number:is\(\[data-band="high"\], \[data-band="critical"\]\) \{ fill: var\(--state-fail-on-ink\); \}/,
     ],
   },
@@ -951,7 +946,7 @@ function bundleVars() {
 /**
  * Component tokens `mergedVars` cannot see, seeded so a surface can NAME them.
  *
- * `--state-{s}-hue` / `--state-{s}-fill` are declared on `section.chart-frame`
+ * `--state-{s}-hue` (and the kanban card's `--kb-{s}-tint`, seeded under the old `--state-{s}-fill` name) are declared on `section.chart-frame`
  * (lib/plugins/chart-family/chart-family.styles.css:394-416), not on `:root`, so the
  * `:root`-block parser below never collects them. A surface that needs one had to inline its
  * definition instead — and inlining puts a `color-mix()` inside another `color-mix()`'s

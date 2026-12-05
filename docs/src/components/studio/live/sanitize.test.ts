@@ -29,7 +29,7 @@ describe('sanitizeAwareness', () => {
 		const out = sanitizeAwareness(u, 'amina-peer', boundTo('amina-peer'), amina);
 		const [s] = states(out as Uint8Array);
 		expect(s.state.peer).toBe('amina-peer');
-		expect(s.state.user).toEqual({ name: 'Amina', color: 'var(--chart-cat2)', colorLight: 'color-mix(in srgb, var(--chart-cat2) 28%, transparent)' });
+		expect(s.state.user).toEqual({ name: 'Amina', color: 'var(--cat-2)', colorLight: 'color-mix(in srgb, var(--cat-2) 28%, transparent)' });
 		expect(s.state.slide).toBe(3);
 	});
 

@@ -183,7 +183,7 @@ flowchart TB
 | Symptom | Cause | Fix |
 |---|---|---|
 | Raw Mermaid source in the PDF | Mermaid rejected the definition; the CLI bakes its source instead and warns | Fix the syntax; quote labels with punctuation |
-| Parse error naming a `classDef` line | `classDef … fill:var(--cat-3-fill)`: Mermaid's grammar rejects `var()` | Delete the `classDef`; let the palette color nodes |
+| Parse error naming a `classDef` line | `classDef … fill:var(--cat-3-pale)`: Mermaid's grammar rejects `var()` | Delete the `classDef`; let the palette color nodes |
 | A node that stays one color in dark mode | `classDef` or `style` with a hex fill, baked inline | Delete it (HARD RULE #3) |
 | Source in the PDF, diagram in the preview | the fence sits inside a `>` blockquote | Move the fence out of the blockquote |
 | A diagram that never draws | the fence is inside an HTML comment | Comments are never diagrams; uncomment it |

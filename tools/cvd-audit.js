@@ -4,8 +4,8 @@
  *
  * For every theme, simulate each condition — the three dichromacies (protanopia /
  * deuteranopia / tritanopia) and ACHROMATOPSIA, the total monochromacy — on the
- * meaning-bearing token groups: the categorical cycle (`--cat-N-fill` /
- * `--cat-N-mark`), the chart spectrum, and the semantic signals
+ * meaning-bearing token groups: the categorical cycle (`--cat-N-pale` /
+ * `--cat-N-edge`), the chart spectrum, and the semantic signals
  * (`--pass`/`--warn`/`--fail`). It measures whether adjacent categories stay
  * perceptually distinct *under* that condition (OKLab ΔE). Two colors that
  * read as distinct to a normal-sighted viewer but collapse to the same color
@@ -146,7 +146,7 @@ const MONO_FLOOR_BY_GROUP = Object.freeze({ 'semantic signals': 0.11 });
  * the condition induced.
  *
  * Measured rather than asserted: dropping this half to 0.065 as well adds 996 pairs,
- * every one of them with `dn` in [0.065, 0.15) — e.g. ardesia `cat-1-fill^cat-3-fill`
+ * every one of them with `dn` in [0.065, 0.15) — e.g. ardesia `cat-1-pale^cat-3-pale`
  * at dn 0.0780, a pair of pale L≈87 fills a sighted reader already cannot separate by
  * hue. Those are exactly what the `analyzeGroup` docblock below excludes by design and
  * what `tools/contrast-audit.js` covers instead.
@@ -196,7 +196,7 @@ function parseVars(css) {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const vars = {};
   for (const block of (stripped.match(/:root\s*\{[^}]*\}/g) || [])) {
-    for (const d of (block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || [])) {
+    for (const d of (block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || [])) {
       const mm = d.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (mm) vars[mm[1]] = mm[2].trim();
     }
@@ -217,9 +217,9 @@ const asHex = v => {
 // ── Token groups the audit measures ─────────────────────────────────────────
 
 function tokenGroups() {
-  const fills = Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-fill`);
-  const marks = Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-mark`);
-  const chart = Array.from({ length: 8 }, (_, i) => `chart-cat${i + 1}`);
+  const fills = Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-pale`);
+  const marks = Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-edge`);
+  const chart = Array.from({ length: 8 }, (_, i) => `cat-${i + 1}`);
   return [
     { label: 'categorical fills', tokens: fills },
     { label: 'categorical marks', tokens: marks },

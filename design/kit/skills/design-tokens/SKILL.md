@@ -31,12 +31,12 @@ license: Apache-2.0
 
 | Role | Tokens |
 |---|---|
-| Surfaces | `--bg` canvas · `--bg-alt` card, alternate row · `--surface-inverse` dark panel · `--border` hairline |
+| Surfaces | `--bg` canvas · `--bg-alt` card, alternate row · `--bg-inverse` dark panel · `--border` hairline |
 | Ink | `--text-heading` · `--text-body` · `--text-secondary` · `--text-muted` · `--text-label` · `--text-display` (on dark) |
 | Decoration | `--muted-mark` |
 | Accent | `--accent` · `--on-accent` · `--accent-soft` · `--on-accent-soft` · `--accent-soft-body` |
 | Signals | `--pass` · `--fail` · `--warn` · `--pass-bg` · `--fail-bg` · `--warn-bg` |
-| Categories | `--cat-N-fill` · `--cat-N-mark` · `--cat-N-ink` · `--cat-on-fill` · `--cat-on-mark` (see `design-color`) |
+| Categories | `--cat-N-pale` · `--cat-N-edge` · `--cat-N-text` · `--on-cat-pale` · `--on-cat-edge` (see `design-color`) |
 
 Lattice ships four color-vision palettes as variants of one palette: deuteranopia and protanopia
 (red-green), tritanopia (blue-yellow) and achromatopsia (separates series by lightness alone).

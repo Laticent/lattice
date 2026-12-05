@@ -48,15 +48,15 @@ contains:
    the universal semantic palette + diagram overrides).
 3. A `:root` block defining color tokens used by `lattice.css` (surfaces,
    ink, accents, semantic signals).
-4. A `:root` block defining `--scheme-dark-*` tokens used by the `section.dark`
-   variant for cover/divider/closing slides on a dark canvas.
+4. The ramps (`--seq-1..9`, `--div-1..9` with their `--on-` inks, and `--seq-text-1..4`), built by
+   `node tools/curate-chart-solids.js --ramps`, never typed (spec/THEME-1.0.md §4.1).
 5. A `:root` block defining `--syntax-*` tokens for code-block syntax colors.
 6. A `:root` block defining `--c-*` tokens — the categorical palette
    (12-slot paired light/dark cycle, paired ink, structural stroke/line,
    plus optional overrides of the universal semantic palette).
 
 Palettes are token-only. The per-diagram CSS overrides (`section .section-N
-rect { fill: var(--cat-3-fill) }` and the rest) live in `lattice.css`'s
+rect { fill: var(--cat-3-pale) }` and the rest) live in `lattice.css`'s
 **DIAGRAM OVERRIDES** section at the bottom of the file — palette-blind,
 loaded by every render path, applied to the inline SVG via the host page
 cascade. Authoring a new palette is purely a token-declaration job; no
@@ -78,8 +78,8 @@ to spot during palette development.
 |---|---|
 | `--bg` | Slide canvas |
 | `--bg-alt` | Card fill, alternate row, secondary surface |
-| `--surface-inverse` | Dark panel canvas (title, divider, closing) |
-| `--on-inverse-muted` | *Optional.* Chrome ink (header, footer, page number) on the `--surface-inverse` panel. Omit it and the chrome takes the dark-scheme `--text-muted`, which is right wherever the panel is near-black. Name it when your panel is light enough that `--text-muted` falls under 4.5:1 there (indaco's brand-navy panel does). Gated in `test/unit/palette/contrast.test.js`. |
+| `--bg-inverse` | Dark panel canvas (title, divider, closing) |
+| `--on-bg-inverse-muted` | *Optional.* Chrome ink (header, footer, page number) on the `--bg-inverse` panel. Omit it and the chrome takes the dark-scheme `--text-muted`, which is right wherever the panel is near-black. Name it when your panel is light enough that `--text-muted` falls under 4.5:1 there (indaco's brand-navy panel does). Gated in `test/unit/palette/contrast.test.js`. |
 | `--border` | Hairline rule on light surfaces |
 | `--text-display` | Text on dark surfaces |
 | `--text-heading` | Primary text on light surfaces |
@@ -148,24 +148,9 @@ for the authoring contract.
 
 ### Dark variant (slide reskin)
 
-| Token | Role |
-|---|---|
-| `--scheme-dark-bg`, `--scheme-dark-bg-alt`, `--scheme-dark-border` | Surfaces |
-| `--scheme-dark-text-heading`, `--scheme-dark-text-body`, `--scheme-dark-text-display` | Ink |
-| `--scheme-dark-text-secondary` | Dark side of the secondary content tier |
-| `--scheme-dark-text-label`, `--scheme-dark-text-muted` | Label / chrome |
-
-These tokens are inputs to the surface tokens via `light-dark()` — see
-the [Dark mode](#dark-mode) section below. They also remain available
-directly for any layout (e.g. `section.title`) that wants the dark canvas
-regardless of the deck's color-scheme.
-
-## Dark mode
-
-The dark canvas is driven by the native CSS `color-scheme` cascade plus
-`light-dark()` resolution on the surface tokens. No engine plugins, no
-class-list surgery, no per-renderer logic — the same mechanism works in
-marp-cli, the lattice emulator, and the VS Code Marp preview.
+There are no separate dark tokens. Every surface and ink token is a `light-dark()` pair that carries its dark value
+inside it, so a `dark` slide (or a `-dark` theme, which flips `color-scheme`) resolves every pair to its dark side
+(spec/THEME-1.0.md §4.2). The `--scheme-dark-*` inputs that used to feed the pairs left with THEME 1.0.
 
 ### Authoring paths
 
@@ -235,10 +220,10 @@ trajectory).
 **Categorical cycle** (12 paired slots, each a flipping `light-dark()` tier of ONE hue).
 
 > **Which tier carries the category depends on the canvas, and the two SWAP.** On a light ground
-> `--cat-N-mark` is the saturated tier (chroma max ~0.150 at L ~0.45) and `--cat-N-fill` is the
+> `--cat-N-edge` is the saturated tier (chroma max ~0.150 at L ~0.45) and `--cat-N-pale` is the
 > pale wash (~0.056 at L ~0.86). **On a dark ground they trade places** — the fill carries the
 > chroma (~0.243) and the mark becomes the pale tint (~0.053). That is deliberate, for the same
-> reason the `--cat-on-*` inks flip: on a dark ground the pale tier is the one that reads. The
+> reason the `--on-cat-*` inks flip: on a dark ground the pale tier is the one that reads. The
 > consequence for anyone measuring the ramp is that **naming a token measures the wash in one mode
 > and the code in the other** — on `indaco` the fill reads ΔE 0.013 between adjacent slots and the
 > mark reads 0.1549. Derive the tier by chroma, never by name
@@ -255,13 +240,13 @@ collapses regardless of palette (Wong 2011). Past that, reach for a palette carr
 `--cat-N-texture` (`onyx`, `concrete`, the `a11y-*` family) — but note it is an SVG paint server,
 so it reaches diagrams and charts and not a CSS `background`.
 
-- `--cat-1-fill`..`--cat-12-fill` — the leaf/area fill,
+- `--cat-1-pale`..`--cat-12-pale` — the leaf/area fill,
   `light-dark(<pale chromatic>, <jewel tone>)`. The canonical
   categorical surface: timeline periods, kanban columns, mindmap
   levels, journey sections, c4 layers, pie slices, treemap leaves,
   gitgraph label pills. Slot 1 doubles as the primary fill for any
   single-band diagram (flowchart node, sequence actor).
-- `--cat-1-mark`..`--cat-12-mark` — the stroke / border,
+- `--cat-1-edge`..`--cat-12-edge` — the stroke / border,
   `light-dark(<deep edge>, <pale tint>)` — the OPPOSITE tier of the same
   hue. Saturated marks: decision-list deep accents, piechart wedges,
   gitgraph branch dots, sankey nodes, kpi trajectory borders, xy-chart
@@ -272,12 +257,17 @@ fill ↔ jewel fill; deep mark ↔ pale mark). Each slot honors the **layered
 contrast contract** (#1022,
 `engineering/decisions/2026-07-15-categorical-token-contract.md`):
 
-1. **① edge/border** — `--cat-N-mark` vs `--bg` ≥ 3:1 (WCAG 1.4.11 graphical).
-2. **② leaf fill** — `--cat-N-fill` vs `--bg` *intentionally low*; the ① border delineates it.
-3. **③ label ink** — `--cat-on-fill` vs `--cat-N-fill` ≥ 4.5:1 (WCAG AA).
-4. **④ on-canvas ink** — `--cat-N-ink` vs `--bg` **and** `--bg-alt` ≥ 4.5:1 (WCAG AA),
+1. **① edge/border** — `--cat-N-edge` vs `--bg` ≥ 3:1 (WCAG 1.4.11 graphical).
+2. **② leaf fill** — `--cat-N-pale` vs `--bg` *intentionally low*; the ① border delineates it.
+3. **③ label ink** — `--on-cat-pale` vs `--cat-N-pale` ≥ 4.5:1 (WCAG AA).
+4. **④ on-canvas ink** — `--cat-N-text` vs `--bg` **and** `--bg-alt` ≥ 4.5:1 (WCAG AA),
    on all three canvases: light, dark, and the print band.
 5. **anti-collapse** — fill ≠ mark (equal fill/mark was the collapse bug).
+6. **one hue** — a category's pale (`--cat-N-pale`), text (`--cat-N-edge`, `--cat-N-text`) and strong
+   (`--cat-N`, `--chart-catN-ink`) tiers are ONE hue, the hue of its strong solid, within 12° on both
+   faces. A gray tier has no hue to disagree with. `tools/curate-chart-solids.js` re-hues a tier that strays
+   (keeping its lightness and chroma, moving lightness only as far as its contrast needs), and
+   `test/unit/palette/cat-ramps.test.js` gates it.
 
 `checkCatContrast` in `tools/check-ownership.js` gates **four of these** — ① (mark
 vs `--bg`), ③ (ink vs fill), ④ (on-canvas ink vs both slide surfaces), and the
@@ -293,11 +283,11 @@ and re-hue it (the `new:theme` scaffold does this for you).
 
 **Paired ink** (flips with the fill tier):
 
-- `--cat-on-fill` — the label ink on every `--cat-N-fill`. Because the fill
+- `--on-cat-pale` — the label ink on every `--cat-N-pale`. Because the fill
   goes pale→jewel across modes, this **must flip**: `var(--text-heading)`
   (dark ink on the pale light fill, light ink on the jewel dark fill). A
   fixed dark hex fails `checkCatContrast` in dark mode.
-- `--cat-on-mark` — the ink on every `--cat-N-mark`. Also flips:
+- `--on-cat-edge` — the ink on every `--cat-N-edge`. Also flips:
   `light-dark(#FFFFFF, <dark>)` (white on the deep light mark, dark on the
   pale dark mark). Warm-palette themes can use a cream off-white for the
   light-mode value. A palette that pins its categorical tier **mode-invariant**
@@ -307,11 +297,11 @@ and re-hue it (the `new:theme` scaffold does this for you).
 
 **On-canvas ink** (derived, not authored):
 
-- `--cat-N-ink` — the category's hue **as text on the slide**, one per slot.
-  Reach for this — never the raw `--cat-N-mark` — whenever a categorical hue has
+- `--cat-N-text` — the category's hue **as text on the slide**, one per slot.
+  Reach for this — never the raw `--cat-N-edge` — whenever a categorical hue has
   to carry **small text** on `--bg` / `--bg-alt`; the mark carries only the 3:1
   non-text guarantee its stroke role is scoped to. Read it **with its fallback** —
-  `var(--cat-N-ink, var(--cat-N-mark))` — at every consumer. That spelling is the
+  `var(--cat-N-text, var(--cat-N-edge))` — at every consumer. That spelling is the
   contract, not a decoration: `lib/base/base.tokens.css` declares **no** `:root`
   default for this tier. The original reason was an ordering hazard — the emulator's
   export bundle concatenated the theme *before* the base (`lattice.js`,
@@ -345,23 +335,19 @@ url(#latt-<set>-N)` tokens, and every categorical diagram fills with a
 repeating pattern instead of flat color. Undeclared = flat color,
 byte-identical. See `engineering/textures.md`.
 
-**Structural**
-
-- `--diagram-stroke` — universal fill border. Saturated, reads on every
-  `--cat-N-fill` tint including white.
-- `--diagram-line` — edges and arrows. Near-black on light canvas; uses
-  `light-dark()` so it flips on dark canvases (where edges run on the
-  dark surface, not inside a band fill).
-- `--diagram-accent-warm` — secondary warm brand accent (radar's second
-  curve, where a single warm hue against the cool band reads better
-  than a second pale tint).
+**Diagram colors: none.** A theme declares no Mermaid color. The Mermaid
+plugin names the colors it uses as plain aliases of the core roles above
+(`--mermaid-stroke` is `--muted-mark`, `--mermaid-line` is `--text-heading`,
+the containment boxes are a 5% wash of `--text-heading` over what is under them; the full
+table is in `engineering/mermaid.md` §Colors). A theme MAY declare a
+`--mermaid-*` token to tune its diagrams; its `:root` wins over the plugin's.
 
 **Quadrant chart** is now a native chart-family component, not a mermaid
 diagram — it draws from the chart-family's own `--catN-*` spectrum (tunable
-per theme via `--chart-catN`) and no longer uses theme-defined
+per theme via `--cat-N`) and no longer uses theme-defined
 `--c-quadrant-*` slot tokens. See `lib/plugins/chart-family/kinds/quadrant/`.
 
-### Chart-family palette (`--chart-catN`, the status solids)
+### Chart-family palette (`--cat-N`, the status solids)
 
 The chart bucket (pie, quadrant, radar, gantt, kanban, progress,
 state-chart, timeline-list, word-cloud) draws from its **own** two
@@ -381,15 +367,32 @@ character by setting the override hooks at `:root`, each a
 
 | Hook | Overrides |
 |---|---|
-| `--chart-cat1` … `--chart-cat8` | the 8 categorical hues |
-| `--chart-neutral-mark` | the solid for a mark with no category or status (a deferred node, a neutral bar) |
+| `--cat-1` … `--cat-12` | the 12 STRONG category solids: a bar, a line, a box under white `--on-cat` (7:1 light, 4.5:1 dark), 3:1 off the slide. Slots 9–12 were seeded once by `tools/curate-chart-solids.js` and are curated like 1–8 |
+| `--cat-neutral` | the solid for a mark with no category or status (a deferred node, a neutral bar) |
 | `--pass` / `--warn` / `--fail` / `--info` / `--mute` | the 5 status INKS — base tokens every theme curates, not chart-only hooks; `--info` and `--mute` are also their own fills |
 | `--pass-mark` / `--warn-mark` / `--fail-mark` | the light-face status FILLS (the dark face uses the ink); see `base.tokens.css` § STATUS, IN TWO JOBS |
-| `--on-mark` | the ink on a CATEGORY fill and the neutral: white (near-black on an `a11y-*` dark face) |
-| `--pass-on-mark` … `--mute-on-mark`, `--pass-edge-mark` … `--mute-edge-mark`, `--pass-vivid-edge-mark` … `--info-vivid-edge-mark` | THE STATUS TRIPLET: the ink on each status fill and its border. A brand theme sets them: on light its paper and the fill itself, on dark the one ink `--on-mark` and the status ink `--X`; unset, they default to `--on-mark` and the status ink `--X` (engineering/decisions/2026-11-16-status-triplets.md; solve with `node tools/curate-status-triplets.js`) |
+| `--on-cat` | the ink on a CATEGORY fill and the neutral: white (near-black on an `a11y-*` dark face) |
+| `--on-mark` | the ink on a STATUS fill where a theme curates no triplet: the same white as `--on-cat` in every shipped theme |
+| `--on-pass-mark` … `--on-mute-mark`, `--pass-edge` … `--mute-edge`, `--pass-vivid-edge` … `--info-vivid-edge` | THE STATUS TRIPLET: the ink on each status fill and its border. A brand theme sets them: on light its paper and the fill itself, on dark the one ink `--on-mark` and the status ink `--X`; unset, they default to `--on-mark` and the status ink `--X` (engineering/decisions/2026-11-16-status-triplets.md; solve with `node tools/curate-status-triplets.js`) |
 
 The `var()` indirection means a theme always wins, and it need only set the
 slots it wants to flavor.
+
+### The two ramps (`--seq-N`, `--div-N`)
+
+Every base palette declares two nine-step ramps, each step a real color and the ink that reads on it, a "no data"
+fill for each, and four text tiers, so nothing mixes at render time (spec/THEME-1.0.md §4.1; token note §9.12):
+
+| Tokens | What it is |
+|---|---|
+| `--seq-1` … `--seq-9`, `--on-seq-1` … `--on-seq-9` | the sequential ramp, near the page to deep, and the ink solved for each step; the heatmap paints 1, 3, 5, 7, 9 |
+| `--div-1` … `--div-9`, `--on-div-1` … `--on-div-9` | the diverging ramp: 1 the negative end, 9 the positive end, 5 the neutral middle. The ends are two real hues of the palette's own (two categories, else its fail and pass marks), never a gray, at one chroma; mirrored steps stand apart. A palette with no two hues (the grayscale a11y set, the print band) gets the lightness ramp: light below the middle, dark above it |
+| `--seq-empty`, `--div-empty` | each ramp's "no data" fill: a map's land and a heatmap's empty cell. Every step clears its ramp's empty fill by 1.25:1; `--div-empty` clears the page by 1.15:1. A component never signals "no data" by color alone: the map and the heatmap draw a dotted edge on it |
+| `--seq-text-1` … `--seq-text-4` | the ramp's hue as words on the page (a word cloud's weights), 4.5:1 on `--bg` and `--bg-alt` |
+
+One algorithm builds them all (`lib/theme/ramps.js`), and `node tools/curate-chart-solids.js --ramps` commits the hex
+into a marked `RAMPS` block (the print band: `tools/derive-chart-cat-ink.js`). Never hand-edit a step:
+`test/unit/palette/ramps.test.js` holds every property and that the block is what the algorithm builds.
 
 **The per-theme curation rationale — the shared "port categoricals, reuse
 status" recipe, and how each curated theme expresses it on its own
@@ -399,7 +402,7 @@ hue + a curated crimson `fail`) — lives in
 the mechanical contract; the style doc carries the "different yet similar"
 design principles.
 
-**Curate assessment-first.** Score candidate `--chart-cat*` / status-solid
+**Curate assessment-first.** Score candidate `--cat-*` / status-solid
 values *before* committing to them — resolve the full token chain (incl. each
 chart's gradient deep stop) and check, on **both** canvases: text-on-fill WCAG
 (AA on labels), marks vs canvas (≥3:1, WCAG 1.4.11), and adjacent-slot OKLab
@@ -409,38 +412,14 @@ the bar's deep stop. The audit's score is text-contrast only; it does not
 prove categories are distinguishable, so a passing audit score is a starting
 point, not the answer.
 
-### Universal semantic palette (`--diagram-active*`, `--diagram-done*`, `--diagram-critical*`, `--diagram-today`, `--diagram-note`)
+### Gantt and note colors
 
-Status-signaling colors shared across every theme. **Defined in
-`lattice.css` as universal defaults; themes override only if curated
-values differ.**
+Mermaid's gantt states and sequence notes read core roles through the
+plugin's aliases: a task in progress `--warn-mark` edged `--warn`, a
+finished task `--mute-mark` edged `--mute`, a critical task `--fail-mark`
+edged `--fail`, each with `--on-mark` text, the today line `--warn`, a note `--bg-alt`. Mermaid's
+parse-error box draws from `--fail` over `--bg-alt`. No theme declares them.
 
-| Token | Role | Default |
-|---|---|---|
-| `--diagram-active` | Pale peach — in-progress, warn fills | `#F5E6D8` |
-| `--diagram-active-mark` | Warm brown — paired stroke for diagram-active | `#92400E` |
-| `--diagram-done` | Pale slate — done, muted, grid lines | `#E0E4EA` |
-| `--diagram-done-mark` | Saturated slate — paired stroke for diagram-done | `#475569` |
-| `--diagram-critical` | Saturated red — critical / blocked / error | `#C20000` |
-| `--diagram-critical-mark` | Deep red — paired stroke for diagram-critical | `#8B0000` |
-| `--diagram-today` | Saturated yellow — today markers, highlights, note borders | `#F6C700` |
-| `--diagram-note` | Pale yellow — aside / footnote surface | `#FFFBE6` |
-
-Gantt task lifecycle uses warm + cool + alarm + mark. Sequence-diagram
-notes use note + mark. Mermaid's parse-error box resolves to the gated
-**error-chip pair** — `--bg` text on the `--fail` alarm red — NOT
-`--diagram-critical` (decoupled in #1181; the old coupling made the error
-ink track the categorical-mark tier, which failed on the achromatic diagram
-ramps where `--diagram-critical` is a mid-gray). `--diagram-critical` now
-serves only the gantt critical bar + the diagram severity ramp — one color
-that consolidates the legacy diagram *severity* tokens (pre-consolidation those
-were spelled `--diagram-state-critical` AND `--diagram-error-bg`, both saturated
-red; `--diagram-critical` replaces both **names**). The mermaid parse-error box
-is no longer part of that consolidation — it draws from `--fail`, per above.
-
-cuoio is the one shipped theme that overrides the universal palette —
-its leather aesthetic wants a warm pale gold-wash + saddle leather
-pair instead of the indaco-derived peach + brown defaults.
 
 ## Color-vision-deficiency (a11y) palettes
 
@@ -465,14 +444,14 @@ is never the *sole* channel regardless — charts/diagrams pair hue with shape/l
 
 ## The card-on-band rule (scope: kanban only)
 
-> **A `--bg-alt` inner card on a `--cat-N-fill` parent surface.**
+> **A `--bg-alt` inner card on a `--cat-N-pale` parent surface.**
 > Applies only when the inner item physically sits on top of a
 > band-tinted parent surface.
 
 Kanban is the one Mermaid diagram type that has this structure:
 
 - Lane = `<g class="cluster section-N"><rect/></g>` painted with
-  `--cat-N-fill`. A large tinted rectangle.
+  `--cat-N-pale`. A large tinted rectangle.
 - Ticket = `<g class="node">` inside `.items`, painted with `--bg-alt`.
   A small near-white card on top of the lane.
 
@@ -481,21 +460,21 @@ tint (e.g. #DCE9F5) gives the reading "card lifted off the lane."
 
 **Timeline and journey are NOT card-on-band**, even though their syntax
 suggests a parent-child relationship between period/section and
-event/task. The period header is a small `--cat-N-fill` rect at the *top*
+event/task. The period header is a small `--cat-N-pale` rect at the *top*
 of a column; tasks and events stack *below* it on the slide canvas
 (`--bg` white). There is no band underneath each card. `--bg-alt` on
 `--bg` is virtually invisible, so the rule collapses. These diagrams
 follow the **tile-per-element** pattern — events inherit their period's
-`--cat-N-fill` fill via the `.section-N` rule, with `--diagram-stroke` providing
-the card outline against the white canvas.
+`--cat-N-pale` fill via the `.section-N` rule, with `--mermaid-stroke` (the
+theme's `--muted-mark`) providing the card outline against the white canvas.
 
 | Diagram | Structure | Pattern |
 |---|---|---|
-| **kanban** | lane (cat-N-fill rect) → ticket on top | card-on-band ✓ |
-| **timeline** | period header (cat-N-fill) → events stack below on canvas | tile-per-element (each event = its period's cat-N-fill) |
-| **journey** | section header (cat-N-fill) → tasks stack below on canvas | tile-per-element (each task = its section's cat-N-fill) |
-| **treemap / gitgraph / quadrant** | no outer grouping | tile-per-element (each tile = its own cat-N-fill) |
-| **mindmap** | no outer grouping; the root on `--accent` | tile-per-branch (every node and line of a branch = that branch's cat-N-fill) |
+| **kanban** | lane (cat-N-pale rect) → ticket on top | card-on-band ✓ |
+| **timeline** | period header (cat-N-pale) → events stack below on canvas | tile-per-element (each event = its period's cat-N-pale) |
+| **journey** | section header (cat-N-pale) → tasks stack below on canvas | tile-per-element (each task = its section's cat-N-pale) |
+| **treemap / gitgraph / quadrant** | no outer grouping | tile-per-element (each tile = its own cat-N-pale) |
+| **mindmap** | no outer grouping; the root on `--accent` | tile-per-branch (every node and line of a branch = that branch's cat-N-pale) |
 
 Audit and design rationale: `engineering/decisions/2026-05-12-diagram-elevation.md`.
 
@@ -504,23 +483,23 @@ Audit and design rationale: `engineering/decisions/2026-05-12-diagram-elevation.
 The `indaco` palette gives the categorical cycle two **flipping** tiers of
 each hue, plus a small universal semantic palette for status signals:
 
-- **Fill tier.** `--cat-1-fill`..`--cat-12-fill` — `light-dark(<pale chromatic>,
+- **Fill tier.** `--cat-1-pale`..`--cat-12-pale` — `light-dark(<pale chromatic>,
   <jewel tone>)`: the leaf/area behind a category, sequence actor backgrounds, pie
   slices. Pale on the light canvas, a jewel tone on the dark canvas.
-- **Mark tier.** `--cat-1-mark`..`--cat-12-mark` — `light-dark(<deep edge>, <pale
+- **Mark tier.** `--cat-1-edge`..`--cat-12-edge` — `light-dark(<deep edge>, <pale
   tint>)`: the stroke/border, the *opposite* tier of the same hue. Deep on light,
   pale on dark. Decision-list accents, piechart wedges, sankey nodes, gitgraph
   branch dots, xy-chart plot palette, Mermaid's cScale feed.
 
 The tiers **swap** when the canvas flips, so the paired inks flip too:
-`--cat-on-fill` = `var(--text-heading)`, `--cat-on-mark` = `light-dark(#FFFFFF,
+`--on-cat-pale` = `var(--text-heading)`, `--on-cat-edge` = `light-dark(#FFFFFF,
 <dark>)`. A new palette must respect the **three-layer contrast contract** —
-`--cat-N-mark` vs `--bg` ≥ 3:1, `--cat-N-fill` vs `--bg` intentionally low,
-`--cat-on-fill` vs `--cat-N-fill` ≥ 4.5:1, and fill ≠ mark — measured in both modes
+`--cat-N-edge` vs `--bg` ≥ 3:1, `--cat-N-pale` vs `--bg` intentionally low,
+`--on-cat-pale` vs `--cat-N-pale` ≥ 4.5:1, and fill ≠ mark — measured in both modes
 by `checkCatContrast`. Copy a shipped block (indaco / cuoio) and re-hue it rather
 than hand-deriving the tiers.
 
-A **fourth** layer rides on top: `--cat-N-ink`, the hue as small text on the slide.
+A **fourth** layer rides on top: `--cat-N-text`, the hue as small text on the slide.
 It is generated per palette by `tools/derive-cat-ink.js` from that palette's own
 marks — hue and chroma held, lightness solved — and gated against `--bg`, `--bg-alt`
 and the print band. Re-hue a mark, re-run the generator, commit the block. The
@@ -530,13 +509,9 @@ get a block, how it is spliced in) and runs the solve in strict mode.
 
 Colors that ignore the tier split:
 
-- **Strokes** (`--diagram-stroke`): saturated, picked to read on every
-  `--cat-N-fill` tint including white.
-- **Lines** (`--diagram-line`): near-black on light canvas, light on dark.
-- **Universal semantic palette** (`--diagram-active*` / `--diagram-done*` /
-  `--diagram-critical*` / `--diagram-today` / `--diagram-note`): status-signaling colors
-  outside the tier system. Alarm is saturated red, mark is saturated
-  yellow, note is pale yellow — pinned values, not theme-cycle members.
+- **Diagram strokes and lines** (`--mermaid-stroke`, `--mermaid-line`): the
+  Mermaid plugin's aliases of `--muted-mark` and `--text-heading`, so a theme
+  tunes them through those roles.
 
 Every text-bearing token must clear WCAG AA (4.5:1) against the surface
 it appears on, in both light and dark mode. The promised pairs live in
@@ -561,8 +536,8 @@ The current overrides cover:
 - **Mindmap** — reads `cScale*` verbatim with no transformation. The
   deep-tone inputs render too saturated. Override paints each BRANCH one
   category: every node of `section-N`, whatever its shape, fills with
-  `--cat-(N+1)-fill`, and its branch lines take the same fill's hue (darker on
-  a light slide, lighter on a dark one; never `--cat-N-mark`, which is a
+  `--cat-(N+1)-pale`, and its branch lines take the same fill's hue (darker on
+  a light slide, lighter on a dark one; never `--cat-N-edge`, which is a
   different hue). The root node has both `.section-root` and `.section--1`
   classes with conflicting hardcoded fills; both are overridden to `--accent`
   with `--on-accent` ink, so the root never shares the first branch's color.
@@ -588,7 +563,7 @@ The current overrides cover:
   cases. Override targets `.node .label-container` to ensure all shape
   types pick up the pale fill.
 - **Gitgraph** — branch label boxes (`.branchLabelBkg.label0..7`) need
-  pale fills with dark text. The branch dots and lines use `--cat-N-mark`
+  pale fills with dark text. The branch dots and lines use `--cat-N-edge`
   for trace visibility. Arrow paths default to black fill (drawing
   wedges between branches); override forces `fill: none`.
 - **Gantt** — `taskTextOutsideLeft/Right` ignores `taskTextOutsideColor`
@@ -633,7 +608,7 @@ Then, in order of impact:
 
 1. **Brand axis** (`--brand-<hue>-deep`, `-mid`, `<hue>`). Pick three to
    five shades along a single hue; everything else hangs off them.
-   `--surface-inverse`, `--accent`, `--text-label`, and the spectrum gradient
+   `--bg-inverse`, `--accent`, `--text-label`, and the spectrum gradient
    all derive from these.
 2. **Surfaces** (`--bg`, `--bg-alt`, `--border`). Use `light-dark(…)`
    pairs so the dark variant works automatically.
@@ -647,8 +622,7 @@ Then, in order of impact:
    decorative half now has its own token, `--muted-mark`, at the 3:1
    graphical floor — so a rule, hairline or empty mark reads `--muted-mark`
    and anything with glyphs in it reads `--text-muted`. Author both as
-   `light-dark()` pairs (`--text-muted` → `var(--scheme-dark-text-muted)`,
-   `--muted-mark` → `var(--scheme-dark-muted-mark)`) so the dark variant
+   `light-dark()` pairs, each carrying its dark value, so the dark variant
    resolves automatically. `checkMutedTierFloors` gates both floors; run
    `node tools/contrast-audit.js` to verify. It also gates a CEILING on the two
    quiet TEXT tiers — `--text-muted` and `--text-secondary` must each sit at
@@ -658,25 +632,22 @@ Then, in order of impact:
 4. **Accent** (`--accent`, `--accent-soft`, `--on-accent`). Most-seen
    color after ink. Must clear contrast against `--bg` *and* against
    `--accent-soft`.
-5. **Categorical cycle** (`--cat-1-fill` / `--cat-1-mark` through
-   `--cat-12-fill` / `--cat-12-mark`, plus the flipping `--cat-on-fill` /
-   `--cat-on-mark` inks). Copy a shipped three-layer block (indaco / cuoio) and
+5. **Categorical cycle** (`--cat-1-pale` / `--cat-1-edge` through
+   `--cat-12-pale` / `--cat-12-edge`, plus the flipping `--on-cat-pale` /
+   `--on-cat-edge` inks). Copy a shipped three-layer block (indaco / cuoio) and
    re-hue it — the tiers flip with the canvas, so keep the `light-dark()` pairs.
-   The three-layer contrast contract (mark-vs-`--bg` ≥ 3:1, `--cat-on-fill`-vs-fill
+   The three-layer contrast contract (mark-vs-`--bg` ≥ 3:1, `--on-cat-pale`-vs-fill
    ≥ 4.5:1, fill ≠ mark) is enforced in both modes by `checkCatContrast`.
-6. **Structural tokens** (`--diagram-stroke`, `--diagram-line`, `--diagram-accent-warm`).
-   Borders, edge lines, and the secondary warm accent.
-7. **Universal semantic overrides** (optional — only if your theme has
-   curated alternatives to lattice.css defaults for `--diagram-active*`,
-   `--diagram-done*`, `--diagram-critical*`, `--diagram-today`, `--diagram-note`). cuoio is the
-   one shipped theme that overrides; most new palettes inherit.
-8. **Dark-variant tokens** (`--scheme-dark-bg`, `--scheme-dark-text-*`, etc).
-   Consumed by every `light-dark()` pair above and by `section.dark`.
-9. **Semantic signals** (`--pass`, `--fail`, `--warn`). Usually the same
+6. **Diagram colors**: nothing to declare. Mermaid aliases the core roles
+   (`engineering/mermaid.md` §Colors); override a `--mermaid-*` token only to
+   tune your diagrams.
+7. **Ramps** (`--seq-N`, `--div-N`, `--seq-text-N`): run
+   `node tools/curate-chart-solids.js --ramps`; never type them.
+8. **Semantic signals** (`--pass`, `--fail`, `--warn`). Usually the same
    green/red/amber across palettes; override if your brand specifies.
 
 You don't write per-diagram CSS overrides. They live in `lattice.css`'s
-DIAGRAM OVERRIDES section and reference tokens by `var(--c-*)`, so your
+DIAGRAM OVERRIDES section and read your core roles through the plugin's `--mermaid-*` aliases, so your
 new color values flow through unchanged.
 
 When the values look right:
@@ -727,7 +698,7 @@ Two checks worth running:
   the containment tier.
 - **The seam gate** (`npm run check:seam`, `tools/check-seam.js`) checks the
   other side: every text ink a component writes must be a pair the contract
-  promises *as text*. A pair promised only as a graphic (a `--cat-N-mark` at
+  promises *as text*. A pair promised only as a graphic (a `--cat-N-edge` at
   3:1) fails when it inks text. A rule whose ground the CSS cannot show is a
   rendered cell, never a pass. `test/unit/palette/seam.test.js` runs it as a
   ratchet over `seam.baseline.json`. So a component that needs a new pair
@@ -744,7 +715,7 @@ surface; don't lower the bar.
 **Mermaid render**: re-render the diagram gallery and visually inspect
 each slide. The likely failure modes are:
 
-1. `--cat-N-mark` slot too saturated → mindmap text becomes unreadable.
+1. `--cat-N-edge` slot too saturated → mindmap text becomes unreadable.
 2. Strokes too pale → flowchart/sequence/class boxes don't read against
    the canvas.
 3. A `--c-*` token your palette didn't define — `lattice.css`'s DIAGRAM

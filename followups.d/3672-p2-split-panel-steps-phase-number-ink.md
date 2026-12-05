@@ -13,7 +13,7 @@ source: https://github.com/Laticent/lattice/pull/3672
 
 why now   — `section.split-panel.steps .panel-eyebrow` (lib/components/statement/split-panel/split-panel.styles.css:203)
             paints the author's phase number (`02`, lib/core/split-panels.js:222) at `--fs-hero` in
-            `var(--border)`, a rung the contract never promises as text, and in `--on-dark-ghost` where a
+            `var(--border)`, a rung the contract never promises as text, and in `--on-bg-inverse-ghost` where a
             coda redefines `--border`. It is the only place the phase number appears and carries no
             `aria-hidden`, so WCAG 1.4.3's decoration exemption does not cover it. PR B first declared it
             decorative; the checker refuted that, and it stays frozen in seam.baseline.json (2 rows).

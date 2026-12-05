@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/cat-ink.js — the shared `--cat-N-ink` solve.
+ * Unit: lib/theme/cat-ink.js — the shared `--cat-N-text` solve.
  *
  * The recipe used to live inside `tools/derive-cat-ink.js` with one caller. #1457
  * gave it a second — `lib/theme/derive.js`, which runs in a browser — and the two
@@ -53,7 +53,7 @@ describe('cat-ink', () => {
     test('strict THROWS on a straddling canvas pair, naming the theme and the slot', () => {
       assert.throws(
         () => solveInkArm({ marks: HUES, ...STRADDLE, strict: true, label: 'probe', arm: 'light' }),
-        /probe: no legible --cat-1-ink exists on the light canvas/,
+        /probe: no legible --cat-1-text exists on the light canvas/,
       );
     });
 
