@@ -63,7 +63,8 @@ const STAGES = {
 };
 const PARSE_NAMES = new Set(STAGES.parse);
 const CATEGORIES = ['devtools.timeline', 'blink', 'disabled-by-default-devtools.timeline'];
-if (TOP) CATEGORIES.push('disabled-by-default-blink.debug');
+// Selector stats ('disabled-by-default-blink.debug') slow every match, so only an extra, untimed run records them.
+const SELECTOR_STATS = 'disabled-by-default-blink.debug';
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -114,8 +115,9 @@ async function timeOnce(browser, file, selectors) {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   }
-  await browser.startTracing(page, { categories: CATEGORIES });
-  await page.goto(`file://${file}`, { waitUntil: 'load' });
+  await browser.startTracing(page, { categories: selectors ? [...CATEGORIES, SELECTOR_STATS] : CATEGORIES });
+  // Selector stats make Chrome time every selector match: the 120-slide gallery takes minutes, not seconds.
+  await page.goto(`file://${file}`, { waitUntil: 'load', timeout: selectors ? 600_000 : 60_000 });
   const ready = await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -138,7 +140,8 @@ try {
     const file = exportHtml(deck, tmp);
     await timeOnce(browser, file, null); // warm-up: disk cache, font decode, JIT
     const runs = [];
-    for (let i = 0; i < RUNS; i++) runs.push(await timeOnce(browser, file, i === 0 ? selectors : null));
+    for (let i = 0; i < RUNS; i++) runs.push(await timeOnce(browser, file, null));
+    if (selectors) await timeOnce(browser, file, selectors); // its timings are inflated; only the selector stats count
     const med = Object.fromEntries(Object.keys(runs[0]).map((k) => [k, median(runs.map((r) => r[k]))]));
     report.decks[deck] = { median: med, runs };
   }
@@ -158,7 +161,7 @@ if (selectors) {
   report.selectors = top.map(([selector, s]) => ({ selector, ...s }));
   if (top.length === 0) console.log('\nno selector stats in the trace (this Chromium does not emit them)');
   else {
-    console.log(`\nmost expensive selectors (first timed load of each deck, summed; elapsed µs · attempts · matches)`);
+    console.log(`\nmost expensive selectors (one extra untimed load of each deck, summed; elapsed µs · attempts · matches)`);
     for (const [sel, s] of top) console.log(`${String(Math.round(s.elapsed)).padStart(8)} ${String(s.attempts).padStart(9)} ${String(s.matches).padStart(7)}  ${sel.slice(0, 120)}`);
   }
 }
