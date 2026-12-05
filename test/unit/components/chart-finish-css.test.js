@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { build, F, KANBAN_CODE_CAP, STATUS_MARKS, KEY_FOLLOWS, TONE, TONE_D } = require('../../../tools/build-chart-finish-css');
+const { build, F, STEP_TABLE, DIV_STEP_TABLE, RAMP_TEXT_INK, KANBAN_CODE_CAP, STATUS_MARKS, KEY_FOLLOWS, TONE, TONE_D } = require('../../../tools/build-chart-finish-css');
 const { loadAll } = require('../../../lib/components');
 
 const OUT = path.join(__dirname, '../../../lib/plugins/chart-family/chart-family.styles.generated.css');
@@ -135,7 +135,7 @@ describe('chart-family.styles.generated.css', () => {
     assert.ok(rules.length >= 1, 'a critical band fill');
     for (const body of rules) {
       if (!/--risk-critical-shade-keep, 82%\)/.test(body)) continue;
-      assert.match(body, /light-dark\(color-mix\(in oklab, var\(--fail-vivid-mark\) var\(--risk-critical-shade-keep, 82%\), var\(--status-shade-mark\)\), color-mix\(in oklab, var\(--fail-vivid-mark\) var\(--risk-critical-keep, 82%\), var\(--bg\)\)\)/);
+      assert.match(body, /light-dark\(color-mix\(in oklab, var\(--fail-mark-vivid\) var\(--risk-critical-shade-keep, 82%\), var\(--status-shade-mark\)\), color-mix\(in oklab, var\(--fail-mark-vivid\) var\(--risk-critical-keep, 82%\), var\(--bg\)\)\)/);
     }
   });
 
@@ -285,7 +285,7 @@ describe('chart-family.styles.generated.css', () => {
     assert.equal(t['--finish-base'], 'var(--bg)', 'unguarded, the light base is the canvas');
     assert.equal(t['--finish-base-d'], 'var(--bg)');
     assert.match(css, /@supports \(color: color\(from light-dark\(red, red\)[^{]*\{\nsection\.chart-finish-tone,\nfigure\.chart-finish-tone,\n:is\(section, figure\)\.chart-finish-tone \.chart-frame \{\n {2}--finish-base: oklab\(from var\(--finish-one\) /);
-    assert.doesNotMatch(css, /--cat-1-fill/, 'the tone base comes from the tone hue, never the palette slot fill');
+    assert.doesNotMatch(css, /--cat-1-pale/, 'the tone base comes from the tone hue, never the palette slot fill');
   });
 
   test('tone gives journey personas eight distinct, spaced ladder steps', () => {
@@ -325,10 +325,112 @@ describe('chart-family.styles.generated.css', () => {
     for (const b of picked) assert.match(b, /heatmap-value|hub-spoke-icon|lat-pill|finish-mark-text|risk-key-number/, b.slice(0, 160));
   });
 
-  test('a ramp mixes toward its own member base, never through a var() fallback chain', () => {
+  /** Every rule that paints a ramp mark (`data-encodes="ramp"` or a heatmap value), and what it paints that is not a theme step. */
+  const rampColorFailures = (rs) => rs
+    .filter((r) => /data-encodes="ramp"|\.heatmap-value\[data-ramp=/.test(r.sel))
+    .flatMap((r) => [...r.body.matchAll(/^\s*(fill|background):\s*([^;]+?)(?:\s*!important)?;$/gm)]
+      .filter((m) => !/^var\(--(?:on-)?(?:seq|div)-\d\)$/.test(m[2]))
+      .map((m) => `${r.sel.slice(0, 80)} ${m[1]}: ${m[2]}`));
+
+  test('a finished ramp paints only theme steps: --seq-N or --div-N under its own ink, never a mixed color (THEME 1.0 §4.1)', () => {
     assert.doesNotMatch(css, /var\(--[a-z-]+,\s*var\(/, 'a token-to-token fallback chain');
-    assert.match(css, /\.heatmap-cell[^{]*\{[^}]*var\(--heatmap-base\)/);
-    assert.match(css, /\.map-region--on[^{]*\{[^}]*var\(--map-base\)/);
+    assert.deepEqual(rampColorFailures(rules), []);
+    assert.doesNotMatch(css, /--(?:mix|heatmap-step\d|chart-ramp-hue|finish-ramp-[a-z-]+)\b/, 'no ramp band, no mix percentage');
+  });
+
+  test('failing arm: a ramp rule that mixes its own color is caught', () => {
+    const bad = [{ sel: 'section.chart-finish-etch :where(.map-region--on[data-encodes="ramp"][data-ramp="3"])', body: '  fill: color-mix(in oklab, var(--cat-1) 40%, var(--bg)) !important;' }];
+    assert.equal(rampColorFailures(bad).length, 1);
+  });
+
+  // Each finish's STEP TABLE (THEME 1.0 §4.1): step N paints step M. Etch is the quiet lower half, tone a lifted floor and
+  // a held top, pigment the full ramp. A map's nine classes may share a step under a finish (by design); a heatmap's five
+  // stops (steps 1, 3, 5, 7, 9) never do.
+  const tableFailures = (table) => {
+    const bad = [];
+    if (table.length !== 9) bad.push(`${table.length} entries`);
+    table.forEach((m, i) => { if (m < 1 || m > 9 || (i && m < table[i - 1])) bad.push(`step ${i + 1} → ${m} runs backward or leaves 1..9`); });
+    const stops = [1, 3, 5, 7, 9].map((n) => table[n - 1]);
+    if (new Set(stops).size !== 5) bad.push(`the heatmap's stops merge: ${stops.join(',')}`);
+    return bad;
+  };
+
+  test('each finish maps a step to a step: ordered, inside 1..9, never merging a heatmap stop', () => {
+    assert.deepEqual(STEP_TABLE.pigment, [1, 2, 3, 4, 5, 6, 7, 8, 9], 'pigment is the full ramp');
+    for (const f of FINISHES) assert.deepEqual(tableFailures(STEP_TABLE[f]), [], f);
+    assert.ok(Math.max(...STEP_TABLE.etch) < Math.max(...STEP_TABLE.tone), 'etch stays quieter than tone');
+    assert.ok(STEP_TABLE.tone[0] > 1, 'tone lifts the floor');
+  });
+
+  test('failing arm: a table that merges two heatmap stops, or runs backward, is caught', () => {
+    assert.ok(tableFailures([1, 1, 1, 2, 2, 3, 3, 4, 4]).length > 0);
+    assert.ok(tableFailures([1, 2, 3, 2, 5, 6, 7, 8, 9]).length > 0);
+  });
+
+  // The DIVERGING table (tools/build-chart-finish-css.js `divTable`): each half of `--div-N` is the sequential table
+  // read from the middle out, so a finish trades depth and never the sign. Step 5 stays 5; a step below 5 stays below
+  // it and one above stays above; the two halves mirror (N → M means 10 − N → 10 − M); each half runs outward.
+  const divTableFailures = (table) => {
+    const bad = [];
+    if (table.length !== 9) bad.push(`${table.length} entries`);
+    if (table[4] !== 5) bad.push(`the middle moves to ${table[4]}`);
+    table.forEach((m, i) => {
+      const n = i + 1;
+      if (n < 5 && !(m >= 1 && m < 5)) bad.push(`step ${n} → ${m} leaves the negative half`);
+      if (n > 5 && !(m > 5 && m <= 9)) bad.push(`step ${n} → ${m} leaves the positive half`);
+      if (table[9 - n] !== 10 - m) bad.push(`step ${n} → ${m} does not mirror step ${10 - n} → ${table[9 - n]}`);
+      if (i && m < table[i - 1]) bad.push(`step ${n} → ${m} runs backward`);
+    });
+    return bad;
+  };
+
+  test('each finish maps a diverging step to a step on the same side, mirrored, the middle held', () => {
+    assert.deepEqual(DIV_STEP_TABLE.pigment, [1, 2, 3, 4, 5, 6, 7, 8, 9], 'pigment is the full ramp');
+    for (const f of FINISHES) assert.deepEqual(divTableFailures(DIV_STEP_TABLE[f]), [], f);
+    assert.deepEqual(DIV_STEP_TABLE.etch, [3, 3, 4, 4, 5, 6, 6, 7, 7], 'etch: the quiet half nearer the middle');
+    assert.deepEqual(DIV_STEP_TABLE.tone, [2, 2, 3, 4, 5, 6, 7, 8, 8], 'tone: a held end');
+  });
+
+  test('failing arm: a diverging table that colors the middle, crosses it, or is lopsided is caught', () => {
+    assert.ok(divTableFailures([2, 3, 3, 4, 6, 6, 7, 7, 8]).length > 0, 'the middle moves');
+    assert.ok(divTableFailures([3, 3, 4, 5, 5, 6, 6, 7, 7]).length > 0, 'step 4 reaches the middle');
+    assert.ok(divTableFailures([1, 2, 3, 4, 5, 6, 6, 7, 7]).length > 0, 'the halves do not mirror');
+  });
+
+  test('the generated diverging rules are exactly the diverging tables, with each moved step\'s own ink', () => {
+    for (const f of FINISHES) {
+      DIV_STEP_TABLE[f].forEach((to, i) => {
+        const n = i + 1;
+        const at = (cls) => serving(f).find((r) => r.sel.includes(cls) && r.sel.includes(`[data-paint="fill"][data-div="${n}"]`));
+        const ink = serving(f).find((r) => r.sel.includes(`.heatmap-value[data-div="${n}"]`));
+        const marks = { heatmap: at('.heatmap-cell)'), map: at('.map-region--div'), bar: at('.bar-mark--div') };
+        if (to === n) {
+          assert.ok(!ink && Object.values(marks).every((m) => !m), `${f}: step ${n} maps to itself, so nothing is emitted`);
+        } else {
+          for (const [name, r] of Object.entries(marks)) assert.match(r?.body || '', new RegExp(`fill: var\\(--div-${to}\\) !important`), `${f}: ${name} step ${n} → ${to}`);
+          assert.match(ink?.body || '', new RegExp(`fill: var\\(--on-div-${to}\\) !important`), `${f}: its value takes --on-div-${to}`);
+        }
+      });
+    }
+  });
+
+  test('the generated rules are exactly the step tables, with each moved step\'s own ink', () => {
+    for (const f of FINISHES) {
+      STEP_TABLE[f].forEach((to, i) => {
+        const n = i + 1;
+        const cell = serving(f).find((r) => r.sel.includes(`.heatmap-cell)[data-encodes="ramp"][data-paint="fill"][data-ramp="${n}"]`));
+        const ink = serving(f).find((r) => r.sel.includes(`.heatmap-value[data-ramp="${n}"]`));
+        const region = serving(f).find((r) => r.sel.includes('.map-region--on') && r.sel.includes(`[data-paint="fill"][data-ramp="${n}"]`));
+        if (to === n) {
+          assert.ok(!cell && !ink && !region, `${f}: step ${n} maps to itself, so nothing is emitted`);
+        } else {
+          assert.match(cell?.body || '', new RegExp(`fill: var\\(--seq-${to}\\) !important`), `${f}: heatmap step ${n} → ${to}`);
+          assert.match(ink?.body || '', new RegExp(`fill: var\\(--on-seq-${to}\\) !important`), `${f}: its value takes --on-seq-${to}`);
+          assert.match(region?.body || '', new RegExp(`fill: var\\(--seq-${to}\\) !important`), `${f}: map class ${n} → ${to}`);
+        }
+      });
+    }
+    assert.deepEqual(RAMP_TEXT_INK, { 'heatmap-cell': '.heatmap-value' });
   });
 
   test('the status table agrees with the manifests on which marks carry text', () => {
@@ -365,10 +467,12 @@ describe('chart-family.styles.generated.css', () => {
 
   test('every finish reaches every encoding it names', () => {
     for (const f of ['pigment', 'etch', 'tone']) {
-      for (const enc of ['hue', 'ramp', 'layered']) {
+      // Pigment's ramp table is the identity (the full ramp IS its look), so it emits no ramp rule.
+      for (const enc of f === 'pigment' ? ['hue', 'layered'] : ['hue', 'ramp', 'layered']) {
         assert.ok(serving(f).some((r) => r.sel.includes(`data-encodes="${enc}"`)), `${f} × ${enc}`);
       }
     }
+    assert.ok(!serving('pigment').some((r) => r.sel.includes('data-encodes="ramp"')), 'pigment leaves a ramp on its own steps');
   });
 
   // Inversion finding: a tone re-point of the family slot table reached line's stroke-painted
@@ -377,16 +481,6 @@ describe('chart-family.styles.generated.css', () => {
     assert.doesNotMatch(css, /--mark-(hue|body|ink)\s*:/);
   });
 
-  test('a ramp has no fallback magnitude — a missing --mix fails visibly, never as a flat 50%', () => {
-    assert.doesNotMatch(css, /var\(--mix,/);
-  });
-
-  test('the heatmap value steps are the heatmap\'s own --mix defaults', () => {
-    const member = fs.readFileSync(path.join(__dirname, '../../../lib/plugins/chart-family/kinds/heatmap/heatmap.styles.css'), 'utf8');
-    const own = [...member.matchAll(/--heatmap-step(\d),\s*([\d.]+%)\)/g)].map((m) => [m[1], m[2]]);
-    assert.equal(own.length, 5);
-    for (const [step, pct] of own) assert.ok(css.includes(`var(--heatmap-step${step}, ${pct})`), `step ${step} is ${pct} in heatmap.styles.css`);
-  });
 
   // TEXT WAITS. No fixed ink clears every theme once a finish moves the ground under the text:
   // measured in WebKit with relative color removed, --text-body read 3.54:1 on concrete's status
@@ -398,9 +492,8 @@ describe('chart-family.styles.generated.css', () => {
     // The guard tests the ink's own expression, channel math included, so an engine that parsed
     // relative color but not a clamp on a channel cannot pass it and then drop the ink.
     for (const b of blocks) assert.ok(b.startsWith('@supports (color: color(from light-dark(red, red) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1))'), b.slice(0, 100));
-    // Guarded rules share one guard per run (`mergeGuardRuns`), so count the rules, not the blocks.
-    const stepRules = blocks.join('\n').match(/^section:is\(\.chart-finish-etch, \.chart-finish-tone\) :where\(\.heatmap-value\[data-ramp="\d"\]\)/gm) || [];
-    assert.equal(stepRules.length, 5, 'one per step, shared by etch and tone; pigment is the member\'s own span and emits none');
+    // A heatmap's value takes its step's curated ink (`--on-seq-M`), so nothing about a ramp waits on relative color.
+    assert.doesNotMatch(blocks.join('\n'), /heatmap-(?:value|cell)/, 'a ramp step needs no guard');
     const outside = css.replace(/@supports[\s\S]*?\n\}\n\}/g, '');
     assert.doesNotMatch(outside, /(?:oklch|color)\(from/, 'every relative color is behind the guard');
     // Read each selector with its `:not(...)` exclusions removed: the plain rule NAMES the
@@ -408,7 +501,7 @@ describe('chart-family.styles.generated.css', () => {
     // the heatmap cells and the SVG-fill text marks could not catch either one moving.
     const reached = outside.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '');
     for (const cls of [
-      '.heatmap-value', '.heatmap-cell', '.fc-shape', '.fc-node', '.radar-sector', '.quadrant-bubble', '.cell-filled',
+      '.fc-shape', '.fc-node', '.radar-sector', '.quadrant-bubble', '.cell-filled',
       '.gantt-bar[data-s]', '.chart-status[data-s]', '.state-node-shape[data-s]', '.gantt-legend-swatch[data-s]',
       '.roadmap', '.quadrant-tint', '.kanban-column', '.fc-group', '--cell-ink',
     ]) {
@@ -539,7 +632,7 @@ describe('chart-family.styles.generated.css', () => {
     assert.ok(!pigment.some((r) => /heatmap-cell/.test(r.sel)), 'no pigment rule for a heatmap cell');
     assert.ok(!pigment.some((r) => /heatmap-value/.test(r.sel)), 'no pigment rule for a heatmap value');
     for (const f of ['etch', 'tone']) {
-      assert.ok(serving(f).some((r) => /\.heatmap-value\[data-ramp="1"\]/.test(r.sel)), `${f} still moves the values`);
+      assert.ok(serving(f).some((r) => /\.heatmap-value\[data-ramp="\d"\]/.test(r.sel)), `${f} still moves the values`);
       assert.ok(serving(f).some((r) => /\.heatmap-cell/.test(r.sel)), `${f} still moves the cells`);
     }
   });
@@ -703,7 +796,7 @@ describe('chart-family.styles.generated.css', () => {
   // A roadmap's phase color (column, lane, horizon card) is a container color that its pill,
   // stripe and card rule all read. Under tone it joins the one hue, scoped to the roadmap so no
   // other table on the slide moves, and the pill picks its ink from its new ground: its shipped
-  // `--cat-on-mark` read 1.54:1 on the one hue on the a11y themes' dark faces.
+  // `--on-cat-edge` read 1.54:1 on the one hue on the a11y themes' dark faces.
   test('a roadmap phase is re-pointed under tone, and its pill picks its own ink', () => {
     const head = 'section.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card))';
     const at = css.indexOf(head);

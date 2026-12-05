@@ -112,7 +112,7 @@ section.team-profile .person-photo {
  *   - Beside real photographs it STANDS IN for one that has not arrived, so it
  *     must be quiet. Measured on a dark canvas, the categorical treatment below
  *     turned four photo-less people into saturated discs shouting next to eight
- *     soft portraits — `--cat-N-fill` is a pale tint on a light ground but a
+ *     soft portraits — `--cat-N-pale` is a pale tint on a light ground but a
  *     vivid color on a dark one, which is right for a chart wedge and wrong for a
  *     missing face. The default is therefore neutral: the card's own surface, the
  *     same hairline ring a photo gets, secondary ink.
@@ -120,7 +120,7 @@ section.team-profile .person-photo {
  *   - When NOBODY has a photo — the QBR roll-call, where one side of the room is
  *     never photographed — the monograms ARE the roster, and a column of six
  *     identical gray discs is not a design. There they carry the categorical
- *     identity: `--cat-N-fill` with `--cat-N-ink`, the three-layer contrast
+ *     identity: `--cat-N-pale` with `--cat-N-text`, the three-layer contrast
  *     contract's own pair, so the ink is AA on the fill in both color modes
  *     without a per-mode override.
  *
@@ -150,40 +150,40 @@ section.team-profile .person-initials {
  * uses. That is the only pairing the theme actually guarantees, and getting here
  * took two measured wrong turns worth recording, because both looked right:
  *
- *   `--cat-N-fill` + `--cat-N-ink`. Looks like a matched pair and is not. The theme
+ *   `--cat-N-pale` + `--cat-N-text`. Looks like a matched pair and is not. The theme
  *   documents the fill as a band tint "NOT suitable as foreground/stroke", and the
  *   ink is solved against `--bg` / `--bg-alt` — the SLIDE surface — never against
  *   the fill. The cycles are hued independently too, so at one index they need not
- *   be the same color: light `--cat-2-fill` is khaki while `--cat-2-ink` is crimson.
+ *   be the same color: light `--cat-2-pale` is khaki while `--cat-2-text` is crimson.
  *   Measured on the rendered slide, four of eight light slots fell under AA, two at
  *   3.05:1 — maroon initials on a khaki disc, reading as a bug, not a palette.
  *
- *   Then `color-mix(… var(--cat-N-ink) 14%, var(--bg))`, reasoning that a ground
+ *   Then `color-mix(… var(--cat-N-text) 14%, var(--bg))`, reasoning that a ground
  *   mixed out of the canvas keeps the ink's guarantee. It does the opposite: mixing
  *   the ink INTO the ground moves the ground toward the ink. Re-measured, 2.52:1 —
  *   worse than the defect it replaced.
  *
- * `--cat-N-ink` on `--bg-alt` is AA by construction: `--bg-alt` is one of the two
+ * `--cat-N-text` on `--bg-alt` is AA by construction: `--bg-alt` is one of the two
  * surfaces the ink generator solves against, and `checkCatContrast` gates it. The
- * ring takes `--cat-N-mark`, the 3:1 graphical token, which is what a border wants.
+ * ring takes `--cat-N-edge`, the 3:1 graphical token, which is what a border wants.
  * So the disc stays quiet, the person still has a color, and the contrast is the
  * theme's to keep rather than this file's to assert. */
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 1) .person-figure--monogram { border-color: var(--cat-1-mark); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 1) .person-initials { color: var(--cat-1-ink, var(--cat-1-mark)); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 2) .person-figure--monogram { border-color: var(--cat-2-mark); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 2) .person-initials { color: var(--cat-2-ink, var(--cat-2-mark)); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 3) .person-figure--monogram { border-color: var(--cat-3-mark); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 3) .person-initials { color: var(--cat-3-ink, var(--cat-3-mark)); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 4) .person-figure--monogram { border-color: var(--cat-4-mark); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 4) .person-initials { color: var(--cat-4-ink, var(--cat-4-mark)); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 5) .person-figure--monogram { border-color: var(--cat-5-mark); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 5) .person-initials { color: var(--cat-5-ink, var(--cat-5-mark)); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 6) .person-figure--monogram { border-color: var(--cat-6-mark); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 6) .person-initials { color: var(--cat-6-ink, var(--cat-6-mark)); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 7) .person-figure--monogram { border-color: var(--cat-7-mark); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 7) .person-initials { color: var(--cat-7-ink, var(--cat-7-mark)); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n) .person-figure--monogram { border-color: var(--cat-8-mark); }
-section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n) .person-initials { color: var(--cat-8-ink, var(--cat-8-mark)); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 1) .person-figure--monogram { border-color: var(--cat-1-edge); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 1) .person-initials { color: var(--cat-1-text, var(--cat-1-edge)); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 2) .person-figure--monogram { border-color: var(--cat-2-edge); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 2) .person-initials { color: var(--cat-2-text, var(--cat-2-edge)); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 3) .person-figure--monogram { border-color: var(--cat-3-edge); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 3) .person-initials { color: var(--cat-3-text, var(--cat-3-edge)); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 4) .person-figure--monogram { border-color: var(--cat-4-edge); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 4) .person-initials { color: var(--cat-4-text, var(--cat-4-edge)); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 5) .person-figure--monogram { border-color: var(--cat-5-edge); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 5) .person-initials { color: var(--cat-5-text, var(--cat-5-edge)); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 6) .person-figure--monogram { border-color: var(--cat-6-edge); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 6) .person-initials { color: var(--cat-6-text, var(--cat-6-edge)); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 7) .person-figure--monogram { border-color: var(--cat-7-edge); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 7) .person-initials { color: var(--cat-7-text, var(--cat-7-edge)); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n) .person-figure--monogram { border-color: var(--cat-8-edge); }
+section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n) .person-initials { color: var(--cat-8-text, var(--cat-8-edge)); }
 
 
 /* `sides` offsets its SECOND roster's cycle. Both lists restart at `nth-child(1)`,
@@ -191,22 +191,22 @@ section.team-profile ul.team-roster:not(:has(.person-photo, .person-figure--avat
  * that row 1 faces row 1, row 2 faces row 2. Nothing in the data says that; a QBR
  * roll-call is two teams, not a set of counterparts. Shifting the right-hand list
  * by three breaks the mirror while keeping every person a stable color. */
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 1) .person-figure--monogram { border-color: var(--cat-4-mark); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 1) .person-initials { color: var(--cat-4-ink, var(--cat-4-mark)); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 2) .person-figure--monogram { border-color: var(--cat-5-mark); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 2) .person-initials { color: var(--cat-5-ink, var(--cat-5-mark)); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 3) .person-figure--monogram { border-color: var(--cat-6-mark); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 3) .person-initials { color: var(--cat-6-ink, var(--cat-6-mark)); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 4) .person-figure--monogram { border-color: var(--cat-7-mark); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 4) .person-initials { color: var(--cat-7-ink, var(--cat-7-mark)); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 5) .person-figure--monogram { border-color: var(--cat-8-mark); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 5) .person-initials { color: var(--cat-8-ink, var(--cat-8-mark)); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 6) .person-figure--monogram { border-color: var(--cat-1-mark); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 6) .person-initials { color: var(--cat-1-ink, var(--cat-1-mark)); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 7) .person-figure--monogram { border-color: var(--cat-2-mark); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 7) .person-initials { color: var(--cat-2-ink, var(--cat-2-mark)); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n) .person-figure--monogram { border-color: var(--cat-3-mark); }
-section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n) .person-initials { color: var(--cat-3-ink, var(--cat-3-mark)); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 1) .person-figure--monogram { border-color: var(--cat-4-edge); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 1) .person-initials { color: var(--cat-4-text, var(--cat-4-edge)); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 2) .person-figure--monogram { border-color: var(--cat-5-edge); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 2) .person-initials { color: var(--cat-5-text, var(--cat-5-edge)); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 3) .person-figure--monogram { border-color: var(--cat-6-edge); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 3) .person-initials { color: var(--cat-6-text, var(--cat-6-edge)); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 4) .person-figure--monogram { border-color: var(--cat-7-edge); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 4) .person-initials { color: var(--cat-7-text, var(--cat-7-edge)); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 5) .person-figure--monogram { border-color: var(--cat-8-edge); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 5) .person-initials { color: var(--cat-8-text, var(--cat-8-edge)); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 6) .person-figure--monogram { border-color: var(--cat-1-edge); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 6) .person-initials { color: var(--cat-1-text, var(--cat-1-edge)); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 7) .person-figure--monogram { border-color: var(--cat-2-edge); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n + 7) .person-initials { color: var(--cat-2-text, var(--cat-2-edge)); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n) .person-figure--monogram { border-color: var(--cat-3-edge); }
+section.team-profile.sides > .cell-stage > ul.team-roster:nth-of-type(2):not(:has(.person-photo, .person-figure--avatar)) > li.person:nth-child(8n) .person-initials { color: var(--cat-3-text, var(--cat-3-edge)); }
 
 /* ── The words.
  * A column by default, centered under the portrait. The three lines are a

@@ -46,7 +46,7 @@ pick list** — the other two are bigger and answer later questions.
 
 - **`dist/docs/components.pick.md`** — **the one to read when choosing.** One line
   per component: axes, **search tags**, **`capacity`**, its escalation target, and a
-  one-line purpose. The whole 61-component catalog is ~3.8k tokens, so you can hold all
+  one-line purpose. The whole 80-component catalog is ~6k tokens, so you can hold all
   of it, and one line per component means `grep -i comparison` returns rows rather
   than a walk through a 95k-token JSON document.
 - **`dist/docs/components.json`** — the full machine record: slots, authoring

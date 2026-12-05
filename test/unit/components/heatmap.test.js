@@ -29,7 +29,7 @@ const textsOf = (svg, sel) => [...parse(svg).querySelectorAll(sel)].map((n) => n
 
 const {
   parseHeatmapTable, readCell, buildHeatmap, deriveBands, liftLabelSet, cellMarks, transformSection,
-  MAX_COLS, MAX_ROWS, MIX_FLOOR, MIX_TOP, RAMP_STEPS, stepFor, rampBreaks,
+  MAX_COLS, MAX_ROWS, RAMP_STEPS, STOP_STEP, stepFor, rampBreaks,
 } = require('../../../lib/plugins/chart-family/kinds/heatmap/heatmap.transform');
 
 const md = new MarkdownIt({ html: true });
@@ -128,9 +128,9 @@ describe('heatmap — a missing cell is not a zero', () => {
   test('the two paint differently', () => {
     const svg = buildHeatmap(model, {});
     assert.match(svg, /heatmap-cell--empty/, 'the absent crossing needs its own class');
-    // And the empty cell carries NO --mix, so it cannot land on the ramp.
+    // And the empty cell carries NO step, so it cannot land on the ramp.
     const empty = tagsOf(svg, 'rect').find((t) => t.attrs.class === 'heatmap-cell heatmap-cell--empty').raw;
-    assert.doesNotMatch(empty, /--mix/, 'an empty cell must not sit at the bottom of the ramp');
+    assert.doesNotMatch(empty, /data-ramp/, 'an empty cell must not sit at the bottom of the ramp');
   });
 
   test('an authored ZERO is a value, and does land on the ramp', () => {
@@ -145,12 +145,11 @@ describe('heatmap — a missing cell is not a zero', () => {
 describe('heatmap — the quantized ramp', () => {
   // The value IS printed on the fill here, which the chart family otherwise
   // refuses. What buys the exception is quantizing: five chosen stops, each
-  // carrying an ink solved against the fill that stop actually paints. The
-  // measurement and the dead zone that forces it are in the transform's docblock
-  // and in lib/theme/cat-ink.js § solveHeatmapRamp. These arms hold the CONTRACT
-  // the three places share — kernel, stylesheet, generator — because the ink is
-  // only correct for the fill it was solved against, so a step index that means
-  // one thing in the kernel and another in CSS is a silent contrast failure.
+  // carrying an ink solved against the fill that stop actually paints (the
+  // theme's `--seq-N` / `--on-seq-N`, built by lib/theme/ramps.js). These arms
+  // hold the CONTRACT the kernel and the stylesheet share, because an ink is only
+  // correct for the fill it was solved against, so a step that means one thing in
+  // the kernel and another in CSS is a silent contrast failure.
 
   const evenBreaks = rampBreaks(Array.from({ length: 101 }, (_, i) => i));
 
@@ -218,13 +217,13 @@ describe('heatmap — the quantized ramp', () => {
     assert.ok(values.length > 0, 'no printed value carried a step');
     for (const [, step] of [...cells, ...values]) {
       const n = Number(step);
+      assert.ok(STOP_STEP.includes(n), `step ${JSON.stringify(step)} is not one the heatmap paints (${STOP_STEP.join(', ')})`);
       // The message does NOT spell the attribute back out. `step` is read out of
       // rendered HTML, so `attr="${step}"` is attribute-shaped text built from a
       // tainted value — which CodeQL flags as incomplete attribute sanitization
       // (code-scanning/271) and is right to, even though this string is only ever
       // an assertion message. Naming the value plainly costs nothing and says the
       // same thing.
-      assert.ok(n >= 1 && n <= RAMP_STEPS, `step ${JSON.stringify(step)} is outside the ramp`);
     }
   });
 
@@ -237,97 +236,27 @@ describe('heatmap — the quantized ramp', () => {
     assert.doesNotMatch(svg, /#[0-9a-fA-F]{3,8}\b/, 'the kernel must not emit a color');
   });
 
-  test('the step count agrees with the stylesheet and the generator', () => {
-    // Three places encode it and none can see the others at runtime. A drift here
-    // pairs an ink with a fill it was not solved against, which no test that
-    // looks at only one side can catch.
+  test('each stop paints its step of the theme ramp, the cell in --seq-N and the value in --on-seq-N', () => {
+    // The kernel and the stylesheet cannot see each other at runtime. A drift pairs an ink with a fill it was not
+    // solved against, so the arm asserts the PAIRING: the rule for step N paints token N, for every step a stop maps to.
     const css = fs.readFileSync(
       path.join(__dirname, '../../../lib/plugins/chart-family/kinds/heatmap/heatmap.styles.css'), 'utf8');
-    // MATCH THE WHOLE RULE, not the token name. `css.includes('--heatmap-step1')`
-    // is satisfied by the substring inside `--heatmap-step1-ink`, so the first cut
-    // of this arm passed while step 1's cell read step 3's position — an ink paired
-    // with a fill it was never solved against, which is the exact failure the arm
-    // exists to catch. Assert the PAIRING: rule N reads token N.
-    for (let n = 1; n <= RAMP_STEPS; n += 1) {
-      const cellRule = new RegExp(
-        `\\.heatmap-cell\\[data-ramp="${n}"\\][^{]*\\{[^}]*--mix:\\s*var\\(--heatmap-step${n}(?![\\w-])`);
-      const valueRule = new RegExp(
-        `\\.heatmap-value\\[data-ramp="${n}"\\][^{]*\\{[^}]*fill:\\s*var\\(--heatmap-step${n}-ink(?![\\w-])`);
-      assert.match(css, cellRule, `step ${n}'s cell rule does not read --heatmap-step${n}`);
-      assert.match(css, valueRule, `step ${n}'s value rule does not read --heatmap-step${n}-ink`);
+    assert.equal(STOP_STEP.length, RAMP_STEPS, 'one step per stop');
+    for (const n of STOP_STEP) {
+      assert.match(css, new RegExp(`\\.heatmap-cell\\[data-ramp="${n}"\\][^{]*\\{\\s*fill:\\s*var\\(--seq-${n}\\);\\s*\\}`),
+        `step ${n}'s cell rule does not paint --seq-${n}`);
+      assert.match(css, new RegExp(`\\.heatmap-value\\[data-ramp="${n}"\\][^{]*\\{\\s*fill:\\s*var\\(--on-seq-${n}\\);\\s*\\}`),
+        `step ${n}'s value rule does not paint --on-seq-${n}`);
     }
+    // No color math left in the member: no mix percentage, no pole, no stop tokens (THEME 1.0 §4.1).
+    assert.doesNotMatch(css, /color-mix\([^)]*--chart-ramp|--mix\b|--heatmap-(?:step|pole|base)/);
+    // The empty cell is the sequential ramp's "no data" fill, `--seq-empty` (diverging: `--div-empty`, diverging.test.js).
+    assert.match(css, /\.heatmap-cell--empty\s*\{[^}]*fill:\s*var\(--seq-empty[,)]/);
+  });
 
-    // THE CSS FALLBACK NUMBERS describe the ramp for a theme with no generated
-    // block, so they have to be the ramp the kernel and generator agree on. Nothing
-    // else ties them to MIX_FLOOR / MIX_TOP / RAMP_STEPS: move MIX_TOP and they
-    // would silently keep describing the old ends.
-    for (let n = 1; n <= RAMP_STEPS; n += 1) {
-      const even = MIX_FLOOR + ((MIX_TOP - MIX_FLOOR) * (n - 1)) / (RAMP_STEPS - 1);
-      const want = `var(--heatmap-step${n}, ${Number(even.toFixed(2))}%)`;
-      assert.ok(css.includes(want), `step ${n}'s fallback should be ${want} — the evenly spaced position`);
-    }
-    assert.ok(!css.includes(`data-ramp="${RAMP_STEPS + 1}"`),
-      `the stylesheet has a rule for step ${RAMP_STEPS + 1}, which the kernel never emits`);
-    const gen = require('../../../tools/derive-chart-cat-ink.js');
-    assert.equal(gen.RAMP_STEPS, RAMP_STEPS, 'the generator writes a different number of stops than the kernel emits');
-    assert.equal(gen.RAMP_LO, MIX_FLOOR, "the generator's ramp floor differs from the kernel's");
-    assert.equal(gen.RAMP_HI, MIX_TOP, "the generator's ramp top differs from the kernel's");
-
-    // FIVE ENCODINGS OF THE COUNT, not three. `lib/theme/derive.js` writes the
-    // Studio's ramp from a bare literal, and it passes neither `steps` nor
-    // `lo`/`hi` to solveHeatmapRamp — so it rides that module's defaults. Raise
-    // RAMP_STEPS in the kernel and the generator and every Studio theme would
-    // quietly keep five stops, with the two pins above still green.
-    const derive = fs.readFileSync(path.join(__dirname, '../../../lib/theme/derive.js'), 'utf8');
-    const literal = derive.match(/heatmap: \[\s*\.\.\.Array\.from\(\{ length: (\d+) \}/);
-    assert.ok(literal, "could not find derive.js's heatmap REQUIRED_TOKENS literal");
-    assert.equal(Number(literal[1]), RAMP_STEPS, "derive.js declares a different number of heatmap tokens than the kernel emits steps");
-    const recipe = fs.readFileSync(path.join(__dirname, '../../../lib/theme/cat-ink.js'), 'utf8');
-    const defaults = recipe.match(/lo = (\d+(?:\.\d+)?), hi = (\d+(?:\.\d+)?), steps = (\d+)/);
-    assert.ok(defaults, 'could not find solveHeatmapRamp\'s defaults');
-    assert.deepEqual(
-      [Number(defaults[1]), Number(defaults[2]), Number(defaults[3])],
-      [MIX_FLOOR, MIX_TOP, RAMP_STEPS],
-      "solveHeatmapRamp's defaults differ from the kernel's ramp — derive.js rides them without passing its own");
-
-    // AND THE ANCHOR, which is one input further up than everything above and was
-    // pinned by nothing. The cell's fill is the hue mixed over `--heatmap-base`, and
-    // `--heatmap-base` is `16%` of the muted mark over the canvas — a number that
-    // lives in the stylesheet and is HAND-COPIED into four more places: the theme
-    // solve, the print solve, the print GATE, and the Studio.
-    //
-    // Re-tune it in the stylesheet alone and every generated ink is solved against a
-    // fill that no longer paints, while `derive-chart-cat-ink.js --check` stays green
-    // — because the check recomputes the fill from its own copy. That is precisely
-    // the shape of the three bugs this component already shipped and fixed (the
-    // print band at 1.40:1, the Studio hue at 3.68:1, the standalone export at
-    // 1.98:1): a gate re-asking the producer the question the producer answered.
-    // The knob is real — the stylesheet's own docblock records the anchor having
-    // been changed once already — so the mirror gets a pin like the rest.
-    const anchorPct = css.match(/--heatmap-base:\s*color-mix\(in oklab, var\(--muted-mark\) ([\d.]+)%/);
-    assert.ok(anchorPct, 'could not find --heatmap-base in the stylesheet');
-    const ANCHOR = Number(anchorPct[1]);
-    // Split on `;`, not a `--heatmap-base:[^;]+;` scrape (js/polynomial-redos, #1958 §3): each
-    // declaration is one `;`-delimited segment, and a segment naming the token carries its value.
-    for (const decl of css.split(';').filter((seg) => seg.includes('--heatmap-base:'))) {
-      assert.ok(decl.includes(`var(--muted-mark) ${ANCHOR}%`),
-        `a second --heatmap-base declaration uses a different anchor than ${ANCHOR}% — the two canvases would diverge`);
-    }
-    const genSrc = fs.readFileSync(path.join(__dirname, '../../../tools/derive-chart-cat-ink.js'), 'utf8');
-    const genAnchors = genSrc.match(/color-mix\(in oklab, \$\{muted\} ([\d.]+)%, \$\{bg\}\)/g) || [];
-    assert.ok(genAnchors.length >= 3,
-      `expected the generator to build the anchor in the theme solve, the print solve and the print check — found ${genAnchors.length}`);
-    for (const a of genAnchors) {
-      assert.ok(a.includes(`\${muted} ${ANCHOR}%`),
-        `the generator mixes the anchor at a different percentage than the stylesheet's ${ANCHOR}%: ${a}`);
-    }
-    const deriveAnchors = derive.match(/mix\((?:e\.bg|darkBgDeeper), mutedMark(?:Light|Dark), ([\d.]+)\)/g) || [];
-    assert.equal(deriveAnchors.length, 2, "expected derive.js to build the anchor for both canvases");
-    for (const a of deriveAnchors) {
-      const pct = Number(a.match(/, ([\d.]+)\)$/)[1]) * 100;
-      assert.ok(Math.abs(pct - ANCHOR) < 1e-9,
-        `derive.js mixes the Studio anchor at ${pct}% against the stylesheet's ${ANCHOR}%`);
-    }
+  test('failing arm: a stylesheet whose step 5 paints step 3 is caught', () => {
+    const css = ':is(section.heatmap, figure.chart-frame) .heatmap-cell[data-ramp="5"] { fill: var(--seq-3); }';
+    assert.doesNotMatch(css, /\.heatmap-cell\[data-ramp="5"\][^{]*\{\s*fill:\s*var\(--seq-5\);\s*\}/);
   });
 });
 
@@ -337,28 +266,13 @@ describe('heatmap — every shipped palette carries an AA-clean ramp', () => {
   // thing inside build:check; this runs it in the unit tier so a palette edit
   // fails in seconds rather than at the end of a build.
   //
-  // It re-derives the fill from the COMMITTED --heatmap-stepN rather than from
-  // the solver, so a theme hand-edited to a prettier number fails here even
-  // though the ink it is paired with is untouched.
+  // It reads the COMMITTED --seq-N / --on-seq-N pairs rather than the solver,
+  // so a theme hand-edited to a prettier color fails here even though the ink
+  // it is paired with is untouched.
   const gen = require('../../../tools/derive-chart-cat-ink.js');
 
-  test('every committed ramp climbs, and stays inside the kernel\'s ends', () => {
-    // A nudge may pull a stop off even spacing but must never invert the ramp or
-    // escape [MIX_FLOOR, MIX_TOP] — outside those the low stop stops being
-    // distinguishable from an unmeasured cell, which is the floor's whole job.
-    for (const theme of gen.rampPalettes()) {
-      const { mixes } = gen.rampFor(theme);
-      assert.equal(mixes.length, RAMP_STEPS, `${theme}: wrong number of stops`);
-      let prev = -Infinity;
-      for (const m of mixes) {
-        assert.ok(m > prev, `${theme}: stops went backwards at ${m}`);
-        assert.ok(m >= MIX_FLOOR && m <= MIX_TOP, `${theme}: stop ${m}% is outside the ramp`);
-        prev = m;
-      }
-    }
-  });
-
-  test('every base palette has a block, and every pair clears AA on its own cell', () => {
+  // The ramps' own properties (order, separation, ink, the text tiers) are test/unit/palette/ramps.test.js's.
+  test('every base palette carries the ramp, and every pair clears AA on its own step', () => {
     const palettes = gen.rampPalettes();
     assert.ok(palettes.length >= 19, `only ${palettes.length} palettes carry a ramp`);
     const failures = palettes.flatMap((t) => gen.rampContrastFailures(t));
@@ -366,7 +280,7 @@ describe('heatmap — every shipped palette carries an AA-clean ramp', () => {
   });
   test('the PRINT band carries its own ramp, and every pair clears AA there', () => {
     // THE THIRD CANVAS. `section.print` is not a color-scheme flip — it remaps
-    // --bg, --muted-mark and --chart-cat1 to the universal --print-* band, so
+    // --bg, --muted-mark and --cat-1 to the universal --print-* band, so
     // every input to the fill moves while light-dark() stays on its light arm.
     // Before the band had its own ramp, the theme's ink painted on the print
     // fill: 47 of 95 pairs below AA, worst 1.40:1 on `carbone` — worse than the
@@ -377,17 +291,14 @@ describe('heatmap — every shipped palette carries an AA-clean ramp', () => {
       'a committed print-band pair does not clear AA on the fill it sits on');
   });
 
-  test('the print band REMAPS both the stops and the inks', () => {
-    // Remapping the inks alone would pair a print ink with a palette-nudged stop,
-    // which is the same ink-meets-an-unfamiliar-fill defect one level down.
+  test('the print band remaps every step and its ink', () => {
+    // Remapping the fills alone would pair a screen ink with a print fill, the ink-meets-an-unfamiliar-fill defect.
     const band = fs.readFileSync(
       path.join(__dirname, '../../../lib/base/base.modifiers.css'), 'utf8');
     const print = band.slice(band.indexOf('section.print {'));
-    for (let n = 1; n <= RAMP_STEPS; n += 1) {
-      assert.ok(print.includes(`--heatmap-step${n}: var(--print-heatmap-step${n})`),
-        `the print band does not remap --heatmap-step${n}`);
-      assert.ok(print.includes(`--heatmap-step${n}-ink: var(--print-heatmap-step${n}-ink)`),
-        `the print band does not remap --heatmap-step${n}-ink`);
+    for (let n = 1; n <= 9; n += 1) {
+      assert.ok(print.includes(`--seq-${n}: var(--print-seq-${n})`), `the print band does not remap --seq-${n}`);
+      assert.ok(print.includes(`--on-seq-${n}: var(--print-on-seq-${n})`), `the print band does not remap --on-seq-${n}`);
     }
   });
 
@@ -452,11 +363,10 @@ describe('heatmap — capacity is reported, never silently dropped', () => {
 // The guard measures an ADVANCE; the slide paints a FACE. When those disagree the
 // whole grid goes at once, because every cell is the same width — so this is the
 // all-or-nothing arm, not a rounding one.
-// Four places assume `data-ramp` is an integer in 1..RAMP_STEPS: the stylesheet's
-// five rule pairs, the generator's five token pairs, the print band's remap, and
-// the tests. A step outside that range matches no rule, so `--mix` is never set,
-// `color-mix()` is invalid at computed-value time, and the cell paints the
-// inherited BLACK — the signature the repo keeps a whole gate for.
+// `STOP_STEP`, the stylesheet's step rules and the finish step tables all assume a
+// stop in 1..RAMP_STEPS. A stop outside that range maps to no step, matches no rule,
+// and the cell paints the inherited BLACK — the signature the repo keeps a whole
+// gate for.
 describe('heatmap — every step lands inside the ramp', () => {
   test('a span that overflows a double does not produce NaN', () => {
     // `max > min` holds and the ratio is still not finite: both terms go Infinity
@@ -577,7 +487,7 @@ describe('the band key', () => {
   });
 
   test('the swatch carries the cell CLASS, never a resolved fill (HARD RULE #3)', () => {
-    // A heatmap cell is painted by CSS color-mix on [data-ramp]. A fill baked in
+    // A heatmap cell is painted by CSS: var(--seq-N) on [data-ramp], remapped by the finish. A fill baked in
     // here would be a color in the kernel, and the key would stop matching the
     // grid the moment the palette changed.
     const swatch = parse(buildHeatmap(withBands([]), {})).querySelector('.chart-key-swatch');

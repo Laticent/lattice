@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
+import { isChunkLoadError, recoverStaleDeploy } from '@/lib/chunk-load';
+import { engineBaseFor } from '@/lib/engine-base';
 import { createFrameScheduler } from '@/lib/frame-scheduler';
 import { getFrontMatter } from '@/lib/front-matter';
 import { type SlideFrameLift, slideFrameStyle } from '@/lib/slide-frame';
@@ -38,6 +40,21 @@ function failureReason(error: string): string {
 	if (!NETWORK_ERROR.test(error)) return error;
 	console.warn('[preview] a render failed on the network:', error);
 	return 'the server couldn’t be reached; check the connection, then Retry';
+}
+
+/**
+ * The same-origin engine directory (`/playground/v/<hash>/`) a host's engine URL loads from, or null. A tab whose
+ * directory the live page no longer names outlived a deploy (`recoverStaleDeploy`).
+ */
+function engineDirOf(engineUrl: string | undefined): string | null {
+	if (!engineUrl || typeof location === 'undefined') return null;
+	try {
+		const url = new URL(engineUrl, location.href);
+		if (url.origin !== location.origin) return null;
+		return engineBaseFor(url.pathname);
+	} catch {
+		return null;
+	}
 }
 
 /** Read the three deck-level motion front-matter keys into a resolved `DeckMotion`. */
@@ -231,6 +248,11 @@ export type DeckPreviewProps = {
 	 */
 	reloadSafe?: boolean;
 	/**
+	 * Make the host's work durable before an automatic swap onto a newer deploy (`recoverStaleDeploy`). The Studio flushes
+	 * the deck and waits for its storage vault, since `pagehide` alone starts an async write a navigation may cut short.
+	 */
+	beforeReload?: () => Promise<void>;
+	/**
 	 * A build-time first write to show before the engine has loaded (the Studio newcomer bake,
 	 * studio/newcomer-bake.ts). Written once, when it resolves, if the renderer has not written yet
 	 * and the bake still matches this host's render (single-slide-render.ts `adoptBake`).
@@ -298,6 +320,7 @@ export function DeckPreview({
 	onSparkFit,
 	loader = false,
 	reloadSafe = false,
+	beforeReload,
 	bake = null,
 	chartDetail = false,
 	specimen = false,
@@ -864,6 +887,14 @@ export function DeckPreview({
 	// reaches the current palette/mode. whenReady() may reject (bundle load) — the
 	// scheduler's own `.catch` swallows it, so no unhandled rejection.
 	const runRenderRef = React.useRef<() => Promise<{ heavy: boolean } | undefined>>(async () => undefined);
+	// A module that never arrived, on a host a reload keeps whole: if this tab outlived a deploy, swap onto the live
+	// page now rather than leave the author a Reload button (chunk-load.ts `recoverStaleDeploy`). The card shows
+	// meanwhile, and stays when the tab is current, since then the failure is the network's.
+	const recoverIfStale = () => {
+		if (!reloadSafe) return;
+		const dir = engineDirOf(options.engineUrl);
+		void recoverStaleDeploy(dir ? [dir] : [], beforeReload);
+	};
 	const renderOnce = async (clock: number) => {
 		const host = stageRef.current as (HTMLElement & { __latticeCoalesce?: number }) | null;
 		if (host) host.__latticeCoalesce = coalesceRef.current || 1;
@@ -902,6 +933,7 @@ export function DeckPreview({
 			// The card says WHAT failed in words an author can act on; the browser's own message (a module URL, often
 			// wider than a phone, which clipped it on both sides) goes to the console for whoever debugs it.
 			console.warn('[preview] the slide engine did not load:', err);
+			if (isChunkLoadError(err)) recoverIfStale();
 			// A slide already on screen (the bake) is correct for this source, so keep it visible: the bar says the
 			// preview cannot follow edits until the engine loads. Measured on Chromium and WebKit: the bake was adopted
 			// and revealed when the import failed, and the full card hid a good slide (PR #3385).
@@ -955,6 +987,7 @@ export function DeckPreview({
 				setStalled(false);
 				setFailedWhy(isFailure ? failureReason(String(status.error ?? '')) : '');
 			}
+			if (isFailure && status.chunkLoad) recoverIfStale();
 			// A render ran, so the engine is loaded.
 			retriedRef.current = false;
 			setEngineFailed(false);
@@ -1293,7 +1326,7 @@ export function DeckPreview({
 									? 'The preview stopped loading, so edits will not show here.'
 									: 'The slide engine did not load, so edits will not show here.'
 								: failedWhy
-									? `This preview couldn’t render — ${failedWhy}.`
+									? `This preview couldn’t render — ${failedWhy.replace(/\.$/, '')}.`
 									: 'This preview couldn’t render.'}
 					</span>
 					{/* After a reload that did not help, no button: in Safari a reload or a page-opened tab fails the same way. */}

@@ -20,22 +20,25 @@ const { loadPalette } = require('../../helpers/palette');
 // lands; the flip later removes the corresponding old names elsewhere.
 const VOCAB = {
   'phase 1 · categorical': [
-    ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-fill`),
-    ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-mark`),
-    'cat-on-fill', 'cat-on-mark',
+    ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-pale`),
+    ...Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-edge`),
+    'on-cat-pale', 'on-cat-edge',
   ],
-  'phase 2 · diagram-structural': ['diagram-stroke', 'diagram-line', 'diagram-accent-warm'],
+  // Phase 2's diagram names now resolve from the Mermaid plugin's aliases (`--mermaid-*`, #3562);
+  // `--diagram-accent-warm` had no reader and was dropped.
+  'phase 2 · diagram-structural': ['mermaid-stroke', 'mermaid-line'],
   'phase 3 · status': ['status-pass', 'status-warn', 'status-fail', 'status-info', 'status-mute'],
   'phase 3 · diagram lifecycle': [
-    'diagram-active', 'diagram-active-mark', 'diagram-done', 'diagram-done-mark',
-    'diagram-critical', 'diagram-critical-mark', 'diagram-today', 'diagram-note',
+    'mermaid-active', 'mermaid-active-mark', 'mermaid-done', 'mermaid-done-mark',
+    'mermaid-critical', 'mermaid-critical-mark', 'mermaid-today', 'mermaid-note',
   ],
-  'phase 4 · surfaces / scheme': [
-    'surface-inverse',
-    'scheme-dark-bg', 'scheme-dark-bg-alt', 'scheme-dark-border',
-    'scheme-dark-text-heading', 'scheme-dark-text-body', 'scheme-dark-text-display',
+  // The `--scheme-dark-*` inputs left with THEME 1.0: a theme writes its dark values inside light-dark().
+  'phase 4 · surfaces / scheme': ['bg-inverse'],
+  // THEME 1.0's ramps replaced the base's ten derived stops (spec/THEME-1.0.md §4.1).
+  'phase 5 · sequential': [
+    ...Array.from({ length: 9 }, (_, i) => [`seq-${i + 1}`, `on-seq-${i + 1}`]).flat(),
+    'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',
   ],
-  'phase 5 · sequential': Array.from({ length: 10 }, (_, i) => `seq-${[50, 100, 200, 300, 400, 500, 600, 700, 800, 900][i]}`),
   // Phase 6 (chart categorical, --chart-cat-*) is intentionally NOT here: it is
   // scoped to `section.chart-frame` (Tier-3 component scope), not :root, so the
   // :root parser can't see it — that scoping is the system working as designed.

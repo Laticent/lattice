@@ -155,7 +155,7 @@ describe('split finish surface (real render)', () => {
     for (let i = 0; i < png.data.length; i += 4) sum += (0.2126 * png.data[i] + 0.7152 * png.data[i + 1] + 0.0722 * png.data[i + 2]) / 255;
     const mean = sum / (png.data.length / 4);
     await page.emulateMediaType('screen');
-    // The panel is `--surface-inverse` with light text on it: mostly dark. A panel painted with
+    // The panel is `--bg-inverse` with light text on it: mostly dark. A panel painted with
     // the section's light-canvas mask reads above 0.8.
     assert.ok(mean < 0.35, `the dark panel prints light (mean luminance ${mean.toFixed(2)}): a section-mixed mask reached it`);
   });

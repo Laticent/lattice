@@ -5,14 +5,14 @@
  * #1656 fixed a finish washing out the three inverse bookends by naming the surface the
  * backdrop composites against. The first cut of that fix declared:
  *
- *     section:is(.title, .closing, .divider:not(.light)) { --fin-canvas: var(--surface-inverse) }
+ *     section:is(.title, .closing, .divider:not(.light)) { --fin-canvas: var(--bg-inverse) }
  *
- * which asserts those bookends ALWAYS paint `--surface-inverse`. They do not. `dark` and
+ * which asserts those bookends ALWAYS paint `--bg-inverse`. They do not. `dark` and
  * `print` set `background` themselves at equal (0,1,1) specificity from
  * `base.modifiers.css`, and the bundle loads that AFTER the component sheets — so on
  * `title dark` the MODIFIER wins and the surface is the dark `--bg`, not the inverse
- * panel. The fix inverted its own bug on four combinations: an opaque `--surface-inverse`
- * wash over a darker `dark` slide, and a full-page `--print-surface-inverse` gray flood
+ * panel. The fix inverted its own bug on four combinations: an opaque `--bg-inverse`
+ * wash over a darker `dark` slide, and a full-page `--print-bg-inverse` gray flood
  * across a white `print` page.
  *
  * `light` is not symmetric with them: `section.light` sets `color-scheme` only and paints
@@ -131,7 +131,7 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
  *      `section.accent.dark` (0,2,1), the `print` remap. TWO classes: invisible here.
  *   3. Excluding those registers UNCONDITIONALLY then broke the light path, because
  *      every one of those repainters requires `.dark`. Without it nothing repaints, the
- *      bookend keeps `--surface-inverse`, and the exclusion demoted the canvas for no
+ *      bookend keeps `--bg-inverse`, and the exclusion demoted the canvas for no
  *      reason — #1656's original defect, on the default path. A cross that only ever
  *      sets `dark` cannot see that either.
  *
@@ -308,7 +308,7 @@ function deriveShapes(css) {
       // (`--coda-host-gap`, `--align-v`), which move neither side, and because they
       // are bare they attach to all 18 frames — a 10x cross that ran 6.5 minutes and
       // then died on a CDP timeout. Redefining a token BOTH sides consume
-      // (`--surface-inverse`) cancels out and cannot break the comparison, which is why
+      // (`--bg-inverse`) cancels out and cannot break the comparison, which is why
       // it is not listed.
       let paints = false;
       for (const d of node.block.children) {
@@ -423,7 +423,7 @@ function deriveVariants(css) {
  * A canvas rule keyed on an ATTRIBUTE is therefore invisible to the whole cross, and
  * three of them are in the bundle today:
  *
- *     section.print[data-split-role="cover"]            -> var(--surface-inverse)
+ *     section.print[data-split-role="cover"]            -> var(--bg-inverse)
  *     section.split-panel-cover:is([data-split-mods~="cat-N"])  -> var(--panel-fill)
  *     section.image[data-img-composition="gallery"]     -> var(--img-matte)
  *     section.scene[data-img-composition="gallery"|"spotlight"|"statement"]
@@ -537,7 +537,7 @@ function deriveSubjectAttributes(css) {
  * nothing against nothing. Found by the HARD RULE #25 checker.
  *
  * So: read the token each `--fin-canvas` arm names, find the section-subject rules that
- * DECLARE that token, and carry their classes onto the probe. `--surface-inverse` and
+ * DECLARE that token, and carry their classes onto the probe. `--bg-inverse` and
  * `--accent` yield nothing — they are theme-level, declared at `:root` — which is exactly
  * right: only a token defined by a CLASS needs the class to be present.
  */
@@ -575,7 +575,7 @@ function deriveTokenCarriers(css) {
 
   const wanted = new Set([...tokensByFrame.values()].flatMap((s) => [...s]));
   // A TOKEN WITH A GLOBAL DEFINITION NEEDS NO CARRIER, and dropping this filter made the
-  // derivation worse than useless: `--surface-inverse` is declared at `:root` by every
+  // derivation worse than useless: `--bg-inverse` is declared at `:root` by every
   // theme AND remapped by `section.print`, so a naive version handed back `print` as a
   // "carrier" for all nine inverse frames — which would have forced print mode onto every
   // attribute row in the cross. What matters is a token NOTHING global defines, so the
@@ -759,13 +759,13 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
         + 'so an attribute can be measured without ever being proved to match the selector it came from',
     );
     // THEME FIRST, because "is this token defined globally?" is a question about the
-    // stylesheet the PAGE loads, and `--surface-inverse` / `--accent` are declared at
+    // stylesheet the PAGE loads, and `--bg-inverse` / `--accent` are declared at
     // `:root` by the THEME, not by the bundle. Passing the bundle alone made every inverse
-    // frame carry `print` (the print band remaps `--surface-inverse`), which would have
+    // frame carry `print` (the print band remaps `--bg-inverse`), which would have
     // forced print mode onto every attribute row in the cross.
     const carriers = deriveTokenCarriers(`${theme}\n${bundle}`);
     // A CANVAS MODE IS NEVER A CARRIER, and this guard is what keeps the `globallyDefined`
-    // filter above honest across 33 palettes. `section.print` REMAPS `--surface-inverse`,
+    // filter above honest across 33 palettes. `section.print` REMAPS `--bg-inverse`,
     // so a theme that failed to declare that token at `:root` would hand `print` back as a
     // "carrier" and force print mode onto every attribute row in the cross — silently
     // measuring a different question than the one this file asks.
@@ -1105,12 +1105,12 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
       }
       probe.remove();
       return resolved;
-    }, ['--surface-inverse', '--accent', '--bg']);
-    assert.notEqual(out['--surface-inverse'], out['--bg'], '--surface-inverse must differ from --bg under dark');
+    }, ['--bg-inverse', '--accent', '--bg']);
+    assert.notEqual(out['--bg-inverse'], out['--bg'], '--bg-inverse must differ from --bg under dark');
     assert.notEqual(out['--accent'], out['--bg'], '--accent must differ from --bg under dark');
 
     const EXPECT = Object.fromEntries([
-      ...['title', 'closing', 'divider', 'topic'].map((f) => [f, '--surface-inverse']),
+      ...['title', 'closing', 'divider', 'topic'].map((f) => [f, '--bg-inverse']),
       ...['decision-cover', 'compare-code-cover', 'compare-split-cover', 'list-tabular-cover', 'split-panel-cover'].map(
         (f) => [f, '--accent'],
       ),

@@ -7,7 +7,7 @@
  * same for the twelve-slot categorical cycle, which is the larger population, and a red team
  * found the reason it was easy to miss: the two tools that could have covered it each say the
  * OTHER one does. `tools/cvd-audit.js` excludes pale-fill pairs because "contrast-audit already
- * covers normal distinctness"; `tools/contrast-audit.js` says the curated `--cat-N-fill` slots
+ * covers normal distinctness"; `tools/contrast-audit.js` says the curated `--cat-N-pale` slots
  * are "NOT re-audited here" and points at `checkCatContrast`, whose only distance floors are
  * fill-vs-mark within ONE slot. The loop closes with nobody holding the token.
  *
@@ -19,7 +19,7 @@
  * modes, every theme.
  *
  * WHY THE TIER IS DERIVED AND NOT NAMED — the correction that makes the numbers mean anything.
- * #1864 measures `--cat-N-fill` on `indaco` at ΔE 0.013 and reads the ramp as broken. §5 says to
+ * #1864 measures `--cat-N-pale` on `indaco` at ΔE 0.013 and reads the ramp as broken. §5 says to
  * measure the mark instead. **Both assume the saturated tier is the same token in both modes,
  * and it is not — the two tiers SWAP by canvas.** Measured over the catalog, as chroma maxima
  * and lightness midpoints:
@@ -31,7 +31,7 @@
  *   mark dark         0.053               0.869     <- wash
  *
  * The flip is correct and deliberate: on a dark canvas the roles must swap or one tier is
- * invisible against its ground (`design/theming.md` says the `--cat-on-*` inks flip for the same
+ * invisible against its ground (`design/theming.md` says the `--on-cat-*` inks flip for the same
  * reason). But it means a gate naming a TOKEN measures the wash in one mode and the code in the
  * other. Reading the wrong tier is not a rounding error — on `indaco` the fill gives 0.013 and
  * the mark gives 0.1549, a factor of twelve, and the difference between "the ramp is broken" and
@@ -41,10 +41,10 @@
  * is a quiet surface a label sits on while the saturated tier carries identity beside it — and on
  * most surfaces that is true. **It is false on the Mermaid pie**, which is a documented supported
  * type: `lib/plugins/mermaid/mermaid.styles.css` paints all twelve wedges from
- * `var(--cat-N-texture, var(--cat-N-fill))` and declares NO stroke, so the separator is Mermaid's
+ * `var(--cat-N-texture, var(--cat-N-pale))` and declares NO stroke, so the separator is Mermaid's
  * own white spacer and the per-slot mark is not on screen at all. There the wash IS the whole
  * discrimination channel, for twelve categories. Same on `list-steps`' categorical badges, which
- * are `background: var(--cat-N-fill)` on a `border-radius:999px` pseudo-element with no border —
+ * are `background: var(--cat-N-pale)` on a `border-radius:999px` pseudo-element with no border —
  * and which cannot be rescued by texture, because `--cat-N-texture` resolves to `url(#…)`, an SVG
  * paint server that a CSS `background` cannot use.
  *
@@ -62,7 +62,7 @@
  * AND THE DEFICIT IS NOT A LAW OF COLOR. An earlier draft of this file was going to record "12
  * slots at 0.15 is unreachable"; a red team measured that false and it is worth stating here so
  * nobody re-derives it. Greedy packing of sRGB in OKLab reaches 25 mutually-distinct colors at
- * ΔE 0.15; holding the fill's own gated contract (≥4.5:1 against `--cat-on-fill`) still reaches
+ * ΔE 0.15; holding the fill's own gated contract (≥4.5:1 against `--on-cat-pale`) still reaches
  * 15. What actually binds is an UNSTATED CHROMA CEILING — indaco's fills sit at C ≤ 0.056 — and
  * inside indaco's own wash band at that ceiling there is room for 15 slots at ΔE 0.05 and 7 at
  * 0.075, against a shipped minimum of 0.0130. The ramp is roughly 4x below what its own restraint
@@ -117,38 +117,46 @@ const EROSION_TOLERANCE = 0.002;
  * so a derivation change that silently swapped it would otherwise be invisible, and reading the
  * wrong tier is a factor-of-twelve error.
  */
+//
+// RE-BLESSED 2026-12-03 (token system T4, #3562): every category is now ONE hue across its tiers, the hue of its chart
+// solid (engineering/decisions/2026-11-27-token-system-1-0.md §8.2). The old cycles rotated their hues independently of
+// the charts (indaco's slot 2 was a yellow fill under a red mark beside a rust bar), so most adjacent distances fell:
+// the chart order is less spread than a free rotation. Three readings now sit under the saturated floor, and each is
+// the chart order's own distance, not a new collapse: magnolia-dark 2^3 (0.0758; its forest and steel solids are 0.072
+// apart on the dark face), mustard-dark 2^3 (0.1128; teal and violet, 0.143 as solids), and carta-dark 4^5 (0.1050,
+// unchanged; the floor rose past it because indaco-dark's 4^5 improved from 0.1050 to 0.1736).
 const FROZEN = new Map([
   ['a11y-achromatopsia', { saturated: 'fill', sat: [0.0304, 0.0276, 0.0278, 0.0280, 0.0283], wash: [0.0199, 0.0196, 0.0193, 0.0191, 0.0226] }],
   ['a11y-base', { saturated: 'fill', sat: [0.0304, 0.0276, 0.0278, 0.0280, 0.0283], wash: [0.0199, 0.0196, 0.0193, 0.0191, 0.0226] }],
   ['a11y-deuteranopia', { saturated: 'fill', sat: [0.0304, 0.0276, 0.0278, 0.0280, 0.0283], wash: [0.0199, 0.0196, 0.0193, 0.0191, 0.0226] }],
   ['a11y-protanopia', { saturated: 'fill', sat: [0.0304, 0.0276, 0.0278, 0.0280, 0.0283], wash: [0.0199, 0.0196, 0.0193, 0.0191, 0.0226] }],
   ['a11y-tritanopia', { saturated: 'fill', sat: [0.0304, 0.0276, 0.0278, 0.0280, 0.0283], wash: [0.0199, 0.0196, 0.0193, 0.0191, 0.0226] }],
-  ['ardesia', { saturated: 'mark', sat: [0.2730, 0.2739, 0.3694, 0.3840, 0.3323], wash: [0.1325, 0.1326, 0.1687, 0.1746, 0.1319] }],
-  ['ardesia-dark', { saturated: 'fill', sat: [0.2354, 0.1898, 0.2802, 0.2646, 0.2734], wash: [0.0877, 0.0878, 0.1115, 0.1153, 0.0876] }],
-  ['atelier', { saturated: 'mark', sat: [0.2689, 0.2252, 0.3687, 0.3129, 0.3387], wash: [0.1266, 0.0786, 0.1685, 0.1478, 0.1558] }],
-  ['atelier-dark', { saturated: 'fill', sat: [0.2294, 0.2262, 0.2777, 0.2544, 0.2785], wash: [0.0818, 0.0517, 0.1115, 0.0980, 0.1026] }],
-  ['brina', { saturated: 'mark', sat: [0.3646, 0.2650, 0.2750, 0.2151, 0.2294], wash: [0.1720, 0.1361, 0.1317, 0.0997, 0.1002] }],
-  ['brina-dark', { saturated: 'fill', sat: [0.2577, 0.2148, 0.2324, 0.1869, 0.1962], wash: [0.1137, 0.0905, 0.0872, 0.0654, 0.0654] }],
-  ['burgundy', { saturated: 'mark', sat: [0.3277, 0.3201, 0.3380, 0.3100, 0.3442], wash: [0.1398, 0.1326, 0.1537, 0.1538, 0.1670] }],
-  ['burgundy-dark', { saturated: 'fill', sat: [0.2384, 0.2345, 0.2693, 0.2450, 0.2596], wash: [0.0907, 0.0861, 0.1016, 0.1021, 0.1108] }],
-  ['carbone', { saturated: 'mark', sat: [0.2750, 0.3298, 0.2905, 0.2085, 0.2690], wash: [0.0897, 0.1025, 0.0890, 0.0736, 0.1065] }],
-  ['carbone-dark', { saturated: 'mark', sat: [0.2928, 0.3331, 0.2962, 0.2498, 0.3095], wash: [0.0905, 0.1016, 0.0888, 0.0758, 0.0921] }],
-  ['carta', { saturated: 'mark', sat: [0.1902, 0.1873, 0.2880, 0.2306, 0.1549], wash: [0.1055, 0.0977, 0.1006, 0.0871, 0.0774] }],
-  ['carta-dark', { saturated: 'fill', sat: [0.2488, 0.2042, 0.2877, 0.1050, 0.2097], wash: [0.0353, 0.0450, 0.0613, 0.0454, 0.0335] }],
-  ['concrete', { saturated: 'mark', sat: [0.0706, 0.0390, 0.0528, 0.0501, 0.0669], wash: [0.0053, 0.0034, 0.0036, 0.0034, 0.0053] }],
-  ['concrete-dark', { saturated: 'fill', sat: [0.0805, 0.0478, 0.0528, 0.0501, 0.0768], wash: [0.0053, 0.0034, 0.0036, 0.0034, 0.0053] }],
-  ['crepuscolo', { saturated: 'mark', sat: [0.3752, 0.3440, 0.3074, 0.3432, 0.2622], wash: [0.1843, 0.1499, 0.1414, 0.1580, 0.1117] }],
-  ['crepuscolo-dark', { saturated: 'fill', sat: [0.2620, 0.2341, 0.2669, 0.2937, 0.2367], wash: [0.1218, 0.0982, 0.0935, 0.1048, 0.0726] }],
-  ['cuoio', { saturated: 'mark', sat: [0.1457, 0.2147, 0.2969, 0.1787, 0.1803], wash: [0.0692, 0.0614, 0.0622, 0.0587, 0.0678] }],
-  ['cuoio-dark', { saturated: 'fill', sat: [0.2449, 0.1655, 0.2347, 0.2265, 0.2421], wash: [0.0295, 0.0394, 0.0604, 0.0391, 0.0295] }],
-  ['indaco', { saturated: 'mark', sat: [0.1902, 0.1873, 0.2880, 0.2306, 0.1549], wash: [0.1055, 0.0977, 0.1006, 0.0871, 0.0774] }],
-  ['indaco-dark', { saturated: 'fill', sat: [0.2488, 0.2042, 0.2877, 0.1050, 0.2097], wash: [0.0353, 0.0450, 0.0613, 0.0454, 0.0335] }],
-  ['laguna', { saturated: 'mark', sat: [0.2939, 0.3302, 0.3710, 0.2797, 0.2862], wash: [0.1365, 0.1447, 0.1788, 0.1350, 0.1250] }],
-  ['laguna-dark', { saturated: 'fill', sat: [0.2443, 0.2318, 0.2495, 0.2380, 0.2454], wash: [0.0904, 0.0956, 0.1179, 0.0896, 0.0830] }],
-  ['magnolia', { saturated: 'mark', sat: [0.2744, 0.2962, 0.3670, 0.3398, 0.2232], wash: [0.1315, 0.1367, 0.1712, 0.1554, 0.0723] }],
-  ['magnolia-dark', { saturated: 'fill', sat: [0.2383, 0.1988, 0.2687, 0.2576, 0.2214], wash: [0.0871, 0.0907, 0.1132, 0.1000, 0.0470] }],
-  ['mustard', { saturated: 'mark', sat: [0.3141, 0.3133, 0.3460, 0.3126, 0.3443], wash: [0.1316, 0.1304, 0.1582, 0.1560, 0.1671] }],
-  ['mustard-dark', { saturated: 'fill', sat: [0.2396, 0.2406, 0.2769, 0.2461, 0.2585], wash: [0.0866, 0.0854, 0.1046, 0.1036, 0.1109] }],
+  ['ardesia', { saturated: 'mark', sat: [0.2130, 0.2381, 0.2823, 0.2601, 0.2454], wash: [0.1275, 0.1423, 0.1395, 0.1254, 0.1375] }],
+  ['ardesia-dark', { saturated: 'fill', sat: [0.1731, 0.1734, 0.2132, 0.1263, 0.1959], wash: [0.0847, 0.0938, 0.1029, 0.0878, 0.0899] }],
+  ['atelier', { saturated: 'mark', sat: [0.2023, 0.2036, 0.3254, 0.2225, 0.2719], wash: [0.1251, 0.1005, 0.1649, 0.1204, 0.1377] }],
+  ['atelier-dark', { saturated: 'fill', sat: [0.1467, 0.1794, 0.2481, 0.1957, 0.2247], wash: [0.0810, 0.0652, 0.1094, 0.0809, 0.0976] }],
+  ['brina', { saturated: 'mark', sat: [0.2675, 0.2291, 0.2250, 0.2180, 0.2503], wash: [0.1462, 0.1246, 0.1285, 0.0966, 0.0953] }],
+  ['brina-dark', { saturated: 'fill', sat: [0.1650, 0.1705, 0.1735, 0.1897, 0.2149], wash: [0.1035, 0.0886, 0.0864, 0.0659, 0.0696] }],
+  ['burgundy', { saturated: 'mark', sat: [0.2789, 0.2753, 0.2703, 0.1988, 0.2230], wash: [0.1277, 0.1172, 0.1389, 0.1246, 0.1548] }],
+  ['burgundy-dark', { saturated: 'fill', sat: [0.1909, 0.1979, 0.2102, 0.1444, 0.1577], wash: [0.0846, 0.0831, 0.1015, 0.0831, 0.1029] }],
+  ['carbone', { saturated: 'mark', sat: [0.2696, 0.2600, 0.2905, 0.2085, 0.2690], wash: [0.0903, 0.0842, 0.0890, 0.0736, 0.1065] }],
+  ['carbone-dark', { saturated: 'mark', sat: [0.2825, 0.2737, 0.2962, 0.2498, 0.3095], wash: [0.0925, 0.0865, 0.0888, 0.0758, 0.0921] }],
+  ['carta', { saturated: 'mark', sat: [0.2028, 0.1994, 0.2863, 0.1997, 0.1489], wash: [0.1020, 0.1027, 0.1024, 0.0549, 0.0800] }],
+  ['carta-dark', { saturated: 'fill', sat: [0.2488, 0.2042, 0.2877, 0.1050, 0.2097], wash: [0.0385, 0.0466, 0.0601, 0.0369, 0.0321] }],
+  ['concrete', { saturated: 'mark', sat: [0.0722, 0.0519, 0.0517, 0.0570, 0.0627], wash: [0.0053, 0.0034, 0.0036, 0.0034, 0.0053] }],
+  ['concrete-dark', { saturated: 'fill', sat: [0.0828, 0.0608, 0.0517, 0.0570, 0.0731], wash: [0.0053, 0.0034, 0.0036, 0.0034, 0.0053] }],
+  ['crepuscolo', { saturated: 'mark', sat: [0.2829, 0.2482, 0.3099, 0.2190, 0.2959], wash: [0.1639, 0.1233, 0.1415, 0.0870, 0.1007] }],
+  ['crepuscolo-dark', { saturated: 'fill', sat: [0.1736, 0.1265, 0.2715, 0.1784, 0.2480], wash: [0.1147, 0.0787, 0.0909, 0.0723, 0.0834] }],
+  ['cuoio', { saturated: 'mark', sat: [0.1598, 0.1978, 0.2194, 0.1332, 0.1803], wash: [0.0733, 0.0360, 0.0510, 0.0331, 0.0773] }],
+  ['cuoio-dark', { saturated: 'fill', sat: [0.1916, 0.1210, 0.1348, 0.1170, 0.2757], wash: [0.0331, 0.0356, 0.0434, 0.0318, 0.0295] }],
+  ['indaco', { saturated: 'mark', sat: [0.2018, 0.1971, 0.2790, 0.2179, 0.1415], wash: [0.1020, 0.1027, 0.1000, 0.0673, 0.0760] }],
+  ['indaco-dark', { saturated: 'fill', sat: [0.2488, 0.2042, 0.2753, 0.1736, 0.1954], wash: [0.0385, 0.0466, 0.0585, 0.0413, 0.0308] }],
+  ['laguna', { saturated: 'mark', sat: [0.2118, 0.2634, 0.2928, 0.2745, 0.2778], wash: [0.1249, 0.1411, 0.1584, 0.1132, 0.1035] }],
+  ['laguna-dark', { saturated: 'fill', sat: [0.1531, 0.1426, 0.1715, 0.2089, 0.2137], wash: [0.0817, 0.0931, 0.1180, 0.0876, 0.0798] }],
+  ['magnolia', { saturated: 'mark', sat: [0.2744, 0.2002, 0.2879, 0.2456, 0.2401], wash: [0.1306, 0.1095, 0.1563, 0.1114, 0.1244] }],
+  ['magnolia-dark', { saturated: 'fill', sat: [0.2415, 0.0758, 0.1999, 0.1545, 0.2414], wash: [0.0867, 0.0718, 0.1124, 0.0743, 0.0798] }],
+  ['mustard', { saturated: 'mark', sat: [0.2441, 0.2165, 0.2867, 0.1997, 0.3198], wash: [0.1236, 0.0901, 0.1408, 0.1144, 0.1423] }],
+  ['mustard-dark', { saturated: 'fill', sat: [0.1483, 0.1128, 0.2260, 0.1443, 0.2381], wash: [0.0818, 0.0640, 0.1027, 0.0824, 0.1049] }],
   ['onyx', { saturated: 'fill', sat: [0.0304, 0.0276, 0.0278, 0.0280, 0.0283], wash: [0.0199, 0.0196, 0.0193, 0.0191, 0.0226] }],
   ['onyx-dark', { saturated: 'mark', sat: [0.0304, 0.0276, 0.0278, 0.0280, 0.0283], wash: [0.0199, 0.0196, 0.0193, 0.0191, 0.0226] }],
 ]);
@@ -178,8 +186,8 @@ function measure(theme) {
     }
     return out;
   };
-  const fill = read('fill');
-  const mark = read('mark');
+  const fill = read('pale');
+  const mark = read('edge');
   if (fill.some((h) => !h) || mark.some((h) => !h)) return null;
   const chromaMax = (hexes) => Math.max(...hexes.map((h) => hexToOklch(h).C));
   const satIsFill = chromaMax(fill) > chromaMax(mark);
@@ -227,7 +235,7 @@ describe('categorical adjacency (frozen distances, reference-calibrated floors)'
     // Pinned so a reference palette silently losing its saturation is a loud failure rather than a
     // floor that quietly lowers itself to whatever the references now happen to be. These are the
     // numbers to re-derive — and argue for — when indaco or cuoio is re-tuned.
-    assert.equal(+FLOOR.sat.toFixed(4), 0.1050, 'the saturated-tier floor moved — re-derive it and say why in the decision note.');
+    assert.equal(+FLOOR.sat.toFixed(4), 0.1170, 'the saturated-tier floor moved — re-derive it and say why in the decision note.');
     assert.equal(+FLOOR.wash.toFixed(4), 0.0295, 'the wash-tier floor moved — re-derive it and say why in the decision note.');
   });
 
@@ -313,9 +321,11 @@ describe('categorical adjacency (frozen distances, reference-calibrated floors)'
     // cleared); 59 -> 45 when one slot swap each in ardesia (5<->7), burgundy (5<->6),
     // crepuscolo and laguna (3<->4) parted their near-twin neighbors. The 45 left are the
     // wash tier of the achromatic palettes (a11y x5, onyx, concrete), gray by design; their
-    // categories ride the --cat-N-texture channel instead.
-    assert.equal(d.length, 45,
-      `${d.length} adjacent readings sit below their tier's reference floor (was 45).\nWorst:\n  ${worst.join('\n  ')}\n`
+    // categories ride the --cat-N-texture channel instead. 45 -> 48 when T4 (#3562) gave every category one hue, its
+    // chart solid's: magnolia-dark 2^3 and mustard-dark 2^3 took the chart order's distance, and carta-dark 4^5 fell
+    // under a floor that rose (see the note above FROZEN).
+    assert.equal(d.length, 48,
+      `${d.length} adjacent readings sit below their tier's reference floor (was 48).\nWorst:\n  ${worst.join('\n  ')}\n`
       + 'If this FELL, a palette improved — re-bless the count and say which. If it ROSE, something got worse.');
   });
 });

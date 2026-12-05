@@ -47,7 +47,7 @@ describe('no var() in a multi-layer background shorthand (#1528)', () => {
       'an uppercase property name — CSS is case-insensitive, the first scan was not':
         'section.c { BACKGROUND: var(--spectrum) top / 100% 1px no-repeat, var(--bg); }',
       'a droppable token no hand-kept list would have enumerated':
-        'section.d { background: linear-gradient(var(--cat-1-fill), var(--cat-1-fill)) top / 100% 1px no-repeat, var(--bg); }',
+        'section.d { background: linear-gradient(var(--cat-1-pale), var(--cat-1-pale)) top / 100% 1px no-repeat, var(--bg); }',
       'a surface token no hand-kept list would have enumerated':
         'section.e { background: var(--spectrum) top / 100% 1px no-repeat, var(--accent-soft); }',
       'a var() buried in the LAST layer only':
@@ -89,7 +89,7 @@ describe('no var() in a multi-layer background shorthand (#1528)', () => {
       // keeps the class list inside it honest; this test only cares that whatever
       // paints, paints with longhands.
       ['base/base.modifiers.css', 'section.dark:not(:where(.title, .divider, .closing, .topic, .decision-cover, .compare-code-cover, .compare-split-cover, .list-tabular-cover, .split-panel-cover))', '--bg'],
-      ['components/anchor/divider/divider.styles.css', 'section.divider', '--surface-inverse'],
+      ['components/anchor/divider/divider.styles.css', 'section.divider', '--bg-inverse'],
       ['components/code/code/code.styles.css', 'section.code pre', '--code-bg'],
       ['components/code/compare-code/compare-code.styles.css', 'section.compare-code pre', '--code-bg'],
       ['components/code/compare-code/compare-code.styles.css', 'section.compare-code-block pre', '--code-bg'],

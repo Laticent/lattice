@@ -29,6 +29,22 @@
 // never in the HTML, so the fresh-page comparison could not tell a stale page from a network
 // blip on one of them.
 //
+// AFTER HYDRATION. The same deploy also strands a tab that is already up: it runs fine on the
+// bundle it booted with until it lazy-loads something for the first time (a chart kernel under
+// `/playground/v/<hash>/esm/`, a Studio panel under `/_astro/`), and that file is gone. Measured
+// on 2026-12-05 against lattice.style: the engine directory served at 15:08 UTC on 2026-12-04 answered
+// 404 for every file six hours and four deploys later, and a Studio booted from that deploy showed
+// "This preview couldn't render" on its first heatmap, in Chromium and WebKit alike. A failed
+// `import()` stays failed for the page's lifetime, so only a new page recovers. For that case the
+// script leaves one hook on the window, `__latticeStaleDeploy(markers)`, which the app calls when a
+// lazy load fails on a host where a reload loses nothing. It asks the origin for the live page
+// the same way, and swaps only when that page no longer names this page's island bundle or one of
+// the `markers` the caller passes (the engine directory it loaded from). If they are all still
+// there, this tab is current and the failure is the network's, so it answers false and the app
+// shows its card. It shares the per-tab guard (at most one swap a minute), asks one probe at a
+// time, remembers a "current" answer for a minute, and never swaps onto a page that is not this
+// app (a redirect, a captive portal's sign-in page).
+//
 // The function is SELF-CONTAINED on purpose: the Astro component inlines it with
 // `Function.prototype.toString`, so it must not touch anything outside its own body.
 
@@ -73,11 +89,16 @@ export function installStaleDeployRecovery(win, opts) {
 		});
 	}
 
-	function hydrated() {
+	function islandOf() {
 		for (const el of doc.querySelectorAll('astro-island[component-url]')) {
-			if (el.getAttribute('component-url').includes(`/${opts.island}.`)) return !el.hasAttribute('ssr');
+			if (el.getAttribute('component-url').includes(`/${opts.island}.`)) return el;
 		}
-		return false;
+		return null;
+	}
+
+	function hydrated() {
+		const el = islandOf();
+		return !!el && !el.hasAttribute('ssr');
 	}
 
 	let fired = false;
@@ -99,40 +120,85 @@ export function installStaleDeployRecovery(win, opts) {
 		if (hydrated()) return;
 		if (win.navigator.onLine === false) return;
 		fired = true;
-		swapIfStale(url.pathname);
+		swapIfStale(url.pathname, (html) => !html.includes(url.pathname));
 	}
 
-	function swapIfStale(missing) {
+	// Resolves true when it is swapping onto the fresh page, false when it is not. `beforeSwap`, when
+	// given, runs once the page is known stale and must settle first: the app makes its work durable
+	// there. If it rejects, nothing swaps.
+	function swapIfStale(tag, isStale, beforeSwap) {
 		// Keyed by page and chunk, so recovering the Playground never blocks the Studio.
-		const guardKey = GUARD_PREFIX + new URL(loc.href).pathname + missing;
+		const guardKey = GUARD_PREFIX + new URL(loc.href).pathname + tag;
 		try {
 			const last = Number(win.sessionStorage.getItem(guardKey)) || 0;
-			if (Date.now() - last < GUARD_MS) return;
+			if (Date.now() - last < GUARD_MS) return Promise.resolve(false);
 		} catch (_) {
-			return; // no storage, no guard: never risk a reload loop
+			return Promise.resolve(false); // no storage, no guard: never risk a reload loop
 		}
 		const fresh = new URL(loc.href);
 		fresh.searchParams.set(PARAM, String(Date.now()));
-		win.fetch(fresh.pathname + fresh.search, { cache: 'no-store', credentials: 'same-origin' })
-			.then((r) => (r.ok ? r.text() : ''))
+		return win
+			.fetch(fresh.pathname + fresh.search, { cache: 'no-store', credentials: 'same-origin' })
+			// A redirect, or a page that is not this app (a captive portal answers 200 with its own sign-in
+			// page), says nothing about this site's deploy: never swap onto it.
+			.then((r) => (r.ok && !r.redirected ? r.text() : ''))
 			.then((html) => {
-				// No answer, or the live page still names the chunk: not a stale page.
-				if (!html || html.includes(missing)) return;
+				// No answer, not this page, or the live page still names what this page loaded: not stale.
+				if (!html?.includes(`/${opts.island}.`) || !isStale(html)) return false;
 				try {
 					win.sessionStorage.setItem(guardKey, String(Date.now()));
 				} catch (_) {
-					return;
+					return false;
 				}
 				// Replace the stale copy in the browser cache, so the next plain visit to this
 				// URL inside the ten minutes gets the new page rather than another swap.
 				const plain = new URL(loc.href);
 				plain.searchParams.delete(PARAM);
-				const refresh = win.fetch(plain.pathname + plain.search, { cache: 'reload', credentials: 'same-origin' });
-				const go = () => loc.replace(fresh.pathname + fresh.search + fresh.hash);
-				refresh.then(go, go);
+				const refresh = win.fetch(plain.pathname + plain.search, { cache: 'reload', credentials: 'same-origin' }).catch(() => {});
+				const ready = typeof beforeSwap === 'function' ? Promise.resolve().then(beforeSwap) : Promise.resolve();
+				return Promise.all([ready, refresh]).then(
+					() => {
+						loc.replace(fresh.pathname + fresh.search + fresh.hash);
+						return true;
+					},
+					() => false,
+				);
 			})
-			.catch(() => {});
+			.catch(() => false);
 	}
 
 	win.addEventListener('error', onError, true);
+
+	// The post-hydration hook (see AFTER HYDRATION above). `markers` are same-origin paths this page
+	// loaded from, such as the engine directory `/playground/v/<hash>/`. Its verdict lands on
+	// `<html data-stale-deploy="current|swapping">` once decided, a signal a test can wait on.
+	// One probe at a time, and a "current" verdict holds for a minute: a kernel that failed stays
+	// failed for the page's lifetime, so every edit on its slide fails again and would otherwise
+	// fetch the whole page each time (measured: 7 probes, 1.6 MB, in 6 keystrokes).
+	let pending = null;
+	let currentAt = 0;
+	win.__latticeStaleDeploy = (markers, beforeSwap) => {
+		if (pending) return pending;
+		if (Date.now() - currentAt < GUARD_MS) return Promise.resolve(false);
+		pending = probe(markers, beforeSwap).then((swapping) => {
+			pending = null;
+			if (!swapping) currentAt = Date.now();
+			try {
+				doc.documentElement.setAttribute('data-stale-deploy', swapping ? 'swapping' : 'current');
+			} catch (_) {}
+			return swapping;
+		});
+		return pending;
+	};
+	function probe(markers, beforeSwap) {
+		if (win.navigator.onLine === false) return Promise.resolve(false);
+		const island = islandOf();
+		const own = [];
+		try {
+			if (island) own.push(new URL(island.getAttribute('component-url'), loc.href).pathname);
+		} catch (_) {}
+		for (const m of Array.isArray(markers) ? markers : []) if (typeof m === 'string' && m.charAt(0) === '/' && m.charAt(1) !== '/') own.push(m);
+		if (!own.length) return Promise.resolve(false);
+		return swapIfStale('#lazy', (html) => own.some((m) => !html.includes(m)), beforeSwap);
+	}
 }

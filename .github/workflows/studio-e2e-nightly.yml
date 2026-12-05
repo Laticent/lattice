@@ -83,19 +83,21 @@ jobs:
     # not. Note the webServer also builds the site inside this budget (up to the
     # 300s webServer.timeout in playwright.config.ts) before a single test runs.
     timeout-minutes: 60
-    # EIGHT LEGS (owner's pick, 2026-10-29, followups 2945-p7). One job ran the whole suite and hit its
-    # 45-minute step every scheduled night from 2026-09-22: on 2026-10-28 it reached test 509 of 2,118
-    # (about 5.2 s a test on two workers, so the suite needs about 185 minutes). Eight legs is about 23
-    # minutes each, inside the same 45-minute step with room for the suite to double; four would have
-    # been about 46. Each leg runs one time-balanced eighth (E2E_SHARD=K/8) and uploads its own report and verdict, and the
-    # `e2e-report` job below reads all eight and files or stands down the ONE rolling issue. Re-derive
-    # the count from a full run's per-leg times; if the legs drift past ~1.5x their mean, re-bless
-    # docs/e2e/shard-weights.json (`node docs/scripts/e2e-shard-bless.mjs`, engineering/development.md).
+    # TWELVE LEGS (owner's pick A, 2026-12-04, via the command center; was eight from 2026-10-29, followups 2945-p7).
+    # One job ran the whole suite and hit its 45-minute step every scheduled night from 2026-09-22 (on 2026-10-28 it
+    # reached test 509 of 2,118). Eight legs were about 23 minutes each in October; by December they ran 30 to 44 minutes
+    # on a normal runner, and the same tests run 0.73x to 1.46x as fast from one runner to the next, so a slow runner put
+    # a leg over the step in 8 of the 9 nightlies to 2026-12-04 (runs 47274639830 and 47034041742 measured
+    # about 560 worker-minutes of tests). Twelve legs is about 23 minutes each on a normal runner and about 34 on the
+    # slowest seen. Each leg runs one time-balanced twelfth (E2E_SHARD=K/12) and uploads its own report and verdict, and
+    # the `e2e-report` job below reads all twelve and files or stands down the ONE rolling issue. Re-derive the count
+    # from a full run's per-leg times; if the legs drift past ~1.5x their mean, re-bless docs/e2e/shard-weights.json
+    # (`node docs/scripts/e2e-shard-bless.mjs`, engineering/development.md).
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
-    name: e2e (shard ${{ matrix.shard }}/8)
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    name: e2e (shard ${{ matrix.shard }}/12)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -211,7 +213,7 @@ jobs:
           WORKERS: ${{ inputs.workers }}
           # Not `--shard`: playwright.config.ts reads this and gives each project the spec files it runs in
           # this leg, dealt by measured seconds (e2e/shard-plan.mjs, e2e/shard-weights.json). `--shard`
-          # split by test COUNT in project order and stacked WebKit and Gecko into legs 7 and 8.
+          # split by test COUNT in project order and stacked WebKit and Gecko into the last legs.
           E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
       # The leg's report text and verdict, for the `e2e-report` job. A leg whose run step timed out
@@ -247,7 +249,7 @@ jobs:
           echo "::error::the Studio E2E suite failed; the report is in this run's artifact."
           exit 1
 
-  # THE EIGHT LEGS, READ AS ONE SUITE. Each `e2e` leg uploads its report text and a verdict; this job
+  # THE TWELVE LEGS, READ AS ONE SUITE. Each `e2e` leg uploads its report text and a verdict; this job
   # joins them and files or stands down the ONE rolling issue, as the single job used to. A leg with no
   # verdict (its run step timed out, or the leg never started) is a failure: the suite was not measured.
   # The pass count is summed over the legs, so the stand-down's "N passed" is the whole suite's.
@@ -261,7 +263,7 @@ jobs:
       actions: read # download the legs' artifacts
       issues: write # open / append the rolling tracking issue
     env:
-      LEGS: 8 # the e2e matrix's shard count
+      LEGS: 12 # the e2e matrix's shard count
       # This job checks nothing out, so `gh` has no git remote to read the repository from: the first
       # full run (40914402541) failed its filing step with "failed to run git: not a git repository".
       GH_REPO: ${{ github.repository }}

@@ -19,7 +19,7 @@
  * must reach for the --on-accent pair, which adapts per theme. A
  * `var(--on-accent, …)` fallback chain is fine — only --on-dark or a bare white
  * as the PRIMARY `color:` value trips the guard (a `var(--on-accent,
- * var(--on-dark-primary))` chain reads --on-accent first and passes).
+ * var(--on-bg-inverse))` chain reads --on-accent first and passes).
  *
  * If this fails: swap the offending color for --on-accent — for ALL text on the rail,
  * eyebrows and captions included — or --on-accent-ghost for chrome. Do NOT reach for
@@ -79,7 +79,7 @@ const ACCENT_FILL_RE = /background(?:-color)?\s*:\s*var\(\s*--accent(?:-soft)?\s
 
 // Light-only inks that break on a pale accent — only when they are the PRIMARY
 // `color:` value. The lookbehind excludes `background-color` and custom
-// `--*-color` props; a `color:var(--on-accent, var(--on-dark-primary))` chain
+// `--*-color` props; a `color:var(--on-accent, var(--on-bg-inverse))` chain
 // reads --on-accent first, so its nested --on-dark is not flagged.
 const ON_DARK_INK_RE = /(?<![-\w])color\s*:\s*var\(\s*--on-dark/;
 const BARE_WHITE_COLOR_RE = /(?<![-\w])color\s*:\s*(?:#fff(?:fff)?\b|white\b)/i;

@@ -67,7 +67,7 @@ const TONE_D = [92, 78, 66, 56, 47, 40, 34, 29];
 // blue taken toward white keeps a fifth of its chroma and reads grey (a journey stage bar, a flowchart node). The base
 // is the tone hue ITSELF lifted to near-white with 30% of its color (relative color, so it waits behind the same
 // @supports guard as the text inks; an engine without it keeps the plain canvas, the old look). It is NOT a theme token:
-// `--cat-1-fill` is the palette's slot-1 fill, a different hue from `--chart-cat-1-hue` on most themes (atelier, laguna,
+// `--cat-1-pale` is the palette's slot-1 fill, a different hue from `--chart-cat-1-hue` on most themes (atelier, laguna,
 // crepuscolo), and a base of another hue dragged every pale step toward it (the checker, #2908). The dark ladder mixes
 // toward the canvas.
 const TONE_BASE_REL = 'oklab(from var(--finish-one) 0.97 calc(a * 0.3) calc(b * 0.3))';
@@ -106,32 +106,58 @@ const ETCH_BODY_INK_D = 78;
 
 /** The levels, per finish (finish-coherence.md §Levels). `[light, dark]` pairs. */
 const F = {
-  // `rampText` is the member's own span, [0, 1] (`--mix` as shipped, 18%→92% on a heatmap). Pigment is
-  // the DEFAULT finish, so it may not take a ramp's magnitude channel away: the earlier [16, 0.54] /
-  // [16, 0.37] band was cut when a cell's text ink was a fixed color and had to clear the top step, and
-  // it halved the top-to-empty contrast (3.54 → 1.92 light, 3.03 → 1.51 dark on indaco). The ink is
-  // now picked per cell (`inkOn`, behind the @supports below), so the band no longer has to protect it.
-  // tools/chart-finish-reach.mjs measures the span against the unfinished paint on every theme.
   // Pigment IS the solids (chart-family.styles.css § THE SOLID TIER): every body, with text on it or not, is the
   // concept's curated solid at full strength, and its text is `--chart-on-mark` at 7:1.
-  // A text-free ramp (a map) climbs to the FULL category solid under pigment, like every other pigment mark: the
-  // kernel's --mix spans 24→88, so ×1.136 lands the top value at 100% of the solid and the lowest near 27% over the
-  // land. The earlier [16, 0.54] band topped out at 64%, which read as tone, not pigment.
-  pigment: { body: [100, 100], backdrop: [100, 100], ramp: [0, 1.136], rampText: [[0, 1], [0, 1]], layered: 0.22, edge: 1, edgeBackdrop: 1, border: 1 },
-  // Etch's ramp is wider than its whisper of a body: a ramp's identity is VALUE, and the
-  // prototype's 6→28% band left a dark-mode heatmap nearly one flat navy — the flattening defect
-  // in the magnitude channel. 6→43% keeps it the quietest of the three and still readable. On a dark slide a text-free ramp
-  // (a map) starts at 24% and climbs faster, as tone's starts at 40%: from 6% a region sat within a hair of the land and the scale vanished.
+  pigment: { body: [100, 100], backdrop: [100, 100], layered: 0.22, edge: 1, edgeBackdrop: 1, border: 1 },
   // Etch's dark body is the category INK at 78%, not the hue at 40% (ETCH_BODY_INK_D, below).
-  etch: { body: [30, ETCH_BODY_INK_D], backdrop: [14, 19], ramp: [6, 0.5], rampD: [24, 0.8], rampText: [[6, 0.5], [6, 0.5]], layered: 0.1, edge: 2.6, edgeBackdrop: 3, border: 0 },
-  // `ramp` is the band a text-free ramp takes (a map region). `rampText` is the band a ramp that PRINTS ITS VALUE takes
-  // (a heatmap cell), as [light, dark]. Tone's two used to differ (70% on light, near 50% on dark) because a fixed ink had to
-  // clear the top step. Each value now picks its own ink (`inkOn`, behind the @supports below), which clears 4.58:1 on any
-  // body, so the band no longer protects the text, and a finish whose premise is "value is the datum" may not flatten the
-  // ramp for it: tone's dark top step against an empty cell was 1.67:1 and is measured in the PR. Etch keeps its whisper.
-  // A ramp already encodes VALUE, which is tone's whole idea, so on a ramp member tone and pigment differ only by band.
-  tone: { ramp: [10, 0.82], rampD: [40, 0.6], rampText: [[10, 0.82], [10, 0.82]], edge: 1, edgeBackdrop: 2.5, border: 0 },
+  etch: { body: [30, ETCH_BODY_INK_D], backdrop: [14, 19], layered: 0.1, edge: 2.6, edgeBackdrop: 3, border: 0 },
+  tone: { edge: 1, edgeBackdrop: 2.5, border: 0 },
 };
+
+/**
+ * A RAMP UNDER A FINISH — a STEP TABLE, not a band (THEME 1.0 §4.1; token note §9.12). A ramp mark says which step of
+ * the theme's nine-step `--seq-N` it is (`data-ramp`); a finish repaints step N as step `STEP_TABLE[finish][N - 1]`,
+ * with that step's own curated ink (`--on-seq-M`). No finish mixes a ramp color, so every finished ramp is still a
+ * color the theme curated and an ink measured on it. Each table keeps its finish's character on the new ramp:
+ *   pigment  identity: the full ramp, deep end included. Pigment is the default finish, so the ramp IS its look.
+ *   etch     the quiet lower half: 1,2,2,3,3,4,4,5,5. A heatmap's five stops (steps 1,3,5,7,9) land on 1,2,3,4,5.
+ *   tone     banded: a lifted floor and a held top, 2,3,3,4,5,5,6,6,7. A heatmap's stops land on 2,3,5,6,7.
+ * A map has nine classes, so under etch and tone two neighboring classes share a step BY DESIGN (the owner's ruling):
+ * the finish trades class resolution for its character, and the key shows the same merge, so nothing misreads. A
+ * heatmap's five stops never merge under any table.
+ */
+const STEP_TABLE = {
+  pigment: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  etch: [1, 2, 2, 3, 3, 4, 4, 5, 5],
+  tone: [2, 3, 3, 4, 5, 5, 6, 6, 7],
+};
+
+/**
+ * THE DIVERGING STEP TABLE — the sequential table, mirrored onto each half of `--div-N` (THEME 1.0 §4.1). A diverging
+ * mark carries its step as `data-div` (1 the negative end, 5 the neutral middle, 9 the positive end). Each half reads
+ * as a five-step sequential ramp from the middle out: distance d = |N − 5| (0..4) is the sequential ramp's odd step
+ * 2d + 1 (the heatmap's five stops), which the finish's STEP_TABLE moves to step M; the new distance is (M − 1) / 2,
+ * rounded half up, and the side is kept. Two guards make it a diverging table, not a copy:
+ *   - the middle stays the middle (d 0 → 0): tone's lifted floor would otherwise color "at the center";
+ *   - a signed step never reaches the middle (d ≥ 1 → ≥ 1): a finish trades depth, never the sign.
+ * So no finish crosses the middle, and every half keeps its finish's character:
+ *   pigment  identity.
+ *   etch     the quiet half nearer the middle: 1,2,3,4,5,6,7,8,9 → 3,3,4,4,5,6,6,7,7.
+ *   tone     a held end: → 2,2,3,4,5,6,7,8,8.
+ * The bar's two signs (steps 2 and 8) land on 3/7 under etch and stay 2/8 under tone.
+ */
+function divTable(seq) {
+  return Array.from({ length: 9 }, (_, i) => {
+    const n = i + 1;
+    const d = Math.abs(n - 5);
+    if (d === 0) return 5;
+    const to = Math.max(1, Math.min(4, Math.round((seq[2 * d] - 1) / 2)));
+    return n < 5 ? 5 - to : 5 + to;
+  });
+}
+const DIV_STEP_TABLE = Object.fromEntries(Object.entries(STEP_TABLE).map(([k, v]) => [k, divTable(v)]));
+/** The ink element a text-bearing ramp mark prints its value in, by the mark's class. */
+const RAMP_TEXT_INK = { 'heatmap-cell': '.heatmap-value' };
 
 /**
  * Status marks: the member paints each from its OWN status channel, because members do not
@@ -210,14 +236,13 @@ const STATUS_BASE = { pigment: 'var(--chart-cat-base)', etch: 'var(--bg)', tone:
  * than a re-pointed `--chart-cat-1-hue` because the palette gates and tools read the bundle as one flat list of
  * declarations, where a scoped `--chart-cat-1-hue: var(--accent)` would read as the palette's own slot one.
  *
- * A sequential ramp (heatmap, map) reads `--chart-ramp-hue` / `-ink`, which heatmap.styles.css and map.styles.css
- * declare on the figure from the palette's optional `--ramp-hue` / `--ramp-ink` hook, else chart color one. Tone's
- * source sets that hook (sourceBlocks), so a ramp follows the source the same way it follows a palette that names one.
+ * A sequential ramp (heatmap, map) takes no hue from here: it paints the theme's own `--seq-N` steps (STEP_TABLE), and
+ * no source re-points them. Its edge under etch reads `--chart-ramp-ink`, which heatmap.styles.css and map.styles.css
+ * declare from the palette's optional `--ramp-ink` hook, else chart color one.
  */
 const ONE = 'var(--finish-one)';
 const ONE_INK = 'var(--finish-one-ink)';
-/** A sequential ramp's hue and ink: the first category unless the palette (or tone's source) names its own. */
-const RAMP = 'var(--chart-ramp-hue)';
+/** A sequential ramp's edge ink under etch: the first category's ink unless the palette names its own. */
 const RAMP_INK = 'var(--chart-ramp-ink)';
 /**
  * The ink for TEXT on a mark, one per finish and never picked per body (a per-body black-or-white cleared 4.5:1,
@@ -323,15 +348,9 @@ const edge = (k) => (k === 1 ? 'var(--chart-edge)' : `calc(var(--chart-edge) * $
 /** The signal ring for a mark whose edge is `k` edges wide: 1.3 hairlines times k (`--state-signal-w` is the 1.3). */
 const ring = (k) => `calc(var(--state-signal-w) * ${k})`;
 
-/**
- * Every member that paints a RAMP, with its ramp classes and the base it mixes toward. A ramp
- * scales from its member's own EMPTY END — `--<member>-base`, the base the shipped ramp mixes
- * toward — so a finish moves the band without moving where "nothing" sits. Read per member
- * rather than as one `var(--a, var(--b, …))` chain: a fallback chain of role-less tokens is
- * what the HARD RULE #11 contract gate refuses, and it would be a guess besides.
- */
+/** Every member that paints a RAMP, with its ramp classes: plain (a map region) and text-bearing (a heatmap cell). */
 function rampMembers() {
-  const { componentDir, loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/components');
   const out = [];
   for (const m of loadAll()) {
     // A mark the status table paints (progress-fill: its manifest calls its LENGTH a ramp,
@@ -339,15 +358,11 @@ function rampMembers() {
     const owned = new Set(STATUS_MARKS.flatMap((x) => [...x.sel.matchAll(/\.([a-z][a-z0-9-]*)/g)].map((c) => c[1])));
     const rows = (m.kernel?.marks || []).filter((r) => r.encodes === 'ramp' && (r.paint === 'fill' || r.paint === 'bg') && !owned.has(r.class));
     if (!rows.length) continue;
-    const dir = componentDir(m, path.join(ROOT, 'lib', 'components'));
-    const css = fs.readdirSync(dir).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-    const base = css.includes(`--${m.name}-base:`) ? `var(--${m.name}-base)` : 'var(--bg)';
-    // A class every member shares (`chart-key-swatch`) is scoped to this member's figure, so
-    // one member's ramp rule cannot reach another member's key: the map's rule mixes toward
-    // --map-base, which a heatmap slide does not define.
+    // A class every member shares (`chart-key-swatch`) is scoped to this member's figure, so one member's ramp rule
+    // cannot reach another member's key.
     const scoped = (c) => (SHARED_CLASSES.has(c) ? `${m.kernel.figureClass} .${c}` : c);
     out.push({
-      name: m.name, base,
+      name: m.name,
       plain: rows.filter((r) => !r.bears).map((r) => scoped(r.class)),
       text: rows.filter((r) => r.bears).map((r) => scoped(r.class)),
     });
@@ -475,9 +490,6 @@ const T = {
   text: (n) => `--finish-text-${n}`, textD: (n) => `--finish-text-d-${n}`,
   layer: (n) => `--finish-layer-${n}`, layerInk: (n) => `--finish-layer-ink-${n}`,
   status: '--finish-status', statusD: '--finish-status-d', statusText: '--finish-status-text', statusTextD: '--finish-status-text-d', statusK: '--finish-status-k', statusKD: '--finish-status-k-d',
-  rampLo: '--finish-ramp-lo', rampK: '--finish-ramp-k', rampDLo: '--finish-ramp-d-lo', rampDK: '--finish-ramp-d-k',
-  rampTextLo: '--finish-ramp-text-lo', rampTextK: '--finish-ramp-text-k',
-  rampTextDLo: '--finish-ramp-text-d-lo', rampTextDK: '--finish-ramp-text-d-k',
 };
 const tv = (name) => `var(${name})`;
 /** A hue taken to a percent toward the finish base: the one expression every body, text body and ink picker reads. */
@@ -533,11 +545,6 @@ function finishTokens(name) {
   // no alternative). Pigment's two levels were already one (100%).
   d.push(`${T.status}: ${tone ? TONE_STATUS[0] : f.backdrop[0]}%`, `${T.statusD}: ${tone ? TONE_STATUS[1] : f.backdrop[1]}%`);
   d.push(`${T.statusText}: ${tone ? TONE_STATUS[0] : f.backdrop[0]}%`, `${T.statusTextD}: ${tone ? TONE_STATUS[1] : f.backdrop[1]}%`);
-  d.push(`${T.rampLo}: ${f.ramp[0]}%`, `${T.rampK}: ${f.ramp[1]}`);
-  // A text-free ramp on a dark slide: tone lifts its floor, so a map's low regions stand off the navy land (the tone audit).
-  d.push(`${T.rampDLo}: ${(f.rampD || f.ramp)[0]}%`, `${T.rampDK}: ${(f.rampD || f.ramp)[1]}`);
-  d.push(`${T.rampTextLo}: ${f.rampText[0][0]}%`, `${T.rampTextK}: ${f.rampText[0][1]}`);
-  d.push(`${T.rampTextDLo}: ${f.rampText[1][0]}%`, `${T.rampTextDK}: ${f.rampText[1][1]}`);
   // The values name the chart family's own variables (`--chart-cat-N-hue`, `--chart-on-mark`), and a custom property
   // resolves where it is DECLARED. Those variables live on the chart's own frame (`section.chart-frame`, `.chart-frame`),
   // which is the slide in a plain chart slide and a nested element in a pane, where the slide is a `lat-pane-host` that
@@ -549,9 +556,10 @@ function finishTokens(name) {
 
 /**
  * TONE'S SOURCE — which one hue tone draws in (`chart-finish: tone ink`, `chart-finish: tone accent`; resolve-chart-finish.js). Tone reads its
- * hue as `--finish-one` and its ink as `--finish-one-ink` everywhere above (ONE, ONE_INK, TONE_BASE_REL), and a ramp as
- * `--chart-ramp-hue`, which reads the `--ramp-hue` / `--ramp-ink` hook. So a source re-points those four on the same
- * three heads as the finish's own block, after it, and every tone rule follows without one of its own. Both classes are in the selector: a source means nothing under pigment or etch, which draw every
+ * hue as `--finish-one` and its ink as `--finish-one-ink` everywhere above (ONE, ONE_INK, TONE_BASE_REL). So a source
+ * re-points those two on the same three heads as the finish's own block, after it, and every tone rule follows without
+ * one of its own. A source does NOT recolor a RAMP (a map, a heatmap): a ramp always paints the theme's one curated
+ * sequence (THEME 1.0 §4.1), under tone's step table like plain tone. Both classes are in the selector: a source means nothing under pigment or etch, which draw every
  * category in its own hue. A mark no finish reaches keeps its member's own paint, as under plain tone.
  *
  *   ink     `--text-heading`: a monochrome chart in the deck's own ink, at 14:1 or more on every built-in palette.
@@ -567,7 +575,7 @@ function sourceBlocks() {
   for (const [word, cls] of Object.entries(CHART_FINISH_SOURCE_REGISTER)) {
     const on = `.chart-finish-${CHART_FINISH_SOURCE_FINISH}.${cls}`;
     const heads = [`section${on}`, `figure${on}`, `:is(section, figure)${on} .chart-frame`];
-    out.push(`${heads.join(',\n')} {\n  --finish-one: ${TONE_SOURCES[word]};\n  --finish-one-ink: ${TONE_SOURCES[word]};\n  --ramp-hue: ${TONE_SOURCES[word]} !important;\n  --ramp-ink: ${TONE_SOURCES[word]} !important;\n}`);
+    out.push(`${heads.join(',\n')} {\n  --finish-one: ${TONE_SOURCES[word]};\n  --finish-one-ink: ${TONE_SOURCES[word]};\n}`);
   }
   return out.join('\n');
 }
@@ -744,48 +752,35 @@ function build({ mergeGuards = true } = {}) {
     '.fc-node-group:not([data-text]):not([data-fill]):not([data-s="deferred"]) > .fc-name',
   ].join(', '), [`fill: ${statusInk()}`])));
 
-  // ── RAMP — a magnitude, so the finish SCALES the band ────────────────────
-  // --mix stays the datum; the floor and the span are the finish's. A ramp's own stroke
-  // (the cell gap) is the member's, except under etch, where the line is the identity.
-  w('\n/* RAMP — scaled into the finish\'s band; --mix stays the datum. */');
-  const rampAt = (lo, k, base) => `color-mix(in oklab, ${RAMP} calc(${tv(lo)} + var(--mix) * ${tv(k)}), ${base})`;
+  // ── RAMP — a magnitude, so the finish moves the STEP (STEP_TABLE) ─────────
+  // A ramp mark carries its step (`data-ramp`); a finish whose table moves step N paints `--seq-M` there, and a
+  // text-bearing mark's value takes `--on-seq-M`, the ink the theme measured on that very fill. No color is computed,
+  // so nothing waits on relative color. A ramp's own stroke (the cell gap) is the member's, except under etch, where
+  // the line is the identity.
+  w('\n/* RAMP — each finish repaints step N as its table\'s step M, with that step\'s own ink. */');
   const rampStroke = [`stroke: color-mix(in oklab, ${RAMP_INK} 75%, transparent)`, `stroke-width: ${edge(1)}`, 'vector-effect: non-scaling-stroke'];
   for (const m of ramps) {
-    // A ramp that prints its value takes the shorter text band (see `rampText`), as two whole colors inside
-    // light-dark(), never a percentage. Pigment's text band IS the member's own span ([0, 1]: `--mix` as shipped), so it
-    // changes nothing about the cells and emits nothing for them nor for their values: the theme-solved ink
-    // (--heatmap-stepN-ink, ~100 hand-tuned declarations) keeps the cell it was solved for.
-    for (const [classes, body, who] of [
-      [m.plain, `light-dark(${rampAt(T.rampLo, T.rampK, m.base)}, ${rampAt(T.rampDLo, T.rampDK, m.base)})`, ALL],
-      [m.text, `light-dark(${rampAt(T.rampTextLo, T.rampTextK, m.base)}, ${rampAt(T.rampTextDLo, T.rampTextDK, m.base)})`, MOVERS],
-    ]) {
+    for (const classes of [m.plain, m.text]) {
       if (!classes.length) continue;
       const cls = `:is(${classes.map((c) => `.${c}`).join(', ')})`;
-      // A ramp that prints its value waits with its text (TEXT WAITS, above).
-      const wrap = classes === m.text ? supports : (css) => css;
-      w(wrap(rule(who, `${cls}[data-encodes="ramp"][data-paint="fill"]`, [`fill: ${body}`])));
-      w(wrap(rule(who, `${cls}[data-encodes="ramp"][data-paint="bg"]`, [`background: ${body}`])));
-      if (MOVERS.includes('etch')) w(wrap(rule('etch', `${cls}[data-encodes="ramp"][data-paint="fill"]`, rampStroke)));
+      for (const name of ALL) {
+        // The sequential ramp (`data-ramp`, `--seq-N`) and the diverging one (`data-div`, `--div-N`), each through
+        // its own table.
+        for (const [attr, ramp, table] of [['data-ramp', 'seq', STEP_TABLE], ['data-div', 'div', DIV_STEP_TABLE]]) {
+          table[name].forEach((to, i) => {
+            const n = i + 1;
+            if (to === n) return;
+            w(rule(name, `${cls}[data-encodes="ramp"][data-paint="fill"][${attr}="${n}"]`, [`fill: var(--${ramp}-${to})`]));
+            w(rule(name, `${cls}[data-encodes="ramp"][data-paint="bg"][${attr}="${n}"]`, [`background: var(--${ramp}-${to})`]));
+            for (const c of classes) {
+              if (RAMP_TEXT_INK[c]) w(rule(name, `${RAMP_TEXT_INK[c]}[${attr}="${n}"]`, [`fill: var(--on-${ramp}-${to})`]));
+            }
+          });
+        }
+      }
+      w(rule('etch', `${cls}[data-encodes="ramp"][data-paint="fill"]`, rampStroke));
     }
   }
-  // A HEATMAP VALUE is printed on its cell, and the theme solves its ink per step against
-  // the SHIPPED fill (--heatmap-stepN-ink). A finish changes the fill under the text, so no
-  // fixed ink holds: measured, the strong ink fell to 3.34:1 on the a11y themes' top step,
-  // where white clears 6.4:1, and on indaco the reverse. So the browser picks the ink from
-  // the cell's own color: the value's fill is the step's body, taken to black above relative
-  // luminance 0.1791 and white below it (inkOn). The step's --mix is the heatmap's own
-  // (--heatmap-stepN, else the member's default, which chart-finish-css.test.js pins to
-  // heatmap.styles.css). It sits behind @supports with its cell's text band (TEXT WAITS):
-  // a declaration carrying var() always parses, so a plain one would fail at computed-value
-  // time on an engine without relative color. There, the cell and its value keep the shipped
-  // fill and the ink the theme solved for it.
-  const STEP_MIX = [18, 36.5, 55, 73.5, 92];
-  STEP_MIX.forEach((pct, i) => {
-    const at = (lo, k) => `color-mix(in oklab, ${RAMP} calc(${tv(lo)} + var(--heatmap-step${i + 1}, ${pct}%) * ${tv(k)}), var(--heatmap-base))`;
-    w(supports(rule(MOVERS, `.heatmap-value[data-ramp="${i + 1}"]`, [
-      `fill: light-dark(${inkOn(at(T.rampTextLo, T.rampTextK))}, ${inkOn(at(T.rampTextDLo, T.rampTextDK))})`,
-    ])));
-  });
 
   // ── A TOWER SHARE FIGURE — printed on its share. Outside a finish the figure reads its ink off --mark-body
   // (tower.styles.css), solved for the shipped share; a finish paints the share's `fill` directly. A share CARRIES
@@ -887,7 +882,7 @@ function build({ mergeGuards = true } = {}) {
       // workstream lane and horizon card, read by its pill, its stripe and its card rule. The
       // `.roadmap` inside :where() matches the finished section itself, so no other table on
       // the slide is reached and the head keeps (0,1,1).
-      // The phase pill's text is `--cat-on-mark`, solved for the shipped phase colors, not the
+      // The phase pill's text is `--on-cat-edge`, solved for the shipped phase colors, not the
       // one hue: on it the a11y themes' dark faces read 1.54:1 and burgundy dark 4.44:1. So the
       // pill picks black or white from its own ground, as every other text-bearing mark does,
       // and the whole re-point waits on the engine that can pick it (TEXT WAITS, below).
@@ -1200,10 +1195,10 @@ function build({ mergeGuards = true } = {}) {
       // (the share of the fail fill kept, 82% by default). An a11y palette whose dark-face bands are so bright that 18%
       // only lands critical between low and medium (achromatopsia: low 0.39, critical 0.49, medium 0.59 luminance) keeps
       // less, so critical is the DARKEST band there, last in the order as it is on the light face and in print.
-      const CRITICAL_DARK = 'color-mix(in oklab, var(--fail-vivid-mark) var(--risk-critical-keep, 82%), var(--bg))';
+      const CRITICAL_DARK = 'color-mix(in oklab, var(--fail-mark-vivid) var(--risk-critical-keep, 82%), var(--bg))';
       // On the light face the step's size is `--risk-critical-shade-keep` (82% by default): a monochromacy palette, which
       // reads severity by lightness alone, keeps less so critical clears high (a11y-achromatopsia, 40%).
-      const CRITICAL = `light-dark(color-mix(in oklab, var(--fail-vivid-mark) var(--risk-critical-shade-keep, 82%), var(--status-shade-mark)), ${CRITICAL_DARK})`;
+      const CRITICAL = `light-dark(color-mix(in oklab, var(--fail-mark-vivid) var(--risk-critical-shade-keep, 82%), var(--status-shade-mark)), ${CRITICAL_DARK})`;
       w(rule(name, '.risk-cell[data-band="critical"]', [`fill: ${CRITICAL}`, 'stroke: var(--bg)', 'stroke-width: 1.2']));
       // A timeline's dots are hollow rings by default; pigment is the solid finish, so its dot is filled with its own ink.
       w(rule(name, '.timeline-dot', ['--timeline-dot-fill: var(--timeline-dot-ink)']));
@@ -1290,4 +1285,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { build, mergeGuardRuns, F, ETCH_BODY_INK_D, TONE_SOURCES, KANBAN_CODE_CAP, TONE, TONE_D, TONE_TEXT, TONE_TEXT_D, TONE_STATUS, STATUS_MARKS, KEY_FOLLOWS, STROKE_MEMBERS };
+module.exports = { build, mergeGuardRuns, F, STEP_TABLE, DIV_STEP_TABLE, RAMP_TEXT_INK, ETCH_BODY_INK_D, TONE_SOURCES, KANBAN_CODE_CAP, TONE, TONE_D, TONE_TEXT, TONE_TEXT_D, TONE_STATUS, STATUS_MARKS, KEY_FOLLOWS, STROKE_MEMBERS };

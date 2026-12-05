@@ -53,7 +53,7 @@ describe('slide facts', () => {
     '<!-- a speaker note -->', '',
   ].join('\n');
   const [section] = sectionsAtSlot(md);
-  const facts = slideFacts(section, { tokens: ['accent', '--cat-1-mark'] });
+  const facts = slideFacts(section, { tokens: ['accent', '--cat-1-edge'] });
   const item = (text, runs, paragraphs = [text], items = []) => ({ text, runs, paragraphs, items });
 
   test('the whole shape, for one slide of every kind of block', () => {
@@ -91,7 +91,7 @@ describe('slide facts', () => {
       ],
       // No "Deck header" / "Deck footer": the running chrome is in `directives`, not the content.
       text: 'Eyebrow\nThree wins & more\nA lead with bold, a link and code.\nAlpha 12\nsub one\nKickoff DONE old\nthree more of three\nfour\nRegion\tQ1\nNorth\t4\nA quote\nlet x = 1 < 2;\nA picture',
-      tokens: ['--accent', '--cat-1-mark'],
+      tokens: ['--accent', '--cat-1-edge'],
     });
   });
 

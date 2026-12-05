@@ -3,8 +3,8 @@
  *
  * WHY THIS EXISTS. `SANCTIONED_FALLBACK_READS` records what a `var()` fallback
  * lands on; it cannot check whether that target carries the same CONTRACT. The
- * defect the whole line of work exists to prevent — `--cat-N-ink` degrading onto
- * `--cat-N-mark`, a value repaired to the 3:1 graphical floor and then painted as
+ * defect the whole line of work exists to prevent — `--cat-N-text` degrading onto
+ * `--cat-N-edge`, a value repaired to the 3:1 graphical floor and then painted as
  * 4.5:1 label text — is precisely a contract mismatch.
  *
  * The contract is read off the token's NAME, because HARD RULE #11 already makes
@@ -27,23 +27,23 @@ const {
 describe('contractOf — the floor is read off the role-based name', () => {
   const cases = [
     // ink: 4.5:1
-    ['cat-1-ink', TEXT_FLOOR, 'ink'],
-    ['code-inline-fg', TEXT_FLOOR, 'ink'],
+    ['cat-1-text', TEXT_FLOOR, 'ink'],
+    ['code-inline', TEXT_FLOOR, 'ink'],
     ['text-muted', TEXT_FLOOR, 'ink'],
     ['on-accent', TEXT_FLOOR, 'ink'],
-    ['on-dark-primary', TEXT_FLOOR, 'ink'],
-    ['cat-on-fill', TEXT_FLOOR, 'ink'],       // `on-` wins over the `-fill` suffix
+    ['on-bg-inverse', TEXT_FLOOR, 'ink'],
+    ['on-cat-pale', TEXT_FLOOR, 'ink'],       // `on-` wins over the `-pale` suffix
     ['text-heading', TEXT_FLOOR, 'ink'],
     ['accent-soft-body', TEXT_FLOOR, 'ink'],
     // graphical: 3:1
-    ['cat-1-mark', GRAPHICAL_FLOOR, 'graphical'],
+    ['cat-1-edge', GRAPHICAL_FLOOR, 'graphical'],
     ['border', GRAPHICAL_FLOOR, 'graphical'],
-    ['diagram-stroke', GRAPHICAL_FLOOR, 'graphical'],
-    ['diagram-line', GRAPHICAL_FLOOR, 'graphical'],
+    ['mermaid-stroke', GRAPHICAL_FLOOR, 'graphical'],
+    ['mermaid-line', GRAPHICAL_FLOOR, 'graphical'],
     // area: nothing is measured against it
     ['bg', NO_FLOOR, 'area'],
     ['bg-alt', NO_FLOOR, 'area'],
-    ['cat-1-fill', NO_FLOOR, 'area'],
+    ['cat-1-pale', NO_FLOOR, 'area'],
     ['cat-1-texture', NO_FLOOR, 'area'],
     ['accent', NO_FLOOR, 'area'],
     ['decision-accent-deep', NO_FLOOR, 'area'],
@@ -64,12 +64,12 @@ describe('contractOf — the floor is read off the role-based name', () => {
   }
 
   test('the leading `--` is optional', () => {
-    assert.deepEqual(contractOf('--cat-1-ink'), contractOf('cat-1-ink'));
+    assert.deepEqual(contractOf('--cat-1-text'), contractOf('cat-1-text'));
   });
 
   test('a name that declares no role returns null — never a silent "no floor"', () => {
     // This is the property the whole design rests on. A classifier that defaulted
-    // unmatched names to `area` would let the next --cat-N-ink through.
+    // unmatched names to `area` would let the next --cat-N-text through.
     for (const name of ['zzz-whatsit', 'some-color', 'thing']) {
       assert.equal(contractOf(name), null, `--${name} must not classify`);
     }
@@ -93,7 +93,7 @@ describe('contractOf — the floor is read off the role-based name', () => {
 
 describe('contractDrop — does the fallback land on a weaker contract?', () => {
   test('the archetype: ink → mark is a drop', () => {
-    const d = contractDrop('cat-1-ink', 'cat-1-mark');
+    const d = contractDrop('cat-1-text', 'cat-1-edge');
     assert.equal(d.from, TEXT_FLOOR);
     assert.equal(d.to, GRAPHICAL_FLOOR);
     assert.equal(d.fromRole, 'ink');
@@ -111,11 +111,11 @@ describe('contractDrop — does the fallback land on a weaker contract?', () => 
   });
 
   test('mark → text is NOT a drop — a 4.5:1 value also clears 3:1', () => {
-    assert.equal(contractDrop('cat-4-mark', 'text-heading'), null);
+    assert.equal(contractDrop('cat-4-edge', 'text-heading'), null);
   });
 
   test('same role is never a drop', () => {
-    assert.equal(contractDrop('cat-1-texture', 'cat-1-fill'), null);
+    assert.equal(contractDrop('cat-1-texture', 'cat-1-pale'), null);
     assert.equal(contractDrop('spectrum-solid', 'accent'), null);
     assert.equal(contractDrop('text-secondary', 'text-body'), null);
   });
@@ -125,8 +125,8 @@ describe('contractDrop — does the fallback land on a weaker contract?', () => 
   });
 
   test('an unclassifiable side is reported, not silently passed', () => {
-    assert.deepEqual(contractDrop('cat-1-ink', 'zzz-whatsit'), { unclassified: ['zzz-whatsit'] });
-    assert.deepEqual(contractDrop('zzz-whatsit', 'cat-1-ink'), { unclassified: ['zzz-whatsit'] });
+    assert.deepEqual(contractDrop('cat-1-text', 'zzz-whatsit'), { unclassified: ['zzz-whatsit'] });
+    assert.deepEqual(contractDrop('zzz-whatsit', 'cat-1-text'), { unclassified: ['zzz-whatsit'] });
     assert.deepEqual(contractDrop('aaa-thing', 'zzz-whatsit'), { unclassified: ['aaa-thing', 'zzz-whatsit'] });
   });
 });
@@ -144,22 +144,22 @@ describe('checkFallbackContracts — the gate, and that it can fail', () => {
     });
 
     test('CANARY — a row re-pointed at a weaker contract is named', () => {
-      const p = problems([{ token: 'cat-1-ink', fallback: 'cat-1-mark', why: 'x' }]);
+      const p = problems([{ token: 'cat-1-text', fallback: 'cat-1-edge', why: 'x' }]);
       assert.equal(p.length, 1);
       assert.match(p[0], /WEAKER contract/);
       // The message must NAME BOTH TOKENS. The first cut read `row.target`, which
       // does not exist on a ledger row (they are {token, fallback, why}), so the one
       // message a maintainer ever sees from this arm said `--undefined`. Untestable
       // by accident: every live row is a same-floor hop, so the branch never ran.
-      assert.match(p[0], /--cat-1-ink/);
-      assert.match(p[0], /--cat-1-mark/);
+      assert.match(p[0], /--cat-1-text/);
+      assert.match(p[0], /--cat-1-edge/);
       assert.doesNotMatch(p[0], /undefined/);
     });
 
     test('CANARY — a ROLE CHANGE is named even when the floor goes UP', () => {
       // texture (area, no floor) → mark (graphical, 3:1) is safe for contrast and
       // wrong for the chip. A floor-only comparison would accept it.
-      const p = problems([{ token: 'cat-1-texture', fallback: 'cat-1-mark', why: 'x' }]);
+      const p = problems([{ token: 'cat-1-texture', fallback: 'cat-1-edge', why: 'x' }]);
       assert.equal(p.length, 1);
       assert.match(p[0], /ROLE CHANGE/);
     });
@@ -170,7 +170,7 @@ describe('checkFallbackContracts — the gate, and that it can fail', () => {
 
     test('the real rows pass', () => {
       assert.deepEqual(problems([
-        { token: 'cat-1-texture', fallback: 'cat-1-fill', why: 'x' },
+        { token: 'cat-1-texture', fallback: 'cat-1-pale', why: 'x' },
         { token: 'spectrum-solid', fallback: 'accent', why: 'x' },
       ]), []);
     });
@@ -183,9 +183,9 @@ describe('checkFallbackContracts — the gate, and that it can fail', () => {
       // while at runtime the read lands on the area exactly as the two-link form
       // does. `fallbackHops` therefore also emits read -> FINAL target.
       const { contractDrop: drop } = require('../../../lib/tokens/contracts.js');
-      assert.equal(drop('cat-2-ink', 'anchor-x'), null, 'the laundering hop is incomparable, as expected');
-      assert.equal(drop('anchor-x', 'cat-2-fill'), null);
-      assert.ok(drop('cat-2-ink', 'cat-2-fill'), 'but the end-to-end pair is a drop');
+      assert.equal(drop('cat-2-text', 'anchor-x'), null, 'the laundering hop is incomparable, as expected');
+      assert.equal(drop('anchor-x', 'cat-2-pale'), null);
+      assert.ok(drop('cat-2-text', 'cat-2-pale'), 'but the end-to-end pair is a drop');
     });
 
     test('the live tree matches KNOWN_CONTRACT_DROPS exactly, both ways', () => {

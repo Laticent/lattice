@@ -82,7 +82,7 @@ describe('portal color-scheme derivation', () => {
 /**
  * Unit: the site derives no status fill of its own. A `--{pass,warn,fail}-fill` tier (the status hue
  * darkened under white text) was retired for the theme's own curated pill, `--X-mark` under
- * `--X-on-mark` (engineering/decisions/2026-11-28-site-token-fidelity.md). That pair's AA floor on
+ * `--on-X-mark` (engineering/decisions/2026-11-28-site-token-fidelity.md). That pair's AA floor on
  * every palette and mode is held by tools/check-shadcn-bridge-contrast.js.
  */
 describe('status pills are the theme\'s own', () => {
@@ -95,9 +95,9 @@ describe('status pills are the theme\'s own', () => {
     for (let m; (m = re.exec(css)); ) {
       for (const s of ['pass', 'warn', 'fail', 'info', 'mute']) {
         const mark = new RegExp(`--${s}-mark:([^;]+);`).exec(m[3])?.[1];
-        const on = new RegExp(`--${s}-on-mark:([^;]+);`).exec(m[3])?.[1];
-        assert.ok(mark && on, `${m[1]}/${m[2]}: missing --${s}-mark or --${s}-on-mark`);
-        assert.ok(contrastRatio(on, mark) >= 4.5, `${m[1]}/${m[2]}: --${s}-on-mark on --${s}-mark is ${contrastRatio(on, mark).toFixed(3)}:1`);
+        const on = new RegExp(`--on-${s}-mark:([^;]+);`).exec(m[3])?.[1];
+        assert.ok(mark && on, `${m[1]}/${m[2]}: missing --${s}-mark or --on-${s}-mark`);
+        assert.ok(contrastRatio(on, mark) >= 4.5, `${m[1]}/${m[2]}: --on-${s}-mark on --${s}-mark is ${contrastRatio(on, mark).toFixed(3)}:1`);
       }
     }
   });

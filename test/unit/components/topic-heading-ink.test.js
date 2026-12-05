@@ -22,5 +22,5 @@ test('topic: a stray `#` heading takes the display ink and the dark scheme pin',
 });
 
 test('topic: paragraphs and blockquotes after the lede take the on-dark ink', () => {
-  assert.match(css, /section\.topic > :is\(p, blockquote\)\s*\{\s*color:\s*var\(--on-dark-secondary\);/);
+  assert.match(css, /section\.topic > :is\(p, blockquote\)\s*\{\s*color:\s*var\(--on-bg-inverse-secondary\);/);
 });

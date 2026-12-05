@@ -235,7 +235,7 @@ describe('inline-pills — content the caller hands in', () => {
 });
 
 // THE UNIX TEST (engineering/decisions/2026-10-18-checks.md §4, §10): the pill holds whatever it is handed and never
-// learns what a check is. A word grep cannot say that (`markup`, `--cat-N-mark` and `checkedParts` are all fine), so this
+// learns what a check is. A word grep cannot say that (`markup`, `--cat-N-edge` and `checkedParts` are all fine), so this
 // reads the CODE, comments stripped, for what a dependency on checks would look like: an import of the checks plugin or of
 // its registry, or a name only a check has. The one known exception is `RESERVED_MARKERS`, which keeps `{x}` from reading as
 // a pill: it is a grammar collision guard, not a check, as the pill's `icon=` word is the known exception for icons.

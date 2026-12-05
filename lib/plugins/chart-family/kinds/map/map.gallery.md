@@ -77,6 +77,21 @@ A world-countries (or US-states) basemap that fills regions by value (choropleth
 
 ---
 
+<!-- @meta{layout=map, class=us diverging, footer="diverging · map diverging — Signed values around zero on the theme's diverging ramp: below zero one hue, above it the other, near zero the neutral middle."} -->
+
+## diverging colors each state by which way it moved.
+
+- California `+6.2`
+- Texas `+4.1`
+- Florida `+2.7`
+- New York `-0.3`
+- Illinois `-2.4`
+- Ohio `-4.8`
+- Michigan `-5.6`
+
+
+---
+
 <!-- @meta{layout=map, class=robinson, footer="robinson · map robinson — The Robinson projection swap."} -->
 
 ## robinson swaps the projection.

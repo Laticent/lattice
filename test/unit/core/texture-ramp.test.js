@@ -5,7 +5,7 @@
  * four texture sets exist and each bakes a literal ramp for one palette — a
  * generated theme could only point at colors baked for a DIFFERENT palette, so a
  * `brand-mono` theme in a blue-green cycle would get gray chips contradicting its
- * own `--cat-N-fill`. That is a supply-side gap, not a token gap
+ * own `--cat-N-pale`. That is a supply-side gap, not a token gap
  * (`engineering/decisions/2026-08-10-fallback-exit-ledger.md` §4).
  *
  * This module closes the part that had no answer: the ramp and the two overlay
@@ -47,7 +47,7 @@ const SHIPPED = {
 };
 
 /**
- * Every theme's own 12-slot light/dark `--cat-N-fill` ramp, read the way the
+ * Every theme's own 12-slot light/dark `--cat-N-pale` ramp, read the way the
  * palette LOADS (a `-dark` wrapper / `a11y-base` inherits its parent's ramp
  * through `@import`), not the way the file sits. That distinction is what made
  * two published counts wrong in #1527.
@@ -69,7 +69,7 @@ function fillRamp(themeFile, seen = new Set()) {
   const light = [];
   const dark = [];
   for (let n = 1; n <= 12; n += 1) {
-    const re = new RegExp(`--cat-${n}-fill\\s*:\\s*([^;]+);`, 'g');
+    const re = new RegExp(`--cat-${n}-pale\\s*:\\s*([^;]+);`, 'g');
     let last = null;
     for (let m = re.exec(css); m; m = re.exec(css)) last = m[1].trim();  // last wins, like the cascade
     if (!last) return null;
@@ -250,7 +250,7 @@ describe('texture-ramp — every shipped theme derives a usable set', () => {
 
   test('every theme exposes a full 12-slot fill ramp to derive from', () => {
     const missing = derived.filter((d) => !d.ramp).map((d) => d.name);
-    assert.deepEqual(missing, [], 'a theme with no 12-slot --cat-N-fill ramp cannot get a texture set');
+    assert.deepEqual(missing, [], 'a theme with no 12-slot --cat-N-pale ramp cannot get a texture set');
   });
 
   test(`all ${THEME_FILES.length} themes derive, and both arms land in the shipped band`, () => {
@@ -281,14 +281,14 @@ describe('texture-ramp — every shipped theme derives a usable set', () => {
   });
 
   test('carbone now declares BOTH arms — it is no longer the single-ramp case', () => {
-    // It USED TO BE: carbone had no light-dark() on --cat-N-fill, so it shipped one dark
+    // It USED TO BE: carbone had no light-dark() on --cat-N-pale, so it shipped one dark
     // ramp, and slot-based arm selection handed it a near-black #121116 for deep chips —
     // inverted from every hand-tuned set and held off pure black only by INK_L_MIN. That
-    // is fixed at the source: carbone was curated a real light face, so each --cat-N-fill
+    // is fixed at the source: carbone was curated a real light face, so each --cat-N-pale
     // is a pale-light / deep-dark pair like every other base palette.
     const ramp = derived.find((d) => d.name === 'carbone').ramp;
     const set = textureSetFrom({ lightFills: ramp.light, darkFills: ramp.dark });
-    assert.ok(set.darkFills, 'carbone declares --cat-N-fill as light-dark() pairs now');
+    assert.ok(set.darkFills, 'carbone declares --cat-N-pale as light-dark() pairs now');
     assert.equal(set.lightArm, 'light', 'its light chips are pale, so the light arm is light');
     // The rule this arm follows is "the light arm whispers BELOW the chips" (pinned in
     // `texture-ramp — the pieces`), so the check is RELATIVE to the ramp, not an absolute

@@ -1,0 +1,189 @@
+/* @theme rgb-trailing-dot
+ *
+ * Lattice · Specimen
+ * ────────────────────────────────────────────────────────────────────────
+ * A complete theme derived from ten colors.
+ *
+ * Token-only palette on the Lattice contract (design/theming.md). Surfaces,
+ * ink, and accent are light-dark() pairs so the dark variant works from the
+ * native color-scheme cascade — no per-variant file required. Every
+ * text-bearing token clears WCAG AA on its paired surface in both modes
+ * (derived contrast-aware; verify with `npm run test:palette`).
+ */
+
+@import 'lattice';
+
+/* Zero-specificity light default — author overrides always win. */
+:where(:root) { color-scheme: light; }
+
+:root {
+  /* Surfaces · ink · graphical · accent · semantic signals */
+  --bg: light-dark(#fbfbfd, #04060a);
+  --bg-alt: light-dark(#eef1f7, #11141a);
+  --bg-inverse: #0b0d13;
+  --border: light-dark(#d5d7dc, #272a30);
+  --text-display: #fdfdfe;
+  --text-heading: light-dark(#161a22, #fdfdfe);
+  --text-body: light-dark(#3c4350, #a1a5ac);
+  --text-secondary: light-dark(#4e5563, #90949a);
+  --text-label: light-dark(#2d4ed8, #aac3ff);
+  --text-muted: light-dark(#646c7a, #7b7f85);
+  --code-inline: light-dark(#2d4ed8, #98b5ff);
+  --muted-mark: light-dark(#646c7a, #bcc2cc);
+  --accent: light-dark(#2d4ed8, #98b5ff);
+  --accent-soft: light-dark(#e7ecfb, #202c4c);
+  --on-accent: light-dark(#ffffff, #010025);
+  --on-accent-soft: light-dark(#2d4ed8, #98b5ff);
+  --accent-soft-body: var(--text-body);
+  --pass: light-dark(#1f7a4d, #6aa17f);
+  --fail: light-dark(#c0392b, #d97a6b);
+  --warn: light-dark(#a66200, #cb9763);
+  --info: light-dark(#265a8e, #789cc3);
+  --mute: light-dark(#515967, #b7bec9);
+  --on-mark: #FFFFFF;
+  --on-cat: #FFFFFF;
+  --pass-mark: light-dark(#224A33, #3D654D);
+  --warn-mark: light-dark(#854A00, #A9651B);
+  --fail-mark: light-dark(#9D0400, #C42C1F);
+  --info-mark: light-dark(#006177, #247F98);
+  --mute-mark: light-dark(#4C5057, #63676E);
+  --pass-mark-vivid: light-dark(#004D2C, #006B3F);
+  --warn-mark-vivid: light-dark(#854A00, #AD6200);
+  --fail-mark-vivid: light-dark(#9D0400, #D00900);
+  --info-mark-vivid: light-dark(#006177, #00809B);
+  --warn-signal: light-dark(#FA9807, #F69400);
+  --fail-signal: light-dark(#FD7562, #F8705E);
+  --pass-bg: color-mix(in srgb, var(--pass) 10%, transparent);
+  --fail-bg: color-mix(in srgb, var(--fail) 10%, transparent);
+  --warn-bg: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+
+:root {
+  /* Syntax roles (the code plugin maps every highlight.js class onto these) */
+  --syntax-comment: #7a818e;
+  --syntax-keyword: #86a2ea;
+  --syntax-builtin: #e1897f;
+  --syntax-number: #c98cc8;
+  --syntax-constant: #5aafe1;
+  --syntax-string: #b792da;
+  --syntax-entity: #a09ae6;
+  --syntax-type: #c2a04c;
+  --syntax-variable: #e1897f;
+  --syntax-punctuation: #acb7d2;
+  --syntax-parameter: #d9925d;
+  --syntax-markup: #9fae5a;
+  --syntax-inserted: #86d489;
+  --syntax-deleted: #ffa09c;
+}
+
+:root {
+  /* Categorical cycle (paired light/dark) + on-canvas ink */
+  --cat-1-pale: light-dark(#d2defa, #30478e);
+  --cat-2-pale: light-dark(#e0d9f6, #553b85);
+  --cat-3-pale: light-dark(#edd5ec, #6e316e);
+  --cat-4-pale: light-dark(#f5d4de, #7d2a4e);
+  --cat-5-pale: light-dark(#f8d5d0, #822c26);
+  --cat-6-pale: light-dark(#f3d8c5, #753c00);
+  --cat-7-pale: light-dark(#e9ddc1, #614900);
+  --cat-8-pale: light-dark(#dce2c4, #4a5300);
+  --cat-9-pale: light-dark(#cde6cf, #085e21);
+  --cat-10-pale: light-dark(#c3e7dd, #005b4c);
+  --cat-11-pale: light-dark(#c0e6ec, #005861);
+  --cat-12-pale: light-dark(#c6e3f6, #005379);
+  --cat-1-edge: light-dark(#354f9d, #acc3fc);
+  --cat-2-edge: light-dark(#5e4193, #cab9f5);
+  --cat-3-edge: light-dark(#79367a, #e2b1e1);
+  --cat-4-edge: light-dark(#8a2f56, #f2adc5);
+  --cat-5-edge: light-dark(#90302a, #f7afa6);
+  --cat-6-edge: light-dark(#814200, #efb78e);
+  --cat-7-edge: light-dark(#6b5100, #dcc184);
+  --cat-8-edge: light-dark(#525c00, #c0cc8c);
+  --cat-9-edge: light-dark(#076725, #a0d4a4);
+  --cat-10-edge: light-dark(#006454, #85d7c3);
+  --cat-11-edge: light-dark(#00616b, #7ed4e0);
+  --cat-12-edge: light-dark(#005c85, #8ecdf5);
+  --cat-1-text: light-dark(#354f9d, #acc3fc);
+  --cat-2-text: light-dark(#5e4193, #cab9f5);
+  --cat-3-text: light-dark(#79367a, #e2b1e1);
+  --cat-4-text: light-dark(#8a2f56, #f2adc5);
+  --cat-5-text: light-dark(#90302a, #f7afa6);
+  --cat-6-text: light-dark(#814200, #efb78e);
+  --cat-7-text: light-dark(#6b5100, #dcc184);
+  --cat-8-text: light-dark(#525c00, #c0cc8c);
+  --cat-9-text: light-dark(#076725, #a0d4a4);
+  --cat-10-text: light-dark(#006454, #85d7c3);
+  --cat-11-text: light-dark(#00616b, #7ed4e0);
+  --cat-12-text: light-dark(#005c85, #8ecdf5);
+  --on-cat-pale: light-dark(#161a22, #ffffff);
+  --on-cat-edge: light-dark(#ffffff, #161a22);
+}
+
+:root {
+  /* Spectrum ribbon (brand bar, divider rail, structural hairline) */
+  --spectrum: linear-gradient(90deg, #122293 0%, #5079ff 55%, #ff544b 100%);
+  --spectrum-vertical: linear-gradient(180deg, #122293 0%, #5079ff 55%, #ff544b 100%);
+  --spectrum-end: #ff544b;
+}
+
+:root {
+  /* Chart-family spectrums */
+  --cat-1: light-dark(rgb(58. 83. 154.), #5672BC);
+  --cat-2: light-dark(#634995, #8167B6);
+  --cat-3: light-dark(#7D3F7D, #9E5E9E);
+  --cat-4: light-dark(#8D395C, #B0587A);
+  --cat-5: light-dark(#923B34, #B55A51);
+  --cat-6: light-dark(#894700, #A9642B);
+  --cat-7: light-dark(#6E5300, #8D712B);
+  --cat-8: light-dark(#525C00, #707B2D);
+  --cat-neutral: light-dark(#515967, #6B7587);
+  --cat-9: light-dark(#17662A, #398446);
+  --cat-10: light-dark(#006454, #308271);
+  --cat-11: light-dark(#00616B, #307F89);
+  --cat-12: light-dark(#005C84, #317CA6);
+}
+
+:root {
+  /* The ramps — nine sequential and nine diverging steps, each a color and the ink on it, a "no data" fill each, and four text tiers */
+  --seq-1: light-dark(#C1C8DA, #242C3C);
+  --on-seq-1: light-dark(#3c4350, #a1a5ac);
+  --seq-2: light-dark(#C1C8DA, #242C3C);
+  --on-seq-2: light-dark(#3c4350, #a1a5ac);
+  --seq-3: light-dark(#A0ADCC, #2F3B56);
+  --on-seq-3: light-dark(#393f4c, #a4a8af);
+  --seq-4: light-dark(#A0ADCC, #2F3B56);
+  --on-seq-4: light-dark(#393f4c, #a4a8af);
+  --seq-5: light-dark(#8193BE, #3A4B73);
+  --on-seq-5: light-dark(#242a37, #babfc6);
+  --seq-6: light-dark(#8193BE, #3A4B73);
+  --on-seq-6: light-dark(#242a37, #babfc6);
+  --seq-7: light-dark(#6379B0, #455A90);
+  --on-seq-7: light-dark(#040813, #d2d7de);
+  --seq-8: light-dark(#6379B0, #455A90);
+  --on-seq-8: light-dark(#040813, #d2d7de);
+  --seq-9: light-dark(#465EA1, #516BAE);
+  --on-seq-9: light-dark(#d7dff0, #eff4fb);
+  --div-1: light-dark(#3A539A, #5672BC);
+  --on-div-1: light-dark(#FDFDFE, #FDFDFE);
+  --div-2: light-dark(#3A539A, #5672BC);
+  --on-div-2: light-dark(#FDFDFE, #FDFDFE);
+  --div-3: light-dark(#899AC2, #37466B);
+  --on-div-3: light-dark(#161A22, #FDFDFE);
+  --div-4: light-dark(#899AC2, #37466B);
+  --on-div-4: light-dark(#161A22, #FDFDFE);
+  --div-5: light-dark(#E1E3E7, #1A1E23);
+  --on-div-5: light-dark(#161A22, #FDFDFE);
+  --div-6: light-dark(#E1E3E7, #1A1E23);
+  --on-div-6: light-dark(#161A22, #FDFDFE);
+  --div-7: light-dark(#B7947C, #5E412D);
+  --on-div-7: light-dark(#161A22, #FDFDFE);
+  --div-8: light-dark(#B7947C, #5E412D);
+  --on-div-8: light-dark(#161A22, #FDFDFE);
+  --div-9: light-dark(#894700, #A66128);
+  --on-div-9: light-dark(#FDFDFE, #FDFDFE);
+  --seq-text-1: light-dark(#161a22, #fdfdfe);
+  --seq-text-2: light-dark(#161a22, #fdfdfe);
+  --seq-text-3: light-dark(#161a22, #fdfdfe);
+  --seq-text-4: light-dark(#161a22, #fdfdfe);
+  --seq-empty: light-dark(#E1E3E7, #0B0D12);
+  --div-empty: light-dark(#BBBBBB, #333333);
+}

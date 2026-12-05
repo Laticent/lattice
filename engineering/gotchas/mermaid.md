@@ -307,7 +307,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   on any Marpit-scoped surface (the VS Code Marp preview, and the PDF
   export of a marp-cli-rendered Export-to-Marp bundle), even though a
   sibling plain `:root { … }` block works. A no-fallback consumer like `color:
-  var(--on-dark-secondary)` then inherits whatever the cascade gives
+  var(--on-bg-inverse-secondary)` then inherits whatever the cascade gives
   (dark body ink), so title/closing/divider eyebrows + subtitles and
   every split-* dark panel go invisible — on every theme except the
   one that locally redefines the token (cuoio masked this for the

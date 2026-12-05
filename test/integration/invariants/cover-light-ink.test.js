@@ -83,7 +83,7 @@ describe('a light cover\'s inks clear AA on the light canvas', () => {
           ink(s.querySelectorAll('p')[1], 'subtitle');
           ink(s.querySelectorAll('p')[1].querySelector('code') || s.querySelector('li code'), 'chip');
           if (s.querySelector('li')) ink(s.querySelector('li'), 'list');
-          // `section:is(.title, …) > table td` reads `--on-dark-primary`, the remap a chip does not exercise.
+          // `section:is(.title, …) > table td` reads `--on-bg-inverse`, the remap a chip does not exercise.
           if (s.querySelector('td')) ink(s.querySelector('td'), 'table cell');
           ink(s.querySelector('[data-probe=footer]'), 'footer');
           const before = getComputedStyle(s, '::before');

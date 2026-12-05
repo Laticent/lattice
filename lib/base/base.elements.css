@@ -266,17 +266,17 @@ section .lat-label { color:var(--text-heading); font-weight:600; }
  * reading line) the bold shows as bold; in a heavy tag it is as heavy as the face goes. */
 section .lat-label :is(strong, b) { color:inherit; font-weight:bolder; }
 section em { font-style:italic; }
-/* Inline code chip. Surface-aware: the ink is --code-inline-fg (default
+/* Inline code chip. Surface-aware: the ink is --code-inline (default
  * --accent), and the fill/border derive from that ink via color-mix(currentColor)
  * so the chip is always a subtle delta from whatever surface it sits on. A
- * surface rebinds only --code-inline-fg (see base.modifiers.css dark-island
+ * surface rebinds only --code-inline (see base.modifiers.css dark-island
  * block + base.tokens.css). NOTE: color is declared before background so
  * currentColor in the wash resolves to this element's ink. */
 /* Inline `code` chips MUST wrap — do not add white-space:nowrap here. Eyebrows
  * and long labels are authored as backtick inline-code, so a blanket nowrap on
  * `section code` runs them off the slide (and collapses `pre code` blocks). The
  * cascade wraps inline code; block code keeps its newlines via the reset below. */
-section code { font-family:var(--font-mono); font-size:0.85em; color:var(--code-inline-fg, var(--accent)); background:var(--code-inline-bg, color-mix(in srgb, currentColor 10%, transparent)); padding:0.15625cqi 0.46875cqi; border-radius:0.3125cqi; border:1px solid var(--code-inline-border, color-mix(in srgb, currentColor 22%, transparent)); }
+section code { font-family:var(--font-mono); font-size:0.85em; color:var(--code-inline, var(--accent)); background:var(--code-inline-bg, color-mix(in srgb, currentColor 10%, transparent)); padding:0.15625cqi 0.46875cqi; border-radius:0.3125cqi; border:1px solid var(--code-inline-border, color-mix(in srgb, currentColor 22%, transparent)); }
 /* Reset inline-code chip styling for code that's inside a fenced block.
  * Covers both `<pre>` (lattice output, where mermaid is pre-rendered
  * to SVG) and `<marp-pre>` (Marp Preview's custom element, where mermaid

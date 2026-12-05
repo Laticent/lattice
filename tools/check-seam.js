@@ -384,7 +384,7 @@ const TRANSLUCENT_PROPS = new Set(['opacity', 'fill-opacity']);
 /**
  * A DECLARATION: a `/* seam: … *\/` comment inside a rule, for what a static read cannot see. Three kinds:
  *   seam: ground <token>       the rule's ground is set where this sheet cannot see it (inline, from JS), and
- *                              is always <token>; `{n}` names a slot family (`cat-{n}-mark`). Each ink is then
+ *                              is always <token>; `{n}` names a slot family (`cat-{n}-edge`). Each ink is then
  *                              classed against every ground the pattern names, as if the rule painted it.
  *   seam: decorative <why>     the text is ornament (a watermark, a ghost numeral): WCAG 1.4.3 exempts it.
  *   seam: graphic <why>        the color feeds a graphic (currentColor for a QR code's shapes, a shape that
@@ -407,7 +407,7 @@ function declarationOf(rule) {
   return found;
 }
 
-/** A declared ground (`cat-{n}-mark`) → the contract grounds it names; a plain token names itself. */
+/** A declared ground (`cat-{n}-edge`) → the contract grounds it names; a plain token names itself. */
 function declaredGrounds(arg, contract) {
   if (!arg.includes('{n}')) return [arg];
   const literal = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

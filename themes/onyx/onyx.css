@@ -52,26 +52,26 @@
   --brand-alt:     #C71F2D;  /* mermaid-accent-warm (light)              */
 
   /* ── Surfaces ──────────────────────────────────────────────────────── */
-  --bg:       light-dark(#FFFFFF, var(--scheme-dark-bg));
-  --bg-alt:   light-dark(#F5F5F5, var(--scheme-dark-bg-alt));
-  --surface-inverse:  #000000;
-  --border:   light-dark(#1A1A1A, var(--scheme-dark-border));  /* heavy black border light-mode */
+  --bg:       light-dark(#FFFFFF, #000000);
+  --bg-alt:   light-dark(#F5F5F5, #1A1A1A);
+  --bg-inverse:  #000000;
+  --border:   light-dark(#1A1A1A, #FFFFFF);  /* heavy black border light-mode */
 
   /* ── Ink ramp ──────────────────────────────────────────────────────── */
   --text-display: #FFFFFF;
-  --text-heading: light-dark(#000000, var(--scheme-dark-text-heading));     /* L:21.0:1 / D:21.0:1 AAA */
-  --text-body:    light-dark(#3A3A3A, var(--scheme-dark-text-body));        /* L:10.85:1 / D:11.0:1 AAA */
-  --text-label:   light-dark(#000000, var(--scheme-dark-text-label));       /* L:21.0:1 / D:21.0:1 AAA */
-  --text-secondary: light-dark(#595959, var(--scheme-dark-text-secondary)); /* secondary prose / subtitle / caption — AA both sides */
-  --text-muted:   light-dark(#6E6E6E, var(--scheme-dark-text-muted));      /* de-emphasized TEXT — AA on --bg and --bg-alt (#1715) */
-  --muted-mark:   light-dark(#6E6E6E, var(--scheme-dark-muted-mark));   /* de-emphasized DECORATION — rules, hairlines, empty/skipped marks, glyph washes. 3:1 graphical, no text floor (#1715) */
+  --text-heading: light-dark(#000000, #FFFFFF);     /* L:21.0:1 / D:21.0:1 AAA */
+  --text-body:    light-dark(#3A3A3A, #BFBFBF);        /* L:10.85:1 / D:11.0:1 AAA */
+  --text-label:   light-dark(#000000, #FFFFFF);       /* L:21.0:1 / D:21.0:1 AAA */
+  --text-secondary: light-dark(#595959, #959595); /* secondary prose / subtitle / caption — AA both sides */
+  --text-muted:   light-dark(#6E6E6E, #8C8C8C);      /* de-emphasized TEXT — AA on --bg and --bg-alt (#1715) */
+  --muted-mark:   light-dark(#6E6E6E, #8C8C8C);   /* de-emphasized DECORATION — rules, hairlines, empty/skipped marks, glyph washes. 3:1 graphical, no text floor (#1715) */
 
   /* ── Brand accent — pure achromatic ─────────────────────────────── */
   --accent:      light-dark(#000000, #FFFFFF);            /* L:21.0:1 / D:21.0:1 on bg AAA */
   --accent-soft: light-dark(#F0F0F0, #1F1F1F);            /* accent reads AAA on this */
   /* Inline-code chip ink — curated + AA-audited on the chip wash; bg/border
    * derive from it (base.tokens.css). See 2026-06-08-inline-code-contrast.md. */
-  --code-inline-fg: var(--accent); /* pure black/white accent — chip AAA (L:16.83/15.31 · D:17.40/13.01) */
+  --code-inline: var(--accent); /* pure black/white accent — chip AAA (L:16.83/15.31 · D:17.40/13.01) */
   --on-accent:   light-dark(#FFFFFF, #000000);            /* L:21.0:1 / D:21.0:1 */
 
   /* ── Semantic signals — derived backgrounds only ───────────────────
@@ -80,7 +80,7 @@
    * variable contract — AA on both canvases. The -bg soft tints stay theme-local so
    * each palette can pick its own alpha. */
   /* Self-curated semantic trio — neutral green/amber/red, AA>=4.5 on
-   * both canvases (light value vs --bg, dark value vs --scheme-dark-bg). */
+   * both canvases (light value vs --bg, dark value vs the dark --bg). */
   /* The LIGHT arms are re-solved JOINTLY (#1698). `kpi`'s status pill and
    * `policy-recommendation`'s stance badge ink the trio on a 10-12% tint OF THE
    * SAME token, so the band moves with the value and a canvas-only reading
@@ -111,32 +111,32 @@
   --pass-mark: light-dark(#4D5C43, #4F5F45);
   --warn-mark: light-dark(#8A5A18, #9D6A3C);
   --fail-mark: light-dark(#940018, #AE4241);
-  --pass-vivid-mark: light-dark(#475D3A, #416427);
-  --warn-vivid-mark: light-dark(#8C5700, #A9651B);
-  --fail-vivid-mark: light-dark(#940018, #B83839);
-  --warn-signal-mark: light-dark(#FFAE41, #D4A440);
-  --fail-signal-mark: light-dark(#F4704F, #E27C76);
+  --pass-mark-vivid: light-dark(#475D3A, #416427);
+  --warn-mark-vivid: light-dark(#8C5700, #A9651B);
+  --fail-mark-vivid: light-dark(#940018, #B83839);
+  --warn-signal: light-dark(#FFAE41, #D4A440);
+  --fail-signal: light-dark(#F4704F, #E27C76);
   --info-mark: light-dark(#2E598F, #4B7A96);
-  --info-vivid-mark: light-dark(#1657A1, #2E7CA5);
+  --info-mark-vivid: light-dark(#1657A1, #2E7CA5);
   --mute-mark: light-dark(#5A6475, #6B6B6B);
   /* THE STATUS TRIPLET (engineering/decisions/2026-11-16-status-triplets.md): the text and mark ON each status
    * fill, and its border. Light: the slide's own paper, and the fill itself (it clears 4.5:1 against every surface).
    * Dark: the one ink, and the status ink `--X` (a rim that stands the mid-tone fill off a tinted row or a card).
    * Solved by tools/curate-status-triplets.js. */
-  --pass-on-mark: light-dark(#FFFFFF, #FFFFFF);
-  --warn-on-mark: light-dark(#FFFFFF, #FFFFFF);
-  --fail-on-mark: light-dark(#FFFFFF, #FFFFFF);
-  --info-on-mark: light-dark(#FFFFFF, #FFFFFF);
-  --mute-on-mark: light-dark(#FFFFFF, #FFFFFF);
-  --pass-edge-mark: light-dark(#4D5C43, var(--pass));
-  --warn-edge-mark: light-dark(#8A5A18, var(--warn));
-  --fail-edge-mark: light-dark(#940018, var(--fail));
-  --info-edge-mark: light-dark(#2E598F, var(--info));
-  --mute-edge-mark: light-dark(#5A6475, var(--mute));
-  --pass-vivid-edge-mark: light-dark(#475D3A, var(--pass));
-  --warn-vivid-edge-mark: light-dark(#8C5700, var(--warn));
-  --fail-vivid-edge-mark: light-dark(#940018, var(--fail));
-  --info-vivid-edge-mark: light-dark(#1657A1, var(--info));
+  --on-pass-mark: light-dark(#FFFFFF, #FFFFFF);
+  --on-warn-mark: light-dark(#FFFFFF, #FFFFFF);
+  --on-fail-mark: light-dark(#FFFFFF, #FFFFFF);
+  --on-info-mark: light-dark(#FFFFFF, #FFFFFF);
+  --on-mute-mark: light-dark(#FFFFFF, #FFFFFF);
+  --pass-edge: light-dark(#4D5C43, var(--pass));
+  --warn-edge: light-dark(#8A5A18, var(--warn));
+  --fail-edge: light-dark(#940018, var(--fail));
+  --info-edge: light-dark(#2E598F, var(--info));
+  --mute-edge: light-dark(#5A6475, var(--mute));
+  --pass-vivid-edge: light-dark(#475D3A, var(--pass));
+  --warn-vivid-edge: light-dark(#8C5700, var(--warn));
+  --fail-vivid-edge: light-dark(#940018, var(--fail));
+  --info-vivid-edge: light-dark(#1657A1, var(--info));
   /* What a mark ON a status solid steps toward: away from the status ink, which is light on both faces, so black
    * (risk-matrix's critical band, a state-chart status row's chip). */
   --status-shade-mark: light-dark(#000000, #000000);
@@ -146,21 +146,9 @@
   --fail-bg: color-mix(in srgb, var(--fail) 12%, transparent);
   --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
 
-  /* The ramp anchor — a real gray ramp rather than base's `var(--accent)`, which
-     on onyx is pure black/white. Both arms are set by `word-cloud gradient`, the
-     only surface that paints the derived stops, and both are MID-RANGE on their
-     own canvas: the ramp's poles follow the canvas now (#1697), so --seq-700
-     climbs toward WHITE on onyx's black one. The old #D3D3D3 dark arm was
-     solved when the derivation was canvas-blind and --seq-700 shaded toward
-     black; carried over unchanged it sat 1.21:1 from --seq-500 — three tiers
-     painted, two distinguishable. #989898 is the same neutral at OKLab L 0.68.
-     Inherited by all five a11y-* palettes. #1640, #1697. */
-  --seq-500: light-dark(#666666, #989898);
-
   /* Tag uses --chart-2 (saturated red) — Onyx's signature pop. */
 
   /* ── Dark-panel ramp ───────────────────────────────────────────────── */
-  --bg-warm-mid:   #0F0F0F;
   --code-text:     #D9D9D9;
 
   /* ── Spectrum — black → mid-gray → saturated red pop ──────────────── */
@@ -168,30 +156,6 @@
   --spectrum-vertical: linear-gradient(180deg, #000000 0%, #666666 55%, var(--brand-alt) 100%);
   --spectrum-end: var(--brand-alt);
   --spectrum-solid: var(--spectrum-end); /* distinctive solid — accent is near-black; use the red pop */ /* the curated spectrum endpoint — the theme's distinctive hue, for spectrum: duo */
-
-  /* ── Dark-variant tokens ──────────────────────────────────────────── */
-  --scheme-dark-bg:           #000000;
-  --scheme-dark-bg-alt:       #1A1A1A;
-  --scheme-dark-border:       #FFFFFF;  /* heavy white border on dark canvas */
-  --scheme-dark-text-heading: #FFFFFF;
-  --scheme-dark-text-body:    #BFBFBF;
-  --scheme-dark-text-muted:   #8C8C8C;
-  --scheme-dark-muted-mark:   #8C8C8C;
-  --scheme-dark-text-secondary: #959595;
-  --scheme-dark-text-label:   #FFFFFF;
-  --scheme-dark-text-display: #FFFFFF;
-
-  /* ── Mermaid extensions — saturated red is the only chroma ───────── */
-  --diagram-stroke:          #767676;
-  --diagram-accent-warm:     var(--brand-alt);
-  /* cScale / gitgraph — achromatic with one saturated red pop */
-}
-/* Completion tokens — band-text pairs, line, gantt state, note, error.
- * References earlier palette tokens so this block stays a single
- * source of truth per palette. */
-:root {
-
-  --diagram-line:                  var(--text-heading);
 }
 
 /* ── highlight.js syntax tokens ────────────────────────────────────────── */
@@ -213,97 +177,53 @@
 }
 
 :root {
-  --cat-1-fill:  light-dark(#e8e8e8, #2e2e2e);
-  --cat-1-mark:  light-dark(#2e2e2e, #e8e8e8);
-  --cat-2-fill:  light-dark(#dedede, #333333);
-  --cat-2-mark:  light-dark(#333333, #dedede);
-  --cat-3-fill:  light-dark(#d5d5d5, #383838);
-  --cat-3-mark:  light-dark(#383838, #d5d5d5);
-  --cat-4-fill:  light-dark(#cccccc, #3d3d3d);
-  --cat-4-mark:  light-dark(#3d3d3d, #cccccc);
-  --cat-5-fill:  light-dark(#c3c3c3, #424242);
-  --cat-5-mark:  light-dark(#424242, #c3c3c3);
-  --cat-6-fill:  light-dark(#bababa, #484848);
-  --cat-6-mark:  light-dark(#484848, #bababa);
-  --cat-7-fill:  light-dark(#b1b1b1, #4d4d4d);
-  --cat-7-mark:  light-dark(#4d4d4d, #b1b1b1);
-  --cat-8-fill:  light-dark(#a8a8a8, #525252);
-  --cat-8-mark:  light-dark(#525252, #a8a8a8);
-  --cat-9-fill:  light-dark(#a0a0a0, #585858);
-  --cat-9-mark:  light-dark(#585858, #a0a0a0);
-  --cat-10-fill:  light-dark(#979797, #5d5d5d);
-  --cat-10-mark:  light-dark(#5d5d5d, #979797);
-  --cat-11-fill:  light-dark(#8e8e8e, #636363);
-  --cat-11-mark:  light-dark(#636363, #8e8e8e);
-  --cat-12-fill:  light-dark(#868686, #696969);
-  --cat-12-mark:  light-dark(#696969, #868686);
+  --cat-1-pale:  light-dark(#e8e8e8, #2e2e2e);
+  --cat-1-edge:  light-dark(#2e2e2e, #e8e8e8);
+  --cat-2-pale:  light-dark(#dedede, #333333);
+  --cat-2-edge:  light-dark(#333333, #dedede);
+  --cat-3-pale:  light-dark(#d5d5d5, #383838);
+  --cat-3-edge:  light-dark(#383838, #d5d5d5);
+  --cat-4-pale:  light-dark(#cccccc, #3d3d3d);
+  --cat-4-edge:  light-dark(#3d3d3d, #cccccc);
+  --cat-5-pale:  light-dark(#c3c3c3, #424242);
+  --cat-5-edge:  light-dark(#424242, #c3c3c3);
+  --cat-6-pale:  light-dark(#bababa, #484848);
+  --cat-6-edge:  light-dark(#484848, #bababa);
+  --cat-7-pale:  light-dark(#b1b1b1, #4d4d4d);
+  --cat-7-edge:  light-dark(#4d4d4d, #b1b1b1);
+  --cat-8-pale:  light-dark(#a8a8a8, #525252);
+  --cat-8-edge:  light-dark(#525252, #a8a8a8);
+  --cat-9-pale:  light-dark(#a0a0a0, #585858);
+  --cat-9-edge:  light-dark(#585858, #a0a0a0);
+  --cat-10-pale:  light-dark(#979797, #5d5d5d);
+  --cat-10-edge:  light-dark(#5d5d5d, #979797);
+  --cat-11-pale:  light-dark(#8e8e8e, #636363);
+  --cat-11-edge:  light-dark(#636363, #8e8e8e);
+  --cat-12-pale:  light-dark(#868686, #696969);
+  --cat-12-edge:  light-dark(#696969, #868686);
 
   /* ── CATEGORICAL ON-CANVAS INK — generated by tools/derive-cat-ink.js ──
    * The categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue and
-   * chroma as --cat-N-mark; lightness solved until it clears AA on both slide
+   * chroma as --cat-N-edge; lightness solved until it clears AA on both slide
    * surfaces. Do not hand-edit: re-run the generator after re-hueing a mark.
    * Gated by checkCatContrast (layer 4) on light, dark and the print band. */
-  --cat-1-ink:   light-dark(#2E2E2E, #E8E8E8);
-  --cat-2-ink:   light-dark(#333333, #DEDEDE);
-  --cat-3-ink:   light-dark(#383838, #D5D5D5);
-  --cat-4-ink:   light-dark(#3D3D3D, #CCCCCC);
-  --cat-5-ink:   light-dark(#424242, #C3C3C3);
-  --cat-6-ink:   light-dark(#484848, #BABABA);
-  --cat-7-ink:   light-dark(#4D4D4D, #B1B1B1);
-  --cat-8-ink:   light-dark(#525252, #A8A8A8);
-  --cat-9-ink:   light-dark(#585858, #A0A0A0);
-  --cat-10-ink:  light-dark(#5D5D5D, #979797);
-  --cat-11-ink:  light-dark(#636363, #8E8E8E);
-  --cat-12-ink:  light-dark(#696969, #868686);
+  --cat-1-text:   light-dark(#2E2E2E, #E8E8E8);
+  --cat-2-text:   light-dark(#333333, #DEDEDE);
+  --cat-3-text:   light-dark(#383838, #D5D5D5);
+  --cat-4-text:   light-dark(#3D3D3D, #CCCCCC);
+  --cat-5-text:   light-dark(#424242, #C3C3C3);
+  --cat-6-text:   light-dark(#484848, #BABABA);
+  --cat-7-text:   light-dark(#4D4D4D, #B1B1B1);
+  --cat-8-text:   light-dark(#525252, #A8A8A8);
+  --cat-9-text:   light-dark(#585858, #A0A0A0);
+  --cat-10-text:  light-dark(#5D5D5D, #979797);
+  --cat-11-text:  light-dark(#636363, #8E8E8E);
+  --cat-12-text:  light-dark(#696969, #868686);
   /* ── end categorical on-canvas ink ── */
 
-  --cat-on-fill: var(--text-heading);
-  --cat-on-mark:  light-dark(#FFFFFF, #000000);
+  --on-cat-pale: var(--text-heading);
+  --on-cat-edge:  light-dark(#FFFFFF, #000000);
 
-  /* Semantic palette — 5 roles, each a flipping fill. Curated per
-   * theme: hue nudged toward the brand within its meaning band,
-   * AA-verified both canvas modes, chroma-capped for restraint.
-   * The -dark companions are strokes → universal --diagram-stroke. */
-  --diagram-active:  light-dark(#9E9E9E, #585858);
-  --diagram-active-mark:   var(--diagram-stroke);
-  --diagram-done:  light-dark(#D1D1D1, #636363);
-  --diagram-done-mark:   var(--diagram-stroke);
-  --diagram-critical:       light-dark(#7A7A7A, #525252);
-  --diagram-critical-mark:  var(--diagram-stroke);
-  --diagram-today:        light-dark(#8D8D8D, #5D5D5D);
-  --diagram-note:        light-dark(#E4E4E4, #696969);
-
-  /* Containment tier — two nested structural surfaces. A monotonic
-   * luminance ladder away from the canvas: light deck steps down,
-   * dark deck steps up, one step per nesting level. Brand-hue-tinted
-   * at a barely-there chroma — surfaces, not accents; they never
-   * compete with the --cN fills that sit on them.
-   *   --c-container     flowchart cluster, sankey area, kanban column
-   *   --c-subcontainer  kanban ticket, a box nested in a cluster
-   *
-   * DARK ARMS RE-TUNED (#1311). They were #020202 / #0B0B0B — a "step up" of
-   * 2/255 from onyx-dark's #000000 canvas, i.e. no step at all (1.01:1). That was
-   * invisible but harmless while nothing read the tier; the moment clusterBkg
-   * moved onto --c-container a subgraph box vanished on onyx-dark and on the four
-   * a11y palettes that @import onyx. These values restore the ladder: the
-   * container clears the canvas (1.23:1, just past the #1A1A1A the cluster used
-   * to borrow) and the subcontainer clears the container (1.26:1), with white ink
-   * at 17.0:1 and 13.6:1. Light arms are unchanged. */
-  --c-container:     light-dark(#EEEEEE, #1C1C1C);
-  --c-subcontainer:  light-dark(#DFDFDF, #2E2E2E);
-
-  /* Containment INK + EDGE (#1311 follow-on). The tier had neither: the cluster
-   * label borrowed --cat-on-fill (the CATEGORICAL tier's ink) and the box was
-   * outlined in --diagram-stroke, which does not flip with color-scheme and so
-   * went dark-on-dark — no edge of a dark cluster reached 3:1 in 12 of 14 themes.
-   * Curated per theme from this palette's own stroke hue, lightened only as far
-   * as 3:1 demands. Gated by test/unit/palette/containment-contrast.test.js:
-   * ink >= 4.5:1 on its surface (AA text), edge >= 3:1 on the fill it outlines
-   * (WCAG 1.4.11 — the box carries the grouping semantic). */
-  --c-container-edge:     light-dark(#000000, #6E6E6E);
-  --c-subcontainer-edge:  light-dark(#000000, #7D7D7D);
-  --c-on-container:       light-dark(#000000, #F0F0F0);
-  --c-on-subcontainer:    light-dark(#000000, #F0F0F0);
 }
 
 /* ── Chart-family palette — slate · red · green ─────────────────────────
@@ -328,59 +248,96 @@
    * olive sits between two grays because, under white text on the dark face, a
    * gray has only lightness to tell it from the next one and two adjacent grays
    * cannot stay 0.06 apart. All slots clear 3:1 on both canvases. */
-  --chart-cat1: light-dark(#B4001F, #D8383D);  /* signature red — hero       */
-  --chart-cat2: light-dark(#3F5680, #5C75A1);  /* slate                      */
-  --chart-cat3: light-dark(#294C06, #597F3E);  /* green                      */
-  --chart-cat4: light-dark(#2B2B2B, #5C5C5C);  /* near-black / near-white    */
-  --chart-cat5: light-dark(#69542C, #88724A);  /* olive (supporting accent)  */
-  --chart-cat6: light-dark(#3F3F3F, #6B6B6B);  /* dark-mid / light gray      */
-  --chart-cat7: light-dark(#5B5557, #797375);  /* mid gray                   */
-  --chart-cat8: light-dark(#575757, #757575);  /* mid / light gray           */
+  --cat-1: light-dark(#B4001F, #D8383D);  /* signature red — hero       */
+  --cat-2: light-dark(#3F5680, #5C75A1);  /* slate                      */
+  --cat-3: light-dark(#294C06, #597F3E);  /* green                      */
+  --cat-4: light-dark(#2B2B2B, #5C5C5C);  /* near-black / near-white    */
+  --cat-5: light-dark(#69542C, #88724A);  /* olive (supporting accent)  */
+  --cat-6: light-dark(#3F3F3F, #6B6B6B);  /* dark-mid / light gray      */
+  --cat-7: light-dark(#5B5557, #797375);  /* mid gray                   */
+  --cat-8: light-dark(#575757, #757575);  /* mid / light gray           */
+  --cat-9: light-dark(#353535, #616161);
+  --cat-10: light-dark(#454545, #727272);
+  --cat-11: light-dark(#3B3B3B, #676767);
+  --cat-12: light-dark(#323232, #5E5E5E);
 
   /* ── CHART CATEGORICAL INK — generated by tools/derive-chart-cat-ink.js ──
    * The chart categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue
-   * and chroma as --chart-catN; lightness solved until it clears AA on both slide
+   * and chroma as --cat-N; lightness solved until it clears AA on both slide
    * surfaces. Read via --chart-cat-N-ink in the chart family, which falls back to
    * its own derivation for a palette with no chart cycle. Do not hand-edit: re-run
    * the generator after re-hueing a seed. Gated by `derive-chart-cat-ink.js --check` (inside build:check). */
-  --chart-cat1-ink: light-dark(#B4001F, #FF605F);
-  --chart-cat2-ink: light-dark(#3F5680, #829DCB);
+  --chart-cat1-ink: light-dark(#B4001F, #FFC4BF);
+  --chart-cat2-ink: light-dark(#3F5680, #AFCAFB);
   --chart-cat3-ink: light-dark(#294C06, #688F4D);
   --chart-cat4-ink: light-dark(#2B2B2B, #848484);
-  --chart-cat5-ink: light-dark(#69542C, #B0996F);
+  --chart-cat5-ink: light-dark(#69542C, #DEC69B);
   --chart-cat6-ink: light-dark(#3F3F3F, #909090);
-  --chart-cat7-ink: light-dark(#5B5557, #A29B9D);
+  --chart-cat7-ink: light-dark(#5B5557, #D9D3D5);
   --chart-cat8-ink: light-dark(#575757, #9C9C9C);
+  --chart-cat9-ink: light-dark(#353535, #A7A7A7);
+  --chart-cat10-ink: light-dark(#454545, #B2B2B2);
+  --chart-cat11-ink: light-dark(#3B3B3B, #BEBEBE);
+  --chart-cat12-ink: light-dark(#323232, #C9C9C9);
   /* ── end chart categorical ink ── */
 
-  /* ── HEATMAP RAMP — generated by tools/derive-chart-cat-ink.js ──
-   * The heatmap prints a value INSIDE each cell, which is text on a colored fill —
-   * the one placement the chart family does not otherwise guarantee contrast for.
-   * It can here because the ramp is QUANTIZED: five chosen stops rather than a
-   * continuum, so each stop carries an ink solved against the fill that actually
-   * appears under it. A stop sits at its even position unless the fill there is one
-   * no ink can reach, in which case it is nudged (at most 2% in the shipped set).
-   * The positions are plain numbers because they serve BOTH canvases; only the ink
-   * is a light-dark() pair. Do not hand-edit: `npm run build` regenerates over it.
-   * Gated by `derive-chart-cat-ink.js --check` (inside build:check). */
-  --heatmap-step1: 18%;
-  --heatmap-step1-ink: light-dark(#3A3A3A, #BFBFBF);
-  --heatmap-step2: 36.5%;
-  --heatmap-step2-ink: light-dark(#3A3A3A, #BFBFBF);
-  --heatmap-step3: 55%;
-  --heatmap-step3-ink: light-dark(#2C2C2C, #D9D9D9);
-  --heatmap-step4: 73.5%;
-  --heatmap-step4-ink: light-dark(#0B0B0B, #161616);
-  --heatmap-step5: 92%;
-  --heatmap-step5-ink: light-dark(#E3E3E3, #3A3A3A);
-  /* ── end heatmap ramp ── */
+  /* ── RAMPS — curated by tools/curate-chart-solids.js ──
+   * Nine steps each, a color and the ink on it, and four text tiers (THEME 1.0 §4.1; token note §9.12), built by
+   * lib/theme/ramps.js. --seq-N: near the page to deep; the heatmap paints 1, 3, 5, 7, 9. --div-N: 1 and 9 the
+   * two ends (--cat-1 and --cat-2), 5 the neutral middle. --seq-empty / --div-empty: each ramp's "no data" fill.
+   * --seq-text-N: the ramp hue as words on the page.
+   * Do not hand-edit: re-run `node tools/curate-chart-solids.js --ramps`; test/unit/palette/ramps.test.js gates it. */
+  --seq-1: light-dark(#EEC3C0, #371817);
+  --on-seq-1: light-dark(#000000, #FFFFFF);
+  --seq-2: light-dark(#F3A5A0, #5C1D1C);
+  --on-seq-2: light-dark(#000000, #FFFFFF);
+  --seq-3: light-dark(#F38782, #822023);
+  --on-seq-3: light-dark(#000000, #FFFFFF);
+  --seq-4: light-dark(#ED6A66, #A6272C);
+  --on-seq-4: light-dark(#000000, #FFFFFF);
+  --seq-5: light-dark(#E24E4E, #C93539);
+  --on-seq-5: light-dark(#000000, #FFFFFF);
+  --seq-6: light-dark(#D23339, #E84A4B);
+  --on-seq-6: light-dark(#FFFFFF, #000000);
+  --seq-7: light-dark(#BD1A29, #FF6966);
+  --on-seq-7: light-dark(#FFFFFF, #000000);
+  --seq-8: light-dark(#A5061D, #FF9891);
+  --on-seq-8: light-dark(#FFFFFF, #000000);
+  --seq-9: light-dark(#890517, #FFBEB9);
+  --on-seq-9: light-dark(#FFFFFF, #000000);
+  --div-1: light-dark(#71312F, #FFBEB9);
+  --on-div-1: light-dark(#FFFFFF, #000000);
+  --div-2: light-dark(#9C4A47, #E28882);
+  --on-div-2: light-dark(#FFFFFF, #000000);
+  --div-3: light-dark(#BF6D68, #B0605B);
+  --on-div-3: light-dark(#000000, #000000);
+  --div-4: light-dark(#D59793, #77413E);
+  --on-div-4: light-dark(#000000, #FFFFFF);
+  --div-5: light-dark(#CDCDCD, #2E2E2E);
+  --on-div-5: light-dark(#000000, #FFFFFF);
+  --div-6: light-dark(#99ABCA, #43536F);
+  --on-div-6: light-dark(#000000, #FFFFFF);
+  --div-7: light-dark(#7088B3, #637BA4);
+  --on-div-7: light-dark(#000000, #000000);
+  --div-8: light-dark(#4F6791, #8BA5D4);
+  --on-div-8: light-dark(#FFFFFF, #000000);
+  --div-9: light-dark(#364868, #BBD2FA);
+  --on-div-9: light-dark(#FFFFFF, #000000);
+  --seq-empty: light-dark(#E6E6E6, #040404);
+  --div-empty: light-dark(#E6E6E6, #161616);
+  --seq-text-1: light-dark(#B3504D, #CB6561);
+  --seq-text-2: light-dark(#983837, #E67E78);
+  --seq-text-3: light-dark(#7E1F22, #FF9992);
+  --seq-text-4: light-dark(#64000C, #FFC2BC);
+  /* ── end ramps ── */
 
   /* Status — pass green / warn olive / fail red / info slate / mute gray:
    * the same hues as the categories so status + categorical read as one. */
   --info: light-dark(#373B7D, #549ADE);  /* decision — slate        */
   --mute: light-dark(#5B555B, #9C9C9C);  /* deferred — gray         */
   --on-mark: #FFFFFF;
-  --chart-neutral-mark: light-dark(#575757, #757575);
+  --on-cat: #FFFFFF;
+  --cat-neutral: light-dark(#575757, #757575);
 
   /* ── Categorical TEXTURE — adopt the universal channel ─────────────────
    * onyx is monochrome (pure black↔white), so color can't separate categories.
@@ -470,7 +427,7 @@ section.color-light:not(.print) {
 /* ── Panel edge mark ─────────────────────────────────────────────────────────
  * `--panel-edge-mark` colors the top-edge rule the split frames paint over their
  * featured panel. Its engine default is `--accent`, which on THIS palette is the
- * panel fill itself (`--surface-inverse`): measured 1.00:1 on onyx — the panel half
+ * panel fill itself (`--bg-inverse`): measured 1.00:1 on onyx — the panel half
  * ships with no visible top edge at all. The curated spectrum endpoint is this
  * palette's own distinctive hue and clears the floor.
  *

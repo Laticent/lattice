@@ -3,11 +3,11 @@
  *
  * The chart-family curation contract (chart-family.style.md › "Curating a
  * remaining theme" / design/theming.md › "Curate assessment-first") says a
- * theme's `--chart-cat*` and its status solids (`--pass` … `--mute`) must, on BOTH canvases:
+ * theme's `--cat-*` and its status solids (`--pass` … `--mute`) must, on BOTH canvases:
  *
  *   1. marks clear the canvas      — each hue vs `--bg` ≥ 3:1 (WCAG 1.4.11,
  *                                     non-text graphical contrast)
- *   2. categories are distinct     — adjacent `--chart-cat*` ≥ 0.15 OKLab
+ *   2. categories are distinct     — adjacent `--cat-*` ≥ 0.15 OKLab
  *   3. status roles are distinct   — the 5 status solids mutually ≥ 0.12
  *
  * This locks that in for all 13 curated themes (cuoio/onyx/indaco were the
@@ -40,9 +40,9 @@ const CURATED = baseThemeNames();
 // Rule 1 is different in kind and was never waived anywhere: a mark you cannot
 // SEE against the canvas is a defect on any palette, and it has nothing to do
 // with whether hue tells two marks apart. Leaving these four outside the only
-// gate that asserts it is what let `--cat-N-mark` ship at 1.55:1 on a
+// gate that asserts it is what let `--cat-N-edge` ship at 1.55:1 on a
 // `_class: dark` slide — the exact ratio, on the exact seam, that a11y-base's
-// own `--cat-on-mark` comment records having fixed ONE TIER UP.
+// own `--on-cat-edge` comment records having fixed ONE TIER UP.
 const A11Y = ['a11y-achromatopsia', 'a11y-deuteranopia', 'a11y-protanopia', 'a11y-tritanopia'];
 
 const { loadTheme, loadThemeChain, contrast, oklabDist, resolve } = require('../../helpers/chart-color');
@@ -86,15 +86,19 @@ describe('chart palette — curated theme assessment', () => {
 
       const cats = [];
       for (let i = 1; i <= 8; i++) {
-        const rgb = resolve(vars[`chart-cat${i}`], vars, mode);
+        const rgb = resolve(vars[`cat-${i}`], vars, mode);
         if (rgb) cats.push({ i, rgb, fill: resolve(vars[`chart-cat-${i}-fill`], vars, mode) });
       }
+      // A status's pale tier is the theme's `--X-bg`, a see-through wash (token system T5, #3562; the base gives
+      // `--info-bg` and `--mute-bg` the same 10% wash). It is scored as rendered: composited over the slide.
+      const WASH = (k) => `color-mix(in srgb, var(--${k}) 10%, transparent)`;
+      const overSlide = (k) => String(vars[`${k}-bg`] ?? WASH(k)).replace(/\btransparent\b/g, 'var(--bg)');
       const states = ['pass', 'warn', 'fail', 'info', 'mute']
-        .map(k => ({ k, rgb: resolve(vars[k], vars, mode), fill: resolve(vars[`state-${k}-fill`], vars, mode) }))
+        .map(k => ({ k, rgb: resolve(vars[k], vars, mode), fill: resolve(overSlide(k), vars, mode) }))
         .filter(s => s.rgb);
 
       test(`${theme}/${mode}: every chart hue + fill resolves`, () => {
-        assert.equal(cats.length, 8, `${theme}/${mode}: expected 8 --chart-cat*, got ${cats.length}`);
+        assert.equal(cats.length, 8, `${theme}/${mode}: expected 8 --cat-*, got ${cats.length}`);
         assert.equal(states.length, 5, `${theme}/${mode}: expected the 5 status solids, got ${states.length}`);
         for (const c of cats) assert.ok(c.fill, `${theme}/${mode}: --chart-cat-${c.i}-fill must resolve`);
         for (const s of states) assert.ok(s.fill, `${theme}/${mode}: --state-${s.k}-fill must resolve`);
@@ -114,7 +118,7 @@ describe('chart palette — curated theme assessment', () => {
       test(`${theme}/${mode}: marks clear the canvas (≥${MARK_VS_CANVAS}:1; mute ≥${MARK_MUTE_MIN}:1)`, () => {
         for (const { i, rgb } of cats) {
           const r = contrast(rgb, bg);
-          assert.ok(r >= MARK_VS_CANVAS, `${theme}/${mode}: --chart-cat${i} vs --bg = ${r.toFixed(2)}:1 (< ${MARK_VS_CANVAS})`);
+          assert.ok(r >= MARK_VS_CANVAS, `${theme}/${mode}: --cat-${i} vs --bg = ${r.toFixed(2)}:1 (< ${MARK_VS_CANVAS})`);
         }
         for (const { k, rgb } of states) {
           const floor = k === 'mute' ? MARK_MUTE_MIN : MARK_VS_CANVAS;
@@ -130,7 +134,7 @@ describe('chart palette — curated theme assessment', () => {
         const working = cats.filter(c => c.i <= 6);
         for (let j = 0; j < working.length - 1; j++) {
           const d = oklabDist(working[j].rgb, working[j + 1].rgb);
-          assert.ok(d >= SLOT_DISTINCT, `${theme}/${mode}: --chart-cat${working[j].i}↔${working[j + 1].i} OKLab = ${d.toFixed(3)} (< ${SLOT_DISTINCT})`);
+          assert.ok(d >= SLOT_DISTINCT, `${theme}/${mode}: --cat-${working[j].i}↔${working[j + 1].i} OKLab = ${d.toFixed(3)} (< ${SLOT_DISTINCT})`);
         }
         for (let a = 0; a < states.length; a++) {
           for (let b = a + 1; b < states.length; b++) {
@@ -171,27 +175,27 @@ describe('chart palette — accessibility palettes clear their canvas', () => {
       test(`${theme}/${mode}: marks clear the canvas (≥${MARK_VS_CANVAS}:1)`, () => {
         assert.ok(bg, `${theme}/${mode}: --bg must resolve`);
         for (let i = 1; i <= 8; i++) {
-          const rgb = resolve(vars[`chart-cat${i}`], vars, mode);
-          assert.ok(rgb, `${theme}/${mode}: --chart-cat${i} must resolve`);
+          const rgb = resolve(vars[`cat-${i}`], vars, mode);
+          assert.ok(rgb, `${theme}/${mode}: --cat-${i} must resolve`);
           const r = contrast(rgb, bg);
-          assert.ok(r >= MARK_VS_CANVAS, `${theme}/${mode}: --chart-cat${i} vs --bg = ${r.toFixed(2)}:1 (< ${MARK_VS_CANVAS})`);
+          assert.ok(r >= MARK_VS_CANVAS, `${theme}/${mode}: --cat-${i} vs --bg = ${r.toFixed(2)}:1 (< ${MARK_VS_CANVAS})`);
         }
       });
 
       // The tier a11y-base already fixed for this seam, pinned so it stays fixed.
-      // `--cat-on-mark` is ink for `--cat-N-mark` — `base.tokens.css` says so in
-      // as many words ("text on a --cat-N-mark (the saturated STROKE tier)") —
-      // and NOT for `--chart-catN`, which is a separate, wider ramp. A first
-      // draft of this arm paired it with `--chart-catN` and "found" a 3.79:1
+      // `--on-cat-edge` is ink for `--cat-N-edge` — `base.tokens.css` says so in
+      // as many words ("text on a --cat-N-edge (the saturated STROKE tier)") —
+      // and NOT for `--cat-N`, which is a separate, wider ramp. A first
+      // draft of this arm paired it with `--cat-N` and "found" a 3.79:1
       // failure that is not a pairing anything paints.
-      test(`${theme}/${mode}: --cat-on-mark clears every chip (AA, ≥${TEXT_ON_FILL}:1)`, () => {
-        const onMark = resolve(vars['cat-on-mark'], vars, mode);
-        assert.ok(onMark, `${theme}/${mode}: --cat-on-mark must resolve`);
+      test(`${theme}/${mode}: --on-cat-edge clears every chip (AA, ≥${TEXT_ON_FILL}:1)`, () => {
+        const onMark = resolve(vars['on-cat-edge'], vars, mode);
+        assert.ok(onMark, `${theme}/${mode}: --on-cat-edge must resolve`);
         for (let i = 1; i <= 12; i++) {
-          const rgb = resolve(vars[`cat-${i}-mark`], vars, mode);
+          const rgb = resolve(vars[`cat-${i}-edge`], vars, mode);
           if (!rgb) continue;
           const r = contrast(onMark, rgb);
-          assert.ok(r >= TEXT_ON_FILL, `${theme}/${mode}: --cat-on-mark on --cat-${i}-mark = ${r.toFixed(2)}:1 (< ${TEXT_ON_FILL})`);
+          assert.ok(r >= TEXT_ON_FILL, `${theme}/${mode}: --on-cat-edge on --cat-${i}-edge = ${r.toFixed(2)}:1 (< ${TEXT_ON_FILL})`);
         }
       });
     }

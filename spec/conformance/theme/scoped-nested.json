@@ -1,0 +1,13 @@
+{
+  "title": "A core color declared in a rule nested inside :root is an error, like one under another selector",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "expect": {
+    "ok": false,
+    "blocked": false,
+    "errors": [
+      "contrast-scoped"
+    ],
+    "warnings": []
+  }
+}

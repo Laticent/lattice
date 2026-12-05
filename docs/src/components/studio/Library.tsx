@@ -38,6 +38,7 @@ import { deleteRefDoc, listRefDocs, migrateLegacyRefDocs, type RefDocRecord, ref
 import { deleteStudioScene, listStudioScenes, type StudioScene } from './scene-library';
 import { renderThemeShowcase } from './share-export';
 import { listShippedScenes, type ShippedScene, shippedDrawing } from './shipped-scenes';
+import { askToKeepStorage } from './storage-durability';
 import { loadDeckList, loadSource, saveCheckpointDurably, saveSource } from './studio-store';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
 
@@ -681,7 +682,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				}
 			}
 			reload();
-			if (n) void navigator.storage?.persist?.().catch(() => {});
+			if (n) void askToKeepStorage({ warn: false });
 			if (n) notify(`Added ${n} video${n === 1 ? '' : 's'}${scope === LIBRARY_SCOPE ? ' to all decks' : ' to this deck'}.`);
 			if (failed.length) notify(failed.slice(0, 2).join(' ') + (failed.length > 2 ? ` (+${failed.length - 2} more)` : ''));
 		} finally {
@@ -698,8 +699,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			const n = saved.length;
 			reload();
 			if (n) onChanged(); // the open deck's previews learn of the new photo
-			// Browsers may evict a site's storage under pressure (Safari after a week unused); ask to keep it. A refusal changes nothing.
-			if (n) void navigator.storage?.persist?.().catch(() => {});
+			// Browsers may evict a site's storage under pressure (Safari after a week unused); ask to keep it. A refusal is reported at the next boot, never mid-add.
+			if (n) void askToKeepStorage({ warn: false });
 			if (n) notify(`Added ${n} image${n === 1 ? '' : 's'}${scope === LIBRARY_SCOPE ? ' to all decks' : ' to this deck'}.${described ? ` ${described === 1 ? 'It has' : `${described} have`} a description in the file: open ${described === 1 ? 'it' : 'one'} to use it.` : ''}`);
 			// A name that was already a photo is never replaced: say which name the new one took, so a deck that
 			// still shows the old picture is not a mystery.
@@ -1462,7 +1463,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 											: `${m.name} · 3D · loops`;
 										return (
 											<div key={`shipped-motion:${m.name}`} className="relative overflow-hidden rounded-xl border border-border bg-card">
-												{/* MOTION_PALETTE_STYLE: the Studio document has no `--cat-N-mark` ramp, so without it every stroke painted from the ramp drops out of the thumbnail (motion/palette-fallback.ts). */}
+												{/* MOTION_PALETTE_STYLE: the Studio document has no `--cat-N-edge` ramp, so without it every stroke painted from the ramp drops out of the thumbnail (motion/palette-fallback.ts). */}
 												{/* biome-ignore lint/security/noDangerouslySetInnerHtml: listShippedScenes runs every drawing through sanitizeSceneAssets (sanitizeSlideHtml + the remote-reference strip) before it reaches state, the same guard a saved scene passes (HARD RULE #22). */}
 												<div className="grid h-[88px] w-full place-items-center overflow-hidden bg-[var(--bg)] p-2 [&>svg]:max-h-full [&>svg]:max-w-full" aria-hidden style={MOTION_PALETTE_STYLE} dangerouslySetInnerHTML={{ __html: drawing ?? '' }} />
 												<div className="p-2.5">

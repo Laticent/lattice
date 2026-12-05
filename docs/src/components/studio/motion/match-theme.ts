@@ -18,7 +18,7 @@
 
 /** The categorical ramp, in the order a reader meets it. `--accent` leads because a drawing's
  *  busiest color is almost always its subject. */
-const RAMP = ['var(--accent)', 'var(--cat-2-mark)', 'var(--cat-3-mark)', 'var(--cat-4-mark)', 'var(--cat-5-mark)', 'var(--cat-6-mark)', 'var(--cat-7-mark)', 'var(--cat-8-mark)'];
+const RAMP = ['var(--accent)', 'var(--cat-2-edge)', 'var(--cat-3-edge)', 'var(--cat-4-edge)', 'var(--cat-5-edge)', 'var(--cat-6-edge)', 'var(--cat-7-edge)', 'var(--cat-8-edge)'];
 
 /** Near-black and near-white are structural rather than categorical: an outline drawn in black wants
  *  the deck's ink, and a white fill wants the deck's paper. Mapping them into the ramp is what makes

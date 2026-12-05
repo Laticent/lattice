@@ -64,7 +64,7 @@
  *   --card-tag-fill / --card-tag-ink
  *                      the pair a tag wears. Unset → accent + on-accent. A
  *                      component that wears another pair sets BOTH on the card
- *                      (decision: --cat-N-mark + --cat-on-mark). Both pairs are
+ *                      (decision: --cat-N-edge + --on-cat-edge). Both pairs are
  *                      AA-gated per theme (tools/contrast-audit.js,
  *                      test/unit/palette/contrast.test.js).
  */
@@ -140,7 +140,7 @@ section.split-compare .verdict::before {
   line-height: var(--card-tag-lh);
   border-radius: var(--card-tag-radius);
   background: var(--card-tag-fill, var(--accent));
-  color: var(--card-tag-ink, var(--on-accent, var(--on-dark-primary)));
+  color: var(--card-tag-ink, var(--on-accent, var(--on-bg-inverse)));
   box-shadow: var(--card-tag-edge);
 }
 /* The card clears the tag: the equalized tag height (at least one line of tag), then the gap. */
@@ -255,7 +255,7 @@ section:is(.card-tag-corner, .card-tag-foot, .card-tag-notch, .card-tag-band, .b
   line-height: var(--card-tag-lh);
   border-radius: var(--card-tag-radius);
   background: var(--card-tag-fill, var(--accent));
-  color: var(--card-tag-ink, var(--on-accent, var(--on-dark-primary)));
+  color: var(--card-tag-ink, var(--on-accent, var(--on-bg-inverse)));
   box-shadow: var(--card-tag-edge);
 }
 section:is(.card-tag-corner, .card-tag-band, .banner-tag:not(.card-tag-foot, .card-tag-notch, .card-tag-inline)).list-steps:not(.timeline, .chevron, .converge, .ghost) ol:where(.cell-stage > *):where(:not([data-ordered="false"])) > li {

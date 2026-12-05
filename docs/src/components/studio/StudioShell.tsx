@@ -52,7 +52,7 @@ import { useFocus } from '@/lib/fuoco/react';
 import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
-import { actionLive, actionRaise, dismissActionNotice, dismissNotice, notify, notifyAction, notifySticky } from '@/lib/notify';
+import { actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
 import { analysisText } from '@/lib/payload-elision';
 import { followDeckAdmission, PLUGIN_DEFAULTS_EVENT } from '@/lib/plugin-admission';
 import { termEntries } from '@/lib/resolve-narration';
@@ -182,14 +182,16 @@ import { SPECTRA } from './spectrum-catalog';
 import { SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { parseSpectrum, renderedSpectrum, type SpectrumAxis, type SpectrumKey, spectrumDefault } from './spectrum-keys';
 import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
+import { STORAGE_REFUSED_EVENT } from './storage-events';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { type Checkpoint, checkpointMeta, createDeck, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, loadActiveDeck, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, onSourceWriteError, type Posture, relabelCheckpoint, resolveTitle, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, ThemeMenuItems, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
+import { DEGRADED_TOAST_MS } from './toast-duration';
 import { DEFAULT_TOUR, TOURS, tourMeta } from './tours';
 import { TRIM_SPECTRA } from './trim-spectrum-catalog';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
@@ -2720,6 +2722,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			document.removeEventListener('visibilitychange', onVisibility);
 		};
 	}, [flushActiveDeck]);
+	// Before the preview swaps this tab onto a newer deploy (DeckPreview `beforeReload`): save the deck now and wait
+	// until the vault holds it. `pagehide` alone starts that write, and a navigation can cut an async write short.
+	const flushForReload = React.useCallback(async () => {
+		flushActiveDeck();
+		await deckVaultSettled();
+	}, [flushActiveDeck]);
 
 	// Record the deck + slide currently in view, so a reload (or an iOS memory-reclaim
 	// tab discard) boots back here instead of on deck #1 — and so studio.astro's pre-paint
@@ -4062,8 +4070,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Only panels whose lesson copes with the panel already being open: Coach and Slide settings.
 	// An OPENING, not a state: a panel restored open on load was not just opened by anyone, so the
 	// first render only records where each panel stands.
+	// An offer is about its panel, so it closes with it: Coach's offer used to stay up after the person moved on to Chat.
 	const slideSettingsOpen = activeSettings === 'slide';
 	const wasOpen = React.useRef<Record<string, boolean> | null>(null);
+	const offerShown = React.useRef<Record<string, [NoticeHandle, number]>>({});
 	React.useEffect(() => {
 		const offers: [boolean, string, string, string][] = [
 			[coachOpen, 'coach', 'coach', 'New to Coach? A short lesson shows you around.'],
@@ -4073,9 +4083,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		wasOpen.current = Object.fromEntries(offers.map(([open, panel]) => [panel, open]));
 		if (!before) return;
 		for (const [open, panel, lesson, message] of offers) {
+			const shown = offerShown.current[panel];
+			if (!open && shown) {
+				dismissActionNotice(...shown);
+				delete offerShown.current[panel];
+			}
 			if (!open || before[panel] || lessonActive || demoActive || wasOffered(panel) || doneLessons().has(lesson)) continue;
 			markOffered(panel);
-			notifyAction(message, { label: 'Show me', onClick: () => startLesson(lesson) });
+			const handle = notifyAction(message, { label: 'Show me', onClick: () => startLesson(lesson) });
+			offerShown.current[panel] = [handle, actionRaise()];
 		}
 	}, [coachOpen, slideSettingsOpen, lessonActive, demoActive, startLesson]);
 	// Search is where lessons are found, so opening it fetches the lesson voice. Ready by the pick,
@@ -4323,17 +4339,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		});
 	}, []);
 	// Storage durability — three quiet moves on boot. (1) Ask the browser to mark
-	// this origin's storage persistent (best-effort; silently denied where
-	// unsupported). (2) The EARNED backup nudge: only when real unbacked-up work
-	// exists, at most once per 14 days (shouldNudgeBackup) — ownership framing,
-	// a plain toast, never a modal. Tiers + copy:
-	// engineering/decisions/2026-07-02-workspace-backup.md.
+	// this origin's storage persistent, and read its answer (storage-durability.ts):
+	// a refusal offers a backup once ever, but only to someone with decks of their
+	// own here; a first visit has nothing to lose yet. (2) The EARNED backup nudge:
+	// only when real unbacked-up work exists, at most once per 14 days
+	// (shouldNudgeBackup) — ownership framing, a plain toast, never a modal. Tiers +
+	// copy: engineering/decisions/2026-07-02-workspace-backup.md.
 	React.useEffect(() => {
-		try {
-			navigator.storage?.persist?.().catch(() => {});
-		} catch {
-			/* no Storage API here */
-		}
+		// Loaded here, not imported: it is off the startup bundle (docs/route-budget.json, studio eagerJsGz).
+		const warn = loadDeckList().some((d) => loadSource(d.id) != null);
+		void import('./storage-durability').then((m) => m.askToKeepStorage({ warn })).catch(() => {});
 		// (3) Library photos and videos move into the storage vault once, behind one automatic backup, or back out
 		// on the undo path (media-vault-move.ts `settleMediaStorage`). Off the boot path: it waits for an idle moment, and every photo still reads
 		// from where it is until its own move lands, so nothing on screen waits for it.
@@ -4349,6 +4364,23 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const edited = loadDeckList().filter((d) => loadSource(d.id) != null).length;
 			notify(`${edited} decks live only in this browser — a backup takes 10 s: Workspace → General.${isEvictionProneBrowser() ? ' (Safari clears unused site data after a week.)' : ''}`);
 		}
+	}, []);
+	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a
+	// person can act on, with the backup one tap away in Workspace → General. Cancelling the event marks it told,
+	// once ever. Not over an open dialog, where a toast sits above the dialog and takes its button's clicks: left
+	// uncancelled, the next boot tries again.
+	React.useEffect(() => {
+		const onRefused = (e: Event) => {
+			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+			e.preventDefault();
+			notifyAction('This browser may clear your decks and photos when it runs low on space. Keep a backup to be safe.', {
+				duration: DEGRADED_TOAST_MS,
+				label: 'Back up',
+				onClick: () => setWorkspaceOpen(true),
+			});
+		};
+		window.addEventListener(STORAGE_REFUSED_EVENT, onRefused);
+		return () => window.removeEventListener(STORAGE_REFUSED_EVENT, onRefused);
 	}, []);
 	// NOTE: the standalone "Rewrite lead" AI action (runArchitectAction) was removed with
 	// the Coach reframe — the deterministic chips + per-finding AI fix + the chat now cover
@@ -8237,7 +8269,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    reaches `window`, so without this hand-off the trail would show the preview
 					    going quiet with no reason recorded. */}
 					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => noteCrashError(err, 'preview boundary')}>
-						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} panePaneCounts={panePaneCounts} paneMod={paneMod} slideText={slide} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe bake={newcomerBake} chartDetail liveLayout />
+						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} panePaneCounts={panePaneCounts} paneMod={paneMod} slideText={slide} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
 					</ErrorBoundary>
 					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
 					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}
@@ -9743,7 +9775,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					<ChatDraftPreview draft={chatDraft} current={source} variant="sheet" onClose={closeChatDraft} frameStyle={{ aspectRatio: `${previewRatio[0]} / ${previewRatio[1]}` }} render={{ options, paletteOverride: preview.paletteOverride, extraTheme: preview.extraTheme, modeOverride: preview.modeOverride, extraCss: previewExtraCss, webOrigins: webAllowed }} />
 				</React.Suspense>
 			)}
-			<Toaster />
+			{/* Bottom-center, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
+			    screen (--studio-toast-lift, toast-lift.ts): a toast there covered the first slide's pill (#3782 A5). */}
+			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} mobileOffset={{ bottom: 'calc(16px + var(--studio-toast-lift, 0px))' }} />
 		</div>
 		</PanelNav>
 	);

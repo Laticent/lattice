@@ -55,7 +55,7 @@ export const STAGE_CHROME_CSS = `
    The sentence being spoken shows whole on the slide's bottom edge, sized as a share of the SLIDE's width (the wrapper is
    an inline-size container, every length in em), and the only motion is a fade: the band fades in and out, and each
    new sentence fades in. No scroll, no word-by-word highlight.
-   The plate is ON BRAND and works on light and dark decks: the app palette's --surface-inverse (the brand's dark tone,
+   The plate is ON BRAND and works on light and dark decks: the app palette's --bg-inverse (the brand's dark tone,
    the same in both modes) slightly see-through, with white type and a faint accent edge so it still separates from a
    dark slide. It is drawn per visual line and hugs the words (an inline box, box-decoration-break: clone). */
 .latt-cc-over{position:absolute;left:0;right:0;bottom:0;z-index:2;container-type:inline-size;pointer-events:none;transition:transform .3s cubic-bezier(.22,.61,.36,1);}
@@ -66,7 +66,7 @@ export const STAGE_CHROME_CSS = `
 .latt-cc-over .latt-cc-win{height:auto;-webkit-mask-image:none;mask-image:none;}
 .latt-cc-over .latt-cc-track{position:static;transform:none!important;transition:none;text-align:center;}
 .latt-cc-over .latt-cc-line[data-state="read"],.latt-cc-over .latt-cc-line[data-state="up"]{display:none;}
-.latt-cc-over .latt-cc-line[data-state="now"]{display:inline;font-size:1em;padding:.12em .45em;line-height:1.75;border-radius:.3em;color:white;background:color-mix(in srgb,var(--surface-inverse) 86%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent);-webkit-box-decoration-break:clone;box-decoration-break:clone;animation:latt-cc-in .3s ease-out;}
+.latt-cc-over .latt-cc-line[data-state="now"]{display:inline;font-size:1em;padding:.12em .45em;line-height:1.75;border-radius:.3em;color:white;background:color-mix(in srgb,var(--bg-inverse) 86%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent);-webkit-box-decoration-break:clone;box-decoration-break:clone;animation:latt-cc-in .3s ease-out;}
 .latt-cc-over .latt-cc-line[data-state="now"] .latt-cc-w[data-spoken]{color:white;}
 @keyframes latt-cc-in{from{opacity:0}to{opacity:1}}
 /* ── the progress rail ───────────────────────────────────────────────────── */

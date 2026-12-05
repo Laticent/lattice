@@ -7,6 +7,7 @@ name: Publish kits
 #   dist/marp-kit/  → dist-kits:marp/     the Marp kit (VS Code / marp-cli)
 #   dist/agent-kit/ → dist-kits:agent/    the LLM agent kit (authoring, components,
 #                                        skills, review, reference)
+#   dist/design-kit/ → dist-kits:design/  the Laticent design kit (design-system skills)
 #
 # plus a root README and a root .vscode/settings.json fallback, both staged from
 # tools/kit-branch/root/ so they are reviewable on `main` rather than buried in a
@@ -116,6 +117,14 @@ on:
       # reading it when FINISH_SYSTEM was dropped, so listing it would republish for
       # a file the kit no longer contains.
       - 'design/skills/**'
+      # The design kit (dist-kits:design/): its sources, its committed assembled skills, and
+      # the generator. A canonical doc a skill includes needs no entry of its own: build:check
+      # fails until design/kit/skills/ is regenerated, so that change lands under design/kit/**
+      # in the same PR. The starter tokens.css reads themes/** and lib/** (above).
+      - 'design/kit/**'
+      - 'tools/build-design-kit.mjs'
+      # The kit's Apache-2.0 LICENSE is the text the @laticent libraries ship.
+      - 'docs/src/lib/ltt/LICENSE'
       # The kit ships four exemplar decks VERBATIM as worked examples — it had no
       # complete deck at all before that, so a reader never saw what one looks
       # like end to end. Without this entry, editing an exemplar would leave the
@@ -172,16 +181,19 @@ jobs:
 
           # Fail loudly on an empty kit rather than publishing a hole. A kit that
           # is silently short is worse than one that is briefly stale.
-          for d in marp-kit agent-kit engineering; do
+          for d in marp-kit agent-kit design-kit engineering; do
             if [ -z "$(ls -A "$GITHUB_WORKSPACE/dist/$d" 2>/dev/null)" ]; then
               echo "::error::dist/$d is missing or empty after npm run build" >&2
               exit 1
             fi
           done
 
-          mkdir -p marp agent
+          mkdir -p marp agent design
           cp -r "$GITHUB_WORKSPACE"/dist/marp-kit/. marp/
           cp -r "$GITHUB_WORKSPACE"/dist/agent-kit/. agent/
+          # The Laticent design kit: the design system's core, review loops and web adapter as
+          # a Claude Code plugin (engineering/decisions/2026-12-02-design-kit.md).
+          cp -r "$GITHUB_WORKSPACE"/dist/design-kit/. design/
           # The contributor indexes (capabilities, codemap, decisions, gotchas) are generated,
           # never committed to main, so this branch is where github.com shows them.
           # Their links climb out of dist/engineering/ (`../../engineering/…`); here

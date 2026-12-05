@@ -24,6 +24,7 @@
 
 import { unclosedSectionAt } from '@laticent/markup';
 import type { CssUrl } from '@laticent/segno-languages/css';
+import { isChunkLoadError } from '@/lib/chunk-load';
 import { analysisText } from '@/lib/payload-elision';
 import { paneComponentsSig } from '@/playground/pane-sheet-sig.js';
 import cssTokensLib from '../../../lib/core/css-tokens.js';
@@ -145,6 +146,8 @@ export type RenderStatus = {
 	ok: boolean;
 	slides: number;
 	error: string | null;
+	/** The failure was a module that never arrived (`isChunkLoadError`): a chart kernel or engine chunk. */
+	chunkLoad?: boolean;
 	/** Which regime drew this render: 'patch' swapped only the `.lattice` body (cheap,
 	 * ~2ms); 'restyle' swapped the resident theme `<style>` in place + the body (a
 	 * theme/mode/palette change with no srcdoc rewrite — no new iframe realm minted, the
@@ -2196,7 +2199,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					}
 				} catch (e) {
 					console.error('single-slide render failed', e);
-					return { ok: false, slides: 0, error: String((e as Error)?.message || e) };
+					return { ok: false, slides: 0, error: String((e as Error)?.message || e), chunkLoad: isChunkLoadError(e) };
 				}
 				// dispose()/unmount may have landed during the (awaited) engine render.
 				// Bail BEFORE any DOM mutation or observer/scaleTargets registration below,

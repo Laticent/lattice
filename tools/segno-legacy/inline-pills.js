@@ -83,7 +83,7 @@ const SHAPES = Object.freeze([
 /** Ordinal color slots. NOT color names: `--cat-blue` is sky blue on indaco and
  * deep red on burgundy, so a `:blue` modifier would lie to a portable deck. The ADR
  * proposed `:c1`–`:c8` mapping onto `--cat-blue`…`--cat-mauve`; HARD RULE #11 has since
- * retired those names for the role-based `--cat-N-fill` / `--cat-N-mark` set, and there
+ * retired those names for the role-based `--cat-N-pale` / `--cat-N-edge` set, and there
  * are TWELVE of them, so the slots run `:c1`–`:c12` and land on a token that already
  * exists rather than one the ADR named. */
 const COLORS = Object.freeze(

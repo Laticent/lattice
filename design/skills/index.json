@@ -17,7 +17,7 @@
       "description": "Use when adding a new chart kind to the chart family: manifest, pure SVG kernel, palette-blind chart CSS and the contrast contract.",
       "kind": "make",
       "studio": false,
-      "tokens": 6014
+      "tokens": 6193
     },
     {
       "name": "chart-from-data",
@@ -89,7 +89,7 @@
       "description": "Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content.",
       "kind": "make",
       "studio": true,
-      "tokens": 3972
+      "tokens": 3970
     },
     {
       "name": "fix-findings",
@@ -161,16 +161,16 @@
       "description": "Use when creating a new palette (`themes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes.",
       "kind": "make",
       "studio": true,
-      "tokens": 5958
+      "tokens": 5784
     },
     {
       "name": "typography",
       "file": "design/skills/typography.md",
       "title": "Set and check type",
-      "description": "Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, isolation, contrast) with the numbers that check them.",
+      "description": "Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers.",
       "kind": "operate",
       "studio": true,
-      "tokens": 1767
+      "tokens": 1761
     }
   ]
 }

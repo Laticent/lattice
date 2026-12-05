@@ -8,7 +8,7 @@
  *      Marp chrome bridges, categorical palette consumers, universal
  *      semantic palette (warm/cool/alarm/mark/note), status-signaling
  *      state tokens (--pass / --warn / --fail), on-accent text tier,
- *      code panel tokens, sequential ramp (--seq-50 .. 900), tag
+ *      code panel tokens, tag
  *      tokens, universal state-token slash mask.
  *
  *   2. `:where(:root) { ... }` — zero-specificity universal defaults
@@ -397,9 +397,9 @@
   --marp-slide-footer-color:  var(--text-muted);
 
   /* ── Categorical palette consumers ────────────────────────────────────
-   * Each theme exports 12 paired slots: --cat-1-fill/--cat-1-mark .. --cat-12-fill/
-   * --cat-12-mark, each a FLIPPING light-dark() tier of one hue (fill: pale↔jewel;
-   * mark: deep↔pale), plus paired inks --cat-on-fill / --cat-on-mark that FLIP with
+   * Each theme exports 12 paired slots: --cat-1-pale/--cat-1-edge .. --cat-12-pale/
+   * --cat-12-edge, each a FLIPPING light-dark() tier of one hue (fill: pale↔jewel;
+   * mark: deep↔pale), plus paired inks --on-cat-pale / --on-cat-edge that FLIP with
    * the fill tier. Holds the three-layer contrast contract (mark-vs-bg >=3:1,
    * ink-vs-fill >=4.5:1, fill != mark), gated by checkCatContrast in both modes.
    * See engineering/decisions/2026-07-15-categorical-token-contract.md. */
@@ -427,14 +427,14 @@
    * color-scheme meaning of `--dark-*` and (b) the light-dark() function. The
    * canonical names say exactly what they are and where they go:
    *
-   *   --cat-N-fill   pale categorical SURFACE          (was --cN-light)
-   *   --cat-N-mark   saturated stroke / mark / cScale  (was --cN-dark)
-   *   --cat-on-fill  ink for text placed ON a -fill    (was --c-ink-light)
-   *   --cat-on-mark  ink for text placed ON a -mark    (was --c-ink-dark)
+   *   --cat-N-pale   pale categorical SURFACE          (was --cN-light)
+   *   --cat-N-edge   saturated stroke / mark / cScale  (was --cN-dark)
+   *   --on-cat-pale  ink for text placed ON a -fill    (was --c-ink-light)
+   *   --on-cat-edge  ink for text placed ON a -mark    (was --c-ink-dark)
    *   --cat-N-texture  OPTIONAL non-color channel — a `url(#…)` SVG pattern that
    *                    REPLACES the -fill on every categorical diagram. Default
    *                    UNSET: the canonical consumers paint `var(--cat-N-texture,
-   *                    var(--cat-N-fill))`, so a theme that declares nothing is
+   *                    var(--cat-N-pale))`, so a theme that declares nothing is
    *                    color-only (unchanged). A theme that CAN'T separate by
    *                    color (onyx/concrete monochrome, a11y CVD, print B&W)
    *                    opts in by pointing these 12 tokens at a pattern set from
@@ -446,7 +446,7 @@
    * (`ink` was already taken by the on-fill text token; the `--accent` /
    * `--on-accent` pair sets the `on-` precedent). Color-scheme NEVER appears
    * in a token name — it lives only inside the light-dark() VALUE the theme
-   * assigns to each --cat-N-fill / --cat-N-mark.
+   * assigns to each --cat-N-pale / --cat-N-edge.
    *
    * CANONICAL (universal-token flip, group 5 — ADR §11.3): the 14 themes
    * declare these names directly, mermaid.css's ~250 SVG rules + the chart
@@ -456,18 +456,18 @@
 
 }
 
-  /* ── --cat-N-ink · the category's hue AS TEXT, on the slide ───────────
+  /* ── --cat-N-text · the category's hue AS TEXT, on the slide ───────────
    * The categorical tier has THREE inks, told apart by WHAT THE INK SITS ON:
    *
-   *   --cat-on-fill   text on a --cat-N-fill   (the pale SURFACE tier)
-   *   --cat-on-mark   text on a --cat-N-mark   (the saturated STROKE tier)
-   *   --cat-N-ink     text on --bg / --bg-alt  (the SLIDE — this tier)
+   *   --on-cat-pale   text on a --cat-N-pale   (the pale SURFACE tier)
+   *   --on-cat-edge   text on a --cat-N-edge   (the saturated STROKE tier)
+   *   --cat-N-text     text on --bg / --bg-alt  (the SLIDE — this tier)
    *
    * The first two are ON-CHIP: one shared ink each, because a chip supplies its
    * own background. This one is ON-CANVAS, so it is per-slot: the hue has to
    * survive into the letterforms, and the surface behind it is the deck's.
    *
-   * WHY IT EXISTS. `--cat-N-mark` reads like the token for "this category's
+   * WHY IT EXISTS. `--cat-N-edge` reads like the token for "this category's
    * color, used visibly" — its own theme comments invite that reading — but it is
    * a STROKE token, gated to 3:1 against the canvas, the WCAG 1.4.11 NON-TEXT bar
    * its border/branch/edge role is scoped to. Normal-size text needs 4.5:1, and
@@ -485,7 +485,7 @@
    * is unstable at that chroma), 99% of chroma kept.
    *
    * The first cut of this tier derived the ink in CSS instead —
-   * `color-mix(in oklab, var(--cat-N-mark) 65%, var(--text-heading))` — and it was
+   * `color-mix(in oklab, var(--cat-N-edge) 65%, var(--text-heading))` — and it was
    * contrast-correct but off brand. The mix pole must track the canvas (a fixed
    * black/white pole fails `carbone`, which is dark in both modes, at 1.57:1), and
    * `--text-heading` is itself chromatic on several palettes, so it dragged the
@@ -502,14 +502,14 @@
    * and checkCatContrast holds the result to AA on light, dark and print. */
 
 :root {
-  /* ── No :root default for --cat-N-ink, deliberately ──
+  /* ── No :root default for --cat-N-text, deliberately ──
    * Each palette declares all twelve (tools/derive-cat-ink.js). A theme built
    * OUTSIDE this repo — lib/theme/derive.js, the Studio's Fabricate path — declares
    * the mark cycle and no ink cycle, and would otherwise render every categorical
    * label in one color: measured 8 distinct row borders, 1 distinct row term.
    *
-   * The fallback for that lives at the CONSUMERS, as `var(--cat-N-ink,
-   * var(--cat-N-mark))`, NOT as a default here. The original reason was an ordering
+   * The fallback for that lives at the CONSUMERS, as `var(--cat-N-text,
+   * var(--cat-N-edge))`, NOT as a default here. The original reason was an ordering
    * hazard: the emulator/export bundle concatenated the theme BEFORE this file, so a
    * default declared here won on equal specificity and silently reverted every curated
    * ink to its mark — measured on a real render, premise dropped from 4.68:1 back to
@@ -526,12 +526,12 @@
    * The print marks are already dark enough to carry text on paper (worst 4.96:1
    * against --print-bg-alt), so the printed ink IS the printed mark — no separate
    * curation, and no chance of the two drifting apart. */
-  --print-cat-1-ink:  var(--print-cat-1-mark);   --print-cat-2-ink:  var(--print-cat-2-mark);
-  --print-cat-3-ink:  var(--print-cat-3-mark);   --print-cat-4-ink:  var(--print-cat-4-mark);
-  --print-cat-5-ink:  var(--print-cat-5-mark);   --print-cat-6-ink:  var(--print-cat-6-mark);
-  --print-cat-7-ink:  var(--print-cat-7-mark);   --print-cat-8-ink:  var(--print-cat-8-mark);
-  --print-cat-9-ink:  var(--print-cat-9-mark);   --print-cat-10-ink: var(--print-cat-10-mark);
-  --print-cat-11-ink: var(--print-cat-11-mark);  --print-cat-12-ink: var(--print-cat-12-mark);
+  --print-cat-1-text:  var(--print-cat-1-edge);   --print-cat-2-text:  var(--print-cat-2-edge);
+  --print-cat-3-text:  var(--print-cat-3-edge);   --print-cat-4-text:  var(--print-cat-4-edge);
+  --print-cat-5-text:  var(--print-cat-5-edge);   --print-cat-6-text:  var(--print-cat-6-edge);
+  --print-cat-7-text:  var(--print-cat-7-edge);   --print-cat-8-text:  var(--print-cat-8-edge);
+  --print-cat-9-text:  var(--print-cat-9-edge);   --print-cat-10-text: var(--print-cat-10-edge);
+  --print-cat-11-text: var(--print-cat-11-edge);  --print-cat-12-text: var(--print-cat-12-edge);
 
      
      
@@ -547,16 +547,6 @@
   
   
 
-  /* ── diagram-structural ───────────────────────────────────────────────
-   * The structural foregrounds every diagram band/edge needs, off the
-   * overloaded `--c-` junk-drawer prefix onto the `--diagram-` group so the
-   * prefix says the surface (a diagram) and the role says the job:
-   *   --diagram-stroke       border around any band fill (foreground)
-   *   --diagram-line         edges / arrows / connectors (foreground)
-   *   --diagram-accent-warm  secondary warm accent (radar's 2nd curve)
-   * Canonical (universal-token flip, group 2 — ADR §11.3): themes declare
-   * these directly and mermaid.css's SVG rules read them; the old
-   * `--diagram-stroke/line/accent-warm` names are retired. */
 
   /* ── Phase 3 · status (the one semantic-signal axis) ──────────────────
    * ONE status vocabulary shared by the engine state-discs (checklist /
@@ -582,32 +572,19 @@
   --status-info: var(--info);
   --status-mute: var(--mute);
 
-  /* ── diagram lifecycle / annotation (group 3, CANONICAL) ──────────────
-   * The Mermaid gantt lifecycle + note/error annotation colors, off the
-   * `--c-` junk drawer onto SEMANTIC `--diagram-*` names — restoring the
-   * pre-2026-05-14 `--diagram-state-*` intent. A fill + a paired `-mark`
-   * stroke per state. BOTH VALUE REUSES ARE RETIRED: the grid used to borrow
-   * the `done` tone and the note border the `today` highlight, and each shared
-   * one value between two jobs with DIFFERENT contrast floors — a pale bar fill
-   * may sit a hair off the canvas, a line drawn on that canvas may not. Measured
-   * at 1.30-1.62:1 (grid) and 1.58:1 (note border) before the split. gridColor
-   * now reads `--muted-mark` (the graphical de-emphasis tier, gated to 3:1) and
-   * noteBorderColor reads `--diagram-stroke`; `--diagram-done` keeps the done
-   * BAR and `--diagram-today` keeps the today MARKER, the jobs they are named
-   * for. Canonical (universal-token flip, group 3 — ADR §11.3):
-   * themes declare these directly; the old --c-warm/cool/alarm/mark/note
-   * names are retired. */
 
   /* ── surfaces / scheme (group 4, CANONICAL) ───────────────────────────
-   * P9: `--surface-inverse` (a dark PANEL surface painted on a light deck —
+   * P9: `--bg-inverse` (a dark PANEL surface painted on a light deck —
    * title / divider / closing / split rails) and `--scheme-dark-bg` (the
    * canvas in dark MODE) were near-identical names with opposite roles.
    * Disambiguated:
-   *   --surface-inverse   the dark panel on a light deck (was --bg-dark)
-   *   --scheme-dark-*     the dark-color-scheme inputs (was --dark-*)
+   *   --bg-inverse   the dark panel on a light deck (was --bg-dark)
+   *   --scheme-dark-*     the dark-color-scheme inputs (was --dark-*); retired
+   *                       in THEME 1.0, each theme now writes its dark values
+   *                       inside its light-dark() pairs (spec §4.2)
    * `--bg` / `--bg-alt` / `--border` are clear and stay as-is (no gratuitous
    * churn). Canonical (universal-token flip, group 4 — ADR §11.3): the 8
-   * --surface-inverse consumers and the per-theme light-dark() pairs read the
+   * --bg-inverse consumers and the per-theme light-dark() pairs read the
    * new names directly; --bg-dark / --dark-* are retired. */
 
   
@@ -617,39 +594,6 @@
   
   
 
-  /* ── Universal semantic palette ───────────────────────────────────────
-   * Status-signaling colors shared by every theme. Gantt task lifecycle,
-   * sequence-diagram notes, alarm fills, today markers — none of those
-   * UI roles want a per-theme curated hue; they want the deck's one warm
-   * tint, the deck's one alarm red, the deck's one highlight yellow. So
-   * the values live here, not in each theme. Themes that have curated
-   * semantic colors (e.g. cuoio's leather-toned warm pair) override the
-   * specific tokens they want to retune; everyone else inherits.
-   *
-   * Pairs (light fill + deep stroke/ink):
-   *   warm    pale peach + warm brown  (in-progress, warn)
-   *   cool    pale slate + saturated slate (done, muted, grid)
-   *   alarm   saturated red + deep red (critical, blocked, error)
-   *
-   * Solos:
-   *   mark    saturated yellow (today marker, highlight; NO LONGER note-border)
-   *   note    pale yellow      (aside / footnote surface)
-   *
-   * These replace the prior --diagram-state-*, --diagram-note-*, and
-   * --diagram-error-* tiers. Three values were duplicated across the
-   * old tiers (done==grid, today==note-stroke, critical==error-bg);
-   * the deduplication is what shrank 12 tokens to 8. Two of those three
-   * equalities have since been undone — see the group 3 note above — because
-   * they equated a SURFACE with a LINE. The token count is unchanged; the
-   * mermaid bridges simply stopped pointing at the wrong one of the two. */
-  --diagram-active: #F5E6D8;
-  --diagram-active-mark:  #92400E;
-  --diagram-done: #E0E4EA;
-  --diagram-done-mark:  #475569;
-  --diagram-critical:      #C20000;
-  --diagram-critical-mark: #8B0000;
-  --diagram-today:       #F6C700;
-  --diagram-note:       #FFFBE6;
 
   /* ── Status-signaling state tokens — universal defaults ───────────────
    * `--pass`, `--warn`, `--fail` drive the state-token disc colors
@@ -687,7 +631,11 @@
    * See engineering/decisions/2026-08-16-flat-palette-dark-companions.md.
    *
    * Background soft-tints (--pass-bg, --warn-bg, --fail-bg) live in
-   * each theme and derive from these via color-mix with 10% alpha. */
+   * each theme and derive from these via color-mix with 10% alpha. The other two
+   * statuses get the same see-through wash here, so every status has its pale tier
+   * (engineering/decisions/2026-11-27-token-system-1-0.md §8.2); a theme may set its own. */
+  --info-bg: color-mix(in srgb, var(--info) 10%, transparent);
+  --mute-bg: color-mix(in srgb, var(--mute) 10%, transparent);
   /* STATUS, IN TWO JOBS. A theme curates each status once, and every component that shows one reads these, a chart
    * included (chart-family.styles.css § THE SOLID TIER).
    *
@@ -699,17 +647,17 @@
    * in its own hue under WHITE text, 7:1 on the light face and 4.6:1 on the dark one (test/unit/palette/chart-solids.test.js).
    * A brand theme curates THE STATUS TRIPLET instead (engineering/decisions/2026-11-16-status-triplets.md): on the light
    * face deep fills under its paper, each 4.5:1 off every surface it sits on, edged in themselves; on the dark face chart
-   * solids in its own hues under the one ink, edged in the status ink. The ink (`--X-on-mark`) and edge (`--X-edge-mark`)
+   * solids in its own hues under the one ink, edged in the status ink. The ink (`--on-X-mark`) and edge (`--X-edge`)
    * are curated beside the fills; their defaults are just below `--on-mark`. Two intensities, picked with
    * `color-intensity:` (resolve-chart-finish.js): MUTED, the default (`--X-mark`), where done stays quiet and the
-   * exceptions carry the color; VIVID (`--X-vivid-mark`), every status more saturated. `--mute-mark` is a
+   * exceptions carry the color; VIVID (`--X-mark-vivid`), every status more saturated. `--mute-mark` is a
    * neutral and has no vivid. A status shares a lightness with the categories, so the chart family tells it apart by
    * what it adds: a drawn MARK on every status, and a SIGNAL ring on the two exceptions.
    *
    * A status that is a LINE or TEXT (a slope, a waterfall step, a kanban header) paints its slide ink, `--pass` …
    * `--mute`, the same color the status is everywhere else on the slide.
    *
-   * `--warn-signal-mark` and `--fail-signal-mark` are the RING round an at-risk or blocked shape: the bright amber
+   * `--warn-signal` and `--fail-signal` are the RING round an at-risk or blocked shape: the bright amber
    * and coral-red, 3:1 off the deep fill on a light slide and off the slide itself on a dark one, so an exception
    * stands out from a category of the same hue.
    *
@@ -725,30 +673,32 @@
   --fail-mark: light-dark(#9E000E, #C82F2C);
   --info-mark: light-dark(#125E82, #377CA1);
   --mute-mark: light-dark(#4C5157, #666B72);
-  --pass-vivid-mark: light-dark(#004D21, #017235);
-  --warn-vivid-mark: light-dark(#924100, #BF5600);
-  --fail-vivid-mark: light-dark(#9E000E, #D5101C);
-  --info-vivid-mark: light-dark(#005E85, #007DAF);
-  --warn-signal-mark: light-dark(#F99705, #F69400);
-  --fail-signal-mark: light-dark(#FD7468, #FF7E72);
-  /* The ink on a solid: white, on a category, the neutral and a status alike. */
+  --pass-mark-vivid: light-dark(#004D21, #017235);
+  --warn-mark-vivid: light-dark(#924100, #BF5600);
+  --fail-mark-vivid: light-dark(#9E000E, #D5101C);
+  --info-mark-vivid: light-dark(#005E85, #007DAF);
+  --warn-signal: light-dark(#F99705, #F69400);
+  --fail-signal: light-dark(#FD7468, #FF7E72);
+  /* The ink on a status solid: white. `--on-cat` is the ink on a category solid and the neutral (token system T6,
+   * split from `--on-mark`); both are white here, and a theme declares both, at the same value in every shipped theme. */
   --on-mark: #FFFFFF;
+  --on-cat: #FFFFFF;
   /* THE STATUS TRIPLET's defaults (§ THE STATUS TRIPLET ON THIS SLIDE, below): a theme that curates no per-status
    * ink or border keeps the pre-triplet pair, the one ink on every fill and a border in the status's slide ink. */
-  --pass-on-mark: var(--on-mark);
-  --warn-on-mark: var(--on-mark);
-  --fail-on-mark: var(--on-mark);
-  --info-on-mark: var(--on-mark);
-  --mute-on-mark: var(--on-mark);
-  --pass-edge-mark: var(--pass);
-  --warn-edge-mark: var(--warn);
-  --fail-edge-mark: var(--fail);
-  --info-edge-mark: var(--info);
-  --mute-edge-mark: var(--mute);
-  --pass-vivid-edge-mark: var(--pass-edge-mark);
-  --warn-vivid-edge-mark: var(--warn-edge-mark);
-  --fail-vivid-edge-mark: var(--fail-edge-mark);
-  --info-vivid-edge-mark: var(--info-edge-mark);
+  --on-pass-mark: var(--on-mark);
+  --on-warn-mark: var(--on-mark);
+  --on-fail-mark: var(--on-mark);
+  --on-info-mark: var(--on-mark);
+  --on-mute-mark: var(--on-mark);
+  --pass-edge: var(--pass);
+  --warn-edge: var(--warn);
+  --fail-edge: var(--fail);
+  --info-edge: var(--info);
+  --mute-edge: var(--mute);
+  --pass-vivid-edge: var(--pass-edge);
+  --warn-vivid-edge: var(--warn-edge);
+  --fail-vivid-edge: var(--fail-edge);
+  --info-vivid-edge: var(--info-edge);
   /* What a mark ON a status solid steps toward: away from the status ink. Black under a light ink (the one white ink, a
    * brand theme's paper); a palette whose dark face is bright under a near-black ink (`--on-mark-shade`, the a11y
    * palettes) steps toward white. */
@@ -761,7 +711,7 @@
    * fallback at the read, deliberately: a fallback would let a palette that
    * never defines it degrade silently onto `--accent`, which is the exact
    * defect this token exists to fix. On an ACHROMATIC palette `--accent` IS
-   * `--surface-inverse`, so the mark measured 1.00:1 — the panel half shipped
+   * `--bg-inverse`, so the mark measured 1.00:1 — the panel half shipped
    * with no top edge at all. onyx / ardesia / concrete / atelier override this
    * to their curated `--spectrum-end`; every other palette keeps `--accent`,
    * which is both the intended look and, on mustard, materially better than
@@ -821,7 +771,7 @@
    * already used; the soft body is the canvas body (a pale tint takes canvas
    * ink). Naming both gives the soft container a first-class vocabulary and a
    * single override seam, with no new curated color. */
-  --on-accent:           light-dark(#FFFFFF, var(--surface-inverse, #000));
+  --on-accent:           light-dark(#FFFFFF, var(--bg-inverse, #000));
   --on-accent-secondary: color-mix(in srgb, var(--on-accent) 70%, transparent);
   --on-accent-ghost:     color-mix(in srgb, var(--on-accent) 32%, transparent);
   --on-accent-watermark: color-mix(in srgb, var(--on-accent) 12%, transparent);
@@ -835,7 +785,7 @@
    * --code-text is theme-defined for syntax-on-dark legibility. The
    * fallbacks below match the indaco values so unstyled renders are still
    * usable as a diagnostic. */
-  --code-bg:   var(--surface-inverse);
+  --code-bg:   var(--bg-inverse);
   --code-text: #CBD9E8;
   /* The panel's inner hairline. On a dark slide `--code-bg` can equal the slide's own background
    * (onyx-dark, cuoio-dark and six more), and the panel then vanished, leaving code floating on the
@@ -851,13 +801,13 @@
    * they are always a subtle delta from WHATEVER surface the chip sits on —
    * canvas, card (--bg-alt), key-insight panel (--accent-soft), or a dark
    * island. That means a surface only ever needs to rebind ONE value, the ink:
-   *   section.title code { --code-inline-fg: var(--on-dark-primary); }
+   *   section.title code { --code-inline: var(--on-bg-inverse); }
    * and the wash/border follow automatically. The bg/border tokens exist as
    * optional seams for a theme that wants an opaque chip instead of the wash.
    * See engineering/decisions/2026-06-08-inline-code-contrast.md.
    *
    * THE INK IS DELIBERATELY NOT DECLARED HERE, and since #1527 the reason is history rather
-   * than mechanism. It used to be — `--code-inline-fg: var(--accent)` sat on this line — and on
+   * than mechanism. It used to be — `--code-inline: var(--accent)` sat on this line — and on
    * the CLI/export path that default silently beat the theme's own value, because
    * `lattice.js` composed a render as `paletteCSS + '\n' + layoutCSS`: the raw palette
    * first, this bundle second, both declarations landing at the same specificity where source
@@ -879,7 +829,7 @@
    * 4.36:1 on a card panel against a 4.5 floor. (The other 6 declare `var(--accent)` outright,
    * so for them the default was a no-op either way.)
    *
-   * `section code` already spells the fallback — `var(--code-inline-fg, var(--accent))` — so a
+   * `section code` already spells the fallback — `var(--code-inline, var(--accent))` — so a
    * theme that sets nothing lands on exactly the same ink it did before, and a theme that has
    * done the work now gets it on every path. A default that overrides the specific value it is
    * a default FOR is not a default; leave the seam empty and let the fallback be the default. */
@@ -910,18 +860,18 @@
    * pink/blue/violet cluster lands in an otherwise grayscale handout. Matches
    * --print-bg-alt because that is what the cluster resolved to before the fill
    * moved onto the containment tier (#1311). */
-  --print-c-container:     #F5F5F5;
+  --print-mermaid-container:     #F5F5F5;
   /* The rest of the containment tier, flattened to the B&W band. Same rule as
    * above: `overlayPrintVars` substitutes only where a `--print-<token>` sibling
    * exists, so every containment token Mermaid reads needs one or the theme's
    * color leaks into a grayscale handout. Ratios on the fills they pair with:
    * edge 3.94 / 3.57 (needs 3), ink 19.3 / 17.5 (needs 4.5). */
-  --print-c-subcontainer:     #EAEAEA;
-  --print-c-container-edge:   #7A7A7A;
-  --print-c-subcontainer-edge:#7A7A7A;
-  --print-c-on-container:     #000000;
-  --print-c-on-subcontainer:  #000000;
-  --print-surface-inverse: #ECECEC;  /* bookend panels → light framed, not a toner-heavy flood */
+  --print-mermaid-subcontainer:     #EAEAEA;
+  --print-mermaid-container-edge:   #7A7A7A;
+  --print-mermaid-subcontainer-edge:#7A7A7A;
+  --print-mermaid-on-container:     #000000;
+  --print-mermaid-on-subcontainer:  #000000;
+  --print-bg-inverse: #ECECEC;  /* bookend panels → light framed, not a toner-heavy flood */
   --print-border:          #7A7A7A;  /* promoted to a real ink rule so adjacent fills separate */
 
   --print-text-display:    #111111;  /* on the (now light) bookend panels */
@@ -946,7 +896,8 @@
   --print-fail:            #111111;
   --print-info:            #3D3D3D;
   --print-mute:            #575757;
-  --print-on-mark:        #FFFFFF;  /* white on a category or the neutral in print, as on screen */
+  --print-on-mark:        #FFFFFF;  /* white on a status solid in print, as on screen */
+  --print-on-cat:         #FFFFFF;  /* white on a category or the neutral in print, as on screen */
   /* The status FILLS in print keep the screen's one ink: a dark gray under white text (7:1 or better), each a
    * different step that DARKENS WITH SEVERITY (pass, warn, fail), so a severity ramp such as the risk matrix keeps its
    * order on paper. The two exceptions take a mid-gray ring, 4.3:1 or better off their fill; the marks carry the rest. */
@@ -959,166 +910,82 @@
 
   /* Categorical fills → stepped grays; the border + (for series) pattern fills
    * do the work past ~5 categories. */
-  --print-cat-1-fill:  #EDEDED; --print-cat-2-fill:  #DADADA; --print-cat-3-fill:  #C7C7C7;
-  --print-cat-4-fill:  #E3E3E3; --print-cat-5-fill:  #D0D0D0; --print-cat-6-fill:  #BDBDBD;
-  --print-cat-7-fill:  #E8E8E8; --print-cat-8-fill:  #D5D5D5; --print-cat-9-fill:  #C2C2C2;
-  --print-cat-10-fill: #DEDEDE; --print-cat-11-fill: #CBCBCB; --print-cat-12-fill: #B8B8B8;
-  --print-cat-on-fill: #1A1A1A;
+  --print-cat-1-pale:  #EDEDED; --print-cat-2-pale:  #DADADA; --print-cat-3-pale:  #C7C7C7;
+  --print-cat-4-pale:  #E3E3E3; --print-cat-5-pale:  #D0D0D0; --print-cat-6-pale:  #BDBDBD;
+  --print-cat-7-pale:  #E8E8E8; --print-cat-8-pale:  #D5D5D5; --print-cat-9-pale:  #C2C2C2;
+  --print-cat-10-pale: #DEDEDE; --print-cat-11-pale: #CBCBCB; --print-cat-12-pale: #B8B8B8;
+  --print-on-cat-pale: #1A1A1A;
 
   /* Categorical marks (bars/strokes carry white ink) → dark grays, all capped
-   * dark enough that --print-cat-on-mark (#FFF) clears AA on every step. */
-  --print-cat-1-mark:  #333333; --print-cat-2-mark:  #383838; --print-cat-3-mark:  #3D3D3D;
-  --print-cat-4-mark:  #424242; --print-cat-5-mark:  #474747; --print-cat-6-mark:  #4C4C4C;
-  --print-cat-7-mark:  #515151; --print-cat-8-mark:  #565656; --print-cat-9-mark:  #5B5B5B;
-  --print-cat-10-mark: #606060; --print-cat-11-mark: #656565; --print-cat-12-mark: #6A6A6A;
-  --print-cat-on-mark: #FFFFFF;
+   * dark enough that --print-on-cat-edge (#FFF) clears AA on every step. */
+  --print-cat-1-edge:  #333333; --print-cat-2-edge:  #383838; --print-cat-3-edge:  #3D3D3D;
+  --print-cat-4-edge:  #424242; --print-cat-5-edge:  #474747; --print-cat-6-edge:  #4C4C4C;
+  --print-cat-7-edge:  #515151; --print-cat-8-edge:  #565656; --print-cat-9-edge:  #5B5B5B;
+  --print-cat-10-edge: #606060; --print-cat-11-edge: #656565; --print-cat-12-edge: #6A6A6A;
+  --print-on-cat-edge: #FFFFFF;
 
-  /* Diagram */
-  --print-diagram-stroke:        #333333;
-  --print-diagram-line:          #1A1A1A;
-  --print-diagram-active:        #E3E3E3; --print-diagram-active-mark:   #3A3A3A;
-  --print-diagram-done:          #EDEDED; --print-diagram-done-mark:     #5A5A5A;
-  --print-diagram-critical:      #BDBDBD; --print-diagram-critical-mark: #111111;
-  --print-diagram-today:         #6E6E6E;
-  --print-diagram-note:          #F5F5F5;
+  /* Mermaid: print mode re-points the plugin's --mermaid-* aliases to these (base.modifiers.css) */
+  --print-mermaid-stroke:        #333333;
+  --print-mermaid-line:          #1A1A1A;
+  /* The gantt states are status solids under --print-on-mark, as on screen. */
+  --print-mermaid-active:        var(--print-warn-mark); --print-mermaid-active-mark:   var(--print-warn);
+  --print-mermaid-done:          var(--print-mute-mark); --print-mermaid-done-mark:     var(--print-mute);
+  --print-mermaid-critical:      var(--print-fail-mark); --print-mermaid-critical-mark: var(--print-fail);
+  --print-mermaid-today:         #6E6E6E;
+  --print-mermaid-note:          #F5F5F5;
 
   /* Chart series (foreground: bars, pie wedges, word-cloud ink, line strokes).
    * Interleaved dark grays so adjacent series stay distinct; the chart-family
    * derives its pale --chart-cat-N-fill from these by mixing toward white. All
    * ≤ #6E so white-on-mark ink clears AA. SVG hatch/dot patterns (added by the
-   * renderers, later slice) do the separating past ~5 series. --print-seq-500
-   * re-anchors the sequential/heat ramp to gray; its 50-900 stops derive. */
+   * renderers, later slice) do the separating past ~5 series. The band's ramps
+   * (--print-seq-N, --print-div-N, --print-seq-text-N) follow, built on this page. */
   --print-chart-1: #333333; --print-chart-2: #6E6E6E; --print-chart-3: #4D4D4D;
   --print-chart-4: #606060; --print-chart-5: #3D3D3D; --print-chart-6: #565656;
   --print-chart-7: #454545; --print-chart-8: #686868;
-  --print-seq-500: #5A5A5A;
 
-  /* ── HEATMAP RAMP · PRINT BAND — generated by tools/derive-chart-cat-ink.js ──
-   * `section.print` remaps the heatmap ramp to these. It owns its STOPS as well as
-   * its inks: a palette nudges its stops to dodge its own fill's dead zone, and
-   * those nudges do not describe the print fill. One arm, not a light-dark() pair —
-   * the band pins color-scheme: light. Do not hand-edit; `npm run build` regenerates
+  --print-chart-9: #525252; --print-chart-10: #747474; --print-chart-11: #404040;
+  --print-chart-12: #5C5C5C;
+
+  /* ── RAMPS · PRINT BAND — generated by tools/derive-chart-cat-ink.js ──
+   * `section.print` remaps `--seq-N`, `--div-N`, the two empty fills and `--seq-text-N` to these, built by
+   * lib/theme/ramps.js on the print page (token note §9.12). One arm, not a light-dark()
+   * pair: the band pins color-scheme: light.
+   * Do not hand-edit; `npm run build` regenerates
    * over it, and `derive-chart-cat-ink.js --check` gates it. */
-  --print-heatmap-step1: 18%;
-  --print-heatmap-step1-ink: #1A1A1A;
-  --print-heatmap-step2: 36.5%;
-  --print-heatmap-step2-ink: #1A1A1A;
-  --print-heatmap-step3: 55%;
-  --print-heatmap-step3-ink: #111111;
-  --print-heatmap-step4: 73.5%;
-  --print-heatmap-step4-ink: #DBDBDB;
-  --print-heatmap-step5: 92%;
-  --print-heatmap-step5-ink: #ADADAD;
-  /* ── end heatmap ramp · print band ── */
+  --print-seq-1: #CDCDCD; --print-on-seq-1: #000000;
+  --print-seq-2: #BBBBBB; --print-on-seq-2: #000000;
+  --print-seq-3: #AAAAAA; --print-on-seq-3: #000000;
+  --print-seq-4: #989898; --print-on-seq-4: #000000;
+  --print-seq-5: #878787; --print-on-seq-5: #000000;
+  --print-seq-6: #777777; --print-on-seq-6: #000000;
+  --print-seq-7: #676767; --print-on-seq-7: #FFFFFF;
+  --print-seq-8: #575757; --print-on-seq-8: #FFFFFF;
+  --print-seq-9: #484848; --print-on-seq-9: #FFFFFF;
+  --print-div-1: #CDCDCD; --print-on-div-1: #000000;
+  --print-div-2: #BBBBBB; --print-on-div-2: #000000;
+  --print-div-3: #AAAAAA; --print-on-div-3: #000000;
+  --print-div-4: #989898; --print-on-div-4: #000000;
+  --print-div-5: #878787; --print-on-div-5: #000000;
+  --print-div-6: #777777; --print-on-div-6: #000000;
+  --print-div-7: #676767; --print-on-div-7: #FFFFFF;
+  --print-div-8: #575757; --print-on-div-8: #FFFFFF;
+  --print-div-9: #484848; --print-on-div-9: #FFFFFF;
+  --print-seq-empty: #E6E6E6; --print-div-empty: #E6E6E6;
+  --print-seq-text-1: #6F6F6F; --print-seq-text-2: #595959; --print-seq-text-3: #434343; --print-seq-text-4: #2E2E2E;
+  /* ── end ramps · print band ── */
 
-
-  /* ── Sequential ramp (--seq-50 … --seq-900) ────────────────────────────
-   * Tailwind/Carbon-style 10-stop ramp anchored on --seq-500. Used for
-   * sequential / quantitative encoding: heatmap intensity, progress
-   * intensity ramps, hover/active states, faint grid lines.
-   *
-   * Each theme sets --seq-500 (its anchor — typically the brand mid). The
-   * other nine stops auto-derive from the anchor via OKLab color-mix, toward
-   * the two POLES declared below: 50-400 recede toward --seq-pole-low, the
-   * quiet end; 600-900 advance toward --seq-pole-high, the loud end.
-   *
-   * Distinct from the categorical --cat-N-fill/--cat-N-mark cycle. The ramp
-   * is for ORDERED data; the categorical cycle is for UNORDERED groups.
-   * Don't substitute.
-   *
-   * NAMED --seq-* (not --scale-*) because "scale" also meant the typographic
-   * multiplier --fs-scale (P8): --seq-700 is unmistakably a ramp stop, never
-   * a font size. This group is canonical (universal-token flip, group 1 —
-   * 2026-06-11 ADR §11); the old --scale-* names are retired.
-   *
-   * THE ANCHOR IS A CONTRACT TOKEN, and this fallback is a LAST RESORT rather
-   * than a supported configuration. `--seq-500: var(--accent)` keeps an
-   * anchorless palette painting a ramp, but it paints the collapsed one: a dark
-   * --accent is near-white on a near-black canvas by design, so the stops that
-   * climb toward the high pole start from a value already there. That is why
-   * --seq-500 is in `REQUIRED_TOKENS` (lib/theme/derive.js, so a generated theme
-   * carries a solved anchor), in the token-parity contract (so no committed
-   * palette DECLARES nothing here), and on tools/new-theme.js's author checklist.
-   *
-   * WHO STILL RESOLVES THIS LINE — and it is not only an out-of-repo consumer.
-   * Until #1527's concat flip, the export bundle loads this sheet AFTER the
-   * theme, so on the PDF/PPTX/player path THIS declaration beats every committed
-   * palette's hand-solved anchor: indaco's --seq-700 sits 1.34:1 from --seq-500
-   * there against 1.65:1 on the engine path. Declaring the token is what makes
-   * the flip turn on a solved value rather than an absent one; it does not by
-   * itself take the export off this line. What remains after the flip is the
-   * genuinely unreachable case — a palette hand-authored outside this repo,
-   * which no gate here can see. See
-   * engineering/decisions/2026-08-17-sequential-anchor-in-the-contract.md.
-   *
-   * THE POLES ARE CANVAS-RELATIVE, and that pair is the whole mechanism. On a
-   * light canvas quiet is white and loud is black; on a dark canvas BOTH flip,
-   * because a stop that walks toward black on a near-black canvas walks toward
-   * the BACKGROUND. The derivation used to be canvas-blind — 600-900 shaded
-   * toward black either way — which left --seq-700/-500/-400, the three stops
-   * `word-cloud gradient` paints as word fills, at 1.66-3.19:1 on eleven dark
-   * canvases (#1697). Flipping the poles keeps the ramp's MEANING fixed (a
-   * higher stop is always the louder one) and lets its lightness follow the
-   * canvas, which is the only way both can hold on two canvases.
-   *
-   * The poles read `color-scheme`, like every other dual-canvas token, so a
-   * `_class: dark` slide inside a light deck gets the dark ramp for free. A
-   * surface whose canvas does NOT follow color-scheme has to pin them, and two
-   * do: carbone (one dark canvas in both schemes, by contract) and the
-   * `section.print` band (always light paper, whatever the deck's scheme).
-   *
-   * A THEME'S ANCHOR MUST BE A light-dark() PAIR unless the palette has only
-   * one canvas (carbone) — AND BOTH ARMS MUST SIT MID-RANGE ON THEIR OWN
-   * CANVAS. Canvas-relative poles fix the ramp's DIRECTION, not its HEADROOM:
-   * an anchor parked near a pole has nowhere left to travel, so the tiers
-   * collapse into each other while every one of them still clears the canvas.
-   * Every palette's dark arm used to restate the dark --accent, which sits high on
-   * a near-black canvas by design, and --seq-500/-700 landed 1.08-1.90:1 apart
-   * there (OKLab 0.025-0.173) — legible, and barely told apart at the tight end.
-   * The curated dark arms sit at OKLab L≈0.68 with hue and chroma untouched,
-   * which is where the weaker of the two perceptual steps is largest subject to
-   * every painted stop clearing 3:1. Solve an arm against the STOPS, never
-   * against the anchor: `tools/composed-contrast.js` scores the derived stops on
-   * the real canvas, so a new anchor is checked where it LANDS.
-   * See engineering/decisions/2026-08-17-canvas-relative-sequential-ramp.md,
-   * 2026-08-16-flat-palette-dark-companions.md and
-   * 2026-08-17-composed-surface-contrast.md.
-   *
-   * THE ANCHOR AND THE POLES ARE DEFAULTS THAT A PALETTE REPLACES, and they are
-   * plain `:root` declarations anyway — NOT `:where(:root)`, for the reason spelled
-   * out at the --on-dark-* block below: Marpit's root-replacement only fires for a
-   * bare `:root`, so a `:where()`-wrapped block is scoped as a section INSIDE a
-   * section, matches nothing, and leaves every token in it undefined on the engine
-   * path. On that path a palette wins — a theme `@import 'lattice'` first, so the
-   * base is inlined ABOVE the palette's own `:root` and equal specificity is settled
-   * by source order. The EXPORT bundle used to concatenate the other way, which is why
-   * concrete and onyx carried hand-solved anchors no PDF had ever rendered; #1527
-   * flipped it, so the two paths agree and those anchors paint. The poles were
-   * unaffected either way — they live in the base, which wins wherever a palette is
-   * silent. */
-  --seq-pole-low:  light-dark(white, black);
-  --seq-pole-high: light-dark(black, white);
-  --seq-500: var(--accent);
-  --seq-50:  color-mix(in oklab, var(--seq-500)  8%, var(--seq-pole-low));
-  --seq-100: color-mix(in oklab, var(--seq-500) 18%, var(--seq-pole-low));
-  --seq-200: color-mix(in oklab, var(--seq-500) 35%, var(--seq-pole-low));
-  --seq-300: color-mix(in oklab, var(--seq-500) 55%, var(--seq-pole-low));
-  --seq-400: color-mix(in oklab, var(--seq-500) 78%, var(--seq-pole-low));
-  --seq-600: color-mix(in oklab, var(--seq-500) 78%, var(--seq-pole-high));
-  --seq-700: color-mix(in oklab, var(--seq-500) 55%, var(--seq-pole-high));
-  --seq-800: color-mix(in oklab, var(--seq-500) 35%, var(--seq-pole-high));
-  --seq-900: color-mix(in oklab, var(--seq-500) 18%, var(--seq-pole-high));
 
   /* ── Tag (--tag-bg / --tag-text) ───────────────────────────────────────
    * Secondary accent for status badges / brand-status pills. Distinct
    * from --accent: gives a theme its DUOTONE partner (Atlas: navy + gold;
    * Burgundy: wine + champagne; Onyx: black + saturated red).
    *
-   * Default: --tag-bg = --cat-2-mark (the second slot of the categorical
+   * Default: --tag-bg = --cat-2-edge (the second slot of the categorical
    * cycle, which under Brand-triad lands on a duotone complement of the
    * theme's brand hue). Achromatic themes can collapse --tag-bg to
    * --accent if they don't want a duotone identity. */
-  --tag-bg:   var(--cat-2-mark);
+  --tag-bg:   var(--cat-2-edge);
   --tag-text: var(--on-accent);
 
   /* ── Universal pill — STRUCTURE ONLY ──────────────────────────────────
@@ -1353,7 +1220,7 @@
 /* ── THE STATUS FILL ON THIS SLIDE ─────────────────────────────────────────
  * `--state-pass-hue` … `--state-mute-hue` point every status MARK at the deck's
  * fill (engineering/decisions/2026-10-24-status-is-one-system.md): the muted
- * `--X-mark` by default, the `--X-vivid-mark` set when `color-intensity: vivid`
+ * `--X-mark` by default, the `--X-mark-vivid` set when `color-intensity: vivid`
  * stamps `color-intensity-vivid` on the slide. A chart, a checklist disc and a kpi
  * pill all read these, so one register sets every status fill on the slide.
  * Declared on the slide `section` as well as `:root` so a slide-level reset of
@@ -1370,8 +1237,8 @@
  * itself; the bare class keeps any other element that carries the token. */
 /* THE STATUS TRIPLET ON THIS SLIDE (engineering/decisions/2026-11-16-status-triplets.md). Each status mark wears
  * three colors: its fill (`--state-X-hue`, above), the text and drawn mark ON that fill (`--state-X-on`), and the
- * fill's border (`--state-X-edge`). A theme curates them per status as `--X-on-mark` and `--X-edge-mark` (plus
- * `--X-vivid-edge-mark` for the vivid register). Their defaults (beside `--on-mark`, above) are the old pair: the one
+ * fill's border (`--state-X-edge`). A theme curates them per status as `--on-X-mark` and `--X-edge` (plus
+ * `--X-vivid-edge` for the vivid register). Their defaults (beside `--on-mark`, above) are the old pair: the one
  * shared ink `--on-mark` on every fill, and a border in the status's slide ink `--X`. A theme that sets none of them,
  * as the a11y palettes, which curate their own floors, do not, keeps that one-ink pair. (It is not byte-identical to
  * before: the risk matrix's bands and a slope's signal lines no longer take a dark-face dim on any palette.) The pointers live in the same slide-level block
@@ -1382,32 +1249,32 @@
   --state-fail-hue: var(--_state-fail-hue, var(--fail-mark));
   --state-info-hue: var(--_state-info-hue, var(--info-mark));
   --state-mute-hue: var(--mute-mark);
-  --state-pass-on-ink: var(--pass-on-mark);
-  --state-warn-on-ink: var(--warn-on-mark);
-  --state-fail-on-ink: var(--fail-on-mark);
+  --state-pass-on-ink: var(--on-pass-mark);
+  --state-warn-on-ink: var(--on-warn-mark);
+  --state-fail-on-ink: var(--on-fail-mark);
   /* The risk matrix's critical key number where relative color is missing (Safari 17.5-17.x, Firefox 120-127), so the
    * @supports ink pick does not apply: the fail ink on the light band, and on the dark one the fail ink unless the palette
    * names a step ink (`--risk-critical-step-ink`; the a11y palettes name black, because their one curated ink sits at
    * 2.97-4.42:1 on their darker dark band). Declared here, beside --state-fail-on-ink, so it re-resolves on each slide
    * and follows a slide-level ink such as print's. */
-  --risk-critical-on-ink: light-dark(var(--fail-on-mark), var(--risk-critical-step-ink, var(--fail-on-mark)));
-  --state-info-on-ink: var(--info-on-mark);
-  --state-mute-on-ink: var(--mute-on-mark);
-  --state-pass-edge: var(--_state-pass-edge, var(--pass-edge-mark));
-  --state-warn-edge: var(--_state-warn-edge, var(--warn-edge-mark));
-  --state-fail-edge: var(--_state-fail-edge, var(--fail-edge-mark));
-  --state-info-edge: var(--_state-info-edge, var(--info-edge-mark));
-  --state-mute-edge: var(--mute-edge-mark);
+  --risk-critical-on-ink: light-dark(var(--on-fail-mark), var(--risk-critical-step-ink, var(--on-fail-mark)));
+  --state-info-on-ink: var(--on-info-mark);
+  --state-mute-on-ink: var(--on-mute-mark);
+  --state-pass-edge: var(--_state-pass-edge, var(--pass-edge));
+  --state-warn-edge: var(--_state-warn-edge, var(--warn-edge));
+  --state-fail-edge: var(--_state-fail-edge, var(--fail-edge));
+  --state-info-edge: var(--_state-info-edge, var(--info-edge));
+  --state-mute-edge: var(--mute-edge);
 }
 section.color-intensity-vivid, figure.color-intensity-vivid, .color-intensity-vivid {
-  --_state-pass-hue: var(--pass-vivid-mark);
-  --_state-warn-hue: var(--warn-vivid-mark);
-  --_state-fail-hue: var(--fail-vivid-mark);
-  --_state-info-hue: var(--info-vivid-mark);
-  --_state-pass-edge: var(--pass-vivid-edge-mark);
-  --_state-warn-edge: var(--warn-vivid-edge-mark);
-  --_state-fail-edge: var(--fail-vivid-edge-mark);
-  --_state-info-edge: var(--info-vivid-edge-mark);
+  --_state-pass-hue: var(--pass-mark-vivid);
+  --_state-warn-hue: var(--warn-mark-vivid);
+  --_state-fail-hue: var(--fail-mark-vivid);
+  --_state-info-hue: var(--info-mark-vivid);
+  --_state-pass-edge: var(--pass-vivid-edge);
+  --_state-warn-edge: var(--warn-vivid-edge);
+  --_state-fail-edge: var(--fail-vivid-edge);
+  --_state-info-edge: var(--info-vivid-edge);
 }
 
 /* ── Spacing scale (proportional to the 1280px HD baseline) ────────────
@@ -1727,7 +1594,7 @@ lat-pane {
  * becomes `… > section :where(section)`: both mean "a section nested inside a
  * section", which never exists in Marp, so the whole block matches nothing and
  * every token below is UNDEFINED in rendered slides. No-fallback consumers like
- * `color: var(--on-dark-secondary)` on title / closing / divider and every
+ * `color: var(--on-bg-inverse-secondary)` on title / closing / divider and every
  * split-* dark panel then collapse to inherited dark body ink — invisible on
  * dark surfaces — for every theme except the one that happens to redefine these
  * in its own :root (cuoio). The earlier `:where(:root)` was chosen for
@@ -1742,7 +1609,7 @@ lat-pane {
    * — and at 32% it measured 2.49:1 (indaco) through 2.90:1 (concrete): under
    * the floor on all 14 palettes, i.e. a rule nobody could see. 42% is the
    * lowest step that clears 3:1 with margin on every panel; the binding
-   * constraint is indaco, whose --surface-inverse is the lightest in the repo
+   * constraint is indaco, whose --bg-inverse is the lightest in the repo
    * (#003D66, L* 24.6) and lands at 3.25:1. The spread is NOT monotonic in panel
    * darkness — the range tops out at brina 4.10:1 and pure-black onyx sits at
    * 3.94:1, second-lowest, because a chromatic panel and a neutral one of the
@@ -1760,7 +1627,7 @@ lat-pane {
    * SECONDARY IS 76%, NOT 68%, and that one number is the whole fix for the
    * reported defect. At 68% the eyebrow/subtitle/dek tier measured 6.08:1 on
    * indaco — the only palette in the repo below AAA on this tier, because
-   * indaco's --surface-inverse (#003D66) is the lightest panel here and a
+   * indaco's --bg-inverse (#003D66) is the lightest panel here and a
    * palette-blind white alpha lands wherever the panel puts it. At 76% the
    * WORST case across all 19 palettes is 7.17:1, so every one clears AAA.
    *
@@ -1773,14 +1640,14 @@ lat-pane {
    * ladder had been anchored to the median of what this ramp already produced,
    * which guaranteed the output would be indistinguishable from the input.
    * An alpha also self-normalizes against whatever it lands on, which matters:
-   * `--on-dark-watermark` is painted on the dark CANVAS by
+   * `--on-bg-inverse-watermark` is painted on the dark CANVAS by
    * lib/forms/tile/watermark/watermark.css, not just on the panel, and a hex
    * solved against the panel breached its own decorative ceiling there.
    * See engineering/decisions/2026-08-11-on-dark-ink-tiers.md. */
-  --on-dark-primary:   color-mix(in srgb, white 92%, transparent);
-  --on-dark-secondary: color-mix(in srgb, white 76%, transparent);
-  --on-dark-ghost:     color-mix(in srgb, white 42%, transparent);
-  --on-dark-watermark: color-mix(in srgb, white 12%, transparent);
+  --on-bg-inverse:   color-mix(in srgb, white 92%, transparent);
+  --on-bg-inverse-secondary: color-mix(in srgb, white 76%, transparent);
+  --on-bg-inverse-ghost:     color-mix(in srgb, white 42%, transparent);
+  --on-bg-inverse-watermark: color-mix(in srgb, white 12%, transparent);
 
   /* Syntax-role fallbacks (the code plugin's `--syntax-*`, which its stylesheet maps every
    * highlight.js class onto) — Night Owl values, EXCEPT the two solved below.

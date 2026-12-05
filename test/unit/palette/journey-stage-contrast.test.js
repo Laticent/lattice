@@ -3,11 +3,11 @@
  * every shipped palette, both color schemes.
  *
  * THE BUG THIS EXISTS TO CATCH (#1702). `--journey-stage-bg` is `--bg-alt` deepened
- * 30% toward `--surface-inverse`. That is a CANVAS-DERIVED surface: it lands mid-slate
+ * 30% toward `--bg-inverse`. That is a CANVAS-DERIVED surface: it lands mid-slate
  * on a light canvas, dark on a dark one, and near-white on the print band (whose
- * `--surface-inverse` is a light `#ECECEC`). A comment in `journey.styles.css` asserted
+ * `--bg-inverse` is a light `#ECECEC`). A comment in `journey.styles.css` asserted
  * the opposite — "always a dark surface on BOTH canvases" — and on the strength of it
- * the label ink was pinned to `--on-dark-primary`, white at 92% alpha.
+ * the label ink was pinned to `--on-bg-inverse`, white at 92% alpha.
  *
  * On the dark canvas that is right. On the light canvas it is 92%-white on mid slate:
  * 1.87:1 in indaco, and 31 of 64 palette x scheme pairs below even the 3:1 large-text
@@ -105,7 +105,7 @@ const contrast = (a, b) => {
 
 /**
  * Composite a possibly-translucent ink over its opaque backdrop, in sRGB — what the
- * browser does. `--on-dark-primary` is `color-mix(in srgb, white 92%, transparent)`,
+ * browser does. `--on-bg-inverse` is `color-mix(in srgb, white 92%, transparent)`,
  * and scoring it as if it were opaque white would have UNDER-reported the very defect
  * this file covers.
  */
@@ -167,10 +167,12 @@ describe('journey stage labels clear AA on the stage ribbon they sit on', () => 
 
   test('the stage fill is still the canvas-derived recipe this test scores against', () => {
     // Pinned, because the whole judgment below is "canvas-derived ink for a
-    // canvas-derived fill". Push this mix toward --surface-inverse and the right ink
+    // canvas-derived fill". Push this mix toward --bg-inverse and the right ink
     // changes with it — the assertion should be re-argued, not silently re-passed.
+    // Token system T5 (#3562): a 32% see-through wash of the inverse surface over the slide, where it was 30% of it
+    // mixed into --bg-alt. Still canvas-derived, so the canvas-derived ink below still belongs on it.
     assert.equal(componentRoot()['journey-stage-bg'],
-      'color-mix(in oklab, var(--bg-alt) 70%, var(--surface-inverse))',
+      'color-mix(in srgb, var(--bg-inverse) 32%, transparent)',
       'the stage fill recipe changed — re-derive which ink tier belongs on it (#1702)');
   });
 
@@ -184,9 +186,10 @@ describe('journey stage labels clear AA on the stage ribbon they sit on', () => 
     let pairs = 0;
     for (const name of PALETTES) {
       const vars = { ...tokenMap(paletteSource(name)), ...root };
-      if (!vars['bg-alt'] || !vars['surface-inverse']) continue;
+      if (!vars['bg-alt'] || !vars['bg-inverse']) continue;
       for (const dark of [false, true]) {
-        const bg = resolve(vars, bgExpr, dark);
+        // The ribbon is a see-through wash over the slide: composited, it is the same sRGB mix into --bg.
+        const bg = resolve(vars, bgExpr.replace(/,\s*transparent\)$/, ', var(--bg))'), dark);
         if (!bg) continue;
         const fg = flatten(inkExpr, vars, dark, bg);
         if (!fg) continue;

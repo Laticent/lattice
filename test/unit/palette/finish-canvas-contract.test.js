@@ -8,7 +8,7 @@ const path = require('node:path');
 // Every finish layer is palette-blind by mixing toward the slide's canvas. Those
 // mixes used to name `var(--bg)` directly, which is right only while `--bg` IS the
 // color under the finish. The three INVERSE BOOKENDS break that: `title`, `closing`,
-// and a non-`light` `divider` paint `--surface-inverse` while deliberately keeping
+// and a non-`light` `divider` paint `--bg-inverse` while deliberately keeping
 // `color-scheme: light`, so `--bg` stayed the light deck canvas. The clearance mask
 // then painted a light ellipse across a dark bookend and its white display text
 // vanished — a `finish:` deck's title slide exported as a blank page.
@@ -54,16 +54,16 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
   // that stopped at the first block would have gone on asserting about the bookends
   // while topic drifted unchecked, which is how `.topic` came to be missing from the
   // list below in the first place.
-  const rules = [...css.matchAll(/([^{}]*)\{\s*--fin-canvas:\s*var\(--surface-inverse\)/g)];
-  assert.ok(rules.length, 'expected a rule setting `--fin-canvas: var(--surface-inverse)` for the inverse frames');
+  const rules = [...css.matchAll(/([^{}]*)\{\s*--fin-canvas:\s*var\(--bg-inverse\)/g)];
+  assert.ok(rules.length, 'expected a rule setting `--fin-canvas: var(--bg-inverse)` for the inverse frames');
   const selector = rules.map((r) => r[1]).join(',');
 
-  // `.topic` is here because it paints `--surface-inverse` in EVERY mode. It was left
+  // `.topic` is here because it paints `--bg-inverse` in EVERY mode. It was left
   // out when this test was renamed from "the three inverse bookends" to "every frame
   // that paints an inverse panel" — the name grew, the list did not, and a mutant
   // deleting both topic arms passed this file 4/4.
   for (const frame of ['.title', '.closing', '.divider', '.topic']) {
-    assert.ok(selector.includes(frame), `${frame} paints --surface-inverse, so its finish canvas must follow it`);
+    assert.ok(selector.includes(frame), `${frame} paints --bg-inverse, so its finish canvas must follow it`);
   }
   // EVERY SELECTOR IN THE LIST MUST EXCLUDE `print`, and the bookends must also exclude
   // the registers that repaint the surface out from under them. The exclusion may be
@@ -125,7 +125,7 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
     notGroups(sel).some((g) => new RegExp(`\\.${cls}\\b`).test(g));
   // `print` must be excluded BY EVERY SELECTOR THAT LOSES ITS CANVAS TO IT — which is
   // not all of them. `section.print` resets the surface to white and the token remap
-  // sends --surface-inverse to the print band, so a printed `title` really is white
+  // sends --bg-inverse to the print band, so a printed `title` really is white
   // (measured: rgb(255,255,255)) and a finish mixing toward the inverse would flood the
   // page. `topic` is the exception: it KEEPS its canvas under print (measured:
   // rgb(236,236,236), the print band's inverse), so excluding print there would demote
@@ -166,7 +166,7 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
     const withHas = arms.filter((a) => a.includes(':has('));
     if (!withHas.length || withHas.length === arms.length) continue;
     assert.fail(
-      'a `--fin-canvas: var(--surface-inverse)` rule mixes `:has()` and non-`:has()` arms, so a '
+      'a `--fin-canvas: var(--bg-inverse)` rule mixes `:has()` and non-`:has()` arms, so a '
         + 'renderer without `:has()` drops the declaration for ALL of them — split them into '
         + `separate blocks:\n  ${arms.join('\n  ')}`,
     );
@@ -244,7 +244,7 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
   // used to stand here. The carve-out was correct while `section.dark` repainted a
   // bookend with `var(--bg)` — on `title dark` the modifier won and the surface really
   // was the deck canvas. `section.dark:not(:where(…))` in base.modifiers.css ended that:
-  // a bookend keeps `--surface-inverse` under dark, so excluding `.dark` here would
+  // a bookend keeps `--bg-inverse` under dark, so excluding `.dark` here would
   // point the finish at a color the slide no longer paints — the very inversion the
   // original carve-out existed to prevent, one modifier over.
   assert.ok(

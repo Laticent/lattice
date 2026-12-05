@@ -146,7 +146,7 @@ export function MotionStage({ art, spec, replayKey, className, reducedMotion }: 
 			<style>{`
 /* THE CATEGORICAL RAMP, DERIVED — because it is MISSING in the Studio's own document.
    Measured through the built site: --accent, --bg, --text-heading, --text-muted and --border all
-   resolve at the Studio root; every --cat-N-mark resolves to the EMPTY STRING, because those live in
+   resolve at the Studio root; every --cat-N-edge resolves to the EMPTY STRING, because those live in
    the engine stylesheet the deck iframe loads and this document does not. A drawing that paints with
    the categorical ramp — which includes the repo's own worked example, and everything "Match the
    theme" produces — therefore rendered with two of its five shapes INVISIBLE in the live stage.

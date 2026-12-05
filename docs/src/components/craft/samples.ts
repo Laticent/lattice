@@ -90,7 +90,7 @@ export const THEME_MINI = `/* @theme craft-lab */
   --bg:              #FBFCFE;
   --bg-alt:          #EEF2F8;
   --border:          #CBD6E4;
-  --surface-inverse: #0A1628;
+  --bg-inverse: #0A1628;
 
   /* Ink — loudest to quietest */
   --text-display:   #F4F7FB;
@@ -118,7 +118,7 @@ export const THEME_MINI = `/* @theme craft-lab */
  * seed that carries categorical pairs. It needs them: the engine ships no default
  * for the --cat-* family (a theme that omits them renders unstyled, which is why
  * the token contract requires all twenty-four), so a diagram lab seeded without
- * them draws every node in --surface-inverse.
+ * them draws every node in --bg-inverse.
  */
 export const THEME_PAIRS = `/* @theme craft-lab */
 @import 'lattice';
@@ -131,7 +131,7 @@ export const THEME_PAIRS = `/* @theme craft-lab */
   --bg:              light-dark(#FBFCFE, #0C1119);
   --bg-alt:          light-dark(#EEF2F8, #151C28);
   --border:          light-dark(#CBD6E4, #2A3646);
-  --surface-inverse: light-dark(#0A1628, #E8EEF6);
+  --bg-inverse: light-dark(#0A1628, #E8EEF6);
 
   --text-display:   light-dark(#F4F7FB, #0A1628);
   --text-heading:   light-dark(#0A1628, #EDF2F9);
@@ -153,16 +153,13 @@ export const THEME_PAIRS = `/* @theme craft-lab */
    * the two tiers trade places between the canvases: pale fill + deep mark on the
    * light page, jewel fill + pale mark on the dark one. The label inks flip with
    * them, which is the mistake the categorical page is mostly about. */
-  --cat-1-fill: light-dark(#BCD5EC, #00558C);  --cat-1-mark: light-dark(#2E608A, #CFE0EE);
-  --cat-2-fill: light-dark(#BFE3DC, #0A5F52);  --cat-2-mark: light-dark(#1F6E60, #CBE7E1);
-  --cat-3-fill: light-dark(#F3DFB8, #7A4E0A);  --cat-3-mark: light-dark(#8A5A12, #EFDCBB);
-  --cat-4-fill: light-dark(#E3CFE8, #5E2F6E);  --cat-4-mark: light-dark(#6D3E7C, #E2CFE7);
+  --cat-1-pale: light-dark(#BCD5EC, #00558C);  --cat-1-edge: light-dark(#2E608A, #CFE0EE);
+  --cat-2-pale: light-dark(#BFE3DC, #0A5F52);  --cat-2-edge: light-dark(#1F6E60, #CBE7E1);
+  --cat-3-pale: light-dark(#F3DFB8, #7A4E0A);  --cat-3-edge: light-dark(#8A5A12, #EFDCBB);
+  --cat-4-pale: light-dark(#E3CFE8, #5E2F6E);  --cat-4-edge: light-dark(#6D3E7C, #E2CFE7);
 
-  --cat-on-fill: var(--text-heading);
-  --cat-on-mark: light-dark(#FFFFFF, #0A1628);
-
-  --diagram-stroke: light-dark(#2E608A, #CFE0EE);
-  --diagram-line:   light-dark(#0A1628, #EDF2F9);
+  --on-cat-pale: var(--text-heading);
+  --on-cat-edge: light-dark(#FFFFFF, #0A1628);
 }
 `;
 
@@ -193,10 +190,10 @@ export const THEME_EVERGREEN = `/* @theme evergreen
   --bg:              light-dark(#FBFDFC, #0C1A17);
   --bg-alt:          light-dark(#EEF5F3, #12241F);
   --border:          light-dark(#CBDBD6, #24403A);
-  --surface-inverse: light-dark(#0A211D, #EAF3F0);
+  --bg-inverse: light-dark(#0A211D, #EAF3F0);
 
   /* Ink — loudest to quietest. Each comment is the measured ratio on --bg,
-   * light canvas then dark; --text-display is measured on --surface-inverse,
+   * light canvas then dark; --text-display is measured on --bg-inverse,
    * the only surface it ever lands on. */
   --text-display:   light-dark(#F2F8F6, #0A211D);  /* 15.7 · 14.9 — on the dark surface */
   --text-heading:   light-dark(#0A211D, #EAF3F0);  /* 16.5 · 15.8 */
@@ -216,18 +213,13 @@ export const THEME_EVERGREEN = `/* @theme evergreen
   --warn: light-dark(#B45309, #F59E0B);
   --fail: light-dark(#991B1B, #F87171);
 
-  /* Structural — the stroke has to read on white. */
-  --diagram-stroke: #1F6E60;
-  --diagram-line:   light-dark(#0A211D, #EAF3F0);
-
   /* Code — the syntax colors, each readable on --code-bg. Twelve in a real
    * file; the tour covers why comments and punctuation are not exempt. */
   --code-text:    light-dark(#EAF3F0, #EAF3F0);
   --syntax-comment: light-dark(#7FA79E, #7FA79E);
 
-  /* Sequential ramp anchor — mid-range on BOTH canvases, or the nine stops
-   * the engine derives from it bunch against one end. */
-  --seq-500: light-dark(#2E8B79, #35A08C);
+  /* The ramps (--seq-1..9, --div-1..9, --seq-text-1..4) are built, not typed:
+   * node tools/curate-chart-solids.js --ramps writes them into this file. */
 }
 `;
 

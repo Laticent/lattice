@@ -5,7 +5,7 @@
  *
  * This is NOT `tools/cvd-audit.js`, and the difference is the whole point.
  * cvd-audit asks whether a THEME's tokens stay distinct under a condition — it
- * reads `--cat-1-fill` against `--cat-2-fill` and scores the gap. That is the
+ * reads `--cat-1-pale` against `--cat-2-pale` and scores the gap. That is the
  * right question about a palette and the wrong one about a chart, because a
  * chart does not paint its tokens flat:
  *

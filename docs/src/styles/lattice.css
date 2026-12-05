@@ -98,7 +98,7 @@ h1#_top {
  * concrete) and warm themes. Each tile is instead the theme's own category
  * chip, from the 12-slot categorical contract
  * (2026-07-15-categorical-token-contract.md): the slot's FILL as the ground, the
- * contract's `--cat-on-fill` as the glyph (AA on every fill, worst 4.88, gated), and the
+ * contract's `--on-cat-pale` as the glyph (AA on every fill, worst 4.88, gated), and the
  * slot's MARK as the rim, which holds 3:1 against the canvas where a pale light
  * fill alone would not (a fill can sit at 1.06:1 to --bg). On a dark face the
  * hue lives in the fill and the mark is pale, so a mark-colored glyph went
@@ -106,22 +106,22 @@ h1#_top {
  * tools/check-shadcn-bridge-contrast.js. Unlayered → beats Starlight's
  * @layer starlight.components nth-child rules. */
 .sl-markdown-content .card .icon {
-	color: var(--cat-on-fill, var(--text-heading));
+	color: var(--on-cat-pale, var(--text-heading));
 	border-color: var(--lx-cat-mark, var(--accent));
 	background-color: var(--lx-cat-fill, var(--accent-soft));
 }
-.sl-markdown-content .card:nth-child(12n + 1) .icon { --lx-cat-fill: var(--cat-1-fill); --lx-cat-mark: var(--cat-1-mark); }
-.sl-markdown-content .card:nth-child(12n + 2) .icon { --lx-cat-fill: var(--cat-2-fill); --lx-cat-mark: var(--cat-2-mark); }
-.sl-markdown-content .card:nth-child(12n + 3) .icon { --lx-cat-fill: var(--cat-3-fill); --lx-cat-mark: var(--cat-3-mark); }
-.sl-markdown-content .card:nth-child(12n + 4) .icon { --lx-cat-fill: var(--cat-4-fill); --lx-cat-mark: var(--cat-4-mark); }
-.sl-markdown-content .card:nth-child(12n + 5) .icon { --lx-cat-fill: var(--cat-5-fill); --lx-cat-mark: var(--cat-5-mark); }
-.sl-markdown-content .card:nth-child(12n + 6) .icon { --lx-cat-fill: var(--cat-6-fill); --lx-cat-mark: var(--cat-6-mark); }
-.sl-markdown-content .card:nth-child(12n + 7) .icon { --lx-cat-fill: var(--cat-7-fill); --lx-cat-mark: var(--cat-7-mark); }
-.sl-markdown-content .card:nth-child(12n + 8) .icon { --lx-cat-fill: var(--cat-8-fill); --lx-cat-mark: var(--cat-8-mark); }
-.sl-markdown-content .card:nth-child(12n + 9) .icon { --lx-cat-fill: var(--cat-9-fill); --lx-cat-mark: var(--cat-9-mark); }
-.sl-markdown-content .card:nth-child(12n + 10) .icon { --lx-cat-fill: var(--cat-10-fill); --lx-cat-mark: var(--cat-10-mark); }
-.sl-markdown-content .card:nth-child(12n + 11) .icon { --lx-cat-fill: var(--cat-11-fill); --lx-cat-mark: var(--cat-11-mark); }
-.sl-markdown-content .card:nth-child(12n + 12) .icon { --lx-cat-fill: var(--cat-12-fill); --lx-cat-mark: var(--cat-12-mark); }
+.sl-markdown-content .card:nth-child(12n + 1) .icon { --lx-cat-fill: var(--cat-1-pale); --lx-cat-mark: var(--cat-1-edge); }
+.sl-markdown-content .card:nth-child(12n + 2) .icon { --lx-cat-fill: var(--cat-2-pale); --lx-cat-mark: var(--cat-2-edge); }
+.sl-markdown-content .card:nth-child(12n + 3) .icon { --lx-cat-fill: var(--cat-3-pale); --lx-cat-mark: var(--cat-3-edge); }
+.sl-markdown-content .card:nth-child(12n + 4) .icon { --lx-cat-fill: var(--cat-4-pale); --lx-cat-mark: var(--cat-4-edge); }
+.sl-markdown-content .card:nth-child(12n + 5) .icon { --lx-cat-fill: var(--cat-5-pale); --lx-cat-mark: var(--cat-5-edge); }
+.sl-markdown-content .card:nth-child(12n + 6) .icon { --lx-cat-fill: var(--cat-6-pale); --lx-cat-mark: var(--cat-6-edge); }
+.sl-markdown-content .card:nth-child(12n + 7) .icon { --lx-cat-fill: var(--cat-7-pale); --lx-cat-mark: var(--cat-7-edge); }
+.sl-markdown-content .card:nth-child(12n + 8) .icon { --lx-cat-fill: var(--cat-8-pale); --lx-cat-mark: var(--cat-8-edge); }
+.sl-markdown-content .card:nth-child(12n + 9) .icon { --lx-cat-fill: var(--cat-9-pale); --lx-cat-mark: var(--cat-9-edge); }
+.sl-markdown-content .card:nth-child(12n + 10) .icon { --lx-cat-fill: var(--cat-10-pale); --lx-cat-mark: var(--cat-10-edge); }
+.sl-markdown-content .card:nth-child(12n + 11) .icon { --lx-cat-fill: var(--cat-11-pale); --lx-cat-mark: var(--cat-11-edge); }
+.sl-markdown-content .card:nth-child(12n + 12) .icon { --lx-cat-fill: var(--cat-12-pale); --lx-cat-mark: var(--cat-12-edge); }
 
 /* ── Asides — the theme's status colors, not Starlight's fixed hues ────────
  * Starlight paints its asides (note / caution / danger, and diff marks) from its

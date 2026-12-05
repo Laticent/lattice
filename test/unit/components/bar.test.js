@@ -337,18 +337,20 @@ describe('bar kernel', () => {
       const forms = [
         buildBar(parseBar(ul(REGIONS)), ctx()),
         buildBar(parseBar(ul(LONG_NAMES)), ctx(['row'])),
-        buildBar(parseBar(ul(SIGNED)), ctx(['diverging'])),
         buildBar(parseBar(nested(['A', 'B', 'C', 'D'].map((g) => [g,
           [['w', '1'], ['x', '2'], ['y', '3'], ['z', '4']]]))), ctx()),
       ];
-      for (const html of forms) {
+      const signed = buildBar(parseBar(ul(SIGNED)), ctx(['diverging']));
+      for (const html of [...forms, signed]) {
         assert.doesNotMatch(html, /#[0-9a-fA-F]{3,8}\b/, 'hex literal');
         assert.doesNotMatch(html, /\b(?:rgba?|hsla?|oklch)\(/, 'function color');
         assert.doesNotMatch(html, /:\s*(?:red|blue|green|black|white|gray|grey)\b/, 'named color');
-        // The one color-adjacent thing that IS allowed: a token name inside a
-        // gradient stop, which is the family's idiom.
-        assert.match(html, /var\(--chart-cat-\d-hue\)/);
       }
+      // The one color-adjacent thing that IS allowed: a token name inside a
+      // gradient stop, which is the family's idiom.
+      for (const html of forms) assert.match(html, /var\(--chart-cat-\d-hue\)/);
+      // A diverging chart names no color at all: its bars carry a STEP (`data-div`) the stylesheet paints.
+      assert.doesNotMatch(signed, /var\(--|linearGradient| fill="/, 'a diverging bar carries no paint of its own');
     });
 
     test('gradient ids are document-unique, so two bar charts cannot swap fills', () => {
@@ -372,7 +374,39 @@ describe('bar kernel', () => {
 
       const signed = rects(buildBar(parseBar(ul(SIGNED)), ctx(['diverging'])));
       assert.deepEqual(signed.map((r) => r['data-s']), ['up', 'up', 'down', 'down']);
-      assert.deepEqual(signed.map((r) => r['data-hue']), ['1', '1', '2', '2']);
+      // A sign is a step of the diverging ramp, not a category: no `data-hue`.
+      assert.deepEqual(signed.map((r) => r['data-hue']), [undefined, undefined, undefined, undefined]);
+      assert.deepEqual(signed.map((r) => r['data-encodes']), ['ramp', 'ramp', 'ramp', 'ramp']);
+    });
+
+    // THE SIGN MAPPING (shared/diverging.js `signStep`): below zero is `--div-2`, at or above it `--div-8`. The ramp's
+    // low end, `--div-1`, is the negative one.
+    const signFailures = (html) => rects(html).flatMap((r) => {
+      const want = Number(r['data-value']) < 0 ? '2' : '8';
+      return r['data-div'] === want ? [] : [`${r['data-label']} ${r['data-value']} paints --div-${r['data-div']}, not --div-${want}`];
+    });
+    test('a diverging bar paints --div-2 below zero and --div-8 above it, in every form', () => {
+      for (const tokens of [['diverging'], ['diverging', 'row']]) {
+        const html = buildBar(parseBar(ul(SIGNED)), ctx(tokens));
+        assert.deepEqual(rects(html).map((r) => r['data-div']), ['8', '8', '2', '2']);
+        assert.deepEqual(signFailures(html), [], tokens.join(' '));
+        assert.ok(rects(html).every((r) => /\bbar-mark--div\b/.test(r.class)), 'each bar carries the class its step rule keys');
+      }
+    });
+    test('failing arm: a flipped sign is caught', () => {
+      const html = buildBar(parseBar(ul(SIGNED)), ctx(['diverging']));
+      const flipped = html.replace(/data-div="8"/g, 'data-div="X"').replace(/data-div="2"/g, 'data-div="8"').replace(/data-div="X"/g, 'data-div="2"');
+      assert.equal(signFailures(flipped).length, 4);
+    });
+    test('a tornado keys its signs: one row per one-signed series, else the two signs', () => {
+      const keyRows = (html) => [...html.matchAll(/<rect class="chart-key-swatch bar-mark--div"[^>]*data-div="(\d)"/g)].map((m) => m[1]);
+      const tornado = buildBar(parseBar(nested([['Price', [['Downside', '-12'], ['Upside', '9']]], ['Volume', [['Downside', '-7'], ['Upside', '8']]]])), ctx(['diverging', 'row']));
+      assert.deepEqual(keyRows(tornado), ['2', '8'], 'Downside keys --div-2, Upside --div-8');
+      assert.match(tornado, />Downside</);
+      const mixed = buildBar(parseBar(nested([['Price', [['Plan', '-3'], ['Actual', '4']]], ['Volume', [['Plan', '5'], ['Actual', '-2']]]])), ctx(['diverging']));
+      assert.deepEqual(keyRows(mixed), ['8', '2'], 'series that cross zero key the two signs');
+      assert.match(mixed, />Above zero</);
+      assert.doesNotMatch(tornado + mixed, /<rect class="chart-key-swatch[^>]*url\(#/, 'no key swatch points at a gradient the chart did not mint');
     });
 
     test('detail rides the shared mark-detail substrate, and is absent when unused', () => {
@@ -467,9 +501,17 @@ describe('bar kernel', () => {
       // attribute. A CSS `fill` BEATS a presentation attribute, so one here
       // would silently throw the gradient — and the legend swatch's match with
       // the bar — away.
+      // The one exception is a diverging bar's step rule: that bar carries no gradient (the kernel mints none), so
+      // the stylesheet paints its step, `--div-N`, and nothing else.
       const markRules = RULES.split('}').filter((r) => /\.bar-mark|\.bar-up|\.bar-down/.test(r));
       assert.ok(markRules.length > 0);
-      for (const rule of markRules) {
+      const stepRules = markRules.filter((r) => /\.bar-mark--div\[data-div="\d"\]/.test(r));
+      assert.equal(stepRules.length, 9, 'one rule per diverging step');
+      for (const rule of stepRules) {
+        const n = rule.match(/data-div="(\d)"/)[1];
+        assert.match(rule, new RegExp(`\\{\\s*fill: var\\(--div-${n}\\);\\s*$`), `step ${n} paints --div-${n}`);
+      }
+      for (const rule of markRules.filter((r) => !stepRules.includes(r))) {
         assert.doesNotMatch(rule, /[^-]\bfill\s*:/, `no fill in: ${rule.trim().slice(0, 60)}`);
       }
     });

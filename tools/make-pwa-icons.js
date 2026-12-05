@@ -19,6 +19,10 @@
  *                           The mark's four points sit at the tile's edge
  *                           MIDPOINTS — where a squircle has zero rounding — so
  *                           it fills to 92% without any risk of corner clipping.
+ *   ../favicon.ico          16², 32² and 48² · mark at 92%. Browsers and crawlers
+ *                           ask for /favicon.ico whatever the page links, and a
+ *                           browser that cannot read the SVG icon falls back to
+ *                           it. Each size is a PNG inside the ICO (Vista+ form).
  *
  * Fractions are tuned so the diamond reads full-bleed on a home screen next to
  * icons that fill their tiles, not adrift in a cream border. The mark SVG
@@ -42,6 +46,8 @@ const ROOT = path.join(__dirname, '..');
 const MARK = path.join(ROOT, 'design', 'logo', 'lattice-mark.svg');
 const OUT_DIR = path.join(ROOT, 'docs', 'public', 'icons');
 const CREAM = '#FAF7F2';
+const FAVICON = path.join(ROOT, 'docs', 'public', 'favicon.ico');
+const FAVICON_SIZES = [16, 32, 48];
 
 // [file, canvas px, mark fraction of canvas]
 const ICONS = [
@@ -50,6 +56,46 @@ const ICONS = [
   ['icon-512-maskable.png', 512, 0.8],
   ['apple-touch-icon.png', 180, 0.92],
 ];
+
+/** Pack PNG images into one ICO file: a 6-byte header, a 16-byte entry per image, then the PNGs. */
+function packIco(pngs) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type 1: icon
+  header.writeUInt16LE(pngs.length, 4);
+  let offset = 6 + 16 * pngs.length;
+  const entries = pngs.map(({ size, data }) => {
+    const e = Buffer.alloc(16);
+    e.writeUInt8(size >= 256 ? 0 : size, 0); // width (0 means 256)
+    e.writeUInt8(size >= 256 ? 0 : size, 1); // height
+    e.writeUInt16LE(1, 4); // color planes
+    e.writeUInt16LE(32, 6); // bits per pixel
+    e.writeUInt32LE(data.length, 8);
+    e.writeUInt32LE(offset, 12);
+    offset += data.length;
+    return e;
+  });
+  return Buffer.concat([header, ...entries, ...pngs.map(p => p.data)]);
+}
+
+/** The mark at `frac` of a `size`-px cream tile, as a PNG buffer. */
+async function renderMark(page, svg, size, frac) {
+  const markPx = Math.round(size * frac);
+  await page.setViewport({ width: size, height: size, deviceScaleFactor: 1 });
+  await page.setContent(
+    `<!doctype html><html><body style="margin:0;width:${size}px;height:${size}px;` +
+      `background:${CREAM};display:grid;place-items:center;">` +
+      `<div style="width:${markPx}px;height:${markPx}px;">` +
+      svg.replace('<svg ', '<svg style="width:100%;height:100%;display:block" ') +
+      `</div></body></html>`,
+    { waitUntil: 'load' },
+  );
+  return { markPx, data: Buffer.from(await page.screenshot({ type: 'png' })) };
+}
+
+// `node tools/make-pwa-icons.js favicon.ico` remakes only the files named; no names, all of them.
+const only = process.argv.slice(2);
+const wanted = file => only.length === 0 || only.includes(file);
 
 async function main() {
   const svg = fs.readFileSync(MARK, 'utf8');
@@ -66,19 +112,18 @@ async function main() {
     // rules must not fire, whatever the host Chromium defaults to.
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
     for (const [file, size, frac] of ICONS) {
-      const markPx = Math.round(size * frac);
-      await page.setViewport({ width: size, height: size, deviceScaleFactor: 1 });
-      await page.setContent(
-        `<!doctype html><html><body style="margin:0;width:${size}px;height:${size}px;` +
-          `background:${CREAM};display:grid;place-items:center;">` +
-          `<div style="width:${markPx}px;height:${markPx}px;">` +
-          svg.replace('<svg ', '<svg style="width:100%;height:100%;display:block" ') +
-          `</div></body></html>`,
-        { waitUntil: 'load' },
-      );
+      if (!wanted(file)) continue;
+      const { markPx, data } = await renderMark(page, svg, size, frac);
       const out = path.join(OUT_DIR, file);
-      await page.screenshot({ path: out });
-      console.log(`icon: ${path.relative(ROOT, out)} (${size}x${size}, mark ${markPx}px, ${fs.statSync(out).size} bytes)`);
+      fs.writeFileSync(out, data);
+      console.log(`icon: ${path.relative(ROOT, out)} (${size}x${size}, mark ${markPx}px, ${data.length} bytes)`);
+    }
+    if (wanted('favicon.ico')) {
+      const pngs = [];
+      for (const size of FAVICON_SIZES) pngs.push({ size, data: (await renderMark(page, svg, size, 0.92)).data });
+      const ico = packIco(pngs);
+      fs.writeFileSync(FAVICON, ico);
+      console.log(`icon: ${path.relative(ROOT, FAVICON)} (${FAVICON_SIZES.join(', ')} px, ${ico.length} bytes)`);
     }
   } finally {
     await browser.close();

@@ -24,10 +24,10 @@ const KNOWN = new Set(Object.keys(FROZEN));
 /** The pairs of one resolved palette that miss their bar (or do not resolve): [{ink, ground, why}]. */
 function misses(vars, isDark) {
   const out = [];
-  for (const [ink, ground, , bar, , over] of contractPairs()) {
+  for (const [ink, ground, , bar, , over, under = []] of contractPairs()) {
     // A translucent ground (TINT_PAIRS) is composited over each opaque ground it can sit on: the worst counts.
     const surfaces = over
-      ? over.map((base) => ({ base: `--${base}`, groups: [{ bg: `--${ground}` }], ink: `var(--${ink})` }))
+      ? over.map((base) => ({ base: `--${base}`, groups: [...under, ground].map((g) => ({ bg: `--${g}` })), ink: `var(--${ink})` }))
       : [{ base: `--${ground}`, groups: [], ink: `var(--${ink})` }];
     const scored = surfaces.map((s) => cc.evalSurface(vars, s, isDark));
     const r = scored.some((x) => !x) ? null : scored.reduce((a, b) => (b.ratio < a.ratio ? b : a));
@@ -68,7 +68,7 @@ describe('theme contract: every theme, both modes', () => {
 
   test('a graphic pair carries the 3:1 bar and is marked graphic, so the seam gate can refuse it as text', () => {
     const graphic = contractPairs().filter((p) => p[4] === 'graphic');
-    assert.ok(graphic.some(([ink, ground]) => ink === 'cat-1-mark' && ground === 'bg'));
+    assert.ok(graphic.some(([ink, ground]) => ink === 'cat-1-edge' && ground === 'bg'));
     assert.ok(graphic.every((p) => p[3] < 4.5));
     assert.ok(contractPairs().filter((p) => p[4] === 'text').every((p) => p[3] >= 4.5));
   });

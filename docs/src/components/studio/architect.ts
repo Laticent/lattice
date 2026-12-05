@@ -776,7 +776,7 @@ const DRAWING_SYSTEM = [
 	'',
 	'HARD REQUIREMENTS:',
 	'1. STROKED, NOT FILLED. Every shape carries stroke="var(--token)" and fill="none". A filled shape cannot be drawn stroke-by-stroke, which is the whole point of the medium.',
-	'2. COLORS ARE TOKENS ONLY: var(--accent), var(--cat-2-mark) … var(--cat-8-mark), var(--text-muted), var(--text-heading). Never a hex code, never a color name. The deck supplies the palette.',
+	'2. COLORS ARE TOKENS ONLY: var(--accent), var(--cat-2-edge) … var(--cat-8-edge), var(--text-muted), var(--text-heading). Never a hex code, never a color name. The deck supplies the palette.',
 	'3. EVERY SHAPE CARRIES A MEANINGFUL id, in kebab-case, naming what it depicts — id="first-stage", id="feedback-arrow". These become the parts a person choreographs, so "path1" is useless to them.',
 	'4. A viewBox on the root, roughly 16:9 or 3:1. No width/height attributes.',
 	'5. Between 3 and 12 shapes. Fewer than 3 has no order to reveal; more than 12 is a diagram nobody can read at the back of a room.',

@@ -25,7 +25,9 @@ import { bandLabel, formatValue, type MetricMeta, type Rating, REGIME_WORD, type
 const RATING_KIND: Record<string, string> = { good: 'pass', 'needs-improvement': 'warn', poor: 'fail' };
 const ink = (rating?: string | null) => `var(--${(rating && RATING_KIND[rating]) || 'mute'})`;
 const mark = (rating?: string | null) => `var(--${(rating && RATING_KIND[rating]) || 'mute'}-mark)`;
-const onMark = (rating: string) => `var(--${RATING_KIND[rating]}-on-mark)`;
+// The ink ON a status mark is `--on-{status}-mark`, spelled out so every read names a real token.
+const ON_MARK: Record<string, string> = { pass: 'var(--on-pass-mark)', warn: 'var(--on-warn-mark)', fail: 'var(--on-fail-mark)' };
+const onMark = (rating: string) => ON_MARK[RATING_KIND[rating]];
 const RATING_WORD: Record<string, string> = { good: 'Good', 'needs-improvement': 'Needs work', poor: 'Poor' };
 
 /** Live matchMedia hook (client-only island, but guarded for safety). */
@@ -190,7 +192,7 @@ function DeckContext({ stats }: { stats: RenderStats }) {
 				{chips.map((c) => (
 					<span
 						key={c.label}
-						className={cn('rounded border px-1.5 py-0.5 text-[10.5px]', c.warn ? 'border-transparent bg-[var(--fail-mark)] text-[var(--fail-on-mark)]' : 'border-border text-muted-foreground')}
+						className={cn('rounded border px-1.5 py-0.5 text-[10.5px]', c.warn ? 'border-transparent bg-[var(--fail-mark)] text-[var(--on-fail-mark)]' : 'border-border text-muted-foreground')}
 					>
 						{c.label}
 					</span>

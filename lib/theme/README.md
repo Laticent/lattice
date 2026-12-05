@@ -70,7 +70,7 @@ That distinction was learned the expensive way, and this file taught the wrong
 version of it until #1457. It used to call `--spectrum` and `--c-container`
 "purely decorative extras… a generated theme renders today because these fall
 through to `lattice.css`/`base.tokens.css` defaults." **Neither has a default
-anywhere.** `--c-container` is read through the Mermaid map, whose export-path
+anywhere.** `--c-container` was read through the Mermaid map, whose export-path
 reader substitutes a black sentinel that ships — solid black subgraph boxes on
 5 of 8 slides of `examples/containment-tier.md`. `--spectrum` is read bare
 inside `background:` shorthands, so a miss invalidated the whole declaration and
@@ -79,11 +79,11 @@ paper. Both are derived now, and the gate is what keeps the next one from
 becoming a render bug. See
 `engineering/decisions/2026-08-10-no-safe-default-token-contract.md`.
 
-`--code-inline-fg` joined them on 2026-08-17, and it is worth knowing why it was
+`--code-inline` joined them on 2026-08-17, and it is worth knowing why it was
 on the *other* list for so long. It was filed under "decorative extras" — but the
 inline-code chip is TEXT, held to 4.5:1, and the engine default it leaned on was
 `var(--accent)`, an area token held to the 3:1 graphical floor with no text
-contract at all. That is the `--cat-N-ink` shape exactly: an ink degrading onto a
+contract at all. That is the `--cat-N-text` shape exactly: an ink degrading onto a
 value repaired for a weaker purpose. It shipped a chip at 4.36:1 on a card. Being
 "decorative" is a claim about the element, not about the contrast contract its ink
 has to meet. See `engineering/decisions/2026-08-17-dark-surface-ink.md`.

@@ -432,13 +432,13 @@ describe('asset-bundle — package import edge cases', () => {
 		zip.file('harbor/harbor.css', theme.css);
 		zip.file('harbor/harbor.essentials.json', JSON.stringify({
 			essentials: { accent: '#2d4ed8', bg: 'red; background: url(https://evil.test/x.png)' },
-			overrides: { 'surface-inverse': { light: 'red; background-image: url(https://evil.test/b.png); --x: 0', dark: '#101010' }, 'bad token;': { light: '#fff' } },
+			overrides: { 'bg-inverse': { light: 'red; background-image: url(https://evil.test/b.png); --x: 0', dark: '#101010' }, 'bad token;': { light: '#fff' } },
 			rampStrategy: 'spectrum; x',
 		}));
 		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
 		const t = round.themes[0];
 		expect(t.essentials).toEqual({ accent: '#2d4ed8' });
-		expect(t.overrides).toEqual({ 'surface-inverse': { dark: '#101010' } });
+		expect(t.overrides).toEqual({ 'bg-inverse': { dark: '#101010' } });
 		expect(t.rampStrategy).toBeUndefined();
 	});
 

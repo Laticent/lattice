@@ -11,7 +11,7 @@
  *
  * Print adopts the UNIVERSAL texture channel (like a11y/onyx/concrete): it points
  * `--cat-N-texture` at the literal a11y set under `section.print`, and the canonical
- * mermaid.css / chart rules — which paint `var(--cat-N-texture, var(--cat-N-fill))`
+ * mermaid.css / chart rules — which paint `var(--cat-N-texture, var(--cat-N-pale))`
  * — do the rest for every categorical diagram, no per-selector wiring. The token
  * override reaches even Mermaid's OFFLINE-BAKED node fills because the canonical
  * rule is `!important`. See 2026-07-16-universal-texture-channel.md and

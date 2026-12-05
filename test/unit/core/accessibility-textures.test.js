@@ -44,7 +44,7 @@ test('a11y literal sets paint with literal hex — no var(), no <style> (iOS reg
 test('onyx scheme-aware set flips fill + ink via light-dark() in a <style>', () => {
   const defs = texturePatternDefs();
   assert.equal((defs.match(/id="latt-onyx-tex-\d+"/g) || []).length, 12);
-  // slot 1 rect flips light #e8e8e8 ↔ dark #2e2e2e (mirrors onyx's --cat-1-fill ramp).
+  // slot 1 rect flips light #e8e8e8 ↔ dark #2e2e2e (mirrors onyx's --cat-1-pale ramp).
   assert.match(defs, /\.latt-onyx-tex-r1\{fill:light-dark\(#e8e8e8,#2e2e2e\)\}/);
   // slot 1 ink flips a subtle mid-gray #8a8a8a (on the light chip, so black text stays
   // dominant) ↔ light #f5f5f5 (on the dark chip).

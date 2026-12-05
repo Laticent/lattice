@@ -52,7 +52,7 @@
   "tokens": [
     "--bg",
     "--fail",
-    "--fail-signal-mark",
+    "--fail-signal",
     "--mark-check",
     "--mark-dash",
     "--mark-question",
@@ -84,6 +84,6 @@
     "--state-warn-hue",
     "--state-warn-on-ink",
     "--warn",
-    "--warn-signal-mark"
+    "--warn-signal"
   ]
 }

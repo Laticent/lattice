@@ -52,7 +52,7 @@
 
 /* A layer written without shares: its size is known, its panel is not. */
 :is(section.tower, figure.chart-frame) .tower-layer {
-  fill: color-mix(in oklab, var(--text-body) 12%, var(--bg));
+  fill: color-mix(in srgb, var(--text-body) 12%, transparent); /* a see-through wash, not a computed color (T5) */
   stroke: color-mix(in oklab, var(--text-body) 35%, transparent);
   /* stroke-width: the family edge rule (chart-family.styles.css) names this mark. */
 }
@@ -95,18 +95,12 @@
 /* Under a chart finish the share is re-painted, so the finish sets --tower-ink from
  * the body it paints (tools/build-chart-finish-css.js), and that ink wins. */
 :is(section.tower, figure.chart-frame) .tower-share-value {
-  --tower-share-ink: var(--tower-ink, var(--text-heading));
+  /* The share sits on its category's SOLID (`--mark-body`), and a solid carries the family's one ink, `--chart-on-mark`
+   * (white; near-black on an a11y dark face), at 7:1 light and 4.6:1 dark by the palette gates (chart-solids.test.js).
+   * It used to pick black or white per fill with a relative-color luminance switch; token system T5 (#3562) reads the
+   * ink the theme promises for that fill instead. */
+  --tower-share-ink: var(--tower-ink, var(--chart-on-mark));
   fill: var(--tower-share-ink);
-}
-/* The ink is picked on CIE luminance, the same switch the chart finishes use (`inkOn` in
- * tools/build-chart-finish-css.js, which records why OKLCH lightness is the wrong axis: a red body
- * took black at 4.31:1 and the blend zone returned a near-invisible grey, 1.003:1). Both write the
- * same expression, so the shipped paint and a finished one pick alike. The guard's origin is a light-dark()
- * pair, as there: WebKit 17.x drops a relative color over one and would paint black (#3312). */
-@supports (color: color(from light-dark(red, red) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1)))) {
-  :is(section.tower, figure.chart-frame) .tower-share-value {
-    --tower-share-ink: var(--tower-ink, color(from var(--mark-body, var(--chart-cat-1-body)) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1))));
-  }
 }
 /* Under the Present Guide a focused layer's figures keep the ink their own segment
  * clears. The Guide paints focused SVG text in the accent (base.focus.css), which is

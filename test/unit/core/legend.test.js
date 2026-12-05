@@ -191,7 +191,7 @@ describe('legendHtml: the key layout', () => {
   });
   // The fixture before the first caller (engineering/decisions/2026-11-29-check-the-seam.md §2, PR B): a bare
   // colored label is WORDS, so its slot's ink must be one the theme contract promises as text (4.5:1) on the
-  // canvas and the card. `--cat-N-mark` is promised only at 3:1 and was sub-AA on 31 theme × mode canvases.
+  // canvas and the card. `--cat-N-edge` is promised only at 3:1 and was sub-AA on 31 theme × mode canvases.
   test('a bare colored label is inked with a contract TEXT pair, on the canvas and the card, for every slot', () => {
     const { contractPairs } = require('../../../lib/theme/contract');
     const text = new Set(contractPairs().filter((p) => p[4] === 'text').map(([ink, ground]) => `${ink}|${ground}`));
@@ -206,7 +206,7 @@ describe('legendHtml: the key layout', () => {
         ink(html, `\\.legend-label > \\.legend-text\\[data-c='c${n}'\\]:not\\(\\.lat-pill\\)`),
         ink(svg, `text\\.legend-text--bare\\[data-c='c${n}'\\]`),
       ]) {
-        assert.equal(got, `cat-${n}-ink`, `slot c${n} inks with --${got}`);
+        assert.equal(got, `cat-${n}-text`, `slot c${n} inks with --${got}`);
         for (const ground of ['bg', 'bg-alt']) assert.ok(text.has(`${got}|${ground}`), `--${got} on --${ground} is not a contract text pair`);
       }
     }
