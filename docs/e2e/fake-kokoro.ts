@@ -15,7 +15,7 @@ import type { Page } from '@playwright/test';
 // handler ignores the release, which has no `type` it knows.
 //
 // The fake registers its listener BEFORE it reports progress, and `releaseFakeKokoro` posts only after the worker has
-// reported it (`kokoro-progress-seen`), so the release can never arrive before something is listening for it.
+// reported it (its `seen` mark, read by `kokoroWaiting`), so the release can never arrive before something is listening for it.
 
 /** The module source. `progress` is the percentage the fake reports before it waits; `listVoices` adds an empty
  *  `list_voices()`, for a spec whose path calls it. */
