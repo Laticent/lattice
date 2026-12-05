@@ -26,9 +26,9 @@ footer: "Phase 3 — status + diagram lifecycle"
 - Status axis
   - `--status-pass` / `-warn` / `-fail` / `-info` / `-mute` — one vocabulary shared by the state-discs and the charts.
 - Diagram lifecycle
-  - `--diagram-active` / `-done` / `-critical` — gantt task states, named for what they mean.
+  - `--mermaid-active` / `-done` / `-critical` — gantt task states, named for what they mean.
 - Annotation
-  - `--diagram-today` (the today line) and `--diagram-note` (aside surfaces).
+  - `--mermaid-today` (the today line) and `--mermaid-note` (aside surfaces).
 - Why split
   - A gantt "in-progress" tone is not a "warn". Forcing them into one set was the magic; two axes is the truth.
 
@@ -62,7 +62,7 @@ gantt
   Review   :crit,   d3, after d2, 5d
 ```
 
-> Bars read `--diagram-done` / `--diagram-active` / `--diagram-critical` (each with its paired `-mark` stroke); the today line reads `--diagram-today`.
+> Bars read `--mermaid-done` / `--mermaid-active` / `--mermaid-critical` (each with its paired `-mark` stroke); the today line reads `--mermaid-today`.
 
 ---
 
@@ -81,7 +81,7 @@ sequenceDiagram
   S-->>U: response
 ```
 
-> The note surface reads `--diagram-note`; its border borrows the `--diagram-today` highlight — value reuse made explicit, not hidden.
+> The note surface reads `--mermaid-note`; its border borrows the `--mermaid-today` highlight — value reuse made explicit, not hidden.
 
 ---
 

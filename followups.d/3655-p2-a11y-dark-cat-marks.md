@@ -13,11 +13,11 @@ source: https://github.com/Laticent/lattice/pull/3655
 
 why now   — The new theme-contract gate scores every contract pair on every theme in both modes, with
             tools/composed-contrast.js's resolver. All 5 a11y palettes (a11y-base and its four CVD
-            children) miss `cat-1..9-mark` on `bg` in dark mode: 45 pairs, 1.55 to 2.95:1 against the
+            children) miss `cat-1..9-edge` on `bg` in dark mode: 45 pairs, 1.55 to 2.95:1 against the
             3:1 graphical floor (checkCatContrast's CAT_EDGE_FLOOR). The palettes pin
             `color-scheme: light`, but a dark face is still reachable: a per-slide `_class: dark`, the
             status-marker pseudo and the player toggle (themes/a11y-base/a11y-base.css:26-36).
-            `--cat-1-mark: #2e2e2e` (a11y-base.css:145) on a near-black canvas contradicts the note at
+            `--cat-1-edge: #2e2e2e` (a11y-base.css:145) on a near-black canvas contradicts the note at
             :46-47 that the palest step "clears either canvas". checkCatContrast skips these palettes.
             The 45 misses are frozen in test/unit/palette/theme-contract.baseline.json.
 where     — themes/a11y-base/a11y-base.css (the grayscale mark ramp), and the four children that inherit it.

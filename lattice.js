@@ -1717,10 +1717,10 @@ try {
 //      as attributes (gradient stops, gantt grid lines, marker fills).
 //      CSS can't reach those — they must come from this map. The map below
 //      is structural metadata; values come from the active palette's
-//      --diagram-* / --cat-* / --text-* tokens.
+//      --mermaid-* aliases / --cat-* / --text-* tokens.
 //
 //   2. lattice.css "DIAGRAM OVERRIDES" section.  Per-diagram CSS
-//      (`section .section-N rect { fill: var(--cat-3-fill) }` and so
+//      (`section .section-N rect { fill: var(--cat-3-pale) }` and so
 //      on) that target classes Mermaid emits but doesn't theme. Loaded as
 //      a normal page stylesheet via lattice.css; the rendered SVG is
 //      embedded inline in the host HTML, so the host stylesheet cascades
@@ -1765,7 +1765,7 @@ function parsePaletteVars(paletteCSSContent, forceDark) {
   const vars = {};
   const rootBlocks = stripped.match(/:root\s*\{[^}]*\}/g) || [];
   for (const block of rootBlocks) {
-    const decls = block.match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || [];
+    const decls = block.match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || [];
     for (const d of decls) {
       const m = d.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (m) vars[m[1]] = m[2].trim();
@@ -1782,7 +1782,7 @@ function parsePaletteVars(paletteCSSContent, forceDark) {
   // Resolve every declaration against the RAW map with the recursive
   // evaluator. Order-independent, unlike the former "collapse light-dark,
   // then chase one-level var()" passes — those could not follow a chained
-  // token (var(--cat-1-fill) → light-dark() → hex, or one token pointing at
+  // token (var(--cat-1-pale) → light-dark() → hex, or one token pointing at
   // another) nor evaluate color-mix(). resolveTokenExpr reads from the raw map
   // so chained var()s resolve regardless of declaration order.
   const resolved = {};
@@ -1850,8 +1850,8 @@ const PALETTE_VARS_DARK = parsePaletteVars(layoutCSS + '\n' + paletteCSS, true);
 // its themeVariables to literal hex offline, so a `section.print` CSS remap can't
 // recolor its NODE TEXT / EDGE LINES (the categorical node FILLS get textured by
 // base.print-textures.css, which CSS !important CAN override). We overlay the flat
-// `--print-*` band onto its base tokens (cat-*-fill/mark, diagram-line/stroke,
-// cat-on-fill, …) and bake once; a print slide selects this set. The --print-*
+// `--print-*` band onto its base tokens (cat-*-pale/edge, mermaid-line/stroke,
+// on-cat-pale, …) and bake once; a print slide selects this set. The --print-*
 // values are single-scheme literals, so no light-dark() branch is needed.
 function overlayPrintVars(vars) {
   const out = { ...vars };

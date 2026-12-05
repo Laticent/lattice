@@ -46,7 +46,10 @@ function manifestValidator() {
 function observe(c) {
   if (c.kind === 'manifest') return { valid: manifestValidator()(c.manifest) };
   const { gateThemeCss } = require('../lib/theme/gate.js');
-  const r = gateThemeCss(c.css, { knownThemes: c.knownThemes ?? ['lattice'] });
+  // `parents` maps a theme name a case imports to the case file that holds its CSS, so a composing case can be
+  // measured against what it inherits; a name it does not map is out of reach (spec/THEME-1.0.md §4.3).
+  const parentCss = (name) => (c.parents?.[name] ? fs.readFileSync(path.join(CASES_DIR, `${c.parents[name]}.css`), 'utf8') : null);
+  const r = gateThemeCss(c.css, { knownThemes: c.knownThemes ?? ['lattice'], parentCss });
   const of = (level) => r.findings.filter((f) => f.level === level);
   return {
     ok: r.ok,

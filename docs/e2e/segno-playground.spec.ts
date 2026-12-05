@@ -78,13 +78,20 @@ function nestedNodes(rules: number, leaf = 'x'): string {
 
 // A RUNAWAY, for the time limit. A compile request also parses the text in the box, so a grammar
 // that compiles at once can still run away on the text: 40 rules of 60 nested node() calls (2,400
-// pieces, under the size cap) build 2,400 tree nodes per character, and 10,000 characters took
-// 22.5 s in Node (compiling it, 49 ms). Its leaf is `y`, so the text can be put in the box first
+// pieces, under the size cap) build 2,400 tree nodes per character. 10,000 characters took 22.5 s
+// in Node (compiling it, 49 ms), but WebKit builds them in 1.3–1.6 s on an idle machine (2 of 5
+// runs inside the 1.5 s limit; Gecko 4.5–6.0 s, Chromium ~7.7 s). When it finished first, the page
+// rightly said it parsed, and step 11 waited for a stop that never came (#3766). So the text is
+// 100,000 characters: ten times the work, which no engine finishes inside the limit. The limit
+// stops it either way, so the step takes no longer. IF THE LIMIT EVER BREAKS, this step fails as a
+// crash, not a timeout: the build then runs on, and WebKit's process grew past 13 GB until the
+// kernel killed it ("Target page, context or browser has been closed"). Read that as the timer
+// broken. Its leaf is `y`, so the text can be put in the box first
 // under step 10's `x` grammar, which refuses it at character 0. It replaced an alt() of 3,000
 // literals, which Segno once took 22 s to lint and now refuses in 49 ms (lint names ten
 // overlapping pairs per alternation and counts the rest).
 const runaway = nestedNodes(40, 'y');
-const LONG_TEXT = 'y'.repeat(10_000);
+const LONG_TEXT = 'y'.repeat(100_000);
 
 // ── Page helpers ──
 
@@ -261,7 +268,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 				});
 
 				// 11 — a build that runs away (here, parsing the text with a huge tree) is stopped by the time limit.
-				await test.step('11 a 2,400-node-per-character tree over 10,000 characters is stopped by the timer', async () => {
+				await test.step('11 a 2,400-node-per-character tree over 100,000 characters is stopped by the timer', async () => {
 					await input.fill(LONG_TEXT);
 					await expect(verdict).toContainText(/this text stops at character 0:/);
 					const { ms } = await editGrammar(runaway, STOPPED, 20_000);
@@ -271,7 +278,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 					await expect(verdict).not.toContainText('alt()');
 					expect(ms).toBeGreaterThan(1_400);
 					expect(ms).toBeLessThan(4_000);
-					record({ step: 11, what: 'a 2,400-node-per-character tree, 10,000 characters', result: 'stopped by the 1.5 s timer', ms });
+					record({ step: 11, what: 'a 2,400-node-per-character tree, 100,000 characters', result: 'stopped by the 1.5 s timer', ms });
 				});
 
 				// 12 — the page starts a fresh worker, and a preset works again.

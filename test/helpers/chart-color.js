@@ -1,6 +1,6 @@
 /**
  * Test helper: resolve a palette's chart tokens to real colors, the way the chart palette gates need them.
- * `light-dark()`, `var()` with a fallback and `color-mix(in oklab, …)` resolve here; the theme's @import chain is
+ * `light-dark()`, `var()` with a fallback and `color-mix(in oklab | srgb, …)` resolve here; the theme's @import chain is
  * followed so a variant is scored with the base it extends. Moved out of chart-contrast.test.js so the solid-tier
  * on-ink gate (chart-on-ink.test.js) reads one resolver, not a copy.
  */
@@ -138,8 +138,10 @@ function resolve(expr, vars, mode, depth = 0) {
     const parts = splitTop(m[1]);
     return resolve(mode === 'dark' ? parts[1] : parts[0], vars, mode, depth + 1);
   }
-  m = expr.match(/^color-mix\(\s*in oklab\s*,\s*([\s\S]+)\)$/i);
+  m = expr.match(/^color-mix\(\s*in (oklab|srgb)\s*,\s*([\s\S]+)\)$/i);
   if (m) {
+    const space = m[1].toLowerCase();
+    m = [m[0], m[2]];
     const [p1, p2] = splitTop(m[1]);
     const w = (p) => { const wm = p.match(/\s(\d+(?:\.\d+)?)%\s*$/); return wm ? parseFloat(wm[1]) : null; };
     const colr = (p) => p.replace(/\s\d+(?:\.\d+)?%\s*$/, '').trim();
@@ -149,6 +151,9 @@ function resolve(expr, vars, mode, depth = 0) {
     if (!c1 || !c2) return null;
     // CSS color-mix weight of c1: explicit, else 100-w2, else 50.
     const f = (w1 != null ? w1 : (w2 != null ? 100 - w2 : 50)) / 100;
+    // sRGB mixes the gamma-encoded channels: exactly a see-through wash at weight f composited over c2
+    // (token system T5 paints its washes that way).
+    if (space === 'srgb') return { r: c1.r * f + c2.r * (1 - f), g: c1.g * f + c2.g * (1 - f), b: c1.b * f + c2.b * (1 - f) };
     const A = rgbToOklab(c1), B = rgbToOklab(c2);
     return oklabToRgb({ L: A.L * f + B.L * (1 - f), a: A.a * f + B.a * (1 - f), b: A.b * f + B.b * (1 - f) });
   }

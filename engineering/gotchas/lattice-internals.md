@@ -329,7 +329,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** Per-diagram-type CSS overrides in
   [lattice.css](../dist/lattice.css)'s "DIAGRAM OVERRIDES" section (at
   the bottom of the file). Palette-blind — every rule consumes
-  `var(--diagram-*)`, so new palettes inherit coverage by defining the
+  `var(--mermaid-*)`, so new palettes inherit coverage by defining the
   token contract. Coverage is audited periodically — the most recent
   audit (commit `c57366bf`) identified 35 stray colors across 5 decks
   / 37 diagrams and added overrides for journey, c4, mindmap, timeline,

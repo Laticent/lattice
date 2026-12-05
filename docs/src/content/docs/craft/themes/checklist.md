@@ -27,46 +27,41 @@ Beyond the groups on [the token tour](/craft/themes/tokens/), define:
 | Also required | Count | Notes |
 |---|---|---|
 | `--syntax-*` code syntax colors | 12 | each readable on `--code-bg` |
-| `--cat-N-fill` / `--cat-N-mark` | 12 pairs | the [categorical cycle](/craft/themes/categorical/) |
-| `--cat-N-ink` | 12 | generated, not hand-picked |
-| `--chart-cat1…8`, `--chart-neutral-mark` | 9 | the chart family's own palette |
-| `--info`, `--mute`, `--on-mark` | 3 | the status colors beyond pass/warn/fail, and the one ink on every chart fill |
-| `--pass-mark` … `--mute-mark`, their `-vivid` twins, `--warn-signal-mark`, `--fail-signal-mark` | 11 | the deep status fills in both intensities, and the two exceptions' signal rings (run `node tools/curate-chart-solids.js` rather than picking them) |
-| `--diagram-*` | several | stroke, line, lifecycle, alarm |
-| `--scheme-dark-*` | 10 | the dark inputs your pairs read |
+| `--cat-N-pale` / `--cat-N-edge` | 12 pairs | the [categorical cycle](/craft/themes/categorical/) |
+| `--cat-N-text` | 12 | generated, not hand-picked |
+| `--cat-1…8`, `--cat-neutral` | 9 | the chart family's own palette |
+| `--info`, `--mute`, `--on-mark`, `--on-cat` | 4 | the status colors beyond pass/warn/fail, the ink on every status fill, and the ink on every category fill |
+| `--pass-mark` … `--mute-mark`, their `-vivid` twins, `--warn-signal`, `--fail-signal` | 11 | the deep status fills in both intensities, and the two exceptions' signal rings (run `node tools/curate-chart-solids.js` rather than picking them) |
 | `--pass-bg` / `--warn-bg` / `--fail-bg` | 3 | tinted signal grounds |
-| `--seq-500` | 1 | anchors a ten-step gradient ramp |
+| `--seq-1…9`, `--div-1…9` (each with its `--on-` ink), `--seq-text-1…4` | 40 | the ramps maps, heatmaps and word clouds paint: built, not typed |
 | `--text-label`, `--code-text` | 2 | the accent-hued label tier, and code text |
-| `--c-container`/`-edge`, `--c-subcontainer`/`-edge`, `--c-on-container`, `--c-on-subcontainer` | 6 | the diagram grouping boxes — see below |
 
 The exact list is the `CONTRACT` array in
-`test/unit/palette/token-parity.test.js`. The twelve `--cat-N-ink` values
+`test/unit/palette/token-parity.test.js`. The twelve `--cat-N-text` values
 sit outside it and have their own gate.
 
 ### Three worth reading twice
 
-**`--seq-500`** is the middle of a ten-step ramp: the engine builds nine
-more shades around it, some closer to the page color, some further from it.
-Both halves of its light/dark pair have to sit **mid-range on their own
-canvas**. Put the anchor near white or near black and the nine have nowhere
-to go — they bunch up and stop looking like separate steps, even though
-each one is still readable on its own. Check where the steps land, not
-where the anchor sits:
+**The ramps** are built for you. Once your chart colors are in, run:
 
 ```bash
-node tools/composed-contrast.js evergreen
+node tools/curate-chart-solids.js --ramps
 ```
+
+It writes nine sequential steps, nine diverging steps (each with the ink that reads on it) and four text tiers into
+your theme, in your ramp's hue, evenly spaced from near the page to deep. Do not edit them by hand; re-run it after a
+color change. `node --test test/unit/palette/ramps.test.js` checks them.
 
 **`--on-accent`** you pick yourself, by eye, for both canvases. Nothing
 computes it for you. Do not fade it to a quieter shade for small text
 either: you tuned it to clear the contrast floor with nothing to spare, and
 fading it spends exactly that.
 
-**The six containment tokens** are the boxes a diagram draws around related
-nodes — two fills, two edges, two label inks. They look skippable and are
-not: the fill is deliberately a barely-there step from the canvas, so a
-theme that omits them gets an invisible box with unreadable labels inside
-it.
+**Diagram colors are not on the list.** Mermaid draws from the roles you
+already set: box outlines from `--muted-mark`, lines from `--text-heading`,
+the boxes it draws around related nodes from a faint wash of your heading
+ink, edged with `--muted-mark`. You may declare a `--mermaid-*` token to tune your
+diagrams, but you never have to.
 
 ## The checklist
 
@@ -74,16 +69,15 @@ it.
 - [ ] The file declares no `@size` — the page box belongs to the engine.
 - [ ] All eleven core tokens set directly: `--bg`, `--bg-alt`, `--border`,
       `--text-heading`, `--text-body`, `--text-secondary`, `--text-muted`,
-      `--muted-mark`, `--accent`, `--accent-soft`, `--surface-inverse`.
+      `--muted-mark`, `--accent`, `--accent-soft`, `--bg-inverse`.
 - [ ] Every surface, ink and accent token is a `light-dark()` pair.
-- [ ] `--cat-on-fill` and `--cat-on-mark` flip with the canvas.
+- [ ] `--on-cat-pale` and `--on-cat-edge` flip with the canvas.
 - [ ] The categorical three-layer contract holds in both canvases.
 - [ ] `node tools/derive-cat-ink.js` run and its output committed.
-- [ ] `--seq-500`'s dark half re-anchored mid-range, checked with
-      `composed-contrast`.
+- [ ] Ramps built with `node tools/curate-chart-solids.js --ramps`.
 - [ ] `<name>-dark.css` is the wrapper and nothing more — the `@theme` line,
       `@import`, and `:root { color-scheme: dark; }`.
-- [ ] All 98 tokens defined directly, not inherited.
+- [ ] All 122 tokens defined directly, not inherited.
 - [ ] `themes/<name>/<name>.manifest.json` declares `role: "base"` — that is what
       puts the palette in the token-contract suite's scope. `npm run
       new:theme` writes it for you; a theme without it is never tested.

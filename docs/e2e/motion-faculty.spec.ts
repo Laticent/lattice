@@ -8,7 +8,7 @@ import { expect, gotoStudio, liveToast, test } from './studio-fixture';
 // the built Studio: open Foundry, switch to Motion, paste an SVG, choreograph, and read back what
 // the surface actually shows.
 
-const DRAWING = `<svg viewBox="0 0 460 150" fill="none" stroke-width="3" xmlns="http://www.w3.org/2000/svg"><rect id="first-stage" x="14" y="50" width="118" height="52" rx="11" stroke="var(--cat-2-mark)"/><path id="first-arrow" d="M132 76 H176" stroke="var(--text-muted)"/><rect id="second-stage" x="176" y="50" width="118" height="52" rx="11" stroke="var(--accent)"/></svg>`;
+const DRAWING = `<svg viewBox="0 0 460 150" fill="none" stroke-width="3" xmlns="http://www.w3.org/2000/svg"><rect id="first-stage" x="14" y="50" width="118" height="52" rx="11" stroke="var(--cat-2-edge)"/><path id="first-arrow" d="M132 76 H176" stroke="var(--text-muted)"/><rect id="second-stage" x="176" y="50" width="118" height="52" rx="11" stroke="var(--accent)"/></svg>`;
 
 async function openMotion(page: import('@playwright/test').Page) {
 	await gotoStudio(page);
@@ -233,7 +233,7 @@ test.describe('the Motion faculty at every width', () => {
 // DARK MODE, AND THE ONE THING THAT SILENTLY BREAKS IN IT.
 //
 // The Studio document does NOT load the engine stylesheet — decks render in their iframe — so every
-// `--cat-N-mark` resolves to the EMPTY STRING here. A drawing painted with the categorical ramp,
+// `--cat-N-edge` resolves to the EMPTY STRING here. A drawing painted with the categorical ramp,
 // which includes this faculty's own worked example, had two of its five shapes render INVISIBLE
 // until `palette-fallback.ts` derived a ramp from the tokens the Studio does carry.
 //

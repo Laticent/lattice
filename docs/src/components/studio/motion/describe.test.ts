@@ -65,7 +65,7 @@ describe('a generated drawing crosses the same doorway a pasted one does', () =>
 	it('a drawing shaped the way the prompt asks for is fully drawable', () => {
 		// The prompt demands stroke + fill="none" + meaningful ids, because 74% of real geometry
 		// carries no stroke and a filled shape cannot be drawn. This is that contract, asserted.
-		const asked = '<svg viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg"><title>Review loop</title><rect id="draft" x="6" y="16" width="40" height="28" fill="none" stroke="var(--accent)"/><path id="feedback-arrow" d="M46 30 H74" fill="none" stroke="var(--text-muted)"/><rect id="review" x="74" y="16" width="40" height="28" fill="none" stroke="var(--cat-2-mark)"/></svg>';
+		const asked = '<svg viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg"><title>Review loop</title><rect id="draft" x="6" y="16" width="40" height="28" fill="none" stroke="var(--accent)"/><path id="feedback-arrow" d="M46 30 H74" fill="none" stroke="var(--text-muted)"/><rect id="review" x="74" y="16" width="40" height="28" fill="none" stroke="var(--cat-2-edge)"/></svg>';
 		const r = intake(asked);
 		if (!r.ok) throw new Error(r.message);
 		expect(r.parts).toHaveLength(3);

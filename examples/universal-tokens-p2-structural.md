@@ -46,7 +46,7 @@ flowchart LR
   C --> D[("Outcome store")]
 ```
 
-> Every box border is `--diagram-stroke`; every arrow and label connector is `--diagram-line` — both painted via the upgraded offline bridge.
+> Every box border is `--mermaid-stroke`; every arrow and label connector is `--mermaid-line` — both painted via the upgraded offline bridge.
 
 ---
 
@@ -67,7 +67,7 @@ sequenceDiagram
   S-->>U: response
 ```
 
-> Actor boxes and the activation bars border on `--diagram-stroke`; the lifelines and signals draw on `--diagram-line`.
+> Actor boxes and the activation bars border on `--mermaid-stroke`; the lifelines and signals draw on `--mermaid-line`.
 
 ---
 
@@ -89,7 +89,7 @@ classDiagram
   Deck --> Palette : resolves
 ```
 
-> Class-box borders and member dividers are `--diagram-stroke`; the relation arrow is `--diagram-line`.
+> Class-box borders and member dividers are `--mermaid-stroke`; the relation arrow is `--mermaid-line`.
 
 ---
 

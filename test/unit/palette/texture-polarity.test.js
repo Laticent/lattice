@@ -3,10 +3,10 @@
  * ACTUALLY paints under that slide's color-scheme.
  *
  * WHY THIS GATE EXISTS (#1323). Categorical node fill is
- * `var(--cat-N-texture, var(--cat-N-fill))`, so on a textured palette the chip a
- * reader sees is an SVG `<pattern>` — NOT the `--cat-N-fill` token. A `<pattern>`
+ * `var(--cat-N-texture, var(--cat-N-pale))`, so on a textured palette the chip a
+ * reader sees is an SVG `<pattern>` — NOT the `--cat-N-pale` token. A `<pattern>`
  * is page-level and paints identically wherever it is referenced, so it cannot
- * track a PER-SLIDE `color-scheme`. Meanwhile the label ink (`--cat-on-fill`) is
+ * track a PER-SLIDE `color-scheme`. Meanwhile the label ink (`--on-cat-pale`) is
  * an ordinary inherited property and flips per section just fine.
  *
  * That asymmetry is the bug: a `_class: dark` slide flipped its ink to the dark
@@ -83,7 +83,7 @@ function declsForSelector(css, pred) {
   while ((m = re.exec(stripComments(css)))) {
     const selectors = m[1].split(',').map((s) => s.trim());
     if (!selectors.some(pred)) continue;
-    for (const decl of m[2].match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || []) {
+    for (const decl of m[2].match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || []) {
       const d = decl.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
       if (d) out[d[1]] = d[2].trim();
     }
@@ -218,7 +218,7 @@ function pinRules(css, pred, order) {
   while ((m = re.exec(stripComments(css)))) {
     for (const sel of m[1].split(',').map((s) => s.trim())) {
       if (!pred(sel)) continue;
-      for (const decl of m[2].match(/--[a-z0-9-]+\s*:\s*[^;]+/gi) || []) {
+      for (const decl of m[2].match(/--[a-z0-9-]+\s*:\s*[^;}]+/gi) || []) {
         const d = decl.match(/--([a-z0-9-]+)\s*:\s*(.+)$/i);
         if (d) out.push({ token: d[1], value: d[2].trim(), spec: specificity(sel), order });
       }
@@ -262,8 +262,8 @@ describe('texture-polarity', () => {
     for (const pin of PINS) {
       test(`${entry.theme} / .${pin.cls}: label ink clears AA on every chip that actually paints`, () => {
         const { get } = resolveUnderPin(entry, pin);
-        const ink = get('cat-on-fill');
-        assert.ok(ink, `themes/${entry.theme}/${entry.theme}.css resolves no --cat-on-fill under .${pin.cls}`);
+        const ink = get('on-cat-pale');
+        assert.ok(ink, `themes/${entry.theme}/${entry.theme}.css resolves no --on-cat-pale under .${pin.cls}`);
 
         for (let n = 1; n <= 12; n++) {
           const texture = get(`cat-${n}-texture`);
@@ -277,7 +277,7 @@ describe('texture-polarity', () => {
             `--cat-${n}-texture points at #${id}, which texturePatternDefs() does not emit `
             + '— a dangling paint-server ref renders as SVG default black');
 
-          const ratio = contrast(ink, chip, `${entry.theme} --cat-on-fill`, `pattern #${id} fill`);
+          const ratio = contrast(ink, chip, `${entry.theme} --on-cat-pale`, `pattern #${id} fill`);
           assert.ok(ratio >= AA_TEXT,
             `${entry.theme} on a .${pin.cls} slide: ink ${ink} on slot ${n}'s baked chip ${chip} `
             + `(#${id}) is ${ratio.toFixed(2)}:1, needs ${AA_TEXT}`);

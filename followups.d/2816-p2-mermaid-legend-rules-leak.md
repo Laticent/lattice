@@ -14,7 +14,7 @@ source: https://github.com/Laticent/lattice/pull/2816
   P2 · Scope Mermaid's `.legend text` rules to Mermaid diagrams
        why now   — mermaid.styles.css paints `:is(section, figure)
                    .legend text` and `.legend tspan` with
-                   `--cat-on-fill !important` (lines ~618 and ~797).
+                   `--on-cat-pale !important` (lines ~618 and ~797).
                    The legend plugin's lane is a `.legend` group, so
                    its words and marker digits took Mermaid's ink;
                    on #2816 a light-mode marker digit came out dark

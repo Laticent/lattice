@@ -581,10 +581,11 @@ describe('hub-spoke narration', () => {
 });
 
 // ── palette-blindness (HARD RULE #3) ──────────────────────────────────────────────
-test('the dark hub dims to 74% heading ink, and a group is held off the hub\'s lightness', () => {
+test('the dark hub is the theme\'s secondary text color, and a group is held off the hub\'s lightness', () => {
   const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/kinds/hub-spoke/hub-spoke.styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const hub = css.match(/\.hub-spoke-hub \{([^}]*)\}/)[1];
-  assert.match(hub, /color-mix\(in oklab, var\(--text-heading\) 74%, var\(--bg\)\)/);
+  // Token system T5 (#3562): the dark disc reads the theme's color instead of mixing 74% of the heading ink.
+  assert.match(hub, /fill: light-dark\(var\(--text-heading\), var\(--text-secondary\)\)/);
   const group = css.match(/:is\(\.hub-spoke-node, \.hub-spoke-leaf, \.chart-key-swatch\)\[data-hue\] \{([^}]*)\}/)[1];
   assert.match(group, /oklch\(from var\(--mark-body\) calc\(l - 0\.5 \* l \* l \* l \* l\) c h\)/, 'dark bound');
   assert.match(group, /oklch\(from var\(--mark-body\) calc\(l \+ 0\.5 \* \(1 - l\)/, 'light bound');

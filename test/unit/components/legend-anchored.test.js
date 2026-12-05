@@ -216,12 +216,12 @@ describe('laneSvg', () => {
     for (let i = 1; i <= 12; i++) {
       const rules = [...css.matchAll(new RegExp(`([^{}]*\\[data-c='c${i}'\\][^{}]*)\\{([^}]*)\\}`, 'g'))].filter((m) => /data-shape/.test(m[1]));
       assert.equal(rules.length, 1, `c${i}: one marker rule`);
-      assert.match(rules[0][2], new RegExp(`fill: light-dark\\(var\\(--cat-${i}-mark\\), var\\(--cat-${i}-fill\\)\\)`));
+      assert.match(rules[0][2], new RegExp(`fill: light-dark\\(var\\(--cat-${i}-edge\\), var\\(--cat-${i}-pale\\)\\)`));
     }
     assert.doesNotMatch(css, /data-bare/);
     // The digit's ink, on the text AND its tspan, and `!important`: Mermaid's stylesheet paints every
     // text and tspan under any `.legend` group `!important` (followups.d/2816-p2-mermaid-legend-rules-leak.md).
-    assert.match(css, /text\.legend-text\.legend-number\[data-c\],\s*text\.legend-text\.legend-number\[data-c\] tspan \{\s*fill: light-dark\(var\(--cat-on-mark\), var\(--cat-on-fill\)\) !important;/);
+    assert.match(css, /text\.legend-text\.legend-number\[data-c\],\s*text\.legend-text\.legend-number\[data-c\] tspan \{\s*fill: light-dark\(var\(--on-cat-edge\), var\(--on-cat-pale\)\) !important;/);
   });
 
   test('the ring around a mark takes its callout\'s color, over a canvas-color halo', () => {

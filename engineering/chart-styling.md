@@ -116,11 +116,11 @@ and a slide can pin its own with `_class: chart-finish-<name>`.
 ### The solids — the base every finish styles
 
 Every chart concept has **one flat solid**, curated per theme: a category is `--chart-cat-N-hue`
-(seed `--chart-catN`), a status `--state-X-hue` (seed the base status FILL `--X-mark`), and a mark with
-neither `--chart-neutral-hue` (seed `--chart-neutral-mark`).
+(seed `--cat-N`), a status `--state-X-hue` (seed the base status FILL `--X-mark`), and a mark with
+neither `--chart-neutral-hue` (seed `--cat-neutral`).
 
 **One ink for categories; a curated ink per status.** Every CATEGORY fill and the neutral is DEEP enough to carry
-white text (`--chart-on-mark`, which is `--on-mark`: one token, declared once on the frame and never re-pointed). At
+white text (`--chart-on-mark`, which is `--on-cat`: one token, declared once on the frame and never re-pointed). At
 most two charts share a slide, and two text colors side by side read as two systems, so a category's ink never changes
 with the kind. A STATUS fill wears its theme's STATUS TRIPLET instead (engineering/decisions/2026-11-16-status-
 triplets.md): the fill, the ink on it (`--X-on-mark`, read as `--status-on-ink` per member) and its edge
@@ -140,8 +140,8 @@ brand green bar and a "done" bar can look alike. Two things separate them:
   masks the `--mark-*-bold` token; live, pilot and decision carry a dot, because every finish draws an unstated mark in
   the first hue and the theme's info blue (their color) can match it. The shape also reaches a reader who sees no
   color.
-- **the SIGNAL ring.** The two exceptions, at risk and blocked, wear a ring in the classic hue (`--warn-signal-mark`
-  amber, `--fail-signal-mark` coral-red; § THE SIGNAL RING in `chart-family.styles.css`), the status color at the
+- **the SIGNAL ring.** The two exceptions, at risk and blocked, wear a ring in the classic hue (`--warn-signal`
+  amber, `--fail-signal` coral-red; § THE SIGNAL RING in `chart-family.styles.css`), the status color at the
   opposite lightness to its fill. Nothing else rings, so a ring means "exception" on every chart. It is an outline
   that takes no space: 1.3 hairlines wide (`--chart-ring`), and 1.3 times the edge wherever a finish widens a
   status mark's edge (etch, tone; and etch's risk cells), so the ring is always the heavier line; drawn INSIDE the shape, so it never grows a mark or covers
@@ -169,7 +169,7 @@ The contract, held for every palette in both modes and both intensities by
 
 **Two intensities** (`color-intensity: muted | vivid`, `lib/core/resolve-chart-finish.js`). Muted is `--X-mark`, the
 default: done a quiet SAGE, the exceptions carrying the color as an amber and a red. Vivid is
-`--X-vivid-mark`, which `base.tokens.css` swaps in under `.color-intensity-vivid` (§ THE STATUS FILL ON THIS SLIDE):
+`--X-mark-vivid`, which `base.tokens.css` swaps in under `.color-intensity-vivid` (§ THE STATUS FILL ON THIS SLIDE):
 every status more saturated, for a deck that celebrates its wins. Both keep the same ink (the theme's status
 triplet: the slide's paper on a light face, white on a dark one), and the rings are shared. The register sets every status fill on the slide, so a checklist disc, a kpi pill or a policy badge takes
 the same intensity as the chart beside it (`engineering/decisions/2026-10-24-status-is-one-system.md`).
@@ -241,10 +241,10 @@ out of the generated CSS and holds every slot.
 (`--chart-cat-1-hue` / `-ink`). A source re-points those two tokens, and nothing else, on the slide and on every
 chart frame, under `section.chart-finish-tone.chart-finish-<source>`, so every tone rule follows without a rule of its own. It
 does not re-point `--chart-cat-1-hue` itself: the palette gates read the bundle as one flat list of declarations,
-where a scoped override would read as the palette's own slot one. A sequential ramp (heatmap, map) reads
-`--chart-ramp-hue` / `-ink` instead, which the chart declares from the palette's optional `--ramp-hue` / `--ramp-ink`
-hook (carbone names its green there), else chart color one. The source sets that hook in the same block, so a ramp
-follows the source the way it follows a palette that names one. A mark no finish reaches keeps its own paint. One
+where a scoped override would read as the palette's own slot one. A sequential ramp (heatmap, map) is not re-pointed:
+it paints the theme's one curated sequence (`--seq-N`, THEME 1.0 §4.1) under tone's step table, with or without a
+source, so `tone ink` and `tone accent` no longer recolor a ramp (the owner's ruling, 2026-12-04). A mark no finish
+reaches keeps its own paint. One
 color is both the hue and the ink, so the source must read as text: `--text-heading` and `--accent` hold 4.5:1 or better against the slide on every
 built-in palette in both modes, and the strongest step clears 3:1 (the same test). Both classes are in the
 selector because a source means nothing under pigment or etch, which draw each category in its own hue;
@@ -286,9 +286,9 @@ A third floor binds the **default** only, because it is the one every deck gets:
    a ramp's magnitude away.** A heatmap's top step against its empty cell is the datum. Pigment's ramp
    once took a shorter band than the member ships (3.54:1 fell to 1.92:1 light and 3.03:1 to 1.51:1
    dark on indaco), an acceptable trade for an opt-in look and a silent loss on every deck once it
-   became the default. Pigment now carries the member's own span, which is the member's own paint, so
-   it emits no heatmap rule at all and the theme's hand-solved cell inks stay. Etch and tone keep their
-   quieter bands; that is their identity, and it is reported, not gated.
+   became the default. Pigment's step table is the identity, so it emits no ramp rule at all and every
+   step keeps the theme's own fill and ink. Etch and tone keep their quieter step tables (below); that is
+   their identity, and it is reported, not gated.
 
    **The reference is frozen.** A comparison with "the unfinished paint" is only a reference while each
    member keeps that paint. The numbers are committed in `test/fixtures/chart-finish-baseline.json`
@@ -349,10 +349,7 @@ measurement, and most undo a defect a render or the adversarial review found:
 - **Etch's waterfall columns match the bars beside them, and an etch map starts higher on a dark slide.** Plan and Actual are
   no-category marks in the first hue, so they take the status level (14/19%) and etch's 2.6x edge, as the up and down bars
   do. They wore the category body (30/40%) and the member's 1x hairline, so a column read as a second chart beside its
-  bars. A text-free ramp (a map region) on a dark slide starts at 24% of the hue and climbs 0.8 per mix point (it was 6%
-  and 0.5): measured on indaco, the weakest region sat 0.051 OKLab from the land and now sits 0.124, the strongest 0.142
-  and now 0.266, and the spread from the lowest region to the highest grows from 0.091 to 0.143. A light slide is
-  unchanged (0.088 to 0.245 from the land).
+  bars. (A map under etch takes etch's step table, below.)
 - **Every finish draws a no-category, no-status mark in the first hue.** A flowchart, state-chart or gantt node, a waterfall's
   Plan / Actual columns, a hub-spoke hub and satellite, a journey stage bar and a kanban lane rule and card edge (a tinted card under etch and tone, its light-slide wash capped at 8% (`KANBAN_CODE_CAP`) because past it a card's inline code falls under 4.5:1 (12% read 4.19:1 on carbone); pigment takes a wider solid bar and no tint) were the
   chart's grey or slate; beside the other marks that read as a second color. The generator re-points the member's own hue
@@ -369,13 +366,13 @@ measurement, and most undo a defect a render or the adversarial review found:
   signal lines take the hue (not its text ink, which is neon on dark) 38 to 42% toward the slide.
 - **Tone's ladder keeps its color at the pale end and its floor on a dark slide.** On a light slide the ladder mixes toward
   the tone hue itself lifted to near-white with 30% of its color (`oklab(from …)`, behind the relative-color guard; an
-  engine without relative color keeps the plain canvas) instead of white. A theme token cannot serve: `--cat-1-fill` is
+  engine without relative color keeps the plain canvas) instead of white. A theme token cannot serve: `--cat-1-pale` is
   the palette's slot-1 fill, a different hue from the tone hue on most themes, and an early base built on it dragged
   atelier's, laguna's and crepuscolo's pale steps to olive, pink and yellow. Mixed toward white, a pale tint of a deep blue
   kept a fifth of its chroma and read grey, which made a journey stage bar, a flowchart node and a matrix
   cell look muddy. On a dark slide the ladder is 92, 78, 66, 56, 47, 40, 34, 29% (`TONE_D`): the light ladder's last
   steps sat within a hair of the navy canvas, so a map's low regions, a tower's small cells and a hub-spoke satellite
-  vanished. A text-free ramp (a map) takes a 40% dark floor for the same reason, and a quadrant's dark zones stay at
+  vanished. A ramp takes tone's step table (below), whose floor is step 2, and a quadrant's dark zones stay at
   30…15% so its dots stand off them. A status keeps its own hue, mixed toward the plain canvas rather than the tinted
   base, at ONE level for every status mark (see the next paragraph). A journey persona is a small disc, so personas
   take every other ladder step; four adjacent steps on a disc that size read as one blue. Found by an audit of all 28
@@ -410,31 +407,31 @@ measurement, and most undo a defect a render or the adversarial review found:
   `--chart-cat-base`.** That base is black in dark mode, which is right for
   pigment's shipped body tier. A whisper mixed toward black lands darker than the
   slide and reads as a hole.
-- **A ramp scales from its own member's empty end** (`--heatmap-base`,
-  `--map-base`). Tone's ramp is one band, 10% plus 0.82 of the step, whether or not it prints its value.
-  It used to take a shorter band when it printed (70% on light, near 50% on dark) because a fixed ink had
-  to clear the top step; each value now picks its own ink, which clears 4.58:1 on any body, so the band
-  no longer protects the text. Measured on the heatmap gallery (5 themes), the contrast of the top step
-  against the empty cell under tone went from 3.10 to 4.19 at its worst on light and from 1.67 to 2.64 on
-  dark (pigment 4.78 and 6.32). Etch's ramp is 6% plus 0.5 of
-  the step (6→56%). It was 0.82 (6→88%, about 2.5:1 top step against an empty cell), but at 0.82 two blind reviewers read the etch
-  heatmap and map as solid pigment-style fills (scores 5-6 of 10, the lowest in the set): a ramp's wash and its heavy ink outline
-  are what make it etch. 0.5 keeps the cell text above 4.5:1 (each value picks its own ink) and trades magnitude contrast for the
-  finish's look; the measured top-step span is in the PR. Etch's outline is 2.6 hairlines, up from 2, because SVG marks at
-  presentation size read as hairlines beside the HTML marks' heavy edge.
-- **A heatmap value picks its own ink, under etch and tone.** The theme solves each step's
-  ink against the shipped fill, and a finish that changes the fill leaves no fixed ink that
-  holds (the strong ink fell to 3.34:1 on the a11y themes). The value's fill is its cell's
-  body taken through relative-color syntax to black above CIE luminance Y 0.1791 and white
-  below it. **Pigment changes nothing here**: it carries the member's own span, so it emits no
-  heatmap rule and the theme's hand-solved inks stay on the cells they were solved for. The
-  luminance switch replaced an OKLCH-lightness one (L 0.565): lightness is not luminance for a
-  saturated hue (a red cell at L 0.571 took black at 4.31:1 where white gives 4.87:1), and its
-  blend zone returned a near-invisible grey (1.003:1 on `rgb(210 40 70)`). The luminance
-  switch is never worse than 4.582:1, the point where black and white contrast are equal,
-  measured over 140,608 sRGB bodies and in Chromium 131, Firefox 142 and WebKit 26. A
-  canvas-colored halo was tried first and dropped: it reads as outlined stickers, and the PDF
-  export lost it.
+- **A ramp maps a step to a step** (THEME 1.0 §4.1; `STEP_TABLE` in tools/build-chart-finish-css.js). A map region and a
+  heatmap cell carry their step of the theme's nine-step `--seq-N` (`data-ramp`); a finish repaints step N as step M and
+  the cell's value takes `--on-seq-M`, the ink the theme measured on that fill. No finish mixes a ramp color.
+  Pigment is the identity (the full ramp). Etch is the quiet lower half, 1,2,2,3,3,4,4,5,5: a heatmap's stops land on
+  1-5, and its doubled ink outline is what makes it etch. Tone is banded, 2,3,3,4,5,5,6,6,7: a lifted floor, so a
+  map's low regions stand off the land, and a held top; a heatmap's stops land on 2,3,5,6,7. Under etch and tone a
+  map's nine classes share steps pairwise by design (the owner's ruling, 2026-12-04); a heatmap's five stops never
+  merge, and chart-finish-css.test.js holds both.
+- **The diverging ramp maps a step to a step on the same side** (`DIV_STEP_TABLE`, built from `STEP_TABLE` by
+  `divTable`). Three charts paint `--div-N` and stamp the step as `data-div`, never `data-ramp`, so the sequential
+  rules and table never reach them: `heatmap diverging` (all nine steps, its value in `--on-div-N`), `map diverging`
+  (all nine) and `bar diverging` (below zero `--div-2`, at or above it `--div-8`). `--div-1` is the negative end and
+  `--div-9` the positive one. The classing is shared/diverging.js `divStep`: symmetric equal intervals on one reach
+  (the larger distance from zero to either extreme), step 5 holding everything within ±reach/9, a value and its mirror
+  on mirrored steps. Under a finish, each half reads as the sequential ramp's odd steps from the middle out, moved by
+  that finish's sequential table: pigment is the identity; etch 3,3,4,4,5,6,6,7,7 (the quiet half nearer the middle);
+  tone 2,2,3,4,5,6,7,8,8 (a held end). The middle never moves and a signed step never reaches it, so no finish
+  crosses the middle or drops a sign; chart-finish-css.test.js holds both. A diverging bar carries no gradient, so its
+  step is the one fill a bar stylesheet declares. "No data" is never a step: a map's land and a heatmap's empty cell
+  paint their ramp's empty fill (`--seq-empty`, `--div-empty`), which every step clears by 1.25:1, under a dotted edge.
+- **A heatmap value takes its step's curated ink, under every finish.** It used to pick black or white from its cell
+  through relative color (a luminance switch, never worse than 4.58:1), because a finish mixed a fill the theme had
+  never seen. Since a finish only moves a step (above), the value's ink is the theme's `--on-seq-M` for the step it
+  lands on: 4.5:1 always, 7:1 wherever the fill allows (lib/theme/ramps.js `inkOn`), and nothing waits on relative
+  color. The luminance switch still serves the marks a finish does mix (a hub-spoke icon, a tower share).
 - **A text-bearing mark** (the manifest's `bears`) wears the tier the family curates for text, and
   its text is `--text-heading` under every finish. The chart family has one curated text pair that
   holds in both modes: a `-fill` tier with `--text-heading` on it (`chart-contrast.test.js`: at least
@@ -535,7 +532,7 @@ as marks. A roadmap's phase
 color is one of these: each phase column, workstream lane and horizon card sets
 `--phase-accent`, which its pill, stripe and card rule read. Under tone it joins
 the one hue, and the pill takes black or white from its new ground, because its
-shipped `--cat-on-mark` read 1.54:1 there on the a11y themes' dark faces. Swept
+shipped `--on-cat-edge` read 1.54:1 there on the a11y themes' dark faces. Swept
 over all 18 themes in both schemes, every pill and phase label clears 4.5:1
 (worst 4.65).
 
@@ -678,8 +675,8 @@ assumes hue is available breaks there and nowhere else.
 - **An INHERITED custom property loses to the element's own declaration**, and no
   specificity beats that. A palette declares in `:root`; anything `chart-family.styles.css`
   declares on `.chart-frame` itself is out of a palette's reach that way. That is why a
-  palette curates the chart SOLIDS through seeds the family READS (`--chart-catN`,
-  `--pass`…`--mute`, `--chart-neutral-mark`, `--on-mark`) and never sets the consumed
+  palette curates the chart SOLIDS through seeds the family READS (`--cat-N`,
+  `--pass`…`--mute`, `--cat-neutral`, `--on-mark`) and never sets the consumed
   token. The gradient wash this note used to describe (`--chart-fill-top-*`, overridable as
   `--palette-fill-*`, and flattened by concrete because no ink cleared its mid-tone canvas)
   is retired: every fill is a flat solid with its own curated ink.

@@ -10,7 +10,7 @@
  * the headline-alignment seam (`headline-align:` register). `auto`/no register → the fallback `center`
  * applies, byte-identical to the centered title bookend. headline-align-left/right re-anchor the whole
  * cluster (heading, eyebrow, hr, dek) as one. */
-/* THE SCHEME TRAVELS WITH THE SURFACE. Painting `--surface-inverse` without also declaring
+/* THE SCHEME TRAVELS WITH THE SURFACE. Painting `--bg-inverse` without also declaring
  * `color-scheme: dark` leaves every `light-dark()` token on this slide resolving to its
  * LIGHT-canvas side — light-canvas ink on a dark field. That is a silent, per-element
  * failure: whatever the base layer did not name explicitly disappears. Measured on indaco
@@ -24,7 +24,7 @@
  * beside the surface makes the whole class resolve correctly by default and turns those
  * rebinds into belt-and-braces rather than the only thing holding.
  * See engineering/decisions/2026-08-17-dark-surface-ink.md. */
-section.title { justify-content:center; align-items:var(--headline-justify, center); background:var(--surface-inverse); color-scheme: dark; }
+section.title { justify-content:center; align-items:var(--headline-justify, center); background:var(--bg-inverse); color-scheme: dark; }
 section.title { border-top: none; --_edge-t: 1; --_bar-t: 0px; --_bar-room-t: 0px; /* owns its top edge: no bar room to hold */ }
 /* A measure on the deck title: uncapped, a long title runs the full frame width
  * as one thin line that reads as a banner rather than a title block. Capped, it
@@ -36,7 +36,7 @@ section.title { border-top: none; --_edge-t: 1; --_bar-t: 0px; --_bar-room-t: 0p
  * line ("From Remembering to / Creating"); with it the lines come out even. */
 section.title h1 { font-size:var(--fs-h1); color:var(--text-display); max-width:var(--measure-bookend-heading); text-wrap:balance; padding-bottom:var(--sp-xs); text-align:var(--headline-align, center); }
 section.title hr { background:var(--accent); height:1px; width:64px; margin:0; }
-section.title p  { color:var(--on-dark-secondary); font-size:var(--fs-message); font-weight:300; margin:0; padding-top:0; text-align:var(--headline-align, center); }
+section.title p  { color:var(--on-bg-inverse-secondary); font-size:var(--fs-message); font-weight:300; margin:0; padding-top:0; text-align:var(--headline-align, center); }
 /* Title layout: inline-code after h1 = eyebrow, rendered visually above h1 via flex order.
  * Overrides the general subtitle rule (italic, body font) for section.title only. */
 section.title h1 + p:has(> code:only-child):not(:where([data-prose])) { order:-1; margin:0; padding-top:0; padding-bottom:0.3125cqi; }
@@ -49,7 +49,7 @@ section.title h1 + p:has(> code:only-child):not(:where([data-prose])) > code {
   font-weight: var(--eyebrow-weight);
   letter-spacing: var(--eyebrow-tracking);
   text-transform: var(--eyebrow-case);
-  color: var(--on-dark-secondary);
+  color: var(--on-bg-inverse-secondary);
   background: none;
   border: none;
   padding: 0;
@@ -59,7 +59,7 @@ section.title h1 + p:has(> code:only-child):not(:where([data-prose])) > code {
 /* ── spectrum — a generated gradient bar below the subtitle, stitched from
  * the theme's own chart-family categorical palette, never a deck's own
  * literal hex ramp. Two things ruled out --chart-cat-N-hue directly:
- *   1. Deliberately NOT --cat-N-mark: that family is contrast-tuned for
+ *   1. Deliberately NOT --cat-N-edge: that family is contrast-tuned for
  *      TEXT on the theme's natural surface, so on a dark bookend canvas
  *      its dark-mode branch collapses to near-white pastel swatches
  *      (indaco: #D4DFE8, #E7D5D6, …) — a washed-out bar, empirically
@@ -67,7 +67,7 @@ section.title h1 + p:has(> code:only-child):not(:where([data-prose])) > code {
  *   2. --chart-cat-N-hue itself is scoped to `.chart-frame` (chart-
  *      family.css) — reading it from `section.title` resolves to nothing,
  *      not a fallback (empirically confirmed: the bar vanished entirely).
- *      `--chart-catN` (the theme's OWN input to that scoped var, indaco:
+ *      `--cat-N` (the theme's OWN input to that scoped var, indaco:
  *      themes/indaco.css) is what's actually declared at `:root`, so this
  *      reads that directly with the SAME literal fallback chart-family.styles.css
  *      itself falls back to for a theme that sets no chart palette at all
@@ -98,12 +98,12 @@ section.title.spectrum::before {
   padding-top: var(--sp-lg);
   background: linear-gradient(
     90deg,
-    var(--chart-cat1, light-dark(#0A6CE0, #2E8BFF)),
-    var(--chart-cat2, light-dark(#C2670A, #FFA630)),
-    var(--chart-cat3, light-dark(#1E9E48, #34D058)),
-    var(--chart-cat4, light-dark(#9333D6, #BE5AF2)),
-    var(--chart-cat5, light-dark(#0E96AE, #3FC8E0)),
-    var(--chart-cat6, light-dark(#E11D48, #FF4D6A))
+    var(--cat-1, light-dark(#0A6CE0, #2E8BFF)),
+    var(--cat-2, light-dark(#C2670A, #FFA630)),
+    var(--cat-3, light-dark(#1E9E48, #34D058)),
+    var(--cat-4, light-dark(#9333D6, #BE5AF2)),
+    var(--cat-5, light-dark(#0E96AE, #3FC8E0)),
+    var(--cat-6, light-dark(#E11D48, #FF4D6A))
   );
   background-clip: content-box;
   border-radius: 2px;

@@ -13,6 +13,7 @@
 // load is HELD until the test releases it, so the panel is provably open before the voice is
 // ready — the order the old mount-time read could not survive.
 import * as fs from 'node:fs';
+import { fakeKokoroModule, kokoroWaiting, releaseFakeKokoro, unblockKokoroWorker } from './fake-kokoro';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 test.setTimeout(180_000);
@@ -32,24 +33,9 @@ Cost discipline held. Pipeline coverage sits below target.
 Guidance is unchanged for now.
 `;
 
-// A stand-in for kokoro-js with the one surface the worker calls. `from_pretrained` waits for
-// a BroadcastChannel message from the page, so the test decides when the "download" finishes.
-const FAKE_KOKORO = `
-export class KokoroTTS {
-  static from_pretrained() {
-    return new Promise((resolve) => {
-      const ch = new BroadcastChannel('fake-kokoro');
-      ch.onmessage = () => { ch.close(); resolve(new KokoroTTS()); };
-    });
-  }
-  async generate() {
-    const rate = 24000, n = Math.floor(rate * 0.3), audio = new Float32Array(n);
-    for (let i = 0; i < n; i++) audio[i] = 0.2 * Math.sin((2 * Math.PI * 440 * i) / rate);
-    return { audio, sampling_rate: rate };
-  }
-}
-export default { KokoroTTS };
-`;
+// The on-device voice's stand-in waits for the test's release, so the test decides when the "download" finishes
+// (fake-kokoro.ts).
+const FAKE_KOKORO = fakeKokoroModule();
 
 test('with only the on-device voice, loaded while the panel is open, the export ships with audio', async ({ page, context }) => {
 	// WASM path, deterministically: the rung picks WebGPU when `navigator.gpu` exists.
@@ -78,9 +64,7 @@ test('with only the on-device voice, loaded while the panel is open, the export 
 	// model), and the rung then falls back to loading on the MAIN THREAD — which would still pass
 	// here, silently testing a different path. The block is a subclass, so its prototype is the
 	// native Worker. Nothing has built the worker yet: the rung constructs it on "Download".
-	await page.evaluate(() => {
-		window.Worker = Object.getPrototypeOf(window.Worker);
-	});
+	await unblockKokoroWorker(page);
 	await setEditorContent(page, DECK);
 
 	// Start the on-device load, then leave the Workspace while it runs.
@@ -103,7 +87,9 @@ test('with only the on-device voice, loaded while the panel is open, the export 
 	await expect(audio).toBeDisabled();
 
 	// The voice finishes loading with the panel still open.
-	await page.evaluate(() => new BroadcastChannel('fake-kokoro').postMessage('go'));
+	// Released once the worker's fake is listening (it has reported progress), so the release cannot be lost.
+	await expect.poll(() => kokoroWaiting(page), { message: 'the Kokoro worker never reached its download' }).toBe(true);
+	await releaseFakeKokoro(page);
 	expect(workers.some((u) => /kokoro-worker/.test(u)), 'the voice loaded in the same-origin worker, not the main-thread fallback').toBe(true);
 	await expect(audio, 'the panel noticed the voice arrive').toBeEnabled();
 	await audio.click();

@@ -43,7 +43,7 @@ That matte is `var(--bg-alt)`, not the deck ground — so this wash used to mix 
 
 Three of scene's compositions repaint the section, and all three are gated on an attribute — which every derivation in the gate walked straight past.
 
-<svg viewBox="0 0 420 150" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="48" width="112" height="54" rx="11" stroke="var(--cat-2-mark)"/><path d="M126 75 H168 M158 67 L168 75 L158 83" stroke="var(--text-muted)"/><rect x="168" y="48" width="112" height="54" rx="11" stroke="var(--accent)"/><path d="M280 75 H322 M312 67 L322 75 L312 83" stroke="var(--text-muted)"/><rect x="322" y="48" width="84" height="54" rx="11" stroke="var(--cat-6-mark)"/></svg>
+<svg viewBox="0 0 420 150" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="48" width="112" height="54" rx="11" stroke="var(--cat-2-edge)"/><path d="M126 75 H168 M158 67 L168 75 L158 83" stroke="var(--text-muted)"/><rect x="168" y="48" width="112" height="54" rx="11" stroke="var(--accent)"/><path d="M280 75 H322 M312 67 L322 75 L312 83" stroke="var(--text-muted)"/><rect x="322" y="48" width="84" height="54" rx="11" stroke="var(--cat-6-edge)"/></svg>
 
 ---
 

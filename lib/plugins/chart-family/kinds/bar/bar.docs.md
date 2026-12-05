@@ -28,7 +28,7 @@ Use when the claim is that these categories differ in size: revenue by region, h
 - **default (no modifier).** Short category names — a quarter, a product, a region code. Columns read left-to-right as a sequence, which suits anything with a natural order.
 - **`row`.** Category names are long, or there are more than about seven of them. A row label reads on one line in the gutter instead of wrapping into a narrow band, so nothing gets shortened. Reach for it the moment a name is longer than about fifteen characters.
 - **`grouped`.** Two to four series measured on the same scale across the same categories — this year vs last, plan vs actual. Authored as a nested list; the nesting is what selects it.
-- **`diverging`.** Values carry a sign and the direction is the point: variance to plan, sentiment, a tornado / sensitivity chart. Zero sits at the middle of the plot and the two sides share one scale.
+- **`diverging`.** Values carry a sign and the direction is the point: variance to plan, sentiment, a tornado / sensitivity chart. Zero sits at the middle of the plot and the two sides share one scale; a bar below zero paints the theme's `--div-2` and one above it `--div-8`, the two sides of its diverging ramp.
 
 ### Common mistakes
 

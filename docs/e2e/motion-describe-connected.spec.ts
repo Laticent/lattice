@@ -23,7 +23,7 @@ const REPLY = `Here is a review loop:
   <title>A review loop</title>
   <rect id="draft-box" x="20" y="60" width="100" height="56" rx="10" stroke="var(--accent)"/>
   <path id="hand-off" d="M120 88 H200" stroke="var(--text-muted)"/>
-  <rect id="review-box" x="200" y="60" width="100" height="56" rx="10" stroke="var(--cat-4-mark)"/>
+  <rect id="review-box" x="200" y="60" width="100" height="56" rx="10" stroke="var(--cat-4-edge)"/>
 </svg>
 \`\`\`
 

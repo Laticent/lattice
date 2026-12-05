@@ -1,0 +1,6 @@
+/* @theme composing-on-cat */
+@import 'specimen';
+
+:root {
+  --on-cat: #ffff00;
+}

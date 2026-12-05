@@ -61,7 +61,7 @@ flowchart LR
 
 ## The dark fills were up to 70% more saturated than indaco's.
 
-- Before: dark `--cat-N-fill` chroma reached 0.215–0.256 in eight themes; indaco and cuoio cap at 0.150.
+- Before: dark `--cat-N-pale` chroma reached 0.215–0.256 in eight themes; indaco and cuoio cap at 0.150.
 - After: every fill above 0.16 is held at 0.16, lightness and hue kept, with one exception (next slide).
 - Themes: ardesia, atelier, brina, burgundy, crepuscolo, laguna, magnolia, mustard.
 

@@ -98,7 +98,7 @@ function dateline(slide) {
     var m = /^(\\d{4}-\\d{2}-\\d{2})\\s+(.*)$/.exec(it.text) || [null, "", it.text];
     return '<li class="dateline-row"><b class="dateline-date">' + esc(m[1]) + "</b> " + esc(m[2]) + "</li>";
   }).join("");
-  var paint = f.tokens.indexOf("--cat-1-mark") >= 0 ? "var(--cat-1-mark)" : "currentColor";
+  var paint = f.tokens.indexOf("--cat-1-edge") >= 0 ? "var(--cat-1-edge)" : "currentColor";
   return '<section class="' + f.classes.join(" ") + ' dateline-drawn"><h2>' + esc(f.title) + '</h2><ol class="dateline-rows" style="color:' + paint + '">' + rows + "</ol><p>facts v" + f.version + ", frozen " + frozen + ", directive " + esc(f.directives.class) + "</p></section>";
 }
 export { dateline as default };
@@ -251,7 +251,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     const out = fs.readFileSync(path.join(dir, 'deck.html'), 'utf8');
     // The masthead lift, a pass after the door, frames the package's heading as it frames a chart's.
     assert.match(out, /class="masthead-lede"><h2>Launch plan<\/h2>/);
-    assert.match(out, /<ol class="dateline-rows" style="color:var\(--cat-1-mark\)">/);
+    assert.match(out, /<ol class="dateline-rows" style="color:var\(--cat-1-edge\)">/);
     // The engine's classes, which a package drawing from facts cannot know, are put back by the door.
     assert.match(out, /<section[^>]*class="dateline content chart-finish-pigment color-intensity-muted form dateline-drawn"/);
     assert.match(out, /<li class="dateline-row"><b class="dateline-date">2026-01-10<\/b> Kickoff<\/li>/, 'list text arrives as plain text, markup gone');

@@ -343,7 +343,7 @@ section.list-tabular.metric ol:where(.cell-stage > *) > li > code {
 section.list-tabular.metric.solid ol:where(.cell-stage > *) > li > code {
   background:var(--accent);
   border-color:var(--accent);
-  color:var(--on-accent, var(--on-dark-primary));
+  color:var(--on-accent, var(--on-bg-inverse));
 }
 
 /* ── Variant: spec (mono key) ─────────────────────────────────────────── */

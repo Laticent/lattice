@@ -1552,6 +1552,7 @@
         "draw-host.mjs",
         "draw-shim.mjs",
         "fixtures.md",
+        "global.css",
         "highlight.js",
         "hydrate.js",
         "manifest.json",

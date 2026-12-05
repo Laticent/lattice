@@ -24,7 +24,7 @@
         {
           "id": "ring",
           "shape": "ellipse",
-          "color": "var(--cat-2-mark)",
+          "color": "var(--cat-2-edge)",
           "props": {
             "diameter": 150,
             "stroke": 10
@@ -49,7 +49,7 @@
         {
           "id": "bead",
           "shape": "shape",
-          "color": "var(--cat-4-mark)",
+          "color": "var(--cat-4-edge)",
           "props": {
             "stroke": 26
           },

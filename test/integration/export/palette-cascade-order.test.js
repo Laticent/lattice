@@ -77,7 +77,7 @@ function disputedTokens(names) {
     // LITERAL values only. A declaration carrying `var()` is resolved by the browser
     // before `getPropertyValue` returns it, so its computed string matches NEITHER
     // sheet's source text and the comparison below reports a phantom third answer —
-    // `--on-accent` is `light-dark(#FFFFFF, var(--surface-inverse))` in both sheets and
+    // `--on-accent` is `light-dark(#FFFFFF, var(--bg-inverse))` in both sheets and
     // computes to `light-dark(#FFFFFF, #003D66)`. Those tokens are not evidence about
     // cascade ORDER anyway; the disagreement is in a fallback nobody reaches.
     if (!t || !b || /var\s*\(/.test(t) || /var\s*\(/.test(b)) continue;
@@ -137,7 +137,7 @@ describe('the palette wins the cascade on the export path', () => {
     // resolve TWO ways in one render — the baked SVG from the palette, the CSS from the
     // base.
     const disputed = disputedTokens([
-      '--pass', '--warn', '--fail', '--syntax-constant', '--syntax-keyword', '--syntax-comment', '--diagram-critical',
+      '--pass', '--warn', '--fail', '--syntax-constant', '--syntax-keyword', '--syntax-comment', '--mermaid-critical',
     ]);
 
     render();

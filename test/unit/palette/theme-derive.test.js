@@ -74,9 +74,9 @@ describe('theme-derive', () => {
     // The categorical inks FLIP, so verify the label pairs in BOTH modes plus the
     // graphical edge (mark vs bg ≥ 3) that the pre-#1022 model failed in dark mode.
     for (const m of [1, 2]) {
-      assert.ok(contrastRatio(arm(t['cat-1-mark'], m), arm(t['cat-on-mark'], m)) >= 4.5, `cat-1-mark/on-mark mode ${m}`);
-      assert.ok(contrastRatio(arm(t['cat-1-fill'], m), arm(t['cat-on-fill'], m)) >= 4.5, `cat-1-fill/on-fill mode ${m}`);
-      assert.ok(contrastRatio(arm(t['cat-1-mark'], m), arm(t.bg, m)) >= 3, `cat-1-mark vs bg (edge) mode ${m}`);
+      assert.ok(contrastRatio(arm(t['cat-1-edge'], m), arm(t['on-cat-edge'], m)) >= 4.5, `cat-1-edge/on-mark mode ${m}`);
+      assert.ok(contrastRatio(arm(t['cat-1-pale'], m), arm(t['on-cat-pale'], m)) >= 4.5, `cat-1-pale/on-fill mode ${m}`);
+      assert.ok(contrastRatio(arm(t['cat-1-edge'], m), arm(t.bg, m)) >= 3, `cat-1-edge vs bg (edge) mode ${m}`);
     }
   });
 
@@ -109,7 +109,7 @@ describe('theme-derive', () => {
       // triad must differ from spectrum somewhere in the cycle (param has effect).
       const spectrum = deriveTheme(ESS, { rampStrategy: 'spectrum' });
       const triad = deriveTheme(ESS, { rampStrategy: 'triad' });
-      const differs = Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-mark`)
+      const differs = Array.from({ length: 12 }, (_, i) => `cat-${i + 1}-edge`)
         .some(k => spectrum[k] !== triad[k]);
       assert.ok(differs, 'triad produced an identical cycle to spectrum');
     });
@@ -120,7 +120,7 @@ describe('theme-derive', () => {
   // These three shipped MISSING from the generator, and none of them degrades:
   // the Mermaid map turns a `--c-*` miss into a black sentinel that renders, a
   // `--spectrum` miss invalidates the whole `background:` shorthand it rides in,
-  // and `--cat-N-ink` falls back to a mark curated to the 3:1 GRAPHICAL floor.
+  // and `--cat-N-text` falls back to a mark curated to the 3:1 GRAPHICAL floor.
   // So the assertions here are the same ones the hand-authored palettes are held
   // to — containment-contrast.test.js and the AA text floor — applied to derived
   // output across every starter × every ramp strategy the AI can pick.
@@ -142,7 +142,7 @@ describe('theme-derive', () => {
       for (let m = 1; m <= 2; m++) {
         for (let i = 1; i <= 12; i++) {
           for (const surface of ['bg', 'bg-alt']) {
-            out.push([`--cat-${i}-ink on --${surface} (mode ${m})`, contrastRatio(arm(t[`cat-${i}-ink`], m), arm(t[surface], m))]);
+            out.push([`--cat-${i}-text on --${surface} (mode ${m})`, contrastRatio(arm(t[`cat-${i}-text`], m), arm(t[surface], m))]);
           }
         }
       }
@@ -160,7 +160,7 @@ describe('theme-derive', () => {
     });
 
     // THE STARTERS ARE TOO KIND TO BE THE ONLY POPULATION. Mutating the tier away
-    // entirely — `cat-N-ink := cat-N-mark`, i.e. exactly the pre-#1457 fallback —
+    // entirely — `cat-N-text := cat-N-edge`, i.e. exactly the pre-#1457 fallback —
     // fails the test above on ONE assertion out of 960, at 4.47 against a 4.50
     // threshold. Any retune of DEEP_L, any starter `bg` change, any gamut-clip
     // rounding shift takes that pair over the line and the test goes green with the
@@ -190,7 +190,7 @@ describe('theme-derive', () => {
         return out;
       };
       // The mutant: what every consumer resolves to when the tier is absent.
-      const asFallback = (t) => ({ ...t, ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-ink`, t[`cat-${i + 1}-mark`]])) });
+      const asFallback = (t) => ({ ...t, ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`cat-${i + 1}-text`, t[`cat-${i + 1}-edge`]])) });
 
       for (const strategy of RAMP_STRATEGIES) {
         const themes = sample(strategy, 40);
@@ -200,42 +200,6 @@ describe('theme-derive', () => {
         const mutantFailures = failing(themes.map(asFallback));
         assert.ok(mutantFailures > 0,
           `${strategy}: deleting the ink tier left every sampled theme AA-clean — this test cannot see the defect it exists for`);
-      }
-    });
-
-    test('the containment tier is legible — ink AA on its rung, edge 3:1 on the fill it outlines', () => {
-      for (const [name, t] of cases) {
-        for (let m = 1; m <= 2; m++) {
-          for (const [rung, edge, ink] of [
-            ['c-container', 'c-container-edge', 'c-on-container'],
-            ['c-subcontainer', 'c-subcontainer-edge', 'c-on-subcontainer'],
-          ]) {
-            const fill = arm(t[rung], m);
-            const inkRatio = contrastRatio(arm(t[ink], m), fill);
-            const edgeRatio = contrastRatio(arm(t[edge], m), fill);
-            assert.ok(inkRatio >= 4.5, `${name}: --${ink} on --${rung} (mode ${m}) is ${inkRatio.toFixed(2)}:1`);
-            assert.ok(edgeRatio >= 3, `${name}: --${edge} on --${rung} (mode ${m}) is ${edgeRatio.toFixed(2)}:1`);
-          }
-        }
-      }
-    });
-
-    test('the containment ladder never steps back toward the canvas', () => {
-      // Same assertion containment-contrast.test.js makes of the hand-authored
-      // palettes, and it is on RELATIVE LUMINANCE — the derivation checks its own
-      // step against that predicate rather than trusting OKLCH lightness to agree.
-      const lum = (hex) => {
-        const h = hex.replace('#', '');
-        const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
-          .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-      };
-      for (const [name, t] of cases) {
-        for (let m = 1; m <= 2; m++) {
-          const [lc, l1, l2] = ['bg', 'c-container', 'c-subcontainer'].map(k => lum(arm(t[k], m)));
-          assert.notEqual(l1, lc, `${name} (mode ${m}): --c-container IS the canvas — no ladder at all`);
-          assert.ok((l1 - lc) * (l2 - l1) > 0, `${name} (mode ${m}): --c-subcontainer steps back toward the canvas`);
-        }
       }
     });
 

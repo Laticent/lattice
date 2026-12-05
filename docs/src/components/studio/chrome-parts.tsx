@@ -357,7 +357,7 @@ export function BarIcon({ label, hint, caption, active, recent, onClick, childre
 			{children}
 			<span>{caption}</span>
 			{typeof badge === 'number' && badge > 0 && (
-				<span aria-hidden="true" className="absolute -top-1 -right-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full border-[1.5px] border-[var(--bg-alt)] bg-[var(--warn-mark)] px-[3px] font-mono text-[9px] font-bold leading-none text-[var(--warn-on-mark)]">{badge > 99 ? '99+' : badge}</span>
+				<span aria-hidden="true" className="absolute -top-1 -right-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full border-[1.5px] border-[var(--bg-alt)] bg-[var(--warn-mark)] px-[3px] font-mono text-[9px] font-bold leading-none text-[var(--on-warn-mark)]">{badge > 99 ? '99+' : badge}</span>
 			)}
 		</button></Tip>
 	);
@@ -449,7 +449,7 @@ export function ActivityRail({
 			<BarIcon label="Workspace settings" hint="Workspace settings" caption="Setup" onClick={onWorkspace}><SettingsCog className="size-[18px]" /></BarIcon>
 			{/* The account chip. Fixed chrome, not deck content: the initials are a constant in
 			    this file, so the shell draws exactly what the app draws. */}
-			<span className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-[var(--surface-inverse)] text-[12px] font-bold text-white">SA</span>
+			<span className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-[var(--bg-inverse)] text-[12px] font-bold text-white">SA</span>
 		</nav>
 	);
 }

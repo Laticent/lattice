@@ -18,7 +18,7 @@
 /* LONGHANDS, not the `background:` shorthand, so a theme missing the ribbon loses the RAIL
  * and not the CANVAS. One undefined var() invalidates the WHOLE declaration at
  * computed-value time and the property falls to its INITIAL value, so the shorthand form
- * took `var(--surface-inverse)` down with it: measured in Chromium 131 on a theme short of
+ * took `var(--bg-inverse)` down with it: measured in Chromium 131 on a theme short of
  * --spectrum, a divider rendered white with its near-white display headline on top, 1.02:1
  * (#1457). Note the existing `var(--spectrum-vertical, var(--spectrum))` fallback did NOT
  * save it — a theme missing the family is missing both. Split this way, the miss
@@ -30,7 +30,7 @@
  * canvas of every frame that paints its own (#2291). The #1528 hazard is unchanged for
  * them either way -- they name no `var()`. */
 section.divider {
-  background-color: var(--surface-inverse);
+  background-color: var(--bg-inverse);
   /* Rides with the surface — see the note on `section.title`. Measured here before it: the
    * divider's own lede ran 1.02:1, near-black body ink on the dark canvas. `.light` REPLACES
    * this canvas below, so it puts the scheme back with it. */

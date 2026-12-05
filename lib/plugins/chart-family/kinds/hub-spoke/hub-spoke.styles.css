@@ -69,11 +69,12 @@ section.form.hub-spoke:not(.claim-hero):not(.claim-bleed) .hub-spoke-figure {
 }
 
 /* ── the neutral register (satellites, connectors, names) ─────────────────────
- * Mixed from the body ink toward the family's dark-safe base, so a neutral disc sits
- * one clear step under the hub in both modes and never reads as a hue. */
+ * The theme's de-emphasis color for a neutral disc, and a see-through wash of the body ink for a band, so a neutral
+ * sits one clear step under the hub in both modes and never reads as a hue (token system T5, #3562: these were mixes
+ * of the body ink toward the family's dark-safe base). */
 :is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg {
-  --hs-neutral-body: light-dark(color-mix(in oklab, var(--text-body) 55%, var(--chart-cat-base)), color-mix(in oklab, var(--text-body) 62%, var(--chart-cat-base)));
-  --hs-neutral-band: light-dark(color-mix(in oklab, var(--text-body) 22%, var(--chart-cat-base)), color-mix(in oklab, var(--text-body) 30%, var(--chart-cat-base)));
+  --hs-neutral-body: var(--muted-mark);
+  --hs-neutral-band: light-dark(color-mix(in srgb, var(--text-body) 22%, transparent), color-mix(in srgb, var(--text-body) 30%, transparent));
   --hs-neutral-ink: var(--text-body);
 }
 
@@ -89,11 +90,11 @@ section.form.hub-spoke:not(.claim-hero):not(.claim-bleed) .hub-spoke-figure {
 }
 
 /* ── status: re-points the local state channel of a flagged spoke ─────────── */
-:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg :is([data-s="on-track"], [data-s="done"], [data-s="live"]) { --hs-state-hue: var(--state-pass-hue); --hs-state-ink: var(--state-pass-edge); }
-:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg :is([data-s="at-risk"], [data-s="warn"]) { --hs-state-hue: var(--state-warn-hue); --hs-state-ink: var(--state-warn-edge); }
-:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg :is([data-s="blocked"], [data-s="fail"]) { --hs-state-hue: var(--state-fail-hue); --hs-state-ink: var(--state-fail-edge); }
-:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg :is([data-s="pilot"], [data-s="decision"]) { --hs-state-hue: var(--state-info-hue); --hs-state-ink: var(--state-info-edge); }
-:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg [data-s="deferred"] { --hs-state-hue: var(--state-mute-hue); --hs-state-ink: var(--state-mute-edge); }
+:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg :is([data-s="on-track"], [data-s="done"], [data-s="live"]) { --hs-state-hue: var(--state-pass-hue); --hs-state-ink: var(--state-pass-edge); --hs-status-ink: var(--pass); }
+:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg :is([data-s="at-risk"], [data-s="warn"]) { --hs-state-hue: var(--state-warn-hue); --hs-state-ink: var(--state-warn-edge); --hs-status-ink: var(--warn); }
+:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg :is([data-s="blocked"], [data-s="fail"]) { --hs-state-hue: var(--state-fail-hue); --hs-state-ink: var(--state-fail-edge); --hs-status-ink: var(--fail); }
+:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg :is([data-s="pilot"], [data-s="decision"]) { --hs-state-hue: var(--state-info-hue); --hs-state-ink: var(--state-info-edge); --hs-status-ink: var(--info); }
+:is(section.hub-spoke, figure.chart-frame) .hub-spoke-svg [data-s="deferred"] { --hs-state-hue: var(--state-mute-hue); --hs-state-ink: var(--state-mute-edge); --hs-status-ink: var(--mute); }
 
 /* ── bodies. The EDGE WIDTH is the family's (chart-family.styles.css, the shared
  *    --chart-edge rule every declared fill mark joins); this file sets only paint. ── */
@@ -121,7 +122,7 @@ section.form.hub-spoke:not(.claim-hero):not(.claim-bleed) .hub-spoke-figure {
   stroke: var(--mark-ink);
 }
 :is(section.hub-spoke, figure.chart-frame) :is(.hub-spoke-node, .hub-spoke-leaf)[data-s] {
-  fill: color-mix(in oklab, var(--hs-state-hue) 82%, var(--chart-cat-base));
+  fill: var(--hs-state-hue);
   stroke: var(--hs-state-hue);
 }
 /* The one sanctioned 2px: an alarm node (chart-styling.md §2, "the active mark"). */
@@ -134,19 +135,20 @@ section.form.hub-spoke:not(.claim-hero):not(.claim-bleed) .hub-spoke-figure {
   stroke-linejoin: round;
 }
 :is(section.hub-spoke, figure.chart-frame) :is(.hub-spoke-neck, .hub-spoke-twig)[data-hue] {
-  fill: light-dark(color-mix(in oklab, var(--hs-group-hue) 40%, var(--chart-cat-base)), color-mix(in oklab, var(--hs-group-hue) 46%, var(--chart-cat-base)));
+  /* A see-through wash of the group's hue: the band stays a quiet connector under its discs. The pale tier read as
+   * a jewel tone on a dark slide and outweighed the discs (seen on the T5 review render). */
+  fill: light-dark(color-mix(in srgb, var(--hs-group-hue) 40%, transparent), color-mix(in srgb, var(--hs-group-hue) 46%, transparent));
   stroke: var(--hs-group-ink);
 }
 
 /* ── THE HUB: the page's heading ink, solid; canvas-colored type on it clears the same
- *    ratio the heading clears on the canvas. On dark the disc steps well off full white
- *    (74% heading ink) so the largest mark on the slide does not glare: measured over the
- *    14 dark themes, its luminance falls from 0.60–0.79 to 0.37–0.51, the hub text keeps
- *    at least 7.9:1 on it, and it still out-contrasts every satellite (≥ 7.9:1 against
- *    the canvas vs ≤ 5.1:1). ───────────────────────────────────────────────────── */
+ *    ratio the heading clears on the canvas. On dark the disc is the theme's secondary
+ *    text color rather than full white, so the largest mark on the slide does not glare
+ *    (it was 74% of the heading ink mixed into the page; token system T5, #3562, reads the
+ *    theme's color instead). ───────────────────────────────────────────────────── */
 :is(section.hub-spoke, figure.chart-frame) .hub-spoke-hub {
-  fill: light-dark(var(--text-heading), color-mix(in oklab, var(--text-heading) 74%, var(--bg)));
-  stroke: light-dark(var(--text-heading), color-mix(in oklab, var(--text-heading) 74%, var(--bg)));
+  fill: light-dark(var(--text-heading), var(--text-secondary));
+  stroke: light-dark(var(--text-heading), var(--text-secondary));
 }
 :is(section.hub-spoke, figure.chart-frame) :is(.hub-spoke-hub-name, .hub-spoke-hub-value) { fill: var(--bg); }
 /* ── emphasis halo and direction heads: filled ink, no edge. The halo on an at-risk or blocked disc stands apart from
@@ -170,7 +172,7 @@ section.form.hub-spoke:not(.claim-hero):not(.claim-bleed) .hub-spoke-figure {
 :is(section.hub-spoke, figure.chart-frame) .hub-spoke-value { fill: var(--text-heading); font-weight: 680; font-variant-numeric: tabular-nums; }
 :is(section.hub-spoke, figure.chart-frame) .hub-spoke-value[data-emph="true"] { font-weight: 760; }
 :is(section.hub-spoke, figure.chart-frame) :is(.hub-spoke-status, .hub-spoke-value .hub-spoke-status) {
-  fill: color-mix(in oklab, var(--hs-state-ink, var(--text-body)) 62%, var(--text-heading));
+  fill: var(--hs-status-ink, var(--text-body)); /* the status as TEXT: its slide ink, AA on the page (T5) */
   font-weight: 700;
   letter-spacing: 0.02em;
 }

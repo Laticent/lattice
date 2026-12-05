@@ -1,0 +1,13 @@
+{
+  "title": "A core color the check cannot measure (a see-through color) is a warning: ok, but conformance is undetermined, never passed",
+  "spec": "THEME-1.0",
+  "section": "4.3",
+  "expect": {
+    "ok": true,
+    "blocked": false,
+    "errors": [],
+    "warnings": [
+      "contrast-unmeasured"
+    ]
+  }
+}

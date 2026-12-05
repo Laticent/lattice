@@ -41,10 +41,10 @@ describe('component-canon (facts-from-source)', () => {
   });
 
   test('the categorical token range is true to CATEGORICAL_COUNT', () => {
-    // The canon points the model at `--cat-1-mark … --cat-N-mark`; N must be the
+    // The canon points the model at `--cat-1-edge … --cat-N-edge`; N must be the
     // live categorical slot count, not a stale literal.
-    assert.match(COMPONENT_CANON, /--cat-1-mark/, 'canon must anchor the categorical ramp at slot 1');
-    assert.match(COMPONENT_CANON, new RegExp(`--cat-${CATEGORICAL_COUNT}-mark`), `canon must end the categorical ramp at slot ${CATEGORICAL_COUNT}`);
+    assert.match(COMPONENT_CANON, /--cat-1-edge/, 'canon must anchor the categorical ramp at slot 1');
+    assert.match(COMPONENT_CANON, new RegExp(`--cat-${CATEGORICAL_COUNT}-edge`), `canon must end the categorical ramp at slot ${CATEGORICAL_COUNT}`);
   });
 
   test('canon and design/skills/component.md agree on the full bucket set', () => {

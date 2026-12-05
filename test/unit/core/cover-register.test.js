@@ -209,7 +209,7 @@ test('css: the light cover repaints the canvas and the ink tokens, and `title li
   const block = mods.match(/section:is\(\.title, \.closing\)\.cover-light:not\(\.print\) \{([^}]*)\}/);
   assert.ok(block, 'the light-cover block exists');
   for (const decl of ['background: var(--bg)', 'color-scheme: light', '--text-display: var(--text-heading)',
-    '--on-dark-secondary: var(--text-secondary)', '--deck-logo-filter: initial']) {
+    '--on-bg-inverse-secondary: var(--text-secondary)', '--deck-logo-filter: initial']) {
     assert.ok(block[1].includes(decl), `the light cover declares ${decl}`);
   }
   // The dark-panel re-assert and the inverse --fin-canvas carve out ONLY cover-light — never `.light`,

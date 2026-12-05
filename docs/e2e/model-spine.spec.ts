@@ -1,5 +1,6 @@
 import type { BrowserContext } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
+import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
 import { expect, gotoStudio, isPhone, openChatAtWidth, setEditorContent, test } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
@@ -516,26 +517,8 @@ test('@webkit-tablet @gecko a voice model Gemini retired turns read-aloud off an
 	await expect(ws.voice).toContainText('Gemini no longer offers this model');
 });
 
-// A stand-in for kokoro-js (the ~80 MB on-device voice). `from_pretrained` reports 42% and then
-// waits for the page's BroadcastChannel message, so the test decides when the "download" ends.
-const FAKE_KOKORO = `
-export class KokoroTTS {
-  static from_pretrained(_id, opts) {
-    opts?.progress_callback?.({ status: 'progress', file: 'model.onnx', progress: 42 });
-    return new Promise((resolve) => {
-      const ch = new BroadcastChannel('fake-kokoro');
-      ch.onmessage = () => { ch.close(); resolve(new KokoroTTS()); };
-    });
-  }
-  async generate() {
-    const rate = 24000, n = Math.floor(rate * 0.3), audio = new Float32Array(n);
-    for (let i = 0; i < n; i++) audio[i] = 0.2 * Math.sin((2 * Math.PI * 440 * i) / rate);
-    return { audio, sampling_rate: rate };
-  }
-  list_voices() {}
-}
-export default { KokoroTTS };
-`;
+// The on-device voice's stand-in reports 42%, then waits for the test's release (fake-kokoro.ts).
+const FAKE_KOKORO = fakeKokoroModule({ progress: 42, listVoices: true });
 
 /** Open Present on a deck whose first slide is narrated, with the on-device voice selected and still loading, and press
  *  Play. The page ends the fake "download" the moment the pill shows 42%. `holdSpeechCatalog` holds OpenRouter's speech
@@ -564,9 +547,7 @@ async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCa
 	await gotoStudio(page, { query: '?tier=full' });
 	// Undo the fixture's worker block: a read loads the on-device voice OFF the main thread only,
 	// so with the block in place the load fails and Present reads captions (see share-ondevice-narration.spec.ts).
-	await page.evaluate(() => {
-		window.Worker = Object.getPrototypeOf(window.Worker);
-	});
+	await unblockKokoroWorker(page);
 	await setEditorContent(page, '---\ntheme: indaco\n---\n\n# Spine\n\n<!-- @say{The on-device voice reads this line.} -->\n\n---\n\n# Two\n');
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
@@ -588,7 +569,8 @@ async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCa
 			if (w.__pill[w.__pill.length - 1]?.label !== label) w.__pill.push({ label, ms: w.__playAt ? Math.round(performance.now() - w.__playAt) : -1 });
 			if (!released && label.includes('Loading voice… 42%')) {
 				released = true;
-				new BroadcastChannel('fake-kokoro').postMessage('go');
+				// The pill shows the progress the worker reported after its fake began listening, so the release lands.
+				for (const k of (window as unknown as { __kokoroWorkers?: Worker[] }).__kokoroWorkers ?? []) k.postMessage({ fakeKokoro: 'go' });
 			}
 		};
 		note();

@@ -143,10 +143,10 @@ describe('Studio — Foundry Theme Studio depth', () => {
 
 		// A categorical fill now FLIPS with the canvas (the three-layer contract, #1089):
 		// the tray exposes light + dark wells, not a single mode-independent value.
-		await user.click(screen.getByRole('button', { name: 'Categorical 1 · fill' }));
-		expect(screen.getByLabelText('Categorical 1 · fill light')).toBeTruthy();
-		expect(screen.getByLabelText('Categorical 1 · fill dark')).toBeTruthy();
-		expect(screen.queryByLabelText('Categorical 1 · fill value')).toBeNull();
+		await user.click(screen.getByRole('button', { name: 'Categorical 1 · pale' }));
+		expect(screen.getByLabelText('Categorical 1 · pale light')).toBeTruthy();
+		expect(screen.getByLabelText('Categorical 1 · pale dark')).toBeTruthy();
+		expect(screen.queryByLabelText('Categorical 1 · pale value')).toBeNull();
 	});
 
 	it('requires a name before saving — no magic default (consistent with components)', async () => {

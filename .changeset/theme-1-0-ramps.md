@@ -1,0 +1,22 @@
+---
+"@laticent/lattice": major
+---
+
+Every theme has a new, curated color ramp, and maps, heatmaps and word clouds paint from it alone. Your maps, heatmaps and gradient word clouds look different: clearer, with stronger contrast on every theme.
+
+- **Nine steps.** `--seq-1` … `--seq-9` (each with its ink, `--on-seq-1` … `--on-seq-9`) run from near the page to deep on a light slide and from near the page to bright on a dark one. `--div-1` … `--div-9` is the diverging ramp, with `--div-5` the neutral middle. Its two ends are two real colors from your theme, never a gray, at the same strength, so a gain and a loss read alike, and each step looks clearly different from its mirror on the other side. The colorblind themes take their ends from their pass and fail colors; the grayscale theme and print mode run the diverging ramp from light (below zero) to dark (above it). Four text tiers, `--seq-text-1` … `--seq-text-4`, are the ramp's color as words on the page. Every theme, the colorblind themes and print mode carry them. Every step's ink reads at 4.5:1, and at 7:1 wherever the step allows; every text tier reads at 4.5:1 on the page, the top one at 7:1.
+- **"No data" has its own color and its own mark.** `--seq-empty` and `--div-empty` are each ramp's "no data" fill. `--seq-empty` is the land and empty-cell color you had, unchanged. A state with no row on a map and an empty heatmap cell now show a dotted edge as well as the fill, so "no data" never depends on color alone, and on a signed chart it no longer looks like a value at zero. Every step stands at least 1.25:1 off its ramp's "no data" color, so the lightest band never disappears into the land.
+- **One rule:** a chart chooses a step; colors come only from the theme; nothing mixes a color while it draws.
+- **Maps** now sort values into nine equal bands, and each region and its key swatch paints its band's step. They used to shade each region continuously.
+- **Heatmaps** paint steps 1, 3, 5, 7 and 9. The empty cell keeps its color and dotted edge.
+- **Word clouds** (`gradient`) paint the four text tiers.
+- **The diverging ramp is in use.** Three charts now paint `--div-1` … `--div-9` for a signed value: a negative value toward `--div-1`, a positive one toward `--div-9`, and `--div-5` at zero.
+  - **`bar diverging`** paints bars below zero `--div-2` and bars above it `--div-8`, in place of the first two category colors. On most themes the two sides swap colors: the first category's hue now marks the negative side. A tornado's key names its two signs.
+  - **`heatmap diverging`** (new) colors a signed matrix around zero on all nine steps; each value prints in its step's ink. Add `scale` for a key.
+  - **`map diverging`** (new) colors each region by which way it moved and how far.
+  - The scale is symmetric: the larger distance from zero to either extreme sets the reach, the reach is cut into nine equal classes, and a value within a ninth of it paints the middle. A −3 and a +3 sit on mirrored steps. Under `chart-finish: etch` or `tone` a step moves toward the middle or holds, never across it.
+- **Chart finishes move a step, not a color.** Under `chart-finish: etch` a ramp takes the quiet lower half of the steps; under `tone`, a banded middle; `pigment` (the default) keeps every step. On a map, two neighboring bands can share a color under `etch` or `tone`; on a heatmap they never do.
+- **`chart-finish: tone ink` and `tone accent` no longer recolor maps and heatmaps.** They draw your other charts in the heading ink or the accent as before, but a map or a heatmap keeps the theme's ramp.
+- **Renamed:** `--seq-500` is `--seq-text-1`; `--pass-on-mark` … `--mute-on-mark` are `--on-pass-mark` … `--on-mute-mark`; `--pass-edge-mark` … `--mute-edge-mark` are `--pass-edge` … `--mute-edge`; `--pass-vivid-edge-mark` … `--info-vivid-edge-mark` are `--pass-vivid-edge` … `--info-vivid-edge`. `lattice lint --fix` renames them in a deck or a theme.
+- **Dropped:** `--heatmap-step1` … `--heatmap-step5` and their `-ink` pairs, the engine's `--seq-50` … `--seq-900` and their poles, and the ten `--scheme-dark-*` tokens: a theme writes its dark colors inside each `light-dark()` pair. `lattice lint` warns where a deck or a theme still uses one (`dropped-token`).
+- **If you make your own theme,** run `node tools/curate-chart-solids.js --ramps` to build its ramps; the theme check now requires all nine steps of each ramp, the two "no data" colors and the four text tiers, and checks that every step stands off its "no data" color.

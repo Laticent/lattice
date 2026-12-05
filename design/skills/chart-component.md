@@ -25,7 +25,7 @@ whose kernel emits SVG through the shared `.chart-frame` dispatcher.
 > Read the **`dataviz` skill first** for the medium-agnostic method (form
 > heuristic, color formula, mark specs). This skill is how that method is realized
 > in Lattice: its "swap the placeholder palette" step becomes the theme's
-> `--chart-catN` override hooks; its "runnable validator" becomes
+> `--cat-N` override hooks; its "runnable validator" becomes
 > `test/unit/palette/chart-contrast.test.js`.
 
 ---
@@ -62,7 +62,7 @@ three distinguishing traits:
 2. **The body is SVG, sized to the frame.** Your kernel emits
    `<svg viewBox preserveAspectRatio="xMidYMid meet" role="img">` with
    `<polygon>` / `<path>` / `<text>` marks. Each mark carries a `--i` index or a
-   `--mix` percentage; **the kernel emits no color** — palette lives in CSS.
+   `data-ramp` step (1–9); **the kernel emits no color** — palette lives in CSS.
 3. **It runs through the three-renderer dispatcher** (engine, CLI, VS Code
    runtime) — write-once, render-everywhere (HARD RULE #1). On a Marp render the
    chart is drawn by `lattice-runtime-min.js` with the same kernel, so in the VS
@@ -122,13 +122,13 @@ token model); the kernels' shared helpers stay in `lib/plugins/chart-family/shar
 Charts own **their own two spectrums**, decoupled from the engine-wide `--cat-*`
 palette:
 
-- **Categorical — `--chart-cat1..8` (8 slots, cap 6 in practice).** Each slot has
+- **Categorical — `--cat-1..8` (8 slots, cap 6 in practice).** Each slot has
   THREE levels derived from one hue, and a kernel consumes a level rather than
   building one: `--chart-cat-N-fill` is a restrained tint, `--chart-cat-N-body`
   the vivid 82% solid most marks paint, `--chart-cat-N-ink` the saturated
   mark/border. All three `color-mix` the hue toward the canvas on light and
   toward black on dark — **never into `--bg`, which muddies warm hues to brown.**
-  **Every level shares the hue.** A theme overrides by setting `--chart-catN` at
+  **Every level shares the hue.** A theme overrides by setting `--cat-N` at
   `:root`; untuned themes inherit the Apple-inspired master set.
   **`-body` exists because this rule was already written here and five of ten
   call sites broke it anyway.** The 82% level had no token, so the recipe was
@@ -139,15 +139,21 @@ palette:
 - **Semantic / status — `--state-{pass,warn,fail,info,mute}-*`**, seeded from the
   base status fills `--pass-mark` … `--mute-mark` (the hue) and inks `--pass` … `--mute`
   (a status drawn as a line or text) that every theme curates. Text on a category fill reads
-  `--chart-on-mark`, which is `--on-mark`: one ink (`engineering/chart-styling.md` §3). Text on a STATUS fill reads that
-  status's own ink, `--status-on-ink` (set per `[data-s]` member, the theme's `--X-on-mark`), and a status shape's border
+  `--chart-on-mark`, which is `--on-cat`: one ink (`engineering/chart-styling.md` §3). Text on a STATUS fill reads that
+  status's own ink, `--status-on-ink` (set per `[data-s]` member, the theme's `--on-X-mark`), and a status shape's border
   reads `--state-X-edge`: the theme's status triplet (`engineering/decisions/2026-11-16-status-triplets.md`). A status is told apart by its drawn mark
   (`lib/core/status-marks.js`) and, for at risk and blocked, the signal ring; draw the mark on any new status shape.
   Encodes meaning: green=good, amber=caution, red=stop, blue=info/pilot,
   gray=deferred. Used by gantt bars, progress fills, status pills.
-- **Sequential** — the choropleth ramp, `map` only: each region carries a `--mix`
-  percentage on one hue mixed into a neutral base (so the ramp stays monotonic
-  above the neutral in both canvases). **No diverging set ships.**
+- **Sequential and diverging** — the theme's nine-step ramps `--seq-1..9` and `--div-1..9`, each
+  step with its own ink `--on-seq-N` / `--on-div-N` (THEME 1.0 §4.1). A magnitude mark carries a
+  `data-ramp` step and the stylesheet paints `var(--seq-N)`; the kernel classes, CSS paints, and no
+  component mixes a ramp color. The map classes into all nine steps; the heatmap paints 1, 3, 5, 7, 9.
+  A SIGNED mark carries a `data-div` step and paints `var(--div-N)` (`--div-1` the negative end, `--div-9` the
+  positive): class it with `lib/plugins/chart-family/shared/diverging.js` (`divStep`, symmetric around zero), never
+  your own cut. `heatmap diverging` and `map diverging` use all nine steps; `bar diverging` paints 2 and 8.
+  "No data" is never a step and never color alone: an empty cell or region paints its ramp's `--seq-empty` /
+  `--div-empty` AND carries a non-color mark (the heatmap's and the map's dotted edge in `--muted-mark`).
 
 Your kernel consumes **only** `--chart-cat-N-fill` / `-body` / `-ink` (or
 `--state-X-*`) and stays palette-blind. If you find yourself writing
@@ -310,7 +316,7 @@ function parseFunnel(ulInner) {          // the <li> HTML of the first list
   // → [{ label, value, num }]; return null/[] when there's nothing to draw
 }
 function buildFunnel(model, orientation) {
-  // → '<svg viewBox … role="img">…</svg>'; marks carry --i / --mix, NO color
+  // → '<svg viewBox … role="img">…</svg>'; marks carry --i / data-ramp, NO color
 }
 module.exports = { parseFunnel, buildFunnel };
 ```
@@ -396,7 +402,7 @@ re-parents the chart SVG outside its `section`. Consumes tokens, cycles by hue:
 
 - [ ] Coordinates: `evidence`/`progression` · `canvas` · `series` · `chart`.
 - [ ] Kernel is pure, returns `null` when empty, emits `viewBox` SVG with
-      `--i`/`--mix` marks and **no color**.
+      `--i`/`data-ramp` marks and **no color**.
 - [ ] Manifest carries a `kernel` block whose `figureClass` is the class the
       kernel really emits; kernel exports `transformSection`. No edit to
       `chart-family.dispatch.js`. (`checkChartKernels` in `tools/check-ownership.js` ties
