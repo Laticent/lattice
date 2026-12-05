@@ -62,8 +62,9 @@ indexes and matches every rule.
 | base modifiers, fluid view, focus, chart-family styles, image, callout, KaTeX | 30 | internal |
 | **Total** | **920** | |
 
-`engineering/cascade.md` §The `!important` inventory says 426 and calls the internal block "essentially gone" (it does
-say to recompute). Both are stale: the chart finishes alone are 413 internal `!important`.
+Internal `!important` (493: chart finishes, print textures and the 30 others) outnumbers the external-markup overrides
+(428). `engineering/cascade.md` §The `!important` inventory said 426 and called the internal block "essentially gone";
+this PR updates it.
 
 ### 2.3 Why the chart finishes paint with `!important`
 
@@ -116,12 +117,12 @@ What it says:
   the whole sheet. Only a smaller sheet *on that surface* removes it (§4.4).
 - **Recalc grows with the deck:** 8× parse on the gallery.
 - **Layout is the largest stage on big decks:** 1,344 of 1,986 ms on the gallery. A throwaway probe
-  (`section { content-visibility: auto }`) cut gallery layout from 1,273 to 592 ms (inversion review, median of 7). It is
-  not shippable as is (it changes computed style; print and fit are untested), but it shows where whole-deck time goes.
+  (`section { content-visibility: auto }`) cut gallery layout from 1,273 to 592 ms (reported by the inversion review,
+  median of 7; not reproduced here, and its script is not kept). It is not shippable as is (it changes computed style; print and fit are untested), but it shows where whole-deck time goes.
 - At 4x, a phone-class CPU, a small deck spends about 500 ms, nearly 40% of its time to ready, on CSS.
 
 **This table is a reference, not the bar.** Two runs minutes apart moved the gallery recalc median from 419 to 487 ms
-(16%), and the bench reads wall time, which CPU contention inflates. The bar is the interleaved A/B in §5.
+(16%, reported by the inversion review), and the bench reads wall time, which CPU contention inflates. The bar is the interleaved A/B in §5.
 
 ### 2.7 Never-matched rules (S1)
 
@@ -203,15 +204,19 @@ ships them*: `lib/export/unwrap-flat-sheet.mjs:32-33` rewrites every slide-scope
 | 11,807 | 23,433 | 1 | `section… [class$="TitleText"]` | an attribute suffix |
 
 38,384 is every element in the three decks. **Every costly rule is tried on every element, and most already start with a
-root class.** Chrome files each rule under its rightmost part and checks ancestors afterwards, so a rightmost `*`,
-pseudo-element, attribute test or multi-argument `:is()`/`:where()` is tried everywhere, whatever the root. The red-team
-review confirmed it on `focus.md`: 290 of the 400 costliest selectors were 100% rejected by Chrome's ancestor filter yet
+root class.** Chrome files each rule under its rightmost part and checks ancestors afterwards, so a rule whose rightmost part is a
+`*`, a pseudo-element, an attribute test or a multi-argument `:is()`/`:where()` is tried on every element that fits its rightmost part (all of them for `*` or a pseudo-element; every element with a
+class attribute for `[class$=…]`, hence 23,433), whatever the root. The red-team
+review reported the same on `focus.md`: 290 of the 400 costliest selectors were 100% rejected by Chrome's ancestor filter yet
 still cost 69 of the 132 ms in that top 400; and a microbenchmark (2,000 rules, 1,805 elements) put recalc at 15–25 ms with
-a scoped root and a rightmost `:is()`, against 3–4 ms with a scoped root and a rightmost class, the same as no rules.
+a scoped root and a rightmost `:is()`, against 3–4 ms with a scoped root and a rightmost class, the same as no rules. (Reported by the review, not reproduced here; S1.5's A/B
+bench re-measures the mechanism before S2b relies on it.)
 
-The same prefix costs twice: the top row is 94 ms prefixed against 12 ms bare, and stripping the prefix moved gallery
-parse from 53 to 44 ms and recalc from 419 to 390 ms (inversion review, A/B). And `focus.md` has no chart, yet every slide
-carries a `chart-finish-pigment` class, so the finish rules can never be rejected early (159 fast rejects out of 3,196).
+The same prefix costs twice: the top row is 94 ms prefixed against 12 ms bare (the trace above), and stripping the
+prefix moved gallery parse from 53 to 44 ms and recalc from 419 to 390 ms (reported by the inversion review's A/B, not
+reproduced here). And `focus.md` has no chart, yet every slide
+carries a `chart-finish-pigment` class (11 of 11 sections, none with a chart frame), so the finish rules can never be
+rejected early (159 fast rejects out of 3,196, reported by the red-team review).
 
 ## 3. The cause
 
@@ -240,10 +245,14 @@ Not every selector device is a precedence weapon. Some guards encode real bounda
   chart finish `--finish-*`, a theme `--theme-*`; the component's default lives only in the last fallback. Layers can all
   sit on the same element (they do: §2.3) and still never contest, because no two layers write the same property.
   Inheritance carries a slot down; it never decides precedence.
-- **Inline paint goes.** A kernel stops writing `style="fill:…"` and writes a class (or `fill: var(--mark-fill, url(#…))`
-  where a per-mark gradient is the default), so the placing rule is not outranked.
-- **Attribute defaults survive:** `fill: var(--x, revert-layer)` falls back to the SVG presentation attribute (red-team
-  probe, Chrome).
+- **Inside one layer, one setter per slot.** Two slide modifiers that set the same slot (say `dark` and another) are a
+  conflict inside the `--mod-*` layer; the slot check (§6) refuses it, so selector weight never has to decide.
+- **Inline paint goes.** A kernel stops writing `style="fill:…"` and writes a class. Where the default is a per-mark
+  gradient, the kernel sets that default as the chain's last fallback on the mark itself (`--chart-cat-1-fill:
+  url(#pie-wedge-1-1)`), so the placing rule is not outranked. `--mark-fill` in slot-contract.md is this chain's value,
+  not another layer.
+- **Attribute defaults may survive:** `fill: var(--x, revert-layer)` fell back to the SVG presentation attribute in a
+  red-team probe in Chrome. WebKit and the Marp path are unchecked; S4 checks both before relying on it.
 - **A component declares its slots** in its manifest. A finish, theme or modifier may set only declared slots.
 - **`!important` is for external markup only:** Mermaid, KaTeX and function-plot write inline styles we do not control.
   Internal `!important` goes to zero.
@@ -254,8 +263,8 @@ Not every selector device is a precedence weapon. Some guards encode real bounda
   finish's slot values stay inside the same blocks, so an engine without relative color keeps the unfinished paint instead
   of an invalid value (the HTML player targets WebKit older than 17.5, `lib/export/player-core.mjs:620-640`).
 
-Custom properties cost nothing measurable here: 36k marks with 80 inherited and 7 per-mark properties recalc no slower
-than literal values (red-team probe). S4 measures it on real kinds anyway (§9).
+Custom properties should cost nothing measurable: in a red-team probe, 36k marks with 80 inherited and 7 per-mark
+properties recalculated no slower than literal values (not reproduced here). S4 measures it on real kinds (§9).
 
 ### 4.2 Selectors are shaped for the matcher; guards are kept or removed by kind
 
@@ -275,7 +284,7 @@ than literal values (red-team probe). S4 measures it on real kinds anyway (§9).
   | Pane boundary | `:not(lat-pane)` keeps a slide rule out of a split-panel's panes (`timeline-list.styles.css:188-234`, `lib/core/pane-css.js`) | stays |
   | Second surface | `figure` twin arms re-host a chart in the player's Article view (`lib/transformers/prose-projection.mjs:599`) | stays |
   | Marp escape | `:where(:not(* > .lat-never))` (§2.7) | stays |
-  | Exclusion list | `base.sketch.css` has 45 `:not(.x)`, `base.modifiers.css` 69, `base.finish.css` 22 | shrinks where §4.1 slots replace the property contest |
+  | Exclusion list | rules containing `:not(`: 15 in `base.sketch.css`, 61 in `base.modifiers.css`, 10 in `base.finish.css` | shrinks where §4.1 slots replace the property contest |
 
 - **A root, where one is used, is a literal `section.X` or a distributed `:is(section.X, figure.X)`.** `.chart-frame .x`
   dies in `packSelector` (the chart frame *is* the section), and `:where(section.X)` dies in Marp, which lacks the engine's
@@ -322,7 +331,7 @@ one is a question for the owner now (§10), not mid-line.
 | Author CSS | before and after on the corpus decks that carry `<style>`, plus a synthetic deck that overrides component styles |
 | Standalone chart export | `tools/export-chart-svg.js` output before and after, for slices that touch chart paint |
 | Faster | **interleaved A/B:** old and new builds alternating in one browser session, at least 15 runs per arm, thread time (`tdur`), raw runs kept. Every slice: no regression beyond the measured noise band. A slice that claims a gain shows it, and the line shows its total gain at its end. Surfaces: the CLI export (`bench:css`), PDF export (`tools/bench-pdf-export.mjs`), and Studio (`docs/scripts/startup-bench.mjs`, `frame-bench.mjs`) for slices that touch them |
-| Export bytes | the Quality Bar's dark and light demo-deck renders go to the owner at three batch points (after S2b, S4/S6 and S7), not per slice |
+| Export bytes | per slice, as the Quality Bar requires: dark and light renders of a demo deck to the owner before merge. Batching them is an owner decision (§10) |
 | Sustainable | each slice leaves the gate in §6 that stops its pattern from coming back |
 
 `tools/style-loader-gate.mjs` and `tools/style-needs-audit.mjs` compare two sheets from one build on one HTML, cover the
@@ -353,8 +362,8 @@ loader; they cannot judge a refactor.
 ## 8. What this line does not claim
 
 - That scoping packages under a root makes rendering faster (§2.8 shows it does not).
-- That deleting never-matched rules makes rendering faster: they are about 16% of parse bytes, about 7 ms, and mostly
-  rejected early. They are deleted for upkeep, under G4, or not at all.
+- That deleting never-matched rules makes rendering faster: they are a fifth of our rules by count, their share of the
+  parse is unmeasured, and Chrome rejects most of them early. They are deleted for upkeep, under G4, or not at all.
 - That layout belongs to this line. It is the largest whole-deck cost; it gets its own measured spike (§10).
 
 ## 9. Slices
@@ -387,6 +396,8 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 4. **Layout:** a separate measured spike on whole-deck layout (`content-visibility` and the `:has()` and container-query
    relayouts), or out of scope for now?
 5. **The "finish" name:** keep both meanings, or rename the chart finish or the slide finish?
+6. **Export sign-off cadence:** keep dark and light renders per slice (today's rule, about seven sign-offs on this line),
+   or batch them at three points (after S2b, after S4 and S6, after S7) with one shared demo deck?
 
 ## 11. Related
 
@@ -397,4 +408,4 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 - `engineering/decisions/2026-12-01-studio-styles-per-deck.md`: the loader plan; §4.3 here replaces its slice 1.
 - `engineering/decisions/2026-10-18-on-demand-styles.md`: the module manifest and the scanner.
 - `engineering/decisions/2026-09-07-chart-design-language/slot-contract.md`: the mark slots this note completes.
-- `engineering/cascade.md`: the cascade contract; its `!important` inventory is stale (§2.2).
+- `engineering/cascade.md`: the cascade contract; this PR updates its `!important` inventory (§2.2).
