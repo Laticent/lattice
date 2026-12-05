@@ -120,42 +120,49 @@ selectors on the heavy decks in S1's second pass.
 
 ### 2.7 Never-matched rules (S1)
 
-`tools/css-census/run.sh` tested every selector arm against 668 decks (examples, exemplars, the gallery, every component
-gallery and fixture, the test decks) in 8 variants each (as authored; square, portrait, story, mobile, standard and card
-shapes; dark): 5,344 renders, 0 failures. It then classified each arm nothing matched by what could produce its missing
-classes.
+`tools/css-census/run.sh` runs two passes over 668 decks (examples, exemplars, the gallery, every component gallery and
+fixture, the test decks):
 
-**Our own CSS (Mermaid and KaTeX set aside: their markup comes from their libraries, which jsdom does not run) is 5,293
-rules, 1,033 KB. 1,422 rules (27%, 235 KB) never matched any render.** A further 116 KB are dead arms inside 1,086 rules
-that do match.
+1. **Engine pass, in jsdom:** each deck in 8 variants (as authored; square, portrait, story, mobile, standard and card
+   shapes; dark): 5,344 renders, 0 failures.
+2. **Browser pass, in Chrome:** each deck's CLI export, loaded until the runtime settles; then the gallery in all 33
+   palettes, in print mode and as the HTML player: 703 loads, 0 failures. It sees what the runtime adds after load and
+   what the CLI stamps from files.
+
+Each selector arm that neither pass matched is classified by what could produce its missing classes. Mermaid and KaTeX are
+set aside: their markup comes from their libraries.
+
+**Our own CSS is 5,293 rules. 1,088 of them (21%) never matched in either pass, 218 KB of the 1,381 KB reading copy.** A
+further 230 KB are dead arms inside rules that do match. The engine pass alone said 1,422 rules (27%): the browser pass
+moved 334 rules to live: mostly the CLI's image stamps and what the runtime adds to roadmaps, flowcharts and state
+charts, then the HTML player. So "never
+matched" overstated dead CSS by a quarter, and it still does wherever a host neither pass runs is involved.
 
 | Why nothing matched | Rules | KB | What it means |
 |---|---|---|---|
-| Combination: every class exists, never together | 774 | 143 | a variant crossed with a shape or mode no deck uses; live in principle, untested in fact |
-| Code-produced: the classes come only from code or the runtime | 631 | 89 | set after load (auto-split, legend, callouts) or by a host the census did not run |
-| Both of the above | 12 | 2 | |
-| No producer anywhere | 5 | 0.7 | orphans |
+| Combination: every class exists, never together | 628 | 141 | a variant crossed with a shape or mode no deck uses; live in principle, untested in fact |
+| Code-produced: the classes come only from code or the runtime | 446 | 73 | set by code on a path no deck reached, or by a host neither pass ran |
+| Both of the above | 11 | 3 | |
+| No producer anywhere | 3 | 0.4 | orphans, below |
 
-Largest by source:
+Largest by source (dead rules out of all the source's rules):
 
-| Source | Dead rules / all | KB dead |
+| Source | Dead / all | KB |
 |---|---|---|
-| `chart-family.styles.generated.css` | 92 / 245 | 33.3 |
-| `base.modifiers.css` | 160 / 278 | 26.7 |
-| `image` | 140 / 150 | 25.3 (blind spot, below) |
-| `table-reflow` | 29 / 162 | 12.0 |
-| `flowchart` · `state-chart` | 95 / 146 · 84 / 135 | |
-| `split-panel` · `team-profile` · `roadmap` | 41 / 189 · 33 / 122 · 19 / 111 | |
-| `print-textures` · `fluid-view` | 46 / 57 · 24 / 24 | (blind spots, below) |
-| 77 other sources | 564 | 69.8 |
+| `chart-family.styles.generated.css` | 88 / 245 | 46.4 |
+| `base.modifiers.css` | 106 / 278 | 21.8 |
+| `base.table-reflow.css` | 29 / 162 | 12.4 |
+| `base.treatments.css` · `base.sketch.css` | 18 / 32 · 25 / 52 | 9.1 · 8.4 |
+| `roadmap` · `base.finish.css` · `base.print-textures.css` | 19 / 111 · 23 / 72 · 32 / 57 | 6.9 · 6.8 · 6.6 |
+| `flowchart` · `split-panel` · `state-chart` | 66 / 146 · 29 / 189 · 56 / 135 | 6.4 · 6.3 · 6.2 |
+| `base.fluid-view.css` | 24 / 24 | 6.1 |
+| 77 other sources | 573 | 74.7 |
 
-**What the census cannot see,** so "never matched" is not "dead" until each is checked:
+The chart finishes lead again: 88 dead rules, the paint rules of §2.3 for kinds and finishes no deck combines.
 
-- classes the runtime adds after load: auto-split, focus steps, chart legends, flowchart and state-chart callouts;
-- what the CLI stamps from files: image compositions come from image sizes, which is why `image` reads 140 of 150 dead;
-- host modes: Studio, the HTML player, the fluid viewer (`fluid-view` reads 24 of 24), print and export;
-- palettes other than indaco: the accessibility textures (`print-textures`);
-- Mermaid and KaTeX output.
+**What neither pass sees,** so a rule there is unproven, not dead: Studio; the fluid viewer (`base.fluid-view.css` reads
+24 of 24); print on decks other than the gallery; accessibility textures (`base.print-textures.css`: the 33 palettes
+matched none of its rules, so whatever turns them on is not a palette alone); Mermaid and KaTeX markup.
 
 **Orphan histories** (git log on the CSS and on every producer the classes ever had):
 
