@@ -76,9 +76,9 @@ do it. Write `who` as exactly `owner`, or `device: <class> [model]` when only a 
 it: the class is one of iPhone, iPad, Android phone, Android tablet, Apple TV or projector, and the
 model is numbers and model words (`device: iPhone 15`, `device: iPad Pro`). A Mac or Windows PC is no
 such class, since CI runs both; emulation, a headless browser and the sandbox are not devices (#23); anything else is a step a session should take
-in the raise loop. The safe-to-undo flow merges a non-visual HIGH card only with such a ceiling
-(`engineering/workflow/merging.md` §Merging, "A narrow HIGH"); `tools/merge-eligible.mjs`
-`ceilingReason` reads it. A `very high` card has no ceiling.
+in the raise loop. The merge question shows the ceiling, so the owner can merge below VERY HIGH
+knowing why it stops there (`engineering/workflow/merging.md` §Merging). A `very high` card has no
+ceiling.
 
 **Grade the change, not the effort.** A long session with many mutations tested
 is not evidence; the artifact is. Inflating a level to look diligent destroys the

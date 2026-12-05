@@ -75,7 +75,7 @@ describe('words and aliases', () => {
     assert.deepEqual(r.calls, []);
     assert.match(r.text, /^not a shortcut: "meterz"\nShortcuts:\n/);
     for (const word of Object.keys(core.WORDS)) assert.match(r.text, new RegExp(`^ {2}/${word} `, 'm'));
-    assert.match(r.text, /stop \/ go \(each as the whole message\)$/);
+    assert.match(r.text, /merge #N \(anywhere in a message\)$/);
   });
   test('eleven words, each with a summary', () => {
     assert.equal(Object.keys(core.WORDS).length, 11);

@@ -268,9 +268,9 @@ test('the census covers every file that calls the guard outside docs/src preview
  * that attribute outright when its value carries the payload, one layer upstream.
  *
  * That is a THIRD-PARTY behavioral contract, not a property of our code. `package.json` pins
- * DOMPurify with a caret and `.github/workflows/dependabot-auto-merge.yml` auto-merges
- * semver-minor bumps with no human reading the diff. So the assumption holding three guards'
- * necessity at bay can change overnight, unattended. This arm turns that from a silent
+ * DOMPurify with a caret, and a green semver-minor bump merges in a batch on the owner's word
+ * with no one reading the package's diff. So the assumption holding three guards'
+ * necessity at bay can change with one routine merge. This arm turns that from a silent
  * regression into a red dependency PR.
  *
  * If this test ever fails: DO NOT relax it. It means the attribute channel is live again and
