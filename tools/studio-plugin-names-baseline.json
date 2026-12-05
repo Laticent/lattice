@@ -29,9 +29,6 @@
       "anima": 3,
       "mermaid": 2
     },
-    "docs/src/components/studio/library/gallery-gate.ts": {
-      "mermaid": 5
-    },
     "docs/src/components/studio/motion-sheet.ts": {
       "anima": 4
     },
@@ -131,13 +128,6 @@
     "lib/core/content-policy.js": {
       "mermaid": 4
     },
-    "lib/core/door-attr.mjs": {
-      "function-plot": 1,
-      "mermaid": 4
-    },
-    "lib/core/fence-shaped-bodies.js": {
-      "mermaid": 3
-    },
     "lib/core/fit-measure.js": {
       "katex": 1
     },
@@ -150,18 +140,12 @@
     "lib/core/relationship.js": {
       "katex": 10
     },
-    "lib/core/remote-ref.js": {
-      "mermaid": 11
-    },
     "lib/core/slide-facts.mjs": {
       "katex": 1
     },
     "lib/core/style-markdown-scan.mjs": {
       "katex": 1,
       "mermaid": 2
-    },
-    "lib/core/web-ref-readers.js": {
-      "mermaid": 9
     }
   }
 }
