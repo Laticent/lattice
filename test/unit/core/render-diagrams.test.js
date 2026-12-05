@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const { renderDiagrams: rawRenderDiagrams } = require('../../../lib/plugins/mermaid/shared/render-diagrams');
 // The theme map the caller hands renderDiagrams (the bake and the pass take it from their ctx, ctx.vocabulary.diagram).
 const { buildDiagramTheme: BUILD_THEME } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
-const renderDiagrams = (deck, ports) => rawRenderDiagrams(deck, { buildTheme: BUILD_THEME, ...ports });
+const renderDiagrams = (deck, ports) => rawRenderDiagrams(deck, { buildTheme: (read) => BUILD_THEME(read), ...ports }); // colors only: these tests hand no voice (#3666 S5)
 const { MERMAID_VAR_MAP } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map');
 
 /** A reader whose answer depends on the SCOPE — the one thing the two paths differ in. */

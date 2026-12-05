@@ -8062,7 +8062,87 @@ function checkCssTreeRewrapSinks(errors, root = ROOT) {
  * count, so the budget ratchets down in the PR that earned it and can never silently rot upward
  * again.
  */
-const PLUGIN_MIGRATION_BUDGET = Object.freeze({ fenceWrappers: 0, pluginTokenNames: 0, drawnFenceClasses: 0, drawnLibraryUrls: 0, drawnSettleStates: 0, runtimePluginNames: 0, pluginAssetsOutside: 0, bakeContextByName: 0, drawnFigureClasses: 0 });
+const PLUGIN_MIGRATION_BUDGET = Object.freeze({ fenceWrappers: 0, pluginTokenNames: 0, drawnFenceClasses: 0, drawnLibraryUrls: 0, drawnSettleStates: 0, runtimePluginNames: 0, pluginAssetsOutside: 0, bakeContextByName: 0, drawnFigureClasses: 0, adapterReadsVoice: 0 });
+
+/**
+ * THE DESIGN-VOICE ARM (`adapterReadsVoice`, #3666 S5; engineering/decisions/2026-11-29-studio-reaches-plugins-through-
+ * the-contract.md §5, §8.7). A plugin that hands a third-party library its theme reads type and color through the
+ * host's design voice (`ctx.voice`, lib/plugins/host-voice.js), never on its own. This counts, in a LIBRARY ADAPTER's
+ * own JavaScript (a plugin whose manifest brings a `payload` or a `vendor` library: today mermaid, function-plot and
+ * math), the seven shapes of working one out alone:
+ *
+ *   getComputedStyle      a live read of the page's cascade
+ *   getPropertyValue(     a custom property read off a declaration
+ *   '--token'             a token NAME as a string, `'--' + name` or a `--${name}` template (the key of a read); `var(--x)` is NOT counted:
+ *                         a CSS reference the page resolves is palette-blind, which is the point
+ *   a font-family literal `font-family: Outfit` / `fontFamily: 'Outfit'`; a `var()`, `inherit` or a template is not
+ *   a font size           `font-size: 14px` (px, pt or rem), `fontSize: '14px'`, `fontSize: 14`, `el.style.fontSize = '14px'`,
+ *                         `fontSize: { literal: '14px' }`, `…TextSize: { literal: '18px' }`
+ *   a font attribute      `.attr('font-size', 12)`, `setProperty('font-family', …)`, `style('font-size', …)`
+ *
+ *   ctx.token(            a read through the host's raw token reader, which hands back any token by name
+ *
+ * ENVELOPE. A regex count catches the shapes code is written in, not deliberate obfuscation: a name assembled from
+ * pieces (`'-'+'-fs'`, `String.fromCharCode`) or a method looked up by a string passes. It is a ratchet on habit, not a
+ * sandbox; review and the plugin's own tests hold the rest. Comments are blanked first. `vendor/`, generated files and tests are out. A read that is LAYOUT
+ * MEASUREMENT rather than voice (a box's size, a stage's reset, a hidden tooltip a library measures in) is listed in
+ * SANCTIONED_VOICE_READS with its reason and a count, held exactly like the budget. Mermaid's colors are not counted
+ * as voice here: its 166-key map names tokens without `--` and reads them through the host's reader, which is the
+ * contract (#3562 put Mermaid's colors on core tokens). The chart family draws its own SVG with `var()` references and
+ * is not a library adapter; its face comes from the voice too (shared/chart-phone.js), outside this count.
+ */
+const SANCTIONED_VOICE_READS = Object.freeze({
+  'lib/plugins/mermaid/mermaid.draw-shim.mjs': {
+    count: 5,
+    why: 'not voice: four `getPropertyValue` reads of @font-face DESCRIPTORS (family, weight, style, src), to ship the files a '
+      + 'diagram\'s faces need to the draw frame; and the base style of Mermaid\'s own hover tooltip (`font-size:12px`), '
+      + 'invisible (opacity 0) and never in an export, whose look the diagram\'s sheet then overrides',
+  },
+});
+
+function adapterVoiceReads(root = ROOT, sanctions = SANCTIONED_VOICE_READS) {
+  const SIZE = String.raw`\d+(?:\.\d+)?(?:px|pt|rem)`;
+  const PATTERNS = [
+    ['getComputedStyle', /\bgetComputedStyle\b/g],
+    ['getPropertyValue', /\.getPropertyValue\s*\(/g],
+    // A plugin setting or clearing its OWN property for its stylesheet (`setProperty('--fp-scale', k)`) is a write, not a read.
+    ['token string', /(?<!(?:set|remove)Property\(\s*)(['"`])--[a-z][\w-]*\1|(['"`])--\2\s*\+|`--\$\{/g],
+    ['font-family literal', /font-family\s*:\s*(?!\s*(?:var\(|inherit\b|initial\b|unset\b|\$\{))['"A-Za-z]|fontFamily\s*[:=]\s*(['"`])(?!\s*var\()[^'"`]/g],
+    ['px font size', new RegExp(`font-size\\s*:\\s*${SIZE}|fontSize\\s*[:=]\\s*['"\`]?${SIZE}|fontSize\\s*:\\s*\\d|(?:[fF]ontSize|TextSize)\\s*:\\s*\\{\\s*literal\\s*:\\s*['"\`]${SIZE}`, 'g')],
+    // A token read through the host's raw reader (`ctx.token(el, name)`, lib/plugins/host-browser.mjs): the red team's
+    // bypass on #3829 — a template name got past the token-string shapes. An adapter reads `ctx.voice` instead.
+    ['host token read', /\bctx\s*\.\s*token\s*\(/g],
+    // A face or size handed to an element or a d3 selection by NAME: `.attr('font-size', 12)`, `setProperty('font-family', …)`.
+    ['font attribute', /\b(?:attr|style|setAttribute|setProperty)\(\s*(['"`])font-(?:size|family)\1/g],
+  ];
+  const adapters = listPluginManifests(root).filter((m) => m.payload || m.vendor).map((m) => m.name);
+  const hits = [];
+  const perFile = new Map();
+  for (const name of adapters) {
+    const files = [];
+    listSourceFiles(path.join(root, 'lib', 'plugins', name), files);
+    for (const file of files) {
+      const rel = relPosix(root, file);
+      if (/(^|\/)vendor\//.test(rel) || /\.generated\.[cm]?[jt]s$/.test(rel) || /\.test\.[cm]?[jt]s$/.test(rel) || !/\.[cm]?js$/.test(rel) || !fs.existsSync(file)) continue;
+      const code = stripCodeComments(readCssSource(file));
+      for (const [label, re] of PATTERNS) {
+        for (const m of code.matchAll(re)) {
+          perFile.set(rel, (perFile.get(rel) || 0) + 1);
+          hits.push(`${rel}: ${label} \`${m[0].trim()}\``);
+        }
+      }
+    }
+  }
+  // A sanctioned file's reads are measurement, held at their count: more is a new read, fewer means lower the sanction.
+  const errors = [];
+  for (const [rel, { count, why }] of Object.entries(sanctions)) {
+    const n = perFile.get(rel) || 0;
+    if (!why) errors.push(`adapterReadsVoice: the sanction for ${rel} carries no reason`);
+    if (n !== count) errors.push(`adapterReadsVoice: ${rel} has ${n} layout read(s), and SANCTIONED_VOICE_READS holds ${count}. ${n > count ? 'A new read goes through ctx.voice (lib/plugins/host-voice.js), or is measurement with its reason added here.' : 'Lower the sanction to the count.'}`);
+  }
+  const counted = hits.filter((h) => !Object.hasOwn(sanctions, h.slice(0, h.indexOf(':'))));
+  return { adapterReadsVoice: counted.length, voiceHits: counted, voiceSanctionErrors: errors };
+}
 
 function pluginMigrationCounts(root = ROOT) {
   // EVERY override of markdown-it's fence renderer outside the host's one table, anywhere a render
@@ -8238,6 +8318,7 @@ function pluginMigrationCounts(root = ROOT) {
     pluginAssetsOutside: assetHits.length, assetHits,
     bakeContextByName: bakeHits.length, bakeHits,
     drawnFigureClasses: figureHits.length, figureHits,
+    ...adapterVoiceReads(root),
   };
 }
 
@@ -8261,13 +8342,15 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
   for (const [key, allowed] of Object.entries(budget)) {
     const n = counts[key];
     if (n > allowed) {
-      const list = { pluginTokenNames: counts.hits, runtimePluginNames: counts.runtimeHits, pluginAssetsOutside: counts.assetHits, bakeContextByName: counts.bakeHits, drawnFigureClasses: counts.figureHits }[key];
+      const list = { pluginTokenNames: counts.hits, runtimePluginNames: counts.runtimeHits, pluginAssetsOutside: counts.assetHits, bakeContextByName: counts.bakeHits, drawnFigureClasses: counts.figureHits, adapterReadsVoice: counts.voiceHits }[key];
       const detail = list ? ` — ${list.slice(0, 12).join('; ')}${list.length > 12 ? '; …' : ''}` : '';
       errors.push(`plugin migration: ${key} is ${n}, over its budget of ${allowed}${detail}. The plugin system replaces this mechanism; extend the plugin host (lib/plugins/) instead of the old path (engineering/decisions/2026-09-27-plugin-system.md §7).`);
     } else if (n < allowed) {
       errors.push(`plugin migration: ${key} is ${n}, under its budget of ${allowed}. Lower PLUGIN_MIGRATION_BUDGET.${key} to ${n} in tools/check-ownership.js — the ratchet only moves down.`);
     }
-  }  if (root === ROOT) errors.push(...studioNamesFindings(studioPluginNameCounts(root), readStudioNamesBaseline()));
+  }
+  errors.push(...(counts.voiceSanctionErrors || []));
+  if (root === ROOT) errors.push(...studioNamesFindings(studioPluginNameCounts(root), readStudioNamesBaseline()));
 }
 
 /**

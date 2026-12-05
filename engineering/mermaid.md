@@ -171,7 +171,8 @@ The middle term is the column or the 78vh height cap, whichever binds first; the
 the result between the floor and natural size. Past the floor the svg overflows and the
 figure pans, never the page.
 
-- **The floor is 12/14 of natural size.** Lattice's Mermaid labels set at 14px, and 12px is
+- **The floor is 12/14 of natural size.** Lattice's Mermaid labels set at 14px when the floor
+  was chosen (15px since the design voice, §5.3), and 12px is
   the smallest label the owner accepted as legible (2026-09-24). It is a ratio, so a family
   with larger labels keeps its proportions.
 - **Only a long diagram gets one: 2:1 or more, either way.** Panning a flat flowchart reads
@@ -794,9 +795,30 @@ theme switch, a dark slide, and the print look.
 
 **One map, two readers.** Which Mermaid variable is fed by which palette token is
 decided once, in `lib/plugins/mermaid/shared/mermaid-theme-map.js`. Each path supplies only a
-`readToken` — `getComputedStyle(section)` in the preview, offline token
+`readToken` — the section's own cascade in the preview, offline token
 resolution against the palette text in the PDF path — and `buildDiagramTheme`
-does the rest. Before that, the two paths held separate copies of the same map
+does the rest. Since #3666 S5 both readers are the HOST's, handed to the plugin as
+`ctx.voice` (lib/plugins/host-voice.js): the plugin reads no token itself (`adapterReadsVoice`,
+tools/check-ownership.js), and `test/integration/voice/voice-reader-parity.test.js` runs both real
+readers on every theme, light and dark.
+
+**The type comes from the design voice** (lib/theme/voice.js, since 2026-12-05). The map's
+`fontFamily` is the voice's body face, and its four sizes are text roles, not px literals:
+
+| Mermaid key | Voice role | `--fs-*` role | Laptop (1280 px) | Hall | Square (phone) | Story (phone) | Was |
+|---|---|---|---|---|---|---|---|
+| `fontSize` (every label) | `label` | `--fs-meta` | 15 px | 29.2 px | 36 px | 36 px | 14 px |
+| `pieTitleTextSize` | `title` | `--fs-body-compact` | 17.9 px | 30.6 px | 41.4 px | 41.2 px | 18 px |
+| `pieSectionTextSize` | `value` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 22 px |
+| `pieLegendTextSize` | `key` | `--fs-body` | 21.4 px | 32.1 px | 42.3 px | 47 px | 20 px |
+
+Each px is what the slide's own `--fs-*` token computes to: the role's coefficient at the
+shape's reference width (lib/typography/scale.js) × `--fs-scale` × the role's venue lift, with
+the step read from lib/typography/venue-type.js, the table the CSS rules are generated from. So a
+diagram's labels match the slide's labels on every deck shape, venue and `scale-*`
+(`test/integration/voice/voice-type-parity.test.js` measures both). Square and story decks read
+large because `phone` is their default venue. A token the palette lacks no longer paints black on the PDF path: the voice warns
+`voice/missing-token` once and Mermaid derives that color itself. Before that, the two paths held separate copies of the same map
 and 38 values had drifted apart. There is now **no sanctioned divergence at all**:
 `fontFamily` was the last one and retired with #1674, and
 `test/unit/core/diagram-theme-parity.test.js` compares every key with no exception set.
@@ -1349,7 +1371,8 @@ scheme was baked into every diagram in the deck: a light first slide gave slide 
 `_class: dark` diagram light ink on a dark chip. That was the last surviving
 instance of the #1326 bug class — chip is per-section CSS, ink is baked, and the two
 were describing different slides. The reader now takes the section as a parameter
-(`openSectionReader(scopeEl)`), which is all it takes: passing the right element in *is*
+(`openVoiceReader(win, scopeEl)`, lib/theme/voice-reader.js, which the runtime hands the pass as
+`ctx.voice(section)` since #3666 S5), which is all it takes: passing the right element in *is*
 the fix, because inheritance already does the resolving.
 
 Three things follow, and all three are load-bearing:

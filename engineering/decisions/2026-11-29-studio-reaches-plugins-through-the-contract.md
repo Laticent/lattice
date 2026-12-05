@@ -12,7 +12,7 @@ summary: >
 # The Studio reaches plugins through the contract: one hosting spine, one plugin contract (2026-11-29)
 
 **Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 shipped in #3804; S3 is built (§8.5). Line
-`studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). The audit (§2) was read at `main`
+`studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). S5 is built (§8.7). The audit (§2) was read at `main`
 `0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4).
 
 **The owner's words (2026-11-29, command center):** "my expectation is they share a hosting spine. and that we have a
@@ -496,6 +496,65 @@ desk set it (2026-12-05).
    run on any tree (followups.d/3666-p3-mermaid-random-ids.md).
 6. **The ratchet** fell from 364 names to 340: `mastro.ts` 3, `mastro-agent.ts` 5, `mermaid-check.ts` 1,
    `mermaid-parse.ts` 7 and `export/deck-export.js` 8.
+
+### 8.7 S5: the design voice
+
+Read against `main` `14c8e492`, after #3562 (token system 1.0). What §5 still asked for, what #3562 made moot, and what
+was built:
+
+1. **Dropped, moot after #3562.** §5's `VOICE.color` as the source of Mermaid's palette, and `MERMAID_VAR_MAP` becoming
+   "voice role → Mermaid key". #3562 put Mermaid's colors on core tokens through its own 166-key map, so the map stays
+   Mermaid's and keeps naming tokens. What changed is WHO READS them: both readers are the host's now (point 3), so no
+   plugin reads a token itself. §5's `catLabel(n)` pair (`cat-on-fill` on `cat-{n}-fill`) named tokens #3562 renamed;
+   no adapter needs it, so it is not in the voice.
+2. **`lib/theme/voice.js`.** Color roles `text`, `heading`, `muted`, `label`, `error`, each an `{ink, ground}` pair, held
+   inside `contractPairs()` by `test/unit/theme/voice.test.js` (the error ink is `--warn` on `--bg`, as §5 drew it: the
+   ink every plugin error surface already uses). Faces `body` and `mono`, read by token. Not `label` yet: the sketch
+   finish re-points `--font-label` on `sketch-headings` slides too, and the CLI's offline reader re-points only for a
+   hand-body scope, so the two paths would disagree there; it joins with its first consumer and that re-point. Text
+   roles `label` (`--fs-meta`), `title` (`--fs-body-compact`), `key` and `value` (`--fs-body`), each within a pixel of
+   the literal it replaced; `textPx` derives the px from `lib/typography/scale.js` (the source of every `--fs-*`
+   value), not a second table. `resolveVoice(read)` reports `resolved`, `pending` or `missing` as §5 drew it.
+3. **The host builds it, and the reader moved.** A plugin may not import `lib/theme` (tools/structure.js keeps it in
+   its folder), so `lib/plugins/host-voice.js` builds the voice for each host and hands it over as `ctx.voice`: the
+   bake's (`bakeVoice`, over `readScopeToken`), the runtime pass's (`browserVoice`, over the live section), and a
+   hydrate's type half (`typeVoiceOf`, self-contained so the CLI export page can serialize it). Mermaid's browser
+   reader moved unchanged from the pass (`openSectionReader`) to `lib/theme/voice-reader.js`, with `srgbToRgba` and
+   `writtenSide`. §5 said the browser side would use `ctx.token`; that reader cannot resolve `light-dark()` to the
+   spelling Mermaid needs, so the probe reader moved instead.
+4. **Size: the slide's own `--fs-*`, from one table.** §5 named `ctx.textScale`, and the first build took the chart
+   family's factor, `chartTextGrowth(venue)`. The inversion review on #3829 measured where that left the slide: it
+   matched `--fs-meta` on a landscape laptop slide only (square 22.1 px against 36, story 30 against 36, portrait hall
+   61.5 against 47.6, `scale-2xl` 15 against 22.5), because it ignored each shape's handheld default, the venue lifts
+   and `scale-*`. The owner chose correctness over the narrower fix (2026-12-05: "a scalable and sustainable solution
+   that is correct when we release"). So the venue and shape rules moved into one table, `lib/typography/venue-type.js`
+   (`--fs-scale` and the meta, compact and chrome lifts per shape × venue, the `scale-*` rungs, the handheld
+   exemptions). `tools/build-venue-type.js` writes the CSS rules from it into a GENERATED region of base.modifiers.css
+   (`build:check` fails on a hand edit), `lib/core/resolve-venue.js` derives its step table from it, and `textPx` is
+   the product the token computes: coefficient × reference width × `--fs-scale` × the role's lift. Where the slide is
+   travels as `{ family, venue, scale }`: in the bake's scope (from `slideAt`, which applies the deck's `size:`,
+   `venue:` and front-matter `class:` and the `keeps-laptop` rule) and its key, and from the live section's
+   `data-family` and classes in the browser. `test/integration/voice/voice-type-parity.test.js` renders seven sizes ×
+   seven deck venues × six slide forms and holds the voice, the CLI's `slideAt` and the cascade's computed tokens equal.
+5. **`missing` replaced `#000000`.** The bake's `readPaletteToken` returns null on a miss; the voice warns
+   `voice/missing-token` once per token and hands the library '' (Mermaid then derives that key itself). The preview's
+   empty string stays `pending` and keeps its retry budget.
+6. **Adapters moved.** Mermaid: `fontSize` and the three pie sizes are text roles, `fontFamily` the voice's body face;
+   the pass's three other reads (the texture probe, the theme-landed wait, the font preload) go through `ctx.voice`.
+   function-plot: the `--fs-meta` probe is gone; its 45 is named (`PLOT_WIDTHS_PER_LABEL`) and multiplies the voice's
+   label px. The chart family's text-width table picks its row by the voice's body face (`bodyFamilyOf`, read from the
+   type-set table, and `rowOfFamily`), replacing a hand list of class names (`INTER_SETS`); a type set whose body face
+   has no measured row fails `text-measure-faces.test.js`.
+7. **The gate.** `adapterReadsVoice`, the plugin migration's eleventh arm, inside `checkPluginMigration` (no new CI
+   job). It counts five shapes in a library adapter's own JS (a plugin with `payload` or `vendor`: mermaid,
+   function-plot, math), excluding `vendor/`. One file is sanctioned at its exact count: `mermaid.draw-shim.mjs`, whose
+   reads are @font-face descriptors and a hidden tooltip's base style. Measured: 20 on `main`, 0 after.
+8. **The second parity test.** `test/integration/voice/voice-reader-parity.test.js` runs the CLI's reader (lifted from
+   lattice.js by source) and the browser's (in Chromium, on the preview's `composeCss` cascade) on every theme's chain,
+   on a light and a `_class: dark` slide, and compares the whole Mermaid theme and the voice's colors and faces: 33
+   themes, both modes, no difference. Breaking `writtenSide` turns it red.
+9. **Not done here.** KaTeX's surrounding text and error box, and the `assets.fonts` `role: "notation"` declaration
+   (§5 Fonts), belong to the inline slice (S6). anima `paint.ts` moves with anima (S7).
 
 ### 8.4 Cites re-checked on `683489f`
 
