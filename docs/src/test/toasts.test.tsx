@@ -38,9 +38,9 @@ it('the next test’s Undo is on top and clickable, whatever the last test left 
 		toast('A closing pill', { id: 'closing' });
 	});
 	await tick(50);
-	cleanup();
-
+	// The setup's afterEach runs before Testing Library's cleanup (Vitest runs afterEach hooks last-registered first).
 	resetToasts();
+	cleanup();
 
 	// The next test.
 	render(<Toaster />);

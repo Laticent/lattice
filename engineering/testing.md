@@ -666,9 +666,11 @@ toast. A notify slot left live hands the next raise its old id, and Sonner merge
 the replayed toast's old place in the stack.
 
 **Example.** `studio.controls`, "a settings change raises a one-click Undo toast", went red in merge-queue run
-47541814002 and pushed #3834 out of the queue. Its "Pagination off" Undo sat fourth in the stack, behind earlier tests'
-leftovers. Sonner gives a toast past its third `data-visible=false`, which sets `pointer-events: none`, so the click was
-refused. In a clean local run, 68 of 75 tests in that file ended with two toasts still active.
+47541814002 and pushed #3834 out of the queue: the Undo click was refused with `pointer-events: none`. Sonner sets that
+only on a toast at stack index 3 or more (`data-visible=false`). The log holds no stack, so the index is inferred. The
+three kernel slots alone reach index 2 at most. The fourth entry would be a pill that auto-closed in the 200 ms before
+its Toaster unmounted, still active in Sonner's store after its slot had moved on. In a clean local run, 68 of 75 tests
+in that file ended with two toasts still active.
 
 **Do instead.** Nothing per test. `docs/vitest.setup.ts` runs `resetToasts()` (`docs/src/test/toasts.ts`) after every
 test. It dismisses every active toast and frees the slots. Ids are never rewound, so no leftover answers to a new id.
