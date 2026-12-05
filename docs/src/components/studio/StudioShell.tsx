@@ -182,7 +182,7 @@ import { SPECTRA } from './spectrum-catalog';
 import { SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { parseSpectrum, renderedSpectrum, type SpectrumAxis, type SpectrumKey, spectrumDefault } from './spectrum-keys';
 import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
-import { askToKeepStorage, STORAGE_REFUSED_EVENT } from './storage-durability';
+import { STORAGE_REFUSED_EVENT } from './storage-events';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
@@ -4340,7 +4340,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// (shouldNudgeBackup) — ownership framing, a plain toast, never a modal. Tiers +
 	// copy: engineering/decisions/2026-07-02-workspace-backup.md.
 	React.useEffect(() => {
-		void askToKeepStorage({ warn: loadDeckList().some((d) => loadSource(d.id) != null) });
+		// Loaded here, not imported: it is off the startup bundle (docs/route-budget.json, studio eagerJsGz).
+		const warn = loadDeckList().some((d) => loadSource(d.id) != null);
+		void import('./storage-durability').then((m) => m.askToKeepStorage({ warn })).catch(() => {});
 		// (3) Library photos and videos move into the storage vault once, behind one automatic backup, or back out
 		// on the undo path (media-vault-move.ts `settleMediaStorage`). Off the boot path: it waits for an idle moment, and every photo still reads
 		// from where it is until its own move lands, so nothing on screen waits for it.

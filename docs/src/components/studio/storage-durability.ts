@@ -14,8 +14,9 @@
  * Once ever: the browser's answer rarely changes, and a warning on every photo would be noise.
  */
 
-/** Fired on `window`, cancelable, when the browser refuses to keep this site's storage and nobody has been told yet. */
-export const STORAGE_REFUSED_EVENT = 'lattice:storage-refused';
+import { STORAGE_REFUSED_EVENT } from './storage-events';
+
+export { STORAGE_REFUSED_EVENT };
 
 /** Set once the refusal has been reported, so it is reported once ever. */
 export const STORAGE_REFUSAL_WARNED_LS = 'lattice-studio-storage-refusal-warned';
