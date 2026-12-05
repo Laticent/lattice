@@ -131,13 +131,23 @@ async function captureLive(browser, base, palette, mode) {
 		mode,
 	);
 	await page.goto(`${base}/?slides=source`, { waitUntil: 'load', timeout: 120000 });
-	// The demos mount as they come near the viewport, so walk the page down once.
-	await page.evaluate(async () => {
-		for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
-			window.scrollTo(0, y);
-			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-		}
-	});
+	// The demos mount as they come near the viewport, and only once their island has hydrated: a scroll
+	// that runs ahead of the hydration passes them by (measured, under load). So wait for the islands,
+	// then bring each demo still loading into view until every slide host the bake keeps is there.
+	await page.waitForFunction(() => [...document.querySelectorAll('astro-island[component-url*="LiveDemos"]')].every((el) => !el.hasAttribute('ssr')), { timeout: 60000, polling: 100 });
+	const hostsBy = Date.now() + 60000;
+	for (;;) {
+		const missing = await page.evaluate(async (ids) => {
+			for (const el of document.querySelectorAll('[aria-busy="true"]')) {
+				el.scrollIntoView({ block: 'center' });
+				await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+			}
+			return ids.filter((id) => !document.querySelector(`[data-bake-id="${id}"]`));
+		}, BAKE_IDS);
+		if (!missing.length) break;
+		if (Date.now() > hostsBy) fail(`${palette} ${mode}: these slides never mounted on the page: ${missing.join(', ')}`);
+		await new Promise((r) => setTimeout(r, 250));
+	}
 	// Drawn: the runtime is in, every hydrated figure has settled, and the overflow watcher has booted
 	// (it stamps each slide with its marker level).
 	// On a timeout, say which slides never finished and where each one stopped.

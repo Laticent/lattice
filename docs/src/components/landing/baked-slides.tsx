@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { createFrameMotion, type FrameMotion } from '@/components/DeckPreview';
 import { type SlideFrameLift, slideFrameStyle } from '@/lib/slide-frame';
+import { timeoutSignal } from '@/lib/timeout-signal';
 import { sanitizeStyleText } from '../../../../lib/core/sanitize-style-text.mjs';
 import { slideEdgeK } from '../../../../lib/core/slide-frame.mjs';
 
@@ -67,7 +68,7 @@ const FETCH_TIMEOUT_MS = 10_000;
 // One fetch per visit, however many frames ask.
 let bakeLoad: Promise<HomeBake> | null = null;
 function loadBake(base: string): Promise<HomeBake> {
-	bakeLoad ??= fetch(`${base}bake.json`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+	bakeLoad ??= fetch(`${base}bake.json`, { signal: timeoutSignal(FETCH_TIMEOUT_MS) })
 		.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
 		.then((b: HomeBake) => {
 			if (b?.v !== 2 || typeof b.slides !== 'object' || typeof b.css !== 'string') throw new Error('bake shape');
@@ -82,7 +83,7 @@ function loadPalette(base: string, bake: HomeBake, name: string): Promise<string
 	const file = bake.palettes.includes(name) ? name : 'cuoio';
 	let p = paletteLoads.get(file);
 	if (!p) {
-		p = fetch(`${base}palettes/${file}.css`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))));
+		p = fetch(`${base}palettes/${file}.css`, { signal: timeoutSignal(FETCH_TIMEOUT_MS) }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))));
 		paletteLoads.set(file, p);
 		p.catch(() => paletteLoads.delete(file));
 	}
