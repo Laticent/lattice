@@ -24,7 +24,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { defaultFenceTag, insertFence, isInCode, type SlideFences, slideTakesCode } from '@/lib/compose/code-commands';
 import { deckFenceTags, LATTICE_FENCES } from '@/lib/compose/fence-catalog';
 import { insertImageBlocker } from '@/lib/compose/image-objects';
-import { type InlineKernels, type InsertKind, insertBlocker, insertObject, installedPluginKinds, isInsertKind, pluginInsertPlan, pluginStarter } from '@/lib/compose/inline-objects';
+import { aOrAn, type InlineKernels, type InsertKind, insertBlocker, insertObject, installedPluginKinds, isInsertKind, pluginInsertPlan, pluginStarter } from '@/lib/compose/inline-objects';
 import { linkBlocker } from '@/lib/compose/link-commands';
 import { slideTakesTable } from '@/lib/compose/registers';
 import { insertStarterTable } from '@/lib/compose/table-commands';
@@ -180,7 +180,7 @@ export function InsertControls({
 			...installedPluginKinds().map((entry): Entry => {
 				const title = entry.title ?? entry.name;
 				const plan = pluginInsertPlan(entry);
-				const blocker = () => insertBlocker(view.state, kernels, literal, plan.noun) ?? (kernels && !pluginStarter(entry, kernels) ? `Compose cannot start a ${plan.noun} from its fields. Type it in Source.` : null);
+				const blocker = () => insertBlocker(view.state, kernels, literal, plan.noun) ?? (kernels && !pluginStarter(entry, kernels) ? `Compose cannot start ${aOrAn(plan.noun)} from its fields. Type it in Source.` : null);
 				return {
 					id: `plugin:${entry.plugin}:${entry.name}`,
 					group: 'Inline',

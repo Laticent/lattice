@@ -12,6 +12,7 @@ import { recordOnFilo } from './filo-harness.test-util';
 import { closeFiloGroup } from './filo-history';
 import { serializeInlineObject } from './inline-object';
 import {
+	aOrAn,
 	closeObjectEditor,
 	editObject,
 	editObjectAsText,
@@ -880,6 +881,9 @@ describe('sparks are objects too (phase 2)', () => {
 		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, start, code + 2)));
 		expect(insertObject(() => kernels, { kind: 'spark' })(view.state, view.dispatch)).toBe(false);
 		expect(insertBlocker(view.state, kernels, false, 'spark')).toMatch(/code span/);
+		// The article follows the noun's sound: "an avatar", never "a avatar".
+		expect(insertBlocker(view.state, kernels, false, 'avatar')).toMatch(/to insert an avatar\.$/);
+		expect(insertBlocker(view.state, kernels, false, 'icon')).toMatch(/to insert an icon\.$/);
 		// Wholly inside it.
 		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, code, code + 2)));
 		expect(insertObject(() => kernels, { kind: 'spark' })(view.state, view.dispatch)).toBe(false);
@@ -1107,6 +1111,10 @@ describe('avatars and icons are objects too', () => {
 			view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, from + 5)));
 			expect(insertObject(() => kernels, { kind: 'icon' })(view.state, view.dispatch)).toBe(true);
 			expect(docToDeck(view.state.doc)).toContain('Plain `^{star}` line.');
+		});
+
+		it('put the right article before each noun', () => {
+			expect(['pill', 'spark', 'avatar', 'icon', 'check', 'Emoji'].map(aOrAn)).toEqual(['a pill', 'a spark', 'an avatar', 'an icon', 'a check', 'an Emoji']);
 		});
 
 		it('say which noun they declined for', () => {

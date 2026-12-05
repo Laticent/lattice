@@ -111,6 +111,7 @@ const DETECT_FILE = path.join(PLUGINS_DIR, 'detect.generated.mjs');
 const PROVIDERS_FILE = path.join(PLUGINS_DIR, 'providers.generated.mjs');
 const LINT_FILE = path.join(PLUGINS_DIR, 'lint.generated.js');
 const STUDIO_FILE = path.join(PLUGINS_DIR, 'studio.generated.mjs');
+const ASSETS_FILE = path.join(PLUGINS_DIR, 'assets.generated.mjs');
 
 /** Every `lib/plugins/<folder>/` holding a `*.manifest.json`, `_`-prefixed folders skipped. */
 function listPlugins() {
@@ -459,6 +460,30 @@ function checkProviderTemplates(ordered) {
   return problems;
 }
 
+/**
+ * Each plugin's document assets (`assets`, spec/LPM.md §12 0.15-draft), as STUDIO_ASSETS: its stylesheets and font directory
+ * as paths beside the runtime (the vendor path less `vendor/`), when it needs them, and the output classes that say so. Its
+ * own module, apart from studio.generated.mjs, because the preview builders import it eagerly (the drawn-library precedent).
+ * Read through lib/plugins/plugin-assets.mjs.
+ */
+function renderAssets(ordered) {
+  const assets = [];
+  for (const p of ordered) {
+    const m = p.manifest;
+    if (!m.assets) continue;
+    const staged = (key) => m.vendor[key].file.replace(/^vendor\//, '');
+    assets.push({ plugin: m.name, styles: (m.assets.styles || []).map(staged), fonts: m.assets.fonts ? staged(m.assets.fonts) : null, when: m.assets.when, marks: m.assets.marks || [] });
+  }
+  const freeze = (v) => (Array.isArray(v)
+    ? `/* @__PURE__ */ Object.freeze([${v.map(freeze).join(', ')}])`
+    : v && typeof v === 'object'
+      ? `/* @__PURE__ */ Object.freeze({ ${Object.entries(v).map(([k, x]) => `${k}: ${freeze(x)}`).join(', ')} })`
+      : JSON.stringify(v));
+  return `${HEADER('Each plugin\'s document assets beside the runtime. Plain data; read through lib/plugins/plugin-assets.mjs.')}
+export const STUDIO_ASSETS = ${freeze(assets)};
+`;
+}
+
 /** The Studio fields' cross-checks the schema cannot make: a layout names a component, an inline `insert` has a `label`. */
 function checkStudioFields(ordered) {
   const problems = [];
@@ -476,6 +501,18 @@ function checkStudioFields(ordered) {
     }
     for (const [kind, d] of Object.entries(p.manifest.contributes.inline || {})) {
       if (d.insert && !d.label) problems.push(`plugin "${p.manifest.name}" inline kind "${kind}": \`insert\` needs a \`label\``);
+    }
+    const a = p.manifest.assets;
+    if (a) {
+      const vendor = p.manifest.vendor || {};
+      for (const key of [...(a.styles || []), ...(a.fonts ? [a.fonts] : [])]) {
+        if (!Object.hasOwn(vendor, key)) problems.push(`plugin "${p.manifest.name}": assets names vendor key "${key}", which its vendor block does not hold`);
+      }
+      for (const key of a.styles || []) {
+        if (Object.hasOwn(vendor, key) && (vendor[key].file.endsWith('/') || !vendor[key].file.endsWith('.css'))) problems.push(`plugin "${p.manifest.name}": assets.styles "${key}" must be one .css file`);
+      }
+      if (a.fonts && Object.hasOwn(vendor, a.fonts) && !vendor[a.fonts].file.endsWith('/')) problems.push(`plugin "${p.manifest.name}": assets.fonts "${a.fonts}" must be a directory`);
+      if (!(a.marks || []).length) problems.push(`plugin "${p.manifest.name}": assets needs \`marks\`, the output classes that say a document holds the plugin`);
     }
   }
   return problems;
@@ -1165,6 +1202,8 @@ export const META_HOST_REGISTERS = ${freeze(recordRegisters().map(({ key, values
  *                  (from `editor`) and `insert`. Every row carries every key, null where the manifest is silent, so a
  *                  TypeScript reader sees one row shape rather than a union that hides the optional keys.
  *   STUDIO_INLINE_INSERTS  every inline kind a plugin offers in the Insert menu: its kind, plugin, label, order, hint, icon.
+ * Every plugin's document `assets` (0.15-draft) go to their own module, assets.generated.mjs (renderAssets): the preview's
+ * eager JavaScript reads them, and sharing this module would carry every fence's words into it (measured: +802 B gz).
  */
 function renderStudio(ordered) {
   const fences = [];
@@ -1189,6 +1228,7 @@ function renderStudio(ordered) {
 export const STUDIO_FENCES = ${freeze(fences)};
 
 export const STUDIO_INLINE_INSERTS = ${freeze(inline)};
+
 `;
 }
 
@@ -1243,6 +1283,7 @@ async function build(opts = {}) {
       [PROVIDERS_FILE, renderProviders(ordered)],
       [LINT_FILE, renderLint(ordered)],
       [STUDIO_FILE, renderStudio(ordered)],
+      [ASSETS_FILE, renderAssets(ordered)],
     ],
   };
 }
@@ -1263,7 +1304,7 @@ async function main() {
     return;
   }
   for (const [file, text] of result.files) fs.writeFileSync(file, text);
-  if (!silent) process.stdout.write(`plugin registry: ${result.count} plugin(s) → lib/plugins/{grammar,registry,blocks,hydrate,passes,styles,bake,source,drawn,drawn-library,draw-frame-libraries,draw-host-adapters,draw-shims,draw-kinds,draw-warm,extension-points,inline,services,dispatch,registers,data,data-probe,meta,detect,providers,lint,studio}.generated.*\n`);
+  if (!silent) process.stdout.write(`plugin registry: ${result.count} plugin(s) → lib/plugins/{grammar,registry,blocks,hydrate,passes,styles,bake,source,drawn,drawn-library,draw-frame-libraries,draw-host-adapters,draw-shims,draw-kinds,draw-warm,extension-points,inline,services,dispatch,registers,data,data-probe,meta,detect,providers,lint,studio,assets}.generated.*\n`);
 }
 
 if (require.main === module) {

@@ -76,3 +76,39 @@ export function chunkLoadMessage(online: boolean = typeof navigator === 'undefin
 export function messageForFailure(err: unknown, fallback: string): string {
 	return isChunkLoadError(err) ? chunkLoadMessage() : fallback;
 }
+
+/**
+ * A tab that outlived a deploy: swap onto the live page, once, when it no longer names what this
+ * page loaded (the island bundle, and the `markers` passed: the engine directory). Resolves true
+ * when the page is about to go; false when this tab is current (so the failure is the network's),
+ * when it swapped in the last minute, or on a page without the hook. The hook is the inline
+ * `StaleDeployRecovery` script (stale-deploy-recovery.js), which has to run before any bundle.
+ *
+ * Call it only where a reload loses nothing: the Studio's deck preview, outside a live session, a
+ * lesson, a tour or a practice deck. `beforeSwap` makes the work durable first (the Studio flushes
+ * the deck and waits for its vault); it gets `BEFORE_SWAP_MS`, and if it rejects or runs out,
+ * nothing swaps and the card stays.
+ */
+export const BEFORE_SWAP_MS = 5000;
+export function recoverStaleDeploy(markers: readonly string[] = [], beforeSwap?: () => Promise<void>): Promise<boolean> {
+	if (typeof window === 'undefined') return Promise.resolve(false);
+	const hook = (window as { __latticeStaleDeploy?: (m: string[], before?: () => Promise<void>) => Promise<boolean> }).__latticeStaleDeploy;
+	if (typeof hook !== 'function') return Promise.resolve(false);
+	const bounded = beforeSwap
+		? () =>
+				new Promise<void>((resolve, reject) => {
+					const timer = setTimeout(() => reject(new Error('the deck did not finish saving')), BEFORE_SWAP_MS);
+					beforeSwap().then(
+						() => {
+							clearTimeout(timer);
+							resolve();
+						},
+						(e) => {
+							clearTimeout(timer);
+							reject(e);
+						},
+					);
+				})
+		: undefined;
+	return hook([...markers], bounded).catch(() => false);
+}

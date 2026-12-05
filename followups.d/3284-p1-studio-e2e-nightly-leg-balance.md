@@ -23,4 +23,7 @@ done when — three consecutive scheduled nightlies have every leg ≤ 40 min an
 evidence  — run 44906536247's per-leg times above. Run 45838666591 (2026-11-26, main @ ba52906) is worse: 34.5,
             33.1, 31.9, 34.5, 44.7, 31.0, 45.2 and 28.2 min. Leg 7 hit the 45-minute cap and was killed; leg 5
             finished 18 s under it. The run's other reds were specs left stale by #3497 and #3506, a separate cause.
+            2026-12-04: the legs are balanced (60 to 75 worker-minutes each on runs 47034041742 and 47274639830), but
+            the suite outgrew eight legs and runner speed varies 0.73x to 1.46x. The owner picked twelve legs
+            (ci/studio-e2e-twelve-legs); the target above now applies to the twelve.
 verify    — the per-leg durations of the next three scheduled `Studio E2E nightly` runs.

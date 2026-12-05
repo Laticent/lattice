@@ -46,7 +46,8 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 //     not cover the sheet's Download button; at the top they covered the Studio's top bar and toolbar instead (16
 //     controls at 390px, among them Markdown source, Chat, Present and Share), and seven nightly e2e specs lost their
 //     clicks to a toast (run 46014549714). The owner chose the bottom again. A message whose surface needs the top
-//     asks for it per message (`notify(…, { position })`): the Share sheet raises its failures there.
+//     asks for it per message (`notify(…, { position })`): the Share sheet raises its failures there. The Studio's
+//     toaster rises over its slide strip while the strip is on screen (studio/toast-lift.ts, #3782 A5).
 function useMode(): "light" | "dark" {
   const [mode, setMode] = React.useState<"light" | "dark">("light")
   React.useEffect(() => {

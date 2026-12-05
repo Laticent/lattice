@@ -164,9 +164,8 @@ const engineUrl = url(engineAsset());
 // no state chart on screen does not fetch it. The islands below hand it to the
 // renderer, which emits the tag only for a slide that carries a drawn machine.
 const dagreUrl = url(pg + 'lattice-dagre.js');
-const katexUrl = url(pg + 'katex/katex.min.css');
 
-const fieldCardsData = { cards: cardData, themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl };
+const fieldCardsData = { cards: cardData, themeBase, runtimeUrl, engineUrl, dagreUrl };
 const restyleData = {
 	sample: BRAND_SLIDE,
 	drawn: needsDrawn(BRAND_SLIDE),
@@ -175,7 +174,6 @@ const restyleData = {
 	runtimeUrl,
 	engineUrl,
 	dagreUrl,
-	katexUrl,
 };
 
 // The Studio section's live proof. Every displayed string is DERIVED from the
@@ -199,7 +197,6 @@ const studioData = {
 	runtimeUrl,
 	engineUrl,
 	dagreUrl,
-	katexUrl,
 };
 
 // "What does this slide need to do?" — six live slides, one per job, picked one at a time.
@@ -209,7 +206,6 @@ const slideJobsData = {
 	runtimeUrl,
 	engineUrl,
 	dagreUrl,
-	katexUrl,
 };
 
 // The quality section: three layers, every name and count read from the engine
@@ -223,7 +219,6 @@ const venueData = {
 	runtimeUrl,
 	engineUrl,
 	dagreUrl,
-	katexUrl,
 };
 
 // The Output Exception's version, from the license file itself ("LATTICE OUTPUT EXCEPTION,
@@ -233,7 +228,7 @@ const outputExceptionVersion = exceptionHead.match(/version\s+([\d.]+)/i)?.[1] ?
 if (!outputExceptionVersion) throw new Error(`index.astro: no version in LICENSE-EXCEPTIONS' first line: ${exceptionHead}`);
 
 // The three next-step cards live in sections.tsx with the rest of the landing copy.
-const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl };
+const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl };
 const nextSteps = nextStepsFor(url);
 ---
 

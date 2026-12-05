@@ -47,6 +47,21 @@ describe('the Studio table', () => {
     ]);
   });
 
+  test('refuses `assets` that name no vendor key, a styles key that is not one .css, a fonts key that is not a directory, or no marks', () => {
+    const vendor = { css: { file: 'vendor/x/x.min.css' }, fonts: { file: 'vendor/x/fonts/' }, js: { file: 'vendor/x/x.js' } };
+    const at = (assets) => checkStudioFields([{ manifest: { name: 'p', contributes: {}, vendor, assets } }]);
+    assert.deepEqual(at({ styles: ['css'], fonts: 'fonts', when: 'used', marks: ['x'] }), []);
+    assert.deepEqual(at({ styles: ['nope'], when: 'used', marks: ['x'] }), ['plugin "p": assets names vendor key "nope", which its vendor block does not hold']);
+    assert.deepEqual(at({ styles: ['js'], when: 'used', marks: ['x'] }), ['plugin "p": assets.styles "js" must be one .css file']);
+    assert.deepEqual(at({ fonts: 'css', when: 'used', marks: ['x'] }), ['plugin "p": assets.fonts "css" must be a directory']);
+    assert.deepEqual(at({ styles: ['css'], when: 'used' }), ['plugin "p": assets needs `marks`, the output classes that say a document holds the plugin']);
+  });
+
+  test('projects each asset at its vendor path less `vendor/`, the address the site serves', async () => {
+    const { STUDIO_ASSETS } = await import('../../../lib/plugins/assets.generated.mjs');
+    assert.deepEqual(STUDIO_ASSETS.map((a) => ({ ...a, styles: [...a.styles], marks: [...a.marks] })), [{ plugin: 'math', styles: ['katex/katex.min.css'], fonts: 'katex/fonts/', when: 'used', marks: ['katex'] }]);
+  });
+
   test('the shipped plugins pass those checks', async () => {
     const fs = require('node:fs');
     const path = require('node:path');

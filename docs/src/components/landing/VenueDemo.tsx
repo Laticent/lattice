@@ -32,7 +32,6 @@ export type VenueDemoData = {
 	runtimeUrl: string;
 	engineUrl: string;
 	dagreUrl: string;
-	katexUrl: string;
 };
 
 
@@ -46,9 +45,8 @@ export default function VenueDemo({ data }: { data: VenueDemoData }) {
 			runtimeUrl: data.runtimeUrl,
 			engineUrl: data.engineUrl,
 			dagreUrl: data.dagreUrl,
-			katexUrl: data.katexUrl,
 		}),
-		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl, data.katexUrl],
+		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
 	);
 	// Every frame here expands its slide: the one-slide version, and each slide of the fix.
 	React.useEffect(() => {

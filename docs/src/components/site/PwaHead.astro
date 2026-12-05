@@ -9,6 +9,8 @@
 //
 //   • site.webmanifest → installability (app icon, standalone window).
 //   • apple-touch-icon → iOS ignores manifest icons; it wants this link.
+//   • icon (PNG)       → for a browser that cannot read a page's SVG icon;
+//                        /favicon.ico (tools/make-pwa-icons.js) backs both.
 //   • sw.js            → offline runtime cache (see that file's header for
 //                        the strategy; engineering/decisions/2026-07-02-docs-pwa.md
 //                        for why it's hand-rolled).
@@ -25,6 +27,7 @@ const prod = import.meta.env.PROD;
 
 <link rel="manifest" href="/site.webmanifest" />
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
 
 {
 	prod ? (

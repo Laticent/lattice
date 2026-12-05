@@ -18,6 +18,7 @@ import { ArrowLeft, FileText } from 'lucide-react';
 import * as React from 'react';
 import { QuickScroll } from '@/components/ui/quick-scroll';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
+import { pluginStyleUrls } from '../../../../lib/plugins/plugin-assets.mjs';
 import { type ArticleToc, projectDeckArticle } from './article-projection';
 import type { ExtraTheme } from './share-export';
 
@@ -227,12 +228,14 @@ export function ReadArticle({ options, source, palette, mode, extraTheme, extraC
 			{/* A TEXT CHILD for the same structural reason as the sheet above; the content is also
 			    `sanitizeStyleText`-guarded (HARD RULE #22), because it carries theme and author CSS. */}
 			{deckCss ? <style>{deckCss}</style> : null}
-			{/* KaTeX's stylesheet, only for an article that carries math. Without it `.katex-mathml` is
+			{/* A plugin's document stylesheet (KaTeX's), only for an article that holds its output. Without it `.katex-mathml` is
 			    not clipped, so every equation and every legend symbol printed twice — once as MathML
 			    text and once as KaTeX's HTML. The player inlines this sheet and the `--read` shell
-			    links it; this pane was the one host that never loaded it. `katexUrl` is the
-			    site-vendored copy the Stage path already uses, never a CDN. */}
-			{options.katexUrl && html.includes('class="katex') ? <link rel="stylesheet" href={options.katexUrl} /> : null}
+			    links it; this pane was the one host that never loaded it. Read from beside the runtime
+			    (lib/plugins/plugin-assets.mjs), the site-vendored copy the Stage path uses, never a CDN. */}
+			{pluginStyleUrls(options.runtimeUrl, html).map((href) => (
+				<link key={href} rel="stylesheet" href={href} />
+			))}
 			<div className="flex flex-none items-center gap-2 border-b px-4 py-2">
 				<button
 					type="button"

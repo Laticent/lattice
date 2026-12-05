@@ -13,7 +13,7 @@ vi.mock('@/components/DeckPreview', () => ({
 	),
 }));
 
-const DATA = { themeBase: '/themes/', runtimeUrl: '/runtime.js', engineUrl: '/engine.js', dagreUrl: '/dagre.js', katexUrl: '/katex.css' };
+const DATA = { themeBase: '/themes/', runtimeUrl: '/runtime.js', engineUrl: '/engine.js', dagreUrl: '/dagre.js' };
 
 function page() {
 	return render(
