@@ -26,6 +26,7 @@ import { importPhotoBatch } from './media-import-batch';
 import { LIBRARY_SCOPE } from './media-store';
 import { assetChoices, ensureAssetAlts, ensureAssetUrls, onAssetUrlsChanged, refreshAssetUrls } from './media-urls';
 import { PhotoFormatDialog } from './PhotoFormatDialog';
+import { askToKeepStorage } from './storage-durability';
 
 export interface PickedPhoto {
 	name: string;
@@ -58,7 +59,7 @@ export function PhotoPicker({ open, onOpenChange, onPick, onOpenLibrary }: { ope
 			if (renamed.length) notify(`${renamed.slice(0, 2).join('; ')}.`);
 			if (failed.length) notify(failed.slice(0, 2).join(' ') + (failed.length > 2 ? ` (+${failed.length - 2} more)` : ''));
 			if (!saved.length) return;
-			void navigator.storage?.persist?.().catch(() => {});
+			void askToKeepStorage();
 			await refreshAssetUrls();
 			const described = await ensureAssetAlts();
 			onPick({ name: saved[0], caption: described[saved[0]] ?? null });

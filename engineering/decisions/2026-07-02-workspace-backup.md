@@ -85,6 +85,13 @@ The Studio also calls `navigator.storage.persist()` best-effort on boot (the
 Drawing Board already did), which upgrades eviction from "possible" to
 "needs storage pressure" on Chromium.
 
+*Update 2026-12-05 (#3782 B1):* every ask now goes through
+`docs/src/components/studio/storage-durability.ts`, which reads the browser's
+answer. The first refusal shows "This browser may clear your decks and photos…"
+with a **Back up** button that opens Workspace, once ever. The boot ask reports
+a refusal only when the person has an edited deck; adding a photo or a video
+always does.
+
 ## Consequences
 
 - A cleared browser is no longer a lost workspace — restore on any machine.

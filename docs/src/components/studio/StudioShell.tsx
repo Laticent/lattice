@@ -182,6 +182,7 @@ import { SPECTRA } from './spectrum-catalog';
 import { SPECTRUM_EDGES } from './spectrum-edge-catalog';
 import { parseSpectrum, renderedSpectrum, type SpectrumAxis, type SpectrumKey, spectrumDefault } from './spectrum-keys';
 import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
+import { askToKeepStorage, STORAGE_REFUSED_EVENT } from './storage-durability';
 import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
@@ -4323,17 +4324,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		});
 	}, []);
 	// Storage durability — three quiet moves on boot. (1) Ask the browser to mark
-	// this origin's storage persistent (best-effort; silently denied where
-	// unsupported). (2) The EARNED backup nudge: only when real unbacked-up work
-	// exists, at most once per 14 days (shouldNudgeBackup) — ownership framing,
-	// a plain toast, never a modal. Tiers + copy:
-	// engineering/decisions/2026-07-02-workspace-backup.md.
+	// this origin's storage persistent, and read its answer (storage-durability.ts):
+	// a refusal offers a backup once ever, but only to someone with decks of their
+	// own here; a first visit has nothing to lose yet. (2) The EARNED backup nudge:
+	// only when real unbacked-up work exists, at most once per 14 days
+	// (shouldNudgeBackup) — ownership framing, a plain toast, never a modal. Tiers +
+	// copy: engineering/decisions/2026-07-02-workspace-backup.md.
 	React.useEffect(() => {
-		try {
-			navigator.storage?.persist?.().catch(() => {});
-		} catch {
-			/* no Storage API here */
-		}
+		void askToKeepStorage({ warn: loadDeckList().some((d) => loadSource(d.id) != null) });
 		// (3) Library photos and videos move into the storage vault once, behind one automatic backup, or back out
 		// on the undo path (media-vault-move.ts `settleMediaStorage`). Off the boot path: it waits for an idle moment, and every photo still reads
 		// from where it is until its own move lands, so nothing on screen waits for it.
@@ -4349,6 +4347,17 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const edited = loadDeckList().filter((d) => loadSource(d.id) != null).length;
 			notify(`${edited} decks live only in this browser — a backup takes 10 s: Workspace → General.${isEvictionProneBrowser() ? ' (Safari clears unused site data after a week.)' : ''}`);
 		}
+	}, []);
+	// The browser refused to keep this site's storage (storage-durability.ts fires this once ever): say what
+	// that means, in words a person can act on, with the backup one tap away in Workspace → General.
+	React.useEffect(() => {
+		const onRefused = () =>
+			notifyAction('This browser may clear your decks and photos when it runs low on space. Keep a backup to be safe.', {
+				label: 'Back up',
+				onClick: () => setWorkspaceOpen(true),
+			});
+		window.addEventListener(STORAGE_REFUSED_EVENT, onRefused);
+		return () => window.removeEventListener(STORAGE_REFUSED_EVENT, onRefused);
 	}, []);
 	// NOTE: the standalone "Rewrite lead" AI action (runArchitectAction) was removed with
 	// the Coach reframe — the deterministic chips + per-finding AI fix + the chat now cover
