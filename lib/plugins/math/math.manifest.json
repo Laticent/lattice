@@ -30,6 +30,7 @@
     "globalStyles": true
   },
   "tokens": ["--font-mono", "--radius-sm", "--warn"],
+  "assets": { "styles": ["katex-css"], "fonts": "katex-fonts", "when": "used", "marks": ["katex"] },
   "vendor": {
     "katex": { "from": "npm:katex/dist/katex.min.js", "file": "vendor/katex/katex.min.js", "version": "0.18.2", "sha256": "90354db602936d813daadda391a4376d071f5d1241d8cfddf091df4c2e38730d" },
     "katex-css": { "from": "npm:katex/dist/katex.min.css", "file": "vendor/katex/katex.min.css", "version": "0.18.2", "sha256": "7dc91b92608db5f3523cfda520df36307b2b389e1725d71ace6e4ef8dee066c7" },

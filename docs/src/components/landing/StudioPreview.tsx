@@ -34,7 +34,6 @@ export type StudioPreviewData = {
 	runtimeUrl: string;
 	engineUrl: string;
 	dagreUrl: string;
-	katexUrl: string;
 };
 
 export default function StudioPreview({ data }: { data: StudioPreviewData }) {
@@ -43,7 +42,6 @@ export default function StudioPreview({ data }: { data: StudioPreviewData }) {
 		runtimeUrl: data.runtimeUrl,
 		engineUrl: data.engineUrl,
 		dagreUrl: data.dagreUrl,
-		katexUrl: data.katexUrl,
 	};
 
 	// The frame expands the slide (LiveFrame `data-expand="studio"`).

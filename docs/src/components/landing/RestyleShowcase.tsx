@@ -28,7 +28,6 @@ export type RestyleData = {
 	runtimeUrl: string;
 	engineUrl: string;
 	dagreUrl: string;
-	katexUrl: string;
 };
 
 export default function RestyleShowcase({ data }: { data: RestyleData }) {
@@ -41,7 +40,6 @@ export default function RestyleShowcase({ data }: { data: RestyleData }) {
 			runtimeUrl: data.runtimeUrl,
 			engineUrl: data.engineUrl,
 			dagreUrl: data.dagreUrl,
-			katexUrl: data.katexUrl,
 		}),
 	);
 

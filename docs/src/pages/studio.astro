@@ -76,9 +76,8 @@ const options = {
 	// the runtime, and the runtime's plugin host loads it from there — our own origin,
 	// never a CDN (offline / strict-CSP safe).
 	dagreUrl: url(pg + 'lattice-dagre.js'),
-	// Locally-vendored KaTeX (staged under katex/) for the presenter/stage math path —
-	// render math from our own origin, never jsdelivr.
-	katexUrl: url(pg + 'katex/katex.min.css'),
+	// No KaTeX URL either: the math plugin's stylesheet (its `assets`) sits beside the
+	// runtime, and every surface reads it from there (lib/plugins/plugin-assets.mjs).
 };
 
 // The component catalog, read from the committed machine manifest at build time

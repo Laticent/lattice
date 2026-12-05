@@ -59,6 +59,7 @@ import { sanitizeStyleText } from '../../../lib/core/sanitize-style-text.mjs';
 import { slideFrameFilter } from '../../../lib/core/slide-frame.mjs';
 import { drawnLibraryPreload } from '../../../lib/plugins/drawn-library.mjs';
 import { markupHasDrawnFence } from '../../../lib/plugins/drawn-probe.mjs';
+import { pluginStyleLinks, pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
 import { sanitizeSlideHtml } from '../lib/sanitize-slide-html.js';
 import { texturePatternDefs } from './a11y-textures.generated.js';
 import { slideBox } from './frame-css.js';
@@ -72,17 +73,17 @@ export { previewCspMeta, splitSections };
 // NO KATEX_URL / MERMAID_URL CONSTANTS HERE — deliberately, and do not add them back.
 //
 // These used to hold jsdelivr URLs, as a "back-compat" default behind every caller's
-// optional `katexUrl` / Mermaid URL. That default was the whole problem: a host that
+// optional KaTeX / Mermaid URL. That default was the whole problem: a host that
 // forgot to pass a URL silently executed third-party JavaScript. It was `mermaid@11` —
 // a FLOATING major, so jsdelivr served whatever 11.x was current — with no `integrity`
 // attribute, inside the preview frame, on the surface that holds the user's OpenRouter
 // key (HARD RULE #22's threat model exactly). The landing page was live on that path:
 // index.astro gates its `diagram` field card on ```mermaid (via CARD_COMPONENTS) and passed no URL.
 //
-// Every host now passes the locally-vendored copy staged by sync-playground-assets
-// (`<assetBase>katex/katex.min.css`). The injection sites treat a falsy URL as "omit the
-// tag", so a forgetful caller renders unstyled math instead of reaching a CDN — a visible
-// local failure rather than an invisible remote dependency. Mermaid is no longer threaded at
+// A plugin's document stylesheet (KaTeX's, the math plugin's `assets`) is no longer threaded
+// either: it is read from beside `runtimeUrl` (lib/plugins/plugin-assets.mjs), where
+// sync-playground-assets stages it, so a host with no runtime URL renders unstyled math
+// instead of reaching a CDN — a visible local failure rather than an invisible remote dependency. Mermaid is no longer threaded at
 // all: it is the Mermaid plugin's declared payload, which the runtime's plugin host loads
 // from beside `lattice-runtime.js` (lib/plugins/host-browser.mjs `ensureLibrary`) — a local
 // file, by construction.
@@ -230,9 +231,11 @@ export function buildSrcdoc({
 	mode,
 	geom,
 	runtimeUrl,
-	// No default: a missing URL means "do not inject that tag" (the sites below are
-	// already `url ? tag : ''`), never "fetch it from a CDN". See the note at the top.
-	katexUrl = '',
+	// Link the plugins' document stylesheets (KaTeX's) the markup needs, read from beside `runtimeUrl`
+	// (lib/plugins/plugin-assets.mjs). OPT-IN, for the live previews only: they are the callers that linked
+	// KaTeX's sheet before #3666 S3. The export capture, Print and the player's measuring frame never did, and
+	// take their math faces from the theme (theme-fetch's `ensureKatexFaces`), so their bytes stay as they were.
+	pluginStyles = false,
 	// The dagre layout engine (`dist/lattice-dagre-min.js`). Same contract as the one
 	// above: no default, and no URL means "omit the tag". It used to be inlined into
 	// lattice-runtime.js, which put 25.9 KiB gzipped on every reader of every deck for
@@ -323,8 +326,9 @@ export function buildSrcdoc({
 	// security policy below are read out of `html` — so a KaTeX slide, a Mermaid fence or a
 	// refused web image sitting in a placeholder would be missed, and mounting it later would
 	// find no stylesheet, no renderer, or a policy that kept a wildcard it should have
-	// withheld. `{ katex, drawn, dagre, blocked }`, from the full render; null → read `html`.
-	deck = /** @type {{katex:boolean,drawn:boolean,dagre:boolean,blocked:Array<{origin:string}>}|null} */ (null),
+	// withheld. `{ assets, drawn, dagre, blocked }`, from the full render (`assets`: the plugins whose document stylesheets
+	// it needs, `pluginAssetsUsed`); null → read `html`.
+	deck = /** @type {{assets:string[],drawn:boolean,dagre:boolean,blocked:Array<{origin:string}>}|null} */ (null),
 }) {
 	// Strip script-bearing content before it reaches this same-origin srcdoc
 	// frame (#616 T-CONTENT). Covers buildSrcdoc's external caller too
@@ -354,7 +358,9 @@ export function buildSrcdoc({
 	// the plugin's library itself, beside `runtimeUrl`, when a fence is present — including
 	// one a later section patch brings in. What this document still owes is the promise
 	// below (`previewDiagramsAttr`), and the fence probe comes from the plugin registry.
-	const needsKatex = deck ? deck.katex : html.indexOf('katex') !== -1;
+	// A plugin's document stylesheets (its manifest's `assets`, beside the runtime: lib/plugins/plugin-assets.mjs) — only the
+	// plugins whose output the deck holds, so a plain deck pulls none.
+	const assetUrls = pluginStyles ? pluginStyleUrls(runtimeUrl, deck ? deck.assets : html) : [];
 	const needsDrawn = deck ? deck.drawn : markupHasDrawnFence(html);
 	// The graph charts' model attributes, not their classes: only a state chart's DEFAULT
 	// variant emits `data-sc-model`, and it is the only variant the browser pass draws (the
@@ -366,12 +372,9 @@ export function buildSrcdoc({
 		'<!doctype html><html lang="' + (String(lang || 'en').replace(/[^A-Za-z0-9-]/g, '') || 'en') + '"' + (previewFonts ? ' data-lattice-preview=""' : '') + previewDiagramsAttr(diagrams && needsDrawn && !!runtimeUrl) + '><head><meta charset="utf-8">' +
 		// FIRST in <head>, before any content or subresource link — a CSP meta governs only
 		// what the parser has not already reached (#1753).
-		(csp ? previewCspMeta({ katexUrl, webOrigins, blocked: [...(deck ? deck.blocked : web.blocked), ...remoteRef.webRefsInCss(css)] }) : '') +
-		// BOTH conditions, and the URL half is the one that was missing. The content gate
-		// alone emitted `<link href="">` when a math deck met a caller that passed no URL —
-		// harmless in Chromium (measured: no request), but it made the note's stated safety
-		// property ("a missing URL means no tag") false at this site. Now it is true.
-		(needsKatex && katexUrl ? '<link rel="stylesheet" href="' + katexUrl + '">' : '') +
+		(csp ? previewCspMeta({ assetUrls, webOrigins, blocked: [...(deck ? deck.blocked : web.blocked), ...remoteRef.webRefsInCss(css)] }) : '') +
+		// No runtime URL means no tag (`pluginStyleLinks` returns ''), never an empty `href` and never a CDN.
+		(pluginStyles ? pluginStyleLinks(runtimeUrl, deck ? deck.assets : html) : '') +
 		// Guarded too, though `fontCss` is ours (previewFontFaceCss over a static table of
 		// bundled .woff2). `buildSrcdoc` is EXPORTED and has external callers, so "ours" is
 		// a property of today's call sites, not of this function — and the #22 gate is

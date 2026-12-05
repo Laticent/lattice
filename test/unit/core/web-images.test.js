@@ -210,7 +210,7 @@ test('the host may name its own origin for fonts, and only an exact origin gets 
   assert.match(subresourceCspPolicy({}), /font-src 'self' data:;/, 'without it, nothing changes');
   // A KaTeX sheet served from another origin adds that origin; it does not replace the host's own.
   assert.match(
-    subresourceCspPolicy({ fontOrigins: ['https://lattice.example'], katexUrl: 'https://cdn.example/katex.css' }),
+    subresourceCspPolicy({ fontOrigins: ['https://lattice.example'], assetUrls: ['https://cdn.example/katex.css'] }),
     /font-src 'self' data: https:\/\/lattice\.example https:\/\/cdn\.example;/,
   );
 });
@@ -219,7 +219,7 @@ test('the host\'s own origin serves its pictures too; a font mirror does not', a
   // Firefox read the `srcdoc` frame's `'self'` as no origin for pictures as well, so every `sample:` photo the site serves drew
   // nothing in the Studio's preview, and a `bleed` slide had no photo to read its ink from (#3132).
   const { subresourceCspPolicy } = await import('../../../lib/core/subresource-csp.mjs');
-  const p = subresourceCspPolicy({ fontOrigins: ['https://lattice.example', 'https://a.com; x'], katexUrl: 'https://cdn.example/katex.css' });
+  const p = subresourceCspPolicy({ fontOrigins: ['https://lattice.example', 'https://a.com; x'], assetUrls: ['https://cdn.example/katex.css'] });
   assert.match(p, /img-src 'self' data: blob: https:\/\/lattice\.example;/);
   assert.match(p, /media-src 'self' data: blob: https:\/\/lattice\.example;/);
   assert.doesNotMatch(p.split(';').filter((d) => /img-src|media-src/.test(d)).join(';'), /cdn\.example|a\.com/);

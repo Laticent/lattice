@@ -95,7 +95,6 @@ export type PlaygroundData = {
 	 *  omitted means the tag is not injected and the diagram or math simply does not
 	 *  render. See engineering/decisions/2026-09-03-self-hosted-runtime-deps.md. */
 	dagreUrl?: string;
-	katexUrl?: string;
 	palettes: string[];
 	finishes: string[];
 	// Deck-grammar lint vocabulary for the editor's inline validation (optional so
@@ -314,7 +313,7 @@ function adoptBootSeed(view: 'read' | 'edit', pane: 'edit' | 'preview') {
  * the config panel (DeckSetupSheet). None are reimplemented.
  */
 export function PlaygroundApp({ data }: { data: PlaygroundData }) {
-	const { catalog, components, lenses, galleryGroups, themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl, palettes, finishes, lintVocab: lintVocabProp, starter, plansBase, galleriesBase, bakeCaption } = data;
+	const { catalog, components, lenses, galleryGroups, themeBase, runtimeUrl, engineUrl, dagreUrl, palettes, finishes, lintVocab: lintVocabProp, starter, plansBase, galleriesBase, bakeCaption } = data;
 	const lintVocab = React.useMemo(() => (typeof lintVocabProp === 'string' ? JSON.parse(lintVocabProp) : lintVocabProp), [lintVocabProp]);
 
 	// Two component states, one rule each (2026-07-05 decision §4): `draftComponent`
@@ -547,7 +546,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// Built once. `useRef(createEngineBridge(...))` evaluated its argument on every render and
 	// threw the result away, so each commit of this surface built a bridge nobody used.
 	const engineRef = React.useRef<EngineBridge>(null as unknown as EngineBridge);
-	if (engineRef.current === null) engineRef.current = createEngineBridge(themeBase, runtimeUrl, engineUrl, palettes, { dagreUrl, katexUrl }, { stylesBase: themeBase.replace(/themes\/$/, 'styles/') });
+	if (engineRef.current === null) engineRef.current = createEngineBridge(themeBase, runtimeUrl, engineUrl, palettes, { dagreUrl }, { stylesBase: themeBase.replace(/themes\/$/, 'styles/') });
 	const previewStateRef = React.useRef<PreviewState>({ frameSig: '', lastSections: null });
 	const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -3261,7 +3260,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		[gotoIndex, mountAroundIndex],
 	);
 	showPageRef.current = showPreviewPage;
-	const mapOptions = React.useMemo(() => ({ themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl }), [themeBase, runtimeUrl, engineUrl, dagreUrl, katexUrl]);
+	const mapOptions = React.useMemo(() => ({ themeBase, runtimeUrl, engineUrl, dagreUrl }), [themeBase, runtimeUrl, engineUrl, dagreUrl]);
 
 	// <main>, not <div>: this island IS the page body under the site header, so without
 	// it the Playground shipped with no main landmark at all and the toolbar rows sat in

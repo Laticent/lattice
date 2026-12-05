@@ -438,6 +438,10 @@ describe('the gate for a plugin’s one script', () => {
     assert.equal(refusePluginCode(plugin()), null, 'the same fence without them is admitted');
   });
 
+  test('refuses `assets`, with `payload` and `vendor`: a plugin that arrives as data names no library files for the host', () => {
+    assert.match(refusePluginCode(plugin({}, { assets: { styles: ['x'], when: 'used', marks: ['x'] } })), /declares assets, a library the host would load for it/);
+  });
+
   test('refuses `hostApi`: a plugin that arrives as data names no files for the engine to import', () => {
     assert.match(refusePluginCode(plugin({}, { hostApi: ['x.inline.js'] })), /declares `hostApi`, which only a plugin in this repository may hold/);
   });
