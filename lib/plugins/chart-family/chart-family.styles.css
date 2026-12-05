@@ -2405,3 +2405,15 @@ section.timeline-list:where([data-family="tall"], [data-family="square"], [data-
 :is(section.flowchart, section.state-chart) .graph-callout-detail::before {
   content: ' · ';
 }
+
+/* ── THE DIVERGING LOW-HALF HATCH (spec/THEME-1.0.md §4.1, `--div-low-texture`) ─
+ * A gray diverging ramp (a11y-achromatopsia, the print band: lib/theme/ramps.js, the lightness source) runs light
+ * to dark like a sequential one, so a reader without color cannot tell its two halves apart. Such a theme names a
+ * hatch in `--div-low-texture`, and every LOW-HALF mark (steps 1 to 4: a heatmap cell, a map region, a bar, their
+ * key swatches) wears it as a MASK: stripes cut through the shape and the page shows through, so the step keeps its
+ * own `--div-N` gray. The value printed on a cell is text, never masked, so it stays whole. A theme with two hues
+ * names nothing and the fallback `none` leaves every mark as it was. One rule in the family sheet, not one per
+ * kind, so the three charts cannot hatch the same step two ways (HARD RULE #1). Both arms, as above. */
+:is(section.chart-frame, figure.chart-frame) :is(rect, path):is([data-div="1"], [data-div="2"], [data-div="3"], [data-div="4"]) {
+  mask: var(--div-low-texture, none);
+}

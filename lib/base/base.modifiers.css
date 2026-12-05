@@ -1124,7 +1124,7 @@ section.print {
   --div-1: var(--print-div-1); --on-div-1: var(--print-on-div-1); --div-2: var(--print-div-2); --on-div-2: var(--print-on-div-2); --div-3: var(--print-div-3); --on-div-3: var(--print-on-div-3);
   --div-4: var(--print-div-4); --on-div-4: var(--print-on-div-4); --div-5: var(--print-div-5); --on-div-5: var(--print-on-div-5); --div-6: var(--print-div-6); --on-div-6: var(--print-on-div-6);
   --div-7: var(--print-div-7); --on-div-7: var(--print-on-div-7); --div-8: var(--print-div-8); --on-div-8: var(--print-on-div-8); --div-9: var(--print-div-9); --on-div-9: var(--print-on-div-9);
-  --seq-empty: var(--print-seq-empty); --div-empty: var(--print-div-empty);
+  --seq-empty: var(--print-seq-empty); --div-empty: var(--print-div-empty); --div-low-texture: var(--print-div-low-texture);
   --seq-text-1: var(--print-seq-text-1); --seq-text-2: var(--print-seq-text-2); --seq-text-3: var(--print-seq-text-3); --seq-text-4: var(--print-seq-text-4);
   --info: var(--print-info);
   --mute: var(--print-mute);

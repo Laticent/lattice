@@ -438,6 +438,8 @@ function renderRamps({ faces, ends }) {
   }
   lines.push(`  --seq-empty: ${pair(L.seqEmpty, D.seqEmpty)};`);
   lines.push(`  --div-empty: ${pair(L.divEmpty, D.divEmpty)};`);
+  // A gray diverging ramp hatches its low half (spec/THEME-1.0.md §4.1); one value, both faces share the source.
+  if (L.lowTexture) lines.push(`  --div-low-texture: ${L.lowTexture};`);
   for (let i = 0; i < 4; i += 1) lines.push(`  --seq-text-${i + 1}: ${pair(L.text[i].color, D.text[i].color)};`);
   lines.push(RAMPS_END);
   return `${lines.join('\n')}\n`;
