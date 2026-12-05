@@ -126,7 +126,7 @@ stay the same.
 
 | Option | What the HTML becomes |
 |---|---|
-| (none) | The rendered slide stack |
+| (none) | The rendered slide stack, with only the styles the deck uses: rules no slide matches are left out, after a check that every element looks the same, so the file is smaller and opens faster |
 | `--player` | A self-contained, offline player with Present, Read Slides and Read Article views, and the deck source inside for re-import. Same as `player: true` |
 | `--read` | The deck as a web article: headings, paragraphs, lists, and charts as figures. Same as `read: true` |
 | `--fluid` | A viewer where each slide fills the screen and reflows on a phone. Same as `fluid: true` |

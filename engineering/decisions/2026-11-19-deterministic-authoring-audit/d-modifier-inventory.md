@@ -82,7 +82,7 @@ Probed with `lintText` (probe2.js):
 | placement spellings `at-*` (8, only via `follows`), `tint-at-*` (8), bare `top` `bottom` `right` `top-left` `top-right` `bottom-left` `bottom-right` | base.treatments.css:92-181 | engineering/treatments.md §Placement | bare spellings FLAGGED (left passes as alias) |
 | `columns` `rows` `ratio-NN-NN` | lib/core/pane-spec | base.docs.md:52-140 | special-cased (:5130) |
 | `color-light` `color-system` `color-inherited` `print` | color-mode.js:37; base.modifiers.css:242/851/1249 | base.docs.md `light` section | flagged per slide (engine-stamped from `color-mode:`) |
-| engine-stamped, not author-facing: `lat-*` (6), `*-cover` (6), `fit-marked`, `clip-marked`, `illegible`, `lattice-exporting`, `tile-track`, `deck-logo`, `chart-frame`, `cards-grid-inner`, `progress-1..6`, `cat-1..8`, `ink-dark/light` | base.*.css | not documented as authorable (correct) | flagged if typed (correct) |
+| engine-stamped, not author-facing: `lat-*` (6), `*-cover` (6), `fit-marked`, `clip-marked`, `illegible`, `lattice-exporting`, `tile-track`, `deck-logo`, `chart-frame`, `progress-1..6`, `cat-1..8`, `ink-dark/light` | base.*.css | not documented as authorable (correct) | flagged if typed (correct). Correction 2026-12-05: this row also listed `cards-grid-inner`, which nothing has stamped since `1f060727e` (2026-06-12); its CSS is dead (css-architecture note §2.7) |
 
 ## 5. Phantoms and contradictions
 
