@@ -517,7 +517,7 @@ export function makeStudioCompletion(
 
 		// 1f. Any other fixed-vocabulary register VALUE — `fit:`, `cards:`, `claim:`, the
 		// spectrum family, … Top-level keys only (column 0): an indented `key:` is an entry
-		// inside a nested map such as `lexicon:`, where the word is data, not a register.
+		// inside a nested map such as `terms:`, where the word is data, not a register.
 		const reg = /^([\w-]+):[ \t]*[\w-]*$/.exec(before);
 		// `Object.hasOwn`: a key named `constructor` or `toString` must not hit the prototype.
 		if (reg && Object.hasOwn(registerOptions, reg[1]) && inFrontMatter(context.state.doc.toString(), context.pos)) {

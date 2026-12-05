@@ -1,12 +1,14 @@
 // The hero's walkthrough (owner, #3765 round 2: "a wire frame animation of the Studio ... simulating
-// writing, simulating using AI ... faithful to how the Studio looks"). A line drawing of the real
-// Studio — top bar, the Compose editor with its layout pill, the preview, the slide strip, the
-// "New slide" gallery and the Chat panel — that plays one story in three steps, AI last:
-//   1 Choose a layout · 2 Write; the slide updates as each line lands · 3 The assistant sharpens it, you approve.
+// writing, simulating using AI ... faithful to how the Studio looks"; #3783: one evening, the night
+// before and the room, "Drawing, made faithful"). A line drawing of the real Studio — top bar, the
+// Compose editor with its layout pill, the preview and the Chat panel — that plays one story in three
+// beats, under a scene line that keeps the clock:
+//   1 Wednesday night: you write; the slide keeps up as each line lands.
+//   2 The assistant sharpens the headline; you apply it.
+//   3 Thursday, 9:00 AM: Present. Their screen shows the slide; yours shows your notes and the next slide.
 // CSS only (landing.css "Hero walkthrough"): transforms, opacity and clip-path on one 12 s timeline,
-// twice, then it rests on the finished frame. A pause toggle (a checkbox, no script) stops it;
-// reduced motion shows only the finished frame. The slide is drawn in CSS, not rendered, and the
-// caption says so; the live slides are one scroll down. Its numbers add up: 12.0 + 3.1 + 0.8 − 1.2
+// twice, then it rests on the written slide. A pause toggle (a checkbox, no script) stops it; reduced
+// motion shows only that resting frame. Three marks under the window name the beats. Its numbers add up: 12.0 + 3.1 + 0.8 − 1.2
 // − 0.1 = 14.6, 22% growth. Server-rendered, no hooks, no client directive: zero JavaScript.
 // Every element repeats nothing, so short plain classes keep the home page's HTML under its ceiling.
 
@@ -29,24 +31,48 @@ const BARS: [number, number, 't' | 'u' | 'd'][] = [
 	[0, 91.3, 't'],
 ];
 
-// Three steps, not four: Lattice designs AS you write (the Studio re-renders on each edit), so
-// "Lattice designs it" is not a step of its own; the slide keeps up inside step 2 (owner, #3765).
-const STEPS = ['Choose a layout', 'Write. The slide keeps up.', 'The assistant sharpens it. You approve.'];
+// The three beats, named under the window; the one playing is marked (owner, #3783 round 3).
+const MARKS = ['You write. The slide keeps up.', 'The assistant sharpens it. You approve.', 'You walk in ready.'];
+
+/** The slide itself: the hero's preview, and (at rest, `tag` off) the "after" of the memo scene. */
+export function WaterfallSlide({ tag }: { tag?: boolean }) {
+	return (
+		<div className="wt-slide">
+			{tag && <span className="wt-tag">Their screen</span>}
+			<p className="wt-st">
+				<span className="wt-t1">Revenue grew 22% this year.</span>
+				<span className="wt-t2">New customers drove most of the growth.</span>
+			</p>
+			<div className="wt-chart">
+				{BARS.map(([b, h, k], i) => (
+					<i
+						// biome-ignore lint/suspicious/noArrayIndexKey: a fixed drawing, never reordered.
+						key={i}
+						className={`wt-b wt-b${i + 1} wt-${k}`}
+						style={{ bottom: `${b}%`, height: `${h}%` }}
+					/>
+				))}
+			</div>
+			<div className="wt-ax">
+				{/* The axis is the list's own labels, as the waterfall kind prints them. */}
+				{LINES.map(([a], i) => (
+					<span key={a} className={`wt-b${i + 1}`}>
+						{a}
+					</span>
+				))}
+			</div>
+		</div>
+	);
+}
 
 export function HeroWalkthrough() {
 	return (
-		<figure className="wt lx-ui m-0">
+		<figure id="wt-hero" className="wt lx-ui m-0">
 			<input type="checkbox" id="wt-pause" className="wt-pause sr-only" />
-			<ol className="wt-steps" aria-label="What the sketch shows">
-				{STEPS.map((s, i) => (
-					<li key={s} className={`wt-step wt-s${i + 1}`}>
-						<span className="wt-n" aria-hidden="true">
-							{i + 1}
-						</span>
-						{s}
-					</li>
-				))}
-			</ol>
+			<p className="wt-line" aria-hidden="true">
+				<span className="wt-ln1">Wednesday, 9:00 PM · the board meets at 9:00 AM</span>
+				<span className="wt-ln2">Thursday, 9:00 AM · the boardroom</span>
+			</p>
 			<div className="wt-win" aria-hidden="true">
 				<div className="wt-bar">
 					<i className="wt-logo" />
@@ -55,13 +81,10 @@ export function HeroWalkthrough() {
 					<span className="wt-present">Present</span>
 				</div>
 				<div className="wt-body">
+					<i className="wt-stage" />
 					<div className="wt-ed">
 						<span className="wt-pill">
-							<span className="wt-sw">
-								<span className="wt-p1">content</span>
-								<span className="wt-p2">waterfall</span>
-							</span>
-							<span className="ico ico-chevron-down" />
+							waterfall <span className="ico ico-chevron-down" />
 						</span>
 						<p className="wt-h">
 							<span className="wt-type">Revenue grew 22% this year.</span>
@@ -73,22 +96,13 @@ export function HeroWalkthrough() {
 								</li>
 							))}
 						</ul>
-						<div className="wt-gal">
-							<span className="wt-search">
-								Search 80 slides: <span className="wt-q">water</span>
-							</span>
-							<span className="wt-tile">Big number</span>
-							<span className="wt-tile wt-pick">Waterfall</span>
-							<span className="wt-tile">Funnel</span>
-							<span className="wt-tile">Steps</span>
-						</div>
 						<div className="wt-chat">
 							<b>Chat</b>
 							<p className="wt-ask">
 								<span className="wt-type2">Make the headline say why.</span>
 							</p>
 							<div className="wt-card">
-								<span>Slide 1 · headline</span>
+								<span>Slide 2 · headline</span>
 								<span className="wt-apply wt-sw">
 									<span className="wt-a1">Apply</span>
 									<span className="wt-a2">Applied</span>
@@ -96,40 +110,43 @@ export function HeroWalkthrough() {
 							</div>
 						</div>
 					</div>
+					<div className="wt-you">
+						<b>Your screen</b>
+						<span>Notes</span>
+						<i />
+						<i />
+						<i />
+						<span>Next slide</span>
+						<span className="wt-nx">
+							<i />
+							<i />
+							<i />
+						</span>
+					</div>
 					<div className="wt-pv">
-						<div className="wt-slide">
-							<p className="wt-st">
-								<span className="wt-t1">Revenue grew 22% this year.</span>
-								<span className="wt-t2">New customers drove most of the growth.</span>
-							</p>
-							<div className="wt-chart">
-								{BARS.map(([b, h, k], i) => (
-									<i
-										// biome-ignore lint/suspicious/noArrayIndexKey: a fixed drawing, never reordered.
-										key={i}
-										className={`wt-b wt-b${i + 1} wt-${k}`}
-										style={{ bottom: `${b}%`, height: `${h}%` }}
-									/>
-								))}
-							</div>
-							<div className="wt-ax">
-								{/* The axis is the list's own labels, as the waterfall kind prints them. */}
-								{LINES.map(([a], i) => (
-									<span key={a} className={`wt-b${i + 1}`}>
-										{a}
-									</span>
-								))}
-							</div>
-						</div>
+						<WaterfallSlide tag />
 						<span className="wt-new">
 							<span className="ico ico-plus" /> New slide
+						</span>
+						<span className="wt-them">
+							Slide 2 of 6
+							{[1, 1, 0, 0, 0, 0].map((on, i) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: a fixed drawing, never reordered.
+								<i key={i} className={on ? 'wt-on' : undefined} />
+							))}
 						</span>
 					</div>
 				</div>
 				<i className="wt-ptr" />
 			</div>
 			<figcaption className="wt-cap">
-				<span>A sketch of the Studio: you write, Lattice designs, and the assistant helps only when you ask.</span>
+				<ol className="wt-marks">
+					{MARKS.map((m, i) => (
+						<li key={m} className={`wt-m wt-m${i + 1}`}>
+							{m}
+						</li>
+					))}
+				</ol>
 				<label htmlFor="wt-pause" className="wt-ctl">
 					<span className="wt-ctl-on">Pause</span>
 					<span className="wt-ctl-off">Play</span>

@@ -92,6 +92,16 @@ describe('studio-store — deck index', () => {
 		expect(loadSource(d.id)).toContain('# My deck');
 	});
 
+	// The Studio's own "New deck" (#3782 A1, the owner's D1 answer): stored EMPTY, so Compose opens its start grid, and
+	// read back as empty rather than as a missing deck that falls back to the seed.
+	it('a blank new deck is stored empty, keeps its label, and has no slides', () => {
+		const d = createDeck(undefined, undefined, { blank: true });
+		expect(loadSource(d.id)).toBe('');
+		expect(d.title).toBe('Untitled deck');
+		expect(d.slides).toEqual([]);
+		expect(loadDeckList().find((x) => x.id === d.id)).toBeTruthy();
+	});
+
 	it('the listed title tracks the deck HEADING, not the stored label (the rename-in-place case)', () => {
 		const d = createDeck('Untitled deck');
 		// The author types a real title into the deck — no rename step.
@@ -536,7 +546,7 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 				'---\r\ntitle: A\r\nsize: wide\r\n---\r\n\r\n# H\r\n',
 				'---\n# note\ntitle: A\ntheme: indaco\n---\n\n# H\n',
 				'---\nfinish-override:\n  backdrop:\n    strength: 0.4\ntitle: A\n---\n\n# H\n',
-				'---\ntitle: A\nlexicon:\n  "α": alpha\n---\n\n# H\n',
+				'---\ntitle: A\nterms:\n  "α": alpha\n---\n\n# H\n',
 			];
 			for (const shape of shapes) {
 				for (const name of ['Board pack — Q4', 'The "final" \\ pack', 'plain', '#1 Priority']) {
@@ -1054,7 +1064,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	});
 });
 
-describe('studio-store — chat draft (Architect no-lost-work)', () => {
+describe('studio-store — chat draft (Mastro no-lost-work)', () => {
 	it('round-trips a per-deck draft so a closed panel keeps the unsent text', () => {
 		expect(loadChatDraft('deck-a')).toBe('');
 		saveChatDraft('deck-a', 'tighten slide 3');

@@ -19,7 +19,7 @@ const {
   deckClassTokensFromFrontMatter, deckClassRefusalsFromFrontMatter, withSanitizedDeckClass,
 } = require('../../../lib/core/deck-class-register');
 const {
-  withPrintColorMode, deckPrintBand, deckColorModeToken, frontMatterBody,
+  withPrintColorMode, withColorMode, deckPrintBand, deckColorModeToken, frontMatterBody,
 } = require('../../../lib/core/resolve-color-mode');
 const { frontMatterScalar } = require('../../../lib/core/front-matter-key');
 
@@ -221,6 +221,23 @@ describe('deck-class register — the export boundary', () => {
   test('a body line that merely reads `class:` is not front matter and is untouched', () => {
     const src = `---\nmarp: true\n---\n\n## S\n\nWrite \`class: kpi\` to name a layout.\n`;
     assert.equal(withSanitizedDeckClass(src), src);
+  });
+});
+
+describe('--image-mode light|dark writes the register too', () => {
+  test('dark replaces a light register and adds one where there is none', () => {
+    assert.equal(deckColorModeToken(withColorMode('---\ncolor-mode: light\n---\n\n## S\n', 'dark').split('---')[1]), 'dark');
+    assert.match(withColorMode('---\nmarp: true\n---\n\n## S\n', 'dark'), /^---\nmarp: true\ncolor-mode: dark\n---\n/);
+    assert.match(withColorMode('## S\n', 'light'), /^---\ncolor-mode: light\n---\n/);
+  });
+
+  test('it refuses a mode the register does not take', () => {
+    assert.throws(() => withColorMode('## S\n', 'system'), /not print, light or dark/);
+  });
+
+  test('withPrintColorMode is the print case of it', () => {
+    const src = '---\ncolor-mode: dark\n---\n\n## S\n';
+    assert.equal(withPrintColorMode(src), withColorMode(src, 'print'));
   });
 });
 

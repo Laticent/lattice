@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import type { CaptionTrack } from '@/lib/ltt';
-import { normalizeMatch } from '@/lib/ltt';
+import type { CaptionTrack } from '@/lib/battuta';
+import { normalizeMatch } from '@/lib/battuta';
 import { findCueWord, normalizeCueWord } from './narrate';
 import { run } from './runner';
 import { createStage, placeBubble, type RectLike, type Stage } from './stage';
@@ -392,7 +392,7 @@ describe('normalizeCueWord — the same word, in linear time', () => {
 		expect([...keys]).toEqual(Object.keys(LETTER_OR_DIGIT));
 	});
 
-	it("agrees with @laticent/ltt's normalizeMatch, which an action's `match` is written with", () => {
+	it("agrees with @laticent/battuta's normalizeMatch, which an action's `match` is written with", () => {
 		for (const w of ['Publish', '"Publish"', 'again.', '¿Qué?', '$4.2M', '—', '', '  x  ', 'Ünïcödé!', '(3)', '🙂ok🙂', 'e\u0301']) {
 			expect(normalizeCueWord(w), w).toBe(normalizeMatch(w));
 		}

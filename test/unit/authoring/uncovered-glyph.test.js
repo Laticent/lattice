@@ -40,7 +40,7 @@ test('comments, math and a math fence are not slide text', () => {
 });
 
 test("the front matter's header is read; other keys are not", () => {
-  const src = ['---', 'theme: indaco', 'header: "季度 review"', 'acronyms:', '  QA: "品質"', '---', '', '## One', ''].join('\n');
+  const src = ['---', 'theme: indaco', 'header: "季度 review"', 'terms:', '  QA: "品質"', '---', '', '## One', ''].join('\n');
   const f = findUncoveredGlyphs(src);
   assert.equal(f.length, 1);
   assert.equal(f[0].slide, 1);

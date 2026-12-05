@@ -22,10 +22,10 @@ describe('terms: reads what YAML reads', () => {
     assert.deepEqual(spoken('terms:\n  Yearn: yurn # the protocol'), [['Yearn', 'yurn']]);
     assert.deepEqual(spoken('terms:\n  C# team: see sharp team'), [['C# team', 'see sharp team']]);
     const e = termEntries('---\nterms:\n  EBITDA:\n    pronounce: ee bit dah # said\n    definition: "Profit # before costs"\n---\n');
-    assert.deepEqual(e.get('EBITDA'), { pronounce: 'ee bit dah', definition: 'Profit # before costs', from: 'terms' });
+    assert.deepEqual(e.get('EBITDA'), { pronounce: 'ee bit dah', definition: 'Profit # before costs' });
   });
-  test('the older lexicon: key drops its comment too', () => {
-    assert.deepEqual([...termsSpokenMap('---\nlexicon:\n  "→": leads to   # not "to"\n---\n')], [['→', 'leads to']]);
+  test('a quoted glyph key drops its comment too', () => {
+    assert.deepEqual([...termsSpokenMap('---\nterms:\n  "→": leads to   # not "to"\n---\n')], [['→', 'leads to']]);
   });
   test('the whole block may be one flow map, with a term object inside', () => {
     assert.deepEqual(spoken('terms: { Yearn: yurn, "Oct. Tenth": { pronounce: October Tenth } }'), [['Yearn', 'yurn'], ['Oct. Tenth', 'October Tenth']]);

@@ -18,5 +18,5 @@ where     — engineering/workflow/fleet.md §Desks, "Blockers go to the command
 done when — the owner decides whether a session checks `list_sessions` for a `claim:` or
             `blocked:` tag on the same test before it sends a 🧱 line (and just tags itself when one
             exists), and the scenario drops to 3 messages.
-evidence  — `node tools/fleet-sim.mjs`: `known duplicate-blocker`; baseline messages 11.
+evidence  — the fleet simulator (retired in #3810; measure on the live fleet instead): `known duplicate-blocker`; baseline messages 11.
 verify    — rerun the scenario with the tag check modelled.

@@ -17,7 +17,7 @@ const SYS = { role: 'system', content: 'BIG STATIC CANON …' };
 const USER = { role: 'user', content: 'a grid of cards' };
 const NEIGHBORS = { role: 'assistant', content: 'near-neighbors: capability-cards' };
 
-describe('architect-model — prompt-cache breakpoint (#610)', () => {
+describe('mastro-model — prompt-cache breakpoint (#610)', () => {
 	it('marks the system block for vendors that need an explicit breakpoint (anthropic)', () => {
 		for (const id of ['anthropic/claude-sonnet-4.5']) {
 			const out = withCachedSystem([SYS, USER], id);
@@ -97,13 +97,13 @@ describe('architect-model — prompt-cache breakpoint (#610)', () => {
 	});
 });
 
-// The ids the product ACTUALLY ships are OpenRouter aliases — `architect.ts`'s
+// The ids the product ACTUALLY ships are OpenRouter aliases — `mastro.ts`'s
 // `defaultModel: '~anthropic/claude-haiku-latest'` and this module's own
 // `DEFAULT_OR_MODEL = '~anthropic/claude-sonnet-latest'`. The vendor split used to read
 // `'~anthropic'`, so no breakpoint was emitted for either, and Anthropic caches only what
 // you mark: the entire static-prefix seam was inert for the default model while every test
 // here passed against a bare `anthropic/…` id nobody is served. Test the shipped ids.
-describe('architect-model — the alias prefix does not defeat caching', () => {
+describe('mastro-model — the alias prefix does not defeat caching', () => {
 	for (const id of ['~anthropic/claude-haiku-latest', '~anthropic/claude-sonnet-latest']) {
 		it(`marks the system block for the shipped alias ${id}`, () => {
 			const out = withCachedSystem([SYS, USER], id);
@@ -134,8 +134,8 @@ describe('architect-model — the alias prefix does not defeat caching', () => {
 // The reason this module exists as its own file, pinned so it cannot quietly rot back.
 //
 // `WorkspaceSheet.tsx` needs `orSupportsCache` on its render path, and importing it from
-// `architect-model.js` put the whole AI provider layer — the only consumer of which is
-// `architect.ts`'s dynamic `import()` — into the Studio's EAGER bundle: 16.0KB raw /
+// `mastro-model.js` put the whole AI provider layer — the only consumer of which is
+// `mastro.ts`'s dynamic `import()` — into the Studio's EAGER bundle: 16.0KB raw /
 // 5.6KB gz, inlined straight into the monolith chunk (#1773,
 // engineering/decisions/2026-08-23-studio-shell-decomposition.md §5.2).
 //
@@ -179,16 +179,16 @@ describe('the AI provider layer stays off the Studio’s eager path (#1773)', ()
 	// and this tree already relies on that (`@/lib/resolve-narration` and
 	// `@/lib/resolve-pace`, both from StudioShell, both landing on a `.js` file). A
 	// suffix test against the written text alone therefore reads
-	// `'…/ai/architect-model'` as innocent — and that spelling gives the whole win back:
+	// `'…/ai/mastro-model'` as innocent — and that spelling gives the whole win back:
 	// measured, it re-inlines the module into the monolith chunk, restores studio
 	// eagerJsGz to 640,861 (measured before the route budget followed static imports). The
 	// route budget would now ask the PR to declare the growth, but it cannot say WHICH module
 	// came back. The pin matches module IDENTITY, not one spelling of it.
-	const NAMES_THE_PROVIDER_LAYER = /(?:^|\/)architect-model(?:\.(?:js|mjs|ts))?$/;
+	const NAMES_THE_PROVIDER_LAYER = /(?:^|\/)mastro-model(?:\.(?:js|mjs|ts))?$/;
 
-	it('no docs/src module statically imports architect-model.js', () => {
+	it('no docs/src module statically imports mastro-model.js', () => {
 		const offenders = sources(SRC)
-			.filter((f) => !f.endsWith(`${path.sep}architect-model.js`))
+			.filter((f) => !f.endsWith(`${path.sep}mastro-model.js`))
 			.filter((f) => staticSpecifiers(fs.readFileSync(f, 'utf8')).some((spec) => NAMES_THE_PROVIDER_LAYER.test(spec)))
 			.map((f) => path.relative(SRC, f));
 		expect(offenders).toEqual([]);

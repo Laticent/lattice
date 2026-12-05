@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { scorecardHalves, typeSizeCount, venueFindings } from './engine-facts';
-import { SLIDE_JOBS, VENUES } from './room-decks';
+import { venueFindings, venueScene } from './engine-facts';
+import { VENUES } from './room-decks';
 
 const { lintText } = await import('../../../../lib/authoring/lint.js');
 
@@ -48,26 +48,13 @@ describe('venue demo', () => {
 	});
 });
 
-describe('slide jobs', () => {
-	it('six jobs, each slide lint-clean', () => {
-		expect(SLIDE_JOBS.map((j) => j.job)).toEqual(['Compare', 'Explain', 'Quantify', 'Sequence', 'Teach', 'Decide']);
-		for (const j of SLIDE_JOBS) {
-			const bad = (lintText(j.sample) as { severity: string; rule: string }[]).filter((f) => f.severity !== 'info');
-			expect(bad, j.job).toEqual([]);
-			expect(j.sample).toContain(`layout=${j.layout}`);
-		}
-	});
-});
-
-describe('quality layers', () => {
-	it('prints the Deck read categories as the scorecard groups them', () => {
-		const s = scorecardHalves();
-		expect(s.craft).toEqual(['Structure', 'Writing craft', 'Contract']);
-		expect(s.style).toEqual(['Brevity', 'Framing', 'Data', 'Pacing']);
-		expect(s.profiles).toEqual(['General', 'Teaching', 'Mission']);
-	});
-
-	it('the type scale has twelve sizes', () => {
-		expect(typeSizeCount()).toBe(12);
+describe('venue scene', () => {
+	// The page prints these two sentences. Their numbers are lint's, so a budget change lands here.
+	it('says it in plain words, from lint\'s own numbers', () => {
+		const s = venueScene();
+		expect(s.warning).toBe('Too full for a conference screen: 5 tiles, room for 4.');
+		expect(s.fix).toBe('Split it into two slides.');
+		expect(s.rule).toBe('capacity-scale');
+		expect(s.clean).toBe(true);
 	});
 });

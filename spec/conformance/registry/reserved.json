@@ -1,6 +1,7 @@
 {
   "$comment": "Names a registry retired (EXTENDING-1.0 §3). No later entry, plugin or host key may take one. This list only grows; never regenerate it from the live registries.",
   "frontMatterKeys": [
+    "acronyms",
     "autosplit",
     "captions",
     "corners",
@@ -9,6 +10,7 @@
     "form",
     "guards",
     "headline",
+    "lexicon",
     "lift",
     "logo-finish",
     "logo-on",

@@ -52,7 +52,7 @@ async function twoRounds(page: Page, usage1: Record<string, unknown>, usage2: Re
 }
 
 async function ask(page: Page, text: string) {
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill(text);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill(text);
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 

@@ -6,7 +6,7 @@ import { fmtTok } from './ChatCost';
 import { callLabel, num } from './chat-trace';
 import type { ChatTrace, ChatUsage } from './studio-store';
 
-// "Show work": what the Architect did to produce one reply, past the three dots.
+// "Show work": what Mastro did to produce one reply, past the three dots.
 //
 // Everything here was already on the wire or in the agent loop — the model's thinking streams
 // beside its answer, each command's arguments and result pass through `runAgentLoop`, and every
@@ -25,7 +25,7 @@ const PARTS: { key: keyof ChatTrace['sent']; label: string; hint: string }[] = [
 	{ key: 'primer', label: 'Lattice primer', hint: 'Fixed instructions; read from cache after the first turn' },
 	{ key: 'deck', label: 'Your deck', hint: 'The deck brief and its source' },
 	{ key: 'history', label: 'Conversation', hint: 'Earlier messages in this thread' },
-	{ key: 'tools', label: 'Tool definitions', hint: 'The commands the Architect may run' },
+	{ key: 'tools', label: 'Tool definitions', hint: 'The commands Mastro may run' },
 	{ key: 'docs', label: 'Reference documents', hint: 'Files you attached to the chat' },
 	{ key: 'photos', label: 'Photos and video', hint: 'Attached media' },
 ];
@@ -51,7 +51,7 @@ function useNarrow(): boolean {
 
 export function ChatTraceDialog({ trace, usage, open, onOpenChange, renderMarkdown }: { trace: ChatTrace; usage?: ChatUsage; open: boolean; onOpenChange: (v: boolean) => void; renderMarkdown?: RenderMarkdown }) {
 	const narrow = useNarrow();
-	const intro = 'What the Architect sent, thought and ran for this reply. Reading this costs nothing.';
+	const intro = 'What Mastro sent, thought and ran for this reply. Reading this costs nothing.';
 	const body = <TraceBody trace={trace} usage={usage} renderMarkdown={renderMarkdown} />;
 	if (narrow) {
 		return (

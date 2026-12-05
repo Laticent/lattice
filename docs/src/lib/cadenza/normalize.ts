@@ -13,7 +13,7 @@
 
 import { CONTEXT_MONTHS, housePlural, houseSpokenMap, type LexDomain, lookupLexicon } from './lexicon.js';
 import { isAbbreviationBreak, splitWords } from './segment.js';
-import { type LexiconMap, resolveSymbols, SEPARATOR_GLYPHS } from './symbols.js';
+import { resolveSymbols, SEPARATOR_GLYPHS } from './symbols.js';
 import { compoundParts, lookupTerm, type PhraseSlot, phraseCover, type TermHit, type TermIndex, type TermMap, termIndex } from './terms.js';
 
 // Whole-token decorative-separator test, built from the commons' separator set (data lives once
@@ -214,25 +214,12 @@ function yearWords(digits: string): string {
  * through unchanged. `opts.domains` opts in domain lexicon packs (legal/finance)
  * for tokens that only resolve inside a domain (e.g. legal `v.` → "versus").
  */
-/**
- * A deck's author-supplied acronym registry: display token → spoken expansion, already
- * parsed from `acronyms:` front-matter (lib/core/resolve-captions). Consulted BEFORE the
- * built-in dictionary and every derivational pattern, so the author always wins — a
- * whole-token, case-sensitive match, the same shape the built-in lexicon uses.
- */
-export type AcronymRegistry = ReadonlyMap<string, string>;
-
 export interface SpokenOpts {
   domains?: readonly LexDomain[];
-  acronyms?: AcronymRegistry;
-  /** The deck's read-aloud lexicon (`lexicon:` front-matter → the Lexicon drawer): a token (glyph or
-   *  whole word) → spoken form ("" silences it), beating the built-in Speech Symbol Commons. See
-   *  symbols.ts. */
-  lexicon?: LexiconMap;
-  /** The deck's TERM registry (`terms:` front-matter, which absorbs `acronyms:` and `lexicon:` —
-   *  lib/core/resolve-narration.mjs `termsSpokenMap`): written key → what the voice says ("" silences).
-   *  Beats `acronyms` and `lexicon` on a clash. All three go through one matcher (terms.ts), which also
-   *  matches plurals, possessives, compounds, case variants and multi-word keys. */
+  /** The deck's TERM registry (`terms:` front-matter — lib/core/resolve-narration.mjs
+   *  `termsSpokenMap`): written key → what the voice says ("" silences). Consulted before the built-in
+   *  dictionary, so the author always wins. One matcher (terms.ts) also matches plurals, possessives,
+   *  compounds, case variants and multi-word keys. */
   terms?: TermMap;
   /** INTERNAL: false turns off the registry's in-token glyph substitution for one recursive pass
    *  (the symbol pass's re-read of its own output), so a cyclic glyph value cannot loop. */
@@ -242,7 +229,7 @@ export interface SpokenOpts {
    *  non-English deck they are BYPASSED (the token passes through unchanged) to avoid
    *  injecting English into a non-English deck's narration — see `isEnglishLang`, #919.
    *  Absent → English (the default; today's behavior, byte-identical). The author's own
-   *  `acronyms:` registry is HONORED regardless of language (the author owns it). */
+   *  `terms:` registry is HONORED regardless of language (the author owns it). */
   lang?: string;
 }
 
@@ -257,21 +244,21 @@ export function isEnglishLang(lang?: string): boolean {
 }
 
 /**
- * Normalize a LEXICON entry's spoken value (a glyph/number inside it still expands — "$5" →
+ * Normalize a TERM entry's spoken value (a glyph/number inside it still expands — "$5" →
  * "five dollars" in an English deck; a non-English deck keeps it verbatim, per #919) but with the
- * lexicon REMOVED, so a self-referential entry (`lexicon: {"→":"→"}`, reachable from untrusted
+ * registry REMOVED, so a self-referential entry (`terms: {"→":"→"}`, reachable from untrusted
  * front-matter) falls through to the acyclic built-in commons instead of looping. An empty value
  * stays empty (the silence form).
  */
-function spokenLexiconValue(value: string, opts: SpokenOpts): string {
+function spokenTermValue(value: string, opts: SpokenOpts): string {
   if (!value) return '';
-  return toSpokenText(value, { ...opts, lexicon: undefined, acronyms: undefined, terms: undefined });
+  return toSpokenText(value, { ...opts, terms: undefined });
 }
 
 /** The spoken form of a registry match: its value normalized (registry-free, so it cannot loop) plus the
  *  ending the written token carried (`CROs` → "chief revenue officers"). A silenced term stays silent. */
 function spokenTerm(hit: TermHit, opts: SpokenOpts): string {
-  const spoken = spokenLexiconValue(hit.value, opts);
+  const spoken = spokenTermValue(hit.value, opts);
   return spoken ? withEnding(spoken, hit.ending) : '';
 }
 
@@ -308,7 +295,7 @@ export function toSpoken(display: string, opts: SpokenOpts = {}): string {
 
   // The author's TERM registry FIRST — the whole token, before anything else (a deck's `CRO` wins
   // over the built-in dictionary AND the fiscal parser; `"→": leads to` beats the symbol commons; an
-  // empty value SILENCES the token). One matcher (terms.ts) for `terms:`, `acronyms:` and `lexicon:`,
+  // empty value SILENCES the token). One matcher (terms.ts) for `terms:`,
   // so the token also matches in its other case, with an ending (`CROs`, `Derby's`). Honored in EVERY
   // language: it's the author's own vocabulary, not English we chose to inject. An EMBEDDED glyph
   // ("red↔green") is not a whole-token match — the per-glyph symbol pass below applies the registry's
@@ -393,19 +380,19 @@ export function toSpoken(display: string, opts: SpokenOpts = {}): string {
     if (houseHit?.ending === 's') {
       const plural = housePlural(houseHit.value);
       if (plural) return plural + spokenPunct;
-    } else if (houseHit?.ending) return withEnding(spokenLexiconValue(houseHit.value, opts), houseHit.ending) + spokenPunct;
+    } else if (houseHit?.ending) return withEnding(spokenTermValue(houseHit.value, opts), houseHit.ending) + spokenPunct;
   }
 
   // BRACKETING punctuation is VISUAL — the display word keeps it, the voice does not say it.
   // Peel it and re-run the whole pipeline on the value inside, so `($4.2M)` normalizes exactly
   // as `$4.2M` does. This runs AFTER both author registries so a deck can still override the
-  // wrapped form verbatim (`lexicon: {"(12)": "negative twelve"}`), and before the symbol
+  // wrapped form verbatim (`terms: {"(12)": "negative twelve"}`), and before the symbol
   // commons so the operand inside is expanded rather than the brackets being glyph-spoken.
   //
   // NOTE ON `(12)`: peeling makes this "twelve", not "negative twelve". The accounting-negative
   // convention is real but domain-specific — the same shape is a footnote marker in prose — so
   // this does not guess. Reading it as a number beats reading it as glyphs; a deck that means
-  // the accounting sense says so with `lexicon:`, and a `finance` domain pack is the right home
+  // the accounting sense says so with `terms:`, and a `finance` domain pack is the right home
   // for making it automatic. See 2026-09-20-narration-audit.md Finding 3.
   const unwrapped = peelWrappers(core);
   if (unwrapped !== core) {
@@ -457,7 +444,7 @@ export function toSpoken(display: string, opts: SpokenOpts = {}): string {
     // Re-normalize the pieces with the registry's WHOLE-WORD terms (so `CRO→CFO` still says the
     // deck's CRO) but WITHOUT its in-token glyph overrides: the built-in SPEAK table is acyclic (its
     // values are plain words, no glyphs), so this terminates even for a cyclic/self-referential
-    // author override (`lexicon: {"→":"x→y"}`, reachable from untrusted deck front-matter). A glyph
+    // author override (`terms: {"→":"x→y"}`, reachable from untrusted deck front-matter). A glyph
     // that survives inside an override value still resolves via the built-in table.
     const rest: SpokenOpts = { ...opts, symbolOverrides: false };
     return splitWords(symbolic)
@@ -472,12 +459,12 @@ export function toSpoken(display: string, opts: SpokenOpts = {}): string {
   return spokenCore(core, domains, terms?.exact, english) + spokenPunct;
 }
 
-function spokenCore(core: string, domains: readonly LexDomain[], acronyms?: AcronymRegistry, english = true): string {
+function spokenCore(core: string, domains: readonly LexDomain[], terms?: TermMap, english = true): string {
   if (!core) return core;
 
   // 0. Author registry (case-sensitive whole token) — beats the built-in dictionary and
   //    every pattern below, so a deck owns its own vocabulary. Applies in every language.
-  if (acronyms?.has(core)) return acronyms.get(core) as string;
+  if (terms?.has(core)) return terms.get(core) as string;
 
   // Non-English deck: the author registry (above) is the only expansion; the US-English
   // lexicon, fiscal/period parser, and number-to-words below are all bypassed so nothing
@@ -510,7 +497,7 @@ function spokenCore(core: string, domains: readonly LexDomain[], acronyms?: Acro
   if (hN) return `${ORDINALS[Number(hN[1])]} half`;
   // A cohort column: `M0` / `M1` … `M36` → "month zero", "month one" (a retention heatmap's
   // columns). Exact case and anchored, so `m1` and `M1A` never fire. Residual: Apple's M-series
-  // chips and the M2 money supply read "month two"; such a deck declares `acronyms: M2: M 2`.
+  // chips and the M2 money supply read "month two"; such a deck declares `terms: M2: M 2`.
   const cohort = core.match(/^M([0-9]|[12][0-9]|3[0-6])$/);
   if (cohort) return `month ${integerToWords(Number(cohort[1]))}`;
 
@@ -527,7 +514,7 @@ function spokenCore(core: string, domains: readonly LexDomain[], acronyms?: Acro
       const n = numberToWords(Number(rest.replace(/,/g, '')));
       return sign[1] === '+' ? n : `negative ${n}`;
     }
-    const restSpoken = spokenCore(rest, domains, acronyms);
+    const restSpoken = spokenCore(rest, domains, terms);
     if (restSpoken !== rest) return `${sign[1] === '+' ? 'up' : 'down'} ${restSpoken}`;
   }
 
@@ -542,9 +529,9 @@ function spokenCore(core: string, domains: readonly LexDomain[], acronyms?: Acro
     const word = section[1].length > 1 ? 'sections' : 'section';
     const subs = [...section[2].matchAll(/\(([a-z0-9]+)\)/gi)].map((m) => m[1]);
     const base = section[2].replace(/\([a-z0-9]+\)/gi, '').trim();
-    const baseSpoken = /^[\d,]+(?:\.\d+)?$/.test(base) ? citationNumber(base) : spokenCore(base, domains, acronyms);
+    const baseSpoken = /^[\d,]+(?:\.\d+)?$/.test(base) ? citationNumber(base) : spokenCore(base, domains, terms);
     let out = base ? `${word} ${baseSpoken}` : word;
-    for (const s of subs) out += `, subsection ${spokenCore(s, domains, acronyms)}`;
+    for (const s of subs) out += `, subsection ${spokenCore(s, domains, terms)}`;
     return out;
   }
 
@@ -656,7 +643,7 @@ function spokenCore(core: string, domains: readonly LexDomain[], acronyms?: Acro
   // DELIBERATELY NOT HANDLED: `A/B`, `24/7`, `3.5/5`, `9/20`. A slash carries four unrelated
   // meanings a token cannot distinguish — a pairing, an idiom, an out-of score, a date — and
   // guessing wrong is worse than reading the glyph. A deck that needs one says so with
-  // `lexicon:`. Same for `ID-4471`: an identifier's reading is house-specific.
+  // `terms:`. Same for `ID-4471`: an identifier's reading is house-specific.
 
   // Ordinals — "1st", "22nd", "99th". Only 0..99, where the word form is natural.
   const ord = core.match(/^(\d{1,2})(st|nd|rd|th)$/i);
@@ -777,7 +764,7 @@ const isMonthWord = (t: string | undefined): boolean => {
  * "Jan '26", "Feb, Mar"), else null. Each is also a name or a verb ("Jan leads EMEA", "Mar the
  * result"), so the always-on lexicon cannot hold them; only a caller that sees the neighbors can.
  * Every producer of a spoken sequence (`toSpokenText`, `buildTrack`) calls it before `toSpoken`,
- * and the author's `acronyms:` / `lexicon:` still win because the caller checks them first.
+ * and the author's `terms:` still wins because the caller checks it first.
  */
 export function contextualMonth(display: string, prev: string | undefined, next: string | undefined, opts: SpokenOpts = {}): string | null {
   if (!isEnglishLang(opts.lang)) return null;
@@ -858,7 +845,7 @@ export function spokenAt(words: readonly string[], i: number, opts: SpokenOpts =
   const slot = phraseSlot(words, i, indexOf(opts));
   if (slot) {
     if (slot.value === null) return '';
-    const said = spokenLexiconValue(slot.value, opts);
+    const said = spokenTermValue(slot.value, opts);
     return said ? withEnding(said, slot.ending) + slot.punct.replace(/[:;]/g, ',') : ''; // a silenced phrase drops its punctuation too
   }
   const spoken = contextualMonth(words[i], words[i - 1], words[i + 1], opts)
@@ -911,9 +898,9 @@ export function spokenWordCount(spoken: string): number {
 
 /**
  * The multi-letter ALL-CAPS tokens in `text` that pass through `toSpoken` UNCHANGED —
- * i.e. neither the author registry (`opts.acronyms`) nor the built-in lexicon expands
+ * i.e. neither the author registry (`opts.terms`) nor the built-in lexicon expands
  * them, so a TTS spells them letter-by-letter (`ROI` → "arr oh eye"). This is the
- * discovery signal behind the deck lint's "did you mean to add these to `acronyms:`?"
+ * discovery signal behind the deck lint's "did you mean to add these to `terms:`?"
  * hint. Each token is edge-trimmed of non-alphanumerics (so `**ROI**`, `(API)` still
  * register), tested as a pure A–Z run of length ≥ 2 (digit-bearing shorthand like `FY26`
  * is left to the fiscal parser), and returned unique in first-seen order. Pure.
@@ -996,7 +983,7 @@ export function edgeTrim(raw: string): string {
 /**
  * The VALUE-SHAPED tokens a text will speak as raw glyphs — the sibling of
  * `unmatchedAcronyms`, for the shapes that are not acronyms. `lint:deck` turns these into
- * a coaching hint pointing at the deck's own `lexicon:`.
+ * a coaching hint pointing at the deck's own `terms:`.
  *
  * WHY THIS IS A COACH AND NOT A RULE. The shapes it finds are overwhelmingly slashes and
  * identifiers — `A/B`, `P/E`, `24/7`, `9/20`, `3.5/5`, `ID-4471` — and a slash means at
@@ -1005,7 +992,7 @@ export function edgeTrim(raw: string): string {
  * so a normalizer that guesses is wrong roughly as often as it is right, and being wrong
  * here means the voice states a fact the slide does not show — the exact defect class the
  * 2026-09-20 narration audit is about. Reading the glyph is the honest failure. The AUTHOR
- * knows which one they meant, so the fix belongs with them, and `lexicon:` already delivers
+ * knows which one they meant, so the fix belongs with them, and `terms:` already delivers
  * it; what was missing was anyone telling them the token would read as glyphs.
  * See engineering/decisions/2026-09-21-token-passthrough-coaching.md.
  *

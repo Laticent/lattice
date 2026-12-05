@@ -1,11 +1,10 @@
-// The deck-scope "Terms" editor — one structured list over the `terms:` front matter, which absorbed
-// the older `acronyms:` and `lexicon:` (engineering/decisions/2026-11-16-terms-registry.md). Each row
+// The deck-scope "Terms" editor — one structured list over the `terms:` front matter
+// (engineering/decisions/2026-11-16-terms-registry.md). Each row
 // says how a word, name, acronym or symbol is SAID (or silenced), what it STANDS FOR, and an optional
 // glossary DEFINITION. The slide keeps the word as written; only what the voice says changes.
 //
-// Committing writes the whole list back as `terms:` and removes the two older blocks it absorbed
-// (`setFrontMatterTerms`, lossless — every other front-matter byte survives, #1257). Same
-// commit-on-blur discipline the two editors it replaces used.
+// Committing writes the whole list back as `terms:` (`setFrontMatterTerms`, lossless — every other
+// front-matter byte survives, #1257). Same commit-on-blur discipline the two editors it replaces used.
 //
 // ▶ speaks the row's term the way a slide would (Cadenza with this deck's terms), in the reader's
 // current voice, so the author hears the fix before a slide uses it. Cadenza and the voice load on
@@ -18,8 +17,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { TermEntry } from '../../lib/front-matter';
 
-/** A registry entry as the reader returns it (`termEntries`): the fields plus the key it came from. */
-export type TermRecord = TermEntry & { from?: 'terms' | 'acronyms' | 'lexicon' };
+/** A registry entry as the reader returns it (`termEntries`). */
+export type TermRecord = TermEntry;
 
 interface Row {
 	id: string;
@@ -71,7 +70,7 @@ export function TermsEditor({
 	lang,
 }: {
 	terms: ReadonlyMap<string, TermRecord>;
-	/** Commit the whole registry (writes `terms:` and drops `acronyms:` / `lexicon:`). On blur / add / remove. */
+	/** Commit the whole registry (writes `terms:`). On blur / add / remove. */
 	onChange: (entries: [string, TermEntry][]) => void;
 	/** The deck's `lang:` — so ▶ speaks with the deck's say-as rules. */
 	lang?: string;
@@ -93,8 +92,7 @@ export function TermsEditor({
 	const commit = (next: Row[]) => {
 		const entries = termsFromRows(next);
 		const nextSig = signature(entries);
-		// A row still being filled in (no field yet) changes nothing on disk, so it writes nothing —
-		// and a deck still on `acronyms:` / `lexicon:` is not migrated by a mere focus change.
+		// A row still being filled in (no field yet) changes nothing on disk, so it writes nothing.
 		if (nextSig === lastSig.current) return;
 		lastSig.current = nextSig;
 		onChange(entries);

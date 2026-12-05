@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readVoiceSelection, selectVoice } from '@/lib/model-selection.js';
 import { notify as notifyModule } from '@/lib/notify';
-import type { ArchitectStatus } from './architect';
+import type { MastroStatus } from './mastro';
 import * as readAloud from './read-aloud';
 import { loadSettings } from './studio-store';
 import { WorkspaceSheet } from './WorkspaceSheet';
@@ -12,7 +12,7 @@ vi.mock('@/lib/notify', async (orig) => ({ ...(await orig<object>()), notify: vi
 
 // G6 — the Workspace AI tab (Model + Spend sections) against a CONNECTED (mocked)
 // OpenRouter account. No live model is ever touched: listStudioModels/setStudioModel and
-// the account figures are all mock spies (the Architect-test pattern — CI spends $0).
+// the account figures are all mock spies (Mastro-test pattern — CI spends $0).
 
 const CATALOG = [
 	{ id: 'anthropic/claude-sonnet-4', name: 'Anthropic: Claude Sonnet 4', promptPerM: 3, completionPerM: 15, contextLength: 1_000_000, maxOutput: null, vision: true },
@@ -21,7 +21,7 @@ const CATALOG = [
 	{ id: 'google/gemma-free', name: 'Google: Gemma (free)', promptPerM: 0, completionPerM: 0, contextLength: 262_000, maxOutput: null, vision: true },
 ];
 
-const connectedStatus: ArchitectStatus = {
+const connectedStatus: MastroStatus = {
 	ready: true,
 	generation: 'openrouter',
 	modelName: 'Claude Sonnet 4',
@@ -55,9 +55,9 @@ vi.mock('./api-key', () => {
 	return { saveOpenRouterKey: refuse, saveProviderKey: refuse, disconnectAllProviders: vi.fn(), removeProviderKey: vi.fn(), switchProvider: vi.fn() };
 });
 
-vi.mock('./architect', () => ({
-	useArchitectStatus: statusSpy,
-	architectSpend: spendSpy,
+vi.mock('./mastro', () => ({
+	useMastroStatus: statusSpy,
+	mastroSpend: spendSpy,
 	connectOpenRouter: vi.fn(),
 	disconnectOpenRouter: vi.fn(),
 	setBudget: vi.fn(),
@@ -68,7 +68,7 @@ vi.mock('./architect', () => ({
 	setStudioTier: setTierSpy,
 	summonWebLLM: vi.fn(async () => false),
 	loadUniversalModel: loadUniversalSpy,
-	architectAccount: vi.fn(async () => ({ usage: 0.5, limit: 4, remaining: 3.5 })),
+	mastroAccount: vi.fn(async () => ({ usage: 0.5, limit: 4, remaining: 3.5 })),
 }));
 
 const TTS_CATALOG = [
@@ -384,7 +384,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 		await openVoice(user, sheet);
 		expect(await sheet.findByRole('combobox', { name: 'Cloud TTS voice' })).toBeInTheDocument();
 		await openChat(user, sheet);
-		await user.click(within(sheet.getByRole('group', { name: 'Chat model source' })).getByRole('radio', { name: /On-device/ }));
+		await user.click(within(sheet.getByRole('radiogroup', { name: 'Chat model source' })).getByRole('radio', { name: /On-device/ }));
 		expect(sheet.getByRole('combobox', { name: 'Cloud TTS voice' })).toBeInTheDocument();
 		expect(sheet.queryByRole('combobox', { name: 'On-device TTS voice' })).not.toBeInTheDocument();
 		expect(readVoiceSelection().provider).toBe('openrouter');
@@ -393,7 +393,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 	it('choosing the voice engine selects it, active at once', async () => {
 		const { user, sheet } = openSheet();
 		await openVoice(user, sheet);
-		await user.click(within(sheet.getByRole('group', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
+		await user.click(within(sheet.getByRole('radiogroup', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
 		expect(readVoiceSelection()).toMatchObject({ source: 'device', provider: 'kokoro' });
 		expect(await sheet.findByRole('combobox', { name: 'On-device TTS voice' })).toBeInTheDocument();
 	});
@@ -524,7 +524,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 	it('disables the on-device TTS voice/speed/preview controls until the on-device voice is loaded', async () => {
 		const { user, sheet } = openSheet();
 		await openVoice(user, sheet);
-		await user.click(within(sheet.getByRole('group', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
+		await user.click(within(sheet.getByRole('radiogroup', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
 		expect(await sheet.findByRole('combobox', { name: 'On-device TTS voice' })).toBeDisabled();
 		expect(sheet.getByRole('slider', { name: 'Speech speed' })).toBeDisabled();
 		expect(sheet.getByRole('button', { name: /Play sample/ })).toBeDisabled();
@@ -551,7 +551,7 @@ describe('WorkspaceSheet — cloud/on-device config split (2026-07-09)', () => {
 		voiceAvailSpy.mockReturnValue({ rung: 'kokoro', openRouterReady: true, kokoroReady: true, kokoroCached: true, kokoroSupported: true, webgpu: false, speechAllowed: false });
 		const { user, sheet } = openSheet();
 		await openVoice(user, sheet);
-		await user.click(within(sheet.getByRole('group', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
+		await user.click(within(sheet.getByRole('radiogroup', { name: 'Voice engine' })).getByRole('radio', { name: 'On-device' }));
 		expect(await sheet.findByRole('combobox', { name: 'On-device TTS voice' })).not.toBeDisabled();
 		expect(sheet.getByRole('slider', { name: 'Speech speed' })).not.toBeDisabled();
 		expect(sheet.getByRole('button', { name: /Play sample/ })).not.toBeDisabled();

@@ -291,8 +291,14 @@ added since then carried values no earlier theme had, and the row was not moved 
 220 with the two fields. They are `enum`s, not `const`s, on purpose: the retired walker checks
 `enum` and has no `const` arm, so a `const` would have widened the ajv-only margin past 4.
 
+**2026-12-05: 59 → 57.** THEME 1.0 moved `tier` and `darkCounterpart` out of the contract (owner, #3828): a `base`
+theme no longer requires them, so the schema's `if role is base then` arm requires nothing and the two `required`
+mutations it carried, one per field on the `base` seed, are gone. Both fields stay as optional properties a reader
+ignores; every shipped manifest still carries them. The walker and draft equivalence tests pass unchanged at 57
+(`test/unit/tools/manifest-schema-equivalence.test.js`, fingerprint `f9b1908439917cbd`).
+
 The counts differ because the corpora are built differently, not because any is
-wrong — and 59 is the one a reader can reproduce at HEAD. Four things the harness adds
+wrong — and 57 is the one a reader can reproduce at HEAD (59 until 2026-12-05; see below). Four things the harness adds
 that the transcript did not:
 
 - **The superset margin is named**, and the first naming of it was wrong. See the

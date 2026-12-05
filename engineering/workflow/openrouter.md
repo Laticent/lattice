@@ -80,7 +80,7 @@ a mistake somebody already made:
   the step that recovers acts on another, and each looks right on its own.
 - **Comment before acting, naming the run.** A silent close leaves the next reader unable to tell
   a recovered alarm from one somebody quietly triaged away.
-- **Prove the check actually RAN.** `ai-architect.spec.ts` opens with `test.skip(!LIVE_KEY, …)`,
+- **Prove the check actually RAN.** `ai-mastro.spec.ts` opens with `test.skip(!LIVE_KEY, …)`,
   so with the secret unset Playwright skips every test, prints "N skipped" and **exits 0** —
   outcome and output both say green while nothing was tested. All four `studio-e2e-nightly.yml` jobs
   therefore require a non-zero passed count in the report before they will close anything.

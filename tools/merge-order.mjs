@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Order a merge digest: find PRs that conflict with each other, and land the
+ * Order the ready PRs: find PRs that conflict with each other, and land the
  * smaller of each such pair first, so the other rebases once instead of being ejected.
  *
- * `/desk-merge` puts the ready PRs into one 🚦 Merge digest that the owner answers
- * once. Checked one at a time against `main`, two PRs can each be clean and still
+ * `/desk-merge` sends the command center the ready PRs in this order, for its one merge
+ * question. Checked one at a time against `main`, two PRs can each be clean and still
  * conflict with EACH OTHER: the first lands, the second is ejected an hour later.
  * This tool checks every pair in memory, the way GitHub merges (merge drivers in
  * .gitattributes ignored, as tools/queue-precheck.sh does), and orders the digest

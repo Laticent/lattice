@@ -457,7 +457,7 @@ is the check.
      an old word cannot free a branch someone took after it. A tip or `since:` with no readable time fails.
   6. **`release all` answered a digest that named this PR.** Read the command center's events before it
      (`list_events` with `before_id` set to the event, `kinds: ["assistant"]`) and take the last assistant
-     turn with text, as `digestLists` in the merge gate does. It starts with `🔓 Release digest` and lists
+     turn with text, the same way the old merge gate read a digest. It starts with `🔓 Release digest` and lists
      this PR.
 
   Any failed check makes the line a request: the receiving session sends the command center a 🧱 line with

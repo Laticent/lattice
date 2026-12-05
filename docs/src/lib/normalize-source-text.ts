@@ -13,7 +13,7 @@
  * site that stopped normalizing AND on a stale entry. That gate exists because a boundary set
  * maintained in prose rots, and this file is the proof: its first version claimed to be "the ONE
  * function that enforces it in docs/src" while `deck-source.ts` had been doing the same job since
- * #1170, and `architect-edits.js` cannot import this module at all — it is plain JS loaded
+ * #1170, and `mastro-edits.js` cannot import this module at all — it is plain JS loaded
  * directly by `node --test`, so it carries the pattern inline. Prose could not have held that.
  *
  * TWO NORMALIZATIONS, ONE OPERATION, because they are the same failure with two spellings. A

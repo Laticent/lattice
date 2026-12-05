@@ -58,7 +58,7 @@ describe('term registry: forms a key matches', () => {
 	});
 	it('keeps a term beside a symbol', () => {
 		expect(say('CRO→CFO')).toBe('chief revenue officer to chief financial officer');
-		expect(toSpokenText('CRO→CFO', { acronyms: new Map([['CRO', 'chief revenue officer']]) })).toBe('chief revenue officer to chief financial officer');
+		expect(toSpokenText('CRO→CFO', { terms: new Map([['CRO', 'chief revenue officer']]) })).toBe('chief revenue officer to chief financial officer');
 	});
 	it('matches a multi-word key across words, once, keeping the closing punctuation', () => {
 		expect(say('Twinkima G rocks')).toBe('Twinkee mah Gee rocks');
@@ -78,7 +78,7 @@ describe('term registry: forms a key matches', () => {
 		expect(toSpokenText('revenue', { terms: letters })).toBe('revenue');
 		expect(toSpokenText('A plan for the Area', { terms: letters })).toBe('alpha plan for the Area');
 		expect(toSpokenText('red↔green', { terms: letters })).toBe('red versus green'); // a symbol key still does
-		expect(toSpokenText('revenue', { lexicon: new Map([['e', 'EEK']]) })).toBe('revenue'); // the old lexicon trap, gone
+		expect(toSpokenText('revenue', { terms: new Map([['e', 'EEK']]) })).toBe('revenue'); // the old single-letter trap, gone
 	});
 	it('peels a long run of marks around a phrase word linearly, and still matches it', () => {
 		// The peel is an index scan (CodeQL js/polynomial-redos flagged the `[…]+$` regexes it replaced).
@@ -96,16 +96,15 @@ describe('term registry: forms a key matches', () => {
 	});
 });
 
-describe('term registry: precedence and aliases', () => {
-	it('lets terms beat acronyms beat lexicon', () => {
-		const lexicon = new Map([['ARR', 'lexicon']]);
-		const acronyms = new Map([['ARR', 'acronyms']]);
-		expect(toSpokenText('ARR', { lexicon })).toBe('lexicon');
-		expect(toSpokenText('ARR', { lexicon, acronyms })).toBe('acronyms');
-		expect(toSpokenText('ARR', { lexicon, acronyms, terms: new Map([['ARR', 'terms']]) })).toBe('terms');
+describe('term registry: the one registry', () => {
+	it('reads only `terms`: the retired `acronyms` and `lexicon` options are gone', () => {
+		// A caller still passing the old option names gets the built-in reading, not theirs.
+		const old = { lexicon: new Map([['ARR', 'lexicon']]), acronyms: new Map([['ARR', 'acronyms']]) } as Parameters<typeof toSpokenText>[1];
+		expect(toSpokenText('ARR', old)).toBe(toSpokenText('ARR'));
+		expect(toSpokenText('ARR', { terms: new Map([['ARR', 'terms']]) })).toBe('terms');
 	});
-	it('gives an old acronyms: entry the same new forms', () => {
-		expect(toSpokenText('CROs', { acronyms: new Map([['CRO', 'chief revenue officer']]) })).toBe('chief revenue officers');
+	it('gives a term its plural', () => {
+		expect(toSpokenText('CROs', { terms: new Map([['CRO', 'chief revenue officer']]) })).toBe('chief revenue officers');
 	});
 	it('cannot loop on a self-referencing value', () => {
 		expect(toSpokenText('CRO', { terms: new Map([['CRO', 'CRO']]) })).toBe('CRO');

@@ -98,13 +98,13 @@ const SANCTIONED_CDN_IMPORTS = new Map([
 	[
 		'esm.run/@mlc-ai/web-llm',
 		'WebLLM — the opt-in local generation rung of the Studio AI ladder ' +
-			'(architect-model.js). Main thread, so it shares the origin holding the ' +
+			'(mastro-model.js). Main thread, so it shares the origin holding the ' +
 			'OpenRouter key.',
 	],
 	[
 		'esm.run/@huggingface/transformers',
 		'Transformers.js — bge-small embeddings for the Studio AI ladder ' +
-			'(architect-model.js). Main thread, same origin caveat as WebLLM.',
+			'(mastro-model.js). Main thread, same origin caveat as WebLLM.',
 	],
 	[
 		'esm.run/kokoro-js',

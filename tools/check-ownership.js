@@ -891,6 +891,13 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
     if (listed && !Number.isInteger(m.order)) {
       errors.push(`theme "${name}" is listed in the palette picker but declares no \`order\` — menu position is curated (the brand group leads with indaco, not alphabetically), so it cannot be derived.`);
     }
+    // A base palette's picker group. THEME 1.0 moved `tier` out of the public contract (spec/THEME-1.0.md §5: a
+    // reader ignores it), so the schema no longer requires it; Lattice's own catalog still does. Without it, a base
+    // palette falls out of CURATED and MORE_THEMES (tools/build-theme-catalog.js), out of the picker, and StudioShell
+    // resets every visitor sitting on it, with every gate green.
+    if (m.role === 'base' && m.tier === undefined) {
+      errors.push(`theme "${name}" is a base palette but declares no \`tier\` — the picker groups base palettes as \`curated\` or \`more\`, and one with neither is listed nowhere.`);
+    }
   }
 
   // Order must be unique WITHIN a group, or the generated catalog's sort is arbitrary
@@ -925,10 +932,11 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
 // gate is what makes them projections rather than independent copies.
 //
 // Why `@theme` stays in the source CSS at all, when `@size` did not: the source
-// file is itself a published artifact. `@laticent/lattice/themes/<name>.css` is a
-// package export README.md documents as "a Marp theme file", and Marpit THROWS
-// without the directive — where a missing `@size` merely degraded to the default
-// box. Identity has to travel with the bytes; geometry did not.
+// file is the Marp theme the Marp kit and the Export-to-Marp bundle carry (minified, as
+// `dist/themes/<name>-min.css`), and Marpit THROWS without the
+// directive — where a missing `@size` merely degraded to the default box. Identity
+// has to travel with the bytes; geometry did not. The package also exports the source file as
+// `@laticent/lattice/themes/<name>.theme.css` (#3776), the form `addThemes` registers.
 // See engineering/decisions/2026-08-16-theme-identity-ownership.md.
 const THEME_DIRECTIVE_RE = /@theme\s+([A-Za-z0-9_-]+)/;
 function checkThemeIdentity(errors, themesDir = THEMES_DIR) {
@@ -1281,7 +1289,7 @@ function checkThemeRegistrationCallSites(
           }
         }
 
-        // The raw store is reachable as `engine.themes` (lib/engine/index.js returns it),
+        // The raw store (lib/engine/themes.js) is reachable inside the engine,
         // so `themes.add(css)` is a third door to the same behavior. Two arguments is the
         // named contract; one is the searched form.
         if (method === 'add' && ts.isPropertyAccessExpression(callee)
@@ -5993,7 +6001,7 @@ function writesMarkIdentity(src, key) {
   // that pairs backticks cannot see inside one, so literal-scoping reported four real emitters as
   // silent. Stripping comments removes the false positive that mattered — a docblock that merely
   // NAMES the attribute reddening the build — and nothing else here needs the narrower match.
-  // A READ IS NOT A WRITE. `readAttr(tag, 'data-label')` (@laticent/markup, the engine's one
+  // A READ IS NOT A WRITE. `readAttr(tag, 'data-label')` (@laticent/ordito, the engine's one
   // attribute reader) takes a member's declared name off markup another file already wrote:
   // relationship.js names a split's next page that way. Booking it as an emitter would put a
   // reader in a ledger whose third failure mode then holds it to keep "writing". So a
@@ -6884,7 +6892,7 @@ function checkDiagramScopeSelectors(errors) {
 // paragraph on `class: no-note` + `_class: content`, and `wrapImageText` skipped the
 // `.image-text` panel on `class: image` + `_class: dark` — the second a silent
 // divergence from the DOM path, which reads `className` and is right for free.
-// The fix is one shared reader (`readClassAttr`, docs/src/lib/markup/section-walk.ts); this gate
+// The fix is one shared reader (`readClassAttr`, docs/src/lib/ordito/section-walk.ts); this gate
 // is what stops the idiom growing back.
 //
 // KEYED ON AN UNAMBIGUOUS REGEX SHAPE, not on the string `class="`: the trigger is a
@@ -7286,11 +7294,11 @@ const SANCTIONED_EOL_BOUNDARIES = [
        + 'test/unit/core/boundary-parser.test.js pins the two spellings together.',
   },
   {
-    file: 'docs/src/lib/segno-markdown/deck.ts',
+    file: 'docs/src/lib/segno-languages/deck.ts',
     why: 'ingest() — S0 of the Segno deck pipeline, the deck model\'s door (2026-10-22-segno-deck-pipeline.md '
        + '§The design: "no later stage normalizes again"). It strips the BOM and folds \\r\\n and a lone \\r, '
        + 'as the engine does. A zero-dependency package, so it cannot import normalizeSourceText; '
-       + 'docs/src/lib/segno-markdown/deck.test.ts pins what it folds and what it leaves (U+2028).',
+       + 'docs/src/lib/segno-languages/deck.test.ts pins what it folds and what it leaves (U+2028).',
   },
   {
     file: 'docs/src/lib/normalize-source-text.ts',
@@ -7306,7 +7314,7 @@ const SANCTIONED_EOL_BOUNDARIES = [
        + 'fence search instead. The nightly agent-pack eval judges what this returns.',
   },
   {
-    file: 'docs/src/components/studio/ai/architect-edits.js',
+    file: 'docs/src/components/studio/ai/mastro-edits.js',
     why: 'parseEdits — a model reply is external input and models emit CRLF. Carries the pattern '
        + 'inline rather than importing the helper: this is plain JS loaded directly by '
        + '`node --test`, so it cannot import a `.ts` file.',
@@ -7377,6 +7385,12 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
     why: 'reads only repo-committed text (`design/kit/src/*.md`, `design/skills/*.md`, the canonical docs a skill '
        + 'includes), which `.gitattributes` keeps LF, to assemble the design kit. Like skill-index.js it still strips '
        + 'a BOM and folds CRLF at the read, so a file saved on Windows assembles the same.',
+  },
+  {
+    file: 'tools/build-kit-repos.mjs',
+    why: 'reads only the agent kit\'s built deck skills (`dist/agent-kit/skills/*.md`, copied from the LF '
+       + '`design/skills/*.md`) to rewrite their front matter for the Laticent/skills plugin. Like '
+       + 'build-design-kit.mjs it strips a BOM and folds CRLF before anchoring on `^---`.',
   },
   {
     file: 'tools/check-html-ref-spans.mjs',
@@ -7729,7 +7743,7 @@ function checkClassAttrReads(errors) {
     errors.push(
       `${o.file}:${o.line} matches a class attribute with no left boundary (\`${o.snippet}…\`) — it will read ` +
       `\`data-class="<raw _class: payload>"\` instead of the RESOLVED class list, which is #1358. Read it with ` +
-      `\`readClassAttr\` (docs/src/lib/markup/section-walk.ts), or guard the pattern with a leading \`\\s\`. ` +
+      `\`readClassAttr\` (docs/src/lib/ordito/section-walk.ts), or guard the pattern with a leading \`\\s\`. ` +
       `\`\\b\` is not a guard: the boundary inside \`data-class\` is a word boundary.`,
     );
   }
@@ -8052,7 +8066,7 @@ const PLUGIN_MIGRATION_BUDGET = Object.freeze({ fenceWrappers: 0, pluginTokenNam
 
 /**
  * THE DESIGN-VOICE ARM (`adapterReadsVoice`, #3666 S5; engineering/decisions/2026-11-29-studio-reaches-plugins-through-
- * the-contract.md §5, §8.6). A plugin that hands a third-party library its theme reads type and color through the
+ * the-contract.md §5, §8.7). A plugin that hands a third-party library its theme reads type and color through the
  * host's design voice (`ctx.voice`, lib/plugins/host-voice.js), never on its own. This counts, in a LIBRARY ADAPTER's
  * own JavaScript (a plugin whose manifest brings a `payload` or a `vendor` library: today mermaid, function-plot and
  * math), the seven shapes of working one out alone:
@@ -8370,7 +8384,7 @@ const STUDIO_NAMES_DIRS = Object.freeze(['docs/src/components', 'docs/src/lib', 
 /** Files whose job is to describe plugins to people or to the model: catalogs and copy (the note §2.2). */
 const STUDIO_NAMES_CATALOGS = Object.freeze({
   'docs/src/lib/nav.mjs': 'the site navigation: one link per plugin page',
-  'docs/src/lib/architect-knowledge.js': "the model's knowledge text, which teaches it each fence",
+  'docs/src/lib/mastro-knowledge.js': "the model's knowledge text, which teaches it each fence",
   'docs/src/pages/features.astro': 'the features page: copy that tells people what each plugin draws',
   'docs/src/pages/plugins/index.astro': 'the Plugins hub: one card per plugin, its name and what it does',
 });
@@ -10941,13 +10955,13 @@ const VETRINA_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'vetrina');
 // gates do (followup 2462-p3: a `from`-only pattern let `import './../x'` walk around it).
 const VETRINA_ADAPTER = 'react.ts'; // the sole file allowed to import the peer framework
 const VETRINA_ADAPTER_DEPS = new Set(['react', 'react-dom']);
-// ONE sanctioned dependency for every file, by exact name: `@laticent/ltt`, the timing-track format.
+// ONE sanctioned dependency for every file, by exact name: `@laticent/battuta`, the timing-track format.
 // LTT step 4 opens the gate to it (2026-09-24-lattice-timing-track.md §8 step 4), on the owner's
 // Fork B ruling that a library we own, carrying the format contract, is a sanctioned dependency
 // (§9.1). It is what lets `Narrator.plan()` return the core's CaptionTrack, actions carry the LTT's
 // own `match`, and the tour recorder write an LTT. Exact match only, as Cadenza's: a subpath or a
-// relative `../ltt/` escape still fails.
-const VETRINA_SANCTIONED_DEP = '@laticent/ltt';
+// relative `../battuta/` escape still fails.
+const VETRINA_SANCTIONED_DEP = '@laticent/battuta';
 
 // Is `spec`, imported from `file`, a relative path that stays inside `dir`? `./../x` starts with
 // `./` and lands outside, so a prefix test is not enough: resolve it and look at where it lands.
@@ -11162,13 +11176,13 @@ function checkStrictPackageImports(errors, dir, { allowNode, allowBare, describe
 // (`./x`); a bare specifier (npm/Lattice dep) or a `../` escape breaks the "zero
 // Lattice deps / spin-off-able" promise the ADR repeatedly makes.
 //
-// ONE sanctioned dependency, by exact name: `@laticent/ltt`, the timing-track format that owns
+// ONE sanctioned dependency, by exact name: `@laticent/battuta`, the timing-track format that owns
 // the `Word` / `Cue` / `CaptionTrack` types Cadenza produces. The owner ruled a shared library we
 // own, carrying the format contract, a sanctioned dependency rather than a breach of the spin-off
 // promise (2026-09-24-lattice-timing-track.md §6 and §9.1, Fork B). Exact match only: a subpath
-// (`@laticent/ltt/x`), a relative `../ltt/` escape, or any other package still fails.
+// (`@laticent/battuta/x`), a relative `../battuta/` escape, or any other package still fails.
 const CADENZA_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'cadenza');
-const CADENZA_SANCTIONED_DEP = '@laticent/ltt';
+const CADENZA_SANCTIONED_DEP = '@laticent/battuta';
 
 // `dir` defaults to the real library; the unit test points it at a scratch folder to prove the
 // gate bites.
@@ -11571,35 +11585,35 @@ function checkFiloBoundary(errors, dir = FILO_DIR) {
   }
 }
 
-// ── Markup (docs/src/lib/markup) — balanced-HTML string walking ─────────────
+// ── Ordito (docs/src/lib/ordito) — balanced-HTML string walking ─────────────
 // A shared package holds only what reads the string it is given, so the engine and a plugin can both depend on it
 // without either depending on the other (engineering/decisions/2026-11-01-plugin-contract-hollywood.md §5). It
 // imports nothing outside its folder, not even `node:`. Tests may import their runner and a highlighter.
-const MARKUP_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'markup');
-function checkMarkupBoundary(errors, dir = MARKUP_DIR) {
+const ORDITO_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'ordito');
+function checkOrditoBoundary(errors, dir = ORDITO_DIR) {
   checkStrictPackageImports(errors, dir, {
     allowNode: false,
     allowBare: new Set(),
     describe: (rel, spec) =>
-      `${rel} imports '${spec}', which escapes the Markup folder. @laticent/markup reads only the string it is ` +
+      `${rel} imports '${spec}', which escapes the Ordito folder. @laticent/ordito reads only the string it is ` +
       `given and depends on nothing, so the engine and the plugins can share it; every import must resolve inside ` +
-      `docs/src/lib/markup/ (2026-11-01-plugin-contract-hollywood.md §5).`,
+      `docs/src/lib/ordito/ (2026-11-01-plugin-contract-hollywood.md §5).`,
   });
 }
 
-// ── Segno-markdown (docs/src/lib/segno-markdown) — the deck model ───────────
+// ── Segno Languages (docs/src/lib/segno-languages) — the deck model ───────────
 // S0 and S1 of the Segno deck pipeline (engineering/decisions/2026-10-22-segno-deck-pipeline.md §D4): a sibling
 // package the engine, the linter and the Studio all read slide structure through. It takes the host's block rules
 // as data (lib/core/deck-model.mjs wires Lattice's plugins in), so it imports nothing outside its folder, not even
 // `node:`, and not markdown-it, whose rules it ports. Tests may import their runner.
-const SEGNO_MARKDOWN_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'segno-markdown');
-function checkSegnoMarkdownBoundary(errors, dir = SEGNO_MARKDOWN_DIR) {
+const SEGNO_LANGUAGES_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'segno-languages');
+function checkSegnoLanguagesBoundary(errors, dir = SEGNO_LANGUAGES_DIR) {
   checkStrictPackageImports(errors, dir, {
     allowNode: false,
     allowBare: new Set(),
     describe: (rel, spec) =>
-      `${rel} imports '${spec}', which escapes the Segno-markdown folder. @laticent/segno-languages/markdown takes the host's ` +
-      `block rules as options and depends on nothing; every import must resolve inside docs/src/lib/segno-markdown/ ` +
+      `${rel} imports '${spec}', which escapes the Segno Languages folder. @laticent/segno-languages/markdown takes the host's ` +
+      `block rules as options and depends on nothing; every import must resolve inside docs/src/lib/segno-languages/ ` +
       `(2026-10-22-segno-deck-pipeline.md §D4).`,
   });
 }
@@ -11804,25 +11818,25 @@ function checkSuonoBoundary(errors, dir = SUONO_DIR) {
   }
 }
 
-// ── LTT (docs/src/lib/ltt) — the Lattice Timing Track format ─────────────────
+// ── Battuta (docs/src/lib/battuta) — the Lattice Timing Track format ─────────────
 // The format package every timing library may import (2026-09-24-lattice-timing-track.md §6),
 // which is exactly why it must import NOTHING: a dependency here becomes a dependency of Cadenza
 // today and of Vetrina and Suono when their gates open. So it gets the strictest rule in this file
 // — the Suono pattern set (static, side-effect, dynamic `import()` and `require()`), with no
 // `node:` exemption either, because a format's reference implementation must run anywhere JSON
 // does. In-folder `./x` only.
-const LTT_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'ltt');
+const BATTUTA_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'battuta');
 
 // `dir` defaults to the real package; the unit test points it at a scratch folder.
-function checkLttBoundary(errors, dir = LTT_DIR) {
+function checkBattutaBoundary(errors, dir = BATTUTA_DIR) {
   checkStrictPackageImports(errors, dir, {
     allowNode: false,
     allowBare: new Set(),
     describe: (rel, spec) =>
-      `${rel} imports '${spec}'. The LTT format package imports NOTHING outside its own folder — ` +
+      `${rel} imports '${spec}'. Battuta, the LTT format package, imports NOTHING outside its own folder — ` +
       `not an npm package, not a \`node:\` built-in, not a \`../\` sibling — because every timing ` +
       `library may depend on it, so anything it imports they inherit (2026-09-24-lattice-timing-track.md §6). ` +
-      `Keep the format pure data and pure functions, in docs/src/lib/ltt/.`,
+      `Keep the format pure data and pure functions, in docs/src/lib/battuta/.`,
   });
 }
 
@@ -16041,7 +16055,7 @@ const SANCTIONED_DANGLING_TOKEN_READS = [
     token: '--token',
     why:
       'not a CSS read at all — the literal string "var(--token)" as PROSE. It appears in landing copy ' +
-      'teaching the palette-blind rule, in Studio helper text, and inside the Architect/Anima LLM ' +
+      'teaching the palette-blind rule, in Studio helper text, and inside Mastro/Anima LLM ' +
       'prompts that tell a model to emit palette tokens rather than hex. There is no element whose ' +
       'color depends on it, so there is nothing to resolve.',
   },
@@ -16231,7 +16245,7 @@ function checkDanglingTokenReads(errors, dirs = {}) {
  * the part's `fill:` is dropped at computed-value time. This gate narrows the search to
  * `lib/**.css` + `dist/**.css` — the CSS a rendered deck actually carries.
  *
- * The vocabulary is the validator's allow-set AND the source of the Architect prompt's
+ * The vocabulary is the validator's allow-set AND the source of the Mastro prompt's
  * examples (`SCENE_COLOR_TOKENS`, docs/src/lib/anima/scene-palette.ts), so one wrong entry
  * both teaches a model a dead color and green-lights it on the way back in. That pairing
  * is what shipped `var(--text)` in the prompt for months (#1688).
@@ -16259,7 +16273,7 @@ function checkAnimaColorVocabulary(errors) {
   // THE ARRAY BODY MUST BE STRING LITERALS AND NOTHING ELSE, or this gate is one level of
   // indirection away from useless. A spread (`...EXTRA_TOKENS,`) or a template literal
   // (`` `var(--${'text'})` ``) puts entries into SCENE_COLOR_TOKENS — and therefore into the
-  // Architect prompt, which is generated from it — that the scan never sees. That is not a
+  // Mastro prompt, which is generated from it — that the scan never sees. That is not a
   // theoretical hole: `...['var(--syntax-keyword-ink)']` would smuggle THIS CHANGE'S OWN
   // docs-only tier into the scene vocabulary, where `checkDanglingTokenReads` would also pass
   // it (that gate accepts a token declared anywhere, docs/src included) and a slide would render
@@ -16271,7 +16285,7 @@ function checkAnimaColorVocabulary(errors) {
     errors.push(
       'checkAnimaColorVocabulary: SCENE_COLOR_TOKENS contains something other than plain string ' +
       `literals (leftover: ${JSON.stringify(residue.slice(0, 60))}). A spread, a template literal or ` +
-      'a computed entry puts tokens into the list — and into the Architect prompt built from it — ' +
+      'a computed entry puts tokens into the list — and into the Mastro prompt built from it — ' +
       'that this gate cannot see, which is the #1688 defect coming back through its own gate. ' +
       'Write the entries out as quoted literals.',
     );
@@ -16572,8 +16586,8 @@ function run() {
   checkVedutaBoundary(errors);
   checkCennoBoundary(errors);
   checkFiloBoundary(errors);
-  checkMarkupBoundary(errors);
-  checkSegnoMarkdownBoundary(errors);
+  checkOrditoBoundary(errors);
+  checkSegnoLanguagesBoundary(errors);
   checkFiloCommitPath(errors);
   checkMosaicoBoundary(errors);
   checkLastraBoundary(errors);
@@ -16582,7 +16596,7 @@ function run() {
   checkPaginationOwners(errors);
   checkAnimaBoundary(errors);
   checkSuonoBoundary(errors);
-  checkLttBoundary(errors);
+  checkBattutaBoundary(errors);
   checkLenteBoundary(errors);
   checkSegnoBoundary(errors);
   checkAudioPlaybackBoundary(errors);
@@ -16659,8 +16673,8 @@ module.exports = {
   checkVedutaBoundary,
   checkCennoBoundary,
   checkFiloBoundary,
-  checkMarkupBoundary,
-  checkSegnoMarkdownBoundary,
+  checkOrditoBoundary,
+  checkSegnoLanguagesBoundary,
   checkFiloCommitPath,
   SANCTIONED_UNDO_STACKS,
   checkMosaicoBoundary,
@@ -16925,8 +16939,8 @@ module.exports = {
   SUONO_SPEC_PATTERNS,
   stripJsComments,
   checkSuonoBoundary,
-  checkLttBoundary,
-  LTT_DIR,
+  checkBattutaBoundary,
+  BATTUTA_DIR,
   unreadableModuleCalls,
   checkLenteBoundary,
   checkSegnoBoundary,

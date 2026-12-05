@@ -11,7 +11,7 @@ export function installNodeEngine(): void {
 	const engine = createEngine();
 	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = {
 		render: (source: string, theme: string) => engine.render(source, theme),
-		referenceTargets: (markdown: string) => engine.referenceTargets(markdown),
+		referenceTargets: (markdown: string) => require('../../../lib/core/reference-targets.js').referenceTargets(markdown),
 		// A plugin's service as the host hands it, as lib/playground/index.js exposes it to the Studio.
 		pluginService: (plugin: string, name: string) => require('../../../lib/core/plugin-services.js').service(plugin, name),
 		hasTheme: () => true,

@@ -19,7 +19,7 @@
   "module": "./dist/index.mjs",
   "main": "./dist/index.mjs",
   "dependencies": {
-    "@laticent/ltt": "0.1.0"
+    "@laticent/battuta": "0.1.0"
   },
   "peerDependencies": {
     "react": ">=18"

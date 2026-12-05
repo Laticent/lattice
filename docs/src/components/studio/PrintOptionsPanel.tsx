@@ -40,7 +40,7 @@ import { buildSrcdoc, handoutRegions, nUpCells, resolvePrintSheet, splitSections
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { splitSlides } from '../../lib/deck-lint';
-import { frontMatterBlock, stripFrontMatter, withPrintCanvas } from '../../lib/front-matter';
+import { frontMatterBlock, stripFrontMatter, withColorModeCanvas } from '../../lib/front-matter';
 import { writeSrcdoc } from '../../lib/srcdoc-write.js';
 import { downloadBlob, downloadUrl, isIOSLike, namedFileUrl, needsPdfToPrint } from './download';
 import { OffFencesNotice } from './OffFencesNotice';
@@ -306,7 +306,7 @@ export function PrintOptionsPanel({
 	}, []);
 
 	// The deck as it prints: B&W remaps class tokens through the print canvas.
-	const printSrc = React.useMemo(() => (opts.color === 'bw' ? withPrintCanvas(source) : source), [source, opts.color]);
+	const printSrc = React.useMemo(() => (opts.color === 'bw' ? withColorModeCanvas(source, 'print') : source), [source, opts.color]);
 	// The same deck split into its markdown slides, for the pooled preview cells below.
 	const cellSrc = renderedSrc ?? printSrc;
 	const fm = React.useMemo(() => frontMatterBlock(cellSrc), [cellSrc]);

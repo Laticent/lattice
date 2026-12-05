@@ -1,4 +1,6 @@
+import type { BrowserContext } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
+import { fakeKokoroModule, unblockKokoroWorker } from './fake-kokoro';
 import { expect, gotoStudio, isPhone, openChatAtWidth, setEditorContent, test } from './studio-fixture';
 
 // THE MODEL SPINE on the real Studio (engineering/decisions/2026-11-07-studio-model-spine.md).
@@ -119,12 +121,12 @@ async function closeChat(page: Page) {
 
 async function useBuiltIn(page: Page) {
 	await page.getByTestId('chat-model-card').getByRole('button', { name: /Change/ }).click();
-	await page.getByRole('group', { name: 'Chat model source' }).getByRole('radio', { name: /On-device/ }).click();
+	await page.getByRole('radiogroup', { name: 'Chat model source' }).getByRole('radio', { name: /On-device/ }).click();
 	await page.locator('div.rounded-xl', { hasText: 'Browser built-in' }).getByRole('button', { name: 'Use' }).click();
 }
 
 async function send(page: Page, text: string) {
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill(text);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill(text);
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
@@ -138,7 +140,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the chat and voice selecti
 	await useBuiltIn(page);
 	await expect(ws.chat.getByTestId('chat-model-card-name')).toHaveText('Browser built-in model');
 	await ws.voice.getByRole('button', { name: /Change/ }).click();
-	await page.getByRole('group', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
+	await page.getByRole('radiogroup', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
 	await expect(ws.voice.getByTestId('voice-model-card-name')).toHaveText(/^Kokoro/);
 
 	await page.reload();
@@ -333,7 +335,7 @@ test('@crosswidth @webkit-tablet @gecko the voice selection is independent of th
 	expect(await stored(page, 'lattice-studio-voice-selection')).toMatchObject({ provider: 'openrouter', voice: 'af_bella' });
 	// And the other way round: changing the voice leaves chat alone.
 	await ws.voice.getByRole('button', { name: /Change/ }).click();
-	await page.getByRole('group', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
+	await page.getByRole('radiogroup', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
 	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ provider: 'prompt-api' });
 });
 
@@ -463,7 +465,7 @@ test('@crosswidth @webkit-tablet @gecko a chat model the config retires stops ch
 	expect(await page.evaluate(() => (window as unknown as { __promptApiUsed: number }).__promptApiUsed)).toBe(0);
 	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ provider: 'openrouter', model: 'qwen/qwq-32b' });
 	await shot(page, `chat-retired-${page.viewportSize()?.width}`);
-	// The refused send opened the Workspace over the chat (ArchitectChat's `onConnect`). On a phone that sheet is what
+	// The refused send opened the Workspace over the chat (MastroChat's `onConnect`). On a phone that sheet is what
 	// the author is looking at, so read the AI tab there: going back out to the header's Workspace settings button by
 	// keyboard pops the Chat cell's hint over it (see closeChat). Wider, the first Escape only leaves the composer: press
 	// until every sheet is gone, then open the Workspace from the header.
@@ -515,31 +517,27 @@ test('@webkit-tablet @gecko a voice model Gemini retired turns read-aloud off an
 	await expect(ws.voice).toContainText('Gemini no longer offers this model');
 });
 
-// A stand-in for kokoro-js (the ~80 MB on-device voice). `from_pretrained` reports 42% and then
-// waits for the page's BroadcastChannel message, so the test decides when the "download" ends.
-const FAKE_KOKORO = `
-export class KokoroTTS {
-  static from_pretrained(_id, opts) {
-    opts?.progress_callback?.({ status: 'progress', file: 'model.onnx', progress: 42 });
-    return new Promise((resolve) => {
-      const ch = new BroadcastChannel('fake-kokoro');
-      ch.onmessage = () => { ch.close(); resolve(new KokoroTTS()); };
-    });
-  }
-  async generate() {
-    const rate = 24000, n = Math.floor(rate * 0.3), audio = new Float32Array(n);
-    for (let i = 0; i < n; i++) audio[i] = 0.2 * Math.sin((2 * Math.PI * 440 * i) / rate);
-    return { audio, sampling_rate: rate };
-  }
-  list_voices() {}
-}
-export default { KokoroTTS };
-`;
+// The on-device voice's stand-in reports 42%, then waits for the test's release (fake-kokoro.ts).
+const FAKE_KOKORO = fakeKokoroModule({ progress: 42, listVoices: true });
 
-test('Present waits for the on-device voice on its first read, and its voice pill says how far the load is', async ({ page, context }) => {
+/** Open Present on a deck whose first slide is narrated, with the on-device voice selected and still loading, and press
+ *  Play. The page ends the fake "download" the moment the pill shows 42%. `holdSpeechCatalog` holds OpenRouter's speech
+ *  catalog until `release()`: a read waits for it (`normalizeVoiceSelection`) before it chooses its rung, so while it is
+ *  held the voice is ready and the read has not chosen, the order that made the pill read "Captions" (#3823). */
+async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCatalog = false } = {}) {
 	await seed(page, { 'lattice-studio-voice-selection': SEL({ source: 'device', provider: 'kokoro', model: '', voice: 'af_heart' }) }, { promptApi: false });
 	await context.route('https://esm.run/kokoro-js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: FAKE_KOKORO }));
 	await mockOpenRouter(page);
+	let release = () => {};
+	if (holdSpeechCatalog) {
+		const held = new Promise<void>((r) => {
+			release = r;
+		});
+		await page.route(/output_modalities=speech/, async (route) => {
+			await held;
+			await route.fallback();
+		});
+	}
 	// THE TIER IS PINNED FULL. A LITE device does not offer the on-device voice (voice-model.js `kokoroSupported`), so Present
 	// reads captions, as it should. Every context starts with the stored choice LITE (playwright.config.ts `tierPin`), which
 	// device-tier.ts applies only after the first slide shows, so on a loaded machine LITE landed before Play: 3 in 24 runs at
@@ -549,9 +547,7 @@ test('Present waits for the on-device voice on its first read, and its voice pil
 	await gotoStudio(page, { query: '?tier=full' });
 	// Undo the fixture's worker block: a read loads the on-device voice OFF the main thread only,
 	// so with the block in place the load fails and Present reads captions (see share-ondevice-narration.spec.ts).
-	await page.evaluate(() => {
-		window.Worker = Object.getPrototypeOf(window.Worker);
-	});
+	await unblockKokoroWorker(page);
 	await setEditorContent(page, '---\ntheme: indaco\n---\n\n# Spine\n\n<!-- @say{The on-device voice reads this line.} -->\n\n---\n\n# Two\n');
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
@@ -573,7 +569,8 @@ test('Present waits for the on-device voice on its first read, and its voice pil
 			if (w.__pill[w.__pill.length - 1]?.label !== label) w.__pill.push({ label, ms: w.__playAt ? Math.round(performance.now() - w.__playAt) : -1 });
 			if (!released && label.includes('Loading voice… 42%')) {
 				released = true;
-				new BroadcastChannel('fake-kokoro').postMessage('go');
+				// The pill shows the progress the worker reported after its fake began listening, so the release lands.
+				for (const k of (window as unknown as { __kokoroWorkers?: Worker[] }).__kokoroWorkers ?? []) k.postMessage({ fakeKokoro: 'go' });
 			}
 		};
 		note();
@@ -586,11 +583,28 @@ test('Present waits for the on-device voice on its first read, and its voice pil
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	const pill = () => page.evaluate(() => (window as unknown as { __pill: { label: string; ms: number }[] }).__pill);
 	const labels = async () => (await pill()).map((p) => p.label).join(' | ');
+	return { pill, labels, release };
+}
+
+test('Present waits for the on-device voice on its first read, and its voice pill says how far the load is', async ({ page, context }) => {
+	const { pill, labels } = await playFirstRead(page, context);
 	// The first read starts the load and waits for it, visibly (no other voice stands in), then reads in the chosen voice.
 	await expect.poll(labels, { timeout: 30_000 }).toMatch(/Loading voice… 42%.*Heart · on-device/);
 	expect(await labels()).not.toMatch(/Loading voice… 42%.*Captions/); // nothing read on captions after the load showed
 	// The times are a record for whoever reads a failure, never an assertion (HARD RULE #32).
 	test.info().annotations.push({ type: 'pill-timeline', description: JSON.stringify(await pill()) });
+});
+
+// THE ORDER THAT FLASHED "Captions" (#3823): the voice turns ready before the first read has chosen its rung. The pill
+// reads two pieces of state that settle separately, and it used to fall through to "Captions" between them, 1 run in 70
+// by chance. Holding the speech catalog holds the rung, so the order is forced: the pill must name the voice the read is
+// waiting for, and still name it once the read chooses.
+test('while a first read has not chosen yet, a ready voice is named on the pill, not Captions', async ({ page, context }) => {
+	const { labels, release } = await playFirstRead(page, context, { holdSpeechCatalog: true });
+	await expect.poll(labels, { timeout: 30_000, message: 'the pill named the ready voice while the read waited' }).toMatch(/Loading voice… 42% \| Heart · on-device$/);
+	release();
+	await expect.poll(labels, { timeout: 30_000 }).toMatch(/Heart · on-device$/);
+	expect(await labels()).not.toMatch(/Loading voice… 42%.*Captions/);
 });
 
 // CLS 0 opening Workspace › AI, at the three widths the Studio ships to. Every card paints its

@@ -68,7 +68,7 @@ for (const [w, h] of [
 
 	await gotoStudio(page);
 	await openChatAtWidth(page, w);
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('evaluate and score the deck');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('evaluate and score the deck');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 
 	// Round one is held open: the line says so before a single token has arrived.
@@ -119,7 +119,7 @@ for (const [w, h] of [
 	await page.screenshot({ path: test.info().outputPath(`chat-polish-chip-${w}.png`) });
 
 	// The next turn goes out on the model that was picked.
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('and again');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('and again');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect.poll(() => models.length, { timeout: 15_000 }).toBeGreaterThan(2);
 	expect(models.at(-1)).toBe('google/gemini-3-flash');

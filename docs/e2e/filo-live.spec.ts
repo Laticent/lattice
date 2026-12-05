@@ -12,6 +12,7 @@ import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
+import { fakeKey } from '../src/test/fake-key';
 import { savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
 import { editorFocusSettled, expect, gotoStudio, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
@@ -189,7 +190,12 @@ function failFirstOffers(n: number) {
 /** Two browsers in one live session: the host starts it with DECK, the guest knocks, the host admits.
  *  `offerFailures` makes each page's first offers fail (`failFirstOffers`): which side offers depends on the two
  *  peers' random ids, so both sides carry it. */
-async function liveSession(browser: Browser, info: TestInfo, fault: { offerFailures?: number } = {}): Promise<Pair> {
+async function liveSession(
+	browser: Browser,
+	info: TestInfo,
+	fault: { offerFailures?: number } = {},
+	setup?: (ctx: BrowserContext, role: 'host' | 'guest') => Promise<void>,
+): Promise<Pair> {
 	const relay = localRelay();
 	// The project's own box: WebKit runs at the tablet box its project exists for.
 	// WebKit, like Firefox, hides a page's addresses behind mDNS names unless it is capturing, and from Playwright 1.65.1
@@ -210,6 +216,10 @@ async function liveSession(browser: Browser, info: TestInfo, fault: { offerFailu
 	for (const c of [hctx, gctx]) await c.addInitScript(keepPeerConnections);
 	if (fault.offerFailures) for (const c of [hctx, gctx]) await c.addInitScript(failFirstOffers, fault.offerFailures);
 	if (webkit || browser.browserType().name() === 'firefox') for (const c of [hctx, gctx]) await c.addInitScript(captureFakeMic);
+	if (setup) {
+		await setup(hctx, 'host');
+		await setup(gctx, 'guest');
+	}
 	const host = await hctx.newPage();
 	const guest = await gctx.newPage();
 
@@ -464,5 +474,83 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await caretInCompose(host, 2);
 		await studioUndo(host).click();
 		await bothHold(pair, (s) => s === DECK, "the host's second undo did not restore the deck");
+	});
+});
+
+// A MEMBER FOLLOWING THE PRESENTER'S VOICE (§6 rule 7 of the live note): their Present reads in the presenter's voice
+// (the room voice), never their own. On the first read, the read chooses its voice only after OpenRouter's speech
+// catalog answers (`normalizeVoiceSelection`), while the pill's "selected voice" already reads the member's OWN voice,
+// ready. In that window the pill named the member's voice ("Bella · OpenRouter") for a read that was going to speak in
+// the presenter's (#3823). Holding the member's speech catalog holds the window open, so the order is forced.
+const OR_KEY = fakeKey('sk-or-v1-', 'e2e-live-room-voice-0a0a');
+const OR_VOICE = JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' });
+const TTS_MODELS = { data: [{ id: 'hexgrad/kokoro-82m', name: 'Kokoro', pricing: { prompt: '0.0000006', completion: '0' }, architecture: { input_modalities: ['text'], output_modalities: ['speech'] }, supported_voices: ['af_heart', 'af_bella'] }] };
+
+test.describe('Present in a live session', () => {
+	test.describe.configure({ timeout: 180_000 });
+	test("a following member's first read says Presenter, not the member's own voice, before it has chosen", async ({ browser }, info) => {
+		let releaseCatalog = () => {};
+		const held = new Promise<void>((r) => {
+			releaseCatalog = r;
+		});
+		const pair = await liveSession(browser, info, {}, async (ctx, role) => {
+			// Both have an OpenRouter key (mocked, HARD RULE #24) and its voice selected: the host's makes the room's clips,
+			// and the guest's is the own voice the pill must not name.
+			await ctx.addInitScript(
+				([k, sel]) => {
+					if (sessionStorage.getItem('room-voice-seeded')) return;
+					localStorage.setItem('lattice-db-or-key', k);
+					localStorage.setItem('lattice-studio-voice-selection', sel);
+					sessionStorage.setItem('room-voice-seeded', '1');
+				},
+				[OR_KEY, OR_VOICE] as const,
+			);
+			await ctx.route('https://openrouter.ai/**', async (route) => {
+				const url = route.request().url();
+				if (role === 'guest' && /output_modalities=speech/.test(url)) await held;
+				if (url.includes('/audio/speech')) return route.fulfill({ status: 500, body: 'mock: no audio' });
+				if (/\/api\/v1\/(auth\/)?key(\?|$)/.test(url)) return route.fulfill({ status: 200, contentType: 'application/json', body: '{"data":{"usage":0,"limit":null}}' });
+				return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(url.includes('/models') ? TTS_MODELS : { data: [] }) });
+			});
+		});
+		const { host, guest } = pair;
+		// The guest's page clock is ours (installed running), and it is paused before Play below: a read waits at most
+		// PREPARE_WAIT_MS (2.5 s, read-aloud.ts) for its voice, and that give-up must not end the held window early.
+		await guest.clock.install();
+
+		// The host presents to everyone (from the Live panel; that opens the host's Present) and turns its voice on: the
+		// guest's Present opens on the room.
+		await host.getByRole('button', { name: 'Session options' }).click();
+		await host.locator('[data-live-present-all]').click();
+		const hostVoice = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: /^Voice (on|off)/ });
+		if ((await hostVoice.getAttribute('aria-pressed')) !== 'true') await hostVoice.click();
+		await expect(hostVoice).toHaveAttribute('aria-pressed', 'true');
+
+		const dialog = guest.getByRole('dialog', { name: 'Present' });
+		const voice = dialog.getByRole('button', { name: /^Voice (on|off)/ });
+		// Every label the pill shows, in order, from before the guest turns the voice on.
+		await guest.evaluate(() => {
+			const w = window as unknown as { __pill: string[] };
+			w.__pill = [];
+			const note = () => {
+				const pill = [...document.querySelectorAll('button')].find((b) => /^Voice (on|off)/.test(b.getAttribute('aria-label') ?? ''));
+				const label = pill?.textContent ?? '';
+				if (w.__pill[w.__pill.length - 1] !== label) w.__pill.push(label);
+			};
+			note();
+			new MutationObserver(note).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+		});
+		const labels = () => guest.evaluate(() => (window as unknown as { __pill: string[] }).__pill.join(' | '));
+		// The room voice reaches the guest (the Voice button is enabled only then). Turning it on starts the member's first
+		// read (the presentation is already playing), with the page clock paused.
+		await expect(voice, 'the room voice reached the guest').toBeEnabled({ timeout: 30_000 });
+		await guest.clock.pauseAt(await guest.evaluate(() => Date.now() + 1000));
+		if ((await voice.getAttribute('aria-pressed')) !== 'true') await voice.click();
+		await expect(voice).toHaveAttribute('aria-pressed', 'true');
+		// The read waits on the held catalog and has not chosen: the pill names the presenter's voice.
+		await expect.poll(labels, { timeout: 30_000, message: "the pill named the presenter while the member's first read had not chosen" }).toMatch(/Presenter$/);
+		releaseCatalog();
+		await expect.poll(labels, { timeout: 30_000 }).toMatch(/Presenter$/);
+		expect(await labels(), "the pill never named the member's own voice").not.toMatch(/Bella/);
 	});
 });

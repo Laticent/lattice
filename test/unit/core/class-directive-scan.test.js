@@ -537,7 +537,7 @@ describe('cost — this runs on every keystroke', () => {
     // COUNTED, not timed (HARD RULE #32). The quadratic path re-searches for `-->` from each opener to the end of
     // the deck, so the test totals the characters every `-->` search covers (`indexOf` and `includes`, the two the
     // scan uses) and holds it to three times the source. A linear scan covers each character one to two times (1.0
-    // and 1.7 on these decks); with the parser's search memo removed (docs/src/lib/segno-markdown/block.ts
+    // and 1.7 on these decks); with the parser's search memo removed (docs/src/lib/segno-languages/block.ts
     // `nextClose`), the list of unclosed comments covers 2,501 times its length and fails. It used to divide one timing
     // by another, which failed whenever a CI runner stalled during a 0.05 ms measurement (it ejected #3041 from the
     // merge queue twice).

@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { mapSections, mapSectionHtml } = require('@laticent/markup');
+const { mapSections, mapSectionHtml } = require('@laticent/ordito');
 
 const TWO = '<section id="1" class="title">A</section><section id="2" class="stats dark">B</section>';
 

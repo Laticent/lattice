@@ -1,4 +1,4 @@
-// Cadenza — the fluent CONFIG front door. Configure once (pace, acronyms, lang, rate, lexicon),
+// Cadenza — the fluent CONFIG front door. Configure once (pace, terms, lang, rate),
 // emit many: `.toTrack()` / `.toReader()` / `.toVtt()` / `.toSrt()`. Today those four calls each
 // take an overlapping slice of the same options; this collects them once and returns `this` per
 // verb, so a call-site stops rebuilding the options bag for every output.
@@ -13,9 +13,7 @@
 
 import type { Pace } from './cadence.js';
 import { type CalibrationState, rateScale as rateScaleFor } from './calibrate.js';
-import type { AcronymRegistry } from './normalize.js';
 import { makeReader, type Reader, type ReaderOptions } from './reader.js';
-import type { LexiconMap } from './symbols.js';
 import type { TermMap } from './terms.js';
 import { type BuildOptions, buildTrack, type CaptionTrack, type EmphasisSpan } from './track.js';
 import { toSrt, toVtt } from './vtt.js';
@@ -28,11 +26,9 @@ import { toSrt, toVtt } from './vtt.js';
 type _RequireNever<T extends never> = T;
 type _NarrationSetterMap = {
 	pace: 'pace';
-	acronyms: 'acronyms';
 	lang: 'lang';
 	rate: 'rateScale';
 	calibration: 'rateScale';
-	lexicon: 'lexicon';
 	terms: 'terms';
 	emphasis: 'emphasis';
 };
@@ -42,17 +38,13 @@ type _EveryNarrationSetterReal = _RequireNever<Exclude<keyof _NarrationSetterMap
 export interface Narration {
 	/** Reading pace (default `moderate`). */
 	pace(p: Pace): this;
-	/** The deck's author acronym registry (term → spoken expansion; author wins). */
-	acronyms(reg: AcronymRegistry): this;
 	/** The deck's language tag (a non-English deck bypasses the English lexicon + number expansion). */
 	lang(tag: string): this;
 	/** Raw per-voice pace multiplier scaling the syllable estimate (default 1). */
 	rate(scale: number): this;
 	/** Derive the pace multiplier from a measured `CalibrationState` — === `rateScale(state)`. */
 	calibration(state: CalibrationState | null | undefined): this;
-	/** The deck's read-aloud lexicon (token → spoken form, beating the built-in symbol commons). */
-	lexicon(map: LexiconMap): this;
-	/** The deck's term registry (written key → spoken form; beats `acronyms` and `lexicon`). */
+	/** The deck's term registry (written key → spoken form, beating the built-in dictionary and symbol commons). */
 	terms(map: TermMap): this;
 	/** Emphasis spans over the text — which ranges matter, and how much. Char offsets into the same
 	 *  string this was configured with. Omit for ordinary, unweighted narration. */
@@ -70,7 +62,7 @@ export interface Narration {
 }
 
 /** Open a fluent narration over `text`. Chain config verbs then emit — e.g.
- *  `narration('Revenue grew to $4.2M.').pace('moderate').lexicon(map).toVtt()`. Every terminal is
+ *  `narration('Revenue grew to $4.2M.').pace('moderate').terms(map).toVtt()`. Every terminal is
  *  the plain Cadenza function applied to the collected options, so the builder is a proven
  *  pass-through (guarded by builder.test.ts) and never lets you desync display/spoken/timing. */
 export function narration(text: string): Narration {
@@ -79,10 +71,6 @@ export function narration(text: string): Narration {
 	const b: Narration = {
 		pace(p) {
 			opts.pace = p;
-			return b;
-		},
-		acronyms(reg) {
-			opts.acronyms = reg;
 			return b;
 		},
 		lang(tag) {
@@ -100,10 +88,6 @@ export function narration(text: string): Narration {
 		emphasis(spans) {
 			opts.emphasis = spans;
 			return b; // `b`, not `this` — every sibling verb does, so a detached method still chains
-		},
-		lexicon(map) {
-			opts.lexicon = map;
-			return b;
 		},
 		terms(map) {
 			opts.terms = map;

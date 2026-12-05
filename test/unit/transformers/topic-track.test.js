@@ -13,7 +13,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const tt = require('../../../lib/transformers/topic-track');
-const { readTopLevelH2Text: readH2, maskInert } = require('@laticent/markup');
+const { readTopLevelH2Text: readH2, maskInert } = require('@laticent/ordito');
 // The kernel's own reader, not a hand-rolled regex. `/<[^>]+>/g` ends a tag at
 // the first `>`, including one inside a quoted attribute — the defect family
 // this suite exists to catch, so a test helper must not contain it. CodeQL flags

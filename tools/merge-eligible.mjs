@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /**
- * May this PR merge without the owner's word? One answer, read from GitHub, the same way every time.
+ * RETIRED AS A MERGE PATH (owner, 2026-12-05, #3810): nothing merges without the owner's word, so the
+ * merge gate no longer runs this check. Its GitHub readers (`gh`, `queueFacts`, `cardField`,
+ * `ejectedReason`, `proxyRerun`) still serve tools/merge-question.mjs and tools/cc-query-core.mjs;
+ * trimming the eligibility rules below is followups.d/3810-p3-trim-merge-eligible.md.
  *
- * The safe-to-undo flow (the owner's decisions, 2026-12-01: phase 1 "A", event 88a9ec6d; D1 A, D2 B,
+ * What it answered: may this PR merge without the owner's word? The safe-to-undo flow (the owner's decisions, 2026-12-01: phase 1 "A", event 88a9ec6d; D1 A, D2 B,
  * D3 A, event 7f7ac51f) replaced the old modes: in the command center, the merge gate
  * (.claude/hooks/owner-merge-gate.mjs) lets the session's own merge of a PR through when THIS tool,
  * taken from `origin/main` rather than the working tree, finds it eligible, and the merge brake is off.

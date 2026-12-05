@@ -1,11 +1,11 @@
 // The /libraries/segno-languages/ demo's model, kept out of the page so a unit test can hold
 // every claim the page makes (segno-languages-demo.test.ts). Everything here calls the REAL
-// library, `@laticent/segno-languages/markdown` (docs/src/lib/segno-markdown, the folder keeps
+// library, `@laticent/segno-languages/markdown` (docs/src/lib/segno-languages, the folder keeps
 // its old name): one parser, `deckModel` for a deck read from nothing, and `updateDeckModel`
 // for each edit, which re-reads the slide the edit touched and reuses every other slide's
 // share of the parse by reference.
 
-import { BlockParser, type DeckModel, deckModel, deckModelStats, updateDeckModel } from './segno-markdown/index';
+import { BlockParser, type DeckModel, deckModel, deckModelStats, updateDeckModel } from './segno-languages/index';
 
 // A short deck with three `---` lines that are NOT slide breaks: two inside a fence and one
 // under a line of text, where CommonMark reads it as a heading underline.

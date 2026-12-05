@@ -106,7 +106,7 @@ const BASE_CASED: Record<string, string> = {
   // two letters). Exact-case, so "ga" in prose never fires. The collision is a MAP region
   // authored by code (Georgia on `map us`, Gabon on the world map): chart narration spells a
   // code-only region ("G A"), so this entry never sees it there. Prose elsewhere that means
-  // Georgia declares `acronyms: GA: Georgia`, which the registry lets beat this entry.
+  // Georgia declares `terms: GA: Georgia`, which the registry lets beat this entry.
   GA: 'general availability',
   // Sales regions, as a board deck writes them (#2393's test deck had to spell all five out by
   // hand). Said the way a sales team says them rather than expanded: "Europe, the Middle East
@@ -142,7 +142,7 @@ const BASE_CASED: Record<string, string> = {
   // within a real customer industry (revenue-officer vs conversion-rate-opt; SAM.gov /
   // surface-to-air missile; System-on-Module). A deck-blind global guess is a boardroom
   // faceplant, so they are demoted to the opt-in `finance` pack (vocabulary preserved)
-  // and the author declares the meaning via `acronyms:` (§15). Only tokens UNAMBIGUOUS
+  // and the author declares the meaning via `terms:` (§15). Only tokens UNAMBIGUOUS
   // in a SaaS/tech-growth boardroom (the house domain) stay always-on.
 };
 
@@ -160,7 +160,7 @@ const DOMAINS: Record<LexDomain, Record<string, string>> = {
     // WoW/MoM live in BASE_CASED (canonical case). These stay for the opt-in path.
     wow: 'week over week', mom: 'month over month',
     // Demoted from always-on (§15) — the SaaS/tech-growth-boardroom reading, preserved
-    // here for the opt-in path; per-deck, the author declares the meaning via `acronyms:`.
+    // here for the opt-in path; per-deck, the author declares the meaning via `terms:`.
     cro: 'chief revenue officer', cmo: 'chief marketing officer',
     cac: 'customer acquisition cost', eps: 'earnings per share',
     smb: 'small and medium business', mfa: 'multi-factor authentication',

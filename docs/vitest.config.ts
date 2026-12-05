@@ -49,7 +49,7 @@ export default defineConfig({
 			// Cadenza imports the LTT format by its package name (its one dependency, and the name
 			// its npm consumers resolve). The docs read every library as SOURCE, so the name maps to
 			// the source here as `@/lib/*` does — never to the package's built dist/.
-			{ find: '@laticent/ltt', replacement: fileURLToPath(new URL('./src/lib/ltt/index.ts', import.meta.url)) },
+			{ find: '@laticent/battuta', replacement: fileURLToPath(new URL('./src/lib/battuta/index.ts', import.meta.url)) },
 			// Lastra's decoders import the package root by its name (its one error class); the exact name only, so
 			// `@laticent/lastra/decode` still resolves through the package's exports.
 			{ find: /^@laticent\/lastra$/, replacement: fileURLToPath(new URL('./src/lib/lastra/index.ts', import.meta.url)) },

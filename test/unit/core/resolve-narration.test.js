@@ -2,148 +2,80 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // ESM module under test — dynamic import from this CJS test.
-let parseNarrationFrontMatter, frontMatterLang, lexiconMap, narration;
+let termEntries, termsSpokenMap, frontMatterLang, narration;
 test.before(async () => {
   narration = await import('../../../lib/core/resolve-narration.mjs');
-  ({ parseNarrationFrontMatter, frontMatterLang, lexiconMap } = narration);
+  ({ termEntries, termsSpokenMap, frontMatterLang } = narration);
 });
 
 const fm = (body) => `---\n${body}\n---\n\n# Deck\n`;
 
-test('lexicon: parses a quoted glyph or a WORD → spoken override map', () => {
-  const { lexicon } = parseNarrationFrontMatter(fm('lexicon:\n  "→": leads to\n  Kubernetes: koober-net-eez'));
-  assert.equal(lexicon.get('→'), 'leads to');
-  assert.equal(lexicon.get('Kubernetes'), 'koober-net-eez'); // a word key, not just a glyph
+test('terms: a quoted glyph or a WORD → what the voice says', () => {
+  const spoken = termsSpokenMap(fm('terms:\n  "→": leads to\n  Kubernetes: koober-net-eez'));
+  assert.equal(spoken.get('→'), 'leads to');
+  assert.equal(spoken.get('Kubernetes'), 'koober-net-eez'); // a word key, not just a glyph
 });
 
-test('lexicon: an empty value is kept as the deliberate "silence this token" signal', () => {
-  const { lexicon } = parseNarrationFrontMatter(fm('lexicon:\n  "🎯": ""\n  "★": '));
-  assert.equal(lexicon.get('🎯'), '');
-  assert.equal(lexicon.get('★'), '');
+test('terms: an empty value is kept as the deliberate "silence this token" signal', () => {
+  const spoken = termsSpokenMap(fm('terms:\n  "🎯": ""'));
+  assert.equal(spoken.get('🎯'), '');
 });
 
-test('lexicon: a bare (unquoted) key works too, last-wins on a duplicate', () => {
-  const { lexicon } = parseNarrationFrontMatter(fm('lexicon:\n  ÷: over\n  →: first\n  →: second'));
-  assert.equal(lexicon.get('÷'), 'over');
-  assert.equal(lexicon.get('→'), 'second');
+test('terms: a double-quoted value decodes escaped quotes/backslashes (writer↔reader symmetry)', () => {
+  // front-matter.ts `quoteIfNeeded` writes `"say \"hi\""` for a value with a quote; the reader decodes it.
+  const spoken = termsSpokenMap(fm('terms:\n  "x": "say \\"hi\\""\n  "y": "a\\\\b"'));
+  assert.equal(spoken.get('x'), 'say "hi"');
+  assert.equal(spoken.get('y'), 'a\\b');
 });
 
-test('lexicon: the old `symbols:` key is NOT an alias — only `lexicon:` is read (renamed pre-release)', () => {
-  // #949 shipped the key as `symbols:`; #952 renamed it to `lexicon:` before any release and carries
-  // no alias. A `symbols:` block must be inert so the sole author-facing key is `lexicon:`.
-  assert.equal(lexiconMap(fm('symbols:\n  "→": to the')).size, 0);
-  assert.equal(parseNarrationFrontMatter(fm('symbols:\n  "→": old\nlexicon:\n  "→": new')).lexicon.get('→'), 'new');
+test('terms: the flow and block object forms carry expansion and a comma-safe definition', () => {
+  const e = termEntries(fm('terms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue, recurring yearly." }\n  EBITDA:\n    expansion: ee bit dah\n    definition: Earnings before interest, taxes, and amortization.'));
+  assert.deepEqual(e.get('ARR'), { expansion: 'annual recurring revenue', definition: 'Revenue, recurring yearly.' });
+  assert.equal(e.get('EBITDA').expansion, 'ee bit dah');
+  assert.match(e.get('EBITDA').definition, /^Earnings before interest, taxes, and amortization\.$/);
 });
 
-test('lexicon: a double-quoted value decodes escaped quotes/backslashes (writer↔reader symmetry)', () => {
-  // The Studio writer escapes `"`→`\"` and `\`→`\\`; the reader must decode them or they leak.
-  const { lexicon } = parseNarrationFrontMatter(fm('lexicon:\n  "x": "say \\"hi\\""\n  "y": "a\\\\b"'));
-  assert.equal(lexicon.get('x'), 'say "hi"');
-  assert.equal(lexicon.get('y'), 'a\\b');
+test('terms: last duplicate wins; a dedented sibling key ends the block', () => {
+  const spoken = termsSpokenMap(fm('theme: indaco\nterms:\n  X: first\n  X: second\ncolor-mode: dark'));
+  assert.equal(spoken.get('X'), 'second');
+  assert.equal(spoken.size, 1);
 });
 
-test('lexicon: absent key → empty map; lexiconMap is the thin accessor', () => {
-  assert.equal(parseNarrationFrontMatter(fm('theme: indaco')).lexicon.size, 0);
-  assert.equal(lexiconMap(fm('lexicon:\n  "→": to the')).get('→'), 'to the');
-});
-
-test('acronyms: string shorthand → { expansion }', () => {
-  const { acronyms } = parseNarrationFrontMatter(fm('acronyms:\n  CRO: chief revenue officer\n  GTM: go to market'));
-  assert.deepEqual(acronyms.get('CRO'), { expansion: 'chief revenue officer' });
-  assert.deepEqual(acronyms.get('GTM'), { expansion: 'go to market' });
-});
-
-test('acronyms: inline flow object with a comma-bearing quoted definition', () => {
-  const { acronyms } = parseNarrationFrontMatter(
-    fm('acronyms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue, recurring yearly." }'),
-  );
-  assert.deepEqual(acronyms.get('ARR'), {
-    expansion: 'annual recurring revenue',
-    definition: 'Revenue, recurring yearly.',
-  });
-});
-
-test('acronyms: block object form (comma-safe definition, no quotes needed)', () => {
-  const { acronyms } = parseNarrationFrontMatter(
-    fm('acronyms:\n  EBITDA:\n    expansion: ee bit dah\n    definition: Earnings before interest, taxes, and amortization.'),
-  );
-  assert.equal(acronyms.get('EBITDA').expansion, 'ee bit dah');
-  assert.match(acronyms.get('EBITDA').definition, /^Earnings before interest, taxes, and amortization\.$/);
-});
-
-test('acronyms: digit-leading terms are allowed', () => {
-  const { acronyms } = parseNarrationFrontMatter(fm('acronyms:\n  5G: fifth generation\n  3PL: third party logistics'));
-  assert.equal(acronyms.get('5G').expansion, 'fifth generation');
-  assert.equal(acronyms.get('3PL').expansion, 'third party logistics');
-});
-
-test('acronyms: an entry with no expansion is skipped', () => {
-  const { acronyms } = parseNarrationFrontMatter(fm('acronyms:\n  FOO:\n    definition: only a definition'));
-  assert.equal(acronyms.has('FOO'), false);
-});
-
-test('acronyms: last duplicate wins', () => {
-  const { acronyms } = parseNarrationFrontMatter(fm('acronyms:\n  X: first\n  X: second'));
-  assert.equal(acronyms.get('X').expansion, 'second');
-});
-
-test('acronyms: a reserved field name (expansion/definition) is never a standalone term', () => {
-  // An under-indented block-object child would otherwise become a bogus term.
-  const { acronyms } = parseNarrationFrontMatter(fm('acronyms:\n  EBITDA:\n  expansion: ee bit dah'));
-  assert.equal(acronyms.has('expansion'), false);
-});
-
-test('blockLines is indent-aware: a nested key under lexicon is NOT double-parsed as its own block', () => {
-  // A `acronyms:` header NESTED under `lexicon:` (indented) must not open an acronyms block —
-  // else its children get parsed twice (once inside lexicon, once as acronyms). Only a ROOT
-  // `acronyms:` (column 0) is a real block. Red-team follow-up, PR #952.
-  const { acronyms, lexicon } = parseNarrationFrontMatter(
-    fm('lexicon:\n  "→": to\n  acronyms:\n    CRO: chief revenue officer'),
-  );
-  assert.equal(acronyms.size, 0, 'the nested acronyms: is not a real block');
-  assert.equal(lexicon.get('→'), 'to');
-});
-
-test('the parsers still round-trip together at the front-matter root, beside a retired say: map', () => {
-  // acronyms (Layer 2) and lexicon (say-as) coexist and each parse cleanly; a retired `say:` block between them is
-  // neither read nor allowed to bleed into its neighbors.
-  const { acronyms, lexicon } = parseNarrationFrontMatter(
-    fm('acronyms:\n  CRO: chief revenue officer\nsay:\n  2: FY26 revenue grew.\nlexicon:\n  "→": to\n  Kubernetes: koober-net-eez'),
-  );
-  assert.equal(acronyms.get('CRO').expansion, 'chief revenue officer');
-  assert.equal(acronyms.size, 1);
-  assert.equal(lexicon.get('→'), 'to');
-  assert.equal(lexicon.get('Kubernetes'), 'koober-net-eez');
-  assert.equal(lexicon.size, 2);
-});
-
-test('acronyms: the block is scoped (a dedented sibling key ends it)', () => {
-  const { acronyms } = parseNarrationFrontMatter(
-    fm('theme: indaco\nacronyms:\n  CRO: chief revenue officer\ncolor-mode: dark'),
-  );
-  assert.equal(acronyms.size, 1);
-  assert.equal(acronyms.get('CRO').expansion, 'chief revenue officer');
+test('blockLines is indent-aware: a nested terms: is NOT a block of its own', () => {
+  // Only a ROOT `terms:` (column 0) is a real block. Red-team follow-up, PR #952.
+  assert.equal(termEntries(fm('lenses:\n  board:\n  terms:\n    CRO: chief revenue officer')).size, 0);
 });
 
 test('tolerates trailing whitespace after the opening/closing fence (parity with app parsers)', () => {
-  const { acronyms } = parseNarrationFrontMatter('--- \nacronyms:\n  CRO: chief revenue officer\n--- \n\n# Deck\n');
-  assert.equal(acronyms.get('CRO').expansion, 'chief revenue officer'); // NOT silently dropped
+  const e = termEntries('--- \nterms:\n  CRO: { expansion: chief revenue officer }\n--- \n\n# Deck\n');
+  assert.equal(e.get('CRO').expansion, 'chief revenue officer'); // NOT silently dropped
 });
 
 test('absent key → empty map; non-string input is safe (never throws)', () => {
-  assert.equal(parseNarrationFrontMatter(fm('theme: indaco')).acronyms.size, 0);
-  assert.equal(parseNarrationFrontMatter('# no front matter\n').acronyms.size, 0);
+  assert.equal(termEntries(fm('theme: indaco')).size, 0);
+  assert.equal(termEntries('# no front matter\n').size, 0);
   for (const v of [null, undefined, 42, {}]) {
-    assert.equal(parseNarrationFrontMatter(v).acronyms.size, 0);
+    assert.equal(termEntries(v).size, 0);
+  }
+});
+
+// ── the retired keys (2026-11-21-plain-english-key-renames.md §1 rule 5) ───────────────────────
+
+test('the retired acronyms: and lexicon: are NOT read: terms: is the one registry', () => {
+  const md = fm('acronyms:\n  CRO: chief revenue officer\nlexicon:\n  "→": leads to\n  Derby: Darby');
+  assert.equal(termEntries(md).size, 0, 'neither old block reaches the registry');
+  assert.equal(termsSpokenMap(md).size, 0);
+  // The old accessors are gone, not left returning an empty map.
+  for (const name of ['parseNarrationFrontMatter', 'lexiconMap', 'acronymSpokenMap', 'acronymEntries']) {
+    assert.equal(Object.hasOwn(narration, name), false, name);
+    assert.equal(Object.hasOwn(narration.default, name), false, name);
   }
 });
 
 // ── the retired say: map (engineering/decisions/2026-11-20-four-notes.md N6) ─────────────────
 
 test('the front-matter say: map is NOT read: a slide\'s say line lives on the slide as @say{…}', () => {
-  const parsed = parseNarrationFrontMatter(fm('say:\n  3: FY26 revenue grew forty percent.\n  5: Net dollar retention held.'));
-  assert.equal(Object.hasOwn(parsed, 'say'), false, 'the parse result carries no say map');
-  assert.deepEqual(Object.keys(parsed).sort(), ['acronyms', 'lexicon', 'terms']);
+  assert.equal(termEntries(fm('say:\n  3: FY26 revenue grew forty percent.\n  5: Net dollar retention held.')).size, 0);
   assert.equal(Object.hasOwn(narration, 'frontMatterSayMap'), false, 'the accessor is gone, not left returning an empty map');
   assert.equal(Object.hasOwn(narration.default, 'frontMatterSayMap'), false);
 });

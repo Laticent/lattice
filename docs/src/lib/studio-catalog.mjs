@@ -18,7 +18,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { pickGrammarVariants } from './architect-knowledge.js';
+import { pickGrammarVariants } from './mastro-knowledge.js';
 
 /**
  * The trimmed component catalog, or [] when the manifest cannot be read.
@@ -71,7 +71,7 @@ export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 				...(Array.isArray(c.related) && c.related.length
 					? { related: c.related.filter((r) => r?.name).map((r) => ({ name: String(r.name), when: String(r.when || '') })) }
 					: {}),
-				// The Lattice primer (architect-knowledge.js `layoutBlock`) reads `summary`,
+				// The Lattice primer (mastro-knowledge.js `layoutBlock`) reads `summary`,
 				// `slots`, `capacity` and `variantSkeletons`. `slots` needs reshaping:
 				// components.json keys it by slot name, the primer walks an array.
 				summary: c.description || '',

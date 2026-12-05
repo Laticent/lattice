@@ -19,7 +19,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { splitSections } = require('@laticent/markup');
+const { splitSections } = require('@laticent/ordito');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const BRANCHES = ['15 U.S.C. §6501', '16 C.F.R. Part 312', 'FTC Six-Step Compliance Plan', 'In re Epic Games · 2022', 'In re YouTube/Google · 2019'];

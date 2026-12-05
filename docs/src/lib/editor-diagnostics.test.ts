@@ -15,7 +15,7 @@ describe('chunkStartLines', () => {
 	it('maps human slide numbers to 1-based start lines (no front matter)', () => {
 		// slide 1 starts at line 1; the `---` separator is line 3, so slide 2's chunk
 		// starts on line 4 (the line right after the separator) — matching the
-		// Architect's existing reveal numbering.
+		// the Coach's existing reveal numbering.
 		const starts = chunkStartLines('# A\n\n---\n\n# B\n');
 		expect(starts[0]).toBe(1); // deck top (slide 0 / deck-level findings)
 		expect(starts[1]).toBe(1); // slide 1
@@ -255,7 +255,7 @@ describe('findingsToDiagnostics', () => {
 	});
 
 	it('offers no button when there is no onFix hook, even for an autofixable finding', () => {
-		// The Architect panel renders the same findings without an editor to dispatch into.
+		// The Coach panel renders the same findings without an editor to dispatch into.
 		const [diag] = findingsToDiagnostics(d, [
 			{ slide: 1, rule: 'unknown-class', severity: 'warning', line: '<!-- @meta{layout=kpi} -->', message: 'unknown', fix: 'Check the spelling.', autofixable: true, didYouMean: 'kpi' },
 		]);

@@ -22,7 +22,7 @@
 // pulls bundled .woff2 that Node can't load, so a static import would break this
 // module in a Node/SSR context — the lazy import keeps construction Node-safe.
 
-import { unclosedSectionAt } from '@laticent/markup';
+import { unclosedSectionAt } from '@laticent/ordito';
 import type { CssUrl } from '@laticent/segno-languages/css';
 import { isChunkLoadError } from '@/lib/chunk-load';
 import { analysisText } from '@/lib/payload-elision';
@@ -534,7 +534,7 @@ function patchSlideBody(fr: HTMLIFrameElement, safeHtml: string, inPlace: boolea
 // The walker moved with it, and had to: the guard is "the walker mis-paired", so checking it
 // against a list produced by a DIFFERENT walker guards nothing. `sectionsOf` / `sectionSpansOf`
 // (the same list `alignmentFailure` is handed by the compare closure) are the engine's own
-// depth-aware walker, `splitSections` (docs/src/lib/markup/sections.ts), and so is the filmstrip's
+// depth-aware walker, `splitSections` (docs/src/lib/ordito/sections.ts), and so is the filmstrip's
 // `splitSections` (preview-virtual.js): one walk everywhere (HARD RULE #1). It reads a section tag
 // in a comment, in rawtext or in an attribute value as text, and pairs a nested section with its
 // own close. A nested or never-closed section still makes the open count disagree with the walk,
@@ -1239,10 +1239,10 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	const { themeBase, runtimeUrl, engineUrl, specimen, chromeless, liveLayout } = opts;
 	// Refcount membership for the shared whole-deck memo (see dispose()). Claimed on the first
 	// RENDER, never at construction — because construction is not paired 1:1 with a dispose.
-	// `FieldCardsLive` and `RestyleShowcase` both write `useRef(createSingleSlideRenderer(...))`,
+	// The old home page's room cards and restyle carousel (retired in #3783) both wrote `useRef(createSingleSlideRenderer(...))`,
 	// and JavaScript evaluates that argument on EVERY render while `useRef` keeps only the first
 	// instance; each pairs it with exactly one dispose. Counting at construction therefore drifted
-	// upward once per re-render — and `RestyleShowcase` auto-cycles every 2.6s, so the landing
+	// upward once per re-render — and the carousel auto-cycled every 2.6s, so the landing
 	// page's count would climb forever and the memo would never be released. Only the harmless
 	// direction (the count cannot reach zero early), but it made a benign React idiom load-bearing
 	// for module-level state, which the next host would break again with no gate to catch it.
@@ -2611,7 +2611,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// host — see lib/core/swap-kind.mjs for why POSITION is not identity, and for
 				// the four ways comparing `slideIndex` alone said `in-place` for a navigation.
 				//
-				// A caller with no `slideIndex` (LayoutStudio, Foundry, FieldCardsLive — they
+				// A caller with no `slideIndex` (LayoutStudio, Foundry — they
 				// render one specimen, not a deck) gets a `null` key, which is an unknown, which
 				// is a reflow. That is the same conservative answer the old `'alone'` sentinel
 				// gave those callers; what it never gave was a correct answer for the deck ones.

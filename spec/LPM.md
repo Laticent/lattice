@@ -213,6 +213,8 @@ lib/plugins/mark-off.mjs), so a `language-<fence>-source` block is marked too.
 | `bake` | `true` — the plugin draws its figures into the deck's Markdown on the CLI, before the engine renders | `bake.js` exporting `bake`, and `render.exec.bake` |
 | `hydrate` | a browser half: `{ budgetMs? }` — an integer 100–30000, default 4000 (ignored by a pass) | `hydrate.js` exporting `hydrate` — or, with `render.exec.hydrate: "pass"`, exporting `createPass` |
 | `highlight` | `true` — a highlight.js grammar for the plugin's code fences | `highlight.js` exporting `highlight`, and at least one fence `as: "code"` |
+| `check` | IN-TREE ONLY (§12, 0.16-draft). `true` — the plugin's own verdict on one of its fences before it draws, from the library that draws it (a diagram's parse). The Studio runs it over each of the plugin's fences in a deck and hands the answer to the model under the plugin's `title` (§4.8). Not a lint rule: it is asynchronous and needs the library (HARD RULE #7) | `check.mjs` exporting `check`, and at least one fence |
+| `figure` | IN-TREE ONLY (§12, 0.16-draft). `true` — how the Studio's Webpage export turns the plugin's LIVE figure into the shape its CLI bake writes (§4.9) | `figure.mjs` exporting `figure` (`openTag`, `finishRoot`), and `render.surfaces.pdf` or `.player` set to `figure-baked` |
 | `styles` | `true` | `styles.css` |
 | `extensionPoints` | slots the plugin OFFERS and components FILL, keyed by the plugin's own slot name: `{ block?, bucket, role, entry, description }`. At most one slot per plugin in api 1. A component fills a slot by declaring its BLOCK (`block`, default the slot name: the chart family's `kernel`), which MUST be an object block the component manifest schema defines, and which only one plugin reads. Every component in `bucket` that declares the block fills the slot: it ships `<name>.<role>.js` exporting `entry`, called with the signature the offering plugin's `api` fixes, and by filling it REQUIRES the plugin (§3.2.1), with no `plugins` block. Not running, the plugin passes every filler's section through as authored and marks it (and a pane of it) `data-lattice-off="<plugin>"`, which a browser pass MUST skip as it skips a marked fence. In api 1 a slot is filled only by in-tree components; a slot filled by PLUGINS (data, such as an icon pack) is reserved for a later version as an additive field | `<name>.dispatch.js`, the plugin's own module that calls the fillers (§2, §4.7; in-tree only); the registry records the slot in `extension-points.generated.json`, keyed by block. The chart-family plugin's fillers are its own `kinds/` (§2) |
 | `meta` | a DATA PROVIDER for the slide-metadata vocabulary (design note 2026-10-17-meta-record.md §5.0): `{ fields: { <key>: { type, values?, scope?, bare?, local?, applied?, customProp?, complete?, describe? } }, markers?: [<name>…], comments?: { <key>: { kind: "structure" \| "channel" } } }`. It renders nothing; the build freezes it into `lib/plugins/meta.generated.mjs`, and every reader of a slide comment derives its key lists from there. A plugin that contributes it must be **embedded** (§3.1a: the host drops it from any `disabled` list and admits it whatever the default set says), at most one plugin may, and no `registers` key may repeat a field. **In-tree only** (§10). Additive: it changes no api 1 plugin | — (no role module) |
@@ -308,7 +310,7 @@ cannot reach a later token or the parser's rules. `token.content` is the token's
 fence's body.
 
 - A renderer MUST NOT keep state in closures; the engine reuses its parser across renders.
-- A renderer MUST escape author text it writes into markup (`escapeHtml`, `escapeAttr` from `@laticent/markup`).
+- A renderer MUST escape author text it writes into markup (`escapeHtml`, `escapeAttr` from `@laticent/ordito`).
 - A fence whose figure is drawn in the browser returns a placeholder built with
   `ctx.hydrateAttrs(token.content)` (§6).
 - A sandboxed renderer (the code-package door) that declares `contributes.returns` (§3.3) MAY
@@ -442,6 +444,46 @@ keeps only what is the plugin's own. For the chart-family plugin, the one offere
   header (`lib/plugins/chart-family/chart-family.dispatch.js`). This contract is being replaced by a parsed tree and
   one manifest-built ctx (`engineering/decisions/2026-11-02-slide-facts-for-kinds.md`); until then a
   kind may import `lib/core` only where `tools/structure.sanctioned.json` lists the import (§2).
+
+### 4.8 `check.mjs` — a fence's own verdict (in-tree)
+
+ESM, present exactly when the manifest declares `contributes.check` (§12, 0.16-draft). It exports
+`check(body, ctx) → Promise<Diagnostic[] | null>`: the plugin's verdict on ONE of its fences, from the library that
+draws it, before the deck draws it. The Studio (`docs/src/components/studio/plugin-checks-run.ts`) imports it lazily
+through `lib/plugins/checks.generated.mjs` and calls it for each of the plugin's fences in a deck, 3 s after the deck
+settles and over each draft the chat agent writes.
+
+- `body` is the fence's content. `ctx.draw(job)` sends a job to the preview's sandboxed draw frame under the plugin's
+  own kind (§3, `draw`), and is null where no frame can answer; a plugin with no `draw` always gets null. The frame
+  holds the library, so the page loads none.
+- `[]` means checked and clean, a claim the model is told as measured fact. `null` means NO ANSWER (no frame, a frame
+  that stopped, timed out or could not load): it never collapses into `[]`. A plugin with any fence unanswered, or
+  past the host's bounds (40 fences, 20,000 characters each), gets no entry at all.
+- Each diagnostic is `{ id, message }`, `id` in the plugin's `<name>/<id>` namespace. The message is UNTRUSTED (a
+  library quotes the author's text back): the check neutralizes the line terminators JSON quoting leaves raw, and the
+  host JSON-quotes each one into the prompt as data.
+- The answers go to the model's grounding, under the plugin's `title`, and to the agent's `check_deck`; never into
+  `lint-core` or the lint panel. Anything checkable synchronously from the source stays a `lint` rule (HARD RULE #7).
+
+Mermaid's (`mermaid.check.mjs`) draws the diagram in the frame and reads the library's refusal as the diagnosis; it
+refuses an over-long label without drawing, as the preview does.
+
+### 4.9 `figure.mjs` — the live figure, baked (in-tree)
+
+ESM and browser-safe, present exactly when the manifest declares `contributes.figure` (§12, 0.16-draft), for a plugin
+whose figures leave a file BAKED (`render.surfaces.pdf` or `.player` is `figure-baked`) while the browser draws them
+LIVE: the source `<pre>`, tagged `data-lattice-hydrate="<name>"`, and a sibling `[data-lattice-figure="<name>"]` the
+pass draws into. It exports `figure`:
+
+- `openTag({ source, idx })` → the opening tag of the wrapper the CLI's bake splices, for one drawn figure. `source` is
+  the fence's text; `idx` is its place among every fence of the plugin in the document, drawn or not, in document order.
+- `finishRoot(svg)` finishes the drawn root the way the CLI's bake does (what its worker writes onto the root).
+
+The Studio's Webpage export (`docs/src/components/studio/export/deck-export.js`) reads it through
+`lib/plugins/figures.generated.mjs`: it moves each drawn root into the wrapper and replaces the live pair, so its file
+holds the CLI's shape and names no plugin. A figure that did not draw keeps its source `<pre>`. Mermaid's builds the
+CLI's `div.mermaid-svg[data-lattice-figure][data-mmd-idx]` (`shared/baked-figure-tag.mjs`), pinned when the author's
+own directive pins Mermaid's theme.
 
 ## 5. The host API (`api: 1`)
 
@@ -624,7 +666,7 @@ the author's own bullets (a `contact` field, a `qr` link). It never comes from i
 mechanisms hold it:
 
 - **The readers.** A built-in pass that reads rendered slide text (`textContent`, a walk over `<li>`s, a regex over
-  a section's HTML) and writes an address reads through `maskPluginSubtrees` (`@laticent/markup`: it blanks plugin
+  a section's HTML) and writes an address reads through `maskPluginSubtrees` (`@laticent/ordito`: it blanks plugin
   subtrees and keeps offsets) or skips `closest('[data-lattice-plugin]')`. The QR, video and runtime readers do so
   on the engine's HTML pass and the runtime's DOM pass alike. Three HTML halves (`logo-marks`, `team-profile`,
   `collage`) rely instead on the door being the registry's LAST pass, which a test pins: no shipped HTML pass sees a
@@ -668,6 +710,17 @@ highlight.js language or alias, and at most 64 characters.
 
 ## 12. Changes
 
+- **0.16-draft, a fence's own check (2026-12-05).** §3.3 gains `check` and §4.8 its role, `<name>.check.mjs` exporting
+  `check(body, ctx) → Promise<Diagnostic[] | null>`: the plugin's verdict on one of its fences from the library that
+  draws it, before the deck draws it. `ctx.draw` reaches the preview's sandboxed draw frame under the plugin's kind. The
+  build projects every checking plugin (its `title`, fence names and lazy module) into `lib/plugins/checks.generated.mjs`;
+  the Studio's `pluginChecks` runs them and grounds the model under each plugin's `title`, so no Studio code names the
+  Mermaid parse (`mermaid-check.ts` and `mermaid-parse.ts` are gone). §3.3 also gains `figure` and §4.9 its role,
+  `<name>.figure.mjs` exporting `figure` (`openTag`, `finishRoot`): how the Studio's Webpage export turns a live figure
+  into the shape the CLI's bake writes, read through `lib/plugins/figures.generated.mjs`. Mermaid's `hostApi` list is
+  empty and gone: the Studio was its last host-tool importer. Both roles are in-tree only: the zip door's contribution
+  allowlist includes neither. Additive: no api 1 plugin changes
+  (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.3, §3.4, §8.6).
 - **0.16-draft, the design voice (2026-12-05).** The host hands every library adapter its type and color as
   `ctx.voice` (lib/plugins/host-voice.js over lib/theme/voice.js): to a pass, `voice(section)` with the section's
   reader open (§4.3); to a bake, `voice(scope)` and `voiceOver(palette, hand, at)`, and `slideAt` gains `family`,
@@ -679,7 +732,7 @@ highlight.js language or alias, and at most 64 characters.
   reads through the voice). A bake's `readToken` and `paletteReader` keep their api 1 answer (a string; a gap warned and
   `#000000`). In-tree adapters only read the voice: the ownership gate's
   `adapterReadsVoice` arm counts a library adapter that reads a token, a face or a px size itself. Additive: no api 1
-  plugin changes (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §5, §8.6).
+  plugin changes (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §5, §8.7).
 
 - **0.15-draft, a plugin's document assets (2026-12-04).** §3.4 gains `assets: { styles?, fonts?, when, marks }`: the
   `vendor` files a DOCUMENT needs beside the plugin's markup. It adds no file list: `styles` and `fonts` NAME `vendor`

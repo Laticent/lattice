@@ -53,7 +53,7 @@ const SKILLS_OUT = path.join(ROOT, 'design', 'kit', 'skills');
 const INDEX_OUT = path.join(ROOT, 'design', 'kit', 'index.json');
 const DIST = path.join(ROOT, 'dist', 'design-kit');
 const STARTER_THEME = 'themes/indaco/indaco.css';
-const LICENSE_SRC = 'docs/src/lib/ltt/LICENSE'; // the Apache-2.0 text every @laticent library ships
+const LICENSE_SRC = 'docs/src/lib/battuta/LICENSE'; // the Apache-2.0 text every @laticent library ships
 const LICENSE_ID = 'Apache-2.0';
 const DESCRIPTION_MAX = 200;
 
@@ -376,7 +376,8 @@ function readme(kit) {
     '- **Review** (`review-*`): the loops that hold a surface to the bar. Any medium.',
     '- **Web adapter** (`web-*`): the core translated for a web app: rem and `clamp()` type, rem space,',
     '  CSS custom properties, `light-dark()`, z-index planes, zoom and reflow. Plus `tokens.css`.',
-    '- **Slides adapter:** Lattice itself. Its deck skills ship in the agent kit (`../agent/`).',
+    '- **Slides adapter:** Lattice itself. Its deck skills ship in the AI kit,',
+    '  [Laticent/kits](https://github.com/Laticent/kits) under `ai/`.',
     '- **Print adapter:** not built yet.',
     '',
     'Each skill is a `SKILL.md` an agent loads only when its description matches the task, so the kit',
@@ -384,16 +385,23 @@ function readme(kit) {
     '',
     '## Install',
     '',
-    'Copy the skills into `~/.claude/skills/` (everywhere) or `.claude/skills/` (one project), and',
-    "`tokens.css` into your app as the start of its theme:",
+    'As a Claude Code plugin, from the `laticent` marketplace in',
+    '[Laticent/skills](https://github.com/Laticent/skills) (it publishes from Lattice\'s `main`):',
+    '',
+    '```text',
+    '/plugin marketplace add Laticent/skills',
+    '/plugin install design@laticent',
+    '```',
+    '',
+    'Or copy the skills into `~/.claude/skills/` (everywhere) or `.claude/skills/` (one project):',
     '',
     '```sh',
     'cp -r skills/* ~/.claude/skills/',
     '```',
     '',
-    '`.claude-plugin/` holds the manifest pair for installing the kit as a marketplace plugin. These',
-    'files publish to the `dist-kits` branch under `design/`, not to a repository root, so the copy',
-    'above is the route that works today.',
+    'Either way, copy `tokens.css` into your app as the start of its theme. A plugin install keeps it',
+    'in the plugin\'s folder, `~/.claude/plugins/cache/laticent/design/<version>/tokens.css`; a copy',
+    'keeps it beside `skills/` here.',
     '',
     '## Core',
     '',

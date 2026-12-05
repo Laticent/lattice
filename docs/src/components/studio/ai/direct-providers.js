@@ -2,7 +2,7 @@
 //
 // engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md §7 step 2. The Studio's cloud
 // tier normally runs on OpenRouter. An author who pastes a key from one of these three providers
-// runs the same tier on that provider instead: `architect-model.js` asks `directBackend(p)` for
+// runs the same tier on that provider instead: `mastro-model.js` asks `directBackend(p)` for
 // a backend with the OpenRouter backend's shape, so nothing above the adapter changes.
 //
 // Two transports:

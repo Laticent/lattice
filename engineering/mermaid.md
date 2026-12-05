@@ -513,7 +513,7 @@ A fence in a PANE turns for the pane's box, not the slide's. The engine stamps e
 `<lat-pane>` with its own orientation, and both render paths read that stamp-shape:
 
 - the CLI bakes fences before the engine renders, so the Mermaid bake (`mermaid.bake.js`) asks the engine
-  (`engine.paneOrientations`, the same carve and box `renderPane` uses). The answer carries
+  (`paneOrientations` in `lib/engine/doors.js`, the same carve and box `renderPane` uses). The answer carries
   each pane's SOURCE LINES, and a fence takes the orientation of the pane whose lines hold it.
   A slide index would not do: `_focusSteps` rendered one slide as several sections (until
   2026-11-09, and `split: headings` still does), and a first cut that joined on slide index turned
@@ -748,7 +748,7 @@ process; the owner ruled a second origin out (2026-10-21), so this stays as it i
 editor change to first diagram): first visit 1414 ms (1268 to 1654) drawing in the page, 1342 ms (1082 to 1493) in the frame; returning visit
 1112 ms on both; an edit redraw 652 ms (609 to 719) in the page, 670 to 825 ms (633 to 1139) in the frame. The spread in the frame's redraw is the
 Studio's own deck-wide diagram check loading `mermaid.min.js` (857 KB, `mermaid-parse`) into the Studio page on the first edit in about
-40% of runs; that load is there before and after this measurement. Since owner decision D1 A (2026-10-21) the check draws each diagram through the frame as an ordinary draw job and the page loads no Mermaid (`docs/src/components/studio/mermaid-parse.ts`); the numbers above predate that change. An earlier CPU trace of one condition (1779 to 1366 ms, prose deck 885 ms) overstated the first-visit
+40% of runs; that load is there before and after this measurement. Since owner decision D1 A (2026-10-21) the check draws each diagram through the frame as an ordinary draw job and the page loads no Mermaid (the plugin's `check` role, `lib/plugins/mermaid/mermaid.check.mjs`, run by `docs/src/components/studio/plugin-checks-run.ts`); the numbers above predate that change. An earlier CPU trace of one condition (1779 to 1366 ms, prose deck 885 ms) overstated the first-visit
 gain. The page warms the frame when a deck holds a fence, so it overlaps the preview's own start.
 Typed edits, which are what a person feels (median keystroke in a diagram label, real Studio, headless Chromium, flat at 1, 5 and 20 diagrams): about 300 ms
 drawing in the page and 390 to 410 ms in the frame, so the frame adds a constant of about +50 ms (about 17 to 30%). A V8 CPU profile over 8 keystrokes puts it on

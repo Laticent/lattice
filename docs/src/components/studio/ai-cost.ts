@@ -1,6 +1,6 @@
-// ai-cost.ts — the token and price estimate, split from architect.ts: the shell shows a fix's cost estimate
+// ai-cost.ts — the token and price estimate, split from mastro.ts: the shell shows a fix's cost estimate
 // without loading the model layer (#3644).
-import type { ORPrice } from './architect';
+import type { ORPrice } from './mastro';
 
 export const estTokens = (text: string) => Math.ceil((text || '').length / 4);
 

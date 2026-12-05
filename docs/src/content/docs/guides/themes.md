@@ -37,10 +37,12 @@ tokens, light or dark.
 
 ## Using a palette in a web app
 
-A theme file such as `@laticent/lattice/themes/indaco.css` is a **Marp theme**.
-Its first rule is `@import 'lattice'`, which only Marp's theme set resolves, so
-a bundler stops on it: Vite fails with `[postcss] ENOENT: no such file or
-directory, open 'lattice'`, and webpack with `Can't resolve 'lattice'`.
+Each theme ships in three forms. `@laticent/lattice/themes/indaco.theme.css` is
+the **theme file**: it names itself with `@theme indaco` and pulls the engine in
+with `@import 'lattice'`, which only the engine and Marp's theme set resolve, so
+a bundler stops on it. `themes/indaco.css` is the same palette's tokens with
+every import resolved, for a bundler; `themes/indaco.slides.css` scopes those
+tokens to each slide.
 
 What to import depends on what the page does.
 
@@ -53,15 +55,15 @@ manifest's `extends` names its parent):
 ```js
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import engine from '@laticent/lattice/engine';
+import engine from '@laticent/lattice';
 
 const require = createRequire(import.meta.url);
 const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');
 
 engine.addThemes([
   { name: 'lattice', css: read('@laticent/lattice/css') },
-  { name: 'cuoio', css: read('@laticent/lattice/themes/cuoio.css') },
-  { name: 'cuoio-dark', css: read('@laticent/lattice/themes/cuoio-dark.css') },
+  { name: 'cuoio', css: read('@laticent/lattice/themes/cuoio.theme.css') },
+  { name: 'cuoio-dark', css: read('@laticent/lattice/themes/cuoio-dark.theme.css') },
 ]);
 const { html, css } = engine.render(markdown, 'cuoio-dark');
 // Put `css` in a <style> and `html` in the page. For a dark palette, give the
@@ -75,11 +77,11 @@ browser paints a white canvas, which shows through the slide's top rule.
 
 **To use a palette's tokens in your own UI, import the palette.** Every shipped
 theme has a palette of the same name, dark variants included: the theme's
-tokens with its imports resolved, so `palette/cuoio-dark.css` carries cuoio's
+tokens with its imports resolved, so `themes/cuoio-dark.css` carries cuoio's
 tokens and then the dark canvas pin. It imports cleanly in Vite and webpack:
 
 ```js
-import '@laticent/lattice/palette/indaco.css';
+import '@laticent/lattice/themes/indaco.css';
 ```
 
 Importing the engine's CSS beside it (`@laticent/lattice/css`) also builds, but
@@ -94,7 +96,7 @@ second import, with no second render:
 
 ```js
 import '@laticent/lattice/slides.css';
-import '@laticent/lattice/palette/cuoio-dark.slides.css';
+import '@laticent/lattice/themes/cuoio-dark.slides.css';
 ```
 
 Linked from `dist/` and built through Vite 8.2.2, the pair drew the same 51

@@ -1,7 +1,7 @@
 import { routeHolds } from './route-hold';
 import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
 
-// THE ARCHITECT'S CHAT METRICS, SHOW WORK AND COMPACTION, ON THE REAL SURFACE (2026-10-20-chat-transparency.md).
+// MASTRO'S CHAT METRICS, SHOW WORK AND COMPACTION, ON THE REAL SURFACE (2026-10-20-chat-transparency.md).
 //
 // The model is MOCKED, not spent (HARD RULE #24). Round 1 streams some thinking and reads a layout; round 2 answers. The
 // usage blocks carry what OpenRouter reports (cached and thinking tokens), which is where every number in the dropdown comes from.
@@ -54,7 +54,7 @@ async function mockModel(page: import('@playwright/test').Page, onSummary?: () =
 }
 
 async function ask(page: import('@playwright/test').Page, text: string, expectReply = 'Slide 2 makes one claim') {
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill(text);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill(text);
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText(expectReply)).toBeVisible({ timeout: 30_000 });
 }
@@ -72,7 +72,7 @@ for (const [w, h] of [
 		await openChatAtWidth(page, w);
 		await ask(page, 'does slide 2 work as a single number?');
 
-		// What the Architect did is ONE line under the reply, and nothing in the transcript scrolls sideways.
+		// What Mastro did is ONE line under the reply, and nothing in the transcript scrolls sideways.
 		const row = page.getByTestId('chat-activity-row');
 		await expect(row).toBeVisible();
 		const rowBox = await row.boundingBox();
@@ -189,12 +189,12 @@ test('sending is held while a compaction runs, so the new message is never dropp
 	await page.getByTestId('chat-metrics').getByRole('button', { name: 'Compact', exact: true }).click();
 	// While the summary is in flight (held open by the mock), try to send: it must be refused.
 	await summary.held();
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('a message typed mid-compaction');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('a message typed mid-compaction');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await summary.release();
 	await expect(page.getByTestId('chat-compacted')).toBeVisible({ timeout: 20_000 });
 	// Nothing was sent: the text is still in the composer and no such message is in the thread.
-	await expect(page.getByRole('textbox', { name: 'Message the Architect' })).toHaveValue('a message typed mid-compaction');
+	await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toHaveValue('a message typed mid-compaction');
 	// Read the thread the compaction STORED (it is shorter than the seeded one), so the absence below is read from the
 	// write that would have carried the message, not from a store that has not caught up yet.
 	await expect.poll(async () => (await savedThread(page)).messages.length, { message: 'the compacted thread was never stored' }).toBeLessThan(seeded);
@@ -261,6 +261,6 @@ async function writeThread(page: import('@playwright/test').Page, deckId: string
 
 async function gotoStudioReady(page: import('@playwright/test').Page, w: number) {
 	// After a reload the posture is re-seeded by gotoStudio's init script; only the panel needs reopening.
-	await expect(page.getByRole('textbox', { name: 'Message the Architect' }).or(page.getByRole('button', { name: /Toggle Chat|Chat/ }).first())).toBeVisible({ timeout: 30_000 });
-	if (!(await page.getByRole('textbox', { name: 'Message the Architect' }).isVisible())) await openChatAtWidth(page, w);
+	await expect(page.getByRole('textbox', { name: 'Message Mastro' }).or(page.getByRole('button', { name: /Toggle Chat|Chat/ }).first())).toBeVisible({ timeout: 30_000 });
+	if (!(await page.getByRole('textbox', { name: 'Message Mastro' }).isVisible())) await openChatAtWidth(page, w);
 }

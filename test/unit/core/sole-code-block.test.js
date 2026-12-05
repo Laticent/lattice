@@ -11,7 +11,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createEngine } = require('../../../lib/engine');
-const { splitSections } = require('@laticent/markup');
+const { splitSections } = require('@laticent/ordito');
 const { soleCodeBlock } = require('../../../lib/core/split-envelope');
 
 const inner = (body) => {

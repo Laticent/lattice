@@ -12,7 +12,7 @@ facts:
   - { k: Package, v: '@laticent/cadenza' }
   - { k: Status, v: Coming to npm with Lattice 1.0 }
   - { k: Runs in, v: Anywhere JavaScript runs }
-  - { k: Dependencies, v: One — '@laticent/ltt' }
+  - { k: Dependencies, v: One — '@laticent/battuta' }
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
@@ -60,7 +60,7 @@ Install the package:
 npm install @laticent/cadenza
 ```
 
-> Cadenza publishes to npm with Lattice 1.0, together with `@laticent/ltt`, the one package it depends on. Until then it lives in the Lattice repository at `docs/src/lib/cadenza`.
+> Cadenza publishes to npm with Lattice 1.0, together with `@laticent/battuta`, the one package it depends on. Until then it lives in the Lattice repository at `docs/src/lib/cadenza`.
 
 Three steps — time the text, follow a clock, export captions:
 
@@ -100,7 +100,7 @@ When a real recording plays, call `reader.align(cueIndex, onsetMs, durationMs)` 
 
 ### The file format underneath
 
-Cadenza's tracks are stored in **LTT**, the Lattice Timing Track, an open JSON format. For each narrated slide it records the words, when each is spoken, the pauses and which audio clip says it. Because the timing is written down once, a web player, a video renderer and a caption exporter all agree on what is happening at 0:42. LTT is published as a [1.0 spec](/spec/ltt/), with `@laticent/ltt` as its reference implementation.
+Cadenza's tracks are stored in **LTT**, the Lattice Timing Track, an open JSON format. For each narrated slide it records the words, when each is spoken, the pauses and which audio clip says it. Because the timing is written down once, a web player, a video renderer and a caption exporter all agree on what is happening at 0:42. LTT is published as a [1.0 spec](/spec/ltt/), with `@laticent/battuta` as its reference implementation.
 
 ## Where else it fits
 

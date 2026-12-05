@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseLensRegistry, upsertLensRegistry } from '@/lib/lente';
-import { acronymEntries, lexiconMap, termEntries } from '@/lib/resolve-narration';
-import { frontMatterBlock, getFrontMatter, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterAcronyms, setFrontMatterBlock, setFrontMatterTerms, stripFrontMatter, writeFrontMatterLine } from './front-matter';
+import { termEntries, termsSpokenMap } from '@/lib/resolve-narration';
+import { frontMatterBlock, getFrontMatter, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterBlock, setFrontMatterTerms, stripFrontMatter, withColorModeCanvas, writeFrontMatterLine } from './front-matter';
 
 const BODY = '<!-- @meta{layout=title} -->\n\n# Hello\n\n---\n\n## Second';
 
@@ -193,129 +193,55 @@ describe('removeClassTokens — the inverse of mergeClassTokens', () => {
 	});
 });
 
-describe('setFrontMatterBlock — nested child-map keys (lexicon:/acronyms:)', () => {
-	it('writes a lexicon: block that the narration reader parses back', () => {
-		const out = setFrontMatterBlock(BODY, 'lexicon', [
+describe('setFrontMatterBlock — nested child-map keys (terms:)', () => {
+	it('writes a terms: block that the narration reader parses back', () => {
+		const out = setFrontMatterBlock(BODY, 'terms', [
 			['→', 'leads to'],
 			['🎯', ''], // empty value → the "silence this token" form
 			['Kubernetes', 'koober net eez'], // a whole word, not just a glyph
 		]);
-		const map = lexiconMap(out);
+		const map = termsSpokenMap(out);
 		expect(map.get('→')).toBe('leads to');
 		expect(map.get('🎯')).toBe(''); // round-trips as silence, not dropped
 		expect(map.get('Kubernetes')).toBe('koober net eez');
 		expect(out).toContain('"🎯": ""'); // empty emitted explicitly
 	});
-	it('replaces an existing lexicon: block wholesale (no duplicate key)', () => {
-		const once = setFrontMatterBlock(BODY, 'lexicon', [['→', 'to the']]);
-		const twice = setFrontMatterBlock(once, 'lexicon', [['×', 'times']]);
-		expect(twice.match(/^lexicon:/gm)?.length).toBe(1);
-		expect(lexiconMap(twice).has('→')).toBe(false); // old entry gone
-		expect(lexiconMap(twice).get('×')).toBe('times');
+	it('replaces an existing terms: block wholesale (no duplicate key)', () => {
+		const once = setFrontMatterBlock(BODY, 'terms', [['→', 'to the']]);
+		const twice = setFrontMatterBlock(once, 'terms', [['×', 'times']]);
+		expect(twice.match(/^terms:/gm)?.length).toBe(1);
+		expect(termsSpokenMap(twice).has('→')).toBe(false); // old entry gone
+		expect(termsSpokenMap(twice).get('×')).toBe('times');
 	});
 	it('empty entries removes the block entirely', () => {
-		const withBlock = setFrontMatterBlock(BODY, 'lexicon', [['→', 'to']]);
-		const cleared = setFrontMatterBlock(withBlock, 'lexicon', []);
-		expect(cleared).not.toContain('lexicon:');
-		expect(lexiconMap(cleared).size).toBe(0);
+		const withBlock = setFrontMatterBlock(BODY, 'terms', [['→', 'to']]);
+		const cleared = setFrontMatterBlock(withBlock, 'terms', []);
+		expect(cleared).not.toContain('terms:');
+		expect(termsSpokenMap(cleared).size).toBe(0);
 	});
 	it('preserves flat directives and other nested blocks', () => {
 		const src = '---\ntheme: indaco\nfinish-override:\n  backdrop:\n    strength: 0.4\n---\n\n# Deck';
-		const out = setFrontMatterBlock(src, 'lexicon', [['↔', 'and']]);
+		const out = setFrontMatterBlock(src, 'terms', [['↔', 'and']]);
 		expect(getFrontMatter(out, 'theme')).toBe('indaco');
 		expect(out).toMatch(/finish-override:\n {2}backdrop:\n {4}strength: 0\.4/);
-		expect(lexiconMap(out).get('↔')).toBe('and');
+		expect(termsSpokenMap(out).get('↔')).toBe('and');
 	});
 });
 
-describe('setFrontMatterAcronyms — structured term → { expansion, definition? }', () => {
-	it('emits string shorthand with no definition, block-object WITH one, and round-trips both', () => {
-		const out = setFrontMatterAcronyms(BODY, [
-			['CRO', { expansion: 'chief revenue officer' }],
-			['EBITDA', { expansion: 'ee bit dah', definition: 'Earnings before interest, taxes, and amortization.' }],
-		]);
-		// shorthand for the definition-less entry; block-object for the one with a definition
-		expect(out).toMatch(/\n {2}CRO: /);
-		expect(out).toMatch(/\n {2}EBITDA:\n {4}expansion: /);
-		expect(out).toMatch(/\n {4}definition: "Earnings before interest, taxes, and amortization\."/); // comma-safe via quotes
-		const map = acronymEntries(out);
-		expect(map.get('CRO')).toEqual({ expansion: 'chief revenue officer' });
-		expect(map.get('EBITDA')).toEqual({ expansion: 'ee bit dah', definition: 'Earnings before interest, taxes, and amortization.' });
-	});
-	it('replaces the block wholesale and removes it on empty', () => {
-		const once = setFrontMatterAcronyms(BODY, [['ARR', { expansion: 'annual recurring revenue' }]]);
-		expect(once.match(/^acronyms:/gm)?.length).toBe(1);
-		const cleared = setFrontMatterAcronyms(once, []);
-		expect(cleared).not.toContain('acronyms:');
-		expect(acronymEntries(cleared).size).toBe(0);
-	});
-	it('drops an invalid term or an empty expansion (parser would skip them too)', () => {
-		const out = setFrontMatterAcronyms(BODY, [
-			['has space', { expansion: 'nope' }], // invalid term (space)
-			['OK', { expansion: '' }], // empty expansion
-			['GTM', { expansion: 'go to market' }],
-		]);
-		const map = acronymEntries(out);
-		expect(map.has('has space')).toBe(false);
-		expect(map.has('OK')).toBe(false);
-		expect(map.get('GTM')).toEqual({ expansion: 'go to market' });
-	});
-	it('coexists with a lexicon: block — neither clobbers the other', () => {
-		const withLex = setFrontMatterBlock(BODY, 'lexicon', [['→', 'leads to']]);
-		const both = setFrontMatterAcronyms(withLex, [['CRO', { expansion: 'chief revenue officer' }]]);
-		expect(lexiconMap(both).get('→')).toBe('leads to');
-		expect(acronymEntries(both).get('CRO')?.expansion).toBe('chief revenue officer');
-		// …and editing the lexicon again leaves acronyms intact
-		const relex = setFrontMatterBlock(both, 'lexicon', [['×', 'times']]);
-		expect(acronymEntries(relex).get('CRO')?.expansion).toBe('chief revenue officer');
-	});
-	it('last duplicate term wins, first-seen position kept', () => {
-		const out = setFrontMatterAcronyms(BODY, [
-			['X', { expansion: 'first' }],
-			['X', { expansion: 'second' }],
-		]);
-		expect(out.match(/\n {2}X:/g)?.length).toBe(1);
-		expect(acronymEntries(out).get('X')?.expansion).toBe('second');
-	});
-	it('a quote or backslash in an expansion / definition round-trips losslessly (no leaked escapes)', () => {
-		const out = setFrontMatterAcronyms(BODY, [
-			['RR', { expansion: 'the "run rate"', definition: 'A back\\slash and a "quote".' }],
-		]);
-		const entry = acronymEntries(out).get('RR');
-		expect(entry?.expansion).toBe('the "run rate"'); // not the\"run rate\"
-		expect(entry?.definition).toBe('A back\\slash and a "quote".');
-		// …and it stays stable across a re-serialize (escapes must not compound)
-		const twice = setFrontMatterAcronyms(out, [...acronymEntries(out)]);
-		expect(acronymEntries(twice).get('RR')).toEqual(entry);
-	});
-	it('rejects the reserved field names `expansion` / `definition` as terms (parser would drop them)', () => {
-		const out = setFrontMatterAcronyms(BODY, [
-			['definition', { expansion: 'nope' }],
-			['expansion', { expansion: 'nope' }],
-			['OK', { expansion: 'fine' }],
-		]);
-		const map = acronymEntries(out);
-		expect(map.has('definition')).toBe(false);
-		expect(map.has('expansion')).toBe(false);
-		expect(map.get('OK')?.expansion).toBe('fine');
-	});
-	it('a block-object acronym survives an unrelated front-matter edit verbatim', () => {
-		const withAcr = setFrontMatterAcronyms(BODY, [
-			['EBITDA', { expansion: 'ee bit dah', definition: 'Earnings before interest, taxes.' }],
-		]);
-		// edit a DIFFERENT key — the two-level acronyms block must not be flattened or dropped
-		const edited = setFrontMatterBlock(writeFrontMatterLine(withAcr, 'paginate', 'true'), 'lexicon', [['→', 'to']]);
+describe('setFrontMatterTerms — a block-object entry', () => {
+	it('survives an unrelated front-matter edit verbatim', () => {
+		const withTerms = setFrontMatterTerms(BODY, [['EBITDA', { expansion: 'ee bit dah', definition: 'Earnings before interest, taxes.' }]]);
+		// edit a DIFFERENT key — the two-level terms block must not be flattened or dropped
+		const edited = writeFrontMatterLine(withTerms, 'pagination', 'true');
 		expect(edited).toMatch(/\n {2}EBITDA:\n {4}expansion: /);
-		const e = acronymEntries(edited).get('EBITDA');
-		expect(e).toEqual({ expansion: 'ee bit dah', definition: 'Earnings before interest, taxes.' });
-		expect(lexiconMap(edited).get('→')).toBe('to');
+		expect(termEntries(edited).get('EBITDA')).toEqual({ expansion: 'ee bit dah', definition: 'Earnings before interest, taxes.' });
 	});
 });
 
 describe('setFrontMatterBlock — escaping', () => {
 	it('escapes a backslash and a quote in a key (complete, backslash-first)', () => {
 		// Glyph keys never carry these, but the escaping must be complete (CodeQL).
-		const out = setFrontMatterBlock(BODY, 'lexicon', [['a\\b', 'x'], ['c"d', 'y']]);
+		const out = setFrontMatterBlock(BODY, 'terms', [['a\\b', 'x'], ['c"d', 'y']]);
 		expect(out).toContain('"a\\\\b": x'); // backslash doubled
 		expect(out).toContain('"c\\"d": y'); // quote escaped
 	});
@@ -454,7 +380,7 @@ describe('every deck-scope directive writes losslessly (#1256)', () => {
 	it('the destructive whole-block writer is GONE, not merely unused', () => {
 		// A discouraged-but-exported writer is one autocomplete away from coming back, and the
 		// failure is silent — the deck still renders, the author's comment is just missing.
-		// `setFrontMatterBlock` / `setFrontMatterAcronyms` are deliberately NOT matched: they
+		// `setFrontMatterBlock` / `setFrontMatterTerms` are deliberately NOT matched: they
 		// own a nested block and legitimately re-emit one.
 		const offenders: string[] = [];
 		const walk = (dir: string) => {
@@ -520,10 +446,10 @@ describe('block scalars — `style: |` lines are body, never directives (followu
 	});
 
 	it('a nested-block writer re-emits the scalar verbatim instead of flattening its body', () => {
-		const out = setFrontMatterBlock(DECK, 'lexicon', [['α', 'alpha']]);
+		const out = setFrontMatterBlock(DECK, 'terms', [['α', 'alpha']]);
 		expect(out).toContain('style: |\n  card-lift: on\n  heading-rule: short\n\n  section { color: red; }\n');
 		expect(out).not.toContain('style: "|"');
-		expect(setFrontMatterAcronyms(DECK, [['CRO', { expansion: 'chief revenue officer' }]])).toContain('style: |\n  card-lift: on\n');
+		expect(setFrontMatterTerms(DECK, [['CRO', { expansion: 'chief revenue officer' }]])).toContain('style: |\n  card-lift: on\n');
 	});
 });
 
@@ -595,16 +521,16 @@ describe('a leading BOM: the block is the engine’s settings block, and every w
 		expect(writeFrontMatterLine(`${B}# A\n`, 'theme', 'x')).toBe(`${B}---\ntheme: x\n---\n\n# A\n`);
 	});
 	it('the block writers keep the BOM in front, never in the body', () => {
-		const out = setFrontMatterBlock(src, 'lexicon', [['a', 'b']]);
-		expect(out.startsWith(`${B}---\ntheme: x\nlexicon:\n`)).toBe(true);
+		const out = setFrontMatterBlock(src, 'terms', [['a', 'b']]);
+		expect(out.startsWith(`${B}---\ntheme: x\nterms:\n`)).toBe(true);
 		expect(out.indexOf(B, 1)).toBe(-1);
-		expect(setFrontMatterBlock(`${B}# A\n`, 'lexicon', [])).toBe(`${B}# A\n`);
-		const acr = setFrontMatterAcronyms(`${B}# A\n`, [['CRO', { expansion: 'chief revenue officer' }]]);
-		expect(acr).toBe(`${B}---\nacronyms:\n  CRO: "chief revenue officer"\n---\n\n# A\n`);
+		expect(setFrontMatterBlock(`${B}# A\n`, 'terms', [])).toBe(`${B}# A\n`);
+		const cro = setFrontMatterTerms(`${B}# A\n`, [['CRO', { expansion: 'chief revenue officer' }]]);
+		expect(cro).toBe(`${B}---\nterms:\n  CRO:\n    expansion: "chief revenue officer"\n---\n\n# A\n`);
 		// An existing block under a BOM is replaced in place (the span path), the BOM still in front.
-		const withBlock = `${B}---\ntheme: x\nlexicon:\n  "a": b\n---\n\n# A\n`;
-		expect(setFrontMatterBlock(withBlock, 'lexicon', [['c', 'd']])).toBe(`${B}---\ntheme: x\nlexicon:\n  "c": d\n---\n\n# A\n`);
-		expect(setFrontMatterBlock(withBlock, 'lexicon', [])).toBe(`${B}---\ntheme: x\n---\n\n# A\n`);
+		const withBlock = `${B}---\ntheme: x\nterms:\n  "a": b\n---\n\n# A\n`;
+		expect(setFrontMatterBlock(withBlock, 'terms', [['c', 'd']])).toBe(`${B}---\ntheme: x\nterms:\n  "c": d\n---\n\n# A\n`);
+		expect(setFrontMatterBlock(withBlock, 'terms', [])).toBe(`${B}---\ntheme: x\n---\n\n# A\n`);
 	});
 });
 
@@ -626,26 +552,26 @@ describe('nested-block writers are lossless (#1257)', () => {
 		'',
 	].join('\n');
 
-	it('adding a lexicon entry keeps every other byte', () => {
-		const out = setFrontMatterBlock(deck, 'lexicon', [['Derby', 'Darby']]);
-		expect(out).toBe(deck.replace('tags: [alpha, beta]\n', 'tags: [alpha, beta]\nlexicon:\n  "Derby": Darby\n'));
+	it('adding a terms entry keeps every other byte', () => {
+		const out = setFrontMatterBlock(deck, 'terms', [['Derby', 'Darby']]);
+		expect(out).toBe(deck.replace('tags: [alpha, beta]\n', 'tags: [alpha, beta]\nterms:\n  "Derby": Darby\n'));
 	});
 
-	it('replacing and then removing an acronyms block touches only that block', () => {
-		const withBlock = deck.replace('theme: indaco\n', 'theme: indaco\nacronyms:\n  CRO: old\n\n  # a comment inside the block\n');
-		const out = setFrontMatterAcronyms(withBlock, [['CRO', { expansion: 'chief revenue officer' }]]);
-		expect(out).toBe(deck.replace('theme: indaco\n', 'theme: indaco\nacronyms:\n  CRO: "chief revenue officer"\n'));
-		expect(setFrontMatterAcronyms(out, [])).toBe(deck);
+	it('replacing and then removing a terms block touches only that block', () => {
+		const withBlock = deck.replace('theme: indaco\n', 'theme: indaco\nterms:\n  CRO: old\n\n  # a comment inside the block\n');
+		const out = setFrontMatterTerms(withBlock, [['CRO', { expansion: 'chief revenue officer' }]]);
+		expect(out).toBe(deck.replace('theme: indaco\n', 'theme: indaco\nterms:\n  CRO:\n    expansion: "chief revenue officer"\n'));
+		expect(setFrontMatterTerms(out, [])).toBe(deck);
 	});
 
 	it('keeps CRLF line endings', () => {
 		const crlf = deck.replace(/\n/g, '\r\n');
-		const out = setFrontMatterBlock(crlf, 'lexicon', [['→', 'leads to']]);
-		expect(out).toBe(crlf.replace('tags: [alpha, beta]\r\n', 'tags: [alpha, beta]\r\nlexicon:\r\n  "→": "leads to"\r\n'));
+		const out = setFrontMatterBlock(crlf, 'terms', [['→', 'leads to']]);
+		expect(out).toBe(crlf.replace('tags: [alpha, beta]\r\n', 'tags: [alpha, beta]\r\nterms:\r\n  "→": "leads to"\r\n'));
 	});
 
 	it('creates front matter on a deck with none', () => {
-		expect(setFrontMatterBlock('# Q4\n', 'lexicon', [['→', 'to']])).toBe('---\nlexicon:\n  "→": to\n---\n\n# Q4\n');
+		expect(setFrontMatterBlock('# Q4\n', 'terms', [['→', 'to']])).toBe('---\nterms:\n  "→": to\n---\n\n# Q4\n');
 	});
 });
 
@@ -676,9 +602,9 @@ describe('setFrontMatterTerms', () => {
 			'',
 		].join('\n'));
 		const read = termEntries(out);
-		expect(read.get('🎯')).toEqual({ pronounce: '', from: 'terms' });
-		expect(read.get('EBITDA')).toEqual({ expansion: 'earnings before interest, taxes', pronounce: 'ee bit dah', definition: 'Operating profit.', from: 'terms' });
-		expect(read.get('pronounce')).toEqual({ pronounce: 'a field name, so quoted', from: 'terms' });
+		expect(read.get('🎯')).toEqual({ pronounce: '' });
+		expect(read.get('EBITDA')).toEqual({ expansion: 'earnings before interest, taxes', pronounce: 'ee bit dah', definition: 'Operating profit.' });
+		expect(read.get('pronounce')).toEqual({ pronounce: 'a field name, so quoted' });
 	});
 
 	it('removes EVERY root copy of an absorbed key, so a dead repeat cannot come back', () => {
@@ -777,5 +703,14 @@ describe('the Studio reads front matter where the engine does', async () => {
 		expect(OLD_FM_RE.exec(src)).not.toBeNull(); // what the Studio read before: settings the engine never applied
 		expect(frontMatterBlock(src)).toBe('');
 		expect(getFrontMatter(src, 'size')).toBeUndefined();
+	});
+});
+
+describe('withColorModeCanvas', () => {
+	it('writes the forced mode and clears the legacy class alias', () => {
+		const out = withColorModeCanvas('---\ntheme: cuoio\nclass: light\ncolor-mode: light\n---\n\n## S\n', 'dark');
+		expect(out).toMatch(/color-mode: dark/);
+		expect(out).not.toMatch(/color-mode: light|class: light/);
+		expect(withColorModeCanvas('---\nclass: dark\n---\n\n## S\n', 'print')).toMatch(/^---\ncolor-mode: print\n---/);
 	});
 });

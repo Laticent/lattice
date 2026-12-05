@@ -38,7 +38,7 @@ function linearWork(fn, length, perChar, what) {
   assert.ok(per <= perChar, `${what}: ${per.toFixed(1)} reads per character, over ${perChar}`);
   return result;
 }
-const { splitSections: splitSectionsCore } = require('@laticent/markup');
+const { splitSections: splitSectionsCore } = require('@laticent/ordito');
 
 const sec = (inner) => `<section data-lattice-slide="1">${inner}</section>`;
 
@@ -539,7 +539,7 @@ describe('notes-core: the say channel (@say)', () => {
     // The deck shape that defeats the docs site's flat splitter: a slide containing a
     // hand-authored <section>. The flat scan ends slide 1 at the NESTED close tag, so the
     // note after it is lost — while the slide COUNT still matches, which is exactly why a
-    // count-parity check waves it through. `docs/src/lib/markup/sections.ts` is depth-aware.
+    // count-parity check waves it through. `docs/src/lib/ordito/sections.ts` is depth-aware.
     const NESTED =
       '<section id="1" class="title"><h1>One</h1><section class="inner"><p>n</p></section><p>tail</p><!-- @note{SECRETNEST} --></section>' +
       '<section id="2" class="content"><h2>Two</h2><!-- @note{NOTETWO} --></section>';
@@ -607,7 +607,7 @@ describe('notes-core: the say channel (@say)', () => {
       'say:',
       '  1: Front matter secret caption one.',
       '  3: Another front-matter caption, keyed by slide.',
-      'acronyms:',
+      'terms:',
       '  ARR: annual recurring revenue',
       '---',
       '',
@@ -631,8 +631,8 @@ describe('notes-core: the say channel (@say)', () => {
     assert.doesNotMatch(out, /^say:/m, 'the captions: key itself is gone');
     // everything else survives
     assert.match(out, /theme: indaco/, 'a sibling front-matter key before captions survives');
-    assert.match(out, /acronyms:/, 'a sibling front-matter key after captions survives');
-    assert.match(out, /ARR: annual recurring revenue/, "the acronyms block's body survives");
+    assert.match(out, /terms:/, 'a sibling front-matter key after captions survives');
+    assert.match(out, /ARR: annual recurring revenue/, "the terms block's body survives");
     assert.match(out, /Remember to pause/, 'the private comment is left to --strip-notes');
     assert.match(out, /@alt\{A pie chart/, 'the alt text is preserved');
     assert.match(out, /_class: title/, 'a directive comment is preserved');

@@ -27,7 +27,7 @@ process.chdir(ROOT);
 const require = createRequire(path.join(ROOT, 'package.json'));
 const { buildPlayerHtml } = require('./lib/export/html-player.js');
 const { buildTrack } = require('@laticent/cadenza');
-const { timeline, positionAt, unpack } = require('@laticent/ltt');
+const { timeline, positionAt, unpack } = require('@laticent/battuta');
 const puppeteer = require('puppeteer-core');
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));

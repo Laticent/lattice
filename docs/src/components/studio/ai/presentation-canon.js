@@ -11,7 +11,7 @@
 // Two consumers, both cloud-tier only (a tiny WASM model drowns in extra context):
 //   - Converse (drawing-board-chat.js) injects the cards matching THIS deck's
 //     findings into the rich prompt, so the model's advice is canon-grounded.
-//   - The per-finding Fix (architect-fix.js) injects the one card for that finding,
+//   - The per-finding Fix (mastro-fix.js) injects the one card for that finding,
 //     so a rewrite follows the principle, not the model's generic instinct.
 // Pure + dependency-free → headless-testable.
 

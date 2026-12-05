@@ -30,7 +30,6 @@ import chromeGenerated from '../../../../lib/packages/chrome.generated.js';
 import { getFrontMatter } from '../../lib/front-matter';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
 import { canEditClass, getClassTokens, readClassDirective, setClassTokens, setGroupToken, toggleToken } from '../../lib/slide-directives';
-import { connectOpenRouter, generateDescription, useArchitectStatus } from './architect';
 import { autoSelected, type CatalogGroup, type CatalogOption, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CARD_TAG_ROWS, cardTagOptionLabel } from './card-tag-rows';
 import { CHART_FINISHES, DEFAULT_CHART_FINISH } from './chart-finish-catalog';
@@ -43,6 +42,7 @@ import { CardBackingControl } from './image-card-backing';
 import { IMAGE_CARD_DEFAULT_LABEL, IMAGE_CARD_ROWS, imageCardOptionLabel } from './image-card-rows';
 import { followBus, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
+import { connectOpenRouter, generateDescription, useMastroStatus } from './mastro';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, optionGlyph, tagGlyph } from './option-glyphs';
 import type { SlideBaseline } from './panel-shells';
 import { SlideComments } from './SlideComments';
@@ -328,7 +328,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		try {
 			const r = await generateDescription(chunk, deckOutputLang(source));
 			if (r.status === 'ok') { setDescDraft(r.text); setDescAiDraft(true); }
-			else if (r.status === 'offline') setDescMsg('Connect a cloud model in the Architect to generate — the on-device tier isn’t trusted for accessibility text.');
+			else if (r.status === 'offline') setDescMsg('Connect a cloud model in Mastro to generate — the on-device tier isn’t trusted for accessibility text.');
 			else if (r.status === 'blocked') setDescMsg(r.note);
 			else setDescMsg('Add some slide content first — there’s nothing to describe yet.');
 		} finally { setDescBusy(false); }
@@ -336,9 +336,9 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	// A description must be accurate, so generation requires the CLOUD tier (the tiny
 	// on-device model isn't trusted for accessibility text). When no cloud model is
 	// connected, offer a one-tap Connect right here — the same affordance Foundry
-	// gives — instead of a dead-end "go to the Architect" message. `connectOpenRouter`
+	// gives — instead of a dead-end "go to Mastro" message. `connectOpenRouter`
 	// begins the OAuth redirect and the app resumes it on return (resumePendingAuth).
-	const cloudReady = useArchitectStatus().openRouterReady;
+	const cloudReady = useMastroStatus().openRouterReady;
 	const connectCloud = async () => {
 		setDescMsg('');
 		try {

@@ -40,7 +40,7 @@ const GENERATED = {
 /**
  * Make the Studio believe a model is connected, and answer for it.
  *
- * `architectModel().ready()` is nothing more than `!!localStorage['lattice-db-or-key']`,
+ * `mastroModel().ready()` is nothing more than `!!localStorage['lattice-db-or-key']`,
  * so a throwaway string is a complete connection as far as the app is concerned. Dedup is
  * switched off because it would otherwise make its own embeddings call before the
  * generate — a second request this spec has no reason to model.

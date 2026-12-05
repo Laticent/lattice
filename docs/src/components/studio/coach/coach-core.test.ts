@@ -2,7 +2,7 @@
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { describe, expect, it } from 'vitest';
-import type { Finding } from '../architect';
+import type { Finding } from '../mastro';
 import { assessDeck, countSlides, hasContent, rankFindings, structureCheck, theAsk, topFixes, weakestSlide } from './coach-core';
 
 const f = (severity: string, message: string, slide?: number): Finding => ({ severity, message, slide, rule: 'r' }) as Finding;

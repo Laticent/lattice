@@ -490,7 +490,7 @@ async function revealEditor(page: Page): Promise<void> {
 	//
 	// THE THRESHOLD IS 700, NOT 1100, and getting that wrong is how this guard shipped inert
 	// across its most important width. `use-breakpoint.ts` puts the single swappable pane at
-	// `max-width: 699px`; 1100 is where the Architect and Inspector stop being docked columns,
+	// `max-width: 699px`; 1100 is where Mastro and Inspector stop being docked columns,
 	// which has nothing to do with the source pane. A checker measured the difference against a
 	// genuinely hidden pane: at 1099 and at 820 the old guard was silent and the toggle simply
 	// repaired it — 820 being exactly the width this file now claims 10/10 for.

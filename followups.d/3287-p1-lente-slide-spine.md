@@ -24,8 +24,8 @@ where     — Existing parts to gather behind it: `docs/src/lib/deck-outline/` (
             edits, incremental re-parse), `docs/src/components/studio/deck-ops.ts` (byte-preserving
             structural edits), `docs/src/lib/lente/` (views), `lib/core/slide-boundaries.mjs`
             (boundaries the CLI shares). Splitters to replace: `splitSlides` in review-core,
-            slice-equivalence-core, coach-core and deck-lint; `deckSlides` (architect-agent);
-            `splitTopLevel` / `sliceSlide` (architect-edits); the four `slideCount`s;
+            slice-equivalence-core, coach-core and deck-lint; `deckSlides` (mastro-agent);
+            `splitTopLevel` / `sliceSlide` (mastro-edits); the four `slideCount`s;
             `splitSlideChunks`; `buildDeckIndex` (some may already delegate; not traced).
             Owner decision (2026-11-17): the spine's design comes BEFORE the use-case layer's
             edit ops (engineering/decisions/2026-11-17-use-case-layer.md §5.2, §10 step 0), which

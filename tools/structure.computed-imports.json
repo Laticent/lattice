@@ -9,7 +9,7 @@
       "count": 1,
       "why": "loads the Pagefind search index the docs build writes, by URL at runtime"
     },
-    "docs/src/components/studio/ai/architect-model.js": {
+    "docs/src/components/studio/ai/mastro-model.js": {
       "count": 4,
       "why": "loads a built asset by URL at runtime in the browser (a versioned engine, kernel or model file), not a repo module"
     },
@@ -42,10 +42,6 @@
       "why": "build-time require of lib/ or tools/ from the repo root: Astro front matter cannot reach CommonJS outside docs/ by a relative import; a downward edge (site -> lib)"
     },
     "docs/src/pages/features.astro": {
-      "count": 1,
-      "why": "build-time require of lib/ or tools/ from the repo root: Astro front matter cannot reach CommonJS outside docs/ by a relative import; a downward edge (site -> lib)"
-    },
-    "docs/src/pages/index.astro": {
       "count": 1,
       "why": "build-time require of lib/ or tools/ from the repo root: Astro front matter cannot reach CommonJS outside docs/ by a relative import; a downward edge (site -> lib)"
     },

@@ -102,7 +102,7 @@ for (const [w, h] of [
 			await expect.poll(() => thumb.evaluate((el: HTMLImageElement) => el.naturalWidth), { message: 'the thumbnail never decoded' }).toBeGreaterThan(0);
 			await page.screenshot({ path: test.info().outputPath(`chat-photos-strip-${w}.png`) });
 
-			await page.getByRole('textbox', { name: 'Message the Architect' }).fill('what is in this photo?');
+			await page.getByRole('textbox', { name: 'Message Mastro' }).fill('what is in this photo?');
 			await page.getByRole('button', { name: 'Send', exact: true }).click();
 			await expect(page.getByText('I can see a small striped image.')).toBeVisible({ timeout: 30_000 });
 
@@ -190,7 +190,7 @@ test('a short clip is attached with a poster and a length, and goes to a video m
 	await expect(strip.getByText(/^0:0[1-3]$/)).toBeVisible();
 	await page.screenshot({ path: test.info().outputPath('chat-video-strip.png') });
 
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('what happens in this clip?');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('what happens in this clip?');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText('I can see a small striped image.')).toBeVisible({ timeout: 30_000 });
 	await expect(page.getByTestId('chat-message-photos').getByRole('button', { name: /^Play video walkthrough-[a-z0-9]+, 0:0\d$/ })).toBeVisible();
@@ -267,7 +267,7 @@ test('a sent clip lives in Library → Videos, survives a reload, and Regenerate
 	const clip = await recordClip(page, 2);
 	await pickFile(page, { name: 'Walkthrough.webm', mimeType: 'video/webm', buffer: clip });
 	await expect(page.getByTestId('chat-photo-strip').getByRole('img', { name: /^Video walkthrough-[a-z0-9]+$/ })).toBeVisible({ timeout: 20_000 });
-	await page.getByRole('textbox', { name: 'Message the Architect' }).fill('what happens in this clip?');
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('what happens in this clip?');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(page.getByText('I can see a small striped image.')).toBeVisible({ timeout: 30_000 });
 	const videoPart = (i: number) => (bodies[i]?.messages.filter((m) => m.role === 'user').at(-1)?.content as { type: string; video_url?: { url: string } }[] | undefined)?.find((p) => p.type === 'video_url')?.video_url?.url;
@@ -504,7 +504,7 @@ test.describe('the composer on a phone', () => {
 		await seed(page, true, true);
 		await gotoStudio(page);
 		await openChatAtWidth(page, 390);
-		const field = page.getByLabel('Message the Architect');
+		const field = page.getByLabel('Message Mastro');
 		for (const mode of ['light', 'dark']) {
 			await page.evaluate((m) => document.documentElement.setAttribute('data-mode', m), mode);
 			// The shadcn Textarea fills itself in dark mode (`dark:bg-input/30`); inside the composer's own border that read as a
@@ -521,12 +521,12 @@ test.describe('the composer on a phone', () => {
 		// The phone's sheet slides in: measure once ITS animations have finished. Only the sheet's: the page also runs
 		// animations that never finish (the editor's drawn caret blinks for as long as the editor lacks focus, #3128), and a
 		// wait on every animation in the document never resolves.
-		await page.getByLabel('Message the Architect').evaluate((el) => {
+		await page.getByLabel('Message Mastro').evaluate((el) => {
 			const sheet = el.closest('[role="dialog"]');
 			if (!sheet) throw new Error('the chat field is not inside its sheet');
 			return Promise.all(sheet.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null)));
 		});
-		const field = await page.getByLabel('Message the Architect').boundingBox();
+		const field = await page.getByLabel('Message Mastro').boundingBox();
 		const device = await page.getByTestId('chat-attach-device').boundingBox();
 		const library = await libraryButton(page).boundingBox();
 		if (!field || !device || !library) throw new Error('composer controls not laid out');

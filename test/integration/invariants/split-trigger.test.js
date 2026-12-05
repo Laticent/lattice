@@ -36,7 +36,7 @@ const fs = require('fs');
 const os = require('os');
 const { spawnSync } = require('child_process');
 const { ROOT, runEmulator } = require('../../helpers/render');
-const { splitSections } = require('@laticent/markup');
+const { splitSections } = require('@laticent/ordito');
 
 const pagesOf = (pdf) => {
   const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');

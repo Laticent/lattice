@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CaptionTrack } from '@/lib/ltt';
+import type { CaptionTrack } from '@/lib/battuta';
 import { resolvePacing } from './pacing';
 import type { RunContext } from './runner';
 import { scene } from './scene';

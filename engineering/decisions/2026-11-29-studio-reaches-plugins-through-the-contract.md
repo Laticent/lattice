@@ -12,7 +12,7 @@ summary: >
 # The Studio reaches plugins through the contract: one hosting spine, one plugin contract (2026-11-29)
 
 **Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 shipped in #3804; S3 is built (§8.5). Line
-`studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). S5 is built (§8.6). The audit (§2) was read at `main`
+`studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). S5 is built (§8.7). The audit (§2) was read at `main`
 `0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4).
 
 **The owner's words (2026-11-29, command center):** "my expectation is they share a hosting spine. and that we have a
@@ -458,7 +458,46 @@ As designed in §3.2, with these as-built details:
    coverage. The count fell from 441 names in 73 files to 364 in 57, all by migration.
 7. **In-tree only:** the zip door refuses `assets` with `payload` and `vendor`.
 
-### 8.6 S5: the design voice
+### 8.6 S4 (PR 3): `check`, and the export's `figure`
+
+As designed in §3.3 and §3.4, with these as-built details. `services.remoteRefs` is the next PR, from `main`, as the
+desk set it (2026-12-05).
+
+1. **The check role.** `contributes.check: true` and `<name>.check.mjs` exporting `check(body, ctx)`. The file is
+   `.mjs`, not the `.js` §3.3 named: the Studio imports it as source beside `draw-host.mjs`, and a CommonJS module with
+   its own `require` breaks the docs dev server's shim (`vite-cjs-lib-dev.test.ts`). It returns `Diagnostic[] | null`,
+   not only `Diagnostic[]`: `null` is the "no answer" that `mermaid-parse.ts` already kept apart from `[]`, and the
+   contract would lose it otherwise. "Runs in the draw frame" means what `mermaid-parse` did: the module runs in the
+   page, and `ctx.draw` sends each job to the sandboxed frame under the plugin's own kind, so the page loads no library.
+2. **The runner.** `checks.generated.mjs` lists each checking plugin's `title`, its fence names and its module, imported
+   lazily. The extraction reads it eagerly for the fence names and titles; the alternative, a `check` flag on
+   `STUDIO_FENCES`, measured worse (+816 B gzip against +341 B), because the Studio table then split into a chunk of
+   its own. `plugin-checks.ts` (eager, the fence extraction the signature memo reads) and `plugin-checks-run.ts` (lazy,
+   `pluginChecks`) replace `mermaid-check.ts` and `mermaid-parse.ts`; both name no plugin. Each plugin's answer is all or
+   nothing: a fence with no answer, a malformed answer, or a deck past the bounds (40 fences, 20,000 characters each)
+   leaves the plugin with no entry. Before, a deck past the bounds was reported clean for the fences it had not checked.
+3. **The prompt.** The model reads `${title}: problems the plugin's own check reported …` and, when clean,
+   `${title}: every one in this deck passes the plugin's own check.` The agent's `check_deck` says a plugin's fences
+   were "not checked" when they are in the draft and it gave no answer; the host names those (`uncheckedTitles`), so the
+   lazy agent imports no part of the extraction and the Studio island keeps it in its own chunk. The lint panel does not get these: §3.3's
+   own "why not lint" paragraph rules it out, and its first list was wrong to include it.
+4. **The export's `figure`.** §3.4 planned the table inside `studio.generated.mjs`, built from `hostApi`. Two things
+   moved it. `studio.generated.mjs` is plain data in the Studio's startup JavaScript, and the bake is code the export
+   alone runs. And once the Studio reached Mermaid only through the registry, the structure gate found all three of
+   Mermaid's `hostApi` entries stale. So the bake is a declared role like `check`: `contributes.figure: true` and
+   `<name>.figure.mjs` exporting `figure { openTag, finishRoot }`, listed in `figures.generated.mjs`. `deck-export.js`
+   builds each wrapper with `openTag` and finishes each root with `finishRoot` (the CLI worker's background and xlink
+   namespace, which was a second Mermaid branch in the export). Mermaid's `hostApi` list is gone and
+   `HOST_API_CEILING` fell from 14 to 11 (followups.d/2630-p2-host-tools-read-plugins-as-data.md).
+5. **Bytes.** The Studio's PDF and webpage exports of the diagram gallery, less its gitGraph slide, match `main`, and the
+   CLI PDF of the whole gallery is byte-identical (the PR's evidence). The PDF comparison masks `/ModDate` and the XRef
+   offsets it shifts; the webpage comparison maps Iconify's random element ids to their order of appearance. gitGraph is
+   left out because Mermaid gives each unnamed commit a random id and prints it, so its Studio exports differ from run to
+   run on any tree (followups.d/3666-p3-mermaid-random-ids.md).
+6. **The ratchet** fell from 364 names to 340: `mastro.ts` 3, `mastro-agent.ts` 5, `mermaid-check.ts` 1,
+   `mermaid-parse.ts` 7 and `export/deck-export.js` 8.
+
+### 8.7 S5: the design voice
 
 Read against `main` `14c8e492`, after #3562 (token system 1.0). What §5 still asked for, what #3562 made moot, and what
 was built:

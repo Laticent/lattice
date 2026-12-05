@@ -505,7 +505,7 @@ const autoHeightTheme = EditorView.theme({
 // workspace preference. It is inert when autocomplete is off.
 //
 // INLINE validation — the editor's view of the SAME deterministic lint-core the
-// Architect panel runs: layout/component grammar findings drawn as wavy underlines
+// Coach panel runs: layout/component grammar findings drawn as wavy underlines
 // with a hover tooltip (message + fix) and a one-click quick-fix for the mechanical
 // footguns. It activates whenever `vocab` is supplied (the Drawing Board AND the
 // Playground), and is governed PER DECK by the `validate:` front-matter key (default
@@ -564,7 +564,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	const autocompleteExt = latticeAutocomplete({ vocab, catalog, themes, finishes });
 	const autocompleteComp = new Compartment();
 
-	// Inline validation source — runs the SAME pure lint-core the Architect panel
+	// Inline validation source — runs the SAME pure lint-core the Coach panel
 	// runs and maps its findings onto the document as CodeMirror diagnostics. Active
 	// only with a deck-grammar `vocab`, and self-gated PER DECK by the `validate:`
 	// front-matter key (default on) read from the document itself — so the toggle

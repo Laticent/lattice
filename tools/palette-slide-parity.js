@@ -10,7 +10,7 @@
 // Arms:
 //   render  engine.render()'s own `css` — the documented slide path.
 //   packed  dist/slides.css + dist/palettes/<name>.slides.css — the packed slide form the package
-//           publishes (@laticent/lattice/slides.css + /palette/<name>.slides.css, written by
+//           publishes (@laticent/lattice/slides.css + /themes/<name>.slides.css, written by
 //           tools/build-default-bundle.js). Linked from dist/, so this arm measures what ships.
 //   pair    dist/lattice.css + dist/palettes/<name>.css — what the package publishes today.
 //   bundled one stylesheet per palette that a bundler built (opt-in: `--bundled <path>`, where

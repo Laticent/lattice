@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readChatSelection, selectChat } from '../../../lib/model-selection.js';
 import { __resetOpenRouterKeyForTests, openRouterKeySettled, readProviderKey, writeProviderKey } from '../../../lib/openrouter-key.js';
 import { fakeKey } from '../../../test/fake-key';
-import { createArchitectModel } from './architect-model.js';
 import { CACHE_RATES, catalogIdsFor, directBackend, estimateCost, pickDefaultModel, priceRow, requestWriteRate, toAnthropicBody, usablePrice } from './direct-providers.js';
+import { createMastroModel } from './mastro-model.js';
 
 const CATALOG = [
 	{ id: 'openai/gpt-6.1-terra', name: 'OpenAI: GPT-6.1 Terra', promptPerM: 1, completionPerM: 5, contextLength: 400000, vision: true },
@@ -370,7 +370,7 @@ describe('the transports', () => {
 describe('the adapter routes the cloud tier to the chosen provider', () => {
 	it('saveProviderKey fills a Not-set selection with its provider; removing the key leaves the selection reading needs-key', async () => {
 		vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: [] })));
-		const m = createArchitectModel({});
+		const m = createMastroModel({});
 		expect(m.availability().provider).toBe('openrouter');
 		expect(m.availability().openRouterReady).toBe(false);
 		m.saveProviderKey('anthropic', 'sk-ant-test-key-0000000000');
@@ -387,7 +387,7 @@ describe('the adapter routes the cloud tier to the chosen provider', () => {
 	});
 
 	it('the stored direct key is sealed, never in clear', async () => {
-		const m = createArchitectModel({});
+		const m = createMastroModel({});
 		m.saveProviderKey('gemini', fakeKey('AIza', 'TestKey000000000000000'));
 		await openRouterKeySettled();
 		const raw = localStorage.getItem('lattice-db-gemini-key') ?? '';
@@ -396,7 +396,7 @@ describe('the adapter routes the cloud tier to the chosen provider', () => {
 	});
 
 	it('disconnectAllProviders removes every key', async () => {
-		const m = createArchitectModel({});
+		const m = createMastroModel({});
 		m.saveProviderKey('openai', 'sk-proj-test-key-0000000000');
 		m.saveProviderKey('openrouter', 'sk-or-v1-test');
 		await openRouterKeySettled();
@@ -435,7 +435,7 @@ describe('red-team and checker findings (BYOK phase 2)', () => {
 	});
 
 	it('the chosen provider stays the cloud tier while its key is not yet open, never falling to OpenRouter', async () => {
-		const m = createArchitectModel({});
+		const m = createMastroModel({});
 		m.saveProviderKey('openrouter', 'sk-or-v1-test');
 		await openRouterKeySettled();
 		selectChat({ provider: 'anthropic' }); // chosen, but no key readable yet

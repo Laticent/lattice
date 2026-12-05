@@ -13,9 +13,9 @@ import { cn } from '@/lib/utils';
 import { voiceCaveat } from '@/lib/voice-caveats';
 import { ApiKeyPanel } from './ApiKeyPanel';
 import { switchProvider } from './api-key';
-import { type ArchitectStatus, type ChatReadiness, type CloudProvider, listRouteModels } from './architect';
 import { IMAGE_LOOKS, type ImageLook, lookTokens } from './image-look';
 import { ModelList, ModelPicker, useModelCatalog } from './ModelPicker';
+import { type ChatReadiness, type CloudProvider, listRouteModels, type MastroStatus } from './mastro';
 import { OnDeviceTier } from './OnDeviceTier';
 import { WorkspaceUsedBy } from './panel-shells';
 import { type VoiceAvailability, voiceAvailability } from './read-aloud';
@@ -26,7 +26,7 @@ import { TtsSettings } from './TtsSettings';
 //   Chat model       — the ONE chat selection, as a summary card; Change opens the chooser in place
 //   Voice model      — the ONE voice selection, same shape, independent of chat
 //   Providers & keys — one place for every key; a key saved here selects its provider's model
-// Every card paints from the STORED selection on the first frame (useArchitectStatus seeds from
+// Every card paints from the STORED selection on the first frame (useMastroStatus seeds from
 // storage synchronously; the voice card reads the voice record synchronously). Readiness changes
 // in place as a fixed-width badge, so nothing below moves when the model module arrives.
 
@@ -177,7 +177,7 @@ const KEYED: CloudProvider[] = ['openrouter', 'gemini', 'anthropic', 'openai'];
 const hasKey = (p: CloudProvider) => !!(p === 'openrouter' ? openRouterKeyHint() : providerKeyHint(p));
 
 /** The Chat model section: the global chat selection (owner decision 1). */
-export function ChatModelSection({ status, usedBy }: { status: ArchitectStatus; usedBy?: string }) {
+export function ChatModelSection({ status, usedBy }: { status: MastroStatus; usedBy?: string }) {
 	const r = status.readiness;
 	const source = r?.source ?? 'cloud';
 	const [open, setOpen] = React.useState(false);
@@ -336,7 +336,7 @@ export function VoiceModelSection({ more, usedBy }: { more?: React.ReactNode; us
 }
 
 /** Providers & keys: one row per provider, each with its key status; OpenRouter's row carries the one-click sign-in. */
-export function ProvidersSection({ status, onConnect, connecting }: { status: ArchitectStatus; onConnect: () => void; connecting: boolean }) {
+export function ProvidersSection({ status, onConnect, connecting }: { status: MastroStatus; onConnect: () => void; connecting: boolean }) {
 	return (
 		<div id={PROVIDERS_SECTION_ID} className="scroll-mt-4">
 			<ApiKeyPanel status={status} onConnect={onConnect} connecting={connecting} />
@@ -362,7 +362,7 @@ function useImageSelection() {
 }
 
 /** The Image reader card: same as chat, or its own route and model. */
-export function ImageReaderSection({ status, usedBy }: { status: ArchitectStatus; usedBy?: string }) {
+export function ImageReaderSection({ status, usedBy }: { status: MastroStatus; usedBy?: string }) {
 	const img = useImageSelection();
 	const [open, setOpen] = React.useState(false);
 	const [look, setLook] = React.useState<ImageLook>(() => loadSettings().imageLook);

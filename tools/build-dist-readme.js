@@ -74,7 +74,7 @@ const GROUPS = [
       + 'variant carries its base), for a bundler or your own UI, since a bundler cannot resolve the Marp '
       + 'theme file\'s `@import \'lattice\'`; it is not a slide renderer. `<name>.slides.css` is the same '
       + 'tokens scoped to each slide, the second half of the packed slide form (with `slides.css`).',
-    consume: '`import \'@laticent/lattice/palette/<name>.css\';` · `import \'@laticent/lattice/palette/<name>.slides.css\';`',
+    consume: '`import \'@laticent/lattice/themes/<name>.css\';` · `import \'@laticent/lattice/themes/<name>.slides.css\';`',
   },
   {
     prefix: 'engineering/',
@@ -131,10 +131,6 @@ const DESCRIPTIONS = {
     purpose: 'Minified `lattice-default.css` — the zero-config themed drop-in, compressed. The leanest single-file `<link>` for browser use.',
     consume: '`@laticent/lattice/default/min`',
   },
-  'lattice-emoji.css': {
-    purpose: 'Retired: Noto Color Emoji now ships inside `lattice.css` as sliced woff2. This file is empty and stays only so existing imports resolve.',
-    consume: '`@laticent/lattice/dist/lattice-emoji.css` (no longer needed)',
-  },
   'lattice-runtime.js': {
     purpose: 'Browser runtime transforms (chart-family, structure post-processing) — powers the web export, the marp-vscode preview, and (bundled) the Export-to-Marp zip\'s full-fidelity HTML route. esbuild IIFE.',
     consume: '`@laticent/lattice/runtime`',
@@ -161,7 +157,7 @@ const DESCRIPTIONS = {
   },
   'docs/components.json': {
     purpose: 'Machine-readable component catalog (axes, tags, slots, skeletons, when/anti/related) — the JSON an agent or tool loads to pick a component. A new field keeps `schemaVersion`; removing or renaming a field, or changing what one means, bumps it (design/design-system.md §7).',
-    consume: 'load as JSON / `@laticent/lattice/dist/docs/components.json`',
+    consume: 'load as JSON / `@laticent/lattice/components.json`',
   },
   'docs/components.pick.md': {
     purpose:

@@ -3,10 +3,10 @@ marp: true
 theme: indaco
 pagination: true
 header: "Lattice · heatmap row names"
-acronyms:
-  AMER: the Americas
-  EMEA: Europe, the Middle East and Africa
-  APAC: Asia Pacific
+terms:
+  AMER: { expansion: the Americas }
+  EMEA: { expansion: "Europe, the Middle East and Africa" }
+  APAC: { expansion: Asia Pacific }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

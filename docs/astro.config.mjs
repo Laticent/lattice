@@ -154,8 +154,8 @@ export default defineConfig({
 		'/veduta': '/libraries/veduta/',
 		'/filo': '/libraries/filo/',
 		'/squadra': '/libraries/squadra/',
-		'/ltt': '/libraries/ltt/',
-		'/markup': '/libraries/markup/',
+		'/battuta': '/libraries/battuta/',
+		'/ordito': '/libraries/ordito/',
 		'/lastra': '/libraries/lastra/',
 		'/segno-languages': '/libraries/segno-languages/',
 	},
@@ -204,7 +204,7 @@ export default defineConfig({
 		// and the unminified output above are both absent from it.
 		resolve: {
 			alias: [
-				{ find: '@laticent/ltt', replacement: path.resolve(import.meta.dirname, 'src/lib/ltt/index.ts') },
+				{ find: '@laticent/battuta', replacement: path.resolve(import.meta.dirname, 'src/lib/battuta/index.ts') },
 				...(process.env.LATTICE_REACT_PROFILE === '1' ? [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] : []),
 			],
 			dedupe: ['@breezystack/lamejs', 'markdown-it'],
@@ -491,6 +491,7 @@ export default defineConfig({
 						{ label: 'LFM 1.0 (spec)', slug: 'spec/lfm' },
 						{ label: 'Diagnostic Protocol', slug: 'spec/diagnostics' },
 						{ label: 'LTT 1.0 (timing track)', slug: 'spec/ltt' },
+						{ label: 'THEME 1.0 (theme contract)', slug: 'spec/theme' },
 					],
 				},
 			],

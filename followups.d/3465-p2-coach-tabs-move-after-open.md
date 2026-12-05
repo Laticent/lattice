@@ -18,7 +18,7 @@ why now   — #3465 added `watchStillness` (docs/e2e/stillness.ts), which fails 
             and pushes them, so a click aimed at a tab in that window lands on whatever slid under the pointer.
             webkit-tablet and gecko showed none in the same census.
 where     — docs/src/components/studio/coach/ (the panel, and whatever renders above the tabs after first paint).
-            Reproduce: `watchStillness(page, 'body')`, then `openArchitect(page)`, `layoutSettled` twice around
+            Reproduce: `watchStillness(page, 'body')`, then `openCoach(page)`, `layoutSettled` twice around
             `schedulerDrained(page, 8)`, and read `unexpected()`.
 done when — the Coach panel opens in its final layout (or reserves the late content's space), and a spec holds it with
             `watchStillness` on desktop, webkit-tablet and gecko, with a failing arm.

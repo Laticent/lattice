@@ -110,11 +110,11 @@ describe('masthead-lift — HTML-string kernel', () => {
     // `/(\s*<footer[^>]*>[\s\S]*?<\/footer>\s*)$/` tried `\s*` from every space of a run: 128 KB of spaces in a
     // code block took 6.5 s (flagged by #3059). The backtracking is inside one regex exec, which scanWork cannot see,
     // so this asks the census instead of a clock (HARD RULE #32): every regex the transform runs must be one recheck
-    // calls linear. The markup package (docs/src/lib/markup) is outside lib/**, so its two are named with recheck's
+    // calls linear. The ordito package (docs/src/lib/ordito) is outside lib/**, so its two are named with recheck's
     // verdict; the subtitle pattern carries a regex-ok proof on its line.
     const allow = {
-      '/<(\\/?)([a-zA-Z][a-zA-Z0-9-]*)/y': '@laticent/markup scanTags head: recheck 4.6.2 safe',
-      '/[>"\']/g': '@laticent/markup scanTags attribute stop: recheck 4.6.2 safe',
+      '/<(\\/?)([a-zA-Z][a-zA-Z0-9-]*)/y': '@laticent/ordito scanTags head: recheck 4.6.2 safe',
+      '/[>"\']/g': '@laticent/ordito scanTags attribute stop: recheck 4.6.2 safe',
       '/^\\s*<p(?:\\s[^>]*)?>\\s*<code[^>]*>(?:(?!<\\/code>)[\\s\\S])*<\\/code>\\s*<\\/p>/':
         'anchored, every piece deterministic; recheck cannot model the look-ahead (regex-ok in masthead.transform.js)',
     };
@@ -475,7 +475,7 @@ describe('masthead-lift — DOM mirror agrees with the kernel', () => {
   // Form-migration audit (2026-07-09): the DOM path's `section.form` selector
   // had no depth guard (unlike form-default.js's `section:not(section
   // section)`), so a literal nested `<section class="form">` an author
-  // writes inside slide content (docs/src/lib/markup/section-walk.ts's own documented
+  // writes inside slide content (docs/src/lib/ordito/section-walk.ts's own documented
   // scenario) was lifted independently on the runtime path — a divergence
   // from the HTML-string kernel, which only ever touches top-level sections.
   test('DOM path leaves a literal nested <section class="form"> untouched, matching the HTML kernel', () => {

@@ -2,8 +2,8 @@
 // diagnostics (the wavy underlines + hover tooltips the editor's `linter()` paints).
 //
 // This is the bridge between the deterministic authoring linter (the SAME pure
-// lib/authoring/lint-core.js the Node CLI and the Architect panel run) and the
-// editor surface: the Architect renders the findings as a side-panel list; the
+// lib/authoring/lint-core.js the Node CLI and the Coach panel run) and the
+// editor surface: the Coach renders the findings as a side-panel list; the
 // editor renders the SAME findings inline, anchored to the offending line. Both
 // are views of one stream — the rule logic lives in lint-core, never here.
 //
@@ -29,7 +29,7 @@ export function deckPluginsOffFor(deck, admission, names) {
 // 1-based source line where each REAL slide begins, indexed by the HUMAN slide
 // number (front matter skipped) — so `starts[slide]` maps a finding to its line,
 // matching lint-core / review-core's numbering. `starts[0]` = 1 (deck top) for
-// deck-level findings (slide 0). This is the SINGLE copy: the Architect imports
+// deck-level findings (slide 0). This is the SINGLE copy: the Coach imports
 // it from here so the panel's "Reveal" and the editor's underline land on the
 // same line.
 // KNOWN EDGE (pre-existing, low-frequency): a malformed front-matter CLOSE fence
@@ -56,7 +56,7 @@ export function chunkStartLines(src) {
 
 // Rehydrate the build-time lint vocabulary (serialized as arrays for the JSON
 // handoff) into the Sets/shape lint-core's `lintTextWith(source, vocab)` expects.
-// The SAME builder feeds the editor's inline linter and the Architect panel, so a
+// The SAME builder feeds the editor's inline linter and the Coach panel, so a
 // `_class` is judged known/unknown identically in both places. Pure data; no
 // model call validates a name.
 /**

@@ -52,7 +52,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		});
 		await gotoStudio(page);
 		await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
-		await page.getByRole('textbox', { name: 'Message the Architect' }).fill('where does this chat live?');
+		await page.getByRole('textbox', { name: 'Message Mastro' }).fill('where does this chat live?');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
 		await expect(page.getByText('A reply kept in IndexedDB.')).toBeVisible({ timeout: 30_000 });
 		const deckId = await activeDeck(page);
@@ -85,7 +85,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 			await route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(frames) });
 		});
 		const send = async (page: Page, text: string, reply: string) => {
-			await page.getByRole('textbox', { name: 'Message the Architect' }).fill(text);
+			await page.getByRole('textbox', { name: 'Message Mastro' }).fill(text);
 			await page.getByRole('button', { name: 'Send', exact: true }).click();
 			await expect(page.getByText(reply)).toBeVisible({ timeout: 30_000 });
 		};
@@ -173,7 +173,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		await page.reload();
 		await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
 		await expect(page.getByRole('button', { name: 'Apply', exact: true })).toBeVisible();
-		await page.getByRole('textbox', { name: 'Message the Architect' }).fill('and one more thing?');
+		await page.getByRole('textbox', { name: 'Message Mastro' }).fill('and one more thing?');
 		await page.getByRole('button', { name: 'Send', exact: true }).click();
 		// Mid-reply: apply the earlier proposal.
 		await page.getByRole('button', { name: 'Apply', exact: true }).click();

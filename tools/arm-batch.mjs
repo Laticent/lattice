@@ -4,21 +4,16 @@
  * fresh (every open PR, which are armed or in the merge queue, each PR's files and each batch PR's
  * `waits on:` line), orders the batch so PRs that share a file land one after another, and prints
  * which PRs to arm now (with each head) and which to hold and why. The rule is in
- * tools/arm-batch-core.mjs; the merge gate runs this same file, as it is on origin/main, before it
- * lets an arm through (`--check`), so an arm the plan holds back is refused however it is typed.
+ * tools/arm-batch-core.mjs.
  *
  *   node tools/arm-batch.mjs 3716 3719 3721     the plan, as text
  *   node tools/arm-batch.mjs … --json           the plan, as JSON
  *   node tools/arm-batch.mjs 3716 3719 --arm    the plan, then arm each "arm now" PR (squash)
- *   node tools/arm-batch.mjs --check 3719       may #3719 arm now? One JSON line; the gate's call
  *   flags: --repo owner/name
  *
- * `--arm` is the only way a session arms a PR, and the merge gate (.claude/hooks/owner-merge-gate.mjs)
- * runs it, not the session: on the typed command `node tools/arm-batch.mjs <N…> --arm` the gate checks
- * the owner approved every PR named, then runs this file as it is on origin/main with `--arm`,
- * ARM_GATE_ENV set and `--expect N@sha` for each head the owner saw, and shows the report. Run any
- * other way, `--arm` refuses. A hand-typed `gh api … /auto_merge` write is refused by the gate. Each
- * arm re-reads the head first and skips a PR that moved since the plan read it or since the owner saw it.
+ * The merge gate (.claude/hooks/owner-merge-gate.mjs) lets `--arm` run only when the owner said
+ * "merge #N" for every PR named, at the head the PR has now. Each arm re-reads the head first and
+ * skips a PR that moved since the plan read it.
  *
  * Re-run it when a PR lands (`#N merged`, or the command center's check-in): a held PR arms once
  * the PR ahead of it has merged.
@@ -29,48 +24,37 @@
  */
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { formatPlan, LIVING_MARKER, planArming, waitsOn } from './arm-batch-core.mjs';
+import { formatPlan, LIVING_MARKER, landBlock, planArming, waitsOn } from './arm-batch-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 
 const CONCURRENCY = 6;
-/** Set only by the merge gate when it runs `--arm` (owner-merge-gate.mjs ARM_GATE_ENV, the same name). */
-export const ARM_GATE_ENV = 'LATTICE_ARM_FROM_GATE';
 const execFileP = promisify(execFile);
-const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required']);
 
-/** The newest `ci` run's conclusion on a commit ('' while running or absent), as the merge gate reads it. */
-async function ciConclusion(reader, repo, sha) {
-  const r = await reader.get(`repos/${repo}/commits/${sha}/check-runs?check_name=ci&per_page=100`);
-  const runs = (r.check_runs || []).filter((c) => c.app?.slug === 'github-actions');
-  if (!runs.length || runs.some((c) => c.status !== 'completed')) return '';
-  return runs.sort((a, b) => (a.started_at < b.started_at ? -1 : 1)).at(-1).conclusion || '';
+/**
+ * Why an armed PR that is not queued cannot land, or '' (arm-batch-core.mjs `landBlock`): its
+ * mergeable state from `pulls/{n}`, and every `ci` run on its head, since GitHub counts each suite.
+ */
+async function blockedWhy(reader, repo, number, sha) {
+  const [pull, r] = await Promise.all([
+    reader.get(`repos/${repo}/pulls/${number}`),
+    reader.get(`repos/${repo}/commits/${sha}/check-runs?check_name=ci&per_page=100`),
+  ]);
+  return landBlock(pull, (r.check_runs || []).filter((c) => c.app?.slug === 'github-actions'));
 }
 
 export function parseArgs(argv) {
-  const o = { prs: [], json: false, arm: false, check: null, expect: {}, repo: 'Laticent/lattice' };
+  const o = { prs: [], json: false, arm: false, repo: 'Laticent/lattice' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') o.json = true;
     else if (a === '--arm') o.arm = true;
-    else if (a === '--expect') {
-      const m = /^(\d+)@([0-9a-f]{7,40})$/.exec(argv[i + 1] || '');
-      if (!m) throw new Error('--expect needs <N>@<sha>');
-      o.expect[Number(m[1])] = m[2];
-      i++;
-    }
     else if (a === '--repo') {
       if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error('--repo needs owner/name');
       o.repo = argv[++i];
-    } else if (a === '--check') {
-      const n = Number(String(argv[i + 1] || '').replace(/^#/, ''));
-      if (!Number.isInteger(n) || n < 1) throw new Error('--check needs one PR number');
-      o.check = n;
-      i++;
     } else if (/^#?\d+$/.test(a)) o.prs.push(Number(a.replace(/^#/, '')));
     else throw new Error(`unknown argument ${a}`);
   }
-  if (o.check && (o.prs.length || o.arm)) throw new Error('--check takes one PR, no batch and no --arm');
-  if (!o.check && !o.prs.length) throw new Error('name the PRs to arm: node tools/arm-batch.mjs <N…>');
+  if (!o.prs.length) throw new Error('name the PRs to arm: node tools/arm-batch.mjs <N…>');
   return o;
 }
 
@@ -98,12 +82,12 @@ export async function snapshot(batch, { repo, reader = createReader() }) {
       const living = comments.find((c) => typeof c.body === 'string' && c.body.startsWith(LIVING_MARKER));
       deps = living ? waitsOn(living.body) : [];
     }
-    // Armed but not queued: does it still have a way in? Not when CI failed on its head.
-    const stuck = p.armed && !queued.has(p.number) && FAILED.has(await ciConclusion(reader, repo, p.sha));
+    // Armed but not queued: can it still get in? A dead entry must not hold the PRs behind it.
+    const blocked = p.armed && !queued.has(p.number) ? await blockedWhy(reader, repo, p.number, p.sha) : '';
     return {
       ...p,
       queued: queued.has(p.number),
-      stuck,
+      blocked,
       files: files.map((f) => f.filename),
       changes: files.reduce((n, f) => n + f.additions + f.deletions, 0),
       waitsOn: deps,
@@ -128,37 +112,22 @@ async function main() {
     console.error(`arm-batch: ${err.message}`);
     process.exit(2);
   }
-  if (opts.arm && process.env[ARM_GATE_ENV] !== '1') {
-    console.error('arm-batch: --arm runs only inside the merge gate. Type exactly `node tools/arm-batch.mjs <N…> --arm` as its own command, nothing before or after it; the gate checks the owner approved each PR, then arms (engineering/workflow/merging.md §Merging)');
-    process.exit(2);
-  }
-  const batch = opts.check ? [opts.check] : opts.prs;
+  const batch = opts.prs;
   const { open, merged } = await snapshot(batch, { repo: opts.repo });
   const plan = planArming({ batch, open, merged });
-  if (opts.check) {
-    const n = opts.check;
-    const held = plan.held.find((h) => h.number === n);
-    const why = held ? held.why : plan.gone.includes(n) ? `#${n} is not open` : '';
-    const armable = !why && (plan.already.includes(n) || plan.arm.some((a) => a.number === n));
-    return console.log(JSON.stringify({ pr: n, armable, why: armable ? '' : why || 'the plan does not arm it' }));
-  }
-  if (opts.arm) plan.armed = await armAll(plan.arm, opts.repo, opts.expect);
+  if (opts.arm) plan.armed = await armAll(plan.arm, opts.repo);
   if (opts.json) console.log(JSON.stringify(plan, null, 2));
   else console.log(formatPlan(plan) + (plan.armed ? `\n${formatArmed(plan.armed)}` : ''));
   if (plan.armed?.some((r) => !r.ok)) process.exit(4);
 }
 
-/**
- * Arm each PR (squash), one at a time, re-reading its head first. `expect` maps a PR to the head the
- * owner saw: a head that differs is skipped, so a push between the gate's check and the arm never
- * arms. Returns one row per PR.
- */
-async function armAll(arms, repo, expect = {}, reader = createReader()) {
+/** Arm each PR (squash), one at a time, re-reading its head first. Returns one row per PR. */
+async function armAll(arms, repo, reader = createReader()) {
   const out = [];
   for (const { number, sha } of arms) {
     try {
       const now = (await reader.get(`repos/${repo}/pulls/${number}`)).head.sha;
-      const why = armSkip(number, sha, now, expect);
+      const why = armSkip(number, sha, now);
       if (why) {
         out.push({ number, ok: false, why });
         continue;
@@ -173,10 +142,8 @@ async function armAll(arms, repo, expect = {}, reader = createReader()) {
 }
 
 /** Why one PR must not arm at head `now`, or '' when it may. PURE. */
-export function armSkip(number, planned, now, expect = {}) {
+export function armSkip(number, planned, now) {
   if (now !== planned) return `its head moved from ${planned.slice(0, 7)} to ${now.slice(0, 7)} after the plan read it; ask about the new head`;
-  const seen = expect[number];
-  if (seen && !now.startsWith(seen)) return `its head is ${now.slice(0, 7)}, not ${seen.slice(0, 7)}, the head the owner approved; ask about the new head`;
   return '';
 }
 

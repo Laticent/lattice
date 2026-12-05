@@ -4,8 +4,8 @@ theme: indaco
 pagination: true
 lang: fr
 footer: "Laticent · guardefou de langue"
-acronyms:
-  CA: chiffre d'affaires
+terms:
+  CA: { expansion: "chiffre d'affaires" }
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -40,7 +40,7 @@ Le CA de l'exercice FY26 a progressé de 40%. Nous avons servi 1,024 clients au 
 
 ## Votre registre reste actif.
 
-Un `acronyms:` dans l'en-tête vous appartient — ici, `CA` se lit « chiffre d'affaires ». Le guardefou ne coupe que la machinerie anglaise, jamais vos propres prononciations.
+Un `terms:` dans l'en-tête vous appartient — ici, `CA` se lit « chiffre d'affaires ». Le guardefou ne coupe que la machinerie anglaise, jamais vos propres prononciations.
 
 <!-- @note{Votre registre d'acronymes reste honoré dans toutes les langues, car il vous appartient. Seule la machinerie anglaise est contournée.} -->
 

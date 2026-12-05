@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DOMPurify from 'dompurify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __clearPendingNotices, ArchitectChat } from './ArchitectChat';
+import { __clearPendingNotices, MastroChat } from './MastroChat';
 import { saveChat } from './studio-store';
 
 // THE COST OF A STREAMED FRAME DOES NOT GROW WITH THE THREAD.
@@ -18,16 +18,16 @@ type Opts = { onToken?: (t: string) => void };
 let opts: Opts = {};
 let release: (v: { status: string; reply: string; proposed: null }) => void = () => {};
 const chatSpy = vi.hoisted(() => vi.fn());
-vi.mock('./architect', () => ({
+vi.mock('./mastro', () => ({
 	chatComplete: chatSpy,
-	useArchitectStatus: () => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null, price: { promptPerM: 1, completionPerM: 2 } }),
+	useMastroStatus: () => ({ ready: true, generation: 'openrouter', modelName: 'test', remaining: null, price: { promptPerM: 1, completionPerM: 2 } }),
 	applyProposedEditsChecked: () => ({ source: '', applied: 0, refusals: [] }),
 	estimateUsd: () => 0.004,
 	CHAT_OUTPUT_EST: 4096,
 	chatSystemTokens: () => 0,
 	agentTurnUsd: () => null,
 	CHAT_MAX_TOKENS: 16384,
-	architectSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
+	mastroSpend: () => ({ total: 0, session: 0, totalTokens: 0, sessionTokens: 0, cap: 0, mode: 'alert', status: { level: 'ok', blocked: false, message: null } }),
 }));
 
 const props = { deckId: 'deck-1', source: '# One\n', aiReady: true, onApply: () => {}, onConnect: () => {} };
@@ -82,13 +82,13 @@ afterEach(() => {
 
 const send = async (text: string) => {
 	const user = userEvent.setup();
-	await user.type(screen.getByLabelText('Message the Architect'), text);
+	await user.type(screen.getByLabelText('Message Mastro'), text);
 	await user.click(screen.getByRole('button', { name: 'Send' }));
 };
 
-describe('Architect chat — a streamed frame costs the live bubble, not the thread', () => {
+describe('Mastro chat — a streamed frame costs the live bubble, not the thread', () => {
 	it('re-sanitizes nothing that has settled while a reply streams', async () => {
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		const sanitize = vi.spyOn(DOMPurify, 'sanitize');
 		await send('go');
 		await flushFrames();
@@ -108,15 +108,15 @@ describe('Architect chat — a streamed frame costs the live bubble, not the thr
 	});
 
 	it('re-sanitizes nothing when the author types in the composer', async () => {
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		const sanitize = vi.spyOn(DOMPurify, 'sanitize');
 		const user = userEvent.setup();
-		await user.type(screen.getByLabelText('Message the Architect'), 'a message typed while the thread is on screen');
+		await user.type(screen.getByLabelText('Message Mastro'), 'a message typed while the thread is on screen');
 		expect(sanitize.mock.calls.length).toBe(0);
 	});
 
 	it('does not repaint the panel on a streamed frame: the settled replies keep their DOM nodes', async () => {
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		const answers = screen.getAllByText(/Answer/);
 		await send('go');
 		for (let i = 0; i < 5; i++) {
@@ -129,7 +129,7 @@ describe('Architect chat — a streamed frame costs the live bubble, not the thr
 	});
 
 	it('shows the whole reply once the turn commits, even if frames were deferred', async () => {
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		await send('go');
 		await act(async () => opts.onToken?.('Final answer text.'));
 		await act(async () => release({ status: 'ok', reply: 'Final answer text.', proposed: null }));
@@ -137,7 +137,7 @@ describe('Architect chat — a streamed frame costs the live bubble, not the thr
 	});
 });
 
-describe('Architect chat — the transcript only follows the reply while the author is at the bottom', () => {
+describe('Mastro chat — the transcript only follows the reply while the author is at the bottom', () => {
 	const scroller = () => document.querySelector('.overflow-y-auto') as HTMLElement;
 	const geometry = (el: HTMLElement, top: number) => {
 		Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 1000 });
@@ -146,7 +146,7 @@ describe('Architect chat — the transcript only follows the reply while the aut
 	};
 
 	it('does not pull a reader who scrolled up back to the bottom on every frame', async () => {
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		await send('go');
 		await flushFrames();
 		const el = scroller();
@@ -162,7 +162,7 @@ describe('Architect chat — the transcript only follows the reply while the aut
 	});
 
 	it('follows the reply while the author is at the bottom', async () => {
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		await send('go');
 		await flushFrames();
 		const el = scroller();
@@ -178,12 +178,12 @@ describe('Architect chat — the transcript only follows the reply while the aut
 	});
 });
 
-describe('Architect chat — the paint rate backs off when frames are expensive', () => {
+describe('Mastro chat — the paint rate backs off when frames are expensive', () => {
 	// Each tick is one 60 Hz frame. `frameMs` is how long a frame takes on this machine: the clock jumps by that
 	// much after every frame callback, as if style, layout and paint had run. Timers are the real ones, so a
 	// paint the scheduler defers to a timer does not land inside the test, which is the point being counted.
 	const paintsOver = async (frameMs: number, ticks: number) => {
-		render(<ArchitectChat {...props} />);
+		render(<MastroChat {...props} />);
 		const sanitize = vi.spyOn(DOMPurify, 'sanitize');
 		await send('go');
 		const base = sanitize.mock.calls.length;

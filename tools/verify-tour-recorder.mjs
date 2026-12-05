@@ -17,7 +17,7 @@ import esbuild from 'esbuild';
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 const { resolveChrome } = require('./lib/resolve-chrome');
-const { validateLtt } = require('@laticent/ltt');
+const { validateLtt } = require('@laticent/battuta');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, '.scratch/out/tour-recorder');
@@ -36,7 +36,7 @@ const bundle = (
 		bundle: true,
 		format: 'iife',
 		write: false,
-		alias: { '@': DOCS, '@laticent/ltt': path.join(DOCS, 'lib/ltt/index.ts') },
+		alias: { '@': DOCS, '@laticent/battuta': path.join(DOCS, 'lib/battuta/index.ts') },
 		tsconfigRaw: '{}',
 		logLevel: 'silent',
 	})

@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://lattice.laticent.io/use-case.schema.json",
+	"$id": "https://lattice.style/schemas/use-case.schema.json",
 	"title": "Lattice use-case manifest",
 	"description": "One action a host offers: its contract, and per-host wording. engineering/decisions/2026-11-17-use-case-layer.md §3.",
 	"type": "object",

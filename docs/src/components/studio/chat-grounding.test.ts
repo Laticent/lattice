@@ -13,10 +13,10 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { withCachedSystem } from './ai/or-cache.js';
 import { readCachingEnabled } from './ai/spend.js';
-import { buildChatSystem, loadArchitectAuthoring, withStudioVoice } from './architect';
+import { buildChatSystem, loadMastroAuthoring, withStudioVoice } from './mastro';
 
 // The canon lives in the lint core, which loads on demand; every model call awaits it first.
-beforeAll(() => loadArchitectAuthoring());
+beforeAll(() => loadMastroAuthoring());
 
 const FINDINGS = [
 	{ message: 'Slide opens without a title', slide: 2 },

@@ -1,8 +1,8 @@
 version: 2
 
-# Dependency updates, shaped to match the auto-merge policy in
-# .github/workflows/dependabot-auto-merge.yml: patch + minor land unattended,
-# majors wait for a human. So they are deliberately split into DIFFERENT PRs —
+# Dependency updates. None merges on its own: a green PR joins the owner's merge
+# question and arms through tools/arm-batch.mjs (owner, 2026-12-04, #3810). Patch +
+# minor are routine, majors need a read. So they are deliberately split into DIFFERENT PRs —
 # grouping a major in with the routine churn would either strand the whole
 # group behind a review or sneak a major through on the group's coattails.
 #

@@ -1,14 +1,14 @@
 # The Lattice Timing Track (LTT) — spec 1.0
 
 <!-- spec-parts
-schema: docs/src/lib/ltt/ltt.schema.json
-reference: docs/src/lib/ltt/
-tests: docs/src/lib/ltt/conformance/ test/unit/export/ltt-validate-conformance.test.js
+schema: docs/src/lib/battuta/ltt.schema.json
+reference: docs/src/lib/battuta/
+tests: docs/src/lib/battuta/conformance/ test/unit/export/ltt-validate-conformance.test.js
 -->
 
 **Version:** 1.0 · **Status:** Ratified · **Date:** 2026-10-08 · **Owner:** @saden1 ·
 **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (this document and its
-conformance fixtures; the reference implementation `@laticent/ltt` is Apache-2.0) ·
+conformance fixtures; the reference implementation `@laticent/battuta` is Apache-2.0) ·
 **Follows:** [How the Lattice specs version and extend](./EXTENDING-1.0.md)
 
 The owner signs off every change to this spec's meaning: a new field, a new layer, a new
@@ -24,20 +24,20 @@ named `*.ltt.json`.
 
 | Part | Home |
 |---|---|
-| The types, one definition of each | `docs/src/lib/ltt/types.ts` (package `@laticent/ltt`) |
-| The JSON Schema | `docs/src/lib/ltt/ltt.schema.json`, **generated** from the types by `tools/build-ltt-schema.js`. `npm run build:check` fails when the two differ. Do not edit it by hand. |
-| The validator | `validateLtt` in `docs/src/lib/ltt/validate.ts` |
-| The two encodings | `pack` / `unpack` in `docs/src/lib/ltt/encode.ts` |
-| The staleness hash's input | `segmentHashInput` in `docs/src/lib/ltt/hash.ts` |
-| The cursor (time → word, and re-timing to a clip) | `makeCursor` in `docs/src/lib/ltt/cursor.ts`. Cadenza re-exports it. |
-| The timing functions | `positionAt` and `timeline` in `docs/src/lib/ltt/position.ts` |
-| The conformance fixtures | `docs/src/lib/ltt/conformance/*.json`: sample files, each with its expected timeline and the expected position at chosen times |
-| The version and closed-core cases | `docs/src/lib/ltt/conformance/validate/*.json`: an LTT, whether a 1.x reader accepts it, and the problem it must report: a newer major refused, a newer minor with fields outside the core read, a field inside the closed core refused |
+| The types, one definition of each | `docs/src/lib/battuta/types.ts` (package `@laticent/battuta`) |
+| The JSON Schema | `docs/src/lib/battuta/ltt.schema.json`, **generated** from the types by `tools/build-ltt-schema.js`. `npm run build:check` fails when the two differ. Do not edit it by hand. |
+| The validator | `validateLtt` in `docs/src/lib/battuta/validate.ts` |
+| The two encodings | `pack` / `unpack` in `docs/src/lib/battuta/encode.ts` |
+| The staleness hash's input | `segmentHashInput` in `docs/src/lib/battuta/hash.ts` |
+| The cursor (time → word, and re-timing to a clip) | `makeCursor` in `docs/src/lib/battuta/cursor.ts`. Cadenza re-exports it. |
+| The timing functions | `positionAt` and `timeline` in `docs/src/lib/battuta/position.ts` |
+| The conformance fixtures | `docs/src/lib/battuta/conformance/*.json`: sample files, each with its expected timeline and the expected position at chosen times |
+| The version and closed-core cases | `docs/src/lib/battuta/conformance/validate/*.json`: an LTT, whether a 1.x reader accepts it, and the problem it must report: a newer major refused, a newer minor with fields outside the core read, a field inside the closed core refused |
 | The deck producer | `deckLtt` in `lib/core/ltt-deck.mjs`, called by the HTML export (`narrationPayload` in `lib/export/player-core.mjs`) |
 | The timing engine's hash | `ENGINE_HASH` in `docs/src/lib/cadenza/engine-hash.ts`, written by `tools/lib/timing-engine-hash.js` |
 
-`@laticent/ltt` imports nothing outside its own folder, including no `node:`
-built-ins. A boundary gate (`checkLttBoundary` in `tools/check-ownership.js`)
+`@laticent/battuta` imports nothing outside its own folder, including no `node:`
+built-ins. A boundary gate (`checkBattutaBoundary` in `tools/check-ownership.js`)
 enforces it. Cadenza may import the package; the other libraries may import it
 from the step that first needs it.
 
@@ -51,7 +51,7 @@ writes a deck's LTT, and the exported player plays from it (guardrail G2).
 Built in step 4: `isStale`, with the Vetrina tour recorder as its first caller
 (`staleStretches` in `docs/src/lib/vetrina/recorder.ts`), the recorder itself, which writes a
 seekable tour LTT, and `Narrator.plan()` returning the core's `CaptionTrack`. Vetrina's gate
-admits `@laticent/ltt` by that exact name, as Cadenza's does.
+admits `@laticent/battuta` by that exact name, as Cadenza's does.
 
 Built in step 3: the video export (`lib/export/video.mjs`, `lattice video`), a capture of the
 narrated HTML export's own player in render mode, and the first production caller of
@@ -89,7 +89,7 @@ find it again.
 
 **`inputs`.** Every input that changes timing, for the whole file: `engine` (a
 content hash of the timing engine, never its package version), `pace`,
-and optionally `lang`, `lexicon` and `acronyms`. A deck may also carry
+and optionally `lang` and `terms` (a hash of the deck's `terms:` map). A deck may also carry
 `deckPace`. A tour may also carry `viewport`, `motion` and `stagePace`, the
 screen and motion a recorded run depended on. A deck never carries the tour
 inputs, and a tour never carries `deckPace`.
@@ -331,7 +331,7 @@ to `packTrack` fails the test (G1).
 ## Staleness
 
 - A segment's `hash` is SHA-256 over the UTF-8 bytes of
-  `segmentHashInput(text, inputs, emphasis?)` (`docs/src/lib/ltt/hash.ts`):
+  `segmentHashInput(text, inputs, emphasis?)` (`docs/src/lib/battuta/hash.ts`):
   canonical JSON of `[text, inputs]`, or of `[text, inputs, emphasis]` when the
   segment's narration carries emphasis (one list of spans per line, in line
   order; an absent or empty `emphasis` leaves the two-element form). Object keys
@@ -383,16 +383,16 @@ it**: the arrival hold, a silent cue's length and every breath. The transport
 restates no timing rule of its own. The one length it does not take from
 `positionAt` is a clip's, which ends when the audio does (rule 3).
 
-**The conformance fixtures** (`docs/src/lib/ltt/conformance/*.json`) pin the
+**The conformance fixtures** (`docs/src/lib/battuta/conformance/*.json`) pin the
 arithmetic: no hold on slide 1, an arrival hold on every later slide, `hold`
 segments, the breath between cues and after the last one, the silent-cue floor,
 and lead trim. Four checks hold `positionAt` and the player to them:
 
 | Check | What it runs |
 |---|---|
-| `docs/src/lib/ltt/position.test.ts` | the fixtures, against the source |
+| `docs/src/lib/battuta/position.test.ts` | the fixtures, against the source |
 | `test/unit/export/ltt-conformance.test.js` | the fixtures, against the inlined copy the player ships, plain and after an esbuild minify |
-| `docs/src/lib/ltt/inlined.test.ts` | the fixtures, after rolldown (Vite 8's bundler) minifies the package on its own. Not the whole app bundle, which only the Studio e2e reaches |
+| `docs/src/lib/battuta/inlined.test.ts` | the fixtures, after rolldown (Vite 8's bundler) minifies the package on its own. Not the whole app bundle, which only the Studio e2e reaches |
 | `test/unit/export/ltt-player-transport.test.js` | the real exported player, in jsdom on a fake clock: every slide must arrive when `timeline()` says, to the millisecond, and narration must stop when the last segment ends |
 
 A real-browser run (`tools/verify-narrated-player.mjs`, on demand) plays exports

@@ -5,12 +5,12 @@ pagination: true
 header: "Lattice · Math on the Form frame"
 footer: "Confidential"
 meta: "Q3 Review"
-acronyms:
-  OLS: "ordinary least squares"
-  CI: "confidence interval"
-  SD: "standard deviation"
-  IVT: "intermediate value theorem"
-  LU: "L U"
+terms:
+  OLS: { expansion: "ordinary least squares" }
+  CI: { expansion: "confidence interval" }
+  SD: { expansion: "standard deviation" }
+  IVT: { expansion: "intermediate value theorem" }
+  LU: { expansion: "L U" }
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -1,5 +1,5 @@
 // The PURE half of chat photos: what a photo adds to a message, and what the budget gate counts.
-// Its own module, importing nothing heavy, because the chat agent (lazy) and `architect.ts` (startup)
+// Its own module, importing nothing heavy, because the chat agent (lazy) and `mastro.ts` (startup)
 // both need it and neither may drag the media store in. The IO half is `chat-photos.ts`.
 
 import type { ContentPart, MsgContent } from './reference-doc';

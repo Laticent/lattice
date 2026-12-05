@@ -25,7 +25,7 @@ const manifest = JSON.parse(files[`${NAME}.manifest.json`]);
 
 /** The scaffold's render module, loaded from its own text. */
 function renderModule() {
-  // Inside the repo, so the scaffold's `require('@laticent/markup')` resolves as it does from lib/plugins/<name>/.
+  // Inside the repo, so the scaffold's `require('@laticent/ordito')` resolves as it does from lib/plugins/<name>/.
   const dir = fs.mkdtempSync(path.join(__dirname, '.tmp-new-plugin-'));
   try {
     const file = path.join(dir, `${NAME}.render.js`);
@@ -52,6 +52,8 @@ describe('the plugin scaffold', () => {
         rules: Object.keys(p.syntax), renderers: Object.keys(p.renderers), fences: Object.keys(p.fenceRenderers),
         detect: Boolean(p.detect), hasHydrate: p.hydrate && !p.pass, hasPass: p.hydrate && p.pass, hasHighlight: Boolean(p.highlight), hasCodeRenderer: Boolean(p.codeRenderer), hasBake: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.bake.js`)), hasStyles: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`)),
         hasDispatch: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.dispatch.js`)),
+        hasCheck: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.check.mjs`)),
+        hasFigure: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.figure.mjs`)),
         stylesSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.styles.css`), 'utf8') : '',
         hasGlobalStyles: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)),
         globalSource: fs.existsSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`)) ? fs.readFileSync(path.join(__dirname, `../../../lib/plugins/${p.name}/${p.name}.global.css`), 'utf8') : '',

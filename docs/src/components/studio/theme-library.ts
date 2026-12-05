@@ -17,7 +17,7 @@ import { RESERVED_THEME_NAMES, unreservedName } from '@/components/studio/librar
 // Loaded ON DEMAND (2026-08-17 loading audit §9.2). StudioShell imports this module
 // EAGERLY, and `theme-core.generated.js` is an esbuild __commonJS registry — importing
 // one export pulls all 7 `lib/theme/*` modules, so a static import here kept the whole
-// core on the cold path even after architect.ts and component-library.ts were converted.
+// core on the cold path even after mastro.ts and component-library.ts were converted.
 // This was the THIRD eager importer; the first pass missed it and the changelog claimed
 // theme-core had come off the eager path when it had not. `themeAsset` is only called
 // while SAVING a theme, which is a user action.

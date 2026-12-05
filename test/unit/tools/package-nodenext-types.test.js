@@ -10,13 +10,13 @@ const { execFileSync } = require('node:child_process');
 // Each workspace library publishes `types: ./dist/index.d.ts`, built from its TypeScript source.
 // Under `moduleResolution: nodenext`, a relative import in an ES module must name its file
 // (`./track.js`), so a source written `from './track'` fails the CONSUMER'S typecheck with TS2835 —
-// and `skipLibCheck` cannot help, because it skips only `.d.ts` files. `@laticent/ltt` was fixed
+// and `skipLibCheck` cannot help, because it skips only `.d.ts` files. `@laticent/battuta` was fixed
 // in #2347; Cadenza, Suono, Lente and Vetrina shared the pattern, and the step-2 PR fixed them
 // (issue #2360; the publish path itself is followups.d/2360-p3-publish-workspace-libraries.md).
 //
 // So this does what a consumer does: `npm pack` each package, unpack it into a scratch
 // node_modules, and run `tsc` over a file that imports it under nodenext. Cadenza's one dependency,
-// `@laticent/ltt`, is packed and unpacked beside it, as an install would place it.
+// `@laticent/battuta`, is packed and unpacked beside it, as an install would place it.
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const LIB = path.join(ROOT, 'docs', 'src', 'lib');
@@ -27,7 +27,7 @@ const TSC = path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
  *  `trystero` (with its `@trystero-p2p` scope, where its types live) for Tavola's
  *  `./trystero` adapter. */
 const PACKAGES = {
-	ltt: ['.'],
+	battuta: ['.'],
 	cadenza: ['.'],
 	suono: ['.'],
 	lente: ['.'],
@@ -40,14 +40,12 @@ const PACKAGES = {
 	trama: ['.', './radial'],
 	calco: ['.'],
 	tavola: ['.', './trystero'],
-	markup: ['.'],
+	ordito: ['.'],
 	lastra: ['.', './decode'],
 	'segno-languages': ['./markdown', './css'],
 	filo: ['.'],
 	veduta: ['.'],
 };
-/** A package whose folder keeps an older name than the package. */
-const DIRS = { 'segno-languages': 'segno-markdown' };
 const PEER_TYPES = ['@types/react', 'csstype', 'trystero', '@trystero-p2p'];
 // A consumer's own strict settings. `skipLibCheck` skips only `.d.ts`, so while `types` pointed at
 // the `.ts` source a consumer compiled our source under these and got 904 errors inside our
@@ -67,7 +65,7 @@ function packedConsumer(tmp) {
 	fs.mkdirSync(path.join(consumer, 'node_modules', '@laticent'), { recursive: true });
 	const entries = [];
 	for (const name of Object.keys(PACKAGES)) {
-		const tgz = pack(path.join(LIB, DIRS[name] ?? name), tmp);
+		const tgz = pack(path.join(LIB, name), tmp);
 		const dest = path.join(consumer, 'node_modules', '@laticent', name);
 		fs.mkdirSync(dest, { recursive: true });
 		execFileSync('tar', ['-xzf', tgz, '-C', dest, '--strip-components=1']);
