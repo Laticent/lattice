@@ -390,10 +390,11 @@ OPTIONS
                           overall set — the "size selection" lever.
       --image-quality N   Encoder quality 1–100 for jpeg/webp (default 92);
                           ignored for png.
-      --image-mode <m>    Color mode for the whole set — inherit (default, the deck's
-                          own / palette-resolved) | light | dark | print. light/dark
-                          render the palette's light / dark variant; print is the
-                          B&W-safe ink-on-white handout mode.
+      --image-mode <m>    Color mode for the whole set, and for .png output too —
+                          inherit (default, the deck's own / palette-resolved) |
+                          light | dark | print. light/dark render as the deck would
+                          with that color-mode:; print is the B&W-safe ink-on-white
+                          handout mode.
       --svg-background <b>
                           Look for each standalone chart/diagram SVG —
                           inherit (default) | light | dark | print. Controls BOTH
@@ -1190,12 +1191,19 @@ const mdRaw = readFileOrDie(mdFile, 'source markdown');
 // is testable as behavior and so the permutation gate can drive this axis exactly
 // as the CLI does.
 const {
-  withPrintColorMode, deckColorModeToken, classTokens, readFrontMatterColorMode,
+  withColorMode, deckColorModeToken, classTokens, readFrontMatterColorMode,
 } = require('./lib/core/resolve-color-mode');
 const { frontMatterValue } = require('./lib/core/front-matter-key');
 const { sheetStartMark, SHEET_END_MARK } = require('./lib/core/export-shell-marks');
 const { cliThemeStore, cliDeckSheet, shippedSheetText, katexFamilies, katexInlineSheet, packInlineStyles } = require('./lib/export/cli-deck-sheet');
-const WANT_PRINT = flags.print || (OUT_FORMAT === 'imageset' && IMAGE_SET_OPTS.mode === 'print');
+// `--image-mode` sets the color mode of every raster image output: an image set (.zip) and loose
+// PNGs (.png). It used to apply to .zip only, so `deck.md out.png --image-mode dark` rendered light
+// without a word (#1895 follow-up). Any other output ignores it, and says so.
+const IMAGE_MODE_APPLIES = OUT_FORMAT === 'imageset' || OUT_FORMAT === 'png';
+if (flags['image-mode'] !== undefined && !IMAGE_MODE_APPLIES) {
+  console.warn(`  ⚠ --image-mode applies to .png and .zip output; ignored for .${OUT_FORMAT}. Set \`color-mode:\` in the front matter instead.`);
+}
+const WANT_PRINT = flags.print || (IMAGE_MODE_APPLIES && IMAGE_SET_OPTS.mode === 'print');
 // `--size NAME` renders the deck on another registered canvas without editing it: the same
 // front-matter rewrite as the print path, so the engine, the split gate and every reader below see
 // one `size:` (lib/core/sizes.js `withSize`). An unknown name fails at the size check below.
@@ -1228,7 +1236,27 @@ if (EXPORT_CANVAS.loweredFrom4k && !flags.quiet) {
   const f = require('./lib/core/export-canvas').FOUR_K_FACTOR[OUT_FORMAT];
   console.log(`  Deck size is 4K; exporting at HD (1280x720) to keep the file small. --size 4k keeps 4K, typically ${f}x larger.`);
 }
-const md = WANT_PRINT ? withPrintColorMode(mdSized) : mdSized;
+// The flag's color mode, written into the deck as `color-mode:` (print for `--print` too), so a
+// forced light or dark image renders exactly as a deck that declares that mode. Dark only when the
+// palette ships a `-dark` companion: a light-only palette (the a11y-* set) stays light rather than
+// being forced onto a canvas it was never tuned for, and applyImageModePalette warns.
+function hasDarkCompanion(name) {
+  const base = String(name).replace(/-dark$/, '');
+  return fs.existsSync(path.join(PKG_ROOT, 'themes', `${base}-dark`, `${base}-dark.css`));
+}
+function forcedColorMode() {
+  if (WANT_PRINT) return 'print';
+  if (!IMAGE_MODE_APPLIES) return null;
+  if (IMAGE_SET_OPTS.mode === 'light') return 'light';
+  if (IMAGE_SET_OPTS.mode !== 'dark') return null;
+  try {
+    return hasDarkCompanion(require('./lib/core/resolve-palette').resolvePalette({ md: mdSized, cliArg: paletteArg }).name) ? 'dark' : null;
+  } catch {
+    return null; // a bad palette value is reported, as a usage error, where the palette resolves below
+  }
+}
+const FORCED_COLOR_MODE = forcedColorMode();
+const md = FORCED_COLOR_MODE ? withColorMode(mdSized, FORCED_COLOR_MODE) : mdSized;
 
 // THE PLUGINS THIS DECK LOADS UNDER THIS RUN'S HOST, decided once (`admitPlugins`, the kernel the
 // engine and `bakeDeck` call with the same PLUGIN_HOST knobs). Its `off` set configures the boundary
@@ -1388,18 +1416,18 @@ const {
 const { readRenderTargetKey } = require('./lib/core/render-target-keys');
 const fitBerth = require('./lib/core/fit-berth');
 const { BERTH_SRC } = fitBerth;
-// An image set's `--image-mode light|dark` forces the palette's light / dark variant
+// `--image-mode light|dark` on a .png or .zip forces the palette's light / dark variant
 // (the same `<name>-dark` companion the Studio's dark export picks — HARD RULE #1),
-// on top of the normal precedence chain. `inherit`/`print` leave the resolved name alone
-// (print rides the color-mode:print stamp above, palette-independent). A missing dark
-// companion falls back to the base name with a warning rather than a hard error.
+// on top of the normal precedence chain, and FORCED_COLOR_MODE above writes the same mode
+// into the deck as `color-mode:`. `inherit`/`print` leave the resolved name alone. A missing
+// dark companion falls back to the base name, light, with a warning.
 function applyImageModePalette(name) {
-  if (OUT_FORMAT !== 'imageset') return name;
+  if (!IMAGE_MODE_APPLIES) return name;
   const base = name.replace(/-dark$/, '');
   if (IMAGE_SET_OPTS.mode === 'light') return base;
   if (IMAGE_SET_OPTS.mode === 'dark') {
     const dark = `${base}-dark`;
-    if (fs.existsSync(path.join(PKG_ROOT, 'themes', dark, `${dark}.css`))) return dark;
+    if (hasDarkCompanion(base)) return dark;
     console.warn(`  ⚠ --image-mode dark: no dark companion 'themes/${dark}/${dark}.css' — rendering '${base}' as-is.`);
     return base;
   }
@@ -5313,14 +5341,12 @@ async function renderBody(browser, g, closeBrowser) {
       process.exit(1);
     }
     // The scheme the slides are ACTUALLY in (so the manifest self-describes, and a matching SVG
-    // look needs no re-style). Derived from the resolved palette, not the raw flag: `--image-mode
-    // dark` with no `-dark` companion falls back to the base palette, so this correctly reads
-    // 'light'. print is palette-independent (the color-mode:print stamp) — and is authoritative via
-    // WANT_PRINT, which is ALSO set by the standalone `--print` flag (not just `--image-mode
-    // print`), so a `deck.md out.zip --print` records 'print' to match its ink-on-white pixels.
-    const resolvedScheme = WANT_PRINT
-      ? 'print'
-      : (/-dark$/.test(paletteName) ? 'dark' : 'light');
+    // look needs no re-style). A forced mode wins: `--print`, `--image-mode print` and
+    // `--image-mode light|dark` write `color-mode:` into the deck (FORCED_COLOR_MODE). Dark is
+    // forced only with a `-dark` companion, so a light-only palette under `--image-mode dark`
+    // falls through to its palette name and correctly reads 'light'.
+    const resolvedScheme = FORCED_COLOR_MODE
+      || (/-dark$/.test(paletteName) ? 'dark' : 'light');
     let effectiveSvgBackground = IMAGE_SET_OPTS.svgBackground;
     const images = [];
     const setCam = await slideCameraFor(page);
@@ -5419,8 +5445,9 @@ async function renderBody(browser, g, closeBrowser) {
 
           // DIAGRAMS: re-render each whose BAKE scheme differs from the look. Keying on the diagram's
           // real bake mode (from the deck's `color-mode:`), NOT the palette-derived resolvedScheme,
-          // catches a `color-mode: dark` deck exported to a light look under a light `--image-mode` —
-          // resolvedScheme reads 'light' but the diagram was baked dark and DOES need a re-render.
+          // catches a `color-mode: dark` deck exported to a light look with no `--image-mode` —
+          // resolvedScheme reads 'light' (from the palette name) but the diagram was baked dark and
+          // DOES need a re-render.
           // A diagram already in the look scheme keeps its live markup (its live context matches the
           // look — natively, or via the chart restyle above — so it flattens correctly).
           // De-duped: a diagram can be stamped on >1 section (autosplit clones a shared block).

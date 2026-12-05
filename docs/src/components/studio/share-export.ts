@@ -28,7 +28,7 @@ import { unwrapFlatSheet } from '../../../../lib/export/unwrap-flat-sheet.mjs';
 import iconFallbackCore from '../../../../lib/fonts/icon-fallback.js';
 import { math as MATH_DETECT } from '../../../../lib/plugins/detect.generated.mjs';
 import { pluginAssets, pluginAssetsUsed } from '../../../../lib/plugins/plugin-assets.mjs';
-import { getFrontMatter, mergeClassTokens, stripFrontMatter, withPrintCanvas, writeFrontMatterLine } from '../../lib/front-matter';
+import { getFrontMatter, mergeClassTokens, stripFrontMatter, withColorModeCanvas, writeFrontMatterLine } from '../../lib/front-matter';
 import { samplesBaseFor } from '../../lib/samples-base';
 import type { StudioComponent } from './component-library';
 import { exportSourceFor } from './export/images-override.js';
@@ -1415,7 +1415,7 @@ export type ImageSetOptions = {
  *  shared kernel (HARD RULE #1), so both surfaces emit the same set.
  *
  *  `previewMode` is the current light/dark preview; `imageOpts.mode` overrides it:
- *  light/dark render the matching palette variant, print stamps the B&W `color-mode: print`
+ *  light/dark render the matching palette variant with that `color-mode:` written in, print stamps the B&W `color-mode: print`
  *  canvas (rendered light), and inherit keeps the preview mode — mirroring the CLI's
  *  `--image-mode`. The chosen mode also rides in `imageOpts` so the manifest records it. */
 export async function shareImageSet(options: SingleSlideOptions, source: string, name: string, palette: string, previewMode: 'light' | 'dark', imageOpts: ImageSetOptions, extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string): Promise<string | undefined> {
@@ -1424,7 +1424,7 @@ export async function shareImageSet(options: SingleSlideOptions, source: string,
 	let src = source;
 	if (chosen === 'light') renderMode = 'light';
 	else if (chosen === 'dark') renderMode = 'dark';
-	else if (chosen === 'print') { renderMode = 'light'; src = withPrintCanvas(source); }
+	else if (chosen === 'print') { renderMode = 'light'; src = withColorModeCanvas(source, 'print'); }
 	// Honor `dark` only when a `-dark` companion is actually reachable: ensureTheme() silently falls
 	// back to the base (light) palette otherwise — many palettes (a11y-*) ship no dark — while leaving
 	// the requested mode 'dark'. Coerce here so BOTH the render AND the recorded slideScheme match the
@@ -1435,6 +1435,10 @@ export async function shareImageSet(options: SingleSlideOptions, source: string,
 		const darkExists = await createThemeFetcher(options.themeBase).fetch(`${base}-dark`).then(() => true).catch(() => false);
 		if (!darkExists) renderMode = 'light';
 	}
+	// A forced light or dark set writes that `color-mode:` into the deck, so it renders exactly as a deck that
+	// declares it, `dark` slide class included, as the CLI's `--image-mode` does. Dark only when the companion
+	// exists (above): a light-only palette stays light.
+	if (chosen === 'light' || (chosen === 'dark' && renderMode === 'dark' && !extra)) src = withColorModeCanvas(source, renderMode);
 	const render = withSteps(await withExportMarker(await buildDeckRender(options, src, palette, renderMode, extra, extraCss)), !!imageOpts.steps);
 
 	// The chart/diagram SVG "look" (transparent/light/dark/print) renders the extracted vectors
@@ -1453,7 +1457,7 @@ export async function shareImageSet(options: SingleSlideOptions, source: string,
 	// Only re-render for the look when SVGs are actually extracted (else the second render is wasted).
 	if (svgLook && svgLook !== slideScheme && imageOpts.extractSvg !== false) {
 		if (svgLook === 'print') {
-			svgRender = await buildDeckRender(options, withPrintCanvas(source), palette, 'light', extra, extraCss);
+			svgRender = await buildDeckRender(options, withColorModeCanvas(source, 'print'), palette, 'light', extra, extraCss);
 		} else if (svgLook === 'light' && !extra) {
 			svgRender = await buildDeckRender(options, source, palette, 'light', extra, extraCss);
 		} else if (svgLook === 'dark' && !extra) {
