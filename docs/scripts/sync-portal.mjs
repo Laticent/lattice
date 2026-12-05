@@ -43,19 +43,17 @@ if (!existsSync(galleryPdf)) {
 }
 copyFileSync(galleryPdf, join(publicDir, 'gallery.pdf'));
 copied++;
-// Stage the six room decks the home page's journeys link to ("See a full board update (PDF)"),
-// so each opens as a PDF on our own site, never GitHub's file viewer (owner, #3765). The
-// committed exemplar is the source of truth (the nightly bless renders it); this is a staged,
-// gitignored copy at /examples/<name>.pdf. The `deck.path` of each room in sections.tsx names the same six.
+// Stage the finished decks the home page links to (the hero's "See a finished deck" and the close's
+// three rooms, sections.tsx CLOSE_DECKS), so each opens as a PDF on our own site, never GitHub's file
+// viewer (owner, #3765). The committed exemplar is the source of truth (the nightly bless renders
+// it); this is a staged, gitignored copy at /examples/<name>.pdf.
 const exemplarDir = join(here, '..', '..', 'exemplars');
 mkdirSync(join(publicDir, 'examples'), { recursive: true });
 for (const path of [
 	'corporate/board-update',
 	'corporate/sales-deck',
-	'government-public/policy-briefing',
 	'academic/lecture',
 	'nonprofit/impact-annual-report',
-	'general-team/project-status',
 ]) {
 	const pdf = join(exemplarDir, `${path}.pdf`);
 	if (!existsSync(pdf)) {

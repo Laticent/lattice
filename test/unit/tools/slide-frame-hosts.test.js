@@ -96,7 +96,9 @@ function slideHosts() {
 
 test('every slide host carries no radius, border, shadow or background of its own', () => {
 	const hosts = slideHosts();
-	assert.ok(hosts.filter((h) => h.marked).length >= 7, `found the marked slide hosts (${hosts.filter((h) => h.marked).length})`);
+	// A floor, so a scanner that finds nothing fails: 6 marked hosts since the home story (#3783) took the
+	// room cards and the restyle carousel off the home page.
+	assert.ok(hosts.filter((h) => h.marked).length >= 6, `found the marked slide hosts (${hosts.filter((h) => h.marked).length})`);
 	const offenders = [];
 	for (const h of hosts) {
 		for (const lit of classLiterals(h.tag)) {
@@ -122,8 +124,6 @@ test('the slide hosts that wrap their own box use the shared frame, and nothing 
 		'docs/src/components/studio/preview-pool.tsx': /data-slide-frame[^\n]*slideFrameStyle\('flat'\)/,
 		'docs/src/components/studio/StudioShell.tsx': /data-slide-frame[\s\S]*slideFrameShadow\('card'\)/,
 		'docs/src/components/studio/PresentOverlay.tsx': /data-slide-frame[^\n]*slideFrameStyle\('stage'\)/,
-		'docs/src/components/landing/RestyleShowcase.tsx': /data-slide-frame\s*style=\{slideFrameStyle\('tile'\)\}/,
-		'docs/src/components/landing/sections.tsx': /data-slide-frame\s*style=\{slideFrameStyle\('tile'\)\}/,
 		'docs/src/playground/specimen.js': /slideFrameShadow\('tile'\)[\s\S]*data-slide-frame/,
 		'docs/src/pages/studio.astro': /\.ssr-slidebox\{[^}]*box-shadow:\$\{slideFrameShadow\('card'\)\}/,
 		// The filmstrip's frame is the builder's; its scale is the FIT agent's, which rides in the agents

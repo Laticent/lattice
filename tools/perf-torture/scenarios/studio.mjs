@@ -163,9 +163,8 @@ async function NARRATION(page) {
 	}
 }
 async function LANDING_CYCLE(page) {
-	// pick the next "Who's in the room?" journey (shows its panel; FieldCardsLive renders a room's slide the first
-	// time) + flip palette (MutationObserver on <html> re-renders ALL landing islands at once, the leak lever).
-	await page.evaluate(() => { const rs = [...document.querySelectorAll('input[name="journey"]')]; const i = rs.findIndex((r) => r.checked); rs[(i + 1) % rs.length]?.click(); }); await wait(page, 400);
+	// flip palette (MutationObserver on <html> re-renders every landing island at once, the leak lever: the venue
+	// scene's three live slides since the home story, #3783).
 	await page.evaluate(() => { const r = document.documentElement; r.setAttribute('data-palette', r.getAttribute('data-palette') === 'cuoio' ? 'indaco' : 'cuoio'); }); await wait(page, 500);
 }
 async function PG_SLIDE(page) {
@@ -246,7 +245,7 @@ const PREP = {
 	},
 	async landing(page) {
 		for (let y = 0; y < 8; y++) { await page.evaluate(() => window.scrollBy(0, 700)); await wait(page, 350); }
-		await wait(page, 2600); // one RestyleShowcase cycle
+		await wait(page, 2600); // the venue scene's three slides render
 		await page.evaluate(() => window.scrollTo(0, 0)); await wait(page, 400);
 	},
 };

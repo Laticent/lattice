@@ -101,11 +101,11 @@ describe('recycling must not wipe the SHARED whole-deck memo (#1463)', () => {
 		expect(engineCalls(), 'the recycle wiped the memo and the next tile parsed the deck cold').toBe(before);
 	});
 
-	// N1, found by the red team re-attacking the refcount above. `FieldCardsLive` and
-	// `RestyleShowcase` both write `useRef(createSingleSlideRenderer(...))`, and JavaScript
+	// N1, found by the red team re-attacking the refcount above. The old home page's room cards and
+	// restyle carousel (retired in #3783) both wrote `useRef(createSingleSlideRenderer(...))`, and JavaScript
 	// evaluates that argument on EVERY render while useRef keeps only the first instance — each
 	// paired with exactly one dispose. Counting at CONSTRUCTION therefore drifted upward once per
-	// re-render, and RestyleShowcase auto-cycles every 2.6s, so the landing page's count would
+	// re-render, and the carousel auto-cycled every 2.6s, so the landing page's count would
 	// climb forever and the memo would never be released. The refcount joins on first RENDER
 	// instead, which makes it independent of how a caller constructs.
 	it('a constructed-but-never-rendered renderer does not hold the count open', async () => {
