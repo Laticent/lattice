@@ -196,6 +196,35 @@ describe('export-formats', () => {
     assert.match(r.stderr + r.stdout, /--editable applies only to \.odp and \.pptx/);
   });
 
+  // `--image-mode` used to apply to .zip only, so `deck.md out.png --image-mode dark` rendered light
+  // without a word (#1895 follow-up). A forced dark PNG now matches the deck that says `color-mode: dark`,
+  // byte for byte, `dark` slide class included.
+  test('.png --image-mode dark renders exactly as color-mode: dark', () => {
+    const dir = tmpDir();
+    const body = '\n<!-- @meta{layout=title} -->\n\n# Dark\n\n---\n\n<!-- @meta{layout=content} -->\n\n## A content slide\n\nIts canvas follows the mode.\n';
+    const plain = path.join(dir, 'plain.md');
+    const declared = path.join(dir, 'declared.md');
+    fs.writeFileSync(plain, `---\ntheme: cuoio\n---\n${body}`);
+    fs.writeFileSync(declared, `---\ntheme: cuoio\ncolor-mode: dark\n---\n${body}`);
+    const render = (md, out, extra = []) => {
+      const r = runNodeSync(EMULATOR, [md, path.join(dir, out), '--quiet', ...extra], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
+      assert.equal(r.status, 0, `lattice failed: ${r.stderr}`);
+      return [1, 2].map((n) => fs.readFileSync(path.join(dir, `${out.replace(/\.png$/, '')}.00${n}.png`)));
+    };
+    const forced = render(plain, 'forced.png', ['--image-mode', 'dark']);
+    const wanted = render(declared, 'wanted.png');
+    const light = render(plain, 'light.png');
+    for (const [i, png] of forced.entries()) assert.ok(png.equals(wanted[i]), `slide ${i + 1}: --image-mode dark differs from color-mode: dark`);
+    // The title slide is dark in both modes; the content slide is the one a light render gets wrong.
+    assert.ok(!forced[1].equals(light[1]), 'the content slide under --image-mode dark is the light render');
+  });
+
+  test('--image-mode on an output it cannot apply to warns', () => {
+    const r = run(path.join(tmpDir(), 'deck.pdf'), ['--image-mode', 'dark']);
+    assert.equal(r.status, 0);
+    assert.match(r.stderr + r.stdout, /--image-mode applies to \.png and \.zip output; ignored for \.pdf/);
+  });
+
   // Parse a poppler P6 .ppm (raw RGB) into { w, h, data }.
   function readPPM(file) {
     const buf = fs.readFileSync(file);

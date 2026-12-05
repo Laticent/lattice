@@ -610,7 +610,17 @@ export function removeClassTokens(source: string, tokens: string): string {
  * already did.
  */
 export function withPrintCanvas(source: string): string {
-	return writeFrontMatterLine(removeClassTokens(source, 'dark light print'), 'color-mode', 'print');
+	return withColorModeCanvas(source, 'print');
+}
+
+/**
+ * The source rendered for a forced color mode: `color-mode: <mode>`, legacy `class:` color alias
+ * cleared. The image set's light and dark modes use it, so a forced dark set renders exactly as a
+ * deck that declares `color-mode: dark` (its slides' `dark` class included), as the CLI's
+ * `--image-mode` does (`withColorMode` in lib/core/resolve-color-mode.js).
+ */
+export function withColorModeCanvas(source: string, mode: 'light' | 'dark' | 'print'): string {
+	return writeFrontMatterLine(removeClassTokens(source, 'dark light print'), 'color-mode', mode);
 }
 
 /**

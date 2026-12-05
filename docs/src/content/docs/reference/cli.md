@@ -143,14 +143,14 @@ wins. When `--read` loses or `--player` overrides it, the render says so.
 
 ## Image set
 
-These apply to `.zip` output only.
+These apply to `.zip` output only, except `--image-mode`, which also sets the color mode of `.png` output.
 
 | Option | Values | Default |
 |---|---|---|
 | `--image-format <f>` | `png`, `jpeg`, `webp` | `png` |
 | `--image-size <s>` | `max`, `2x`, `1x`, `half` | `max` (2x for HD, 1x for 4K) |
 | `--image-quality <n>` | `1`–`100`, for `jpeg` and `webp` | `92` |
-| `--image-mode <m>` | `inherit`, `light`, `dark`, `print` | `inherit` |
+| `--image-mode <m>` | `inherit`, `light`, `dark`, `print` — `light` and `dark` render as the deck would with that `color-mode:`; a palette with no dark version stays light | `inherit` |
 | `--svg-background <b>` | `inherit`, `light`, `dark`, `print` — the look of each standalone chart SVG | `inherit` |
 | `--thumb-width <n>` | Thumbnail width in pixels | `480` |
 | `--no-thumbnails` | Leave out the `thumbnails/` folder | |
