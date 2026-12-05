@@ -173,6 +173,28 @@ slice S9 gives each never-matched rule an owner, a demo deck that exercises it, 
 Before S9, a second census pass covers the CLI path, every palette and the runtime-added classes in a browser, which
 moves most of the code-produced and blind-spot rules out of the list.
 
+### 2.8 Which selectors cost the most (S1)
+
+`npm run bench:css -- <deck> --selectors 20` on the gallery, `data-viz-gallery` and `focus`, summed over one traced load
+each. Selector stats slow Chrome, so read the ranking, not the absolute times.
+
+| µs | Attempts | Matches | Selector (shortened) | What it is |
+|---|---|---|---|---|
+| 94,299 | 38,384 | 36,745 | `section… ::highlight(lat-said)` | a highlight tested on every element: 4× the next |
+| 25,357 | 38,384 | 18,545 | `:where(section:not(section *)) :where(*)` | a universal descendant rule |
+| 16,744 | 38,384 | 3,130 | `section….chart-frame svg :is(.bar-mark, …)` | a chart rule tested on every element |
+| 14,936 | 76,768 | 8 | `:where(section.contact, section.wifi, …)` | 76,768 tries for 8 matches |
+| 14,750 | 38,384 | 238 | `section…:is(.chart-finish-pigment, …) :where(:is([data-hue=…` | a chart finish (§2.3) |
+| 13,619 | 38,384 | 0 | `section… :where(:is(pre, marp-pre):not(…):h…` | code guard, matched nothing |
+| 11,995 | 38,384 | 36 | `section….chart-finish-pigment :where(.flowchart-figure…` | a chart finish |
+| 11,816 | 38,384 | 0 | `section…:not(.math) :is(.katex, mjx-container)` | a math guard, matched nothing |
+| 11,807 | 23,433 | 1 | `section… [class$="TitleText"]` | Mermaid, unscoped (§2.4) |
+| 11,724 | 38,384 | 0 | `section… :where(section) :where(*)` | matched nothing |
+
+Of the 20 costliest selectors, 7 matched nothing and 8 belong to chart finishes, Mermaid or KaTeX on slides that may not
+use them. Each is tested against every element of every slide because nothing scopes it to its package. That is the
+measured case for §4.2: under a package root, the browser rejects these at the root instead of at each element.
+
 ## 3. The cause
 
 **Selectors carry precedence.** A selector should say *where*. In this sheet it also says *who wins*, so it grows weapons:
