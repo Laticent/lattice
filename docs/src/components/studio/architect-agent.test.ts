@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import designKitIndex from '../../../../design/kit/index.json';
 import skillIndex from '../../../../design/skills/index.json';
 import { type PatternJob, type PatternRunner, runPattern } from '../../lib/deck-find-pattern';
 import { getFrontMatter } from '../../lib/front-matter';
@@ -929,7 +933,8 @@ describe('the reading shelf', () => {
 
 	it('offers exactly the skills the index marks studio: true, each readable without its front matter', async () => {
 		const offered = skillIndex.skills.filter((s) => s.studio).map((s) => s.name);
-		const skillTopics = Object.keys(GUIDE_TOPICS).filter((t) => !['editorial', 'principles', 'universals'].includes(t));
+		const kit = designKitIndex.skills.map((s) => s.name);
+		const skillTopics = Object.keys(GUIDE_TOPICS).filter((t) => !['editorial', 'principles', 'universals', ...kit].includes(t));
 		expect(skillTopics.sort()).toEqual([...offered].sort());
 		expect(Object.keys(GUIDE_TOPICS)).not.toContain('cli');
 		for (const name of offered) {
@@ -937,6 +942,30 @@ describe('the reading shelf', () => {
 			expect(doc, name).toBeTruthy();
 			expect(doc?.startsWith('---'), `${name} still carries its front matter`).toBe(false);
 			expect(doc).toMatch(/^# /);
+		}
+	});
+});
+
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
+
+describe('the design kit on the reading shelf', () => {
+	// The Studio chat and the published design kit must serve the same text. The kit ships
+	// design/kit/skills/<name>/SKILL.md (tools/build-design-kit.mjs); the chat reads those same
+	// files. This fails when a kit skill is missing from the chat's topics or its shelf, or when
+	// what the chat reads differs from the kit's SKILL.md body.
+	it('offers every core and review kit skill as a read_guide topic and serves its SKILL.md verbatim', async () => {
+		const names = designKitIndex.skills.map((s) => s.name);
+		expect(names.length).toBeGreaterThanOrEqual(14);
+		expect([...agentLibraryInventory().kit].sort()).toEqual([...names].sort());
+		// The web adapter is for web apps, not decks: the chat does not offer it.
+		for (const row of designKitIndex.skills.filter((s) => !s.studio)) expect(GUIDE_TOPICS[row.name], row.name).toBeUndefined();
+		for (const row of designKitIndex.skills.filter((s) => s.studio)) {
+			expect(GUIDE_TOPICS[row.name], row.name).toBeTruthy();
+			expect(row.description.endsWith(GUIDE_TOPICS[row.name]), row.name).toBe(true);
+			const onDisk = readFileSync(join(REPO_ROOT, row.file), 'utf8');
+			const body = onDisk.replace(/^---\n[\s\S]*?\n---\n+/, '');
+			expect(await agentLibrary.guide(row.name), row.name).toBe(body);
+			expect(body).toMatch(/\n# /);
 		}
 	});
 });

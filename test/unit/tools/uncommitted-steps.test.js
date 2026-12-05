@@ -162,6 +162,9 @@ const EXPECTED_PR_OWNED = new Set([
   // browser's Squadra runtime loads a deck rule only against the digest it holds.
   'build-squadra-stamps.js', // lib/authoring/rules
   'skill-index.js', // design/skills/index.json + README table + .claude/skills/lattice-*
+  // Writes committed design/kit/skills + design/kit/index.json (the Studio chat imports them) AND
+  // the built-not-committed dist/design-kit; --check gates only the committed half, so it is PR-owned.
+  'build-design-kit.mjs', // design/kit
   'build-chart-registry.js', // lib/plugins/chart-family/shared/chart-registry.generated.js
   'build-chart-finish-css.js', // lib/plugins/chart-family/chart-family.styles.generated.css
   // Measured 2026-09-27: writes exactly lib/plugins/grammar.generated.mjs and

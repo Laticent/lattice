@@ -1,6 +1,6 @@
 ---
 name: typography
-description: "Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, isolation, contrast) with the numbers that check them."
+description: "Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers."
 kind: operate
 studio: true
 ---

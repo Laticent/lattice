@@ -7365,6 +7365,12 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
        + 'skill saved on Windows fails loudly as "no front matter" only if the block is truly absent.',
   },
   {
+    file: 'tools/build-design-kit.mjs',
+    why: 'reads only repo-committed text (`design/kit/src/*.md`, `design/skills/*.md`, the canonical docs a skill '
+       + 'includes), which `.gitattributes` keeps LF, to assemble the design kit. Like skill-index.js it still strips '
+       + 'a BOM and folds CRLF at the read, so a file saved on Windows assembles the same.',
+  },
+  {
     file: 'tools/check-html-ref-spans.mjs',
     why: 'folds CR to LF inside the attribute values it COMPARES, to undo what a spec parser\'s input stream '
        + 'does before tokenizing (parse5 builds `a\\nb` from `a\\rb`), so the platform-parser differential '
