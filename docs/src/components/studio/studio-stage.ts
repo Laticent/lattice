@@ -67,6 +67,9 @@ export async function buildStageDocument(options: SingleSlideOptions, source: st
 		// The projected window, not an iframe: this is what adds the audience-chrome
 		// hosts, the opener handshake and the `f` fallback (see buildStageDoc).
 		standalone: true,
+		// EDGE TO EDGE: no pad around the slide. The pad is a frame for a slide shown INSIDE something (an iframe in the
+		// Studio); the Stage is the whole display, and a margin of letterbox there is a black bar the room can see.
+		pad: { factor: 0, floor: 0 },
 		// …and the chrome's palette, resolved HERE because this is the one place that
 		// knows the letterbox. Baked into the document rather than painted after it
 		// opens, so the caption crawl is never rendered against unset tokens.

@@ -120,7 +120,7 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		expect(doc).toContain('id="latt-cc"');
 		expect(doc).toContain('id="latt-rail"');
 		// EMPTY — the console portals React into them; nothing in this document writes there.
-		expect(doc).toContain('<div id="latt-cc"></div>');
+		expect(doc).toContain('<div id="latt-cc" class="latt-cc-over"></div>');
 		expect(doc).toContain('.latt-cc-band');
 		expect(doc).toContain('.latt-rail-seg');
 	});
@@ -205,22 +205,21 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		expect(doc).not.toMatch(/stage:"nav".{0,40}pv:/);
 	});
 
-	it('carries auto-hiding overlay controls — and the srcdoc hosts carry none', () => {
-		// The video-player idiom: hidden at rest, summoned by pointer or key, gone after a
-		// beat. A permanently-chromed projection is the defect the whole split exists to
-		// remove; a projection nobody can operate is the one the first cut shipped.
+	it('carries no controls, and floats its audience chrome over the slide', () => {
+		// The owner's ask (2026-12-05): the Stage is the slide and nothing else. The console is
+		// the transport; this window answers keys, wheel, swipe, `f` and a double-click without
+		// drawing a button for any of them.
 		const doc = solo();
-		expect(doc).toContain('id="latt-ctl"');
-		expect(doc).toContain('aria-label="Full screen"');
-		expect(doc).toContain('aria-label="Next slide"');
-		// Hidden by OPACITY, not `display` — so the bar keeps its place in the tab order for
-		// a keyboard user who has no pointer to summon it with, and `:focus-within` reveals
-		// it for them. A `display:none` bar is unreachable, which is not an affordance.
-		expect(doc).toContain('.latt-ctl:focus-within');
-		expect(doc).toMatch(/\.latt-ctl\{[^}]*opacity:0/);
-		// An in-page stage is already surrounded by the console's own transport; a second
-		// set inside the frame would be two controls for one deck.
-		expect(plain()).not.toContain(`id="latt-ctl"`);
+		expect(doc).not.toContain('latt-ctl');
+		expect(doc).not.toContain('aria-label="Full screen"');
+		expect(doc).toContain('"dblclick"');
+		// Over the slide, not a row beneath it: the slide fits the whole window.
+		expect(doc).toMatch(/#latt-chrome\{position:absolute;/);
+		// Captions as the closed-caption plate Present's immersive layout draws.
+		expect(doc).toContain('id="latt-cc" class="latt-cc-over"');
+		// The rail is hidden at rest and shown by the agent for a beat.
+		expect(doc).toMatch(/#latt-rail\{opacity:0;/);
+		expect(doc).toContain('data-stage-ready');
 	});
 	it('leaves the iframe hosts exactly as they were — every addition is opener-gated', () => {
 		// ONE document, two hosts. `window.opener` is null in an iframe, so the handshake and
