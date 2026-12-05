@@ -2024,7 +2024,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// The pill names the SELECTED voice (model spine) — the one this read speaks in, or is waiting
 	// for: "Loading voice… n%" while it warms, then its name. The room's voice is the presenter's.
 	const selectedVoice = useSelectedVoiceLabel();
-	const rungLabel = voicePillLabel({ rung: reader.rung, playing: reader.playing, selected: selectedVoice });
+	const rungLabel = voicePillLabel({ rung: reader.rung, playing: reader.playing, room: roomVoiceOn, selected: selectedVoice });
 
 
 	// REAL rehearsal plan — the deterministic planner the Drawing Board ships

@@ -27,7 +27,8 @@ describe('voicePillLabel', () => {
 		expect(voicePillLabel({ rung: null, playing: true, selected: none })).toBe('Captions');
 	});
 
-	it('says Presenter for the room voice', () => {
+	it('says Presenter for the room voice, and while a following member\'s first read has not chosen yet', () => {
 		expect(voicePillLabel({ rung: 'room', playing: true, selected: heart })).toBe('Presenter');
+		expect(voicePillLabel({ rung: null, playing: true, room: true, selected: heart })).toBe('Presenter');
 	});
 });
