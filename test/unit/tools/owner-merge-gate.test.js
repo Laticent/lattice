@@ -291,3 +291,82 @@ test('Bash: other write spellings, dot segments and line continuations', () => {
   assert.deepEqual(g.bashMerges(`node tools/arm-batch.mjs 3811 --arm ${nl}3810`).prs.sort(), [3810, 3811]);
   assert.deepEqual(g.bashMerges('node tools/arm-?atch.mjs 3810 --arm').prs, []);
 });
+
+// ── Group words (owner, 2026-12-05: "we want permutations of these supported. including ability to
+// focus on very high or high prs") ───────────────────────────────────────────
+const QT = '2026-12-05T00:20:00.000Z';
+const question = (opts, timestamp = QT, id = 'mq') => ({
+  type: 'assistant',
+  timestamp,
+  message: {
+    content: [
+      {
+        type: 'tool_use',
+        name: 'AskUserQuestion',
+        id,
+        input: { questions: [{ question: 'Which PRs should merge?', options: [...opts.map(([n, level]) => ({ label: `merge #${n} x, ${level}`, description: `#${n} · head abc1234 · card ${level}` })), { label: 'None yet', description: '' }] }] },
+      },
+    ],
+  },
+});
+const THREE = [[3810, 'VERY HIGH'], [3811, 'HIGH'], [3812, 'MEDIUM']];
+const covers = (text, opts = THREE) => {
+  const rows = [question(opts), typed(text)];
+  return opts.map(([n]) => n).filter((n) => g.approvedAt(rows, n) !== null);
+};
+
+test('merge all, ship them, land everything: every PR of the latest merge question', () => {
+  for (const t of ['merge all', 'ship all', 'merge them', 'ship them all', 'merge everything', 'land them', 'Merge them all.', 'ok, ship em', 'ship the lot']) {
+    assert.deepEqual(covers(t), [3810, 3811, 3812], t);
+  }
+});
+
+test('a card level narrows it: very high, high (and above), only high', () => {
+  for (const t of ['merge all very high', 'ship the very high ones', 'merge very high only', 'ship very high']) assert.deepEqual(covers(t), [3810], t);
+  for (const t of ['merge all high', 'ship the high ones', 'merge high', 'land all high prs']) assert.deepEqual(covers(t), [3810, 3811], t);
+  for (const t of ['merge only high', 'ship high only']) assert.deepEqual(covers(t), [3811], t);
+});
+
+test('ship it means the one PR of the latest question, and nothing when it held several', () => {
+  assert.deepEqual(covers('ship it', [[3810, 'HIGH']]), [3810]);
+  assert.deepEqual(covers('merge it'), []);
+  assert.deepEqual(covers('ship it', THREE), []);
+});
+
+test('group words carve out, hold and bind like a numbered word', () => {
+  assert.deepEqual(covers('ship all except #3811'), [3810, 3812]);
+  assert.deepEqual(covers('merge them all but not #3812'), [3810, 3811]);
+  for (const t of ["don't merge them", 'stop, do not ship all', 'ship all if CI is green', 'should I merge them all?', 'why did you merge everything', 'the merge queue ejected #3810', 'reply `ship them` to merge', 'merge']) {
+    assert.deepEqual(covers(t), [], t);
+  }
+  // It binds to the question's time, so a push after the question refuses.
+  const rows = [question(THREE), typed('ship them')];
+  assert.equal(g.approvedAt(rows, 3810), Date.parse(QT));
+  assert.match(g.decide(merge(3810), rows, () => Date.parse(QT) + 1000), /pushed after/);
+  assert.equal(g.decide(merge(3810), rows, () => Date.parse(QT) - 1000), '');
+});
+
+test('a group word covers only the latest question asked before it, never one asked after', () => {
+  const later = question([[3899, 'VERY HIGH']], '2026-12-05T00:40:00.000Z', 'mq2');
+  assert.equal(g.approvedAt([question(THREE), typed('merge all'), later], 3899), null);
+  assert.equal(g.approvedAt([question(THREE), later, typed('merge all', '2026-12-05T00:45:00.000Z')], 3810), null);
+  assert.notEqual(g.approvedAt([question(THREE), later, typed('merge all', '2026-12-05T00:45:00.000Z')], 3899), null);
+  // A relayed "merge all" is not the owner's.
+  assert.equal(g.approvedAt([question(THREE), relayed('merge all', 'task-notification')], 3810), null);
+  // No merge question asked: "merge all" covers nothing.
+  assert.equal(g.approvedAt([typed('merge all')], 3810), null);
+});
+
+test('ship and land work with numbers too', () => {
+  assert.deepEqual([...g.namedPrs('ship #3810')], [3810]);
+  assert.deepEqual([...g.namedPrs('land 3810 and 3811')], [3810, 3811]);
+});
+
+test('a bare reply as the whole message: all, very high, high', () => {
+  for (const t of ['all', 'All.', 'all of them', 'everything', 'yes, all', 'ok all']) assert.deepEqual(covers(t), [3810, 3811, 3812], t);
+  for (const t of ['very high', 'all very high', 'the very high ones', 'Very high.']) assert.deepEqual(covers(t), [3810], t);
+  for (const t of ['high', 'all high', 'high ones']) assert.deepEqual(covers(t), [3810, 3811], t);
+  for (const t of ['only high', 'high only']) assert.deepEqual(covers(t), [3811], t);
+  // Inside a sentence a verbless word is ordinary speech.
+  for (const t of ['all of them are green', 'that is very high quality', 'is it high?', 'all?']) assert.deepEqual(covers(t), [], t);
+});

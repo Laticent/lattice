@@ -15,8 +15,14 @@
   names `auto_merge`, `/merge` or `arm-batch`:
   1. **The owner's word.** The owner approves #N by typing `merge #N` or `merge N` anywhere in a
      message, in any session (`merge #N, #M and N` names several; the typo `merger` counts), or by
-     picking an option that reads "merge #N" in a question the session asked. Nothing else they
-     say later voids it, and it does not lapse.
+     picking an option that reads "merge #N" in a question the session asked. `ship #N` and
+     `land #N` count the same. Nothing else they say later voids it, and it does not lapse.
+     **Group words** cover the PRs of the latest merge question asked before them, bound to the
+     heads it showed (owner, 2026-12-05): `merge all`, `ship them`, `merge everything`, `land them`,
+     and `ship it` when that question held one PR. A card level narrows it: `merge all very high`
+     (VERY HIGH only), `ship the high ones` (HIGH and VERY HIGH), `merge only high` (HIGH only), and
+     `except #N` carves one out. As the whole message, a bare reply counts too: `all`, `very high`,
+     `high`, `only high`.
   2. **Negation.** A negation, a stop or a condition earlier in the same sentence ("don't merge",
      "stop the merge", "if CI is green, merge"), a condition after it ("merge #N once CI is green"),
      a question ("did you merge #N?", "why did you merge #N"), or quoted text (a code span, "double

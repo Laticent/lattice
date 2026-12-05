@@ -42,7 +42,9 @@ import { fileURLToPath } from 'node:url';
  * PR number has three or more digits and is not part of a date (`merge 2026-12-05` names nothing).
  */
 const PR = String.raw`#?\d{3,}(?![\d-])`;
-const MERGE_WORD = new RegExp(String.raw`\bmerg(?:er?)?(?:\s*:)?\s*(?:PRs?\s*)?(${PR}(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)${PR})*)`, 'gi');
+/** The verbs that approve: merge (and the typo `merger`), ship, land. */
+const VERB = String.raw`\b(?:merg(?:er?)?|ship|land)`;
+const MERGE_WORD = new RegExp(String.raw`${VERB}(?:\s*:)?\s*(?:PRs?\s*)?(${PR}(?:(?:\s*,\s*|\s+and\s+|\s*&\s*|\s+)${PR})*)`, 'gi');
 /**
  * Words that hold a `merge #N` when they come before it in the same sentence: a negation or a stop
  * ("don't", "not", "never", "stop", "hold", "cancel", "can't", "won't", "shouldn't", "wait") or a
@@ -93,6 +95,78 @@ export function namedPrs(text) {
   return prs;
 }
 
+/**
+ * The group approvals in one message: `merge all`, `ship them`, `merge everything`, `ship it` (the one PR
+ * of the latest merge question), and a card-level filter (`merge all very high`, `ship the high ones`,
+ * `merge only high`). Each is { one, levels, except }: `levels` is null (every level) or the card levels
+ * it covers ("very high" is VERY HIGH only; "high" is HIGH and VERY HIGH; "only high" is HIGH only);
+ * `except` lists PRs carved out ("ship all except #3811"). The same holds as `namedPrs` apply. PURE.
+ */
+/**
+ * A bare reply with no verb, as the whole message: `all`, `all of them`, `everything`, `yes all`,
+ * `all very high`, `very high`, `all high`, `high`, `only high`. A verbless word counts only as the
+ * whole message, since "all" and "high" are everyday words.
+ */
+const BARE = /^\s*(?:(?:yes|ok|okay|sure|go)[\s,!]+)?(?:(all|everything)(?:\s+of\s+them)?(?:\s+(very\s+high|high)(?:\s+(?:ones|prs|cards))?)?|(?:the\s+)?(very\s+high|high)(?:\s+(?:ones|prs|cards))?|(only\s+high|high\s+only))\s*[.!]*\s*$/i;
+
+export function groupApprovals(text) {
+  const t = unquoted(clean(text));
+  const ends = [...t.matchAll(SENTENCE_END)].map((m) => m.index);
+  const out = [];
+  const bare = BARE.exec(t);
+  if (bare) {
+    const lvl = (bare[2] || bare[3] || '').toLowerCase().replace(/\s+/, ' ');
+    const levels = bare[4] ? ['HIGH'] : lvl === 'very high' ? ['VERY HIGH'] : lvl === 'high' ? ['HIGH', 'VERY HIGH'] : null;
+    out.push({ one: false, levels, except: [] });
+  }
+  for (const m of t.matchAll(new RegExp(VERB, 'gi'))) {
+    const start = Math.max(-1, ...ends.filter((e) => e < m.index)) + 1;
+    const stop = ends.find((e) => e >= m.index + m[0].length) ?? t.length;
+    const before = t.slice(start, m.index);
+    const rest = t.slice(m.index + m[0].length, stop);
+    if (/^\s*(?::\s*)?(?:PRs?\s*)?#?\d/.test(rest)) continue; // a numbered approval: namedPrs reads it
+    if (HOLD_BEFORE.test(before) || HOLD_AFTER.test(rest) || QUESTION_START.test(before) || t[stop] === '?') continue;
+    const head = rest.split(/\b(?:except|but\s+not|other\s+than|besides)\b/i)[0];
+    const veryHigh = /\bvery\s+high\b/i.test(head);
+    const onlyHigh = !veryHigh && /\bonly\s+(?:the\s+)?high\b|\bhigh\s+only\b/i.test(head);
+    const high = !veryHigh && /\bhigh\b/i.test(head);
+    const levels = veryHigh ? ['VERY HIGH'] : onlyHigh ? ['HIGH'] : high ? ['HIGH', 'VERY HIGH'] : null;
+    const all = /^\s*(?:them|all|everything|these|those|'?em)\b|^\s*the\s+lot\b|\bones\b/i.test(head);
+    const one = /^\s*it\b/i.test(head);
+    if (!all && !one && !levels) continue;
+    const except = [...rest.slice(head.length).matchAll(/#?(\d{3,})/g)].map((x) => Number(x[1]));
+    out.push({ one: one && !all && !levels, levels, except });
+  }
+  return out;
+}
+
+/**
+ * Every merge question the session asked (tools/merge-question.mjs builds them: "Which PRs should merge?",
+ * one option per PR reading "merge #N …", its card level in the description), oldest first, as
+ * { at, prs: [{ pr, level }] }. PURE.
+ */
+export function mergeQuestions(rows) {
+  const out = [];
+  for (const r of rows) {
+    if (r?.type !== 'assistant' || r.isSidechain || !Array.isArray(r.message?.content)) continue;
+    for (const c of r.message.content) {
+      if (c?.type !== 'tool_use' || c.name !== 'AskUserQuestion') continue;
+      const prs = [];
+      for (const q of c.input?.questions || []) {
+        if (!/^\s*Which PRs should merge\?/i.test(String(q?.question || ''))) continue;
+        for (const o of q.options || []) {
+          const n = /^\s*merge\s+#(\d+)\b(?!\s+and\b)/i.exec(String(o?.label || ''));
+          if (!n) continue;
+          const level = /\bcard\s+(VERY HIGH|HIGH|MEDIUM|LOW)\b/i.exec(String(o.description || ''))?.[1] || /,\s*(VERY HIGH|HIGH|MEDIUM|LOW)\s*$/i.exec(String(o.label))?.[1] || '';
+          prs.push({ pr: Number(n[1]), level: level.toUpperCase() });
+        }
+      }
+      if (prs.length) out.push({ at: Date.parse(r.timestamp), prs });
+    }
+  }
+  return out;
+}
+
 function textOf(row) {
   const c = row?.message?.content;
   if (typeof c === 'string') return c;
@@ -141,8 +215,8 @@ export function ownerTexts(rows) {
   for (const r of rows) {
     if (r?.isSidechain) continue;
     const at = Date.parse(r?.timestamp);
-    if (isTyped(r)) out.push({ text: textOf(r), at });
-    else if (isQueued(r)) out.push({ text: queuedText(r), at });
+    if (isTyped(r)) out.push({ text: textOf(r), at, typed: true });
+    else if (isQueued(r)) out.push({ text: queuedText(r), at, typed: true });
     else if (r?.type === 'user' && isToolResult(r) && r.toolUseResult?.answers && r.permissionDecision?.decision !== 'deny') {
       const id = r.message.content.find((x) => x?.type === 'tool_result' && asked.has(x.tool_use_id))?.tool_use_id;
       if (!id) continue;
@@ -158,11 +232,28 @@ export function ownerTexts(rows) {
   return out;
 }
 
-/** When the owner last approved `pr` (ms; NaN when the row has no time), or null when they never did. PURE. */
+/**
+ * When the owner last approved `pr` (ms; NaN when the row has no time), or null when they never did. A
+ * numbered word binds to when it was said; a group word (`ship them`, `merge all very high`) covers the
+ * PRs of the latest merge question asked before it, bound to when that question was asked, so to the
+ * heads it showed. PURE.
+ */
 export function approvedAt(rows, pr) {
-  const hits = ownerTexts(rows).filter((o) => namedPrs(o.text).has(pr));
-  if (!hits.length) return null;
-  return hits.reduce((latest, o) => (Number.isNaN(latest) || o.at > latest ? o.at : latest), Number.NaN);
+  const questions = mergeQuestions(rows);
+  const times = [];
+  for (const o of ownerTexts(rows)) {
+    if (namedPrs(o.text).has(pr)) times.push(o.at);
+    if (!o.typed) continue;
+    for (const g of groupApprovals(o.text)) {
+      const q = questions.filter((x) => !(x.at > o.at)).at(-1);
+      if (!q) continue;
+      const covered = q.prs.filter((x) => (!g.levels || g.levels.includes(x.level)) && !g.except.includes(x.pr));
+      if (g.one && covered.length !== 1) continue;
+      if (covered.some((x) => x.pr === pr)) times.push(q.at);
+    }
+  }
+  if (!times.length) return null;
+  return times.reduce((latest, at) => (Number.isNaN(latest) || at > latest ? at : latest), Number.NaN);
 }
 
 /** A write method or a body: `-X PUT`, `-X=PUT`, `-sXPUT`, `--method`, `--request`, `--upload-file`, `-T`, `-d`, a field flag. */
