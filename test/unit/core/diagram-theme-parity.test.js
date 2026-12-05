@@ -39,12 +39,15 @@ const {
   textValueTokens,
   buildDiagramTheme,
   diagramThemeTokens,
-  srgbToRgba,
 } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map');
+// The design voice both paths hand the map (#3666 S5): the bake's over its offline reader, the preview's over the
+// live section, each built by the host (lib/plugins/host-voice.js), never by the plugin.
+const { bakeVoice, browserVoice } = require('../../../lib/plugins/host-voice.js');
+const { VOICE_FACE } = require('../../../lib/theme/voice.js');
 const { renderDiagrams: rawRenderDiagrams } = require('../../../lib/plugins/mermaid/shared/render-diagrams');
 // The theme map the caller hands renderDiagrams (the bake and the pass take it from their ctx, ctx.vocabulary.diagram).
 const { buildDiagramTheme: BUILD_THEME } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map.js');
-const renderDiagrams = (deck, ports) => rawRenderDiagrams(deck, { buildTheme: BUILD_THEME, ...ports });
+const renderDiagrams = (deck, ports) => rawRenderDiagrams(deck, { buildTheme: (read) => BUILD_THEME(read), ...ports }); // colors only: these tests hand no voice (#3666 S5)
 const { figureScopeKey: diagramScopeKey } = require('../../../lib/plugins/figure-scope.mjs');
 
 const REPO = path.join(__dirname, '..', '..', '..');
@@ -78,9 +81,13 @@ function pdfThemeVars(readToken) {
   // them here would test a copy — so instead: assert the real source still routes
   // through the kernel (below), and drive the kernel with the port shape that source
   // declares.
+  // The bake's ports, as mermaid.bake.js wires them: the host's voice for the scope reads every token and sizes the
+  // type (`ctx.voice(scope)`, lib/plugins/host-bake.js), and the kernel hands it to the map.
+  const voice = bakeVoice((name) => readToken(name), { warn: () => {} });
   let out;
   renderDiagrams([{ scope: 'light', diagrams: ['d'] }], {
-    readToken: (_band, name) => readToken(name),
+    readToken: (_band, name) => voice.read(name),
+    buildTheme: (read) => buildDiagramTheme(read, voice),
     renderOne: (_d, themeVars) => { out = themeVars; },
   });
   return out;
@@ -109,8 +116,8 @@ function previewThemeVars(readToken, scopeEl = { className: 'content', getAttrib
   assert.notEqual(start, -1, 'lib/plugins/mermaid/mermaid.hydrate.js must still bracket its palette port with BEGIN PALETTE PORT');
   assert.notEqual(end, -1, 'lib/plugins/mermaid/mermaid.hydrate.js must still bracket its palette port with END PALETTE PORT');
   const blockSrc = RUNTIME_SRC.slice(start, end);
-  assert.match(blockSrc, /function openSectionReader\(scopeEl\)/,
-    'the port must read from the SECTION it is handed — resolving one inside is the slide-1 bake');
+  assert.match(blockSrc, /reader = ctx\.voice\(scopeEl\)/,
+    'the port must read from the SECTION it is handed, through the host\'s voice — resolving one inside is the slide-1 bake');
 
   // The fake DOM: `getComputedStyle` answers raw token reads, the probe element answers
   // color reads. Both route to the same `readToken`, because on a real page they are
@@ -139,14 +146,14 @@ function previewThemeVars(readToken, scopeEl = { className: 'content', getAttrib
 
   // biome-ignore lint/security/noGlobalEval: evaluating the SHIPPED source is the point — a paraphrase would test the paraphrase.
   const factory = eval(
-    `(function (document, getComputedStyle, diagramScopeKey, TEXT_VALUE_TOKENS, srgbToRgba) {\n${blockSrc}\n  return diagramThemePorts;\n})`,
+    `(function (document, ctx, diagramScopeKey, TEXT_VALUE_TOKENS, buildDiagramTheme) {\n${blockSrc}\n  return diagramThemePorts;\n})`,
   );
-  // `TEXT_VALUE_TOKENS` is one of the two things the lifted block closes over, and it is
-  // load-bearing rather than incidental: it is what keeps a FONT STACK away from the
-  // reader's color-resolving `read()`. Supplied from the map's real flags, so the fake
-  // reader exercises the same branch the browser does.
-  // `srgbToRgba` is the third: the reader hands a computed wash to Mermaid in the offline path's rgba() form.
-  const ports = factory(fakeDocument, fakeGetComputedStyle, diagramScopeKey, textValueTokens(), srgbToRgba)();
+  // `ctx.voice` is the runtime's: the REAL host voice (lib/plugins/host-voice.js `browserVoice`) over the fake window,
+  // so the moved reader (lib/theme/voice-reader.js) is what runs. `TEXT_VALUE_TOKENS` is supplied from the map's real
+  // flags, so the fake reader exercises the same branch the browser does.
+  const fakeWin = { document: fakeDocument, getComputedStyle: fakeGetComputedStyle };
+  const ctx = { voice: (el) => browserVoice(fakeWin, el) };
+  const ports = factory(fakeDocument, ctx, diagramScopeKey, textValueTokens(), buildDiagramTheme)();
   let out;
   renderDiagrams([{ scope: scopeEl, diagrams: ['d'] }], {
     ...ports,
@@ -199,14 +206,11 @@ describe('diagram theme parity — both render paths, one map', () => {
     assert.equal(preview.fontFamily, '#font-body');
     // And the map really does read a TOKEN rather than carrying a literal — a literal
     // would tie both paths together at the wrong value and still pass the test above.
-    // `text: true` marks it as a NON-COLOR value, which is what keeps the preview's
-    // color-resolving `read()` off it — see the entry's own comment. Asserted here
-    // because dropping the flag is silent: the export is unaffected and the preview only
-    // misrenders the handful of labels our CSS does not already cover.
-    assert.deepEqual(MERMAID_VAR_MAP.fontFamily, { var: 'font-body', text: true });
-    assert.ok(textValueTokens().has('font-body'),
-      'font-body must be reachable as a text-valued token, or the runtime port cannot '
-      + 'know to fetch it with raw()');
+    // Since #3666 S5 the face is the VOICE's body face, which the voice reads as text
+    // (lib/theme/voice.js: faces are read with kind 'text', never through the color
+    // probe), so the preview's color-resolving `read()` cannot turn a font stack into a color.
+    assert.deepEqual(MERMAID_VAR_MAP.fontFamily, { face: 'body' });
+    assert.equal(VOICE_FACE.body, 'font-body');
   });
 
   test('the retired sanction is not quietly reintroduced', () => {
@@ -264,13 +268,13 @@ describe('the map itself', () => {
     // `primaryColor`/`background` by its own color maths — which is the whole of
     // the "mermaid invents off-brand colors" complaint. Raising this number means
     // stating MORE, and that is the direction it should move.
-    const flat = flatten(buildDiagramTheme(fakeReadToken));
+    const flat = flatten(buildDiagramTheme(fakeReadToken, bakeVoice(fakeReadToken)));
     assert.equal(Object.keys(MERMAID_VAR_MAP).length, 190);
     assert.equal(Object.keys(flat).length, 201);
   });
 
-  test('every entry is exactly one of literal / var / joinVars / nested', () => {
-    const shapeOf = (e) => ['literal', 'var', 'joinVars'].filter((k) => e[k] !== undefined);
+  test('every entry is exactly one of literal / var / joinVars / face / size / nested', () => {
+    const shapeOf = (e) => ['literal', 'var', 'joinVars', 'face', 'size'].filter((k) => e[k] !== undefined);
     for (const [key, entry] of Object.entries(MERMAID_VAR_MAP)) {
       if (entry.nested) {
         for (const [nk, ne] of Object.entries(entry.nested)) {
@@ -283,7 +287,7 @@ describe('the map itself', () => {
   });
 
   test('no entry resolves to undefined — an unreadable entry would ship as a missing color', () => {
-    const flat = flatten(buildDiagramTheme(fakeReadToken));
+    const flat = flatten(buildDiagramTheme(fakeReadToken, bakeVoice(fakeReadToken)));
     const undef = Object.keys(flat).filter((k) => flat[k] === undefined);
     assert.deepEqual(undef, []);
   });
@@ -326,16 +330,20 @@ describe('neither path keeps a private copy', () => {
     assert.match(RUNTIME_SRC, /require\('\.\/shared\/render-diagrams'\)/);
     assert.match(EMULATOR_SRC, /renderDiagrams\(deck, \{/);
     assert.match(RUNTIME_SRC, /renderDiagrams\(deck, \{/);
-    assert.equal(/buildDiagramTheme\(/.test(RUNTIME_SRC), false,
-      'lib/plugins/mermaid/mermaid.hydrate.js assembles its own themeVariables — that is the kernel\'s job now, '
-      + 'and a second assembly site is where the 38 drifted values came from');
+    // The runtime hands the map to the kernel as its `buildTheme` port, adding only the slide's voice (#3666 S5). One
+    // call, and only there: a second assembly site is where the 38 drifted values came from.
+    assert.equal((RUNTIME_SRC.match(/buildDiagramTheme\(/g) || []).length, 1,
+      'lib/plugins/mermaid/mermaid.hydrate.js assembles its own themeVariables — that is the kernel\'s job now');
+    assert.match(RUNTIME_SRC, /buildTheme: \(read, sectionEl\) => buildDiagramTheme\(read, sectionReaderFor\(sectionEl\)\)/);
     // The PDF path keeps EXACTLY ONE assembly site, and it is enumerated rather than
     // banned: the image-set cross-scheme look re-bake re-renders an already-placed
     // diagram out of a DIFFERENT theme file, so it has no band to name and cannot ride
     // the kernel's walk. A SECOND site is the drift returning.
-    assert.equal((EMULATOR_SRC.match(/buildDiagramTheme\(/g) || []).length, 1,
+    // Two calls since #3666 S5: the kernel's `buildTheme` port (adding the scope's voice) and `themeFor`.
+    assert.equal((EMULATOR_SRC.match(/buildDiagramTheme\(/g) || []).length, 2,
       'the PDF path must keep exactly one palette-assembly site (the bake\'s `themeFor`, '
-      + 'for a re-render outside the walk and the image-set look re-bake) — every other palette comes from the kernel');
+      + 'for a re-render outside the walk and the image-set look re-bake) beside the kernel port — every other palette comes from the kernel');
+    assert.match(EMULATOR_SRC, /buildTheme: \(read, scope\) => buildDiagramTheme\(read, voiceFor\(scope\)\)/);
     // And it is the BAKE's, not the emulator's: the emulator hands generic palette services
     // (`paletteReader` — lib/plugins/host-bake.js BAKE_SERVICES) and builds nothing
     // Mermaid-shaped from them. The `hand` argument (#1674 — the sketch re-point of
@@ -343,7 +351,7 @@ describe('neither path keeps a private copy', () => {
     // generic reader, so the one assembly site still routes through the map.
     const EMULATOR_ONLY = fs.readFileSync(path.join(REPO, 'lattice.js'), 'utf8');
     assert.equal(/buildDiagramTheme\(/.test(EMULATOR_ONLY), false, 'the emulator must not assemble Mermaid theme variables');
-    assert.match(EMULATOR_SRC, /function themeFor\(palette, hand = false\) \{[\s\S]{0,300}buildDiagramTheme\(ctx\.paletteReader\(palette, hand\)\)/);
+    assert.match(EMULATOR_SRC, /function themeFor\(palette, hand = false, venue = 'laptop'\) \{[\s\S]{0,600}ctx\.voiceOver\(palette, hand, venue\)[\s\S]{0,100}buildDiagramTheme\(voice\.read, voice\)/);
   });
 
   test('the runtime no longer points at the emulator for an explanation', () => {

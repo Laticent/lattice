@@ -37,9 +37,9 @@ describe('checkPluginMigration', () => {
     // The counts the copy holds everything for; the three `drawn*` counts and the runtime and
     // bake-record arms read consumers the copy leaves out (lib/runtime, docs/src, the emulator), so
     // they have their own arms below.
-    const { fenceWrappers, pluginTokenNames, pluginAssetsOutside } = pluginMigrationCounts(tmp);
+    const { fenceWrappers, pluginTokenNames, pluginAssetsOutside, adapterReadsVoice } = pluginMigrationCounts(tmp);
     const { drawnFenceClasses: _live, drawnLibraryUrls: _urls, drawnSettleStates: _states, runtimePluginNames: _rt, bakeContextByName: _bk, drawnFigureClasses: _fig, ...expected } = PLUGIN_MIGRATION_BUDGET;
-    assert.deepEqual({ fenceWrappers, pluginTokenNames, pluginAssetsOutside }, expected);
+    assert.deepEqual({ fenceWrappers, pluginTokenNames, pluginAssetsOutside, adapterReadsVoice }, expected);
   });
 
   test('OVER budget: code outside lib/plugins that hand-names a plugin token fails, naming the file', () => {
@@ -146,6 +146,70 @@ describe('checkPluginMigration', () => {
     } finally {
       fs.rmSync(dir, { recursive: true });
       for (const f of [js, test_]) fs.rmSync(f);
+    }
+  });
+
+  test('adapterReadsVoice: a library adapter that reads type or color itself counts, in all five shapes; a var() reference, its own property, a comment, vendor/ and a non-adapter plugin do not', () => {
+    // #3666 S5: an adapter reads `ctx.voice`. Each line below is one shape the arm exists to catch.
+    const planted = path.join(tmp, 'lib/plugins/mermaid/planted.js');
+    fs.writeFileSync(planted, [
+      "const s = getComputedStyle(el);",
+      "const v = s.getPropertyValue(name);",
+      "const t = read('--cat-1-pale');",
+      "const u = raw('--' + name);",
+      "const css = 'font-family: Outfit';",
+      "const cfg = { fontFamily: 'Outfit' };",
+      "const big = { fontSize: '14px' };",
+      "const pie = { pieTitleTextSize: { literal: '18px' } };",
+      "const map = { fontSize: { literal: '14px' } };",
+      "el.style.fontSize = '14px';",
+      "const n = { fontSize: 14 };",
+      "const pt = 'font-size: 11pt';",
+      "const k = raw(`--${name}`);",
+      "el.style.fontFamily = 'Outfit';",
+      "sel.attr('font-size', 12);",
+      "el.style.setProperty('font-family', 'Outfit');",
+      "el.style.cssText = 'font-size:12px';",
+      // Not counted: a CSS reference the page resolves, the plugin's own property, a template, a comment.
+      "const ink = 'var(--warn)';",
+      "el.style.setProperty('--fp-scale', '2');",
+      "const f = { fontFamily: 'var(--font-body)' };",
+      "// getComputedStyle in prose, '--cat-1-pale' too",
+    ].join('\n'));
+    // A vendored library and a plugin that brings no library (chart-family) are outside the arm.
+    const vendored = path.join(tmp, 'lib/plugins/mermaid/vendor/planted.js');
+    fs.mkdirSync(path.dirname(vendored), { recursive: true });
+    fs.writeFileSync(vendored, "getComputedStyle(el).getPropertyValue('--x');\n");
+    const chart = path.join(tmp, 'lib/plugins/chart-family/shared/planted.js');
+    fs.writeFileSync(chart, "getComputedStyle(el).getPropertyValue('--x');\n");
+    try {
+      const { adapterReadsVoice, voiceHits } = pluginMigrationCounts(tmp);
+      assert.equal(adapterReadsVoice, 17, voiceHits.join('\n'));
+      assert.ok(voiceHits.every((h) => h.startsWith('lib/plugins/mermaid/planted.js: ')), voiceHits.join('\n'));
+      const errors = [];
+      checkPluginMigration(errors, PLUGIN_MIGRATION_BUDGET, tmp);
+      assert.ok(errors.some((e) => /adapterReadsVoice is 17, over its budget of 0 — lib\/plugins\/mermaid\/planted\.js/.test(e)), errors.join('\n'));
+    } finally {
+      fs.rmSync(planted);
+      fs.rmSync(vendored);
+      fs.rmSync(chart);
+    }
+  });
+
+  test('adapterReadsVoice: a sanctioned measurement file is held at its exact count, both ways', () => {
+    const shim = path.join(tmp, 'lib/plugins/mermaid/mermaid.draw-shim.mjs');
+    const original = fs.readFileSync(shim, 'utf8');
+    try {
+      fs.writeFileSync(shim, `${original}\nconst extra = getComputedStyle(document.body);\n`);
+      let errors = [];
+      checkPluginMigration(errors, PLUGIN_MIGRATION_BUDGET, tmp);
+      assert.ok(errors.some((e) => /adapterReadsVoice: lib\/plugins\/mermaid\/mermaid\.draw-shim\.mjs has 6 layout read\(s\), and SANCTIONED_VOICE_READS holds 5/.test(e)), errors.join('\n'));
+      fs.writeFileSync(shim, original.replace("tip.style.cssText = 'position:fixed;", "tip.style.cssText = 'position:fixed;").replace('font-size:12px;', ''));
+      errors = [];
+      checkPluginMigration(errors, PLUGIN_MIGRATION_BUDGET, tmp);
+      assert.ok(errors.some((e) => /has 4 layout read\(s\), and SANCTIONED_VOICE_READS holds 5\. Lower the sanction/.test(e)), errors.join('\n'));
+    } finally {
+      fs.writeFileSync(shim, original);
     }
   });
 

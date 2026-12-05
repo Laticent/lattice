@@ -1,0 +1,160 @@
+/**
+ * Unit: the design voice (lib/theme/voice.js, lib/plugins/host-voice.js; #3666 S5).
+ *
+ * What a library adapter is handed as `ctx.voice`: color roles the theme contract promises, faces by token, and text
+ * roles whose px comes from the `--fs-*` coefficients and the venue. Each test below names the property it holds; the
+ * reader parity on real palettes is test/integration/voice/voice-reader-parity.test.js.
+ */
+const { describe, test } = require('node:test');
+const assert = require('node:assert/strict');
+const { VOICE_COLOR, VOICE_TEXT, VOICE_FACE, REFERENCE_WIDTH, textPx, resolveVoice, firstFamily, bodyFamilyOf } = require('../../../lib/theme/voice.js');
+const { contractPairs } = require('../../../lib/theme/contract.js');
+const { SCALES } = require('../../../lib/typography/scale.js');
+const { TYPOGRAPHY_SETS } = require('../../../lib/core/resolve-typography.js');
+const { chartTextGrowth } = require('../../../lib/transformers/chart-text-venue.js');
+const { VOICE_TYPE_TABLE, typeVoiceOf, bakeVoice } = require('../../../lib/plugins/host-voice.js');
+
+describe('the voice\'s color roles are pairs the theme promises', () => {
+  test('every (ink, ground) is a TEXT pair in contractPairs(), so no library is handed a pair no theme owes', () => {
+    const text = new Set(contractPairs().filter((p) => p[4] === 'text').map((p) => `${p[0]}|${p[1]}`));
+    for (const [role, { ink, ground }] of Object.entries(VOICE_COLOR)) assert.ok(text.has(`${ink}|${ground}`), `${role}: ${ink} on ${ground} is not a promised text pair`);
+  });
+
+  test('a pair the contract does not promise fails that check (the check can fail)', () => {
+    const text = new Set(contractPairs().filter((p) => p[4] === 'text').map((p) => `${p[0]}|${p[1]}`));
+    assert.equal(text.has('cat-1-edge|bg'), false, 'a graphic pair must not pass as text');
+    assert.equal(text.has('text-muted|accent'), false);
+  });
+});
+
+describe('text roles are --fs-* roles, sized by the scale and the venue', () => {
+  test('each role names a real --fs-* role in every orientation', () => {
+    for (const [role, fs] of Object.entries(VOICE_TEXT)) {
+      for (const cat of Object.keys(REFERENCE_WIDTH)) assert.ok(SCALES[cat][fs] > 0, `${role} → ${fs} has no ${cat} coefficient`);
+    }
+  });
+
+  test('at laptop each role lands within a pixel of the literal it replaced (Mermaid 14, 18, 22, 20)', () => {
+    assert.equal(textPx('label'), 15);
+    assert.equal(textPx('title'), 17.9);
+    assert.equal(textPx('value'), 21.4);
+    assert.equal(textPx('key'), 21.4);
+    for (const [role, was] of [['label', 14], ['title', 18], ['value', 22], ['key', 20]]) assert.ok(Math.abs(textPx(role) - was) <= 1.6, `${role}`);
+  });
+
+  test('the px is the coefficient at the reference width times the venue factor, not a second table', () => {
+    for (const cat of Object.keys(REFERENCE_WIDTH)) {
+      for (const role of Object.keys(VOICE_TEXT)) {
+        const want = Math.round(SCALES[cat][VOICE_TEXT[role]] * REFERENCE_WIDTH[cat] * 2.05 / 100 * 10) / 10;
+        assert.equal(textPx(role, { orientation: cat, textScale: 2.05 }), want, `${cat} ${role}`);
+      }
+    }
+    assert.ok(textPx('label', { textScale: chartTextGrowth('hall') }) > textPx('label'), 'a hall label prints larger');
+  });
+
+  test('an unknown role throws; an unknown orientation reads landscape', () => {
+    assert.throws(() => textPx('headline'), /no text role/);
+    assert.equal(textPx('label', { orientation: 'diagonal' }), textPx('label'));
+  });
+});
+
+describe('resolveVoice has three states', () => {
+  const all = (v) => () => v;
+  test('resolved: every token read', () => {
+    const v = resolveVoice(all('#123456'));
+    assert.equal(v.state, 'resolved');
+    assert.deepEqual(v.diagnostics, []);
+    assert.equal(v.color.text.ink, '#123456');
+    assert.equal(v.type.label.fs, 'fs-meta');
+  });
+  test('pending: the preview\'s empty string, with no diagnostic', () => {
+    const v = resolveVoice(all(''));
+    assert.equal(v.state, 'pending');
+    assert.deepEqual(v.diagnostics, []);
+    assert.ok(v.pending.includes('text-body'));
+  });
+  test('missing: null is a voice/missing-token diagnostic, and it outranks pending', () => {
+    const v = resolveVoice((name) => (name === 'warn' ? null : ''));
+    assert.equal(v.state, 'missing');
+    assert.deepEqual(v.missing, ['warn']);
+    assert.equal(v.diagnostics[0].code, 'voice/missing-token');
+    assert.equal(v.color.error.ink, '', 'a missing token reaches the library as empty, never as a color');
+  });
+  test('faces are read as TEXT, colors as color (the browser reader probes only colors)', () => {
+    const kinds = {};
+    resolveVoice((name, kind) => { kinds[name] = kind; return 'x'; });
+    for (const token of Object.values(VOICE_FACE)) assert.equal(kinds[token], 'text', token);
+    for (const { ink, ground } of Object.values(VOICE_COLOR)) {
+      assert.equal(kinds[ink], 'color', ink);
+      assert.equal(kinds[ground], 'color', ground);
+    }
+  });
+});
+
+describe('the bake voice: the miss policy replaces #000000', () => {
+  test('a missing token warns voice/missing-token ONCE and reads as \'\'', () => {
+    const warnings = [];
+    const voice = bakeVoice((name) => (name === 'cat-9-pale' ? null : '#ABCDEF'), { warn: (m) => warnings.push(m) });
+    assert.equal(voice.read('cat-9-pale'), '');
+    assert.equal(voice.read('cat-9-pale'), '');
+    assert.equal(voice.read('bg'), '#ABCDEF');
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /voice\/missing-token: the palette defines no --cat-9-pale/);
+  });
+  test('the venue sizes the type', () => {
+    assert.equal(bakeVoice(() => '#000', { venue: 'hall' }).type.label.px, textPx('label', { textScale: chartTextGrowth('hall') }));
+    assert.equal(bakeVoice(() => '#000', { orientation: 'portrait' }).type.label.px, textPx('label', { orientation: 'portrait' }));
+  });
+});
+
+describe('typeVoiceOf: the hydrate\'s type half, serializable and equal to the voice', () => {
+  const section = (cls, orientation, w = 1280) => ({ className: cls, offsetWidth: w, getAttribute: (n) => (n === 'data-orientation' ? orientation : null) });
+  test('it reads the venue class and the orientation stamp, and agrees with textPx', () => {
+    const at = typeVoiceOf(section('content venue-conference', null), VOICE_TYPE_TABLE);
+    assert.equal(at.venue, 'conference');
+    assert.equal(at.type.label.px, textPx('label', { textScale: chartTextGrowth('conference') }));
+    assert.equal(typeVoiceOf(section('content', 'portrait', 1080), VOICE_TYPE_TABLE).type.label.px, textPx('label', { orientation: 'portrait' }));
+    assert.equal(typeVoiceOf(section('content', null, 640), VOICE_TYPE_TABLE).slidePx, 0.5);
+    assert.equal(typeVoiceOf(null, VOICE_TYPE_TABLE).venue, 'laptop');
+  });
+  test('it is self-contained: its source runs with only the table handed in', () => {
+    // biome-ignore lint/security/noGlobalEval: the export page runs this function from its source text.
+    const copy = eval(`(${typeVoiceOf.toString()})`);
+    const table = JSON.parse(JSON.stringify(VOICE_TYPE_TABLE));
+    assert.deepEqual(copy(section('venue-hall', null), table), typeVoiceOf(section('venue-hall', null), VOICE_TYPE_TABLE));
+  });
+});
+
+describe('faces', () => {
+  test('firstFamily unquotes the head of a stack', () => {
+    assert.equal(firstFamily("'Outfit', 'Lattice Symbols', sans-serif"), 'Outfit');
+    assert.equal(firstFamily('"Shantell Sans", cursive'), 'Shantell Sans');
+    assert.equal(firstFamily(''), '');
+  });
+  test('bodyFamilyOf reads the type-set table, the sketch hand and a slide\'s own classic', () => {
+    assert.equal(bodyFamilyOf([]), TYPOGRAPHY_SETS.classic.body);
+    for (const set of Object.values(TYPOGRAPHY_SETS)) if (set.cls) assert.equal(bodyFamilyOf([set.cls]), set.body, set.cls);
+    assert.equal(bodyFamilyOf(['typography-editorial', 'typography-classic']), TYPOGRAPHY_SETS.classic.body);
+    assert.equal(bodyFamilyOf(['sketch']), 'Shantell Sans');
+    assert.equal(bodyFamilyOf(['sketch', 'sketch-headings', 'typography-condensed']), 'Inter');
+  });
+});
+
+describe('the bake host\'s venue agrees with the section the engine stamps', () => {
+  // The browser reads the section's `venue-*` class (typeVoiceOf); the CLI reads slideAt. A front-matter `class:` that
+  // names a venue stamps every section, so the CLI must read it too (the checker's finding on #3666 S5).
+  const { bakeDeck } = require('../../../lib/plugins/host-bake.js');
+  const fence = '\n```mermaid\ngraph LR\nA-->B\n```\n';
+  const venueOf = (src) => {
+    let at;
+    const baker = { name: 'mermaid', load: () => ({ bake: (s, ctx) => { at = ctx.slideAt(s.lastIndexOf('```mermaid')); return s; } }) };
+    bakeDeck(src, { print: false, paletteUsesTexture: false }, { bakers: [baker] });
+    return at.venue;
+  };
+  test('venue:, a front-matter class, a slide\'s own class, and none', () => {
+    assert.equal(venueOf(`---\nmarp: true\nvenue: hall\n---\n\n<!-- @meta{layout=diagram} -->\n# A\n${fence}`), 'hall');
+    assert.equal(venueOf(`---\nmarp: true\nclass: venue-hall\n---\n\n<!-- @meta{layout=diagram} -->\n# A\n${fence}`), 'hall');
+    assert.equal(venueOf(`---\nmarp: true\nvenue: hall\n---\n\n<!-- @meta{layout=diagram, class=venue-huddle} -->\n# A\n${fence}`), 'huddle');
+    assert.equal(venueOf(`---\nmarp: true\n---\n\n<!-- @meta{layout=diagram} -->\n# A\n${fence}`), 'laptop');
+  });
+});

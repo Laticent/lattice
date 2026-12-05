@@ -1796,23 +1796,14 @@ function parsePaletteVars(paletteCSSContent, forceDark) {
 // there is no live DOM to ask — `parsePaletteVars` has already collapsed light-dark() and
 // chased every var() chain to a literal for the scheme being baked.
 //
-// The MISS POLICY is this path's too, and it is not cosmetic: a build-log
-// warning is how a palette gap becomes visible at all here.
-//
-// The sentinel DOES ship. `prune()` in the directive kernel drops only EMPTY
-// strings, and '#000000' is not one — so a palette missing a `--cat-*` token
-// paints that element literally black in the export rather than falling back to
-// a Mermaid default. The warning above is the only signal. That is unchanged
-// behavior, and `mermaid-var-map.test.js` gates every token the map reads
-// against every self-declaring palette, so a gap should never reach a render;
-// the sentinel is the backstop, not a safety net.
+// A MISS IS `null`, and the design voice owns what happens next (lib/plugins/host-voice.js `bakeVoice`, #3666 S5):
+// it warns `voice/missing-token` once per token in the build log and hands the library '' rather than a color, so
+// Mermaid falls back to its own derivation for that key. Until 2026-12-05 this returned a `#000000` sentinel, and the
+// sentinel SHIPPED: the element painted literally black. `mermaid-var-map.test.js` gates every token the map reads
+// against every self-declaring palette, so a gap should never reach a render; this is the backstop.
 function readPaletteToken(paletteVars, name) {
   const val = paletteVars[name];
-  if (!val) {
-    console.warn(`  ⚠ Palette missing CSS variable: --${name}`);
-    return '#000000';
-  }
-  return val;
+  return val ? val : null;
 }
 
 /**
@@ -1824,7 +1815,7 @@ function readPaletteToken(paletteVars, name) {
 function paletteTokenReader(paletteVars, hand = false) {
   return (name) => {
     // Fall through to the base token when a theme somehow carries no sketch value, so a
-    // missing re-point degrades to the clean face rather than to the black sentinel.
+    // missing re-point degrades to the clean face rather than to a miss.
     const repoint = hand ? SKETCH_TOKEN_REPOINTS[name] : undefined;
     if (repoint && paletteVars[repoint]) return readPaletteToken(paletteVars, repoint);
     return readPaletteToken(paletteVars, name);
@@ -1916,13 +1907,16 @@ function readScopeToken(scope, name) {
 
 /** Accept a bare band string as well as a scope object — the look re-bake passes one. */
 function normalizeScope(scope) {
-  return typeof scope === 'string' ? { band: scope, hand: false } : (scope || { band: 'light', hand: false });
+  const s = typeof scope === 'string' ? { band: scope, hand: false } : (scope || { band: 'light', hand: false });
+  return { ...s, venue: s.venue || 'laptop' };
 }
 
 /** Names the palette a scope resolves, for the kernel's per-palette memoization. */
 function diagramScopeKey(scope) {
-  const { band, hand } = normalizeScope(scope);
-  return `${band}|${hand ? 'hand' : 'clean'}`;
+  const { band, hand, venue } = normalizeScope(scope);
+  // The venue joined the key with the design voice (#3666 S5): two slides in one band at different venues size their
+  // diagram labels differently, so they are two themes.
+  return `${band}|${hand ? 'hand' : 'clean'}|${venue}`;
 }
 // The browser every Chromium launch in the CLI uses — the render, the diagram worker, and the code
 // sandbox, which must be the SAME browser `lattice packages trust` measured the OS sandbox on

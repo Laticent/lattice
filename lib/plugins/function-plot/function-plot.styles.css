@@ -43,15 +43,17 @@ section .functionplot .function-plot .tick text {
   font-family: var(--chart-text-face);
   font-variant-numeric: tabular-nums lining-nums;
   /* `--fp-scale`: the hydrate drew the plot 1/k size and the viewBox scales it by k, so the
-   * label is set at 1/k in drawing units and shows at `--fs-meta` (function-plot.hydrate.js). */
-  font-size: calc(var(--fs-meta) / var(--fp-scale, 1));
+   * label is set at 1/k in drawing units and shows at `--fp-label`, the design voice's label
+   * size the hydrate computed k from (function-plot.hydrate.js; #3666 S5). `--fs-meta` until it
+   * has drawn. */
+  font-size: calc(var(--fp-label, var(--fs-meta)) / var(--fp-scale, 1));
 }
 section .functionplot .function-plot .axis-label,
 section .functionplot .function-plot .x.axis-label,
 section .functionplot .function-plot .y.axis-label {
   fill: var(--text-heading) !important;
   font-family: var(--chart-text-face);
-  font-size: calc(var(--fs-meta) / var(--fp-scale, 1));
+  font-size: calc(var(--fp-label, var(--fs-meta)) / var(--fp-scale, 1));
   font-weight: 600;
 }
 section .functionplot .function-plot .line-0 {

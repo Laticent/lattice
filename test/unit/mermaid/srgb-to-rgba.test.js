@@ -2,7 +2,7 @@
  * Unit: the preview reader hands Mermaid a see-through color in the form the PDF path does.
  *
  * Chromium serializes a computed `color-mix(…, transparent)` (the containment washes, token system 1.0,
- * #3562) as `color(srgb r g b / a)`, which Mermaid's color parser rejects. `srgbToRgba` turns it into the
+ * #3562) as `color(srgb r g b / a)`, which Mermaid's color parser rejects. `srgbToRgba` (lib/theme/voice-reader.js) turns it into the
  * `rgba(R,G,B,a)` the offline resolver writes for the same token, so both paths agree. The HTML player's
  * bake carries an inline copy of the parse (standalone-svg.js `resolveColor`); the last test holds the two
  * together on what Chromium actually emits.
@@ -11,7 +11,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { srgbToRgba } = require('../../../lib/plugins/mermaid/shared/mermaid-theme-map');
+const { srgbToRgba } = require('../../../lib/theme/voice-reader');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 
 test('a computed wash becomes the offline resolver\'s rgba(), byte for byte', () => {
@@ -32,9 +32,10 @@ test('an alpha that rounds to 1 is opaque rgb(); an alpha of 0 is the reader\'s 
   assert.equal(srgbToRgba('color(srgb 1 1 1)'), 'rgb(255, 255, 255)');
   assert.equal(srgbToRgba('color(srgb 1 1 1 / 0.9995)'), 'rgb(255, 255, 255)');
   assert.equal(srgbToRgba('color(srgb 1 1 1 / 0.9994)'), 'rgba(255,255,255,0.999)');
-  // mermaid.hydrate.js treats exactly `rgba(0, 0, 0, 0)` as an unresolved probe; a transparent token must land there.
+  // The browser voice reader (lib/theme/voice-reader.js, moved from mermaid.hydrate.js in #3666 S5) treats exactly
+  // `rgba(0, 0, 0, 0)` as an unresolved probe; a transparent token must land there.
   assert.equal(srgbToRgba('color(srgb 0.2 0.4 0.6 / 0)'), 'rgba(0, 0, 0, 0)');
-  const hydrate = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'plugins', 'mermaid', 'mermaid.hydrate.js'), 'utf8');
+  const hydrate = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'theme', 'voice-reader.js'), 'utf8');
   assert.match(hydrate, /c !== 'rgba\(0, 0, 0, 0\)'/, 'the reader still checks that exact string');
 });
 

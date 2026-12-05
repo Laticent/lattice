@@ -22,6 +22,8 @@ wired, only ever proposes an *essential set*; this core disposes).
 | `parse.js` | The **inverse**. `parseTheme(css)` → an ordered, selector-aware declaration record; `serializeThemeRecord` writes it back. `themeRecordView` is the four-bucket read (tokens · non-token root declarations · at-rules · the non-root tail); `themeTokenMap` flattens it to the map the auditor consumes, by SPECIFICITY not source order. Hand-rolled rather than css-tree — see below. |
 | `gate.js` | The **validator** for hand-edited theme CSS. `gateThemeCss(css, { knownThemes })` → `{ ok, blocked, composes, findings }`. Composed from `lib/layout/gate.js`'s `find*` primitives, never from `gateCss` — see below. |
 | `starters.js` | A small seed library of essential sets ("on the floor") so the loop runs with no model. |
+| `voice.js` | The **design voice**: the type and color a library adapter sees (#3666 S5). Color roles as `{ink, ground}` pairs inside `contract.js`'s promises, faces by token, text roles by `--fs-*` role turned into px (`textPx`: the role's coefficient at the orientation's reference width × the venue factor). `resolveVoice(read)` has three states: `resolved`, `pending` (the preview's empty string), `missing` (`voice/missing-token`). The host builds it (`lib/plugins/host-voice.js`) and hands it to a plugin as `ctx.voice`. |
+| `voice-reader.js` | The browser's voice reader: one live section's tokens, a color probe that resolves `light-dark()` / `color-mix()`, and the CLI's spelling restored (`writtenSide`, `srgbToRgba`). Moved out of the Mermaid pass, unchanged. `test/integration/voice/voice-reader-parity.test.js` holds it to the CLI's offline reader on every theme. |
 
 ## The essential set
 
@@ -71,7 +73,8 @@ version of it until #1457. It used to call `--spectrum` and `--c-container`
 "purely decorative extras… a generated theme renders today because these fall
 through to `lattice.css`/`base.tokens.css` defaults." **Neither has a default
 anywhere.** `--c-container` was read through the Mermaid map, whose export-path
-reader substitutes a black sentinel that ships — solid black subgraph boxes on
+reader substituted a black sentinel that shipped (until #3666 S5, 2026-12-05: a miss is now a
+`voice/missing-token` warning and Mermaid's own default) — solid black subgraph boxes on
 5 of 8 slides of `examples/containment-tier.md`. `--spectrum` is read bare
 inside `background:` shorthands, so a miss invalidated the whole declaration and
 `section.dark` / `.divider` lost their canvas, painting near-white text on white
