@@ -442,17 +442,22 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 | S8 | Mermaid: core plus one file per diagram type, its selectors keyed to its container | Mermaid off decks without a diagram | loader hosts | 59 KiB off the loader floor |
 | S9 | never-matched rules: an owner, a fixture, or deletion under G4; deleting a documented class is a **Breaking:** changeset and an owner decision | every census rule accounted for | every host | upkeep, not speed |
 
-## 10. Owner decisions this revision needs
+## 10. Owner decisions (2026-12-05)
 
-1. **Confirm the model as revised:** the fallback-chain precedence (§4.1), justified by upkeep and the `!important`
-   jank, not by speed (§2.9).
-2. **Confirm the slice order** (§9): the cross-commit gate (S1.5) first, then layout (L) as the speed slice, then the
-   exact prefix fix (S2b), then the chart migration.
-3. **Export sheets:** may the CLI's HTML and PDF exports subset their sheet per deck (§4.4)? Without it, the parse tax on
-   those surfaces stays.
-4. **The "finish" name:** keep both meanings, or rename the chart finish or the slide finish?
-5. **Export sign-off cadence:** keep dark and light renders per slice (today's rule, about seven sign-offs on this line),
-   or batch them at three points (after L and S2b, after S4 and S6, after S7) with one shared demo deck?
+1. **Direction: optimize the CSS.** The owner: "I want us to focus on optimizing the css and my hunch is speed will come
+   with it even if it is minimal." The refactor goes ahead for upkeep and for the speed a smaller, simpler sheet brings
+   (parse is about 30 ms of CPU on every deck, §2.9; the sheet is 149 KiB gzip on every cold phone load, §2.10). Layout
+   (slice L) drops to a small optional slice for the CLI HTML export only: the Studio already virtualizes (§2.10).
+2. **Export sheets: yes.** The CLI's HTML and PDF exports carry only the CSS their deck uses ("they are static content
+   and not editable"). Export-to-Marp keeps the whole sheet.
+3. **Export sign-off: one approval per slice** (today's Quality Bar rule), read from the owner's "one time"; batching
+   is not adopted.
+4. **The "finish" name: keep both.** Finish is the Lattice axis (theme, drawing, `finish:` layers); `chart-finish:` is
+   its chart setting. No rename.
+
+Slice order (§9) for this direction: S1.5 (the cross-commit gate and A/B bench) → S2b (the exact prefix fix) → S4 (the
+chart spike) → S5 (gates) → S6 (charts) → S7 (base by rule, bundles, and the export subset) → S8 (Mermaid) → S9
+(never-matched rules) → L (optional).
 
 ## 11. Related
 
