@@ -14,6 +14,8 @@ export type ExpandSlide = {
 	slideIndex?: number;
 	slideCount?: number;
 	slideMarkdown?: string;
+	/** The home page's build-time drawing of this slide (baked-slides.tsx); absent, it is drawn live. */
+	bakeId?: string;
 	/** A palette that is not the page's own (a docs lab's theme). */
 	paletteOverride?: string;
 	/** A pinned light/dark canvas (a docs lab the reader flipped); absent, it follows the site. */

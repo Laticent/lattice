@@ -19,7 +19,8 @@ import { HeroActions, HeroCopy, HeroFine } from '../components/landing/HeroCopy.
 import { HeroWalkthrough } from '../components/landing/HeroWalkthrough.tsx';
 import { Close, DriftDemo, FooterDoors, MemoToSlide, Scene } from '../components/landing/sections.tsx';
 import { venueScene } from '../components/landing/engine-facts';
-import { VenueDemoLive } from '../components/landing/LiveDemos.tsx';
+import { CloseScreensLive, VenueDemoLive } from '../components/landing/LiveDemos.tsx';
+import { closeScreens } from '../components/landing/close-slides';
 import SlideExpand from '../components/landing/SlideExpand.tsx';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { joinBase } from '../lib/base-url.mjs';
@@ -54,11 +55,14 @@ const themeBase = url(pg + 'themes/');
 const runtimeUrl = url(pg + 'lattice-runtime.js');
 const engineUrl = url(engineAsset());
 const dagreUrl = url(pg + 'lattice-dagre.js');
-const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl };
+// Every slide the page shows in a frame is drawn once at build time (scripts/bake-home-slides.mjs) and
+// read from here; the live engine URLs stay as the fallback when the bake does not load.
+const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl, bakeBase: url(pg + 'home-bake/') };
 
 // The venue scene: lint's verdict at a conference screen, in plain words, computed here at build
 // time (engine-facts.ts) and pinned by engine-facts.test.ts. The island composes the decks.
 const venueData = { scene: venueScene(), ...expandData };
+const closeData = { screens: closeScreens(), ...expandData };
 const newDeckHref = url('studio/') + '?new=1';
 ---
 
@@ -173,8 +177,12 @@ const newDeckHref = url('studio/') + '?new=1';
 			</section>
 
 			{/* Thursday, 9:40 AM — the close: the payoff, every room, one button. */}
-			<section class="py-[clamp(48px,6vw,88px)]">
-				<div class="wrap"><Close url={url} newDeckHref={newDeckHref} /></div>
+			{/* overflow-x-clip: the close's side screens and glow reach past a phone's edge on purpose. */}
+			<section class="overflow-x-clip py-[clamp(48px,6vw,88px)]">
+				<div class="wrap"><Close url={url} newDeckHref={newDeckHref}><CloseScreensLive client:only="react" data={closeData} /></Close></div>
+				{/* Hold the close on its first frame before it paints; the script at the end of the page
+				    plays it once it is in view (reduced motion: one gentle fade, landing.css). */}
+				<script is:inline>document.getElementById('cl')?.classList.add('cl-wait');</script>
 			</section>
 			{/* Opens any LiveFrame's slide large (its button, or a tap on the slide). Only the
 			     click listener is startup JavaScript; the dialog loads on the first click. */}
@@ -246,6 +254,22 @@ const newDeckHref = url('studio/') + '?new=1';
 					for (const a of wt.getAnimations({ subtree: true })) a.currentTime = 0;
 					wt.classList.remove('wt-hold');
 				});
+			}
+		</script>
+		{/* The close plays once, when a third of it is on screen (sections.tsx `Close`). */}
+		<script>
+			const cl = document.getElementById('cl');
+			if (cl?.classList.contains('cl-wait')) {
+				const io = new IntersectionObserver(
+					(entries) => {
+						if (!entries.some((e) => e.isIntersecting)) return;
+						io.disconnect();
+						cl.dataset.onAt = String(performance.now());
+						cl.classList.replace('cl-wait', 'cl-on');
+					},
+					{ threshold: 0.35 },
+				);
+				io.observe(cl);
 			}
 		</script>
 	</body>
