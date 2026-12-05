@@ -1936,6 +1936,8 @@
     "/^(on|if|when|once|unless)\\b/": "safe",
     "/^(on|if|when|once|unless)\\b/i": "safe",
     "/^(on|true|yes)$/i": "safe",
+    "/^(pass|warn|fail|info|mute)$/": "safe",
+    "/^(pass|warn|fail|info|mute)-mark(-vivid)?$/": "safe",
     "/^(pre|script|style|textarea)$/": "safe",
     "/^(repeating-)?(linear|radial)-gradient\\((.*)\\)$/s": "safe",
     "/^(repeat|no-repeat)( (repeat|no-repeat))?$/": "safe",
