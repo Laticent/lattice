@@ -109,6 +109,13 @@ afterEach(() => {
 	}
 });
 
+// Toasts are module-global too: Sonner's store and the notify slots outlive a test's unmount, and the next test's
+// Toaster replays what is left (src/test/toasts.ts has the failure this caused). End them after every test. Imported
+// here, not at the top, so a file's own `vi.mock('sonner')` is already in place when this first loads the kernel.
+afterEach(async () => {
+	(await import('./src/test/toasts')).resetToasts();
+});
+
 // Radix UI primitives (Select, DropdownMenu, …) call these DOM APIs that jsdom
 // does not implement; without them a trigger click never opens the content in
 // tests. These polyfills are test-only and inert in the browser.

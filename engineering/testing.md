@@ -656,3 +656,20 @@ the flake desk's 56-test repro on `main`, with `preview-fidelity.spec.ts` beside
 
 **Do instead.** Read the state the product set, not the paint easing toward it: the inline style React wrote
 (`el.style.transform`), a `data-` attribute, or the text. Keep computed styles for what a viewer sees at rest.
+
+## A toast from the last test buries this test's Undo
+
+**Trap.** Sonner's store and the notify kernel's slots (`docs/src/lib/notify.ts`) are module-global, so they outlive a
+test's unmount. Sonner drops a toast from its store only when the toast's dwell and its 200 ms exit both finish inside a
+mounted `Toaster`. A test that ends sooner leaves the toast active, and the next test's `Toaster` replays every active
+toast. A notify slot left live hands the next raise its old id, and Sonner merges that raise into the replayed toast at
+the replayed toast's old place in the stack.
+
+**Example.** `studio.controls`, "a settings change raises a one-click Undo toast", went red in merge-queue run
+47541814002 and pushed #3834 out of the queue. Its "Pagination off" Undo sat fourth in the stack, behind earlier tests'
+leftovers. Sonner gives a toast past its third `data-visible=false`, which sets `pointer-events: none`, so the click was
+refused. In a clean local run, 68 of 75 tests in that file ended with two toasts still active.
+
+**Do instead.** Nothing per test. `docs/vitest.setup.ts` runs `resetToasts()` (`docs/src/test/toasts.ts`) after every
+test. It dismisses every active toast and frees the slots. Ids are never rewound, so no leftover answers to a new id.
+`docs/src/test/toasts.test.tsx` drives one test boundary by hand and fails without the reset.
