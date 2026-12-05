@@ -7,7 +7,7 @@
  *     plugins/design/        the design kit (Apache-2.0), from dist/design-kit/
  *     plugins/lattice/       the deck skills (AGPL-3.0 + the output exception): lattice-decks from
  *                            dist/agent-kit/plugin/, plus every deck skill in dist/agent-kit/skills/
- *                            as skills/lattice-<name>/SKILL.md
+ *                            as skills/lattice-<name>/SKILL.md. Held back: LATTICE_PUBLISHED.
  *   dist/kit-repos/kits/     → Laticent/kits:
  *     ai/                    dist/agent-kit/, as is (the dist-kits `agent/` folder, renamed)
  *     marp/                  dist/marp-kit/, as is
@@ -107,16 +107,19 @@ function skillDescription(text) {
 const { mdCell: cell } = createRequire(import.meta.url)('./skill-index.js');
 
 /**
- * The skills repository as { path: contents } (text) plus { path: absolute source } (files copied
- * as bytes). Pure apart from reading dist/.
+ * Whether the `lattice` plugin ships in Laticent/skills. Held back (owner, 2026-12-05) until the deck
+ * skills work outside this repository with the npm CLI: today they cite `npm run` scripts and
+ * `lib/components/` paths, and lattice-decks points at files the plugin does not carry. The
+ * portable-skills plan on #3832 (slice S6) turns this on; until then latticePlugin() is built and
+ * tested but not published.
  */
-export function skillsRepo() {
+export const LATTICE_PUBLISHED = false;
+
+/** plugins/design: the design kit, minus its own marketplace manifest (the repo root has one). */
+export function designPlugin() {
   const design = requireKit('design-kit');
-  const agent = requireKit('agent-kit');
   const text = {};
   const copy = {};
-
-  // plugins/design: the design kit, minus its own marketplace manifest (the repo root has one).
   for (const f of listFiles(design)) {
     if (f.startsWith('.claude-plugin/')) continue;
     copy[`plugins/design/${f}`] = path.join(design, f);
@@ -130,8 +133,19 @@ export function skillsRepo() {
     homepage: HOMEPAGE,
     license: 'Apache-2.0',
   });
+  return {
+    text,
+    copy,
+    entry: { name: 'design', source: './plugins/design', description: DESIGN_DESCRIPTION },
+    row: `| [\`design\`](./plugins/design) | ${cell(DESIGN_DESCRIPTION)} Ships a starter \`tokens.css\`. | Apache-2.0 |`,
+  };
+}
 
-  // plugins/lattice: lattice-decks, then every deck skill.
+/** plugins/lattice: lattice-decks, then every deck skill. */
+export function latticePlugin() {
+  const agent = requireKit('agent-kit');
+  const text = {};
+  const copy = {};
   for (const f of listFiles(path.join(agent, 'plugin', 'skills'))) copy[`plugins/lattice/skills/${f}`] = path.join(agent, 'plugin', 'skills', f);
   const decks = deckSkills(agent);
   for (const s of decks) text[`plugins/lattice/skills/${s.name}/SKILL.md`] = s.text;
@@ -154,6 +168,11 @@ export function skillsRepo() {
     '',
     `${LATTICE_DESCRIPTION} ${deckRows.length} skills; Claude loads one only when its description matches the task.`,
     '',
+    '```text',
+    '/plugin marketplace add Laticent/skills',
+    `/plugin install lattice@${MARKETPLACE}`,
+    '```',
+    '',
     '| Skill | Use when |',
     '|---|---|',
     ...deckRows.map((r) => `| \`${r.name}\` | ${cell(r.description)} |`),
@@ -164,15 +183,27 @@ export function skillsRepo() {
     'Decks you write with these skills are yours.',
     '',
   ].join('\n');
+  return {
+    text,
+    copy,
+    entry: { name: 'lattice', source: './plugins/lattice', description: LATTICE_DESCRIPTION },
+    row: `| [\`lattice\`](./plugins/lattice) | ${cell(LATTICE_DESCRIPTION)} | AGPL-3.0-only + output exception |`,
+  };
+}
 
+/**
+ * The skills repository as { path: contents } (text) plus { path: absolute source } (files copied
+ * as bytes). Pure apart from reading dist/. `lattice` defaults to LATTICE_PUBLISHED.
+ */
+export function skillsRepo({ lattice = LATTICE_PUBLISHED } = {}) {
+  const plugins = [designPlugin(), ...(lattice ? [latticePlugin()] : [])];
+  const text = Object.assign({}, ...plugins.map((p) => p.text));
+  const copy = Object.assign({}, ...plugins.map((p) => p.copy));
   text['.claude-plugin/marketplace.json'] = json({
     name: MARKETPLACE,
     owner: OWNER,
-    metadata: { description: 'Claude Code plugins from Laticent: a design system, and the Lattice deck skills.' },
-    plugins: [
-      { name: 'design', source: './plugins/design', description: DESIGN_DESCRIPTION },
-      { name: 'lattice', source: './plugins/lattice', description: LATTICE_DESCRIPTION },
-    ],
+    metadata: { description: 'Claude Code plugins from Laticent.' },
+    plugins: plugins.map((p) => p.entry),
   });
   text['README.md'] = [
     '# Laticent skills',
@@ -181,14 +212,12 @@ export function skillsRepo() {
     '',
     '```text',
     '/plugin marketplace add Laticent/skills',
-    `/plugin install design@${MARKETPLACE}`,
-    `/plugin install lattice@${MARKETPLACE}`,
+    ...plugins.map((p) => `/plugin install ${p.entry.name}@${MARKETPLACE}`),
     '```',
     '',
     '| Plugin | What it is | License |',
     '|---|---|---|',
-    `| [\`design\`](./plugins/design) | ${cell(DESIGN_DESCRIPTION)} Ships a starter \`tokens.css\`. | Apache-2.0 |`,
-    `| [\`lattice\`](./plugins/lattice) | ${cell(LATTICE_DESCRIPTION)} | AGPL-3.0-only + output exception |`,
+    ...plugins.map((p) => p.row),
     '',
     'Each plugin folder carries its own license files. Changes land in',
     '[Laticent/lattice](https://github.com/Laticent/lattice); this repository is published from there.',

@@ -27,9 +27,22 @@ test('a deck skill becomes lattice-<name>: name rewritten, Lattice-only keys dro
   assert.throws(() => deckSkill('---\nname: x\ndescription: >\n  Use when.\n---\nbody', 'x.md'), /one line/);
 });
 
+test('the published skills repo carries design only while LATTICE_PUBLISHED is off', { skip }, async () => {
+  const { skillsRepo, LATTICE_PUBLISHED } = await load();
+  const { text, copy } = skillsRepo();
+  const names = JSON.parse(text['.claude-plugin/marketplace.json']).plugins.map((p) => p.name);
+  assert.deepEqual(names, LATTICE_PUBLISHED ? ['design', 'lattice'] : ['design']);
+  if (!LATTICE_PUBLISHED) {
+    const files = [...Object.keys(text), ...Object.keys(copy)];
+    assert.ok(!files.some((f) => f.startsWith('plugins/lattice/')), 'plugins/lattice ships while held back');
+    assert.doesNotMatch(text['README.md'], /lattice@/, 'the README offers a plugin that is not published');
+  }
+});
+
 test('the skills repo is a `laticent` marketplace whose plugins exist and carry every skill', { skip }, async () => {
   const { skillsRepo, deckSkills, MARKETPLACE } = await load();
-  const { text, copy } = skillsRepo();
+  // Assembled with lattice on, so the held-back plugin stays checked for the day it ships (plan S6).
+  const { text, copy } = skillsRepo({ lattice: true });
   const files = new Set([...Object.keys(text), ...Object.keys(copy)]);
   const market = JSON.parse(text['.claude-plugin/marketplace.json']);
   assert.equal(market.name, MARKETPLACE);
@@ -55,7 +68,7 @@ test('the skills repo is a `laticent` marketplace whose plugins exist and carry 
 
 test('every skill and plugin description fits claude.ai and never says it is generated', { skip }, async () => {
   const { skillsRepo } = await load();
-  const { text, copy } = skillsRepo();
+  const { text, copy } = skillsRepo({ lattice: true });
   const read = (f) => (f in text ? text[f] : fs.readFileSync(copy[f], 'utf8'));
   const descriptions = [];
   for (const f of [...Object.keys(text), ...Object.keys(copy)]) {

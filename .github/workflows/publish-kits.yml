@@ -11,8 +11,8 @@ name: Publish kits
 #
 # and, through tools/build-kit-repos.mjs, two public repositories:
 #
-#   Laticent/skills   a Claude Code plugin marketplace: plugins/design (the design kit) and
-#                     plugins/lattice (lattice-decks plus every deck skill)
+#   Laticent/skills   a Claude Code plugin marketplace: plugins/design (the design kit); the deck
+#                     skills join as plugins/lattice once they work outside this repo
 #   Laticent/kits     ai/ (the agent kit, renamed) and marp/ (the Marp kit)
 #
 # Those two are NOT orphan branches: people clone and fork them, so each publish is one normal

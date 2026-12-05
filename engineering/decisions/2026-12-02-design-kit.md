@@ -87,7 +87,11 @@ The owner created two public repositories (2026-12-03) and chose, 2026-12-05 in 
 publish them from CI after #3779 merged, not by hand, and push with an org-owned GitHub App.
 
 - **Laticent/skills** is a Claude Code plugin marketplace named `laticent`. `plugins/design` is this kit
-  (Apache-2.0). `plugins/lattice` is `lattice-decks` plus every deck skill in `dist/agent-kit/skills/`,
+  (Apache-2.0). `plugins/lattice` is held back (owner, 2026-12-05): the deck skills cite `npm run`
+  scripts and `lib/components/`, and lattice-decks points at files the plugin lacks, so they work only
+  inside this repository. The portable-skills plan on #3832 makes them work with the npm CLI, then
+  turns `LATTICE_PUBLISHED` on in `tools/build-kit-repos.mjs`. When it ships, `plugins/lattice` is
+  `lattice-decks` plus every deck skill in `dist/agent-kit/skills/`,
   renamed `lattice-<name>` as `.claude/skills/` already names them (AGPL-3.0 with the output exception).
   Install: `/plugin marketplace add Laticent/skills`, then `/plugin install design@laticent`.
 - **Laticent/kits** is `ai/` (the agent kit; the owner's word is "ai", not "agent") and `marp/`, each
