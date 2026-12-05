@@ -390,6 +390,15 @@ one is a question for the owner now (§10), not mid-line.
 | Export bytes | per slice, as the Quality Bar requires: dark and light renders of a demo deck to the owner before merge. Batching them is an owner decision (§10) |
 | Sustainable | each slice leaves the gate in §6 that stops its pattern from coming back |
 
+**What the gate covers today (`tools/css-gate.mjs`, 2026-12-05).** It builds the base commit in a worktree, exports
+each deck with both trees' CLI, and compares every element's computed style (custom properties, `::before`, `::after`,
+`::marker`) on screen and in print, the gallery in every palette with `--palettes`, and full-page pixels with
+`--pixels`. Proof: on a no-op (`--base HEAD --pixels`, focus, data-viz-gallery and the gallery, screen and print) it
+reads 0 of 6 differ; with `section h1{letter-spacing:.01em}` appended to the sheet it flags both `h1` elements of focus
+and the screenshot. Not yet covered, added by the first slice that needs it: `::highlight`, `::selection`,
+`:hover`/`:focus-visible`, `@keyframes` text, slide shapes, and the packed, flat and Marp host modes. A full run over
+the three decks above took 7½ minutes at 2 jobs, most of it the 120-slide gallery.
+
 `tools/style-loader-gate.mjs` and `tools/style-needs-audit.mjs` compare two sheets from one build on one HTML, cover the
 deck's own theme only and skip custom properties off the section (`tools/style-gate-lib.mjs:9-58`). They stay for the
 loader; they cannot judge a refactor.
